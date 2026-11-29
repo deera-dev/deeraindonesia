@@ -155,6 +155,17 @@ export function productStatus(counted) {
   return counted ? "sudah" : "belum";
 }
 
+// Admin: "kita suka ga sadar ga ada kode B karena fisiknya udah ga ada di
+// gudang" — admin menghitung dgn menyusuri barang FISIK yg kelihatan, jadi
+// produk yg fisiknya sudah hilang (dicuri/rusak/dsb) gampang terlewat
+// karena tidak ada apapun di rak yg memicu mereka buka produk itu di app.
+// Produk begini TETAP tercatat "belum dihitung" sama seperti produk yg
+// memang stoknya 0 — makanya butuh penanda terpisah: khusus yg sistem
+// masih catat stok > 0 di lokasi ini tapi belum disentuh sesi ini.
+export function isRiskyUncounted(kode, locCounted, rows, loc) {
+  return !locCounted[kode] && productLocTotal(rows, loc) > 0;
+}
+
 // Termasuk ngorder (stok yang sedang dibawa keliling toko) — bukan lokasi
 // yang di-opname, tapi tetap harus ikut dihitung total supaya perbandingan
 // ke buku potongan tidak kelihatan "kurang" padahal cuma lagi dibawa ngorder.

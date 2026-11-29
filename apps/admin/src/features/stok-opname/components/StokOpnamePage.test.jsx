@@ -126,6 +126,57 @@ describe("StokOpnamePage (hitung per produk)", () => {
     bukuState.map = { rows: {}, sizes: {}, kodes: {} };
   });
 
+  // Admin: "kita suka ga sadar ga ada kode B karena fisiknya udah ga ada
+  // di gudang" — produk yg sistem catat ada stok tapi belum disentuh
+  // sesi ini gampang terlewat krn admin cuma buka app utk barang yg
+  // kelihatan fisiknya.
+  describe("produk berisiko (sistem catat ada stok, belum dihitung sesi ini)", () => {
+    it("tampil banner & filter dgn jumlah yg benar", () => {
+      session.loc = "gudang";
+      session.counted = {};
+      renderPage();
+      expect(
+        screen.getByText(/2 produk tercatat masih ada stok di Gudang tapi belum dihitung/),
+      ).toBeInTheDocument();
+      expect(screen.getByText("⚠ Ada stok, belum dihitung (2)")).toBeInTheDocument();
+    });
+
+    it("hilang begitu semua sudah dihitung", () => {
+      session.loc = "gudang";
+      session.counted = { gudang: { "D-01-OSK": { selisih: 0 }, "D-02-OSK": { selisih: 0 } } };
+      renderPage();
+      expect(screen.queryByText(/produk tercatat masih ada stok/)).not.toBeInTheDocument();
+      expect(screen.getByText("⚠ Ada stok, belum dihitung")).toBeInTheDocument();
+    });
+
+    it("klik banner -> pindah ke filter berisiko & banner-nya sendiri hilang", () => {
+      session.loc = "gudang";
+      session.counted = {};
+      renderPage();
+      fireEvent.click(screen.getByText(/produk tercatat masih ada stok/));
+      expect(screen.queryByText(/produk tercatat masih ada stok/)).not.toBeInTheDocument();
+      expect(screen.getByText("D-01-OSK")).toBeInTheDocument();
+      expect(screen.getByText("D-02-OSK")).toBeInTheDocument();
+    });
+
+    it("filter berisiko hanya tampilkan produk yg belum dihitung TAPI ada stok di lokasi ini", () => {
+      session.loc = "gudang";
+      session.counted = { gudang: { "D-01-OSK": { selisih: 0 } } };
+      renderPage();
+      fireEvent.click(screen.getByText(/⚠ Ada stok, belum dihitung/));
+      expect(screen.queryByText("D-01-OSK")).not.toBeInTheDocument();
+      expect(screen.getByText("D-02-OSK")).toBeInTheDocument();
+    });
+
+    it("produk yg belum dihitung tapi stok di lokasi ini memang 0 -> tidak ikut dihitung berisiko", () => {
+      session.loc = "tegalgubug";
+      session.counted = {};
+      renderPage();
+      expect(screen.queryByText(/produk tercatat masih ada stok/)).not.toBeInTheDocument();
+      expect(screen.getByText("⚠ Ada stok, belum dihitung")).toBeInTheDocument();
+    });
+  });
+
   it("menampilkan info buku potongan per produk", () => {
     session.loc = "gudang";
     bukuState.map = { rows: {}, sizes: {}, kodes: { "D-01-OSK": { expected: 12, sold: 5, seharusnya: 7 } } };

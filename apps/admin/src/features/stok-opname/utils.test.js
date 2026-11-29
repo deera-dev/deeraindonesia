@@ -17,6 +17,7 @@ import {
   buildChanged,
   productLocTotal,
   productStatus,
+  isRiskyUncounted,
   bukuCompare,
   stokAllTotal,
   pendingWarnaPcs,
@@ -320,6 +321,31 @@ describe("hitung per produk", () => {
     const rows = [{ kode: "K", size: "Midi", warna: "HITAM", gudang: 2, cideng: 1, tegalgubug: 0 }];
     expect(stokAllTotal(rows)).toBe(3);
     expect(productLocTotal(rows, ALL_LOC.key)).toBe(3);
+  });
+});
+
+// Admin: "kita suka ga sadar ga ada kode B karena fisiknya udah ga ada di
+// gudang" — produk yg sistem catat stok > 0 di lokasi ini tapi belum
+// dihitung sesi ini kemungkinan besar fisiknya sudah hilang.
+describe("isRiskyUncounted", () => {
+  const rowsAdaStok = [{ kode: "K", size: "Midi", warna: "HITAM", gudang: 3, cideng: 0, tegalgubug: 0 }];
+  const rowsKosong = [{ kode: "K", size: "Midi", warna: "HITAM", gudang: 0, cideng: 0, tegalgubug: 0 }];
+
+  it("belum dihitung & sistem catat ada stok di lokasi ini -> berisiko (true)", () => {
+    expect(isRiskyUncounted("K", {}, rowsAdaStok, "gudang")).toBe(true);
+  });
+
+  it("belum dihitung tapi stok di lokasi ini memang 0 -> tidak berisiko", () => {
+    expect(isRiskyUncounted("K", {}, rowsKosong, "gudang")).toBe(false);
+  });
+
+  it("sudah dihitung -> tidak berisiko walau ada stok", () => {
+    expect(isRiskyUncounted("K", { K: { selisih: 0 } }, rowsAdaStok, "gudang")).toBe(false);
+  });
+
+  it("stok cuma ada di lokasi lain (bukan lokasi yg sedang di-opname) -> tidak berisiko", () => {
+    const rows = [{ kode: "K", size: "Midi", warna: "HITAM", gudang: 0, cideng: 5, tegalgubug: 0 }];
+    expect(isRiskyUncounted("K", {}, rows, "gudang")).toBe(false);
   });
 });
 

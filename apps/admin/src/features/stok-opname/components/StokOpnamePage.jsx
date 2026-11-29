@@ -22,6 +22,7 @@ import {
   bukuCompare,
   buildOverflowChanges,
   applyOverflowPlan,
+  isRiskyUncounted,
 } from "../utils";
 import {
   useStokWarnaAll,
@@ -45,6 +46,7 @@ const FILTERS = [
   ["belum", "Belum"],
   ["sudah", "Sudah"],
   ["beda", "Beda buku"],
+  ["beresiko", "⚠ Ada stok, belum dihitung"],
 ];
 
 const STATUS_UI = {
@@ -100,9 +102,17 @@ export default function StokOpnamePage() {
     if (q && !p.kode.toLowerCase().includes(q) && !(p.nama ?? "").toLowerCase().includes(q)) return false;
     const st = productStatus(locCounted[p.kode]);
     if (filter === "beda") return bukuCompare(buku, p.kode, stokByKode[p.kode] ?? [])?.selisih;
+    if (filter === "beresiko") return isRiskyUncounted(p.kode, locCounted, stokByKode[p.kode] ?? [], loc);
     return filter === "semua" || st === filter;
   });
   const doneCount = sorted.filter((p) => locCounted[p.kode]).length;
+  // Produk yg sistem masih catat ada stok di lokasi ini tapi belum
+  // disentuh sesi ini — kemungkinan besar fisiknya sudah hilang dan
+  // terlewat krn admin cuma buka app utk barang yg kelihatan fisiknya.
+  const riskyCount = useMemo(
+    () => (loc ? sorted.filter((p) => isRiskyUncounted(p.kode, locCounted, stokByKode[p.kode] ?? [], loc)).length : 0),
+    [sorted, locCounted, stokByKode, loc],
+  );
   const loading = prodLoading || stokLoading;
   const showHitung = view === "hitung" || loc === "semua";
 
@@ -251,6 +261,15 @@ export default function StokOpnamePage() {
                 style={{ width: `${sorted.length ? (doneCount / sorted.length) * 100 : 0}%` }}
               />
             </div>
+            {riskyCount > 0 && filter !== "beresiko" && (
+              <button
+                onClick={() => setFilter("beresiko")}
+                className="w-full text-left px-3 py-2 text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20 transition"
+              >
+                ⚠ {riskyCount} produk tercatat masih ada stok di {locLabelOf(loc)} tapi belum dihitung
+                sesi ini — kemungkinan fisiknya sudah tidak ada. Tap untuk cek.
+              </button>
+            )}
             <input
               type="text"
               value={search}
@@ -270,6 +289,7 @@ export default function StokOpnamePage() {
                   }`}
                 >
                   {label}
+                  {key === "beresiko" && riskyCount > 0 ? ` (${riskyCount})` : ""}
                 </button>
               ))}
               {doneCount > 0 &&
