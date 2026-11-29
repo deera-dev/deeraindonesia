@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useProducts } from "@deera/shared/features/products/hooks";
+import { cldUrl } from "@deera/shared/lib/cloudinary";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
 import { usePasarRestock, useTargetSeriQty, useCreateTransfer } from "../hooks";
@@ -37,10 +39,28 @@ function detailLabel(d) {
   return d.warna ? `${d.size} · ${d.warna}` : d.size;
 }
 
-function RestockCard({ card, market, selected, onToggle }) {
+function ProductThumb({ image, kode }) {
+  return (
+    <div className="w-12 h-12 shrink-0 bg-skin-raised overflow-hidden">
+      {image ? (
+        <img
+          src={cldUrl(image, { width: 96 })}
+          alt={kode}
+          loading="lazy"
+          className="w-full h-full object-cover"
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function RestockCard({ card, market, selected, onToggle, image }) {
   return (
     <div className="bg-skin-card border border-skin-bdr p-3 space-y-2 h-full">
-      <p className="font-semibold text-sm text-skin-text">{card.kode}</p>
+      <div className="flex items-center gap-2">
+        <ProductThumb image={image} kode={card.kode} />
+        <p className="font-semibold text-sm text-skin-text">{card.kode}</p>
+      </div>
       <div className="divide-y divide-skin-bdr-lt">
         {card.details.map((d) => {
           const key = restockItemKey(card.kode, d.size, d.warna);
@@ -133,10 +153,13 @@ function RestockCard({ card, market, selected, onToggle }) {
   );
 }
 
-function TidakBergerakCard({ card }) {
+function TidakBergerakCard({ card, image }) {
   return (
     <div className="bg-skin-card border border-skin-bdr p-3 space-y-2 h-full">
-      <p className="font-semibold text-sm text-skin-text">{card.kode}</p>
+      <div className="flex items-center gap-2">
+        <ProductThumb image={image} kode={card.kode} />
+        <p className="font-semibold text-sm text-skin-text">{card.kode}</p>
+      </div>
       <div className="flex flex-wrap gap-1.5">
         {card.details.map((d) => (
           <span
@@ -158,6 +181,11 @@ export default function PasarRestockPage() {
   const [market, setMarket] = useState(() => getDefaultTargetMarket() ?? "cideng");
   const { target, setTarget } = useTargetSeriQty(market);
   const { restockList, tidakBergerakList, loading } = usePasarRestock(market, target);
+  const { products } = useProducts();
+  const imageByKode = useMemo(
+    () => Object.fromEntries((products ?? []).map((p) => [p.kode, p.image])),
+    [products],
+  );
   const createTransfer = useCreateTransfer();
   const [selected, setSelected] = useState(new Map());
   const [submitting, setSubmitting] = useState(false);
@@ -303,6 +331,7 @@ export default function PasarRestockPage() {
                   market={market}
                   selected={selected}
                   onToggle={toggleItem}
+                  image={imageByKode[card.kode]}
                 />
               ))}
             </div>
@@ -325,7 +354,7 @@ export default function PasarRestockPage() {
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-3 items-stretch">
               {tidakBergerakList.map((card) => (
-                <TidakBergerakCard key={card.kode} card={card} />
+                <TidakBergerakCard key={card.kode} card={card} image={imageByKode[card.kode]} />
               ))}
             </div>
           )}
