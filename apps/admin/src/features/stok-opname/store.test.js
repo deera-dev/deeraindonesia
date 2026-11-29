@@ -12,11 +12,9 @@ describe("useStokOpnameSessionStore", () => {
     expect(useStokOpnameSessionStore.getState().loc).toBe("cideng");
   });
 
-  it("dismissGuide / showGuide", () => {
+  it("dismissGuide", () => {
     useStokOpnameSessionStore.getState().dismissGuide();
     expect(useStokOpnameSessionStore.getState().guideDismissed).toBe(true);
-    useStokOpnameSessionStore.getState().showGuide();
-    expect(useStokOpnameSessionStore.getState().guideDismissed).toBe(false);
   });
 
   it("dipersist dengan key stok_opname_session_v1", () => {

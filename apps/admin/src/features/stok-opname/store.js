@@ -14,7 +14,6 @@ export const useStokOpnameSessionStore = create(
 
       setLoc: (loc) => set({ loc }),
       dismissGuide: () => set({ guideDismissed: true }),
-      showGuide: () => set({ guideDismissed: false }),
     }),
     { name: "stok_opname_session_v1" },
   ),

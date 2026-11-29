@@ -23,7 +23,6 @@ const session = {
   markCounted: vi.fn(),
   resetCounted: vi.fn(),
   dismissGuide: vi.fn(),
-  showGuide: vi.fn(),
 };
 vi.mock("../hooks", () => ({
   useStokWarnaAll: () => stokState,
@@ -75,15 +74,15 @@ describe("StokOpnamePage (hitung per produk)", () => {
     expect(screen.queryByText("D-01-OSK")).not.toBeInTheDocument();
   });
 
-  it("tab Semua memanggil setLoc('semua')", () => {
+  it("pilih Semua di dropdown memanggil setLoc('semua')", () => {
     renderPage();
-    fireEvent.click(screen.getByText("Semua"));
+    fireEvent.change(screen.getByRole("combobox", { name: "Lokasi" }), { target: { value: "semua" } });
     expect(session.setLoc).toHaveBeenCalledWith("semua");
   });
 
-  it("memilih lokasi memanggil setLoc", () => {
+  it("memilih lokasi di dropdown memanggil setLoc", () => {
     renderPage();
-    fireEvent.click(screen.getByText("Cideng"));
+    fireEvent.change(screen.getByRole("combobox", { name: "Lokasi" }), { target: { value: "cideng" } });
     expect(session.setLoc).toHaveBeenCalledWith("cideng");
   });
 
@@ -96,7 +95,6 @@ describe("StokOpnamePage (hitung per produk)", () => {
     expect(items[1]).toHaveTextContent("D-02-OSK");
     expect(items[1]).toHaveTextContent("stok 3 pcs");
     expect(items[0]).toHaveTextContent("Belum dihitung");
-    expect(screen.getByText(/0\/2 produk dihitung/)).toBeInTheDocument();
   });
 
   it("status sudah dihitung TIDAK lagi memakai 'selisih' stok lama", () => {
@@ -398,16 +396,12 @@ describe("StokOpnamePage (hitung per produk)", () => {
     });
   });
 
-  it("panduan tampil sampai ditutup; tombol Cara pakai memunculkannya lagi", () => {
+  it("panduan tampil sampai ditutup (tidak ada tombol utk memunculkan lagi)", () => {
     session.guideDismissed = false;
-    const { unmount } = renderPage();
+    renderPage();
     fireEvent.click(screen.getByText("Mengerti, tutup"));
     expect(session.dismissGuide).toHaveBeenCalled();
-    unmount();
-    session.guideDismissed = true;
-    renderPage();
-    fireEvent.click(screen.getByText("Cara pakai"));
-    expect(session.showGuide).toHaveBeenCalled();
+    expect(screen.queryByText("Cara pakai")).not.toBeInTheDocument();
   });
 
   it("Mulai sesi baru meminta konfirmasi lalu reset penanda lokasi itu", () => {
@@ -449,7 +443,7 @@ describe("StokOpnamePage (hitung per produk)", () => {
     expect(within(withoutImage).getByText("—")).toBeInTheDocument();
   });
 
-  it("tombol lokasi menampilkan total pcs seluruh barang di lokasi itu", () => {
+  it("dropdown lokasi menampilkan total pcs seluruh barang di lokasi itu", () => {
     stokState.stokRows = [
       { id: "z1", kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 5, cideng: 2, tegalgubug: 1 },
       { id: "z2", kode: "D-02-OSK", size: "Midi", warna: "_", gudang: 10, cideng: 0, tegalgubug: 4 },
