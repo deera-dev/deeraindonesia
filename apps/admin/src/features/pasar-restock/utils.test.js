@@ -5,8 +5,11 @@ import {
   restockItemKey,
   restockTransferQty,
   isProdukBaru,
+  sortRestockList,
+  restockSortLabel,
   DEFAULT_TARGET_SERI,
   PRODUK_BARU_DAYS,
+  RESTOCK_SORTS,
 } from "./utils";
 
 describe("getDefaultTargetMarket", () => {
@@ -94,5 +97,51 @@ describe("isProdukBaru", () => {
 
   it("tanggal invalid -> tidak baru, tidak crash", () => {
     expect(isProdukBaru("bukan-tanggal", today)).toBe(false);
+  });
+});
+
+describe("restockSortLabel", () => {
+  it("urgensi -> Urgensi, selain itu -> Terbaru", () => {
+    expect(restockSortLabel("urgensi")).toBe("Urgensi");
+    expect(restockSortLabel("terbaru")).toBe("Terbaru");
+    expect(restockSortLabel(undefined)).toBe("Terbaru");
+  });
+});
+
+describe("RESTOCK_SORTS", () => {
+  it("terbaru duluan (jadi default)", () => {
+    expect(RESTOCK_SORTS[0]).toBe("terbaru");
+  });
+});
+
+// Admin: "bikin pusing, balikin lagi aja sortnya" -- default kembali ke
+// tanggal produksi terbaru, "Urgensi" tetap opsi tersedia.
+describe("sortRestockList", () => {
+  const list = [
+    { kode: "D-01-LAMA", tanggal: "2026-11-01", maxButuh: 1, anyHampirHabis: false },
+    { kode: "D-02-BARU", tanggal: "2026-11-20", maxButuh: 1, anyHampirHabis: false },
+    { kode: "D-03-MENDESAK", tanggal: "2026-11-10", maxButuh: 5, anyHampirHabis: true },
+    { kode: "D-04-NOTGL", maxButuh: 2, anyHampirHabis: false },
+  ];
+
+  it("default (terbaru): tanggal produksi paling baru duluan, tanpa tanggal di belakang", () => {
+    const sorted = sortRestockList(list);
+    expect(sorted.map((c) => c.kode)).toEqual(["D-02-BARU", "D-03-MENDESAK", "D-01-LAMA", "D-04-NOTGL"]);
+  });
+
+  it("urgensi: hampir habis duluan, lalu butuh terbesar, tie-break tanggal terbaru", () => {
+    const sorted = sortRestockList(list, "urgensi");
+    expect(sorted.map((c) => c.kode)).toEqual(["D-03-MENDESAK", "D-04-NOTGL", "D-02-BARU", "D-01-LAMA"]);
+  });
+
+  it("tidak mutasi array asli", () => {
+    const original = [...list];
+    sortRestockList(list, "urgensi");
+    expect(list).toEqual(original);
+  });
+
+  it("list kosong/undefined -> [] , tidak crash", () => {
+    expect(sortRestockList([])).toEqual([]);
+    expect(sortRestockList(undefined)).toEqual([]);
   });
 });

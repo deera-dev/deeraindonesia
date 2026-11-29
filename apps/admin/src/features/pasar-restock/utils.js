@@ -42,18 +42,48 @@ export function restockTransferQty(d) {
   return Math.max(0, Math.min(d.butuh ?? 0, d.gudangQty ?? 0));
 }
 
-// Kartu restock sekarang diurutkan berdasar urgensi (lihat get_pasar_restock
-// RPC), bukan tanggal produksi lagi — jadi produk baru butuh tanda sendiri
-// biar tetap kelihatan walau dia tidak lagi otomatis muncul di urutan atas.
-// Parse komponen Y-M-D langsung dari string (bukan `new Date(tanggal)`,
-// yang membaca tanggal-saja sbg UTC tengah malam dan bisa mundur sehari
-// kalau dibandingkan ke local date) — lihat §13 CLAUDE.md soal toISOString.
-export function isProdukBaru(tanggal, today = new Date()) {
-  if (!tanggal) return false;
+// Parse komponen Y-M-D langsung dari string (bukan `new Date(tanggal)`, yang
+// membaca tanggal-saja sbg UTC tengah malam dan bisa mundur sehari kalau
+// dibandingkan ke local date) — lihat §13 CLAUDE.md soal toISOString.
+function parseTanggalUTC(tanggal) {
+  if (!tanggal) return null;
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(tanggal));
-  if (!match) return false;
-  const produksiUTC = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  if (!match) return null;
+  return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+export function isProdukBaru(tanggal, today = new Date()) {
+  const produksiUTC = parseTanggalUTC(tanggal);
+  if (produksiUTC === null) return false;
   const todayUTC = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
   const days = (todayUTC - produksiUTC) / (1000 * 60 * 60 * 24);
   return days >= 0 && days <= PRODUK_BARU_DAYS;
+}
+
+export const RESTOCK_SORTS = ["terbaru", "urgensi"];
+
+export function restockSortLabel(sort) {
+  return sort === "urgensi" ? "Urgensi" : "Terbaru";
+}
+
+// Admin: "bikin pusing, balikin lagi aja sortnya" — default balik ke
+// tanggal produksi terbaru (urutan asli), "Urgensi" tetap disediakan sbg
+// pilihan karena infonya tetap berguna, bukan dihapus.
+export function sortRestockList(list, sortBy = "terbaru") {
+  const arr = [...(list ?? [])];
+  arr.sort((a, b) => {
+    if (sortBy === "urgensi") {
+      if (Boolean(a.anyHampirHabis) !== Boolean(b.anyHampirHabis)) return a.anyHampirHabis ? -1 : 1;
+      if ((a.maxButuh ?? 0) !== (b.maxButuh ?? 0)) return (b.maxButuh ?? 0) - (a.maxButuh ?? 0);
+    }
+    const at = parseTanggalUTC(a.tanggal);
+    const bt = parseTanggalUTC(b.tanggal);
+    if (at !== bt) {
+      if (at === null) return 1;
+      if (bt === null) return -1;
+      return bt - at;
+    }
+    return (b.kode ?? "").localeCompare(a.kode ?? "");
+  });
+  return arr;
 }

@@ -33,12 +33,13 @@ const detail = (o) => ({
   total: 20, target: 3, butuh: 2, menipis: true, hampirHabis: false, ...o,
 });
 const RESTOCK = [
-  { kode: "D-01-OSK", details: [detail({})], maxButuh: 2, anyHampirHabis: false },
+  { kode: "D-01-OSK", details: [detail({})], maxButuh: 2, anyHampirHabis: false, tanggal: "2026-02-01" },
   {
     kode: "D-06-HBS",
     details: [detail({ warna: "BIRU", marketQty: 0, total: 2, target: 2, butuh: 2, hampirHabis: true })],
     maxButuh: 2,
     anyHampirHabis: true,
+    tanggal: "2026-01-01",
   },
 ];
 const TIDAK = [{ kode: "D-02-SFN", details: [{ size: "Gamis", warna: "MERAH", marketQty: 5 }], totalMarketQty: 5 }];
@@ -62,7 +63,10 @@ beforeEach(() => {
   mockUseTargetSeriQty.mockImplementation((market) => ({ target: targetByMarket[market], setTarget: setTargetMock }));
   mockUseCreateTransfer.mockReturnValue(createTransferFn);
   createTransferFn.mockResolvedValue({ id: "t1" });
-  mockUseProducts.mockReturnValue({ products: [{ kode: "D-01-OSK", image: "https://x/d01.png" }], loading: false });
+  mockUseProducts.mockReturnValue({
+    products: [{ kode: "D-01-OSK", image: "https://res.cloudinary.com/x/image/upload/v1/d01.png" }],
+    loading: false,
+  });
 });
 
 describe("PasarRestockPage", () => {
@@ -133,6 +137,81 @@ describe("PasarRestockPage", () => {
     expect(card1.querySelector("img")).toHaveAttribute("src", expect.stringContaining("d01.png"));
     const card2 = screen.getByText("D-06-HBS").closest("div.bg-skin-card");
     expect(card2.querySelector("img")).toBeNull();
+  });
+
+  // Admin: "bikin pusing, balikin lagi aja sortnya ya atau buat fitur sort
+  // tapi defaultnya adalah berdasarkan produk terbaru" — default Terbaru,
+  // Urgensi tetap tersedia sbg pilihan.
+  describe("sort kartu restock (Terbaru default, Urgensi opsional)", () => {
+    const SORT_RESTOCK = [
+      { kode: "D-20-LAMA", details: [detail({})], maxButuh: 1, anyHampirHabis: false, tanggal: "2020-01-01" },
+      { kode: "D-21-BARU", details: [detail({})], maxButuh: 1, anyHampirHabis: false, tanggal: "2020-01-20" },
+      { kode: "D-22-MENDESAK", details: [detail({})], maxButuh: 9, anyHampirHabis: true, tanggal: "2020-01-05" },
+    ];
+
+    function cardOrder(section) {
+      return [...section.querySelectorAll("div.bg-skin-card")].map((c) => c.textContent);
+    }
+
+    it("tombol Terbaru aktif secara default", async () => {
+      const user = userEvent.setup();
+      mockUsePasarRestock.mockReturnValue({ restockList: SORT_RESTOCK, tidakBergerakList: [], loading: false });
+      renderPage();
+      await user.click(screen.getByRole("button", { name: "Cideng" }));
+      expect(screen.getByRole("button", { name: "Terbaru" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("button", { name: "Urgensi" })).toHaveAttribute("aria-pressed", "false");
+    });
+
+    it("default Terbaru: tanggal produksi paling baru duluan", async () => {
+      const user = userEvent.setup();
+      mockUsePasarRestock.mockReturnValue({ restockList: SORT_RESTOCK, tidakBergerakList: [], loading: false });
+      renderPage();
+      await user.click(screen.getByRole("button", { name: "Cideng" }));
+      const order = cardOrder(screen.getByText("Perlu Direstock").closest("section"));
+      expect(order[0]).toContain("D-21-BARU");
+      expect(order[1]).toContain("D-22-MENDESAK");
+      expect(order[2]).toContain("D-20-LAMA");
+    });
+
+    it("klik Urgensi: hampir habis & butuh terbesar duluan", async () => {
+      const user = userEvent.setup();
+      mockUsePasarRestock.mockReturnValue({ restockList: SORT_RESTOCK, tidakBergerakList: [], loading: false });
+      renderPage();
+      await user.click(screen.getByRole("button", { name: "Cideng" }));
+      await user.click(screen.getByRole("button", { name: "Urgensi" }));
+      const order = cardOrder(screen.getByText("Perlu Direstock").closest("section"));
+      expect(order[0]).toContain("D-22-MENDESAK");
+      expect(screen.getByRole("button", { name: "Urgensi" })).toHaveAttribute("aria-pressed", "true");
+    });
+  });
+
+  describe("klik foto produk -> buka lightbox full size", () => {
+    it("klik thumbnail membuka PhotoLightbox dgn foto resolusi lebih besar", async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await user.click(screen.getByRole("button", { name: "Cideng" }));
+      await user.click(screen.getByRole("button", { name: "Lihat foto D-01-OSK" }));
+      const lightboxImg = screen.getByAltText("Foto");
+      expect(lightboxImg).toHaveAttribute("src", expect.stringContaining("d01.png"));
+      expect(lightboxImg.getAttribute("src")).toContain("w_1400");
+    });
+
+    it("tutup lightbox dgn tombol close", async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await user.click(screen.getByRole("button", { name: "Cideng" }));
+      await user.click(screen.getByRole("button", { name: "Lihat foto D-01-OSK" }));
+      expect(screen.getByAltText("Foto")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Tutup" }));
+      expect(screen.queryByAltText("Foto")).toBeNull();
+    });
+
+    it("produk tanpa foto: tidak ada tombol lihat foto", async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await user.click(screen.getByRole("button", { name: "Cideng" }));
+      expect(screen.queryByRole("button", { name: "Lihat foto D-06-HBS" })).toBeNull();
+    });
   });
 
   it("menampilkan kartu tidak bergerak dari backend", async () => {
