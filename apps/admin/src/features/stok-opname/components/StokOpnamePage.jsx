@@ -196,57 +196,63 @@ export default function StokOpnamePage() {
   return (
     <main className="min-h-screen bg-skin-page text-skin-text pb-20 md:pb-6 md:pl-64">
       <header className="sticky top-0 z-30 bg-skin-card border-b-2 border-skin-bdr shadow-sm">
-        <div className="flex items-center justify-between gap-3 px-4 py-4 md:px-8">
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 md:px-8">
           <div className="min-w-0">
-            <h1 className="font-headline text-skin-accent-text text-xl leading-none">Stok Opname</h1>
-            <p className="text-xs text-skin-text4 mt-1">
+            <h1 className="font-headline text-skin-accent-text text-base leading-none">Stok Opname</h1>
+            <p className="text-[11px] text-skin-text4 mt-0.5">
               {loc ? (
                 <>
-                  Menghitung <b>{locLabelOf(loc)}</b> · {doneCount}/{sorted.length} produk
-                  dihitung
+                  Menghitung <b>{locLabelOf(loc)}</b> · {doneCount}/{sorted.length} produk dihitung
                 </>
               ) : (
                 "Pilih lokasi yang akan dihitung"
               )}
             </p>
           </div>
-          <div className="flex items-center gap-3 flex-shrink-0">
+          <div className="flex items-center gap-2.5 flex-shrink-0 flex-wrap justify-end">
             <button
               onClick={() => setShowPindahStok(true)}
-              className="text-xs underline text-skin-text3 whitespace-nowrap"
+              className="text-[11px] underline text-skin-text3 whitespace-nowrap"
             >
               Pindahkan Stok Lokasi
             </button>
             {loc && loc !== "semua" && (
               <button
                 onClick={() => setView(view === "hitung" ? "jadwal" : "hitung")}
-                className="text-xs underline text-skin-text3 whitespace-nowrap"
+                className="text-[11px] underline text-skin-text3 whitespace-nowrap"
               >
                 {view === "hitung" ? "Jadwal Cycle Count" : "← Kembali hitung"}
               </button>
             )}
             {guideDismissed && (
-              <button onClick={showGuide} className="text-xs underline text-skin-text3">
+              <button onClick={showGuide} className="text-[11px] underline text-skin-text3">
                 Cara pakai
               </button>
             )}
           </div>
         </div>
 
-        <div className="border-t border-skin-bdr-lt px-4 py-2 grid grid-cols-2 md:grid-cols-5 gap-2" role="group" aria-label="Lokasi">
+        <div
+          className="border-t border-skin-bdr-lt px-4 py-1.5 flex gap-1.5 overflow-x-auto"
+          role="group"
+          aria-label="Lokasi"
+        >
           {LOC_TABS.map((l) => (
             <button
               key={l.key}
               onClick={() => setLoc(l.key)}
               aria-pressed={loc === l.key}
-              className={`py-2 text-sm font-bold uppercase tracking-[0.06em] border-2 transition ${
+              className={`flex-shrink-0 px-2.5 py-1.5 text-xs font-bold uppercase tracking-[0.04em] border-2 whitespace-nowrap transition ${
                 loc === l.key
                   ? "bg-skin-accent border-skin-accent text-skin-on-accent"
                   : "border-skin-bdr text-skin-text3 hover:border-skin-accent"
               }`}
             >
               {l.label}
-              <span className="block text-[11px] font-semibold normal-case tracking-normal tabular-nums opacity-80" data-testid={`total-${l.key}`}>
+              <span
+                className="ml-1.5 font-semibold normal-case tracking-normal tabular-nums opacity-80"
+                data-testid={`total-${l.key}`}
+              >
                 {locTotals[l.key].toLocaleString("id-ID")} pcs
               </span>
             </button>
@@ -254,8 +260,8 @@ export default function StokOpnamePage() {
         </div>
 
         {loc && (
-          <div className="border-t border-skin-bdr-lt px-4 py-2 space-y-2">
-            <div className="h-1.5 bg-skin-bdr-lt" aria-hidden>
+          <div className="border-t border-skin-bdr-lt px-4 py-1.5 space-y-1.5">
+            <div className="h-1 bg-skin-bdr-lt" aria-hidden>
               <div
                 className="h-full bg-skin-accent transition-all"
                 style={{ width: `${sorted.length ? (doneCount / sorted.length) * 100 : 0}%` }}
@@ -264,7 +270,7 @@ export default function StokOpnamePage() {
             {riskyCount > 0 && filter !== "beresiko" && (
               <button
                 onClick={() => setFilter("beresiko")}
-                className="w-full text-left px-3 py-2 text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20 transition"
+                className="w-full text-left px-2.5 py-1.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20 transition"
               >
                 ⚠ {riskyCount} produk tercatat masih ada stok di {locLabelOf(loc)} tapi belum dihitung
                 sesi ini — kemungkinan fisiknya sudah tidak ada. Tap untuk cek.
@@ -275,26 +281,28 @@ export default function StokOpnamePage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari kode atau nama produk..."
-              className="w-full md:max-w-md bg-skin-page border border-skin-bdr px-3 py-2 text-sm text-skin-text focus:outline-none focus:border-skin-accent placeholder:text-skin-text4"
+              className="w-full md:max-w-md bg-skin-page border border-skin-bdr px-3 py-1.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent placeholder:text-skin-text4"
             />
-            <div className="flex gap-1.5 flex-wrap">
-              {FILTERS.map(([key, label]) => (
-                <button
-                  key={key}
-                  onClick={() => setFilter(key)}
-                  className={`px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.06em] border transition ${
-                    filter === key
-                      ? "bg-skin-accent border-skin-accent text-skin-on-accent"
-                      : "border-skin-bdr text-skin-text3"
-                  }`}
-                >
-                  {label}
-                  {key === "beresiko" && riskyCount > 0 ? ` (${riskyCount})` : ""}
-                </button>
-              ))}
+            <div className="flex items-center gap-2">
+              <div className="flex gap-1.5 overflow-x-auto flex-1 min-w-0">
+                {FILTERS.map(([key, label]) => (
+                  <button
+                    key={key}
+                    onClick={() => setFilter(key)}
+                    className={`flex-shrink-0 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.04em] border whitespace-nowrap transition ${
+                      filter === key
+                        ? "bg-skin-accent border-skin-accent text-skin-on-accent"
+                        : "border-skin-bdr text-skin-text3"
+                    }`}
+                  >
+                    {label}
+                    {key === "beresiko" && riskyCount > 0 ? ` (${riskyCount})` : ""}
+                  </button>
+                ))}
+              </div>
               {doneCount > 0 &&
                 (confirmReset ? (
-                  <span className="text-xs text-skin-text2 flex items-center gap-2 ml-auto">
+                  <span className="text-[11px] text-skin-text2 flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap">
                     Reset penanda {locLabelOf(loc)}?
                     <button
                       className="underline font-bold text-red-500"
@@ -316,7 +324,7 @@ export default function StokOpnamePage() {
                 ) : (
                   <button
                     onClick={() => setConfirmReset(true)}
-                    className="ml-auto text-xs underline text-skin-text3"
+                    className="flex-shrink-0 text-[11px] underline text-skin-text3 whitespace-nowrap"
                   >
                     Mulai sesi baru
                   </button>
