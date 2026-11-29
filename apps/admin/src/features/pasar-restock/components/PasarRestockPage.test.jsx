@@ -21,6 +21,11 @@ vi.mock("../hooks", () => ({
   useCreateTransfer: (...a) => mockUseCreateTransfer(...a),
 }));
 
+const mockUseProducts = vi.fn();
+vi.mock("@deera/shared/features/products/hooks", () => ({
+  useProducts: (...a) => mockUseProducts(...a),
+}));
+
 import PasarRestockPage from "./PasarRestockPage";
 
 const detail = (o) => ({
@@ -57,6 +62,7 @@ beforeEach(() => {
   mockUseTargetSeriQty.mockImplementation((market) => ({ target: targetByMarket[market], setTarget: setTargetMock }));
   mockUseCreateTransfer.mockReturnValue(createTransferFn);
   createTransferFn.mockResolvedValue({ id: "t1" });
+  mockUseProducts.mockReturnValue({ products: [{ kode: "D-01-OSK", image: "https://x/d01.png" }], loading: false });
 });
 
 describe("PasarRestockPage", () => {
@@ -77,6 +83,16 @@ describe("PasarRestockPage", () => {
     expect(section).toHaveTextContent("Midi · HITAM");
     expect(section).toHaveTextContent("Hampir Habis · bawa 2");
     expect(section).toHaveTextContent("bawa balik ke gudang dulu");
+  });
+
+  it("menampilkan foto produk kalau ada, tidak render <img> kalau produk tidak punya foto", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole("button", { name: "Cideng" }));
+    const card1 = screen.getByText("D-01-OSK").closest("div.bg-skin-card");
+    expect(card1.querySelector("img")).toHaveAttribute("src", expect.stringContaining("d01.png"));
+    const card2 = screen.getByText("D-06-HBS").closest("div.bg-skin-card");
+    expect(card2.querySelector("img")).toBeNull();
   });
 
   it("menampilkan kartu tidak bergerak dari backend", async () => {
