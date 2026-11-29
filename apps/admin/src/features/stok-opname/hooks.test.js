@@ -160,8 +160,6 @@ describe("useStokOpnameSession", () => {
 
     act(() => result.current.dismissGuide());
     expect(result.current.guideDismissed).toBe(true);
-    act(() => result.current.showGuide());
-    expect(result.current.guideDismissed).toBe(false);
   });
 
   it("counted dibentuk dari baris shared (bukan Zustand lokal lagi)", () => {

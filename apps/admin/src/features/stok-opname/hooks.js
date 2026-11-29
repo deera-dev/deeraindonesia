@@ -68,7 +68,6 @@ export function useStokOpnameSession() {
   const guideDismissed = useStokOpnameSessionStore((s) => s.guideDismissed);
   const setLoc = useStokOpnameSessionStore((s) => s.setLoc);
   const dismissGuide = useStokOpnameSessionStore((s) => s.dismissGuide);
-  const showGuide = useStokOpnameSessionStore((s) => s.showGuide);
 
   const { user } = useAuth();
   useStokOpnameCountedRealtime();
@@ -84,5 +83,5 @@ export function useStokOpnameSession() {
     return resetMutation.mutateAsync(location);
   }
 
-  return { loc, counted, guideDismissed, setLoc, markCounted, resetCounted, dismissGuide, showGuide };
+  return { loc, counted, guideDismissed, setLoc, markCounted, resetCounted, dismissGuide };
 }

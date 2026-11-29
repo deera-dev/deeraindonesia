@@ -49,9 +49,12 @@ const FILTERS = [
   ["beresiko", "⚠ Ada stok, belum dihitung"],
 ];
 
+// Badge solid (bukan translucent di atas skin-card) -- translucent kontras-nya
+// ilang kalau produk tidak punya foto (background placeholder sama warnanya
+// dgn badge), admin: "badge belum dihitungnya ga keliatan".
 const STATUS_UI = {
-  belum: ["Belum dihitung", "text-skin-text2 border-skin-bdr"],
-  sudah: ["✓ Sudah dihitung", "text-emerald-600 border-emerald-500/50"],
+  belum: ["Belum dihitung", "bg-slate-600 text-white"],
+  sudah: ["✓ Sudah dihitung", "bg-emerald-600 text-white"],
 };
 
 export default function StokOpnamePage() {
@@ -63,7 +66,7 @@ export default function StokOpnamePage() {
   const planOverflow = usePlanOpnameOverflow();
   const checkSemua = useCheckStokSemua();
   const [confirmAsk, setConfirmAsk] = useState(null);
-  const { loc, counted, guideDismissed, setLoc, markCounted, resetCounted, dismissGuide, showGuide } =
+  const { loc, counted, guideDismissed, setLoc, markCounted, resetCounted, dismissGuide } =
     useStokOpnameSession();
 
   const [search, setSearch] = useState("");
@@ -197,18 +200,7 @@ export default function StokOpnamePage() {
     <main className="min-h-screen bg-skin-page text-skin-text pb-20 md:pb-6 md:pl-64">
       <header className="sticky top-0 z-30 bg-skin-card border-b-2 border-skin-bdr shadow-sm">
         <div className="flex items-center justify-between gap-3 px-4 py-2.5 md:px-8">
-          <div className="min-w-0">
-            <h1 className="font-headline text-skin-accent-text text-base leading-none">Stok Opname</h1>
-            <p className="text-[11px] text-skin-text4 mt-0.5">
-              {loc ? (
-                <>
-                  Menghitung <b>{locLabelOf(loc)}</b> · {doneCount}/{sorted.length} produk dihitung
-                </>
-              ) : (
-                "Pilih lokasi yang akan dihitung"
-              )}
-            </p>
-          </div>
+          <h1 className="font-headline text-skin-accent-text text-base leading-none flex-shrink-0">Stok Opname</h1>
           <div className="flex items-center gap-2.5 flex-shrink-0 flex-wrap justify-end">
             <button
               onClick={() => setShowPindahStok(true)}
@@ -224,39 +216,25 @@ export default function StokOpnamePage() {
                 {view === "hitung" ? "Jadwal Cycle Count" : "← Kembali hitung"}
               </button>
             )}
-            {guideDismissed && (
-              <button onClick={showGuide} className="text-[11px] underline text-skin-text3">
-                Cara pakai
-              </button>
-            )}
           </div>
         </div>
 
-        <div
-          className="border-t border-skin-bdr-lt px-4 py-1.5 flex gap-1.5 overflow-x-auto"
-          role="group"
-          aria-label="Lokasi"
-        >
-          {LOC_TABS.map((l) => (
-            <button
-              key={l.key}
-              onClick={() => setLoc(l.key)}
-              aria-pressed={loc === l.key}
-              className={`flex-shrink-0 px-2.5 py-1.5 text-xs font-bold uppercase tracking-[0.04em] border-2 whitespace-nowrap transition ${
-                loc === l.key
-                  ? "bg-skin-accent border-skin-accent text-skin-on-accent"
-                  : "border-skin-bdr text-skin-text3 hover:border-skin-accent"
-              }`}
-            >
-              {l.label}
-              <span
-                className="ml-1.5 font-semibold normal-case tracking-normal tabular-nums opacity-80"
-                data-testid={`total-${l.key}`}
-              >
-                {locTotals[l.key].toLocaleString("id-ID")} pcs
-              </span>
-            </button>
-          ))}
+        <div className="border-t border-skin-bdr-lt px-4 py-2">
+          <select
+            aria-label="Lokasi"
+            value={loc ?? ""}
+            onChange={(e) => setLoc(e.target.value)}
+            className="w-full bg-skin-card border-2 border-skin-bdr px-3 py-2 text-sm font-bold uppercase tracking-[0.04em] text-skin-text focus:outline-none focus:border-skin-accent"
+          >
+            <option value="" disabled>
+              Pilih lokasi
+            </option>
+            {LOC_TABS.map((l) => (
+              <option key={l.key} value={l.key} data-testid={`total-${l.key}`}>
+                {l.label} · {locTotals[l.key].toLocaleString("id-ID")} pcs
+              </option>
+            ))}
+          </select>
         </div>
 
         {loc && (
@@ -386,7 +364,7 @@ export default function StokOpnamePage() {
                         <div className="w-full h-full flex items-center justify-center text-skin-text4 text-3xl">—</div>
                       )}
                       <span
-                        className={`absolute top-1.5 left-1.5 px-2 py-0.5 text-[11px] font-semibold shadow ${STATUS_UI[st][1]} bg-skin-card/90`}
+                        className={`absolute top-1.5 left-1.5 px-2 py-0.5 text-[11px] font-semibold shadow ${STATUS_UI[st][1]}`}
                       >
                         {STATUS_UI[st][0]}
                       </span>
