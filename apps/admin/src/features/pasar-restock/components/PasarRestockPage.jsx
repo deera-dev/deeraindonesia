@@ -139,6 +139,12 @@ function RestockCard({ card, market, selected, onToggle, image }) {
                   Gudang cuma ada {d.gudangQty} — bisa kirim {transferQty} dari butuh {d.butuh}.
                 </p>
               )}
+              {d.pendingQty > 0 && (
+                <p className="text-[10px] text-sky-600/80">
+                  {d.pendingQty} pcs sudah di transfer pending ke {marketLabel(market)} — jangan dibuat
+                  dobel.
+                </p>
+              )}
             </div>
           );
         })}
