@@ -79,6 +79,20 @@ describe("PasarRestockPage", () => {
     expect(section).toHaveTextContent("bawa balik ke gudang dulu");
   });
 
+  it("menampilkan catatan kalau sebagian/semua kebutuhan sudah dalam transfer pending", async () => {
+    mockUsePasarRestock.mockReturnValue({
+      restockList: [
+        { kode: "D-09-XYZ", details: [detail({ pendingQty: 1 })], maxButuh: 2, anyHampirHabis: false },
+      ],
+      tidakBergerakList: [],
+      loading: false,
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole("button", { name: "Cideng" }));
+    expect(screen.getByText(/1 pcs sudah di transfer pending ke Cideng/)).toBeInTheDocument();
+  });
+
   it("menampilkan kartu tidak bergerak dari backend", async () => {
     const user = userEvent.setup();
     renderPage();
