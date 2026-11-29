@@ -5,6 +5,7 @@ import { useProducts } from "@deera/shared/features/products/hooks";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
+import PhotoLightbox from "../../../shared/components/PhotoLightbox";
 import { usePasarRestock, useTargetSeriQty, useCreateTransfer } from "../hooks";
 import {
   getDefaultTargetMarket,
@@ -13,6 +14,10 @@ import {
   TIDAK_BERGERAK_DAYS,
   restockItemKey,
   restockTransferQty,
+  isProdukBaru,
+  sortRestockList,
+  restockSortLabel,
+  RESTOCK_SORTS,
 } from "../utils";
 
 function MarketPicker({ market, onChange }) {
@@ -39,27 +44,46 @@ function detailLabel(d) {
   return d.warna ? `${d.size} · ${d.warna}` : d.size;
 }
 
-function ProductThumb({ image, kode }) {
+function ProductThumb({ image, kode, onOpen }) {
+  if (!image) {
+    return <div className="w-12 h-12 shrink-0 bg-skin-raised overflow-hidden" />;
+  }
   return (
-    <div className="w-12 h-12 shrink-0 bg-skin-raised overflow-hidden">
-      {image ? (
-        <img
-          src={cldUrl(image, { width: 96 })}
-          alt={kode}
-          loading="lazy"
-          className="w-full h-full object-cover"
-        />
-      ) : null}
-    </div>
+    <button
+      type="button"
+      onClick={() => onOpen(image)}
+      className="relative w-12 h-12 shrink-0 bg-skin-raised overflow-hidden"
+      aria-label={`Lihat foto ${kode}`}
+    >
+      <img
+        src={cldUrl(image, { width: 96 })}
+        alt={kode}
+        loading="lazy"
+        className="w-full h-full object-cover"
+      />
+      <span className="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-black/45 flex items-center justify-center pointer-events-none">
+        <svg viewBox="0 0 20 20" className="w-2 h-2 text-white" fill="none" stroke="currentColor" strokeWidth="2">
+          <circle cx="8.5" cy="8.5" r="5.5" />
+          <line x1="16" y1="16" x2="12.5" y2="12.5" strokeLinecap="round" />
+        </svg>
+      </span>
+    </button>
   );
 }
 
-function RestockCard({ card, market, selected, onToggle, image }) {
+function RestockCard({ card, market, selected, onToggle, image, onOpenImage }) {
   return (
     <div className="bg-skin-card border border-skin-bdr p-3 space-y-2 h-full">
       <div className="flex items-center gap-2">
-        <ProductThumb image={image} kode={card.kode} />
-        <p className="font-semibold text-sm text-skin-text">{card.kode}</p>
+        <ProductThumb image={image} kode={card.kode} onOpen={onOpenImage} />
+        <p className="font-semibold text-sm text-skin-text flex items-center gap-1.5">
+          {card.kode}
+          {isProdukBaru(card.tanggal) && (
+            <span className="text-[9px] font-editorial tracking-[0.08em] uppercase px-1.5 py-0.5 bg-sky-500/10 text-sky-600 border border-sky-500/30">
+              Baru
+            </span>
+          )}
+        </p>
       </div>
       <div className="divide-y divide-skin-bdr-lt">
         {card.details.map((d) => {
@@ -153,11 +177,11 @@ function RestockCard({ card, market, selected, onToggle, image }) {
   );
 }
 
-function TidakBergerakCard({ card, image }) {
+function TidakBergerakCard({ card, image, onOpenImage }) {
   return (
     <div className="bg-skin-card border border-skin-bdr p-3 space-y-2 h-full">
       <div className="flex items-center gap-2">
-        <ProductThumb image={image} kode={card.kode} />
+        <ProductThumb image={image} kode={card.kode} onOpen={onOpenImage} />
         <p className="font-semibold text-sm text-skin-text">{card.kode}</p>
       </div>
       <div className="flex flex-wrap gap-1.5">
@@ -189,6 +213,9 @@ export default function PasarRestockPage() {
   const createTransfer = useCreateTransfer();
   const [selected, setSelected] = useState(new Map());
   const [submitting, setSubmitting] = useState(false);
+  const [sortBy, setSortBy] = useState("terbaru");
+  const [lightboxImage, setLightboxImage] = useState(null);
+  const sortedRestockList = useMemo(() => sortRestockList(restockList, sortBy), [restockList, sortBy]);
 
   // Ganti pasar -> selection item lama (pasar sebelumnya) tidak relevan lagi.
   function handleMarketChange(m) {
@@ -295,7 +322,24 @@ export default function PasarRestockPage() {
               )}
             </h2>
             {restockList.length > 0 && (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex gap-1">
+                  {RESTOCK_SORTS.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setSortBy(s)}
+                      aria-pressed={sortBy === s}
+                      className={`px-2 py-1 text-[10px] font-editorial tracking-[0.08em] uppercase border transition ${
+                        sortBy === s
+                          ? "border-skin-accent text-skin-accent-text bg-skin-gold"
+                          : "border-skin-bdr text-skin-text3 hover:text-skin-text"
+                      }`}
+                    >
+                      {restockSortLabel(s)}
+                    </button>
+                  ))}
+                </div>
                 <button
                   type="button"
                   onClick={selectAll}
@@ -324,7 +368,7 @@ export default function PasarRestockPage() {
             </p>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-3 items-stretch">
-              {restockList.map((card) => (
+              {sortedRestockList.map((card) => (
                 <RestockCard
                   key={card.kode}
                   card={card}
@@ -332,6 +376,7 @@ export default function PasarRestockPage() {
                   selected={selected}
                   onToggle={toggleItem}
                   image={imageByKode[card.kode]}
+                  onOpenImage={setLightboxImage}
                 />
               ))}
             </div>
@@ -354,7 +399,12 @@ export default function PasarRestockPage() {
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-3 items-stretch">
               {tidakBergerakList.map((card) => (
-                <TidakBergerakCard key={card.kode} card={card} image={imageByKode[card.kode]} />
+                <TidakBergerakCard
+                  key={card.kode}
+                  card={card}
+                  image={imageByKode[card.kode]}
+                  onOpenImage={setLightboxImage}
+                />
               ))}
             </div>
           )}
@@ -364,6 +414,13 @@ export default function PasarRestockPage() {
       <BackToTop />
       <AdminSidebar />
       <AdminBottomNav />
+
+      <PhotoLightbox
+        images={lightboxImage ? [cldUrl(lightboxImage, { width: 1400 })] : []}
+        index={lightboxImage ? 0 : null}
+        onClose={() => setLightboxImage(null)}
+        onNavigate={() => {}}
+      />
     </main>
   );
 }
