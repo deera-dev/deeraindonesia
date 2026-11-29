@@ -8,6 +8,10 @@ const useJahitDikerjakanQueryMock = vi.fn();
 const useBukuQueryMock = vi.fn();
 const useCycleCountCheckedQueryMock = vi.fn();
 const useCycleCountKategoriQueryMock = vi.fn();
+const useStokOpnameCountedQueryMock = vi.fn();
+const useMarkStokOpnameCountedMutationMock = vi.fn();
+const useResetStokOpnameCountedMutationMock = vi.fn();
+const useStokOpnameCountedRealtimeMock = vi.fn();
 vi.mock("./queries", () => ({
   useBukuPotonganQuery: (...a) => useBukuQueryMock(...a),
   useStokWarnaAllQuery: (...a) => useStokWarnaAllQueryMock(...a),
@@ -15,8 +19,17 @@ vi.mock("./queries", () => ({
   useJahitDikerjakanQuery: (...a) => useJahitDikerjakanQueryMock(...a),
   useCycleCountCheckedQuery: (...a) => useCycleCountCheckedQueryMock(...a),
   useCycleCountKategoriQuery: (...a) => useCycleCountKategoriQueryMock(...a),
+  useStokOpnameCountedQuery: (...a) => useStokOpnameCountedQueryMock(...a),
+  useMarkStokOpnameCountedMutation: (...a) => useMarkStokOpnameCountedMutationMock(...a),
+  useResetStokOpnameCountedMutation: (...a) => useResetStokOpnameCountedMutationMock(...a),
+  useStokOpnameCountedRealtime: (...a) => useStokOpnameCountedRealtimeMock(...a),
 }));
 
+const useAuthMock = vi.fn();
+vi.mock("@deera/shared/features/auth/hooks", () => ({
+  useAuth: (...a) => useAuthMock(...a),
+  displayName: (user) => (user ? "DENNY" : "-"),
+}));
 
 const {
   useBukuPotonganInfo,
@@ -27,11 +40,22 @@ const {
   useCycleCountDueList,
 } = await import("./hooks");
 
+const markMutateAsync = vi.fn();
+const resetMutateAsync = vi.fn();
+
 beforeEach(() => {
   useStokWarnaAllQueryMock.mockReset();
   useSaveStokOpnameMutationMock.mockReset();
   useJahitDikerjakanQueryMock.mockReset();
-  useStokOpnameSessionStore.setState({ loc: null, counted: {}, guideDismissed: false });
+  useStokOpnameSessionStore.setState({ loc: null, guideDismissed: false });
+
+  useAuthMock.mockReturnValue({ user: { email: "admin@deera.id" } });
+  useStokOpnameCountedQueryMock.mockReturnValue({ data: [] });
+  markMutateAsync.mockReset().mockResolvedValue({});
+  resetMutateAsync.mockReset().mockResolvedValue({});
+  useMarkStokOpnameCountedMutationMock.mockReturnValue({ mutateAsync: markMutateAsync });
+  useResetStokOpnameCountedMutationMock.mockReturnValue({ mutateAsync: resetMutateAsync });
+  useStokOpnameCountedRealtimeMock.mockReset();
 });
 
 describe("useStokWarnaAll", () => {
@@ -124,23 +148,55 @@ describe("useCycleCountDueList", () => {
   });
 });
 
+// "counted" (progress hitung) sekarang shared lintas akun lewat tabel
+// stok_opname_counted (lihat queries.js) -- cuma loc & guideDismissed yg
+// tetap preferensi lokal per device (store.js).
 describe("useStokOpnameSession", () => {
-  it("lokasi, penanda sudah dihitung, panduan", () => {
+  it("lokasi & panduan tetap lokal (store), lepas dari progress hitung", () => {
     const { result } = renderHook(() => useStokOpnameSession());
     expect(result.current.loc).toBeNull();
     act(() => result.current.setLoc("cideng"));
     expect(result.current.loc).toBe("cideng");
 
-    act(() => result.current.markCounted("cideng", "D-01", -2));
-    expect(result.current.counted.cideng["D-01"].selisih).toBe(-2);
-    expect(result.current.counted.gudang).toBeUndefined();
-
-    act(() => result.current.resetCounted("cideng"));
-    expect(result.current.counted.cideng).toEqual({});
-
     act(() => result.current.dismissGuide());
     expect(result.current.guideDismissed).toBe(true);
     act(() => result.current.showGuide());
     expect(result.current.guideDismissed).toBe(false);
+  });
+
+  it("counted dibentuk dari baris shared (bukan Zustand lokal lagi)", () => {
+    useStokOpnameCountedQueryMock.mockReturnValue({
+      data: [{ location: "cideng", kode: "D-01", selisih: -2, checked_at: "2026-11-29T00:00:00.000Z" }],
+    });
+    const { result } = renderHook(() => useStokOpnameSession());
+    expect(result.current.counted.cideng["D-01"].selisih).toBe(-2);
+    expect(result.current.counted.gudang).toBeUndefined();
+  });
+
+  it("markCounted memanggil mutateAsync dgn location/kode/selisih + email & nama user yg sedang login", async () => {
+    const { result } = renderHook(() => useStokOpnameSession());
+    await act(async () => {
+      await result.current.markCounted("cideng", "D-01", -2);
+    });
+    expect(markMutateAsync).toHaveBeenCalledWith({
+      location: "cideng",
+      kode: "D-01",
+      selisih: -2,
+      email: "admin@deera.id",
+      name: "DENNY",
+    });
+  });
+
+  it("resetCounted memanggil mutateAsync dgn location", async () => {
+    const { result } = renderHook(() => useStokOpnameSession());
+    await act(async () => {
+      await result.current.resetCounted("cideng");
+    });
+    expect(resetMutateAsync).toHaveBeenCalledWith("cideng");
+  });
+
+  it("subscribe ke realtime supaya progress tersinkron antar akun", () => {
+    renderHook(() => useStokOpnameSession());
+    expect(useStokOpnameCountedRealtimeMock).toHaveBeenCalled();
   });
 });

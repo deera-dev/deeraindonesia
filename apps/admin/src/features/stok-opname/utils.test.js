@@ -18,6 +18,7 @@ import {
   productLocTotal,
   productStatus,
   isRiskyUncounted,
+  countedRowsToMap,
   bukuCompare,
   stokAllTotal,
   pendingWarnaPcs,
@@ -346,6 +347,28 @@ describe("isRiskyUncounted", () => {
   it("stok cuma ada di lokasi lain (bukan lokasi yg sedang di-opname) -> tidak berisiko", () => {
     const rows = [{ kode: "K", size: "Midi", warna: "HITAM", gudang: 0, cideng: 5, tegalgubug: 0 }];
     expect(isRiskyUncounted("K", {}, rows, "gudang")).toBe(false);
+  });
+});
+
+// Reshape baris dari tabel shared stok_opname_counted ke bentuk
+// { [location]: { [kode]: {at, selisih} } } yg dipakai StokOpnamePage --
+// admin: "saya mau semua akun sync, jadi progressnya sama".
+describe("countedRowsToMap", () => {
+  it("mengelompokkan per lokasi lalu per kode", () => {
+    const rows = [
+      { location: "gudang", kode: "D-01", selisih: -2, checked_at: "2026-11-29T00:00:00Z" },
+      { location: "gudang", kode: "D-02", selisih: 0, checked_at: "2026-11-28T00:00:00Z" },
+      { location: "cideng", kode: "D-01", selisih: 1, checked_at: "2026-11-27T00:00:00Z" },
+    ];
+    const map = countedRowsToMap(rows);
+    expect(Object.keys(map.gudang)).toEqual(["D-01", "D-02"]);
+    expect(map.gudang["D-01"]).toEqual({ at: "2026-11-29T00:00:00Z", selisih: -2 });
+    expect(map.cideng["D-01"].selisih).toBe(1);
+  });
+
+  it("[] / undefined -> {}", () => {
+    expect(countedRowsToMap([])).toEqual({});
+    expect(countedRowsToMap(undefined)).toEqual({});
   });
 });
 

@@ -153,3 +153,41 @@ export async function fetchBukuPotongan() {
   if (error) throw error;
   return data ?? { rows: {}, sizes: {}, kodes: {} };
 }
+
+// Progress stok opname (produk mana yg sudah dihitung sesi ini) — dulu
+// Zustand persist LOCAL per device, admin: "saya mau semua akun sync,
+// jadi progressnya sama, jadi ga ada yang saling tiban" — sekarang shared
+// lewat tabel ini + Realtime (lihat subscribeStokOpnameCounted).
+export async function fetchStokOpnameCounted() {
+  const { data, error } = await supabase.from("stok_opname_counted").select("location, kode, selisih, checked_at");
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function markStokOpnameCounted({ location, kode, selisih, email, name }) {
+  const { error } = await supabase.from("stok_opname_counted").upsert(
+    {
+      location,
+      kode,
+      selisih: selisih ?? null,
+      checked_by_email: email ?? null,
+      checked_by_name: name ?? null,
+      checked_at: new Date().toISOString(),
+    },
+    { onConflict: "location,kode" },
+  );
+  if (error) throw error;
+}
+
+export async function resetStokOpnameCounted(location) {
+  const { error } = await supabase.from("stok_opname_counted").delete().eq("location", location);
+  if (error) throw error;
+}
+
+export function subscribeStokOpnameCounted(onChange) {
+  const channel = supabase
+    .channel("stok-opname-counted")
+    .on("postgres_changes", { event: "*", schema: "public", table: "stok_opname_counted" }, onChange)
+    .subscribe();
+  return () => supabase.removeChannel(channel);
+}
