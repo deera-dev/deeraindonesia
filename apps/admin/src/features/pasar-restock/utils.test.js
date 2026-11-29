@@ -4,7 +4,9 @@ import {
   marketLabel,
   restockItemKey,
   restockTransferQty,
+  isProdukBaru,
   DEFAULT_TARGET_SERI,
+  PRODUK_BARU_DAYS,
 } from "./utils";
 
 describe("getDefaultTargetMarket", () => {
@@ -64,5 +66,33 @@ describe("restockTransferQty", () => {
 
   it("field hilang -> fallback ke 0, tidak crash", () => {
     expect(restockTransferQty({})).toBe(0);
+  });
+});
+
+// Kartu restock sekarang diurutkan berdasar urgensi, bukan tanggal produksi
+// lagi -- produk baru butuh tanda sendiri (lihat RestockCard) biar tetap
+// kelihatan walau dia bukan yang paling mendesak.
+describe("isProdukBaru", () => {
+  const today = new Date("2026-11-29T12:00:00");
+
+  it("tanggal produksi hari ini -> baru", () => {
+    expect(isProdukBaru("2026-11-29", today)).toBe(true);
+  });
+
+  it(`tanggal produksi ${PRODUK_BARU_DAYS} hari lalu -> masih baru (batas)`, () => {
+    expect(isProdukBaru("2026-11-15", today)).toBe(true);
+  });
+
+  it(`tanggal produksi lebih dari ${PRODUK_BARU_DAYS} hari lalu -> tidak baru`, () => {
+    expect(isProdukBaru("2026-11-10", today)).toBe(false);
+  });
+
+  it("tidak ada tanggal (produk tanpa riwayat produksi) -> tidak baru", () => {
+    expect(isProdukBaru(null, today)).toBe(false);
+    expect(isProdukBaru(undefined, today)).toBe(false);
+  });
+
+  it("tanggal invalid -> tidak baru, tidak crash", () => {
+    expect(isProdukBaru("bukan-tanggal", today)).toBe(false);
   });
 });

@@ -13,6 +13,7 @@ import {
   TIDAK_BERGERAK_DAYS,
   restockItemKey,
   restockTransferQty,
+  isProdukBaru,
 } from "../utils";
 
 function MarketPicker({ market, onChange }) {
@@ -59,7 +60,14 @@ function RestockCard({ card, market, selected, onToggle, image }) {
     <div className="bg-skin-card border border-skin-bdr p-3 space-y-2 h-full">
       <div className="flex items-center gap-2">
         <ProductThumb image={image} kode={card.kode} />
-        <p className="font-semibold text-sm text-skin-text">{card.kode}</p>
+        <p className="font-semibold text-sm text-skin-text flex items-center gap-1.5">
+          {card.kode}
+          {isProdukBaru(card.tanggal) && (
+            <span className="text-[9px] font-editorial tracking-[0.08em] uppercase px-1.5 py-0.5 bg-sky-500/10 text-sky-600 border border-sky-500/30">
+              Baru
+            </span>
+          )}
+        </p>
       </div>
       <div className="divide-y divide-skin-bdr-lt">
         {card.details.map((d) => {

@@ -99,6 +99,32 @@ describe("PasarRestockPage", () => {
     expect(screen.getByText(/1 pcs sudah di transfer pending ke Cideng/)).toBeInTheDocument();
   });
 
+  it("menampilkan tanda Baru kalau produksi masih dalam window PRODUK_BARU_DAYS, tidak kalau sudah lama/tidak ada tanggal", async () => {
+    const now = new Date();
+    const recent = new Date(now);
+    recent.setDate(recent.getDate() - 1);
+    const old = new Date(now);
+    old.setDate(old.getDate() - 30);
+    mockUsePasarRestock.mockReturnValue({
+      restockList: [
+        { kode: "D-10-NEW", details: [detail({})], maxButuh: 2, anyHampirHabis: false, tanggal: recent.toISOString().slice(0, 10) },
+        { kode: "D-11-OLD", details: [detail({})], maxButuh: 2, anyHampirHabis: false, tanggal: old.toISOString().slice(0, 10) },
+        { kode: "D-12-NOTGL", details: [detail({})], maxButuh: 2, anyHampirHabis: false },
+      ],
+      tidakBergerakList: [],
+      loading: false,
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole("button", { name: "Cideng" }));
+    const cardBaru = screen.getByText("D-10-NEW").closest("div.bg-skin-card");
+    expect(cardBaru).toHaveTextContent("Baru");
+    const cardLama = screen.getByText("D-11-OLD").closest("div.bg-skin-card");
+    expect(cardLama).not.toHaveTextContent("Baru");
+    const cardNoTanggal = screen.getByText("D-12-NOTGL").closest("div.bg-skin-card");
+    expect(cardNoTanggal).not.toHaveTextContent("Baru");
+  });
+
   it("menampilkan foto produk kalau ada, tidak render <img> kalau produk tidak punya foto", async () => {
     const user = userEvent.setup();
     renderPage();

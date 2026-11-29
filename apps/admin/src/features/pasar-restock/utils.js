@@ -5,6 +5,7 @@
 // default awal/fallback.
 export const DEFAULT_TARGET_SERI = { cideng: 2, tegalgubug: 3 };
 export const TIDAK_BERGERAK_DAYS = 14;
+export const PRODUK_BARU_DAYS = 14;
 
 export const MARKETS = ["cideng", "tegalgubug"];
 
@@ -39,4 +40,20 @@ export function restockItemKey(kode, size, warna) {
 // akan menciptakan stok dari udara di pasar tujuan.
 export function restockTransferQty(d) {
   return Math.max(0, Math.min(d.butuh ?? 0, d.gudangQty ?? 0));
+}
+
+// Kartu restock sekarang diurutkan berdasar urgensi (lihat get_pasar_restock
+// RPC), bukan tanggal produksi lagi — jadi produk baru butuh tanda sendiri
+// biar tetap kelihatan walau dia tidak lagi otomatis muncul di urutan atas.
+// Parse komponen Y-M-D langsung dari string (bukan `new Date(tanggal)`,
+// yang membaca tanggal-saja sbg UTC tengah malam dan bisa mundur sehari
+// kalau dibandingkan ke local date) — lihat §13 CLAUDE.md soal toISOString.
+export function isProdukBaru(tanggal, today = new Date()) {
+  if (!tanggal) return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(tanggal));
+  if (!match) return false;
+  const produksiUTC = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  const todayUTC = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  const days = (todayUTC - produksiUTC) / (1000 * 60 * 60 * 24);
+  return days >= 0 && days <= PRODUK_BARU_DAYS;
 }
