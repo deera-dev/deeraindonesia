@@ -155,6 +155,18 @@ export function productStatus(counted) {
   return counted ? "sudah" : "belum";
 }
 
+// Reshape baris dari tabel stok_opname_counted (shared, lihat queries.js
+// useStokOpnameCountedQuery) ke bentuk { [location]: { [kode]: {at, selisih} } }
+// yang dipakai StokOpnamePage — sama persis bentuk state lama di Zustand
+// persist, supaya logic di komponen tidak perlu berubah.
+export function countedRowsToMap(rows) {
+  const map = {};
+  for (const r of rows ?? []) {
+    (map[r.location] ??= {})[r.kode] = { at: r.checked_at, selisih: r.selisih };
+  }
+  return map;
+}
+
 // Admin: "kita suka ga sadar ga ada kode B karena fisiknya udah ga ada di
 // gudang" — admin menghitung dgn menyusuri barang FISIK yg kelihatan, jadi
 // produk yg fisiknya sudah hilang (dicuri/rusak/dsb) gampang terlewat

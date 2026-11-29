@@ -149,7 +149,7 @@ export default function StokOpnamePage() {
         }
         await saveStokOpname({ changed, stokRows: allStokRows, products });
       }
-      markCounted("semua", openKode, 0);
+      await markCounted("semua", openKode, 0);
       toast.success(`${openKode} tersimpan (semua lokasi)`);
       setOpenKode(null);
     } catch (err) {
@@ -182,7 +182,7 @@ export default function StokOpnamePage() {
       if (Object.keys(changed).length > 0) {
         await saveStokOpname({ changed, stokRows: allStokRows, products });
       }
-      markCounted(loc, openKode, selisih);
+      await markCounted(loc, openKode, selisih);
       toast.success(`${openKode} tersimpan${selisih ? ` (stok ${selisih > 0 ? "+" : ""}${selisih})` : ""}`);
       if (selisih) {
         setRiwayatSelisih({ kode: openKode, nama: openProduct?.nama ?? openKode, selisih });
@@ -298,9 +298,13 @@ export default function StokOpnamePage() {
                     Reset penanda {locLabelOf(loc)}?
                     <button
                       className="underline font-bold text-red-500"
-                      onClick={() => {
-                        resetCounted(loc);
+                      onClick={async () => {
                         setConfirmReset(false);
+                        try {
+                          await resetCounted(loc);
+                        } catch (err) {
+                          toast.error("Gagal reset sesi: " + err.message);
+                        }
                       }}
                     >
                       Ya
@@ -344,61 +348,68 @@ export default function StokOpnamePage() {
         )}
 
         {loc && showHitung && !loading && (
-          <ul className="space-y-2 lg:space-y-0 lg:grid lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 lg:gap-3">
+          <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3">
             {visible.map((p) => {
               const rows = stokByKode[p.kode] ?? [];
               const c = locCounted[p.kode];
               const st = productStatus(c);
               const pend = pendingWarnaPcs(rows, loc);
+              const berisiko = isRiskyUncounted(p.kode, locCounted, rows, loc);
+              const buk = bukuCompare(buku, p.kode, rows);
               return (
                 <li key={p.kode}>
                   <button
                     onClick={() => setOpenKode(p.kode)}
-                    className="w-full flex items-center justify-between gap-3 px-4 py-3 bg-skin-card border border-skin-bdr text-left hover:border-skin-accent transition"
+                    className={`w-full h-full flex flex-col overflow-hidden bg-skin-card border-2 text-left transition ${
+                      berisiko
+                        ? "border-amber-500/60 hover:border-amber-500"
+                        : "border-skin-bdr hover:border-skin-accent"
+                    }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="flex-shrink-0 w-20 h-20 bg-skin-raised overflow-hidden">
-                        {p.image ? (
-                          <img
-                            src={cldUrl(p.image, { width: 160 })}
-                            alt={p.kode}
-                            loading="lazy"
-                            className="object-cover w-full h-full"
-                          />
-                        ) : (
-                          <span className="w-full h-full flex items-center justify-center text-skin-text4 text-xs">—</span>
-                        )}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="font-mono text-sm font-bold text-skin-text">{p.kode}</p>
-                        <p className="text-xs text-skin-text3 truncate">{p.nama}</p>
-                        {bukuSummary(buku, p.kode) && (
-                          <p className="text-[11px] text-skin-text3 mt-0.5">
-                            📒 Buku potongan: seharusnya {bukuSummary(buku, p.kode).seharusnya} pcs
-                          </p>
-                        )}
-                        {pend > 0 && (
-                          <p className="text-[11px] text-red-500 font-bold mt-0.5">⚠ {pend} pcs belum masukin warna</p>
-                        )}
-                      </div>
-                    </div>
-                    <div className="text-right flex-shrink-0">
-                      <p className="text-sm font-bold tabular-nums">stok {productLocTotal(rows, loc)} pcs</p>
+                    <div className="relative aspect-square bg-skin-raised overflow-hidden">
+                      {p.image ? (
+                        <img
+                          src={cldUrl(p.image, { width: 320 })}
+                          alt={p.kode}
+                          loading="lazy"
+                          className="object-cover w-full h-full"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-skin-text4 text-3xl">—</div>
+                      )}
                       <span
-                        className={`inline-block mt-1 px-2 py-0.5 text-[11px] font-semibold border ${STATUS_UI[st][1]}`}
+                        className={`absolute top-1.5 left-1.5 px-2 py-0.5 text-[11px] font-semibold shadow ${STATUS_UI[st][1]} bg-skin-card/90`}
                       >
                         {STATUS_UI[st][0]}
                       </span>
-                      {bukuCompare(buku, p.kode, rows) && (
+                      {berisiko && (
+                        <span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-amber-500 text-white flex items-center justify-center text-sm font-bold shadow">
+                          ⚠
+                        </span>
+                      )}
+                    </div>
+                    <div className="p-2.5 flex-1 flex flex-col gap-1">
+                      <p className="font-mono text-base font-bold text-skin-text leading-tight">{p.kode}</p>
+                      <p className="text-xs text-skin-text3 truncate">{p.nama}</p>
+                      <p className="text-sm font-bold tabular-nums text-skin-text">
+                        stok {productLocTotal(rows, loc)} pcs
+                      </p>
+                      {bukuSummary(buku, p.kode) && (
+                        <p className="text-[11px] text-skin-text3">
+                          📒 Buku potongan: seharusnya {bukuSummary(buku, p.kode).seharusnya} pcs
+                        </p>
+                      )}
+                      {buk && (
                         <p
-                          className={`text-[11px] mt-1 font-semibold ${
-                            bukuCompare(buku, p.kode, rows).selisih === 0 ? "text-emerald-600" : "text-amber-600"
+                          className={`text-[11px] font-semibold ${
+                            buk.selisih === 0 ? "text-emerald-600" : "text-amber-600"
                           }`}
                         >
-                          {bukuCompare(buku, p.kode, rows).selisih === 0
-                            ? "✓ cocok buku"
-                            : `⚠ beda buku ${bukuCompare(buku, p.kode, rows).selisih > 0 ? "+" : ""}${bukuCompare(buku, p.kode, rows).selisih}`}
+                          {buk.selisih === 0 ? "✓ cocok buku" : `⚠ beda buku ${buk.selisih > 0 ? "+" : ""}${buk.selisih}`}
                         </p>
+                      )}
+                      {pend > 0 && (
+                        <p className="text-[11px] text-red-500 font-bold">⚠ {pend} pcs belum masukin warna</p>
                       )}
                     </div>
                   </button>

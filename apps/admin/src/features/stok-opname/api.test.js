@@ -16,6 +16,10 @@ const {
   planOpnameOverflow,
   fetchCycleCountChecked,
   fetchCycleCountKategori,
+  fetchStokOpnameCounted,
+  markStokOpnameCounted,
+  resetStokOpnameCounted,
+  subscribeStokOpnameCounted,
 } = await import("./api");
 const { syntheticStokId } = await import("./utils");
 
@@ -389,5 +393,69 @@ describe("planOpnameOverflow (hitungan di backend)", () => {
   it("throws saat error", async () => {
     supabaseMock.rpc.mockResolvedValueOnce({ data: null, error: new Error("x") });
     await expect(planOpnameOverflow({ kode: "K", loc: "cideng", changes: [{ size: "M", warna: "A", next: 1 }] })).rejects.toThrow("x");
+  });
+});
+
+// Progress stok opname shared lintas akun (bukan Zustand persist lokal
+// lagi) -- admin: "saya mau semua akun sync, jadi progressnya sama".
+describe("fetchStokOpnameCounted / markStokOpnameCounted / resetStokOpnameCounted", () => {
+  it("fetchStokOpnameCounted mengambil semua baris", async () => {
+    const rows = [{ location: "gudang", kode: "D-01", selisih: 0, checked_at: "2026-11-29" }];
+    supabaseMock.from.mockReturnValue(makeBuilder({ data: rows, error: null }));
+    expect(await fetchStokOpnameCounted()).toBe(rows);
+    expect(supabaseMock.from).toHaveBeenCalledWith("stok_opname_counted");
+  });
+
+  it("fetchStokOpnameCounted mengembalikan [] saat data null", async () => {
+    supabaseMock.from.mockReturnValue(makeBuilder({ data: null, error: null }));
+    expect(await fetchStokOpnameCounted()).toEqual([]);
+  });
+
+  it("fetchStokOpnameCounted melempar error", async () => {
+    supabaseMock.from.mockReturnValue(makeBuilder({ data: null, error: new Error("boom") }));
+    await expect(fetchStokOpnameCounted()).rejects.toThrow("boom");
+  });
+
+  it("markStokOpnameCounted upsert dgn onConflict location,kode", async () => {
+    const builder = makeBuilder({ data: null, error: null });
+    supabaseMock.from.mockReturnValue(builder);
+    await markStokOpnameCounted({ location: "gudang", kode: "D-01", selisih: -2, email: "a@b.com", name: "A" });
+    expect(supabaseMock.from).toHaveBeenCalledWith("stok_opname_counted");
+    expect(builder.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        location: "gudang",
+        kode: "D-01",
+        selisih: -2,
+        checked_by_email: "a@b.com",
+        checked_by_name: "A",
+      }),
+      { onConflict: "location,kode" },
+    );
+  });
+
+  it("markStokOpnameCounted melempar error", async () => {
+    supabaseMock.from.mockReturnValue(makeBuilder({ data: null, error: new Error("gagal upsert") }));
+    await expect(markStokOpnameCounted({ location: "gudang", kode: "D-01" })).rejects.toThrow("gagal upsert");
+  });
+
+  it("resetStokOpnameCounted menghapus baris berdasar location saja", async () => {
+    const builder = makeBuilder({ data: null, error: null });
+    supabaseMock.from.mockReturnValue(builder);
+    await resetStokOpnameCounted("gudang");
+    expect(builder.delete).toHaveBeenCalled();
+    expect(builder.eq).toHaveBeenCalledWith("location", "gudang");
+  });
+
+  it("resetStokOpnameCounted melempar error", async () => {
+    supabaseMock.from.mockReturnValue(makeBuilder({ data: null, error: new Error("gagal hapus") }));
+    await expect(resetStokOpnameCounted("gudang")).rejects.toThrow("gagal hapus");
+  });
+
+  it("subscribeStokOpnameCounted mendengar perubahan tabel, unsubscribe melepas channel", () => {
+    const unsub = subscribeStokOpnameCounted(vi.fn());
+    const channel = supabaseMock.channel.mock.results[0].value;
+    expect(channel.on.mock.calls[0][1]).toEqual({ event: "*", schema: "public", table: "stok_opname_counted" });
+    unsub();
+    expect(supabaseMock.removeChannel).toHaveBeenCalledWith(channel);
   });
 });

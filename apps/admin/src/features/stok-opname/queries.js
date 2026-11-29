@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   fetchAllStokWarna,
@@ -8,6 +9,10 @@ import {
   fetchBukuPotongan,
   fetchCycleCountChecked,
   fetchCycleCountKategori,
+  fetchStokOpnameCounted,
+  markStokOpnameCounted,
+  resetStokOpnameCounted,
+  subscribeStokOpnameCounted,
 } from "./api";
 import { produkKeys } from "../produk/queries";
 
@@ -17,6 +22,7 @@ export const stokOpnameKeys = {
   bukuPotongan: ["stok-opname", "buku-potongan"],
   cycleCountChecked: ["stok-opname", "cycle-count-checked"],
   cycleCountKategori: (days) => ["stok-opname", "cycle-count-kategori", days],
+  counted: ["stok-opname", "counted"],
 };
 
 export function useStokWarnaAllQuery() {
@@ -79,4 +85,44 @@ export function usePlanOpnameOverflowMutation() {
 
 export function useCheckStokSemuaMutation() {
   return useMutation({ mutationFn: checkStokSemua });
+}
+
+export function useStokOpnameCountedQuery() {
+  return useQuery({ queryKey: stokOpnameKeys.counted, queryFn: fetchStokOpnameCounted });
+}
+
+export function useMarkStokOpnameCountedMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: markStokOpnameCounted,
+    onSuccess: () => qc.invalidateQueries({ queryKey: stokOpnameKeys.counted }),
+  });
+}
+
+export function useResetStokOpnameCountedMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: resetStokOpnameCounted,
+    onSuccess: () => qc.invalidateQueries({ queryKey: stokOpnameKeys.counted }),
+  });
+}
+
+// Admin: "saya mau semua akun sync, jadi progressnya sama, jadi ga ada
+// yang saling tiban" — tanpa ini, device lain baru lihat progress terbaru
+// setelah refetch manual (ganti tab, dsb). Debounce 400ms spt
+// useNgorderRealtime (ngorder/queries.js) supaya banyak event beruntun
+// (mis. setelah "Mulai sesi baru") tidak membanjiri invalidate.
+export function useStokOpnameCountedRealtime() {
+  const qc = useQueryClient();
+  useEffect(() => {
+    let timer = null;
+    const unsubscribe = subscribeStokOpnameCounted(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => qc.invalidateQueries({ queryKey: stokOpnameKeys.counted }), 400);
+    });
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [qc]);
 }
