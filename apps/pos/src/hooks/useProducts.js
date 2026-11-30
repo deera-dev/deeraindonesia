@@ -4,7 +4,11 @@ import { syncProducts, syncStok } from "../lib/sync";
 import { supabase } from "@deera/shared/lib/supabase";
 
 async function loadEnriched() {
-  const products = await db.products.toArray();
+  // "discontinued" = sold out permanen (admin: produk lama yg sudah tidak
+  // akan ada lagi) -- disembunyikan dari kasir & EditSaleModal (fallback
+  // ke stok tak terbatas kalau produk di transaksi lama sudah discontinued,
+  // lihat maxByLocFor di EditSaleModal.jsx).
+  const products = (await db.products.toArray()).filter((p) => !p.discontinued);
   let stokRows = await db.stok_warna.toArray();
 
   if (products.length > 0 && stokRows.length === 0) {

@@ -17,6 +17,7 @@ import {
   useSoldQtyMap,
   useProductBadges,
   useDeleteProductCascade,
+  useToggleProductDiscontinued,
   usePushNotification,
   useProductFilter,
 } from "../hooks";
@@ -41,6 +42,7 @@ export default function AdminPage() {
   const soldQtyMap = useSoldQtyMap();
   const badges = useProductBadges();
   const deleteProductCascade = useDeleteProductCascade();
+  const toggleProductDiscontinued = useToggleProductDiscontinued();
   const {
     applied: appliedFilter,
     draft: draftFilter,
@@ -114,6 +116,17 @@ export default function AdminPage() {
     } finally {
       setDeleting(false);
     }
+  }
+
+  async function handleToggleDiscontinued(product, nextDiscontinued) {
+    await toggleProductDiscontinued(product.kode, nextDiscontinued, product);
+    invalidateProducts();
+    setEditing(null);
+    toast.success(
+      nextDiscontinued
+        ? `${product.kode} ditandai sold out permanen — disembunyikan dari list aktif.`
+        : `${product.kode} diaktifkan kembali.`,
+    );
   }
 
   async function handleShareWA(product) {
@@ -431,6 +444,9 @@ export default function AdminPage() {
                   setEditing(null);
                 }
               : undefined
+          }
+          onToggleDiscontinued={
+            editing !== "new" ? (next) => handleToggleDiscontinued(editing, next) : undefined
           }
           onSaved={(msg) => {
             setEditing(null);

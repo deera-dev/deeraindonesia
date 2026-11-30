@@ -931,6 +931,59 @@ describe("deleteProductCascade", () => {
   });
 });
 
+// Admin: "fitur sold out atau barang udah ga ready lagi dan udah ga
+// bakal ada lagi ... kalau button ini diklik, produk tersebut
+// dihilangkan aja dari list produk active, tapi nanti bisa tetap
+// dilihat" -- beda dari "HABIS" (badge stok=0, otomatis, bisa pulih),
+// ini status manual permanen, produk TIDAK dihapus.
+describe("toggleProductDiscontinued", () => {
+  it("set discontinued=true & discontinued_at terisi, catat audit log 'nonaktifkan'", async () => {
+    const { toggleProductDiscontinued } = await import("./api");
+    const productsBuilder = makeBuilder({ data: null, error: null });
+    setupFromMock({ products: productsBuilder });
+
+    await toggleProductDiscontinued("D-01-OSK", true, { nama: "Gamis Lama" });
+
+    expect(productsBuilder.update).toHaveBeenCalledWith(
+      expect.objectContaining({ discontinued: true, discontinued_at: expect.any(String) }),
+    );
+    expect(productsBuilder.eq).toHaveBeenCalledWith("kode", "D-01-OSK");
+    expect(logHistoryMock).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "nonaktifkan", category: "produk", kode: "D-01-OSK", nama: "Gamis Lama" }),
+    );
+  });
+
+  it("set discontinued=false -> discontinued_at null, catat audit log 'aktifkan'", async () => {
+    const { toggleProductDiscontinued } = await import("./api");
+    const productsBuilder = makeBuilder({ data: null, error: null });
+    setupFromMock({ products: productsBuilder });
+
+    await toggleProductDiscontinued("D-01-OSK", false, { nama: "Gamis Lama" });
+
+    expect(productsBuilder.update).toHaveBeenCalledWith(
+      expect.objectContaining({ discontinued: false, discontinued_at: null }),
+    );
+    expect(logHistoryMock).toHaveBeenCalledWith(expect.objectContaining({ action: "aktifkan" }));
+  });
+
+  it("fallback nama ke kode kalau productMeta tidak dikasih", async () => {
+    const { toggleProductDiscontinued } = await import("./api");
+    setupFromMock({ products: makeBuilder({ data: null, error: null }) });
+
+    await toggleProductDiscontinued("D-01-OSK", true);
+
+    expect(logHistoryMock).toHaveBeenCalledWith(expect.objectContaining({ nama: "D-01-OSK" }));
+  });
+
+  it("melempar error kalau update gagal", async () => {
+    const { toggleProductDiscontinued } = await import("./api");
+    setupFromMock({ products: makeBuilder({ data: null, error: new Error("boom") }) });
+
+    await expect(toggleProductDiscontinued("D-01-OSK", true)).rejects.toThrow("boom");
+    expect(logHistoryMock).not.toHaveBeenCalled();
+  });
+});
+
 describe("fetchProductBadges (logika lencana di backend)", () => {
   beforeEach(() => resetSupabaseMock(supabaseMock));
 

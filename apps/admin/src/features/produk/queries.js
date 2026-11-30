@@ -11,6 +11,7 @@ import {
   fetchProducedByKode,
   saveProduct,
   deleteProductCascade,
+  toggleProductDiscontinued,
 } from "./api";
 
 export const produkKeys = {
@@ -134,6 +135,16 @@ export function useDeleteProductCascadeMutation() {
   const invalidateProducts = useInvalidateProducts();
   return useMutation({
     mutationFn: (kode) => deleteProductCascade(kode),
+    onSuccess: () => invalidateProdukQueries(queryClient, invalidateProducts),
+  });
+}
+
+export function useToggleProductDiscontinuedMutation() {
+  const queryClient = useQueryClient();
+  const invalidateProducts = useInvalidateProducts();
+  return useMutation({
+    mutationFn: ({ kode, discontinued, productMeta }) =>
+      toggleProductDiscontinued(kode, discontinued, productMeta),
     onSuccess: () => invalidateProdukQueries(queryClient, invalidateProducts),
   });
 }

@@ -47,11 +47,19 @@ export default function ProductCard({
             src={cldUrl(p.image, { width: 320 })}
             alt={p.kode}
             loading="lazy"
-            className="object-cover w-full h-full"
+            className={`object-cover w-full h-full ${p.discontinued ? "grayscale opacity-60" : ""}`}
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-skin-text4 text-3xl">
             —
+          </div>
+        )}
+
+        {p.discontinued && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/35">
+            <span className="px-3 py-1 bg-slate-800 text-white text-xs font-bold tracking-[0.1em] uppercase -rotate-6 shadow-lg">
+              Sold Out Permanen
+            </span>
           </div>
         )}
 

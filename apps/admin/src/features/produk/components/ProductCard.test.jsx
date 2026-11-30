@@ -188,4 +188,19 @@ describe("ProductCard — hasStok (permintaan Denny 2026-09: jangan HABIS kalau 
       expect(screen.queryByText(/Keep/)).toBeNull();
     });
   });
+
+  // Admin: "fitur sold out atau barang udah ga ready lagi dan udah ga
+  // bakal ada lagi" — beda dari "HABIS" (badge stok, otomatis).
+  describe("sold out permanen (discontinued)", () => {
+    it("menampilkan overlay 'Sold Out Permanen' & foto digrayscale saat product.discontinued", () => {
+      renderCard({ product: { ...PRODUCT, discontinued: true } });
+      expect(screen.getByText("Sold Out Permanen")).toBeInTheDocument();
+      expect(screen.getByAltText("D-01-OSK")).toHaveClass("grayscale");
+    });
+
+    it("tidak ada overlay saat product.discontinued falsy", () => {
+      renderCard();
+      expect(screen.queryByText("Sold Out Permanen")).toBeNull();
+    });
+  });
 });

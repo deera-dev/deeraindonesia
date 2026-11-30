@@ -9,6 +9,7 @@ import {
   useProducedByKodeQuery,
   useSaveProductMutation,
   useDeleteProductCascadeMutation,
+  useToggleProductDiscontinuedMutation,
 } from "./queries";
 import { useProductFilterStore, DEFAULT_PRODUCT_FILTER } from "./store";
 
@@ -84,6 +85,11 @@ export function useSaveProduct() {
 export function useDeleteProductCascade() {
   const { mutateAsync } = useDeleteProductCascadeMutation();
   return (kode) => mutateAsync(kode);
+}
+
+export function useToggleProductDiscontinued() {
+  const { mutateAsync } = useToggleProductDiscontinuedMutation();
+  return (kode, discontinued, productMeta) => mutateAsync({ kode, discontinued, productMeta });
 }
 
 export function useProductFilter() {

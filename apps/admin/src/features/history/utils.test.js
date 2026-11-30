@@ -12,7 +12,7 @@ import {
 describe("ACTION_META", () => {
   it("mengandung entry untuk semua aksi standar", () => {
     const requiredKeys = [
-      "tambah", "edit", "hapus",
+      "tambah", "edit", "hapus", "nonaktifkan", "aktifkan",
       "transfer-buat", "transfer-approve", "transfer-reject",
       "stok-opname", "batch-produksi", "hpp-simpan", "hpp-hapus",
       "bahan-beli", "bahan-pinjam", "bahan-hapus",

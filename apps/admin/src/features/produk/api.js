@@ -295,6 +295,28 @@ export async function saveProduct({
   return payload;
 }
 
+// Admin: "fitur sold out atau barang udah ga ready lagi dan udah ga bakal
+// ada lagi ... kalau button ini diklik, produk tersebut dihilangkan aja
+// dari list produk active, tapi nanti bisa tetap dilihat" — beda dari
+// "HABIS" (badge otomatis dari stok=0, bisa direstock lagi), ini status
+// manual permanen. Produk tetap ADA (tidak dihapus), cuma disembunyikan
+// dari grid utama Admin & picker POS by default (lihat filterAndSortProducts
+// & apps/pos/src/hooks/useProducts.js) — Catalog TIDAK difilter (sengaja).
+export async function toggleProductDiscontinued(kode, discontinued, productMeta) {
+  const { error } = await supabase
+    .from("products")
+    .update({ discontinued, discontinued_at: discontinued ? new Date().toISOString() : null })
+    .eq("kode", kode);
+  if (error) throw error;
+  await logHistory({
+    action: discontinued ? "nonaktifkan" : "aktifkan",
+    category: "produk",
+    kode,
+    nama: productMeta?.nama ?? kode,
+    snapshot: { discontinued },
+  });
+}
+
 export async function deleteProductCascade(kode) {
   await supabase.from("produksi_batch").delete().eq("kode_produk", kode);
   await supabase.from("expected_stok").delete().eq("kode", kode);

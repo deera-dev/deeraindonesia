@@ -169,6 +169,47 @@ describe("ProductForm", () => {
     });
   });
 
+  // Admin: "fitur sold out atau barang udah ga ready lagi dan udah ga
+  // bakal ada lagi ... kalau button ini diklik, produk tersebut
+  // dihilangkan aja dari list produk active, tapi nanti bisa tetap
+  // dilihat, bisa dengan filter".
+  describe("sold out permanen (discontinued)", () => {
+    it("tombol toggle TIDAK muncul saat onToggleDiscontinued undefined", () => {
+      renderForm({ product: EDIT_PRODUCT });
+      expect(screen.queryByText(/Sold Out Permanen/)).toBeNull();
+      expect(screen.queryByText(/Aktifkan Kembali/)).toBeNull();
+    });
+
+    it("tombol toggle TIDAK muncul di mode tambah walau prop dikasih (bukan edit)", () => {
+      renderForm({ onToggleDiscontinued: vi.fn() });
+      expect(screen.queryByText(/Tandai Sold Out Permanen/)).toBeNull();
+    });
+
+    it("produk aktif: tombol 'Tandai Sold Out Permanen' muncul, klik memanggil onToggleDiscontinued(true)", async () => {
+      const onToggleDiscontinued = vi.fn().mockResolvedValue();
+      renderForm({ product: EDIT_PRODUCT, onToggleDiscontinued });
+      const btn = screen.getByText(/Tandai Sold Out Permanen/);
+      fireEvent.click(btn);
+      expect(onToggleDiscontinued).toHaveBeenCalledWith(true);
+      await waitFor(() => expect(screen.queryByText("Memproses...")).toBeNull());
+    });
+
+    it("produk discontinued: label berbalik jadi 'Aktifkan Kembali', klik memanggil onToggleDiscontinued(false) + badge status tampil di header", () => {
+      const onToggleDiscontinued = vi.fn().mockResolvedValue();
+      renderForm({ product: { ...EDIT_PRODUCT, discontinued: true }, onToggleDiscontinued });
+      expect(screen.getByText("Sold Out Permanen")).toBeInTheDocument();
+      fireEvent.click(screen.getByText(/Aktifkan Kembali/));
+      expect(onToggleDiscontinued).toHaveBeenCalledWith(false);
+    });
+
+    it("gagal toggle -> tampilkan pesan error, tidak menutup form", async () => {
+      const onToggleDiscontinued = vi.fn().mockRejectedValue(new Error("network down"));
+      renderForm({ product: EDIT_PRODUCT, onToggleDiscontinued });
+      fireEvent.click(screen.getByText(/Tandai Sold Out Permanen/));
+      await waitFor(() => expect(screen.getByText(/Gagal ubah status: network down/)).toBeInTheDocument());
+    });
+  });
+
   describe("kode produk", () => {
     it("input kodeAngka strips non-digit", () => {
       const { container } = renderForm();
