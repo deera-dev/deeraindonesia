@@ -12,7 +12,7 @@ const inputCls =
   "w-full bg-skin-card border-2 border-skin-bdr px-4 py-3 text-skin-text text-base tracking-wide focus:outline-none focus:border-skin-accent disabled:opacity-40 disabled:bg-skin-page placeholder:text-skin-text4 transition";
 const labelCls = "block text-sm tracking-[0.2em] text-skin-text2 mb-2 uppercase";
 
-export default function ProductForm({ product, onClose, onSaved, onDelete }) {
+export default function ProductForm({ product, onClose, onSaved, onDelete, onToggleDiscontinued }) {
   const isEdit = !!product;
   const [originalKode] = useState(product?.kode ?? "");
   const saveProduct = useSaveProduct();
@@ -59,6 +59,7 @@ export default function ProductForm({ product, onClose, onSaved, onDelete }) {
   );
 
   const [saving, setSaving] = useState(false);
+  const [togglingDiscontinued, setTogglingDiscontinued] = useState(false);
   const [errMsg, setErrMsg] = useState("");
   const [videoErr, setVideoErr] = useState("");
   const [showOrphanStokConfirm, setShowOrphanStokConfirm] = useState(false);
@@ -154,6 +155,22 @@ export default function ProductForm({ product, onClose, onSaved, onDelete }) {
     }
   }
 
+  // Beda dari badge "HABIS" (dihitung otomatis dari stok=0, bisa direstock
+  // kapan saja) -- ini status manual PERMANEN: "barang udah ga ready lagi
+  // dan udah ga bakal ada lagi". Produk tetap ADA (tidak dihapus), cuma
+  // disembunyikan dari grid utama Admin & picker POS by default.
+  async function handleToggleDiscontinued() {
+    setTogglingDiscontinued(true);
+    setErrMsg("");
+    try {
+      await onToggleDiscontinued(!product.discontinued);
+    } catch (err) {
+      setErrMsg("Gagal ubah status: " + (err.message ?? String(err)));
+    } finally {
+      setTogglingDiscontinued(false);
+    }
+  }
+
   const orphanWarnas = (() => {
     if (!isEdit || stokLoading) return new Set();
     const currentSet = new Set(warna.length > 0 ? warna : ["_"]);
@@ -194,8 +211,13 @@ export default function ProductForm({ product, onClose, onSaved, onDelete }) {
         className="relative bg-skin-card w-full max-w-2xl mx-auto border-t-2 md:border-2 border-skin-bdr shadow-xl flex flex-col h-[100dvh] md:h-auto md:max-h-[90dvh]"
       >
         <div className="flex-shrink-0 flex items-center justify-between px-5 py-4 border-b-2 border-skin-bdr">
-          <h2 className="text-skin-accent-text text-2xl leading-none font-headline">
+          <h2 className="text-skin-accent-text text-2xl leading-none font-headline flex items-center gap-2">
             {isEdit ? "Edit Produk" : "Tambah Produk"}
+            {isEdit && product.discontinued && (
+              <span className="text-[11px] font-sans tracking-[0.1em] uppercase px-2 py-0.5 bg-slate-600 text-white">
+                Sold Out Permanen
+              </span>
+            )}
           </h2>
           <button
             type="button"
@@ -410,6 +432,24 @@ export default function ProductForm({ product, onClose, onSaved, onDelete }) {
               Batal
             </button>
           </div>
+          {isEdit && onToggleDiscontinued && (
+            <button
+              type="button"
+              onClick={handleToggleDiscontinued}
+              disabled={saving || togglingDiscontinued}
+              className={`w-full py-3 border-2 text-sm tracking-[0.2em] uppercase transition disabled:opacity-40 ${
+                product.discontinued
+                  ? "border-emerald-500 text-emerald-600 hover:bg-emerald-500 hover:text-white"
+                  : "border-amber-500 text-amber-600 hover:bg-amber-500 hover:text-white"
+              }`}
+            >
+              {togglingDiscontinued
+                ? "Memproses..."
+                : product.discontinued
+                  ? "↺ Aktifkan Kembali"
+                  : "⊘ Tandai Sold Out Permanen"}
+            </button>
+          )}
           {isEdit && onDelete && (
             <button
               type="button"

@@ -10,6 +10,7 @@ const fetchDikirimByKode = vi.fn();
 const fetchSalesDetailByKode = vi.fn();
 const saveProduct = vi.fn();
 const deleteProductCascade = vi.fn();
+const toggleProductDiscontinued = vi.fn();
 vi.mock("./api", () => ({
   fetchStokMap: (...args) => fetchStokMap(...args),
   fetchStokWarnaByKode: (...args) => fetchStokWarnaByKode(...args),
@@ -18,6 +19,7 @@ vi.mock("./api", () => ({
   fetchSalesDetailByKode: (...args) => fetchSalesDetailByKode(...args),
   saveProduct: (...args) => saveProduct(...args),
   deleteProductCascade: (...args) => deleteProductCascade(...args),
+  toggleProductDiscontinued: (...args) => toggleProductDiscontinued(...args),
 }));
 
 const invalidateProductsMock = vi.fn();
@@ -34,6 +36,7 @@ const {
   useSalesDetailByKodeQuery,
   useSaveProductMutation,
   useDeleteProductCascadeMutation,
+  useToggleProductDiscontinuedMutation,
 } = await import("./queries");
 
 beforeEach(() => {
@@ -44,6 +47,7 @@ beforeEach(() => {
   fetchSalesDetailByKode.mockReset();
   saveProduct.mockReset();
   deleteProductCascade.mockReset();
+  toggleProductDiscontinued.mockReset();
   invalidateProductsMock.mockReset();
 });
 
@@ -198,5 +202,25 @@ describe("useDeleteProductCascadeMutation", () => {
 
     expect(deleteProductCascade).toHaveBeenCalledWith("D-01-OSK");
     expect(invalidateProductsMock).toHaveBeenCalled();
+  });
+});
+
+describe("useToggleProductDiscontinuedMutation", () => {
+  it("memanggil toggleProductDiscontinued, invalidateProducts(), & invalidateQueries stokMap saat sukses", async () => {
+    toggleProductDiscontinued.mockResolvedValue(undefined);
+    const queryClient = createTestQueryClient();
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+
+    const { result } = renderHook(() => useToggleProductDiscontinuedMutation(), {
+      wrapper: createQueryWrapper(queryClient),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({ kode: "D-01-OSK", discontinued: true, productMeta: { nama: "Gamis" } });
+    });
+
+    expect(toggleProductDiscontinued).toHaveBeenCalledWith("D-01-OSK", true, { nama: "Gamis" });
+    expect(invalidateProductsMock).toHaveBeenCalled();
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: produkKeys.stokMap });
   });
 });

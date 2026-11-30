@@ -8,6 +8,7 @@ const useDikirimByKodeQuery = vi.fn();
 const useSalesDetailByKodeQuery = vi.fn();
 const useSaveProductMutation = vi.fn();
 const useDeleteProductCascadeMutation = vi.fn();
+const useToggleProductDiscontinuedMutation = vi.fn();
 vi.mock("./queries", () => ({
   useStokMapQuery: (...args) => useStokMapQuery(...args),
   useStokWarnaByKodeQuery: (...args) => useStokWarnaByKodeQuery(...args),
@@ -16,6 +17,7 @@ vi.mock("./queries", () => ({
   useSalesDetailByKodeQuery: (...args) => useSalesDetailByKodeQuery(...args),
   useSaveProductMutation: (...args) => useSaveProductMutation(...args),
   useDeleteProductCascadeMutation: (...args) => useDeleteProductCascadeMutation(...args),
+  useToggleProductDiscontinuedMutation: (...args) => useToggleProductDiscontinuedMutation(...args),
 }));
 
 const {
@@ -26,6 +28,7 @@ const {
   useSalesDetailByKode,
   useSaveProduct,
   useDeleteProductCascade,
+  useToggleProductDiscontinued,
   usePushNotification,
 } = await import("./hooks");
 
@@ -37,6 +40,7 @@ beforeEach(() => {
   useSalesDetailByKodeQuery.mockReset();
   useSaveProductMutation.mockReset();
   useDeleteProductCascadeMutation.mockReset();
+  useToggleProductDiscontinuedMutation.mockReset();
 });
 
 describe("useStokMap", () => {
@@ -172,6 +176,22 @@ describe("useDeleteProductCascade", () => {
     await result.current("D-99-OSK");
 
     expect(mutateAsync).toHaveBeenCalledWith("D-99-OSK");
+  });
+});
+
+describe("useToggleProductDiscontinued", () => {
+  it("mengembalikan fungsi yang memanggil mutateAsync dengan kode, discontinued, productMeta", async () => {
+    const mutateAsync = vi.fn().mockResolvedValue(undefined);
+    useToggleProductDiscontinuedMutation.mockReturnValue({ mutateAsync });
+
+    const { result } = renderHook(() => useToggleProductDiscontinued());
+    await result.current("D-99-OSK", true, { nama: "Gamis Lama" });
+
+    expect(mutateAsync).toHaveBeenCalledWith({
+      kode: "D-99-OSK",
+      discontinued: true,
+      productMeta: { nama: "Gamis Lama" },
+    });
   });
 });
 

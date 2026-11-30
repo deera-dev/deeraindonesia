@@ -13,6 +13,18 @@ export const ACTION_META = {
     badgeCls:
       "text-amber-700  bg-amber-50  border-amber-200  dark:text-amber-400  dark:bg-amber-900/20  dark:border-amber-800",
   },
+  nonaktifkan: {
+    label: "Sold Out Permanen",
+    color: THEME.danger,
+    badgeCls:
+      "text-slate-700  bg-slate-100 border-slate-300  dark:text-slate-300  dark:bg-slate-800/40  dark:border-slate-600",
+  },
+  aktifkan: {
+    label: "Diaktifkan Kembali",
+    color: THEME.success,
+    badgeCls:
+      "text-green-700  bg-green-50  border-green-200  dark:text-green-400  dark:bg-green-900/20  dark:border-green-800",
+  },
   hapus: {
     label: "Hapus Produk",
     color: THEME.danger,

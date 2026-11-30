@@ -221,6 +221,13 @@ export function filterAndSortProducts(
   const hppMax = filter.hppMax === "" ? null : Number(filter.hppMax);
 
   const filtered = (products ?? []).filter((p) => {
+    // "statusProduk" default "aktif" -> produk yg ditandai sold out
+    // permanen (discontinued) disembunyikan dari grid utama kecuali
+    // admin sengaja pilih "Nonaktif"/"Semua" di filter.
+    const statusProduk = filter.statusProduk ?? "aktif";
+    if (statusProduk === "aktif" && p.discontinued) return false;
+    if (statusProduk === "nonaktif" && !p.discontinued) return false;
+
     if (q) {
       const matchSearch =
         p.kode.toLowerCase().includes(q) ||

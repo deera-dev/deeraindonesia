@@ -537,6 +537,34 @@ describe("filterAndSortProducts", () => {
     const result = filterAndSortProducts([P1, P2, P3], DEFAULT_FILTER, { search: "Amanda" });
     expect(result.map((p) => p.kode)).toEqual(["A-02"]);
   });
+
+  // Admin: "fitur sold out atau barang udah ga ready lagi dan udah ga
+  // bakal ada lagi ... dihilangkan dari list produk active, tapi nanti
+  // bisa tetap dilihat, bisa dengan filter".
+  describe("statusProduk (sold out permanen / discontinued)", () => {
+    const AKTIF = { kode: "A-01", nama: "Aktif", created_at: "2026-03-01", variants: [], warna: [], discontinued: false };
+    const NONAKTIF = { kode: "A-02", nama: "Lama", created_at: "2026-01-01", variants: [], warna: [], discontinued: true };
+
+    it("default (statusProduk tidak diset) -> sembunyikan produk discontinued, sama seperti 'aktif'", () => {
+      const result = filterAndSortProducts([AKTIF, NONAKTIF], DEFAULT_FILTER);
+      expect(result.map((p) => p.kode)).toEqual(["A-01"]);
+    });
+
+    it('statusProduk "aktif" -> sembunyikan discontinued', () => {
+      const result = filterAndSortProducts([AKTIF, NONAKTIF], { ...DEFAULT_FILTER, statusProduk: "aktif" });
+      expect(result.map((p) => p.kode)).toEqual(["A-01"]);
+    });
+
+    it('statusProduk "nonaktif" -> cuma tampilkan yang discontinued', () => {
+      const result = filterAndSortProducts([AKTIF, NONAKTIF], { ...DEFAULT_FILTER, statusProduk: "nonaktif" });
+      expect(result.map((p) => p.kode)).toEqual(["A-02"]);
+    });
+
+    it('statusProduk "semua" -> tampilkan keduanya', () => {
+      const result = filterAndSortProducts([AKTIF, NONAKTIF], { ...DEFAULT_FILTER, statusProduk: "semua" });
+      expect(result.map((p) => p.kode).sort()).toEqual(["A-01", "A-02"]);
+    });
+  });
 });
 
 describe("BADGE_META", () => {
