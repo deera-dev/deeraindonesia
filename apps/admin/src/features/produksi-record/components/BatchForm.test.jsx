@@ -49,6 +49,25 @@ vi.mock("../hooks", () => ({
   useKaryawanPotong: () => ({ karyawanList: [], loading: false }),
 }));
 
+const BAHAN_OPTIONS = [
+  { id: "b1", nama_bahan: "Wolfis Premium", kode_bahan: "WLF", satuan: "yard", harga_satuan: 25000, _type: "beli" },
+];
+vi.mock("../../produksi-hpp", () => ({
+  useBahanOptions: () => BAHAN_OPTIONS,
+  BahanPickerModal: ({ options, onSelect, onClose }) => (
+    <div data-testid="bahan-picker-modal">
+      {options.map((o) => (
+        <button key={o.id} type="button" onClick={() => onSelect(o)}>
+          {o.nama_bahan}
+        </button>
+      ))}
+      <button type="button" onClick={onClose}>
+        Batal Pilih Bahan
+      </button>
+    </div>
+  ),
+}));
+
 import BatchForm from "./BatchForm";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { fetchHppTemplate } from "../hooks";
@@ -164,14 +183,15 @@ describe("BatchForm — add mode (isEdit=false)", () => {
     expect(screen.getByTestId("warna-0")).toHaveTextContent("HITAM,MERAH");
   });
 
-  it("shows exactly ONE shared Kode Bahan / Nama Produk / Bahan / Upah Jahit input (not one per entry)", async () => {
+  it("shows exactly ONE shared Kode Bahan / Bahan picker / Upah Jahit input (not one per entry); no Nama Produk field anymore", async () => {
     const user = userEvent.setup();
     render(<BatchForm initial={null} onSave={vi.fn()} onCancel={vi.fn()} />);
     await user.click(screen.getByText("+ Tambah Produk"));
     expect(screen.getAllByPlaceholderText("Cth: OSK").length).toBe(1);
-    expect(screen.getAllByPlaceholderText("Cth: Gamis Wolfis Polos").length).toBe(1);
-    expect(screen.getAllByPlaceholderText("Cth: Wolfis Premium").length).toBe(1);
+    expect(screen.getAllByText("Pilih bahan...").length).toBe(1);
     expect(screen.getAllByPlaceholderText("Cth: 25000").length).toBe(1);
+    expect(screen.queryByPlaceholderText("Cth: Gamis Wolfis Polos")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nama Produk")).not.toBeInTheDocument();
   });
 
   it("typing shared Kode Bahan updates all existing entries (uppercased)", async () => {
@@ -184,21 +204,27 @@ describe("BatchForm — add mode (isEdit=false)", () => {
     expect(screen.getByTestId("kodebahan-1")).toHaveTextContent("OSK");
   });
 
-  it("typing shared Nama Produk updates all existing entries", async () => {
+  it("picking a Bahan from the picker updates all existing entries and shows it as the selected chip", async () => {
     const user = userEvent.setup();
     render(<BatchForm initial={null} onSave={vi.fn()} onCancel={vi.fn()} />);
     await user.click(screen.getByText("+ Tambah Produk"));
-    expect(screen.getByTestId("nama-0")).toHaveTextContent("(kosong)");
-    await user.type(screen.getByPlaceholderText("Cth: Gamis Wolfis Polos"), "Gamis Wolfis");
-    expect(screen.getByTestId("nama-0")).toHaveTextContent("Gamis Wolfis");
-    expect(screen.getByTestId("nama-1")).toHaveTextContent("Gamis Wolfis");
+    await user.click(screen.getByText("Pilih bahan..."));
+    expect(screen.getByTestId("bahan-picker-modal")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Wolfis Premium" }));
+    expect(screen.getByTestId("bahan-0")).toHaveTextContent("Wolfis Premium");
+    expect(screen.getByTestId("bahan-1")).toHaveTextContent("Wolfis Premium");
+    expect(screen.queryByTestId("bahan-picker-modal")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Wolfis Premium").length).toBeGreaterThan(0);
+    expect(screen.getByText("Ganti")).toBeInTheDocument();
   });
 
-  it("typing shared Bahan / Fabric updates all existing entries", async () => {
+  it("closing the Bahan picker without selecting leaves the field unset", async () => {
     const user = userEvent.setup();
     render(<BatchForm initial={null} onSave={vi.fn()} onCancel={vi.fn()} />);
-    await user.type(screen.getByPlaceholderText("Cth: Wolfis Premium"), "Wolfis");
-    expect(screen.getByTestId("bahan-0")).toHaveTextContent("Wolfis");
+    await user.click(screen.getByText("Pilih bahan..."));
+    await user.click(screen.getByText("Batal Pilih Bahan"));
+    expect(screen.queryByTestId("bahan-picker-modal")).not.toBeInTheDocument();
+    expect(screen.getByText("Pilih bahan...")).toBeInTheDocument();
   });
 
   it("typing shared Upah Jahit updates all existing entries", async () => {
@@ -221,17 +247,16 @@ describe("BatchForm — add mode (isEdit=false)", () => {
     expect(screen.getByTestId("upah-jahit-1")).toHaveTextContent("30000");
   });
 
-  it("adding a new entry inherits current shared Kode Bahan/Nama/Bahan/Upah Jahit values (not blank, like warna does)", async () => {
+  it("adding a new entry inherits current shared Kode Bahan/Bahan/Upah Jahit values (not blank, like warna does)", async () => {
     const user = userEvent.setup();
     render(<BatchForm initial={null} onSave={vi.fn()} onCancel={vi.fn()} />);
     await user.type(screen.getByPlaceholderText("Cth: OSK"), "OSK");
-    await user.type(screen.getByPlaceholderText("Cth: Gamis Wolfis Polos"), "Gamis Wolfis");
-    await user.type(screen.getByPlaceholderText("Cth: Wolfis Premium"), "Wolfis");
+    await user.click(screen.getByText("Pilih bahan..."));
+    await user.click(screen.getByRole("button", { name: "Wolfis Premium" }));
     await user.type(screen.getByPlaceholderText("Cth: 25000"), "25000");
     await user.click(screen.getByText("+ Tambah Produk"));
     expect(screen.getByTestId("kodebahan-1")).toHaveTextContent("OSK");
-    expect(screen.getByTestId("nama-1")).toHaveTextContent("Gamis Wolfis");
-    expect(screen.getByTestId("bahan-1")).toHaveTextContent("Wolfis");
+    expect(screen.getByTestId("bahan-1")).toHaveTextContent("Wolfis Premium");
     expect(screen.getByTestId("upah-jahit-1")).toHaveTextContent("25000");
   });
 });
@@ -406,9 +431,10 @@ describe("BatchForm — edit mode (isEdit=true)", () => {
     );
   });
 
-  it("the edit-mode shared Detail Produk section (Nama/Bahan/Upah Jahit) is separate from the primary product's own fields", () => {
+  it("the edit-mode shared Detail Produk section (Kode Bahan/Bahan/Upah Jahit) is separate from the primary product's own fields; no Nama Produk input anywhere", () => {
     render(<BatchForm initial={batch} onSave={vi.fn()} onCancel={vi.fn()} />);
     expect(screen.getAllByPlaceholderText("Cth: 25000").length).toBe(2);
-    expect(screen.getAllByPlaceholderText("Cth: Wolfis Premium").length).toBe(1);
+    expect(screen.getByText("Pilih bahan...")).toBeInTheDocument();
+    expect(screen.queryByText("Nama Produk")).not.toBeInTheDocument();
   });
 });
