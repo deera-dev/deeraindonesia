@@ -1,6 +1,6 @@
-import { Fragment } from "react";
+import { Fragment, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { groupRowsByKode } from "../utils";
+import { buildSuratJalanCmtName, groupRowsByKode } from "../utils";
 
 function fmtDate(iso) {
   if (!iso) return "-";
@@ -12,9 +12,20 @@ function fmtDate(iso) {
 }
 
 export default function SuratJalanCmtModal({ group, onClose }) {
+  const kodeGroups = group ? groupRowsByKode(group.rows) : [];
+  const docName = group ? buildSuratJalanCmtName(kodeGroups[0]?.namaProduk, kodeGroups[0]?.kode) : "";
+
+  useEffect(() => {
+    if (!group) return;
+    const prevTitle = document.title;
+    document.title = docName;
+    return () => {
+      document.title = prevTitle;
+    };
+  }, [group, docName]);
+
   if (!group) return null;
 
-  const kodeGroups = groupRowsByKode(group.rows);
   const totalQty = (group.rows ?? []).reduce((s, r) => s + (Number(r.qty) || 0), 0);
 
   return createPortal(

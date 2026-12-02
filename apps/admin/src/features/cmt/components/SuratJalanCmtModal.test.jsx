@@ -83,4 +83,17 @@ describe("SuratJalanCmtModal", () => {
     await user.click(screen.getByText("Tutup"));
     expect(onClose).toHaveBeenCalled();
   });
+
+  it("mengubah document.title otomatis jadi 'CMT [Nama] [Kode Bahan] - Deera Indonesia' saat modal dibuka", () => {
+    render(<SuratJalanCmtModal group={GROUP} onClose={onClose} />);
+    expect(document.title).toBe("CMT Gamis A PRS - Deera Indonesia");
+  });
+
+  it("mengembalikan document.title semula setelah modal ditutup/unmount", () => {
+    document.title = "Admin - Deera Indonesia";
+    const { unmount } = render(<SuratJalanCmtModal group={GROUP} onClose={onClose} />);
+    expect(document.title).toBe("CMT Gamis A PRS - Deera Indonesia");
+    unmount();
+    expect(document.title).toBe("Admin - Deera Indonesia");
+  });
 });

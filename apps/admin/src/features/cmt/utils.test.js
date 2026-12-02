@@ -9,6 +9,7 @@ import {
   groupCardsByKodeSizeWarna,
   groupRowsByKode,
   calcTotalUpahKirim,
+  buildSuratJalanCmtName,
 } from "./utils";
 
 describe("newSetoranFullItem / newBahanItem", () => {
@@ -219,6 +220,25 @@ describe("groupRowsByKode", () => {
     ];
     const groups = groupRowsByKode(rows);
     expect(groups.map((g) => g.kode)).toEqual(["D-02", "D-01"]);
+  });
+});
+
+describe("buildSuratJalanCmtName", () => {
+  it("menggabungkan CMT, nama produk, dan kode bahan dari kode", () => {
+    expect(buildSuratJalanCmtName("Gamis A", "D-084-PRS")).toBe("CMT Gamis A PRS - Deera Indonesia");
+  });
+  it("kode bahan tetap diuppercase meski kode lowercase", () => {
+    expect(buildSuratJalanCmtName("Gamis A", "d-07-osk")).toBe("CMT Gamis A OSK - Deera Indonesia");
+  });
+  it("nama produk kosong -> dilewati, tetap ada kode bahan", () => {
+    expect(buildSuratJalanCmtName("", "D-07-OSK")).toBe("CMT OSK - Deera Indonesia");
+  });
+  it("kode tidak valid/kosong -> dilewati, tetap ada nama", () => {
+    expect(buildSuratJalanCmtName("Gamis A", "")).toBe("CMT Gamis A - Deera Indonesia");
+    expect(buildSuratJalanCmtName("Gamis A", undefined)).toBe("CMT Gamis A - Deera Indonesia");
+  });
+  it("nama dan kode kosong -> tetap valid, cuma CMT - Deera Indonesia", () => {
+    expect(buildSuratJalanCmtName("", "")).toBe("CMT - Deera Indonesia");
   });
 });
 
