@@ -142,9 +142,19 @@ async function saveEntry({
     .single();
   if (batchErr) throw new Error(batchErr.message);
 
-  createJahitCardsForBatch({ batchId: insertedBatch?.id, kode, nama, sizes }).catch((err) =>
-    console.warn("createJahitCardsForBatch error:", err),
-  );
+  // BUG FIX (Desember 2026, laporan admin: "kode 108 ga ada di Kanban
+  // Jahit padahal di produksi ada") — sebelumnya fire-and-forget, gagal
+  // cuma console.warn jadi admin baru sadar beberapa hari kemudian.
+  // Batch & produk TETAP dianggap berhasil disimpan (itu bagian yang
+  // penting), tapi kegagalan kartu jahit sekarang dikembalikan supaya
+  // UI bisa kasih tahu admin saat itu juga.
+  let jahitCardsError = null;
+  try {
+    await createJahitCardsForBatch({ batchId: insertedBatch?.id, kode, nama, sizes });
+  } catch (err) {
+    jahitCardsError = err;
+    console.warn("createJahitCardsForBatch error:", err);
+  }
 
   const expectedRows = [];
   for (const sz of sizes) {
@@ -166,12 +176,17 @@ async function saveEntry({
     nama,
     snapshot: { batch_no: batchNo, tanggal, total_kain: totalKain, sizes, catatan },
   }).catch(() => {});
+
+  return { jahitCardsError };
 }
 
 export async function createBatches(entries, shared) {
+  const failures = [];
   for (const entry of entries) {
-    await saveEntry({ ...entry, ...shared });
+    const { jahitCardsError } = await saveEntry({ ...entry, ...shared });
+    if (jahitCardsError) failures.push(entry.kode);
   }
+  return { failures };
 }
 
 function deriveProductFieldsFromSizes(sizes) {
@@ -266,9 +281,14 @@ export async function updateBatch(payload, extraEntries, shared) {
     .eq("id", initial.id);
   if (batchErr) throw new Error(batchErr.message);
 
-  createJahitCardsForBatch({ batchId: initial.id, kode, nama, sizes }).catch((err) =>
-    console.warn("createJahitCardsForBatch error:", err),
-  );
+  // BUG FIX (Desember 2026) — lihat catatan sama di saveEntry().
+  let jahitCardsError = null;
+  try {
+    await createJahitCardsForBatch({ batchId: initial.id, kode, nama, sizes });
+  } catch (err) {
+    jahitCardsError = err;
+    console.warn("createJahitCardsForBatch error:", err);
+  }
 
   if (kodeChanged) {
     renameJahitCardsForBatch({ batchId: initial.id, kode, nama }).catch((err) =>
@@ -299,4 +319,6 @@ export async function updateBatch(payload, extraEntries, shared) {
       tanggal: initial.tanggal_produksi,
     },
   }).catch(() => {});
+
+  return { jahitCardsError };
 }

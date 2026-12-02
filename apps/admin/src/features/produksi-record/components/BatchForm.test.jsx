@@ -36,7 +36,7 @@ vi.mock("@deera/shared/features/products/hooks", () => ({
   useInvalidateProducts: () => vi.fn(),
 }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));
 
 const mockCreate = vi.fn();
@@ -54,8 +54,8 @@ import { fetchHppTemplate } from "../hooks";
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockCreate.mockResolvedValue([]);
-  mockUpdate.mockResolvedValue({});
+  mockCreate.mockResolvedValue({ failures: [] });
+  mockUpdate.mockResolvedValue({ jahitCardsError: null });
 });
 
 function submitForm(container) {
@@ -294,6 +294,31 @@ describe("BatchForm — edit mode (isEdit=true)", () => {
     render(<BatchForm initial={batch} onSave={vi.fn()} onCancel={vi.fn()} />);
     await user.click(screen.getByText("Simpan Perubahan"));
     await waitFor(() => expect(screen.getByText(/Network error/i)).toBeInTheDocument());
+  });
+
+  // BUG FIX (Desember 2026, laporan admin: "kode 108 ga ada di Kanban
+  // Jahit padahal di produksi ada") — gagal bikin kartu jahit dulu diam2
+  // (cuma console.warn, batch tetap kesimpan tanpa kartu). Admin sekarang
+  // harus dikasih tahu SAAT itu juga lewat toast.warn, bukan cuma toast
+  // sukses yang bikin dia kira semuanya beres.
+  it("batch TETAP sukses tapi toast.warn muncul kalau kartu jahit gagal dibuat ulang (edit)", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    mockUpdate.mockResolvedValue({ jahitCardsError: new Error("RLS violation") });
+    render(<BatchForm initial={batch} onSave={onSave} onCancel={vi.fn()} />);
+    await user.click(screen.getByText("Simpan Perubahan"));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(toast.warn).toHaveBeenCalledWith(expect.stringContaining("RLS violation"));
+    expect(onSave).toHaveBeenCalled();
+  });
+
+  it("TIDAK ada toast.warn kalau kartu jahit berhasil dibuat ulang (edit)", async () => {
+    const user = userEvent.setup();
+    mockUpdate.mockResolvedValue({ jahitCardsError: null });
+    render(<BatchForm initial={batch} onSave={vi.fn().mockResolvedValue(undefined)} onCancel={vi.fn()} />);
+    await user.click(screen.getByText("Simpan Perubahan"));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(toast.warn).not.toHaveBeenCalled();
   });
 
   it("shows peringatan Template HPP belum ada saat fetchHppTemplate resolve null (default mock)", async () => {

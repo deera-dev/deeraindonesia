@@ -176,6 +176,42 @@ describe("createBatches", () => {
       batchId: "batch-new-1", kode: "D-01-OSK", nama: "Gamis", sizes,
     });
   });
+
+  // BUG FIX (Desember 2026, laporan admin: "kode 108 ga ada di Kanban
+  // Jahit padahal di produksi ada") — sebelumnya fire-and-forget, gagal
+  // cuma console.warn jadi tidak ketahuan. Batch & produk tetap harus
+  // berhasil disimpan (bagian yang penting), tapi kegagalan kartu jahit
+  // sekarang dikembalikan ke caller lewat `failures` supaya UI bisa
+  // kasih tahu admin saat itu juga.
+  it("kartu jahit gagal dibuat -> batch TETAP tersimpan, kode masuk ke failures", async () => {
+    const chain = makeUpsertChain(null, null, { id: "batch-new-1" });
+    supabase.from.mockReturnValue(chain);
+    createJahitCardsForBatch.mockRejectedValueOnce(new Error("RLS violation"));
+    const entry = {
+      kode: "D-01-OSK", nama: "Gamis", bahan: "OSK",
+      activeVariants: [{ size: "Midi", ld: 110, pb: 130 }],
+      warnaList: ["HITAM"],
+      sizes: [{ size: "Midi", warna: [{ warna: "HITAM", qty: 5 }] }],
+      totalKain: 5, template: null, batchNo: "PROD-20240101-123",
+      tanggal: "2024-01-01", catatan: "",
+    };
+    const { failures } = await createBatches([entry], {});
+    expect(failures).toEqual(["D-01-OSK"]);
+    expect(chain.insert).toHaveBeenCalled(); // batch tetap kesimpan
+  });
+
+  it("kartu jahit berhasil -> failures kosong", async () => {
+    const chain = makeUpsertChain(null, null, { id: "batch-new-1" });
+    supabase.from.mockReturnValue(chain);
+    const entry = {
+      kode: "D-01-OSK", nama: "Gamis", bahan: "OSK",
+      activeVariants: [], warnaList: [],
+      sizes: [], totalKain: 5, template: null, batchNo: "PROD-X",
+      tanggal: "2024-01-01", catatan: "",
+    };
+    const { failures } = await createBatches([entry], {});
+    expect(failures).toEqual([]);
+  });
 });
 
 describe("updateBatch", () => {
@@ -237,6 +273,33 @@ describe("updateBatch", () => {
     expect(createJahitCardsForBatch).toHaveBeenCalledWith({
       batchId: "b1", kode: "D-01-OSK", nama: "Gamis", sizes,
     });
+  });
+
+  // BUG FIX (Desember 2026) — lihat catatan sama di describe("createBatches").
+  it("kartu jahit gagal dibuat saat edit -> batch TETAP ter-update, jahitCardsError dikembalikan", async () => {
+    const { otherChain } = mockFromForUnchangedKode();
+    createJahitCardsForBatch.mockRejectedValueOnce(new Error("RLS violation"));
+    const sizes = [{ size: "Midi", warna: [{ warna: "HITAM", qty: 5 }] }];
+    const payload = {
+      initial: { id: "b1", kode_produk: "D-01-OSK", batch_no: "PROD-OLD", tanggal_produksi: "2024-01-01", total_kain: 10 },
+      kode: "D-01-OSK", nama: "Gamis", tanggal: "2024-01-15",
+      totalKain: 12, sizes, bahanDipakai: [], batchNo: "PROD-NEW", catatan: "",
+    };
+    const { jahitCardsError } = await updateBatch(payload, [], {});
+    expect(jahitCardsError).toBeInstanceOf(Error);
+    expect(jahitCardsError.message).toBe("RLS violation");
+    expect(otherChain.update).toHaveBeenCalled(); // batch tetap ter-update
+  });
+
+  it("kartu jahit berhasil saat edit -> jahitCardsError null", async () => {
+    mockFromForUnchangedKode();
+    const payload = {
+      initial: { id: "b1", kode_produk: "D-01-OSK", batch_no: "PROD-OLD", tanggal_produksi: "2024-01-01", total_kain: 10 },
+      kode: "D-01-OSK", nama: "Gamis", tanggal: "2024-01-15",
+      totalKain: 12, sizes: [], bahanDipakai: [], batchNo: "PROD-NEW", catatan: "",
+    };
+    const { jahitCardsError } = await updateBatch(payload, [], {});
+    expect(jahitCardsError).toBeNull();
   });
 
   describe("ensureProductForKode (bugfix FK saat edit batch)", () => {
