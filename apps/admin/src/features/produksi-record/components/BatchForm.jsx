@@ -267,7 +267,7 @@ export default function BatchForm({ initial, onSave, onCancel }) {
           buildEntryDto(entry, `Produk tambahan ${idx + 1}`),
         );
 
-        await updateBatch(
+        const { jahitCardsError } = await updateBatch(
           {
             initial,
             kode: editKode,
@@ -287,12 +287,23 @@ export default function BatchForm({ initial, onSave, onCancel }) {
         );
 
         invalidateProducts();
+        // BUG FIX (Desember 2026, laporan admin: "kode 108 ga ada di
+        // Kanban Jahit padahal di produksi ada") — gagal bikin kartu
+        // jahit dulu diam2 (cuma console.warn). Batch tetap tersimpan
+        // (itu yang penting), tapi admin harus tahu SAAT itu juga biar
+        // bisa buka lagi & Simpan utk coba ulang (createJahitCardsForBatch
+        // idempoten, lihat produksi-jahit/api.js).
+        if (jahitCardsError) {
+          toast.warn(
+            `Batch ${batchNo} tersimpan, tapi kartu jahit ${editKode} gagal dibuat otomatis (${jahitCardsError.message}). Buka lagi batch ini & Simpan utk coba ulang.`,
+          );
+        }
       } else {
         if (productEntries.length === 0) throw new Error("Tambah minimal 1 produk.");
 
         const entries = productEntries.map((entry, idx) => buildEntryDto(entry, `Produk ${idx + 1}`));
 
-        await createBatches(entries, {
+        const { failures } = await createBatches(entries, {
           batchNo,
           tanggal,
           catatan,
@@ -301,6 +312,11 @@ export default function BatchForm({ initial, onSave, onCancel }) {
         });
 
         invalidateProducts();
+        if (failures.length > 0) {
+          toast.warn(
+            `Batch ${batchNo} tersimpan, tapi kartu jahit utk ${failures.join(", ")} gagal dibuat otomatis. Buka lagi batch-nya & Simpan utk coba ulang.`,
+          );
+        }
       }
 
       const msg =
