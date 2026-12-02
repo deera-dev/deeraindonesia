@@ -111,6 +111,7 @@ export default function BatchForm({ initial, onSave, onCancel }) {
   const [sharedNama, setSharedNama] = useState("");
   const [sharedBahan, setSharedBahan] = useState("");
   const [sharedUpahJahit, setSharedUpahJahit] = useState("");
+  const [sharedKodeBahan, setSharedKodeBahan] = useState("");
 
   function updateSharedNama(v) {
     setSharedNama(v);
@@ -125,6 +126,14 @@ export default function BatchForm({ initial, onSave, onCancel }) {
     setSharedUpahJahit(v);
     setProductEntries((prev) =>
       prev.map((e) => ((e.upahJahit ?? "") === prevShared ? { ...e, upahJahit: v } : e)),
+    );
+  }
+  function updateSharedKodeBahan(v) {
+    const vUpper = v.toUpperCase();
+    const prevShared = sharedKodeBahan;
+    setSharedKodeBahan(vUpper);
+    setProductEntries((prev) =>
+      prev.map((e) => ((e.kodeBahan ?? "") === prevShared ? { ...e, kodeBahan: vUpper } : e)),
     );
   }
 
@@ -165,6 +174,7 @@ export default function BatchForm({ initial, onSave, onCancel }) {
         nama: sharedNama,
         bahan: sharedBahan,
         upahJahit: sharedUpahJahit,
+        kodeBahan: sharedKodeBahan,
       },
     ]);
   }
@@ -636,6 +646,21 @@ export default function BatchForm({ initial, onSave, onCancel }) {
             </span>
           </p>
           <div>
+            <label className={labelCls}>
+              Kode Bahan{" "}
+              <span className="normal-case text-skin-text3">
+                (3 huruf, cth: OSK — sama untuk semua produk di batch ini)
+              </span>
+            </label>
+            <input
+              type="text"
+              className={inputCls + " uppercase"}
+              placeholder="Cth: OSK"
+              value={sharedKodeBahan}
+              onChange={(e) => updateSharedKodeBahan(e.target.value)}
+            />
+          </div>
+          <div>
             <label className={labelCls}>Nama Produk</label>
             <input
               type="text"
@@ -714,7 +739,6 @@ export default function BatchForm({ initial, onSave, onCancel }) {
               onToggleExpand={() => updateEntry(idx, { expanded: !entry.expanded })}
               onRemove={() => removeEntry(idx)}
               onKodeAngkaChange={(v) => updateEntry(idx, { kodeAngka: v, templateFetched: "" })}
-              onKodeBahanChange={(v) => updateEntry(idx, { kodeBahan: v.toUpperCase(), templateFetched: "" })}
               onUpahJahitChange={(v) => updateEntry(idx, { upahJahit: v })}
               onToggleVariant={(vidx) => entryToggleVariant(idx, vidx)}
               onSetQty={(size, warna, val) => entrySetQty(idx, size, warna, val)}

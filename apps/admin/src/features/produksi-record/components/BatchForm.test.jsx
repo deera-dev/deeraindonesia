@@ -12,6 +12,7 @@ vi.mock("./ProductEntryCard", () => ({
       </span>
       <span data-testid={`nama-${idx}`}>{entry.nama || "(kosong)"}</span>
       <span data-testid={`bahan-${idx}`}>{entry.bahan || "(kosong)"}</span>
+      <span data-testid={`kodebahan-${idx}`}>{entry.kodeBahan || "(kosong)"}</span>
       <span data-testid={`upah-jahit-${idx}`}>{entry.upahJahit || "(kosong)"}</span>
       <input
         data-testid={`upah-input-${idx}`}
@@ -163,13 +164,24 @@ describe("BatchForm — add mode (isEdit=false)", () => {
     expect(screen.getByTestId("warna-0")).toHaveTextContent("HITAM,MERAH");
   });
 
-  it("shows exactly ONE shared Nama Produk / Bahan / Upah Jahit input (not one per entry)", async () => {
+  it("shows exactly ONE shared Kode Bahan / Nama Produk / Bahan / Upah Jahit input (not one per entry)", async () => {
     const user = userEvent.setup();
     render(<BatchForm initial={null} onSave={vi.fn()} onCancel={vi.fn()} />);
     await user.click(screen.getByText("+ Tambah Produk"));
+    expect(screen.getAllByPlaceholderText("Cth: OSK").length).toBe(1);
     expect(screen.getAllByPlaceholderText("Cth: Gamis Wolfis Polos").length).toBe(1);
     expect(screen.getAllByPlaceholderText("Cth: Wolfis Premium").length).toBe(1);
     expect(screen.getAllByPlaceholderText("Cth: 25000").length).toBe(1);
+  });
+
+  it("typing shared Kode Bahan updates all existing entries (uppercased)", async () => {
+    const user = userEvent.setup();
+    render(<BatchForm initial={null} onSave={vi.fn()} onCancel={vi.fn()} />);
+    await user.click(screen.getByText("+ Tambah Produk"));
+    expect(screen.getByTestId("kodebahan-0")).toHaveTextContent("(kosong)");
+    await user.type(screen.getByPlaceholderText("Cth: OSK"), "osk");
+    expect(screen.getByTestId("kodebahan-0")).toHaveTextContent("OSK");
+    expect(screen.getByTestId("kodebahan-1")).toHaveTextContent("OSK");
   });
 
   it("typing shared Nama Produk updates all existing entries", async () => {
@@ -209,13 +221,15 @@ describe("BatchForm — add mode (isEdit=false)", () => {
     expect(screen.getByTestId("upah-jahit-1")).toHaveTextContent("30000");
   });
 
-  it("adding a new entry inherits current shared Nama/Bahan/Upah Jahit values (not blank, like warna does)", async () => {
+  it("adding a new entry inherits current shared Kode Bahan/Nama/Bahan/Upah Jahit values (not blank, like warna does)", async () => {
     const user = userEvent.setup();
     render(<BatchForm initial={null} onSave={vi.fn()} onCancel={vi.fn()} />);
+    await user.type(screen.getByPlaceholderText("Cth: OSK"), "OSK");
     await user.type(screen.getByPlaceholderText("Cth: Gamis Wolfis Polos"), "Gamis Wolfis");
     await user.type(screen.getByPlaceholderText("Cth: Wolfis Premium"), "Wolfis");
     await user.type(screen.getByPlaceholderText("Cth: 25000"), "25000");
     await user.click(screen.getByText("+ Tambah Produk"));
+    expect(screen.getByTestId("kodebahan-1")).toHaveTextContent("OSK");
     expect(screen.getByTestId("nama-1")).toHaveTextContent("Gamis Wolfis");
     expect(screen.getByTestId("bahan-1")).toHaveTextContent("Wolfis");
     expect(screen.getByTestId("upah-jahit-1")).toHaveTextContent("25000");

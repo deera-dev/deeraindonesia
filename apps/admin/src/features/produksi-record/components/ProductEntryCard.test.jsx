@@ -28,7 +28,6 @@ function makeHandlers() {
     onToggleExpand: vi.fn(),
     onRemove: vi.fn(),
     onKodeAngkaChange: vi.fn(),
-    onKodeBahanChange: vi.fn(),
     onToggleVariant: vi.fn(),
     onSetQty: vi.fn(),
   };
@@ -37,11 +36,12 @@ function makeHandlers() {
 describe("ProductEntryCard", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("renders kode angka and kodeBahan fields", () => {
+  it("renders kode angka input and kodeBahan as read-only text", () => {
     const h = makeHandlers();
     render(<ProductEntryCard entry={baseEntry} idx={0} canRemove={false} {...h} />);
     expect(screen.getByDisplayValue("07")).toBeInTheDocument();
-    expect(screen.getByDisplayValue("OSK")).toBeInTheDocument();
+    expect(screen.getAllByText("OSK").length).toBeGreaterThan(0);
+    expect(screen.queryByDisplayValue("OSK")).not.toBeInTheDocument();
   });
 
   it("does NOT render its own Nama Produk / Bahan / Upah Jahit inputs anymore (moved to shared BatchForm section)", () => {
@@ -62,13 +62,16 @@ describe("ProductEntryCard", () => {
     expect(h.onKodeAngkaChange).toHaveBeenCalled();
   });
 
-  it("calls onKodeBahanChange when kodeBahan typed", async () => {
+  it("does not render an editable kodeBahan input (kode bahan is set once at batch level)", () => {
     const h = makeHandlers();
-    const user = userEvent.setup();
+    render(<ProductEntryCard entry={baseEntry} idx={0} canRemove={false} {...h} />);
+    expect(screen.queryByPlaceholderText("OSK")).not.toBeInTheDocument();
+  });
+
+  it("shows a hint when kodeBahan is still empty", () => {
+    const h = makeHandlers();
     render(<ProductEntryCard entry={{ ...baseEntry, kodeBahan: "" }} idx={0} canRemove={false} {...h} />);
-    const kodeBahanInput = screen.getByPlaceholderText("OSK");
-    await user.type(kodeBahanInput, "W");
-    expect(h.onKodeBahanChange).toHaveBeenCalled();
+    expect(screen.getByText(/Isi.*Kode Bahan.*di atas dulu/)).toBeInTheDocument();
   });
 
   it("does not render its own warna input/Tambah button anymore (moved to shared BatchForm section)", () => {

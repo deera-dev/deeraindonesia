@@ -7,7 +7,6 @@ export default function ProductEntryCard({
   onToggleExpand,
   onRemove,
   onKodeAngkaChange,
-  onKodeBahanChange,
   onToggleVariant,
   onSetQty,
   onUpahJahitChange,
@@ -64,14 +63,15 @@ export default function ProductEntryCard({
                 onChange={(e) => onKodeAngkaChange(e.target.value)}
               />
               <span className="text-sm text-skin-text3 shrink-0">-</span>
-              <input
-                type="text"
-                placeholder="OSK"
-                className={inputCls + " flex-1 uppercase"}
-                value={entry.kodeBahan}
-                onChange={(e) => onKodeBahanChange(e.target.value)}
-              />
+              <span className="flex-1 px-3 py-2.5 text-sm text-skin-text3 bg-skin-page border border-skin-bdr-lt truncate">
+                {entry.kodeBahan || "—"}
+              </span>
             </div>
+            {!entry.kodeBahan && (
+              <p className="text-[10px] text-amber-500 mt-1">
+                Isi &ldquo;Kode Bahan&rdquo; di bagian Detail Produk di atas dulu.
+              </p>
+            )}
             {entryKode && (
               <p className="text-xs text-skin-text3 mt-1">
                 Kode: <span className="font-semibold text-skin-accent-text">{entryKode}</span>
