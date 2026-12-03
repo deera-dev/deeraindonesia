@@ -44,9 +44,24 @@ function RingkasanAccordion({ selectedItems, totalQty, kodeOrderIndex }) {
   );
 }
 
+function isAggregateItems(items) {
+  return !!items?.length && items.every((i) => i.warna === "_" && i.aggregate);
+}
+
 export default function TransferForm({ onClose, onSaved, initialData = null, duplicateData = null }) {
   const isEdit = !!initialData;
   const isDuplicate = !!duplicateData;
+
+  // Transfer Tanpa Warna (Desember 2026) — admin bisa transfer total qty
+  // per kode+size TANPA pilih warna spesifik (dipakai utk kirim ke pasar,
+  // supaya SO lengkap per-warna cukup di Gudang saja). Mode ini TERKUNCI
+  // (tidak ada toggle) saat edit/duplicate — mengikuti data transfer yang
+  // sedang dibuka.
+  const [mode, setMode] = useState(() => {
+    if (isEdit) return isAggregateItems(initialData?.items) ? "total" : "warna";
+    if (isDuplicate) return isAggregateItems(duplicateData?.items) ? "total" : "warna";
+    return "warna";
+  });
 
   const draft = !isEdit && !isDuplicate ? readTransferDraft() : null;
   const { saveDraft, clearDraft: clearDraftStorage } = useTransferDraftActions();
@@ -127,10 +142,13 @@ export default function TransferForm({ onClose, onSaved, initialData = null, dup
     const seeded = {};
     let dropped = 0;
     for (const di of duplicateData.items ?? []) {
-      const stockRow = stokItems.find(
-        (it) => it.kode === di.kode && it.size === di.size && (it.warna ?? "") === (di.warna ?? ""),
-      );
-      const avail = stockRow ? (stockRow[fromLoc] ?? 0) : 0;
+      const avail = di.aggregate
+        ? stokItems
+            .filter((it) => it.kode === di.kode && it.size === di.size)
+            .reduce((s, it) => s + (it[fromLoc] ?? 0), 0)
+        : (stokItems.find(
+            (it) => it.kode === di.kode && it.size === di.size && (it.warna ?? "") === (di.warna ?? ""),
+          )?.[fromLoc] ?? 0);
       const qty = Math.min(di.qty, avail);
       if (qty > 0) {
         seeded[`${di.kode}__${di.size}__${di.warna ?? ""}`] = qty;
@@ -148,6 +166,23 @@ export default function TransferForm({ onClose, onSaved, initialData = null, dup
     (products ?? []).forEach((p, i) => map.set(p.kode, i));
     return map;
   }, [products]);
+
+  // Mode "Tanpa Warna": gabungkan baris per-warna jadi satu baris per
+  // kode+size, total-nya sum semua warna di lokasi asal — itulah batas qty
+  // yang boleh dimasukkan (lihat migrasi 20261203_transfer_tanpa_warna.sql:
+  // RPC approve_transfer memotong dari agregat yang sama persis).
+  const displayItems = useMemo(() => {
+    if (mode !== "total") return stokItems;
+    const byKodeSize = new Map();
+    for (const item of stokItems) {
+      const k = `${item.kode}::${item.size}`;
+      if (!byKodeSize.has(k)) {
+        byKodeSize.set(k, { id: k, kode: item.kode, size: item.size, warna: "_", [fromLoc]: 0 });
+      }
+      byKodeSize.get(k)[fromLoc] += item[fromLoc] ?? 0;
+    }
+    return Array.from(byKodeSize.values());
+  }, [stokItems, mode, fromLoc]);
 
   const createTransfer = useCreateTransfer();
   const updateTransfer = useUpdateTransfer();
@@ -197,7 +232,7 @@ export default function TransferForm({ onClose, onSaved, initialData = null, dup
     const q = search.trim().toLowerCase();
 
     const groups = {};
-    for (const item of stokItems) {
+    for (const item of displayItems) {
       const kodeMatch = item.kode.toLowerCase().includes(q);
       const sizeMatch = (item.size?.toLowerCase() ?? "").includes(q);
       const warnaMatch = (item.warna?.toLowerCase() ?? "").includes(q);
@@ -221,7 +256,7 @@ export default function TransferForm({ onClose, onSaved, initialData = null, dup
           return (a.warna ?? "").localeCompare(b.warna ?? "");
         }),
       }));
-  }, [stokItems, search, kodeOrderIndex]);
+  }, [displayItems, search, kodeOrderIndex]);
 
   function itemKey(item) {
     return `${item.kode}__${item.size}__${item.warna ?? ""}`;
@@ -286,7 +321,7 @@ export default function TransferForm({ onClose, onSaved, initialData = null, dup
   }
 
   const selectedItems = useMemo(() => {
-    return stokItems
+    return displayItems
       .map((item) => {
         const qty = selected[itemKey(item)] ?? 0;
         if (qty <= 0) return null;
@@ -296,10 +331,11 @@ export default function TransferForm({ onClose, onSaved, initialData = null, dup
           warna: item.warna ?? null,
           qty,
           stok_id: item.id,
+          ...(mode === "total" ? { aggregate: true } : {}),
         };
       })
       .filter(Boolean);
-  }, [selected, stokItems]);
+  }, [selected, displayItems, mode]);
 
   const totalQty = selectedItems.reduce((s, i) => s + i.qty, 0);
 
@@ -467,6 +503,29 @@ export default function TransferForm({ onClose, onSaved, initialData = null, dup
               ⚠ Stok tidak akan bertambah di lokasi ini (lokasi di luar sistem). Hanya stok di {LOCATION_LABELS[fromLoc] ?? fromLoc} yang berkurang saat disetujui.
             </p>
           )}
+          {!isEdit && !isDuplicate && (
+            <div className="flex border border-skin-bdr text-xs">
+              <button
+                type="button"
+                onClick={() => { setMode("warna"); setSelected({}); }}
+                className={`flex-1 py-2 tracking-[0.08em] uppercase font-semibold transition ${mode === "warna" ? "bg-skin-accent text-skin-on-accent" : "text-skin-text3 hover:bg-skin-raised"}`}
+              >
+                Per Warna
+              </button>
+              <button
+                type="button"
+                onClick={() => { setMode("total"); setSelected({}); }}
+                className={`flex-1 py-2 tracking-[0.08em] uppercase font-semibold transition border-l border-skin-bdr ${mode === "total" ? "bg-skin-accent text-skin-on-accent" : "text-skin-text3 hover:bg-skin-raised"}`}
+              >
+                Tanpa Warna (Total)
+              </button>
+            </div>
+          )}
+          {mode === "total" && (
+            <p className="text-xs text-skin-text3 bg-skin-raised border border-skin-bdr-lt px-3 py-2">
+              Qty masuk sbg stok belum berwarna di {LOCATION_LABELS[effectiveToLoc] ?? (effectiveToLoc || "lokasi tujuan")} — otomatis dapat warna real saat terjual.
+            </p>
+          )}
           <input
             type="text"
             value={notes}
@@ -551,7 +610,7 @@ export default function TransferForm({ onClose, onSaved, initialData = null, dup
                                   <span className="text-sm font-semibold text-skin-text">
                                     {item.size}
                                   </span>
-                                  {item.warna && (
+                                  {item.warna && item.warna !== "_" && (
                                     <span className="text-xs text-skin-text3 bg-skin-page border border-skin-bdr px-1.5 py-0.5">
                                       {item.warna}
                                     </span>
@@ -560,7 +619,7 @@ export default function TransferForm({ onClose, onSaved, initialData = null, dup
                                 <p
                                   className={`text-xs mt-0.5 font-medium ${avail === 0 ? "text-red-500" : avail < 3 ? "text-amber-600" : "text-green-600"}`}
                                 >
-                                  {avail} pcs tersedia
+                                  {avail} pcs tersedia{mode === "total" ? " (gabungan semua warna)" : ""}
                                 </p>
                               </div>
 
