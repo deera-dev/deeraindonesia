@@ -3,34 +3,45 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-vi.mock("./ProductEntryCard", () => ({
-  default: ({ entry, idx, canRemove, onRemove, onKodeAngkaChange, onUpahJahitChange }) => (
-    <div data-testid="entry-card">
-      <span>{entry._key ?? "entry"}</span>
-      <span data-testid={`warna-${idx}`}>
-        {(entry.warnaList ?? []).length > 0 ? entry.warnaList.join(",") : "tanpa warna"}
-      </span>
-      <span data-testid={`nama-${idx}`}>{entry.nama || "(kosong)"}</span>
-      <span data-testid={`bahan-${idx}`}>{entry.bahan || "(kosong)"}</span>
-      <span data-testid={`kodebahan-${idx}`}>{entry.kodeBahan || "(kosong)"}</span>
-      <span data-testid={`upah-jahit-${idx}`}>{entry.upahJahit || "(kosong)"}</span>
-      <input
-        data-testid={`upah-input-${idx}`}
-        value={entry.upahJahit ?? ""}
-        onChange={(e) => onUpahJahitChange(e.target.value)}
-      />
-      <input
-        data-testid={`kode-angka-${idx}`}
-        value={entry.kodeAngka}
-        onChange={(e) => onKodeAngkaChange(e.target.value)}
-      />
-      {canRemove && (
-        <button onClick={onRemove} data-testid={`remove-${idx}`}>
-          Hapus
-        </button>
-      )}
+vi.mock("./KodeProdukList", () => ({
+  default: ({ entries, canRemove, onKodeAngkaChange, onUpahJahitChange, onRemove }) => (
+    <div data-testid="kode-produk-list">
+      {entries.map((entry, idx) => (
+        <div key={entry._key} data-testid="entry-row">
+          <span>{entry._key ?? "entry"}</span>
+          <span data-testid={`warna-${idx}`}>
+            {(entry.warnaList ?? []).length > 0 ? entry.warnaList.join(",") : "tanpa warna"}
+          </span>
+          <span data-testid={`nama-${idx}`}>{entry.nama || "(kosong)"}</span>
+          <span data-testid={`bahan-${idx}`}>{entry.bahan || "(kosong)"}</span>
+          <span data-testid={`kodebahan-${idx}`}>{entry.kodeBahan || "(kosong)"}</span>
+          <span data-testid={`upah-jahit-${idx}`}>{entry.upahJahit || "(kosong)"}</span>
+          <input
+            data-testid={`upah-input-${idx}`}
+            value={entry.upahJahit ?? ""}
+            onChange={(e) => onUpahJahitChange(idx, e.target.value)}
+          />
+          <input
+            data-testid={`kode-angka-${idx}`}
+            value={entry.kodeAngka}
+            onChange={(e) => onKodeAngkaChange(idx, e.target.value)}
+          />
+          {canRemove && (
+            <button onClick={() => onRemove(idx)} data-testid={`remove-${idx}`}>
+              Hapus
+            </button>
+          )}
+        </div>
+      ))}
     </div>
   ),
+}));
+
+vi.mock("./UkuranList", () => ({
+  default: () => <div data-testid="ukuran-list" />,
+}));
+vi.mock("./QtyList", () => ({
+  default: () => <div data-testid="qty-list" />,
 }));
 
 vi.mock("@deera/shared/features/products/hooks", () => ({
@@ -51,6 +62,7 @@ vi.mock("../hooks", () => ({
 
 const BAHAN_OPTIONS = [
   { id: "b1", nama_bahan: "Wolfis Premium", kode_bahan: "WLF", satuan: "yard", harga_satuan: 25000, _type: "beli" },
+  { id: "b2", nama_bahan: "Sifon Napolly", kode_bahan: "SFN", satuan: "yard", harga_satuan: 30000, _type: "beli" },
 ];
 vi.mock("../../produksi-hpp", () => ({
   useBahanOptions: () => BAHAN_OPTIONS,
@@ -75,7 +87,7 @@ import { fetchHppTemplate } from "../hooks";
 beforeEach(() => {
   vi.clearAllMocks();
   mockCreate.mockResolvedValue({ failures: [] });
-  mockUpdate.mockResolvedValue({ jahitCardsError: null });
+  mockUpdate.mockResolvedValue({ jahitCardsError: null, extraFailures: [] });
 });
 
 function submitForm(container) {
@@ -89,17 +101,17 @@ describe("BatchForm — add mode (isEdit=false)", () => {
     expect(input).toBeInTheDocument();
   });
 
-  it("renders ProductEntryCard stub", () => {
+  it("renders Kode Produk rows", () => {
     render(<BatchForm initial={null} onSave={vi.fn()} onCancel={vi.fn()} />);
-    expect(screen.getAllByTestId("entry-card").length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId("entry-row").length).toBeGreaterThan(0);
   });
 
-  it("+ Tambah Produk adds another entry card", async () => {
+  it("+ Tambah Produk adds another entry row", async () => {
     const user = userEvent.setup();
     render(<BatchForm initial={null} onSave={vi.fn()} onCancel={vi.fn()} />);
-    const before = screen.getAllByTestId("entry-card").length;
+    const before = screen.getAllByTestId("entry-row").length;
     await user.click(screen.getByText("+ Tambah Produk"));
-    expect(screen.getAllByTestId("entry-card").length).toBe(before + 1);
+    expect(screen.getAllByTestId("entry-row").length).toBe(before + 1);
   });
 
   it("shows remove button when multiple entries", async () => {
@@ -125,9 +137,10 @@ describe("BatchForm — add mode (isEdit=false)", () => {
     });
   });
 
-  it("shows catatan textarea with Opsional placeholder", () => {
+  it("does not render a Catatan field anymore", () => {
     render(<BatchForm initial={null} onSave={vi.fn()} onCancel={vi.fn()} />);
-    expect(screen.getByPlaceholderText("Opsional...")).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Opsional...")).not.toBeInTheDocument();
+    expect(screen.queryByText("Catatan")).not.toBeInTheDocument();
   });
 
   it("shows Buat Produk & Batch button in add mode", () => {
@@ -135,7 +148,7 @@ describe("BatchForm — add mode (isEdit=false)", () => {
     expect(screen.getByText(/Buat/)).toBeInTheDocument();
   });
 
-  it("shows exactly ONE shared warna input + Tambah button (not one per entry card)", async () => {
+  it("shows exactly ONE shared warna input + Tambah button (not one per entry)", async () => {
     const user = userEvent.setup();
     render(<BatchForm initial={null} onSave={vi.fn()} onCancel={vi.fn()} />);
     await user.click(screen.getByText("+ Tambah Produk"));
@@ -204,7 +217,7 @@ describe("BatchForm — add mode (isEdit=false)", () => {
     expect(screen.getByTestId("kodebahan-1")).toHaveTextContent("OSK");
   });
 
-  it("picking a Bahan from the picker updates all existing entries and shows it as the selected chip", async () => {
+  it("picking a Bahan from the picker adds it as a chip and updates all entries", async () => {
     const user = userEvent.setup();
     render(<BatchForm initial={null} onSave={vi.fn()} onCancel={vi.fn()} />);
     await user.click(screen.getByText("+ Tambah Produk"));
@@ -215,7 +228,39 @@ describe("BatchForm — add mode (isEdit=false)", () => {
     expect(screen.getByTestId("bahan-1")).toHaveTextContent("Wolfis Premium");
     expect(screen.queryByTestId("bahan-picker-modal")).not.toBeInTheDocument();
     expect(screen.getAllByText("Wolfis Premium").length).toBeGreaterThan(0);
-    expect(screen.getByText("Ganti")).toBeInTheDocument();
+  });
+
+  it("supports picking MORE THAN 1 bahan via + Tambah Bahan", async () => {
+    const user = userEvent.setup();
+    render(<BatchForm initial={null} onSave={vi.fn()} onCancel={vi.fn()} />);
+    await user.click(screen.getByText("Pilih bahan..."));
+    await user.click(screen.getByRole("button", { name: "Wolfis Premium" }));
+    await user.click(screen.getByText("+ Tambah Bahan"));
+    expect(screen.getByTestId("bahan-picker-modal")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Sifon Napolly" }));
+    expect(screen.getAllByText("Wolfis Premium").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Sifon Napolly").length).toBeGreaterThan(0);
+  });
+
+  it("already-picked bahan is excluded from the picker's options the next time it's opened", async () => {
+    const user = userEvent.setup();
+    render(<BatchForm initial={null} onSave={vi.fn()} onCancel={vi.fn()} />);
+    await user.click(screen.getByText("Pilih bahan..."));
+    await user.click(screen.getByRole("button", { name: "Wolfis Premium" }));
+    await user.click(screen.getByText("+ Tambah Bahan"));
+    expect(screen.queryByRole("button", { name: "Wolfis Premium" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sifon Napolly" })).toBeInTheDocument();
+  });
+
+  it("removing a picked bahan drops it from the chip list and from entries", async () => {
+    const user = userEvent.setup();
+    render(<BatchForm initial={null} onSave={vi.fn()} onCancel={vi.fn()} />);
+    await user.click(screen.getByText("Pilih bahan..."));
+    await user.click(screen.getByRole("button", { name: "Wolfis Premium" }));
+    expect(screen.getByTestId("bahan-0")).toHaveTextContent("Wolfis Premium");
+    await user.click(screen.getByText("×"));
+    expect(screen.getByTestId("bahan-0")).toHaveTextContent("(kosong)");
+    expect(screen.getByText("Pilih bahan...")).toBeInTheDocument();
   });
 
   it("closing the Bahan picker without selecting leaves the field unset", async () => {
@@ -266,7 +311,6 @@ describe("BatchForm — edit mode (isEdit=true)", () => {
     id: "b1",
     batch_no: "PROD-20240101-111",
     tanggal_produksi: "2024-01-01",
-    catatan: "catatan edit",
     kode_produk: "D-07-OSK",
     nama_produk: "Gamis Oskelin",
     bahan: "OSK",
@@ -284,9 +328,10 @@ describe("BatchForm — edit mode (isEdit=true)", () => {
     expect(screen.getByDisplayValue("PROD-20240101-111")).toBeInTheDocument();
   });
 
-  it("prefills catatan from initial", () => {
+  it("does not render a Catatan field anymore", () => {
     render(<BatchForm initial={batch} onSave={vi.fn()} onCancel={vi.fn()} />);
-    expect(screen.getByDisplayValue("catatan edit")).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Opsional...")).not.toBeInTheDocument();
+    expect(screen.queryByText("Catatan")).not.toBeInTheDocument();
   });
 
   it("shows Simpan Perubahan button in edit mode", () => {
@@ -335,11 +380,6 @@ describe("BatchForm — edit mode (isEdit=true)", () => {
     await waitFor(() => expect(screen.getByText(/Network error/i)).toBeInTheDocument());
   });
 
-  // BUG FIX (Desember 2026, laporan admin: "kode 108 ga ada di Kanban
-  // Jahit padahal di produksi ada") — gagal bikin kartu jahit dulu diam2
-  // (cuma console.warn, batch tetap kesimpan tanpa kartu). Admin sekarang
-  // harus dikasih tahu SAAT itu juga lewat toast.warn, bukan cuma toast
-  // sukses yang bikin dia kira semuanya beres.
   it("batch TETAP sukses tapi toast.warn muncul kalau kartu jahit gagal dibuat ulang (edit)", async () => {
     const user = userEvent.setup();
     const onSave = vi.fn().mockResolvedValue(undefined);
@@ -358,6 +398,15 @@ describe("BatchForm — edit mode (isEdit=true)", () => {
     await user.click(screen.getByText("Simpan Perubahan"));
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
     expect(toast.warn).not.toHaveBeenCalled();
+  });
+
+  it("shows toast.warn when extra products' jahit cards fail to build (edit)", async () => {
+    const user = userEvent.setup();
+    mockUpdate.mockResolvedValue({ jahitCardsError: null, extraFailures: ["D-09-OSK"] });
+    render(<BatchForm initial={batch} onSave={vi.fn().mockResolvedValue(undefined)} onCancel={vi.fn()} />);
+    await user.click(screen.getByText("Simpan Perubahan"));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(toast.warn).toHaveBeenCalledWith(expect.stringContaining("D-09-OSK"));
   });
 
   it("shows peringatan Template HPP belum ada saat fetchHppTemplate resolve null (default mock)", async () => {
@@ -436,5 +485,22 @@ describe("BatchForm — edit mode (isEdit=true)", () => {
     expect(screen.getAllByPlaceholderText("Cth: 25000").length).toBe(2);
     expect(screen.getByText("Pilih bahan...")).toBeInTheDocument();
     expect(screen.queryByText("Nama Produk")).not.toBeInTheDocument();
+  });
+
+  it("includes the picked shared bahan list in the shared payload sent to updateBatch on submit", async () => {
+    const user = userEvent.setup();
+    mockUpdate.mockResolvedValue({});
+    render(<BatchForm initial={batch} onSave={vi.fn().mockResolvedValue(undefined)} onCancel={vi.fn()} />);
+    await user.click(screen.getByText("Pilih bahan..."));
+    await user.click(screen.getByRole("button", { name: "Wolfis Premium" }));
+    await user.click(screen.getByText("Simpan Perubahan"));
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
+    expect(mockUpdate).toHaveBeenCalledWith(
+      expect.any(Object),
+      expect.any(Array),
+      expect.objectContaining({
+        bahanList: expect.arrayContaining([expect.objectContaining({ nama_bahan: "Wolfis Premium" })]),
+      }),
+    );
   });
 });

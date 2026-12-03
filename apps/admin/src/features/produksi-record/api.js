@@ -2,6 +2,7 @@ import { supabase } from "@deera/shared/lib/supabase";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import { logHistory } from "../history/api";
 import { createJahitCardsForBatch, renameJahitCardsForBatch } from "../produksi-jahit/api";
+import { seedHppTemplateBahan } from "../produksi-hpp/api";
 
 export async function fetchBatches() {
   const { data } = await supabase
@@ -99,6 +100,7 @@ async function saveEntry({
   upahJahit,
   tukangPotongId,
   tukangPotongNama,
+  bahanList,
 }) {
   const bahanDipakai =
     template?.bahan_items?.map((b) => ({
@@ -176,6 +178,14 @@ async function saveEntry({
     nama,
     snapshot: { batch_no: batchNo, tanggal, total_kain: totalKain, sizes, catatan },
   }).catch(() => {});
+
+  if (bahanList?.length) {
+    try {
+      await seedHppTemplateBahan(kode, bahanList);
+    } catch (err) {
+      console.warn("seedHppTemplateBahan error:", err);
+    }
+  }
 
   return { jahitCardsError };
 }
@@ -260,6 +270,7 @@ export async function updateBatch(payload, extraEntries, shared) {
     tukangPotongNama,
   } = payload;
   const kodeChanged = kode !== initial.kode_produk;
+  const extraFailures = [];
 
   await ensureProductForKode({ kode, initial, nama, sizes, kodeChanged });
 
@@ -307,6 +318,14 @@ export async function updateBatch(payload, extraEntries, shared) {
     await supabase.from("expected_stok").upsert(expectedRows, { onConflict: "kode,size,warna" });
   }
 
+  // BUG FIX (Desember 2026) — extraEntries (produk tambahan yang
+  // ditambah lewat "Tambah Produk ke Batch Ini" saat edit) sebelumnya
+  // diterima parameter ini tapi tidak pernah disimpan sama sekali.
+  for (const entry of extraEntries ?? []) {
+    const { jahitCardsError: extraErr } = await saveEntry({ ...entry, ...shared });
+    if (extraErr) extraFailures.push(entry.kode);
+  }
+
   logHistory({
     action: "batch-produksi",
     category: "produksi",
@@ -320,5 +339,5 @@ export async function updateBatch(payload, extraEntries, shared) {
     },
   }).catch(() => {});
 
-  return { jahitCardsError };
+  return { jahitCardsError, extraFailures };
 }
