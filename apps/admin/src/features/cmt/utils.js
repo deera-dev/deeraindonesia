@@ -97,6 +97,16 @@ export function calcTotalUpahKirim(group) {
   return totalQty * (Number(group?.hargaUpah) || 0);
 }
 
+// Nama dokumen Surat Jalan CMT — dipakai sbg document.title saat modal
+// dibuka, supaya "Simpan sebagai PDF" di dialog print browser otomatis
+// menyarankan nama file ini. Kalau kirim berisi beberapa kode sekaligus,
+// pakai kode pertama (sesuai urutan tampil di tabel surat jalan).
+export function buildSuratJalanCmtName(namaProduk, kode) {
+  const kodeBahan = (kode ?? "").match(/^D-\w+-([A-Z]+)$/i)?.[1]?.toUpperCase() ?? "";
+  const parts = ["CMT", namaProduk, kodeBahan].filter(Boolean);
+  return `${parts.join(" ")} - Deera Indonesia`;
+}
+
 // Kelompokkan baris kirim CMT Jahit per kode produk utk tabel Surat Jalan
 // (SuratJalanCmtModal) — satu kirim bisa berisi beberapa kode sekaligus.
 export function groupRowsByKode(rows) {
