@@ -26,6 +26,16 @@ vi.mock("@deera/shared/features/products/hooks", () => ({
   useProducts: (...a) => mockUseProducts(...a),
 }));
 
+// getDefaultTargetMarket() asli bergantung hari ESOK dari tanggal sistem
+// SAAT INI (bukan parameter yang bisa di-inject lewat PasarRestockPage) —
+// tanpa ini, test yg mengandalkan default market jadi lulus/gagal
+// tergantung hari apa test ini dijalankan. Default dikunci ke "cideng" di
+// sini; export lain (marketLabel, MARKETS, dll) tetap pakai implementasi asli.
+vi.mock("../utils", async () => {
+  const actual = await vi.importActual("../utils");
+  return { ...actual, getDefaultTargetMarket: () => "cideng" };
+});
+
 import PasarRestockPage from "./PasarRestockPage";
 
 const detail = (o) => ({
