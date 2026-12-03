@@ -34,6 +34,10 @@ export default function ProductCard({
   const total = (stok.gudang ?? 0) + (stok.cideng ?? 0) + (stok.tegalgubug ?? 0) + (stok.ngorder ?? 0);
   const isHabis = total === 0 && (hasStok || !p.image);
   const isBelumDiisi = total === 0 && !isHabis;
+  // Admin: "saya mau ukurannya juga terlihat, sekarang agak sulit kalau
+  // pingin cari ukuran tertentu, harus dibuka satu2" — tampilkan ukuran yg
+  // tersedia langsung di kartu grid, tanpa perlu buka ProductDetailModal.
+  const sizeLabel = [...new Set((p.variants ?? []).map((v) => v.size).filter(Boolean))].join(" · ");
 
   return (
     <article
@@ -108,6 +112,11 @@ export default function ProductCard({
         <p className="font-headline text-skin-accent-text text-lg text-center leading-none truncate">
           {p.kode}
         </p>
+        {sizeLabel && (
+          <p className="font-editorial text-[10px] text-skin-text3 text-center truncate uppercase tracking-wide mt-1">
+            {sizeLabel}
+          </p>
+        )}
       </div>
 
       <div className="grid grid-cols-3 divide-x divide-skin-bdr-lt border-t border-skin-bdr-lt mx-2.5 mb-2">

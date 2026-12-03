@@ -189,6 +189,32 @@ describe("ProductCard — hasStok (permintaan Denny 2026-09: jangan HABIS kalau 
     });
   });
 
+  // Admin: "saya mau ukurannya juga terlihat ya. sekarang agak sulit
+  // kalau pingin cari ukuran tertentu, harus dibuka satu2"
+  describe("label ukuran (dari product.variants)", () => {
+    it("menampilkan daftar ukuran unik dipisah ' · '", () => {
+      renderCard({
+        product: { ...PRODUCT, variants: [{ size: "Midi" }, { size: "Gamis" }] },
+      });
+      expect(screen.getByText("Midi · Gamis")).toBeInTheDocument();
+    });
+
+    it("ukuran yang sama di beberapa variant (warna berbeda) tidak diduplikasi", () => {
+      renderCard({
+        product: {
+          ...PRODUCT,
+          variants: [{ size: "Midi" }, { size: "Midi" }, { size: "Gamis" }],
+        },
+      });
+      expect(screen.getByText("Midi · Gamis")).toBeInTheDocument();
+    });
+
+    it("tidak menampilkan apa-apa saat product.variants kosong/tidak ada", () => {
+      const { container } = renderCard({ product: { ...PRODUCT, variants: [] } });
+      expect(container.querySelector(".uppercase.tracking-wide")).toBeNull();
+    });
+  });
+
   // Admin: "fitur sold out atau barang udah ga ready lagi dan udah ga
   // bakal ada lagi" — beda dari "HABIS" (badge stok, otomatis).
   describe("sold out permanen (discontinued)", () => {
