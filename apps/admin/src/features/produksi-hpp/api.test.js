@@ -7,6 +7,7 @@ import { supabase } from "@deera/shared/lib/supabase";
 import {
   fetchHppTemplates, fetchHppConfig, fetchHppConfigRows,
   fetchBahanOptions, saveHppTemplates, deleteHppTemplate, saveHppConfigValue,
+  seedHppTemplateBahan,
 } from "./api";
 
 function makeOrderChain(returnVal = { data: [], error: null }) {
@@ -31,6 +32,12 @@ function makeSelectChain(returnVal = { data: [], error: null }) {
 function makeEqChain(returnVal = { data: null, error: null }) {
   const c = makeOrderChain(returnVal);
   c.eq.mockResolvedValue(returnVal);
+  return c;
+}
+
+function makeMaybeSingleChain(returnVal = { data: null, error: null }) {
+  const c = makeOrderChain(returnVal);
+  c.maybeSingle = vi.fn().mockResolvedValue(returnVal);
   return c;
 }
 
@@ -144,6 +151,46 @@ describe("deleteHppTemplate", () => {
     await deleteHppTemplate({ id: "t1", kode_produk: "D-01-OSK", total_hpp: 50000 });
     expect(chain.delete).toHaveBeenCalled();
     expect(chain.eq).toHaveBeenCalledWith("id", "t1");
+  });
+});
+
+describe("seedHppTemplateBahan", () => {
+  it("does nothing when kodeProduk is empty", async () => {
+    await seedHppTemplateBahan("", [{ id: "b1", nama_bahan: "Wolfis" }]);
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it("does nothing when bahanList is empty", async () => {
+    await seedHppTemplateBahan("D-01-OSK", []);
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it("does nothing when a template already exists for the kode (does not overwrite)", async () => {
+    const chain = makeMaybeSingleChain({ data: { id: "t1" } });
+    supabase.from.mockReturnValue(chain);
+    await seedHppTemplateBahan("D-01-OSK", [
+      { id: "b1", nama_bahan: "Wolfis", kode_bahan: "WLF", satuan: "yard", harga_satuan: 25000, _type: "beli" },
+    ]);
+    expect(chain.insert).not.toHaveBeenCalled();
+  });
+
+  it("inserts a new template with bahan_items derived from the picked bahan when none exists", async () => {
+    const chain = makeMaybeSingleChain({ data: null });
+    supabase.from.mockReturnValue(chain);
+    await seedHppTemplateBahan("D-01-OSK", [
+      { id: "b1", nama_bahan: "Wolfis", kode_bahan: "WLF", satuan: "yard", harga_satuan: 25000, _type: "beli" },
+      { id: "b2", nama_bahan: "Kancing", kode_bahan: "", satuan: "biji", harga_satuan: 500, _type: "pinjam" },
+    ]);
+    expect(chain.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kode_produk: "D-01-OSK",
+        total_hpp: 0,
+        bahan_items: [
+          expect.objectContaining({ nama_bahan: "Wolfis", bahan_id: "b1", bahan_type: "beli", jenis: "motif" }),
+          expect.objectContaining({ nama_bahan: "Kancing", bahan_id: "b2", bahan_type: "pinjam", jenis: "tambahan" }),
+        ],
+      }),
+    );
   });
 });
 
