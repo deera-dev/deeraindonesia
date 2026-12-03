@@ -802,6 +802,25 @@ Gamis Jumbo (LD 120, PB 140)
 Edit/hapus hanya untuk status: pending.
 ```
 
+**Transfer Tanpa Warna** (`TransferForm.jsx`, toggle "Per Warna" / "Tanpa Warna
+(Total)" — cuma tampil saat buat transfer BARU, terkunci/disembunyikan saat
+edit & duplicate karena mode mengikuti data yang sudah ada): dipakai utk
+kirim stok ke pasar (Cideng/Tegalgubug) tanpa perlu breakdown per-warna di
+sisi asal — jadi SO lengkap per-warna cukup di Gudang saja. Admin masukin
+TOTAL qty per kode+size, di-cap ke jumlah gabungan semua warna yang tersedia
+di lokasi asal. Item yang dikirim: `{kode, size, warna: "_", qty,
+aggregate: true}`. Saat di-approve (`approve_transfer` RPC, migrasi
+`20261203_transfer_tanpa_warna.sql`), qty itu dipotong dari AGREGAT semua
+baris warna kode+size di lokasi asal (warna dgn stok terbanyak dipotong
+duluan), dan SELURUHNYA masuk sbg baris warna `_` di lokasi tujuan. Item
+warna `_` LAMA tanpa flag `aggregate` (sisa Stok Opname yang belum dibagi
+warna) tetap lewat jalur exact-match satu baris seperti sebelumnya — tidak
+ada perubahan perilaku. Saat ada penjualan di lokasi tujuan dgn warna real
+dan stok warna itu sendiri kurang, POS otomatis ambil sisanya dari stok `_`
+ini (`splitPendingAdjustments`, `apps/pos/src/features/penjualan/hooks.js`,
+sudah ada sebelum fitur ini) — jadi stok "tanpa warna" otomatis "dapat
+warna" saat terjual.
+
 ### Workflow Produksi
 
 ```
