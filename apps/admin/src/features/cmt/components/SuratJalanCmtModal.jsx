@@ -1,5 +1,8 @@
-import { Fragment, useEffect } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { toPng } from "html-to-image";
+import { jsPDF } from "jspdf";
+import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
 import { buildSuratJalanCmtName, groupRowsByKode } from "../utils";
 
 function fmtDate(iso) {
@@ -11,9 +14,16 @@ function fmtDate(iso) {
   });
 }
 
+function toFileName(name) {
+  const safe = (name ?? "").replace(/[^A-Za-z0-9 ._-]+/g, "").trim();
+  return safe || "surat-jalan-cmt";
+}
+
 export default function SuratJalanCmtModal({ group, onClose }) {
+  const contentRef = useRef(null);
+  const [busy, setBusy] = useState(false);
   const kodeGroups = group ? groupRowsByKode(group.rows) : [];
-  const docName = group ? buildSuratJalanCmtName(kodeGroups[0]?.namaProduk, kodeGroups[0]?.kode) : "";
+  const docName = group ? buildSuratJalanCmtName(group.namaVendor, kodeGroups) : "";
 
   useEffect(() => {
     if (!group) return;
@@ -27,27 +37,61 @@ export default function SuratJalanCmtModal({ group, onClose }) {
   if (!group) return null;
 
   const totalQty = (group.rows ?? []).reduce((s, r) => s + (Number(r.qty) || 0), 0);
+  const fname = `${toFileName(docName)}.pdf`;
+
+  async function buildPdf() {
+    const node = contentRef.current;
+    const pixelRatio = 2.5;
+    const width = (node.offsetWidth || 600) * pixelRatio;
+    const height = (node.offsetHeight || 1) * pixelRatio;
+    const dataUrl = await toPng(node, {
+      cacheBust: true,
+      pixelRatio,
+      backgroundColor: "#ffffff",
+      width: 600,
+    });
+    const pdf = new jsPDF({ unit: "px", format: [width, height] });
+    pdf.addImage(dataUrl, "PNG", 0, 0, width, height);
+    return pdf;
+  }
+
+  async function handleDownload() {
+    setBusy(true);
+    try {
+      const pdf = await buildPdf();
+      pdf.save(fname);
+    } catch (e) {
+      console.error("Download gagal:", e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleShare() {
+    setBusy(true);
+    try {
+      const pdf = await buildPdf();
+      const blob = pdf.output("blob");
+      const file = new File([blob], fname, { type: "application/pdf" });
+
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: docName,
+          text: `Surat Jalan CMT\n${group.kirimNo}\nVendor: ${group.namaVendor}\nTotal: ${totalQty} pcs`,
+        });
+      } else {
+        pdf.save(fname);
+      }
+    } catch (err) {
+      if (err.name !== "AbortError") console.error("Share gagal:", err);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return createPortal(
     <>
-      <style>{`
-        @media print {
-          body > * { display: none !important; }
-          #sj-cmt-overlay { display: block !important; position: static !important; background: none !important; }
-          #sj-cmt-overlay > * { display: block !important; }
-          #sj-cmt-actions, #sj-cmt-header { display: none !important; }
-          #sj-cmt-wrapper {
-            position: static !important;
-            max-height: none !important;
-            box-shadow: none !important;
-            width: auto !important;
-            max-width: none !important;
-          }
-          #sj-cmt-body { overflow: visible !important; }
-          @page { size: A4; margin: 15mm; }
-        }
-      `}</style>
-
       <div
         id="sj-cmt-overlay"
         className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
@@ -76,13 +120,17 @@ export default function SuratJalanCmtModal({ group, onClose }) {
           </div>
 
           <div id="sj-cmt-body" className="overflow-y-auto flex-1 bg-white">
+            <ScaleToFitPreview contentWidth={600}>
             <div
+              ref={contentRef}
               style={{
                 fontFamily: "Georgia, 'Times New Roman', serif",
                 fontSize: 13,
                 color: "#1a1a1a",
                 background: "#fff",
                 padding: "32px 36px",
+                width: 600,
+                boxSizing: "border-box",
               }}
             >
               <div
@@ -326,10 +374,23 @@ export default function SuratJalanCmtModal({ group, onClose }) {
                       textTransform: "uppercase",
                       letterSpacing: 2,
                       color: "#888",
-                      marginBottom: 60,
+                      marginBottom: 6,
                     }}
                   >
                     Pengirim
+                  </div>
+                  <div
+                    style={{
+                      fontFamily: "Hallrack, cursive",
+                      fontSize: 32,
+                      color: "#1a1a1a",
+                      height: 54,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    Deera Indonesia
                   </div>
                   <div style={{ borderTop: "1px solid #333", paddingTop: 6 }}>
                     <div style={{ fontWeight: "bold", fontSize: 12 }}>DEERA INDONESIA</div>
@@ -369,6 +430,7 @@ export default function SuratJalanCmtModal({ group, onClose }) {
                 DEERA INDONESIA · Dokumen ini digenerate otomatis · {group.kirimNo}
               </div>
             </div>
+            </ScaleToFitPreview>
           </div>
 
           <div id="sj-cmt-actions" className="flex-shrink-0 border-t-2 border-skin-bdr flex">
@@ -379,10 +441,18 @@ export default function SuratJalanCmtModal({ group, onClose }) {
               Tutup
             </button>
             <button
-              onClick={() => window.print()}
-              className="flex-1 py-4 text-sm tracking-[0.1em] uppercase font-semibold text-skin-accent-text hover:bg-skin-accent/10 transition"
+              onClick={handleDownload}
+              disabled={busy}
+              className="flex-1 py-4 text-sm tracking-[0.1em] uppercase font-semibold text-skin-accent-text border-r border-skin-bdr hover:bg-skin-accent/10 transition disabled:opacity-40"
             >
-              Cetak / Simpan PDF
+              {busy ? "Memproses..." : "Unduh PDF"}
+            </button>
+            <button
+              onClick={handleShare}
+              disabled={busy}
+              className="flex-1 py-4 text-sm tracking-[0.1em] uppercase font-semibold text-skin-accent-text hover:bg-skin-accent/10 transition disabled:opacity-40"
+            >
+              {busy ? "Memproses..." : "Bagikan PDF"}
             </button>
           </div>
         </div>
