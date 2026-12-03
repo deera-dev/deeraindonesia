@@ -55,6 +55,12 @@ export const ACTION_META = {
     badgeCls:
       "text-purple-700 bg-purple-50 border-purple-200 dark:text-purple-400 dark:bg-purple-900/20 dark:border-purple-800",
   },
+  "koreksi-stok": {
+    label: "Koreksi Stok",
+    color: "#a855f7",
+    badgeCls:
+      "text-purple-700 bg-purple-50 border-purple-200 dark:text-purple-400 dark:bg-purple-900/20 dark:border-purple-800",
+  },
   "batch-produksi": {
     label: "Batch Produksi",
     color: THEME.info,

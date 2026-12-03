@@ -5,6 +5,7 @@ import { useSalesByKode, useDikirimByKode, useProducedByKode, useSalesDetailByKo
 import { fmtTanggal, BADGE_META, describeBadgeHistory } from "../utils";
 import ProductCodeImageModal from "./ProductCodeImageModal";
 import ProductChangeHistory from "./ProductChangeHistory";
+import KoreksiStokModal from "./KoreksiStokModal";
 import { CetakLabelModal } from "../../cetak-label";
 
 const LOCS = [
@@ -272,6 +273,7 @@ export default function ProductDetailModal({
   const [showSimpanGambar, setShowSimpanGambar] = useState(false);
   const [showLabel, setShowLabel] = useState(false);
   const [fotoIdx, setFotoIdx] = useState(0);
+  const [koreksiStok, setKoreksiStok] = useState(null);
   const photos = [p.image, ...(Array.isArray(p.detail) ? p.detail : [])].filter(Boolean);
   const { stokWarnaMap } = useStokWarnaByKode(p.kode);
   const warnaRows = buildWarnaStok(stokWarnaMap, p.warna);
@@ -450,14 +452,27 @@ export default function ProductDetailModal({
                       dihitung dari yang pasti: Produksi − (Terjual + Dikirim),
                       bukan dibandingkan ke stok yang tercatat. */}
                   {!producedLoading && st.produksi > 0 && overSize > st.produksi && (
-                    <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 px-3 py-2 leading-relaxed">
-                      ℹ {sizeStats.length > 1 ? `${st.size}: ` : ""}Sudah laku (Terjual + Dikirim) ={" "}
-                      {st.terjual} + {st.dikirim} = {sudahLaku}. Produksi tercatat {st.produksi}, jadi Stok
-                      seharusnya tinggal {Math.max(stokSeharusnya, 0)}
-                      {stokSeharusnya < 0
-                        ? ` — malah Terjual + Dikirim sudah melebihi Produksi, kemungkinan ada kesalahan di data penjualan/produksi yang perlu dicek per warna.`
-                        : ` (tercatat ${st.stok}) — kemungkinan ada kesalahan di data Stok Opname yang perlu dicek per warna.`}
-                    </p>
+                    <div className="text-xs text-amber-600 bg-amber-50 border border-amber-200 px-3 py-2 leading-relaxed space-y-1.5">
+                      <p>
+                        ℹ {sizeStats.length > 1 ? `${st.size}: ` : ""}Sudah laku (Terjual + Dikirim) ={" "}
+                        {st.terjual} + {st.dikirim} = {sudahLaku}. Produksi tercatat {st.produksi}, jadi Stok
+                        seharusnya tinggal {Math.max(stokSeharusnya, 0)}
+                        {stokSeharusnya < 0
+                          ? ` — malah Terjual + Dikirim sudah melebihi Produksi, kemungkinan ada kesalahan di data penjualan/produksi yang perlu dicek per warna.`
+                          : ` (tercatat ${st.stok}) — kemungkinan ada kesalahan di data Stok Opname yang perlu dicek per warna.`}
+                      </p>
+                      {stokSeharusnya >= 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setKoreksiStok({ size: st.size, target: stokSeharusnya, currentTotal: st.stok })
+                          }
+                          className="font-semibold underline underline-offset-2 hover:text-amber-900"
+                        >
+                          Benarkan Stok ke {stokSeharusnya}
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               );
@@ -580,6 +595,16 @@ export default function ProductDetailModal({
       {showLabel && <CetakLabelModal kode={p.kode} onClose={() => setShowLabel(false)} />}
       {showSimpanGambar && (
         <ProductCodeImageModal product={p} onClose={() => setShowSimpanGambar(false)} />
+      )}
+      {koreksiStok && (
+        <KoreksiStokModal
+          kode={p.kode}
+          nama={p.nama}
+          size={koreksiStok.size}
+          target={koreksiStok.target}
+          currentTotal={koreksiStok.currentTotal}
+          onClose={() => setKoreksiStok(null)}
+        />
       )}
     </div>
   );

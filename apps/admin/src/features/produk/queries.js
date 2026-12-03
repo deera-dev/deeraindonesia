@@ -12,11 +12,14 @@ import {
   saveProduct,
   deleteProductCascade,
   toggleProductDiscontinued,
+  fetchStokWarnaRows,
+  applyKoreksiStok,
 } from "./api";
 
 export const produkKeys = {
   stokMap: ["produk", "stok-map"],
   stokWarna: (kode) => ["produk", "stok-warna", kode],
+  stokWarnaRows: (kode, size) => ["produk", "stok-warna-rows", kode, size],
   salesByKode: (kode) => ["produk", "sales", kode],
   dikirimByKode: (kode) => ["produk", "dikirim", kode],
   salesDetailByKode: (kode) => ["produk", "sales-detail", kode],
@@ -146,5 +149,26 @@ export function useToggleProductDiscontinuedMutation() {
     mutationFn: ({ kode, discontinued, productMeta }) =>
       toggleProductDiscontinued(kode, discontinued, productMeta),
     onSuccess: () => invalidateProdukQueries(queryClient, invalidateProducts),
+  });
+}
+
+export function useStokWarnaRowsQuery(kode, size, { enabled = true } = {}) {
+  return useQuery({
+    queryKey: produkKeys.stokWarnaRows(kode, size),
+    queryFn: () => fetchStokWarnaRows(kode, size),
+    enabled: enabled && !!kode && !!size,
+  });
+}
+
+export function useApplyKoreksiStokMutation() {
+  const queryClient = useQueryClient();
+  const invalidateProducts = useInvalidateProducts();
+  return useMutation({
+    mutationFn: (payload) => applyKoreksiStok(payload),
+    onSuccess: (_, { kode, size }) => {
+      invalidateProdukQueries(queryClient, invalidateProducts);
+      queryClient.invalidateQueries({ queryKey: produkKeys.stokWarna(kode) });
+      queryClient.invalidateQueries({ queryKey: produkKeys.stokWarnaRows(kode, size) });
+    },
   });
 }

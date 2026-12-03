@@ -21,6 +21,8 @@ vi.mock("../history/api", () => ({
 const {
   fetchStokMap,
   fetchStokWarnaByKode,
+  fetchStokWarnaRows,
+  applyKoreksiStok,
   fetchProducedByKode,
   fetchProductBadges,
   fetchProductBadgeHistory,
@@ -105,6 +107,120 @@ describe("fetchStokWarnaByKode", () => {
     expect(builder.eq).toHaveBeenCalledWith("kode", "D-01-OSK");
     expect(map.Midi.HITAM).toEqual({ gudang: 1, cideng: 2, tegalgubug: 3, ngorder: 1 });
     expect(map.Midi.MERAH).toEqual({ gudang: 4, cideng: 5, tegalgubug: 6, ngorder: 0 });
+  });
+});
+
+describe("fetchStokWarnaRows", () => {
+  it("mengambil baris stok_warna (termasuk updated_at) utk kode+size", async () => {
+    const rows = [
+      { warna: "HITAM", gudang: 5, cideng: 0, tegalgubug: 0, ngorder: 0, updated_at: "2026-11-01T00:00:00Z" },
+    ];
+    const builder = makeBuilder({ data: rows, error: null });
+    setupFromMock({ stok_warna: builder });
+
+    const result = await fetchStokWarnaRows("D-01-OSK", "Midi");
+
+    expect(builder.select).toHaveBeenCalledWith(expect.stringContaining("updated_at"));
+    expect(builder.eq).toHaveBeenCalledWith("kode", "D-01-OSK");
+    expect(builder.eq).toHaveBeenCalledWith("size", "Midi");
+    expect(result).toEqual(rows);
+  });
+
+  it("data null -> []", async () => {
+    setupFromMock({ stok_warna: makeBuilder({ data: null, error: null }) });
+    expect(await fetchStokWarnaRows("D-01-OSK", "Midi")).toEqual([]);
+  });
+
+  it("error dari supabase -> throw", async () => {
+    setupFromMock({ stok_warna: makeBuilder({ data: null, error: new Error("boom") }) });
+    await expect(fetchStokWarnaRows("D-01-OSK", "Midi")).rejects.toThrow("boom");
+  });
+});
+
+describe("applyKoreksiStok", () => {
+  it("changes kosong -> tidak melakukan apa-apa", async () => {
+    await applyKoreksiStok({ kode: "D-01-OSK", size: "Midi", rows: [], changes: [] });
+    expect(supabaseMock.from).not.toHaveBeenCalled();
+    expect(logHistoryMock).not.toHaveBeenCalled();
+  });
+
+  it("upsert stok_warna per warna yang berubah (merge dgn nilai lokasi lain dari rows), lalu logHistory", async () => {
+    const rows = [
+      { warna: "HITAM", gudang: 2, cideng: 5, tegalgubug: 0, ngorder: 0, updated_at: "2026-11-01" },
+      { warna: "PUTIH", gudang: 0, cideng: 0, tegalgubug: 4, ngorder: 0, updated_at: "2026-09-01" },
+    ];
+    const changes = [
+      { warna: "HITAM", location: "gudang", from: 2, to: 0 },
+      { warna: "PUTIH", location: "tegalgubug", from: 4, to: 0 },
+    ];
+    const builder = makeBuilder({ data: null, error: null });
+    setupFromMock({ stok_warna: builder });
+
+    await applyKoreksiStok({ kode: "D-01-OSK", size: "Midi", rows, changes, productMeta: { nama: "Gamis A" } });
+
+    expect(builder.upsert).toHaveBeenCalledTimes(1);
+    const [upsertRows, opts] = builder.upsert.mock.calls[0];
+    expect(opts).toEqual({ onConflict: "kode,size,warna" });
+    expect(upsertRows).toHaveLength(2);
+    expect(upsertRows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 0, cideng: 5, tegalgubug: 0, ngorder: 0,
+        }),
+        expect.objectContaining({
+          kode: "D-01-OSK", size: "Midi", warna: "PUTIH", gudang: 0, cideng: 0, tegalgubug: 0, ngorder: 0,
+        }),
+      ]),
+    );
+    expect(upsertRows[0].updated_at).toBeTruthy();
+
+    expect(logHistoryMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "koreksi-stok",
+        category: "stok",
+        kode: "D-01-OSK",
+        nama: "Gamis A",
+        snapshot: {
+          size: "Midi",
+          changes: [
+            { warna: "HITAM", location: "gudang", to: 0 },
+            { warna: "PUTIH", location: "tegalgubug", to: 0 },
+          ],
+        },
+        before: {
+          size: "Midi",
+          changes: [
+            { warna: "HITAM", location: "gudang", from: 2 },
+            { warna: "PUTIH", location: "tegalgubug", from: 4 },
+          ],
+        },
+      }),
+    );
+  });
+
+  it("error dari upsert -> throw, logHistory tidak dipanggil", async () => {
+    const builder = makeBuilder({ data: null, error: new Error("boom") });
+    setupFromMock({ stok_warna: builder });
+    await expect(
+      applyKoreksiStok({
+        kode: "D-01-OSK",
+        size: "Midi",
+        rows: [],
+        changes: [{ warna: "HITAM", location: "gudang", from: 2, to: 0 }],
+      }),
+    ).rejects.toThrow("boom");
+    expect(logHistoryMock).not.toHaveBeenCalled();
+  });
+
+  it("nama productMeta kosong -> fallback ke kode", async () => {
+    setupFromMock({ stok_warna: makeBuilder({ data: null, error: null }) });
+    await applyKoreksiStok({
+      kode: "D-02-SFN",
+      size: "Gamis",
+      rows: [],
+      changes: [{ warna: "_", location: "cideng", from: 3, to: 1 }],
+    });
+    expect(logHistoryMock).toHaveBeenCalledWith(expect.objectContaining({ nama: "D-02-SFN" }));
   });
 });
 

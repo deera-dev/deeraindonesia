@@ -5,6 +5,8 @@ import { createTestQueryClient } from "../../../../../test/helpers/queryClient";
 
 const fetchStokMap = vi.fn();
 const fetchStokWarnaByKode = vi.fn();
+const fetchStokWarnaRows = vi.fn();
+const applyKoreksiStok = vi.fn();
 const fetchProducedByKode = vi.fn();
 const fetchDikirimByKode = vi.fn();
 const fetchSalesDetailByKode = vi.fn();
@@ -14,6 +16,8 @@ const toggleProductDiscontinued = vi.fn();
 vi.mock("./api", () => ({
   fetchStokMap: (...args) => fetchStokMap(...args),
   fetchStokWarnaByKode: (...args) => fetchStokWarnaByKode(...args),
+  fetchStokWarnaRows: (...args) => fetchStokWarnaRows(...args),
+  applyKoreksiStok: (...args) => applyKoreksiStok(...args),
   fetchProducedByKode: (...args) => fetchProducedByKode(...args),
   fetchDikirimByKode: (...args) => fetchDikirimByKode(...args),
   fetchSalesDetailByKode: (...args) => fetchSalesDetailByKode(...args),
@@ -31,17 +35,21 @@ const {
   produkKeys,
   useStokMapQuery,
   useStokWarnaByKodeQuery,
+  useStokWarnaRowsQuery,
   useProducedByKodeQuery,
   useDikirimByKodeQuery,
   useSalesDetailByKodeQuery,
   useSaveProductMutation,
   useDeleteProductCascadeMutation,
   useToggleProductDiscontinuedMutation,
+  useApplyKoreksiStokMutation,
 } = await import("./queries");
 
 beforeEach(() => {
   fetchStokMap.mockReset();
   fetchStokWarnaByKode.mockReset();
+  fetchStokWarnaRows.mockReset();
+  applyKoreksiStok.mockReset();
   fetchProducedByKode.mockReset();
   fetchDikirimByKode.mockReset();
   fetchSalesDetailByKode.mockReset();
@@ -222,5 +230,59 @@ describe("useToggleProductDiscontinuedMutation", () => {
     expect(toggleProductDiscontinued).toHaveBeenCalledWith("D-01-OSK", true, { nama: "Gamis" });
     expect(invalidateProductsMock).toHaveBeenCalled();
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: produkKeys.stokMap });
+  });
+});
+
+describe("useStokWarnaRowsQuery", () => {
+  it("memanggil fetchStokWarnaRows dengan kode+size saat keduanya tersedia", async () => {
+    const data = [{ warna: "HITAM", gudang: 5, updated_at: "2026-11-01" }];
+    fetchStokWarnaRows.mockResolvedValue(data);
+
+    const { result } = renderHook(() => useStokWarnaRowsQuery("D-01-OSK", "Midi"), {
+      wrapper: createQueryWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(fetchStokWarnaRows).toHaveBeenCalledWith("D-01-OSK", "Midi");
+    expect(result.current.data).toBe(data);
+  });
+
+  it("tidak fetch saat size belum ada", () => {
+    const { result } = renderHook(() => useStokWarnaRowsQuery("D-01-OSK", undefined), {
+      wrapper: createQueryWrapper(),
+    });
+    expect(result.current.fetchStatus).toBe("idle");
+    expect(fetchStokWarnaRows).not.toHaveBeenCalled();
+  });
+
+  it("tidak fetch saat options.enabled=false meski kode+size tersedia", () => {
+    const { result } = renderHook(() => useStokWarnaRowsQuery("D-01-OSK", "Midi", { enabled: false }), {
+      wrapper: createQueryWrapper(),
+    });
+    expect(result.current.fetchStatus).toBe("idle");
+    expect(fetchStokWarnaRows).not.toHaveBeenCalled();
+  });
+});
+
+describe("useApplyKoreksiStokMutation", () => {
+  it("memanggil applyKoreksiStok & invalidate stokMap + stokWarna + stokWarnaRows kode/size terkait saat sukses", async () => {
+    applyKoreksiStok.mockResolvedValue(undefined);
+    const queryClient = createTestQueryClient();
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+    const payload = { kode: "D-01-OSK", size: "Midi", rows: [], changes: [] };
+
+    const { result } = renderHook(() => useApplyKoreksiStokMutation(), {
+      wrapper: createQueryWrapper(queryClient),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync(payload);
+    });
+
+    expect(applyKoreksiStok).toHaveBeenCalledWith(payload);
+    expect(invalidateProductsMock).toHaveBeenCalled();
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: produkKeys.stokMap });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: produkKeys.stokWarna("D-01-OSK") });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: produkKeys.stokWarnaRows("D-01-OSK", "Midi") });
   });
 });
