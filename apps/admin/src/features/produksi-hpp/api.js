@@ -87,6 +87,41 @@ export async function deleteHppTemplate(target) {
   }).catch(() => {});
 }
 
+// Dipanggil dari produksi-record/api.js saat batch baru disimpan dengan
+// bahan terpilih — supaya Template HPP kode tersebut sudah langsung
+// punya bahan yang sama saat admin membukanya nanti. Tidak menimpa
+// template yang sudah ada (sudah pernah di-tuning qty-nya).
+export async function seedHppTemplateBahan(kodeProduk, bahanList) {
+  if (!kodeProduk || !bahanList?.length) return;
+  const { data: existing } = await supabase
+    .from("hpp_template")
+    .select("id")
+    .eq("kode_produk", kodeProduk)
+    .maybeSingle();
+  if (existing) return;
+
+  const bahan_items = bahanList.map((b, i) => ({
+    bahan_id: b.id,
+    bahan_type: b._type,
+    nama_bahan: b.nama_bahan,
+    kode_bahan: b.kode_bahan ?? "",
+    satuan: b.satuan,
+    harga_satuan: Number(b.harga_satuan) || 0,
+    jenis: i === 0 ? "motif" : "tambahan",
+    qty_dipakai: "",
+    satuan_ukur: b.satuan,
+    untuk_n_baju: "",
+    warna_qtys: [],
+    qty_per_baju: 0,
+    subtotal: 0,
+  }));
+
+  await supabase
+    .from("hpp_template")
+    .insert({ kode_produk: kodeProduk, bahan_items, total_hpp: 0 })
+    .throwOnError();
+}
+
 export async function saveHppConfigValue(key, nilai, userEmail) {
   await supabase
     .from("hpp_config")

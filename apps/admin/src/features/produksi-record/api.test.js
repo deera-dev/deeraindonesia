@@ -6,9 +6,13 @@ vi.mock("../produksi-jahit/api", () => ({
   createJahitCardsForBatch: vi.fn().mockResolvedValue([]),
   renameJahitCardsForBatch: vi.fn().mockResolvedValue(undefined),
 }));
+vi.mock("../produksi-hpp/api", () => ({
+  seedHppTemplateBahan: vi.fn().mockResolvedValue(undefined),
+}));
 
 import { supabase } from "@deera/shared/lib/supabase";
 import { createJahitCardsForBatch, renameJahitCardsForBatch } from "../produksi-jahit/api";
+import { seedHppTemplateBahan } from "../produksi-hpp/api";
 import { fetchBatches, fetchHppTemplate, deleteBatchAndProduct, createBatches, updateBatch, resyncBahanDipakai } from "./api";
 
 function makeBase() {
@@ -212,6 +216,47 @@ describe("createBatches", () => {
     const { failures } = await createBatches([entry], {});
     expect(failures).toEqual([]);
   });
+
+  it("calls seedHppTemplateBahan with kode & shared bahanList when provided", async () => {
+    const chain = makeUpsertChain(null, null, { id: "batch-new-1" });
+    supabase.from.mockReturnValue(chain);
+    const bahanList = [{ id: "b1", nama_bahan: "Wolfis", kode_bahan: "WLF", satuan: "yard", harga_satuan: 25000, _type: "beli" }];
+    const entry = {
+      kode: "D-01-OSK", nama: "Gamis", bahan: "OSK",
+      activeVariants: [{ size: "Midi", ld: 110, pb: 130 }],
+      warnaList: ["HITAM"],
+      sizes: [{ size: "Midi", warna: [{ warna: "HITAM", qty: 5 }] }],
+      totalKain: 5, template: null, batchNo: "PROD-20240101-123",
+      tanggal: "2024-01-01", catatan: "",
+    };
+    await createBatches([entry], { bahanList });
+    expect(seedHppTemplateBahan).toHaveBeenCalledWith("D-01-OSK", bahanList);
+  });
+
+  it("does not call seedHppTemplateBahan when bahanList is empty/missing", async () => {
+    const chain = makeUpsertChain(null, null, { id: "batch-new-1" });
+    supabase.from.mockReturnValue(chain);
+    const entry = {
+      kode: "D-01-OSK", nama: "Gamis", bahan: "OSK",
+      activeVariants: [], warnaList: [], sizes: [], totalKain: 5, template: null,
+      batchNo: "PROD-X", tanggal: "2024-01-01", catatan: "",
+    };
+    await createBatches([entry], {});
+    expect(seedHppTemplateBahan).not.toHaveBeenCalled();
+  });
+
+  it("batch tetap tersimpan meski seedHppTemplateBahan gagal", async () => {
+    const chain = makeUpsertChain(null, null, { id: "batch-new-1" });
+    supabase.from.mockReturnValue(chain);
+    seedHppTemplateBahan.mockRejectedValueOnce(new Error("insert gagal"));
+    const bahanList = [{ id: "b1", nama_bahan: "Wolfis", kode_bahan: "WLF", satuan: "yard", harga_satuan: 25000, _type: "beli" }];
+    const entry = {
+      kode: "D-01-OSK", nama: "Gamis", bahan: "OSK",
+      activeVariants: [], warnaList: [], sizes: [], totalKain: 5, template: null,
+      batchNo: "PROD-X", tanggal: "2024-01-01", catatan: "",
+    };
+    await expect(createBatches([entry], { bahanList })).resolves.toEqual({ failures: [] });
+  });
 });
 
 describe("updateBatch", () => {
@@ -300,6 +345,55 @@ describe("updateBatch", () => {
     };
     const { jahitCardsError } = await updateBatch(payload, [], {});
     expect(jahitCardsError).toBeNull();
+  });
+
+  describe("extraEntries (bug fix — sebelumnya diterima tapi tidak pernah disimpan)", () => {
+    const payload = {
+      initial: { id: "b1", kode_produk: "D-01-OSK", batch_no: "PROD-OLD", tanggal_produksi: "2024-01-01", total_kain: 10 },
+      kode: "D-01-OSK", nama: "Gamis", tanggal: "2024-01-15",
+      totalKain: 12, sizes: [], bahanDipakai: [], batchNo: "PROD-NEW", catatan: "",
+    };
+    function makeExtraEntry(kode) {
+      return {
+        kode, nama: "Produk Tambahan", bahan: "OSK",
+        activeVariants: [{ size: "Midi", ld: 110, pb: 130 }],
+        warnaList: ["HITAM"],
+        sizes: [{ size: "Midi", warna: [{ warna: "HITAM", qty: 3 }] }],
+        totalKain: 3, template: null,
+      };
+    }
+
+    it("produk tambahan ikut disimpan ke produksi_batch (bukan di-drop diam-diam)", async () => {
+      const { otherChain } = mockFromForUnchangedKode();
+      await updateBatch(payload, [makeExtraEntry("D-09-OSK")], { batchNo: "PROD-NEW", tanggal: "2024-01-15" });
+      expect(otherChain.insert).toHaveBeenCalledWith(
+        expect.objectContaining({ kode_produk: "D-09-OSK" }),
+      );
+    });
+
+    it("mengembalikan extraFailures saat kartu jahit produk tambahan gagal dibuat", async () => {
+      mockFromForUnchangedKode();
+      createJahitCardsForBatch.mockResolvedValueOnce([]).mockRejectedValueOnce(new Error("RLS violation"));
+      const { extraFailures } = await updateBatch(
+        payload,
+        [makeExtraEntry("D-09-OSK")],
+        { batchNo: "PROD-NEW", tanggal: "2024-01-15" },
+      );
+      expect(extraFailures).toEqual(["D-09-OSK"]);
+    });
+
+    it("extraFailures kosong saat tidak ada produk tambahan", async () => {
+      mockFromForUnchangedKode();
+      const { extraFailures } = await updateBatch(payload, [], {});
+      expect(extraFailures).toEqual([]);
+    });
+
+    it("meneruskan shared.bahanList ke seedHppTemplateBahan untuk setiap produk tambahan", async () => {
+      mockFromForUnchangedKode();
+      const bahanList = [{ id: "b1", nama_bahan: "Wolfis", kode_bahan: "WLF", satuan: "yard", harga_satuan: 25000, _type: "beli" }];
+      await updateBatch(payload, [makeExtraEntry("D-09-OSK")], { batchNo: "PROD-NEW", tanggal: "2024-01-15", bahanList });
+      expect(seedHppTemplateBahan).toHaveBeenCalledWith("D-09-OSK", bahanList);
+    });
   });
 
   describe("ensureProductForKode (bugfix FK saat edit batch)", () => {

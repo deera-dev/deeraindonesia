@@ -16,7 +16,13 @@ import {
   newEntry,
   parseKode,
 } from "../utils";
-import ProductEntryCard from "./ProductEntryCard";
+import KodeProdukList from "./KodeProdukList";
+import UkuranList from "./UkuranList";
+import QtyList from "./QtyList";
+
+function bahanKey(b) {
+  return `${b._type}-${b.id}`;
+}
 
 export default function BatchForm({ initial, onSave, onCancel }) {
   const invalidateProducts = useInvalidateProducts();
@@ -29,7 +35,6 @@ export default function BatchForm({ initial, onSave, onCancel }) {
 
   const [batchNo, setBatchNo] = useState(initial?.batch_no ?? genBatchNo());
   const [tanggal, setTanggal] = useState(initial?.tanggal_produksi ?? today);
-  const [catatan, setCatatan] = useState(initial?.catatan ?? "");
   const [tukangPotongId, setTukangPotongId] = useState(initial?.tukang_potong_id ?? "");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
@@ -111,14 +116,21 @@ export default function BatchForm({ initial, onSave, onCancel }) {
     );
   }
 
-  const [sharedBahanPilihan, setSharedBahanPilihan] = useState(null);
+  const [sharedBahanList, setSharedBahanList] = useState([]);
   const [showBahanPicker, setShowBahanPicker] = useState(false);
   const [sharedUpahJahit, setSharedUpahJahit] = useState("");
   const [sharedKodeBahan, setSharedKodeBahan] = useState("");
 
-  function updateSharedBahan(opt) {
-    setSharedBahanPilihan(opt ?? null);
-    setProductEntries((prev) => prev.map((e) => ({ ...e, bahan: opt?.nama_bahan ?? "" })));
+  function addSharedBahan(opt) {
+    if (sharedBahanList.some((b) => bahanKey(b) === bahanKey(opt))) return;
+    const next = [...sharedBahanList, opt];
+    setSharedBahanList(next);
+    setProductEntries((prev) => prev.map((e) => ({ ...e, bahan: next[0]?.nama_bahan ?? "" })));
+  }
+  function removeSharedBahan(opt) {
+    const next = sharedBahanList.filter((b) => bahanKey(b) !== bahanKey(opt));
+    setSharedBahanList(next);
+    setProductEntries((prev) => prev.map((e) => ({ ...e, bahan: next[0]?.nama_bahan ?? "" })));
   }
   function updateSharedUpahJahit(v) {
     const prevShared = sharedUpahJahit;
@@ -170,7 +182,7 @@ export default function BatchForm({ initial, onSave, onCancel }) {
       {
         ...newEntry(),
         warnaList: sharedWarnaList,
-        bahan: sharedBahanPilihan?.nama_bahan ?? "",
+        bahan: sharedBahanList[0]?.nama_bahan ?? "",
         upahJahit: sharedUpahJahit,
         kodeBahan: sharedKodeBahan,
       },
@@ -274,7 +286,7 @@ export default function BatchForm({ initial, onSave, onCancel }) {
           buildEntryDto(entry, `Produk tambahan ${idx + 1}`),
         );
 
-        const { jahitCardsError } = await updateBatch(
+        const { jahitCardsError, extraFailures } = await updateBatch(
           {
             initial,
             kode: editKode,
@@ -284,13 +296,18 @@ export default function BatchForm({ initial, onSave, onCancel }) {
             sizes,
             bahanDipakai,
             batchNo,
-            catatan,
             upahJahit: Number(upahJahit) || 0,
             tukangPotongId: tukangPotongId || null,
             tukangPotongNama: tukangPotongNama || null,
           },
           extraEntries,
-          { batchNo, tanggal, catatan },
+          {
+            batchNo,
+            tanggal,
+            tukangPotongId: tukangPotongId || null,
+            tukangPotongNama: tukangPotongNama || null,
+            bahanList: sharedBahanList,
+          },
         );
 
         invalidateProducts();
@@ -305,6 +322,11 @@ export default function BatchForm({ initial, onSave, onCancel }) {
             `Batch ${batchNo} tersimpan, tapi kartu jahit ${editKode} gagal dibuat otomatis (${jahitCardsError.message}). Buka lagi batch ini & Simpan utk coba ulang.`,
           );
         }
+        if (extraFailures?.length) {
+          toast.warn(
+            `Produk tambahan ${extraFailures.join(", ")} tersimpan, tapi kartu jahitnya gagal dibuat otomatis. Buka lagi batch ini & Simpan utk coba ulang.`,
+          );
+        }
       } else {
         if (productEntries.length === 0) throw new Error("Tambah minimal 1 produk.");
 
@@ -313,9 +335,9 @@ export default function BatchForm({ initial, onSave, onCancel }) {
         const { failures } = await createBatches(entries, {
           batchNo,
           tanggal,
-          catatan,
           tukangPotongId: tukangPotongId || null,
           tukangPotongNama: tukangPotongNama || null,
+          bahanList: sharedBahanList,
         });
 
         invalidateProducts();
@@ -343,6 +365,9 @@ export default function BatchForm({ initial, onSave, onCancel }) {
   }
 
   const totalBajuAll = productEntries.reduce((s, e) => s + entryTotalKain(e), 0);
+  const pickedBahanOptions = bahanOptions.filter(
+    (o) => !sharedBahanList.some((b) => bahanKey(b) === bahanKey(o)),
+  );
 
   return (
     <>
@@ -393,16 +418,6 @@ export default function BatchForm({ initial, onSave, onCancel }) {
                 ))}
               </select>
             )}
-          </div>
-          <div>
-            <label className={labelCls}>Catatan</label>
-            <textarea
-              rows={2}
-              className={inputCls}
-              placeholder="Opsional..."
-              value={catatan}
-              onChange={(e) => setCatatan(e.target.value)}
-            />
           </div>
         </section>
 
@@ -457,12 +472,7 @@ export default function BatchForm({ initial, onSave, onCancel }) {
                 )}
               </div>
               <div>
-                <label className={labelCls}>
-                  Upah Jahit{" "}
-                  <span className="normal-case text-skin-text3">
-                    (Rp/pcs — dipakai Finance, terpisah dari HPP)
-                  </span>
-                </label>
+                <label className={labelCls}>Upah Jahit</label>
                 <input
                   type="number"
                   min="0"
@@ -476,7 +486,7 @@ export default function BatchForm({ initial, onSave, onCancel }) {
 
             <section className="space-y-3">
               <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
-                Ukuran <span className="normal-case text-skin-text3">(pilih ukuran yang diproduksi)</span>
+                Ukuran
               </p>
               {variants.map((v, idx) => (
                 <label key={v.size} className="flex items-center gap-3 cursor-pointer">
@@ -546,8 +556,7 @@ export default function BatchForm({ initial, onSave, onCancel }) {
             {editActiveVariants.length > 0 && (
               <section className="space-y-3">
                 <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
-                  Qty Produksi{" "}
-                  <span className="normal-case text-skin-text3">— expected ({editTotalKain} total)</span>
+                  Qty Produksi <span className="normal-case text-skin-text3">({editTotalKain} total)</span>
                 </p>
                 {editActiveVariants.map((v) => (
                   <div key={v.size}>
@@ -578,10 +587,7 @@ export default function BatchForm({ initial, onSave, onCancel }) {
 
         <section className="space-y-3">
           <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
-            Warna{" "}
-            <span className="normal-case text-skin-text3">
-              (kosong = tanpa warna &middot; otomatis berlaku untuk semua produk di bawah)
-            </span>
+            Warna
           </p>
           <div className="flex gap-2">
             <input
@@ -628,18 +634,10 @@ export default function BatchForm({ initial, onSave, onCancel }) {
 
         <section className="space-y-3">
           <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
-            Detail Produk{" "}
-            <span className="normal-case text-skin-text3">
-              (otomatis berlaku untuk semua produk di bawah)
-            </span>
+            Detail Produk
           </p>
           <div>
-            <label className={labelCls}>
-              Kode Bahan{" "}
-              <span className="normal-case text-skin-text3">
-                (3 huruf, cth: OSK — sama untuk semua produk di batch ini)
-              </span>
-            </label>
+            <label className={labelCls}>Kode Bahan</label>
             <input
               type="text"
               className={inputCls + " uppercase"}
@@ -649,25 +647,8 @@ export default function BatchForm({ initial, onSave, onCancel }) {
             />
           </div>
           <div>
-            <label className={labelCls}>Bahan / Fabric</label>
-            {sharedBahanPilihan ? (
-              <div className="flex items-center gap-2 px-3 py-2.5 bg-skin-input border border-skin-bdr text-sm">
-                <div className="min-w-0 flex-1">
-                  <p className="text-skin-text truncate">{sharedBahanPilihan.nama_bahan}</p>
-                  <p className="text-xs text-skin-text3">
-                    {fmtRp(sharedBahanPilihan.harga_satuan)}/{sharedBahanPilihan.satuan}
-                    {sharedBahanPilihan.kode_bahan ? ` · ${sharedBahanPilihan.kode_bahan}` : ""}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowBahanPicker(true)}
-                  className="text-xs font-editorial tracking-[0.15em] uppercase text-skin-accent-text hover:text-skin-accent-text transition shrink-0"
-                >
-                  Ganti
-                </button>
-              </div>
-            ) : (
+            <label className={labelCls}>Bahan</label>
+            {sharedBahanList.length === 0 ? (
               <button
                 type="button"
                 onClick={() => setShowBahanPicker(true)}
@@ -675,15 +656,41 @@ export default function BatchForm({ initial, onSave, onCancel }) {
               >
                 Pilih bahan...
               </button>
+            ) : (
+              <div className="space-y-2">
+                {sharedBahanList.map((b) => (
+                  <div
+                    key={bahanKey(b)}
+                    className="flex items-center gap-2 px-3 py-2.5 bg-skin-input border border-skin-bdr text-sm"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-skin-text truncate">{b.nama_bahan}</p>
+                      <p className="text-xs text-skin-text3">
+                        {fmtRp(b.harga_satuan)}/{b.satuan}
+                        {b.kode_bahan ? ` · ${b.kode_bahan}` : ""}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeSharedBahan(b)}
+                      className="text-red-400 hover:text-red-600 text-lg leading-none shrink-0"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setShowBahanPicker(true)}
+                  className="text-xs font-editorial tracking-[0.15em] uppercase text-skin-accent-text hover:text-skin-accent-text transition"
+                >
+                  + Tambah Bahan
+                </button>
+              </div>
             )}
           </div>
           <div>
-            <label className={labelCls}>
-              Upah Jahit{" "}
-              <span className="normal-case text-skin-text3">
-                (Rp/pcs — default semua produk, bisa diubah per produk di bawah)
-              </span>
-            </label>
+            <label className={labelCls}>Upah Jahit</label>
             <input
               type="number"
               min="0"
@@ -709,7 +716,7 @@ export default function BatchForm({ initial, onSave, onCancel }) {
                 </>
               ) : (
                 <>
-                  Produk
+                  Kode Produk
                   {productEntries.length > 1 && (
                     <span className="ml-2 normal-case font-normal text-skin-text3">
                       ({productEntries.length} produk · {totalBajuAll} baju total)
@@ -727,21 +734,38 @@ export default function BatchForm({ initial, onSave, onCancel }) {
             </button>
           </div>
 
-          {productEntries.map((entry, idx) => (
-            <ProductEntryCard
-              key={entry._key}
-              entry={entry}
-              idx={idx}
-              canRemove={productEntries.length > 1}
-              onToggleExpand={() => updateEntry(idx, { expanded: !entry.expanded })}
-              onRemove={() => removeEntry(idx)}
-              onKodeAngkaChange={(v) => updateEntry(idx, { kodeAngka: v, templateFetched: "" })}
-              onUpahJahitChange={(v) => updateEntry(idx, { upahJahit: v })}
-              onToggleVariant={(vidx) => entryToggleVariant(idx, vidx)}
-              onSetQty={(size, warna, val) => entrySetQty(idx, size, warna, val)}
-            />
-          ))}
+          <KodeProdukList
+            entries={productEntries}
+            canRemove={productEntries.length > 1}
+            onKodeAngkaChange={(idx, v) => updateEntry(idx, { kodeAngka: v, templateFetched: "" })}
+            onUpahJahitChange={(idx, v) => updateEntry(idx, { upahJahit: v })}
+            onRemove={removeEntry}
+          />
         </section>
+
+        {productEntries.length > 0 && (
+          <section className="space-y-3">
+            <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
+              Ukuran
+            </p>
+            <UkuranList
+              entries={productEntries}
+              onToggleVariant={(idx, vidx) => entryToggleVariant(idx, vidx)}
+            />
+          </section>
+        )}
+
+        {productEntries.length > 0 && (
+          <section className="space-y-3">
+            <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
+              Qty Produksi
+            </p>
+            <QtyList
+              entries={productEntries}
+              onSetQty={(idx, size, warna, val) => entrySetQty(idx, size, warna, val)}
+            />
+          </section>
+        )}
 
         {err && <p className="text-sm text-red-500 py-1">{err}</p>}
       </div>
@@ -766,9 +790,9 @@ export default function BatchForm({ initial, onSave, onCancel }) {
 
     {showBahanPicker && (
       <BahanPickerModal
-        options={bahanOptions}
+        options={pickedBahanOptions}
         onSelect={(opt) => {
-          updateSharedBahan(opt);
+          addSharedBahan(opt);
           setShowBahanPicker(false);
         }}
         onClose={() => setShowBahanPicker(false)}
