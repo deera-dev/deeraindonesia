@@ -22,6 +22,7 @@ import {
   shareProductViaWA,
   shareProductsViaWA,
   filterAndSortProducts,
+  planKoreksiStok,
 } from "./utils";
 
 function makeFile({ name = "foto.jpg", sizeMB = 3 } = {}) {
@@ -598,5 +599,78 @@ describe("describeBadgeHistory", () => {
     expect(rows[1].text).toMatch(/Pernah masuk nominasi/);
     expect(rows[1].text).toMatch(/bertahan 5 hari/);
     expect(rows[1].reason).toBe("Saat itu: Produk terbaru");
+  });
+});
+
+// Admin: "ambil data ... kurangi langsung stoknya menjadi angka yang
+// benar/seharusnya, tapi kurangi stok gudang dulu, kalau masih kurang
+// baru ambil dari stok yang sudah lama tidak di stok opname/transfer".
+describe("planKoreksiStok", () => {
+  it("deficit 0 atau negatif -> tidak ada perubahan", () => {
+    const rows = [{ warna: "HITAM", gudang: 10, cideng: 0, tegalgubug: 0, ngorder: 0, updated_at: "2026-01-01" }];
+    expect(planKoreksiStok(rows, 0)).toEqual({ changes: [], sisaKurang: 0 });
+    expect(planKoreksiStok(rows, -5)).toEqual({ changes: [], sisaKurang: 0 });
+  });
+
+  it("potong dari gudang dulu, warna paling lama di-update duluan, sampai deficit terpenuhi", () => {
+    const rows = [
+      { warna: "HITAM", gudang: 20, cideng: 0, tegalgubug: 0, ngorder: 0, updated_at: "2026-11-01" },
+      { warna: "PUTIH", gudang: 15, cideng: 0, tegalgubug: 0, ngorder: 0, updated_at: "2026-10-01" },
+    ];
+    const { changes, sisaKurang } = planKoreksiStok(rows, 15);
+    expect(sisaKurang).toBe(0);
+    expect(changes).toEqual([{ warna: "PUTIH", location: "gudang", from: 15, to: 0 }]);
+  });
+
+  it("gudang 1 warna tidak cukup, lanjut ke warna gudang lain yang lebih baru sebelum pindah lokasi lain", () => {
+    const rows = [
+      { warna: "HITAM", gudang: 5, cideng: 0, tegalgubug: 0, ngorder: 0, updated_at: "2026-11-01" },
+      { warna: "PUTIH", gudang: 3, cideng: 0, tegalgubug: 0, ngorder: 0, updated_at: "2026-10-01" },
+    ];
+    const { changes, sisaKurang } = planKoreksiStok(rows, 6);
+    expect(sisaKurang).toBe(0);
+    expect(changes).toEqual([
+      { warna: "PUTIH", location: "gudang", from: 3, to: 0 },
+      { warna: "HITAM", location: "gudang", from: 5, to: 2 },
+    ]);
+  });
+
+  it("gudang semua warna tidak cukup -> sisanya diambil dari lokasi lain, baris paling lama di-update duluan", () => {
+    const rows = [
+      { warna: "HITAM", gudang: 2, cideng: 5, tegalgubug: 0, ngorder: 0, updated_at: "2026-11-01" },
+      { warna: "PUTIH", gudang: 2, cideng: 0, tegalgubug: 4, ngorder: 0, updated_at: "2026-09-01" },
+    ];
+    const { changes, sisaKurang } = planKoreksiStok(rows, 10);
+    expect(sisaKurang).toBe(0);
+    expect(changes).toEqual([
+      { warna: "PUTIH", location: "gudang", from: 2, to: 0 },
+      { warna: "HITAM", location: "gudang", from: 2, to: 0 },
+      { warna: "PUTIH", location: "tegalgubug", from: 4, to: 0 },
+      { warna: "HITAM", location: "cideng", from: 5, to: 3 },
+    ]);
+  });
+
+  it("stok yang ada tidak cukup sama sekali -> dikurangi maksimal ke 0, sisaKurang > 0", () => {
+    const rows = [{ warna: "HITAM", gudang: 2, cideng: 1, tegalgubug: 0, ngorder: 0, updated_at: "2026-01-01" }];
+    const { changes, sisaKurang } = planKoreksiStok(rows, 10);
+    expect(sisaKurang).toBe(7);
+    expect(changes).toEqual([
+      { warna: "HITAM", location: "gudang", from: 2, to: 0 },
+      { warna: "HITAM", location: "cideng", from: 1, to: 0 },
+    ]);
+  });
+
+  it("baris tanpa updated_at dianggap paling lama (diprioritaskan duluan)", () => {
+    const rows = [
+      { warna: "HITAM", gudang: 10, cideng: 0, tegalgubug: 0, ngorder: 0, updated_at: "2026-11-01" },
+      { warna: "PUTIH", gudang: 10, cideng: 0, tegalgubug: 0, ngorder: 0, updated_at: null },
+    ];
+    const { changes } = planKoreksiStok(rows, 5);
+    expect(changes).toEqual([{ warna: "PUTIH", location: "gudang", from: 10, to: 5 }]);
+  });
+
+  it("rows kosong/undefined -> tidak crash, sisaKurang = deficit", () => {
+    expect(planKoreksiStok([], 5)).toEqual({ changes: [], sisaKurang: 5 });
+    expect(planKoreksiStok(undefined, 5)).toEqual({ changes: [], sisaKurang: 5 });
   });
 });

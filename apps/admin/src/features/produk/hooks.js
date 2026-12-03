@@ -10,6 +10,8 @@ import {
   useSaveProductMutation,
   useDeleteProductCascadeMutation,
   useToggleProductDiscontinuedMutation,
+  useStokWarnaRowsQuery,
+  useApplyKoreksiStokMutation,
 } from "./queries";
 import { useProductFilterStore, DEFAULT_PRODUCT_FILTER } from "./store";
 
@@ -90,6 +92,16 @@ export function useDeleteProductCascade() {
 export function useToggleProductDiscontinued() {
   const { mutateAsync } = useToggleProductDiscontinuedMutation();
   return (kode, discontinued, productMeta) => mutateAsync({ kode, discontinued, productMeta });
+}
+
+export function useStokWarnaRows(kode, size) {
+  const { data, isLoading } = useStokWarnaRowsQuery(kode, size);
+  return { rows: data ?? [], loading: isLoading };
+}
+
+export function useApplyKoreksiStok() {
+  const { mutateAsync, isPending } = useApplyKoreksiStokMutation();
+  return { apply: (payload) => mutateAsync(payload), applying: isPending };
 }
 
 export function useProductFilter() {

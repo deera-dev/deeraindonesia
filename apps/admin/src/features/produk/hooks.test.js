@@ -3,6 +3,8 @@ import { renderHook } from "@testing-library/react";
 
 const useStokMapQuery = vi.fn();
 const useStokWarnaByKodeQuery = vi.fn();
+const useStokWarnaRowsQuery = vi.fn();
+const useApplyKoreksiStokMutation = vi.fn();
 const useProducedByKodeQuery = vi.fn();
 const useDikirimByKodeQuery = vi.fn();
 const useSalesDetailByKodeQuery = vi.fn();
@@ -12,6 +14,8 @@ const useToggleProductDiscontinuedMutation = vi.fn();
 vi.mock("./queries", () => ({
   useStokMapQuery: (...args) => useStokMapQuery(...args),
   useStokWarnaByKodeQuery: (...args) => useStokWarnaByKodeQuery(...args),
+  useStokWarnaRowsQuery: (...args) => useStokWarnaRowsQuery(...args),
+  useApplyKoreksiStokMutation: (...args) => useApplyKoreksiStokMutation(...args),
   useProducedByKodeQuery: (...args) => useProducedByKodeQuery(...args),
   useDikirimByKodeQuery: (...args) => useDikirimByKodeQuery(...args),
   useSalesDetailByKodeQuery: (...args) => useSalesDetailByKodeQuery(...args),
@@ -23,6 +27,8 @@ vi.mock("./queries", () => ({
 const {
   useStokMap,
   useStokWarnaByKode,
+  useStokWarnaRows,
+  useApplyKoreksiStok,
   useProducedByKode,
   useDikirimByKode,
   useSalesDetailByKode,
@@ -35,6 +41,8 @@ const {
 beforeEach(() => {
   useStokMapQuery.mockReset();
   useStokWarnaByKodeQuery.mockReset();
+  useStokWarnaRowsQuery.mockReset();
+  useApplyKoreksiStokMutation.mockReset();
   useProducedByKodeQuery.mockReset();
   useDikirimByKodeQuery.mockReset();
   useSalesDetailByKodeQuery.mockReset();
@@ -195,6 +203,42 @@ describe("useToggleProductDiscontinued", () => {
   });
 });
 
+
+describe("useStokWarnaRows", () => {
+  it("meneruskan kode & size ke query, mengembalikan rows & loading", () => {
+    const data = [{ warna: "HITAM", gudang: 5, updated_at: "2026-11-01" }];
+    useStokWarnaRowsQuery.mockReturnValue({ data, isLoading: false });
+
+    const { result } = renderHook(() => useStokWarnaRows("D-01-OSK", "Midi"));
+
+    expect(useStokWarnaRowsQuery).toHaveBeenCalledWith("D-01-OSK", "Midi");
+    expect(result.current.rows).toBe(data);
+    expect(result.current.loading).toBe(false);
+  });
+
+  it("fallback rows ke [] saat data undefined", () => {
+    useStokWarnaRowsQuery.mockReturnValue({ data: undefined, isLoading: true });
+
+    const { result } = renderHook(() => useStokWarnaRows("D-01-OSK", undefined));
+
+    expect(result.current.rows).toEqual([]);
+    expect(result.current.loading).toBe(true);
+  });
+});
+
+describe("useApplyKoreksiStok", () => {
+  it("mengembalikan apply yang memanggil mutateAsync dengan payload, & applying dari isPending", async () => {
+    const mutateAsync = vi.fn().mockResolvedValue(undefined);
+    useApplyKoreksiStokMutation.mockReturnValue({ mutateAsync, isPending: true });
+
+    const { result } = renderHook(() => useApplyKoreksiStok());
+    const payload = { kode: "D-01-OSK", size: "Midi", rows: [], changes: [] };
+    await result.current.apply(payload);
+
+    expect(mutateAsync).toHaveBeenCalledWith(payload);
+    expect(result.current.applying).toBe(true);
+  });
+});
 
 describe("re-export usePushNotification", () => {
   it("mengekspor usePushNotification", () => {

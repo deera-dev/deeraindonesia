@@ -336,3 +336,54 @@ export async function deleteProductCascade(kode) {
     snapshot: null,
   });
 }
+
+// Baris stok_warna mentah per kode+size TERMASUK updated_at -- dipakai
+// khusus utk Koreksi Stok (lihat planKoreksiStok di utils.js), beda dari
+// fetchStokWarnaByKode di atas yang sudah diringkas tanpa updated_at utk
+// tampilan "Stok per Warna" biasa.
+export async function fetchStokWarnaRows(kode, size) {
+  const { data, error } = await supabase
+    .from("stok_warna")
+    .select("warna, gudang, cideng, tegalgubug, ngorder, updated_at")
+    .eq("kode", kode)
+    .eq("size", size);
+  if (error) throw error;
+  return data ?? [];
+}
+
+// Terapkan hasil planKoreksiStok ke stok_warna -- koreksi "Stok
+// seharusnya" di ProductDetailModal (admin: Produksi/Terjual/Dikirim
+// pasti, Stok dari Stok Opname tidak pasti, jadi stok yang dianggap
+// salah dikurangi langsung ke angka yang seharusnya).
+export async function applyKoreksiStok({ kode, size, rows, changes, productMeta }) {
+  if (!changes?.length) return;
+  const now = new Date().toISOString();
+  const toByWarna = {};
+  for (const c of changes) {
+    (toByWarna[c.warna] ??= {})[c.location] = c.to;
+  }
+  const upsertRows = Object.entries(toByWarna).map(([warna, overrides]) => {
+    const row = (rows ?? []).find((r) => r.warna === warna) ?? {};
+    return {
+      kode,
+      size,
+      warna,
+      gudang: overrides.gudang ?? row.gudang ?? 0,
+      cideng: overrides.cideng ?? row.cideng ?? 0,
+      tegalgubug: overrides.tegalgubug ?? row.tegalgubug ?? 0,
+      ngorder: overrides.ngorder ?? row.ngorder ?? 0,
+      updated_at: now,
+    };
+  });
+  const { error } = await supabase.from("stok_warna").upsert(upsertRows, { onConflict: "kode,size,warna" });
+  if (error) throw error;
+
+  await logHistory({
+    action: "koreksi-stok",
+    category: "stok",
+    kode,
+    nama: productMeta?.nama ?? kode,
+    snapshot: { size, changes: changes.map(({ warna, location, to }) => ({ warna, location, to })) },
+    before: { size, changes: changes.map(({ warna, location, from }) => ({ warna, location, from })) },
+  });
+}

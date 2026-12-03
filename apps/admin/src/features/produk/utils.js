@@ -311,6 +311,56 @@ export const BADGE_META = {
 };
 export const BADGE_ORDER = ["terlaris", "cepat_habis", "paling_untung", "margin_tinggi", "hampir_habis", "terbaru", "kurang_jalan"];
 
+export const KOREKSI_LOC_LABEL = {
+  gudang: "Gudang",
+  cideng: "Cideng",
+  tegalgubug: "Tegalgubug",
+  ngorder: "Ngorder",
+};
+
+// Rencana Koreksi Stok (admin: Produksi/Terjual/Dikirim pasti, Stok dari
+// Stok Opname tidak pasti -- lihat info "Stok seharusnya" di
+// ProductDetailModal). `deficit` = selisih yang harus dipotong dari total
+// stok tercatat 1 ukuran supaya jadi "stok seharusnya". Urutan potong:
+// stok GUDANG dulu (baris warna paling lama di-update/stok-opname/
+// transfer duluan), baru kalau gudang masih kurang, potong dari lokasi
+// lain (cideng/tegalgubug/ngorder) -- baris warna+lokasi paling lama
+// di-update duluan, karena paling mungkin menyimpan kesalahan lama.
+export function planKoreksiStok(rows, deficit) {
+  let sisa = Math.max(0, Math.round(deficit || 0));
+  const changes = [];
+  if (sisa === 0) return { changes, sisaKurang: 0 };
+
+  const sorted = [...(rows ?? [])].sort(
+    (a, b) => new Date(a.updated_at ?? 0) - new Date(b.updated_at ?? 0),
+  );
+
+  for (const r of sorted) {
+    if (sisa <= 0) break;
+    const cut = Math.min(r.gudang ?? 0, sisa);
+    if (cut > 0) {
+      changes.push({ warna: r.warna, location: "gudang", from: r.gudang, to: r.gudang - cut });
+      sisa -= cut;
+    }
+  }
+
+  if (sisa > 0) {
+    for (const r of sorted) {
+      for (const loc of ["cideng", "tegalgubug", "ngorder"]) {
+        if (sisa <= 0) break;
+        const cut = Math.min(r[loc] ?? 0, sisa);
+        if (cut > 0) {
+          changes.push({ warna: r.warna, location: loc, from: r[loc], to: r[loc] - cut });
+          sisa -= cut;
+        }
+      }
+      if (sisa <= 0) break;
+    }
+  }
+
+  return { changes, sisaKurang: sisa };
+}
+
 export function describeBadgeHistory(history, currentBadge) {
   const fmt = (iso) =>
     new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });

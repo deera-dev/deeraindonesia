@@ -84,6 +84,18 @@ vi.mock("./ProductCodeImageModal", () => ({
   },
 }));
 
+let lastKoreksiStokModalProps = null;
+vi.mock("./KoreksiStokModal", () => ({
+  default: (props) => {
+    lastKoreksiStokModalProps = props;
+    return (
+      <div data-testid="koreksi-stok-modal">
+        <button onClick={() => props.onClose()}>KoreksiStokModalClose</button>
+      </div>
+    );
+  },
+}));
+
 const BASE_PRODUCT = {
   kode: "D-07-OSK",
   nama: "Gamis Taqwa",
@@ -326,6 +338,33 @@ describe("ProductDetailModal", () => {
         const info = screen.getByText(/Sudah laku \(Terjual \+ Dikirim\)/).closest("p");
         expect(info.textContent).toContain("Midi:");
         expect(info.textContent).not.toContain("Gamis:");
+      });
+
+      it("TIDAK menampilkan tombol Benarkan Stok saat Stok seharusnya negatif (Terjual+Dikirim sendiri sudah melebihi Produksi)", () => {
+        renderSingleSize();
+        expect(screen.queryByText(/Benarkan Stok ke/)).toBeNull();
+      });
+
+      it("menampilkan tombol Benarkan Stok ke {stokSeharusnya} saat Stok seharusnya >= 0, klik membuka KoreksiStokModal dgn props yang benar", async () => {
+        const { useSalesByKode, useDikirimByKode } = await import("../hooks");
+        useSalesByKode.mockReturnValue({ data: { Midi: { total: 4 } }, isLoading: false });
+        useDikirimByKode.mockReturnValue({ data: { Midi: { total: 1 } }, isLoading: false });
+        renderSingleSize();
+
+        expect(screen.queryByTestId("koreksi-stok-modal")).toBeNull();
+        fireEvent.click(screen.getByText("Benarkan Stok ke 9"));
+
+        expect(screen.getByTestId("koreksi-stok-modal")).toBeInTheDocument();
+        expect(lastKoreksiStokModalProps).toMatchObject({
+          kode: "D-07-OSK",
+          nama: "Gamis Taqwa",
+          size: "Midi",
+          target: 9,
+          currentTotal: 10,
+        });
+
+        fireEvent.click(screen.getByText("KoreksiStokModalClose"));
+        expect(screen.queryByTestId("koreksi-stok-modal")).toBeNull();
       });
     });
 
