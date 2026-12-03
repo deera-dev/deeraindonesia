@@ -418,6 +418,8 @@ export default function ProductDetailModal({
               const isHabisSize = st.stok === 0 && (hasStok || !p.image);
               const isBelumDiisiSize = st.stok === 0 && !isHabisSize;
               const overSize = st.stok + st.dikirim + st.terjual;
+              const sudahLaku = st.terjual + st.dikirim;
+              const stokSeharusnya = st.produksi - sudahLaku;
               return (
                 <div key={st.size} data-testid={`sizestat-${st.size}`} className="space-y-1.5">
                   {sizeStats.length > 1 && (
@@ -442,17 +444,19 @@ export default function ProductDetailModal({
                       <StatCard label="Produksi" value={st.produksi} />
                     </div>
                   </div>
-                  {/* Produksi (buku potongan) adalah batas pasti — stok+dikirim+
-                      terjual TIDAK PERNAH bisa lebih dari itu di dunia nyata
-                      UNTUK UKURAN ITU SENDIRI. Kalau muncul, berarti ada
-                      kesalahan di data stok/penjualan yang perlu dicek. Dikirim
-                      = keep yang sudah dikirim (stok sudah keluar) tapi belum
-                      dibayar — dihitung terpisah dari Terjual. */}
+                  {/* Produksi, Terjual, dan Dikirim adalah angka pasti (dari buku
+                      potongan & transaksi) — Stok TIDAK pasti (dari Stok Opname,
+                      bisa salah hitung per warna). Jadi stok yang seharusnya
+                      dihitung dari yang pasti: Produksi − (Terjual + Dikirim),
+                      bukan dibandingkan ke stok yang tercatat. */}
                   {!producedLoading && st.produksi > 0 && overSize > st.produksi && (
                     <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 px-3 py-2 leading-relaxed">
-                      ⚠ {sizeStats.length > 1 ? `${st.size}: ` : ""}Stok + Dikirim + Terjual ({overSize})
-                      melebihi Produksi tercatat ({st.produksi}) — ini seharusnya tidak mungkin terjadi.
-                      Kemungkinan ada kesalahan di data Stok Opname atau penjualan yang perlu dicek per warna.
+                      ℹ {sizeStats.length > 1 ? `${st.size}: ` : ""}Sudah laku (Terjual + Dikirim) ={" "}
+                      {st.terjual} + {st.dikirim} = {sudahLaku}. Produksi tercatat {st.produksi}, jadi Stok
+                      seharusnya tinggal {Math.max(stokSeharusnya, 0)}
+                      {stokSeharusnya < 0
+                        ? ` — malah Terjual + Dikirim sudah melebihi Produksi, kemungkinan ada kesalahan di data penjualan/produksi yang perlu dicek per warna.`
+                        : ` (tercatat ${st.stok}) — kemungkinan ada kesalahan di data Stok Opname yang perlu dicek per warna.`}
                     </p>
                   )}
                 </div>
