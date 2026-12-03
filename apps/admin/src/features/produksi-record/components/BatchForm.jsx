@@ -2,9 +2,11 @@ import { useState, useEffect } from "react";
 import { useInvalidateProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { fetchHppTemplate, useCreateBatches, useKaryawanPotong, useUpdateBatch } from "../hooks";
+import { BahanPickerModal, useBahanOptions } from "../../produksi-hpp";
 import {
   buildKode,
   entryTotalKain,
+  fmtRp,
   genBatchNo,
   initQtyMap,
   initVariants,
@@ -21,6 +23,7 @@ export default function BatchForm({ initial, onSave, onCancel }) {
   const createBatches = useCreateBatches();
   const updateBatch = useUpdateBatch();
   const { karyawanList: tukangPotongList } = useKaryawanPotong();
+  const bahanOptions = useBahanOptions();
   const isEdit = !!initial;
   const today = new Date().toISOString().split("T")[0];
 
@@ -38,7 +41,6 @@ export default function BatchForm({ initial, onSave, onCancel }) {
     : { angka: "", bahan: "" };
   const [kodeAngka, setKodeAngka] = useState(isEdit ? initAngka : "");
   const [kodeBahan, setKodeBahan] = useState(isEdit ? initBahanKode : "");
-  const [nama, setNama] = useState(initial?.nama_produk ?? "");
   const [variants, setVariants] = useState(
     isEdit ? initVariants(initial.sizes) : initVariants([]),
   );
@@ -52,6 +54,7 @@ export default function BatchForm({ initial, onSave, onCancel }) {
   );
 
   const editKode = buildKode(kodeAngka, kodeBahan);
+  const nama = (initial?.nama_produk || "").trim() || editKode;
   const editActiveVariants = variants.filter((v) => v.aktif);
   const editEffectiveWarna = warnaList.length > 0 ? warnaList : ["_"];
   const editTotalKain = Object.values(qtyMap).reduce(
@@ -108,23 +111,28 @@ export default function BatchForm({ initial, onSave, onCancel }) {
     );
   }
 
-  const [sharedNama, setSharedNama] = useState("");
-  const [sharedBahan, setSharedBahan] = useState("");
+  const [sharedBahanPilihan, setSharedBahanPilihan] = useState(null);
+  const [showBahanPicker, setShowBahanPicker] = useState(false);
   const [sharedUpahJahit, setSharedUpahJahit] = useState("");
+  const [sharedKodeBahan, setSharedKodeBahan] = useState("");
 
-  function updateSharedNama(v) {
-    setSharedNama(v);
-    setProductEntries((prev) => prev.map((e) => ({ ...e, nama: v })));
-  }
-  function updateSharedBahan(v) {
-    setSharedBahan(v);
-    setProductEntries((prev) => prev.map((e) => ({ ...e, bahan: v })));
+  function updateSharedBahan(opt) {
+    setSharedBahanPilihan(opt ?? null);
+    setProductEntries((prev) => prev.map((e) => ({ ...e, bahan: opt?.nama_bahan ?? "" })));
   }
   function updateSharedUpahJahit(v) {
     const prevShared = sharedUpahJahit;
     setSharedUpahJahit(v);
     setProductEntries((prev) =>
       prev.map((e) => ((e.upahJahit ?? "") === prevShared ? { ...e, upahJahit: v } : e)),
+    );
+  }
+  function updateSharedKodeBahan(v) {
+    const vUpper = v.toUpperCase();
+    const prevShared = sharedKodeBahan;
+    setSharedKodeBahan(vUpper);
+    setProductEntries((prev) =>
+      prev.map((e) => ((e.kodeBahan ?? "") === prevShared ? { ...e, kodeBahan: vUpper } : e)),
     );
   }
 
@@ -162,9 +170,9 @@ export default function BatchForm({ initial, onSave, onCancel }) {
       {
         ...newEntry(),
         warnaList: sharedWarnaList,
-        nama: sharedNama,
-        bahan: sharedBahan,
+        bahan: sharedBahanPilihan?.nama_bahan ?? "",
         upahJahit: sharedUpahJahit,
+        kodeBahan: sharedKodeBahan,
       },
     ]);
   }
@@ -208,7 +216,6 @@ export default function BatchForm({ initial, onSave, onCancel }) {
   function buildEntryDto(entry, errLabel) {
     const entryKode = buildKode(entry.kodeAngka, entry.kodeBahan);
     if (!entryKode) throw new Error(`${errLabel}: kode produk belum lengkap.`);
-    if (!entry.nama.trim()) throw new Error(`${errLabel}: nama produk wajib diisi.`);
     const activeV = entry.variants.filter((v) => v.aktif);
     if (activeV.length === 0) throw new Error(`${entryKode}: pilih minimal 1 ukuran.`);
     const totalK = entryTotalKain(entry);
@@ -225,8 +232,8 @@ export default function BatchForm({ initial, onSave, onCancel }) {
 
     return {
       kode: entryKode,
-      nama: entry.nama.trim(),
-      bahan: entry.bahan.trim(),
+      nama: (entry.nama || "").trim() || entryKode,
+      bahan: (entry.bahan || "").trim(),
       activeVariants: activeV,
       warnaList: entry.warnaList,
       sizes,
@@ -338,6 +345,7 @@ export default function BatchForm({ initial, onSave, onCancel }) {
   const totalBajuAll = productEntries.reduce((s, e) => s + entryTotalKain(e), 0);
 
   return (
+    <>
     <form onSubmit={handleSubmit} className="flex flex-col h-full">
       <div className="flex-1 overflow-y-auto px-4 pt-4 pb-2 space-y-5">
         <section className="space-y-3">
@@ -447,16 +455,6 @@ export default function BatchForm({ initial, onSave, onCancel }) {
                     &ldquo;Sinkronkan&rdquo; di kartu batch nanti.
                   </p>
                 )}
-              </div>
-              <div>
-                <label className={labelCls}>Nama Produk</label>
-                <input
-                  type="text"
-                  className={inputCls}
-                  placeholder="Cth: Gamis Wolfis Polos"
-                  value={nama}
-                  onChange={(e) => setNama(e.target.value)}
-                />
               </div>
               <div>
                 <label className={labelCls}>
@@ -636,24 +634,48 @@ export default function BatchForm({ initial, onSave, onCancel }) {
             </span>
           </p>
           <div>
-            <label className={labelCls}>Nama Produk</label>
+            <label className={labelCls}>
+              Kode Bahan{" "}
+              <span className="normal-case text-skin-text3">
+                (3 huruf, cth: OSK — sama untuk semua produk di batch ini)
+              </span>
+            </label>
             <input
               type="text"
-              className={inputCls}
-              placeholder="Cth: Gamis Wolfis Polos"
-              value={sharedNama}
-              onChange={(e) => updateSharedNama(e.target.value)}
+              className={inputCls + " uppercase"}
+              placeholder="Cth: OSK"
+              value={sharedKodeBahan}
+              onChange={(e) => updateSharedKodeBahan(e.target.value)}
             />
           </div>
           <div>
             <label className={labelCls}>Bahan / Fabric</label>
-            <input
-              type="text"
-              className={inputCls}
-              placeholder="Cth: Wolfis Premium"
-              value={sharedBahan}
-              onChange={(e) => updateSharedBahan(e.target.value)}
-            />
+            {sharedBahanPilihan ? (
+              <div className="flex items-center gap-2 px-3 py-2.5 bg-skin-input border border-skin-bdr text-sm">
+                <div className="min-w-0 flex-1">
+                  <p className="text-skin-text truncate">{sharedBahanPilihan.nama_bahan}</p>
+                  <p className="text-xs text-skin-text3">
+                    {fmtRp(sharedBahanPilihan.harga_satuan)}/{sharedBahanPilihan.satuan}
+                    {sharedBahanPilihan.kode_bahan ? ` · ${sharedBahanPilihan.kode_bahan}` : ""}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowBahanPicker(true)}
+                  className="text-xs font-editorial tracking-[0.15em] uppercase text-skin-accent-text hover:text-skin-accent-text transition shrink-0"
+                >
+                  Ganti
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowBahanPicker(true)}
+                className={inputCls + " text-left text-skin-text3"}
+              >
+                Pilih bahan...
+              </button>
+            )}
           </div>
           <div>
             <label className={labelCls}>
@@ -714,7 +736,6 @@ export default function BatchForm({ initial, onSave, onCancel }) {
               onToggleExpand={() => updateEntry(idx, { expanded: !entry.expanded })}
               onRemove={() => removeEntry(idx)}
               onKodeAngkaChange={(v) => updateEntry(idx, { kodeAngka: v, templateFetched: "" })}
-              onKodeBahanChange={(v) => updateEntry(idx, { kodeBahan: v.toUpperCase(), templateFetched: "" })}
               onUpahJahitChange={(v) => updateEntry(idx, { upahJahit: v })}
               onToggleVariant={(vidx) => entryToggleVariant(idx, vidx)}
               onSetQty={(size, warna, val) => entrySetQty(idx, size, warna, val)}
@@ -742,5 +763,17 @@ export default function BatchForm({ initial, onSave, onCancel }) {
         </button>
       </div>
     </form>
+
+    {showBahanPicker && (
+      <BahanPickerModal
+        options={bahanOptions}
+        onSelect={(opt) => {
+          updateSharedBahan(opt);
+          setShowBahanPicker(false);
+        }}
+        onClose={() => setShowBahanPicker(false)}
+      />
+    )}
+    </>
   );
 }
