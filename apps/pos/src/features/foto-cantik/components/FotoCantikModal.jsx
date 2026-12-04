@@ -50,6 +50,13 @@ export default function FotoCantikModal({ sale, onClose }) {
                 >
                   {p.blob ? (
                     <img src={urls[p.kode]} alt={p.kode} className="w-full aspect-[3/4] object-cover" />
+                  ) : p.url ? (
+                    <div className="relative">
+                      <img src={p.url} alt={p.kode} className="w-full aspect-[3/4] object-cover" />
+                      <span className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-[10px] text-center py-0.5">
+                        Pratinjau saja — tidak bisa dikirim sbg file
+                      </span>
+                    </div>
                   ) : (
                     <div className="w-full aspect-[3/4] flex items-center justify-center text-xs text-skin-text4 bg-skin-raised">Tidak ada foto</div>
                   )}
