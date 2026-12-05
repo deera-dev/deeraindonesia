@@ -1,36 +1,50 @@
-import { useState } from "react";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
-import { WO_ZONA, MOTIF_OPTIONS, isZonaAktif } from "../utils";
+import { useState } from "react";
+import type { ZonaCatatan, ZonaCrop, ZonaEntry } from "../schema";
+import { isZonaAktif, MOTIF_OPTIONS, WO_ZONA } from "../utils";
 import ZonaCropModal from "./ZonaCropModal";
 
-const MOTIF_CAPSULE_CLS = {
+const MOTIF_CAPSULE_CLS: Record<string, string> = {
   motif: "bg-amber-500 border-amber-500 text-white",
   polos: "bg-slate-600 border-slate-600 text-white",
 };
 
-export default function ZonaChecklist({ zona, onChange, photos = [], disabled = false }) {
-  const [cropZonaKey, setCropZonaKey] = useState(null);
+export default function ZonaChecklist({
+  zona,
+  onChange,
+  photos = [],
+  disabled = false,
+}: {
+  zona: ZonaCatatan;
+  onChange: (key: string, entry: ZonaEntry) => void;
+  photos?: string[];
+  disabled?: boolean;
+}) {
+  const [cropZonaKey, setCropZonaKey] = useState<string | null>(null);
 
   const cropTarget = WO_ZONA.find((z) => z.key === cropZonaKey);
 
-  function setCatatan(key, catatan) {
-    onChange(key, { ...zona[key], catatan });
+  const entryOf = (key: string): ZonaEntry =>
+    zona[key] ?? { catatan: "", crop: null, motif: null, aktif: true };
+
+  function setCatatan(key: string, catatan: string) {
+    onChange(key, { ...entryOf(key), catatan });
   }
 
-  function setCrop(key, crop) {
-    onChange(key, { ...zona[key], crop });
+  function setCrop(key: string, crop: ZonaCrop | null) {
+    onChange(key, { ...entryOf(key), crop });
   }
 
-  function removeCrop(key) {
+  function removeCrop(key: string) {
     setCrop(key, null);
   }
 
-  function setMotif(key, motif) {
-    onChange(key, { ...zona[key], motif: zona[key]?.motif === motif ? null : motif });
+  function setMotif(key: string, motif: string) {
+    onChange(key, { ...entryOf(key), motif: zona[key]?.motif === motif ? null : motif });
   }
 
-  function setAktif(key, aktif) {
-    onChange(key, { ...zona[key], aktif });
+  function setAktif(key: string, aktif: boolean) {
+    onChange(key, { ...entryOf(key), aktif });
   }
 
   return (

@@ -1,8 +1,9 @@
 import { useHistoryByKode } from "../../history";
-import { buildTimeline } from "../utils";
 import { formatGroupDate, formatTime, getMeta } from "../../history/utils";
+import type { Sampel } from "../schema";
+import { buildTimeline } from "../utils";
 
-export default function Timeline({ sampel }) {
+export default function Timeline({ sampel }: { sampel: Sampel }) {
   const { history, loading } = useHistoryByKode(sampel.nomor);
   const items = buildTimeline(history);
 
@@ -26,8 +27,8 @@ export default function Timeline({ sampel }) {
             />
             <div className="flex-1 min-w-0">
               <p className="text-xs text-skin-text">
-                <span className="font-semibold">{h.user_name || h.user_email || "Sistem"}</span>{" "}
-                — {meta.label}
+                <span className="font-semibold">{h.user_name || h.user_email || "Sistem"}</span> —{" "}
+                {meta.label}
               </p>
               <p className="text-[10px] text-skin-text4">
                 {formatGroupDate(item.at)} · {formatTime(item.at)}

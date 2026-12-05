@@ -2,32 +2,44 @@ export type SampelStatus = "planning" | "draft" | "approved" | "ditahan" | "reje
 
 export interface BahanItemFoto {
   nama_bahan?: string;
+  kode_bahan?: string | null;
+  satuan?: string | null;
   foto?: string | null;
+}
+
+export interface ZonaCrop {
+  url: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 export interface ZonaEntry {
   catatan: string;
-  crop: unknown;
+  crop: ZonaCrop | null;
   motif: string | null;
   aktif: boolean;
 }
 
 export type ZonaCatatan = Record<string, ZonaEntry>;
 
-export interface WoSizeEntry {
-  [key: string]: unknown;
-}
+export type WoSizeEntry = string;
 
 export interface Sampel {
   id: string;
   nomor: string;
   nama: string;
+  kode_produk?: string | null;
   tanggal: string | null;
   foto?: string[] | null;
   status: SampelStatus;
   wo_sampel_at?: string | null;
   wo_selesai_at?: string | null;
   wo_sizes?: WoSizeEntry[];
+  wo_catatan?: string | null;
+  rejection_note?: string | null;
+  ditahan_note?: string | null;
   wo_catatan_zona?: ZonaCatatan | null;
   bahan_foto?: string | null;
   bahan_items?: BahanItemFoto[];
@@ -68,15 +80,18 @@ export type DecisionsMap = Record<string, Decision>;
 export type SampelMap = Record<string, Sampel>;
 
 export interface WoDraft {
-  [key: string]: unknown;
+  sizes?: WoSizeEntry[];
+  selectedFotos?: string[];
+  zonaCatatan?: ZonaCatatan;
+  refSelection?: string[] | null;
 }
 
 export interface HistoryEntryLike {
   changed_at: string;
 }
 
-export interface TimelineEntry {
+export interface TimelineEntry<T extends HistoryEntryLike = HistoryEntryLike> {
   type: "history";
   at: string;
-  raw: HistoryEntryLike;
+  raw: T;
 }

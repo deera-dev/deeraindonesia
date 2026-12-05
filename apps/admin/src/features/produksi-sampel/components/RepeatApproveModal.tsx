@@ -1,7 +1,20 @@
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { useState } from "react";
+import type { Sampel } from "../schema";
 
-export default function RepeatApproveModal({ sampel, fotos, onConfirm, onClose, saving }) {
+export default function RepeatApproveModal({
+  sampel,
+  fotos,
+  onConfirm,
+  onClose,
+  saving,
+}: {
+  sampel: Sampel;
+  fotos: string[];
+  onConfirm: (catatan: string) => void;
+  onClose: () => void;
+  saving: boolean;
+}) {
   const [catatan, setCatatan] = useState("");
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
