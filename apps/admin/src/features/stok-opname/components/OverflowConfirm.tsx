@@ -1,4 +1,14 @@
-export default function OverflowConfirm({ kode, take, onConfirm, onCancel }) {
+export default function OverflowConfirm({
+  kode,
+  take,
+  onConfirm,
+  onCancel,
+}: {
+  kode: string;
+  take: number;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
   return (
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"

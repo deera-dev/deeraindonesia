@@ -1,6 +1,7 @@
+import type { SizeCountChange } from "../utils";
 import { NO_WARNA } from "../utils";
 
-export default function DiffSummary({ changes }) {
+export default function DiffSummary({ changes }: { changes: SizeCountChange[] }) {
   if (changes.length === 0) {
     return (
       <p className="px-4 py-6 text-sm text-skin-text2 text-center">
