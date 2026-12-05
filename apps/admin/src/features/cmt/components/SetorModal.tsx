@@ -1,5 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { useSetorKirimCmtJahit } from "../hooks";
 import type { KirimGroup } from "../schema";
 
@@ -12,14 +12,19 @@ export default function SetorModal({ group, onClose }: { group: KirimGroup; onCl
   const [tanggalSetor, setTanggalSetor] = useState(() => new Date().toISOString().slice(0, 10));
   const [catatan, setCatatan] = useState("");
 
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const itemsSetor = pendingRows.map((r) => ({
       id: r.id,
       qtySetor: Number(qtyByRow[r.id]) || 0,
     }));
     try {
-      await setorKirim({ kirimNo: group.kirimNo, tanggalSetor, itemsSetor, catatan });
+      await setorKirim({
+        kirimNo: group.kirimNo,
+        tanggalSetor,
+        itemsSetor: itemsSetor as unknown as Array<{ id: string; qty_setor: number }>,
+        catatan,
+      });
       toast.success("Setoran CMT dicatat — akan otomatis jadi acuan Finishing.");
       onClose();
     } catch (err) {

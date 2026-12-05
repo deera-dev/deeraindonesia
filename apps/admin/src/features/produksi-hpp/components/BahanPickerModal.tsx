@@ -1,7 +1,16 @@
 import { useState } from "react";
+import type { BahanOption } from "../schema";
 import { fmtRp } from "../utils";
 
-export default function BahanPickerModal({ options, onSelect, onClose }) {
+export default function BahanPickerModal({
+  options,
+  onSelect,
+  onClose,
+}: {
+  options: BahanOption[];
+  onSelect: (o: BahanOption) => void;
+  onClose: () => void;
+}) {
   const [q, setQ] = useState("");
   const filtered = options.filter(
     (o) =>

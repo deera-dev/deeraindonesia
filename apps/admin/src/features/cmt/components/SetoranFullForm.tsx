@@ -1,7 +1,7 @@
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { useCreateSetoranFull } from "../hooks";
 import type { SetoranFullItem } from "../schema";
 import { calcTotalUpahSetoranFull, newSetoranFullItem } from "../utils";
@@ -15,17 +15,17 @@ export default function SetoranFullForm({ onClose }: { onClose: () => void }) {
   const [tanggalSetor, setTanggalSetor] = useState(() => new Date().toISOString().slice(0, 10));
   const [hargaUpah, setHargaUpah] = useState("");
   const [catatan, setCatatan] = useState("");
-  const [items, setItems] = useState([newSetoranFullItem()]);
+  const [items, setItems] = useState<SetoranFullItem[]>([newSetoranFullItem()]);
 
   const produk = products?.find((p) => p.kode === kodeProduk);
   const sizeOpts = (produk?.variants ?? []).map((v) => v.size).filter(Boolean);
   const warnaOpts = produk?.warna ?? [];
   const totalUpah = calcTotalUpahSetoranFull(items, hargaUpah);
 
-  const setItem = (i: number, k: keyof SetoranFullItem, v: string) =>
+  const setItem = <K extends keyof SetoranFullItem>(i: number, k: K, v: SetoranFullItem[K]) =>
     setItems((p) => p.map((it, idx) => (idx === i ? { ...it, [k]: v } : it)));
 
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     try {
       await createSetoranFull({

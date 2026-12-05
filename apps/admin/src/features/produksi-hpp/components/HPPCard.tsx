@@ -1,8 +1,24 @@
+import type { Product } from "@deera/shared/features/products/schema";
 import OverflowMenu from "../../../shared/components/OverflowMenu";
 import { WhatsApp } from "../../../shared/components/WhatsApp";
+import type { HppTemplate } from "../schema";
 import { fmtRp } from "../utils";
 
-export default function HPPCard({ tpl, produk, onEdit, onDelete, onShare, onOpenDetail }) {
+export default function HPPCard({
+  tpl,
+  produk,
+  onEdit,
+  onDelete,
+  onShare,
+  onOpenDetail,
+}: {
+  tpl: HppTemplate;
+  produk?: Product | null;
+  onEdit: (tpl: HppTemplate) => void;
+  onDelete: (tpl: HppTemplate) => void;
+  onShare?: (tpl: HppTemplate) => void;
+  onOpenDetail?: (tpl: HppTemplate) => void;
+}) {
   const gelaran = tpl.bahan_items?.[0]?.untuk_n_baju ?? 1;
 
   const menuItems = [
@@ -25,7 +41,7 @@ export default function HPPCard({ tpl, produk, onEdit, onDelete, onShare, onOpen
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <p className="font-semibold text-skin-text">{tpl.kode_produk}</p>
-              {gelaran > 1 && (
+              {Number(gelaran) > 1 && (
                 <span className="text-[10px] px-1.5 py-0.5 border border-skin-accent/50 text-skin-accent-text leading-none">
                   {gelaran} gelaran
                 </span>

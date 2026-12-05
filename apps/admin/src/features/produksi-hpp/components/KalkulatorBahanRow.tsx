@@ -1,3 +1,15 @@
+import type { BahanStat } from "../utils";
+
+export type KalkulatorJenis = "motif" | "polos";
+
+export interface KalkulatorRow {
+  id: number;
+  jenis: KalkulatorJenis;
+  cari: boolean;
+  pakai: string | null;
+  harga: string | null;
+}
+
 export default function KalkulatorBahanRow({
   row,
   stat,
@@ -7,10 +19,19 @@ export default function KalkulatorBahanRow({
   onChange,
   onJenis,
   onRemove,
+}: {
+  row: KalkulatorRow;
+  stat: BahanStat | null | undefined;
+  fmtRp: (n: number | string | null | undefined) => string;
+  fieldFullCls: string;
+  canRemove: boolean;
+  onChange: (patch: Partial<KalkulatorRow>) => void;
+  onJenis: (jenis: KalkulatorJenis) => void;
+  onRemove: () => void;
 }) {
   const pakai = row.pakai ?? (stat ? String(stat.avg) : "");
   const harga = row.harga ?? (stat?.avgHarga ? String(stat.avgHarga) : "");
-  const jenisBtn = (value, label) => (
+  const jenisBtn = (value: KalkulatorJenis, label: string) => (
     <button
       type="button"
       onClick={() => onJenis(value)}

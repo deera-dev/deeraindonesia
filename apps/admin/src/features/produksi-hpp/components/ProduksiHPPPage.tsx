@@ -13,6 +13,7 @@ import {
   useSaveHppConfig,
   useSaveHppTemplates,
 } from "../hooks";
+import type { HppTemplate, SaveHppTemplatePayload } from "../schema";
 import {
   fieldFullCls,
   filterAndSortHppTemplates,
@@ -31,7 +32,7 @@ import HppTemplateDetailSheet from "./HppTemplateDetailSheet";
 import KalkulatorHPP from "./KalkulatorHPP";
 
 export default function ProduksiHPPPage() {
-  const { products } = useProducts();
+  const products = useProducts().products ?? undefined;
   const invalidateProducts = useInvalidateProducts();
 
   const { templates, loading } = useHppTemplates();
@@ -50,10 +51,10 @@ export default function ProduksiHPPPage() {
   const saveHppConfig = useSaveHppConfig();
 
   const [showForm, setShowForm] = useState(false);
-  const [editing, setEditing] = useState(null);
-  const [deleteTarget, setDeleteTarget] = useState(null);
-  const [detailTpl, setDetailTpl] = useState(null);
-  const [shareHPP, setShareHPP] = useState(null);
+  const [editing, setEditing] = useState<HppTemplate | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<HppTemplate | null>(null);
+  const [detailTpl, setDetailTpl] = useState<HppTemplate | null>(null);
+  const [shareHPP, setShareHPP] = useState<HppTemplate | null>(null);
   const [activeTab, setActiveTab] = useState("template");
   const [search, setSearch] = useState("");
   const {
@@ -88,7 +89,7 @@ export default function ProduksiHPPPage() {
 
   const produksiTotalByKode = useMemo(() => produksiTotalPcsByKode(batches), [batches]);
 
-  async function handleSave(payloads) {
+  async function handleSave(payloads: SaveHppTemplatePayload | SaveHppTemplatePayload[]) {
     const arr = Array.isArray(payloads) ? payloads : [payloads];
     await saveHppTemplates(arr);
     invalidateProducts();
@@ -112,7 +113,7 @@ export default function ProduksiHPPPage() {
     setEditing(null);
     setShowForm(true);
   }
-  function openEdit(tpl) {
+  function openEdit(tpl: HppTemplate) {
     setDetailTpl(null);
     setEditing(tpl);
     setShowForm(true);
@@ -121,11 +122,11 @@ export default function ProduksiHPPPage() {
     setShowForm(false);
     setEditing(null);
   }
-  function openDelete(tpl) {
+  function openDelete(tpl: HppTemplate) {
     setDetailTpl(null);
     setDeleteTarget(tpl);
   }
-  function openShare(tpl) {
+  function openShare(tpl: HppTemplate) {
     setDetailTpl(null);
     setShareHPP(tpl);
   }
