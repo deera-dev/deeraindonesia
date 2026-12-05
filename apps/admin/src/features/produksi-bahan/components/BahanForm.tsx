@@ -1,17 +1,43 @@
+import type { FormEvent } from "react";
 import { useState } from "react";
+import type { BahanItemRow } from "../schema";
 import { addFourMonths, fmtRp, inputCls, labelCls } from "../utils";
 import FotoUpload from "./FotoUpload";
 
 const SATUAN_OPTIONS = ["meter", "yard", "cm", "kg", "lembar", "roll"];
 
-export default function BahanForm({ mode, initial, onSave, onCancel }) {
-  const isPinjam = mode === "pinjam";
-  const today = new Date().toISOString().split("T")[0];
+interface BahanFormState {
+  tanggal: string;
+  nama_pemberi: string;
+  nama_peminjam: string;
+  nama_bahan: string;
+  kode_bahan: string;
+  satuan: string;
+  jumlah: number | string;
+  jumlah_warna: number | string;
+  harga_satuan: number | string;
+  jatuh_tempo: string;
+  catatan: string;
+}
 
-  const [arahPinjam, setArahPinjam] = useState(initial?.arah_pinjam ?? "masuk");
+export default function BahanForm({
+  mode,
+  initial,
+  onSave,
+  onCancel,
+}: {
+  mode: "pembelian" | "pinjam";
+  initial?: BahanItemRow | null;
+  onSave: (payload: Partial<BahanItemRow>) => Promise<unknown>;
+  onCancel: () => void;
+}) {
+  const isPinjam = mode === "pinjam";
+  const today = new Date().toISOString().slice(0, 10);
+
+  const [arahPinjam, setArahPinjam] = useState<"masuk" | "keluar">(initial?.arah_pinjam ?? "masuk");
   const [fotoUrl, setFotoUrl] = useState(initial?.foto_url ?? "");
 
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<BahanFormState>({
     tanggal: initial?.tanggal ?? today,
     nama_pemberi: initial?.dari_siapa ?? initial?.nama_pemberi ?? "",
     nama_peminjam: initial?.nama_peminjam ?? "",
@@ -29,15 +55,15 @@ export default function BahanForm({ mode, initial, onSave, onCancel }) {
 
   const total = (Number(form.jumlah) || 0) * (Number(form.harga_satuan) || 0);
 
-  function set(field, val) {
+  function set<K extends keyof BahanFormState>(field: K, val: BahanFormState[K]) {
     setForm((prev) => {
       const next = { ...prev, [field]: val };
-      if (field === "tanggal") next.jatuh_tempo = addFourMonths(val);
+      if (field === "tanggal") next.jatuh_tempo = addFourMonths(String(val));
       return next;
     });
   }
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!form.nama_bahan.trim()) return setErr("Nama bahan wajib diisi.");
     if (!form.jumlah || Number(form.jumlah) <= 0) return setErr("Jumlah harus lebih dari 0.");
@@ -65,7 +91,7 @@ export default function BahanForm({ mode, initial, onSave, onCancel }) {
         foto_url: fotoUrl || null,
       });
     } catch (e) {
-      setErr(e.message);
+      setErr((e as Error).message);
     } finally {
       setSaving(false);
     }

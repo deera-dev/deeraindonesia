@@ -1,5 +1,6 @@
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { useState } from "react";
+import type { BahanItemRow } from "../schema";
 import { fmtDateShort, fmtRp } from "../utils";
 import JTBadge from "./JTBadge";
 
@@ -10,6 +11,13 @@ export default function BahanCard({
   onDelete,
   onToggleLunas,
   onSuratJalan,
+}: {
+  item: BahanItemRow;
+  isPinjam?: boolean;
+  onEdit: (item: BahanItemRow) => void;
+  onDelete: (item: BahanItemRow) => void;
+  onToggleLunas: (item: BahanItemRow) => void;
+  onSuratJalan?: (item: BahanItemRow) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -27,7 +35,7 @@ export default function BahanCard({
                 {item.satuan}
               </span>
             )}
-            {isPinjam && item.jumlah_warna > 1 ? ` · ${item.jumlah_warna} warna` : ""}
+            {isPinjam && (item.jumlah_warna ?? 0) > 1 ? ` · ${item.jumlah_warna} warna` : ""}
             {item.kode_bahan ? ` · ${item.kode_bahan}` : ""}
           </p>
           {isPinjam && (
@@ -83,7 +91,7 @@ export default function BahanCard({
                     <button
                       onClick={() => {
                         setMenuOpen(false);
-                        onSuratJalan(item);
+                        onSuratJalan?.(item);
                       }}
                       className="w-full text-left px-4 py-2.5 text-sm text-skin-text2 hover:text-skin-accent-text transition"
                     >
@@ -127,7 +135,7 @@ export default function BahanCard({
             src={cldUrl(item.foto_url, { width: 200, height: 140, crop: "fill" })}
             alt={item.nama_bahan}
             className="w-full max-w-[200px] h-28 object-cover border border-skin-bdr cursor-pointer"
-            onClick={() => window.open(item.foto_url, "_blank")}
+            onClick={() => window.open(item.foto_url ?? undefined, "_blank")}
           />
         </div>
       )}

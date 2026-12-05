@@ -1,12 +1,19 @@
 import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
 import { toPng } from "html-to-image";
 import { useRef, useState } from "react";
+import type { BahanItemRow } from "../schema";
 import { fmtDate, fmtRp } from "../utils";
 
-export default function SuratJalanPinjamModal({ items, onClose }) {
-  const printRef = useRef(null);
+export default function SuratJalanPinjamModal({
+  items,
+  onClose,
+}: {
+  items: BahanItemRow[];
+  onClose: () => void;
+}) {
+  const printRef = useRef<HTMLDivElement>(null);
   const [sharing, setSharing] = useState(false);
-  const rep = items[0] ?? {};
+  const rep: Partial<BahanItemRow> = items[0] ?? {};
   const totalKeseluruhan = items.reduce((s, i) => s + (Number(i.total_harga) || 0), 0);
   const nomorSurat = `SJ-${(rep.tanggal ?? "").replace(/-/g, "")}-${String(rep.id ?? "")
     .slice(-4)
@@ -22,6 +29,7 @@ export default function SuratJalanPinjamModal({ items, onClose }) {
     setSharing(true);
     try {
       const dataUrl = await capturePng();
+      if (!dataUrl) return;
       const a = document.createElement("a");
       a.href = dataUrl;
       a.download = `${nomorSurat}.png`;
@@ -37,6 +45,7 @@ export default function SuratJalanPinjamModal({ items, onClose }) {
     setSharing(true);
     try {
       const dataUrl = await capturePng();
+      if (!dataUrl) return;
       const res = await fetch(dataUrl);
       const blob = await res.blob();
       const file = new File([blob], `${nomorSurat}.png`, { type: "image/png" });
@@ -49,7 +58,7 @@ export default function SuratJalanPinjamModal({ items, onClose }) {
         a.click();
       }
     } catch (e) {
-      if (e?.name !== "AbortError") console.error("Share gagal:", e);
+      if ((e as Error)?.name !== "AbortError") console.error("Share gagal:", e);
     } finally {
       setSharing(false);
     }

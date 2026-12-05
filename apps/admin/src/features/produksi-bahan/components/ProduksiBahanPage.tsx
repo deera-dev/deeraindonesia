@@ -3,6 +3,7 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import ProduksiLayout from "../../../shared/components/ProduksiLayout";
 import { useBahanItems, useDeleteBahan, useSaveBahan, useToggleLunas } from "../hooks";
+import type { BahanItemRow, BahanTable, StatusBayar } from "../schema";
 import { filterBahanItems, findRelatedPinjamRows, fmtRp, sumBelumLunas, TABS } from "../utils";
 import BahanCard from "./BahanCard";
 import BahanForm from "./BahanForm";
@@ -14,24 +15,26 @@ import StokPanel from "./StokPanel";
 import SuratJalanPinjamModal from "./SuratJalanPinjamModal";
 import TagihanBulanPanel from "./TagihanBulanPanel";
 
+type BahanTab = "pembelian" | "pinjam" | "stok";
+
 export default function ProduksiBahanPage() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState("pembelian");
+  const [activeTab, setActiveTab] = useState<BahanTab>("pembelian");
   const [showForm, setShowForm] = useState(false);
-  const [editing, setEditing] = useState(null);
-  const [deleteTarget, setDeleteTarget] = useState(null);
-  const [suratJalan, setSuratJalan] = useState(null);
-  const [filterStatus, setFilterStatus] = useState("semua");
+  const [editing, setEditing] = useState<BahanItemRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<BahanItemRow | null>(null);
+  const [suratJalan, setSuratJalan] = useState<BahanItemRow[] | null>(null);
+  const [filterStatus, setFilterStatus] = useState<StatusBayar | "semua">("semua");
   const [search, setSearch] = useState("");
   const [showMerge, setShowMerge] = useState(false);
 
-  const table = activeTab === "pinjam" ? "bahan_pinjam" : "bahan_pembelian";
+  const table: BahanTable = activeTab === "pinjam" ? "bahan_pinjam" : "bahan_pembelian";
   const { items, loading } = useBahanItems(table);
   const saveBahan = useSaveBahan(table);
   const toggleLunas = useToggleLunas(table);
   const deleteBahan = useDeleteBahan(table);
 
-  async function handleSave(payload) {
+  async function handleSave(payload: Partial<BahanItemRow> | Partial<BahanItemRow>[]) {
     const meta = {
       created_by: user?.email,
       created_by_name: user?.user_metadata?.full_name ?? user?.email,
@@ -46,7 +49,7 @@ export default function ProduksiBahanPage() {
     setEditing(null);
   }
 
-  async function handleToggleLunas(item) {
+  async function handleToggleLunas(item: BahanItemRow) {
     await toggleLunas(item);
   }
 
@@ -62,12 +65,12 @@ export default function ProduksiBahanPage() {
   const displayed = filterBahanItems(items, filterStatus, search);
   const totalBelum = sumBelumLunas(items);
 
-  function openEdit(i) {
+  function openEdit(i: BahanItemRow) {
     setEditing(i);
     setShowForm(true);
   }
 
-  function openSuratJalan(clicked) {
+  function openSuratJalan(clicked: BahanItemRow) {
     setSuratJalan(findRelatedPinjamRows(items, clicked));
   }
 
@@ -85,7 +88,7 @@ export default function ProduksiBahanPage() {
           <button
             key={key}
             onClick={() => {
-              setActiveTab(key);
+              setActiveTab(key as BahanTab);
               setSearch("");
               setFilterStatus("semua");
             }}
@@ -128,7 +131,7 @@ export default function ProduksiBahanPage() {
             />
             <select
               value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
+              onChange={(e) => setFilterStatus(e.target.value as StatusBayar | "semua")}
               aria-label="Filter status"
               className="h-11 px-3 bg-skin-card border-2 border-skin-bdr text-skin-text text-sm focus:outline-none focus:border-skin-accent transition shrink-0"
             >
@@ -220,7 +223,7 @@ export default function ProduksiBahanPage() {
             <PinjamBulkForm onSave={handleSave} onCancel={() => setShowForm(false)} />
           ) : (
             <BahanForm
-              mode={activeTab}
+              mode={activeTab === "pinjam" ? "pinjam" : "pembelian"}
               initial={editing}
               onSave={handleSave}
               onCancel={() => {

@@ -1,6 +1,10 @@
+import type { BahanItemRow } from "../schema";
 import { daysUntil } from "../utils";
 
-export default function JTBadge({ jatuh_tempo, status_bayar }) {
+export default function JTBadge({
+  jatuh_tempo,
+  status_bayar,
+}: Pick<BahanItemRow, "jatuh_tempo" | "status_bayar">) {
   if (status_bayar === "lunas")
     return (
       <span className="text-[10px] font-semibold uppercase px-2 py-0.5 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">

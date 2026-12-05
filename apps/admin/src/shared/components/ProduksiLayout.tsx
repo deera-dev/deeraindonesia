@@ -1,4 +1,5 @@
 import BackToTop from "@deera/shared/components/BackToTop";
+import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import AdminBottomNav from "./AdminBottomNav";
 import AdminSidebar from "./AdminSidebar";
@@ -12,7 +13,15 @@ const SUB_NAVS = [
   { to: "/produksi/cmt", label: "CMT" },
 ];
 
-export default function ProduksiLayout({ children, title, headerAction }) {
+export default function ProduksiLayout({
+  children,
+  title,
+  headerAction,
+}: {
+  children?: ReactNode;
+  title?: ReactNode;
+  headerAction?: ReactNode;
+}) {
   const { pathname } = useLocation();
 
   return (
