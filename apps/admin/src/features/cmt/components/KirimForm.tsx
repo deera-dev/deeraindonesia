@@ -2,12 +2,20 @@ import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { useAvailablePotongan, useCreateKirimCmtJahit } from "../hooks";
+import type { JahitCardAvailable } from "../schema";
 
-function newBlock() {
+interface Block {
+  kode_produk: string;
+  nama_produk: string;
+  cards: JahitCardAvailable[] | null;
+  fetching: boolean;
+}
+
+function newBlock(): Block {
   return { kode_produk: "", nama_produk: "", cards: null, fetching: false };
 }
 
-export default function KirimForm({ onClose }) {
+export default function KirimForm({ onClose }: { onClose: () => void }) {
   const { products } = useProducts();
   const { fetchPotongan } = useAvailablePotongan();
   const { createKirim, creating } = useCreateKirimCmtJahit();
@@ -17,12 +25,12 @@ export default function KirimForm({ onClose }) {
   const [estimasiSelesai, setEstimasiSelesai] = useState("");
   const [hargaUpah, setHargaUpah] = useState("");
   const [catatan, setCatatan] = useState("");
-  const [blocks, setBlocks] = useState([newBlock()]);
+  const [blocks, setBlocks] = useState<Block[]>([newBlock()]);
 
-  const setBlock = (i, patch) =>
+  const setBlock = (i: number, patch: Partial<Block>) =>
     setBlocks((p) => p.map((b, idx) => (idx === i ? { ...b, ...patch } : b)));
 
-  async function handleKodeChange(i, kode) {
+  async function handleKodeChange(i: number, kode: string) {
     const produk = products?.find((p) => p.kode === kode);
     setBlock(i, { kode_produk: kode, nama_produk: produk?.nama ?? "", cards: null });
     if (!produk) return;
@@ -31,14 +39,14 @@ export default function KirimForm({ onClose }) {
       const cards = await fetchPotongan(kode);
       setBlock(i, { cards, fetching: false });
     } catch (err) {
-      toast.error("Gagal ambil buku potongan: " + err.message);
+      toast.error("Gagal ambil buku potongan: " + (err as Error).message);
       setBlock(i, { cards: [], fetching: false });
     }
   }
 
   const allCards = blocks.flatMap((b) => b.cards ?? []);
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (allCards.length === 0) {
       toast.error("Pilih minimal 1 kode yang punya potongan tersedia.");
@@ -56,7 +64,7 @@ export default function KirimForm({ onClose }) {
       toast.success("Pengiriman ke CMT dicatat.");
       onClose();
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     }
   }
 
@@ -153,7 +161,7 @@ export default function KirimForm({ onClose }) {
                       Tidak ada potongan tersedia untuk kode ini.
                     </p>
                   )}
-                  {!b.fetching && b.cards?.length > 0 && (
+                  {!b.fetching && b.cards != null && b.cards.length > 0 && (
                     <div className="space-y-0.5 text-[11px] text-skin-text3">
                       {b.cards.map((c) => (
                         <p key={c.id}>

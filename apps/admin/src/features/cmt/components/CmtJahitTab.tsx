@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useMemo, useState } from "react";
 import { useBatalKirimCmtJahit, useCmtJahitKirim } from "../hooks";
+import type { KirimGroup } from "../schema";
 import { groupKirimByNo } from "../utils";
 import CmtJahitCard from "./CmtJahitCard";
 import KirimForm from "./KirimForm";
@@ -11,12 +12,12 @@ export default function CmtJahitTab() {
   const { rows, loading } = useCmtJahitKirim();
   const batalKirim = useBatalKirimCmtJahit();
   const [showForm, setShowForm] = useState(false);
-  const [setorTarget, setSetorTarget] = useState(null);
-  const [suratJalanTarget, setSuratJalanTarget] = useState(null);
+  const [setorTarget, setSetorTarget] = useState<KirimGroup | null>(null);
+  const [suratJalanTarget, setSuratJalanTarget] = useState<KirimGroup | null>(null);
 
   const groups = useMemo(() => groupKirimByNo(rows), [rows]);
 
-  async function handleBatal(group) {
+  async function handleBatal(group: KirimGroup) {
     if (!confirm(`Batalkan pengiriman ${group.kirimNo} ke ${group.namaVendor}?`)) return;
     try {
       await batalKirim({
@@ -25,7 +26,7 @@ export default function CmtJahitTab() {
       });
       toast.success("Pengiriman dibatalkan.");
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     }
   }
 

@@ -34,6 +34,7 @@ export interface CmtSetoranFullRow {
   tanggal_setor: string;
   items: SetoranFullItem[];
   harga_upah: number;
+  total_upah: number;
   catatan: string | null;
   created_at: string;
 }
