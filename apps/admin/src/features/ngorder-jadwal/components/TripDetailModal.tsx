@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
+import type { Toko } from "../../ngorder/schema";
 import {
   biayaPerKategori,
   buildTripShareText,
@@ -17,11 +18,20 @@ import {
   useUpdateTokoMutation,
   useUpdateTripMutation,
 } from "../hooks";
+import type { Trip, TripStatus, UpdateTripPatch } from "../schema";
 import TripBiayaSection from "./TripBiayaSection";
 import TripSampelSection from "./TripSampelSection";
 import TripTokoSection from "./TripTokoSection";
 
-function Section({ title, hint, children }) {
+function Section({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
   return (
     <section className="space-y-2">
       <h3 className="text-xs font-editorial tracking-[0.12em] uppercase text-skin-text3">
@@ -35,7 +45,19 @@ function Section({ title, hint, children }) {
   );
 }
 
-export default function TripDetailModal({ tripId, tokoList, onClose, onEdit, onOpen }) {
+export default function TripDetailModal({
+  tripId,
+  tokoList,
+  onClose,
+  onEdit,
+  onOpen,
+}: {
+  tripId: string;
+  tokoList: Toko[];
+  onClose: () => void;
+  onEdit: (trip: Trip) => void;
+  onOpen: (id: string) => void;
+}) {
   const { data: trips = [] } = useTripsQuery();
   const updateMutation = useUpdateTripMutation();
   const createMutation = useCreateTripMutation();
@@ -50,52 +72,52 @@ export default function TripDetailModal({ tripId, tokoList, onClose, onEdit, onO
   const s = summarizeTrip(trip);
   const kategori = biayaPerKategori(trip.biaya);
 
-  async function save(patch) {
+  async function save(patch: UpdateTripPatch) {
     try {
-      await updateMutation.mutateAsync({ id: trip.id, patch });
+      await updateMutation.mutateAsync({ id: trip!.id, patch });
     } catch (err) {
-      toast.error(err.message ?? "Gagal menyimpan.");
+      toast.error((err as Error).message ?? "Gagal menyimpan.");
     }
   }
 
-  async function toggleVisited(tokoId) {
+  async function toggleVisited(tokoId: string) {
     try {
       await toggleVisitedMutation.mutateAsync({
-        tripId: trip.id,
-        toko: trip.toko ?? [],
+        tripId: trip!.id,
+        toko: trip!.toko ?? [],
         tokoId,
       });
     } catch (err) {
-      toast.error(err.message ?? "Gagal menyimpan.");
+      toast.error((err as Error).message ?? "Gagal menyimpan.");
     }
   }
 
-  async function saveNoHp(tokoId, noHp) {
+  async function saveNoHp(tokoId: string, noHp: string) {
     try {
       await updateTokoMutation.mutateAsync({ id: tokoId, patch: { no_hp: noHp } });
       toast.success("Nomor toko disimpan.");
     } catch (err) {
-      toast.error(err.message ?? "Gagal menyimpan nomor.");
+      toast.error((err as Error).message ?? "Gagal menyimpan nomor.");
       throw err;
     }
   }
 
   async function handleDuplicate() {
     try {
-      const row = await createMutation.mutateAsync(duplicateTripPayload(trip));
+      const row = await createMutation.mutateAsync(duplicateTripPayload(trip!));
       toast.success("Jadwal disalin - atur tanggalnya lewat Edit.");
       onOpen(row.id);
     } catch (err) {
-      toast.error(err.message ?? "Gagal menyalin jadwal.");
+      toast.error((err as Error).message ?? "Gagal menyalin jadwal.");
     }
   }
 
   async function handleDelete() {
     try {
-      await deleteMutation.mutateAsync(trip.id);
+      await deleteMutation.mutateAsync(trip!.id);
       onClose();
     } catch (err) {
-      toast.error(err.message ?? "Gagal menghapus.");
+      toast.error((err as Error).message ?? "Gagal menghapus.");
     }
   }
 
@@ -127,7 +149,7 @@ export default function TripDetailModal({ tripId, tokoList, onClose, onEdit, onO
             <div className="flex items-center gap-2">
               <select
                 value={trip.status}
-                onChange={(e) => save({ status: e.target.value })}
+                onChange={(e) => save({ status: e.target.value as TripStatus })}
                 className="bg-skin-page border border-skin-bdr px-2 py-1.5 text-xs text-skin-text focus:outline-none focus:border-skin-accent"
               >
                 {TRIP_STATUSES.map((st) => (

@@ -1,13 +1,14 @@
 import { fmtRp, fmtTanggalRange, summarizeTrip, TRIP_STATUS_LABEL } from "../hooks";
+import type { Trip } from "../schema";
 
-const STATUS_STYLE = {
+const STATUS_STYLE: Record<string, string> = {
   rencana: "border-skin-bdr-lt text-skin-text3",
   berjalan: "bg-skin-accent/15 text-skin-accent-text border-skin-accent",
   selesai: "bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-400 border-transparent",
   batal: "bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border-transparent",
 };
 
-export default function TripCard({ trip, onOpen }) {
+export default function TripCard({ trip, onOpen }: { trip: Trip; onOpen: (id: string) => void }) {
   const s = summarizeTrip(trip);
   return (
     <button
