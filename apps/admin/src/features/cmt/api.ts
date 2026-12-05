@@ -107,7 +107,7 @@ export async function setorKirimCmtJahit({
 }: {
   kirimNo: string;
   tanggalSetor: string;
-  itemsSetor: Array<{ id: string; qty_setor: number | string }>;
+  itemsSetor: Array<{ id: string; qtySetor: number | string }>;
   catatan?: string | null;
 }): Promise<void> {
   if (!itemsSetor?.length) throw new Error("Tidak ada baris untuk disetor.");

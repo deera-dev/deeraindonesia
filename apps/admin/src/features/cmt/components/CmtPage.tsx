@@ -1,7 +1,13 @@
-import { useState } from "react";
-import ProduksiLayout from "../../../shared/components/ProduksiLayout";
-import CmtJahitTab from "./CmtJahitTab";
+import { type ComponentType, type ReactNode, useState } from "react";
+import ProduksiLayoutRaw from "../../../shared/components/ProduksiLayout";
 import CmtFullTab from "./CmtFullTab";
+import CmtJahitTab from "./CmtJahitTab";
+
+const ProduksiLayout = ProduksiLayoutRaw as unknown as ComponentType<{
+  title: string;
+  headerAction?: ReactNode;
+  children: ReactNode;
+}>;
 
 const TABS = [
   { key: "jahit", label: "CMT Jahit" },

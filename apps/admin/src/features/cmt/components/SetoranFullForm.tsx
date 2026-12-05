@@ -1,11 +1,12 @@
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { useCreateSetoranFull } from "../hooks";
+import type { SetoranFullItem } from "../schema";
 import { calcTotalUpahSetoranFull, newSetoranFullItem } from "../utils";
 
-export default function SetoranFullForm({ onClose }) {
+export default function SetoranFullForm({ onClose }: { onClose: () => void }) {
   const { products } = useProducts();
   const { createSetoranFull, creating } = useCreateSetoranFull();
 
@@ -21,10 +22,10 @@ export default function SetoranFullForm({ onClose }) {
   const warnaOpts = produk?.warna ?? [];
   const totalUpah = calcTotalUpahSetoranFull(items, hargaUpah);
 
-  const setItem = (i, k, v) =>
+  const setItem = (i: number, k: keyof SetoranFullItem, v: string) =>
     setItems((p) => p.map((it, idx) => (idx === i ? { ...it, [k]: v } : it)));
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     try {
       await createSetoranFull({
@@ -39,7 +40,7 @@ export default function SetoranFullForm({ onClose }) {
       toast.success("Setoran CMT Full dicatat — stok Gudang bertambah.");
       onClose();
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     }
   }
 

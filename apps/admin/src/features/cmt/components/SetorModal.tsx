@@ -1,17 +1,18 @@
-import { useState } from "react";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { type FormEvent, useState } from "react";
 import { useSetorKirimCmtJahit } from "../hooks";
+import type { KirimGroup } from "../schema";
 
-export default function SetorModal({ group, onClose }) {
+export default function SetorModal({ group, onClose }: { group: KirimGroup; onClose: () => void }) {
   const { setorKirim, submitting } = useSetorKirimCmtJahit();
   const pendingRows = group.rows.filter((r) => r.status === "dikirim");
-  const [qtyByRow, setQtyByRow] = useState(() =>
+  const [qtyByRow, setQtyByRow] = useState<Record<string, string>>(() =>
     Object.fromEntries(pendingRows.map((r) => [r.id, String(r.qty)])),
   );
   const [tanggalSetor, setTanggalSetor] = useState(() => new Date().toISOString().slice(0, 10));
   const [catatan, setCatatan] = useState("");
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const itemsSetor = pendingRows.map((r) => ({
       id: r.id,
@@ -22,7 +23,7 @@ export default function SetorModal({ group, onClose }) {
       toast.success("Setoran CMT dicatat — akan otomatis jadi acuan Finishing.");
       onClose();
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     }
   }
 

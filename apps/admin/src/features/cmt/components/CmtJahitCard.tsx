@@ -1,9 +1,20 @@
-import { useEffect, useState } from "react";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useEffect, useState } from "react";
 import { useUpdateHargaUpahKirim } from "../hooks";
+import type { KirimGroup } from "../schema";
 import { calcTotalUpahKirim, statusLabel } from "../utils";
 
-export default function CmtJahitCard({ group, onSetor, onBatal, onSuratJalan }) {
+export default function CmtJahitCard({
+  group,
+  onSetor,
+  onBatal,
+  onSuratJalan,
+}: {
+  group: KirimGroup;
+  onSetor: (group: KirimGroup) => void;
+  onBatal: (group: KirimGroup) => void;
+  onSuratJalan: (group: KirimGroup) => void;
+}) {
   const { updateHargaUpah, saving } = useUpdateHargaUpahKirim();
   const [hargaDraft, setHargaDraft] = useState(String(group.hargaUpah ?? ""));
 
@@ -23,7 +34,7 @@ export default function CmtJahitCard({ group, onSetor, onBatal, onSuratJalan }) 
       await updateHargaUpah({ kirimNo: group.kirimNo, hargaUpah: hargaDraft });
       toast.success("Upah/pcs disimpan.");
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     }
   }
 
