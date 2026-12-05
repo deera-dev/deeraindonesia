@@ -1,9 +1,24 @@
+import { usePendingTransferCount } from "@deera/shared/features/transfers/hooks";
+import type { ComponentType } from "react";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { usePendingTransferCount } from "@deera/shared/features/transfers/hooks";
 import LainnyaSheet from "./LainnyaSheet";
 
-export function IconHome({ active }) {
+export interface IconProps {
+  active?: boolean;
+}
+
+export type BadgeKey = "transfer" | "produksi";
+
+export interface NavItem {
+  to: string;
+  exact: boolean;
+  label: string;
+  Icon: ComponentType<IconProps>;
+  badgeKey?: BadgeKey;
+}
+
+export function IconHome({ active }: IconProps) {
   const c = active ? "#CAB170" : "currentColor";
   return (
     <svg
@@ -21,7 +36,7 @@ export function IconHome({ active }) {
     </svg>
   );
 }
-export function IconProduksi({ active }) {
+export function IconProduksi({ active }: IconProps) {
   const c = active ? "#CAB170" : "currentColor";
   return (
     <svg
@@ -41,7 +56,7 @@ export function IconProduksi({ active }) {
     </svg>
   );
 }
-export function IconStok({ active }) {
+export function IconStok({ active }: IconProps) {
   const c = active ? "#CAB170" : "currentColor";
   return (
     <svg
@@ -60,7 +75,7 @@ export function IconStok({ active }) {
     </svg>
   );
 }
-export function IconTransfer({ active }) {
+export function IconTransfer({ active }: IconProps) {
   const c = active ? "#CAB170" : "currentColor";
   return (
     <svg
@@ -78,7 +93,7 @@ export function IconTransfer({ active }) {
     </svg>
   );
 }
-export function IconBuku({ active }) {
+export function IconBuku({ active }: IconProps) {
   const c = active ? "#CAB170" : "currentColor";
   return (
     <svg
@@ -98,7 +113,7 @@ export function IconBuku({ active }) {
     </svg>
   );
 }
-export function IconAnalytics({ active }) {
+export function IconAnalytics({ active }: IconProps) {
   const c = active ? "#CAB170" : "currentColor";
   return (
     <svg
@@ -118,7 +133,7 @@ export function IconAnalytics({ active }) {
     </svg>
   );
 }
-export function IconRiwayat({ active }) {
+export function IconRiwayat({ active }: IconProps) {
   const c = active ? "#CAB170" : "currentColor";
   return (
     <svg
@@ -137,7 +152,7 @@ export function IconRiwayat({ active }) {
     </svg>
   );
 }
-export function IconPelanggan({ active }) {
+export function IconPelanggan({ active }: IconProps) {
   const c = active ? "#CAB170" : "currentColor";
   return (
     <svg
@@ -156,7 +171,7 @@ export function IconPelanggan({ active }) {
   );
 }
 
-export function IconRestock({ active }) {
+export function IconRestock({ active }: IconProps) {
   const c = active ? "#CAB170" : "currentColor";
   return (
     <svg
@@ -177,10 +192,7 @@ export function IconRestock({ active }) {
   );
 }
 
-
-
-
-export function IconCalonCustomer({ active }) {
+export function IconCalonCustomer({ active }: IconProps) {
   const c = active ? "#CAB170" : "currentColor";
   return (
     <svg
@@ -201,8 +213,7 @@ export function IconCalonCustomer({ active }) {
   );
 }
 
-
-export function IconNgorder({ active }) {
+export function IconNgorder({ active }: IconProps) {
   const c = active ? "#CAB170" : "currentColor";
   return (
     <svg
@@ -223,7 +234,7 @@ export function IconNgorder({ active }) {
   );
 }
 
-export function IconLainnya({ active }) {
+export function IconLainnya({ active }: IconProps) {
   const c = active ? "#CAB170" : "currentColor";
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
@@ -234,10 +245,19 @@ export function IconLainnya({ active }) {
   );
 }
 
-export function IconTrafik({ active }) {
+export function IconTrafik({ active }: IconProps) {
   const c = active ? "#CAB170" : "currentColor";
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={c}
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle cx="12" cy="12" r="9" />
       <path d="M3 12h18" />
       <path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z" />
@@ -245,7 +265,7 @@ export function IconTrafik({ active }) {
   );
 }
 
-export const NAV_ITEMS = [
+export const NAV_ITEMS: NavItem[] = [
   { to: "/", exact: true, label: "Home", Icon: IconHome },
   { to: "/produksi", exact: false, label: "Produksi", Icon: IconProduksi, badgeKey: "produksi" },
   { to: "/stok-opname", exact: false, label: "Stok", Icon: IconStok },
@@ -259,21 +279,24 @@ export const NAV_ITEMS = [
   { to: "/trafik", exact: false, label: "Trafik", Icon: IconTrafik },
 ];
 
-export function formatBadgeCount(n) {
+export function formatBadgeCount(n: number) {
   return n > 9 ? "9+" : n;
 }
 
-export const BADGE_COLOR = { transfer: "bg-amber-400", produksi: "bg-red-500" };
+export const BADGE_COLOR: Record<BadgeKey, string> = {
+  transfer: "bg-amber-400",
+  produksi: "bg-red-500",
+};
 
 const PRIMARY_TO = ["/", "/produksi", "/stok-opname", "/transfer", "/pasar-restock"];
 
 export default function AdminBottomNav() {
   const { pathname } = useLocation();
   const pending = usePendingTransferCount();
-  const badges = { transfer: pending };
+  const badges: Partial<Record<BadgeKey, number>> = { transfer: pending };
   const [showMore, setShowMore] = useState(false);
 
-  function isActive(to, exact) {
+  function isActive(to: string, exact?: boolean) {
     if (exact) return pathname === to;
     return pathname === to || pathname.startsWith(to + "/");
   }
@@ -300,7 +323,7 @@ export default function AdminBottomNav() {
                 <Icon active={active} />
                 {count > 0 && (
                   <span
-                    className={`absolute -top-1 -right-1.5 min-w-[15px] h-[15px] px-0.5 text-[9px] font-bold text-white rounded-full flex items-center justify-center leading-none ${BADGE_COLOR[badgeKey] ?? "bg-amber-400"}`}
+                    className={`absolute -top-1 -right-1.5 min-w-[15px] h-[15px] px-0.5 text-[9px] font-bold text-white rounded-full flex items-center justify-center leading-none ${(badgeKey ? BADGE_COLOR[badgeKey] : undefined) ?? "bg-amber-400"}`}
                   >
                     {formatBadgeCount(count)}
                   </span>
@@ -335,7 +358,12 @@ export default function AdminBottomNav() {
       </div>
 
       {showMore && (
-        <LainnyaSheet items={secondaryItems} badges={badges} isActive={isActive} onClose={() => setShowMore(false)} />
+        <LainnyaSheet
+          items={secondaryItems}
+          badges={badges}
+          isActive={isActive}
+          onClose={() => setShowMore(false)}
+        />
       )}
     </nav>
   );

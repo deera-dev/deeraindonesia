@@ -1,17 +1,18 @@
-import { NotifBell } from "../../features/notifikasi";
-import { Link, useLocation } from "react-router-dom";
-import { usePendingTransferCount } from "@deera/shared/features/transfers/hooks";
-import { useTheme } from "@deera/shared/features/theme/hooks";
 import ThemeToggle from "@deera/shared/components/ThemeToggle";
-import { NAV_ITEMS, formatBadgeCount, BADGE_COLOR } from "./AdminBottomNav";
+import { useTheme } from "@deera/shared/features/theme/hooks";
+import { usePendingTransferCount } from "@deera/shared/features/transfers/hooks";
+import { Link, useLocation } from "react-router-dom";
+import { NotifBell } from "../../features/notifikasi";
+import type { BadgeKey } from "./AdminBottomNav";
+import { BADGE_COLOR, formatBadgeCount, NAV_ITEMS } from "./AdminBottomNav";
 
 export default function AdminSidebar() {
   const { pathname } = useLocation();
   const pending = usePendingTransferCount();
   const { isDark, toggleTheme } = useTheme();
-  const badges = { transfer: pending };
+  const badges: Partial<Record<BadgeKey, number>> = { transfer: pending };
 
-  function isActive(to, exact) {
+  function isActive(to: string, exact?: boolean) {
     if (exact) return pathname === to;
     return pathname === to || pathname.startsWith(to + "/");
   }
@@ -41,7 +42,7 @@ export default function AdminSidebar() {
                 <Icon active={active} />
                 {count > 0 && (
                   <span
-                    className={`absolute -top-1 -right-1.5 min-w-[15px] h-[15px] px-0.5 text-[9px] font-bold text-white rounded-full flex items-center justify-center leading-none ${BADGE_COLOR[badgeKey] ?? "bg-amber-400"}`}
+                    className={`absolute -top-1 -right-1.5 min-w-[15px] h-[15px] px-0.5 text-[9px] font-bold text-white rounded-full flex items-center justify-center leading-none ${(badgeKey ? BADGE_COLOR[badgeKey] : undefined) ?? "bg-amber-400"}`}
                   >
                     {formatBadgeCount(count)}
                   </span>

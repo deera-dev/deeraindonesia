@@ -1,6 +1,16 @@
 import { useEffect, useState } from "react";
 
-export default function PhotoLightbox({ images, index, onClose, onNavigate }) {
+export default function PhotoLightbox({
+  images,
+  index,
+  onClose,
+  onNavigate,
+}: {
+  images?: readonly (string | null | undefined)[] | null;
+  index: number | null | undefined;
+  onClose: () => void;
+  onNavigate: (delta: number) => void;
+}) {
   const [zoomed, setZoomed] = useState(false);
 
   useEffect(() => {
@@ -12,7 +22,7 @@ export default function PhotoLightbox({ images, index, onClose, onNavigate }) {
   if (!src) return null;
 
   const hasPrev = index > 0;
-  const hasNext = index < images.length - 1;
+  const hasNext = index < (images?.length ?? 0) - 1;
 
   return (
     <div

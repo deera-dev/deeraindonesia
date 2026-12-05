@@ -1,8 +1,19 @@
 import ThemeToggle from "@deera/shared/components/ThemeToggle";
 import { useTheme } from "@deera/shared/features/theme/hooks";
 import { Link } from "react-router-dom";
+import type { BadgeKey, NavItem } from "./AdminBottomNav";
 
-export default function LainnyaSheet({ items, isActive, onClose, badges = {} }) {
+export default function LainnyaSheet({
+  items,
+  isActive,
+  onClose,
+  badges = {},
+}: {
+  items: NavItem[];
+  isActive: (to: string, exact?: boolean) => boolean;
+  onClose: () => void;
+  badges?: Partial<Record<BadgeKey, number>>;
+}) {
   const { isDark, toggleTheme } = useTheme();
 
   return (

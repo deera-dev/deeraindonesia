@@ -1,6 +1,19 @@
 import { useState } from "react";
 
-export default function OverflowMenu({ items, label = "Menu lainnya" }) {
+export interface OverflowMenuItem {
+  key: string;
+  label: string;
+  onClick: () => void;
+  destructive?: boolean;
+}
+
+export default function OverflowMenu({
+  items,
+  label = "Menu lainnya",
+}: {
+  items: OverflowMenuItem[];
+  label?: string;
+}) {
   const [open, setOpen] = useState(false);
 
   return (

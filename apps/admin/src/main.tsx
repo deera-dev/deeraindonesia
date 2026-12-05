@@ -6,7 +6,7 @@ import "@deera/shared/styles/index.css";
 import "@deera/shared/styles/rounded.css";
 import "@deera/shared/styles/aurum-tokens.css";
 import "@deera/shared/styles/aurum-components.css";
-import App from "./App.jsx";
+import App from "./App";
 
 const queryClient = createAppQueryClient();
 
