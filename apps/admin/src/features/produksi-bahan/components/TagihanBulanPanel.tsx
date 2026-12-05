@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { BahanItemRow, StatusBayar } from "../schema";
 import {
   fmtBulan,
   fmtRp,
@@ -29,11 +30,17 @@ const STATUS_STYLE = {
   },
 };
 
-export default function TagihanBulanPanel({ items, status = "belum" }) {
+export default function TagihanBulanPanel({
+  items,
+  status = "belum",
+}: {
+  items: BahanItemRow[];
+  status?: StatusBayar;
+}) {
   const [open, setOpen] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const groups = groupTagihanPerBulan(items, status);
-  const style = STATUS_STYLE[status] ?? STATUS_STYLE.belum;
+  const style = STATUS_STYLE[status];
 
   if (!groups.length) return null;
   const grandTotal = groups.reduce((s, g) => s + g.total, 0);

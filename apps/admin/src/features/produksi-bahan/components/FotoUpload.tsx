@@ -1,8 +1,16 @@
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { friendlyMediaErrorMessage, uploadMedia } from "@deera/shared/lib/mediaUpload";
+import type { ChangeEvent } from "react";
 import { useRef, useState } from "react";
 
-const STATUS_LABEL = {
+type UploadStatus = "ready" | "compressing" | "uploading" | "success" | "failed";
+
+interface UploadSizes {
+  originalSizeMB: number;
+  compressedSizeMB: number;
+}
+
+const STATUS_LABEL: Record<UploadStatus, string> = {
   ready: "Ready",
   compressing: "Compressing...",
   uploading: "Uploading...",
@@ -10,14 +18,20 @@ const STATUS_LABEL = {
   failed: "Failed",
 };
 
-export default function FotoUpload({ value, onChange }) {
-  const [status, setStatus] = useState(null);
+export default function FotoUpload({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (url: string) => void;
+}) {
+  const [status, setStatus] = useState<UploadStatus | null>(null);
   const [progress, setProgress] = useState(0);
-  const [sizes, setSizes] = useState(null);
+  const [sizes, setSizes] = useState<UploadSizes | null>(null);
   const [errMsg, setErrMsg] = useState("");
-  const inputRef = useRef(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  async function handleFile(e) {
+  async function handleFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
@@ -28,8 +42,9 @@ export default function FotoUpload({ value, onChange }) {
       const result = await uploadMedia(file, {
         kind: "image",
         onProgress: setProgress,
-        onStatus: (s, meta) => {
-          setStatus(s);
+        onStatus: (s: string, info?: object) => {
+          const meta = (info ?? {}) as Partial<UploadSizes>;
+          setStatus(s as UploadStatus);
           if (meta.originalSizeMB != null) {
             setSizes({
               originalSizeMB: meta.originalSizeMB,

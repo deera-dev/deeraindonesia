@@ -14,6 +14,14 @@ export interface BahanItemRow {
   jatuh_tempo?: string | null;
   status_bayar: StatusBayar;
   nama_pemberi?: string | null;
+  dari_siapa?: string | null;
+  nama_peminjam?: string | null;
+  arah_pinjam?: "masuk" | "keluar";
+  jumlah_warna?: number;
+  catatan?: string | null;
+  foto_url?: string | null;
+  created_by?: string | null;
+  created_by_name?: string | null;
   created_at?: string;
 }
 

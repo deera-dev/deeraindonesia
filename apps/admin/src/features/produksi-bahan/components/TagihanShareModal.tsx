@@ -1,21 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { TagihanGroup } from "../schema";
 import { fmtBulan, fmtRp, generateTagihanWA } from "../utils";
 import TagihanShareCard from "./TagihanShareCard";
 
-export default function TagihanShareModal({ groups, onClose }) {
-  const cardRef = useRef(null);
-  const dropdownRef = useRef(null);
+export default function TagihanShareModal({
+  groups,
+  onClose,
+}: {
+  groups: TagihanGroup[];
+  onClose: () => void;
+}) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [selectedBulan, setSelectedBulan] = useState(
-    () => new Set((groups ?? []).map((g) => g.bulan)),
+    () => new Set<string>((groups ?? []).map((g) => g.bulan)),
   );
 
   useEffect(() => {
     if (!dropdownOpen) return;
-    function handleClickOutside(e) {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+    function handleClickOutside(e: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setDropdownOpen(false);
       }
     }
@@ -36,10 +43,10 @@ export default function TagihanShareModal({ groups, onClose }) {
     : allSelected
       ? "Semua Bulan"
       : selectedBulan.size === 1
-        ? fmtBulan(`${filteredGroups[0].bulan}-01`)
+        ? fmtBulan(`${filteredGroups[0]?.bulan}-01`)
         : `${selectedBulan.size} Bulan Dipilih`;
 
-  function toggleBulan(bulan) {
+  function toggleBulan(bulan: string) {
     setSelectedBulan((prev) => {
       const next = new Set(prev);
       if (next.has(bulan)) next.delete(bulan);
@@ -71,7 +78,7 @@ export default function TagihanShareModal({ groups, onClose }) {
     setGenerating(true);
     try {
       const { toPng } = await import("html-to-image");
-      const dataUrl = await toPng(cardRef.current, { pixelRatio: 3 });
+      const dataUrl = await toPng(cardRef.current!, { pixelRatio: 3 });
       const a = document.createElement("a");
       a.href = dataUrl;
       a.download = "tagihan-bahan.png";
@@ -85,7 +92,7 @@ export default function TagihanShareModal({ groups, onClose }) {
     setGenerating(true);
     try {
       const { toPng } = await import("html-to-image");
-      const dataUrl = await toPng(cardRef.current, { pixelRatio: 3 });
+      const dataUrl = await toPng(cardRef.current!, { pixelRatio: 3 });
       const res = await fetch(dataUrl);
       const blob = await res.blob();
       const file = new File([blob], "tagihan-bahan.png", { type: "image/png" });
@@ -98,7 +105,7 @@ export default function TagihanShareModal({ groups, onClose }) {
         a.click();
       }
     } catch (err) {
-      if (err?.name !== "AbortError") throw err;
+      if ((err as Error)?.name !== "AbortError") throw err;
     } finally {
       setGenerating(false);
     }

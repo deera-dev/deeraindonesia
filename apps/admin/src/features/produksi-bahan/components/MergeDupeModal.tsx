@@ -1,10 +1,17 @@
 import { useEffect, useState } from "react";
 import { detectDupes, useMergeDupes } from "../hooks";
+import type { BahanTable, DupeGroup } from "../schema";
 import { fmtDateShort, fmtRp } from "../utils";
 
-export default function MergeDupeModal({ table, onClose }) {
-  const [step, setStep] = useState("loading");
-  const [groups, setGroups] = useState([]);
+export default function MergeDupeModal({
+  table,
+  onClose,
+}: {
+  table: BahanTable;
+  onClose: () => void;
+}) {
+  const [step, setStep] = useState<"loading" | "result" | "done">("loading");
+  const [groups, setGroups] = useState<DupeGroup[]>([]);
   const [merging, setMerging] = useState(false);
   const mergeDupes = useMergeDupes(table);
 
@@ -121,8 +128,8 @@ export default function MergeDupeModal({ table, onClose }) {
               <div className="space-y-3">
                 {groups.map((group, gi) => {
                   const first = group[0];
+                  if (!first) return null;
                   const totalJumlah = group.reduce((s, r) => s + Number(r.jumlah ?? 0), 0);
-                  const totalHarga = group.reduce((s, r) => s + Number(r.total_harga ?? 0), 0);
                   return (
                     <div
                       key={gi}
