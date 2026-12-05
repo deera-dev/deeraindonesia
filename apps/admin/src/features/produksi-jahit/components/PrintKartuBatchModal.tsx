@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { qrDataUrl } from "../render";
+import type { JahitCard } from "../schema";
 import { jahitCardScanUrl } from "../utils";
 import KartuJahitContent, { CARD_H_MM, CARD_W_MM } from "./KartuJahitContent";
 
@@ -8,9 +9,15 @@ const MM_TO_PX = 96 / 25.4;
 const NATURAL_W_PX = Math.round(CARD_W_MM * MM_TO_PX);
 const NATURAL_H_PX = Math.round(CARD_H_MM * MM_TO_PX);
 
-export default function PrintKartuBatchModal({ cards, onClose }) {
-  const [qrMap, setQrMap] = useState({});
-  const outerRef = useRef(null);
+export default function PrintKartuBatchModal({
+  cards,
+  onClose,
+}: {
+  cards: JahitCard[];
+  onClose: () => void;
+}) {
+  const [qrMap, setQrMap] = useState<Record<string, string>>({});
+  const outerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
 
   useEffect(() => {
@@ -20,7 +27,9 @@ export default function PrintKartuBatchModal({ cards, onClose }) {
     }
     let cancelled = false;
     Promise.all(
-      cards.map((c) => qrDataUrl(jahitCardScanUrl(c.id), 400).then((url) => [c.id, url])),
+      cards.map((c) =>
+        qrDataUrl(jahitCardScanUrl(c.id), 400).then((url) => [c.id, url] as [string, string]),
+      ),
     ).then((pairs) => {
       if (!cancelled) setQrMap(Object.fromEntries(pairs));
     });

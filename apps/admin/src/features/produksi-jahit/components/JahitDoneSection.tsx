@@ -1,8 +1,15 @@
 import { useMemo, useState } from "react";
 import { useDoneJahitCards } from "../hooks";
+import type { JahitCard } from "../schema";
 import { cardWarnaLabel, fmtDate, groupCardsByKode } from "../utils";
 
-export default function JahitDoneSection({ onPrint, onPrintGroup }) {
+export default function JahitDoneSection({
+  onPrint,
+  onPrintGroup,
+}: {
+  onPrint?: (card: JahitCard) => void;
+  onPrintGroup?: (cards: JahitCard[]) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");

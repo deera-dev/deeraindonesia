@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { useKaryawanPotong } from "../../produksi-record/hooks";
 import { useSetTukangPotongForBatch } from "../hooks";
 import { qrDataUrl } from "../render";
+import type { JahitCard } from "../schema";
 import { jahitCardScanUrl } from "../utils";
 import KartuJahitContent, { CARD_H_MM, CARD_W_MM } from "./KartuJahitContent";
 
@@ -11,9 +12,15 @@ const MM_TO_PX = 96 / 25.4;
 const NATURAL_W_PX = Math.round(CARD_W_MM * MM_TO_PX);
 const NATURAL_H_PX = Math.round(CARD_H_MM * MM_TO_PX);
 
-export default function PrintKartuModal({ card, onClose }) {
-  const [qr, setQr] = useState(null);
-  const outerRef = useRef(null);
+export default function PrintKartuModal({
+  card,
+  onClose,
+}: {
+  card: JahitCard | null;
+  onClose: () => void;
+}) {
+  const [qr, setQr] = useState<string | null>(null);
+  const outerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
 
   const { karyawanList: tukangPotongList } = useKaryawanPotong();
@@ -43,7 +50,7 @@ export default function PrintKartuModal({ card, onClose }) {
 
   useEffect(() => {
     if (!card || existingTukangPotongId || tukangPotongId || tukangPotongList.length !== 1) return;
-    handleChangeTukangPotong(tukangPotongList[0].id);
+    handleChangeTukangPotong(tukangPotongList[0]!.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [card, tukangPotongList, existingTukangPotongId]);
 
@@ -66,14 +73,14 @@ export default function PrintKartuModal({ card, onClose }) {
     tukangPotongList.find((k) => k.id === tukangPotongId)?.nama ?? existingTukangPotongNama;
   const previewCard = { ...card, tukangPotongNama: selectedNama };
 
-  async function handleChangeTukangPotong(id) {
+  async function handleChangeTukangPotong(id: string) {
     setTukangPotongId(id);
     if (!id || id === existingTukangPotongId || !card?.batch_id) return;
     const nama = tukangPotongList.find((k) => k.id === id)?.nama ?? "";
     try {
       await setTukangPotong({ batchId: card.batch_id, tukangPotongId: id, tukangPotongNama: nama });
     } catch (err) {
-      toast.error("Gagal simpan tukang potong: " + err.message);
+      toast.error("Gagal simpan tukang potong: " + (err as Error).message);
     }
   }
 
@@ -189,7 +196,7 @@ export default function PrintKartuModal({ card, onClose }) {
                   transformOrigin: "top center",
                 }}
               >
-                <KartuJahitContent card={previewCard} qrDataUrl={qr} />
+                <KartuJahitContent card={previewCard} qrDataUrl={qr ?? undefined} />
               </div>
             </div>
           </div>
