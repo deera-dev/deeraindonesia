@@ -1,6 +1,6 @@
 import { KESAN_LABEL, KUNJUNGAN_STATUS_LABEL, useKunjunganTokoQuery } from "../hooks";
 
-function fmtWaktu(iso) {
+function fmtWaktu(iso: string | null | undefined) {
   if (!iso) return "";
   return new Date(iso).toLocaleString("id-ID", {
     day: "numeric",
@@ -11,7 +11,7 @@ function fmtWaktu(iso) {
   });
 }
 
-export default function KunjunganRiwayat({ tokoId }) {
+export default function KunjunganRiwayat({ tokoId }: { tokoId: string }) {
   const { data: rows = [], isLoading } = useKunjunganTokoQuery(tokoId);
 
   if (isLoading) return <p className="text-sm text-skin-text4 py-8 text-center">Memuat...</p>;

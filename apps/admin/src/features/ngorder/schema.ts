@@ -31,7 +31,7 @@ export interface CreateTokoInput {
   daerah?: string | null;
   media_sosial?: string | null;
   status_approach?: StatusApproach;
-  kesan?: Kesan | null;
+  kesan?: Kesan | "" | null;
 }
 
 export type TokoPatch = Partial<CreateTokoInput>;
@@ -81,7 +81,9 @@ export interface TokoKunjungan {
   updated_at?: string;
 }
 
-export type KunjunganPatch = Partial<Pick<TokoKunjungan, "status" | "hasil" | "request" | "kesan">>;
+export type KunjunganPatch = Partial<Pick<TokoKunjungan, "status" | "hasil" | "request">> & {
+  kesan?: Kesan | "" | null;
+};
 
 export interface Actor {
   email: string | null;
@@ -101,4 +103,10 @@ export interface ProductLike {
 export interface JarakInfo {
   distanceKm: number;
   durationMin?: number | null;
+}
+
+export type LocatedToko = Toko & { lat: number; lng: number };
+
+export interface NearestToko extends LocatedToko, JarakInfo {
+  isEstimate?: boolean;
 }

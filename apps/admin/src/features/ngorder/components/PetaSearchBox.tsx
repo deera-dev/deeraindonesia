@@ -5,12 +5,29 @@ import {
   searchPlaceSuggestions,
 } from "@deera/shared/lib/geocode";
 import { useEffect, useRef, useState } from "react";
+import type { GeocodeLocation } from "../schema";
 
-export default function PetaSearchBox({ onPick, onLocate, locating, floating = false }) {
+interface PlaceSuggestion {
+  id: string;
+  text: string;
+  prediction: unknown;
+}
+
+export default function PetaSearchBox({
+  onPick,
+  onLocate,
+  locating,
+  floating = false,
+}: {
+  onPick: (loc: GeocodeLocation, label: string) => void;
+  onLocate: () => void;
+  locating: boolean;
+  floating?: boolean;
+}) {
   const [text, setText] = useState("");
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState<PlaceSuggestion[]>([]);
   const [open, setOpen] = useState(false);
-  const tokenRef = useRef(null);
+  const tokenRef = useRef<unknown>(null);
   const reqRef = useRef(0);
   const skipRef = useRef(false);
   const errToastedRef = useRef(false);
@@ -48,7 +65,7 @@ export default function PetaSearchBox({ onPick, onLocate, locating, floating = f
     return () => clearTimeout(timer);
   }, [text]);
 
-  async function pick(item) {
+  async function pick(item: PlaceSuggestion) {
     skipRef.current = true;
     setText(item.text);
     setItems([]);

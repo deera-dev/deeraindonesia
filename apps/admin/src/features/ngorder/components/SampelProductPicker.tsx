@@ -1,9 +1,24 @@
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { useMemo, useState } from "react";
+import type { ProductLike, SampelKirimanItem } from "../schema";
 
-const STATUS_TAG = { dipilih: "Dipilih", tidak_dipilih: "Tidak Dipilih", pending: "Menunggu" };
+const STATUS_TAG: Record<string, string> = {
+  dipilih: "Dipilih",
+  tidak_dipilih: "Tidak Dipilih",
+  pending: "Menunggu",
+};
 
-export default function SampelProductPicker({ products, statusByKode, selectedKodes, onChange }) {
+export default function SampelProductPicker({
+  products,
+  statusByKode,
+  selectedKodes,
+  onChange,
+}: {
+  products: Array<ProductLike & { image?: string | null }>;
+  statusByKode?: Map<string, SampelKirimanItem>;
+  selectedKodes: Set<string>;
+  onChange: (next: Set<string>) => void;
+}) {
   const [search, setSearch] = useState("");
 
   const filtered = useMemo(() => {
@@ -14,7 +29,7 @@ export default function SampelProductPicker({ products, statusByKode, selectedKo
     );
   }, [products, search]);
 
-  function toggle(kode, disabled) {
+  function toggle(kode: string, disabled: boolean) {
     if (disabled) return;
     const next = new Set(selectedKodes);
     if (next.has(kode)) next.delete(kode);

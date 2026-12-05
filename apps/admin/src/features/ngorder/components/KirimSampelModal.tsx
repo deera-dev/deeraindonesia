@@ -2,19 +2,30 @@ import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useMemo, useState } from "react";
 import { useCreateKirimanMutation } from "../hooks";
+import type { SampelKirimanItem, Toko } from "../schema";
 import SampelProductPicker from "./SampelProductPicker";
 
 function todayStr() {
   return new Date().toISOString().slice(0, 10);
 }
 
-export default function KirimSampelModal({ toko, statusByKode, onClose, onCreated }) {
-  const { products = [] } = useProducts();
+export default function KirimSampelModal({
+  toko,
+  statusByKode,
+  onClose,
+  onCreated,
+}: {
+  toko: Toko;
+  statusByKode: Map<string, SampelKirimanItem>;
+  onClose: () => void;
+  onCreated?: () => void;
+}) {
+  const products = useProducts().products ?? [];
   const createMutation = useCreateKirimanMutation(toko.id);
 
   const [tanggal, setTanggal] = useState(todayStr());
   const [catatan, setCatatan] = useState("");
-  const [selectedKodes, setSelectedKodes] = useState(() => new Set());
+  const [selectedKodes, setSelectedKodes] = useState(() => new Set<string>());
   const [error, setError] = useState("");
 
   const selectedProducts = useMemo(
@@ -37,7 +48,7 @@ export default function KirimSampelModal({ toko, statusByKode, onClose, onCreate
       toast.success(`${selectedKodes.size} sampel dicatat terkirim ke ${toko.nama}.`);
       onCreated?.();
     } catch (err) {
-      setError(err.message ?? "Gagal menyimpan.");
+      setError((err as Error).message ?? "Gagal menyimpan.");
     }
   }
 

@@ -1,11 +1,12 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import SosmedLinks from "../../../shared/components/SosmedLinks";
 import { buildGmapsPlaceUrl, KUNJUNGAN_STATUS_LABEL, parseSosmed } from "../hooks";
+import type { Kesan, KunjunganPatch, KunjunganStatus, Toko, TokoKunjungan } from "../schema";
 
-const STATUS_OPTIONS = ["rencana", "berlangsung", "selesai", "batal"];
+const STATUS_OPTIONS: KunjunganStatus[] = ["rencana", "berlangsung", "selesai", "batal"];
 
-const STATUS_ACTIVE = {
+const STATUS_ACTIVE: Record<KunjunganStatus, string> = {
   rencana: "bg-skin-raised text-skin-text border border-skin-bdr",
   berlangsung: "bg-amber-500 text-white",
   selesai: "bg-green-600 text-white",
@@ -17,20 +18,34 @@ const inputCls =
 const labelCls =
   "block text-[11px] font-editorial tracking-[0.1em] uppercase text-skin-text3 mb-1.5";
 
-export default function KunjunganModal({ row, toko, onSave, saving, onClose }) {
-  const [status, setStatus] = useState(row.status === "rencana" ? "berlangsung" : row.status);
+export default function KunjunganModal({
+  row,
+  toko,
+  onSave,
+  saving,
+  onClose,
+}: {
+  row: TokoKunjungan;
+  toko: Toko;
+  onSave: (row: TokoKunjungan, patch: KunjunganPatch) => Promise<unknown>;
+  saving: boolean;
+  onClose: () => void;
+}) {
+  const [status, setStatus] = useState<KunjunganStatus>(
+    row.status === "rencana" ? "berlangsung" : row.status,
+  );
   const [hasil, setHasil] = useState(row.hasil ?? "");
   const [request, setRequest] = useState(row.request ?? "");
-  const [kesan, setKesan] = useState(row.kesan ?? "");
+  const [kesan, setKesan] = useState<Kesan | "">(row.kesan ?? "");
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     try {
       await onSave(row, { status, hasil, request, kesan });
       toast.success(`Catatan kunjungan ${toko.nama} tersimpan.`);
       onClose();
     } catch (err) {
-      toast.error(err?.message ?? "Gagal menyimpan catatan kunjungan.");
+      toast.error((err as Error | undefined)?.message ?? "Gagal menyimpan catatan kunjungan.");
     }
   }
 
@@ -103,7 +118,7 @@ export default function KunjunganModal({ row, toko, onSave, saving, onClose }) {
                   key={k.key || "none"}
                   type="button"
                   aria-pressed={kesan === k.key}
-                  onClick={() => setKesan(k.key)}
+                  onClick={() => setKesan(k.key as Kesan | "")}
                   className={`px-3 py-2 text-xs font-semibold rounded-full transition ${
                     kesan === k.key
                       ? k.active

@@ -1,10 +1,30 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useDeleteTokoMutation } from "../hooks";
+import { useDeleteTokoMutation, type usePetaRencana } from "../hooks";
+import type { Toko, TokoKunjungan } from "../schema";
 import KunjunganModal from "./KunjunganModal";
 import TokoDetailModal from "./TokoDetailModal";
 import TokoFormModal from "./TokoFormModal";
 
-export default function NgorderModals({ modal, setModal, tokoById, daerahOptions, rencana }) {
+export type NgorderModalState =
+  | { type: "form"; toko: Toko | null }
+  | { type: "detail"; toko: Toko }
+  | { type: "feedback"; row: TokoKunjungan }
+  | { type: "delete"; toko: Toko }
+  | null;
+
+export default function NgorderModals({
+  modal,
+  setModal,
+  tokoById,
+  daerahOptions,
+  rencana,
+}: {
+  modal: NgorderModalState;
+  setModal: (next: NgorderModalState) => void;
+  tokoById: Map<string, Toko>;
+  daerahOptions: string[];
+  rencana: ReturnType<typeof usePetaRencana>;
+}) {
   const deleteMutation = useDeleteTokoMutation();
   if (!modal) return null;
   const close = () => setModal(null);
@@ -71,7 +91,7 @@ export default function NgorderModals({ modal, setModal, tokoById, daerahOptions
                   await deleteMutation.mutateAsync(modal.toko.id);
                   close();
                 } catch (err) {
-                  toast.error(err?.message ?? "Gagal menghapus toko.");
+                  toast.error((err as Error | undefined)?.message ?? "Gagal menghapus toko.");
                 }
               }}
               className="flex-1 py-2.5 font-editorial text-xs tracking-[0.15em] uppercase text-white bg-red-500 hover:bg-red-600 disabled:opacity-50"

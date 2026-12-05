@@ -7,16 +7,29 @@ import {
   useTokoItemsQuery,
   useUpdateItemStatusMutation,
 } from "../hooks";
+import type { ItemStatus, SampelKirimanItem, Toko } from "../schema";
 import KirimSampelModal from "./KirimSampelModal";
 import KunjunganRiwayat from "./KunjunganRiwayat";
 
-const SECTION_STYLE = {
+const SECTION_STYLE: Record<string, string> = {
   dipilih: "bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-400",
   tidak_dipilih: "bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400",
   pending: "bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400",
 };
 
-function ItemRow({ item, onMarkDipilih, onMarkTidakDipilih, onUndo, busy }) {
+function ItemRow({
+  item,
+  onMarkDipilih,
+  onMarkTidakDipilih,
+  onUndo,
+  busy,
+}: {
+  item: SampelKirimanItem;
+  onMarkDipilih: (item: SampelKirimanItem) => void;
+  onMarkTidakDipilih: (item: SampelKirimanItem) => void;
+  onUndo: (item: SampelKirimanItem) => void;
+  busy: boolean;
+}) {
   return (
     <div className={`flex items-center gap-3 px-4 py-2.5 ${SECTION_STYLE[item.status] ?? ""}`}>
       <span className="min-w-0 flex-1">
@@ -56,8 +69,18 @@ function ItemRow({ item, onMarkDipilih, onMarkTidakDipilih, onUndo, busy }) {
   );
 }
 
-export default function TokoDetailModal({ toko, onClose, onEdit, onDelete }) {
-  const { products = [] } = useProducts();
+export default function TokoDetailModal({
+  toko,
+  onClose,
+  onEdit,
+  onDelete,
+}: {
+  toko: Toko;
+  onClose: () => void;
+  onEdit: (toko: Toko) => void;
+  onDelete: (toko: Toko) => void;
+}) {
+  const products = useProducts().products ?? [];
   const { data: items = [], isLoading } = useTokoItemsQuery(toko.id);
   const updateMutation = useUpdateItemStatusMutation(toko.id);
   const [showKirim, setShowKirim] = useState(false);
@@ -65,7 +88,7 @@ export default function TokoDetailModal({ toko, onClose, onEdit, onDelete }) {
 
   const summary = summarizeTokoItems(items, products);
 
-  function setStatus(item, status) {
+  function setStatus(item: SampelKirimanItem, status: ItemStatus) {
     updateMutation.mutate({ itemId: item.id, status });
   }
 

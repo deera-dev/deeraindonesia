@@ -9,8 +9,9 @@ import {
   STATUS_APPROACH_LABEL,
   useSetTokoLocationMutation,
 } from "../hooks";
+import type { Kesan, Toko, TokoKunjungan } from "../schema";
 
-const KESAN_BADGE = {
+const KESAN_BADGE: Record<Kesan, string> = {
   tertarik: "bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-400",
   belum_tertarik: "bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400",
 };
@@ -22,10 +23,17 @@ export default function PetaTokoChecklist({
   onOpen,
   onEdit,
   onPlacePin,
+}: {
+  tokoList: Toko[];
+  selected: Map<string, TokoKunjungan>;
+  onToggle: (toko: Toko) => void;
+  onOpen: (toko: Toko) => void;
+  onEdit?: (toko: Toko) => void;
+  onPlacePin?: (toko: Toko) => void;
 }) {
   const setTokoLocation = useSetTokoLocationMutation();
 
-  async function handleCariTitik(t) {
+  async function handleCariTitik(t: Toko) {
     try {
       const loc = await geocodeAddressMulti(buildGeocodeQueries(t));
       if (!loc) {
@@ -37,7 +45,7 @@ export default function PetaTokoChecklist({
       await setTokoLocation.mutateAsync({ id: t.id, ...loc, source: "auto" });
       toast.success(`${t.nama} sudah ada di peta.`);
     } catch (err) {
-      toast.error(err.message ?? "Gagal mencari titik lokasi.");
+      toast.error((err as Error).message ?? "Gagal mencari titik lokasi.");
     }
   }
 

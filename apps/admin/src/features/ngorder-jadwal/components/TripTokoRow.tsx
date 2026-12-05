@@ -1,11 +1,7 @@
-import { type ComponentType, type FormEvent, useState } from "react";
-import SosmedLinksRaw from "../../../shared/components/SosmedLinks";
+import { type FormEvent, useState } from "react";
+import SosmedLinks from "../../../shared/components/SosmedLinks";
 import { buildTokoWaHref, type GroupedTripTokoItem, parseSosmed } from "../hooks";
 import type { Trip, TripOpenRow } from "../schema";
-
-const SosmedLinks = SosmedLinksRaw as unknown as ComponentType<{
-  items: ReturnType<typeof parseSosmed>;
-}>;
 
 const PRIO_CLS: Record<string, string> = {
   A: "bg-emerald-500/20 text-emerald-500 border-emerald-500/40",

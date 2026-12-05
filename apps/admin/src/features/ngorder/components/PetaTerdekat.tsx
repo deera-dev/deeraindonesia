@@ -1,4 +1,5 @@
 import { fmtJarak } from "../hooks";
+import type { NearestToko, Toko } from "../schema";
 
 export default function PetaTerdekat({
   items,
@@ -9,6 +10,15 @@ export default function PetaTerdekat({
   onSelectAll,
   onFocus,
   onClose,
+}: {
+  items: NearestToko[];
+  mode: "rencana" | "semua" | null;
+  total: number;
+  selected: Map<string, Toko>;
+  onToggle: (toko: Toko) => void;
+  onSelectAll: () => void;
+  onFocus: (toko: Toko) => void;
+  onClose: () => void;
 }) {
   if (!items.length) return null;
   const estimate = items.some((i) => i.isEstimate);

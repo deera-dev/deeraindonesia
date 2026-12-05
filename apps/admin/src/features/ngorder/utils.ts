@@ -2,6 +2,7 @@ import type {
   JarakInfo,
   Kesan,
   KunjunganStatus,
+  LocatedToko,
   ProductLike,
   SampelKirimanItem,
   Toko,
@@ -165,8 +166,8 @@ export function buildGeocodeQuery(toko: Partial<Toko> | null | undefined): strin
   return buildGeocodeQueries(toko)[0] ?? "Indonesia";
 }
 
-export function tokoWithLocation(tokoList: Toko[] | null | undefined): Toko[] {
-  return (tokoList ?? []).filter((t) => t.lat != null && t.lng != null);
+export function tokoWithLocation(tokoList: Toko[] | null | undefined): LocatedToko[] {
+  return (tokoList ?? []).filter((t): t is LocatedToko => t.lat != null && t.lng != null);
 }
 
 export function tokoNeedingGeocode(tokoList: Toko[] | null | undefined): Toko[] {
