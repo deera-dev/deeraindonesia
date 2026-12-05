@@ -1,7 +1,8 @@
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import SosmedLinks from "../../../shared/components/SosmedLinks";
-import { buildTokoWaHref, type GroupedTripTokoItem, parseSosmed } from "../hooks";
+import { buildTokoWaHref, parseSosmed } from "../hooks";
 import type { Trip, TripOpenRow } from "../schema";
+import type { GroupedTripTokoItem } from "../utils";
 
 const PRIO_CLS: Record<string, string> = {
   A: "bg-emerald-500/20 text-emerald-500 border-emerald-500/40",
@@ -14,13 +15,13 @@ function NoHpEditor({
   onSave,
 }: {
   toko: GroupedTripTokoItem;
-  onSave: (tokoId: string, noHp: string) => Promise<void>;
+  onSave: (tokoId: string, value: string) => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(toko.no_hp ?? "");
   const [saving, setSaving] = useState(false);
 
-  async function submit(e: FormEvent<HTMLFormElement>) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     try {
@@ -85,12 +86,12 @@ export default function TripTokoRow({
   onRemove,
   onSaveNoHp,
 }: {
-  trip: Trip;
+  trip: Pick<Trip, "id">;
   toko: GroupedTripTokoItem;
-  info?: TripOpenRow;
+  info?: TripOpenRow | null;
   onToggle: () => void;
   onRemove: () => void;
-  onSaveNoHp?: (tokoId: string, noHp: string) => Promise<void>;
+  onSaveNoHp?: (tokoId: string, value: string) => Promise<void>;
 }) {
   return (
     <div className="flex items-center gap-3 px-3 py-3">
@@ -129,7 +130,7 @@ export default function TripTokoRow({
             </span>
           )}
         </div>
-        <SosmedLinks items={parseSosmed(t.media_sosial as string | null, t.nama)} />
+        <SosmedLinks items={parseSosmed(t.media_sosial as string | null, t.nama)} children={null} />
         {t.skor != null && <p className="text-[11px] text-skin-text4">Skor {t.skor}</p>}
         {onSaveNoHp && <NoHpEditor toko={t} onSave={onSaveNoHp} />}
         <a

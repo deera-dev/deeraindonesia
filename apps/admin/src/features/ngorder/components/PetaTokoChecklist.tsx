@@ -9,7 +9,7 @@ import {
   STATUS_APPROACH_LABEL,
   useSetTokoLocationMutation,
 } from "../hooks";
-import type { Kesan, Toko, TokoKunjungan } from "../schema";
+import type { Kesan, Toko } from "../schema";
 
 const KESAN_BADGE: Record<Kesan, string> = {
   tertarik: "bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-400",
@@ -25,11 +25,11 @@ export default function PetaTokoChecklist({
   onPlacePin,
 }: {
   tokoList: Toko[];
-  selected: Map<string, TokoKunjungan>;
-  onToggle: (toko: Toko) => void;
-  onOpen: (toko: Toko) => void;
-  onEdit?: (toko: Toko) => void;
-  onPlacePin?: (toko: Toko) => void;
+  selected: ReadonlyMap<string, unknown>;
+  onToggle: (t: Toko) => void;
+  onOpen: (t: Toko) => void;
+  onEdit?: (t: Toko) => void;
+  onPlacePin: (t: Toko) => void;
 }) {
   const setTokoLocation = useSetTokoLocationMutation();
 

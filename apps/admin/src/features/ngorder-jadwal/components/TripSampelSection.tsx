@@ -37,7 +37,7 @@ export default function TripSampelSection({
   trip: Trip;
   save: (patch: UpdateTripPatch) => void;
 }) {
-  const products = useProducts().products ?? [];
+  const { products = [] } = useProducts();
   const [search, setSearch] = useState("");
   const list = trip.sampel ?? [];
 
@@ -45,7 +45,7 @@ export default function TripSampelSection({
     const q = search.trim().toLowerCase();
     if (!q) return [];
     const have = new Set(list.map((s) => s.kode));
-    return products
+    return (products ?? [])
       .filter((p) => !have.has(p.kode) && `${p.kode} ${p.nama ?? ""}`.toLowerCase().includes(q))
       .slice(0, 6);
   }, [products, list, search]);

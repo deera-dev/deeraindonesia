@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
+import type { Toko } from "../../ngorder/schema";
 import {
   biayaPerKategori,
   buildTripShareText,
@@ -17,12 +18,20 @@ import {
   useUpdateTokoMutation,
   useUpdateTripMutation,
 } from "../hooks";
-import type { TokoLike, Trip, TripStatus, UpdateTripPatch } from "../schema";
+import type { Trip, TripStatus, UpdateTripPatch } from "../schema";
 import TripBiayaSection from "./TripBiayaSection";
 import TripSampelSection from "./TripSampelSection";
 import TripTokoSection from "./TripTokoSection";
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+function Section({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
   return (
     <section className="space-y-2">
       <h3 className="text-xs font-editorial tracking-[0.12em] uppercase text-skin-text3">
@@ -44,7 +53,7 @@ export default function TripDetailModal({
   onOpen,
 }: {
   tripId: string;
-  tokoList: TokoLike[];
+  tokoList: Toko[];
   onClose: () => void;
   onEdit: (trip: Trip) => void;
   onOpen: (id: string) => void;
@@ -63,27 +72,27 @@ export default function TripDetailModal({
   const s = summarizeTrip(trip);
   const kategori = biayaPerKategori(trip.biaya);
 
-  const save = async (patch: UpdateTripPatch) => {
+  async function save(patch: UpdateTripPatch) {
     try {
-      await updateMutation.mutateAsync({ id: trip.id, patch });
+      await updateMutation.mutateAsync({ id: trip!.id, patch });
     } catch (err) {
       toast.error((err as Error).message ?? "Gagal menyimpan.");
     }
-  };
+  }
 
-  const toggleVisited = async (tokoId: string) => {
+  async function toggleVisited(tokoId: string) {
     try {
       await toggleVisitedMutation.mutateAsync({
-        tripId: trip.id,
-        toko: trip.toko ?? [],
+        tripId: trip!.id,
+        toko: trip!.toko ?? [],
         tokoId,
       });
     } catch (err) {
       toast.error((err as Error).message ?? "Gagal menyimpan.");
     }
-  };
+  }
 
-  const saveNoHp = async (tokoId: string, noHp: string) => {
+  async function saveNoHp(tokoId: string, noHp: string) {
     try {
       await updateTokoMutation.mutateAsync({ id: tokoId, patch: { no_hp: noHp } });
       toast.success("Nomor toko disimpan.");
@@ -91,26 +100,26 @@ export default function TripDetailModal({
       toast.error((err as Error).message ?? "Gagal menyimpan nomor.");
       throw err;
     }
-  };
+  }
 
-  const handleDuplicate = async () => {
+  async function handleDuplicate() {
     try {
-      const row = await createMutation.mutateAsync(duplicateTripPayload(trip));
+      const row = await createMutation.mutateAsync(duplicateTripPayload(trip!));
       toast.success("Jadwal disalin - atur tanggalnya lewat Edit.");
       onOpen(row.id);
     } catch (err) {
       toast.error((err as Error).message ?? "Gagal menyalin jadwal.");
     }
-  };
+  }
 
-  const handleDelete = async () => {
+  async function handleDelete() {
     try {
-      await deleteMutation.mutateAsync(trip.id);
+      await deleteMutation.mutateAsync(trip!.id);
       onClose();
     } catch (err) {
       toast.error((err as Error).message ?? "Gagal menghapus.");
     }
-  };
+  }
 
   const stat = "flex-1 border border-skin-bdr-lt px-3 py-2";
   return (

@@ -6,6 +6,7 @@ import type {
   GeocodeLocation,
   ItemStatus,
   KunjunganPatch,
+  ResolvedMapsLink,
   SampelKirimanItem,
   Toko,
   TokoKunjungan,
@@ -235,7 +236,7 @@ export async function markGeocodeFailed(id: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function resolveGoogleMapsLink(url: string): Promise<unknown> {
+export async function resolveGoogleMapsLink(url: string): Promise<ResolvedMapsLink> {
   const res = await fetch("/api/resolve-maps-link", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

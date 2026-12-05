@@ -1,34 +1,28 @@
 import { mapQuota } from "@deera/shared/features/map-quota/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { geocodeAddressMulti } from "@deera/shared/lib/geocode";
+import { geocodeAddressMulti, type LatLng, type QuotaError } from "@deera/shared/lib/geocode";
 import { useMemo, useState } from "react";
-import {
-  usePelangganNamaNeedingGeocodeQuery,
-  usePelangganNeedingGeocodeQuery,
-  useSetPelangganLocationMutation,
-} from "../../pelanggan";
 import {
   buildPelangganGeocodeQueries,
   extractDaerahFromNama,
   isApproxGeocodeMatch,
-} from "../../pelanggan/utils";
+  usePelangganNamaNeedingGeocodeQuery,
+  usePelangganNeedingGeocodeQuery,
+  useSetPelangganLocationMutation,
+} from "../../pelanggan";
 import { buildGeocodeQueries, tokoNeedingGeocode, useSetTokoLocationMutation } from "../hooks";
 import type { Toko } from "../schema";
 
-interface GeocodeHit {
-  lat: number;
-  lng: number;
-  matchedQuery: string;
+type MatchedLoc = LatLng & { matchedQuery: string };
+
+interface BatchResult {
+  ok: number;
+  quota: boolean;
 }
 
 interface BatchConfig<T> {
-  buildQueries: (item: T) => Array<string | null>;
-  onLocate: (item: T, loc: GeocodeHit) => Promise<unknown>;
-}
-
-interface Phase {
-  count: number;
-  run: (doneBefore: number) => Promise<{ ok: number; quota: boolean }>;
+  buildQueries: (item: T) => (string | null | undefined)[];
+  onLocate: (item: T, loc: MatchedLoc) => Promise<unknown>;
 }
 
 export default function PetaGeocodeControls({ tokoList }: { tokoList: Toko[] }) {
@@ -43,27 +37,28 @@ export default function PetaGeocodeControls({ tokoList }: { tokoList: Toko[] }) 
     () =>
       pelangganNamaNeeding
         .map((p) => ({ p, daerahQuery: extractDaerahFromNama(p.nama) }))
-        .filter((x): x is { p: (typeof x)["p"]; daerahQuery: string } => !!x.daerahQuery),
+        .flatMap((x) => (x.daerahQuery ? [{ p: x.p, daerahQuery: x.daerahQuery }] : [])),
     [pelangganNamaNeeding],
   );
   const total = tokoNeeding.length + pelangganNeeding.length + namaCandidates.length;
 
   async function runBatch<T>(
-    items: T[],
+    items: readonly T[],
     doneBefore: number,
     grandTotal: number,
     { buildQueries, onLocate }: BatchConfig<T>,
-  ) {
+  ): Promise<BatchResult> {
     let ok = 0;
     for (let i = 0; i < items.length; i++) {
       try {
-        const loc: GeocodeHit | null = await geocodeAddressMulti(buildQueries(items[i] as T));
+        const item = items[i]!;
+        const loc = await geocodeAddressMulti(buildQueries(item));
         if (loc) {
-          await onLocate(items[i] as T, loc);
+          await onLocate(item, loc);
           ok++;
         }
       } catch (err) {
-        if ((err as { quotaExceeded?: boolean } | undefined)?.quotaExceeded) {
+        if ((err as QuotaError)?.quotaExceeded) {
           toast.error((err as Error).message);
           return { ok, quota: true };
         }
@@ -78,42 +73,50 @@ export default function PetaGeocodeControls({ tokoList }: { tokoList: Toko[] }) 
     setProgress({ done: 0, total });
     let ok = 0;
     let done = 0;
-    const phase = <T,>(items: T[], cfg: BatchConfig<T>): Phase => ({
-      count: items.length,
-      run: (doneBefore) => runBatch(items, doneBefore, total, cfg),
-    });
-    const phases: Phase[] = [
-      phase(tokoNeeding, {
-        buildQueries: buildGeocodeQueries,
-        onLocate: (t, loc) =>
-          setTokoLocation.mutateAsync({ id: t.id, lat: loc.lat, lng: loc.lng, source: "auto" }),
-      }),
-      phase(pelangganNeeding, {
-        buildQueries: (p) => buildPelangganGeocodeQueries(p.alamat),
-        onLocate: (p, loc) =>
-          setPelangganLocation.mutateAsync({
-            id: p.id,
-            lat: loc.lat,
-            lng: loc.lng,
-            source: isApproxGeocodeMatch(p.alamat, loc.matchedQuery) ? "approx-daerah" : "auto",
+    const phases: { count: number; run: (doneBefore: number) => Promise<BatchResult> }[] = [
+      {
+        count: tokoNeeding.length,
+        run: (d) =>
+          runBatch(tokoNeeding, d, total, {
+            buildQueries: buildGeocodeQueries,
+            onLocate: (t, loc) =>
+              setTokoLocation.mutateAsync({ id: t.id, lat: loc.lat, lng: loc.lng, source: "auto" }),
           }),
-      }),
-      phase(namaCandidates, {
-        buildQueries: (x) => [x.daerahQuery],
-        onLocate: (x, loc) =>
-          setPelangganLocation.mutateAsync({
-            id: x.p.id,
-            lat: loc.lat,
-            lng: loc.lng,
-            source: "approx-nama",
+      },
+      {
+        count: pelangganNeeding.length,
+        run: (d) =>
+          runBatch(pelangganNeeding, d, total, {
+            buildQueries: (p) => buildPelangganGeocodeQueries(p.alamat),
+            onLocate: (p, loc) =>
+              setPelangganLocation.mutateAsync({
+                id: p.id,
+                lat: loc.lat,
+                lng: loc.lng,
+                source: isApproxGeocodeMatch(p.alamat, loc.matchedQuery) ? "approx-daerah" : "auto",
+              }),
           }),
-      }),
+      },
+      {
+        count: namaCandidates.length,
+        run: (d) =>
+          runBatch(namaCandidates, d, total, {
+            buildQueries: (x) => [x.daerahQuery],
+            onLocate: (x, loc) =>
+              setPelangganLocation.mutateAsync({
+                id: x.p.id,
+                lat: loc.lat,
+                lng: loc.lng,
+                source: "approx-nama",
+              }),
+          }),
+      },
     ];
-    for (const ph of phases) {
-      if (!ph.count) continue;
-      const r = await ph.run(done);
+    for (const phase of phases) {
+      if (!phase.count) continue;
+      const r = await phase.run(done);
       ok += r.ok;
-      done += ph.count;
+      done += phase.count;
       if (r.quota) break;
     }
     setProgress(null);

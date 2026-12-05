@@ -16,7 +16,7 @@ export default function KirimSampelModal({
   onCreated,
 }: {
   toko: Toko;
-  statusByKode: Map<string, SampelKirimanItem>;
+  statusByKode?: Map<string, SampelKirimanItem>;
   onClose: () => void;
   onCreated?: () => void;
 }) {
@@ -25,7 +25,7 @@ export default function KirimSampelModal({
 
   const [tanggal, setTanggal] = useState(todayStr());
   const [catatan, setCatatan] = useState("");
-  const [selectedKodes, setSelectedKodes] = useState(() => new Set<string>());
+  const [selectedKodes, setSelectedKodes] = useState<Set<string>>(() => new Set());
   const [error, setError] = useState("");
 
   const selectedProducts = useMemo(

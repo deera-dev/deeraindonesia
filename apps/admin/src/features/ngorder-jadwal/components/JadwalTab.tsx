@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
+import type { Toko } from "../../ngorder/schema";
 import { fmtTanggalRange, localDateStr, tripsInMonth, tripsOnDate, useTripsQuery } from "../hooks";
-import type { TokoLike, Trip } from "../schema";
+import type { Trip } from "../schema";
 import JadwalKalender from "./JadwalKalender";
 import TripCard from "./TripCard";
 import TripDetailModal from "./TripDetailModal";
@@ -10,7 +11,7 @@ export default function JadwalTab({
   tokoList,
   daerahOptions,
 }: {
-  tokoList: TokoLike[];
+  tokoList: Toko[];
   daerahOptions: string[];
 }) {
   const { data: trips = [], isLoading, isError, error } = useTripsQuery();
@@ -49,7 +50,7 @@ export default function JadwalTab({
     <div className="px-4 pt-4 md:px-8 xl:px-10 2xl:px-12 space-y-3">
       {isError && (
         <p className="text-sm text-red-500 text-center">
-          Gagal memuat jadwal ({error?.message ?? "error"}). Pastikan migrasi
+          Gagal memuat jadwal ({(error as Error)?.message ?? "error"}). Pastikan migrasi
           20261004_ngorder_jadwal.sql sudah dijalankan.
         </p>
       )}

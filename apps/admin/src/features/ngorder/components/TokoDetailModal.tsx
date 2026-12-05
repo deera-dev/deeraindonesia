@@ -11,11 +11,13 @@ import type { ItemStatus, SampelKirimanItem, Toko } from "../schema";
 import KirimSampelModal from "./KirimSampelModal";
 import KunjunganRiwayat from "./KunjunganRiwayat";
 
-const SECTION_STYLE: Record<string, string> = {
+const SECTION_STYLE: Record<ItemStatus, string> = {
   dipilih: "bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-400",
   tidak_dipilih: "bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400",
   pending: "bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400",
 };
+
+type DetailTab = "kunjungan" | "riwayat" | "belum-dikirim";
 
 function ItemRow({
   item,
@@ -77,14 +79,14 @@ export default function TokoDetailModal({
 }: {
   toko: Toko;
   onClose: () => void;
-  onEdit: (toko: Toko) => void;
-  onDelete: (toko: Toko) => void;
+  onEdit: (t: Toko) => void;
+  onDelete: (t: Toko) => void;
 }) {
   const products = useProducts().products ?? [];
   const { data: items = [], isLoading } = useTokoItemsQuery(toko.id);
   const updateMutation = useUpdateItemStatusMutation(toko.id);
   const [showKirim, setShowKirim] = useState(false);
-  const [tab, setTab] = useState("kunjungan");
+  const [tab, setTab] = useState<DetailTab>("kunjungan");
 
   const summary = summarizeTokoItems(items, products);
 
@@ -139,11 +141,13 @@ export default function TokoDetailModal({
         </div>
 
         <div className="px-4 pt-3 flex-shrink-0 flex gap-2 border-b border-skin-bdr-lt">
-          {[
-            { key: "kunjungan", label: "Kunjungan" },
-            { key: "riwayat", label: `Sampel (${summary.counts.dikirim})` },
-            { key: "belum-dikirim", label: `Belum Dikirim (${summary.counts.belumDikirim})` },
-          ].map((t) => (
+          {(
+            [
+              { key: "kunjungan", label: "Kunjungan" },
+              { key: "riwayat", label: `Sampel (${summary.counts.dikirim})` },
+              { key: "belum-dikirim", label: `Belum Dikirim (${summary.counts.belumDikirim})` },
+            ] satisfies { key: DetailTab; label: string }[]
+          ).map((t) => (
             <button
               key={t.key}
               type="button"

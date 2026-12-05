@@ -13,6 +13,12 @@ const STATUS_ACTIVE: Record<KunjunganStatus, string> = {
   batal: "bg-red-500 text-white",
 };
 
+const KESAN_OPTIONS: { key: Kesan | ""; label: string; active: string }[] = [
+  { key: "", label: "Belum tahu", active: "bg-skin-text3 text-white" },
+  { key: "tertarik", label: "Tertarik", active: "bg-green-600 text-white" },
+  { key: "belum_tertarik", label: "Belum tertarik", active: "bg-red-500 text-white" },
+];
+
 const inputCls =
   "w-full bg-skin-page border border-skin-bdr px-3 py-2 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition";
 const labelCls =
@@ -45,7 +51,7 @@ export default function KunjunganModal({
       toast.success(`Catatan kunjungan ${toko.nama} tersimpan.`);
       onClose();
     } catch (err) {
-      toast.error((err as Error | undefined)?.message ?? "Gagal menyimpan catatan kunjungan.");
+      toast.error((err as Error)?.message ?? "Gagal menyimpan catatan kunjungan.");
     }
   }
 
@@ -109,16 +115,12 @@ export default function KunjunganModal({
           <div>
             <span className={labelCls}>Kesan toko</span>
             <div className="flex flex-wrap gap-2">
-              {[
-                { key: "", label: "Belum tahu", active: "bg-skin-text3 text-white" },
-                { key: "tertarik", label: "Tertarik", active: "bg-green-600 text-white" },
-                { key: "belum_tertarik", label: "Belum tertarik", active: "bg-red-500 text-white" },
-              ].map((k) => (
+              {KESAN_OPTIONS.map((k) => (
                 <button
                   key={k.key || "none"}
                   type="button"
                   aria-pressed={kesan === k.key}
-                  onClick={() => setKesan(k.key as Kesan | "")}
+                  onClick={() => setKesan(k.key)}
                   className={`px-3 py-2 text-xs font-semibold rounded-full transition ${
                     kesan === k.key
                       ? k.active

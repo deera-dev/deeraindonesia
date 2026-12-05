@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { buildWaLink } from "../../blast/utils";
+import { buildWaLink } from "../../blast";
 import {
   buildRencanaShareText,
   summarizeByDaerah,
@@ -32,14 +32,14 @@ export default function NgorderSheet({
   filteredToko: Toko[];
   daerahOptions: string[];
   rencana: ReturnType<typeof usePetaRencana>;
-  jarakByToko: Map<string, JarakInfo> | null;
+  jarakByToko: ReadonlyMap<string, JarakInfo> | null;
   onClose: () => void;
   onFeedback: (row: TokoKunjungan) => void;
-  onOpenToko: (toko: Toko) => void;
-  onEdit: (toko: Toko) => void;
+  onOpenToko: (t: Toko) => void;
+  onEdit: (t: Toko) => void;
   onAdd: () => void;
-  onPlacePin: (toko: Toko) => void;
-  onFocus: (toko: Toko) => void;
+  onPlacePin: (t: Toko) => void;
+  onFocus: (t: Toko) => void;
 }) {
   const { daerah, approach, search, sheetTab, setFilter } = usePetaFilter();
   const [confirmClear, setConfirmClear] = useState(false);
@@ -54,7 +54,7 @@ export default function NgorderSheet({
   const finished = rows.filter((r) => r.status === "selesai" || r.status === "batal");
   const unselectedFiltered = filteredToko.filter((t) => !rencana.byToko.has(t.id));
 
-  const tabBtn = (key: string, label: string) => (
+  const tabBtn = (key: "rencana" | "semua", label: string) => (
     <button
       type="button"
       onClick={() => setFilter({ sheetTab: key })}

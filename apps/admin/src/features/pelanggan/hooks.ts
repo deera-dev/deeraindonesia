@@ -8,6 +8,11 @@ import {
 } from "./queries";
 
 export { searchPelanggan } from "./api";
+export {
+  buildPelangganGeocodeQueries,
+  extractDaerahFromNama,
+  isApproxGeocodeMatch,
+} from "./utils";
 
 export function usePelangganList() {
   const { data, isLoading, error } = usePelangganListQuery();

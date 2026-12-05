@@ -100,13 +100,14 @@ export interface ProductLike {
   nama?: string | null;
 }
 
+export interface ResolvedMapsLink {
+  nama: string | null;
+  lat: number | null;
+  lng: number | null;
+  mapsUrl?: string;
+}
+
 export interface JarakInfo {
   distanceKm: number;
   durationMin?: number | null;
-}
-
-export type LocatedToko = Toko & { lat: number; lng: number };
-
-export interface NearestToko extends LocatedToko, JarakInfo {
-  isEstimate?: boolean;
 }

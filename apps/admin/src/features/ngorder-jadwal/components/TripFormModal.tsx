@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import {
   localDateStr,
   TRIP_STATUS_LABEL,
@@ -25,7 +25,7 @@ export default function TripFormModal({
   daerahOptions?: string[];
   defaultDate?: string | null;
   onClose: () => void;
-  onSaved?: (row: Trip) => void;
+  onSaved?: (trip: Trip) => void;
 }) {
   const today = defaultDate ?? localDateStr();
   const [nama, setNama] = useState(initial?.nama ?? "");
@@ -42,7 +42,7 @@ export default function TripFormModal({
   const updateMutation = useUpdateTripMutation();
   const saving = createMutation.isPending || updateMutation.isPending;
 
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const input = {
       nama,
@@ -169,7 +169,7 @@ export default function TripFormModal({
           <div>
             <label className={LABEL}>Catatan</label>
             <textarea
-              value={catatan}
+              value={catatan ?? ""}
               onChange={(e) => setCatatan(e.target.value)}
               rows={2}
               className={INPUT + " resize-none"}

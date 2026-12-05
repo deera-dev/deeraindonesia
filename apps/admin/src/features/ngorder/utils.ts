@@ -2,7 +2,6 @@ import type {
   JarakInfo,
   Kesan,
   KunjunganStatus,
-  LocatedToko,
   ProductLike,
   SampelKirimanItem,
   Toko,
@@ -166,8 +165,8 @@ export function buildGeocodeQuery(toko: Partial<Toko> | null | undefined): strin
   return buildGeocodeQueries(toko)[0] ?? "Indonesia";
 }
 
-export function tokoWithLocation(tokoList: Toko[] | null | undefined): LocatedToko[] {
-  return (tokoList ?? []).filter((t): t is LocatedToko => t.lat != null && t.lng != null);
+export function tokoWithLocation(tokoList: Toko[] | null | undefined): Toko[] {
+  return (tokoList ?? []).filter((t) => t.lat != null && t.lng != null);
 }
 
 export function tokoNeedingGeocode(tokoList: Toko[] | null | undefined): Toko[] {
@@ -219,7 +218,7 @@ const KUNJUNGAN_ORDER: Record<string, number> = {
 
 export function sortRencana(
   rows: TokoKunjungan[] | null | undefined,
-  jarakByToko: Map<string, JarakInfo> | null = null,
+  jarakByToko: ReadonlyMap<string, JarakInfo> | null = null,
 ): TokoKunjungan[] {
   const done = (r: TokoKunjungan) => (r.status === "selesai" || r.status === "batal" ? 1 : 0);
   const jarak = (r: TokoKunjungan) => jarakByToko?.get(r.toko_id)?.distanceKm ?? Infinity;

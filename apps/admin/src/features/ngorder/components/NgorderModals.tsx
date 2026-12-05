@@ -5,7 +5,7 @@ import KunjunganModal from "./KunjunganModal";
 import TokoDetailModal from "./TokoDetailModal";
 import TokoFormModal from "./TokoFormModal";
 
-export type NgorderModalState =
+export type NgorderModal =
   | { type: "form"; toko: Toko | null }
   | { type: "detail"; toko: Toko }
   | { type: "feedback"; row: TokoKunjungan }
@@ -19,8 +19,8 @@ export default function NgorderModals({
   daerahOptions,
   rencana,
 }: {
-  modal: NgorderModalState;
-  setModal: (next: NgorderModalState) => void;
+  modal: NgorderModal;
+  setModal: (modal: NgorderModal) => void;
   tokoById: Map<string, Toko>;
   daerahOptions: string[];
   rencana: ReturnType<typeof usePetaRencana>;
@@ -91,7 +91,7 @@ export default function NgorderModals({
                   await deleteMutation.mutateAsync(modal.toko.id);
                   close();
                 } catch (err) {
-                  toast.error((err as Error | undefined)?.message ?? "Gagal menghapus toko.");
+                  toast.error((err as Error)?.message ?? "Gagal menghapus toko.");
                 }
               }}
               className="flex-1 py-2.5 font-editorial text-xs tracking-[0.15em] uppercase text-white bg-red-500 hover:bg-red-600 disabled:opacity-50"

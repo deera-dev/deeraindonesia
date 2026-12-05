@@ -32,9 +32,10 @@ export interface TrendData {
 
 export interface QuickInsightItem {
   kode?: string;
-  nama?: string;
+  nama?: string | null;
   location?: string;
-  nama_pelanggan?: string;
+  pelangganId?: string;
+  value?: number;
   [key: string]: unknown;
 }
 
@@ -55,7 +56,7 @@ export interface AnalyticsOverview {
     pasarTerbaik: QuickInsightItem | null;
     customerTerbaik: QuickInsightItem | null;
   };
-  marketSummary: Array<Record<string, unknown>>;
+  marketSummary: MarketSummaryRow[];
   trend: TrendData;
 }
 
@@ -92,6 +93,9 @@ export interface AnalyticsProducts {
 export interface MarketSummaryRow {
   location: string;
   revenue?: number;
+  profit?: number;
+  qty?: number;
+  customer?: number;
   [key: string]: unknown;
 }
 
@@ -109,8 +113,13 @@ export interface AnalyticsMarketDetail {
 }
 
 export interface CustomerListItem {
-  nama_pelanggan?: string;
-  pelanggan_id?: string;
+  pelangganId: string;
+  nama: string | null;
+  value?: number;
+  revenue?: number;
+  profit?: number;
+  qty?: number;
+  jumlahTransaksi?: number;
   [key: string]: unknown;
 }
 
@@ -213,6 +222,8 @@ export interface AnalyticsAdvanced {
 
 export interface StockListItem {
   kode: string;
+  value?: number | null;
+  category?: string;
   [key: string]: unknown;
 }
 
@@ -280,7 +291,34 @@ export interface AnalyticsForecast {
 }
 
 export interface ProduksiBatchRow {
-  [key: string]: unknown;
+  id: string;
+  batchNo: string | null;
+  kodeProduk: string;
+  namaProduk: string | null;
+  tanggalProduksi: string | null;
+  totalKain: number;
+  catatan: string | null;
+  hppPerItem: number;
+  modal: number;
+  costBreakdown: {
+    bahan: number;
+    jahit: number;
+    bordir: number;
+    studio: number;
+    lainnya: number;
+  };
+  hargaJualAvg: number;
+  unitsSoldSinceProduksi: number;
+  sellThroughPct: number;
+  avgHargaJualRealized: number;
+  marginRealizedPerItem: number;
+}
+
+export interface BahanUsageRow {
+  nama: string;
+  satuan: string;
+  jenis: string;
+  jumlah: number;
 }
 
 export interface AnalyticsProduction {
@@ -295,8 +333,8 @@ export interface AnalyticsProduction {
     batchesMissingHpp: number;
   };
   totalAllTime: { totalBatch: number; totalBaju: number; totalModal: number };
-  bahanUsage: Array<Record<string, unknown>>;
-  bahanUsageByJenis: Array<Record<string, unknown>>;
+  bahanUsage: BahanUsageRow[];
+  bahanUsageByJenis: Array<Omit<BahanUsageRow, "nama">>;
   dataQuality: { batchesMissingHpp: number; batchesTotal: number };
 }
 
@@ -307,6 +345,10 @@ export interface TagihanItem {
   total_harga?: number;
   status_bayar: string;
   _type: "beli" | "pinjam";
+  dari_siapa?: string | null;
+  nama_pemberi?: string | null;
+  jumlah?: number | string | null;
+  satuan?: string | null;
   [key: string]: unknown;
 }
 

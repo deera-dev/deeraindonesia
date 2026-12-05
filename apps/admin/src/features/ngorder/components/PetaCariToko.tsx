@@ -1,5 +1,12 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { fetchPlaceDetails, searchPlacesText } from "@deera/shared/lib/geocode";
+import {
+  fetchPlaceDetails,
+  type LatLng,
+  type PlaceDetailsResult,
+  type PlaceSearchResult,
+  type QuotaError,
+  searchPlacesText,
+} from "@deera/shared/lib/geocode";
 import { type FormEvent, useState } from "react";
 import {
   buildTokoPayloadFromPlace,
@@ -10,30 +17,13 @@ import {
   useResolveGoogleMapsLinkMutation,
   useSetTokoLocationMutation,
 } from "../hooks";
-import type { GeocodeLocation, Toko } from "../schema";
+import type { ResolvedMapsLink, Toko } from "../schema";
 
-interface PlaceResult {
-  id: string;
-  nama: string;
-  alamat: string | null;
-  lat: number;
-  lng: number;
-  place: unknown;
+type CariResult = Omit<PlaceSearchResult, "place"> & {
+  place: PlaceSearchResult["place"] | null;
   fromLink?: boolean;
-  mapsUrl?: string | null;
-}
-
-const searchPlaces = searchPlacesText as (
-  query: string,
-  opts?: { center?: { lat: number; lng: number | null } | null; max?: number },
-) => Promise<PlaceResult[]>;
-
-interface ResolvedLink {
-  nama: string | null;
-  lat: number | null;
-  lng: number | null;
-  mapsUrl?: string | null;
-}
+  mapsUrl?: string;
+};
 
 export default function PetaCariToko({
   tokoList,
@@ -41,17 +31,17 @@ export default function PetaCariToko({
   onClose,
 }: {
   tokoList: Toko[];
-  center: GeocodeLocation | null;
+  center: LatLng | null;
   onClose: () => void;
 }) {
   const createToko = useCreateTokoMutation();
   const setLocation = useSetTokoLocationMutation();
   const resolveLink = useResolveGoogleMapsLinkMutation();
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<PlaceResult[] | null>(null);
+  const [results, setResults] = useState<CariResult[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [addingId, setAddingId] = useState<string | null>(null);
-  const [addedIds, setAddedIds] = useState(() => new Set<string>());
+  const [addedIds, setAddedIds] = useState<Set<string>>(() => new Set());
   const [linkError, setLinkError] = useState("");
 
   async function handleLinkSearch(link: string) {
@@ -60,10 +50,10 @@ export default function PetaCariToko({
     // redirect), parse langsung di browser tanpa lewat server sama sekali —
     // jadi tidak tergantung resolve-maps-link (yang bisa gagal kalau Google
     // block fetch server-to-server).
-    let resolved: ResolvedLink | null = parseGoogleMapsUrlLocal(link);
+    let resolved: ResolvedMapsLink | null = parseGoogleMapsUrlLocal(link);
     if (!resolved) {
       try {
-        resolved = (await resolveLink.mutateAsync(link)) as ResolvedLink | null;
+        resolved = await resolveLink.mutateAsync(link);
       } catch (err) {
         const msg = (err as Error).message ?? "Gagal membaca link Google Maps.";
         setLinkError(msg);
@@ -72,16 +62,19 @@ export default function PetaCariToko({
         return;
       }
     }
-    if (!resolved?.nama) {
+    if (!resolved.nama) {
       const msg = "Nama toko tidak terbaca dari link ini, coba cari manual pakai nama toko.";
       setLinkError(msg);
       toast.error(msg);
       setResults([]);
       return;
     }
-    const searchCenter = resolved.lat != null ? { lat: resolved.lat, lng: resolved.lng } : center;
-    const found = await searchPlaces(resolved.nama, { center: searchCenter });
-    if (found.length > 0 || resolved.lat == null) {
+    const searchCenter =
+      resolved.lat != null && resolved.lng != null
+        ? { lat: resolved.lat, lng: resolved.lng }
+        : center;
+    const found = await searchPlacesText(resolved.nama, { center: searchCenter });
+    if (found.length > 0 || resolved.lat == null || resolved.lng == null) {
       setResults(found);
       return;
     }
@@ -91,7 +84,7 @@ export default function PetaCariToko({
         nama: resolved.nama,
         alamat: "",
         lat: resolved.lat,
-        lng: resolved.lng as number,
+        lng: resolved.lng,
         place: null,
         fromLink: true,
         mapsUrl: resolved.mapsUrl,
@@ -107,11 +100,11 @@ export default function PetaCariToko({
     setLinkError("");
     try {
       if (isGoogleMapsLink(q)) await handleLinkSearch(q);
-      else setResults(await searchPlaces(q, { center }));
+      else setResults(await searchPlacesText(q, { center }));
     } catch (err) {
       setResults([]);
       toast.error(
-        (err as { quotaExceeded?: boolean } | undefined)?.quotaExceeded
+        (err as QuotaError)?.quotaExceeded
           ? (err as Error).message
           : 'Pencarian gagal - pastikan "Places API (New)" aktif di Google Cloud.',
       );
@@ -120,10 +113,10 @@ export default function PetaCariToko({
     }
   }
 
-  async function handleAdd(item: PlaceResult) {
+  async function handleAdd(item: CariResult) {
     setAddingId(item.id);
     try {
-      let details = null;
+      let details: PlaceDetailsResult | null = null;
       if (item.place) {
         try {
           details = await fetchPlaceDetails(item.place);

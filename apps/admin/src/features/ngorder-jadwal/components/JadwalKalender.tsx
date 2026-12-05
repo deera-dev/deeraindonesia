@@ -23,7 +23,7 @@ export default function JadwalKalender({
   month: number;
   trips: Trip[];
   selectedDate: string | null;
-  onSelectDate: (ymd: string) => void;
+  onSelectDate: (date: string) => void;
   onOpenTrip: (id: string) => void;
   onPrev: () => void;
   onNext: () => void;

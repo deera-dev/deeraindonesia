@@ -8,7 +8,7 @@ export default function ChipInput({
   listId,
 }: {
   value: string[];
-  onChange: (next: string[]) => void;
+  onChange: (value: string[]) => void;
   placeholder?: string;
   options?: string[];
   listId?: string;

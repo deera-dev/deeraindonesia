@@ -1,8 +1,11 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import {
   computeOptimizedRoute,
+  type LatLng,
   loadGoogleMaps,
   nearestNeighborRoute,
+  type OptimizedRoute,
+  type Ranked,
   rankNearestByRoad,
 } from "@deera/shared/lib/geocode";
 import {
@@ -15,7 +18,7 @@ import {
 } from "@react-google-maps/api";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { buildWaLink } from "../../blast/utils";
+import { buildWaLink } from "../../blast";
 import { usePelangganPins } from "../../pelanggan";
 import {
   buildGmapsDirUrl,
@@ -34,36 +37,32 @@ import {
   usePetaRencana,
   useSetTokoLocationMutation,
 } from "../hooks";
-import type { GeocodeLocation, LocatedToko, NearestToko, Toko } from "../schema";
-import NgorderModals, { type NgorderModalState } from "./NgorderModals";
+import type { Toko } from "../schema";
+import NgorderModals, { type NgorderModal } from "./NgorderModals";
 import NgorderSheet from "./NgorderSheet";
 import PetaCariToko from "./PetaCariToko";
 import PetaGeocodeControls from "./PetaGeocodeControls";
 import PetaSearchBox from "./PetaSearchBox";
 import PetaTerdekat from "./PetaTerdekat";
 
+type PelangganPin = ReturnType<typeof usePelangganPins>["pins"][number];
+
+type MarkerItem =
+  | { kind: "toko"; id: string; lat: number; lng: number; data: Toko }
+  | { kind: "pelanggan"; id: string; lat: number; lng: number; data: PelangganPin };
+
+type ActiveMarker = { kind: "toko"; data: Toko } | { kind: "pelanggan"; data: PelangganPin };
+
+type LocatedToko = Toko & LatLng;
+
+type PetaRoute = Omit<OptimizedRoute<LocatedToko>, "totalMinutes"> & {
+  totalMinutes?: number;
+  isFallback?: boolean;
+};
+
 const INDONESIA_CENTER = { lat: -2.5, lng: 118 };
 const MAP_CONTAINER_STYLE = { height: "100%", width: "100%" };
 const PIN_SIZE = { width: 28, height: 37 };
-
-type PelangganPin = ReturnType<typeof usePelangganPins>["pins"][number];
-type LocatedPelanggan = PelangganPin & { lat: number; lng: number };
-
-type MapPoint =
-  | { kind: "toko"; id: string; lat: number; lng: number; data: LocatedToko }
-  | { kind: "pelanggan"; id: string; lat: number; lng: number; data: LocatedPelanggan };
-
-type ActiveMarker =
-  | { kind: "toko"; data: LocatedToko }
-  | { kind: "pelanggan"; data: LocatedPelanggan };
-
-interface RouteResult {
-  order: LocatedToko[];
-  totalKm: number;
-  totalMinutes?: number;
-  directionsResult: google.maps.DirectionsResult | null;
-  isFallback?: boolean;
-}
 
 const _pinIconCache = new Map<string, google.maps.Icon>();
 function pinIcon(maps: typeof google.maps, url: string): google.maps.Icon {
@@ -85,7 +84,7 @@ const PIN = {
   pelPasti: "/pin-deera-biru.png",
   pelApprox: "/pin-deera-hitam.png",
   user: "/pin-lokasi-saat-ini.png",
-} as const;
+};
 
 function tokoPinUrl(t: Toko) {
   if (t.status_approach !== "sudah") return PIN.belum;
@@ -98,7 +97,7 @@ const LABEL_MIN_ZOOM = 14;
 
 const CLUSTER_MAX_ZOOM = 13;
 
-function clusterIcon(maps: typeof google.maps, items: MapPoint[]): google.maps.Icon {
+function clusterIcon(maps: typeof google.maps, items: MarkerItem[]): google.maps.Icon {
   const color = items.some((i) => i.kind === "toko") ? "#CAB170" : "#2563EB";
   const size = items.length < 10 ? 34 : items.length < 100 ? 40 : 46;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2 - 2}" fill="${color}" stroke="#fff" stroke-width="2"/></svg>`;
@@ -111,7 +110,7 @@ function clusterIcon(maps: typeof google.maps, items: MapPoint[]): google.maps.I
 
 const isApproxPin = (p: { geocode_source?: string | null }) =>
   p.geocode_source === "approx-daerah" || p.geocode_source === "approx-nama";
-const orderLabel = (text: string) =>
+const orderLabel = (text: string): google.maps.MarkerLabel | undefined =>
   text ? { text, color: "#ffffff", fontSize: "11px", fontWeight: "700" } : undefined;
 
 function LegendItem({ src, label }: { src: string; label: string }) {
@@ -123,7 +122,7 @@ function LegendItem({ src, label }: { src: string; label: string }) {
   );
 }
 
-const hasLoc = (t: Toko): t is LocatedToko => t.lat != null && t.lng != null;
+const hasLoc = (t: Toko): t is Toko & LatLng => t.lat != null && t.lng != null;
 
 const MAX_RENCANA_TERDEKAT = 25;
 
@@ -145,10 +144,10 @@ export default function PetaTab({
   const [maps, setMaps] = useState<typeof google.maps | null>(null);
   const [mapsError, setMapsError] = useState<string | null>(null);
   const [showPelanggan, setShowPelanggan] = useState(false);
-  const [userPoint, setUserPoint] = useState<GeocodeLocation | null>(null);
+  const [userPoint, setUserPoint] = useState<LatLng | null>(null);
   const [locating, setLocating] = useState(false);
   const [computingRoute, setComputingRoute] = useState(false);
-  const [route, setRoute] = useState<RouteResult | null>(null);
+  const [route, setRoute] = useState<PetaRoute | null>(null);
   const [activeMarker, setActiveMarker] = useState<ActiveMarker | null>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   const [zoom, setZoom] = useState(5);
@@ -156,15 +155,15 @@ export default function PetaTab({
   const [showDaftar, setShowDaftar] = useState(false);
   const [showLegend, setShowLegend] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
-  const [modal, setModal] = useState<NgorderModalState>(null);
+  const [modal, setModal] = useState<NgorderModal>(null);
   const [moveTarget, setMoveTarget] = useState<Toko | null>(null);
-  const [nearest, setNearest] = useState<NearestToko[]>([]);
+  const [nearest, setNearest] = useState<Ranked<Toko>[]>([]);
   const [rankingNearest, setRankingNearest] = useState(false);
   const [nearestMode, setNearestMode] = useState<"rencana" | "semua" | null>(null);
 
   useEffect(() => {
     loadGoogleMaps()
-      .then((g: typeof google.maps) => setMaps(g))
+      .then((g) => setMaps(g))
       .catch((err: unknown) => setMapsError((err as Error).message ?? "Gagal memuat Google Maps"));
   }, []);
 
@@ -200,9 +199,9 @@ export default function PetaTab({
   }, [filteredToko, selected]);
   const routeStops = useMemo(
     () =>
-      [...selected.values()].filter((t) => {
+      [...selected.values()].filter(hasLoc).filter((t) => {
         const st = rencana.byToko.get(t.id)?.status;
-        return hasLoc(t) && st !== "selesai" && st !== "batal";
+        return st !== "selesai" && st !== "batal";
       }),
     [selected, rencana.byToko],
   );
@@ -227,7 +226,7 @@ export default function PetaTab({
     setRoute(null);
   }
 
-  function openSheet(tab?: string) {
+  function openSheet(tab?: "rencana" | "semua") {
     if (tab) setFilter({ sheetTab: tab });
     setShowDaftar(true);
   }
@@ -240,7 +239,7 @@ export default function PetaTab({
       m.panTo({ lat: t.lat, lng: t.lng });
       if ((m.getZoom() ?? 0) < 16) m.setZoom(16);
     }
-    setActiveMarker({ kind: "toko", data: t as LocatedToko });
+    setActiveMarker({ kind: "toko", data: t });
   }
 
   function placePin(t: Toko) {
@@ -249,7 +248,7 @@ export default function PetaTab({
     setMoveTarget(t);
   }
 
-  function applyUserPoint(loc: GeocodeLocation) {
+  function applyUserPoint(loc: LatLng) {
     setUserPoint(loc);
     setRoute(null);
     setNearest([]);
@@ -306,7 +305,7 @@ export default function PetaTab({
     setRoute(null);
   }
 
-  function handleClusterClick(g: { items: MapPoint[] }) {
+  function handleClusterClick(g: { items: MarkerItem[] }) {
     const m = mapRef.current;
     if (!m || !maps) return;
     const b = new maps.LatLngBounds();
@@ -317,7 +316,7 @@ export default function PetaTab({
   async function handleHitungRute() {
     const points = routeStops;
     if (!points.length) return;
-    const start = userPoint ?? points[0];
+    const start = userPoint ?? points[0]!;
     const toOrder = userPoint ? points : points.slice(1);
     if (!toOrder.length) {
       setRoute({ order: [], totalKm: 0, totalMinutes: 0, directionsResult: null });
@@ -341,21 +340,25 @@ export default function PetaTab({
   }
 
   const clusters = useMemo(() => {
-    const toko: MapPoint[] = visibleToko.map((t) => ({
-      kind: "toko" as const,
+    const toko: MarkerItem[] = visibleToko.filter(hasLoc).map((t) => ({
+      kind: "toko",
       id: t.id,
       lat: t.lat,
       lng: t.lng,
       data: t,
     }));
-    const pel = showPelanggan
-      ? pelangganPins
-          .filter((p): p is LocatedPelanggan => p.lat != null && p.lng != null)
-          .map((p) => ({ kind: "pelanggan" as const, id: p.id, lat: p.lat, lng: p.lng, data: p }))
+    const pel: MarkerItem[] = showPelanggan
+      ? pelangganPins.map((p) => ({
+          kind: "pelanggan",
+          id: p.id,
+          lat: p.lat as number,
+          lng: p.lng as number,
+          data: p,
+        }))
       : [];
     const forced = toko.filter((p) => selected.has(p.id));
     const rest = [...toko.filter((p) => !selected.has(p.id)), ...pel];
-    const single = (p: MapPoint) => ({ lat: p.lat, lng: p.lng, items: [p] });
+    const single = (p: MarkerItem) => ({ lat: p.lat, lng: p.lng, items: [p] });
     const groups = zoom > CLUSTER_MAX_ZOOM ? rest.map(single) : clusterPoints(rest, zoom);
     return [...forced.map(single), ...groups];
   }, [visibleToko, pelangganPins, showPelanggan, selected, zoom]);
@@ -363,10 +366,14 @@ export default function PetaTab({
   const straightRouteLine =
     route && !route.directionsResult
       ? [userPoint ?? routeStops[0], ...route.order]
-          .filter((p): p is GeocodeLocation => !!p)
+          .filter((p): p is LatLng => !!p)
           .map((p) => ({ lat: p.lat, lng: p.lng }))
       : null;
   const gmapsUrl = route?.order?.length ? buildGmapsDirUrl(userPoint, route.order) : null;
+
+  const activeAlamat = activeMarker
+    ? activeMarker.data.alamat || (activeMarker.kind === "toko" ? activeMarker.data.daerah : null)
+    : null;
 
   const fab =
     "w-11 h-11 rounded-full bg-skin-card backdrop-blur shadow-lg flex items-center justify-center text-skin-text hover:text-skin-accent-text transition";
@@ -412,9 +419,7 @@ export default function PetaTab({
                   })
                   .then(() => toast.success(`Pin ${t.nama} dipindahkan ✓`))
                   .catch((err: unknown) =>
-                    toast.error(
-                      "Gagal memindahkan pin: " + ((err as Error | undefined)?.message ?? err),
-                    ),
+                    toast.error("Gagal memindahkan pin: " + ((err as Error)?.message ?? err)),
                   );
                 return;
               }
@@ -474,7 +479,7 @@ export default function PetaTab({
                 return (
                   <Marker
                     key={`t-${t.id}`}
-                    position={{ lat: t.lat, lng: t.lng }}
+                    position={{ lat: it.lat, lng: it.lng }}
                     icon={pinIcon(maps, tokoPinUrl(t))}
                     label={orderLabel(label)}
                     onClick={() => setActiveMarker({ kind: "toko", data: t })}
@@ -486,7 +491,7 @@ export default function PetaTab({
               return (
                 <Marker
                   key={`p-${p.id}`}
-                  position={{ lat: p.lat, lng: p.lng }}
+                  position={{ lat: it.lat, lng: it.lng }}
                   icon={pinIcon(maps, isApproxPin(p) ? PIN.pelApprox : PIN.pelPasti)}
                   onClick={() => setActiveMarker({ kind: "pelanggan", data: p })}
                   title={p.nama}
@@ -496,13 +501,16 @@ export default function PetaTab({
 
             {zoom >= LABEL_MIN_ZOOM &&
               clusters
-                .filter((g) => g.items.length === 1 && g.items[0]!.kind === "toko")
-                .map((g) => {
-                  const t = g.items[0]!.data;
+                .flatMap((g) => {
+                  const it = g.items[0]!;
+                  return g.items.length === 1 && it.kind === "toko" ? [it] : [];
+                })
+                .map((it) => {
+                  const t = it.data;
                   return (
                     <OverlayViewF
                       key={`l-${t.id}`}
-                      position={{ lat: t.lat, lng: t.lng }}
+                      position={{ lat: it.lat, lng: it.lng }}
                       mapPaneName="overlayLayer"
                       getPixelPositionOffset={() => ({ x: 18, y: -30 })}
                     >
@@ -515,7 +523,10 @@ export default function PetaTab({
 
             {activeMarker && (
               <InfoWindow
-                position={{ lat: activeMarker.data.lat, lng: activeMarker.data.lng }}
+                position={{
+                  lat: activeMarker.data.lat as number,
+                  lng: activeMarker.data.lng as number,
+                }}
                 onCloseClick={() => setActiveMarker(null)}
               >
                 <div className="text-xs text-gray-800 max-w-[220px] space-y-1">
@@ -535,13 +546,7 @@ export default function PetaTab({
                       {KUNJUNGAN_STATUS_LABEL[rencana.byToko.get(activeMarker.data.id)!.status]}
                     </p>
                   )}
-                  {(activeMarker.data.alamat ||
-                    (activeMarker.kind === "toko" && activeMarker.data.daerah)) && (
-                    <p className="text-gray-500">
-                      {activeMarker.data.alamat ||
-                        (activeMarker.kind === "toko" && activeMarker.data.daerah)}
-                    </p>
-                  )}
+                  {activeAlamat && <p className="text-gray-500">{activeAlamat}</p>}
                   {activeMarker.kind === "pelanggan" && isApproxPin(activeMarker.data) && (
                     <p className="text-amber-600">Lokasi perkiraan</p>
                   )}

@@ -1,9 +1,8 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { loadGoogleMaps } from "@deera/shared/lib/geocode";
+import { type LatLng, loadGoogleMaps } from "@deera/shared/lib/geocode";
 import { GoogleMap, Marker } from "@react-google-maps/api";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMapStyles } from "../hooks";
-import type { GeocodeLocation } from "../schema";
 import PetaSearchBox from "./PetaSearchBox";
 
 const DEFAULT_CENTER = { lat: -2.5, lng: 118 };
@@ -20,25 +19,27 @@ export default function TokoPinPicker({
   value,
   onChange,
 }: {
-  value: GeocodeLocation | null;
-  onChange: (loc: GeocodeLocation, label?: string) => void;
+  value: LatLng | null;
+  onChange: (loc: LatLng, label?: string) => void;
 }) {
   const mapStyle = useMapStyles();
-  const mapOptions = useMemo(() => ({ ...MAP_OPTIONS, styles: mapStyle }), [mapStyle]);
+  const mapOptions = useMemo<google.maps.MapOptions>(
+    () => ({ ...MAP_OPTIONS, styles: mapStyle }),
+    [mapStyle],
+  );
   const [maps, setMaps] = useState<typeof google.maps | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const mapRef = useRef<google.maps.Map | null>(null);
-  const initial = useRef(value ?? DEFAULT_CENTER);
-  const icon = useMemo(
+  const initial = useRef<LatLng>(value ?? DEFAULT_CENTER);
+  const icon = useMemo<google.maps.Icon | undefined>(
     () =>
-      maps
-        ? {
-            url: "/pin-deera-kuning.png",
-            scaledSize: new maps.Size(PIN_SIZE.w, PIN_SIZE.h),
-            anchor: new maps.Point(PIN_SIZE.w / 2, PIN_SIZE.h),
-          }
-        : undefined,
+      (maps && {
+        url: "/pin-deera-kuning.png",
+        scaledSize: new maps.Size(PIN_SIZE.w, PIN_SIZE.h),
+        anchor: new maps.Point(PIN_SIZE.w / 2, PIN_SIZE.h),
+      }) ||
+      undefined,
     [maps],
   );
 

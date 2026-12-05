@@ -1,4 +1,4 @@
-import { geocodeAddressMulti } from "@deera/shared/lib/geocode";
+import { geocodeAddressMulti, type LatLng } from "@deera/shared/lib/geocode";
 import { type FormEvent, useState } from "react";
 import {
   buildGeocodeQueries,
@@ -6,7 +6,7 @@ import {
   useSetTokoLocationMutation,
   useUpdateTokoMutation,
 } from "../hooks";
-import type { GeocodeLocation, Kesan, StatusApproach, Toko } from "../schema";
+import type { Kesan, StatusApproach, Toko } from "../schema";
 import TokoPinPicker from "./TokoPinPicker";
 
 export default function TokoFormModal({
@@ -33,8 +33,8 @@ export default function TokoFormModal({
   const [catatan, setCatatan] = useState(initial?.catatan ?? "");
   const [error, setError] = useState("");
   const hasInitialPin = initial?.lat != null && initial?.lng != null;
-  const [pin, setPin] = useState<GeocodeLocation | null>(
-    hasInitialPin ? { lat: initial.lat as number, lng: initial.lng as number } : null,
+  const [pin, setPin] = useState<LatLng | null>(
+    hasInitialPin ? { lat: initial.lat!, lng: initial.lng! } : null,
   );
   const [pinChanged, setPinChanged] = useState(false);
   const [pinOpen, setPinOpen] = useState(false);
@@ -44,7 +44,7 @@ export default function TokoFormModal({
   const locationMutation = useSetTokoLocationMutation();
   const saving = createMutation.isPending || updateMutation.isPending || locationMutation.isPending;
 
-  function handlePinChange(loc: GeocodeLocation, label?: string) {
+  function handlePinChange(loc: LatLng, label?: string) {
     setPin(loc);
     setPinChanged(true);
     if (label && !alamat.trim()) setAlamat(label);

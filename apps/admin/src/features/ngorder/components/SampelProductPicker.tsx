@@ -1,8 +1,9 @@
+import type { Product } from "@deera/shared/features/products/schema";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { useMemo, useState } from "react";
-import type { ProductLike, SampelKirimanItem } from "../schema";
+import type { ItemStatus, SampelKirimanItem } from "../schema";
 
-const STATUS_TAG: Record<string, string> = {
+const STATUS_TAG: Record<ItemStatus, string> = {
   dipilih: "Dipilih",
   tidak_dipilih: "Tidak Dipilih",
   pending: "Menunggu",
@@ -14,7 +15,7 @@ export default function SampelProductPicker({
   selectedKodes,
   onChange,
 }: {
-  products: Array<ProductLike & { image?: string | null }>;
+  products: readonly Product[] | null | undefined;
   statusByKode?: Map<string, SampelKirimanItem>;
   selectedKodes: Set<string>;
   onChange: (next: Set<string>) => void;
