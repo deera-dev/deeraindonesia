@@ -1,9 +1,36 @@
 import { friendlyMediaErrorMessage, uploadMedia } from "@deera/shared/lib/mediaUpload";
-import { useState } from "react";
+import { type ChangeEvent, type FormEvent, useState } from "react";
 import PhotoLightbox from "../../../shared/components/PhotoLightbox";
 import { BahanPickerModal, useBahanOptions } from "../../produksi-hpp";
-import { buildRepeatPrefill } from "../utils";
+import type { BahanItemFoto, PlanningEntry, Sampel } from "../schema";
+import { buildRepeatPrefill, type ProductLike } from "../utils";
 import RepeatPicker from "./RepeatPicker";
+
+type FotoItemType = "ready" | "compressing" | "uploading" | "done" | "error";
+
+interface FotoItem {
+  id: string;
+  type: FotoItemType;
+  url?: string;
+  preview?: string;
+  pct?: number;
+  errMsg?: string;
+}
+
+type FotoUpdate = FotoItem | null | ((f: FotoItem | null) => FotoItem | null);
+
+interface BahanPick {
+  nama_bahan: string;
+  kode_bahan?: string | null;
+  satuan?: string | null;
+  _label?: string;
+}
+
+interface BahanRow {
+  id: string;
+  bahan: BahanPick | null;
+  foto: FotoItem | null;
+}
 
 function mkId() {
   return Math.random().toString(36).slice(2, 9);
@@ -13,10 +40,20 @@ const fieldCls =
   "w-full px-3 py-2 bg-skin-raised border border-skin-bdr text-sm text-skin-text font-editorial placeholder:text-skin-text4 focus:outline-none focus:border-skin-accent transition";
 const labelCls = "block font-editorial text-xs tracking-[0.15em] text-skin-text2 mb-1 uppercase";
 
-function FotoSlot({ foto, onAdd, onRemove, placeholder }) {
+function FotoSlot({
+  foto,
+  onAdd,
+  onRemove,
+  placeholder,
+}: {
+  foto: FotoItem | null;
+  onAdd: (file: File) => void;
+  onRemove?: () => void;
+  placeholder?: string;
+}) {
   const [zoomOpen, setZoomOpen] = useState(false);
 
-  function handleInput(e) {
+  function handleInput(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (file) onAdd(file);
     e.target.value = "";
@@ -99,8 +136,8 @@ function FotoSlot({ foto, onAdd, onRemove, placeholder }) {
   );
 }
 
-function startSingleUpload(file, setFoto) {
-  const item = { id: mkId(), type: "ready", preview: URL.createObjectURL(file), pct: 0 };
+function startSingleUpload(file: File, setFoto: (next: FotoUpdate) => void) {
+  const item: FotoItem = { id: mkId(), type: "ready", preview: URL.createObjectURL(file), pct: 0 };
   setFoto(item);
   uploadMedia(file, {
     kind: "image",
@@ -122,24 +159,24 @@ function startSingleUpload(file, setFoto) {
     );
 }
 
-function mkBahanRow() {
+function mkBahanRow(): BahanRow {
   return { id: mkId(), bahan: null, foto: null };
 }
 
-function rowsFromInitial(initial) {
+function rowsFromInitial(initial: Sampel | null): BahanRow[] {
   const items = initial?.bahan_items ?? [];
   if (!items.length) return [mkBahanRow()];
   return items.map((b, i) => {
-    const url = b.foto ?? (i === 0 ? initial.bahan_foto : null);
+    const url = b.foto ?? (i === 0 ? initial?.bahan_foto : null);
     return {
       id: mkId(),
       bahan: {
-        nama_bahan: b.nama_bahan,
+        nama_bahan: b.nama_bahan as string,
         kode_bahan: b.kode_bahan ?? null,
         satuan: b.satuan ?? null,
         _label: b.nama_bahan,
       },
-      foto: url ? { id: mkId(), type: "done", url } : null,
+      foto: url ? { id: mkId(), type: "done" as const, url } : null,
     };
   });
 }
@@ -150,22 +187,33 @@ export default function PlanningForm({
   saving,
   repeatOptions = [],
   initial = null,
+}: {
+  onSave: (
+    entry: PlanningEntry,
+    bahanFotoUrl: string | null,
+    modelFotoUrls: string[],
+    bahanItems: BahanItemFoto[],
+  ) => void;
+  onCancel: () => void;
+  saving: boolean;
+  repeatOptions?: ProductLike[];
+  initial?: Sampel | null;
 }) {
   const isEdit = !!initial;
   const [nama, setNama] = useState(initial?.nama ?? "");
-  const [tanggal, setTanggal] = useState(
-    initial?.tanggal ?? new Date().toISOString().split("T")[0],
+  const [tanggal, setTanggal] = useState<string>(
+    initial?.tanggal ?? new Date().toISOString().split("T")[0] ?? "",
   );
   const [bahanRows, setBahanRows] = useState(() => rowsFromInitial(initial));
-  const [pickerRowId, setPickerRowId] = useState(null);
-  const [modelFotos, setModelFotos] = useState(() =>
+  const [pickerRowId, setPickerRowId] = useState<string | null>(null);
+  const [modelFotos, setModelFotos] = useState<FotoItem[]>(() =>
     (initial?.model_foto ?? []).map((url) => ({ id: mkId(), type: "done", url })),
   );
   const bahanOptions = useBahanOptions();
-  const [repeat, setRepeat] = useState(null);
+  const [repeat, setRepeat] = useState<{ id: string; kode: string } | null>(null);
   const [repeatPickerOpen, setRepeatPickerOpen] = useState(false);
 
-  function applyRepeat(product) {
+  function applyRepeat(product: ProductLike) {
     const pre = buildRepeatPrefill(product);
     setRepeat(pre.repeat);
     setNama(pre.nama);
@@ -177,11 +225,11 @@ export default function PlanningForm({
     setBahanRows((prev) => [...prev, mkBahanRow()]);
   }
 
-  function removeBahanRow(id) {
+  function removeBahanRow(id: string) {
     setBahanRows((prev) => (prev.length > 1 ? prev.filter((r) => r.id !== id) : prev));
   }
 
-  function setBahanRowFoto(id, updater) {
+  function setBahanRowFoto(id: string, updater: FotoUpdate) {
     setBahanRows((prev) =>
       prev.map((r) =>
         r.id === id ? { ...r, foto: typeof updater === "function" ? updater(r.foto) : updater } : r,
@@ -189,13 +237,18 @@ export default function PlanningForm({
     );
   }
 
-  function handlePickBahan(option) {
+  function handlePickBahan(option: BahanPick) {
     setBahanRows((prev) => prev.map((r) => (r.id === pickerRowId ? { ...r, bahan: option } : r)));
     setPickerRowId(null);
   }
 
-  function addModelFoto(file) {
-    const item = { id: mkId(), type: "ready", preview: URL.createObjectURL(file), pct: 0 };
+  function addModelFoto(file: File) {
+    const item: FotoItem = {
+      id: mkId(),
+      type: "ready",
+      preview: URL.createObjectURL(file),
+      pct: 0,
+    };
     setModelFotos((prev) => [...prev, item]);
     uploadMedia(file, {
       kind: "image",
@@ -226,19 +279,19 @@ export default function PlanningForm({
       );
   }
 
-  const isBusyFoto = (f) => f?.type === "uploading" || f?.type === "compressing";
+  const isBusyFoto = (f: FotoItem | null) => f?.type === "uploading" || f?.type === "compressing";
   const filledBahanRows = bahanRows.filter((r) => r.bahan);
   const isUploading = bahanRows.some((r) => isBusyFoto(r.foto)) || modelFotos.some(isBusyFoto);
   const canSubmit = !!nama.trim() && !isUploading && filledBahanRows.length > 0;
 
-  function handleSubmit(e) {
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!canSubmit) return;
-    const modelUrls = modelFotos.filter((f) => f.type === "done").map((f) => f.url);
+    const modelUrls = modelFotos.filter((f) => f.type === "done").map((f) => f.url as string);
     const bahanItems = filledBahanRows.map((r) => ({
-      nama_bahan: r.bahan.nama_bahan,
-      kode_bahan: r.bahan.kode_bahan ?? null,
-      satuan: r.bahan.satuan ?? null,
+      nama_bahan: r.bahan!.nama_bahan,
+      kode_bahan: r.bahan!.kode_bahan ?? null,
+      satuan: r.bahan!.satuan ?? null,
       foto: r.foto?.type === "done" ? r.foto.url : null,
     }));
     onSave(

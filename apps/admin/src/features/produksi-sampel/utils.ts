@@ -130,7 +130,9 @@ export function formatDisplayName(nameOrEmail: string | null | undefined): strin
     .join(" ");
 }
 
-export function buildTimeline(history: HistoryEntryLike[] | null | undefined): TimelineEntry[] {
+export function buildTimeline<T extends HistoryEntryLike>(
+  history: T[] | null | undefined,
+): TimelineEntry<T>[] {
   return (history ?? [])
     .map((h) => ({ type: "history" as const, at: h.changed_at, raw: h }))
     .sort((a, b) => (a.at ?? "").localeCompare(b.at ?? ""));

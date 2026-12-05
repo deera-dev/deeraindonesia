@@ -1,13 +1,24 @@
-import { useRef, useState } from "react";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
+import { type PointerEvent, useRef, useState } from "react";
+import type { ZonaCrop } from "../schema";
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+interface Rect extends Point {
+  width: number;
+  height: number;
+}
 
 const MIN_RECT = 0.03;
 
-function clamp01(n) {
+function clamp01(n: number) {
   return Math.min(1, Math.max(0, n));
 }
 
-function rectFromPoints(a, b) {
+function rectFromPoints(a: Point, b: Point): Rect {
   const x = Math.min(a.x, b.x);
   const y = Math.min(a.y, b.y);
   const width = Math.abs(a.x - b.x);
@@ -15,28 +26,44 @@ function rectFromPoints(a, b) {
   return { x, y, width, height };
 }
 
-export default function ZonaCropModal({ zonaLabel, photos, initialUrl, initialCrop, onConfirm, onCancel }) {
-  const [url, setUrl] = useState(initialUrl ?? (photos.length === 1 ? photos[0] : null));
-  const [rect, setRect] = useState(initialCrop ?? null);
-  const [dragStart, setDragStart] = useState(null);
-  const imgRef = useRef(null);
+export default function ZonaCropModal({
+  zonaLabel,
+  photos,
+  initialUrl,
+  initialCrop,
+  onConfirm,
+  onCancel,
+}: {
+  zonaLabel: string;
+  photos: string[];
+  initialUrl?: string | null;
+  initialCrop?: Rect | null;
+  onConfirm: (crop: ZonaCrop) => void;
+  onCancel: () => void;
+}) {
+  const [url, setUrl] = useState<string | null>(
+    initialUrl ?? (photos.length === 1 ? (photos[0] ?? null) : null),
+  );
+  const [rect, setRect] = useState<Rect | null>(initialCrop ?? null);
+  const [dragStart, setDragStart] = useState<Point | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
 
-  function pointFromEvent(e) {
-    const box = imgRef.current.getBoundingClientRect();
+  function pointFromEvent(e: PointerEvent<HTMLElement>): Point {
+    const box = imgRef.current!.getBoundingClientRect();
     return {
       x: clamp01((e.clientX - box.left) / box.width),
       y: clamp01((e.clientY - box.top) / box.height),
     };
   }
 
-  function handlePointerDown(e) {
+  function handlePointerDown(e: PointerEvent<HTMLElement>) {
     e.currentTarget.setPointerCapture?.(e.pointerId);
     const p = pointFromEvent(e);
     setDragStart(p);
     setRect(null);
   }
 
-  function handlePointerMove(e) {
+  function handlePointerMove(e: PointerEvent<HTMLElement>) {
     if (!dragStart) return;
     const p = pointFromEvent(e);
     setRect(rectFromPoints(dragStart, p));
@@ -60,7 +87,10 @@ export default function ZonaCropModal({ zonaLabel, photos, initialUrl, initialCr
           <h3 className="text-skin-accent-text text-lg font-headline leading-none">
             Potongan Foto — {zonaLabel}
           </h3>
-          <button onClick={onCancel} className="text-skin-text3 hover:text-red-500 transition text-xl leading-none">
+          <button
+            onClick={onCancel}
+            className="text-skin-text3 hover:text-red-500 transition text-xl leading-none"
+          >
             ×
           </button>
         </div>
@@ -99,7 +129,12 @@ export default function ZonaCropModal({ zonaLabel, photos, initialUrl, initialCr
                 onPointerUp={handlePointerUp}
                 data-testid="zona-crop-stage"
               >
-                <img src={cldUrl(url, { width: 700 })} alt={zonaLabel} className="w-full h-auto block pointer-events-none" draggable={false} />
+                <img
+                  src={cldUrl(url, { width: 700 })}
+                  alt={zonaLabel}
+                  className="w-full h-auto block pointer-events-none"
+                  draggable={false}
+                />
                 {rect && (
                   <div
                     data-testid="zona-crop-rect"

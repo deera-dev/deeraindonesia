@@ -1,5 +1,34 @@
 import { friendlyMediaErrorMessage, uploadMedia } from "@deera/shared/lib/mediaUpload";
-import { useCallback, useState } from "react";
+import { type ChangeEvent, type FormEvent, useCallback, useState } from "react";
+import type { Sampel } from "../schema";
+
+type FotoItemType = "url" | "ready" | "compressing" | "uploading" | "done" | "error";
+
+interface FotoItem {
+  id: string;
+  type: FotoItemType;
+  url?: string;
+  preview?: string;
+  pct?: number;
+  errMsg?: string;
+}
+
+interface Entry {
+  id: string;
+  nama: string;
+  tanggal: string;
+  fotos: FotoItem[];
+}
+
+type UpdateEntry = (entryId: string, updater: (en: Entry) => Entry) => void;
+
+export interface SampelFormData {
+  nama: string;
+  tanggal: string;
+}
+
+type EditSave = (data: SampelFormData, urls: string[]) => void;
+type CreateSave = (data: SampelFormData[], urls: string[][]) => void;
 
 function mkId() {
   return Math.random().toString(36).slice(2, 9);
@@ -9,8 +38,16 @@ const fieldCls =
   "w-full px-3 py-2 bg-skin-raised border border-skin-bdr text-sm text-skin-text font-editorial placeholder:text-skin-text4 focus:outline-none focus:border-skin-accent transition";
 const labelCls = "block font-editorial text-xs tracking-[0.15em] text-skin-text2 mb-1 uppercase";
 
-function FotoGrid({ fotos, onAdd, onRemove }) {
-  function handleInput(e) {
+function FotoGrid({
+  fotos,
+  onAdd,
+  onRemove,
+}: {
+  fotos: FotoItem[];
+  onAdd: (files: File[]) => void;
+  onRemove: (fotoId: string) => void;
+}) {
+  function handleInput(e: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
     if (files.length) onAdd(files);
     e.target.value = "";
@@ -85,8 +122,8 @@ function FotoGrid({ fotos, onAdd, onRemove }) {
   );
 }
 
-function startUploads(files, entryId, currentFotos, onUpdate) {
-  const newItems = files.map((file) => ({
+function startUploads(files: File[], entryId: string, onUpdate: UpdateEntry) {
+  const newItems: FotoItem[] = files.map((file) => ({
     id: mkId(),
     type: "ready",
     preview: URL.createObjectURL(file),
@@ -130,7 +167,19 @@ function startUploads(files, entryId, currentFotos, onUpdate) {
   });
 }
 
-function EntryCard({ entry, index, total, onUpdate, onRemove }) {
+function EntryCard({
+  entry,
+  index,
+  total,
+  onUpdate,
+  onRemove,
+}: {
+  entry: Entry;
+  index: number;
+  total: number;
+  onUpdate: UpdateEntry;
+  onRemove: (entryId: string) => void;
+}) {
   return (
     <div className="border border-skin-bdr bg-skin-raised/30 p-4 space-y-4">
       <div className="flex items-center justify-between">
@@ -181,7 +230,7 @@ function EntryCard({ entry, index, total, onUpdate, onRemove }) {
         </div>
         <FotoGrid
           fotos={entry.fotos}
-          onAdd={(files) => startUploads(files, entry.id, entry.fotos, onUpdate)}
+          onAdd={(files) => startUploads(files, entry.id, onUpdate)}
           onRemove={(fotoId) =>
             onUpdate(entry.id, (en) => ({
               ...en,
@@ -194,38 +243,48 @@ function EntryCard({ entry, index, total, onUpdate, onRemove }) {
   );
 }
 
-function makeEntry(idx) {
+function makeEntry(idx: number): Entry {
   return {
     id: mkId() + idx,
     nama: "",
-    tanggal: new Date().toISOString().split("T")[0],
+    tanggal: new Date().toISOString().split("T")[0] ?? "",
     fotos: [],
   };
 }
 
-export default function SampelForm({ initial, onSave, onCancel, saving }) {
+export default function SampelForm({
+  initial,
+  onSave,
+  onCancel,
+  saving,
+}: {
+  initial?: Pick<Sampel, "nama" | "tanggal" | "foto"> | null;
+  onSave: EditSave | CreateSave;
+  onCancel: () => void;
+  saving: boolean;
+}) {
   const isEdit = !!initial;
 
   const [nama, setNama] = useState(initial?.nama ?? "");
-  const [tanggal, setTanggal] = useState(
-    initial?.tanggal ?? new Date().toISOString().split("T")[0],
+  const [tanggal, setTanggal] = useState<string>(
+    initial?.tanggal ?? new Date().toISOString().split("T")[0] ?? "",
   );
-  const [editFotos, setEditFotos] = useState(() =>
+  const [editFotos, setEditFotos] = useState<FotoItem[]>(() =>
     (initial?.foto ?? []).map((url) => ({ id: mkId(), type: "url", url })),
   );
 
   const [entries, setEntries] = useState(() => [makeEntry(0), makeEntry(1), makeEntry(2)]);
 
-  const updateEntry = useCallback((entryId, updater) => {
+  const updateEntry = useCallback<UpdateEntry>((entryId, updater) => {
     setEntries((prev) => prev.map((e) => (e.id === entryId ? updater(e) : e)));
   }, []);
   const removeEntry = useCallback(
-    (entryId) => setEntries((prev) => prev.filter((e) => e.id !== entryId)),
+    (entryId: string) => setEntries((prev) => prev.filter((e) => e.id !== entryId)),
     [],
   );
 
-  function addEditFiles(files) {
-    const newItems = files.map((file) => ({
+  function addEditFiles(files: File[]) {
+    const newItems: FotoItem[] = files.map((file) => ({
       id: mkId(),
       type: "ready",
       preview: URL.createObjectURL(file),
@@ -263,25 +322,25 @@ export default function SampelForm({ initial, onSave, onCancel, saving }) {
     });
   }
 
-  function handleSubmit(e) {
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (isEdit) {
       const resolvedUrls = editFotos
         .filter((f) => f.type === "url" || f.type === "done")
-        .map((f) => f.url);
-      onSave({ nama: nama.trim(), tanggal }, resolvedUrls);
+        .map((f) => f.url as string);
+      (onSave as EditSave)({ nama: nama.trim(), tanggal }, resolvedUrls);
     } else {
       const valid = entries.filter((en) => en.nama.trim());
       if (!valid.length) return;
       const dataArr = valid.map((en) => ({ nama: en.nama.trim(), tanggal: en.tanggal }));
       const urlsArr = valid.map((en) =>
-        en.fotos.filter((f) => f.type === "url" || f.type === "done").map((f) => f.url),
+        en.fotos.filter((f) => f.type === "url" || f.type === "done").map((f) => f.url as string),
       );
-      onSave(dataArr, urlsArr);
+      (onSave as CreateSave)(dataArr, urlsArr);
     }
   }
 
-  const isBusyFoto = (f) => f.type === "uploading" || f.type === "compressing";
+  const isBusyFoto = (f: FotoItem) => f.type === "uploading" || f.type === "compressing";
   const editUploading = editFotos.some(isBusyFoto);
   const createUploading = entries.some((en) => en.fotos.some(isBusyFoto));
   const isUploading = isEdit ? editUploading : createUploading;

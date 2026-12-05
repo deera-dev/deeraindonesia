@@ -1,7 +1,16 @@
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { useMemo, useState } from "react";
+import type { ProductLike } from "../utils";
 
-export default function RepeatPicker({ options, onSelect, onClose }) {
+export default function RepeatPicker({
+  options,
+  onSelect,
+  onClose,
+}: {
+  options: ProductLike[];
+  onSelect: (product: ProductLike) => void;
+  onClose: () => void;
+}) {
   const [q, setQ] = useState("");
   const list = useMemo(() => {
     const k = q.trim().toLowerCase();

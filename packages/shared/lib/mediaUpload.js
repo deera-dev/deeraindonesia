@@ -74,6 +74,11 @@ export async function compressImageIfNeeded(file, { onStatus } = {}) {
   };
 }
 
+/**
+ * @param {any} file
+ * @param {{kind?: "image" | "video", onProgress?: (pct: number) => void, onStatus?: (status: string, info?: object) => void}} [options]
+ * @returns {Promise<{url: string, originalSizeMB: number, compressedSizeMB: number, compressed: boolean}>}
+ */
 export async function uploadMedia(file, { kind = "image", onProgress, onStatus } = {}) {
   const validation = validateMedia(file, kind);
   onStatus?.("ready", { sizeMB: validation.sizeMB });

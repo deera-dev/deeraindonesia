@@ -1,5 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { useCreateCmtFullKirim } from "../hooks";
 import type { BahanKirimItem } from "../schema";
 import { newBahanItem } from "../utils";
@@ -13,12 +13,12 @@ export default function KirimBahanForm({ onClose }: { onClose: () => void }) {
   const [tanggalKirim, setTanggalKirim] = useState(() => new Date().toISOString().slice(0, 10));
   const [estimasiSelesai, setEstimasiSelesai] = useState("");
   const [catatan, setCatatan] = useState("");
-  const [bahan, setBahan] = useState<BahanKirimItem[]>([newBahanItem()]);
+  const [bahan, setBahan] = useState([newBahanItem()]);
 
-  const setItem = <K extends keyof BahanKirimItem>(i: number, k: K, v: BahanKirimItem[K]) =>
+  const setItem = (i: number, k: keyof BahanKirimItem, v: string) =>
     setBahan((p) => p.map((it, idx) => (idx === i ? { ...it, [k]: v } : it)));
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const cleanBahan = bahan.filter((b) => b.nama_bahan.trim() && Number(b.jumlah) > 0);
     if (cleanBahan.length === 0) {

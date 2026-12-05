@@ -1,9 +1,10 @@
-import { useState } from "react";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useState } from "react";
 import { useTogglePinned } from "../hooks";
+import type { Sampel } from "../schema";
 import Timeline from "./Timeline";
 
-export default function RiwayatModal({ sampel, onClose }) {
+export default function RiwayatModal({ sampel, onClose }: { sampel: Sampel; onClose: () => void }) {
   const togglePinned = useTogglePinned();
   const [pinning, setPinning] = useState(false);
 
@@ -13,7 +14,7 @@ export default function RiwayatModal({ sampel, onClose }) {
       await togglePinned(sampel.id, !sampel.pinned);
       toast.success(sampel.pinned ? "Pin dilepas" : "Ditandai penting ✓");
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     } finally {
       setPinning(false);
     }
@@ -53,7 +54,9 @@ export default function RiwayatModal({ sampel, onClose }) {
         </div>
 
         <div className="shrink-0 px-4 py-2 border-b border-skin-bdr-lt">
-          <p className="text-xs font-editorial tracking-[0.12em] uppercase text-skin-text3">Riwayat</p>
+          <p className="text-xs font-editorial tracking-[0.12em] uppercase text-skin-text3">
+            Riwayat
+          </p>
         </div>
 
         <div className="flex-1 overflow-hidden">

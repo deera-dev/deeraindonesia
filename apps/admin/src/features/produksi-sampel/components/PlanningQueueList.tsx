@@ -1,6 +1,7 @@
 import {
   closestCenter,
   DndContext,
+  type DragEndEvent,
   KeyboardSensor,
   PointerSensor,
   useSensor,
@@ -15,9 +16,25 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useEffect, useState } from "react";
-import SampelCard from "./SampelCard";
+import type { Sampel } from "../schema";
+import SampelCard, { type SampelCardHandlers } from "./SampelCard";
 
-function DragHandle({ attributes, listeners }) {
+type QueueHandlers = Pick<
+  SampelCardHandlers,
+  | "onEdit"
+  | "onEditPlan"
+  | "onReview"
+  | "onDelete"
+  | "onWoSampel"
+  | "onSampelJadi"
+  | "onApproveRepeat"
+  | "onOpenRiwayat"
+>;
+
+function DragHandle({
+  attributes,
+  listeners,
+}: Pick<ReturnType<typeof useSortable>, "attributes" | "listeners">) {
   return (
     <button
       type="button"
@@ -50,7 +67,7 @@ function PlanningQueueItem({
   onSampelJadi,
   onApproveRepeat,
   onOpenRiwayat,
-}) {
+}: QueueHandlers & { sampel: Sampel; index: number }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: sampel.id,
   });
@@ -115,7 +132,7 @@ export default function PlanningQueueList({
   onSampelJadi,
   onApproveRepeat,
   onOpenRiwayat,
-}) {
+}: QueueHandlers & { items: Sampel[]; onReorder: (orderedIds: string[]) => void }) {
   const [order, setOrder] = useState(items);
 
   useEffect(() => {
@@ -127,7 +144,7 @@ export default function PlanningQueueList({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  function handleDragEnd(event) {
+  function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const oldIndex = order.findIndex((s) => s.id === active.id);

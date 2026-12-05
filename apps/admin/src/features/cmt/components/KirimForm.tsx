@@ -1,17 +1,17 @@
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { useAvailablePotongan, useCreateKirimCmtJahit } from "../hooks";
 import type { JahitCardAvailable } from "../schema";
 
-interface Block {
+interface KirimBlock {
   kode_produk: string;
   nama_produk: string;
   cards: JahitCardAvailable[] | null;
   fetching: boolean;
 }
 
-function newBlock(): Block {
+function newBlock(): KirimBlock {
   return { kode_produk: "", nama_produk: "", cards: null, fetching: false };
 }
 
@@ -25,9 +25,9 @@ export default function KirimForm({ onClose }: { onClose: () => void }) {
   const [estimasiSelesai, setEstimasiSelesai] = useState("");
   const [hargaUpah, setHargaUpah] = useState("");
   const [catatan, setCatatan] = useState("");
-  const [blocks, setBlocks] = useState<Block[]>([newBlock()]);
+  const [blocks, setBlocks] = useState([newBlock()]);
 
-  const setBlock = (i: number, patch: Partial<Block>) =>
+  const setBlock = (i: number, patch: Partial<KirimBlock>) =>
     setBlocks((p) => p.map((b, idx) => (idx === i ? { ...b, ...patch } : b)));
 
   async function handleKodeChange(i: number, kode: string) {
@@ -46,7 +46,7 @@ export default function KirimForm({ onClose }: { onClose: () => void }) {
 
   const allCards = blocks.flatMap((b) => b.cards ?? []);
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (allCards.length === 0) {
       toast.error("Pilih minimal 1 kode yang punya potongan tersedia.");
@@ -161,7 +161,7 @@ export default function KirimForm({ onClose }: { onClose: () => void }) {
                       Tidak ada potongan tersedia untuk kode ini.
                     </p>
                   )}
-                  {!b.fetching && b.cards != null && b.cards.length > 0 && (
+                  {!b.fetching && b.cards && b.cards.length > 0 && (
                     <div className="space-y-0.5 text-[11px] text-skin-text3">
                       {b.cards.map((c) => (
                         <p key={c.id}>

@@ -2,8 +2,8 @@ import { useAuth } from "@deera/shared/features/auth/hooks";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
-import { useState } from "react";
-import ProduksiLayout from "../../../shared/components/ProduksiLayout";
+import { type ComponentType, type ReactNode, useState } from "react";
+import ProduksiLayoutRaw from "../../../shared/components/ProduksiLayout";
 import {
   useApproveRepeat,
   useCreatePlanning,
@@ -17,6 +17,14 @@ import {
   useUpdatePlanning,
   useUpdateSampel,
 } from "../hooks";
+import type {
+  BahanItemFoto,
+  Decision,
+  DecisionsMap,
+  PlanningEntry,
+  Sampel,
+  SampelMap,
+} from "../schema";
 import {
   buildReorderUpdates,
   distinctBahan,
@@ -24,6 +32,7 @@ import {
   filterByTab,
   fmtDate,
   nextPlanningUrutan,
+  type ProductLike,
   repeatCandidates,
   repeatFotoFor,
   sortPlanningQueue,
@@ -34,10 +43,27 @@ import PlanningQueueList from "./PlanningQueueList";
 import RepeatApproveModal from "./RepeatApproveModal";
 import RiwayatModal from "./RiwayatModal";
 import SampelCard from "./SampelCard";
+import type { SampelFormData } from "./SampelForm";
 import SampelForm from "./SampelForm";
 import WorkOrderModal from "./WorkOrderModal";
 
-function FormModal({ title, onClose, children }) {
+const ProduksiLayout = ProduksiLayoutRaw as unknown as ComponentType<{
+  title: string;
+  headerAction?: ReactNode;
+  children: ReactNode;
+}>;
+
+type SampelWithBatch = Sampel & { batch_id?: string | null };
+
+function FormModal({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
@@ -59,7 +85,15 @@ function FormModal({ title, onClose, children }) {
   );
 }
 
-function DecisionCard({ sampel, decision, onDecision }) {
+function DecisionCard({
+  sampel,
+  decision,
+  onDecision,
+}: {
+  sampel: Sampel;
+  decision: Decision;
+  onDecision: (dec: Decision) => void;
+}) {
   const fotos = sampel.foto ?? [];
   const inputCls =
     "w-full px-3 py-2 bg-skin-card border border-skin-bdr text-sm font-editorial text-skin-text placeholder:text-skin-text4 focus:outline-none transition resize-none";
@@ -143,7 +177,7 @@ function DecisionCard({ sampel, decision, onDecision }) {
           </label>
           <textarea
             rows={2}
-            value={decision.catatan}
+            value={decision.catatan ?? ""}
             onChange={(e) => onDecision({ ...decision, catatan: e.target.value })}
             placeholder="Kosongkan jika sesuai referensi..."
             className={inputCls + " focus:border-skin-accent"}
@@ -158,7 +192,7 @@ function DecisionCard({ sampel, decision, onDecision }) {
           </label>
           <textarea
             rows={2}
-            value={decision.alasan}
+            value={decision.alasan ?? ""}
             onChange={(e) => onDecision({ ...decision, alasan: e.target.value })}
             placeholder="Tuliskan alasan..."
             className={inputCls + " focus:border-red-400"}
@@ -173,7 +207,7 @@ function DecisionCard({ sampel, decision, onDecision }) {
           </label>
           <textarea
             rows={2}
-            value={decision.catatan}
+            value={decision.catatan ?? ""}
             onChange={(e) => onDecision({ ...decision, catatan: e.target.value })}
             placeholder="cth. tunggu konfirmasi bahan tambahan..."
             className={inputCls + " focus:border-amber-500"}
@@ -184,14 +218,27 @@ function DecisionCard({ sampel, decision, onDecision }) {
   );
 }
 
-function BatchApprovalModal({ batch, decisions, onDecision, onSave, onClose, loading }) {
+function BatchApprovalModal({
+  batch,
+  decisions,
+  onDecision,
+  onSave,
+  onClose,
+  loading,
+}: {
+  batch: Sampel[];
+  decisions: DecisionsMap;
+  onDecision: (sampelId: string, dec: Decision) => void;
+  onSave: (decs: DecisionsMap) => void;
+  onClose: () => void;
+  loading: boolean;
+}) {
   const [sharing, setSharing] = useState(false);
 
   const decidedCount = Object.values(decisions).filter((d) => d.choice !== null).length;
   const rejectWithoutAlasan = Object.values(decisions).some(
-    (d) => d.choice === "reject" && !d.alasan.trim(),
+    (d) => d.choice === "reject" && !(d.alasan ?? "").trim(),
   );
-  const canSave = decidedCount > 0 && !rejectWithoutAlasan;
 
   async function handleShare() {
     setSharing(true);
@@ -205,7 +252,7 @@ function BatchApprovalModal({ batch, decisions, onDecision, onSave, onClose, loa
       `❌ Tolak → dikembalikan dengan catatan`;
 
     try {
-      const files = [];
+      const files: File[] = [];
       for (const s of batch) {
         if (s.foto?.[0]) {
           try {
@@ -225,7 +272,8 @@ function BatchApprovalModal({ batch, decisions, onDecision, onSave, onClose, loa
         window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
       }
     } catch (err) {
-      if (err.name !== "AbortError") toast.error("Gagal berbagi: " + err.message);
+      if ((err as Error).name !== "AbortError")
+        toast.error("Gagal berbagi: " + (err as Error).message);
     } finally {
       setSharing(false);
     }
@@ -322,7 +370,17 @@ function BatchApprovalModal({ batch, decisions, onDecision, onSave, onClose, loa
   );
 }
 
-function DeleteModal({ sampel, onConfirm, onClose, loading }) {
+function DeleteModal({
+  sampel,
+  onConfirm,
+  onClose,
+  loading,
+}: {
+  sampel: Sampel;
+  onConfirm: () => void;
+  onClose: () => void;
+  loading: boolean;
+}) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       <div className="absolute inset-0" onClick={onClose} />
@@ -373,34 +431,35 @@ export default function ProduksiSampelPage() {
   const reorderPlanning = useReorderPlanning();
   const markSampelDibuat = useMarkSampelDibuat();
   const mundurStep = useMundurStep();
-  const [jadiTarget, setJadiTarget] = useState(null);
+  const [jadiTarget, setJadiTarget] = useState<Sampel | null>(null);
   const approveRepeat = useApproveRepeat();
   const setWoSelesai = useSetWoSelesai();
   const updatePlanning = useUpdatePlanning();
-  const [editPlanTarget, setEditPlanTarget] = useState(null);
-  const { products } = useProducts();
+  const [editPlanTarget, setEditPlanTarget] = useState<Sampel | null>(null);
+  const { products: rawProducts } = useProducts();
+  const products = (rawProducts ?? []) as unknown as ProductLike[];
   const saveBatchDecisions = useSaveBatchDecisions();
   const deleteSampelFn = useDeleteSampel();
 
   const [filter, setFilter] = useState("all");
   const [showForm, setShowForm] = useState(false);
   const [showPlanningForm, setShowPlanningForm] = useState(false);
-  const [editTarget, setEditTarget] = useState(null);
+  const [editTarget, setEditTarget] = useState<Sampel | null>(null);
   const [bahanFilter, setBahanFilter] = useState("");
-  const [repeatTarget, setRepeatTarget] = useState(null);
-  const [reviewBatch, setReviewBatch] = useState(null);
-  const [decisions, setDecisions] = useState({});
-  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [repeatTarget, setRepeatTarget] = useState<Sampel | null>(null);
+  const [reviewBatch, setReviewBatch] = useState<Sampel[] | null>(null);
+  const [decisions, setDecisions] = useState<DecisionsMap>({});
+  const [deleteTarget, setDeleteTarget] = useState<Sampel | null>(null);
   const [saving, setSaving] = useState(false);
-  const [historyTarget, setHistoryTarget] = useState(null);
-  const [workOrderTarget, setWorkOrderTarget] = useState(null);
+  const [historyTarget, setHistoryTarget] = useState<Sampel | null>(null);
+  const [workOrderTarget, setWorkOrderTarget] = useState<Sampel | null>(null);
 
-  async function handleSave(data, urls) {
+  async function handleSave(data: SampelFormData, urls: string[]) {
     setSaving(true);
     try {
       await updateSampel({
-        id: editTarget.id,
-        nomor: editTarget.nomor,
+        id: editTarget!.id,
+        nomor: editTarget!.nomor,
         nama: data.nama,
         tanggal: data.tanggal,
         foto: urls,
@@ -409,13 +468,18 @@ export default function ProduksiSampelPage() {
       setShowForm(false);
       setEditTarget(null);
     } catch (err) {
-      toast.error("Gagal menyimpan: " + err.message);
+      toast.error("Gagal menyimpan: " + (err as Error).message);
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleSavePlanning(entry, bahanFotoUrl, modelFotoUrls, bahanItems) {
+  async function handleSavePlanning(
+    entry: PlanningEntry,
+    bahanFotoUrl: string | null,
+    modelFotoUrls: string[],
+    bahanItems: BahanItemFoto[],
+  ) {
     setSaving(true);
     try {
       await createPlanning(
@@ -428,18 +492,23 @@ export default function ProduksiSampelPage() {
       toast.success("Planning dibuat ✓");
       setShowPlanningForm(false);
     } catch (err) {
-      toast.error("Gagal menyimpan: " + err.message);
+      toast.error("Gagal menyimpan: " + (err as Error).message);
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleUpdatePlanning(entry, _bahanFoto, modelFotoUrls, bahanItems) {
+  async function handleUpdatePlanning(
+    entry: PlanningEntry,
+    _bahanFoto: string | null,
+    modelFotoUrls: string[],
+    bahanItems: BahanItemFoto[],
+  ) {
     setSaving(true);
     try {
       await updatePlanning({
-        id: editPlanTarget.id,
-        nomor: editPlanTarget.nomor,
+        id: editPlanTarget!.id,
+        nomor: editPlanTarget!.nomor,
         nama: entry.nama,
         tanggal: entry.tanggal,
         modelFotoUrls,
@@ -448,56 +517,56 @@ export default function ProduksiSampelPage() {
       toast.success("Planning diperbarui ✓");
       setEditPlanTarget(null);
     } catch (err) {
-      toast.error("Gagal menyimpan: " + err.message);
+      toast.error("Gagal menyimpan: " + (err as Error).message);
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleReorderPlanning(orderedIds) {
+  async function handleReorderPlanning(orderedIds: string[]) {
     try {
       let finalIds = orderedIds;
       if (bahanFilter) {
         const shown = new Set(orderedIds);
         let k = 0;
         finalIds = sortPlanningQueue(sampels).map((sp) =>
-          shown.has(sp.id) ? orderedIds[k++] : sp.id,
+          shown.has(sp.id) ? (orderedIds[k++] as string) : sp.id,
         );
       }
       await reorderPlanning(buildReorderUpdates(finalIds));
     } catch (err) {
-      toast.error("Gagal menyimpan urutan: " + err.message);
+      toast.error("Gagal menyimpan urutan: " + (err as Error).message);
     }
   }
 
-  async function handleMundur(sampel) {
+  async function handleMundur(sampel: Sampel) {
     try {
       const step = await mundurStep(sampel);
       if (step) toast.success("Dikembalikan ke step sebelumnya ✓");
     } catch (err) {
-      toast.error("Gagal mengembalikan: " + err.message);
+      toast.error("Gagal mengembalikan: " + (err as Error).message);
     }
   }
 
-  async function handleSampelJadi(data, urls) {
+  async function handleSampelJadi(data: SampelFormData, urls: string[]) {
     setSaving(true);
     try {
       await markSampelDibuat({
-        id: jadiTarget.id,
-        nomor: jadiTarget.nomor,
-        nama: data.nama ?? jadiTarget.nama,
+        id: jadiTarget!.id,
+        nomor: jadiTarget!.nomor,
+        nama: data.nama ?? jadiTarget!.nama,
         foto: urls,
       });
       toast.success("Sampel jadi ✓ — menunggu approval");
       setJadiTarget(null);
     } catch (err) {
-      toast.error("Gagal menyimpan: " + err.message);
+      toast.error("Gagal menyimpan: " + (err as Error).message);
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleApproveRepeat(catatan) {
+  async function handleApproveRepeat(catatan: string) {
     if (!repeatTarget) return;
     setSaving(true);
     try {
@@ -509,37 +578,41 @@ export default function ProduksiSampelPage() {
       toast.success("Repeat disetujui ✓ — siap dibuatkan Work Order");
       setRepeatTarget(null);
     } catch (err) {
-      toast.error("Gagal menyimpan: " + err.message);
+      toast.error("Gagal menyimpan: " + (err as Error).message);
     } finally {
       setSaving(false);
     }
   }
 
-  function handleReviewClick(sampel) {
+  function handleReviewClick(sampel: SampelWithBatch) {
     const batch =
       sampel.status === "draft" && sampel.batch_id
-        ? sampels.filter((s) => s.batch_id === sampel.batch_id && s.status === "draft")
+        ? (sampels as SampelWithBatch[]).filter(
+            (s) => s.batch_id === sampel.batch_id && s.status === "draft",
+          )
         : [sampel];
     setReviewBatch(batch);
-    const dec = {};
+    const dec: DecisionsMap = {};
     batch.forEach((s) => {
       dec[s.id] = { choice: null, catatan: "", alasan: "" };
     });
     setDecisions(dec);
   }
 
-  function handleDecision(sampelId, dec) {
+  function handleDecision(sampelId: string, dec: Decision) {
     setDecisions((prev) => ({ ...prev, [sampelId]: dec }));
   }
 
-  async function handleBatchSave(decs) {
+  async function handleBatchSave(decs: DecisionsMap) {
     const toProcess = Object.entries(decs).filter(([, d]) => d.choice !== null);
 
     if (toProcess.length === 0) {
       toast.error("Pilih salah satu keputusan dulu");
       return;
     }
-    const emptyAlasan = toProcess.some(([, d]) => d.choice === "reject" && !d.alasan.trim());
+    const emptyAlasan = toProcess.some(
+      ([, d]) => d.choice === "reject" && !(d.alasan ?? "").trim(),
+    );
     if (emptyAlasan) {
       toast.error("Isi alasan penolakan yang masih kosong");
       return;
@@ -547,8 +620,8 @@ export default function ProduksiSampelPage() {
 
     setSaving(true);
     try {
-      const sampelMap = {};
-      reviewBatch.forEach((s) => {
+      const sampelMap: SampelMap = {};
+      reviewBatch!.forEach((s) => {
         sampelMap[s.id] = s;
       });
 
@@ -557,7 +630,7 @@ export default function ProduksiSampelPage() {
       const approved = toProcess.filter(([, d]) => d.choice === "approve").length;
       const ditahan = toProcess.filter(([, d]) => d.choice === "ditahan").length;
       const rejected = toProcess.filter(([, d]) => d.choice === "reject").length;
-      const parts = [];
+      const parts: string[] = [];
       if (approved) parts.push(`${approved} disetujui`);
       if (ditahan) parts.push(`${ditahan} ditahan`);
       if (rejected) parts.push(`${rejected} ditolak`);
@@ -566,31 +639,31 @@ export default function ProduksiSampelPage() {
       setReviewBatch(null);
       setDecisions({});
     } catch (err) {
-      toast.error("Gagal menyimpan: " + err.message);
+      toast.error("Gagal menyimpan: " + (err as Error).message);
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleWoSelesai(sampel, selesai) {
+  async function handleWoSelesai(sampel: Sampel, selesai: boolean) {
     try {
       await setWoSelesai(sampel, selesai);
       toast.success(
         selesai ? "Work Order selesai ✓ — dipindah ke tab Selesai" : "Dikembalikan ke Disetujui",
       );
     } catch (err) {
-      toast.error("Gagal menyimpan: " + err.message);
+      toast.error("Gagal menyimpan: " + (err as Error).message);
     }
   }
 
   async function handleDelete() {
     setSaving(true);
     try {
-      await deleteSampelFn(deleteTarget.id);
+      await deleteSampelFn(deleteTarget!.id);
       setDeleteTarget(null);
       toast.success("Sampel dihapus");
     } catch (err) {
-      toast.error("Gagal menghapus: " + err.message);
+      toast.error("Gagal menghapus: " + (err as Error).message);
     } finally {
       setSaving(false);
     }
@@ -789,7 +862,6 @@ export default function ProduksiSampelPage() {
           onDelete={setDeleteTarget}
           onWoSampel={setWorkOrderTarget}
           onSampelJadi={setJadiTarget}
-          onMundur={handleMundur}
           onApproveRepeat={setRepeatTarget}
           onOpenRiwayat={setHistoryTarget}
         />
