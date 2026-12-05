@@ -18,7 +18,7 @@ export interface TransferDraft {
   fromLoc?: string;
   toLoc?: string;
   notes?: string;
-  selected?: unknown[];
+  selected?: Record<string, number>;
   useCustomToLoc?: boolean;
   customToLocText?: string;
 }

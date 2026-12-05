@@ -3,7 +3,17 @@
 // lokasi gampang ke-klik tidak sengaja (apalagi di HP), bisa diam2 ganti
 // lokasi padahal barang sudah dipilih. Dipakai dari TransferForm.jsx,
 // bukan window.confirm (lihat CLAUDE.md §13).
-export default function LocationChangeConfirmModal({ title, description, onConfirm, onCancel }) {
+export default function LocationChangeConfirmModal({
+  title,
+  description,
+  onConfirm,
+  onCancel,
+}: {
+  title: string;
+  description: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 backdrop-blur-sm px-4">
       <div className="absolute inset-0" onClick={onCancel} />

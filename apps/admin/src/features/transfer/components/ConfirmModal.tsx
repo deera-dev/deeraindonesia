@@ -1,7 +1,26 @@
+import type { Transfer, TransferItem } from "@deera/shared/features/transfers/schema";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { useState } from "react";
 
-function formatDate(iso) {
+const LOC_LABELS: Record<string, string | undefined> = LOCATION_LABELS;
+
+export type ConfirmType = "approve" | "reject" | "delete" | "surat_jalan";
+
+interface ConfirmConfig {
+  title: string;
+  icon: string;
+  iconBg: string;
+  headerBg: string;
+  confirmText: string;
+  confirmCls: string;
+  cancelText: string;
+  desc: (t: Transfer) => string;
+  hasReason?: boolean;
+}
+
+const sumQty = (s: number, i: TransferItem) => s + i.qty;
+
+function formatDate(iso: string | null | undefined) {
   if (!iso) return "-";
   return new Date(iso).toLocaleDateString("id-ID", {
     day: "numeric",
@@ -10,7 +29,7 @@ function formatDate(iso) {
   });
 }
 
-const CONFIG = {
+const CONFIG: Record<ConfirmType, ConfirmConfig> = {
   approve: {
     title: "Konfirmasi",
     icon: "✓",
@@ -19,9 +38,9 @@ const CONFIG = {
     confirmText: "Setuju",
     confirmCls: "bg-green-700 hover:bg-green-800 text-white",
     cancelText: "Batal",
-    desc: (t) => {
-      const totalQty = (t.items ?? []).reduce((s, i) => s + i.qty, 0);
-      return `Stok akan <strong>dipindah sekarang</strong> dari <strong>${LOCATION_LABELS[t.from_location]}</strong> ke <strong>${LOCATION_LABELS[t.to_location]}</strong>. Total <strong>${totalQty} pcs</strong>. Aksi ini tidak bisa dibatalkan.`;
+    desc: (t: Transfer) => {
+      const totalQty = (t.items ?? []).reduce(sumQty, 0);
+      return `Stok akan <strong>dipindah sekarang</strong> dari <strong>${LOC_LABELS[t.from_location]}</strong> ke <strong>${LOC_LABELS[t.to_location]}</strong>. Total <strong>${totalQty} pcs</strong>. Aksi ini tidak bisa dibatalkan.`;
     },
   },
   reject: {
@@ -32,7 +51,7 @@ const CONFIG = {
     confirmText: "Tolak",
     confirmCls: "bg-red-600 hover:bg-red-700 text-white",
     cancelText: "Batal",
-    desc: (t) =>
+    desc: (t: Transfer) =>
       `Transfer <strong>${t.transfer_no}</strong> akan ditolak. Stok tidak berubah. Masukkan alasan penolakan (opsional):`,
     hasReason: true,
   },
@@ -44,7 +63,7 @@ const CONFIG = {
     confirmText: "Hapus",
     confirmCls: "bg-red-600 hover:bg-red-700 text-white",
     cancelText: "Batal",
-    desc: (t) => `Transfer ini akan dihapus permanen dan tidak dapat dibatalkan.`,
+    desc: () => `Transfer ini akan dihapus permanen dan tidak dapat dibatalkan.`,
   },
   surat_jalan: {
     title: "Buat Surat Jalan",
@@ -54,26 +73,40 @@ const CONFIG = {
     confirmText: "Simpan",
     confirmCls: "bg-skin-accent hover:bg-skin-accent-hover text-skin-on-accent",
     cancelText: "Ubah",
-    desc: (t) => {
-      const totalQty = (t.items ?? []).reduce((s, i) => s + i.qty, 0);
+    desc: (t: Transfer) => {
+      const totalQty = (t.items ?? []).reduce(sumQty, 0);
       const rows = (t.items ?? [])
         .slice(0, 5)
-        .map((i) => `${i.kode} ${i.size}${i.warna ? ` (${i.warna})` : ""}: ${i.qty} pcs`)
+        .map(
+          (i: TransferItem) => `${i.kode} ${i.size}${i.warna ? ` (${i.warna})` : ""}: ${i.qty} pcs`,
+        )
         .join("<br/>");
       const more = (t.items ?? []).length > 5 ? `<br/>+ ${t.items.length - 5} item lainnya` : "";
-      return `Dari <strong>${LOCATION_LABELS[t.from_location]}</strong> ke <strong>${LOCATION_LABELS[t.to_location]}</strong>.<br/>Total <strong>${totalQty} pcs</strong>.<br/><br/>${rows}${more}`;
+      return `Dari <strong>${LOC_LABELS[t.from_location]}</strong> ke <strong>${LOC_LABELS[t.to_location]}</strong>.<br/>Total <strong>${totalQty} pcs</strong>.<br/><br/>${rows}${more}`;
     },
   },
 };
 
-export default function ConfirmModal({ type, transfer, onConfirm, onCancel, loading }) {
+export default function ConfirmModal({
+  type,
+  transfer,
+  onConfirm,
+  onCancel,
+  loading,
+}: {
+  type: ConfirmType | null;
+  transfer: Transfer | null;
+  onConfirm: (opts?: { reason: string }) => void;
+  onCancel: () => void;
+  loading?: boolean;
+}) {
   const [reason, setReason] = useState("");
 
   if (!transfer || !type) return null;
   const cfg = CONFIG[type];
   if (!cfg) return null;
 
-  const totalQty = (transfer.items ?? []).reduce((s, i) => s + i.qty, 0);
+  const totalQty = (transfer.items ?? []).reduce(sumQty, 0);
 
   function handleConfirm() {
     if (cfg.hasReason) {
@@ -120,11 +153,11 @@ export default function ConfirmModal({ type, transfer, onConfirm, onCancel, load
           {(type === "approve" || type === "surat_jalan") && (
             <div className="bg-skin-raised border border-skin-bdr px-4 py-3 flex items-center justify-between mb-4 text-sm">
               <span className="font-semibold text-skin-text">
-                {LOCATION_LABELS[transfer.from_location]}
+                {LOC_LABELS[transfer.from_location]}
               </span>
               <span className="text-skin-accent-text font-bold text-lg">→</span>
               <span className="font-semibold text-skin-text">
-                {LOCATION_LABELS[transfer.to_location]}
+                {LOC_LABELS[transfer.to_location]}
               </span>
               <span className="text-skin-text3 text-xs ml-2">{totalQty} pcs</span>
             </div>
