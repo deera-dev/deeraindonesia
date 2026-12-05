@@ -1,18 +1,26 @@
 import { useMemo, useState } from "react";
+import type { Toko } from "../../ngorder/schema";
 import { fmtTanggalRange, localDateStr, tripsInMonth, tripsOnDate, useTripsQuery } from "../hooks";
+import type { Trip } from "../schema";
 import JadwalKalender from "./JadwalKalender";
 import TripCard from "./TripCard";
 import TripDetailModal from "./TripDetailModal";
 import TripFormModal from "./TripFormModal";
 
-export default function JadwalTab({ tokoList, daerahOptions }) {
+export default function JadwalTab({
+  tokoList,
+  daerahOptions,
+}: {
+  tokoList: Toko[];
+  daerahOptions: string[];
+}) {
   const { data: trips = [], isLoading, isError, error } = useTripsQuery();
   const now = new Date();
   const [cursor, setCursor] = useState({ year: now.getFullYear(), month: now.getMonth() });
-  const [selectedDate, setSelectedDate] = useState(null);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState(null);
-  const [openId, setOpenId] = useState(null);
+  const [editing, setEditing] = useState<Trip | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const shown = useMemo(
     () =>
@@ -22,7 +30,7 @@ export default function JadwalTab({ tokoList, daerahOptions }) {
     [trips, selectedDate, cursor],
   );
 
-  function shiftMonth(delta) {
+  function shiftMonth(delta: number) {
     const d = new Date(cursor.year, cursor.month + delta, 1);
     setCursor({ year: d.getFullYear(), month: d.getMonth() });
     setSelectedDate(null);
@@ -33,7 +41,7 @@ export default function JadwalTab({ tokoList, daerahOptions }) {
     setSelectedDate(localDateStr());
   }
 
-  function openForm(trip = null) {
+  function openForm(trip: Trip | null = null) {
     setEditing(trip);
     setFormOpen(true);
   }
@@ -42,7 +50,7 @@ export default function JadwalTab({ tokoList, daerahOptions }) {
     <div className="px-4 pt-4 md:px-8 xl:px-10 2xl:px-12 space-y-3">
       {isError && (
         <p className="text-sm text-red-500 text-center">
-          Gagal memuat jadwal ({error?.message ?? "error"}). Pastikan migrasi
+          Gagal memuat jadwal ({(error as Error)?.message ?? "error"}). Pastikan migrasi
           20261004_ngorder_jadwal.sql sudah dijalankan.
         </p>
       )}

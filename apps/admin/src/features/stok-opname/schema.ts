@@ -42,12 +42,15 @@ export interface SaveStokOpnameParams {
 
 export interface OverflowAdjustment {
   warna: string;
+  gudang_from: number;
   gudang_to: number;
 }
 
 export interface OverflowSizePlan {
   size: string;
   adjustments: OverflowAdjustment[];
+  take_total: number;
+  unresolved: number;
 }
 
 export interface OverflowPlan {

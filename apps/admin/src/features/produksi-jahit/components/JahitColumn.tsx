@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import type { JahitCard as JahitCardType, KodeGroup } from "../schema";
 import { groupCardsByKode } from "../utils";
 import JahitCard from "./JahitCard";
 
@@ -9,6 +10,16 @@ export default function JahitColumn({
   onPrintGroup,
   onMarkGroupDone,
   ...cardHandlers
+}: {
+  label: string;
+  cards: JahitCardType[];
+  active?: boolean;
+  onPrintGroup?: (cards: JahitCardType[]) => void;
+  onMarkGroupDone?: (group: KodeGroup) => void;
+  onUnassign?: (card: JahitCardType) => void;
+  onMarkDone?: (card: JahitCardType) => void;
+  onPrint?: (card: JahitCardType) => void;
+  onReceive?: (card: JahitCardType) => void;
 }) {
   const groups = useMemo(() => groupCardsByKode(cards), [cards]);
 

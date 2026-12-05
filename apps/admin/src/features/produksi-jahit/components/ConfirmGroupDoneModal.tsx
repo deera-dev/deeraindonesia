@@ -1,4 +1,16 @@
-export default function ConfirmGroupDoneModal({ group, busy, onConfirm, onClose }) {
+import type { KodeGroup } from "../schema";
+
+export default function ConfirmGroupDoneModal({
+  group,
+  busy,
+  onConfirm,
+  onClose,
+}: {
+  group: KodeGroup;
+  busy: boolean;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
   return (
     <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={busy ? undefined : onClose} />

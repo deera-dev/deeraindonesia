@@ -7,6 +7,7 @@ import {
   useUpdateTripMutation,
   validateTrip,
 } from "../hooks";
+import type { Trip, TripStatus } from "../schema";
 import ChipInput from "./ChipInput";
 
 const INPUT =
@@ -19,15 +20,21 @@ export default function TripFormModal({
   defaultDate = null,
   onClose,
   onSaved,
+}: {
+  initial?: Trip | null;
+  daerahOptions?: string[];
+  defaultDate?: string | null;
+  onClose: () => void;
+  onSaved?: (trip: Trip) => void;
 }) {
   const today = defaultDate ?? localDateStr();
   const [nama, setNama] = useState(initial?.nama ?? "");
   const [mulai, setMulai] = useState(initial?.tanggal_mulai ?? today);
   const [selesai, setSelesai] = useState(initial?.tanggal_selesai ?? today);
-  const [daerah, setDaerah] = useState(initial?.daerah ?? []);
-  const [peserta, setPeserta] = useState(initial?.peserta ?? []);
+  const [daerah, setDaerah] = useState<string[]>(initial?.daerah ?? []);
+  const [peserta, setPeserta] = useState<string[]>(initial?.peserta ?? []);
   const [modal, setModal] = useState(initial?.modal_awal ? String(initial.modal_awal) : "");
-  const [status, setStatus] = useState(initial?.status ?? "rencana");
+  const [status, setStatus] = useState<TripStatus>(initial?.status ?? "rencana");
   const [catatan, setCatatan] = useState(initial?.catatan ?? "");
   const [error, setError] = useState("");
 
@@ -35,7 +42,7 @@ export default function TripFormModal({
   const updateMutation = useUpdateTripMutation();
   const saving = createMutation.isPending || updateMutation.isPending;
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const input = {
       nama,
@@ -60,7 +67,7 @@ export default function TripFormModal({
       onSaved?.(row);
       onClose();
     } catch (err) {
-      setError(err.message ?? "Gagal menyimpan.");
+      setError((err as Error).message ?? "Gagal menyimpan.");
     }
   }
 
@@ -146,7 +153,11 @@ export default function TripFormModal({
             </div>
             <div>
               <label className={LABEL}>Status</label>
-              <select value={status} onChange={(e) => setStatus(e.target.value)} className={INPUT}>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value as TripStatus)}
+                className={INPUT}
+              >
                 {TRIP_STATUSES.map((s) => (
                   <option key={s} value={s}>
                     {TRIP_STATUS_LABEL[s]}
@@ -158,7 +169,7 @@ export default function TripFormModal({
           <div>
             <label className={LABEL}>Catatan</label>
             <textarea
-              value={catatan}
+              value={catatan ?? ""}
               onChange={(e) => setCatatan(e.target.value)}
               rows={2}
               className={INPUT + " resize-none"}

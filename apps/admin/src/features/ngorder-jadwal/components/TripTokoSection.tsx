@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
+import type { Toko } from "../../ngorder/schema";
 import { addTokoToTrip, groupTripToko, removeTokoFromTrip } from "../hooks";
+import type { Trip, TripOpenRow, UpdateTripPatch } from "../schema";
 import TripTokoRow from "./TripTokoRow";
 
 export default function TripTokoSection({
@@ -9,9 +11,16 @@ export default function TripTokoSection({
   onToggleVisited,
   opens = [],
   onSaveNoHp,
+}: {
+  trip: Trip;
+  tokoList: Toko[];
+  save: (patch: UpdateTripPatch) => void;
+  onToggleVisited: (tokoId: string) => void;
+  opens?: TripOpenRow[];
+  onSaveNoHp?: (tokoId: string, value: string) => Promise<void>;
 }) {
   const [search, setSearch] = useState("");
-  const [opened, setOpened] = useState({});
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
   const list = trip.toko ?? [];
 
   const groups = useMemo(() => groupTripToko(trip.toko ?? [], tokoList), [trip.toko, tokoList]);

@@ -1,5 +1,5 @@
-export default function GuideCard({ onDismiss }) {
-  const steps = [
+export default function GuideCard({ onDismiss }: { onDismiss: () => void }) {
+  const steps: Array<[string, string, string]> = [
     ["1", "Pilih lokasi", "Hitung satu lokasi dulu — Gudang, Cideng, atau Tegal."],
     [
       "2",

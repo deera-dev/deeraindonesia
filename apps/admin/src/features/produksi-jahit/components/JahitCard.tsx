@@ -1,3 +1,4 @@
+import type { JahitCard as JahitCardType } from "../schema";
 import { cardWarnaLabel } from "../utils";
 
 export default function JahitCard({
@@ -7,6 +8,13 @@ export default function JahitCard({
   onMarkDone,
   onPrint,
   onReceive,
+}: {
+  card: JahitCardType;
+  showKode?: boolean;
+  onUnassign?: (card: JahitCardType) => void;
+  onMarkDone?: (card: JahitCardType) => void;
+  onPrint?: (card: JahitCardType) => void;
+  onReceive?: (card: JahitCardType) => void;
 }) {
   const tukangPotong = card.produksi_batch?.tukang_potong_nama;
 
@@ -67,14 +75,14 @@ export default function JahitCard({
           </p>
           <button
             type="button"
-            onClick={() => onMarkDone(card)}
+            onClick={() => onMarkDone?.(card)}
             className="w-full py-2 text-xs font-editorial tracking-[0.12em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition"
           >
             → Tandai Selesai
           </button>
           <button
             type="button"
-            onClick={() => onUnassign(card)}
+            onClick={() => onUnassign?.(card)}
             className="text-[11px] font-editorial text-red-400 hover:text-red-500 transition"
           >
             ↩ Batalkan Terima

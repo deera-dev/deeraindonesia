@@ -11,6 +11,7 @@ import {
   useReceiveCard,
   useUnassignCard,
 } from "../hooks";
+import type { JahitCard, KodeGroup } from "../schema";
 import { filterCards, groupByStatus, parseJahitQr, STATUS_COLUMNS } from "../utils";
 import ConfirmGroupDoneModal from "./ConfirmGroupDoneModal";
 import JahitColumn from "./JahitColumn";
@@ -29,16 +30,16 @@ export default function ProduksiJahitPage() {
   const { markCardsDone, marking } = useMarkCardsDone();
 
   const [search, setSearch] = useState("");
-  const [printTarget, setPrintTarget] = useState(null);
-  const [printGroupTarget, setPrintGroupTarget] = useState(null);
+  const [printTarget, setPrintTarget] = useState<JahitCard | null>(null);
+  const [printGroupTarget, setPrintGroupTarget] = useState<JahitCard[] | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
-  const [receiveTarget, setReceiveTarget] = useState(null);
-  const [groupDoneTarget, setGroupDoneTarget] = useState(null);
-  const [activeStatus, setActiveStatus] = useState(STATUS_COLUMNS[0].key);
+  const [receiveTarget, setReceiveTarget] = useState<JahitCard | null>(null);
+  const [groupDoneTarget, setGroupDoneTarget] = useState<KodeGroup | null>(null);
+  const [activeStatus, setActiveStatus] = useState(STATUS_COLUMNS[0]!.key);
 
   const groups = useMemo(() => groupByStatus(filterCards(cards, search)), [cards, search]);
 
-  async function handleScanResult(text) {
+  async function handleScanResult(text: string) {
     setScannerOpen(false);
     const cardId = parseJahitQr(text);
     if (!cardId) {
@@ -53,46 +54,57 @@ export default function ProduksiJahitPage() {
       }
       setReceiveTarget(card);
     } catch (err) {
-      toast.error("Gagal ambil data kartu: " + err.message);
+      toast.error("Gagal ambil data kartu: " + (err as Error).message);
     }
   }
 
-  async function handleReceiveConfirm({ cardId, karyawanId, karyawanNama, qty }) {
+  async function handleReceiveConfirm({
+    cardId,
+    karyawanId,
+    karyawanNama,
+    qty,
+  }: {
+    cardId: string;
+    karyawanId: string;
+    karyawanNama: string;
+    qty: number;
+  }) {
     try {
       await receive({
         cardId,
         karyawanId,
         karyawanNama,
         qty,
-        kode: receiveTarget?.kode_produk,
-        nama: receiveTarget?.nama_produk,
+        kode: receiveTarget?.kode_produk as string,
+        nama: receiveTarget?.nama_produk as string,
       });
       toast.success(`Kartu diterima dari ${karyawanNama}.`);
       setReceiveTarget(null);
     } catch (err) {
-      toast.error("Gagal terima setoran: " + err.message);
+      toast.error("Gagal terima setoran: " + (err as Error).message);
     }
   }
 
-  async function handleUnassign(card) {
+  async function handleUnassign(card: JahitCard) {
     try {
       await unassignCard({ cardId: card.id, kode: card.kode_produk, nama: card.nama_produk });
     } catch (err) {
-      toast.error("Gagal batalkan terima: " + err.message);
+      toast.error("Gagal batalkan terima: " + (err as Error).message);
     }
   }
 
-  async function handleMarkDone(card) {
+  async function handleMarkDone(card: JahitCard) {
     try {
       await markCardDone({ cardId: card.id, kode: card.kode_produk, nama: card.nama_produk });
       toast.success(`${card.kode_produk} ditandai selesai.`);
     } catch (err) {
-      toast.error("Gagal tandai selesai: " + err.message);
+      toast.error("Gagal tandai selesai: " + (err as Error).message);
     }
   }
 
   async function handleGroupDone() {
     const group = groupDoneTarget;
+    if (!group) return;
     try {
       await markCardsDone({
         cardIds: group.cards.map((c) => c.id),
@@ -102,7 +114,7 @@ export default function ProduksiJahitPage() {
       toast.success(`${group.kode}: ${group.cards.length} kartu ditandai selesai.`);
       setGroupDoneTarget(null);
     } catch (err) {
-      toast.error("Gagal tandai selesai: " + err.message);
+      toast.error("Gagal tandai selesai: " + (err as Error).message);
     }
   }
 
@@ -114,7 +126,7 @@ export default function ProduksiJahitPage() {
   };
 
   return (
-    <ProduksiLayout title="Kanban Jahit">
+    <ProduksiLayout title="Kanban Jahit" headerAction={null}>
       <div className="">
         <button
           type="button"
@@ -154,7 +166,10 @@ export default function ProduksiJahitPage() {
                       : "border-transparent text-skin-text3 hover:text-skin-text"
                   }`}
                 >
-                  {label} <span className="text-skin-text4">({groups[key]?.length ?? 0})</span>
+                  {label}{" "}
+                  <span className="text-skin-text4">
+                    ({(groups as Record<string, JahitCard[]>)[key]?.length ?? 0})
+                  </span>
                 </button>
               ))}
             </div>
@@ -164,7 +179,7 @@ export default function ProduksiJahitPage() {
                 <JahitColumn
                   key={key}
                   label={label}
-                  cards={groups[key]}
+                  cards={(groups as Record<string, JahitCard[]>)[key] ?? []}
                   active={activeStatus === key}
                   onPrintGroup={setPrintGroupTarget}
                   onMarkGroupDone={key === "belum_diterima" ? setGroupDoneTarget : undefined}

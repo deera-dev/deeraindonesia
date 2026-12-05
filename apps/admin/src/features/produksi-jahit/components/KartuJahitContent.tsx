@@ -1,3 +1,4 @@
+import type { JahitCard } from "../schema";
 import { fmtDate } from "../utils";
 
 export const CARD_W_MM = 58;
@@ -12,7 +13,7 @@ const NOTE_LINES = [
   "Kartu wajib disertakan saat penyetoran hasil jahit.",
 ];
 
-function FieldRow({ children }) {
+function FieldRow({ children }: { children: React.ReactNode }) {
   return (
     <div style={{ display: "flex", gap: "4mm", marginBottom: "1.6mm", overflow: "hidden" }}>
       {children}
@@ -20,7 +21,17 @@ function FieldRow({ children }) {
   );
 }
 
-function FieldInline({ label, value, underline = false, wide = false }) {
+function FieldInline({
+  label,
+  value,
+  underline = false,
+  wide = false,
+}: {
+  label: string;
+  value: string;
+  underline?: boolean;
+  wide?: boolean;
+}) {
   return (
     <div
       style={{
@@ -54,7 +65,13 @@ function FieldInline({ label, value, underline = false, wide = false }) {
   );
 }
 
-export default function KartuJahitContent({ card, qrDataUrl }) {
+export default function KartuJahitContent({
+  card,
+  qrDataUrl,
+}: {
+  card: JahitCard & { tukangPotongNama?: string | null };
+  qrDataUrl?: string;
+}) {
   const tukangPotong = card.tukangPotongNama ?? card.produksi_batch?.tukang_potong_nama ?? "";
   const tanggalProduksi = fmtDate(card.produksi_batch?.tanggal_produksi);
 

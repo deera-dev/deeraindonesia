@@ -1,14 +1,32 @@
 import { useState } from "react";
+import type { JahitCard, KaryawanJahit } from "../schema";
 import { cardWarnaLabel } from "../utils";
 
-export default function ReceiveCardModal({ card, karyawanList, onConfirm, onClose, receiving }) {
+export default function ReceiveCardModal({
+  card,
+  karyawanList,
+  onConfirm,
+  onClose,
+  receiving,
+}: {
+  card: JahitCard;
+  karyawanList: KaryawanJahit[];
+  onConfirm: (params: {
+    cardId: string;
+    karyawanId: string;
+    karyawanNama: string;
+    qty: number;
+  }) => void;
+  onClose: () => void;
+  receiving: boolean;
+}) {
   const [karyawanId, setKaryawanId] = useState(card.karyawan_id ?? "");
   const [jumlah, setJumlah] = useState(String(card.qty ?? ""));
 
   const jumlahNum = Number(jumlah) || 0;
   const beda = jumlahNum !== (Number(card.qty) || 0);
 
-  function handleSubmit(e) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!karyawanId || jumlahNum <= 0) return;
     const karyawan = karyawanList.find((k) => k.id === karyawanId);

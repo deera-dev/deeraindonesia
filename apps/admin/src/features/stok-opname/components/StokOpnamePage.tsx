@@ -15,6 +15,7 @@ import {
   useStokOpnameSession,
   useStokWarnaAll,
 } from "../hooks";
+import type { ChangedMap, LocKey } from "../schema";
 import {
   applyOverflowPlan,
   blockingOver,
@@ -25,7 +26,6 @@ import {
   dikerjakanKey,
   fillMissingStokRows,
   LOC_TABS,
-  LOCS,
   locLabelOf,
   pendingWarnaPcs,
   productLocTotal,
@@ -38,17 +38,22 @@ import GuideCard from "./GuideCard";
 import OverflowConfirm from "./OverflowConfirm";
 import ProductCountSheet from "./ProductCountSheet";
 
-const FILTERS = [
+const FILTERS: Array<[string, string]> = [
   ["semua", "Semua"],
   ["belum", "Belum"],
   ["sudah", "Sudah"],
   ["beda", "Beda buku"],
 ];
 
-const STATUS_UI = {
+const STATUS_UI: Record<"belum" | "sudah", [string, string]> = {
   belum: ["Belum dihitung", "text-skin-text2 border-skin-bdr"],
   sudah: ["✓ Sudah dihitung", "text-emerald-600 border-emerald-500/50"],
 };
+
+interface ConfirmAsk {
+  take: number;
+  resolve: (ok: boolean) => void;
+}
 
 export default function StokOpnamePage() {
   const { products, loading: prodLoading } = useProducts();
@@ -58,7 +63,7 @@ export default function StokOpnamePage() {
   const saveStokOpname = useSaveStokOpname();
   const planOverflow = usePlanOpnameOverflow();
   const checkSemua = useCheckStokSemua();
-  const [confirmAsk, setConfirmAsk] = useState(null);
+  const [confirmAsk, setConfirmAsk] = useState<ConfirmAsk | null>(null);
   const {
     loc,
     counted,
@@ -72,27 +77,28 @@ export default function StokOpnamePage() {
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("semua");
-  const [openKode, setOpenKode] = useState(null);
+  const [openKode, setOpenKode] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [showPindahStok, setShowPindahStok] = useState(false);
 
   const locTotals = useMemo(() => {
-    const t = { gudang: 0, cideng: 0, tegalgubug: 0, ngorder: 0 };
-    for (const r of stokRows) for (const k of Object.keys(t)) t[k] += r[k] ?? 0;
-    return { ...t, semua: t.gudang + t.cideng + t.tegalgubug + t.ngorder };
+    const t: Record<string, number> = { gudang: 0, cideng: 0, tegalgubug: 0, ngorder: 0 };
+    for (const r of stokRows)
+      for (const k of Object.keys(t)) t[k] = (t[k] ?? 0) + (r[k as LocKey] ?? 0);
+    return { ...t, semua: t.gudang! + t.cideng! + t.tegalgubug! + t.ngorder! };
   }, [stokRows]);
 
   const stokByKode = useMemo(() => {
-    const map = {};
+    const map: Record<string, typeof stokRows> = {};
     for (const row of stokRows) (map[row.kode] ??= []).push(row);
     for (const p of products ?? []) map[p.kode] = fillMissingStokRows(p, map[p.kode] ?? []);
-    for (const kode of Object.keys(map)) map[kode] = sortRows(map[kode]);
+    for (const kode of Object.keys(map)) map[kode] = sortRows(map[kode]!);
     return map;
   }, [stokRows, products]);
   const allStokRows = useMemo(() => Object.values(stokByKode).flat(), [stokByKode]);
 
   const dikerjakanMap = useMemo(() => {
-    const map = {};
+    const map: Record<string, number> = {};
     for (const r of dikerjakanRows) map[dikerjakanKey(r.kode, r.size)] = r.total_dikerjakan;
     return map;
   }, [dikerjakanRows]);
@@ -103,7 +109,7 @@ export default function StokOpnamePage() {
   const visible = sorted.filter((p) => {
     if (q && !p.kode.toLowerCase().includes(q) && !(p.nama ?? "").toLowerCase().includes(q))
       return false;
-    const st = productStatus(locCounted[p.kode]);
+    const st = productStatus(!!locCounted[p.kode]);
     if (filter === "beda") return bukuCompare(buku, p.kode, stokByKode[p.kode] ?? [])?.selisih;
     return filter === "semua" || st === filter;
   });
@@ -117,14 +123,14 @@ export default function StokOpnamePage() {
       )?.kode
     : null;
 
-  function previewOverflow(changed) {
-    const changes = buildOverflowChanges(changed, allStokRows, loc);
+  function previewOverflow(changed: ChangedMap) {
+    const changes = buildOverflowChanges(changed, allStokRows, loc as LocKey);
     // Ngorder = stok tersendiri, sama seperti Gudang — tidak pernah
     // otomatis mengambil dari lokasi lain.
     if (loc === "gudang" || loc === "ngorder" || changes.length === 0) {
       return Promise.resolve({ overflow: false, sizes: [] });
     }
-    return planOverflow({ kode: openKode, loc, changes });
+    return planOverflow({ kode: openKode as string, loc: loc as string, changes });
   }
 
   // Stok Opname adalah kebenaran lapangan — TIDAK PERNAH diblokir oleh
@@ -132,50 +138,58 @@ export default function StokOpnamePage() {
   // belum lengkap/salah input, sedangkan hasil hitung fisik admin adalah
   // sumber kebenaran). Kalau hasilnya "melebihi produksi", itu sinyal utk
   // admin cek data produksi/buku potongan — bukan alasan menolak simpan.
-  async function handleSubmitSemua({ changed }) {
+  async function handleSubmitSemua({ changed }: { changed: ChangedMap }) {
     try {
       if (Object.keys(changed).length > 0) {
         const chk = await checkSemua({
-          kode: openKode,
+          kode: openKode as string,
           rows: changedToFullRows(changed, allStokRows),
         });
         const over = blockingOver(chk?.over, changed, allStokRows);
         if (over.length > 0) {
-          const o = over[0];
+          const o = over[0]!;
           toast.error(
             `Perhatian: ${o.size} stok ${o.total_after} + terjual ${o.sold} melebihi produksi ${o.produced} (lebih ${o.excess}). Tetap disimpan — cek data produksi/buku potongan.`,
           );
         }
         await saveStokOpname({ changed, stokRows: allStokRows });
       }
-      markCounted("semua", openKode, 0);
+      markCounted("semua", openKode as string, 0);
       toast.success(`${openKode} tersimpan (semua lokasi)`);
       setOpenKode(null);
     } catch (err) {
-      toast.error("Gagal simpan: " + err.message);
+      toast.error("Gagal simpan: " + (err as Error).message);
     }
   }
 
-  async function handleSubmit({ changed: changedInput, selisih, next }) {
+  async function handleSubmit({
+    changed: changedInput,
+    selisih,
+    next,
+  }: {
+    changed: ChangedMap;
+    selisih: number;
+    next: boolean;
+  }) {
     try {
       let changed = changedInput;
       const plan = await previewOverflow(changed);
       if (plan.overflow) {
         const take = plan.sizes.reduce((s, z) => s + Number(z.take_total || 0), 0);
-        const ok = await new Promise((resolve) => setConfirmAsk({ take, resolve }));
+        const ok = await new Promise<boolean>((resolve) => setConfirmAsk({ take, resolve }));
         setConfirmAsk(null);
         if (!ok) return;
-        changed = applyOverflowPlan(changed, plan, allStokRows, openKode);
+        changed = applyOverflowPlan(changed, plan, allStokRows, openKode as string);
         toast.success(`Stok gudang ${openKode} dikurangi ${take} pcs (melebihi produksi)`);
       }
       if ((loc === "gudang" || loc === "ngorder") && Object.keys(changed).length > 0) {
         const chk = await checkSemua({
-          kode: openKode,
+          kode: openKode as string,
           rows: changedToFullRows(changed, allStokRows),
         });
         const over = blockingOver(chk?.over, changed, allStokRows);
         if (over.length > 0) {
-          const o = over[0];
+          const o = over[0]!;
           toast.error(
             `Perhatian: ${o.size} stok ${o.total_after} + terjual ${o.sold} melebihi produksi ${o.produced} (lebih ${o.excess}). Tetap disimpan — cek data produksi/buku potongan.`,
           );
@@ -184,13 +198,13 @@ export default function StokOpnamePage() {
       if (Object.keys(changed).length > 0) {
         await saveStokOpname({ changed, stokRows: allStokRows });
       }
-      markCounted(loc, openKode, selisih);
+      markCounted(loc as string, openKode as string, selisih);
       toast.success(
         `${openKode} tersimpan${selisih ? ` (stok ${selisih > 0 ? "+" : ""}${selisih})` : ""}`,
       );
       setOpenKode(next && nextKode ? nextKode : null);
     } catch (err) {
-      toast.error("Gagal simpan: " + err.message);
+      toast.error("Gagal simpan: " + (err as Error).message);
     }
   }
 
@@ -248,7 +262,7 @@ export default function StokOpnamePage() {
                 className="block text-[11px] font-semibold normal-case tracking-normal tabular-nums opacity-80"
                 data-testid={`total-${l.key}`}
               >
-                {locTotals[l.key].toLocaleString("id-ID")} pcs
+                {(locTotals as Record<string, number>)[l.key]!.toLocaleString("id-ID")} pcs
               </span>
             </button>
           ))}
@@ -273,7 +287,7 @@ export default function StokOpnamePage() {
               {FILTERS.map(([key, label]) => (
                 <button
                   key={key}
-                  onClick={() => setFilter(key)}
+                  onClick={() => setFilter(key!)}
                   className={`px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.06em] border transition ${
                     filter === key
                       ? "bg-skin-accent border-skin-accent text-skin-on-accent"
@@ -336,8 +350,10 @@ export default function StokOpnamePage() {
             {visible.map((p) => {
               const rows = stokByKode[p.kode] ?? [];
               const c = locCounted[p.kode];
-              const st = productStatus(c);
-              const pend = pendingWarnaPcs(rows, loc);
+              const st = productStatus(!!c);
+              const pend = pendingWarnaPcs(rows, loc as LocKey);
+              const bukuSum = bukuSummary(buku, p.kode);
+              const cmpRow = bukuCompare(buku, p.kode, rows);
               return (
                 <li key={p.kode}>
                   <button
@@ -362,9 +378,9 @@ export default function StokOpnamePage() {
                       <div className="min-w-0">
                         <p className="font-mono text-sm font-bold text-skin-text">{p.kode}</p>
                         <p className="text-xs text-skin-text3 truncate">{p.nama}</p>
-                        {bukuSummary(buku, p.kode) && (
+                        {bukuSum && (
                           <p className="text-[11px] text-skin-text3 mt-0.5">
-                            📒 Buku potongan: seharusnya {bukuSummary(buku, p.kode).seharusnya} pcs
+                            📒 Buku potongan: seharusnya {bukuSum.seharusnya} pcs
                           </p>
                         )}
                         {pend > 0 && (
@@ -383,17 +399,15 @@ export default function StokOpnamePage() {
                       >
                         {STATUS_UI[st][0]}
                       </span>
-                      {bukuCompare(buku, p.kode, rows) && (
+                      {cmpRow && (
                         <p
                           className={`text-[11px] mt-1 font-semibold ${
-                            bukuCompare(buku, p.kode, rows).selisih === 0
-                              ? "text-emerald-600"
-                              : "text-amber-600"
+                            cmpRow.selisih === 0 ? "text-emerald-600" : "text-amber-600"
                           }`}
                         >
-                          {bukuCompare(buku, p.kode, rows).selisih === 0
+                          {cmpRow.selisih === 0
                             ? "✓ cocok buku"
-                            : `⚠ beda buku ${bukuCompare(buku, p.kode, rows).selisih > 0 ? "+" : ""}${bukuCompare(buku, p.kode, rows).selisih}`}
+                            : `⚠ beda buku ${cmpRow.selisih > 0 ? "+" : ""}${cmpRow.selisih}`}
                         </p>
                       )}
                     </div>
@@ -411,7 +425,7 @@ export default function StokOpnamePage() {
           product={openProduct}
           rows={stokByKode[openProduct.kode] ?? []}
           onClose={() => setOpenKode(null)}
-          onCheck={(rows) => checkSemua({ kode: openKode, rows })}
+          onCheck={(rows) => checkSemua({ kode: openKode as string, rows })}
           onSubmit={handleSubmitSemua}
         />
       )}
@@ -420,7 +434,7 @@ export default function StokOpnamePage() {
           key={`${openProduct.kode}-${loc}`}
           product={openProduct}
           rows={stokByKode[openProduct.kode] ?? []}
-          loc={loc}
+          loc={loc as LocKey}
           dikerjakanMap={dikerjakanMap}
           buku={buku}
           hasNext={!!nextKode}
@@ -439,7 +453,7 @@ export default function StokOpnamePage() {
       <AdminBottomNav />
       {confirmAsk && (
         <OverflowConfirm
-          kode={openKode}
+          kode={openKode as string}
           take={confirmAsk.take}
           onConfirm={() => confirmAsk.resolve(true)}
           onCancel={() => confirmAsk.resolve(false)}

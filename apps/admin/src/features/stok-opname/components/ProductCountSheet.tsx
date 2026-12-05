@@ -1,33 +1,52 @@
-import { useState, useRef, useEffect } from "react";
-import SizeCountSection from "./SizeCountSection";
+import type { Product } from "@deera/shared/features/products/schema";
+import { useEffect, useRef, useState } from "react";
+import type { BukuPotonganData, ChangedMap, LocKey, OverflowPlan, StokWarnaRow } from "../schema";
+import {
+  buildChanged,
+  bukuCompare,
+  computeSizeCount,
+  dikerjakanKey,
+  LOCS,
+  SIZE_ORDER,
+} from "../utils";
 import DiffSummary from "./DiffSummary";
 import ProductPhotoBanner from "./ProductPhotoBanner";
-import { LOCS, SIZE_ORDER, computeSizeCount, buildChanged, dikerjakanKey, bukuCompare } from "../utils";
+import SizeCountSection from "./SizeCountSection";
 
 export default function ProductCountSheet({
   product,
   rows,
   loc,
   dikerjakanMap = {},
-  buku = {},
+  buku,
   onClose,
   onSubmit,
   onPreviewOverflow,
   hasNext,
+}: {
+  product: Pick<Product, "kode" | "nama" | "image">;
+  rows: StokWarnaRow[];
+  loc: LocKey;
+  dikerjakanMap?: Record<string, number>;
+  buku?: BukuPotonganData;
+  onClose: () => void;
+  onSubmit: (payload: { changed: ChangedMap; selisih: number; next: boolean }) => Promise<void>;
+  onPreviewOverflow?: (changed: ChangedMap) => Promise<OverflowPlan | null | undefined>;
+  hasNext?: boolean;
 }) {
-  const [entries, setEntries] = useState({});
-  const [totals, setTotals] = useState({});
-  const [step, setStep] = useState("isi");
+  const [entries, setEntries] = useState<Record<string, string>>({});
+  const [totals, setTotals] = useState<Record<string, string>>({});
+  const [step, setStep] = useState<"isi" | "periksa">("isi");
   const [saving, setSaving] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
-  const bodyRef = useRef(null);
-  const [overflowPlan, setOverflowPlan] = useState(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [overflowPlan, setOverflowPlan] = useState<OverflowPlan | null>(null);
 
   const locLabel = LOCS.find((l) => l.key === loc)?.label ?? loc;
   const sizes = [...new Set(rows.map((r) => r.size))].sort(
     (a, b) => (SIZE_ORDER[a] ?? 99) - (SIZE_ORDER[b] ?? 99),
   );
-  const bySize = (size) => rows.filter((r) => r.size === size);
+  const bySize = (size: string) => rows.filter((r) => r.size === size);
   const results = sizes.map((size) =>
     computeSizeCount({
       kode: product.kode,
@@ -40,7 +59,8 @@ export default function ProductCountSheet({
   );
   const changes = results.flatMap((r) => r.changes);
   const selisih = changes.reduce((s, c) => s + (c.next - c.old), 0);
-  const dirty = Object.values(entries).some((v) => v !== "") || Object.values(totals).some((v) => v !== "");
+  const dirty =
+    Object.values(entries).some((v) => v !== "") || Object.values(totals).some((v) => v !== "");
   const anyOver = results.some((r) => r.over);
   const cmp = bukuCompare(buku, product.kode, rows, selisih);
 
@@ -61,11 +81,12 @@ export default function ProductCountSheet({
   }, [step, changesKey, loc]);
   const gudangTake = (overflowPlan?.sizes ?? []).reduce((s, z) => s + Number(z.take_total || 0), 0);
 
-  function handleKeyDown(e) {
-    if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+  function handleKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    const target = e.target as HTMLElement;
+    if (e.key !== "Enter" || target.tagName !== "INPUT" || !bodyRef.current) return;
     e.preventDefault();
-    const inputs = [...bodyRef.current.querySelectorAll("[data-count-input]")];
-    inputs[inputs.indexOf(e.target) + 1]?.focus();
+    const inputs = [...bodyRef.current.querySelectorAll<HTMLInputElement>("[data-count-input]")];
+    inputs[inputs.indexOf(target as HTMLInputElement) + 1]?.focus();
   }
 
   function tryClose() {
@@ -73,7 +94,7 @@ export default function ProductCountSheet({
     else onClose();
   }
 
-  async function submit(next) {
+  async function submit(next: boolean) {
     setSaving(true);
     try {
       await onSubmit({ changed: buildChanged(changes, loc), selisih, next });
@@ -90,18 +111,30 @@ export default function ProductCountSheet({
           <div className="min-w-0">
             <h2 className="font-mono text-base font-bold text-skin-text">{product.kode}</h2>
             <p className="text-xs text-skin-text3 truncate">
-              {product.nama} · <b>{locLabel}</b> · {step === "isi" ? "Langkah 1/2: isi hitungan" : "Langkah 2/2: periksa"}
+              {product.nama} · <b>{locLabel}</b> ·{" "}
+              {step === "isi" ? "Langkah 1/2: isi hitungan" : "Langkah 2/2: periksa"}
             </p>
           </div>
-          <button onClick={tryClose} aria-label="Tutup" className="text-2xl px-2 text-skin-text3 flex-shrink-0">
+          <button
+            onClick={tryClose}
+            aria-label="Tutup"
+            className="text-2xl px-2 text-skin-text3 flex-shrink-0"
+          >
             ×
           </button>
         </div>
         <ProductPhotoBanner image={product.image} kode={product.kode} />
 
-        <div ref={bodyRef} onKeyDown={handleKeyDown} className="flex-1 overflow-y-auto divide-y divide-skin-bdr-lt">
+        <div
+          ref={bodyRef}
+          onKeyDown={handleKeyDown}
+          className="flex-1 overflow-y-auto divide-y divide-skin-bdr-lt"
+        >
           {confirmClose && (
-            <div className="px-4 py-3 bg-amber-500/10 text-sm text-amber-700 dark:text-amber-400" role="alert">
+            <div
+              className="px-4 py-3 bg-amber-500/10 text-sm text-amber-700 dark:text-amber-400"
+              role="alert"
+            >
               Hitungan di layar ini belum disimpan.{" "}
               <button className="underline font-bold" onClick={onClose}>
                 Tutup tanpa simpan
@@ -114,7 +147,9 @@ export default function ProductCountSheet({
           )}
           {step === "isi" ? (
             sizes.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-skin-text4 italic">Belum ada data stok untuk produk ini.</p>
+              <p className="px-4 py-6 text-sm text-skin-text4 italic">
+                Belum ada data stok untuk produk ini.
+              </p>
             ) : (
               sizes.map((size) => (
                 <SizeCountSection
@@ -127,7 +162,7 @@ export default function ProductCountSheet({
                   totalRaw={totals[size] ?? ""}
                   dikerjakan={dikerjakanMap[dikerjakanKey(product.kode, size)] ?? 0}
                   buku={buku}
-                  onEntry={(id, v) => setEntries((p) => ({ ...p, [id]: v }))}
+                  onEntry={(id, v) => setEntries((p) => ({ ...p, [String(id)]: v }))}
                   onTotal={(sz, v) => setTotals((p) => ({ ...p, [sz]: v }))}
                 />
               ))
@@ -148,19 +183,26 @@ export default function ProductCountSheet({
             </p>
           )}
           {step === "periksa" && overflowPlan && (
-            <div data-testid="overflow-info" className="text-xs px-2 py-1.5 border border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-400 space-y-0.5">
+            <div
+              data-testid="overflow-info"
+              className="text-xs px-2 py-1.5 border border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-400 space-y-0.5"
+            >
               <p className="font-semibold">
-                Stok Gudang otomatis berkurang {gudangTake} pcs (stok + terjual tidak boleh melebihi produksi)
+                Stok Gudang otomatis berkurang {gudangTake} pcs (stok + terjual tidak boleh melebihi
+                produksi)
               </p>
               {overflowPlan.sizes.flatMap((z) =>
                 z.adjustments.map((a) => (
                   <p key={z.size + a.warna}>
-                    {z.size} · {a.warna === "_" ? "Tanpa warna" : a.warna}: gudang {a.gudang_from} → {a.gudang_to}
+                    {z.size} · {a.warna === "_" ? "Tanpa warna" : a.warna}: gudang {a.gudang_from} →{" "}
+                    {a.gudang_to}
                   </p>
                 )),
               )}
               {overflowPlan.sizes.some((z) => Number(z.unresolved) > 0) && (
-                <p className="text-amber-600">Stok gudang tidak cukup untuk menutup semuanya, periksa lagi hitungan.</p>
+                <p className="text-amber-600">
+                  Stok gudang tidak cukup untuk menutup semuanya, periksa lagi hitungan.
+                </p>
               )}
             </div>
           )}

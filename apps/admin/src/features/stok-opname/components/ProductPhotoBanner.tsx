@@ -1,7 +1,13 @@
-import { useState } from "react";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
+import { useState } from "react";
 
-export default function ProductPhotoBanner({ image, kode }) {
+export default function ProductPhotoBanner({
+  image,
+  kode,
+}: {
+  image: string | null | undefined;
+  kode: string;
+}) {
   const [full, setFull] = useState(false);
 
   return (
@@ -13,9 +19,15 @@ export default function ProductPhotoBanner({ image, kode }) {
         className="w-full h-48 bg-skin-raised overflow-hidden flex-shrink-0 disabled:cursor-default"
       >
         {image ? (
-          <img src={cldUrl(image, { width: 640 })} alt={kode} className="object-contain w-full h-full" />
+          <img
+            src={cldUrl(image, { width: 640 })}
+            alt={kode}
+            className="object-contain w-full h-full"
+          />
         ) : (
-          <span className="w-full h-full flex items-center justify-center text-skin-text4 text-xs">Belum ada foto</span>
+          <span className="w-full h-full flex items-center justify-center text-skin-text4 text-xs">
+            Belum ada foto
+          </span>
         )}
       </button>
 
@@ -24,7 +36,11 @@ export default function ProductPhotoBanner({ image, kode }) {
           className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4"
           onClick={() => setFull(false)}
         >
-          <img src={cldUrl(image, { width: 1080 })} alt={kode} className="max-w-full max-h-full object-contain" />
+          <img
+            src={cldUrl(image, { width: 1080 })}
+            alt={kode}
+            className="max-w-full max-h-full object-contain"
+          />
           <button
             onClick={() => setFull(false)}
             aria-label="Tutup foto"
