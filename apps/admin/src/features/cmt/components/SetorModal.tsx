@@ -22,7 +22,7 @@ export default function SetorModal({ group, onClose }: { group: KirimGroup; onCl
       await setorKirim({
         kirimNo: group.kirimNo,
         tanggalSetor,
-        itemsSetor: itemsSetor as unknown as Array<{ id: string; qty_setor: number }>,
+        itemsSetor,
         catatan,
       });
       toast.success("Setoran CMT dicatat — akan otomatis jadi acuan Finishing.");
