@@ -1,6 +1,9 @@
+import type { Transfer, TransferItem } from "@deera/shared/features/transfers/schema";
 import { LOCATION_LABELS, LOCATIONS } from "@deera/shared/lib/marketDay";
 
-function formatDateTime(iso) {
+const LOC_LABELS: Record<string, string | undefined> = LOCATION_LABELS;
+
+function formatDateTime(iso: string | null | undefined) {
   if (!iso) return "-";
   return new Date(iso).toLocaleString("id-ID", {
     day: "2-digit",
@@ -11,7 +14,7 @@ function formatDateTime(iso) {
   });
 }
 
-const STATUS_CONFIG = {
+const STATUS_CONFIG: Record<string, { label: string; dot: string; badge: string }> = {
   pending: {
     label: "Menunggu",
     dot: "bg-amber-400",
@@ -38,11 +41,23 @@ export default function TransferCard({
   onEdit,
   onSuratJalan,
   onDuplicate,
+}: {
+  transfer: Transfer;
+  currentUser?: { email?: string | null } | null;
+  onApprove: (t: Transfer) => void;
+  onReject: (t: Transfer) => void;
+  onDelete: (t: Transfer) => void;
+  onEdit?: (t: Transfer) => void;
+  onSuratJalan: (t: Transfer) => void;
+  onDuplicate?: (t: Transfer) => void;
 }) {
-  const cfg = STATUS_CONFIG[transfer.status] ?? STATUS_CONFIG.pending;
-  const fromLabel = LOCATION_LABELS[transfer.from_location] ?? transfer.from_location;
-  const toLabel = LOCATION_LABELS[transfer.to_location] ?? transfer.to_location;
-  const totalQty = (transfer.items ?? []).reduce((s, i) => s + (i.qty ?? 0), 0);
+  const cfg = STATUS_CONFIG[transfer.status] ?? STATUS_CONFIG.pending!;
+  const fromLabel = LOC_LABELS[transfer.from_location] ?? transfer.from_location;
+  const toLabel = LOC_LABELS[transfer.to_location] ?? transfer.to_location;
+  const totalQty = (transfer.items ?? []).reduce(
+    (s: number, i: TransferItem) => s + (i.qty ?? 0),
+    0,
+  );
   const isPending = transfer.status === "pending";
   const canDuplicate =
     transfer.status === "approved" &&
@@ -75,7 +90,7 @@ export default function TransferCard({
       </div>
 
       <div className="px-4 py-2.5 space-y-1">
-        {(transfer.items ?? []).slice(0, 4).map((item, idx) => (
+        {(transfer.items ?? []).slice(0, 4).map((item: TransferItem, idx: number) => (
           <div key={idx} className="flex justify-between uppercase items-center text-sm">
             <span className="text-skin-text2">
               <span className="font-semibold uppercase">{item.kode}</span> {item.size}

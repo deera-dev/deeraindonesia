@@ -1,11 +1,14 @@
 import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
 import { useProducts } from "@deera/shared/features/products/hooks";
+import type { Transfer, TransferItem } from "@deera/shared/features/transfers/schema";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { STORE_INFO } from "@deera/shared/lib/storeInfo";
 import { toPng } from "html-to-image";
 import { useMemo, useRef, useState } from "react";
 
-function formatDate(iso) {
+const LOC_LABELS: Record<string, string | undefined> = LOCATION_LABELS;
+
+function formatDate(iso: string | null | undefined) {
   if (!iso) return "-";
   return new Date(iso).toLocaleDateString("id-ID", {
     day: "2-digit",
@@ -14,7 +17,7 @@ function formatDate(iso) {
   });
 }
 
-function formatDateTime(iso) {
+function formatDateTime(iso: string | null | undefined) {
   if (!iso) return "-";
   return new Date(iso).toLocaleString("id-ID", {
     day: "2-digit",
@@ -25,17 +28,23 @@ function formatDateTime(iso) {
   });
 }
 
-const STATUS_CONFIG = {
+const STATUS_CONFIG: Record<string, { bg: string; border: string; text: string; label: string }> = {
   pending: { bg: "#FFF8E6", border: "#D4AF37", text: "#7A5C1E", label: "MENUNGGU APPROVAL" },
   approved: { bg: "#E8F5E9", border: "#66BB6A", text: "#1B5E20", label: "DISETUJUI" },
   rejected: { bg: "#FFEBEE", border: "#EF9A9A", text: "#B71C1C", label: "DITOLAK" },
 };
 
-function SuratJalanContent({ transfer, kodeOrderIndex }) {
-  const fromLabel = LOCATION_LABELS[transfer.from_location] ?? transfer.from_location;
-  const toLabel = LOCATION_LABELS[transfer.to_location] ?? transfer.to_location;
+function SuratJalanContent({
+  transfer,
+  kodeOrderIndex,
+}: {
+  transfer: Transfer;
+  kodeOrderIndex: Map<string, number>;
+}) {
+  const fromLabel = LOC_LABELS[transfer.from_location] ?? transfer.from_location;
+  const toLabel = LOC_LABELS[transfer.to_location] ?? transfer.to_location;
   const items = transfer.items ?? [];
-  const totalQty = items.reduce((s, i) => s + (i.qty ?? 0), 0);
+  const totalQty = items.reduce((s: number, i: TransferItem) => s + (i.qty ?? 0), 0);
   const sc = STATUS_CONFIG[transfer.status] ?? {
     bg: "#F5F5F5",
     border: "#CCC",
@@ -43,14 +52,13 @@ function SuratJalanContent({ transfer, kodeOrderIndex }) {
     label: transfer.status,
   };
 
-  const groups = {};
+  const groups: Record<string, TransferItem[]> = {};
   for (const item of items) {
-    if (!groups[item.kode]) groups[item.kode] = [];
-    groups[item.kode].push(item);
+    (groups[item.kode] ??= []).push(item);
   }
   const groupEntries = Object.entries(groups).sort(([a], [b]) => {
-    const ia = kodeOrderIndex.has(a) ? kodeOrderIndex.get(a) : Infinity;
-    const ib = kodeOrderIndex.has(b) ? kodeOrderIndex.get(b) : Infinity;
+    const ia = kodeOrderIndex.get(a) ?? Infinity;
+    const ib = kodeOrderIndex.get(b) ?? Infinity;
     return ia !== ib ? ia - ib : a.localeCompare(b);
   });
 
@@ -270,7 +278,7 @@ function SuratJalanContent({ transfer, kodeOrderIndex }) {
         </thead>
         <tbody>
           {groupEntries.map(([kode, kodeItems]) => {
-            const kodeTotal = kodeItems.reduce((s, i) => s + (i.qty ?? 0), 0);
+            const kodeTotal = kodeItems.reduce((s: number, i: TransferItem) => s + (i.qty ?? 0), 0);
             return (
               <>
                 <tr
@@ -304,7 +312,7 @@ function SuratJalanContent({ transfer, kodeOrderIndex }) {
                     {kodeTotal} pcs
                   </td>
                 </tr>
-                {kodeItems.map((item, idx) => (
+                {kodeItems.map((item: TransferItem, idx: number) => (
                   <tr
                     key={`${kode}-${idx}`}
                     style={{ borderBottom: "1px solid #eee", background: "#fff" }}
@@ -437,21 +445,28 @@ function SuratJalanContent({ transfer, kodeOrderIndex }) {
   );
 }
 
-export default function SuratJalan({ transfer, onClose }) {
-  const contentRef = useRef(null);
+export default function SuratJalan({
+  transfer,
+  onClose,
+}: {
+  transfer: Transfer | null;
+  onClose: () => void;
+}) {
+  const contentRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const { products } = useProducts();
   const kodeOrderIndex = useMemo(() => {
-    const map = new Map();
+    const map = new Map<string, number>();
     (products ?? []).forEach((p, i) => map.set(p.kode, i));
     return map;
   }, [products]);
 
   if (!transfer) return null;
 
-  const fname = `surat-jalan-${transfer.transfer_no}.png`;
+  const current: Transfer = transfer;
+  const fname = `surat-jalan-${current.transfer_no}.png`;
 
-  async function capturePng() {
+  async function capturePng(): Promise<string | null> {
     if (!contentRef.current) return null;
     return toPng(contentRef.current, {
       cacheBust: true,
@@ -466,7 +481,7 @@ export default function SuratJalan({ transfer, onClose }) {
     try {
       const dataUrl = await capturePng();
       const a = document.createElement("a");
-      a.href = dataUrl;
+      a.href = dataUrl as string;
       a.download = fname;
       a.click();
     } catch (e) {
@@ -480,7 +495,7 @@ export default function SuratJalan({ transfer, onClose }) {
     setBusy(true);
     try {
       const dataUrl = await capturePng();
-      const byteStr = atob(dataUrl.split(",")[1]);
+      const byteStr = atob((dataUrl as string).split(",")[1] as string);
       const arr = new Uint8Array(byteStr.length);
       for (let i = 0; i < byteStr.length; i++) arr[i] = byteStr.charCodeAt(i);
       const blob = new Blob([arr], { type: "image/png" });
@@ -489,17 +504,17 @@ export default function SuratJalan({ transfer, onClose }) {
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         await navigator.share({
           files: [file],
-          title: `Surat Jalan ${transfer.transfer_no}`,
-          text: `Surat Jalan DEERA\n${transfer.transfer_no}\nDari: ${LOCATION_LABELS[transfer.from_location]} → ${LOCATION_LABELS[transfer.to_location]}\nTotal: ${(transfer.items ?? []).reduce((s, i) => s + i.qty, 0)} pcs`,
+          title: `Surat Jalan ${current.transfer_no}`,
+          text: `Surat Jalan DEERA\n${current.transfer_no}\nDari: ${LOC_LABELS[current.from_location]} → ${LOC_LABELS[current.to_location]}\nTotal: ${(current.items ?? []).reduce((s: number, i: TransferItem) => s + i.qty, 0)} pcs`,
         });
       } else {
         const a = document.createElement("a");
-        a.href = dataUrl;
+        a.href = dataUrl as string;
         a.download = fname;
         a.click();
       }
     } catch (err) {
-      if (err.name !== "AbortError") console.error("Share gagal:", err);
+      if ((err as Error).name !== "AbortError") console.error("Share gagal:", err);
     } finally {
       setBusy(false);
     }
