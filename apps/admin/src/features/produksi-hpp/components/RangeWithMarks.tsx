@@ -9,11 +9,19 @@ export default function RangeWithMarks({
   step = 500,
   marks = [],
   zeroLabel = null,
+}: {
+  value: number | string;
+  onChange: (v: number) => void;
+  min: number;
+  max: number;
+  step?: number;
+  marks?: { value: number; label: string }[];
+  zeroLabel?: string | null;
 }) {
   const [showManual, setShowManual] = useState(false);
   const [locked, setLocked] = useState(true);
   const num = Number(value) || 0;
-  const pct = (v) => `${((v - min) / (max - min)) * 100}%`;
+  const pct = (v: number) => `${((v - min) / (max - min)) * 100}%`;
 
   return (
     <div className="space-y-1">

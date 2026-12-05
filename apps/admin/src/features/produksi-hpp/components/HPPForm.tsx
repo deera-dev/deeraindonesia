@@ -1,4 +1,14 @@
+import type { Product } from "@deera/shared/features/products/schema";
+import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
+import type {
+  BahanItem,
+  BahanOption,
+  HppConfigMap,
+  HppTemplate,
+  KancingExtra,
+  SaveHppTemplatePayload,
+} from "../schema";
 import {
   AKSESORIS_SATUAN,
   calcBiayaStudioPerBaju,
@@ -16,7 +26,27 @@ import {
 import BahanPickerModal from "./BahanPickerModal";
 import RangeWithMarks from "./RangeWithMarks";
 
-function newProdukEntry(kode, nama) {
+interface KancingExtraDraft {
+  label?: string;
+  qty: number | string;
+  harga_per: number | string;
+  satuan?: string;
+  _o?: { qty?: number; harga_per?: number };
+}
+
+interface ProdukEntry {
+  kode: string;
+  nama: string;
+  upah_jahit: number;
+  bordir: number;
+  jumlah_baju_studio: string;
+  kancing_qty: number;
+  kancing_extra: KancingExtraDraft[];
+}
+
+type WarnaRow = NonNullable<BahanItem["warna_qtys"]>[number];
+
+function newProdukEntry(kode: string, nama: string): ProdukEntry {
   return {
     kode,
     nama,
@@ -28,7 +58,11 @@ function newProdukEntry(kode, nama) {
   };
 }
 
-function buildProdukEntryFromKode(kode, products, templates) {
+function buildProdukEntryFromKode(
+  kode: string,
+  products: Product[] | undefined,
+  templates: HppTemplate[] | undefined,
+): ProdukEntry {
   const p = products?.find((x) => x.kode === kode);
   const tpl = templates?.find((t) => t.kode_produk === kode);
   if (tpl) {
@@ -37,7 +71,7 @@ function buildProdukEntryFromKode(kode, products, templates) {
       nama: p?.nama ?? kode,
       upah_jahit: tpl.upah_jahit ?? 0,
       bordir: tpl.bordir ?? 0,
-      jumlah_baju_studio: tpl.jumlah_baju_studio > 0 ? String(tpl.jumlah_baju_studio) : "",
+      jumlah_baju_studio: Number(tpl.jumlah_baju_studio) > 0 ? String(tpl.jumlah_baju_studio) : "",
       kancing_qty: tpl.kancing_qty ?? 0,
       kancing_extra: tpl.kancing_extra ?? [],
     };
@@ -45,11 +79,21 @@ function buildProdukEntryFromKode(kode, products, templates) {
   return newProdukEntry(kode, p?.nama ?? kode);
 }
 
-function sumWarnaQty(warna_qtys) {
+function sumWarnaQty(warna_qtys: WarnaRow[] | undefined) {
   return (warna_qtys ?? []).reduce((s, w) => s + (Number(w.qty) || 0), 0);
 }
 
-function ProdukPicker({ products, selectedKodes, onAdd, onClose }) {
+function ProdukPicker({
+  products,
+  selectedKodes,
+  onAdd,
+  onClose,
+}: {
+  products?: Product[];
+  selectedKodes: string[];
+  onAdd: (p: Product) => void;
+  onClose: () => void;
+}) {
   const [q, setQ] = useState("");
   const list = (products ?? []).filter(
     (p) =>
@@ -109,16 +153,28 @@ export default function HPPForm({
   produksiTotalByKode = {},
   onSave,
   onCancel,
+}: {
+  initial: HppTemplate | null;
+  products?: Product[];
+  config: HppConfigMap;
+  bahanOptions: BahanOption[];
+  siblingKodes?: string[];
+  templates?: HppTemplate[];
+  produksiTotalByKode?: Record<string, number>;
+  onSave: (payloads: SaveHppTemplatePayload[]) => Promise<unknown>;
+  onCancel: () => void;
 }) {
   const isEdit = !!initial;
 
-  function buildEditProdukList() {
-    const mainEntry = {
+  function buildEditProdukList(): ProdukEntry[] {
+    if (!initial) return [];
+    const mainEntry: ProdukEntry = {
       kode: initial.kode_produk,
       nama: products?.find((x) => x.kode === initial.kode_produk)?.nama ?? initial.kode_produk,
       upah_jahit: initial.upah_jahit ?? 0,
       bordir: initial.bordir ?? 0,
-      jumlah_baju_studio: initial.jumlah_baju_studio > 0 ? String(initial.jumlah_baju_studio) : "",
+      jumlah_baju_studio:
+        Number(initial.jumlah_baju_studio) > 0 ? String(initial.jumlah_baju_studio) : "",
       kancing_qty: initial.kancing_qty ?? 0,
       kancing_extra: initial.kancing_extra ?? [],
     };
@@ -128,7 +184,7 @@ export default function HPPForm({
     return [mainEntry, ...siblingEntries];
   }
 
-  const [produkList, setProdukList] = useState(() => {
+  const [produkList, setProdukList] = useState<ProdukEntry[]>(() => {
     if (isEdit) return buildEditProdukList();
     return [];
   });
@@ -139,14 +195,16 @@ export default function HPPForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial?.id]);
 
-  const [bahanItems, setBahanItems] = useState(() => (initial?.bahan_items ?? []).map(normItem));
+  const [bahanItems, setBahanItems] = useState<BahanItem[]>(() =>
+    (initial?.bahan_items ?? []).map(normItem),
+  );
   const [showBahanPicker, setShowBahanPicker] = useState(false);
   const [showProdukPicker, setShowProdukPicker] = useState(false);
-  const [expandedIdx, setExpandedIdx] = useState(isEdit ? 0 : null);
+  const [expandedIdx, setExpandedIdx] = useState<number | null>(isEdit ? 0 : null);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
 
-  function recompute(item) {
+  function recompute(item: BahanItem): BahanItem {
     const qpb = calcQtyPerBaju(item);
     return {
       ...item,
@@ -156,7 +214,7 @@ export default function HPPForm({
   }
 
   function getWarnasFromProdukList() {
-    const all = new Set();
+    const all = new Set<string>();
     for (const p of produkList) {
       const prod = products?.find((x) => x.kode === p.kode);
       for (const w of prod?.warna ?? []) {
@@ -186,10 +244,10 @@ export default function HPPForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [produkKodesKey]);
 
-  function handleSelectBahan(opt) {
+  function handleSelectBahan(opt: BahanOption) {
     setShowBahanPicker(false);
     const isFirst = bahanItems.length === 0;
-    const jenisNew = isFirst ? "motif" : "tambahan";
+    const jenisNew: BahanItem["jenis"] = isFirst ? "motif" : "tambahan";
     const initWarnaQtys =
       jenisNew === "motif" ? getWarnasFromProdukList().map((w) => ({ warna: w, qty: "" })) : [];
     setBahanItems((prev) => [
@@ -212,16 +270,16 @@ export default function HPPForm({
     ]);
   }
 
-  const updateBahan = (idx, field, val) =>
+  const updateBahan = (idx: number, field: keyof BahanItem, val: string) =>
     setBahanItems((prev) =>
       prev.map((b, i) => (i !== idx ? b : recompute({ ...b, [field]: val }))),
     );
 
-  const toggleJenisBahan = (idx) =>
+  const toggleJenisBahan = (idx: number) =>
     setBahanItems((prev) =>
       prev.map((b, i) => {
         if (i !== idx) return b;
-        const newJenis = b.jenis === "motif" ? "tambahan" : "motif";
+        const newJenis: BahanItem["jenis"] = b.jenis === "motif" ? "tambahan" : "motif";
         const initWQ =
           newJenis === "motif" ? getWarnasFromProdukList().map((w) => ({ warna: w, qty: "" })) : [];
         return recompute({
@@ -233,29 +291,9 @@ export default function HPPForm({
       }),
     );
 
-  const removeBahan = (idx) => setBahanItems((prev) => prev.filter((_, i) => i !== idx));
+  const removeBahan = (idx: number) => setBahanItems((prev) => prev.filter((_, i) => i !== idx));
 
-  function addWarnaRow(idx) {
-    setBahanItems((prev) =>
-      prev.map((b, i) => {
-        if (i !== idx) return b;
-        const newWQ = [...(b.warna_qtys ?? []), { warna: "", qty: "" }];
-        return recompute({ ...b, warna_qtys: newWQ, qty_dipakai: String(sumWarnaQty(newWQ)) });
-      }),
-    );
-  }
-
-  function removeWarnaRow(idx, wIdx) {
-    setBahanItems((prev) =>
-      prev.map((b, i) => {
-        if (i !== idx) return b;
-        const newWQ = (b.warna_qtys ?? []).filter((_, wi) => wi !== wIdx);
-        return recompute({ ...b, warna_qtys: newWQ, qty_dipakai: String(sumWarnaQty(newWQ)) });
-      }),
-    );
-  }
-
-  function updateWarnaRow(idx, wIdx, field, val) {
+  function updateWarnaRow(idx: number, wIdx: number, field: keyof WarnaRow, val: string) {
     setBahanItems((prev) =>
       prev.map((b, i) => {
         if (i !== idx) return b;
@@ -267,21 +305,21 @@ export default function HPPForm({
     );
   }
 
-  function addProduk(p) {
+  function addProduk(p: Product) {
     setProdukList((prev) => [...prev, newProdukEntry(p.kode, p.nama)]);
     setExpandedIdx(produkList.length);
     setShowProdukPicker(false);
   }
 
-  function removeProduk(idx) {
+  function removeProduk(idx: number) {
     setProdukList((prev) => prev.filter((_, i) => i !== idx));
     setExpandedIdx(null);
   }
 
-  const updateProduk = (idx, field, val) =>
+  const updateProduk = <K extends keyof ProdukEntry>(idx: number, field: K, val: ProdukEntry[K]) =>
     setProdukList((prev) => prev.map((p, i) => (i !== idx ? p : { ...p, [field]: val })));
 
-  function calcProdukHPP(p) {
+  function calcProdukHPP(p: ProdukEntry) {
     const biaya_studio = calcBiayaStudioPerBaju(
       p.jumlah_baju_studio,
       produksiTotalByKode[p.kode],
@@ -292,14 +330,14 @@ export default function HPPForm({
       upah_jahit: p.upah_jahit,
       bordir: p.bordir,
       kancing_qty: p.kancing_qty,
-      kancing_extra: p.kancing_extra,
+      kancing_extra: p.kancing_extra as KancingExtra[],
       biaya_studio,
       config,
     });
     return total;
   }
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (produkList.length === 0) return setErr("Pilih minimal 1 produk.");
     setErr("");
@@ -334,7 +372,7 @@ export default function HPPForm({
           upah_jahit: p.upah_jahit,
           bordir: p.bordir,
           kancing_qty: p.kancing_qty,
-          kancing_extra: p.kancing_extra,
+          kancing_extra: p.kancing_extra as KancingExtra[],
           biaya_studio,
           config,
         });
@@ -357,7 +395,7 @@ export default function HPPForm({
       });
       await onSave(payloads);
     } catch (e) {
-      setErr(e.message);
+      setErr((e as Error).message);
     } finally {
       setSaving(false);
     }
@@ -484,7 +522,7 @@ export default function HPPForm({
                             step="1"
                             data-testid={`jumlah-baju-studio-${idx}`}
                             placeholder={
-                              produksiTotalByKode[p.kode] > 0
+                              (produksiTotalByKode[p.kode] ?? 0) > 0
                                 ? String(produksiTotalByKode[p.kode])
                                 : "0 = tidak ada"
                             }
@@ -496,7 +534,7 @@ export default function HPPForm({
                           />
                           <span className="text-xs text-skin-text3 shrink-0">baju</span>
                         </div>
-                        {p.jumlah_baju_studio === "" && produksiTotalByKode[p.kode] > 0 && (
+                        {p.jumlah_baju_studio === "" && (produksiTotalByKode[p.kode] ?? 0) > 0 && (
                           <p className="text-[11px] text-skin-text4">
                             Otomatis dari total Produksi:{" "}
                             <span className="font-semibold text-skin-text3">
@@ -576,7 +614,7 @@ export default function HPPForm({
                                 value={ke.label}
                                 onChange={(e) => {
                                   const next = [...(p.kancing_extra ?? [])];
-                                  next[ki] = { ...next[ki], label: e.target.value };
+                                  next[ki] = { ...ke, label: e.target.value };
                                   updateProduk(idx, "kancing_extra", next);
                                 }}
                                 placeholder="Nama (cth. Renda)"
@@ -607,7 +645,7 @@ export default function HPPForm({
                                   type="button"
                                   onClick={() => {
                                     const next = [...(p.kancing_extra ?? [])];
-                                    next[ki] = { ...next[ki], satuan: s };
+                                    next[ki] = { ...ke, satuan: s };
                                     updateProduk(idx, "kancing_extra", next);
                                   }}
                                   className={`px-2.5 py-1 text-[11px] border transition ${
@@ -632,7 +670,7 @@ export default function HPPForm({
                                   placeholder={ke._o?.qty != null ? String(ke._o.qty) : "0"}
                                   onChange={(e) => {
                                     const next = [...(p.kancing_extra ?? [])];
-                                    next[ki] = { ...next[ki], qty: e.target.value };
+                                    next[ki] = { ...ke, qty: e.target.value };
                                     updateProduk(idx, "kancing_extra", next);
                                   }}
                                   className="w-full px-2 py-1.5 text-xs border border-skin-bdr bg-skin-input text-skin-text focus:outline-none focus:border-skin-accent"
@@ -651,7 +689,7 @@ export default function HPPForm({
                                   }
                                   onChange={(e) => {
                                     const next = [...(p.kancing_extra ?? [])];
-                                    next[ki] = { ...next[ki], harga_per: e.target.value };
+                                    next[ki] = { ...ke, harga_per: e.target.value };
                                     updateProduk(idx, "kancing_extra", next);
                                   }}
                                   className="w-full px-2 py-1.5 text-xs border border-skin-bdr bg-skin-input text-skin-text focus:outline-none focus:border-skin-accent"
@@ -928,7 +966,7 @@ export default function HPPForm({
         {produkList.length > 0 && (
           <div className="space-y-3 border-t border-skin-bdr-lt pt-4">
             <p className={labelCls + " !mb-0"}>Rincian HPP</p>
-            {produkList.map((p, idx) => {
+            {produkList.map((p) => {
               const biaya_studio_per_baju = Math.round(
                 Number(p.jumlah_baju_studio) > 0
                   ? (config?.studio ?? 0) / Number(p.jumlah_baju_studio)
@@ -939,7 +977,7 @@ export default function HPPForm({
                 upah_jahit: p.upah_jahit,
                 bordir: p.bordir,
                 kancing_qty: p.kancing_qty,
-                kancing_extra: p.kancing_extra,
+                kancing_extra: p.kancing_extra as KancingExtra[],
                 biaya_studio: biaya_studio_per_baju,
                 config,
               });

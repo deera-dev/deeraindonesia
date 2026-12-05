@@ -1,15 +1,25 @@
+import type { Product } from "@deera/shared/features/products/schema";
 import { useRef, useState } from "react";
+import type { HppTemplate } from "../schema";
 import HPPShareCard from "./HPPShareCard";
 
-export default function HPPShareModal({ tpl, produk, onClose }) {
-  const cardRef = useRef(null);
+export default function HPPShareModal({
+  tpl,
+  produk,
+  onClose,
+}: {
+  tpl: HppTemplate;
+  produk?: Product | null;
+  onClose: () => void;
+}) {
+  const cardRef = useRef<HTMLDivElement>(null);
   const [generating, setGenerating] = useState(false);
 
   async function downloadImage() {
     setGenerating(true);
     try {
       const { toPng } = await import("html-to-image");
-      const dataUrl = await toPng(cardRef.current, { pixelRatio: 3 });
+      const dataUrl = await toPng(cardRef.current!, { pixelRatio: 3 });
       const a = document.createElement("a");
       a.href = dataUrl;
       a.download = `hpp-${tpl.kode_produk}.png`;
@@ -23,7 +33,7 @@ export default function HPPShareModal({ tpl, produk, onClose }) {
     setGenerating(true);
     try {
       const { toPng } = await import("html-to-image");
-      const dataUrl = await toPng(cardRef.current, { pixelRatio: 3 });
+      const dataUrl = await toPng(cardRef.current!, { pixelRatio: 3 });
       const res = await fetch(dataUrl);
       const blob = await res.blob();
       const file = new File([blob], `hpp-${tpl.kode_produk}.png`, { type: "image/png" });
@@ -36,7 +46,7 @@ export default function HPPShareModal({ tpl, produk, onClose }) {
         a.click();
       }
     } catch (err) {
-      if (err?.name !== "AbortError") throw err;
+      if ((err as Error)?.name !== "AbortError") throw err;
     } finally {
       setGenerating(false);
     }

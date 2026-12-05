@@ -1,8 +1,9 @@
 import { useState } from "react";
 import BottomSheet from "../../../shared/components/BottomSheet";
+import type { HppConfigRow } from "../schema";
 import { fieldFullCls } from "../utils";
 
-function fmtTanggal(iso) {
+function fmtTanggal(iso: string | null | undefined) {
   if (!iso) return null;
   try {
     return new Date(iso).toLocaleDateString("id-ID", {
@@ -15,7 +16,17 @@ function fmtTanggal(iso) {
   }
 }
 
-export default function ConfigEditSheet({ row, onClose, onSave, saving }) {
+export default function ConfigEditSheet({
+  row,
+  onClose,
+  onSave,
+  saving,
+}: {
+  row: HppConfigRow;
+  onClose: () => void;
+  onSave: (row: HppConfigRow, nilai: number) => void;
+  saving: boolean;
+}) {
   const [val, setVal] = useState(String(row.nilai ?? 0));
   const tanggal = fmtTanggal(row.updated_at);
   const isDirty = Number(val) !== row.nilai;

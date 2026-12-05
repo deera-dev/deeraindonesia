@@ -1,6 +1,7 @@
+import type { HppConfigRow } from "../schema";
 import { fmtRp } from "../utils";
 
-function fmtTanggal(iso) {
+function fmtTanggal(iso: string | null | undefined) {
   if (!iso) return null;
   try {
     return new Date(iso).toLocaleDateString("id-ID", {
@@ -13,7 +14,13 @@ function fmtTanggal(iso) {
   }
 }
 
-export default function ConfigRow({ row, onOpenEdit }) {
+export default function ConfigRow({
+  row,
+  onOpenEdit,
+}: {
+  row: HppConfigRow;
+  onOpenEdit: (row: HppConfigRow) => void;
+}) {
   const tanggal = fmtTanggal(row.updated_at);
 
   return (

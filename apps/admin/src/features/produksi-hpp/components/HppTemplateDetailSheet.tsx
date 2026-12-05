@@ -1,6 +1,8 @@
+import type { Product } from "@deera/shared/features/products/schema";
 import BottomSheet from "../../../shared/components/BottomSheet";
 import OverflowMenu from "../../../shared/components/OverflowMenu";
 import { WhatsApp } from "../../../shared/components/WhatsApp";
+import type { HppTemplate } from "../schema";
 import { biayaLainBreakdown, calcQtyPerBaju, fmt4, fmtRp } from "../utils";
 
 export default function HppTemplateDetailSheet({
@@ -10,6 +12,13 @@ export default function HppTemplateDetailSheet({
   onEdit,
   onDelete,
   onShare,
+}: {
+  tpl: HppTemplate;
+  produk?: Product | null;
+  onClose: () => void;
+  onEdit: (tpl: HppTemplate) => void;
+  onDelete: (tpl: HppTemplate) => void;
+  onShare?: (tpl: HppTemplate) => void;
 }) {
   const gelaran = tpl.bahan_items?.[0]?.untuk_n_baju ?? 1;
 
@@ -46,7 +55,7 @@ export default function HppTemplateDetailSheet({
       }
     >
       <div className="space-y-4">
-        {gelaran > 1 && (
+        {Number(gelaran) > 1 && (
           <p className="text-xs text-skin-accent-text">Gelaran: {gelaran} produk per potong</p>
         )}
 

@@ -1,22 +1,35 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
+import type { HppConfigRow } from "../schema";
 import { groupConfigRows } from "../utils";
 import ConfigEditSheet from "./ConfigEditSheet";
 import ConfigGroupHeader from "./ConfigGroupHeader";
 import ConfigRow from "./ConfigRow";
 
-export default function HargaDasarPanel({ rows, loading, error, onSave, onRetry }) {
-  const [editingRow, setEditingRow] = useState(null);
+export default function HargaDasarPanel({
+  rows,
+  loading,
+  error,
+  onSave,
+  onRetry,
+}: {
+  rows: HppConfigRow[];
+  loading: boolean;
+  error: unknown;
+  onSave: (key: string, nilai: number) => Promise<unknown>;
+  onRetry?: () => void;
+}) {
+  const [editingRow, setEditingRow] = useState<HppConfigRow | null>(null);
   const [saving, setSaving] = useState(false);
 
-  async function handleSave(row, nilai) {
+  async function handleSave(row: HppConfigRow, nilai: number) {
     setSaving(true);
     try {
       await onSave(row.key, nilai);
       toast.success(`${row.label} disimpan.`);
       setEditingRow(null);
     } catch (err) {
-      toast.error(err?.message || "Gagal menyimpan Harga Dasar.");
+      toast.error((err as Error)?.message || "Gagal menyimpan Harga Dasar.");
     } finally {
       setSaving(false);
     }

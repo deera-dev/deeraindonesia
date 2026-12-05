@@ -13,6 +13,8 @@ export interface KancingExtra {
 }
 
 export interface BahanItem {
+  bahan_id?: string;
+  bahan_type?: string;
   nama_bahan: string;
   kode_bahan?: string | null;
   satuan: string;
@@ -20,9 +22,10 @@ export interface BahanItem {
   harga_satuan: number | string;
   qty_dipakai?: number | string;
   qty_per_baju?: number | string;
-  untuk_n_baju?: number;
+  untuk_n_baju?: number | string;
   jenis?: BahanJenis;
   warna_qtys?: WarnaQty[];
+  subtotal?: number;
 }
 
 export interface HppTemplate {
@@ -36,7 +39,7 @@ export interface HppTemplate {
   kancing_qty: number;
   kancing_extra?: KancingExtra[];
   catatan?: string | null;
-  config_snapshot?: Record<string, unknown>;
+  config_snapshot?: HppConfigMap;
   total_hpp: number;
   updated_at?: string;
   updated_by?: string | null;
@@ -74,7 +77,7 @@ export interface SaveHppTemplatePayload {
   kancing_qty: number;
   kancing_extra?: KancingExtra[];
   catatan?: string | null;
-  config_snapshot?: Record<string, unknown>;
+  config_snapshot?: HppConfigMap;
   total_hpp: number;
 }
 

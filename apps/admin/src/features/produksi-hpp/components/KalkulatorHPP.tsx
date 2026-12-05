@@ -1,13 +1,28 @@
 import { useMemo, useState } from "react";
+import type { HppConfigMap, HppTemplate } from "../schema";
 import { avgPemakaianBahan, biayaTetapKalkulator, hitungBahanMulti, hppTargetDari } from "../utils";
-import KalkulatorBahanRow from "./KalkulatorBahanRow";
+import KalkulatorBahanRow, { type KalkulatorJenis, type KalkulatorRow } from "./KalkulatorBahanRow";
 
 const DEFAULT_MARGIN = 40;
 let rowSeq = 0;
-const mkRow = (jenis, cari) => ({ id: ++rowSeq, jenis, cari, pakai: null, harga: null });
+const mkRow = (jenis: KalkulatorJenis, cari: boolean): KalkulatorRow => ({
+  id: ++rowSeq,
+  jenis,
+  cari,
+  pakai: null,
+  harga: null,
+});
 const initialRows = () => [mkRow("motif", true), mkRow("polos", false)];
 
-function Toggle({ value, onChange, options }) {
+function Toggle<T extends string>({
+  value,
+  onChange,
+  options,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  options: { value: T; label: string }[];
+}) {
   return (
     <div className="flex border border-skin-bdr">
       {options.map((o) => (
@@ -28,12 +43,24 @@ function Toggle({ value, onChange, options }) {
   );
 }
 
-export default function KalkulatorHPP({ fmtRp, fieldFullCls, labelCls, config, templates }) {
-  const [mode, setMode] = useState("jual");
+export default function KalkulatorHPP({
+  fmtRp,
+  fieldFullCls,
+  labelCls,
+  config,
+  templates,
+}: {
+  fmtRp: (n: number | string | null | undefined) => string;
+  fieldFullCls: string;
+  labelCls: string;
+  config: HppConfigMap | null | undefined;
+  templates: HppTemplate[] | null | undefined;
+}) {
+  const [mode, setMode] = useState<"jual" | "hpp">("jual");
   const [hargaJual, setHargaJual] = useState("");
   const [marginPct, setMarginPct] = useState(String(DEFAULT_MARGIN));
   const [hppTarget, setHppTarget] = useState("");
-  const [tipe, setTipe] = useState("gamis");
+  const [tipe, setTipe] = useState<"gamis" | "midi">("gamis");
   const [rows, setRows] = useState(initialRows);
 
   const stats = useMemo(() => avgPemakaianBahan(templates), [templates]);
@@ -52,10 +79,10 @@ export default function KalkulatorHPP({ fmtRp, fieldFullCls, labelCls, config, t
   const hasil = hitungBahanMulti({ hppMaks, biayaTetap: tetap.total, rows: effRows });
   const cariRows = effRows.filter((r) => r.cari);
   const cariJenis = [...new Set(cariRows.map((r) => r.jenis))];
-  const refHarga = cariJenis.length === 1 ? stats[cariJenis[0]]?.avgHarga : null;
+  const refHarga = cariJenis.length === 1 ? stats[cariJenis[0]!]?.avgHarga : null;
   const cariLabel = cariJenis.length === 1 ? `Bahan ${cariJenis[0]}` : "Bahan";
 
-  const patchRow = (id, patch) =>
+  const patchRow = (id: number, patch: Partial<KalkulatorRow>) =>
     setRows((p) => p.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   function reset() {
     setMode("jual");

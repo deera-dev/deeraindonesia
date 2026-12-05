@@ -1,3 +1,5 @@
+import type { HppFilter } from "../schema";
+
 const SORT_OPTIONS = [
   { value: "terbaru", label: "Produk: Terbaru" },
   { value: "kode-az", label: "Kode Produk (A-Z)" },
@@ -19,6 +21,13 @@ export default function HPPFilterModal({
   onApply,
   onReset,
   onClose,
+}: {
+  draft: HppFilter;
+  onChange: (patch: Partial<HppFilter>) => void;
+  previewCount: number;
+  onApply: () => void;
+  onReset: () => void;
+  onClose: () => void;
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
