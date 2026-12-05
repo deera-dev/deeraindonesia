@@ -98,8 +98,9 @@ export default function OverviewTab() {
             label="Cabang Terbaik"
             primary={
               quickInsight.pasarTerbaik
-                ? ((LOCATION_LABELS as Record<string, string>)[quickInsight.pasarTerbaik.location ?? ""] ??
-                  quickInsight.pasarTerbaik.location)
+                ? ((LOCATION_LABELS as Record<string, string>)[
+                    quickInsight.pasarTerbaik.location ?? ""
+                  ] ?? quickInsight.pasarTerbaik.location)
                 : "—"
             }
             metric={

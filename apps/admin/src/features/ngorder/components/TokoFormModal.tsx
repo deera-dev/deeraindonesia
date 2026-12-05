@@ -1,26 +1,41 @@
-import { geocodeAddressMulti } from "@deera/shared/lib/geocode";
-import { useState } from "react";
+import { geocodeAddressMulti, type LatLng } from "@deera/shared/lib/geocode";
+import { type FormEvent, useState } from "react";
 import {
   buildGeocodeQueries,
   useCreateTokoMutation,
   useSetTokoLocationMutation,
   useUpdateTokoMutation,
 } from "../hooks";
+import type { Kesan, StatusApproach, Toko } from "../schema";
 import TokoPinPicker from "./TokoPinPicker";
 
-export default function TokoFormModal({ initial = null, daerahOptions = [], onClose, onSaved }) {
+export default function TokoFormModal({
+  initial = null,
+  daerahOptions = [],
+  onClose,
+  onSaved,
+}: {
+  initial?: Toko | null;
+  daerahOptions?: string[];
+  onClose: () => void;
+  onSaved?: (row: Toko) => void;
+}) {
   const [nama, setNama] = useState(initial?.nama ?? "");
   const [alamat, setAlamat] = useState(initial?.alamat ?? "");
   const [daerah, setDaerah] = useState(initial?.daerah ?? "");
   const [mediaSosial, setMediaSosial] = useState(initial?.media_sosial ?? "");
   const [kontakNama, setKontakNama] = useState(initial?.kontak_nama ?? "");
   const [noHp, setNoHp] = useState(initial?.no_hp ?? "");
-  const [statusApproach, setStatusApproach] = useState(initial?.status_approach ?? "belum");
-  const [kesan, setKesan] = useState(initial?.kesan ?? "");
+  const [statusApproach, setStatusApproach] = useState<StatusApproach>(
+    initial?.status_approach ?? "belum",
+  );
+  const [kesan, setKesan] = useState<Kesan | "">(initial?.kesan ?? "");
   const [catatan, setCatatan] = useState(initial?.catatan ?? "");
   const [error, setError] = useState("");
   const hasInitialPin = initial?.lat != null && initial?.lng != null;
-  const [pin, setPin] = useState(hasInitialPin ? { lat: initial.lat, lng: initial.lng } : null);
+  const [pin, setPin] = useState<LatLng | null>(
+    hasInitialPin ? { lat: initial.lat!, lng: initial.lng! } : null,
+  );
   const [pinChanged, setPinChanged] = useState(false);
   const [pinOpen, setPinOpen] = useState(false);
 
@@ -29,13 +44,13 @@ export default function TokoFormModal({ initial = null, daerahOptions = [], onCl
   const locationMutation = useSetTokoLocationMutation();
   const saving = createMutation.isPending || updateMutation.isPending || locationMutation.isPending;
 
-  function handlePinChange(loc, label) {
+  function handlePinChange(loc: LatLng, label?: string) {
     setPin(loc);
     setPinChanged(true);
     if (label && !alamat.trim()) setAlamat(label);
   }
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!nama.trim()) {
       setError("Nama toko wajib diisi.");
@@ -80,7 +95,7 @@ export default function TokoFormModal({ initial = null, daerahOptions = [], onCl
       onSaved?.(row);
       onClose();
     } catch (err) {
-      setError(err.message ?? "Gagal menyimpan.");
+      setError((err as Error).message ?? "Gagal menyimpan.");
     }
   }
 

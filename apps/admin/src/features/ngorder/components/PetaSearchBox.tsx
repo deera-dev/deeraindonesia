@@ -2,15 +2,27 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import {
   createPlacesSessionToken,
   getPlaceLocation,
+  type LatLng,
+  type PlaceSuggestion,
   searchPlaceSuggestions,
 } from "@deera/shared/lib/geocode";
 import { useEffect, useRef, useState } from "react";
 
-export default function PetaSearchBox({ onPick, onLocate, locating, floating = false }) {
+export default function PetaSearchBox({
+  onPick,
+  onLocate,
+  locating,
+  floating = false,
+}: {
+  onPick: (loc: LatLng, label: string) => void;
+  onLocate: () => void;
+  locating: boolean;
+  floating?: boolean;
+}) {
   const [text, setText] = useState("");
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState<PlaceSuggestion[]>([]);
   const [open, setOpen] = useState(false);
-  const tokenRef = useRef(null);
+  const tokenRef = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
   const reqRef = useRef(0);
   const skipRef = useRef(false);
   const errToastedRef = useRef(false);
@@ -48,7 +60,7 @@ export default function PetaSearchBox({ onPick, onLocate, locating, floating = f
     return () => clearTimeout(timer);
   }, [text]);
 
-  async function pick(item) {
+  async function pick(item: PlaceSuggestion) {
     skipRef.current = true;
     setText(item.text);
     setItems([]);

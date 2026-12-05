@@ -1,39 +1,61 @@
-import { useState } from "react";
-import { searchPlacesText, fetchPlaceDetails } from "@deera/shared/lib/geocode";
 import { toast } from "@deera/shared/features/toast/hooks";
 import {
-  isDuplicateToko,
+  fetchPlaceDetails,
+  type LatLng,
+  type PlaceDetailsResult,
+  type PlaceSearchResult,
+  type QuotaError,
+  searchPlacesText,
+} from "@deera/shared/lib/geocode";
+import { type FormEvent, useState } from "react";
+import {
   buildTokoPayloadFromPlace,
+  isDuplicateToko,
   isGoogleMapsLink,
   parseGoogleMapsUrlLocal,
   useCreateTokoMutation,
-  useSetTokoLocationMutation,
   useResolveGoogleMapsLinkMutation,
+  useSetTokoLocationMutation,
 } from "../hooks";
+import type { ResolvedMapsLink, Toko } from "../schema";
 
-export default function PetaCariToko({ tokoList, center, onClose }) {
+type CariResult = Omit<PlaceSearchResult, "place"> & {
+  place: PlaceSearchResult["place"] | null;
+  fromLink?: boolean;
+  mapsUrl?: string;
+};
+
+export default function PetaCariToko({
+  tokoList,
+  center,
+  onClose,
+}: {
+  tokoList: Toko[];
+  center: LatLng | null;
+  onClose: () => void;
+}) {
   const createToko = useCreateTokoMutation();
   const setLocation = useSetTokoLocationMutation();
   const resolveLink = useResolveGoogleMapsLinkMutation();
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState(null);
+  const [results, setResults] = useState<CariResult[] | null>(null);
   const [searching, setSearching] = useState(false);
-  const [addingId, setAddingId] = useState(null);
-  const [addedIds, setAddedIds] = useState(() => new Set());
+  const [addingId, setAddingId] = useState<string | null>(null);
+  const [addedIds, setAddedIds] = useState<Set<string>>(() => new Set());
   const [linkError, setLinkError] = useState("");
 
-  async function handleLinkSearch(link) {
+  async function handleLinkSearch(link: string) {
     // Kalau link yang ditempel SUDAH lengkap (bukan short link share.google
     // dkk — mis. admin buka link-nya sendiri di browser lalu copy URL hasil
     // redirect), parse langsung di browser tanpa lewat server sama sekali —
     // jadi tidak tergantung resolve-maps-link (yang bisa gagal kalau Google
     // block fetch server-to-server).
-    let resolved = parseGoogleMapsUrlLocal(link);
+    let resolved: ResolvedMapsLink | null = parseGoogleMapsUrlLocal(link);
     if (!resolved) {
       try {
         resolved = await resolveLink.mutateAsync(link);
       } catch (err) {
-        const msg = err.message ?? "Gagal membaca link Google Maps.";
+        const msg = (err as Error).message ?? "Gagal membaca link Google Maps.";
         setLinkError(msg);
         toast.error(msg);
         setResults([]);
@@ -47,9 +69,12 @@ export default function PetaCariToko({ tokoList, center, onClose }) {
       setResults([]);
       return;
     }
-    const searchCenter = resolved.lat != null ? { lat: resolved.lat, lng: resolved.lng } : center;
+    const searchCenter =
+      resolved.lat != null && resolved.lng != null
+        ? { lat: resolved.lat, lng: resolved.lng }
+        : center;
     const found = await searchPlacesText(resolved.nama, { center: searchCenter });
-    if (found.length > 0 || resolved.lat == null) {
+    if (found.length > 0 || resolved.lat == null || resolved.lng == null) {
       setResults(found);
       return;
     }
@@ -67,7 +92,7 @@ export default function PetaCariToko({ tokoList, center, onClose }) {
     ]);
   }
 
-  async function handleSearch(e) {
+  async function handleSearch(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const q = query.trim();
     if (q.length < 3 || searching) return;
@@ -79,29 +104,35 @@ export default function PetaCariToko({ tokoList, center, onClose }) {
     } catch (err) {
       setResults([]);
       toast.error(
-        err?.quotaExceeded ? err.message : 'Pencarian gagal - pastikan "Places API (New)" aktif di Google Cloud.',
+        (err as QuotaError)?.quotaExceeded
+          ? (err as Error).message
+          : 'Pencarian gagal - pastikan "Places API (New)" aktif di Google Cloud.',
       );
     } finally {
       setSearching(false);
     }
   }
 
-  async function handleAdd(item) {
+  async function handleAdd(item: CariResult) {
     setAddingId(item.id);
     try {
-      let details = null;
+      let details: PlaceDetailsResult | null = null;
       if (item.place) {
         try {
           details = await fetchPlaceDetails(item.place);
-        } catch {
-        }
+        } catch {}
       }
       const row = await createToko.mutateAsync(buildTokoPayloadFromPlace(item, details));
-      await setLocation.mutateAsync({ id: row.id, lat: item.lat, lng: item.lng, source: item.fromLink ? "google-link" : "google" });
+      await setLocation.mutateAsync({
+        id: row.id,
+        lat: item.lat,
+        lng: item.lng,
+        source: item.fromLink ? "google-link" : "google",
+      });
       setAddedIds((prev) => new Set(prev).add(item.id));
       toast.success(`"${item.nama}" ditambahkan.`);
     } catch (err) {
-      toast.error(err.message ?? "Gagal menambah toko.");
+      toast.error((err as Error).message ?? "Gagal menambah toko.");
     } finally {
       setAddingId(null);
     }
@@ -112,13 +143,22 @@ export default function PetaCariToko({ tokoList, center, onClose }) {
       <div className="absolute inset-0" onClick={onClose} />
       <div className="relative bg-skin-card w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl">
         <div className="flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt flex-shrink-0">
-          <h2 className="font-editorial text-sm tracking-[0.2em] uppercase text-skin-text">Cari Toko di Google</h2>
-          <button type="button" onClick={onClose} className="text-skin-text3 hover:text-skin-text text-2xl w-8 h-8">
+          <h2 className="font-editorial text-sm tracking-[0.2em] uppercase text-skin-text">
+            Cari Toko di Google
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-skin-text3 hover:text-skin-text text-2xl w-8 h-8"
+          >
             ×
           </button>
         </div>
 
-        <form onSubmit={handleSearch} className="flex gap-2 p-4 border-b border-skin-bdr-lt flex-shrink-0">
+        <form
+          onSubmit={handleSearch}
+          className="flex gap-2 p-4 border-b border-skin-bdr-lt flex-shrink-0"
+        >
           <input
             autoFocus
             value={query}
@@ -136,7 +176,9 @@ export default function PetaCariToko({ tokoList, center, onClose }) {
         </form>
 
         {linkError ? (
-          <p className="px-4 py-2 text-xs text-red-500 border-b border-skin-bdr-lt flex-shrink-0">{linkError}</p>
+          <p className="px-4 py-2 text-xs text-red-500 border-b border-skin-bdr-lt flex-shrink-0">
+            {linkError}
+          </p>
         ) : (
           <p className="px-4 py-2 text-[11px] text-skin-text4 border-b border-skin-bdr-lt flex-shrink-0">
             Link pendek seperti share.google kadang ditolak Google kalau dibaca dari server — kalau
@@ -164,7 +206,12 @@ export default function PetaCariToko({ tokoList, center, onClose }) {
                       {r.mapsUrl && (
                         <>
                           {" · "}
-                          <a href={r.mapsUrl} target="_blank" rel="noreferrer" className="underline">
+                          <a
+                            href={r.mapsUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="underline"
+                          >
                             Cek di Maps
                           </a>
                         </>
@@ -173,7 +220,9 @@ export default function PetaCariToko({ tokoList, center, onClose }) {
                   )}
                 </div>
                 {exists ? (
-                  <span className="flex-shrink-0 text-xs text-skin-text4">{addedIds.has(r.id) ? "✓ Ditambah" : "Sudah ada"}</span>
+                  <span className="flex-shrink-0 text-xs text-skin-text4">
+                    {addedIds.has(r.id) ? "✓ Ditambah" : "Sudah ada"}
+                  </span>
                 ) : (
                   <button
                     type="button"

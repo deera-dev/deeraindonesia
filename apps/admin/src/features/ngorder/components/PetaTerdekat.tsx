@@ -1,4 +1,6 @@
+import type { Ranked } from "@deera/shared/lib/geocode";
 import { fmtJarak } from "../hooks";
+import type { Toko } from "../schema";
 
 export default function PetaTerdekat({
   items,
@@ -9,6 +11,15 @@ export default function PetaTerdekat({
   onSelectAll,
   onFocus,
   onClose,
+}: {
+  items: Ranked<Toko>[];
+  mode: "rencana" | "semua" | null;
+  total: number;
+  selected: ReadonlyMap<string, Toko>;
+  onToggle: (t: Toko) => void;
+  onSelectAll: () => void;
+  onFocus: (t: Toko) => void;
+  onClose: () => void;
 }) {
   if (!items.length) return null;
   const estimate = items.some((i) => i.isEstimate);

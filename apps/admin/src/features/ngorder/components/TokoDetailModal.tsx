@@ -7,16 +7,31 @@ import {
   useTokoItemsQuery,
   useUpdateItemStatusMutation,
 } from "../hooks";
+import type { ItemStatus, SampelKirimanItem, Toko } from "../schema";
 import KirimSampelModal from "./KirimSampelModal";
 import KunjunganRiwayat from "./KunjunganRiwayat";
 
-const SECTION_STYLE = {
+const SECTION_STYLE: Record<ItemStatus, string> = {
   dipilih: "bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-400",
   tidak_dipilih: "bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400",
   pending: "bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400",
 };
 
-function ItemRow({ item, onMarkDipilih, onMarkTidakDipilih, onUndo, busy }) {
+type DetailTab = "kunjungan" | "riwayat" | "belum-dikirim";
+
+function ItemRow({
+  item,
+  onMarkDipilih,
+  onMarkTidakDipilih,
+  onUndo,
+  busy,
+}: {
+  item: SampelKirimanItem;
+  onMarkDipilih: (item: SampelKirimanItem) => void;
+  onMarkTidakDipilih: (item: SampelKirimanItem) => void;
+  onUndo: (item: SampelKirimanItem) => void;
+  busy: boolean;
+}) {
   return (
     <div className={`flex items-center gap-3 px-4 py-2.5 ${SECTION_STYLE[item.status] ?? ""}`}>
       <span className="min-w-0 flex-1">
@@ -56,16 +71,26 @@ function ItemRow({ item, onMarkDipilih, onMarkTidakDipilih, onUndo, busy }) {
   );
 }
 
-export default function TokoDetailModal({ toko, onClose, onEdit, onDelete }) {
-  const { products = [] } = useProducts();
+export default function TokoDetailModal({
+  toko,
+  onClose,
+  onEdit,
+  onDelete,
+}: {
+  toko: Toko;
+  onClose: () => void;
+  onEdit: (t: Toko) => void;
+  onDelete: (t: Toko) => void;
+}) {
+  const products = useProducts().products ?? [];
   const { data: items = [], isLoading } = useTokoItemsQuery(toko.id);
   const updateMutation = useUpdateItemStatusMutation(toko.id);
   const [showKirim, setShowKirim] = useState(false);
-  const [tab, setTab] = useState("kunjungan");
+  const [tab, setTab] = useState<DetailTab>("kunjungan");
 
   const summary = summarizeTokoItems(items, products);
 
-  function setStatus(item, status) {
+  function setStatus(item: SampelKirimanItem, status: ItemStatus) {
     updateMutation.mutate({ itemId: item.id, status });
   }
 
@@ -116,11 +141,13 @@ export default function TokoDetailModal({ toko, onClose, onEdit, onDelete }) {
         </div>
 
         <div className="px-4 pt-3 flex-shrink-0 flex gap-2 border-b border-skin-bdr-lt">
-          {[
-            { key: "kunjungan", label: "Kunjungan" },
-            { key: "riwayat", label: `Sampel (${summary.counts.dikirim})` },
-            { key: "belum-dikirim", label: `Belum Dikirim (${summary.counts.belumDikirim})` },
-          ].map((t) => (
+          {(
+            [
+              { key: "kunjungan", label: "Kunjungan" },
+              { key: "riwayat", label: `Sampel (${summary.counts.dikirim})` },
+              { key: "belum-dikirim", label: `Belum Dikirim (${summary.counts.belumDikirim})` },
+            ] satisfies { key: DetailTab; label: string }[]
+          ).map((t) => (
             <button
               key={t.key}
               type="button"

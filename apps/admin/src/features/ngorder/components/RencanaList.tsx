@@ -6,8 +6,9 @@ import {
   parseSosmed,
   sortRencana,
 } from "../hooks";
+import type { JarakInfo, KunjunganStatus, Toko, TokoKunjungan } from "../schema";
 
-const STATUS_BADGE = {
+const STATUS_BADGE: Record<KunjunganStatus, string> = {
   rencana: "border border-skin-bdr-lt text-skin-text3",
   berlangsung: "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400",
   selesai: "bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-400",
@@ -22,6 +23,14 @@ export default function RencanaList({
   onRemove,
   onFocus,
   onOpenToko,
+}: {
+  rows: TokoKunjungan[];
+  tokoById: ReadonlyMap<string, Toko>;
+  jarakByToko?: ReadonlyMap<string, JarakInfo> | null;
+  onFeedback: (row: TokoKunjungan) => void;
+  onRemove: (row: TokoKunjungan) => void;
+  onFocus: (t: Toko) => void;
+  onOpenToko: (t: Toko) => void;
 }) {
   const items = sortRencana(rows, jarakByToko).filter((r) => tokoById.has(r.toko_id));
 
@@ -37,7 +46,7 @@ export default function RencanaList({
   return (
     <div className="divide-y divide-skin-bdr-lt">
       {items.map((r, i) => {
-        const t = tokoById.get(r.toko_id);
+        const t = tokoById.get(r.toko_id)!;
         const hasLoc = t.lat != null && t.lng != null;
         const gmaps = buildGmapsPlaceUrl(t);
         return (

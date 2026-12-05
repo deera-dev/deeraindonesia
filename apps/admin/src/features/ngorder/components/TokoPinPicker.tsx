@@ -1,5 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { loadGoogleMaps } from "@deera/shared/lib/geocode";
+import { type LatLng, loadGoogleMaps } from "@deera/shared/lib/geocode";
 import { GoogleMap, Marker } from "@react-google-maps/api";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMapStyles } from "../hooks";
@@ -7,7 +7,7 @@ import PetaSearchBox from "./PetaSearchBox";
 
 const DEFAULT_CENTER = { lat: -2.5, lng: 118 };
 const MAP_STYLE = { height: "100%", width: "100%" };
-const MAP_OPTIONS = {
+const MAP_OPTIONS: google.maps.MapOptions = {
   streetViewControl: false,
   mapTypeControl: false,
   fullscreenControl: false,
@@ -15,28 +15,38 @@ const MAP_OPTIONS = {
 };
 const PIN_SIZE = { w: 28, h: 37 };
 
-export default function TokoPinPicker({ value, onChange }) {
+export default function TokoPinPicker({
+  value,
+  onChange,
+}: {
+  value: LatLng | null;
+  onChange: (loc: LatLng, label?: string) => void;
+}) {
   const mapStyle = useMapStyles();
-  const mapOptions = useMemo(() => ({ ...MAP_OPTIONS, styles: mapStyle }), [mapStyle]);
-  const [maps, setMaps] = useState(null);
-  const [error, setError] = useState(null);
+  const mapOptions = useMemo<google.maps.MapOptions>(
+    () => ({ ...MAP_OPTIONS, styles: mapStyle }),
+    [mapStyle],
+  );
+  const [maps, setMaps] = useState<typeof google.maps | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
-  const mapRef = useRef(null);
-  const initial = useRef(value ?? DEFAULT_CENTER);
-  const icon = useMemo(
+  const mapRef = useRef<google.maps.Map | null>(null);
+  const initial = useRef<LatLng>(value ?? DEFAULT_CENTER);
+  const icon = useMemo<google.maps.Icon | undefined>(
     () =>
-      maps && {
+      (maps && {
         url: "/pin-deera-kuning.png",
         scaledSize: new maps.Size(PIN_SIZE.w, PIN_SIZE.h),
         anchor: new maps.Point(PIN_SIZE.w / 2, PIN_SIZE.h),
-      },
+      }) ||
+      undefined,
     [maps],
   );
 
   useEffect(() => {
     loadGoogleMaps()
       .then(setMaps)
-      .catch((err) => setError(err.message ?? "Gagal memuat Google Maps"));
+      .catch((err: unknown) => setError((err as Error).message ?? "Gagal memuat Google Maps"));
   }, []);
 
   useEffect(() => {
@@ -85,15 +95,19 @@ export default function TokoPinPicker({ value, onChange }) {
             mapContainerStyle={MAP_STYLE}
             center={initial.current}
             zoom={value ? 16 : 5}
-            onLoad={(m) => (mapRef.current = m)}
-            onClick={(e) => onChange({ lat: e.latLng.lat(), lng: e.latLng.lng() })}
+            onLoad={(m) => {
+              mapRef.current = m;
+            }}
+            onClick={(e) => e.latLng && onChange({ lat: e.latLng.lat(), lng: e.latLng.lng() })}
             options={mapOptions}
           >
             {value && (
               <Marker
                 position={value}
                 draggable
-                onDragEnd={(e) => onChange({ lat: e.latLng.lat(), lng: e.latLng.lng() })}
+                onDragEnd={(e) =>
+                  e.latLng && onChange({ lat: e.latLng.lat(), lng: e.latLng.lng() })
+                }
                 icon={icon}
               />
             )}

@@ -1,5 +1,8 @@
 export { default as PelangganPage } from "./components/PelangganPage";
 export {
+  buildPelangganGeocodeQueries,
+  extractDaerahFromNama,
+  isApproxGeocodeMatch,
   searchPelanggan,
   usePelangganList,
   usePelangganNamaNeedingGeocodeQuery,

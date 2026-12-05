@@ -218,7 +218,7 @@ const KUNJUNGAN_ORDER: Record<string, number> = {
 
 export function sortRencana(
   rows: TokoKunjungan[] | null | undefined,
-  jarakByToko: Map<string, JarakInfo> | null = null,
+  jarakByToko: ReadonlyMap<string, JarakInfo> | null = null,
 ): TokoKunjungan[] {
   const done = (r: TokoKunjungan) => (r.status === "selesai" || r.status === "batal" ? 1 : 0);
   const jarak = (r: TokoKunjungan) => jarakByToko?.get(r.toko_id)?.distanceKm ?? Infinity;
