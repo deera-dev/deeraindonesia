@@ -1,3 +1,4 @@
+import type { DraftEntry } from "../utils";
 import { buildKode, entryTotalKain, fmtRp, inputCls, labelCls } from "../utils";
 
 export default function ProductEntryCard({
@@ -11,6 +12,17 @@ export default function ProductEntryCard({
   onToggleVariant,
   onSetQty,
   onUpahJahitChange,
+}: {
+  entry: DraftEntry;
+  idx: number;
+  canRemove: boolean;
+  onToggleExpand: () => void;
+  onRemove: () => void;
+  onKodeAngkaChange: (v: string) => void;
+  onKodeBahanChange: (v: string) => void;
+  onToggleVariant: (vidx: number) => void;
+  onSetQty: (size: string, warna: string, value: string) => void;
+  onUpahJahitChange?: (v: string) => void;
 }) {
   const entryKode = buildKode(entry.kodeAngka, entry.kodeBahan);
   const activeV = entry.variants.filter((v) => v.aktif);

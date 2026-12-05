@@ -1,21 +1,32 @@
 import { useState } from "react";
+import type { ProduksiBatch } from "../schema";
 import { fmtDate, fmtRp } from "../utils";
 
-export default function BatchCard({ batch, onEdit, onDelete, onSync }) {
+export default function BatchCard({
+  batch,
+  onEdit,
+  onDelete,
+  onSync,
+}: {
+  batch: ProduksiBatch;
+  onEdit: (batch: ProduksiBatch) => void;
+  onDelete: (batch: ProduksiBatch) => void;
+  onSync: (batch: ProduksiBatch) => Promise<unknown>;
+}) {
   const [expanded, setExpanded] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [syncErr, setSyncErr] = useState("");
 
   const belumTersinkron = !batch.bahan_dipakai || batch.bahan_dipakai.length === 0;
 
-  async function handleSync(e) {
+  async function handleSync(e: React.MouseEvent) {
     e.stopPropagation();
     setSyncing(true);
     setSyncErr("");
     try {
       await onSync(batch);
     } catch (err) {
-      setSyncErr(err.message ?? "Gagal sinkronkan bahan.");
+      setSyncErr((err as Error).message ?? "Gagal sinkronkan bahan.");
     } finally {
       setSyncing(false);
     }
@@ -40,7 +51,7 @@ export default function BatchCard({ batch, onEdit, onDelete, onSync }) {
           {batch.batch_no} · {fmtDate(batch.tanggal_produksi)} · {batch.total_kain} potong
         </p>
 
-        {batch.upah_jahit > 0 && (
+        {batch.upah_jahit != null && batch.upah_jahit > 0 && (
           <p className="text-xs text-skin-text3">
             Upah Jahit:{" "}
             <span className="font-medium text-skin-text2">{fmtRp(batch.upah_jahit)}/pcs</span>

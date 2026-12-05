@@ -75,8 +75,8 @@ export interface BatchEntry {
   sizes: BatchSize[];
   totalKain: number;
   template: HppTemplate | null;
-  batchNo: string;
-  tanggal: string;
+  batchNo?: string;
+  tanggal?: string;
   catatan?: string | null;
   upahJahit?: number | string;
   tukangPotongId?: string | null;
@@ -84,6 +84,7 @@ export interface BatchEntry {
 }
 
 export interface SharedBatchFields {
+  batchNo: string;
   tanggal: string;
   catatan?: string | null;
   upahJahit?: number | string;
