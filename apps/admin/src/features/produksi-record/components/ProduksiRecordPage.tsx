@@ -4,12 +4,23 @@ import { useMemo, useState } from "react";
 import ProduksiLayout from "../../../shared/components/ProduksiLayout";
 import { useInvalidateStokBahan } from "../../produksi-bahan/hooks";
 import { useBatches, useBatchFilter, useDeleteBatch, useResyncBahanDipakai } from "../hooks";
+import type { ProduksiBatch } from "../schema";
 import { filterAndSortBatches } from "../utils";
 import BatchCard from "./BatchCard";
 import BatchFilterModal from "./BatchFilterModal";
 import BatchForm from "./BatchForm";
 
-function BatchModal({ title, batch, onClose, onSave }) {
+function BatchModal({
+  title,
+  batch,
+  onClose,
+  onSave,
+}: {
+  title: string;
+  batch?: ProduksiBatch | null;
+  onClose: () => void;
+  onSave: () => unknown;
+}) {
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
@@ -40,8 +51,8 @@ export default function ProduksiRecordPage() {
   const deleteBatch = useDeleteBatch();
   const resyncBahanDipakai = useResyncBahanDipakai();
   const [showForm, setShowForm] = useState(false);
-  const [editTarget, setEditTarget] = useState(null);
-  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [editTarget, setEditTarget] = useState<ProduksiBatch | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ProduksiBatch | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [search, setSearch] = useState("");
   const {
@@ -76,13 +87,13 @@ export default function ProduksiRecordPage() {
       toast.success(`${deleteTarget.nama_produk ?? deleteTarget.kode_produk} berhasil dihapus.`);
       setDeleteTarget(null);
     } catch (e) {
-      toast.error("Gagal hapus: " + e.message);
+      toast.error("Gagal hapus: " + (e as Error).message);
     } finally {
       setDeleting(false);
     }
   }
 
-  async function handleSync(batch) {
+  async function handleSync(batch: ProduksiBatch) {
     await resyncBahanDipakai(batch);
     invalidateStokBahan();
     toast.success(`Pemakaian bahan batch ${batch.batch_no} berhasil disinkronkan.`);

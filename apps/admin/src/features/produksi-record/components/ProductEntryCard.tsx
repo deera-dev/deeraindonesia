@@ -1,4 +1,4 @@
-import { buildKode, entryTotalKain, fmtRp, inputCls, labelCls } from "../utils";
+import { buildKode, type DraftEntry, entryTotalKain, fmtRp, inputCls, labelCls } from "../utils";
 
 export default function ProductEntryCard({
   entry,
@@ -11,6 +11,17 @@ export default function ProductEntryCard({
   onToggleVariant,
   onSetQty,
   onUpahJahitChange,
+}: {
+  entry: DraftEntry;
+  idx: number;
+  canRemove: boolean;
+  onToggleExpand: () => void;
+  onRemove: () => void;
+  onKodeAngkaChange: (v: string) => void;
+  onKodeBahanChange: (v: string) => void;
+  onToggleVariant: (vidx: number) => void;
+  onSetQty: (size: string, warna: string, val: string) => void;
+  onUpahJahitChange?: (v: string) => void;
 }) {
   const entryKode = buildKode(entry.kodeAngka, entry.kodeBahan);
   const activeV = entry.variants.filter((v) => v.aktif);
@@ -178,7 +189,7 @@ export default function ProductEntryCard({
                   {fmtRp(entry.template.total_hpp)}
                 </span>
               </div>
-              {entry.template.bahan_items?.length > 0 && (
+              {(entry.template.bahan_items?.length ?? 0) > 0 && (
                 <div className="space-y-1 pt-1 border-t border-skin-bdr-lt">
                   {entry.template.bahan_items.some((b) => !(Number(b.qty_per_baju) > 0)) && (
                     <p className="text-[10px] text-amber-500 bg-amber-500/10 px-2 py-1">

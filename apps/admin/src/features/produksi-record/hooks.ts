@@ -9,7 +9,7 @@ import {
   useResyncBahanDipakaiMutation,
   useUpdateBatchMutation,
 } from "./queries";
-import type { BatchEntry, BatchFilter, SharedBatchFields, UpdateBatchPayload } from "./schema";
+import type { BatchEntryInput, BatchFilter, SharedBatchFields, UpdateBatchPayload } from "./schema";
 import { DEFAULT_BATCH_FILTER, useBatchFilterStore } from "./store";
 
 export function useBatches() {
@@ -24,7 +24,8 @@ export function useKaryawanPotong() {
 
 export function useCreateBatches() {
   const { mutateAsync } = useCreateBatchesMutation();
-  return (entries: BatchEntry[], shared: SharedBatchFields) => mutateAsync({ entries, shared });
+  return (entries: BatchEntryInput[], shared: SharedBatchFields) =>
+    mutateAsync({ entries, shared });
 }
 
 export function useUpdateBatch() {

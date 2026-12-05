@@ -1,5 +1,5 @@
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
-import type { BatchFilter, BatchSize, ProduksiBatch } from "./schema";
+import type { BatchFilter, BatchSize, HppTemplate, ProduksiBatch } from "./schema";
 
 export function fmtRp(n: number | string | null | undefined): string {
   return `Rp ${(Number(n) || 0).toLocaleString("id-ID")}`;
@@ -43,7 +43,10 @@ export function parseKode(kode: string | null | undefined): { angka: string; bah
 
 export function initVariants(sizes: BatchSize[] | null | undefined) {
   const aktifSet = new Set((sizes ?? []).map((s) => s.size));
-  return SIZE_PRESETS.map((p: { size: string }) => ({ ...p, aktif: aktifSet.has(p.size) }));
+  return SIZE_PRESETS.map((p: { size: string; ld: number; pb: number }) => ({
+    ...p,
+    aktif: aktifSet.has(p.size),
+  }));
 }
 
 export function initWarnaList(sizes: BatchSize[] | null | undefined): string[] {
@@ -78,8 +81,8 @@ export interface DraftEntry {
   variants: Array<{ size: string; ld: number; pb: number; aktif: boolean }>;
   warnaInput: string;
   warnaList: string[];
-  qtyMap: Record<string, Record<string, number>>;
-  template: unknown;
+  qtyMap: Record<string, Record<string, number | string>>;
+  template: HppTemplate | false | null;
   loadingTpl: boolean;
   templateFetched: string;
   expanded: boolean;
@@ -110,7 +113,7 @@ export function newEntry(): DraftEntry {
 
 export function entryTotalKain(entry: DraftEntry): number {
   return Object.values(entry.qtyMap).reduce(
-    (s, wMap) => s + Object.values(wMap).reduce((a, v) => a + (Number(v) || 0), 0),
+    (s, wMap) => s + Object.values(wMap).reduce<number>((a, v) => a + (Number(v) || 0), 0),
     0,
   );
 }
