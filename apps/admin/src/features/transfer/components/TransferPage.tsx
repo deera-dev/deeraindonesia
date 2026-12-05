@@ -1,63 +1,73 @@
-import { useState } from "react";
-import { useAuth } from "@deera/shared/features/auth/hooks";
 import BackToTop from "@deera/shared/components/BackToTop";
+import { useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import {
+  useApproveTransfer,
+  useDeleteTransfer,
+  usePendingTransferCount,
+  useRejectTransfer,
+  useTransfers,
+} from "@deera/shared/features/transfers/hooks";
+import type { Transfer, TransferStatus } from "@deera/shared/features/transfers/schema";
+import { useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
-import {
-  useTransfers,
-  usePendingTransferCount,
-  useApproveTransfer,
-  useRejectTransfer,
-  useDeleteTransfer,
-} from "@deera/shared/features/transfers/hooks";
 import { PengirimanTab } from "../../pengiriman";
-import TransferForm from "./TransferForm";
-import TransferCard from "./TransferCard";
+import ConfirmModal, { type ConfirmType } from "./ConfirmModal";
 import SuratJalan from "./SuratJalan";
-import ConfirmModal from "./ConfirmModal";
+import TransferCard from "./TransferCard";
+import TransferForm, { type DuplicateSeed } from "./TransferForm";
 
-const CATEGORY_TABS = [
+type CategoryKey = "stok" | "pengiriman";
+type DatePreset = "today" | "week" | "month" | "custom";
+
+const CATEGORY_TABS: Array<{ key: CategoryKey; label: string }> = [
   { key: "stok", label: "Transfer Stok" },
   { key: "pengiriman", label: "Pengiriman" },
 ];
 
-const STATUS_TABS = [
+const STATUS_TABS: Array<{ key: TransferStatus; label: string }> = [
   { key: "pending", label: "Menunggu" },
   { key: "approved", label: "Disetujui" },
   { key: "rejected", label: "Ditolak" },
 ];
 
-function resolveDateRange(preset, customFrom, customTo) {
+function resolveDateRange(preset: DatePreset, customFrom: string, customTo: string) {
   const now = new Date();
-  const todayStr = now.toISOString().split("T")[0];
+  const todayStr = now.toISOString().split("T")[0]!;
   if (preset === "today") return { from: todayStr, to: todayStr };
   if (preset === "week") {
     const d = new Date(now);
     d.setDate(d.getDate() - 6);
-    return { from: d.toISOString().split("T")[0], to: todayStr };
+    return { from: d.toISOString().split("T")[0]!, to: todayStr };
   }
   if (preset === "month") {
     const d = new Date(now.getFullYear(), now.getMonth(), 1);
-    return { from: d.toISOString().split("T")[0], to: todayStr };
+    return { from: d.toISOString().split("T")[0]!, to: todayStr };
   }
   if (preset === "custom") return { from: customFrom || todayStr, to: customTo || todayStr };
   return { from: null, to: null };
 }
 
+interface ConfirmState {
+  type: ConfirmType;
+  transfer: Transfer;
+  pendingData?: { savedTransfer: Transfer } | null;
+}
+
 export default function TransferPage() {
   const { user } = useAuth();
-  const [category, setCategory] = useState("stok");
-  const [statusTab, setStatusTab] = useState("pending");
-  const [datePreset, setDatePreset] = useState("month");
+  const [category, setCategory] = useState<CategoryKey>("stok");
+  const [statusTab, setStatusTab] = useState<TransferStatus>("pending");
+  const [datePreset, setDatePreset] = useState<DatePreset>("month");
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
   const [showForm, setShowForm] = useState(false);
-  const [editTarget, setEditTarget] = useState(null);
-  const [duplicateSeed, setDuplicateSeed] = useState(null);
-  const [suratJalan, setSuratJalan] = useState(null);
+  const [editTarget, setEditTarget] = useState<Transfer | null>(null);
+  const [duplicateSeed, setDuplicateSeed] = useState<DuplicateSeed | null>(null);
+  const [suratJalan, setSuratJalan] = useState<Transfer | null>(null);
 
-  const [confirm, setConfirm] = useState(null);
+  const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [confirmLoading, setConfirmLoading] = useState(false);
 
   const { from: dateFrom, to: dateTo } = resolveDateRange(datePreset, customFrom, customTo);
@@ -67,15 +77,19 @@ export default function TransferPage() {
   const rejectHook = useRejectTransfer();
   const deleteHook = useDeleteTransfer();
 
-  function showMsg(text) {
+  function showMsg(text: string) {
     toast.success(text);
   }
 
-  function openConfirm(type, transfer, pendingData = null) {
+  function openConfirm(
+    type: ConfirmType,
+    transfer: Transfer,
+    pendingData: { savedTransfer: Transfer } | null = null,
+  ) {
     setConfirm({ type, transfer, pendingData });
   }
 
-  async function handleConfirm(data) {
+  async function handleConfirm(data?: { reason: string }) {
     if (!confirm) return;
     setConfirmLoading(true);
     try {
@@ -96,35 +110,40 @@ export default function TransferPage() {
         setConfirm(null);
         showMsg("Transfer dihapus.");
         reload();
-      } else if (type === "surat_jalan") {
+      } else if (type === "surat_jalan" && pendingData) {
         setConfirm(null);
         setSuratJalan(pendingData.savedTransfer);
         showMsg(`Surat jalan ${pendingData.savedTransfer.transfer_no} berhasil dibuat.`);
         reload();
       }
     } catch (err) {
-      toast.error(err.message);
+      toast.error((err as Error).message);
     } finally {
       setConfirmLoading(false);
     }
   }
 
-  function handleFormSaved(transfer) {
+  function handleFormSaved(transfer: Transfer) {
     setShowForm(false);
     setEditTarget(null);
     openConfirm("surat_jalan", transfer, { savedTransfer: transfer });
   }
 
-  function handleDuplicate(transfer) {
+  function handleDuplicate(transfer: Transfer) {
     setDuplicateSeed({
       from_location: transfer.to_location,
       to_location: transfer.from_location,
       notes: `Salin & balik dari ${transfer.transfer_no}`,
-      items: (transfer.items ?? []).map(({ kode, size, warna, qty }) => ({ kode, size, warna, qty })),
+      items: (transfer.items ?? []).map(({ kode, size, warna, qty }) => ({
+        kode,
+        size,
+        warna: warna ?? null,
+        qty,
+      })),
     });
   }
 
-  function handleDuplicateSaved(transfer) {
+  function handleDuplicateSaved(transfer: Transfer) {
     setDuplicateSeed(null);
     openConfirm("surat_jalan", transfer, { savedTransfer: transfer });
   }
@@ -172,12 +191,14 @@ export default function TransferPage() {
             </div>
 
             <div className="border-t border-skin-bdr-lt px-4 py-2 flex items-center gap-2 flex-wrap">
-              {[
-                { key: "today", label: "Hari Ini" },
-                { key: "week", label: "7 Hari" },
-                { key: "month", label: "Bulan Ini" },
-                { key: "custom", label: "Custom" },
-              ].map((p) => (
+              {(
+                [
+                  { key: "today", label: "Hari Ini" },
+                  { key: "week", label: "7 Hari" },
+                  { key: "month", label: "Bulan Ini" },
+                  { key: "custom", label: "Custom" },
+                ] as Array<{ key: DatePreset; label: string }>
+              ).map((p) => (
                 <button
                   key={p.key}
                   onClick={() => setDatePreset(p.key)}
@@ -262,9 +283,7 @@ export default function TransferPage() {
               khusus di bawah daftar transfer ini, supaya kartu terakhir
               (icon hapusnya) tidak pernah ketiban BackToTop. */}
           <div className="px-4 py-4 pb-24 md:pb-4 md:px-8 xl:px-10 2xl:px-12 space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-3 xl:grid-cols-3 2xl:grid-cols-4">
-            {loading && (
-              <p className="text-center text-sm text-skin-text3 py-12">Memuat data...</p>
-            )}
+            {loading && <p className="text-center text-sm text-skin-text3 py-12">Memuat data...</p>}
 
             {!loading && transfers.length === 0 && (
               <div className="text-center py-16 md:col-span-full">
@@ -292,7 +311,6 @@ export default function TransferPage() {
               />
             ))}
           </div>
-
 
           {showForm && (
             <TransferForm onClose={() => setShowForm(false)} onSaved={handleFormSaved} />

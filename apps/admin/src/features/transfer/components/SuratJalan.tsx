@@ -1,11 +1,16 @@
 import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
 import { useProducts } from "@deera/shared/features/products/hooks";
+import type {
+  Transfer,
+  TransferItem,
+  TransferStatus,
+} from "@deera/shared/features/transfers/schema";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { STORE_INFO } from "@deera/shared/lib/storeInfo";
 import { toPng } from "html-to-image";
 import { useMemo, useRef, useState } from "react";
 
-function formatDate(iso) {
+function formatDate(iso: string | null | undefined) {
   if (!iso) return "-";
   return new Date(iso).toLocaleDateString("id-ID", {
     day: "2-digit",
@@ -14,7 +19,7 @@ function formatDate(iso) {
   });
 }
 
-function formatDateTime(iso) {
+function formatDateTime(iso: string | null | undefined) {
   if (!iso) return "-";
   return new Date(iso).toLocaleString("id-ID", {
     day: "2-digit",
@@ -25,15 +30,30 @@ function formatDateTime(iso) {
   });
 }
 
-const STATUS_CONFIG = {
+interface StatusConfigItem {
+  bg: string;
+  border: string;
+  text: string;
+  label: string;
+}
+
+const STATUS_CONFIG: Record<TransferStatus, StatusConfigItem> = {
   pending: { bg: "#FFF8E6", border: "#D4AF37", text: "#7A5C1E", label: "MENUNGGU APPROVAL" },
   approved: { bg: "#E8F5E9", border: "#66BB6A", text: "#1B5E20", label: "DISETUJUI" },
   rejected: { bg: "#FFEBEE", border: "#EF9A9A", text: "#B71C1C", label: "DITOLAK" },
 };
 
-function SuratJalanContent({ transfer, kodeOrderIndex }) {
-  const fromLabel = LOCATION_LABELS[transfer.from_location] ?? transfer.from_location;
-  const toLabel = LOCATION_LABELS[transfer.to_location] ?? transfer.to_location;
+function SuratJalanContent({
+  transfer,
+  kodeOrderIndex,
+}: {
+  transfer: Transfer;
+  kodeOrderIndex: Map<string, number>;
+}) {
+  const fromLabel =
+    (LOCATION_LABELS as Record<string, string>)[transfer.from_location] ?? transfer.from_location;
+  const toLabel =
+    (LOCATION_LABELS as Record<string, string>)[transfer.to_location] ?? transfer.to_location;
   const items = transfer.items ?? [];
   const totalQty = items.reduce((s, i) => s + (i.qty ?? 0), 0);
   const sc = STATUS_CONFIG[transfer.status] ?? {
@@ -43,14 +63,14 @@ function SuratJalanContent({ transfer, kodeOrderIndex }) {
     label: transfer.status,
   };
 
-  const groups = {};
+  const groups: Record<string, TransferItem[]> = {};
   for (const item of items) {
     if (!groups[item.kode]) groups[item.kode] = [];
-    groups[item.kode].push(item);
+    groups[item.kode]!.push(item);
   }
   const groupEntries = Object.entries(groups).sort(([a], [b]) => {
-    const ia = kodeOrderIndex.has(a) ? kodeOrderIndex.get(a) : Infinity;
-    const ib = kodeOrderIndex.has(b) ? kodeOrderIndex.get(b) : Infinity;
+    const ia = kodeOrderIndex.has(a) ? kodeOrderIndex.get(a)! : Infinity;
+    const ib = kodeOrderIndex.has(b) ? kodeOrderIndex.get(b)! : Infinity;
     return ia !== ib ? ia - ib : a.localeCompare(b);
   });
 
@@ -437,12 +457,18 @@ function SuratJalanContent({ transfer, kodeOrderIndex }) {
   );
 }
 
-export default function SuratJalan({ transfer, onClose }) {
-  const contentRef = useRef(null);
+export default function SuratJalan({
+  transfer,
+  onClose,
+}: {
+  transfer: Transfer | null;
+  onClose: () => void;
+}) {
+  const contentRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const { products } = useProducts();
   const kodeOrderIndex = useMemo(() => {
-    const map = new Map();
+    const map = new Map<string, number>();
     (products ?? []).forEach((p, i) => map.set(p.kode, i));
     return map;
   }, [products]);
@@ -465,6 +491,7 @@ export default function SuratJalan({ transfer, onClose }) {
     setBusy(true);
     try {
       const dataUrl = await capturePng();
+      if (!dataUrl) return;
       const a = document.createElement("a");
       a.href = dataUrl;
       a.download = fname;
@@ -480,7 +507,8 @@ export default function SuratJalan({ transfer, onClose }) {
     setBusy(true);
     try {
       const dataUrl = await capturePng();
-      const byteStr = atob(dataUrl.split(",")[1]);
+      if (!dataUrl) return;
+      const byteStr = atob(dataUrl.split(",")[1]!);
       const arr = new Uint8Array(byteStr.length);
       for (let i = 0; i < byteStr.length; i++) arr[i] = byteStr.charCodeAt(i);
       const blob = new Blob([arr], { type: "image/png" });
@@ -489,8 +517,8 @@ export default function SuratJalan({ transfer, onClose }) {
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         await navigator.share({
           files: [file],
-          title: `Surat Jalan ${transfer.transfer_no}`,
-          text: `Surat Jalan DEERA\n${transfer.transfer_no}\nDari: ${LOCATION_LABELS[transfer.from_location]} → ${LOCATION_LABELS[transfer.to_location]}\nTotal: ${(transfer.items ?? []).reduce((s, i) => s + i.qty, 0)} pcs`,
+          title: `Surat Jalan ${transfer!.transfer_no}`,
+          text: `Surat Jalan DEERA\n${transfer!.transfer_no}\nDari: ${(LOCATION_LABELS as Record<string, string>)[transfer!.from_location]} → ${(LOCATION_LABELS as Record<string, string>)[transfer!.to_location]}\nTotal: ${(transfer!.items ?? []).reduce((s, i) => s + i.qty, 0)} pcs`,
         });
       } else {
         const a = document.createElement("a");
@@ -499,7 +527,7 @@ export default function SuratJalan({ transfer, onClose }) {
         a.click();
       }
     } catch (err) {
-      if (err.name !== "AbortError") console.error("Share gagal:", err);
+      if ((err as Error).name !== "AbortError") console.error("Share gagal:", err);
     } finally {
       setBusy(false);
     }

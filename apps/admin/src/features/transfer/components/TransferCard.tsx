@@ -1,6 +1,9 @@
+import type { Transfer, TransferStatus } from "@deera/shared/features/transfers/schema";
 import { LOCATION_LABELS, LOCATIONS } from "@deera/shared/lib/marketDay";
 
-function formatDateTime(iso) {
+const LOC_LABELS = LOCATION_LABELS as Record<string, string>;
+
+function formatDateTime(iso: string | null | undefined) {
   if (!iso) return "-";
   return new Date(iso).toLocaleString("id-ID", {
     day: "2-digit",
@@ -11,7 +14,13 @@ function formatDateTime(iso) {
   });
 }
 
-const STATUS_CONFIG = {
+interface StatusConfigItem {
+  label: string;
+  dot: string;
+  badge: string;
+}
+
+const STATUS_CONFIG: Record<TransferStatus, StatusConfigItem> = {
   pending: {
     label: "Menunggu",
     dot: "bg-amber-400",
@@ -38,10 +47,19 @@ export default function TransferCard({
   onEdit,
   onSuratJalan,
   onDuplicate,
+}: {
+  transfer: Transfer;
+  currentUser?: { email?: string | null } | null;
+  onApprove: (transfer: Transfer) => void;
+  onReject: (transfer: Transfer) => void;
+  onDelete: (transfer: Transfer) => void;
+  onEdit?: (transfer: Transfer) => void;
+  onSuratJalan: (transfer: Transfer) => void;
+  onDuplicate?: (transfer: Transfer) => void;
 }) {
   const cfg = STATUS_CONFIG[transfer.status] ?? STATUS_CONFIG.pending;
-  const fromLabel = LOCATION_LABELS[transfer.from_location] ?? transfer.from_location;
-  const toLabel = LOCATION_LABELS[transfer.to_location] ?? transfer.to_location;
+  const fromLabel = LOC_LABELS[transfer.from_location] ?? transfer.from_location;
+  const toLabel = LOC_LABELS[transfer.to_location] ?? transfer.to_location;
   const totalQty = (transfer.items ?? []).reduce((s, i) => s + (i.qty ?? 0), 0);
   const isPending = transfer.status === "pending";
   const canDuplicate =
