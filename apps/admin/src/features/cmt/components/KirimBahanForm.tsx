@@ -1,23 +1,24 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { useCreateCmtFullKirim } from "../hooks";
+import type { BahanKirimItem } from "../schema";
 import { newBahanItem } from "../utils";
 
 const SATUAN_OPTIONS = ["yard", "meter", "cm", "kg", "lembar", "roll"];
 
-export default function KirimBahanForm({ onClose }) {
+export default function KirimBahanForm({ onClose }: { onClose: () => void }) {
   const { createKirimBahan, creating } = useCreateCmtFullKirim();
 
   const [namaVendor, setNamaVendor] = useState("");
   const [tanggalKirim, setTanggalKirim] = useState(() => new Date().toISOString().slice(0, 10));
   const [estimasiSelesai, setEstimasiSelesai] = useState("");
   const [catatan, setCatatan] = useState("");
-  const [bahan, setBahan] = useState([newBahanItem()]);
+  const [bahan, setBahan] = useState<BahanKirimItem[]>([newBahanItem()]);
 
-  const setItem = (i, k, v) =>
+  const setItem = <K extends keyof BahanKirimItem>(i: number, k: K, v: BahanKirimItem[K]) =>
     setBahan((p) => p.map((it, idx) => (idx === i ? { ...it, [k]: v } : it)));
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const cleanBahan = bahan.filter((b) => b.nama_bahan.trim() && Number(b.jumlah) > 0);
     if (cleanBahan.length === 0) {
@@ -35,7 +36,7 @@ export default function KirimBahanForm({ onClose }) {
       toast.success("Pengiriman bahan ke CMT dicatat.");
       onClose();
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     }
   }
 
@@ -106,7 +107,7 @@ export default function KirimBahanForm({ onClose }) {
                   <input
                     type="text"
                     placeholder="Kode bahan (opsional)"
-                    value={b.kode_bahan}
+                    value={b.kode_bahan ?? ""}
                     onChange={(e) => setItem(i, "kode_bahan", e.target.value)}
                     className="w-full border border-skin-bdr bg-skin-card px-3 py-2 text-sm text-skin-text"
                   />

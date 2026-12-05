@@ -1,7 +1,7 @@
 import { useState } from "react";
 import ProduksiLayout from "../../../shared/components/ProduksiLayout";
-import CmtJahitTab from "./CmtJahitTab";
 import CmtFullTab from "./CmtFullTab";
+import CmtJahitTab from "./CmtJahitTab";
 
 const TABS = [
   { key: "jahit", label: "CMT Jahit" },
@@ -12,7 +12,7 @@ export default function CmtPage() {
   const [tab, setTab] = useState("jahit");
 
   return (
-    <ProduksiLayout title="CMT (Vendor Luar)">
+    <ProduksiLayout title="CMT (Vendor Luar)" headerAction={null}>
       <div className="flex border-b border-skin-bdr-lt mb-4">
         {TABS.map(({ key, label }) => (
           <button

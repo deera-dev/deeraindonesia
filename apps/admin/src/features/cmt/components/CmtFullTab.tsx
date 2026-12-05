@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useState } from "react";
 import { useCmtFullKirim, useCmtSetoranFull, useDeleteCmtFullKirim } from "../hooks";
 import KirimBahanForm from "./KirimBahanForm";
 import SetoranFullForm from "./SetoranFullForm";
@@ -11,13 +11,13 @@ export default function CmtFullTab() {
   const [showKirimForm, setShowKirimForm] = useState(false);
   const [showSetoranForm, setShowSetoranForm] = useState(false);
 
-  async function handleDeleteKirim(id) {
+  async function handleDeleteKirim(id: string) {
     if (!confirm("Hapus catatan pengiriman bahan ini?")) return;
     try {
       await deleteKirimBahan(id);
       toast.success("Dihapus.");
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     }
   }
 

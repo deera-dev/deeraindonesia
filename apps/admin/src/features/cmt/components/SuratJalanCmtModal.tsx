@@ -1,8 +1,9 @@
 import { Fragment } from "react";
 import { createPortal } from "react-dom";
+import type { KirimGroup } from "../schema";
 import { groupRowsByKode } from "../utils";
 
-function fmtDate(iso) {
+function fmtDate(iso: string | null | undefined) {
   if (!iso) return "-";
   return new Date(iso).toLocaleDateString("id-ID", {
     day: "2-digit",
@@ -11,7 +12,13 @@ function fmtDate(iso) {
   });
 }
 
-export default function SuratJalanCmtModal({ group, onClose }) {
+export default function SuratJalanCmtModal({
+  group,
+  onClose,
+}: {
+  group: KirimGroup | null;
+  onClose: () => void;
+}) {
   if (!group) return null;
 
   const kodeGroups = groupRowsByKode(group.rows);
