@@ -1,22 +1,36 @@
+import type { ReactNode } from "react";
 import { FORECAST_RESTOCK_HORIZON_PERIODS_DEFAULT, TREND_GRANULARITIES } from "../../constants";
 import { useAnalyticsForecast } from "../../hooks";
+import type { ForecastSeries } from "../../schema";
 import { fmtDate, fmtNumber, fmtPeriode, fmtRp } from "../../utils";
 import BarList from "../shared/BarList";
-import { sectionTitleCls, subTitleCls } from "../shared/classNames";
+import { sectionTitleCls } from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
 import KpiCard from "../shared/KpiCard";
 import LoadingState from "../shared/LoadingState";
 import TrendChart from "../shared/TrendChart";
 
-function granularityLabel(value) {
+function granularityLabel(value: string) {
   return TREND_GRANULARITIES.find((g) => g.value === value)?.label ?? value;
 }
 
-function SectionDescription({ children }) {
+function SectionDescription({ children }: { children: ReactNode }) {
   return <p className="text-xs text-skin-text4 -mt-1.5 mb-3">{children}</p>;
 }
 
-function MethodCard({ label, value, formatter, sub, hint }) {
+function MethodCard({
+  label,
+  value,
+  formatter,
+  sub,
+  hint,
+}: {
+  label: string;
+  value: number | null;
+  formatter: (v: number) => ReactNode;
+  sub: string;
+  hint: string;
+}) {
   if (value == null) {
     return (
       <KpiCard
@@ -39,6 +53,15 @@ function ForecastSeriesSection({
   formatter,
   color,
   lookbackPeriods,
+}: {
+  title: string;
+  description?: ReactNode;
+  note?: ReactNode;
+  forecast: ForecastSeries;
+  granularity: string;
+  formatter: (v: number) => ReactNode;
+  color: string;
+  lookbackPeriods: number;
 }) {
   const chartData = forecast.history.map((h) => ({
     label: fmtPeriode(h.periode, granularity),

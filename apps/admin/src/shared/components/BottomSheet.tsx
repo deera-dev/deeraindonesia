@@ -1,3 +1,14 @@
+import type { ReactNode } from "react";
+
+interface BottomSheetProps {
+  title: ReactNode;
+  onClose: () => void;
+  headerExtra?: ReactNode;
+  footer?: ReactNode;
+  children?: ReactNode;
+  maxWidthClass?: string;
+}
+
 export default function BottomSheet({
   title,
   onClose,
@@ -5,7 +16,7 @@ export default function BottomSheet({
   footer,
   children,
   maxWidthClass = "max-w-lg",
-}) {
+}: BottomSheetProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />

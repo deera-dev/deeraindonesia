@@ -13,7 +13,7 @@ function KpiSkeleton() {
   );
 }
 
-function ListSkeleton({ rows = 4 }) {
+function ListSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <div className="bg-skin-card border border-skin-bdr divide-y divide-skin-bdr-lt">
       {Array.from({ length: rows }).map((_, i) => (
@@ -33,7 +33,13 @@ function ChartSkeleton() {
   return <div className={`${pulseBase} w-full h-[220px] sm:h-[260px]`} />;
 }
 
-export default function LoadingState({ variant = "list", rows = 4 }) {
+export default function LoadingState({
+  variant = "list",
+  rows = 4,
+}: {
+  variant?: "list" | "kpi" | "chart";
+  rows?: number;
+}) {
   if (variant === "kpi") return <KpiSkeleton />;
   if (variant === "chart") return <ChartSkeleton />;
   return <ListSkeleton rows={rows} />;

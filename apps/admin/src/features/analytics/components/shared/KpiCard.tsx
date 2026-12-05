@@ -1,6 +1,15 @@
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 
-function KpiCard({ label, value, sub, hint, accent, warn }) {
+interface KpiCardProps {
+  label: ReactNode;
+  value: ReactNode;
+  sub?: ReactNode;
+  hint?: ReactNode;
+  accent?: boolean;
+  warn?: boolean;
+}
+
+function KpiCard({ label, value, sub, hint, accent, warn }: KpiCardProps) {
   return (
     <div className="bg-skin-card border border-skin-bdr p-3 sm:p-4 min-w-0 flex flex-col gap-1">
       <p className="text-[10px] sm:text-xs font-editorial tracking-[0.12em] sm:tracking-[0.15em] uppercase text-skin-text3 leading-[1.15] break-words">

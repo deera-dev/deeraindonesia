@@ -1,15 +1,15 @@
 import { THEME } from "@deera/shared/lib/themeColors";
 import { useAnalyticsMarketDetail } from "../../hooks";
 import { fmtNumber, fmtPeriode, fmtRp, fmtRpShort } from "../../utils";
-import { statLabelCls, statValueCls } from "../shared/classNames";
+import { statLabelCls } from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
-import Leaderboard from "../shared/Leaderboard";
+import Leaderboard, { type MetricValue } from "../shared/Leaderboard";
 import LoadingState from "../shared/LoadingState";
-import TrendChart from "../shared/TrendChart";
+import TrendChart, { type TrendSeries } from "../shared/TrendChart";
 
-const fmtQtyPcs = (v) => `${fmtNumber(v)} pcs`;
+const fmtQtyPcs = (v: MetricValue) => `${fmtNumber(v)} pcs`;
 
-export default function MarketDetailPanel({ market }) {
+export default function MarketDetailPanel({ market }: { market: string }) {
   const { revenue, profit, qty, customer, produkTerlaris, trend, loading, error, refetch } =
     useAnalyticsMarketDetail(market);
 
@@ -31,7 +31,7 @@ export default function MarketDetailPanel({ market }) {
     label: fmtPeriode(b.periode, trend.granularity),
     revenue: b.revenue,
   }));
-  const trendSeries = [
+  const trendSeries: TrendSeries[] = [
     { dataKey: "revenue", label: "Penjualan", color: THEME.accent, formatter: fmtRp },
   ];
 

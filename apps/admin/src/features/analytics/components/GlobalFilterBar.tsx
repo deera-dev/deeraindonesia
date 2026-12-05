@@ -57,7 +57,7 @@ export default function GlobalFilterBar() {
           <option value="">Semua Market</option>
           {LOCATIONS.map((loc) => (
             <option key={loc} value={loc}>
-              {LOCATION_LABELS[loc] ?? loc}
+              {(LOCATION_LABELS as Record<string, string>)[loc] ?? loc}
             </option>
           ))}
         </select>

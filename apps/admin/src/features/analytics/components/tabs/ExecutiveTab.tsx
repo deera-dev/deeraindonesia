@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import { useAnalyticsExecutive } from "../../hooks";
+import type { BusinessHealthItem, PrioritizedQuickActions, QuickActionItem } from "../../schema";
 import { fmtNumber, fmtPercent, fmtRpShort } from "../../utils";
 import { sectionTitleCls } from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
@@ -6,13 +8,16 @@ import InsightCard from "../shared/InsightCard";
 import KpiCard from "../shared/KpiCard";
 import LoadingState from "../shared/LoadingState";
 
-const STATUS_DOT = {
+const STATUS_DOT: Record<BusinessHealthItem["status"], string> = {
   green: "bg-emerald-500",
   yellow: "bg-amber-500",
   red: "bg-red-500",
 };
 
-const PRIORITY_META = {
+const PRIORITY_META: Record<
+  keyof PrioritizedQuickActions,
+  { title: string; dot: string; border: string }
+> = {
   tinggi: {
     title: "Prioritas Tinggi",
     dot: "bg-red-500",
@@ -30,17 +35,25 @@ const PRIORITY_META = {
   },
 };
 
-function fmtSignedPct(v) {
+function fmtSignedPct(v: number | null | undefined) {
   if (v == null) return "Data belum cukup";
   const n = Number(v) || 0;
   return `${n > 0 ? "+" : ""}${n}%`;
 }
 
-function SectionDescription({ children }) {
+function SectionDescription({ children }: { children: ReactNode }) {
   return <p className="text-xs text-skin-text4 -mt-1.5 mb-3">{children}</p>;
 }
 
-function ListRow({ title, detail, dotClassName }) {
+function ListRow({
+  title,
+  detail,
+  dotClassName,
+}: {
+  title: ReactNode;
+  detail?: ReactNode;
+  dotClassName?: string;
+}) {
   return (
     <div className="flex items-start gap-2.5 px-3 py-2.5">
       {dotClassName && (
@@ -54,7 +67,15 @@ function ListRow({ title, detail, dotClassName }) {
   );
 }
 
-function TextList({ items, emptyMessage, bulletClassName = "bg-skin-accent" }) {
+function TextList({
+  items,
+  emptyMessage,
+  bulletClassName = "bg-skin-accent",
+}: {
+  items: readonly ReactNode[];
+  emptyMessage: string;
+  bulletClassName?: string;
+}) {
   if (!items.length) {
     return <p className="text-sm text-skin-text3 text-center py-5">{emptyMessage}</p>;
   }
@@ -70,7 +91,13 @@ function TextList({ items, emptyMessage, bulletClassName = "bg-skin-accent" }) {
   );
 }
 
-function PriorityGroup({ priorityKey, items }) {
+function PriorityGroup({
+  priorityKey,
+  items,
+}: {
+  priorityKey: keyof PrioritizedQuickActions;
+  items: readonly QuickActionItem[];
+}) {
   if (!items.length) return null;
   const meta = PRIORITY_META[priorityKey];
   return (

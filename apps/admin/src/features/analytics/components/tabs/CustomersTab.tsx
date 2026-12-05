@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useAnalyticsCustomers } from "../../hooks";
 import { fmtNumber, fmtRp, fmtRpShort } from "../../utils";
 import { sectionTitleCls, statLabelCls, statValueCls, subTitleCls } from "../shared/classNames";
@@ -6,7 +7,7 @@ import KpiCard from "../shared/KpiCard";
 import Leaderboard from "../shared/Leaderboard";
 import LoadingState from "../shared/LoadingState";
 
-function SectionDescription({ children }) {
+function SectionDescription({ children }: { children: ReactNode }) {
   return <p className="text-xs text-skin-text4 -mt-1.5 mb-3">{children}</p>;
 }
 

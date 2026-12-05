@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   CartesianGrid,
   ComposedChart,
@@ -10,7 +10,28 @@ import {
   YAxis,
 } from "recharts";
 
-function CustomTooltip({ active, payload, label, series, hidden }) {
+export interface TrendSeries {
+  dataKey: string;
+  label: string;
+  color: string;
+  yAxisId?: "left" | "right";
+  formatter?: (v: number) => ReactNode;
+}
+
+interface TooltipEntry {
+  dataKey?: unknown;
+  value?: unknown;
+}
+
+interface CustomTooltipProps {
+  active?: boolean;
+  payload?: readonly TooltipEntry[];
+  label?: ReactNode;
+  series: TrendSeries[];
+  hidden: Set<string>;
+}
+
+function CustomTooltip({ active, payload, label, series, hidden }: CustomTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
   const visibleSeries = series.filter((s) => !hidden.has(s.dataKey));
   return (
@@ -20,7 +41,7 @@ function CustomTooltip({ active, payload, label, series, hidden }) {
         {visibleSeries.map((s) => {
           const item = payload.find((p) => p.dataKey === s.dataKey);
           if (!item) return null;
-          const text = s.formatter ? s.formatter(item.value) : item.value;
+          const text = s.formatter ? s.formatter(Number(item.value)) : String(item.value ?? "");
           return (
             <p key={s.dataKey} className="flex items-center gap-1.5 text-[11px] text-skin-text3">
               <span
@@ -37,8 +58,18 @@ function CustomTooltip({ active, payload, label, series, hidden }) {
   );
 }
 
-export default function TrendChart({ data = [], series = [], xKey = "label", height = 260 }) {
-  const [hidden, setHidden] = useState(() => new Set());
+export default function TrendChart({
+  data = [],
+  series = [],
+  xKey = "label",
+  height = 260,
+}: {
+  data?: readonly object[];
+  series?: TrendSeries[];
+  xKey?: string;
+  height?: number;
+}) {
+  const [hidden, setHidden] = useState<Set<string>>(() => new Set());
 
   const hasData = data.length > 0 && series.length > 0;
   if (!hasData) {
@@ -47,7 +78,7 @@ export default function TrendChart({ data = [], series = [], xKey = "label", hei
     );
   }
 
-  function toggle(dataKey) {
+  function toggle(dataKey: string) {
     setHidden((prev) => {
       const next = new Set(prev);
       if (next.has(dataKey)) next.delete(dataKey);
@@ -62,7 +93,7 @@ export default function TrendChart({ data = [], series = [], xKey = "label", hei
   return (
     <div className="w-full text-skin-text3" style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <ComposedChart data={data as object[]} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid
             strokeDasharray="3 3"
             stroke="currentColor"
@@ -98,19 +129,19 @@ export default function TrendChart({ data = [], series = [], xKey = "label", hei
             />
           )}
           <Tooltip
-            content={<CustomTooltip series={series} hidden={hidden} />}
+            content={(props) => <CustomTooltip {...props} series={series} hidden={hidden} />}
             cursor={{ strokeOpacity: 0.2 }}
           />
           <Legend
-            onClick={(e) => toggle(e.dataKey)}
+            onClick={(e) => toggle(String(e.dataKey))}
             wrapperStyle={{ fontSize: 11, cursor: "pointer", paddingTop: 8 }}
             formatter={(value, entry) => (
               <span
                 style={{
-                  color: hidden.has(entry.dataKey)
+                  color: hidden.has(String(entry.dataKey))
                     ? "var(--skin-text4, #9CA3AF)"
                     : "var(--skin-text3)",
-                  textDecoration: hidden.has(entry.dataKey) ? "line-through" : "none",
+                  textDecoration: hidden.has(String(entry.dataKey)) ? "line-through" : "none",
                 }}
               >
                 {value}

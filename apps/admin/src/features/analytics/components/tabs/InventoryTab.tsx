@@ -1,24 +1,25 @@
+import type { ReactNode } from "react";
 import { useAnalyticsInventory } from "../../hooks";
-import { fmtDecimal, fmtNumber, fmtRp, fmtRpShort } from "../../utils";
+import { fmtDecimal, fmtNumber, fmtRpShort } from "../../utils";
 import { sectionTitleCls, statLabelCls, statValueCls, subTitleCls } from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
 import KpiCard from "../shared/KpiCard";
-import Leaderboard from "../shared/Leaderboard";
+import Leaderboard, { type MetricValue } from "../shared/Leaderboard";
 import LoadingState from "../shared/LoadingState";
 
-function fmtDays(v) {
+function fmtDays(v: MetricValue) {
   return v == null ? "Belum pernah terjual" : `${fmtNumber(v)} hari`;
 }
 
-function fmtCoverDays(v) {
+function fmtCoverDays(v: MetricValue) {
   return `${fmtDecimal(v)} hari cover`;
 }
 
-function SectionDescription({ children }) {
+function SectionDescription({ children }: { children: ReactNode }) {
   return <p className="text-xs text-skin-text4 -mt-1.5 mb-3">{children}</p>;
 }
 
-function DetailsHeader({ children }) {
+function DetailsHeader({ children }: { children: ReactNode }) {
   return (
     <summary className="cursor-pointer select-none list-none">
       <h2 className={`${sectionTitleCls} inline-flex items-center gap-1.5`}>

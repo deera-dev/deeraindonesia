@@ -1,22 +1,33 @@
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
+
+export type MetricValue = number | string | null | undefined;
+
+interface LeaderboardProps {
+  items?: readonly object[];
+  labelKey?: string;
+  valueFormatter?: (v: MetricValue) => ReactNode;
+  emptyMessage?: string;
+  valueClassName?: (v: MetricValue) => string;
+  mono?: boolean;
+}
 
 function Leaderboard({
   items = [],
   labelKey = "kode",
-  valueFormatter = (v) => v,
+  valueFormatter = (v: MetricValue) => v,
   emptyMessage = "Belum ada data.",
   valueClassName,
   mono = true,
-}) {
+}: LeaderboardProps) {
   if (!items.length) {
     return <p className="text-sm text-skin-text3 text-center py-5">{emptyMessage}</p>;
   }
 
   return (
     <div className="bg-skin-card border border-skin-bdr divide-y divide-skin-bdr-lt">
-      {items.map((item, i) => (
+      {(items as readonly Record<string, unknown>[]).map((item, i) => (
         <div
-          key={`${item[labelKey] ?? item.pelangganId ?? i}-${i}`}
+          key={`${String(item[labelKey] ?? item.pelangganId ?? i)}-${i}`}
           className="flex items-center justify-between gap-3 px-3 py-2.5"
         >
           <div className="flex items-center gap-2.5 min-w-0">
@@ -26,15 +37,15 @@ function Leaderboard({
             <span
               className={`text-sm text-skin-text break-words ${mono ? "font-mono" : "font-semibold"}`}
             >
-              {item[labelKey]}
+              {String(item[labelKey] ?? "")}
             </span>
           </div>
           <span
             className={`flex-shrink-0 text-sm font-bold break-words text-right ${
-              valueClassName ? valueClassName(item.value) : "text-skin-accent-text"
+              valueClassName ? valueClassName(item.value as MetricValue) : "text-skin-accent-text"
             }`}
           >
-            {valueFormatter(item.value)}
+            {valueFormatter(item.value as MetricValue)}
           </span>
         </div>
       ))}

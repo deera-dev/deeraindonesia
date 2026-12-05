@@ -1,6 +1,13 @@
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 
-function InsightCard({ label, primary, metric, accent }) {
+interface InsightCardProps {
+  label: ReactNode;
+  primary: ReactNode;
+  metric?: ReactNode;
+  accent?: boolean;
+}
+
+function InsightCard({ label, primary, metric, accent }: InsightCardProps) {
   return (
     <div className="bg-skin-card border border-skin-bdr p-3 sm:p-4 min-w-0 flex flex-col gap-1.5">
       <p className="text-[10px] sm:text-xs font-editorial tracking-[0.12em] sm:tracking-[0.15em] uppercase text-skin-text3 leading-[1.15] break-words">

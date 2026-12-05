@@ -1,4 +1,5 @@
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
+import type { ReactNode } from "react";
 import { useAnalyticsOverview } from "../../hooks";
 import { fmtNumber, fmtRp, fmtRpShort } from "../../utils";
 import { sectionTitleCls, statLabelCls, statValueCls } from "../shared/classNames";
@@ -7,7 +8,7 @@ import InsightCard from "../shared/InsightCard";
 import KpiCard from "../shared/KpiCard";
 import LoadingState from "../shared/LoadingState";
 
-function SectionDescription({ children }) {
+function SectionDescription({ children }: { children: ReactNode }) {
   return <p className="text-xs text-skin-text4 -mt-1.5 mb-3">{children}</p>;
 }
 
@@ -97,7 +98,7 @@ export default function OverviewTab() {
             label="Cabang Terbaik"
             primary={
               quickInsight.pasarTerbaik
-                ? (LOCATION_LABELS[quickInsight.pasarTerbaik.location] ??
+                ? ((LOCATION_LABELS as Record<string, string>)[quickInsight.pasarTerbaik.location ?? ""] ??
                   quickInsight.pasarTerbaik.location)
                 : "—"
             }
@@ -135,7 +136,7 @@ export default function OverviewTab() {
             {marketSummary.map((m) => (
               <div key={m.location} className="bg-skin-card border border-skin-bdr p-3 sm:p-4">
                 <p className="font-semibold text-skin-text text-sm sm:text-base mb-2 break-words">
-                  {LOCATION_LABELS[m.location] ?? m.location}
+                  {(LOCATION_LABELS as Record<string, string>)[m.location] ?? m.location}
                 </p>
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <div className="min-w-0">

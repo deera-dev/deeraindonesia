@@ -1,16 +1,17 @@
+import type { ReactNode } from "react";
 import { useAnalyticsProducts } from "../../hooks";
 import { fmtDecimal, fmtNumber, fmtPercent, fmtRpShort } from "../../utils";
 import { sectionTitleCls, subTitleCls } from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
-import Leaderboard from "../shared/Leaderboard";
+import Leaderboard, { type MetricValue } from "../shared/Leaderboard";
 import LoadingState from "../shared/LoadingState";
 
-const fmtQtyPcs = (v) => `${fmtNumber(v)} pcs`;
-const fmtQtyPerHari = (v) => `${fmtDecimal(v, 2)} pcs/hari`;
-const fmtHariCover = (v) => `${fmtDecimal(v, 1)} hari`;
-const marginColor = (v) => (Number(v) < 0 ? "text-red-500" : "text-skin-accent-text");
+const fmtQtyPcs = (v: MetricValue) => `${fmtNumber(v)} pcs`;
+const fmtQtyPerHari = (v: MetricValue) => `${fmtDecimal(v, 2)} pcs/hari`;
+const fmtHariCover = (v: MetricValue) => `${fmtDecimal(v, 1)} hari`;
+const marginColor = (v: MetricValue) => (Number(v) < 0 ? "text-red-500" : "text-skin-accent-text");
 
-function SectionDescription({ children }) {
+function SectionDescription({ children }: { children: ReactNode }) {
   return <p className="text-xs text-skin-text4 -mt-1.5 mb-3">{children}</p>;
 }
 

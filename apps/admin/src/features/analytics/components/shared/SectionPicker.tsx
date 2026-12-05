@@ -1,5 +1,6 @@
 import { useState } from "react";
 import BottomSheet from "../../../../shared/components/BottomSheet";
+import type { AnalyticsSectionGroup, AnalyticsTabItem } from "../../constants";
 
 function ChevronIcon() {
   return (
@@ -34,7 +35,17 @@ function CheckIcon() {
   );
 }
 
-function SectionRow({ item, active, onClick, pinned }) {
+function SectionRow({
+  item,
+  active,
+  onClick,
+  pinned,
+}: {
+  item: AnalyticsTabItem;
+  active: boolean;
+  onClick: () => void;
+  pinned?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -63,7 +74,15 @@ function SectionRow({ item, active, onClick, pinned }) {
   );
 }
 
-export default function SectionPicker({ groups, activeKey, onSelect }) {
+export default function SectionPicker({
+  groups,
+  activeKey,
+  onSelect,
+}: {
+  groups: AnalyticsSectionGroup[];
+  activeKey: string;
+  onSelect: (key: string) => void;
+}) {
   const [open, setOpen] = useState(false);
 
   const pinnedGroup = groups.find((g) => g.groupLabel == null);
@@ -71,7 +90,7 @@ export default function SectionPicker({ groups, activeKey, onSelect }) {
   const allItems = groups.flatMap((g) => g.items);
   const activeItem = allItems.find((i) => i.key === activeKey);
 
-  function pick(key) {
+  function pick(key: string) {
     onSelect(key);
     setOpen(false);
   }
@@ -119,7 +138,7 @@ export default function SectionPicker({ groups, activeKey, onSelect }) {
           <span className="w-px bg-skin-bdr-lt mx-1" aria-hidden="true" />
         )}
         {labeledGroups.map((g, gi) => (
-          <div key={g.groupLabel} className="flex flex-wrap gap-2">
+          <div key={g.groupLabel ?? gi} className="flex flex-wrap gap-2">
             {g.items.map((item) => (
               <button
                 key={item.key}
@@ -159,7 +178,7 @@ export default function SectionPicker({ groups, activeKey, onSelect }) {
           )}
           <div className="space-y-5">
             {labeledGroups.map((g) => (
-              <div key={g.groupLabel}>
+              <div key={g.groupLabel ?? ""}>
                 <h3 className="text-[11px] font-editorial tracking-[0.15em] uppercase text-skin-text3 mb-2">
                   {g.groupLabel}
                 </h3>

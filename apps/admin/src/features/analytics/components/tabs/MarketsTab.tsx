@@ -9,7 +9,7 @@ import MarketDetailPanel from "./MarketDetailPanel";
 
 export default function MarketsTab() {
   const { markets, loading, error, refetch } = useAnalyticsMarkets();
-  const [expandedLocation, setExpandedLocation] = useState(null);
+  const [expandedLocation, setExpandedLocation] = useState<string | null>(null);
 
   if (error) {
     return <ErrorState message="Gagal memuat Pasar." onRetry={refetch} />;
@@ -47,7 +47,7 @@ export default function MarketsTab() {
               return (
                 <div key={m.location} className="bg-skin-card border border-skin-bdr p-3 sm:p-4">
                   <p className="font-semibold text-skin-text text-sm sm:text-base mb-2 break-words">
-                    {LOCATION_LABELS[m.location] ?? m.location}
+                    {(LOCATION_LABELS as Record<string, string>)[m.location] ?? m.location}
                   </p>
 
                   <div className="grid grid-cols-2 gap-2 text-center">

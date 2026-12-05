@@ -1,19 +1,23 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { PRODUCTION_LOW_SELL_THROUGH_PCT } from "../../constants";
 import { useAnalyticsProduction, useTagihanJatuhTempo } from "../../hooks";
-import { daysUntil, fmtDate, fmtDecimal, fmtPercent, fmtRp, fmtRpShort } from "../../utils";
+import type { TagihanItem } from "../../schema";
+import { daysUntil, fmtDate, fmtDecimal, fmtRp, fmtRpShort } from "../../utils";
 import { sectionTitleCls, subTitleCls } from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
 import KpiCard from "../shared/KpiCard";
 import LoadingState from "../shared/LoadingState";
 
-const JENIS_LABELS = { motif: "Bahan Motif", tambahan: "Bahan Tambahan" };
+const JENIS_LABELS: Record<string, string> = { motif: "Bahan Motif", tambahan: "Bahan Tambahan" };
 
-function SectionDescription({ children }) {
+function SectionDescription({ children }: { children: ReactNode }) {
   return <p className="text-xs text-skin-text4 -mt-1.5 mb-3">{children}</p>;
 }
 
-function JatuhTempoBadge({ jatuh_tempo, status_bayar }) {
+function JatuhTempoBadge({
+  jatuh_tempo,
+  status_bayar,
+}: Pick<TagihanItem, "jatuh_tempo" | "status_bayar">) {
   if (status_bayar === "lunas") {
     return (
       <span className="text-[10px] font-semibold uppercase text-emerald-600 dark:text-emerald-400">
@@ -34,7 +38,7 @@ function JatuhTempoBadge({ jatuh_tempo, status_bayar }) {
 }
 
 export default function ProductionTab() {
-  const [expandedBatch, setExpandedBatch] = useState(null);
+  const [expandedBatch, setExpandedBatch] = useState<string | null>(null);
 
   const {
     batches,

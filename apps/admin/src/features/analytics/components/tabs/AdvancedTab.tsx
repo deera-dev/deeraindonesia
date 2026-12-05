@@ -1,30 +1,32 @@
+import type { ReactNode } from "react";
 import { useAnalyticsAdvanced } from "../../hooks";
+import type { PeriodComparisonEntry } from "../../schema";
 import { fmtDecimal, fmtNumber, fmtPercent, fmtRp, fmtRpShort } from "../../utils";
 import BarList from "../shared/BarList";
 import { sectionTitleCls, subTitleCls } from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
 import KpiCard from "../shared/KpiCard";
-import Leaderboard from "../shared/Leaderboard";
+import Leaderboard, { type MetricValue } from "../shared/Leaderboard";
 import LoadingState from "../shared/LoadingState";
 
-function fmtSignedPct(v) {
+function fmtSignedPct(v: MetricValue) {
   const n = Number(v) || 0;
   return `${n > 0 ? "+" : ""}${n}%`;
 }
 
-function fmtPct1(v) {
+function fmtPct1(v: MetricValue) {
   return `${v}%`;
 }
 
-function SectionDescription({ children }) {
+function SectionDescription({ children }: { children: ReactNode }) {
   return <p className="text-xs text-skin-text4 -mt-1.5 mb-3">{children}</p>;
 }
 
-function InnerLabel({ children }) {
+function InnerLabel({ children }: { children: ReactNode }) {
   return <h4 className="text-xs font-semibold text-skin-text2 mb-2">{children}</h4>;
 }
 
-function AccordionHeader({ children }) {
+function AccordionHeader({ children }: { children: ReactNode }) {
   return (
     <summary className="cursor-pointer select-none list-none">
       <h2 className={`${sectionTitleCls} inline-flex items-center gap-1.5`}>
@@ -35,7 +37,15 @@ function AccordionHeader({ children }) {
   );
 }
 
-function PeriodComparisonCard({ label, comparison, insufficientSub }) {
+function PeriodComparisonCard({
+  label,
+  comparison,
+  insufficientSub,
+}: {
+  label: string;
+  comparison: PeriodComparisonEntry | null;
+  insufficientSub: string;
+}) {
   if (!comparison) {
     return <KpiCard label={label} value="Data belum cukup" sub={insufficientSub} />;
   }

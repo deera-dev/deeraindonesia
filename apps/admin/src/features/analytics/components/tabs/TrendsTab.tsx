@@ -5,7 +5,7 @@ import { fmtNumber, fmtPeriode, fmtRp } from "../../utils";
 import { sectionTitleCls } from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
 import LoadingState from "../shared/LoadingState";
-import TrendChart from "../shared/TrendChart";
+import TrendChart, { type TrendSeries } from "../shared/TrendChart";
 
 export default function TrendsTab() {
   const { granularity, setGranularity } = useAnalyticsFilter();
@@ -18,7 +18,7 @@ export default function TrendsTab() {
     qty: b.qty,
   }));
 
-  const series = [
+  const series: TrendSeries[] = [
     {
       dataKey: "revenue",
       label: "Penjualan",
