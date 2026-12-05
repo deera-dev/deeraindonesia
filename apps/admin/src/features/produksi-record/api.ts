@@ -5,6 +5,7 @@ import { deleteProductCascade } from "../produk/api";
 import { createJahitCardsForBatch, renameJahitCardsForBatch } from "../produksi-jahit/api";
 import type {
   BatchEntry,
+  BatchEntryInput,
   BatchSize,
   HppTemplate,
   KaryawanPotong,
@@ -137,7 +138,7 @@ async function saveEntry({
 }
 
 export async function createBatches(
-  entries: BatchEntry[],
+  entries: BatchEntryInput[],
   shared: SharedBatchFields,
 ): Promise<void> {
   for (const entry of entries) {

@@ -1,9 +1,11 @@
 import { useInvalidateProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { fetchHppTemplate, useCreateBatches, useKaryawanPotong, useUpdateBatch } from "../hooks";
+import type { BatchEntryInput, BatchSize, HppTemplate, ProduksiBatch } from "../schema";
 import {
   buildKode,
+  type DraftEntry,
   entryTotalKain,
   genBatchNo,
   initQtyMap,
@@ -16,13 +18,23 @@ import {
 } from "../utils";
 import ProductEntryCard from "./ProductEntryCard";
 
-export default function BatchForm({ initial, onSave, onCancel }) {
+type QtyMap = DraftEntry["qtyMap"];
+
+export default function BatchForm({
+  initial,
+  onSave,
+  onCancel,
+}: {
+  initial?: ProduksiBatch | null;
+  onSave: () => unknown;
+  onCancel: () => void;
+}) {
   const invalidateProducts = useInvalidateProducts();
   const createBatches = useCreateBatches();
   const updateBatch = useUpdateBatch();
   const { karyawanList: tukangPotongList } = useKaryawanPotong();
   const isEdit = !!initial;
-  const today = new Date().toISOString().split("T")[0];
+  const today = new Date().toISOString().split("T")[0] as string;
 
   const [batchNo, setBatchNo] = useState(initial?.batch_no ?? genBatchNo());
   const [tanggal, setTanggal] = useState(initial?.tanggal_produksi ?? today);
@@ -34,26 +46,28 @@ export default function BatchForm({ initial, onSave, onCancel }) {
   const tukangPotongNama = tukangPotongList.find((k) => k.id === tukangPotongId)?.nama ?? "";
 
   const { angka: initAngka, bahan: initBahanKode } = isEdit
-    ? parseKode(initial.kode_produk)
+    ? parseKode(initial!.kode_produk)
     : { angka: "", bahan: "" };
   const [kodeAngka, setKodeAngka] = useState(isEdit ? initAngka : "");
   const [kodeBahan, setKodeBahan] = useState(isEdit ? initBahanKode : "");
   const [nama, setNama] = useState(initial?.nama_produk ?? "");
-  const [variants, setVariants] = useState(isEdit ? initVariants(initial.sizes) : initVariants([]));
+  const [variants, setVariants] = useState(
+    isEdit ? initVariants(initial!.sizes) : initVariants([]),
+  );
   const [warnaInput, setWarnaInput] = useState("");
-  const [warnaList, setWarnaList] = useState(isEdit ? initWarnaList(initial.sizes) : []);
-  const [qtyMap, setQtyMap] = useState(isEdit ? initQtyMap(initial.sizes) : {});
-  const [template, setTemplate] = useState(null);
+  const [warnaList, setWarnaList] = useState<string[]>(isEdit ? initWarnaList(initial!.sizes) : []);
+  const [qtyMap, setQtyMap] = useState<QtyMap>(isEdit ? initQtyMap(initial!.sizes) : {});
+  const [template, setTemplate] = useState<HppTemplate | null>(null);
   const [loadingTpl, setLoadingTpl] = useState(false);
   const [upahJahit, setUpahJahit] = useState(
-    isEdit && initial.upah_jahit > 0 ? String(initial.upah_jahit) : "",
+    isEdit && (initial!.upah_jahit ?? 0) > 0 ? String(initial!.upah_jahit) : "",
   );
 
   const editKode = buildKode(kodeAngka, kodeBahan);
   const editActiveVariants = variants.filter((v) => v.aktif);
   const editEffectiveWarna = warnaList.length > 0 ? warnaList : ["_"];
   const editTotalKain = Object.values(qtyMap).reduce(
-    (s, wMap) => s + Object.values(wMap).reduce((ss, q) => ss + (Number(q) || 0), 0),
+    (s, wMap) => s + Object.values(wMap).reduce<number>((ss, q) => ss + (Number(q) || 0), 0),
     0,
   );
 
@@ -71,10 +85,12 @@ export default function BatchForm({ initial, onSave, onCancel }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editKode, isEdit]);
 
-  const [productEntries, setProductEntries] = useState(() => (isEdit ? [] : [newEntry()]));
+  const [productEntries, setProductEntries] = useState<DraftEntry[]>(() =>
+    isEdit ? [] : [newEntry()],
+  );
 
   const [sharedWarnaInput, setSharedWarnaInput] = useState("");
-  const [sharedWarnaList, setSharedWarnaList] = useState([]);
+  const [sharedWarnaList, setSharedWarnaList] = useState<string[]>([]);
 
   function sharedAddWarna() {
     const w = sharedWarnaInput.trim().toUpperCase();
@@ -88,7 +104,7 @@ export default function BatchForm({ initial, onSave, onCancel }) {
     setSharedWarnaInput("");
   }
 
-  function sharedRemoveWarna(w) {
+  function sharedRemoveWarna(w: string) {
     const next = sharedWarnaList.filter((x) => x !== w);
     setSharedWarnaList(next);
     setProductEntries((prev) =>
@@ -110,15 +126,15 @@ export default function BatchForm({ initial, onSave, onCancel }) {
   const [sharedBahan, setSharedBahan] = useState("");
   const [sharedUpahJahit, setSharedUpahJahit] = useState("");
 
-  function updateSharedNama(v) {
+  function updateSharedNama(v: string) {
     setSharedNama(v);
     setProductEntries((prev) => prev.map((e) => ({ ...e, nama: v })));
   }
-  function updateSharedBahan(v) {
+  function updateSharedBahan(v: string) {
     setSharedBahan(v);
     setProductEntries((prev) => prev.map((e) => ({ ...e, bahan: v })));
   }
-  function updateSharedUpahJahit(v) {
+  function updateSharedUpahJahit(v: string) {
     const prevShared = sharedUpahJahit;
     setSharedUpahJahit(v);
     setProductEntries((prev) =>
@@ -146,11 +162,11 @@ export default function BatchForm({ initial, onSave, onCancel }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEdit, kodeValues.join(",")]);
 
-  function updateEntry(idx, updates) {
+  function updateEntry(idx: number, updates: Partial<DraftEntry>) {
     setProductEntries((prev) => prev.map((e, i) => (i === idx ? { ...e, ...updates } : e)));
   }
 
-  function removeEntry(idx) {
+  function removeEntry(idx: number) {
     setProductEntries((prev) => prev.filter((_, i) => i !== idx));
   }
 
@@ -172,7 +188,7 @@ export default function BatchForm({ initial, onSave, onCancel }) {
     if (w && !warnaList.includes(w)) setWarnaList((prev) => [...prev, w]);
     setWarnaInput("");
   }
-  function editRemoveWarna(w) {
+  function editRemoveWarna(w: string) {
     setWarnaList((prev) => prev.filter((x) => x !== w));
     setQtyMap((prev) => {
       const next = { ...prev };
@@ -186,24 +202,24 @@ export default function BatchForm({ initial, onSave, onCancel }) {
       return next;
     });
   }
-  function editSetQty(size, warna, val) {
+  function editSetQty(size: string, warna: string, val: string) {
     setQtyMap((prev) => ({ ...prev, [size]: { ...(prev[size] ?? {}), [warna]: val } }));
   }
 
-  function entrySetQty(idx, size, warna, val) {
-    const entry = productEntries[idx];
+  function entrySetQty(idx: number, size: string, warna: string, val: string) {
+    const entry = productEntries[idx]!;
     updateEntry(idx, {
       qtyMap: { ...entry.qtyMap, [size]: { ...(entry.qtyMap[size] ?? {}), [warna]: val } },
     });
   }
-  function entryToggleVariant(idx, vidx) {
-    const entry = productEntries[idx];
+  function entryToggleVariant(idx: number, vidx: number) {
+    const entry = productEntries[idx]!;
     updateEntry(idx, {
       variants: entry.variants.map((v, i) => (i === vidx ? { ...v, aktif: !v.aktif } : v)),
     });
   }
 
-  function buildEntryDto(entry, errLabel) {
+  function buildEntryDto(entry: DraftEntry, errLabel: string): BatchEntryInput {
     const entryKode = buildKode(entry.kodeAngka, entry.kodeBahan);
     if (!entryKode) throw new Error(`${errLabel}: kode produk belum lengkap.`);
     if (!entry.nama.trim()) throw new Error(`${errLabel}: nama produk wajib diisi.`);
@@ -213,7 +229,7 @@ export default function BatchForm({ initial, onSave, onCancel }) {
     if (totalK === 0) throw new Error(`${entryKode}: isi qty produksi minimal 1.`);
     const effWarna = entry.warnaList.length > 0 ? entry.warnaList : ["_"];
 
-    const sizes = [];
+    const sizes: BatchSize[] = [];
     for (const v of activeV) {
       const warnaItems = effWarna
         .map((w) => ({ warna: w, qty: Number(entry.qtyMap[v.size]?.[w]) || 0 }))
@@ -234,7 +250,7 @@ export default function BatchForm({ initial, onSave, onCancel }) {
     };
   }
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setErr("");
     setSaving(true);
@@ -244,7 +260,7 @@ export default function BatchForm({ initial, onSave, onCancel }) {
         if (editActiveVariants.length === 0) throw new Error("Pilih minimal 1 ukuran.");
         if (editTotalKain === 0) throw new Error("Isi qty produksi minimal 1.");
 
-        const sizes = [];
+        const sizes: BatchSize[] = [];
         for (const v of editActiveVariants) {
           const warnaItems = editEffectiveWarna
             .map((w) => ({ warna: w, qty: Number(qtyMap[v.size]?.[w]) || 0 }))
@@ -252,13 +268,15 @@ export default function BatchForm({ initial, onSave, onCancel }) {
           if (warnaItems.length > 0) sizes.push({ size: v.size, warna: warnaItems });
         }
         const bahanDipakai =
-          (initial.hpp_snapshot ?? template)?.bahan_items?.map((b) => ({
+          (
+            (initial!.hpp_snapshot as Pick<HppTemplate, "bahan_items"> | null) ?? template
+          )?.bahan_items?.map((b) => ({
             nama_bahan: b.nama_bahan,
             kode_bahan: b.kode_bahan ?? "",
             satuan: b.satuan,
             jumlah: Math.round((Number(b.qty_per_baju) || 0) * editTotalKain * 100) / 100,
           })) ??
-          initial.bahan_dipakai ??
+          initial!.bahan_dipakai ??
           [];
 
         const extraEntries = productEntries.map((entry, idx) =>
@@ -267,7 +285,7 @@ export default function BatchForm({ initial, onSave, onCancel }) {
 
         await updateBatch(
           {
-            initial,
+            initial: initial!,
             kode: editKode,
             nama: nama.trim(),
             tanggal,
@@ -312,8 +330,8 @@ export default function BatchForm({ initial, onSave, onCancel }) {
       toast.success(msg);
       await onSave();
     } catch (e) {
-      setErr(e.message);
-      toast.error("Gagal simpan: " + e.message);
+      setErr((e as Error).message);
+      toast.error("Gagal simpan: " + (e as Error).message);
     } finally {
       setSaving(false);
     }

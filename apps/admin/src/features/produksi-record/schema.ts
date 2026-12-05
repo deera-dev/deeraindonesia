@@ -83,7 +83,10 @@ export interface BatchEntry {
   tukangPotongNama?: string | null;
 }
 
+export type BatchEntryInput = Omit<BatchEntry, "batchNo" | "tanggal">;
+
 export interface SharedBatchFields {
+  batchNo: string;
   tanggal: string;
   catatan?: string | null;
   upahJahit?: number | string;

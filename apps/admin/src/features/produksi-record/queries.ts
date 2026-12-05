@@ -7,7 +7,12 @@ import {
   resyncBahanDipakai,
   updateBatch,
 } from "./api";
-import type { BatchEntry, ProduksiBatch, SharedBatchFields, UpdateBatchPayload } from "./schema";
+import type {
+  BatchEntryInput,
+  ProduksiBatch,
+  SharedBatchFields,
+  UpdateBatchPayload,
+} from "./schema";
 
 export const produksiRecordKeys = {
   batches: ["produksi-record", "batches"],
@@ -31,7 +36,7 @@ export function useKaryawanPotongQuery() {
 export function useCreateBatchesMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ entries, shared }: { entries: BatchEntry[]; shared: SharedBatchFields }) =>
+    mutationFn: ({ entries, shared }: { entries: BatchEntryInput[]; shared: SharedBatchFields }) =>
       createBatches(entries, shared),
     onSuccess: () => qc.invalidateQueries({ queryKey: produksiRecordKeys.batches }),
   });

@@ -1,3 +1,5 @@
+import type { BatchFilter } from "../schema";
+
 const BAHAN_STATUS_OPTIONS = [
   { value: "semua", label: "Semua" },
   { value: "sinkron", label: "Bahan Sudah Tersinkron" },
@@ -27,6 +29,13 @@ export default function BatchFilterModal({
   onApply,
   onReset,
   onClose,
+}: {
+  draft: BatchFilter;
+  onChange: (patch: Partial<BatchFilter>) => void;
+  previewCount: number;
+  onApply: () => void;
+  onReset: () => void;
+  onClose: () => void;
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
