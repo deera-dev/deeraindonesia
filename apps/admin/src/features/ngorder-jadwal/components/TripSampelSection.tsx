@@ -1,11 +1,19 @@
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { useMemo, useState } from "react";
 import { addSampelToTrip, changeSampelQty, removeSampelFromTrip } from "../hooks";
+import type { Trip, UpdateTripPatch } from "../schema";
 
-const INPUT =
-  "w-full bg-skin-page border border-skin-bdr px-3 py-2 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition";
-
-function Stepper({ label, value, onDec, onInc }) {
+function Stepper({
+  label,
+  value,
+  onDec,
+  onInc,
+}: {
+  label: string;
+  value: number;
+  onDec: () => void;
+  onInc: () => void;
+}) {
   const btn =
     "w-7 h-7 border border-skin-bdr text-skin-text2 hover:border-skin-accent leading-none";
   return (
@@ -22,8 +30,14 @@ function Stepper({ label, value, onDec, onInc }) {
   );
 }
 
-export default function TripSampelSection({ trip, save }) {
-  const { products = [] } = useProducts();
+export default function TripSampelSection({
+  trip,
+  save,
+}: {
+  trip: Trip;
+  save: (patch: UpdateTripPatch) => void;
+}) {
+  const products = useProducts().products ?? [];
   const [search, setSearch] = useState("");
   const list = trip.sampel ?? [];
 

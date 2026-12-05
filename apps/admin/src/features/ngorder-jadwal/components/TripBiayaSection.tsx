@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { addBiaya, BIAYA_KATEGORI, BIAYA_LABEL, fmtRp, localDateStr, removeBiaya } from "../hooks";
+import type { Trip, UpdateTripPatch } from "../schema";
 
-const INPUT =
-  "w-full bg-skin-page border border-skin-bdr px-3 py-2 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition";
-
-export default function TripBiayaSection({ trip, save }) {
+export default function TripBiayaSection({
+  trip,
+  save,
+}: {
+  trip: Trip;
+  save: (patch: UpdateTripPatch) => void;
+}) {
   const [kategori, setKategori] = useState("bensin");
   const [jumlah, setJumlah] = useState("");
   const [catatan, setCatatan] = useState("");

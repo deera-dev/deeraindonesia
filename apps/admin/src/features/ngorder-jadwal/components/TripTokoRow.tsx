@@ -1,19 +1,30 @@
-import { useState } from "react";
-import SosmedLinks from "../../../shared/components/SosmedLinks";
-import { buildTokoWaHref, parseSosmed } from "../hooks";
+import { type ComponentType, type FormEvent, useState } from "react";
+import SosmedLinksRaw from "../../../shared/components/SosmedLinks";
+import { buildTokoWaHref, type GroupedTripTokoItem, parseSosmed } from "../hooks";
+import type { Trip, TripOpenRow } from "../schema";
 
-const PRIO_CLS = {
+const SosmedLinks = SosmedLinksRaw as unknown as ComponentType<{
+  items: ReturnType<typeof parseSosmed>;
+}>;
+
+const PRIO_CLS: Record<string, string> = {
   A: "bg-emerald-500/20 text-emerald-500 border-emerald-500/40",
   B: "bg-amber-500/20 text-amber-500 border-amber-500/40",
   C: "bg-skin-raised text-skin-text3 border-skin-bdr",
 };
 
-function NoHpEditor({ toko, onSave }) {
+function NoHpEditor({
+  toko,
+  onSave,
+}: {
+  toko: GroupedTripTokoItem;
+  onSave: (tokoId: string, noHp: string) => Promise<void>;
+}) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(toko.no_hp ?? "");
   const [saving, setSaving] = useState(false);
 
-  async function submit(e) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setSaving(true);
     try {
@@ -70,7 +81,21 @@ function NoHpEditor({ toko, onSave }) {
   );
 }
 
-export default function TripTokoRow({ trip, toko: t, info, onToggle, onRemove, onSaveNoHp }) {
+export default function TripTokoRow({
+  trip,
+  toko: t,
+  info,
+  onToggle,
+  onRemove,
+  onSaveNoHp,
+}: {
+  trip: Trip;
+  toko: GroupedTripTokoItem;
+  info?: TripOpenRow;
+  onToggle: () => void;
+  onRemove: () => void;
+  onSaveNoHp?: (tokoId: string, noHp: string) => Promise<void>;
+}) {
   return (
     <div className="flex items-center gap-3 px-3 py-3">
       <button
@@ -108,7 +133,7 @@ export default function TripTokoRow({ trip, toko: t, info, onToggle, onRemove, o
             </span>
           )}
         </div>
-        <SosmedLinks items={parseSosmed(t.media_sosial, t.nama)} />
+        <SosmedLinks items={parseSosmed(t.media_sosial as string | null, t.nama)} />
         {t.skor != null && <p className="text-[11px] text-skin-text4">Skor {t.skor}</p>}
         {onSaveNoHp && <NoHpEditor toko={t} onSave={onSaveNoHp} />}
         <a

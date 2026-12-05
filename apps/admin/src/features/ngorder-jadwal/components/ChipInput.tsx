@@ -1,6 +1,18 @@
 import { useState } from "react";
 
-export default function ChipInput({ value, onChange, placeholder, options = [], listId }) {
+export default function ChipInput({
+  value,
+  onChange,
+  placeholder,
+  options = [],
+  listId,
+}: {
+  value: string[];
+  onChange: (next: string[]) => void;
+  placeholder?: string;
+  options?: string[];
+  listId?: string;
+}) {
   const [text, setText] = useState("");
 
   function commit(raw = text) {

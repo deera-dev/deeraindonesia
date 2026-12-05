@@ -68,6 +68,7 @@ export interface TokoLike {
   id: string;
   nama: string;
   daerah?: string | null;
+  alamat?: string | null;
   skor?: number | null;
   prioritas?: string | null;
   no_hp?: string | null;

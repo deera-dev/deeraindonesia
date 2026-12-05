@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { addTokoToTrip, groupTripToko, removeTokoFromTrip } from "../hooks";
+import type { TokoLike, Trip, TripOpenRow, UpdateTripPatch } from "../schema";
 import TripTokoRow from "./TripTokoRow";
 
 export default function TripTokoSection({
@@ -9,9 +10,16 @@ export default function TripTokoSection({
   onToggleVisited,
   opens = [],
   onSaveNoHp,
+}: {
+  trip: Trip;
+  tokoList: TokoLike[];
+  save: (patch: UpdateTripPatch) => void;
+  onToggleVisited: (tokoId: string) => void;
+  opens?: TripOpenRow[];
+  onSaveNoHp?: (tokoId: string, noHp: string) => Promise<void>;
 }) {
   const [search, setSearch] = useState("");
-  const [opened, setOpened] = useState({});
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
   const list = trip.toko ?? [];
 
   const groups = useMemo(() => groupTripToko(trip.toko ?? [], tokoList), [trip.toko, tokoList]);

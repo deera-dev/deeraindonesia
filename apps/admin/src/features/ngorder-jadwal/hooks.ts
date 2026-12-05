@@ -7,6 +7,7 @@ export {
   useTripsQuery,
   useUpdateTripMutation,
 } from "./queries";
+export type { GroupedTripTokoItem } from "./utils";
 export {
   addBiaya,
   addSampelToTrip,

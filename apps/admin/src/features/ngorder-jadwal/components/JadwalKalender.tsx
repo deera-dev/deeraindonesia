@@ -1,6 +1,7 @@
 import { layoutWeekBars, localDateStr, monthGrid, NAMA_BULAN, NAMA_HARI_SINGKAT } from "../hooks";
+import type { Trip } from "../schema";
 
-const BAR_STYLE = {
+const BAR_STYLE: Record<string, string> = {
   rencana: "bg-skin-accent/20 text-skin-accent-text border border-skin-accent/60",
   berjalan: "bg-skin-accent text-skin-on-accent border border-skin-accent",
   selesai: "bg-green-600/80 text-white border border-green-700/40",
@@ -17,6 +18,16 @@ export default function JadwalKalender({
   onPrev,
   onNext,
   onToday,
+}: {
+  year: number;
+  month: number;
+  trips: Trip[];
+  selectedDate: string | null;
+  onSelectDate: (ymd: string) => void;
+  onOpenTrip: (id: string) => void;
+  onPrev: () => void;
+  onNext: () => void;
+  onToday: () => void;
 }) {
   const weeks = monthGrid(year, month);
   const today = localDateStr();
