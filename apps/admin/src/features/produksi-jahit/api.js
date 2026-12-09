@@ -1,5 +1,6 @@
 import { supabase } from "@deera/shared/lib/supabase";
 import { logHistory } from "../history/api";
+import { resyncKirimQtyFromCards } from "../cmt/api";
 
 const JAHIT_CARD_SELECT =
   "*, produksi_batch(tanggal_produksi, upah_jahit, tukang_potong_id, tukang_potong_nama)";
@@ -52,36 +53,78 @@ export async function setTukangPotongForBatch({ batchId, tukangPotongId, tukangP
   if (error) throw error;
 }
 
+// REVISI (Desember 2026 — admin: "kode 99 ten baru aja saya ubah warna
+// birunya dari 17 ke 10", tapi kartu CMT Jahit yang sudah tertaut ke kode
+// itu masih nunjuk 17): dulu kombinasi size+warna yang SUDAH punya kartu
+// langsung di-skip, jadi edit qty di Produksi (lewat updateBatch di
+// produksi-record/api.js, yang selalu panggil ulang fungsi ini) TIDAK
+// PERNAH nyampe ke kartu jahit yang sudah ada -- cuma kombinasi BARU yang
+// kebagian qty terbaru. Sekarang kombinasi yang sudah ada ikut disamakan
+// qty-nya ke angka produksi TERBARU, TAPI HANYA kalau kartunya masih
+// "belum_assign" (belum diambil penjahit internal lewat receiveCard,
+// qty-nya belum jadi acuan nyata brp yg benar2 dipegang orang) -- kartu yg
+// sudah diambil/selesai TIDAK disentuh sama sekali, aman dari silent
+// overwrite. Kartu yang qty-nya ikut disamakan & kebetulan sudah tertaut
+// ke sebuah kirim CMT (cmt_jahit_kirim_id terisi) juga memicu
+// resyncKirimQtyFromCards supaya baris CMT Jahit di halaman Produksi > CMT
+// ikut angka terbaru tanpa admin perlu batalkan+kirim ulang manual.
 export async function createJahitCardsForBatch({ batchId, kode, nama, sizes }) {
   if (!batchId || !sizes?.length) return [];
 
   const { data: existing, error: fetchErr } = await supabase
     .from("jahit_cards")
-    .select("size, warna")
+    .select("id, size, warna, qty, status, cmt_jahit_kirim_id")
     .eq("batch_id", batchId);
   if (fetchErr) throw fetchErr;
 
-  const have = new Set((existing ?? []).map((r) => `${r.size}__${r.warna}`));
+  const existingByKey = {};
+  for (const r of existing ?? []) {
+    existingByKey[`${r.size}__${r.warna}`] = r;
+  }
+
   const rows = [];
+  const kirimIdsToResync = new Set();
   for (const sz of sizes) {
     for (const w of sz.warna ?? []) {
       const key = `${sz.size}__${w.warna}`;
-      if (have.has(key)) continue;
-      rows.push({
-        batch_id: batchId,
-        kode_produk: kode,
-        nama_produk: nama,
-        size: sz.size,
-        warna: w.warna,
-        qty: Number(w.qty) || 0,
-      });
+      const qty = Number(w.qty) || 0;
+      const match = existingByKey[key];
+
+      if (!match) {
+        rows.push({
+          batch_id: batchId,
+          kode_produk: kode,
+          nama_produk: nama,
+          size: sz.size,
+          warna: w.warna,
+          qty,
+        });
+        continue;
+      }
+
+      if (match.status === "belum_assign" && Number(match.qty) !== qty) {
+        const { error: updErr } = await supabase
+          .from("jahit_cards")
+          .update({ qty, updated_at: new Date().toISOString() })
+          .eq("id", match.id);
+        if (updErr) throw updErr;
+        if (match.cmt_jahit_kirim_id) kirimIdsToResync.add(match.cmt_jahit_kirim_id);
+      }
     }
   }
-  if (rows.length === 0) return [];
 
-  const { data: inserted, error } = await supabase.from("jahit_cards").insert(rows).select("*");
-  if (error) throw error;
-  return inserted ?? rows;
+  let inserted = [];
+  if (rows.length > 0) {
+    const { data, error } = await supabase.from("jahit_cards").insert(rows).select("*");
+    if (error) throw error;
+    inserted = data ?? rows;
+  }
+
+  if (kirimIdsToResync.size > 0) {
+    await resyncKirimQtyFromCards([...kirimIdsToResync]);
+  }
+
+  return inserted;
 }
 
 export async function renameJahitCardsForBatch({ batchId, kode, nama }) {

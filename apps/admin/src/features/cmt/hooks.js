@@ -10,6 +10,7 @@ import {
   useDeleteCmtFullKirimMutation,
   useSetorKirimCmtJahitMutation,
   useUpdateHargaUpahKirimMutation,
+  useUpdateQtyKirimCmtJahitMutation,
 } from "./queries";
 
 export function useCmtJahitKirim() {
@@ -40,6 +41,11 @@ export function useBatalKirimCmtJahit() {
 export function useUpdateHargaUpahKirim() {
   const { mutateAsync, isPending } = useUpdateHargaUpahKirimMutation();
   return { updateHargaUpah: (params) => mutateAsync(params), saving: isPending };
+}
+
+export function useUpdateQtyKirimCmtJahit() {
+  const { mutateAsync, isPending } = useUpdateQtyKirimCmtJahitMutation();
+  return { updateQtyKirim: (params) => mutateAsync(params), saving: isPending };
 }
 
 export function useCmtSetoranFull() {

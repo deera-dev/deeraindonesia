@@ -136,6 +136,70 @@ export async function setorKirimCmtJahit({ kirimNo, tanggalSetor, itemsSetor, ca
   }).catch(() => {});
 }
 
+// Koreksi manual qty satu/lebih baris kirim CMT Jahit yg masih "dikirim" --
+// admin: "ini bisa di edit dong, terus sync harusnya sama jumlah
+// produksi" (qty di kartu disamakan otomatis lewat resyncKirimQtyFromCards
+// di bawah, tapi ini jalur manual utk baris lama yg belum pernah disentuh
+// fungsi itu, atau koreksi yang memang perlu diisi tangan). Dipakai di
+// CmtJahitCard.jsx.
+export async function updateQtyKirimCmtJahitRows({ kirimNo, items }) {
+  if (!items?.length) return;
+  const now = new Date().toISOString();
+  for (const it of items) {
+    const { error } = await supabase
+      .from("cmt_jahit_kirim")
+      .update({ qty: Number(it.qty) || 0, updated_at: now })
+      .eq("id", it.id);
+    if (error) throw error;
+  }
+
+  logHistory({
+    action: "cmt-jahit-edit-qty",
+    category: "produksi",
+    kode: kirimNo,
+    nama: `Koreksi qty ${items.length} baris`,
+    snapshot: { kirim_no: kirimNo, items },
+  }).catch(() => {});
+}
+
+// Dipanggil dari produksi-jahit/api.js (createJahitCardsForBatch) tiap kali
+// admin edit jumlah produksi sebuah batch -- kartu jahit yang qty-nya ikut
+// disamakan (masih "belum_assign", lihat catatan di sana) bisa saja sudah
+// tertaut ke sebuah kirim CMT (cmt_jahit_kirim_id terisi, qty di baris itu
+// SNAPSHOT saat kirim dibuat, BUKAN link hidup). Fungsi ini menjumlahkan
+// ulang qty semua kartu yang masih tertaut ke tiap kirim itu & menimpa
+// kolom qty-nya, supaya kartu CMT Jahit di halaman Produksi > CMT ikut
+// angka produksi terbaru tanpa admin perlu batalkan+kirim ulang. HANYA
+// baris berstatus "dikirim" yang disentuh (sudah disetor/selesai/batal
+// dianggap final/sudah tercatat sbg dokumen definitif, tidak diutak-atik
+// lagi).
+export async function resyncKirimQtyFromCards(kirimIds) {
+  const uniqueIds = [...new Set(kirimIds ?? [])];
+  for (const kirimId of uniqueIds) {
+    const { data: kirimRow, error: kirimErr } = await supabase
+      .from("cmt_jahit_kirim")
+      .select("id, qty, status")
+      .eq("id", kirimId)
+      .maybeSingle();
+    if (kirimErr) throw kirimErr;
+    if (!kirimRow || kirimRow.status !== "dikirim") continue;
+
+    const { data: linkedCards, error: cardsErr } = await supabase
+      .from("jahit_cards")
+      .select("qty")
+      .eq("cmt_jahit_kirim_id", kirimId);
+    if (cardsErr) throw cardsErr;
+    const newQty = (linkedCards ?? []).reduce((s, c) => s + (Number(c.qty) || 0), 0);
+    if (newQty === kirimRow.qty) continue;
+
+    const { error } = await supabase
+      .from("cmt_jahit_kirim")
+      .update({ qty: newQty, updated_at: new Date().toISOString() })
+      .eq("id", kirimId);
+    if (error) throw error;
+  }
+}
+
 export async function batalKirimCmtJahit({ kirimNo, ids }) {
   if (!ids?.length) return;
   const { error } = await supabase
