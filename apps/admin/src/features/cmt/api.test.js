@@ -25,6 +25,8 @@ import {
   createCmtFullKirim,
   deleteCmtFullKirim,
   updateHargaUpahKirim,
+  updateQtyKirimCmtJahitRows,
+  resyncKirimQtyFromCards,
 } from "./api";
 
 function makeOrderChain(returnVal = { data: [], error: null }) {
@@ -61,6 +63,19 @@ function makeUpdateInChain(returnVal = { error: null }) {
 }
 function makeInsertChain(returnVal = { error: null }) {
   return { insert: vi.fn().mockResolvedValue(returnVal) };
+}
+function makeSelectEqMaybeSingleChain(returnVal = { data: null, error: null }) {
+  return {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    maybeSingle: vi.fn().mockResolvedValue(returnVal),
+  };
+}
+function makeSelectEqResolvedChain(returnVal = { data: [], error: null }) {
+  return {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockResolvedValue(returnVal),
+  };
 }
 
 const user = { email: "a@b.com", user_metadata: { full_name: "A" } };
@@ -419,6 +434,126 @@ describe("updateHargaUpahKirim", () => {
     await expect(updateHargaUpahKirim({ kirimNo: "CMT-1", hargaUpah: "7000" })).rejects.toThrow(
       "boom",
     );
+  });
+});
+
+describe("updateQtyKirimCmtJahitRows", () => {
+  it("items kosong -> tidak query sama sekali", async () => {
+    await updateQtyKirimCmtJahitRows({ kirimNo: "CMT-1", items: [] });
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it("update qty tiap baris, lalu logHistory", async () => {
+    const chain = makeUpdateEqChain({ error: null });
+    supabase.from.mockReturnValue(chain);
+
+    await updateQtyKirimCmtJahitRows({
+      kirimNo: "CMT-1",
+      items: [
+        { id: "k1", qty: 10 },
+        { id: "k2", qty: 5 },
+      ],
+    });
+
+    expect(supabase.from).toHaveBeenCalledWith("cmt_jahit_kirim");
+    expect(chain.update).toHaveBeenCalledTimes(2);
+    expect(chain.update).toHaveBeenCalledWith(expect.objectContaining({ qty: 10 }));
+    expect(chain.eq).toHaveBeenCalledWith("id", "k1");
+    expect(chain.eq).toHaveBeenCalledWith("id", "k2");
+    expect(logHistory).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "cmt-jahit-edit-qty", kode: "CMT-1" }),
+    );
+  });
+
+  it("qty bukan angka -> fallback ke 0", async () => {
+    const chain = makeUpdateEqChain({ error: null });
+    supabase.from.mockReturnValue(chain);
+    await updateQtyKirimCmtJahitRows({ kirimNo: "CMT-1", items: [{ id: "k1", qty: "" }] });
+    expect(chain.update).toHaveBeenCalledWith(expect.objectContaining({ qty: 0 }));
+  });
+
+  it("throws kalau update gagal", async () => {
+    supabase.from.mockReturnValue(makeUpdateEqChain({ error: new Error("boom") }));
+    await expect(
+      updateQtyKirimCmtJahitRows({ kirimNo: "CMT-1", items: [{ id: "k1", qty: 1 }] }),
+    ).rejects.toThrow("boom");
+  });
+});
+
+describe("resyncKirimQtyFromCards", () => {
+  it("array kosong -> tidak query sama sekali", async () => {
+    await resyncKirimQtyFromCards([]);
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it("duplikat id -> cuma diproses sekali", async () => {
+    supabase.from.mockReturnValue(makeSelectEqMaybeSingleChain({ data: null, error: null }));
+    await resyncKirimQtyFromCards(["k1", "k1"]);
+    expect(supabase.from).toHaveBeenCalledTimes(1);
+  });
+
+  it("kirim tidak ditemukan -> skip, tidak update", async () => {
+    supabase.from.mockReturnValue(makeSelectEqMaybeSingleChain({ data: null, error: null }));
+    await resyncKirimQtyFromCards(["k1"]);
+    expect(supabase.from).toHaveBeenCalledTimes(1);
+  });
+
+  it("status kirim bukan 'dikirim' -> skip, tidak hitung ulang/update", async () => {
+    supabase.from.mockReturnValue(
+      makeSelectEqMaybeSingleChain({ data: { id: "k1", qty: 17, status: "setor" }, error: null }),
+    );
+    await resyncKirimQtyFromCards(["k1"]);
+    expect(supabase.from).toHaveBeenCalledTimes(1);
+  });
+
+  it("qty sudah sama dgn jumlah kartu tertaut -> tidak update", async () => {
+    const kirimChain = makeSelectEqMaybeSingleChain({
+      data: { id: "k1", qty: 10, status: "dikirim" },
+      error: null,
+    });
+    const cardsChain = makeSelectEqResolvedChain({ data: [{ qty: 10 }], error: null });
+    supabase.from.mockImplementation((table) =>
+      table === "cmt_jahit_kirim" ? kirimChain : cardsChain,
+    );
+    await resyncKirimQtyFromCards(["k1"]);
+    expect(supabase.from).toHaveBeenCalledTimes(2);
+  });
+
+  it("qty beda dari jumlah kartu tertaut -> update qty kirim ke angka terbaru", async () => {
+    const kirimSelectChain = makeSelectEqMaybeSingleChain({
+      data: { id: "k1", qty: 17, status: "dikirim" },
+      error: null,
+    });
+    const cardsChain = makeSelectEqResolvedChain({ data: [{ qty: 10 }], error: null });
+    const kirimUpdateChain = makeUpdateEqChain({ error: null });
+    let cmtCallCount = 0;
+    supabase.from.mockImplementation((table) => {
+      if (table === "jahit_cards") return cardsChain;
+      cmtCallCount++;
+      return cmtCallCount === 1 ? kirimSelectChain : kirimUpdateChain;
+    });
+
+    await resyncKirimQtyFromCards(["k1"]);
+
+    expect(kirimUpdateChain.update).toHaveBeenCalledWith(expect.objectContaining({ qty: 10 }));
+    expect(kirimUpdateChain.eq).toHaveBeenCalledWith("id", "k1");
+  });
+
+  it("throws kalau update qty gagal", async () => {
+    const kirimSelectChain = makeSelectEqMaybeSingleChain({
+      data: { id: "k1", qty: 17, status: "dikirim" },
+      error: null,
+    });
+    const cardsChain = makeSelectEqResolvedChain({ data: [{ qty: 10 }], error: null });
+    const kirimUpdateChain = makeUpdateEqChain({ error: new Error("boom") });
+    let cmtCallCount = 0;
+    supabase.from.mockImplementation((table) => {
+      if (table === "jahit_cards") return cardsChain;
+      cmtCallCount++;
+      return cmtCallCount === 1 ? kirimSelectChain : kirimUpdateChain;
+    });
+
+    await expect(resyncKirimQtyFromCards(["k1"])).rejects.toThrow("boom");
   });
 });
 

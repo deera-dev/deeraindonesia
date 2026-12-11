@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createBatches, deleteBatchAndProduct, fetchBatches, fetchKaryawanPotong, resyncBahanDipakai, updateBatch } from "./api";
+import { jahitCardsKeys } from "../produksi-jahit/queries";
+import { cmtJahitKirimKeys } from "../cmt/queries";
 
 export const produksiRecordKeys = {
   batches: ["produksi-record", "batches"],
@@ -32,7 +34,16 @@ export function useUpdateBatchMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ payload, extraEntries, shared }) => updateBatch(payload, extraEntries, shared),
-    onSuccess: () => qc.invalidateQueries({ queryKey: produksiRecordKeys.batches }),
+    // REVISI (Desember 2026) — updateBatch() ikut menyamakan qty jahit_cards
+    // & (kalau sudah tertaut) qty kirim CMT Jahit ke angka produksi terbaru
+    // (lihat createJahitCardsForBatch di produksi-jahit/api.js), jadi tab
+    // Produksi > Jahit & Produksi > CMT ikut diinvalidate supaya langsung
+    // kelihatan terbaru tanpa admin perlu refresh manual.
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: produksiRecordKeys.batches });
+      qc.invalidateQueries({ queryKey: jahitCardsKeys.all });
+      qc.invalidateQueries({ queryKey: cmtJahitKirimKeys.all });
+    },
   });
 }
 
