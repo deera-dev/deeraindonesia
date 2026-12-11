@@ -1,3 +1,5 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+
 const BAHAN_STATUS_OPTIONS = [
   { value: "semua", label: "Semua" },
   { value: "sinkron", label: "Bahan Sudah Tersinkron" },
@@ -21,6 +23,8 @@ const numberCls =
 const dateCls = numberCls;
 
 export default function BatchFilterModal({ draft, onChange, previewCount, onApply, onReset, onClose }) {
+  useBackButtonClose(true, onClose);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />

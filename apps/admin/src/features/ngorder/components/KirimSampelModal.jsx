@@ -4,6 +4,7 @@ import { useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import SampelProductPicker from "./SampelProductPicker";
 import { useCreateKirimanMutation } from "../hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 function todayStr() {
   return new Date().toISOString().slice(0, 10);
@@ -13,6 +14,8 @@ export default function KirimSampelModal({ toko, statusByKode, onClose, onCreate
   const { products = [] } = useProducts();
   const { user } = useAuth();
   const createMutation = useCreateKirimanMutation(toko.id);
+
+  useBackButtonClose(true, () => !createMutation.isPending && onClose());
 
   const [tanggal, setTanggal] = useState(todayStr());
   const [catatan, setCatatan] = useState("");

@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useTogglePinned } from "../hooks";
 import Timeline from "./Timeline";
 
 export default function RiwayatModal({ sampel, onClose }) {
+  useBackButtonClose(true, onClose);
   const togglePinned = useTogglePinned();
   const [pinning, setPinning] = useState(false);
 

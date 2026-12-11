@@ -3,12 +3,14 @@ import { useAuth } from "@deera/shared/features/auth/hooks";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useAvailablePotongan, useCreateKirimCmtJahit } from "../hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 function newBlock() {
   return { kode_produk: "", nama_produk: "", cards: null, fetching: false };
 }
 
 export default function KirimForm({ onClose }) {
+  useBackButtonClose(true, onClose);
   const { user } = useAuth();
   const { products } = useProducts();
   const { fetchPotongan } = useAvailablePotongan();

@@ -1,4 +1,7 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+
 export default function DeleteConfirmModal({ pengiriman, onConfirm, onCancel, loading }) {
+  useBackButtonClose(!!pengiriman, onCancel);
   if (!pengiriman) return null;
 
   return (

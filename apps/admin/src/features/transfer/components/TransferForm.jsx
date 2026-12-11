@@ -5,6 +5,7 @@ import { useProducts } from "@deera/shared/features/products/hooks";
 import { LOCATION_LABELS, TRANSFER_LOCATIONS } from "@deera/shared/lib/marketDay";
 import { readTransferDraft, useTransferDraftActions } from "../hooks";
 import LocationChangeConfirmModal from "./LocationChangeConfirmModal";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 function compareKodeByProductOrder(a, b, kodeOrderIndex) {
   const ia = kodeOrderIndex.has(a) ? kodeOrderIndex.get(a) : Infinity;
@@ -45,6 +46,7 @@ function RingkasanAccordion({ selectedItems, totalQty, kodeOrderIndex }) {
 }
 
 export default function TransferForm({ onClose, onSaved, initialData = null, duplicateData = null }) {
+  useBackButtonClose(true, onClose);
   const isEdit = !!initialData;
   const isDuplicate = !!duplicateData;
 

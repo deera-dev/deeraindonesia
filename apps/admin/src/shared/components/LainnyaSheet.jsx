@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
 import { useTheme } from "@deera/shared/features/theme/hooks";
 import ThemeToggle from "@deera/shared/components/ThemeToggle";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function LainnyaSheet({ items, isActive, onClose, badges = {} }) {
+  useBackButtonClose(true, onClose);
   const { isDark, toggleTheme } = useTheme();
 
   return (

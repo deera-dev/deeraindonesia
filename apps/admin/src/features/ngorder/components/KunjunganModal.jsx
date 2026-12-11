@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { KUNJUNGAN_STATUS_LABEL, parseSosmed, buildGmapsPlaceUrl } from "../hooks";
 import SosmedLinks from "../../../shared/components/SosmedLinks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 const STATUS_OPTIONS = ["rencana", "berlangsung", "selesai", "batal"];
 
@@ -17,6 +18,7 @@ const inputCls =
 const labelCls = "block text-[11px] font-editorial tracking-[0.1em] uppercase text-skin-text3 mb-1.5";
 
 export default function KunjunganModal({ row, toko, onSave, saving, onClose }) {
+  useBackButtonClose(true, onClose);
   const [status, setStatus] = useState(row.status === "rencana" ? "berlangsung" : row.status);
   const [hasil, setHasil] = useState(row.hasil ?? "");
   const [request, setRequest] = useState(row.request ?? "");

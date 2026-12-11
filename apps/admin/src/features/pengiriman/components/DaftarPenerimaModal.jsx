@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import { usePelangganList } from "../../pelanggan";
 import { isPenerimaLengkap } from "../utils";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function DaftarPenerimaModal({ onPick, onClose }) {
+  useBackButtonClose(true, onClose);
   const { pelanggan, loading } = usePelangganList();
   const [query, setQuery] = useState("");
 

@@ -20,6 +20,7 @@ import {
 import TripTokoSection from "./TripTokoSection";
 import TripSampelSection from "./TripSampelSection";
 import TripBiayaSection from "./TripBiayaSection";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 function Section({ title, hint, children }) {
   return (
@@ -43,6 +44,8 @@ export default function TripDetailModal({ tripId, tokoList, onClose, onEdit, onO
   const [confirmDelete, setConfirmDelete] = useState(false);
   const trip = trips.find((t) => t.id === tripId);
   const { data: opens = [] } = useTripOpensQuery(trip?.id);
+
+  useBackButtonClose(!!trip, onClose);
   if (!trip) return null;
 
   const s = summarizeTrip(trip);

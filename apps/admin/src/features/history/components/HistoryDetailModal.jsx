@@ -1,5 +1,6 @@
 import { getMeta } from "../utils";
 import { ProdukDiff, TransferDiff, StokDiff } from "./HistoryDiffs";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 function Row({ label, value }) {
   return (
@@ -215,6 +216,7 @@ function ProduksiDetail({ action, data, before }) {
 }
 
 export default function HistoryDetailModal({ item, onClose }) {
+  useBackButtonClose(!!item, onClose);
   if (!item) return null;
   const meta = getMeta(item.action);
   const isPelanggan = item.action?.startsWith("pelanggan-");

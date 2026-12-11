@@ -4,6 +4,7 @@ import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { useSalesByPelanggan } from "../hooks";
 import { fmtRp, fmtDate, groupSaleItems } from "../utils";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 function SaleItemRow({ row, image, onImageClick }) {
   return (
@@ -64,6 +65,7 @@ function ImageLightbox({ image, onClose }) {
 }
 
 export default function PelangganDetailModal({ pelanggan, onClose }) {
+  useBackButtonClose(true, onClose);
   const { sales, loading } = useSalesByPelanggan(pelanggan?.id);
   const { products } = useProducts();
 

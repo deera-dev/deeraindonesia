@@ -3,10 +3,12 @@ import { useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useCreateCmtFullKirim } from "../hooks";
 import { newBahanItem } from "../utils";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 const SATUAN_OPTIONS = ["yard", "meter", "cm", "kg", "lembar", "roll"];
 
 export default function KirimBahanForm({ onClose }) {
+  useBackButtonClose(true, onClose);
   const { user } = useAuth();
   const { createKirimBahan, creating } = useCreateCmtFullKirim();
 

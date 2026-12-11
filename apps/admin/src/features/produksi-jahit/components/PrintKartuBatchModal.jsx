@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { qrDataUrl } from "../render";
 import { jahitCardScanUrl } from "../utils";
 import KartuJahitContent, { CARD_H_MM, CARD_W_MM } from "./KartuJahitContent";
@@ -41,6 +42,8 @@ export default function PrintKartuBatchModal({ cards, onClose }) {
     ro.observe(outer);
     return () => ro.disconnect();
   }, []);
+
+  useBackButtonClose(!!cards?.length, onClose);
 
   if (!cards?.length) return null;
 

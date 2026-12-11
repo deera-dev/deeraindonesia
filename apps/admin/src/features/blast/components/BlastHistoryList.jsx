@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useCampaignsQuery, useTargetCountsQuery, useCampaignDetailQuery, useDeleteCampaignMutation } from "../hooks";
 import BlastCampaignDetail from "./BlastCampaignDetail";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 const STATUS_LABEL = { draft: "Draft", berjalan: "Berjalan", selesai: "Selesai" };
 
@@ -10,6 +11,8 @@ export default function BlastHistoryList({ autoOpenId } = {}) {
   const deleteMutation = useDeleteCampaignMutation();
   const [openCampaignId, setOpenCampaignId] = useState(autoOpenId ?? null);
   const [confirmDelete, setConfirmDelete] = useState(null);
+
+  useBackButtonClose(!!confirmDelete, () => setConfirmDelete(null));
 
   useEffect(() => {
     if (autoOpenId) setOpenCampaignId(autoOpenId);

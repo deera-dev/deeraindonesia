@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import SizeCountSection from "./SizeCountSection";
 import DiffSummary from "./DiffSummary";
 import ProductPhotoBanner from "./ProductPhotoBanner";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { LOCS, SIZE_ORDER, computeSizeCount, buildChanged, dikerjakanKey, bukuCompare } from "../utils";
 
 export default function ProductCountSheet({
@@ -15,6 +16,7 @@ export default function ProductCountSheet({
   onPreviewOverflow,
   hasNext,
 }) {
+  useBackButtonClose(true, () => tryClose());
   const [entries, setEntries] = useState({});
   const [totals, setTotals] = useState({});
   const [step, setStep] = useState("isi");

@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { cardWarnaLabel } from "../utils";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function ReceiveCardModal({ card, karyawanList, onConfirm, onClose, receiving }) {
+  useBackButtonClose(true, onClose);
   const [karyawanId, setKaryawanId] = useState(card.karyawan_id ?? "");
   const [jumlah, setJumlah] = useState(String(card.qty ?? ""));
 

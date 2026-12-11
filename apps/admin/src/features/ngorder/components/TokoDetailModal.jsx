@@ -4,6 +4,7 @@ import { useTokoItemsQuery, useUpdateItemStatusMutation, summarizeTokoItems, par
 import KirimSampelModal from "./KirimSampelModal";
 import KunjunganRiwayat from "./KunjunganRiwayat";
 import SosmedLinks from "../../../shared/components/SosmedLinks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 const SECTION_STYLE = {
   dipilih: "bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-400",
@@ -52,6 +53,7 @@ function ItemRow({ item, onMarkDipilih, onMarkTidakDipilih, onUndo, busy }) {
 }
 
 export default function TokoDetailModal({ toko, onClose, onEdit, onDelete }) {
+  useBackButtonClose(true, onClose);
   const { products = [] } = useProducts();
   const { data: items = [], isLoading } = useTokoItemsQuery(toko.id);
   const updateMutation = useUpdateItemStatusMutation(toko.id);

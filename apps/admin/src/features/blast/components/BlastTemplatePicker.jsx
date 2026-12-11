@@ -5,6 +5,7 @@ import {
   useUpdateMessageTemplateMutation,
   useDeleteMessageTemplateMutation,
 } from "../hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function BlastTemplatePicker({ onPick }) {
   const { data: templates = [], isLoading } = useMessageTemplatesQuery();
@@ -17,6 +18,10 @@ export default function BlastTemplatePicker({ onPick }) {
   const [formPesan, setFormPesan] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [error, setError] = useState("");
+
+  const saving = createMutation.isPending || updateMutation.isPending;
+  useBackButtonClose(!!editing, () => !saving && setEditing(null));
+  useBackButtonClose(!!confirmDelete, () => setConfirmDelete(null));
 
   function openNew() {
     setFormNama("");
@@ -44,8 +49,6 @@ export default function BlastTemplatePicker({ onPick }) {
       setError(err.message ?? "Gagal menyimpan template.");
     }
   }
-
-  const saving = createMutation.isPending || updateMutation.isPending;
 
   return (
     <div className="space-y-2">

@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useHistoryByKode } from "../../history/hooks";
 import { getMeta, summarizeHistory } from "../../history/utils";
 import { useSalesDetailByKode } from "../../produk/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 function fmtDateTime(iso) {
   if (!iso) return "";
@@ -21,6 +22,7 @@ function fmtDateTime(iso) {
 // linimasa supaya kelihatan urutan kejadian di sekitar waktu selisih itu
 // muncul.
 export default function RiwayatSelisihModal({ kode, nama, selisih, onClose }) {
+  useBackButtonClose(true, onClose);
   const { history, loading: loadingHistory } = useHistoryByKode(kode);
   const { data: sales, isLoading: loadingSales } = useSalesDetailByKode(kode);
   const loading = loadingHistory || loadingSales;
