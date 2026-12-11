@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { useKasirDraftStore } from "./store";
 import { LOCATIONS } from "@deera/shared/lib/marketDay";
 import {
@@ -366,9 +366,12 @@ export function useCheckout({
   const { user } = useAuth();
   const { notifyTransaction } = useTransactionNotification();
   const [saving, setSaving] = useState(false);
+  const bayarInFlightRef = useRef(false);
 
   async function bayar() {
     if (!cart.cart.length) return null;
+    if (bayarInFlightRef.current) return null;
+    bayarInFlightRef.current = true;
     setSaving(true);
 
     const payloadItems = cart.getPayloadItems();
@@ -474,6 +477,7 @@ export function useCheckout({
         toast.error("Gagal mencatat transaksi: " + err.message);
       }
     }
+    bayarInFlightRef.current = false;
     setSaving(false);
     return struk;
   }

@@ -641,6 +641,43 @@ describe("useCheckout", () => {
     expect(result.current.saving).toBe(false);
   });
 
+  it("bayar ignores a second concurrent call while the first is still in-flight (double-tap guard)", async () => {
+    let resolveSale;
+    const createSaleMock = vi.fn(() => new Promise((r) => { resolveSale = r; }));
+    useCreateSale.mockReturnValue(createSaleMock);
+    const mockItem = { kode: "D-01", size: "Midi", harga: 100000, qty: 1 };
+    const cart = buildCart({ items: [mockItem], total: 100000 });
+    const { result } = renderHook(() =>
+      useCheckout({ cart, location: "gudang", buyerName: "", buyerHp: "", pelangganId: null, setPelangganId: vi.fn() })
+    );
+    let firstResult, secondResult;
+    let firstPromise, secondPromise;
+    act(() => {
+      firstPromise = result.current.bayar().then((r) => { firstResult = r; });
+      secondPromise = result.current.bayar().then((r) => { secondResult = r; });
+    });
+    await act(async () => { await secondPromise; });
+    expect(secondResult).toBeNull();
+    expect(createSaleMock).toHaveBeenCalledTimes(1);
+    expect(cart.resetCart).not.toHaveBeenCalled();
+    await act(async () => { resolveSale(1); await firstPromise; });
+    expect(firstResult).not.toBeNull();
+    expect(result.current.saving).toBe(false);
+  });
+
+  it("bayar accepts a new call again after a previous bayar finished", async () => {
+    const mockItem = { kode: "D-01", size: "Midi", harga: 100000, qty: 1 };
+    const cart = buildCart({ items: [mockItem], total: 100000 });
+    const { result } = renderHook(() =>
+      useCheckout({ cart, location: "gudang", buyerName: "", buyerHp: "", pelangganId: null, setPelangganId: vi.fn() })
+    );
+    let res1, res2;
+    await act(async () => { res1 = await result.current.bayar(); });
+    await act(async () => { res2 = await result.current.bayar(); });
+    expect(res1).not.toBeNull();
+    expect(res2).not.toBeNull();
+  });
+
   describe("exchange (Tukar Tambah)", () => {
     function buildExchange(overrides = {}) {
       return {
