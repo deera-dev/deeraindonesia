@@ -2,7 +2,11 @@
 // button keluar dipencet" — sebelumnya tombol Keluar di admin & pos langsung
 // signOut() tanpa konfirmasi, rawan ke-klik tidak sengaja. Dipakai bareng
 // oleh apps/admin & apps/pos (bukan window.confirm, lihat CLAUDE.md §13).
+import { useBackButtonClose } from "../hooks/useBackButtonClose";
+
 export default function LogoutConfirmModal({ open, onConfirm, onCancel, loading }) {
+  useBackButtonClose(!!open, onCancel);
+
   if (!open) return null;
 
   return (

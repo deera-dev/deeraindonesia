@@ -11,6 +11,7 @@ import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { shareProductViaWA, filterAndSortProducts, BADGE_META, BADGE_ORDER } from "../utils";
 import ToastContainer from "@deera/shared/components/ToastContainer";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { logHistory } from "../../history/hooks";
 import {
   useStokMap,
@@ -66,6 +67,8 @@ export default function AdminPage() {
   const [bulkSaveImageOpen, setBulkSaveImageOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  useBackButtonClose(!!deleteTarget, () => !deleting && setDeleteTarget(null));
 
   useEffect(() => {
     const channel = supabase

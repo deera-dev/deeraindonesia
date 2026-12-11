@@ -4,6 +4,7 @@ import BackToTop from "@deera/shared/components/BackToTop";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { summarizeHistory, getMeta, presetToDates, formatTime, groupByDate } from "../utils";
 import HistoryDetailModal from "./HistoryDetailModal";
 
@@ -15,6 +16,8 @@ export default function HistoryPage() {
   const [modalItem, setModalItem] = useState(null);
   const [deleting, setDeleting] = useState({});
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+
+  useBackButtonClose(!!confirmDeleteId, () => setConfirmDeleteId(null));
 
   const { dateFrom, dateTo } =
     datePreset === "custom"

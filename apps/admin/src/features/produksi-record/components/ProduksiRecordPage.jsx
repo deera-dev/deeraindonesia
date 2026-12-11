@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useInvalidateProducts } from "@deera/shared/features/products/hooks";
 import { useInvalidateStokBahan } from "../../produksi-bahan/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import ProduksiLayout from "../../../shared/components/ProduksiLayout";
 import { useBatches, useBatchFilter, useDeleteBatch, useResyncBahanDipakai } from "../hooks";
 import { filterAndSortBatches } from "../utils";
@@ -10,6 +11,8 @@ import BatchCard from "./BatchCard";
 import BatchFilterModal from "./BatchFilterModal";
 
 function BatchModal({ title, batch, onClose, onSave }) {
+  useBackButtonClose(true, onClose);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
@@ -42,6 +45,9 @@ export default function ProduksiRecordPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [search, setSearch] = useState("");
+
+  useBackButtonClose(!!deleteTarget, () => !deleting && setDeleteTarget(null));
+
   const {
     applied: appliedFilter,
     draft: draftFilter,
