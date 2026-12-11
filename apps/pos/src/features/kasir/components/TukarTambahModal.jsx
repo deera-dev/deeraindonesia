@@ -4,6 +4,7 @@ import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { formatTime } from "../../../shared/lib/salesUtils";
 import { useSalesReport } from "../../penjualan";
 import { ReturModal } from "../../laporan";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 const PRESETS = [
   { key: "today", label: "Hari Ini" },
@@ -12,6 +13,7 @@ const PRESETS = [
 ];
 
 export default function TukarTambahModal({ onClose, onConfirm }) {
+  useBackButtonClose(true, onClose);
   const [preset, setPreset] = useState("week");
   const [search, setSearch] = useState("");
   const [pickedSale, setPickedSale] = useState(null);

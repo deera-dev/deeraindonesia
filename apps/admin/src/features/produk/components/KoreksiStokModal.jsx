@@ -1,4 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useStokWarnaRows, useApplyKoreksiStok } from "../hooks";
 import { planKoreksiStok, KOREKSI_LOC_LABEL } from "../utils";
 
@@ -7,6 +8,7 @@ import { planKoreksiStok, KOREKSI_LOC_LABEL } from "../utils";
 // baru ambil dari stok yang sudah lama tidak di stok opname/transfer" —
 // lihat planKoreksiStok (utils.js) utk urutan potongnya.
 export default function KoreksiStokModal({ kode, nama, size, target, currentTotal, onClose }) {
+  useBackButtonClose(true, onClose);
   const { rows, loading } = useStokWarnaRows(kode, size);
   const { apply, applying } = useApplyKoreksiStok();
   const deficit = Math.max(0, (currentTotal ?? 0) - (target ?? 0));

@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { shareProductsViaWA } from "../utils";
 
 export default function BulkShareModal({ products, onClose, onShared }) {
+  useBackButtonClose(true, onClose);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(() => new Set());
   const [sending, setSending] = useState(false);

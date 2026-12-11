@@ -1,8 +1,11 @@
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { effectiveQty, itemProfit, formatTime, formatSaleLocationBreakdown } from "../../../shared/lib/salesUtils";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function DetailModal({ sale, onClose, onStruk, onRetur, onDelete, onEdit }) {
+  useBackButtonClose(!!sale, onClose);
+
   if (!sale) return null;
 
   const isRetur = sale.type === "retur";

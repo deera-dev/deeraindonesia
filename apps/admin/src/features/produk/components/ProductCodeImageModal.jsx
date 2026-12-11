@@ -1,9 +1,11 @@
 import { useRef, useState } from "react";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import ProductCodeCard, { CARD_WIDTH, CARD_HEIGHT } from "./ProductCodeCard";
 
 const PREVIEW_SCALE = 0.4;
 
 export default function ProductCodeImageModal({ product, onClose }) {
+  useBackButtonClose(true, onClose);
   const cardRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const variants = (product.variants ?? []).filter((v) => v.harga > 0);

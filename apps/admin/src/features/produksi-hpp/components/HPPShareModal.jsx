@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import HPPShareCard from "./HPPShareCard";
 
 export default function HPPShareModal({ tpl, produk, onClose }) {
+  useBackButtonClose(true, onClose);
   const cardRef = useRef(null);
   const [generating, setGenerating] = useState(false);
 

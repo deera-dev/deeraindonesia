@@ -1,9 +1,11 @@
 import { useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { fmtRp, fmtDate } from "../utils";
 
 export default function SuratJalanPinjamModal({ items, onClose }) {
+  useBackButtonClose(true, onClose);
   const printRef = useRef(null);
   const [sharing, setSharing] = useState(false);
   const rep = items[0] ?? {};

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { buildKode } from "@deera/shared/lib/constants";
 import { MAX_VIDEO_MB, validateMedia } from "@deera/shared/lib/mediaUpload";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useStokWarnaByKode, useSaveProduct } from "../hooks";
 import SizeSection from "./SizeSection";
 import ImageSection from "./ImageSection";
@@ -13,6 +14,7 @@ const inputCls =
 const labelCls = "block text-sm tracking-[0.2em] text-skin-text2 mb-2 uppercase";
 
 export default function ProductForm({ product, onClose, onSaved, onDelete, onToggleDiscontinued }) {
+  useBackButtonClose(true, onClose);
   const isEdit = !!product;
   const [originalKode] = useState(product?.kode ?? "");
   const saveProduct = useSaveProduct();

@@ -9,6 +9,7 @@ import {
   CROP_COLUMNS_DEFAULT,
 } from "../hooks/useTsplPrinter";
 import StrukContent from "./StrukContent";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 const LS_LABEL_TYPE = "deera-label-type";
 const LS_PAPER_WIDTH = "deera-paper-width";
@@ -109,6 +110,7 @@ function saveCropColumns(v) {
 }
 
 export default function Struk({ sale, onClose }) {
+  useBackButtonClose(!!sale, onClose);
   const contentRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [btMsg, setBtMsg] = useState("");

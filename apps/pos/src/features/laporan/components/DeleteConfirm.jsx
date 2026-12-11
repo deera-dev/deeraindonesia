@@ -1,5 +1,8 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function DeleteConfirm({ sale, onClose, onConfirm, deleting }) {
+  useBackButtonClose(!!sale, deleting ? undefined : onClose);
+
   if (!sale) return null;
 
   return (

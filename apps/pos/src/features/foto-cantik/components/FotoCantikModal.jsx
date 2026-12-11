@@ -1,7 +1,9 @@
 import { useState, useMemo, useEffect } from "react";
 import { useFotoCantik, sharePhotos } from "../hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function FotoCantikModal({ sale, onClose }) {
+  useBackButtonClose(true, onClose);
   const { photos, loading } = useFotoCantik(sale);
   const urls = useMemo(() => Object.fromEntries(photos.filter((p) => p.blob).map((p) => [p.kode, URL.createObjectURL(p.blob)])), [photos]);
   useEffect(() => () => Object.values(urls).forEach((u) => URL.revokeObjectURL?.(u)), [urls]);

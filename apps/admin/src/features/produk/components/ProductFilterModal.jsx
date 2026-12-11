@@ -1,5 +1,6 @@
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import { LOCATIONS, LOCATION_LABELS } from "@deera/shared/lib/marketDay";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 const STOK_STATUS_OPTIONS = [
   { value: "semua", label: "Semua" },
@@ -37,6 +38,8 @@ export default function ProductFilterModal({
   onReset,
   onClose,
 }) {
+  useBackButtonClose(true, onClose);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
