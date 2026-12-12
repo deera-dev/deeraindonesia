@@ -10,7 +10,7 @@ vi.mock("@deera/shared/lib/queryClient", () => ({
   createAppQueryClient: vi.fn(() => ({})),
 }));
 vi.mock("@deera/shared/styles/index.css", () => ({}));
-vi.mock("./App.jsx", () => ({ default: () => null }));
+vi.mock("./App", () => ({ default: () => null }));
 
 const capturedListeners = [];
 const origAdd = document.addEventListener.bind(document);
@@ -25,7 +25,7 @@ if (!document.getElementById("root")) {
   document.body.appendChild(root);
 }
 
-await import("./main.jsx");
+await import("./main");
 
 describe("main.jsx side-effects", () => {
   it("adds theme-light class to body", () => {

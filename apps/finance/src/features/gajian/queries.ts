@@ -1,0 +1,379 @@
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  applyFinishingStockIntake,
+  createGajianPeriode,
+  deleteCmt,
+  deleteFinishing,
+  deleteGajianPeriode,
+  deleteJahit,
+  deleteKreatif,
+  deletePotong,
+  deleteQC,
+  fetchCmt,
+  fetchFinishing,
+  fetchFinishingForRincian,
+  fetchGajianDetail,
+  fetchGajianList,
+  fetchGajianTotals,
+  fetchJahit,
+  fetchJahitCardById,
+  fetchJahitForRincian,
+  fetchKancingHppByKode,
+  fetchKaryawanIdsInGajian,
+  fetchKreatif,
+  fetchKreatifForRincian,
+  fetchPendingCmtSetoran,
+  fetchPotong,
+  fetchPotongForRincian,
+  fetchProdukList,
+  fetchProduksiTotalByKode,
+  fetchQC,
+  fetchQCForRincian,
+  fetchUpahJahitByKode,
+  fetchUpahJahitHistoryByKode,
+  finalizeGajian,
+  loadFinishingReconciliation,
+  saveCmt,
+  saveFinishing,
+  saveGajianRequest,
+  saveJahit,
+  saveKreatif,
+  savePotong,
+  saveQC,
+  syncJahitCardsFromGajian,
+  syncKancingHppFromFinishing,
+  syncPendingCmtIntoGajian,
+} from "./api";
+import type {
+  FinalizeGajianPayload,
+  FinishingPayload,
+  GajianRequestPayload,
+  JahitPayload,
+  PendingCmtGroup,
+  SaveGajiArgs,
+} from "./schema";
+
+type GajianId = string | undefined;
+
+export const gajianKeys = {
+  all: ["gajian"] as const,
+  list: () => ["gajian", "list"] as const,
+  detail: (id: GajianId) => ["gajian", "detail", id] as const,
+  totals: (id: GajianId) => ["gajian", "totals", id] as const,
+  karyawanIds: (id: GajianId) => ["gajian", "karyawan-ids", id] as const,
+  potong: (id: GajianId) => ["gajian", "potong", id] as const,
+  jahit: (id: GajianId) => ["gajian", "jahit", id] as const,
+  finishing: (id: GajianId) => ["gajian", "finishing", id] as const,
+  qc: (id: GajianId) => ["gajian", "qc", id] as const,
+  kreatif: (id: GajianId) => ["gajian", "kreatif", id] as const,
+  cmt: (id: GajianId) => ["gajian", "cmt", id] as const,
+  pendingCmtSetoran: () => ["gajian", "pending-cmt-setoran"] as const,
+  produk: () => ["gajian", "produk"] as const,
+  upahJahitByKode: () => ["gajian", "upah-jahit-by-kode"] as const,
+  upahJahitHistoryByKode: () => ["gajian", "upah-jahit-history-by-kode"] as const,
+  produksiTotalByKode: () => ["gajian", "produksi-total-by-kode"] as const,
+  kancingHppByKode: () => ["gajian", "kancing-hpp-by-kode"] as const,
+  rincianPotong: (id: GajianId) => ["gajian", "rincian-potong", id] as const,
+  rincianJahit: (id: GajianId) => ["gajian", "rincian-jahit", id] as const,
+  rincianQC: (id: GajianId) => ["gajian", "rincian-qc", id] as const,
+  rincianKreatif: (id: GajianId) => ["gajian", "rincian-kreatif", id] as const,
+  rincianFinishing: (id: GajianId) => ["gajian", "rincian-finishing", id] as const,
+};
+
+function invalidateGajian(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: gajianKeys.all });
+}
+
+export function useGajianListQuery() {
+  return useQuery({ queryKey: gajianKeys.list(), queryFn: fetchGajianList });
+}
+
+export function useGajianDetailQuery(id: GajianId) {
+  return useQuery({
+    queryKey: gajianKeys.detail(id),
+    queryFn: () => fetchGajianDetail(id!),
+    enabled: !!id,
+  });
+}
+
+export function useCreateGajianPeriodeMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (tanggalSabtu: string) => createGajianPeriode(tanggalSabtu),
+    onSuccess: () => invalidateGajian(queryClient),
+  });
+}
+
+export function useDeleteGajianPeriodeMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteGajianPeriode(id),
+    onSuccess: () => invalidateGajian(queryClient),
+  });
+}
+
+export function useSaveGajianRequestMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ gajianId, payload }: { gajianId: string; payload: GajianRequestPayload }) =>
+      saveGajianRequest(gajianId, payload),
+    onSuccess: () => invalidateGajian(queryClient),
+  });
+}
+
+export function useFinalizeGajianMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ gajianId, payload }: { gajianId: string; payload: FinalizeGajianPayload }) =>
+      finalizeGajian(gajianId, payload),
+    onSuccess: () => invalidateGajian(queryClient),
+  });
+}
+
+export function useGajianTotalsQuery(id: GajianId) {
+  return useQuery({
+    queryKey: gajianKeys.totals(id),
+    queryFn: () => fetchGajianTotals(id!),
+    enabled: !!id,
+  });
+}
+
+export function useKaryawanIdsInGajianQuery(id: GajianId) {
+  return useQuery({
+    queryKey: gajianKeys.karyawanIds(id),
+    queryFn: () => fetchKaryawanIdsInGajian(id!),
+    enabled: !!id,
+  });
+}
+
+export function usePotongForRincianQuery(id: GajianId) {
+  return useQuery({
+    queryKey: gajianKeys.rincianPotong(id),
+    queryFn: () => fetchPotongForRincian(id!),
+    enabled: !!id,
+  });
+}
+
+export function useJahitForRincianQuery(id: GajianId) {
+  return useQuery({
+    queryKey: gajianKeys.rincianJahit(id),
+    queryFn: () => fetchJahitForRincian(id!),
+    enabled: !!id,
+  });
+}
+
+export function useQCForRincianQuery(id: GajianId) {
+  return useQuery({
+    queryKey: gajianKeys.rincianQC(id),
+    queryFn: () => fetchQCForRincian(id!),
+    enabled: !!id,
+  });
+}
+
+export function useKreatifForRincianQuery(id: GajianId) {
+  return useQuery({
+    queryKey: gajianKeys.rincianKreatif(id),
+    queryFn: () => fetchKreatifForRincian(id!),
+    enabled: !!id,
+  });
+}
+
+export function useFinishingForRincianQuery(id: GajianId) {
+  return useQuery({
+    queryKey: gajianKeys.rincianFinishing(id),
+    queryFn: () => fetchFinishingForRincian(id!),
+    enabled: !!id,
+  });
+}
+
+export function usePotongQuery(gajianId: GajianId) {
+  return useQuery({
+    queryKey: gajianKeys.potong(gajianId),
+    queryFn: () => fetchPotong(gajianId!),
+    enabled: !!gajianId,
+  });
+}
+export function useSavePotongMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (args: SaveGajiArgs) => savePotong(args),
+    onSuccess: () => invalidateGajian(queryClient),
+  });
+}
+export function useDeletePotongMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deletePotong(id),
+    onSuccess: () => invalidateGajian(queryClient),
+  });
+}
+
+export function useJahitQuery(gajianId: GajianId) {
+  return useQuery({
+    queryKey: gajianKeys.jahit(gajianId),
+    queryFn: () => fetchJahit(gajianId!),
+    enabled: !!gajianId,
+  });
+}
+export function useSaveJahitMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (args: SaveGajiArgs<JahitPayload>) => saveJahit(args),
+    onSuccess: () => invalidateGajian(queryClient),
+  });
+}
+export function useDeleteJahitMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteJahit(id),
+    onSuccess: () => invalidateGajian(queryClient),
+  });
+}
+
+export function useLookupJahitCardMutation() {
+  return useMutation({ mutationFn: fetchJahitCardById });
+}
+
+export function useFinishingQuery(gajianId: GajianId) {
+  return useQuery({
+    queryKey: gajianKeys.finishing(gajianId),
+    queryFn: () => fetchFinishing(gajianId!),
+    enabled: !!gajianId,
+  });
+}
+export function useSaveFinishingMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (args: SaveGajiArgs<FinishingPayload>) => saveFinishing(args),
+    onSuccess: () => invalidateGajian(queryClient),
+  });
+}
+export function useDeleteFinishingMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteFinishing(id),
+    onSuccess: () => invalidateGajian(queryClient),
+  });
+}
+
+export function useLoadFinishingReconciliationMutation() {
+  return useMutation({ mutationFn: loadFinishingReconciliation });
+}
+export function useApplyFinishingStockIntakeMutation() {
+  return useMutation({ mutationFn: applyFinishingStockIntake });
+}
+
+export function useSyncKancingHppFromFinishingMutation() {
+  return useMutation({ mutationFn: syncKancingHppFromFinishing });
+}
+
+export function useSyncJahitCardsFromGajianMutation() {
+  return useMutation({ mutationFn: syncJahitCardsFromGajian });
+}
+
+export function useQCQuery(gajianId: GajianId) {
+  return useQuery({
+    queryKey: gajianKeys.qc(gajianId),
+    queryFn: () => fetchQC(gajianId!),
+    enabled: !!gajianId,
+  });
+}
+export function useSaveQCMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (args: SaveGajiArgs) => saveQC(args),
+    onSuccess: () => invalidateGajian(queryClient),
+  });
+}
+export function useDeleteQCMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteQC(id),
+    onSuccess: () => invalidateGajian(queryClient),
+  });
+}
+
+export function useKreatifQuery(gajianId: GajianId) {
+  return useQuery({
+    queryKey: gajianKeys.kreatif(gajianId),
+    queryFn: () => fetchKreatif(gajianId!),
+    enabled: !!gajianId,
+  });
+}
+export function useSaveKreatifMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (args: SaveGajiArgs) => saveKreatif(args),
+    onSuccess: () => invalidateGajian(queryClient),
+  });
+}
+export function useDeleteKreatifMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteKreatif(id),
+    onSuccess: () => invalidateGajian(queryClient),
+  });
+}
+
+export function useCmtQuery(gajianId: GajianId) {
+  return useQuery({
+    queryKey: gajianKeys.cmt(gajianId),
+    queryFn: () => fetchCmt(gajianId!),
+    enabled: !!gajianId,
+  });
+}
+export function useSaveCmtMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (args: SaveGajiArgs) => saveCmt(args),
+    onSuccess: () => invalidateGajian(queryClient),
+  });
+}
+export function useDeleteCmtMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteCmt(id),
+    onSuccess: () => invalidateGajian(queryClient),
+  });
+}
+
+export function usePendingCmtSetoranQuery() {
+  return useQuery({ queryKey: gajianKeys.pendingCmtSetoran(), queryFn: fetchPendingCmtSetoran });
+}
+export function useSyncPendingCmtIntoGajianMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (args: { gajianId: string; group: PendingCmtGroup }) =>
+      syncPendingCmtIntoGajian(args),
+    onSuccess: () => {
+      invalidateGajian(queryClient);
+      queryClient.invalidateQueries({ queryKey: gajianKeys.pendingCmtSetoran() });
+    },
+  });
+}
+
+export function useProdukListQuery() {
+  return useQuery({ queryKey: gajianKeys.produk(), queryFn: fetchProdukList });
+}
+
+export function useUpahJahitMapQuery() {
+  return useQuery({ queryKey: gajianKeys.upahJahitByKode(), queryFn: fetchUpahJahitByKode });
+}
+
+export function useUpahJahitHistoryMapQuery() {
+  return useQuery({
+    queryKey: gajianKeys.upahJahitHistoryByKode(),
+    queryFn: fetchUpahJahitHistoryByKode,
+  });
+}
+
+export function useProduksiTotalMapQuery() {
+  return useQuery({
+    queryKey: gajianKeys.produksiTotalByKode(),
+    queryFn: fetchProduksiTotalByKode,
+  });
+}
+
+export function useKancingHppMapQuery() {
+  return useQuery({ queryKey: gajianKeys.kancingHppByKode(), queryFn: fetchKancingHppByKode });
+}
