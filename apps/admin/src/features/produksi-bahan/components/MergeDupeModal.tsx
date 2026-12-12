@@ -52,6 +52,7 @@ export default function MergeDupeModal({
             Gabung Duplikat · {tableLabel}
           </h2>
           <button
+            aria-label="Tutup"
             onClick={onClose}
             className="text-skin-text3 hover:text-skin-text transition text-xl leading-none"
           >

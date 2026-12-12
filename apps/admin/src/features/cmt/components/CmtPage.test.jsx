@@ -9,7 +9,7 @@ vi.mock("../../../shared/components/AdminSidebar", () => ({ default: () => null 
 vi.mock("./CmtJahitTab", () => ({ default: () => <div data-testid="cmt-jahit-tab" /> }));
 vi.mock("./CmtFullTab", () => ({ default: () => <div data-testid="cmt-full-tab" /> }));
 
-import { MemoryRouter } from "react-router-dom";
+import { TestRouter as MemoryRouter } from "../../../shared/testing/TestRouter";
 import CmtPage from "./CmtPage";
 
 function renderPage() {

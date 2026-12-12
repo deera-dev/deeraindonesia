@@ -82,6 +82,7 @@ export default function KunjunganModal({
             </SosmedLinks>
           </div>
           <button
+            aria-label="Tutup"
             type="button"
             onClick={onClose}
             className="text-skin-text3 hover:text-skin-text text-2xl w-8 h-8 flex-shrink-0"

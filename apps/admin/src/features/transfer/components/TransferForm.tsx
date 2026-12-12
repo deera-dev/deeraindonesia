@@ -476,7 +476,11 @@ export default function TransferForm({
                 ? "Salin & Balik Transfer"
                 : "Buat Transfer Stok"}
           </span>
-          <button onClick={onClose} className="text-white/60 hover:text-white transition text-xl">
+          <button
+            aria-label="Tutup"
+            onClick={onClose}
+            className="text-white/60 hover:text-white transition text-xl"
+          >
             ✕
           </button>
         </div>

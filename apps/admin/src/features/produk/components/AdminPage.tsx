@@ -7,8 +7,8 @@ import type { Product } from "@deera/shared/features/products/schema";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { supabase } from "@deera/shared/lib/supabase";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
 import { logHistory } from "../../history/hooks";
@@ -101,7 +101,7 @@ export default function AdminPage() {
   async function handleLogout() {
     setLoggingOut(true);
     await signOut();
-    navigate("/login", { replace: true });
+    navigate({ to: "/login", replace: true });
   }
 
   async function confirmDelete() {

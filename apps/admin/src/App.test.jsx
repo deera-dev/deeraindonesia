@@ -34,10 +34,12 @@ vi.mock("./features/pasar-restock", () => ({
 }));
 
 import App from "./App";
+import { router } from "./router";
 
-function renderAtPath(path) {
-  window.history.pushState({}, "", path);
-  return render(<App />, { wrapper: createWrapper() });
+async function renderAtPath(path) {
+  const result = render(<App />, { wrapper: createWrapper() });
+  await router.navigate({ to: path });
+  return result;
 }
 
 beforeEach(() => {
@@ -46,88 +48,88 @@ beforeEach(() => {
 });
 
 describe("App routing", () => {
-  it("renders AdminPage at /", () => {
-    renderAtPath("/");
-    expect(screen.getByText("AdminPage")).toBeInTheDocument();
+  it("renders AdminPage at /", async () => {
+    await renderAtPath("/");
+    expect(await screen.findByText("AdminPage")).toBeInTheDocument();
   });
 
-  it("renders LoginPage at /login", () => {
-    renderAtPath("/login");
-    expect(screen.getByText("LoginPage")).toBeInTheDocument();
+  it("renders LoginPage at /login", async () => {
+    await renderAtPath("/login");
+    expect(await screen.findByText("LoginPage")).toBeInTheDocument();
   });
 
-  it("renders HistoryPage at /history", () => {
-    renderAtPath("/history");
-    expect(screen.getByText("HistoryPage")).toBeInTheDocument();
+  it("renders HistoryPage at /history", async () => {
+    await renderAtPath("/history");
+    expect(await screen.findByText("HistoryPage")).toBeInTheDocument();
   });
 
-  it("renders TransferPage at /transfer", () => {
-    renderAtPath("/transfer");
-    expect(screen.getByText("TransferPage")).toBeInTheDocument();
+  it("renders TransferPage at /transfer", async () => {
+    await renderAtPath("/transfer");
+    expect(await screen.findByText("TransferPage")).toBeInTheDocument();
   });
 
-  it("renders StokOpnamePage at /stok-opname", () => {
-    renderAtPath("/stok-opname");
-    expect(screen.getByText("StokOpnamePage")).toBeInTheDocument();
+  it("renders StokOpnamePage at /stok-opname", async () => {
+    await renderAtPath("/stok-opname");
+    expect(await screen.findByText("StokOpnamePage")).toBeInTheDocument();
   });
 
-  it("renders BukuPotonganPage at /buku-potongan", () => {
-    renderAtPath("/buku-potongan");
-    expect(screen.getByText("BukuPotonganPage")).toBeInTheDocument();
+  it("renders BukuPotonganPage at /buku-potongan", async () => {
+    await renderAtPath("/buku-potongan");
+    expect(await screen.findByText("BukuPotonganPage")).toBeInTheDocument();
   });
 
-  it("renders AnalyticsPage at /analytics", () => {
-    renderAtPath("/analytics");
-    expect(screen.getByText("AnalyticsPage")).toBeInTheDocument();
+  it("renders AnalyticsPage at /analytics", async () => {
+    await renderAtPath("/analytics");
+    expect(await screen.findByText("AnalyticsPage")).toBeInTheDocument();
   });
 
-  it("renders PasarRestockPage at /pasar-restock", () => {
-    renderAtPath("/pasar-restock");
-    expect(screen.getByText("PasarRestockPage")).toBeInTheDocument();
+  it("renders PasarRestockPage at /pasar-restock", async () => {
+    await renderAtPath("/pasar-restock");
+    expect(await screen.findByText("PasarRestockPage")).toBeInTheDocument();
   });
 
-  it("redirects /produksi to /produksi/sampel (Planning, tab utama baru — permintaan Denny 2026-08)", () => {
-    renderAtPath("/produksi");
-    expect(screen.getByText("ProduksiSampelPage")).toBeInTheDocument();
+  it("redirects /produksi to /produksi/sampel (Planning, tab utama baru — permintaan Denny 2026-08)", async () => {
+    await renderAtPath("/produksi");
+    expect(await screen.findByText("ProduksiSampelPage")).toBeInTheDocument();
   });
 
-  it("renders ProduksiBahanPage at /produksi/bahan", () => {
-    renderAtPath("/produksi/bahan");
-    expect(screen.getByText("ProduksiBahanPage")).toBeInTheDocument();
+  it("renders ProduksiBahanPage at /produksi/bahan", async () => {
+    await renderAtPath("/produksi/bahan");
+    expect(await screen.findByText("ProduksiBahanPage")).toBeInTheDocument();
   });
 
-  it("renders ProduksiRecordPage at /produksi/record", () => {
-    renderAtPath("/produksi/record");
-    expect(screen.getByText("ProduksiRecordPage")).toBeInTheDocument();
+  it("renders ProduksiRecordPage at /produksi/record", async () => {
+    await renderAtPath("/produksi/record");
+    expect(await screen.findByText("ProduksiRecordPage")).toBeInTheDocument();
   });
 
-  it("renders ProduksiHPPPage at /produksi/hpp", () => {
-    renderAtPath("/produksi/hpp");
-    expect(screen.getByText("ProduksiHPPPage")).toBeInTheDocument();
+  it("renders ProduksiHPPPage at /produksi/hpp", async () => {
+    await renderAtPath("/produksi/hpp");
+    expect(await screen.findByText("ProduksiHPPPage")).toBeInTheDocument();
   });
 
-  it("redirects unknown /produksi sub-routes (mis. bekas /produksi/laporan, dihapus 2026-07-19) ke /", () => {
-    renderAtPath("/produksi/laporan");
-    expect(screen.getByText("AdminPage")).toBeInTheDocument();
+  it("redirects unknown /produksi sub-routes (mis. bekas /produksi/laporan, dihapus 2026-07-19) ke /", async () => {
+    await renderAtPath("/produksi/laporan");
+    expect(await screen.findByText("AdminPage")).toBeInTheDocument();
   });
 
-  it("renders ProduksiSampelPage at /produksi/sampel", () => {
-    renderAtPath("/produksi/sampel");
-    expect(screen.getByText("ProduksiSampelPage")).toBeInTheDocument();
+  it("renders ProduksiSampelPage at /produksi/sampel", async () => {
+    await renderAtPath("/produksi/sampel");
+    expect(await screen.findByText("ProduksiSampelPage")).toBeInTheDocument();
   });
 
-  it("renders ProduksiJahitPage at /produksi/jahit", () => {
-    renderAtPath("/produksi/jahit");
-    expect(screen.getByText("ProduksiJahitPage")).toBeInTheDocument();
+  it("renders ProduksiJahitPage at /produksi/jahit", async () => {
+    await renderAtPath("/produksi/jahit");
+    expect(await screen.findByText("ProduksiJahitPage")).toBeInTheDocument();
   });
 
-  it("renders CmtPage at /produksi/cmt", () => {
-    renderAtPath("/produksi/cmt");
-    expect(screen.getByText("CmtPage")).toBeInTheDocument();
+  it("renders CmtPage at /produksi/cmt", async () => {
+    await renderAtPath("/produksi/cmt");
+    expect(await screen.findByText("CmtPage")).toBeInTheDocument();
   });
 
-  it("redirects unknown routes to /", () => {
-    renderAtPath("/unknown-page");
-    expect(screen.getByText("AdminPage")).toBeInTheDocument();
+  it("redirects unknown routes to /", async () => {
+    await renderAtPath("/unknown-page");
+    expect(await screen.findByText("AdminPage")).toBeInTheDocument();
   });
 });

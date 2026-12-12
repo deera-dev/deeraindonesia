@@ -63,7 +63,7 @@ export default function FavoritesPage() {
               <div key={p.kode} className="relative">
                 <Link to="/code/$kode" params={{ kode: p.kode }} className="block">
                   <img
-                    src={cldUrl(p.image, { width: 400 })}
+                    src={cldUrl(p.image, { width: 400 }) ?? undefined}
                     alt={p.nama}
                     className="w-full aspect-[3/4] object-cover"
                   />

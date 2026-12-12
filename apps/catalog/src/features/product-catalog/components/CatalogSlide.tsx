@@ -92,8 +92,8 @@ export default function CatalogSlide({
   registerNode,
 }: CatalogSlideProps) {
   const { favoriteKodes, toggle } = useFavorites();
-  const heroSrc = cldUrl(model.image, { width: 1200 });
-  const blurSrc = cldUrl(model.image, { width: 400 });
+  const heroSrc = cldUrl(model.image, { width: 1200 }) ?? undefined;
+  const blurSrc = cldUrl(model.image, { width: 400 }) ?? undefined;
   const ref = useRef<HTMLElement | null>(null);
   const [active, setActive] = useState(isFirst);
   const sizeNames = (model.variants ?? []).map((v) => v.size);

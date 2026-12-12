@@ -76,6 +76,7 @@ export default function BulkShareModal({ products, onClose, onShared }: BulkShar
             Bagikan Banyak Produk
           </h2>
           <button
+            aria-label="Tutup"
             onClick={onClose}
             disabled={sending}
             className="text-skin-text3 hover:text-skin-text text-2xl w-8 h-8 flex items-center justify-center disabled:opacity-40"

@@ -119,6 +119,7 @@ export default function SuratJalanCmtModal({
               <span className="ml-2 text-xs text-skin-accent-text font-mono">{group.kirimNo}</span>
             </div>
             <button
+              aria-label="Tutup"
               onClick={onClose}
               className="text-white/60 hover:text-white transition text-xl leading-none"
             >

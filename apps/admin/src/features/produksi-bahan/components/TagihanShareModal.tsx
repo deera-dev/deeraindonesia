@@ -120,6 +120,7 @@ export default function TagihanShareModal({
             Bagikan Tagihan
           </h2>
           <button
+            aria-label="Tutup"
             onClick={onClose}
             className="text-skin-text3 hover:text-red-500 text-2xl leading-none transition"
           >

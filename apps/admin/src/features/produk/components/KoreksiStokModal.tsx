@@ -44,6 +44,7 @@ export default function KoreksiStokModal({
             Koreksi Stok — {size}
           </h2>
           <button
+            aria-label="Tutup"
             type="button"
             onClick={onClose}
             className="text-skin-text3 hover:text-skin-text text-xl leading-none"

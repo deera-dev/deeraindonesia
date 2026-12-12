@@ -83,6 +83,7 @@ export default function TripFormModal({
             {initial ? "Edit Jadwal" : "Jadwal Baru"}
           </h2>
           <button
+            aria-label="Tutup"
             type="button"
             onClick={onClose}
             disabled={saving}

@@ -87,6 +87,7 @@ export default function CalonCustomerFormModal({
             {initial ? "Edit Calon Customer" : "Tambah Calon Customer"}
           </h2>
           <button
+            aria-label="Tutup"
             type="button"
             onClick={onClose}
             disabled={saving}

@@ -1,5 +1,36 @@
 import { getMarketLocation, LOCATIONS } from "./marketDay";
 
+export interface BepSaleItem {
+  harga?: number | null;
+  hpp?: number | null;
+  qty?: number | null;
+  warna?: { qty?: number | null }[] | string | null;
+}
+
+export interface BepSaleRow {
+  date?: string | null;
+  type?: string | null;
+  location?: string | null;
+  items?: BepSaleItem[] | null;
+}
+
+export interface BiayaPasarRow {
+  transport_per_trip?: number | null;
+  sewa_lapak_per_tahun?: number | null;
+}
+
+export type BiayaMap = Record<string, BiayaPasarRow | null | undefined>;
+
+export interface UtangRow {
+  jatuh_tempo?: string | null;
+  total_harga?: number | null;
+}
+
+interface WindowOptions {
+  windowDays?: number;
+  today?: Date;
+}
+
 const MARKET_LOCATIONS = LOCATIONS.filter((l) => l !== "gudang");
 
 export const DEFAULT_BIAYA_PASAR = {
@@ -7,18 +38,18 @@ export const DEFAULT_BIAYA_PASAR = {
   tegalgubug: { transport_per_trip: 1250000, sewa_lapak_per_tahun: 27000000 },
 };
 
-function effQty(item) {
+function effQty(item: BepSaleItem): number {
   if (Array.isArray(item.warna) && item.warna.length > 0) {
     return item.warna.reduce((s, w) => s + (w.qty ?? 0), 0);
   }
   return item.qty ?? 0;
 }
 
-function itemProfit(item) {
+function itemProfit(item: BepSaleItem): number {
   return ((item.harga ?? 0) - (item.hpp ?? 0)) * effQty(item);
 }
 
-export function localDateStr(d = new Date()) {
+export function localDateStr(d: Date = new Date()): string {
   return (
     d.getFullYear() +
     "-" +
@@ -28,7 +59,7 @@ export function localDateStr(d = new Date()) {
   );
 }
 
-export function getHariBukaPerMinggu(lokasi) {
+export function getHariBukaPerMinggu(lokasi: string): number {
   let count = 0;
   const base = new Date(2024, 0, 1);
   for (let i = 0; i < 7; i++) {
@@ -39,7 +70,10 @@ export function getHariBukaPerMinggu(lokasi) {
   return count;
 }
 
-export function getHppPasarPerHari(biayaRow, lokasi) {
+export function getHppPasarPerHari(
+  biayaRow: BiayaPasarRow | null | undefined,
+  lokasi: string,
+): number {
   if (!biayaRow) return 0;
   const hariBukaPerTahun = getHariBukaPerMinggu(lokasi) * 52;
   const sewaPerHari =
@@ -47,7 +81,7 @@ export function getHppPasarPerHari(biayaRow, lokasi) {
   return (biayaRow.transport_per_trip ?? 0) + sewaPerHari;
 }
 
-export function getHppPasarPerPeriode(biayaRow, lokasi) {
+export function getHppPasarPerPeriode(biayaRow: BiayaPasarRow | null | undefined, lokasi: string) {
   const perHari = getHppPasarPerHari(biayaRow, lokasi);
   const hariBukaPerMinggu = getHariBukaPerMinggu(lokasi);
   return {
@@ -59,7 +93,10 @@ export function getHppPasarPerPeriode(biayaRow, lokasi) {
   };
 }
 
-export function computeMarginPerPcs(salesRows, { windowDays = 60, today = new Date() } = {}) {
+export function computeMarginPerPcs(
+  salesRows: BepSaleRow[],
+  { windowDays = 60, today = new Date() }: WindowOptions = {},
+): { marginPerPcs: number; hargaJualRataRata: number; totalPcs: number } {
   let rows = salesRows;
   if (windowDays) {
     const since = localDateStr(new Date(today.getTime() - windowDays * 86400000));
@@ -88,7 +125,12 @@ export function computeMarginPerPcs(salesRows, { windowDays = 60, today = new Da
   };
 }
 
-export function computeBepLokasi(biayaRow, lokasi, marginPerPcs, hargaJualRataRata) {
+export function computeBepLokasi(
+  biayaRow: BiayaPasarRow | null | undefined,
+  lokasi: string,
+  marginPerPcs: number,
+  hargaJualRataRata: number,
+) {
   const hppPasar = getHppPasarPerPeriode(biayaRow, lokasi);
   if (!marginPerPcs || marginPerPcs <= 0) {
     return {
@@ -120,28 +162,51 @@ export function computeBepLokasi(biayaRow, lokasi, marginPerPcs, hargaJualRataRa
   };
 }
 
-export function findEarliestMarketDate(salesRows) {
-  let earliest = null;
+export function findEarliestMarketDate(salesRows: BepSaleRow[]): string | null {
+  let earliest: string | null = null;
   for (const s of salesRows) {
-    if (!MARKET_LOCATIONS.includes(s.location) || !s.date) continue;
+    if (!MARKET_LOCATIONS.includes(s.location ?? "") || !s.date) continue;
     if (!earliest || s.date < earliest) earliest = s.date;
   }
   return earliest;
 }
 
-export function computeSaldoHarian({ salesRows, biayaMap, marginPerPcs, startDate, endDate }) {
-  const byDate = {};
+export function computeSaldoHarian({
+  salesRows,
+  biayaMap,
+  marginPerPcs,
+  startDate,
+  endDate,
+}: {
+  salesRows: BepSaleRow[];
+  biayaMap: BiayaMap;
+  marginPerPcs: number;
+  startDate?: string | null;
+  endDate?: string | null;
+}) {
+  const byDate: Record<string, { marginTerkumpul: number; pcsLakuAktual: number }> = {};
   for (const s of salesRows) {
     if (!s.date) continue;
-    if (!byDate[s.date]) byDate[s.date] = { marginTerkumpul: 0, pcsLakuAktual: 0 };
+    const day = (byDate[s.date] ??= { marginTerkumpul: 0, pcsLakuAktual: 0 });
     const sign = s.type === "retur" ? -1 : 1;
     for (const item of s.items ?? []) {
-      byDate[s.date].marginTerkumpul += sign * itemProfit(item);
-      byDate[s.date].pcsLakuAktual += sign * effQty(item);
+      day.marginTerkumpul += sign * itemProfit(item);
+      day.pcsLakuAktual += sign * effQty(item);
     }
   }
 
-  const ledger = [];
+  const ledger: {
+    tanggal: string;
+    lokasi: string;
+    isMarketDay: boolean;
+    hppPasarHariIni: number;
+    saldoSebelumnya: number;
+    pcsLakuAktual: number;
+    marginTerkumpul: number;
+    saldoBaru: number;
+    targetPcsHariIni: number;
+    status: "DEFISIT" | "TABUNGAN";
+  }[] = [];
   let saldo = 0;
   if (!startDate) return { ledger, saldoAkhir: 0 };
 
@@ -185,6 +250,14 @@ export function computeTargetProduksi({
   mulaiOffsetHari = 1,
   hariKeDepan = 7,
   pcsTambahanPerMinggu = 0,
+}: {
+  saldoBerjalan: number;
+  biayaMap: BiayaMap;
+  marginPerPcs: number;
+  biayaPerPcs?: number | null;
+  mulaiOffsetHari?: number;
+  hariKeDepan?: number;
+  pcsTambahanPerMinggu?: number | null;
 }) {
   let hppPasarPeriode = 0;
   const cur = new Date();
@@ -209,16 +282,21 @@ export function computeTargetProduksi({
   };
 }
 
-export function getSisaHariMingguIni(today = new Date()) {
+export function getSisaHariMingguIni(today: Date = new Date()): number {
   const dow = today.getDay();
   return dow === 0 ? 1 : 7 - dow + 1;
 }
 
 export function computeKebutuhanBahanMingguan(
-  salesRows,
-  hppRataRata,
-  { windowDays = 60, today = new Date() } = {},
-) {
+  salesRows: BepSaleRow[],
+  hppRataRata: number | null | undefined,
+  { windowDays = 60, today = new Date() }: WindowOptions = {},
+): {
+  pcsPerMinggu: number;
+  modalBahanMingguan: number;
+  totalPcs: number;
+  effectiveWindowDays: number;
+} {
   let rows = salesRows;
   if (windowDays) {
     const since = localDateStr(new Date(today.getTime() - windowDays * 86400000));
@@ -236,11 +314,16 @@ export function computeKebutuhanBahanMingguan(
   if (!windowDays) {
     const dates = salesRows
       .map((s) => s.date)
-      .filter(Boolean)
+      .filter((d): d is string => Boolean(d))
       .sort();
     effectiveWindowDays =
       dates.length >= 2
-        ? Math.max((new Date(dates[dates.length - 1]) - new Date(dates[0])) / 86400000, 1)
+        ? Math.max(
+            (new Date(dates[dates.length - 1] as string).getTime() -
+              new Date(dates[0] as string).getTime()) /
+              86400000,
+            1,
+          )
         : 1;
   }
   const pcsPerMinggu = totalPcs > 0 ? totalPcs / (effectiveWindowDays / 7) : 0;
@@ -255,31 +338,38 @@ export function computeProyeksiUtangVsSaldo({
   pcsPerMinggu,
   biayaMap,
   today = new Date(),
+}: {
+  utangRows: UtangRow[] | null | undefined;
+  saldoSaatIni: number;
+  marginPerPcs: number;
+  pcsPerMinggu: number | null | undefined;
+  biayaMap: BiayaMap | null | undefined;
+  today?: Date;
 }) {
   let ongkosPasarPerMingguGabungan = 0;
   for (const lokasi of Object.keys(biayaMap ?? {})) {
-    ongkosPasarPerMingguGabungan += getHppPasarPerPeriode(biayaMap[lokasi], lokasi).perMinggu;
+    ongkosPasarPerMingguGabungan += getHppPasarPerPeriode(biayaMap?.[lokasi], lokasi).perMinggu;
   }
   const netPerMinggu = (marginPerPcs ?? 0) * (pcsPerMinggu ?? 0) - ongkosPasarPerMingguGabungan;
 
   const todayStr = localDateStr(today);
-  const byBulan = {};
+  const byBulan: Record<string, { bulan: string; total: number; tanggalTerakhir: string }> = {};
   for (const u of utangRows ?? []) {
-    if (!u.jatuh_tempo || !(u.total_harga > 0)) continue;
+    if (!u.jatuh_tempo || !u.total_harga || !(u.total_harga > 0)) continue;
     const bulan = u.jatuh_tempo.slice(0, 7);
-    if (!byBulan[bulan]) byBulan[bulan] = { bulan, total: 0, tanggalTerakhir: u.jatuh_tempo };
-    byBulan[bulan].total += u.total_harga;
-    if (u.jatuh_tempo > byBulan[bulan].tanggalTerakhir)
-      byBulan[bulan].tanggalTerakhir = u.jatuh_tempo;
+    const entry = (byBulan[bulan] ??= { bulan, total: 0, tanggalTerakhir: u.jatuh_tempo });
+    entry.total += u.total_harga;
+    if (u.jatuh_tempo > entry.tanggalTerakhir) entry.tanggalTerakhir = u.jatuh_tempo;
   }
   const bulanList = Object.values(byBulan).sort((a, b) => a.bulan.localeCompare(b.bulan));
 
   let cumulativeUtang = 0;
-  let bulanKekurangan = null;
+  let bulanKekurangan: string | null = null;
   const skedul = bulanList.map((b) => {
     cumulativeUtang += b.total;
     const mingguKeDepan = Math.max(
-      (new Date(b.tanggalTerakhir + "T00:00:00") - new Date(todayStr + "T00:00:00")) /
+      (new Date(b.tanggalTerakhir + "T00:00:00").getTime() -
+        new Date(todayStr + "T00:00:00").getTime()) /
         (7 * 86400000),
       0,
     );

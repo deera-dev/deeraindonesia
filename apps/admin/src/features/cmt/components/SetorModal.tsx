@@ -42,6 +42,7 @@ export default function SetorModal({ group, onClose }: { group: KirimGroup; onCl
               Setor dari {group.namaVendor}
             </h2>
             <button
+              aria-label="Tutup"
               type="button"
               onClick={onClose}
               className="text-skin-text3 text-xl leading-none"

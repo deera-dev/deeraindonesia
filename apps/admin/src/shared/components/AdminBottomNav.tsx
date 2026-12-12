@@ -1,7 +1,7 @@
 import { usePendingTransferCount } from "@deera/shared/features/transfers/hooks";
+import { Link, useLocation } from "@tanstack/react-router";
 import type { ComponentType } from "react";
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
 import LainnyaSheet from "./LainnyaSheet";
 
 export interface IconProps {

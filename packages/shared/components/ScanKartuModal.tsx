@@ -1,11 +1,17 @@
 import jsQR from "jsqr";
 import { useEffect, useRef, useState } from "react";
 
-export default function ScanKartuModal({ onDetect, onClose }) {
-  const videoRef = useRef(null);
-  const canvasRef = useRef(null);
-  const streamRef = useRef(null);
-  const rafRef = useRef(null);
+export default function ScanKartuModal({
+  onDetect,
+  onClose,
+}: {
+  onDetect: (data: string) => void;
+  onClose: () => void;
+}) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const rafRef = useRef<number | null>(null);
   const onDetectRef = useRef(onDetect);
   onDetectRef.current = onDetect;
   const [error, setError] = useState("");
@@ -17,10 +23,10 @@ export default function ScanKartuModal({ onDetect, onClose }) {
     function tick() {
       const video = videoRef.current;
       const canvas = canvasRef.current;
-      if (video && video.readyState === video.HAVE_ENOUGH_DATA) {
+      if (video && canvas && video.readyState === video.HAVE_ENOUGH_DATA) {
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
-        const ctx = canvas.getContext("2d");
+        const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const code = jsQR(imageData.data, imageData.width, imageData.height);
@@ -48,7 +54,7 @@ export default function ScanKartuModal({ onDetect, onClose }) {
         }
         tick();
       } catch (err) {
-        if (!cancelled) setError("Tidak bisa akses kamera: " + err.message);
+        if (!cancelled) setError("Tidak bisa akses kamera: " + (err as Error).message);
       }
     }
 

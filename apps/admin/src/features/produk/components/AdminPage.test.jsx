@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TestRouter as MemoryRouter } from "../../../shared/testing/TestRouter";
 
 const navigateMock = vi.fn();
 vi.mock("../../notifikasi", () => ({ NotifBell: () => null }));
-vi.mock("react-router-dom", async (importOriginal) => {
+vi.mock("@tanstack/react-router", async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, useNavigate: () => navigateMock };
 });
@@ -385,7 +385,7 @@ describe("AdminPage", () => {
     renderPage();
     fireEvent.click(screen.getByText("Keluar"));
     fireEvent.click(screen.getByText("Ya, Keluar"));
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/login", { replace: true }));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith({ to: "/login", replace: true }));
     expect(signOutMock).toHaveBeenCalled();
   });
 

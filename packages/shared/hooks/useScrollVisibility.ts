@@ -1,6 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 
-export function useScrollVisibility({ threshold = 300, scrollEl = null } = {}) {
+interface ScrollVisibilityOptions {
+  threshold?: number;
+  scrollEl?: RefObject<HTMLElement | null> | null;
+}
+
+export function useScrollVisibility({
+  threshold = 300,
+  scrollEl = null,
+}: ScrollVisibilityOptions = {}): boolean {
   const [visible, setVisible] = useState(false);
   const tickingRef = useRef(false);
 

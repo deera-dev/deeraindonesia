@@ -1,6 +1,6 @@
 import ThemeToggle from "@deera/shared/components/ThemeToggle";
 import { useTheme } from "@deera/shared/features/theme/hooks";
-import { Link } from "react-router-dom";
+import { Link } from "@tanstack/react-router";
 import type { BadgeKey, NavItem } from "./AdminBottomNav";
 
 export default function LainnyaSheet({

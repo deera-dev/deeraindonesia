@@ -289,6 +289,7 @@ export default function ProduksiHPPPage() {
                   : "Buat Template HPP"}
               </h2>
               <button
+                aria-label="Tutup"
                 onClick={closeForm}
                 className="text-skin-text3 hover:text-skin-text transition text-lg leading-none"
               >

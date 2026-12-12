@@ -700,7 +700,7 @@ describe("ProductForm", () => {
     it("klik × (header close) memanggil onClose", () => {
       const onClose = vi.fn();
       renderForm({ onClose });
-      fireEvent.click(screen.getByRole("button", { name: "×" }));
+      fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
       expect(onClose).toHaveBeenCalled();
     });
 

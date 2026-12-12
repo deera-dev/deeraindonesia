@@ -1,8 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
-import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TestRouter as MemoryRouter } from "../../../shared/testing/TestRouter";
 
 vi.mock("@deera/shared/features/auth/hooks", () => ({ useAuth: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({

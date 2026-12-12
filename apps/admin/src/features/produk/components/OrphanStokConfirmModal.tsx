@@ -23,7 +23,11 @@ export default function OrphanStokConfirmModal({
           <span className="text-sm tracking-[0.1em] uppercase text-white font-medium">
             Stok Akan Hilang
           </span>
-          <button onClick={onCancel} className="text-white/60 hover:text-white transition text-xl">
+          <button
+            aria-label="Tutup"
+            onClick={onCancel}
+            className="text-white/60 hover:text-white transition text-xl"
+          >
             ✕
           </button>
         </div>

@@ -3,7 +3,13 @@ const H = 30;
 const TR = 12;
 const TP = 3;
 
-export default function ThemeToggle({ isDark, onToggle }) {
+export default function ThemeToggle({
+  isDark,
+  onToggle,
+}: {
+  isDark: boolean;
+  onToggle: () => void;
+}) {
   const thumbCX = isDark ? TR + TP : W - TR - TP;
 
   return (

@@ -2,7 +2,14 @@ import { formatHarga, SIZE_PRESETS } from "./constants";
 
 export const WA_UTM = "utm_source=whatsapp&utm_medium=share";
 
-export function generateWAText(product) {
+export interface WAProduct {
+  kode: string;
+  nama?: string | null;
+  bahan?: string | null;
+  variants?: { size: string; harga: number }[] | null;
+}
+
+export function generateWAText(product: WAProduct): string {
   const variants = (product.variants ?? []).filter((v) => v.harga > 0);
   const bahan = product.bahan ?? "";
   const baseUrl = "https://deera.id";
@@ -38,7 +45,7 @@ export function generateWAText(product) {
   return lines.join("\n");
 }
 
-export function generateProductBlocksText(products) {
+export function generateProductBlocksText(products: WAProduct[] | null | undefined): string {
   const baseUrl = "https://deera.id";
 
   const blocks = (products ?? []).map((product) => {
@@ -68,7 +75,7 @@ export function generateProductBlocksText(products) {
   return blocks.join(sep);
 }
 
-export function generateWABulkText(products) {
+export function generateWABulkText(products: WAProduct[] | null | undefined): string {
   const baseUrl = "https://deera.id";
 
   const lines = [

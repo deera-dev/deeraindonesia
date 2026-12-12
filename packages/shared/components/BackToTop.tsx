@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import { useScrollVisibility } from "../hooks/useScrollVisibility";
 
 const NAV_CLEAR_OFFSET_PX = 88;
@@ -10,6 +11,13 @@ export default function BackToTop({
   offsetPx = null,
   showLabel = true,
   className = "",
+}: {
+  threshold?: number;
+  scrollEl?: RefObject<HTMLElement | null> | null;
+  withBottomNav?: boolean;
+  offsetPx?: number | null;
+  showLabel?: boolean;
+  className?: string;
 }) {
   const visible = useScrollVisibility({ threshold, scrollEl });
 

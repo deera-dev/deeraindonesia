@@ -76,6 +76,7 @@ export default function KirimForm({ onClose }: { onClose: () => void }) {
           <div className="flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt flex-shrink-0">
             <h2 className="font-headline text-skin-accent-text text-lg">Kirim Potongan ke CMT</h2>
             <button
+              aria-label="Tutup"
               type="button"
               onClick={onClose}
               className="text-skin-text3 text-xl leading-none"

@@ -239,6 +239,7 @@ export default function ProductForm({
             )}
           </h2>
           <button
+            aria-label="Tutup"
             type="button"
             onClick={onClose}
             disabled={saving}
