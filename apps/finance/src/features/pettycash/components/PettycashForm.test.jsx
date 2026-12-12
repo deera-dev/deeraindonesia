@@ -1,6 +1,7 @@
 import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { setWibClock, restoreClock, JAM_3_PAGI_WIB_SABTU } from "../../../../../../test/helpers/wibClock";
 
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
@@ -137,5 +138,15 @@ describe("PettycashForm — rJumlah=0 branch", () => {
   it("no fmtRp preview shown when rJumlah=0 (empty form, no initial)", () => {
     render(<PettycashForm onSave={vi.fn()} onClose={vi.fn()} />);
     expect(screen.queryByText(/^Rp/)).toBeNull();
+  });
+});
+
+describe("PettycashForm — tanggal default lokal (WIB)", () => {
+  beforeEach(() => setWibClock(JAM_3_PAGI_WIB_SABTU));
+  afterEach(() => restoreClock());
+
+  it("jam 03.00 WIB pakai tanggal hari ini, bukan kemarin", () => {
+    render(<PettycashForm onSave={vi.fn()} onClose={vi.fn()} />);
+    expect(document.querySelector('input[type="date"]').value).toBe("2026-12-12");
   });
 });

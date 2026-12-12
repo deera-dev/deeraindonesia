@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import { usePayCicilan } from "../hooks";
 
 export default function CicilanModal({ kasbon, onClose, onSave }) {
   const payCicilan = usePayCicilan();
   const [jumlah, setJumlah] = useState("");
-  const [tanggal, setTanggal] = useState(new Date().toISOString().slice(0, 10));
+  const [tanggal, setTanggal] = useState(localDateStr());
   const [keterangan, setKeterangan] = useState("");
   const [saving, setSaving] = useState(false);
 
