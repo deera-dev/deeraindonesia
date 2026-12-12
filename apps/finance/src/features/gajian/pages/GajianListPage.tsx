@@ -1,6 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useNavigate } from "@tanstack/react-router";
 import { type MouseEvent, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { fmtRp, fmtTanggalPendek } from "../../../shared/lib/format";
 import BuatPeriodeModal from "../components/BuatPeriodeModal";
@@ -67,7 +67,7 @@ export default function GajianListPage() {
           {gajianList.map((g) => (
             <div
               key={g.id}
-              onClick={() => navigate(`/gajian/${g.id}`)}
+              onClick={() => navigate({ to: "/gajian/$id", params: { id: g.id } })}
               className="bg-skin-card border border-skin-bdr p-4 cursor-pointer hover:border-skin-accent transition"
             >
               <div className="flex items-center justify-between">
@@ -148,7 +148,7 @@ export default function GajianListPage() {
           onClose={() => setShowBuat(false)}
           onSave={(id) => {
             setShowBuat(false);
-            navigate(`/gajian/${id}`);
+            navigate({ to: "/gajian/$id", params: { id } });
           }}
         />
       )}

@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@tanstack/react-router";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { fmtRp, fmtTanggalPendek, getSabtu, getSenin } from "../../../shared/lib/format";
 import GajianRecentCard from "../components/GajianRecentCard";
@@ -38,20 +38,20 @@ export default function DashboardPage() {
                   label="Isi Ulang"
                   value={fmtRp(pettycashMasuk)}
                   color="text-emerald-500"
-                  onClick={() => navigate("/pettycash")}
+                  onClick={() => navigate({ to: "/pettycash" })}
                 />
                 <StatCard
                   label="Pengeluaran"
                   value={fmtRp(pettycashKeluar)}
                   color="text-red-400"
-                  onClick={() => navigate("/pettycash")}
+                  onClick={() => navigate({ to: "/pettycash" })}
                 />
               </div>
               <StatCard
                 label="Saldo Petty Cash"
                 value={fmtRp(pettycashSaldo)}
                 color={pettycashSaldo >= 0 ? "text-skin-accent-text" : "text-red-400"}
-                onClick={() => navigate("/pettycash")}
+                onClick={() => navigate({ to: "/pettycash" })}
               />
             </div>
             <div>
@@ -61,7 +61,7 @@ export default function DashboardPage() {
                 value={fmtRp(totalSisaKasbon)}
                 sub={`${kasbonCount} karyawan belum lunas`}
                 color="text-amber-500"
-                onClick={() => navigate("/kasbon")}
+                onClick={() => navigate({ to: "/kasbon" })}
               />
             </div>
           </div>
@@ -72,7 +72,11 @@ export default function DashboardPage() {
           ) : (
             <div className="space-y-2 md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-3 md:space-y-0">
               {gajianRecent.map((g) => (
-                <GajianRecentCard key={g.id} g={g} onClick={() => navigate(`/gajian/${g.id}`)} />
+                <GajianRecentCard
+                  key={g.id}
+                  g={g}
+                  onClick={() => navigate({ to: "/gajian/$id", params: { id: g.id } })}
+                />
               ))}
             </div>
           )}
@@ -80,13 +84,13 @@ export default function DashboardPage() {
           <SectionHeader>Aksi Cepat</SectionHeader>
           <div className="grid grid-cols-2 gap-2 lg:max-w-xl">
             <button
-              onClick={() => navigate("/gajian")}
+              onClick={() => navigate({ to: "/gajian" })}
               className="py-3 font-editorial text-xs tracking-[0.18em] uppercase border-2 border-skin-accent text-skin-accent-text hover:bg-skin-gold transition"
             >
               + Gajian Baru
             </button>
             <button
-              onClick={() => navigate("/pettycash")}
+              onClick={() => navigate({ to: "/pettycash" })}
               className="py-3 font-editorial text-xs tracking-[0.18em] uppercase border-2 border-skin-bdr text-skin-text2 hover:border-skin-accent hover:text-skin-accent-text transition"
             >
               Petty Cash

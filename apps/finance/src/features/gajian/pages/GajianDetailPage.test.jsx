@@ -1,12 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("react-router-dom", async () => {
-  const actual = await vi.importActual("react-router-dom");
-  return { ...actual, useNavigate: vi.fn(() => vi.fn()) };
-});
+vi.mock("@tanstack/react-router", () => ({
+  useNavigate: vi.fn(() => vi.fn()),
+  useParams: vi.fn(),
+}));
 vi.mock("../../karyawan", () => ({
   useKaryawanAktif: vi.fn(() => ({ karyawan: [], loading: false })),
 }));
@@ -58,20 +57,15 @@ vi.mock("../hooks", () => ({
   })),
 }));
 
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "@tanstack/react-router";
 import { useGajianDetail } from "../hooks";
 import GajianDetailPage from "./GajianDetailPage";
 
 function renderPage(id = "g1") {
   const navigate = vi.fn();
   useNavigate.mockReturnValue(navigate);
-  render(
-    <MemoryRouter initialEntries={[`/gajian/${id}`]}>
-      <Routes>
-        <Route path="/gajian/:id" element={<GajianDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  useParams.mockReturnValue({ id });
+  render(<GajianDetailPage />);
   return { navigate };
 }
 
@@ -116,7 +110,7 @@ describe("GajianDetailPage", () => {
   it("navigates back to /gajian on ← Kembali click", () => {
     const { navigate } = renderPage();
     fireEvent.click(screen.getByText("← Kembali"));
-    expect(navigate).toHaveBeenCalledWith("/gajian");
+    expect(navigate).toHaveBeenCalledWith({ to: "/gajian" });
   });
 
   it("shows final badge when status=final", () => {

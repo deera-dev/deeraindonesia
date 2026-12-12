@@ -1,25 +1,23 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
-import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@deera/shared/features/auth/hooks", () => ({
   useAuth: vi.fn(() => ({ user: null, loading: false })),
   signIn: vi.fn().mockResolvedValue({ error: null }),
 }));
-vi.mock("react-router-dom", async (importOriginal) => {
-  const actual = await importOriginal();
-  return { ...actual, useNavigate: vi.fn(() => vi.fn()) };
-});
+vi.mock("@tanstack/react-router", () => ({
+  useNavigate: vi.fn(() => vi.fn()),
+}));
 
 import { signIn, useAuth } from "@deera/shared/features/auth/hooks";
 import LoginPage from "./LoginPage";
 
 function renderLogin() {
   return render(
-    <MemoryRouter>
+    <>
       <LoginPage />
-    </MemoryRouter>,
+    </>,
   );
 }
 

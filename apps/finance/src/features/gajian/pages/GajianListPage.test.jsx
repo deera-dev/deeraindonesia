@@ -1,12 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
-import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("react-router-dom", async () => {
-  const actual = await vi.importActual("react-router-dom");
-  return { ...actual, useNavigate: vi.fn(() => vi.fn()) };
-});
+vi.mock("@tanstack/react-router", () => ({
+  useNavigate: vi.fn(() => vi.fn()),
+}));
 vi.mock("../../../shared/components/FinanceLayout", () => ({
   default: ({ children, title, headerAction }) => (
     <div>
@@ -57,7 +55,7 @@ vi.mock("../hooks", () => ({
   useDeleteGajianPeriode: vi.fn(() => mockDeleteGajianPeriode),
 }));
 
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@tanstack/react-router";
 import { useGajianList } from "../hooks";
 import GajianListPage from "./GajianListPage";
 
@@ -65,9 +63,9 @@ function renderPage() {
   const navigate = vi.fn();
   useNavigate.mockReturnValue(navigate);
   render(
-    <MemoryRouter>
+    <>
       <GajianListPage />
-    </MemoryRouter>,
+    </>,
   );
   return { navigate };
 }
@@ -115,7 +113,7 @@ describe("GajianListPage", () => {
   it("navigates to detail on row click", () => {
     const { navigate } = renderPage();
     fireEvent.click(screen.getByText(/2026-07-04/).closest("div[class*='cursor-pointer']"));
-    expect(navigate).toHaveBeenCalledWith("/gajian/g1");
+    expect(navigate).toHaveBeenCalledWith({ to: "/gajian/$id", params: { id: "g1" } });
   });
 
   it("opens BuatPeriodeModal on + Periode Baru click", () => {
@@ -128,7 +126,7 @@ describe("GajianListPage", () => {
     const { navigate } = renderPage();
     fireEvent.click(screen.getByText("+ Periode Baru"));
     fireEvent.click(screen.getByText("Save"));
-    expect(navigate).toHaveBeenCalledWith("/gajian/new-id");
+    expect(navigate).toHaveBeenCalledWith({ to: "/gajian/$id", params: { id: "new-id" } });
   });
 
   it("calls deleteGajianPeriode on Hapus with confirm", async () => {
