@@ -1,4 +1,10 @@
-import type { Generation, GenerationSet, GenerationSetStatus } from "./schema";
+import type {
+  Generation,
+  GenerationSet,
+  GenerationSetStatus,
+  PublishImageIds,
+  TransferTarget,
+} from "./schema";
 
 export const PAGE_SIZE = 10;
 
@@ -81,4 +87,40 @@ export function formatDate(iso: string): string {
 
 export function formatRp(value: number | null): string {
   return value === null ? "—" : `Rp ${value.toLocaleString("id-ID")}`;
+}
+
+export const TRANSFER_SEARCH_LIMIT = 8;
+
+export type PublishPlan = { ok: true; imageIds: PublishImageIds } | { ok: false; error: string };
+
+export function publishPlan(
+  set: Pick<GenerationSet, "product_kode" | "ai_generations">,
+): PublishPlan {
+  if (!set.product_kode) return { ok: false, error: "Set sampel belum punya kode produk." };
+  const gens = set.ai_generations;
+  const utama = gens.find((g) => g.image_role === "utama");
+  const detail = gens.filter((g) => g.image_role !== "utama" && g.image_role !== "seri");
+  const seri = gens.filter((g) => g.image_role === "seri");
+  if (!utama || utama.status !== "completed") {
+    return { ok: false, error: "Foto utama belum ada atau gagal, jadi belum bisa dipublish." };
+  }
+  if (detail.some((g) => g.status !== "completed")) {
+    return { ok: false, error: "Ada foto angle atau kolase yang belum selesai atau gagal." };
+  }
+  if (seri.some((g) => g.status !== "completed")) {
+    return { ok: false, error: "Ada foto seri warna yang belum selesai atau gagal." };
+  }
+  return {
+    ok: true,
+    imageIds: { utama: utama.id, detail: detail.map((g) => g.id), seri: seri.map((g) => g.id) },
+  };
+}
+
+export function transferConfirmText(
+  set: Pick<GenerationSet, "product_kode" | "published_at">,
+  target: TransferTarget,
+): string {
+  const base = `Set ini pindah dari "${set.product_kode}" ke "${target.kode}" (${target.nama}). Foto tidak digenerate ulang, hanya kode produknya yang berubah.`;
+  if (!set.published_at) return base;
+  return `${base} Set ini sudah pernah dipublish, jadi setelah pindah akan otomatis dipublish ulang ke katalog "${target.kode}". Katalog "${set.product_kode}" tidak dibersihkan otomatis, cek manual kalau perlu.`;
 }

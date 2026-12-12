@@ -42,3 +42,25 @@ export interface GenerationSetPage {
   sets: GenerationSet[];
   total: number;
 }
+
+export interface PublishImageIds {
+  utama: string;
+  detail: string[];
+  seri: string[];
+}
+
+export const publishResultSchema = z.object({ publishedAt: z.string() });
+export type PublishResult = z.infer<typeof publishResultSchema>;
+
+export const transferResultSchema = z.object({
+  oldKode: z.string(),
+  newKode: z.string(),
+  newNama: z.string(),
+  republished: z.boolean(),
+  republishSkippedReason: z.string().nullable().catch(null),
+});
+export type TransferResult = z.infer<typeof transferResultSchema>;
+
+export const transferTargetSchema = z.object({ kode: z.string(), nama: z.string() });
+export type TransferTarget = z.infer<typeof transferTargetSchema>;
+export const transferTargetsResponseSchema = z.array(transferTargetSchema);
