@@ -1,10 +1,17 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import { useSavePettycash } from "../hooks";
+import type { Pettycash } from "../schema";
 import { PETTYCASH_KATEGORI_OPTIONS } from "../utils";
 
-export default function PettycashForm({ initial, onSave, onClose }) {
+interface PettycashFormProps {
+  initial?: Pettycash | null;
+  onSave: () => void;
+  onClose: () => void;
+}
+
+export default function PettycashForm({ initial, onSave, onClose }: PettycashFormProps) {
   const isEdit = !!initial?.id;
   const savePettycash = useSavePettycash();
   const [form, setForm] = useState({
@@ -16,13 +23,13 @@ export default function PettycashForm({ initial, onSave, onClose }) {
   });
   const [saving, setSaving] = useState(false);
 
-  function set(k, v) {
+  function set<K extends keyof typeof form>(k: K, v: (typeof form)[K]) {
     setForm((f) => ({ ...f, [k]: v }));
   }
 
   const rJumlah = form.jumlah !== "" ? Number(form.jumlah) : (initial?.jumlah ?? 0);
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (rJumlah <= 0) {
       toast.error("Jumlah harus lebih dari 0.");
@@ -43,7 +50,7 @@ export default function PettycashForm({ initial, onSave, onClose }) {
       );
       onSave();
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     } finally {
       setSaving(false);
     }

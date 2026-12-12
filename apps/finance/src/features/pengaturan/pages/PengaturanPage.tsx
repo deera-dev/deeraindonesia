@@ -3,14 +3,16 @@ import { useEffect, useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import { useFinanceConfig, useSaveFinanceConfig } from "../hooks";
-import { DEFAULT_FINANCE_CONFIG, FINANCE_CONFIG_META } from "../utils";
+import { DEFAULT_FINANCE_CONFIG, FINANCE_CONFIG_META, type FinanceConfigKey } from "../utils";
 
 export default function PengaturanPage() {
   const { config, loading } = useFinanceConfig();
   const saveConfig = useSaveFinanceConfig();
-  const [values, setValues] = useState({ ...DEFAULT_FINANCE_CONFIG });
+  const [values, setValues] = useState<Record<FinanceConfigKey, number | string>>({
+    ...DEFAULT_FINANCE_CONFIG,
+  });
   const [saving, setSaving] = useState(false);
-  const [dirty, setDirty] = useState({});
+  const [dirty, setDirty] = useState<Partial<Record<FinanceConfigKey, boolean>>>({});
 
   useEffect(() => {
     if (!loading) {
@@ -19,7 +21,7 @@ export default function PengaturanPage() {
     }
   }, [loading, config]);
 
-  function handleChange(key, raw) {
+  function handleChange(key: FinanceConfigKey, raw: string) {
     setValues((v) => ({ ...v, [key]: raw }));
     setDirty((d) => ({ ...d, [key]: true }));
   }
@@ -27,7 +29,7 @@ export default function PengaturanPage() {
   async function handleSave() {
     setSaving(true);
     try {
-      const dirtyKeys = Object.keys(dirty).filter((k) => dirty[k]);
+      const dirtyKeys = (Object.keys(dirty) as FinanceConfigKey[]).filter((k) => dirty[k]);
       /* v8 ignore start */
       if (dirtyKeys.length === 0) {
         toast.error("Tidak ada perubahan.");
@@ -38,7 +40,7 @@ export default function PengaturanPage() {
       toast.success("Tarif upah disimpan.");
       setDirty({});
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     } finally {
       setSaving(false);
     }
@@ -53,7 +55,7 @@ export default function PengaturanPage() {
       );
       toast.success("Tarif di-reset ke default.");
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     } finally {
       setSaving(false);
     }

@@ -1,36 +1,47 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
-import { useUpdateKasbonRiwayatItem } from "../hooks";
+import { usePayCicilan } from "../hooks";
+import type { Kasbon } from "../schema";
 
-export default function RiwayatEditModal({ kasbon, jenis, index, entry, onClose, onSave }) {
-  const updateKasbonRiwayatItem = useUpdateKasbonRiwayatItem();
-  const [tanggal, setTanggal] = useState(entry.tanggal ?? "");
-  const [jumlah, setJumlah] = useState(String(entry.jumlah ?? ""));
-  const [keterangan, setKeterangan] = useState(entry.keterangan ?? "");
+interface CicilanModalProps {
+  kasbon: Kasbon;
+  onClose: () => void;
+  onSave: () => void;
+}
+
+export default function CicilanModal({ kasbon, onClose, onSave }: CicilanModalProps) {
+  const payCicilan = usePayCicilan();
+  const [jumlah, setJumlah] = useState("");
+  const [tanggal, setTanggal] = useState(new Date().toISOString().slice(0, 10));
+  const [keterangan, setKeterangan] = useState("");
   const [saving, setSaving] = useState(false);
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const jml = Number(jumlah);
-    if (!jml || jml <= 0) {
-      toast.error("Jumlah harus lebih dari 0.");
+    const bayar = Number(jumlah);
+    if (!bayar || bayar <= 0) {
+      toast.error("Jumlah cicilan harus > 0.");
+      return;
+    }
+    if (bayar > kasbon.sisa) {
+      toast.error(`Cicilan melebihi sisa (${fmtRp(kasbon.sisa)}).`);
       return;
     }
     setSaving(true);
     try {
-      const { newSisa } = await updateKasbonRiwayatItem({
+      const { newSisa, newStatus } = await payCicilan({
         kasbon,
-        jenis,
-        index,
+        jumlah: bayar,
         tanggal,
-        jumlah: jml,
         keterangan: keterangan.trim() || null,
       });
-      toast.success(`Riwayat diperbarui. Sisa sekarang ${fmtRp(newSisa)}.`);
+      toast.success(
+        newStatus === "lunas" ? "Kasbon lunas!" : `Cicilan dicatat. Sisa: ${fmtRp(newSisa)}`,
+      );
       onSave();
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     } finally {
       setSaving(false);
     }
@@ -42,7 +53,7 @@ export default function RiwayatEditModal({ kasbon, jenis, index, entry, onClose,
       <div className="relative bg-skin-card w-full h-full md:h-auto md:max-w-md md:border-2 border-skin-bdr shadow-xl">
         <div className="flex items-center justify-between px-5 py-4 border-b border-skin-bdr">
           <h2 className="font-editorial text-sm tracking-[0.2em] uppercase text-skin-text2">
-            Edit Riwayat {jenis === "tambah" ? "Tambahan" : "Cicilan"}
+            Bayar Cicilan
           </h2>
           <button
             onClick={onClose}
@@ -52,8 +63,16 @@ export default function RiwayatEditModal({ kasbon, jenis, index, entry, onClose,
           </button>
         </div>
         <form onSubmit={handleSubmit} className="px-5 py-5 space-y-4">
+          <div className="bg-skin-gold border border-skin-bdr-gold p-3 flex items-center justify-between">
+            <span className="font-editorial text-xs text-skin-text3 uppercase tracking-wide">
+              Sisa Kasbon
+            </span>
+            <span className="font-numeric text-skin-accent-text text-lg leading-none">
+              {fmtRp(kasbon.sisa)}
+            </span>
+          </div>
           <div className="space-y-1.5">
-            <label className={labelCls}>Tanggal</label>
+            <label className={labelCls}>Tanggal Bayar</label>
             <input
               type="date"
               value={tanggal}
@@ -63,12 +82,14 @@ export default function RiwayatEditModal({ kasbon, jenis, index, entry, onClose,
             />
           </div>
           <div className="space-y-1.5">
-            <label className={labelCls}>Jumlah (Rp)</label>
+            <label className={labelCls}>Jumlah Cicilan (Rp)</label>
             <input
               type="number"
               min="1"
+              max={kasbon.sisa}
               value={jumlah}
               onChange={(e) => setJumlah(e.target.value)}
+              placeholder="0"
               required
               className={inputCls}
             />
@@ -82,7 +103,7 @@ export default function RiwayatEditModal({ kasbon, jenis, index, entry, onClose,
               type="text"
               value={keterangan}
               onChange={(e) => setKeterangan(e.target.value)}
-              placeholder="Opsional"
+              placeholder="Potong gaji, dll"
               className={inputCls}
             />
           </div>
@@ -100,7 +121,7 @@ export default function RiwayatEditModal({ kasbon, jenis, index, entry, onClose,
               disabled={saving}
               className="flex-1 py-3 font-editorial text-sm tracking-[0.18em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-50"
             >
-              {saving ? "Menyimpan..." : "Simpan"}
+              {saving ? "Menyimpan..." : "Bayar"}
             </button>
           </div>
         </form>

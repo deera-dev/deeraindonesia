@@ -1,14 +1,31 @@
 import { useState } from "react";
 import { fmtRp, fmtTanggalPendek } from "../../../shared/lib/format";
+import type { Kasbon, KasbonRiwayat } from "../schema";
 
-export default function KasbonCard({ k, onEdit, onCicilan, onDelete, onEditRiwayat }) {
+type RiwayatJenis = "bayar" | "tambah";
+
+interface KasbonCardProps {
+  k: Kasbon;
+  onEdit: (k: Kasbon) => void;
+  onCicilan: (k: Kasbon) => void;
+  onDelete: (id: string) => void;
+  onEditRiwayat: (k: Kasbon, jenis: RiwayatJenis, index: number, entry: KasbonRiwayat) => void;
+}
+
+export default function KasbonCard({
+  k,
+  onEdit,
+  onCicilan,
+  onDelete,
+  onEditRiwayat,
+}: KasbonCardProps) {
   const [expanded, setExpanded] = useState(false);
   const persen = k.jumlah > 0 ? Math.round(((k.jumlah - k.sisa) / k.jumlah) * 100) : 0;
 
   const riwayat = [
-    ...(k.cicilan ?? []).map((c, i) => ({ ...c, jenis: "bayar", _idx: i })),
-    ...(k.tambahan ?? []).map((t, i) => ({ ...t, jenis: "tambah", _idx: i })),
-  ].sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+    ...(k.cicilan ?? []).map((c, i) => ({ ...c, jenis: "bayar" as RiwayatJenis, _idx: i })),
+    ...(k.tambahan ?? []).map((t, i) => ({ ...t, jenis: "tambah" as RiwayatJenis, _idx: i })),
+  ].sort((a, b) => new Date(b.tanggal).getTime() - new Date(a.tanggal).getTime());
 
   return (
     <div

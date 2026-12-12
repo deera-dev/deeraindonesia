@@ -1,5 +1,6 @@
 import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
 import { useRef, useState } from "react";
+import type { Pettycash } from "../schema";
 import PettycashShareCard from "./PettycashShareCard";
 
 function defaultRange() {
@@ -13,11 +14,17 @@ function defaultRange() {
   };
 }
 
-export default function PettycashShareModal({ rows, saldo, onClose }) {
+interface PettycashShareModalProps {
+  rows: Pettycash[];
+  saldo: number;
+  onClose: () => void;
+}
+
+export default function PettycashShareModal({ rows, saldo, onClose }: PettycashShareModalProps) {
   const def = defaultRange();
   const [fromDate, setFromDate] = useState(def.from);
   const [toDate, setToDate] = useState(def.to);
-  const cardRef = useRef(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const [generating, setGenerating] = useState(false);
 
   const filtered = rows.filter((r) => {
@@ -29,7 +36,7 @@ export default function PettycashShareModal({ rows, saldo, onClose }) {
     setGenerating(true);
     try {
       const { toPng } = await import("html-to-image");
-      const dataUrl = await toPng(cardRef.current, { pixelRatio: 3 });
+      const dataUrl = await toPng(cardRef.current as HTMLDivElement, { pixelRatio: 3 });
       const a = document.createElement("a");
       a.href = dataUrl;
       a.download = `pettycash-${fromDate}-${toDate}.png`;
@@ -43,7 +50,7 @@ export default function PettycashShareModal({ rows, saldo, onClose }) {
     setGenerating(true);
     try {
       const { toPng } = await import("html-to-image");
-      const dataUrl = await toPng(cardRef.current, { pixelRatio: 3 });
+      const dataUrl = await toPng(cardRef.current as HTMLDivElement, { pixelRatio: 3 });
       const res = await fetch(dataUrl);
       const blob = await res.blob();
       const file = new File([blob], `pettycash-${fromDate}-${toDate}.png`, { type: "image/png" });
@@ -56,7 +63,7 @@ export default function PettycashShareModal({ rows, saldo, onClose }) {
         a.click();
       }
     } catch (err) {
-      if (err?.name !== "AbortError") throw err;
+      if ((err as Error | null)?.name !== "AbortError") throw err;
     } finally {
       setGenerating(false);
     }

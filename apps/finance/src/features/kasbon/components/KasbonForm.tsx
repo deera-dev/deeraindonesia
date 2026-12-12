@@ -1,9 +1,25 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
+import type { Karyawan } from "../../karyawan/schema";
 import { useCreateOrAccumulateKasbon, useUpdateKasbonJumlah } from "../hooks";
+import type { Kasbon } from "../schema";
 
-export default function KasbonForm({ initial, karyawanList, existingRows, onSave, onClose }) {
+interface KasbonFormProps {
+  initial?: Kasbon | null;
+  karyawanList: Karyawan[];
+  existingRows?: Kasbon[];
+  onSave: () => void;
+  onClose: () => void;
+}
+
+export default function KasbonForm({
+  initial,
+  karyawanList,
+  existingRows,
+  onSave,
+  onClose,
+}: KasbonFormProps) {
   const isEdit = !!initial?.id;
   const createOrAccumulateKasbon = useCreateOrAccumulateKasbon();
   const updateKasbonJumlah = useUpdateKasbonJumlah();
@@ -13,16 +29,16 @@ export default function KasbonForm({ initial, karyawanList, existingRows, onSave
   const [keterangan, setKeterangan] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const jumlahPlaceholder = isEdit ? String(initial.jumlah) : "0";
+  const jumlahPlaceholder = isEdit ? String(initial!.jumlah) : "0";
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!karyawanId) {
       toast.error("Pilih karyawan.");
       return;
     }
 
-    const effJumlah = jumlah !== "" ? Number(jumlah) : isEdit ? initial.jumlah : 0;
+    const effJumlah = jumlah !== "" ? Number(jumlah) : isEdit ? initial!.jumlah : 0;
     if (!effJumlah || effJumlah <= 0) {
       toast.error("Jumlah harus lebih dari 0.");
       return;
@@ -33,7 +49,7 @@ export default function KasbonForm({ initial, karyawanList, existingRows, onSave
       const ket = keterangan.trim() || null;
 
       if (isEdit) {
-        const totalDibayar = initial.jumlah - initial.sisa;
+        const totalDibayar = initial!.jumlah - initial!.sisa;
         if (effJumlah < totalDibayar) {
           toast.error(
             `Jumlah baru tidak boleh kurang dari yang sudah dibayar (${fmtRp(totalDibayar)}).`,
@@ -42,7 +58,7 @@ export default function KasbonForm({ initial, karyawanList, existingRows, onSave
           return;
         }
         const { newSisa } = await updateKasbonJumlah({
-          initial,
+          initial: initial!,
           jumlah: effJumlah,
           tanggal,
           keterangan: ket,
@@ -66,7 +82,7 @@ export default function KasbonForm({ initial, karyawanList, existingRows, onSave
       }
       onSave();
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     } finally {
       setSaving(false);
     }
@@ -129,7 +145,7 @@ export default function KasbonForm({ initial, karyawanList, existingRows, onSave
               {isEdit && (
                 <p className="font-editorial text-[11px] text-skin-text4">
                   Kosongkan untuk tetap memakai jumlah lama (
-                  <span className="font-numeric">{fmtRp(initial.jumlah)}</span>).
+                  <span className="font-numeric">{fmtRp(initial!.jumlah)}</span>).
                 </p>
               )}
               {!isEdit && jumlah && (

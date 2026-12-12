@@ -8,6 +8,7 @@ import KasbonCard from "../components/KasbonCard";
 import KasbonForm from "../components/KasbonForm";
 import RiwayatEditModal from "../components/RiwayatEditModal";
 import { useDeleteKasbon, useKasbonList } from "../hooks";
+import type { Kasbon, KasbonRiwayat } from "../schema";
 
 export default function KasbonPage() {
   const { rows, loading: kasbonLoading } = useKasbonList();
@@ -16,12 +17,17 @@ export default function KasbonPage() {
   const deleteKasbon = useDeleteKasbon();
 
   const [showForm, setShowForm] = useState(false);
-  const [editTarget, setEditTarget] = useState(null);
-  const [cicilanTarget, setCicilanTarget] = useState(null);
-  const [riwayatEditTarget, setRiwayatEditTarget] = useState(null);
+  const [editTarget, setEditTarget] = useState<Kasbon | null>(null);
+  const [cicilanTarget, setCicilanTarget] = useState<Kasbon | null>(null);
+  const [riwayatEditTarget, setRiwayatEditTarget] = useState<{
+    kasbon: Kasbon;
+    jenis: string;
+    index: number;
+    entry: KasbonRiwayat;
+  } | null>(null);
   const [filterStatus, setFilterStatus] = useState("belum");
 
-  async function handleDelete(id) {
+  async function handleDelete(id: string) {
     if (!confirm("Hapus kasbon ini?")) return;
     await deleteKasbon(id);
     toast.success("Kasbon dihapus.");

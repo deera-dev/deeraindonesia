@@ -5,10 +5,11 @@ import { fmtRp, fmtTanggalPendek } from "../../../shared/lib/format";
 import PettycashForm from "../components/PettycashForm";
 import PettycashShareModal from "../components/PettycashShareModal";
 import { useDeletePettycash, usePettycashAll } from "../hooks";
+import type { Pettycash } from "../schema";
 
 export default function PettycashPage() {
   const [showForm, setShowForm] = useState(false);
-  const [editTarget, setEditTarget] = useState(null);
+  const [editTarget, setEditTarget] = useState<Pettycash | null>(null);
   const [showShare, setShowShare] = useState(false);
   const [filterJenis, setFilterJenis] = useState("semua");
   const [filterBulan, setFilterBulan] = useState(() => new Date().toISOString().slice(0, 7));
@@ -16,7 +17,7 @@ export default function PettycashPage() {
   const { rows, saldo, loading, loadError } = usePettycashAll();
   const deletePettycash = useDeletePettycash();
 
-  async function handleDelete(id) {
+  async function handleDelete(id: string) {
     if (!confirm("Hapus entri petty cash ini?")) return;
     await deletePettycash(id);
     toast.success("Entri dihapus.");
