@@ -1,4 +1,5 @@
 import { supabase } from "@deera/shared/lib/supabase";
+import { resyncKirimQtyFromCards } from "../cmt/api";
 import { logHistory } from "../history/api";
 import type { BatchSizeInput, DoneJahitCardsFilter, JahitCard, KaryawanJahit } from "./schema";
 
@@ -77,11 +78,23 @@ export async function createJahitCardsForBatch({
 
   const { data: existing, error: fetchErr } = await supabase
     .from("jahit_cards")
-    .select("size, warna")
+    .select("id, size, warna, qty, status, cmt_jahit_kirim_id")
     .eq("batch_id", batchId);
   if (fetchErr) throw fetchErr;
 
-  const have = new Set((existing ?? []).map((r) => `${r.size}__${r.warna}`));
+  interface ExistingCard {
+    id: string;
+    size: string;
+    warna: string;
+    qty: number | string | null;
+    status: string;
+    cmt_jahit_kirim_id: string | null;
+  }
+  const existingByKey: Record<string, ExistingCard> = {};
+  for (const r of (existing ?? []) as ExistingCard[]) {
+    existingByKey[`${r.size}__${r.warna}`] = r;
+  }
+
   const rows: Array<{
     batch_id: string;
     kode_produk: string;
@@ -90,25 +103,48 @@ export async function createJahitCardsForBatch({
     warna: string;
     qty: number;
   }> = [];
+  const kirimIdsToResync = new Set<string>();
   for (const sz of sizes) {
     for (const w of sz.warna ?? []) {
       const key = `${sz.size}__${w.warna}`;
-      if (have.has(key)) continue;
-      rows.push({
-        batch_id: batchId,
-        kode_produk: kode,
-        nama_produk: nama,
-        size: sz.size,
-        warna: w.warna,
-        qty: Number(w.qty) || 0,
-      });
+      const qty = Number(w.qty) || 0;
+      const match = existingByKey[key];
+
+      if (!match) {
+        rows.push({
+          batch_id: batchId,
+          kode_produk: kode,
+          nama_produk: nama,
+          size: sz.size,
+          warna: w.warna,
+          qty,
+        });
+        continue;
+      }
+
+      if (match.status === "belum_assign" && Number(match.qty) !== qty) {
+        const { error: updErr } = await supabase
+          .from("jahit_cards")
+          .update({ qty, updated_at: new Date().toISOString() })
+          .eq("id", match.id);
+        if (updErr) throw updErr;
+        if (match.cmt_jahit_kirim_id) kirimIdsToResync.add(match.cmt_jahit_kirim_id);
+      }
     }
   }
-  if (rows.length === 0) return [];
 
-  const { data: inserted, error } = await supabase.from("jahit_cards").insert(rows).select("*");
-  if (error) throw error;
-  return inserted ?? rows;
+  let inserted: JahitCard[] = [];
+  if (rows.length > 0) {
+    const { data, error } = await supabase.from("jahit_cards").insert(rows).select("*");
+    if (error) throw error;
+    inserted = (data ?? rows) as JahitCard[];
+  }
+
+  if (kirimIdsToResync.size > 0) {
+    await resyncKirimQtyFromCards([...kirimIdsToResync]);
+  }
+
+  return inserted;
 }
 
 export async function renameJahitCardsForBatch({

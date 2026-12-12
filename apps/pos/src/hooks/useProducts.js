@@ -4,7 +4,7 @@ import { db } from "../lib/db";
 import { syncProducts, syncStok } from "../lib/sync";
 
 async function loadEnriched() {
-  const products = await db.products.toArray();
+  const products = (await db.products.toArray()).filter((p) => !p.discontinued);
   let stokRows = await db.stok_warna.toArray();
 
   if (products.length > 0 && stokRows.length === 0) {

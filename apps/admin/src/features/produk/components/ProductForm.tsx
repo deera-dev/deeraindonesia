@@ -26,6 +26,7 @@ type ProductFormProduct = Pick<
   | "seri_warna"
   | "detail"
   | "video"
+  | "discontinued"
 >;
 
 type VideoFieldState = { type: "url"; url: string } | { type: "file"; file: File; sizeMB: number };
@@ -35,9 +36,16 @@ export interface ProductFormProps {
   onClose: () => void;
   onSaved: (message: string) => void;
   onDelete?: () => void;
+  onToggleDiscontinued?: (next: boolean) => Promise<void> | void;
 }
 
-export default function ProductForm({ product, onClose, onSaved, onDelete }: ProductFormProps) {
+export default function ProductForm({
+  product,
+  onClose,
+  onSaved,
+  onDelete,
+  onToggleDiscontinued,
+}: ProductFormProps) {
   const isEdit = !!product;
   const [originalKode] = useState(product?.kode ?? "");
   const saveProduct = useSaveProduct();
@@ -84,6 +92,7 @@ export default function ProductForm({ product, onClose, onSaved, onDelete }: Pro
   );
 
   const [saving, setSaving] = useState(false);
+  const [togglingDiscontinued, setTogglingDiscontinued] = useState(false);
   const [errMsg, setErrMsg] = useState("");
   const [videoErr, setVideoErr] = useState("");
   const [showOrphanStokConfirm, setShowOrphanStokConfirm] = useState(false);
@@ -164,6 +173,19 @@ export default function ProductForm({ product, onClose, onSaved, onDelete }: Pro
     }
   }
 
+  async function handleToggleDiscontinued() {
+    if (!onToggleDiscontinued || !product) return;
+    setTogglingDiscontinued(true);
+    setErrMsg("");
+    try {
+      await onToggleDiscontinued(!product.discontinued);
+    } catch (err) {
+      setErrMsg(`Gagal ubah status: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setTogglingDiscontinued(false);
+    }
+  }
+
   const orphanWarnas = (() => {
     if (!isEdit || stokLoading) return new Set<string>();
     const currentSet = new Set(warna.length > 0 ? warna : ["_"]);
@@ -208,8 +230,13 @@ export default function ProductForm({ product, onClose, onSaved, onDelete }: Pro
         className="relative bg-skin-card w-full max-w-2xl mx-auto border-t-2 md:border-2 border-skin-bdr shadow-xl flex flex-col h-[100dvh] md:h-auto md:max-h-[90dvh]"
       >
         <div className="flex-shrink-0 flex items-center justify-between px-5 py-4 border-b-2 border-skin-bdr">
-          <h2 className="text-skin-accent-text text-2xl leading-none font-headline">
+          <h2 className="text-skin-accent-text text-2xl leading-none font-headline flex items-center gap-2">
             {isEdit ? "Edit Produk" : "Tambah Produk"}
+            {isEdit && product.discontinued && (
+              <span className="text-[11px] font-sans tracking-[0.1em] uppercase px-2 py-0.5 bg-slate-600 text-white">
+                Sold Out Permanen
+              </span>
+            )}
           </h2>
           <button
             type="button"
@@ -424,6 +451,24 @@ export default function ProductForm({ product, onClose, onSaved, onDelete }: Pro
               Batal
             </button>
           </div>
+          {isEdit && onToggleDiscontinued && (
+            <button
+              type="button"
+              onClick={handleToggleDiscontinued}
+              disabled={saving || togglingDiscontinued}
+              className={`w-full py-3 border-2 text-sm tracking-[0.2em] uppercase transition disabled:opacity-40 ${
+                product.discontinued
+                  ? "border-emerald-500 text-emerald-600 hover:bg-emerald-500 hover:text-white"
+                  : "border-amber-500 text-amber-600 hover:bg-amber-500 hover:text-white"
+              }`}
+            >
+              {togglingDiscontinued
+                ? "Memproses..."
+                : product.discontinued
+                  ? "↺ Aktifkan Kembali"
+                  : "⊘ Tandai Sold Out Permanen"}
+            </button>
+          )}
           {isEdit && onDelete && (
             <button
               type="button"

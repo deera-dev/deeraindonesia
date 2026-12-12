@@ -7,9 +7,13 @@ vi.mock("../produksi-jahit/api", () => ({
   createJahitCardsForBatch: vi.fn().mockResolvedValue([]),
   renameJahitCardsForBatch: vi.fn().mockResolvedValue(undefined),
 }));
+vi.mock("../produksi-hpp/api", () => ({
+  seedHppTemplateBahan: vi.fn().mockResolvedValue(undefined),
+}));
 
 import { supabase } from "@deera/shared/lib/supabase";
 import { deleteProductCascade } from "../produk/api";
+import { seedHppTemplateBahan } from "../produksi-hpp/api";
 import { createJahitCardsForBatch, renameJahitCardsForBatch } from "../produksi-jahit/api";
 import {
   createBatches,
@@ -186,6 +190,123 @@ describe("createBatches", () => {
       sizes,
     });
   });
+
+  it("kartu jahit gagal dibuat -> batch TETAP tersimpan, kode masuk ke failures", async () => {
+    supabase.rpc.mockResolvedValue({ data: { id: "batch-new-1" }, error: null });
+    createJahitCardsForBatch.mockRejectedValueOnce(new Error("RLS violation"));
+    const entry = {
+      kode: "D-01-OSK",
+      nama: "Gamis",
+      bahan: "OSK",
+      activeVariants: [{ size: "Midi", ld: 110, pb: 130 }],
+      warnaList: ["HITAM"],
+      sizes: [{ size: "Midi", warna: [{ warna: "HITAM", qty: 5 }] }],
+      totalKain: 5,
+      template: null,
+      batchNo: "PROD-20240101-123",
+      tanggal: "2024-01-01",
+      catatan: "",
+    };
+    const { failures } = await createBatches([entry], {});
+    expect(failures).toEqual(["D-01-OSK"]);
+    expect(supabase.rpc).toHaveBeenCalledWith("create_produksi_batch", expect.anything());
+  });
+
+  it("kartu jahit berhasil -> failures kosong", async () => {
+    supabase.rpc.mockResolvedValue({ data: { id: "batch-new-1" }, error: null });
+    const entry = {
+      kode: "D-01-OSK",
+      nama: "Gamis",
+      bahan: "OSK",
+      activeVariants: [],
+      warnaList: [],
+      sizes: [],
+      totalKain: 5,
+      template: null,
+      batchNo: "PROD-X",
+      tanggal: "2024-01-01",
+      catatan: "",
+    };
+    const { failures } = await createBatches([entry], {});
+    expect(failures).toEqual([]);
+  });
+
+  it("calls seedHppTemplateBahan with kode & shared bahanList when provided", async () => {
+    supabase.rpc.mockResolvedValue({ data: { id: "batch-new-1" }, error: null });
+    const bahanList = [
+      {
+        id: "b1",
+        nama_bahan: "Wolfis",
+        kode_bahan: "WLF",
+        satuan: "yard",
+        harga_satuan: 25000,
+        _type: "beli",
+      },
+    ];
+    const entry = {
+      kode: "D-01-OSK",
+      nama: "Gamis",
+      bahan: "OSK",
+      activeVariants: [{ size: "Midi", ld: 110, pb: 130 }],
+      warnaList: ["HITAM"],
+      sizes: [{ size: "Midi", warna: [{ warna: "HITAM", qty: 5 }] }],
+      totalKain: 5,
+      template: null,
+      batchNo: "PROD-20240101-123",
+      tanggal: "2024-01-01",
+      catatan: "",
+    };
+    await createBatches([entry], { bahanList });
+    expect(seedHppTemplateBahan).toHaveBeenCalledWith("D-01-OSK", bahanList);
+  });
+
+  it("does not call seedHppTemplateBahan when bahanList is empty/missing", async () => {
+    supabase.rpc.mockResolvedValue({ data: { id: "batch-new-1" }, error: null });
+    const entry = {
+      kode: "D-01-OSK",
+      nama: "Gamis",
+      bahan: "OSK",
+      activeVariants: [],
+      warnaList: [],
+      sizes: [],
+      totalKain: 5,
+      template: null,
+      batchNo: "PROD-X",
+      tanggal: "2024-01-01",
+      catatan: "",
+    };
+    await createBatches([entry], {});
+    expect(seedHppTemplateBahan).not.toHaveBeenCalled();
+  });
+
+  it("batch tetap tersimpan meski seedHppTemplateBahan gagal", async () => {
+    supabase.rpc.mockResolvedValue({ data: { id: "batch-new-1" }, error: null });
+    seedHppTemplateBahan.mockRejectedValueOnce(new Error("insert gagal"));
+    const bahanList = [
+      {
+        id: "b1",
+        nama_bahan: "Wolfis",
+        kode_bahan: "WLF",
+        satuan: "yard",
+        harga_satuan: 25000,
+        _type: "beli",
+      },
+    ];
+    const entry = {
+      kode: "D-01-OSK",
+      nama: "Gamis",
+      bahan: "OSK",
+      activeVariants: [],
+      warnaList: [],
+      sizes: [],
+      totalKain: 5,
+      template: null,
+      batchNo: "PROD-X",
+      tanggal: "2024-01-01",
+      catatan: "",
+    };
+    await expect(createBatches([entry], { bahanList })).resolves.toEqual({ failures: [] });
+  });
 });
 
 describe("updateBatch", () => {
@@ -293,6 +414,138 @@ describe("updateBatch", () => {
     await updateBatch(basePayload, [], {});
     await Promise.resolve();
     expect(renameJahitCardsForBatch).not.toHaveBeenCalled();
+  });
+
+  it("kartu jahit gagal dibuat saat edit -> batch TETAP ter-update, jahitCardsError dikembalikan", async () => {
+    supabase.rpc.mockResolvedValue({ data: { id: "batch-x" }, error: null });
+    createJahitCardsForBatch.mockRejectedValueOnce(new Error("RLS violation"));
+    const sizes = [{ size: "Midi", warna: [{ warna: "HITAM", qty: 5 }] }];
+    const payload = {
+      initial: {
+        id: "b1",
+        kode_produk: "D-01-OSK",
+        batch_no: "PROD-OLD",
+        tanggal_produksi: "2024-01-01",
+        total_kain: 10,
+      },
+      kode: "D-01-OSK",
+      nama: "Gamis",
+      tanggal: "2024-01-15",
+      totalKain: 12,
+      sizes,
+      bahanDipakai: [],
+      batchNo: "PROD-NEW",
+      catatan: "",
+    };
+    const { jahitCardsError } = await updateBatch(payload, [], {});
+    expect(jahitCardsError).toBeInstanceOf(Error);
+    expect(jahitCardsError.message).toBe("RLS violation");
+    expect(supabase.rpc).toHaveBeenCalledWith("update_produksi_batch", expect.anything());
+  });
+
+  it("kartu jahit berhasil saat edit -> jahitCardsError null", async () => {
+    supabase.rpc.mockResolvedValue({ data: { id: "batch-x" }, error: null });
+    const payload = {
+      initial: {
+        id: "b1",
+        kode_produk: "D-01-OSK",
+        batch_no: "PROD-OLD",
+        tanggal_produksi: "2024-01-01",
+        total_kain: 10,
+      },
+      kode: "D-01-OSK",
+      nama: "Gamis",
+      tanggal: "2024-01-15",
+      totalKain: 12,
+      sizes: [],
+      bahanDipakai: [],
+      batchNo: "PROD-NEW",
+      catatan: "",
+    };
+    const { jahitCardsError } = await updateBatch(payload, [], {});
+    expect(jahitCardsError).toBeNull();
+  });
+
+  describe("extraEntries (bug fix — sebelumnya diterima tapi tidak pernah disimpan)", () => {
+    const payload = {
+      initial: {
+        id: "b1",
+        kode_produk: "D-01-OSK",
+        batch_no: "PROD-OLD",
+        tanggal_produksi: "2024-01-01",
+        total_kain: 10,
+      },
+      kode: "D-01-OSK",
+      nama: "Gamis",
+      tanggal: "2024-01-15",
+      totalKain: 12,
+      sizes: [],
+      bahanDipakai: [],
+      batchNo: "PROD-NEW",
+      catatan: "",
+    };
+    function makeExtraEntry(kode) {
+      return {
+        kode,
+        nama: "Produk Tambahan",
+        bahan: "OSK",
+        activeVariants: [{ size: "Midi", ld: 110, pb: 130 }],
+        warnaList: ["HITAM"],
+        sizes: [{ size: "Midi", warna: [{ warna: "HITAM", qty: 3 }] }],
+        totalKain: 3,
+        template: null,
+      };
+    }
+
+    it("produk tambahan ikut disimpan ke produksi_batch (bukan di-drop diam-diam)", async () => {
+      supabase.rpc.mockResolvedValue({ data: { id: "batch-x" }, error: null });
+      await updateBatch(payload, [makeExtraEntry("D-09-OSK")], {
+        batchNo: "PROD-NEW",
+        tanggal: "2024-01-15",
+      });
+      expect(supabase.rpc).toHaveBeenCalledWith(
+        "create_produksi_batch",
+        expect.objectContaining({ p_kode: "D-09-OSK" }),
+      );
+    });
+
+    it("mengembalikan extraFailures saat kartu jahit produk tambahan gagal dibuat", async () => {
+      supabase.rpc.mockResolvedValue({ data: { id: "batch-x" }, error: null });
+      createJahitCardsForBatch
+        .mockResolvedValueOnce([])
+        .mockRejectedValueOnce(new Error("RLS violation"));
+      const { extraFailures } = await updateBatch(payload, [makeExtraEntry("D-09-OSK")], {
+        batchNo: "PROD-NEW",
+        tanggal: "2024-01-15",
+      });
+      expect(extraFailures).toEqual(["D-09-OSK"]);
+    });
+
+    it("extraFailures kosong saat tidak ada produk tambahan", async () => {
+      supabase.rpc.mockResolvedValue({ data: { id: "batch-x" }, error: null });
+      const { extraFailures } = await updateBatch(payload, [], {});
+      expect(extraFailures).toEqual([]);
+    });
+
+    it("meneruskan shared.bahanList ke seedHppTemplateBahan untuk setiap produk tambahan", async () => {
+      supabase.rpc.mockResolvedValue({ data: { id: "batch-x" }, error: null });
+      const bahanList = [
+        {
+          id: "b1",
+          nama_bahan: "Wolfis",
+          kode_bahan: "WLF",
+          satuan: "yard",
+          harga_satuan: 25000,
+          _type: "beli",
+        },
+      ];
+      await updateBatch(payload, [makeExtraEntry("D-09-OSK")], {
+        batchNo: "PROD-NEW",
+        tanggal: "2024-01-15",
+        bahanList,
+      });
+      expect(seedHppTemplateBahan).toHaveBeenCalledWith("D-09-OSK", bahanList);
+    });
   });
 
   it("kode BERUBAH -> memanggil renameJahitCardsForBatch dengan kode baru", async () => {

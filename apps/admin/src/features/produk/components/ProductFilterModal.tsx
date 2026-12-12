@@ -8,6 +8,12 @@ const STOK_STATUS_OPTIONS = [
   { value: "habis", label: "Habis" },
 ];
 
+const STATUS_PRODUK_OPTIONS = [
+  { value: "aktif", label: "Aktif (sembunyikan sold out)" },
+  { value: "nonaktif", label: "Sold Out Permanen Saja" },
+  { value: "semua", label: "Semua (termasuk sold out)" },
+];
+
 const SORT_OPTIONS = [
   { value: "terbaru", label: "Tanggal: Terbaru" },
   { value: "terlama", label: "Tanggal: Terlama" },
@@ -92,6 +98,24 @@ export default function ProductFilterModal({
               </select>
             </div>
           )}
+
+          <div>
+            <label htmlFor="filter-status-produk" className={labelCls}>
+              Status Produk
+            </label>
+            <select
+              id="filter-status-produk"
+              value={draft.statusProduk}
+              onChange={(e) => onChange({ statusProduk: e.target.value })}
+              className={selectCls}
+            >
+              {STATUS_PRODUK_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
 
           <div>
             <label className={labelCls}>Status Stok</label>

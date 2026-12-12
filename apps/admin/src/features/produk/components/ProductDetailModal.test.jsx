@@ -84,6 +84,18 @@ vi.mock("./ProductCodeImageModal", () => ({
   },
 }));
 
+let lastKoreksiStokModalProps = null;
+vi.mock("./KoreksiStokModal", () => ({
+  default: (props) => {
+    lastKoreksiStokModalProps = props;
+    return (
+      <div data-testid="koreksi-stok-modal">
+        <button onClick={() => props.onClose()}>KoreksiStokModalClose</button>
+      </div>
+    );
+  },
+}));
+
 const BASE_PRODUCT = {
   kode: "D-07-OSK",
   nama: "Gamis Taqwa",
@@ -269,62 +281,90 @@ describe("ProductDetailModal", () => {
     });
 
     // CATATAN (November 2026, laporan admin "stok+terjual melebihi
-    // produksi" di BAGHDAD/RANDY/TENCEL) — koreksi dari admin: Produksi
-    // (buku potongan) adalah batas PASTI, stok+terjual tidak akan pernah
-    // bisa lebih dari itu di dunia nyata. Kalau muncul, itu tanda ada
-    // kesalahan di data stok/penjualan — bukan "Produksi mungkin tidak
-    // lengkap" (framing lama, sudah direvisi).
-    //
-    // REVISI (sepaket dgn kategori "Dikirim" di Buku Potongan) — keep yang
-    // sudah "terkirim" (stok keluar, belum lunas) ikut ditambahkan ke
-    // perbandingan ini juga, supaya konsisten dgn get_buku_potongan().
+    // produksi" di BAGHDAD/RANDY/TENCEL) — Produksi (buku potongan),
+    // Terjual, dan Dikirim adalah angka PASTI; Stok (dari Stok Opname)
+    // TIDAK pasti. Jadi infonya dihitung dari yang pasti: Stok seharusnya
+    // = Produksi − (Terjual + Dikirim), bukan sekadar membandingkan
+    // jumlah stok+dikirim+terjual ke produksi.
     //
     // REVISI #2 (admin: "1 kode ada beberapa yang punya lebih dari 1
     // ukuran, jangan digabung, terpisah stoknya") — perbandingan ini
     // sekarang PER UKURAN (produksi antar ukuran independen), bukan
     // dijumlah dulu lintas ukuran sebelum dibandingkan.
-    describe("catatan Stok + Dikirim + Terjual melebihi Produksi (indikasi data salah)", () => {
+    describe("info Stok seharusnya = Produksi − (Terjual + Dikirim)", () => {
       it("tampil saat Stok + Terjual melebihi Produksi tercatat utk ukuran itu (mock default: 10 + 0 + 18 > 14)", () => {
         renderSingleSize();
-        expect(screen.getByText(/seharusnya tidak mungkin terjadi/)).toBeInTheDocument();
+        // sudah laku (terjual 18 + dikirim 0) = 18, sudah lebih dari produksi 14 sendirian
+        expect(screen.getByText(/Sudah laku \(Terjual \+ Dikirim\)/)).toBeInTheDocument();
+        expect(screen.getByText(/malah Terjual \+ Dikirim sudah melebihi Produksi/)).toBeInTheDocument();
       });
 
       it("tidak tampil saat Stok + Dikirim + Terjual <= Produksi tercatat", async () => {
         const { useSalesByKode } = await import("../hooks");
         useSalesByKode.mockReturnValue({ data: { Midi: { total: 4 } }, isLoading: false }); // 10 + 0 + 4 = 14, pas
         renderSingleSize();
-        expect(screen.queryByText(/seharusnya tidak mungkin terjadi/)).toBeNull();
+        expect(screen.queryByText(/Sudah laku \(Terjual \+ Dikirim\)/)).toBeNull();
       });
 
-      it("tampil kalau Dikirim yang bikin Stok + Dikirim + Terjual melebihi Produksi (sebelumnya pas tanpa Dikirim)", async () => {
+      it("tampil kalau Dikirim yang bikin Stok + Dikirim + Terjual melebihi Produksi (sebelumnya pas tanpa Dikirim), Stok seharusnya dihitung dari Produksi - (Terjual+Dikirim)", async () => {
         const { useSalesByKode, useDikirimByKode } = await import("../hooks");
         useSalesByKode.mockReturnValue({ data: { Midi: { total: 4 } }, isLoading: false }); // 10 + 4 = 14, pas tanpa dikirim
         useDikirimByKode.mockReturnValue({ data: { Midi: { total: 1 } }, isLoading: false }); // +1 keep terkirim -> 15 > 14
         renderSingleSize();
-        expect(screen.getByText(/seharusnya tidak mungkin terjadi/)).toBeInTheDocument();
+        // sudah laku = 4 + 1 = 5, produksi 14 -> stok seharusnya 9, tercatat stok 10
+        expect(screen.getByText(/Sudah laku \(Terjual \+ Dikirim\)/)).toBeInTheDocument();
+        expect(screen.getByText(/Stok\s*seharusnya tinggal 9/)).toBeInTheDocument();
+        expect(screen.getByText(/\(tercatat 10\)/)).toBeInTheDocument();
       });
 
       it("tidak tampil saat Produksi 0 (belum pernah tercatat sama sekali)", async () => {
         const { useProducedByKode } = await import("../hooks");
         useProducedByKode.mockReturnValue({ producedBySize: {}, isLoading: false });
         renderSingleSize();
-        expect(screen.queryByText(/seharusnya tidak mungkin terjadi/)).toBeNull();
+        expect(screen.queryByText(/Sudah laku \(Terjual \+ Dikirim\)/)).toBeNull();
       });
 
       it("tidak tampil selagi data Produksi masih loading", async () => {
         const { useProducedByKode } = await import("../hooks");
         useProducedByKode.mockReturnValue({ producedBySize: {}, isLoading: true });
         renderSingleSize();
-        expect(screen.queryByText(/seharusnya tidak mungkin terjadi/)).toBeNull();
+        expect(screen.queryByText(/Sudah laku \(Terjual \+ Dikirim\)/)).toBeNull();
       });
 
-      it("ukuran lain yang TIDAK over tidak ikut kena warning (per ukuran, bukan gabungan)", () => {
+      it("ukuran lain yang TIDAK over tidak ikut kena info (per ukuran, bukan gabungan)", () => {
         // Default fixture: Midi over (10+0+18=28>14), Gamis tidak (0+0+0 vs
-        // produksi 7) -- warning cuma boleh sebut Midi.
+        // produksi 7) -- info cuma boleh sebut Midi.
         renderModal();
-        const warning = screen.getByText(/seharusnya tidak mungkin terjadi/).closest("p");
-        expect(warning.textContent).toContain("Midi:");
-        expect(warning.textContent).not.toContain("Gamis:");
+        const info = screen.getByText(/Sudah laku \(Terjual \+ Dikirim\)/).closest("p");
+        expect(info.textContent).toContain("Midi:");
+        expect(info.textContent).not.toContain("Gamis:");
+      });
+
+      it("TIDAK menampilkan tombol Benarkan Stok saat Stok seharusnya negatif (Terjual+Dikirim sendiri sudah melebihi Produksi)", () => {
+        renderSingleSize();
+        expect(screen.queryByText(/Benarkan Stok ke/)).toBeNull();
+      });
+
+      it("menampilkan tombol Benarkan Stok ke {stokSeharusnya} saat Stok seharusnya >= 0, klik membuka KoreksiStokModal dgn props yang benar", async () => {
+        const { useSalesByKode, useDikirimByKode } = await import("../hooks");
+        useSalesByKode.mockReturnValue({ data: { Midi: { total: 4 } }, isLoading: false });
+        useDikirimByKode.mockReturnValue({ data: { Midi: { total: 1 } }, isLoading: false });
+        renderSingleSize();
+
+        expect(screen.queryByTestId("koreksi-stok-modal")).toBeNull();
+        fireEvent.click(screen.getByText("Benarkan Stok ke 9"));
+
+        expect(screen.getByTestId("koreksi-stok-modal")).toBeInTheDocument();
+        expect(lastKoreksiStokModalProps).toMatchObject({
+          kode: "D-07-OSK",
+          nama: "Gamis Taqwa",
+          size: "Midi",
+          target: 9,
+          currentTotal: 10,
+        });
+
+        fireEvent.click(screen.getByText("KoreksiStokModalClose"));
+        expect(screen.queryByTestId("koreksi-stok-modal")).toBeNull();
       });
     });
 

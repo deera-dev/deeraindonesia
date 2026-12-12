@@ -17,6 +17,8 @@ import {
   buildChanged,
   productLocTotal,
   productStatus,
+  isRiskyUncounted,
+  countedRowsToMap,
   bukuCompare,
   stokAllTotal,
   pendingWarnaPcs,
@@ -27,6 +29,9 @@ import {
   fillMissingStokRows,
   bukuSeharusnyaForLoc,
   ALL_LOC,
+  daysSince,
+  computeDueList,
+  CYCLE_COUNT_FREQUENCY_DAYS,
 } from "./utils";
 
 describe("LOCS", () => {
@@ -320,6 +325,53 @@ describe("hitung per produk", () => {
   });
 });
 
+// Admin: "kita suka ga sadar ga ada kode B karena fisiknya udah ga ada di
+// gudang" — produk yg sistem catat stok > 0 di lokasi ini tapi belum
+// dihitung sesi ini kemungkinan besar fisiknya sudah hilang.
+describe("isRiskyUncounted", () => {
+  const rowsAdaStok = [{ kode: "K", size: "Midi", warna: "HITAM", gudang: 3, cideng: 0, tegalgubug: 0 }];
+  const rowsKosong = [{ kode: "K", size: "Midi", warna: "HITAM", gudang: 0, cideng: 0, tegalgubug: 0 }];
+
+  it("belum dihitung & sistem catat ada stok di lokasi ini -> berisiko (true)", () => {
+    expect(isRiskyUncounted("K", {}, rowsAdaStok, "gudang")).toBe(true);
+  });
+
+  it("belum dihitung tapi stok di lokasi ini memang 0 -> tidak berisiko", () => {
+    expect(isRiskyUncounted("K", {}, rowsKosong, "gudang")).toBe(false);
+  });
+
+  it("sudah dihitung -> tidak berisiko walau ada stok", () => {
+    expect(isRiskyUncounted("K", { K: { selisih: 0 } }, rowsAdaStok, "gudang")).toBe(false);
+  });
+
+  it("stok cuma ada di lokasi lain (bukan lokasi yg sedang di-opname) -> tidak berisiko", () => {
+    const rows = [{ kode: "K", size: "Midi", warna: "HITAM", gudang: 0, cideng: 5, tegalgubug: 0 }];
+    expect(isRiskyUncounted("K", {}, rows, "gudang")).toBe(false);
+  });
+});
+
+// Reshape baris dari tabel shared stok_opname_counted ke bentuk
+// { [location]: { [kode]: {at, selisih} } } yg dipakai StokOpnamePage --
+// admin: "saya mau semua akun sync, jadi progressnya sama".
+describe("countedRowsToMap", () => {
+  it("mengelompokkan per lokasi lalu per kode", () => {
+    const rows = [
+      { location: "gudang", kode: "D-01", selisih: -2, checked_at: "2026-11-29T00:00:00Z" },
+      { location: "gudang", kode: "D-02", selisih: 0, checked_at: "2026-11-28T00:00:00Z" },
+      { location: "cideng", kode: "D-01", selisih: 1, checked_at: "2026-11-27T00:00:00Z" },
+    ];
+    const map = countedRowsToMap(rows);
+    expect(Object.keys(map.gudang)).toEqual(["D-01", "D-02"]);
+    expect(map.gudang["D-01"]).toEqual({ at: "2026-11-29T00:00:00Z", selisih: -2 });
+    expect(map.cideng["D-01"].selisih).toBe(1);
+  });
+
+  it("[] / undefined -> {}", () => {
+    expect(countedRowsToMap([])).toEqual({});
+    expect(countedRowsToMap(undefined)).toEqual({});
+  });
+});
+
 describe("buku potongan (data dari backend get_buku_potongan)", () => {
   const buku = {
     rows: { K__Midi__HITAM: { expected: 10, sold: 4, seharusnya: 6 } },
@@ -367,5 +419,72 @@ describe("buku potongan (data dari backend get_buku_potongan)", () => {
       expect(bukuSeharusnyaForLoc(null, "gudang")).toBe(0);
       expect(bukuSeharusnyaForLoc(undefined, "gudang")).toBe(0);
     });
+  });
+});
+
+describe("Cycle Counting berbasis risiko", () => {
+  it("daysSince: Infinity kalau belum pernah dihitung, 0 kalau baru saja", () => {
+    expect(daysSince(null)).toBe(Infinity);
+    expect(daysSince(undefined)).toBe(Infinity);
+    expect(daysSince(new Date().toISOString())).toBe(0);
+    const tenDaysAgo = new Date(Date.now() - 10 * 86400000).toISOString();
+    expect(daysSince(tenDaysAgo)).toBe(10);
+  });
+
+  it("computeDueList: kode kategori A jatuh tempo lebih cepat dari C", () => {
+    const eightDaysAgo = new Date(Date.now() - 8 * 86400000).toISOString();
+    const products = [
+      { kode: "D-A", nama: "Fast Mover" },
+      { kode: "D-C", nama: "Slow Mover" },
+    ];
+    const kategoriMap = { "D-A": "A", "D-C": "C" };
+    const checkedRows = [
+      { kode: "D-A", location: "gudang", checked_at: eightDaysAgo },
+      { kode: "D-C", location: "gudang", checked_at: eightDaysAgo },
+    ];
+
+    const due = computeDueList({ products, kategoriMap, checkedRows, loc: "gudang" });
+
+    expect(due.map((d) => d.kode)).toEqual(["D-A"]);
+    expect(due[0].kategori).toBe("A");
+    expect(due[0].overdueBy).toBe(8 - CYCLE_COUNT_FREQUENCY_DAYS.A);
+  });
+
+  it("computeDueList: kode tanpa kategori default ke C, kode belum pernah dihitung paling atas", () => {
+    const products = [{ kode: "D-X", nama: "Belum Pernah" }];
+    const due = computeDueList({ products, kategoriMap: {}, checkedRows: [], loc: "gudang" });
+    expect(due[0]).toMatchObject({ kode: "D-X", kategori: "C", lastCheckedAt: null, overdueBy: Infinity });
+  });
+
+  it("computeDueList: mengabaikan checked_at di lokasi lain", () => {
+    const products = [{ kode: "D-01", nama: "Produk" }];
+    const checkedRows = [{ kode: "D-01", location: "cideng", checked_at: new Date().toISOString() }];
+    const due = computeDueList({ products, kategoriMap: { "D-01": "A" }, checkedRows, loc: "gudang" });
+    expect(due[0].lastCheckedAt).toBeNull();
+    expect(due[0].overdueBy).toBe(Infinity);
+  });
+
+  it("computeDueList: tidak due kalau belum lewat batas kategorinya", () => {
+    const recent = new Date(Date.now() - 1 * 86400000).toISOString();
+    const products = [{ kode: "D-01", nama: "Produk" }];
+    const checkedRows = [{ kode: "D-01", location: "gudang", checked_at: recent }];
+    const due = computeDueList({ products, kategoriMap: { "D-01": "A" }, checkedRows, loc: "gudang" });
+    expect(due).toEqual([]);
+  });
+
+  it("computeDueList: urut dari yang paling telat (belum pernah dulu, lalu overdueBy terbesar)", () => {
+    const products = [
+      { kode: "D-NEVER", nama: "Belum pernah" },
+      { kode: "D-LESS", nama: "Telat sedikit" },
+      { kode: "D-MORE", nama: "Telat banyak" },
+    ];
+    const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString();
+    const checkedRows = [
+      { kode: "D-LESS", location: "gudang", checked_at: daysAgo(8) },
+      { kode: "D-MORE", location: "gudang", checked_at: daysAgo(20) },
+    ];
+    const kategoriMap = { "D-LESS": "A", "D-MORE": "A" };
+    const due = computeDueList({ products, kategoriMap, checkedRows, loc: "gudang" });
+    expect(due.map((d) => d.kode)).toEqual(["D-NEVER", "D-MORE", "D-LESS"]);
   });
 });

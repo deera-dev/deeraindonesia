@@ -33,7 +33,7 @@ export interface StokCounts {
 }
 
 export interface ProductCardProps {
-  product: Pick<Product, "kode" | "image">;
+  product: Pick<Product, "kode" | "image" | "variants" | "discontinued">;
   stok?: StokCounts;
   hasStok?: boolean;
   badge?: string | null;
@@ -62,6 +62,7 @@ export default function ProductCard({
     (stok.gudang ?? 0) + (stok.cideng ?? 0) + (stok.tegalgubug ?? 0) + (stok.ngorder ?? 0);
   const isHabis = total === 0 && (hasStok || !p.image);
   const isBelumDiisi = total === 0 && !isHabis;
+  const sizeLabel = [...new Set((p.variants ?? []).map((v) => v.size).filter(Boolean))].join(" · ");
 
   return (
     <article
@@ -75,11 +76,19 @@ export default function ProductCard({
             src={cldUrl(p.image, { width: 320 })}
             alt={p.kode}
             loading="lazy"
-            className="object-cover w-full h-full"
+            className={`object-cover w-full h-full ${p.discontinued ? "grayscale opacity-60" : ""}`}
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-skin-text4 text-3xl">
             —
+          </div>
+        )}
+
+        {p.discontinued && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/35">
+            <span className="px-3 py-1 bg-slate-800 text-white text-xs font-bold tracking-[0.1em] uppercase -rotate-6 shadow-lg">
+              Sold Out Permanen
+            </span>
           </div>
         )}
 
@@ -128,6 +137,11 @@ export default function ProductCard({
         <p className="font-headline text-skin-accent-text text-lg text-center leading-none truncate">
           {p.kode}
         </p>
+        {sizeLabel && (
+          <p className="font-editorial text-[10px] text-skin-text3 text-center truncate uppercase tracking-wide mt-1">
+            {sizeLabel}
+          </p>
+        )}
       </div>
 
       <div className="grid grid-cols-3 divide-x divide-skin-bdr-lt border-t border-skin-bdr-lt mx-2.5 mb-2">

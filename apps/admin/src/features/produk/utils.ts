@@ -5,6 +5,7 @@ import {
   overSizeImageNotice,
 } from "@deera/shared/lib/mediaUpload";
 import { generateWABulkText, generateWAText } from "@deera/shared/lib/waFormat";
+import type { KoreksiStokChange, StokWarnaLokasiRow } from "./api";
 
 let shareInFlight = false;
 let shareInFlightTimer: ReturnType<typeof setTimeout> | null = null;
@@ -258,6 +259,7 @@ interface ProductForFilter {
   warna?: string[];
   hpp?: number | null;
   created_at?: string;
+  discontinued?: boolean;
 }
 
 export function filterAndSortProducts<T extends ProductForFilter>(
@@ -272,6 +274,7 @@ export function filterAndSortProducts<T extends ProductForFilter>(
     stokStatus: string;
     lokasi: string;
     sort: string;
+    statusProduk?: string;
   },
   {
     stokMap = {},
@@ -293,6 +296,10 @@ export function filterAndSortProducts<T extends ProductForFilter>(
   const hppMax = filter.hppMax === "" ? null : Number(filter.hppMax);
 
   const filtered = (products ?? []).filter((p) => {
+    const statusProduk = filter.statusProduk ?? "aktif";
+    if (statusProduk === "aktif" && p.discontinued) return false;
+    if (statusProduk === "nonaktif" && !p.discontinued) return false;
+
     if (q) {
       const matchSearch =
         p.kode.toLowerCase().includes(q) ||
@@ -452,6 +459,51 @@ export const BADGE_ORDER = [
   "terbaru",
   "kurang_jalan",
 ];
+
+export const KOREKSI_LOC_LABEL: Record<KoreksiStokChange["location"], string> = {
+  gudang: "Gudang",
+  cideng: "Cideng",
+  tegalgubug: "Tegalgubug",
+  ngorder: "Ngorder",
+};
+
+export function planKoreksiStok(
+  rows: StokWarnaLokasiRow[] | null | undefined,
+  deficit: number | null | undefined,
+): { changes: KoreksiStokChange[]; sisaKurang: number } {
+  let sisa = Math.max(0, Math.round(deficit || 0));
+  const changes: KoreksiStokChange[] = [];
+  if (sisa === 0) return { changes, sisaKurang: 0 };
+
+  const sorted = [...(rows ?? [])].sort(
+    (a, b) => new Date(a.updated_at ?? 0).getTime() - new Date(b.updated_at ?? 0).getTime(),
+  );
+
+  for (const r of sorted) {
+    if (sisa <= 0) break;
+    const cut = Math.min(r.gudang ?? 0, sisa);
+    if (cut > 0) {
+      changes.push({ warna: r.warna, location: "gudang", from: r.gudang, to: r.gudang - cut });
+      sisa -= cut;
+    }
+  }
+
+  if (sisa > 0) {
+    for (const r of sorted) {
+      for (const loc of ["cideng", "tegalgubug", "ngorder"] as const) {
+        if (sisa <= 0) break;
+        const cut = Math.min(r[loc] ?? 0, sisa);
+        if (cut > 0) {
+          changes.push({ warna: r.warna, location: loc, from: r[loc], to: r[loc] - cut });
+          sisa -= cut;
+        }
+      }
+      if (sisa <= 0) break;
+    }
+  }
+
+  return { changes, sisaKurang: sisa };
+}
 
 export function describeBadgeHistory(
   history: Array<{

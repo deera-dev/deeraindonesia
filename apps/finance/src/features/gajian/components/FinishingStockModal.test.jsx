@@ -350,4 +350,63 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
       expect(warnaSelect).toHaveValue("");
     });
   });
+
+  describe("Baris kartu dgn warna/ukuran yang sudah tidak ada di produk (laporan: 'warna jadi banyak')", () => {
+    const staleState = {
+      "D-07-OSK": {
+        ...structuredClone(baseState["D-07-OSK"]),
+        rows: [
+          structuredClone(baseState["D-07-OSK"].rows[0]),
+          { ...structuredClone(baseState["D-07-OSK"].rows[1]), warna: "BIRU" },
+        ],
+      },
+    };
+
+    it("kode dgn baris warna basi TIDAK auto-collapse ke ringkasan, walau mismatch=false", async () => {
+      mockLoadReconciliation.mockResolvedValue(clone(staleState));
+      render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
+      await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+      expect(screen.getByText("⚠ 1 kode perlu dicek")).toBeInTheDocument();
+      expect(screen.getByText(/sudah tidak ada di daftar produk kode ini/)).toBeInTheDocument();
+    });
+
+    it("baris warna basi jadi editable (select) walau punya cardId, dgn peringatan merah", async () => {
+      mockLoadReconciliation.mockResolvedValue(clone(staleState));
+      render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
+      await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+      expect(screen.getAllByText(/sudah tidak ada di daftar produk sekarang/)).toHaveLength(1);
+      const warnaSelects = Array.from(document.querySelectorAll("select")).filter((s) =>
+        Array.from(s.options).some(
+          (o) => o.value === "BIRU" || o.value === "MERAH" || o.value === "HITAM",
+        ),
+      );
+      expect(warnaSelects.length).toBeGreaterThan(0);
+    });
+
+    it("Konfirmasi diblokir (toast error, apply tidak dipanggil) selama baris warna basi belum dikoreksi", async () => {
+      mockLoadReconciliation.mockResolvedValue(clone(staleState));
+      render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
+      await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+      fireEvent.click(screen.getByText("Konfirmasi & Update Stok"));
+      await waitFor(() =>
+        expect(mockToast.error).toHaveBeenCalledWith(
+          "Perbaiki dulu ukuran/warna yang sudah tidak ada di produk: D-07-OSK",
+        ),
+      );
+      expect(mockApply).not.toHaveBeenCalled();
+    });
+
+    it("setelah warna basi dikoreksi ke warna yang valid, Konfirmasi bisa jalan normal", async () => {
+      mockLoadReconciliation.mockResolvedValue(clone(staleState));
+      render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
+      await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+      const warnaSelect = Array.from(document.querySelectorAll("select")).find((s) =>
+        Array.from(s.options).some((o) => o.value === "MERAH"),
+      );
+      fireEvent.change(warnaSelect, { target: { value: "HITAM" } });
+      fireEvent.click(screen.getByText("Konfirmasi & Update Stok"));
+      await waitFor(() => expect(mockApply).toHaveBeenCalledTimes(1));
+      expect(mockToast.error).not.toHaveBeenCalled();
+    });
+  });
 });

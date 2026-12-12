@@ -1,3 +1,5 @@
+import type { BahanOption } from "../produksi-hpp/schema";
+
 export interface BahanDipakaiItem {
   nama_bahan: string;
   kode_bahan: string;
@@ -81,6 +83,7 @@ export interface BatchEntry {
   upahJahit?: number | string;
   tukangPotongId?: string | null;
   tukangPotongNama?: string | null;
+  bahanList?: BahanOption[];
 }
 
 export type BatchEntryInput = Omit<BatchEntry, "batchNo" | "tanggal">;
@@ -92,6 +95,20 @@ export interface SharedBatchFields {
   upahJahit?: number | string;
   tukangPotongId?: string | null;
   tukangPotongNama?: string | null;
+  bahanList?: BahanOption[];
+}
+
+export interface SaveEntryResult {
+  jahitCardsError: unknown;
+}
+
+export interface CreateBatchesResult {
+  failures: string[];
+}
+
+export interface UpdateBatchResult {
+  jahitCardsError: unknown;
+  extraFailures: string[];
 }
 
 export interface UpdateBatchPayload {

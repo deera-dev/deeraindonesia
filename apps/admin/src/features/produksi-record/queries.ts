@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { cmtJahitKirimKeys } from "../cmt/queries";
+import { jahitCardsKeys } from "../produksi-jahit/queries";
 import {
   createBatches,
   deleteBatchAndProduct,
@@ -51,10 +53,14 @@ export function useUpdateBatchMutation() {
       shared,
     }: {
       payload: UpdateBatchPayload;
-      extraEntries?: unknown;
-      shared?: unknown;
+      extraEntries?: BatchEntryInput[] | null;
+      shared?: SharedBatchFields;
     }) => updateBatch(payload, extraEntries, shared),
-    onSuccess: () => qc.invalidateQueries({ queryKey: produksiRecordKeys.batches }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: produksiRecordKeys.batches });
+      qc.invalidateQueries({ queryKey: jahitCardsKeys.all });
+      qc.invalidateQueries({ queryKey: cmtJahitKirimKeys.all });
+    },
   });
 }
 
