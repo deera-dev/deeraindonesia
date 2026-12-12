@@ -1,22 +1,32 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { fmtRp } from "../../../shared/lib/format";
+import type { Karyawan } from "../../karyawan/schema";
 import { useDeleteFinishing, useFinishing } from "../hooks";
+import type { FinishingItem } from "../schema";
 import FinishingForm from "./FinishingForm";
 import FinishingStockModal from "./FinishingStockModal";
 import TabHeader from "./TabHeader";
-import TotalBar from "./TotalBar";
 
-export default function TabFinishing({ gajianId, karyawanList }) {
+export default function TabFinishing({
+  gajianId,
+  karyawanList,
+}: {
+  gajianId: string;
+  karyawanList: Karyawan[];
+}) {
   const { record, loading } = useFinishing(gajianId);
   const deleteFinishing = useDeleteFinishing();
   const [showForm, setShowForm] = useState(false);
-  const [reconcile, setReconcile] = useState(null);
+  const [reconcile, setReconcile] = useState<{
+    items: FinishingItem[];
+    gajianFinishingId: string | null;
+  } | null>(null);
   const isCreate = !record;
 
   async function handleDelete() {
     if (!confirm("Hapus data finishing?")) return;
-    await deleteFinishing(record.id);
+    await deleteFinishing(record!.id);
     toast.success("Data finishing dihapus.");
   }
 

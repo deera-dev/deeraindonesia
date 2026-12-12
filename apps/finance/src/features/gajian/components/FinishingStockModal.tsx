@@ -7,6 +7,12 @@ import {
   useLoadFinishingReconciliation,
   useProdukList,
 } from "../hooks";
+import type {
+  FinishingItem,
+  KodeReconciliation,
+  ReconciliationRow,
+  StockIntakeRow,
+} from "../schema";
 import {
   autoSelectIfSingle,
   isReconciliationRowValid,
@@ -18,10 +24,28 @@ import {
 import { AutoKodeSummary } from "./AutoKodeSummary";
 import { Modal } from "./Modal";
 
-function RowEditor({ row, sizeOptions, warnaOptions, editable, invalid, onChange, onRemove }) {
+interface RowEditorProps {
+  row: ReconciliationRow;
+  sizeOptions: string[];
+  warnaOptions: string[];
+  editable: boolean;
+  invalid: boolean;
+  onChange: (row: ReconciliationRow) => void;
+  onRemove: (() => void) | null;
+}
+
+function RowEditor({
+  row,
+  sizeOptions,
+  warnaOptions,
+  editable,
+  invalid,
+  onChange,
+  onRemove,
+}: RowEditorProps) {
   const [qtyDraft, setQtyDraft] = useState(row.cardId ? String(row.qtyKartu) : "");
 
-  function handleQtyChange(raw) {
+  function handleQtyChange(raw: string) {
     setQtyDraft(raw);
     onChange({ ...row, qtyKartu: raw === "" ? 0 : raw });
   }
@@ -111,15 +135,25 @@ function RowEditor({ row, sizeOptions, warnaOptions, editable, invalid, onChange
   );
 }
 
-export default function FinishingStockModal({ items, gajianFinishingId, onClose }) {
+interface FinishingStockModalProps {
+  items: FinishingItem[];
+  gajianFinishingId: string | null;
+  onClose: () => void;
+}
+
+export default function FinishingStockModal({
+  items,
+  gajianFinishingId,
+  onClose,
+}: FinishingStockModalProps) {
   const { user } = useAuth();
   const { produkList } = useProdukList();
   const loadReconciliation = useLoadFinishingReconciliation();
   const { apply, applying } = useApplyFinishingStockIntake();
 
   const [loading, setLoading] = useState(true);
-  const [kodeStates, setKodeStates] = useState({});
-  const [expanded, setExpanded] = useState({});
+  const [kodeStates, setKodeStates] = useState<Record<string, KodeReconciliation>>({});
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     let cancelled = false;
@@ -128,7 +162,7 @@ export default function FinishingStockModal({ items, gajianFinishingId, onClose 
         const result = await loadReconciliation(items);
         if (!cancelled) setKodeStates(result);
       } catch (err) {
-        if (!cancelled) toast.error("Gagal memuat data rekonsiliasi: " + err.message);
+        if (!cancelled) toast.error("Gagal memuat data rekonsiliasi: " + (err as Error).message);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -139,22 +173,22 @@ export default function FinishingStockModal({ items, gajianFinishingId, onClose 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function updateRow(kode, index, nextRow) {
+  function updateRow(kode: string, index: number, nextRow: ReconciliationRow) {
     setKodeStates((prev) => {
-      const state = prev[kode];
+      const state = prev[kode]!;
       const recalced = recalcReconciliationRow(nextRow, state.soldRows, state.stokRows);
       const rows = state.rows.map((r, i) => (i === index ? recalced : r));
       return { ...prev, [kode]: { ...state, rows } };
     });
   }
 
-  function addManualRow(kode) {
+  function addManualRow(kode: string) {
     const produk = produkList.find((p) => p.kode === kode);
     const sizeOptions = resolveSizeOptions(produk);
     const warnaOptions = resolveWarnaOptions(produk);
 
     setKodeStates((prev) => {
-      const state = prev[kode];
+      const state = prev[kode]!;
       let row = newManualReconciliationRow(kode, {
         size: autoSelectIfSingle(sizeOptions),
         warna: autoSelectIfSingle(warnaOptions),
@@ -166,9 +200,9 @@ export default function FinishingStockModal({ items, gajianFinishingId, onClose 
     });
   }
 
-  function removeRow(kode, index) {
+  function removeRow(kode: string, index: number) {
     setKodeStates((prev) => {
-      const state = prev[kode];
+      const state = prev[kode]!;
       return { ...prev, [kode]: { ...state, rows: state.rows.filter((_, i) => i !== index) } };
     });
   }
@@ -191,7 +225,7 @@ export default function FinishingStockModal({ items, gajianFinishingId, onClose 
     const rows = Object.values(kodeStates).flatMap((s) => s.rows.filter((r) => r.size && r.warna));
     try {
       await apply({
-        rows,
+        rows: rows as StockIntakeRow[],
         gajianFinishingId,
         userEmail: user?.email,
         userName: user?.user_metadata?.full_name ?? user?.email,
@@ -199,7 +233,7 @@ export default function FinishingStockModal({ items, gajianFinishingId, onClose 
       toast.success("Stok Gudang berhasil disinkronkan.");
       onClose();
     } catch (err) {
-      toast.error("Gagal update stok: " + err.message);
+      toast.error("Gagal update stok: " + (err as Error).message);
     }
   }
 
@@ -208,7 +242,7 @@ export default function FinishingStockModal({ items, gajianFinishingId, onClose 
     0,
   );
 
-  function hasInvalidRow(state) {
+  function hasInvalidRow(state: KodeReconciliation) {
     if (produkList.length === 0) return false;
     const produk = produkList.find((p) => p.kode === state.kode);
     return state.rows.some((r) => r.size && r.warna && !isReconciliationRowValid(r, produk));
@@ -246,15 +280,17 @@ export default function FinishingStockModal({ items, gajianFinishingId, onClose 
               const produk = produkList.find((p) => p.kode === state.kode);
               const sizeOptions = resolveSizeOptions(produk);
               const warnaOptions = resolveWarnaOptions(produk);
-              const invalidRow = (r) =>
+              const invalidRow = (r: ReconciliationRow) =>
                 produkList.length > 0 && !isReconciliationRowValid(r, produk);
               const kodeInvalid = hasInvalidRow(state);
-              if (!state.mismatch && !kodeInvalid && !expanded[state.kode]) {
+              if (!state.mismatch && !kodeInvalid && !expanded[state.kode as string]) {
                 return (
                   <AutoKodeSummary
                     key={state.kode}
                     state={state}
-                    onEdit={() => setExpanded((prev) => ({ ...prev, [state.kode]: true }))}
+                    onEdit={() =>
+                      setExpanded((prev) => ({ ...prev, [state.kode as string]: true }))
+                    }
                   />
                 );
               }
@@ -293,14 +329,14 @@ export default function FinishingStockModal({ items, gajianFinishingId, onClose 
                         warnaOptions={warnaOptions}
                         editable={!row.cardId || invalidRow(row)}
                         invalid={invalidRow(row)}
-                        onChange={(next) => updateRow(state.kode, i, next)}
-                        onRemove={!row.cardId ? () => removeRow(state.kode, i) : null}
+                        onChange={(next) => updateRow(state.kode as string, i, next)}
+                        onRemove={!row.cardId ? () => removeRow(state.kode as string, i) : null}
                       />
                     ))}
                   </div>
                   <button
                     type="button"
-                    onClick={() => addManualRow(state.kode)}
+                    onClick={() => addManualRow(state.kode as string)}
                     className="font-editorial text-xs tracking-[0.12em] uppercase text-skin-accent-text hover:text-skin-accent-text transition"
                   >
                     + Tambah baris manual

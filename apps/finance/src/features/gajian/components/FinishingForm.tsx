@@ -1,8 +1,10 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
+import type { Karyawan } from "../../karyawan/schema";
 import { useFinanceConfig } from "../../pengaturan/hooks";
 import { useKancingHppMap, useProdukList, useProduksiTotalMap, useSaveFinishing } from "../hooks";
+import type { FinishingItem, GajiFinishing, NumLike } from "../schema";
 import {
   calcFinishingPerPcs,
   calcKancingQty,
@@ -15,7 +17,25 @@ import {
 import { Modal, ModalFooter } from "./Modal";
 import TotalBar from "./TotalBar";
 
-function deriveItem(it, kancingHppByKode = {}) {
+interface FinishingDraft {
+  _o?: FinishingItem;
+  kode_produk: string;
+  nama_produk: string;
+  jumlah: string;
+  kancing_per_pcs: string;
+  pakai_lubang: boolean;
+  lubang_per_pcs: string;
+}
+
+interface FinishingFormProps {
+  gajianId: string;
+  initial?: GajiFinishing | null;
+  karyawanList: Karyawan[];
+  onSave: (result: { items: FinishingItem[]; gajianFinishingId: string | null }) => void;
+  onClose: () => void;
+}
+
+function deriveItem(it: FinishingDraft, kancingHppByKode: Record<string, NumLike> = {}) {
   const jumlah = it.jumlah !== "" ? Number(it.jumlah) || 0 : Number(it._o?.jumlah) || 0;
   const kode = it.kode_produk || it._o?.kode_produk || "";
   const kancingPerPcs =
@@ -37,7 +57,13 @@ function deriveItem(it, kancingHppByKode = {}) {
   };
 }
 
-export default function FinishingForm({ gajianId, initial, karyawanList, onSave, onClose }) {
+export default function FinishingForm({
+  gajianId,
+  initial,
+  karyawanList,
+  onSave,
+  onClose,
+}: FinishingFormProps) {
   const { config: cfg } = useFinanceConfig();
   const { produkList } = useProdukList();
   const saveFinishing = useSaveFinishing();
@@ -47,7 +73,7 @@ export default function FinishingForm({ gajianId, initial, karyawanList, onSave,
   const finishingKaryawan = karyawanList.filter((k) => k.tim === "finishing");
   const [karyawanId, setKaryawanId] = useState(initial?.karyawan_id ?? "");
 
-  const [items, setItems] = useState(
+  const [items, setItems] = useState<FinishingDraft[]>(
     initial?.items?.length
       ? initial.items.map((it) => ({
           _o: it,
@@ -65,7 +91,7 @@ export default function FinishingForm({ gajianId, initial, karyawanList, onSave,
   const [showManual, setShowManual] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const setItem = (i, k, v) =>
+  const setItem = <K extends keyof FinishingDraft>(i: number, k: K, v: FinishingDraft[K]) =>
     setItems((p) => p.map((it, idx) => (idx === i ? { ...it, [k]: v } : it)));
 
   const perPcs = calcFinishingPerPcs(cfg);
@@ -74,7 +100,7 @@ export default function FinishingForm({ gajianId, initial, karyawanList, onSave,
   const total = sistemFinishing + (Number(manualJumlah) || 0);
   const breakdown = summarizeFinishingItems(derivedItems, cfg);
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!karyawanId) {
       toast.error("Pilih karyawan.");
@@ -94,7 +120,7 @@ export default function FinishingForm({ gajianId, initial, karyawanList, onSave,
       toast.success("Data Finishing disimpan.");
       onSave({ items: payload.items, gajianFinishingId });
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     } finally {
       setSaving(false);
     }
@@ -152,7 +178,7 @@ export default function FinishingForm({ gajianId, initial, karyawanList, onSave,
 
           <div className="space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0 md:items-start">
             {items.map((it, i) => {
-              const d = derivedItems[i];
+              const d = derivedItems[i]!;
               const subtotal =
                 d.jumlah * perPcs +
                 d.kancing_qty * cfg.tarif_kancing +

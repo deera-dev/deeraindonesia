@@ -260,7 +260,7 @@ export interface ReconciliationRow {
   kode: string | undefined;
   size: string;
   warna: string;
-  qtyKartu: number | "";
+  qtyKartu: number | string;
   cardId: string | null;
   cmtKirimId?: string | null;
   qtyKartuPlaceholder: number;

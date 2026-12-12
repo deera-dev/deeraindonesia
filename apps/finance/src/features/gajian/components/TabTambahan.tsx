@@ -2,10 +2,17 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import { useRingkasanValues, useSaveGajianRequest } from "../hooks";
+import type { GajianMinggu, TambahanItem } from "../schema";
 import { BELI_GAS_AMOUNT, buildKasbonDeductionsPayload, cleanTambahan } from "../utils";
 import RingkasanTotals from "./RingkasanTotals";
 
-export default function TabTambahan({ gajianId, gajian }) {
+export default function TabTambahan({
+  gajianId,
+  gajian,
+}: {
+  gajianId: string;
+  gajian: GajianMinggu;
+}) {
   const v = useRingkasanValues(gajianId, gajian);
   const saveGajianRequest = useSaveGajianRequest();
   const [saving, setSaving] = useState(false);
@@ -32,7 +39,7 @@ export default function TabTambahan({ gajianId, gajian }) {
     clearDraft,
   } = v;
 
-  const setTamb = (i, k, val) =>
+  const setTamb = (i: number, k: keyof TambahanItem, val: string) =>
     setTambahan((p) => p.map((it, idx) => (idx === i ? { ...it, [k]: val } : it)));
 
   async function handleSaveRequest() {
@@ -47,7 +54,7 @@ export default function TabTambahan({ gajianId, gajian }) {
       clearDraft();
       toast.success("Draft disimpan.");
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     } finally {
       setSaving(false);
     }
@@ -152,7 +159,7 @@ export default function TabTambahan({ gajianId, gajian }) {
                 />
                 <input
                   type="number"
-                  value={it.jumlah}
+                  value={it.jumlah ?? ""}
                   onChange={(e) => setTamb(i, "jumlah", e.target.value)}
                   placeholder="Rp"
                   className={inputCls + " w-32"}
