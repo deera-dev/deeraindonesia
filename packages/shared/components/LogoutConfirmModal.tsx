@@ -2,7 +2,17 @@
 // button keluar dipencet" — sebelumnya tombol Keluar di admin & pos langsung
 // signOut() tanpa konfirmasi, rawan ke-klik tidak sengaja. Dipakai bareng
 // oleh apps/admin & apps/pos (bukan window.confirm, lihat CLAUDE.md §13).
-export default function LogoutConfirmModal({ open, onConfirm, onCancel, loading }) {
+export default function LogoutConfirmModal({
+  open,
+  onConfirm,
+  onCancel,
+  loading,
+}: {
+  open: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+  loading?: boolean;
+}) {
   if (!open) return null;
 
   return (

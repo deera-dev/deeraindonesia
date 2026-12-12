@@ -1,8 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
-export default function ScaleToFitPreview({ contentWidth, children }) {
-  const outerRef = useRef(null);
-  const innerRef = useRef(null);
+export default function ScaleToFitPreview({
+  contentWidth,
+  children,
+}: {
+  contentWidth: number;
+  children?: ReactNode;
+}) {
+  const outerRef = useRef<HTMLDivElement | null>(null);
+  const innerRef = useRef<HTMLDivElement | null>(null);
   const [scale, setScale] = useState(1);
   const [naturalHeight, setNaturalHeight] = useState(0);
 

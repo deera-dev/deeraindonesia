@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { type InputHTMLAttributes, useState } from "react";
 
-export default function PasswordInput({ className = "", ...props }) {
+export default function PasswordInput({
+  className = "",
+  ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
   const [visible, setVisible] = useState(false);
 
   return (
