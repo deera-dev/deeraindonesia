@@ -1,12 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import React from "react";
-import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("react-router-dom", async () => {
-  const actual = await vi.importActual("react-router-dom");
-  return { ...actual, BrowserRouter: ({ children }) => <>{children}</> };
-});
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@deera/shared/features/auth/hooks", () => ({
   useAuth: vi.fn(() => ({ user: { email: "u@u.com" }, loading: false })),
@@ -33,14 +27,17 @@ vi.mock("./shared/components/ProtectedRoute", () => ({
 
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import App from "./App";
+import { router } from "./router";
 
-function renderApp(path = "/") {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <App />
-    </MemoryRouter>,
-  );
+async function renderApp(path = "/") {
+  const result = render(<App />);
+  await router.navigate({ to: path });
+  return result;
 }
+
+afterEach(async () => {
+  await router.navigate({ to: "/" });
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -48,40 +45,40 @@ beforeEach(() => {
 });
 
 describe("App routing", () => {
-  it("renders DashboardPage at /", () => {
-    renderApp("/");
-    expect(screen.getByTestId("dashboard-page")).toBeInTheDocument();
+  it("renders DashboardPage at /", async () => {
+    await renderApp("/");
+    expect(await screen.findByTestId("dashboard-page")).toBeInTheDocument();
   });
-  it("renders LoginPage at /login", () => {
-    renderApp("/login");
-    expect(screen.getByTestId("login-page")).toBeInTheDocument();
+  it("renders LoginPage at /login", async () => {
+    await renderApp("/login");
+    expect(await screen.findByTestId("login-page")).toBeInTheDocument();
   });
-  it("renders KaryawanPage at /karyawan", () => {
-    renderApp("/karyawan");
-    expect(screen.getByTestId("karyawan-page")).toBeInTheDocument();
+  it("renders KaryawanPage at /karyawan", async () => {
+    await renderApp("/karyawan");
+    expect(await screen.findByTestId("karyawan-page")).toBeInTheDocument();
   });
-  it("renders GajianListPage at /gajian", () => {
-    renderApp("/gajian");
-    expect(screen.getByTestId("gajian-list-page")).toBeInTheDocument();
+  it("renders GajianListPage at /gajian", async () => {
+    await renderApp("/gajian");
+    expect(await screen.findByTestId("gajian-list-page")).toBeInTheDocument();
   });
-  it("renders GajianDetailPage at /gajian/:id", () => {
-    renderApp("/gajian/g1");
-    expect(screen.getByTestId("gajian-detail-page")).toBeInTheDocument();
+  it("renders GajianDetailPage at /gajian/:id", async () => {
+    await renderApp("/gajian/g1");
+    expect(await screen.findByTestId("gajian-detail-page")).toBeInTheDocument();
   });
-  it("renders KasbonPage at /kasbon", () => {
-    renderApp("/kasbon");
-    expect(screen.getByTestId("kasbon-page")).toBeInTheDocument();
+  it("renders KasbonPage at /kasbon", async () => {
+    await renderApp("/kasbon");
+    expect(await screen.findByTestId("kasbon-page")).toBeInTheDocument();
   });
-  it("renders PettycashPage at /pettycash", () => {
-    renderApp("/pettycash");
-    expect(screen.getByTestId("pettycash-page")).toBeInTheDocument();
+  it("renders PettycashPage at /pettycash", async () => {
+    await renderApp("/pettycash");
+    expect(await screen.findByTestId("pettycash-page")).toBeInTheDocument();
   });
-  it("renders PengaturanPage at /pengaturan", () => {
-    renderApp("/pengaturan");
-    expect(screen.getByTestId("pengaturan-page")).toBeInTheDocument();
+  it("renders PengaturanPage at /pengaturan", async () => {
+    await renderApp("/pengaturan");
+    expect(await screen.findByTestId("pengaturan-page")).toBeInTheDocument();
   });
-  it("redirects unknown routes to /", () => {
-    renderApp("/unknown-route");
-    expect(screen.getByTestId("dashboard-page")).toBeInTheDocument();
+  it("redirects unknown routes to /", async () => {
+    await renderApp("/unknown-route");
+    expect(await screen.findByTestId("dashboard-page")).toBeInTheDocument();
   });
 });

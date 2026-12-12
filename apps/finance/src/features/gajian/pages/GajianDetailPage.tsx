@@ -1,5 +1,5 @@
+import { useNavigate, useParams } from "@tanstack/react-router";
 import { type ComponentType, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { fmtTanggalPendek } from "../../../shared/lib/format";
 import { useKaryawanAktif } from "../../karyawan";
@@ -34,7 +34,7 @@ const TAB_COMPONENTS: Record<string, ComponentType<TabProps>> = {
 };
 
 export default function GajianDetailPage() {
-  const { id } = useParams();
+  const { id } = useParams({ from: "/gajian/$id" });
   const navigate = useNavigate();
   const { gajian, loading } = useGajianDetail(id);
   const { karyawan: karyawanList } = useKaryawanAktif();
@@ -61,7 +61,7 @@ export default function GajianDetailPage() {
         {gajian.status}
       </span>
       <button
-        onClick={() => navigate("/gajian")}
+        onClick={() => navigate({ to: "/gajian" })}
         className="font-editorial text-xs text-skin-text3 hover:text-skin-text transition whitespace-nowrap"
       >
         ← Kembali
@@ -100,13 +100,13 @@ export default function GajianDetailPage() {
           </div>
 
           <div>
-            <TabComponent gajianId={id!} karyawanList={karyawanList} gajian={gajian} />
+            <TabComponent gajianId={id} karyawanList={karyawanList} gajian={gajian} />
           </div>
         </div>
 
         {showRingkasanPanel && (
           <div className="hidden md:block md:sticky md:top-20">
-            <TabRingkasan gajianId={id!} gajian={gajian} compact />
+            <TabRingkasan gajianId={id} gajian={gajian} compact />
           </div>
         )}
       </div>

@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "@tanstack/react-router";
 import { NAV_ITEMS } from "./FinanceBottomNav";
 
 export default function FinanceSidebar() {

@@ -1,12 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
-import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("react-router-dom", async () => {
-  const actual = await vi.importActual("react-router-dom");
-  return { ...actual, useNavigate: vi.fn(() => vi.fn()) };
-});
+vi.mock("@tanstack/react-router", () => ({
+  useNavigate: vi.fn(() => vi.fn()),
+}));
 vi.mock("../../../shared/components/FinanceLayout", () => ({
   default: ({ children, title }) => (
     <div>
@@ -50,7 +48,7 @@ vi.mock("../components/GajianRecentCard", () => ({
   ),
 }));
 
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@tanstack/react-router";
 import { useDashboardStats } from "../hooks";
 import DashboardPage from "./DashboardPage";
 
@@ -58,9 +56,9 @@ function renderPage() {
   const navigate = vi.fn();
   useNavigate.mockReturnValue(navigate);
   render(
-    <MemoryRouter>
+    <>
       <DashboardPage />
-    </MemoryRouter>,
+    </>,
   );
   return { navigate };
 }
@@ -122,37 +120,37 @@ describe("DashboardPage", () => {
   it("navigates to /pettycash on Isi Ulang click", () => {
     const { navigate } = renderPage();
     fireEvent.click(screen.getByTestId("stat-Isi Ulang"));
-    expect(navigate).toHaveBeenCalledWith("/pettycash");
+    expect(navigate).toHaveBeenCalledWith({ to: "/pettycash" });
   });
 
   it("navigates to /pettycash on Pengeluaran click", () => {
     const { navigate } = renderPage();
     fireEvent.click(screen.getByTestId("stat-Pengeluaran"));
-    expect(navigate).toHaveBeenCalledWith("/pettycash");
+    expect(navigate).toHaveBeenCalledWith({ to: "/pettycash" });
   });
 
   it("navigates to /pettycash on Saldo Petty Cash click", () => {
     const { navigate } = renderPage();
     fireEvent.click(screen.getByTestId("stat-Saldo Petty Cash"));
-    expect(navigate).toHaveBeenCalledWith("/pettycash");
+    expect(navigate).toHaveBeenCalledWith({ to: "/pettycash" });
   });
 
   it("navigates to /kasbon on kasbon click", () => {
     const { navigate } = renderPage();
     fireEvent.click(screen.getByTestId("stat-Total Sisa Kasbon"));
-    expect(navigate).toHaveBeenCalledWith("/kasbon");
+    expect(navigate).toHaveBeenCalledWith({ to: "/kasbon" });
   });
 
   it("navigates to /gajian on Gajian Baru click", () => {
     const { navigate } = renderPage();
     fireEvent.click(screen.getByText("+ Gajian Baru"));
-    expect(navigate).toHaveBeenCalledWith("/gajian");
+    expect(navigate).toHaveBeenCalledWith({ to: "/gajian" });
   });
 
   it("navigates to /pettycash on Petty Cash quick action click", () => {
     const { navigate } = renderPage();
     fireEvent.click(screen.getByText("Petty Cash"));
-    expect(navigate).toHaveBeenCalledWith("/pettycash");
+    expect(navigate).toHaveBeenCalledWith({ to: "/pettycash" });
   });
 
   it("navigates to /gajian/:id on gajian card click", () => {
@@ -167,6 +165,6 @@ describe("DashboardPage", () => {
     });
     const { navigate } = renderPage();
     fireEvent.click(screen.getByTestId("gajian-g1"));
-    expect(navigate).toHaveBeenCalledWith("/gajian/g1");
+    expect(navigate).toHaveBeenCalledWith({ to: "/gajian/$id", params: { id: "g1" } });
   });
 });

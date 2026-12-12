@@ -1,5 +1,5 @@
+import { Link, useLocation } from "@tanstack/react-router";
 import type { ComponentType } from "react";
-import { Link, useLocation } from "react-router-dom";
 
 interface IconProps {
   active: boolean;
@@ -128,7 +128,7 @@ function IconPengaturan({ active }: IconProps) {
 }
 
 export const NAV_ITEMS: {
-  to: string;
+  to: "/" | "/gajian" | "/kasbon" | "/pettycash" | "/karyawan" | "/pengaturan";
   exact: boolean;
   label: string;
   Icon: ComponentType<IconProps>;
