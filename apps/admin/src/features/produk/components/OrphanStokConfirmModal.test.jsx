@@ -1,20 +1,30 @@
-import React from "react";
-import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import React from "react";
+import { describe, expect, it, vi } from "vitest";
 import OrphanStokConfirmModal from "./OrphanStokConfirmModal";
 
 describe("OrphanStokConfirmModal", () => {
   it("returns null saat entries kosong", () => {
     const { container } = render(
-      <OrphanStokConfirmModal entries={[]} onConfirm={() => {}} onCancel={() => {}} loading={false} />,
+      <OrphanStokConfirmModal
+        entries={[]}
+        onConfirm={() => {}}
+        onCancel={() => {}}
+        loading={false}
+      />,
     );
     expect(container.firstChild).toBeNull();
   });
 
   it("returns null saat entries null", () => {
     const { container } = render(
-      <OrphanStokConfirmModal entries={null} onConfirm={() => {}} onCancel={() => {}} loading={false} />,
+      <OrphanStokConfirmModal
+        entries={null}
+        onConfirm={() => {}}
+        onCancel={() => {}}
+        loading={false}
+      />,
     );
     expect(container.firstChild).toBeNull();
   });
@@ -22,7 +32,10 @@ describe("OrphanStokConfirmModal", () => {
   it("menampilkan tiap warna + qty-nya, dan total keseluruhan", () => {
     render(
       <OrphanStokConfirmModal
-        entries={[["BURGUNDY", 8], ["COKLAT MUDA", 8]]}
+        entries={[
+          ["BURGUNDY", 8],
+          ["COKLAT MUDA", 8],
+        ]}
         onConfirm={() => {}}
         onCancel={() => {}}
         loading={false}
@@ -37,7 +50,12 @@ describe("OrphanStokConfirmModal", () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
     render(
-      <OrphanStokConfirmModal entries={[["BURGUNDY", 8]]} onConfirm={onConfirm} onCancel={() => {}} loading={false} />,
+      <OrphanStokConfirmModal
+        entries={[["BURGUNDY", 8]]}
+        onConfirm={onConfirm}
+        onCancel={() => {}}
+        loading={false}
+      />,
     );
     await user.click(screen.getByText("Ya, Hapus & Simpan"));
     expect(onConfirm).toHaveBeenCalledTimes(1);
@@ -47,7 +65,12 @@ describe("OrphanStokConfirmModal", () => {
     const user = userEvent.setup();
     const onCancel = vi.fn();
     const { container } = render(
-      <OrphanStokConfirmModal entries={[["BURGUNDY", 8]]} onConfirm={() => {}} onCancel={onCancel} loading={false} />,
+      <OrphanStokConfirmModal
+        entries={[["BURGUNDY", 8]]}
+        onConfirm={() => {}}
+        onCancel={onCancel}
+        loading={false}
+      />,
     );
     await user.click(screen.getByText("Batal"));
     await user.click(screen.getByText("✕"));
@@ -57,7 +80,12 @@ describe("OrphanStokConfirmModal", () => {
 
   it("menampilkan 'Menyimpan...' & disable tombol saat loading", () => {
     render(
-      <OrphanStokConfirmModal entries={[["BURGUNDY", 8]]} onConfirm={() => {}} onCancel={() => {}} loading={true} />,
+      <OrphanStokConfirmModal
+        entries={[["BURGUNDY", 8]]}
+        onConfirm={() => {}}
+        onCancel={() => {}}
+        loading={true}
+      />,
     );
     expect(screen.getByText("Menyimpan...")).toBeInTheDocument();
     expect(screen.getByText("Menyimpan...")).toBeDisabled();

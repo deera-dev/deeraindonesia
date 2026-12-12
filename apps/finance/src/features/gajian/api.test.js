@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@deera/shared/lib/supabase", () => {
   const chain = {};
@@ -23,45 +23,45 @@ vi.mock("@deera/shared/lib/supabase", () => {
 
 import { supabase } from "@deera/shared/lib/supabase";
 import {
-  fetchGajianList,
-  fetchGajianDetail,
+  applyFinishingStockIntake,
   createGajianPeriode,
-  deleteGajianPeriode,
-  saveGajianRequest,
-  finalizeGajian,
-  fetchGajianTotals,
-  fetchKaryawanIdsInGajian,
-  fetchPotong,
-  savePotong,
-  deletePotong,
-  fetchJahit,
-  saveJahit,
-  deleteJahit,
-  fetchJahitCardById,
-  fetchFinishing,
-  saveFinishing,
-  deleteFinishing,
-  fetchFinishingForRincian,
-  fetchQC,
-  saveQC,
-  deleteQC,
-  fetchKreatif,
-  saveKreatif,
-  deleteKreatif,
-  fetchCmt,
-  saveCmt,
   deleteCmt,
+  deleteFinishing,
+  deleteGajianPeriode,
+  deleteJahit,
+  deleteKreatif,
+  deletePotong,
+  deleteQC,
+  fetchCmt,
+  fetchFinishing,
+  fetchFinishingForRincian,
+  fetchGajianDetail,
+  fetchGajianList,
+  fetchGajianTotals,
+  fetchJahit,
+  fetchJahitCardById,
+  fetchKancingHppByKode,
+  fetchKaryawanIdsInGajian,
+  fetchKreatif,
+  fetchPendingCmtSetoran,
+  fetchPotong,
   fetchProdukList,
+  fetchProduksiTotalByKode,
+  fetchQC,
+  fetchStokMasukLogByKode,
   fetchUpahJahitByKode,
   fetchUpahJahitHistoryByKode,
-  fetchProduksiTotalByKode,
-  fetchKancingHppByKode,
+  finalizeGajian,
   loadFinishingReconciliation,
-  applyFinishingStockIntake,
-  fetchStokMasukLogByKode,
+  saveCmt,
+  saveFinishing,
+  saveGajianRequest,
+  saveJahit,
+  saveKreatif,
+  savePotong,
+  saveQC,
   syncJahitCardsFromGajian,
   syncKancingHppFromFinishing,
-  fetchPendingCmtSetoran,
   syncPendingCmtIntoGajian,
 } from "./api";
 
@@ -354,7 +354,11 @@ describe("deleteFinishing", () => {
 
 describe("fetchFinishingForRincian", () => {
   it("returns array of finishing rows", async () => {
-    chain.then = (resolve) => resolve({ data: [{ karyawan: { nama: "OM RUDI" }, total_upah: 100000, items: [] }], error: null });
+    chain.then = (resolve) =>
+      resolve({
+        data: [{ karyawan: { nama: "OM RUDI" }, total_upah: 100000, items: [] }],
+        error: null,
+      });
     const res = await fetchFinishingForRincian("g1");
     expect(res).toHaveLength(1);
     expect(supabase.from).toHaveBeenCalledWith("gaji_finishing");

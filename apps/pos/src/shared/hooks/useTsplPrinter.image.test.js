@@ -1,13 +1,18 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../lib/tsplImage", async (importOriginal) => ({
   ...(await importOriginal()),
   dataUrlToGray: vi.fn(async () => ({ gray: new Uint8Array(16 * 4).fill(255), w: 16, h: 4 })),
 }));
 
-import { useTsplPrinter, writeBleFast, FAST_CHUNK_START, disconnectPrinter } from "./useTsplPrinter";
 import { dataUrlToGray } from "../lib/tsplImage";
+import {
+  disconnectPrinter,
+  FAST_CHUNK_START,
+  useTsplPrinter,
+  writeBleFast,
+} from "./useTsplPrinter";
 
 function makeChar(props = { writeWithoutResponse: true, write: true }, failOver = Infinity) {
   const writes = [];
@@ -187,7 +192,10 @@ describe("useTsplPrinter.printImageBle", () => {
       device: { id: "dev-1", gatt: { connected: true, disconnect: vi.fn() } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    const requestDevice = vi.fn(async () => ({ id: "dev-1", gatt: { connect: async () => server } }));
+    const requestDevice = vi.fn(async () => ({
+      id: "dev-1",
+      gatt: { connect: async () => server },
+    }));
     navigator.bluetooth = { requestDevice };
     const { result } = renderHook(() => useTsplPrinter());
     for (let i = 0; i < 2; i++) {
@@ -411,7 +419,10 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
     };
     const { result } = renderHook(() => useTsplPrinter());
     await act(async () => {
-      await result.current.printImageBle("data:image/png;base64,abc", { algorithm: "binary", protocol: "escpos" });
+      await result.current.printImageBle("data:image/png;base64,abc", {
+        algorithm: "binary",
+        protocol: "escpos",
+      });
     });
     const sent = Array.from(char.sent);
     const hasEscDollar = sent.some((b, i) => b === 0x1b && sent[i + 1] === 0x24);
@@ -629,7 +640,11 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
     // Paket harus > 128 biar ada minimal 1 titik sinkron yg kena diuji —
     // gambar gelap besar (800x300) ~2014B/180B ≈ 167 paket utk kasus lama
     // (20 baris) cuma ~12 paket, kurang dari 128.
-    dataUrlToGray.mockResolvedValueOnce({ gray: new Uint8Array(800 * 300).fill(0), w: 800, h: 300 });
+    dataUrlToGray.mockResolvedValueOnce({
+      gray: new Uint8Array(800 * 300).fill(0),
+      w: 800,
+      h: 300,
+    });
     const withoutResp = vi.fn(async () => {});
     const withResp = vi.fn(async () => {});
     const char = {

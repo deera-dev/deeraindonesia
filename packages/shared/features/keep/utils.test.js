@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { aggregateKeepQtyByKode, aggregateKeepQtyByKodeSizeWarna } from "./utils";
 
 const items = [
@@ -55,7 +55,14 @@ describe("aggregateKeepQtyByKodeSizeWarna", () => {
 
   it("entri warna dgn qty 0/negatif tidak dimasukkan", () => {
     const result = aggregateKeepQtyByKodeSizeWarna([
-      { kode: "D-01-ABC", size: "Midi", warna: [{ nama: "HITAM", qty: 0 }, { nama: "MERAH", qty: -1 }] },
+      {
+        kode: "D-01-ABC",
+        size: "Midi",
+        warna: [
+          { nama: "HITAM", qty: 0 },
+          { nama: "MERAH", qty: -1 },
+        ],
+      },
     ]);
     expect(result).toEqual({});
   });

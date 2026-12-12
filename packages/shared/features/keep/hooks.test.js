@@ -1,9 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryWrapper } from "../../../../test/helpers/renderWithProviders";
 
 const useActiveKeepItemsQuery = vi.fn();
-vi.mock("./queries", () => ({ useActiveKeepItemsQuery: (...args) => useActiveKeepItemsQuery(...args) }));
+vi.mock("./queries", () => ({
+  useActiveKeepItemsQuery: (...args) => useActiveKeepItemsQuery(...args),
+}));
 
 const { useKeepQtyByKode, useKeepQtyDetail } = await import("./hooks");
 

@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { signOut, displayName } from "@deera/shared/features/auth/hooks";
-import ThemeToggle from "@deera/shared/components/ThemeToggle";
 import LogoutConfirmModal from "@deera/shared/components/LogoutConfirmModal";
+import ThemeToggle from "@deera/shared/components/ThemeToggle";
+import { displayName, signOut } from "@deera/shared/features/auth/hooks";
+import { useState } from "react";
 
 export default function AppHeader({
   user,
