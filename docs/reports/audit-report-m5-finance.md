@@ -95,10 +95,38 @@ dibangun ulang dari repo, tabel-tabel ini hilang. Usulan: tulis migrasi
 1. ✅ Fondasi TS (`tsconfig.json`, `typecheck`) + lapisan data
    `pengaturan`, `karyawan`, `pettycash`, `kasbon`, `dashboard/hooks`,
    `shared/lib/format` ke TS. Perilaku sama persis, test tidak diubah.
-2. Lapisan data `gajian` (`api`, `queries`, `hooks`, `utils`, `store`) ke TS.
-3. Komponen per fitur ke `.tsx` (kecil dulu: auth, dashboard, karyawan,
-   pettycash, kasbon, pengaturan, lalu gajian), `App.tsx`, `main.tsx`.
-4. Butuh persetujuan Denny: perbaikan tanggal (§2.4), RPC atomik (§2.1–2.3,
-   setelah backup jalan), migrasi snapshot (§2.5).
-5. Setelah semua TS: test ke TS, TanStack Router, Aurum, Edge Function
-   (mengikuti urutan yang sama dengan Admin).
+2. ✅ Lapisan data `gajian` (`api`, `queries`, `hooks`, `utils`, `store`) ke TS.
+3. ✅ Komponen per fitur ke `.tsx`, `App.tsx`, `main.tsx`, barrel `index.ts`.
+   Sisa `.js/.jsx` di `apps/finance/src` hanya file test (sama seperti
+   Catalog dan Studio, yang test-nya juga masih `.jsx`).
+4. ✅ TanStack Router (ganti `react-router-dom`), pola sama dengan Catalog:
+   `src/router.tsx` + `RouterProvider`. URL dan halaman tidak berubah.
+5. Butuh persetujuan Denny: perbaikan tanggal (§2.4), ganti `confirm()`
+   (§4), RPC atomik (§2.1–2.3, setelah backup jalan), migrasi snapshot (§2.5).
+6. Aurum (mengubah tampilan, perlu persetujuan) dan Edge Function (perlu
+   deploy + tes HTTP beneran, setelah backup jalan).
+
+## 4. Cek 7 Prinsip UX (Finance, per 2026-12-12)
+
+Dicek dari kode, belum dicoba langsung oleh kasir/staff.
+
+- **Umpan balik (prinsip 4)**: 11 tombol hapus/finalisasi memakai
+  `confirm()` bawaan browser (`KasbonPage`, `PettycashPage`,
+  `PengaturanPage`, `GajianListPage`, `TabPotong`, `TabJahit`, `TabQC`,
+  `TabCmt`, `TabKreatif`, `TabFinishing`, `TabRingkasan`). `CLAUDE.md` §13
+  melarang ini karena di PWA dialognya bisa tidak muncul atau terlihat
+  asing. Pesan `"Hapus?"` di 5 tab gajian juga tidak menyebut apa yang
+  dihapus. Usulan: satu modal konfirmasi (Aurum `Modal` + `Button`
+  `danger`) yang menyebut nama barisnya.
+- **Copywriting (prinsip 7)**: 20 pesan error menampilkan pesan teknis
+  mentah (`"Gagal: " + err.message`), jadi staff bisa melihat teks bahasa
+  Inggris dari Supabase. Usulan: terjemahkan error umum (koneksi putus,
+  data dobel, tidak punya akses) jadi kalimat yang bilang apa yang harus
+  dilakukan.
+- **Navigasi (prinsip 3)**: sudah konsisten, `FinanceBottomNav` (HP) dan
+  `FinanceSidebar` (desktop) memakai daftar menu yang sama.
+- **Aksesibilitas (prinsip 6)**: belum memakai token Aurum yang sudah dicek
+  kontrasnya; ikut beres saat pindah ke Aurum.
+- **Kecepatan (prinsip 5)**: build masih satu file JS besar (peringatan
+  chunk > 500 KB). Bisa dipecah per halaman setelah Router, tanpa mengubah
+  tampilan.
