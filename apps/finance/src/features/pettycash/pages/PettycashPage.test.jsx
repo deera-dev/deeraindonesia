@@ -1,3 +1,4 @@
+import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,7 +14,8 @@ vi.mock("../../../shared/components/FinanceLayout", () => ({
     </div>
   ),
 }));
-vi.mock("../../../shared/lib/format", () => ({
+vi.mock("../../../shared/lib/format", async () => ({
+  localDateStr: (await import("@deera/shared/lib/bepUtils")).localDateStr,
   fmtRp: vi.fn((v) => `Rp${v}`),
   fmtTanggalPendek: vi.fn((v) => v || ""),
 }));
@@ -26,7 +28,7 @@ vi.mock("../components/PettycashForm", () => ({
   ),
 }));
 
-const CUR_MONTH = new Date().toISOString().slice(0, 7);
+const CUR_MONTH = localDateStr().slice(0, 7);
 
 const mockDelete = vi.fn().mockResolvedValue(undefined);
 vi.mock("../hooks", () => ({

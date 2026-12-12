@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
 import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockFinalizeMutateAsync = vi.fn();
 const mockSyncJahitCardsMutateAsync = vi.fn();
@@ -360,6 +360,35 @@ describe("useFinalizeGajian", () => {
       kasbon[0],
       expect.objectContaining({ jumlah: 50000, keterangan: expect.stringContaining("2026-09-05") }),
     );
+  });
+
+  describe("tanggal mengikuti hari lokal (WIB), bukan UTC", () => {
+    let originalTz;
+    beforeEach(() => {
+      originalTz = process.env.TZ;
+      process.env.TZ = "Asia/Jakarta";
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-11T20:00:00Z"));
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      process.env.TZ = originalTz;
+    });
+
+    it("finalize Sabtu jam 03.00 WIB mencatat tanggal Sabtu itu", async () => {
+      const { result } = renderHook(() => useFinalizeGajian(), { wrapper: w() });
+      const kasbon = [{ id: "kb1" }];
+      await result.current(gajian, {
+        totals: {},
+        pettycash: 1000,
+        tambahan: [],
+        kasbon,
+        kasbonDeductions: [{ kasbon_id: "kb1", jumlah: 50000 }],
+        totalRequest: 51000,
+      });
+      expect(mockApplyKasbonDeduction.mock.calls[0][1].tanggal).toBe("2026-12-12");
+      expect(mockSavePettycash.mock.calls[0][0].tanggal).toBe("2026-12-12");
+    });
   });
 
   it("memanggil finalize dgn payload yg benar", async () => {

@@ -1,6 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
-import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
+import { fmtRp, inputCls, labelCls, localDateStr } from "../../../shared/lib/format";
 import { usePayCicilan } from "../hooks";
 import type { Kasbon } from "../schema";
 
@@ -13,7 +13,7 @@ interface CicilanModalProps {
 export default function CicilanModal({ kasbon, onClose, onSave }: CicilanModalProps) {
   const payCicilan = usePayCicilan();
   const [jumlah, setJumlah] = useState("");
-  const [tanggal, setTanggal] = useState(new Date().toISOString().slice(0, 10));
+  const [tanggal, setTanggal] = useState(localDateStr());
   const [keterangan, setKeterangan] = useState("");
   const [saving, setSaving] = useState(false);
 

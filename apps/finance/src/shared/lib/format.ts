@@ -1,3 +1,7 @@
+import { localDateStr } from "@deera/shared/lib/bepUtils";
+
+export { localDateStr };
+
 export function fmtRp(value: number | string | null | undefined): string {
   if (value === null || value === "") return "—";
   return "Rp " + Number(value).toLocaleString("id-ID");
@@ -27,7 +31,7 @@ export function getSabtu(date: Date | string | number = new Date()): string {
   const day = d.getDay();
   const diff = (6 - day + 7) % 7;
   d.setDate(d.getDate() + diff);
-  return d.toISOString().slice(0, 10);
+  return localDateStr(d);
 }
 
 export function getSenin(date: Date | string | number = new Date()): string {
@@ -35,7 +39,7 @@ export function getSenin(date: Date | string | number = new Date()): string {
   const day = d.getDay();
   const diff = day === 0 ? -6 : 1 - day;
   d.setDate(d.getDate() + diff);
-  return d.toISOString().slice(0, 10);
+  return localDateStr(d);
 }
 
 export const inputCls =

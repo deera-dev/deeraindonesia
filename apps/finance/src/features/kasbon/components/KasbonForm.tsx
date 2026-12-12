@@ -1,6 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
-import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
+import { fmtRp, inputCls, labelCls, localDateStr } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useCreateOrAccumulateKasbon, useUpdateKasbonJumlah } from "../hooks";
 import type { Kasbon } from "../schema";
@@ -24,7 +24,7 @@ export default function KasbonForm({
   const createOrAccumulateKasbon = useCreateOrAccumulateKasbon();
   const updateKasbonJumlah = useUpdateKasbonJumlah();
   const [karyawanId, setKaryawanId] = useState(initial?.karyawan_id ?? "");
-  const [tanggal, setTanggal] = useState(initial?.tanggal ?? new Date().toISOString().slice(0, 10));
+  const [tanggal, setTanggal] = useState(initial?.tanggal ?? localDateStr());
   const [jumlah, setJumlah] = useState("");
   const [keterangan, setKeterangan] = useState("");
   const [saving, setSaving] = useState(false);

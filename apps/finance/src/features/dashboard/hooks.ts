@@ -1,3 +1,4 @@
+import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { useGajianList } from "../gajian";
 import { useKasbonList } from "../kasbon";
 import { usePettycashAll } from "../pettycash";
@@ -15,7 +16,7 @@ export function useDashboardStats() {
   const kasbonCount = kasbonBelum.length;
   const totalSisaKasbon = kasbonBelum.reduce((s, k) => s + (k.sisa || 0), 0);
 
-  const bulanIni = new Date().toISOString().slice(0, 7);
+  const bulanIni = localDateStr().slice(0, 7);
   const bulanRows = pettycashRows.filter((r) => r.tanggal && r.tanggal.startsWith(bulanIni));
   const pettycashMasuk = bulanRows
     .filter((r) => r.jenis === "isi")
