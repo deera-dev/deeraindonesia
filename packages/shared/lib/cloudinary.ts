@@ -1,13 +1,50 @@
 const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
 const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
 
+export interface UploadOptions {
+  onProgress?: (percent: number) => void;
+}
+
+export interface UploadImageResult {
+  url: string;
+  publicId: string;
+  width: number;
+  height: number;
+  bytes: number;
+  format: string;
+}
+
+export interface UploadVideoResult {
+  url: string;
+  publicId: string;
+  duration: number;
+  bytes: number;
+  format: string;
+}
+
+export interface CldOptions {
+  width?: number;
+  height?: number;
+  crop?: string;
+  dpr?: number | string;
+  cropX?: number;
+  cropY?: number;
+  cropWidth?: number;
+  cropHeight?: number;
+}
+
+type MaybeUrl = string | null | undefined;
+
 if (!CLOUD_NAME || !UPLOAD_PRESET) {
   console.warn(
     "[Cloudinary] VITE_CLOUDINARY_CLOUD_NAME atau VITE_CLOUDINARY_UPLOAD_PRESET belum di-set di .env",
   );
 }
 
-export async function uploadImage(file, { onProgress } = {}) {
+export async function uploadImage(
+  file: Blob,
+  { onProgress }: UploadOptions = {},
+): Promise<UploadImageResult> {
   if (!CLOUD_NAME || !UPLOAD_PRESET) {
     throw new Error("Cloudinary belum dikonfigurasi");
   }
@@ -47,7 +84,10 @@ export async function uploadImage(file, { onProgress } = {}) {
   });
 }
 
-export async function uploadVideo(file, { onProgress } = {}) {
+export async function uploadVideo(
+  file: Blob,
+  { onProgress }: UploadOptions = {},
+): Promise<UploadVideoResult> {
   if (!CLOUD_NAME || !UPLOAD_PRESET) {
     throw new Error("Cloudinary belum dikonfigurasi");
   }
@@ -86,11 +126,11 @@ export async function uploadVideo(file, { onProgress } = {}) {
   });
 }
 
-export function cldUrl(url, opts = {}) {
+export function cldUrl<T extends MaybeUrl>(url: T, opts: CldOptions = {}): T | string {
   if (!url || typeof url !== "string") return url;
   if (!url.includes("/upload/")) return url;
 
-  const steps = [];
+  const steps: string[] = [];
   if (opts.cropWidth != null && opts.cropHeight != null) {
     const x = opts.cropX ?? 0;
     const y = opts.cropY ?? 0;
@@ -109,7 +149,10 @@ export function cldUrl(url, opts = {}) {
   return `${parts[0]}/upload/${steps.join("/")}/${parts[1]}`;
 }
 
-export function cldVideoUrl(url, opts = {}) {
+export function cldVideoUrl<T extends MaybeUrl>(
+  url: T,
+  opts: Pick<CldOptions, "width" | "height"> = {},
+): T | string {
   if (!url || typeof url !== "string") return url;
   if (!url.includes("/upload/")) return url;
 
@@ -122,7 +165,10 @@ export function cldVideoUrl(url, opts = {}) {
   return `${parts[0]}/upload/${transformStr}/${parts[1]}`;
 }
 
-export function cldVideoPoster(url, opts = {}) {
+export function cldVideoPoster<T extends MaybeUrl>(
+  url: T,
+  opts: Pick<CldOptions, "width" | "height"> = {},
+): T | string {
   if (!url || typeof url !== "string") return url;
   if (!url.includes("/upload/")) return url;
 

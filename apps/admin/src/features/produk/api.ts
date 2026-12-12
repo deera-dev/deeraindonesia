@@ -176,21 +176,21 @@ export async function saveProduct({
   const mainUrl = mainImage
     ? mainImage.type === "url"
       ? (mainImage.url ?? null)
-      : (await uploadMedia(mainImage.file, { kind: "image" })).url
+      : (await uploadMedia(mainImage.file!, { kind: "image" })).url
     : null;
   const seriWarnaUrl = seriWarnaImage
     ? seriWarnaImage.type === "url"
       ? (seriWarnaImage.url ?? null)
-      : (await uploadMedia(seriWarnaImage.file, { kind: "image" })).url
+      : (await uploadMedia(seriWarnaImage.file!, { kind: "image" })).url
     : null;
   const videoUrl = videoFile
     ? videoFile.type === "url"
       ? (videoFile.url ?? null)
-      : (await uploadMedia(videoFile.file, { kind: "video" })).url
+      : (await uploadMedia(videoFile.file!, { kind: "video" })).url
     : null;
   const detailUrls: string[] = await Promise.all(
     detailImages.map((img) =>
-      img.type === "url" ? img.url! : uploadMedia(img.file, { kind: "image" }).then((r) => r.url),
+      img.type === "url" ? img.url! : uploadMedia(img.file!, { kind: "image" }).then((r) => r.url),
     ),
   );
 

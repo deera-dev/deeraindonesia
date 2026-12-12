@@ -20,7 +20,7 @@
 // sekarang dilewati (findBands dari tsplImage.js, dipakai jg oleh TSPL),
 // diganti feed kertas tepat per-dot (`ESC J n`, lihat feedForBlankRows di
 // bawah) alih-alih ikut dikirim sbg data bitmap kosong.
-import { concat, findBands, MAX_PAGE_BYTES, splitRows } from "./tsplImage";
+import { type Bitmap, concat, findBands, MAX_PAGE_BYTES, splitRows } from "./tsplImage";
 
 const ESC = 0x1b;
 const GS = 0x1d;
@@ -36,9 +36,9 @@ const LF = 0x0a;
 // (0-255/perintah, dirantai kalau gap-nya lebih panjang) — tidak
 // tergantung tinggi baris default printer sama sekali, jadi presisi di
 // printer mana pun.
-function feedForBlankRows(rows) {
+function feedForBlankRows(rows: number): Uint8Array {
   if (rows <= 0) return new Uint8Array(0);
-  const parts = [];
+  const parts: Uint8Array[] = [];
   let remaining = Math.round(rows);
   while (remaining > 0) {
     const n = Math.min(255, remaining);
@@ -58,9 +58,17 @@ function feedForBlankRows(rows) {
 // default krn efek `ESC $` pada mode grafis belum tentu didukung identik
 // di semua klon ESC/POS murah — perlu dicek visual (lurus/geser) di
 // printer fisik sebelum dipercaya.
-function pushRasterRows(parts, bytes, widthBytes, y0, rows, whiteByte, colRange = null) {
+function pushRasterRows(
+  parts: Uint8Array[],
+  bytes: Uint8Array,
+  widthBytes: number,
+  y0: number,
+  rows: number,
+  whiteByte: number,
+  colRange: [number, number] | null = null,
+): void {
   if (rows <= 0) return;
-  let regionBytes = bytes;
+  let regionBytes: Uint8Array = bytes;
   let regionWidthBytes = widthBytes;
   let regionY0 = y0;
 
@@ -105,7 +113,7 @@ function pushRasterRows(parts, bytes, widthBytes, y0, rows, whiteByte, colRange 
 // `ESC J n` yg unitnya memang selalu dots, lihat feedForBlankRows) —
 // makanya pakainya di belakang flag eksperimen `cropColumns`, bukan
 // default.
-function buildAbsolutePosition(dots) {
+function buildAbsolutePosition(dots: number): Uint8Array {
   const n = Math.max(0, Math.min(65535, Math.round(dots)));
   return Uint8Array.from([ESC, 0x24, n & 0xff, (n >> 8) & 0xff]);
 }
@@ -114,9 +122,16 @@ function buildAbsolutePosition(dots) {
 // KEBALIKAN dari konvensi TSPL (bit=0 = hitam, lihat packBitmap di
 // tsplImage.js). Panggil grayToBitmap(..., { invert: true }) sebelum
 // kirim ke sini supaya polaritasnya benar (lihat useTsplPrinter.js).
-export function buildImageEscPos(bitmap, { feedLines = 4, trim = true, cropColumns = false } = {}) {
+export function buildImageEscPos(
+  bitmap: Bitmap,
+  {
+    feedLines = 4,
+    trim = true,
+    cropColumns = false,
+  }: { feedLines?: number; trim?: boolean; cropColumns?: boolean } = {},
+): Uint8Array {
   const { widthBytes, height, bytes, whiteByte = 0x00 } = bitmap;
-  const parts = [Uint8Array.from([ESC, 0x40])]; // ESC @ — initialize printer
+  const parts: Uint8Array[] = [Uint8Array.from([ESC, 0x40])]; // ESC @ — initialize printer
 
   if (trim) {
     const bands = findBands(bytes, widthBytes, 0, height, whiteByte);

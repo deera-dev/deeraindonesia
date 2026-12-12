@@ -74,7 +74,7 @@ export default function SearchModal({
               className="flex items-center gap-4 w-full px-5 py-3 text-left border-b border-aurum-border/5 hover:bg-aurum-text/5 transition"
             >
               <img
-                src={cldUrl(p.image, { width: 100 })}
+                src={cldUrl(p.image, { width: 100 }) ?? undefined}
                 alt=""
                 aria-hidden
                 className="w-12 h-14 object-cover flex-shrink-0 bg-aurum-text/5"

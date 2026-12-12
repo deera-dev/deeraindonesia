@@ -1,3 +1,49 @@
+export interface BleCharacteristic {
+  properties?: { write?: boolean; writeWithoutResponse?: boolean };
+  writeValue?: (data: BufferSource) => Promise<void>;
+  writeValueWithResponse?: (data: BufferSource) => Promise<void>;
+  writeValueWithoutResponse?: (data: BufferSource) => Promise<void>;
+}
+
+interface BleService {
+  getCharacteristics: () => Promise<BleCharacteristic[]>;
+}
+
+interface BleServer {
+  connected?: boolean;
+  device?: BleDevice;
+  getPrimaryService: (uuid: string) => Promise<BleService>;
+}
+
+interface BleDevice {
+  id: string;
+  gatt?: { connected?: boolean; connect: () => Promise<BleServer>; disconnect: () => void };
+}
+
+interface BleBluetooth {
+  getDevices?: () => Promise<BleDevice[]>;
+  requestDevice: (options: {
+    acceptAllDevices: boolean;
+    optionalServices: string[];
+  }) => Promise<BleDevice>;
+}
+
+export interface BleConnection {
+  server: BleServer;
+  char: BleCharacteristic;
+}
+
+export interface WriteBleOptions {
+  onProgress?: (fraction: number) => void;
+  chunk?: number;
+  delay?: number;
+  forceResponse?: boolean;
+  ackEvery?: number;
+}
+
+const bluetooth = (): BleBluetooth =>
+  (navigator as Navigator & { bluetooth: BleBluetooth }).bluetooth;
+
 export const FF00_SVC = "0000ff00-0000-1000-8000-00805f9b34fb";
 // Service BLE "transparent UART" modul HM-10/HM-11 — chipset lain yang
 // SANGAT umum dipakai printer thermal murah selain FF00/FF02 (laporan
@@ -43,41 +89,36 @@ export const FAST_DELAY_MS = 0;
 //    berapa banyak data "belum dikonfirmasi" yang bisa menumpuk di buffer
 //    chip sebelum di-flush paksa, tanpa bayar ongkos round-trip di SETIAP
 //    paket spt opsi 2, dan tanpa delay buatan spt opsi 3.
-/**
- * @param {BluetoothRemoteGATTCharacteristic} characteristic
- * @param {Uint8Array} data
- * @param {{onProgress?: (fraction: number) => void, chunk?: number, delay?: number, forceResponse?: boolean, ackEvery?: number}} [options]
- */
 export async function writeBleFast(
-  characteristic,
-  data,
+  characteristic: BleCharacteristic,
+  data: Uint8Array,
   {
     onProgress,
     chunk: chunkStart = FAST_CHUNK_START,
     delay = FAST_DELAY_MS,
     forceResponse = false,
     ackEvery = 0,
-  } = {},
-) {
+  }: WriteBleOptions = {},
+): Promise<void> {
   const props = characteristic.properties ?? {};
   const canNoResp = !!(props.writeWithoutResponse && characteristic.writeValueWithoutResponse);
   const canResp = !!(characteristic.writeValueWithResponse || characteristic.writeValue);
-  const writeResp = (chunk) =>
+  const writeResp = (chunk: Uint8Array<ArrayBuffer>) =>
     characteristic.writeValueWithResponse
       ? characteristic.writeValueWithResponse(chunk)
-      : characteristic.writeValue(chunk);
+      : characteristic.writeValue!(chunk);
 
   let size = chunkStart;
   let offset = 0;
   let chunkIndex = 0;
   while (offset < data.length) {
-    const chunk = data.slice(offset, offset + size);
+    const chunk = data.slice(offset, offset + size) as Uint8Array<ArrayBuffer>;
     const syncPoint = ackEvery > 0 && (chunkIndex + 1) % ackEvery === 0;
     const useResp = forceResponse || syncPoint || !canNoResp;
     try {
       await (useResp && canResp
         ? writeResp(chunk)
-        : characteristic.writeValueWithoutResponse(chunk));
+        : characteristic.writeValueWithoutResponse!(chunk));
     } catch (err) {
       if (size <= 20) throw err;
       size = Math.max(20, Math.floor(size / 2));
@@ -93,23 +134,23 @@ export async function writeBleFast(
 
 const LS_PRINTER_ID = "deera-bt-printer-id";
 const IDLE_DISCONNECT_MS = 60000;
-let _conn = null;
-let _idleTimer = null;
+let _conn: BleConnection | null = null;
+let _idleTimer: ReturnType<typeof setTimeout> | undefined;
 
-function readSavedPrinterId() {
+function readSavedPrinterId(): string | null {
   try {
     return localStorage.getItem(LS_PRINTER_ID);
   } catch {
     return null;
   }
 }
-function savePrinterId(id) {
+function savePrinterId(id: string | null | undefined): void {
   try {
     if (id) localStorage.setItem(LS_PRINTER_ID, id);
   } catch {}
 }
 
-export function disconnectPrinter() {
+export function disconnectPrinter(): void {
   clearTimeout(_idleTimer);
   try {
     _conn?.server?.device?.gatt?.disconnect();
@@ -117,14 +158,14 @@ export function disconnectPrinter() {
   _conn = null;
 }
 
-export function scheduleIdleDisconnect() {
+export function scheduleIdleDisconnect(): void {
   clearTimeout(_idleTimer);
   _idleTimer = setTimeout(disconnectPrinter, IDLE_DISCONNECT_MS);
 }
 
-async function openChar(server) {
+async function openChar(server: BleServer): Promise<BleCharacteristic> {
   for (const svcUuid of CANDIDATE_SERVICES) {
-    let svc;
+    let svc: BleService;
     try {
       svc = await server.getPrimaryService(svcUuid);
     } catch {
@@ -139,24 +180,24 @@ async function openChar(server) {
   );
 }
 
-function withTimeout(promise, ms) {
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return Promise.race([
     promise,
-    new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms)),
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), ms)),
   ]);
 }
 
-export async function bleConnect() {
+export async function bleConnect(): Promise<BleConnection> {
   clearTimeout(_idleTimer);
   if (_conn?.server?.device?.gatt?.connected === true) return _conn;
   _conn = null;
 
   const savedId = readSavedPrinterId();
-  if (savedId && typeof navigator.bluetooth.getDevices === "function") {
+  if (savedId && typeof bluetooth().getDevices === "function") {
     try {
-      const known = (await navigator.bluetooth.getDevices()).find((d) => d.id === savedId);
+      const known = (await bluetooth().getDevices!()).find((d) => d.id === savedId);
       if (known) {
-        const server = await withTimeout(known.gatt.connect(), 8000);
+        const server = await withTimeout(known.gatt!.connect(), 8000);
         const char = await openChar(server);
         _conn = { server, char };
         return _conn;
@@ -164,9 +205,9 @@ export async function bleConnect() {
     } catch {}
   }
 
-  let device;
+  let device: BleDevice;
   try {
-    device = await navigator.bluetooth.requestDevice({
+    device = await bluetooth().requestDevice({
       acceptAllDevices: true,
       optionalServices: CANDIDATE_SERVICES,
     });
@@ -177,14 +218,14 @@ export async function bleConnect() {
     // yang BENERAN gagal konek/tidak support servicenya (harus kelihatan
     // errornya, sebelumnya ketimpa diam2 krn nama errornya sama-sama
     // NotFoundError).
-    if (err.name === "NotFoundError") {
-      const cancelled = new Error("Dibatalkan.");
+    if ((err as { name?: string })?.name === "NotFoundError") {
+      const cancelled = new Error("Dibatalkan.") as Error & { userCancelled?: boolean };
       cancelled.userCancelled = true;
       throw cancelled;
     }
     throw err;
   }
-  const server = await device.gatt.connect();
+  const server = await device.gatt!.connect();
   const char = await openChar(server);
   savePrinterId(device.id);
   _conn = { server, char };

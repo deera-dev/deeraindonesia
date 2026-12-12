@@ -1,35 +1,73 @@
 import imageCompression from "browser-image-compression";
 import { uploadImage, uploadVideo } from "./cloudinary";
 
+export type MediaKind = "image" | "video";
+export type MediaStatus = "ready" | "compressing" | "uploading" | "success" | "failed";
+export type MediaStatusInfo = Record<string, number>;
+export type OnMediaStatus = (status: MediaStatus, info?: MediaStatusInfo) => void;
+
+export interface UploadMediaOptions {
+  kind?: MediaKind;
+  onProgress?: (pct: number) => void;
+  onStatus?: OnMediaStatus;
+}
+
+export interface UploadMediaResult {
+  url: string;
+  publicId: string;
+  bytes: number;
+  format: string;
+  width?: number;
+  height?: number;
+  duration?: number;
+  originalSizeMB: number;
+  compressedSizeMB: number;
+  compressed: boolean;
+}
+
 export const MAX_IMAGE_MB = 10;
 export const MAX_VIDEO_MB = 100;
 
 const QUALITY_STEPS = [0.95, 0.85, 0.75, 0.65, 0.55, 0.45];
 const LAST_RESORT_MAX_DIMENSION = 2500;
 
-export function bytesToMB(bytes) {
+export function bytesToMB(bytes: number): number {
   return bytes / (1024 * 1024);
 }
 
-export function formatMB(bytes) {
+export function formatMB(bytes: number): string {
   return `${bytesToMB(bytes).toFixed(2)} MB`;
 }
 
 export class MediaValidationError extends Error {
-  constructor(message, meta = {}) {
+  meta: MediaStatusInfo;
+
+  constructor(message: string, meta: MediaStatusInfo = {}) {
     super(message);
     this.name = "MediaValidationError";
     this.meta = meta;
   }
 }
 
-export function validateMedia(file, kind = "image") {
+export function validateMedia(
+  file: Blob,
+  kind: MediaKind = "image",
+): { ok: boolean; sizeMB: number; limitMB: number } {
   const sizeMB = bytesToMB(file.size);
   const limitMB = kind === "video" ? MAX_VIDEO_MB : MAX_IMAGE_MB;
   return { ok: sizeMB <= limitMB, sizeMB, limitMB };
 }
 
-export async function compressImageIfNeeded(file, { onStatus } = {}) {
+export async function compressImageIfNeeded(
+  file: File,
+  { onStatus }: { onStatus?: OnMediaStatus } = {},
+): Promise<{
+  file: File;
+  originalSizeMB: number;
+  compressedSizeMB: number;
+  compressed: boolean;
+  stillTooBig: boolean;
+}> {
   const originalSizeMB = bytesToMB(file.size);
 
   if (originalSizeMB <= MAX_IMAGE_MB) {
@@ -46,7 +84,7 @@ export async function compressImageIfNeeded(file, { onStatus } = {}) {
 
   let best = file;
   for (let i = 0; i < QUALITY_STEPS.length; i++) {
-    const quality = QUALITY_STEPS[i];
+    const quality = QUALITY_STEPS[i] as number;
     const isLastStep = i === QUALITY_STEPS.length - 1;
     try {
       // eslint-disable-next-line no-await-in-loop -- kompresi bertahap harus sekuensial
@@ -74,12 +112,10 @@ export async function compressImageIfNeeded(file, { onStatus } = {}) {
   };
 }
 
-/**
- * @param {any} file
- * @param {{kind?: "image" | "video", onProgress?: (pct: number) => void, onStatus?: (status: string, info?: object) => void}} [options]
- * @returns {Promise<{url: string, originalSizeMB: number, compressedSizeMB: number, compressed: boolean}>}
- */
-export async function uploadMedia(file, { kind = "image", onProgress, onStatus } = {}) {
+export async function uploadMedia(
+  file: File,
+  { kind = "image", onProgress, onStatus }: UploadMediaOptions = {},
+): Promise<UploadMediaResult> {
   const validation = validateMedia(file, kind);
   onStatus?.("ready", { sizeMB: validation.sizeMB });
 
@@ -143,7 +179,7 @@ export function overSizeImageNotice() {
   return `Ukuran gambar melebihi batas ${MAX_IMAGE_MB} MB. Aplikasi akan mencoba mengompres gambar secara otomatis.`;
 }
 
-export function friendlyMediaErrorMessage(err) {
+export function friendlyMediaErrorMessage(err: unknown): string {
   if (err instanceof MediaValidationError) return err.message;
   return "Upload gagal. Periksa koneksi internet Anda dan coba lagi.";
 }
