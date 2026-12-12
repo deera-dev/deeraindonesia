@@ -94,13 +94,13 @@ function ActivityRow({ item, now }: { item: ActivityItem; now: Date }) {
       <span className="shrink-0 text-xs text-text-faint">{timeAgo(item.createdAt, now)}</span>
     </>
   );
-  const cls = "flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm";
-  return item.kind === "generate" ? (
-    <Link to="/history" className={`${cls} transition-colors hover:bg-surface-2`}>
+  return (
+    <Link
+      to={item.kind === "generate" ? "/history" : "/content"}
+      className="flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm transition-colors hover:bg-surface-2"
+    >
       {body}
     </Link>
-  ) : (
-    <div className={cls}>{body}</div>
   );
 }
 
