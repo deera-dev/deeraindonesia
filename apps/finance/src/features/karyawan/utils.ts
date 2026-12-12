@@ -1,4 +1,6 @@
-export const TIM_OPTIONS = [
+import type { Tim } from "./schema";
+
+export const TIM_OPTIONS: { value: Tim; label: string }[] = [
   { value: "potong", label: "Tim Potong" },
   { value: "jahit", label: "Tim Jahit" },
   { value: "finishing", label: "Tim Finishing" },
@@ -7,6 +9,6 @@ export const TIM_OPTIONS = [
   { value: "lainnya", label: "Lainnya" },
 ];
 
-export function timLabel(value) {
+export function timLabel(value: string | null | undefined): string {
   return TIM_OPTIONS.find((t) => t.value === value)?.label ?? value ?? "—";
 }

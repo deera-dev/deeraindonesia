@@ -1,4 +1,4 @@
-export const PETTYCASH_KATEGORI_OPTIONS = [
+export const PETTYCASH_KATEGORI_OPTIONS: string[] = [
   "Konsumsi",
   "Transport",
   "ATK & Perlengkapan",

@@ -1,9 +1,9 @@
-export function fmtRp(value) {
+export function fmtRp(value: number | string | null | undefined): string {
   if (value === null || value === "") return "—";
   return "Rp " + Number(value).toLocaleString("id-ID");
 }
 
-export function fmtTanggal(dateStr) {
+export function fmtTanggal(dateStr: string | null | undefined): string {
   if (!dateStr) return "—";
   return new Date(dateStr).toLocaleDateString("id-ID", {
     weekday: "long",
@@ -13,7 +13,7 @@ export function fmtTanggal(dateStr) {
   });
 }
 
-export function fmtTanggalPendek(dateStr) {
+export function fmtTanggalPendek(dateStr: string | null | undefined): string {
   if (!dateStr) return "—";
   return new Date(dateStr).toLocaleDateString("id-ID", {
     day: "2-digit",
@@ -22,7 +22,7 @@ export function fmtTanggalPendek(dateStr) {
   });
 }
 
-export function getSabtu(date = new Date()) {
+export function getSabtu(date: Date | string | number = new Date()): string {
   const d = new Date(date);
   const day = d.getDay();
   const diff = (6 - day + 7) % 7;
@@ -30,7 +30,7 @@ export function getSabtu(date = new Date()) {
   return d.toISOString().slice(0, 10);
 }
 
-export function getSenin(date = new Date()) {
+export function getSenin(date: Date | string | number = new Date()): string {
   const d = new Date(date);
   const day = d.getDay();
   const diff = day === 0 ? -6 : 1 - day;

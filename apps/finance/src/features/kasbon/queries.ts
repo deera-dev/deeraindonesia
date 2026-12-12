@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   applyKasbonDeductionFromGajian,
   createOrAccumulateKasbon,
@@ -9,10 +9,22 @@ import {
   updateKasbonJumlah,
   updateKasbonRiwayatItem,
 } from "./api";
+import type {
+  CreateKasbonArgs,
+  Kasbon,
+  KasbonDeductionArgs,
+  PayCicilanArgs,
+  UpdateKasbonJumlahArgs,
+  UpdateRiwayatItemArgs,
+} from "./schema";
 
 export const kasbonKeys = {
   all: ["kasbon", "all"],
-  belumLunasByIds: (ids) => ["kasbon", "belum-lunas", [...(ids ?? [])].sort()],
+  belumLunasByIds: (ids: string[] | null | undefined) => [
+    "kasbon",
+    "belum-lunas",
+    [...(ids ?? [])].sort(),
+  ],
 };
 
 export function useKasbonAllQuery() {
@@ -22,7 +34,7 @@ export function useKasbonAllQuery() {
   });
 }
 
-export function useKasbonBelumLunasByKaryawanIdsQuery(ids) {
+export function useKasbonBelumLunasByKaryawanIdsQuery(ids: string[] | null | undefined) {
   return useQuery({
     queryKey: kasbonKeys.belumLunasByIds(ids),
     queryFn: () => getKasbonBelumLunasByKaryawanIds(ids),
@@ -30,14 +42,14 @@ export function useKasbonBelumLunasByKaryawanIdsQuery(ids) {
   });
 }
 
-function invalidateKasbon(queryClient) {
+function invalidateKasbon(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: ["kasbon"] });
 }
 
 export function useCreateOrAccumulateKasbonMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (args) => createOrAccumulateKasbon(args),
+    mutationFn: (args: CreateKasbonArgs) => createOrAccumulateKasbon(args),
     onSuccess: () => invalidateKasbon(queryClient),
   });
 }
@@ -45,7 +57,7 @@ export function useCreateOrAccumulateKasbonMutation() {
 export function useUpdateKasbonJumlahMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (args) => updateKasbonJumlah(args),
+    mutationFn: (args: UpdateKasbonJumlahArgs) => updateKasbonJumlah(args),
     onSuccess: () => invalidateKasbon(queryClient),
   });
 }
@@ -53,7 +65,7 @@ export function useUpdateKasbonJumlahMutation() {
 export function useDeleteKasbonMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id) => deleteKasbon(id),
+    mutationFn: (id: string) => deleteKasbon(id),
     onSuccess: () => invalidateKasbon(queryClient),
   });
 }
@@ -61,7 +73,7 @@ export function useDeleteKasbonMutation() {
 export function usePayCicilanMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (args) => payCicilan(args),
+    mutationFn: (args: PayCicilanArgs) => payCicilan(args),
     onSuccess: () => invalidateKasbon(queryClient),
   });
 }
@@ -69,7 +81,7 @@ export function usePayCicilanMutation() {
 export function useUpdateKasbonRiwayatItemMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (args) => updateKasbonRiwayatItem(args),
+    mutationFn: (args: UpdateRiwayatItemArgs) => updateKasbonRiwayatItem(args),
     onSuccess: () => invalidateKasbon(queryClient),
   });
 }
@@ -77,7 +89,12 @@ export function useUpdateKasbonRiwayatItemMutation() {
 export function useApplyKasbonDeductionMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ kasbonRow, jumlah, tanggal, keterangan }) =>
+    mutationFn: ({
+      kasbonRow,
+      jumlah,
+      tanggal,
+      keterangan,
+    }: KasbonDeductionArgs & { kasbonRow: Pick<Kasbon, "id" | "sisa" | "cicilan"> }) =>
       applyKasbonDeductionFromGajian(kasbonRow, { jumlah, tanggal, keterangan }),
     onSuccess: () => invalidateKasbon(queryClient),
   });
