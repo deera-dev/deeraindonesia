@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
-vi.mock("../../../shared/lib/format", () => ({
+vi.mock("../../../shared/lib/format", async () => ({
+  localDateStr: (await import("@deera/shared/lib/bepUtils")).localDateStr,
   fmtRp: vi.fn((v) => `Rp${v}`),
   inputCls: "",
   labelCls: "",
