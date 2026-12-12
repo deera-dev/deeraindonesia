@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useCreateCalonCustomerMutation, useUpdateCalonCustomerMutation } from "../hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 function contactPickerSupported() {
   return (
@@ -20,6 +21,8 @@ export default function CalonCustomerFormModal({ initial = null, onClose, onSave
   const createMutation = useCreateCalonCustomerMutation();
   const updateMutation = useUpdateCalonCustomerMutation();
   const saving = createMutation.isPending || updateMutation.isPending;
+
+  useBackButtonClose(true, () => !saving && onClose());
 
   useEffect(() => {
     setCanPickContact(contactPickerSupported());

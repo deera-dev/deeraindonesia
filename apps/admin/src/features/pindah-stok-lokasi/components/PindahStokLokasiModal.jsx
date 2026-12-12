@@ -2,12 +2,14 @@ import { useState } from "react";
 import { LOCATIONS, LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useMoveStokLokasi } from "../hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 const inputCls =
   "w-full bg-skin-card border-2 border-skin-bdr px-4 py-3 text-skin-text text-base focus:outline-none focus:border-skin-accent disabled:opacity-40 transition";
 const labelCls = "block text-sm tracking-[0.2em] text-skin-text2 mb-2 uppercase";
 
 export default function PindahStokLokasiModal({ onClose, onDone }) {
+  useBackButtonClose(true, onClose);
   const [fromLocation, setFromLocation] = useState("");
   const [toLocation, setToLocation] = useState("");
   const [password, setPassword] = useState("");

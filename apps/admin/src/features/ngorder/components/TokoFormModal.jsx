@@ -2,8 +2,10 @@ import { useState } from "react";
 import { geocodeAddressMulti } from "@deera/shared/lib/geocode";
 import { useCreateTokoMutation, useUpdateTokoMutation, useSetTokoLocationMutation, buildGeocodeQueries } from "../hooks";
 import TokoPinPicker from "./TokoPinPicker";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function TokoFormModal({ initial = null, daerahOptions = [], onClose, onSaved }) {
+  useBackButtonClose(true, onClose);
   const [nama, setNama] = useState(initial?.nama ?? "");
   const [alamat, setAlamat] = useState(initial?.alamat ?? "");
   const [daerah, setDaerah] = useState(initial?.daerah ?? "");

@@ -3,6 +3,7 @@ import { useProducts } from "@deera/shared/features/products/hooks";
 import { useMarkTargetMutation } from "../hooks";
 import { buildWaLink, calcProgress, applyTemplatePlaceholders } from "../utils";
 import ProductCodeCard from "../../produk/components/ProductCodeCard";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 const STATUS_LABEL = { pending: "Menunggu", terkirim: "Terkirim", dilewati: "Dilewati" };
 const STATUS_COLOR = {
@@ -30,6 +31,7 @@ function waitForCardImages(el) {
 }
 
 export default function BlastCampaignDetail({ campaign, targets, onClose }) {
+  useBackButtonClose(true, onClose);
   const markMutation = useMarkTargetMutation(campaign.id);
   const progress = calcProgress(targets);
 

@@ -4,6 +4,7 @@ import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { STORE_INFO } from "@deera/shared/lib/storeInfo";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 function formatDate(iso) {
   if (!iso) return "-";
@@ -446,6 +447,8 @@ export default function SuratJalan({ transfer, onClose }) {
     (products ?? []).forEach((p, i) => map.set(p.kode, i));
     return map;
   }, [products]);
+
+  useBackButtonClose(!!transfer, onClose);
 
   if (!transfer) return null;
 

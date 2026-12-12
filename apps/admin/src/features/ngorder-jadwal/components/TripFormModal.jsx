@@ -9,11 +9,13 @@ import {
   TRIP_STATUS_LABEL,
 } from "../hooks";
 import ChipInput from "./ChipInput";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 const INPUT = "w-full bg-skin-page border border-skin-bdr px-3 py-2.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition";
 const LABEL = "block text-xs font-editorial tracking-[0.08em] uppercase text-skin-text3 mb-1";
 
 export default function TripFormModal({ initial = null, daerahOptions = [], defaultDate = null, onClose, onSaved }) {
+  useBackButtonClose(true, onClose);
   const { user } = useAuth();
   const today = defaultDate ?? localDateStr();
   const [nama, setNama] = useState(initial?.nama ?? "");

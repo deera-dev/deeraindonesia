@@ -5,6 +5,7 @@ import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { STORE_INFO } from "@deera/shared/lib/storeInfo";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useLogWorkOrder, useSaveWoDraft, useWoDraft } from "../hooks";
 import { fmtDate, formatDisplayName, buildWoNotes, listAllWoFotos, printImageA4, photoGridDims, MAX_WO_REF_FOTOS, WO_ZONA, emptyZonaCatatan, zonaHasContent, splitCatatanPoints, isZonaAktif } from "../utils";
 import ZonaChecklist from "./ZonaChecklist";
@@ -389,6 +390,7 @@ function WorkOrderContent({ sampel, fotos, refFotos = [], sizes, zona, creatorNa
 }
 
 export default function WorkOrderModal({ sampel, onClose }) {
+  useBackButtonClose(true, onClose);
   const { user } = useAuth();
   const logWorkOrder = useLogWorkOrder();
   const saveWoDraft = useSaveWoDraft();

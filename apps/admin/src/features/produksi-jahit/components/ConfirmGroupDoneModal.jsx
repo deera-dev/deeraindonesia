@@ -1,4 +1,8 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+
 export default function ConfirmGroupDoneModal({ group, busy, onConfirm, onClose }) {
+  useBackButtonClose(true, onClose);
+
   return (
     <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={busy ? undefined : onClose} />

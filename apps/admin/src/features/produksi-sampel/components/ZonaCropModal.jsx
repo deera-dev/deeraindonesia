@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 const MIN_RECT = 0.03;
 
@@ -16,6 +17,7 @@ function rectFromPoints(a, b) {
 }
 
 export default function ZonaCropModal({ zonaLabel, photos, initialUrl, initialCrop, onConfirm, onCancel }) {
+  useBackButtonClose(true, onCancel);
   const [url, setUrl] = useState(initialUrl ?? (photos.length === 1 ? photos[0] : null));
   const [rect, setRect] = useState(initialCrop ?? null);
   const [dragStart, setDragStart] = useState(null);

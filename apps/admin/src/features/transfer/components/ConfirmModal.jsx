@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 function formatDate(iso) {
   if (!iso) return "-";
@@ -69,6 +70,8 @@ const CONFIG = {
 
 export default function ConfirmModal({ type, transfer, onConfirm, onCancel, loading }) {
   const [reason, setReason] = useState("");
+
+  useBackButtonClose(!!(transfer && type), onCancel);
 
   if (!transfer || !type) return null;
   const cfg = CONFIG[type];

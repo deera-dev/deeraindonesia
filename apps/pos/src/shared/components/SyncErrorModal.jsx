@@ -1,5 +1,8 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function SyncErrorModal({ error, onClose, onRetry, retrying }) {
+  useBackButtonClose(true, onClose);
+
   return (
     <div className="fixed inset-0 z-50 flex md:items-center md:justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0 hidden md:block" onClick={onClose} />

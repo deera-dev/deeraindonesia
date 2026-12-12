@@ -2,8 +2,10 @@ import { useState } from "react";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { effectiveQty } from "../../../shared/lib/salesUtils";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function ReturModal({ sale, onClose, onConfirm, saving }) {
+  useBackButtonClose(true, saving ? undefined : onClose);
   const [returItems, setReturItems] = useState(() =>
     (sale.items ?? []).map((item) =>
       item.warna?.length > 0

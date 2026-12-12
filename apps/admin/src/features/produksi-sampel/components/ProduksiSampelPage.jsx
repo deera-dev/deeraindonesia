@@ -36,8 +36,11 @@ import PlanningQueueList from "./PlanningQueueList";
 import RepeatApproveModal from "./RepeatApproveModal";
 import RiwayatModal from "./RiwayatModal";
 import WorkOrderModal from "./WorkOrderModal";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 function FormModal({ title, onClose, children }) {
+  useBackButtonClose(true, onClose);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
@@ -182,6 +185,7 @@ function DecisionCard({ sampel, decision, onDecision }) {
 }
 
 function BatchApprovalModal({ batch, decisions, onDecision, onSave, onClose, loading }) {
+  useBackButtonClose(true, onClose);
   const [sharing, setSharing] = useState(false);
 
   const decidedCount = Object.values(decisions).filter((d) => d.choice !== null).length;
@@ -322,6 +326,8 @@ function BatchApprovalModal({ batch, decisions, onDecision, onSave, onClose, loa
 }
 
 function DeleteModal({ sampel, onConfirm, onClose, loading }) {
+  useBackButtonClose(true, onClose);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       <div className="absolute inset-0" onClick={onClose} />

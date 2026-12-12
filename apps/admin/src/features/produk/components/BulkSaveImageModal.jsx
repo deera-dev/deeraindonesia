@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { localDateStr } from "@deera/shared/lib/bepUtils";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import ProductCodeCard from "./ProductCodeCard";
 
 function firstUkuranBerharga(product) {
@@ -30,6 +31,7 @@ function base64FromDataUrl(dataUrl) {
 }
 
 export default function BulkSaveImageModal({ products, onClose, onSaved }) {
+  useBackButtonClose(true, onClose);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(() => new Set());
   const [exporting, setExporting] = useState(false);

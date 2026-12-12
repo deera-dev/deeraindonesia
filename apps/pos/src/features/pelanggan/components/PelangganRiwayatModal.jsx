@@ -7,8 +7,10 @@ import { fmtDate, groupSaleItems } from "../utils";
 import { useCreateRetur } from "../../penjualan";
 import { ReturModal } from "../../laporan";
 import Struk from "../../../shared/components/Struk";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function PelangganRiwayatModal({ pelanggan, onClose }) {
+  useBackButtonClose(true, onClose);
   const isRegistered = !!pelanggan?.id;
   const byId = useSalesByPelanggan(isRegistered ? pelanggan.id : null);
   const byName = useSalesByBuyerName(!isRegistered ? pelanggan?.nama : null);

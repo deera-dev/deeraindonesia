@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import ProductPhotoBanner from "./ProductPhotoBanner";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { LOCS, SIZE_ORDER, buildAllLocChanged, changedToFullRows, blockingOver } from "../utils";
 
 const LOC_ABBR = { gudang: "GD", cideng: "CD", tegalgubug: "TG", ngorder: "NG" };
 
 export default function AllLocCountSheet({ product, rows, onClose, onSubmit, onCheck }) {
+  useBackButtonClose(true, onClose);
   const [entries, setEntries] = useState({});
   const [saving, setSaving] = useState(false);
   const [over, setOver] = useState([]);

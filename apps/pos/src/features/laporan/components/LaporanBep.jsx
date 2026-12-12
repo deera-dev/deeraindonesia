@@ -28,6 +28,7 @@ import {
 import { toast } from "@deera/shared/features/toast/hooks";
 import ProyeksiUtangBahan from "./ProyeksiUtangBahan";
 import { THEME } from "@deera/shared/lib/themeColors";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 const MARKET_LOCS = LOCATIONS.filter((l) => l !== "gudang");
 const LOC_LABEL = { cideng: "Cideng", tegalgubug: "Tegalgubug" };
@@ -61,6 +62,7 @@ function fmtTanggalLong(tanggal) {
 }
 
 function BiayaPasarModal({ biayaMap, onClose, onSaved }) {
+  useBackButtonClose(true, onClose);
   const [form, setForm] = useState(() => {
     const f = {};
     for (const loc of MARKET_LOCS) {

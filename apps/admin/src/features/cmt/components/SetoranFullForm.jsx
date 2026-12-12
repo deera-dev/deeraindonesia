@@ -5,8 +5,10 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import { useCreateSetoranFull } from "../hooks";
 import { calcTotalUpahSetoranFull, newSetoranFullItem } from "../utils";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function SetoranFullForm({ onClose }) {
+  useBackButtonClose(true, onClose);
   const { user } = useAuth();
   const { products } = useProducts();
   const { createSetoranFull, creating } = useCreateSetoranFull();

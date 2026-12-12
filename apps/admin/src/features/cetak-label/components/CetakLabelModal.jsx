@@ -7,8 +7,10 @@ import {
   PRINTER_PROTOCOLS,
   ESCPOS_PAPER_WIDTHS,
 } from "../hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function CetakLabelModal({ kode, onClose }) {
+  useBackButtonClose(true, onClose);
   const {
     rows,
     isLoading,

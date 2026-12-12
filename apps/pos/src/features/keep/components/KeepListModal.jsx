@@ -3,6 +3,7 @@ import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import Struk from "../../../shared/components/Struk";
 import { useKeepOrdersQuery, useKeepFulfillment, usePayKeep, buildKeepStruk, keepPcs, fmtKeepTanggal } from "../hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function KeepListModal({ onClose, onPaid, onEdit, cartHasItems = false, editingKeepId = null }) {
   const { data: allList = [], isLoading, isError } = useKeepOrdersQuery();
@@ -11,6 +12,9 @@ export default function KeepListModal({ onClose, onPaid, onEdit, cartHasItems = 
   const [confirm, setConfirm] = useState(null);
   const [struk, setStruk] = useState(null);
   const [search, setSearch] = useState("");
+
+  useBackButtonClose(true, onClose);
+  useBackButtonClose(!!confirm, () => setConfirm(null));
 
   const q = search.trim().toLowerCase();
   const list = q

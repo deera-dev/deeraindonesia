@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function RepeatApproveModal({ sampel, fotos, onConfirm, onClose, saving }) {
+  useBackButtonClose(true, onClose);
   const [catatan, setCatatan] = useState("");
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">

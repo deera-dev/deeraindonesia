@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function ProductPhotoBanner({ image, kode }) {
   const [full, setFull] = useState(false);
+
+  useBackButtonClose(full, () => setFull(false));
 
   return (
     <>

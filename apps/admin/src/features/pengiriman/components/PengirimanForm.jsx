@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useCreatePengiriman, useUpdatePengiriman } from "../hooks";
 import { searchPelanggan } from "../../pelanggan";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 function todayStr() {
   const now = new Date();
@@ -23,6 +24,7 @@ const inputCls =
 const labelCls = "block text-xs font-semibold text-skin-text3 uppercase tracking-wide mb-1.5";
 
 export default function PengirimanForm({ initialData, prefillPelanggan, onClose, onSaved }) {
+  useBackButtonClose(true, onClose);
   const isEdit = !!initialData;
   const createPengiriman = useCreatePengiriman();
   const updatePengiriman = useUpdatePengiriman();

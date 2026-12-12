@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
 import { generateWAText } from "@deera/shared/lib/waFormat";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import ProductShareCard from "./ProductShareCard";
 
 export default function ProductShareModal({ product, onClose }) {
+  useBackButtonClose(true, onClose);
   const cardRef = useRef(null);
   const [generating, setGenerating] = useState(false);
   const [copied, setCopied] = useState(false);

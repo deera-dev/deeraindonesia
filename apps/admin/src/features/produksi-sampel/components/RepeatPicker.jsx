@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function RepeatPicker({ options, onSelect, onClose }) {
+  useBackButtonClose(true, onClose);
   const [q, setQ] = useState("");
   const list = useMemo(() => {
     const k = q.trim().toLowerCase();

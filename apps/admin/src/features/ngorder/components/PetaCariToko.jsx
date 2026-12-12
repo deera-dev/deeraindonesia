@@ -10,8 +10,10 @@ import {
   useSetTokoLocationMutation,
   useResolveGoogleMapsLinkMutation,
 } from "../hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function PetaCariToko({ tokoList, center, onClose }) {
+  useBackButtonClose(true, onClose);
   const createToko = useCreateTokoMutation();
   const setLocation = useSetTokoLocationMutation();
   const resolveLink = useResolveGoogleMapsLinkMutation();

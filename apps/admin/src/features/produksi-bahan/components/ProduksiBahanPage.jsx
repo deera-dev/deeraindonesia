@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import ProduksiLayout from "../../../shared/components/ProduksiLayout";
 import { useBahanItems, useSaveBahan, useToggleLunas, useDeleteBahan } from "../hooks";
 import { TABS, fmtRp, filterBahanItems, sumBelumLunas, findRelatedPinjamRows } from "../utils";
@@ -24,6 +25,8 @@ export default function ProduksiBahanPage() {
   const [filterStatus, setFilterStatus] = useState("semua");
   const [search, setSearch] = useState("");
   const [showMerge, setShowMerge] = useState(false);
+
+  useBackButtonClose(!!deleteTarget, () => setDeleteTarget(null));
 
   const table = activeTab === "pinjam" ? "bahan_pinjam" : "bahan_pembelian";
   const { items, loading } = useBahanItems(table);

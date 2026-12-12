@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
 import { PAPER_WIDTHS_MM, mmToPx, fmtDate, fmtDateTime } from "../utils";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 const DEFAULT_PAPER_WIDTH = "78";
 
@@ -139,6 +140,8 @@ export default function SuratJalanPengiriman({ pengiriman, onClose }) {
   const contentRef = useRef(null);
   const [paperWidth, setPaperWidth] = useState(DEFAULT_PAPER_WIDTH);
   const [busy, setBusy] = useState(false);
+
+  useBackButtonClose(!!pengiriman, onClose);
 
   if (!pengiriman) return null;
 

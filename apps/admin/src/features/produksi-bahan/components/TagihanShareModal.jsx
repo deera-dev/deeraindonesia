@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fmtRp, fmtBulan, generateTagihanWA } from "../utils";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import TagihanShareCard from "./TagihanShareCard";
 
 export default function TagihanShareModal({ groups, onClose }) {
+  useBackButtonClose(true, onClose);
   const cardRef = useRef(null);
   const dropdownRef = useRef(null);
   const [copied, setCopied] = useState(false);

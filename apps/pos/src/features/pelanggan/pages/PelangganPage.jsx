@@ -2,6 +2,7 @@ import { useState } from "react";
 import { usePelanggan, addPelanggan, updatePelanggan, deletePelanggan } from "../hooks";
 import PelangganForm from "../components/PelangganForm";
 import PelangganRiwayatModal from "../components/PelangganRiwayatModal";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function Pelanggan() {
   const { pelanggan, loading, reload } = usePelanggan();
@@ -11,6 +12,8 @@ export default function Pelanggan() {
   const [saving, setSaving] = useState(false);
   const [deleteConf, setDeleteConf] = useState(null);
   const [riwayatPelanggan, setRiwayatPelanggan] = useState(null);
+
+  useBackButtonClose(!!deleteConf, () => setDeleteConf(null));
 
   const filtered = pelanggan.filter((p) => {
     const q = search.toLowerCase();

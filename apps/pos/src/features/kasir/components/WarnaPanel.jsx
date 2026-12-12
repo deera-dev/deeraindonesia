@@ -1,6 +1,7 @@
 import { formatHarga } from "@deera/shared/lib/constants";
 import { getMarketLabel, LOCATIONS } from "@deera/shared/lib/marketDay";
 import { getEffectiveStokWarna, getStokAllLocations } from "../../../shared/lib/salesUtils";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 const LOC_TEXT_CLASS = {
   gudang: "text-sky-500 dark:text-sky-400",
@@ -22,6 +23,8 @@ export default function WarnaPanel({
   onSetWarna,
   onSetWarnaLoc,
 }) {
+  useBackButtonClose(!!warnaPanel, onClose);
+
   if (!warnaPanel) return null;
   const { product, variant } = warnaPanel;
   const locLabel = getMarketLabel(location);

@@ -3,11 +3,13 @@ import { useDeleteTokoMutation } from "../hooks";
 import TokoFormModal from "./TokoFormModal";
 import TokoDetailModal from "./TokoDetailModal";
 import KunjunganModal from "./KunjunganModal";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function NgorderModals({ modal, setModal, tokoById, daerahOptions, rencana }) {
   const deleteMutation = useDeleteTokoMutation();
-  if (!modal) return null;
   const close = () => setModal(null);
+  useBackButtonClose(modal?.type === "delete", close);
+  if (!modal) return null;
 
   if (modal.type === "form") {
     return <TokoFormModal initial={modal.toko} daerahOptions={daerahOptions} onClose={close} onSaved={close} />;
