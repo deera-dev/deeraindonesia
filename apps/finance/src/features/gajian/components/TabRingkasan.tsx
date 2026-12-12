@@ -1,12 +1,21 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { useFinalizeGajian, useRingkasanValues } from "../hooks";
+import type { GajianMinggu, GajianTotals } from "../schema";
 import { buildKasbonDeductionsPayload, cleanTambahan } from "../utils";
 import PerKaryawan from "./PerKaryawan";
 import RingkasanTotals from "./RingkasanTotals";
 import ShareModal from "./ShareModal";
 
-export default function TabRingkasan({ gajianId, gajian, compact = false }) {
+export default function TabRingkasan({
+  gajianId,
+  gajian,
+  compact = false,
+}: {
+  gajianId: string;
+  gajian: GajianMinggu;
+  compact?: boolean;
+}) {
   const v = useRingkasanValues(gajianId, gajian);
   const finalizeGajian = useFinalizeGajian();
   const [finalizing, setFinalizing] = useState(false);
@@ -29,7 +38,7 @@ export default function TabRingkasan({ gajianId, gajian, compact = false }) {
     setFinalizing(true);
     try {
       await finalizeGajian(gajian, {
-        totals,
+        totals: totals as GajianTotals,
         pettycash: Number(pettycash) || 0,
         tambahan: cleanTambahan(fullTambahan),
         kasbon,
@@ -39,7 +48,7 @@ export default function TabRingkasan({ gajianId, gajian, compact = false }) {
       clearDraft();
       toast.success("Gajian difinalisasi.");
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     } finally {
       setFinalizing(false);
     }

@@ -1,7 +1,26 @@
 import { forwardRef } from "react";
 import { fmtRp, fmtTanggal } from "../../../shared/lib/format";
+import type {
+  GajianMinggu,
+  GajianTotals,
+  KasbonDeduction,
+  NumLike,
+  PerKaryawanList,
+  TambahanItem,
+} from "../schema";
 
-const GajianShareCard = forwardRef(function GajianShareCard(
+interface GajianShareCardProps {
+  gajian: GajianMinggu;
+  totals: GajianTotals | null | undefined;
+  tambahan: TambahanItem[] | null | undefined;
+  pettycash: NumLike;
+  kasbonDeds: KasbonDeduction[] | null | undefined;
+  totalRequest: number;
+
+  perKaryawan: PerKaryawanList;
+}
+
+const GajianShareCard = forwardRef<HTMLDivElement, GajianShareCardProps>(function GajianShareCard(
   { gajian, totals, perKaryawan, tambahan, pettycash, kasbonDeds, totalRequest },
   ref,
 ) {
@@ -13,20 +32,22 @@ const GajianShareCard = forwardRef(function GajianShareCard(
     (k) => Number(k.jumlah) > 0,
   );
   const treq = isFinal ? (gajian.total_request ?? 0) : totalRequest;
-  const dedByNama = {};
+  const dedByNama: Record<string, number> = {};
   for (const k of kasbs) {
     const nama = k.nama || "—";
     dedByNama[nama] = (dedByNama[nama] ?? 0) + (Number(k.jumlah) || 0);
   }
 
-  const timRows = [
-    ["Tim Potong", isFinal ? gajian.total_potong : totals?.potong, totals?.potong],
-    ["Tim Jahit", isFinal ? gajian.total_jahit : totals?.jahit, totals?.jahit],
-    ["Tim Finishing", isFinal ? gajian.total_finishing : totals?.finishing, totals?.finishing],
-    ["Tim QC", isFinal ? gajian.total_qa : totals?.qa, totals?.qa],
-    ["Tim Kreatif", isFinal ? gajian.total_kreatif : totals?.kreatif, totals?.kreatif],
-    ["CMT Luar", isFinal ? gajian.total_cmt : totals?.cmt, totals?.cmt],
-  ].filter(([, v]) => (v ?? 0) > 0);
+  const timRows = (
+    [
+      ["Tim Potong", isFinal ? gajian.total_potong : totals?.potong, totals?.potong],
+      ["Tim Jahit", isFinal ? gajian.total_jahit : totals?.jahit, totals?.jahit],
+      ["Tim Finishing", isFinal ? gajian.total_finishing : totals?.finishing, totals?.finishing],
+      ["Tim QC", isFinal ? gajian.total_qa : totals?.qa, totals?.qa],
+      ["Tim Kreatif", isFinal ? gajian.total_kreatif : totals?.kreatif, totals?.kreatif],
+      ["CMT Luar", isFinal ? gajian.total_cmt : totals?.cmt, totals?.cmt],
+    ] as [string, number | null | undefined, number | undefined][]
+  ).filter(([, v]) => (v ?? 0) > 0);
 
   const hasTambahan = pc > 0 || tambs.length > 0 || kasbs.length > 0;
 
@@ -218,7 +239,7 @@ const GajianShareCard = forwardRef(function GajianShareCard(
           {perKaryawan.map(([nama, data], i) => {
             const potongan = dedByNama[nama] ?? 0;
             const transfer = Math.max(data.total - potongan, 0);
-            const isNewGroup = i === 0 || perKaryawan[i - 1][1].tim !== data.tim;
+            const isNewGroup = i === 0 || perKaryawan[i - 1]?.[1].tim !== data.tim;
             return (
               <div
                 key={nama}

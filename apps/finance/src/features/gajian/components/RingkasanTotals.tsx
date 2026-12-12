@@ -1,4 +1,6 @@
 import { fmtRp } from "../../../shared/lib/format";
+import type { RingkasanValues } from "../hooks";
+import type { GajianMinggu } from "../schema";
 
 const TIM_LABELS = [
   ["potong", "Tim Potong"],
@@ -7,9 +9,15 @@ const TIM_LABELS = [
   ["qa", "Tim QC"],
   ["kreatif", "Tim Kreatif"],
   ["cmt", "CMT Luar"],
-];
+] as const;
 
-export default function RingkasanTotals({ gajian, v }) {
+export default function RingkasanTotals({
+  gajian,
+  v,
+}: {
+  gajian: GajianMinggu;
+  v: RingkasanValues;
+}) {
   const {
     isFinal,
     totals,
@@ -33,7 +41,7 @@ export default function RingkasanTotals({ gajian, v }) {
         ) : (
           <>
             {TIM_LABELS.map(([key, label]) => {
-              const val = isFinal ? gajian[`total_${key}`] : totals?.[key];
+              const val = isFinal ? gajian[`total_${key}` as const] : totals?.[key];
               if (!val) return null;
               return (
                 <div key={key} className="flex justify-between text-sm py-0.5">

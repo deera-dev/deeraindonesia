@@ -466,3 +466,5 @@ export function useRingkasanValues(gajianId: string, gajian: GajianMinggu) {
     clearDraft,
   };
 }
+
+export type RingkasanValues = ReturnType<typeof useRingkasanValues>;

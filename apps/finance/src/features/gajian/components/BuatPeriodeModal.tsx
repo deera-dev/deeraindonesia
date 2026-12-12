@@ -1,21 +1,27 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { getSabtu, inputCls, labelCls } from "../../../shared/lib/format";
 import { useCreateGajianPeriode } from "../hooks";
 
-export default function BuatPeriodeModal({ onClose, onSave }) {
+export default function BuatPeriodeModal({
+  onClose,
+  onSave,
+}: {
+  onClose: () => void;
+  onSave: (id: string) => void;
+}) {
   const [tanggal, setTanggal] = useState(getSabtu());
   const [saving, setSaving] = useState(false);
   const createGajianPeriode = useCreateGajianPeriode();
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSaving(true);
     try {
       const id = await createGajianPeriode(tanggal);
       onSave(id);
     } catch (err) {
-      toast.error(err.message);
+      toast.error((err as Error).message);
     } finally {
       setSaving(false);
     }

@@ -1,6 +1,7 @@
 import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
 import { useRef, useState } from "react";
 import { usePerKaryawanRincian } from "../hooks";
+import type { GajianMinggu, GajianTotals, KasbonDeduction, NumLike, TambahanItem } from "../schema";
 import {
   attachGasAtkToPerKaryawan,
   BELI_GAS_LABEL,
@@ -9,6 +10,20 @@ import {
   PERSIAPAN_ATK_LABEL,
 } from "../utils";
 import GajianShareCard from "./GajianShareCard";
+
+interface ShareProps {
+  gajian: GajianMinggu;
+  totals: GajianTotals | null | undefined;
+  tambahan: TambahanItem[] | null | undefined;
+  pettycash: NumLike;
+  kasbonDeds: KasbonDeduction[] | null | undefined;
+  totalRequest: number;
+}
+
+interface ShareModalProps extends ShareProps {
+  gajianId: string;
+  onClose: () => void;
+}
 
 export default function ShareModal({
   gajian,
@@ -19,10 +34,10 @@ export default function ShareModal({
   kasbonDeds,
   totalRequest,
   onClose,
-}) {
+}: ShareModalProps) {
   const { perKaryawan: rawPerKaryawan } = usePerKaryawanRincian(gajianId);
-  const cardRef = useRef(null);
-  const [tab, setTab] = useState("teks");
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [tab, setTab] = useState<"teks" | "gambar">("teks");
   const [generating, setGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -60,7 +75,10 @@ export default function ShareModal({
     setGenerating(true);
     try {
       const { toPng } = await import("html-to-image");
-      const dataUrl = await toPng(cardRef.current, { pixelRatio: 3, backgroundColor: "#18120a" });
+      const dataUrl = await toPng(cardRef.current as HTMLDivElement, {
+        pixelRatio: 3,
+        backgroundColor: "#18120a",
+      });
       const a = document.createElement("a");
       a.href = dataUrl;
       a.download = `gajian-deera-${gajian.tanggal_sabtu}.png`;
@@ -74,7 +92,10 @@ export default function ShareModal({
     setGenerating(true);
     try {
       const { toPng } = await import("html-to-image");
-      const dataUrl = await toPng(cardRef.current, { pixelRatio: 3, backgroundColor: "#18120a" });
+      const dataUrl = await toPng(cardRef.current as HTMLDivElement, {
+        pixelRatio: 3,
+        backgroundColor: "#18120a",
+      });
       const res = await fetch(dataUrl);
       const blob = await res.blob();
       const file = new File([blob], `gajian-deera-${gajian.tanggal_sabtu}.png`, {
@@ -89,7 +110,7 @@ export default function ShareModal({
         a.click();
       }
     } catch (err) {
-      if (err?.name !== "AbortError") throw err;
+      if ((err as Error)?.name !== "AbortError") throw err;
     } finally {
       setGenerating(false);
     }
