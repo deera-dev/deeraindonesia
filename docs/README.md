@@ -83,3 +83,11 @@ Dokumen keputusan final yang menggantikan/menuntaskan draft rencana sebelumnya.
 | Dokumen | Ringkasan |
 |---|---|
 | [migration-plan.md](decisions/migration-plan.md) | Migration Plan FINAL — hasil review adversarial atas `migration-roadmap.md`, menggantikan prioritas & desain di dalamnya. |
+
+## operations/
+
+Panduan operasional — hal yang dijalankan rutin untuk menjaga sistem production.
+
+| Dokumen | Ringkasan |
+|---|---|
+| [backup-database.md](operations/backup-database.md) | Backup database harian lewat GitHub Actions (terenkripsi), setup secret, dan cara restore. |
