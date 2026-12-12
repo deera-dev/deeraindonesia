@@ -46,7 +46,10 @@ const stats = {
 };
 
 const render = () =>
-  renderWithRouter({ initialPath: "/", routes: { "/": DashboardPage, "/history": () => null } });
+  renderWithRouter({
+    initialPath: "/",
+    routes: { "/": DashboardPage, "/history": () => null, "/content": () => null },
+  });
 
 beforeEach(() => mockUseDashboard.mockReset());
 
@@ -79,7 +82,7 @@ describe("DashboardPage", () => {
     expect(screen.getByText("kartu kredit fal")).toBeInTheDocument();
     expect(screen.getByText("Generate foto gagal")).toBeInTheDocument();
     expect(screen.getByText("Set foto D-01").closest("a")).toHaveAttribute("href", "/history");
-    expect(screen.getByText("Konten D-02").closest("a")).toBeNull();
+    expect(screen.getByText("Konten D-02").closest("a")).toHaveAttribute("href", "/content");
     expect(screen.getByText("3")).toBeInTheDocument();
   });
 

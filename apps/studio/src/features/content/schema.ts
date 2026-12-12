@@ -1,0 +1,41 @@
+import { z } from "zod";
+
+export const contentStatusSchema = z.enum(["draft", "scheduled", "published", "failed"]);
+export const contentTypeSchema = z.enum(["feed_single", "carousel", "reel"]);
+
+export const contentPostSchema = z.object({
+  id: z.string(),
+  product_kode: z.string(),
+  image_urls: z.array(z.string()),
+  content_type: contentTypeSchema,
+  theme: z.string().nullable(),
+  caption: z.string(),
+  hashtags: z.array(z.string()),
+  scheduled_at: z.string().nullable(),
+  status: contentStatusSchema,
+  published_at: z.string().nullable(),
+  error_message: z.string().nullable(),
+  created_at: z.string(),
+});
+
+export const contentPostsResponseSchema = z.array(contentPostSchema);
+
+export type ContentStatus = z.infer<typeof contentStatusSchema>;
+export type ContentType = z.infer<typeof contentTypeSchema>;
+export type ContentPost = z.infer<typeof contentPostSchema>;
+
+export interface ContentPostPage {
+  posts: ContentPost[];
+  total: number;
+}
+
+export interface ContentPostEdit {
+  id: string;
+  caption: string;
+  hashtags: string[];
+}
+
+export interface ContentPostSchedule {
+  id: string;
+  scheduledAt: string | null;
+}
