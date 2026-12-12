@@ -162,6 +162,35 @@ describe("useProducts", () => {
     expect(result.current.products.length).toBeGreaterThan(0);
   });
 
+  // Admin: "fitur sold out atau barang udah ga ready lagi dan udah ga
+  // bakal ada lagi ... dihilangkan dari list produk active" -- di POS,
+  // produk discontinued disembunyikan dari kasir & EditSaleModal (yang
+  // sama2 pakai hook ini).
+  it("produk discontinued disembunyikan dari hasil", async () => {
+    await db.products.put({
+      kode: "D-01",
+      nama: "Gamis Aktif",
+      created_at: "2026-01-01",
+      discontinued: false,
+    });
+    await db.products.put({
+      kode: "D-02",
+      nama: "Gamis Lama",
+      created_at: "2026-01-01",
+      discontinued: true,
+    });
+    const { result } = renderHook(() => useProducts());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.products.map((p) => p.kode)).toEqual(["D-01"]);
+  });
+
+  it("produk tanpa field discontinued (data lama) tetap tampil", async () => {
+    await db.products.put({ kode: "D-01", nama: "Gamis A", created_at: "2026-01-01" });
+    const { result } = renderHook(() => useProducts());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.products.map((p) => p.kode)).toEqual(["D-01"]);
+  });
+
   it("urut produk: terbaru dibuat duluan, lalu nama A-Z sebagai tiebreak", async () => {
     await db.products.put({ kode: "Z-OLD", nama: "Gamis Lama", created_at: "2026-01-01" });
     await db.products.put({ kode: "Y-NEW-B", nama: "Zamrud Baru", created_at: "2026-03-01" });

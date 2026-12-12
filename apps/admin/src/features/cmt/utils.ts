@@ -99,6 +99,19 @@ export function calcTotalUpahKirim(group: KirimGroup | null | undefined): number
   return totalQty * (Number(group?.hargaUpah) || 0);
 }
 
+export function buildSuratJalanCmtName(
+  namaVendor: string | null | undefined,
+  kodeGroups: Array<{ kode?: string | null }> | null | undefined,
+): string {
+  const kodeList = (kodeGroups ?? [])
+    .map((kg) => kg.kode)
+    .filter(Boolean)
+    .join(", ");
+  const label = ["CMT", namaVendor].filter(Boolean).join(" ");
+  const parts = [label, kodeList].filter(Boolean);
+  return `${parts.join(" - ")} - Deera Indonesia`;
+}
+
 export function groupRowsByKode(rows: CmtJahitKirimRow[] | null | undefined): KodeGroup[] {
   const order: string[] = [];
   const byKode: Record<string, KodeGroup> = {};

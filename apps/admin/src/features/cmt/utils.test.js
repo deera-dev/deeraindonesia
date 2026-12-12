@@ -1,14 +1,15 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  newSetoranFullItem,
-  newBahanItem,
-  kirimGroupStatus,
-  statusLabel,
-  groupKirimByNo,
+  buildSuratJalanCmtName,
+  calcTotalUpahKirim,
   calcTotalUpahSetoranFull,
   groupCardsByKodeSizeWarna,
+  groupKirimByNo,
   groupRowsByKode,
-  calcTotalUpahKirim,
+  kirimGroupStatus,
+  newBahanItem,
+  newSetoranFullItem,
+  statusLabel,
 } from "./utils";
 
 describe("newSetoranFullItem / newBahanItem", () => {
@@ -219,6 +220,33 @@ describe("groupRowsByKode", () => {
     ];
     const groups = groupRowsByKode(rows);
     expect(groups.map((g) => g.kode)).toEqual(["D-02", "D-01"]);
+  });
+});
+
+describe("buildSuratJalanCmtName", () => {
+  it("menggabungkan CMT, nama vendor, dan SEMUA kode produk (bukan cuma yang pertama)", () => {
+    expect(
+      buildSuratJalanCmtName("Vendor Jaya", [{ kode: "D-07-OSK" }, { kode: "D-12-SFN" }]),
+    ).toBe("CMT Vendor Jaya - D-07-OSK, D-12-SFN - Deera Indonesia");
+  });
+  it("satu kode saja", () => {
+    expect(buildSuratJalanCmtName("Vendor Jaya", [{ kode: "D-07-OSK" }])).toBe(
+      "CMT Vendor Jaya - D-07-OSK - Deera Indonesia",
+    );
+  });
+  it("nama vendor kosong -> dilewati, tetap ada kode", () => {
+    expect(buildSuratJalanCmtName("", [{ kode: "D-07-OSK" }])).toBe(
+      "CMT - D-07-OSK - Deera Indonesia",
+    );
+  });
+  it("kodeGroups kosong/undefined -> dilewati, tetap ada nama vendor", () => {
+    expect(buildSuratJalanCmtName("Vendor Jaya", [])).toBe("CMT Vendor Jaya - Deera Indonesia");
+    expect(buildSuratJalanCmtName("Vendor Jaya", undefined)).toBe(
+      "CMT Vendor Jaya - Deera Indonesia",
+    );
+  });
+  it("nama dan kode kosong -> tetap valid, cuma CMT - Deera Indonesia", () => {
+    expect(buildSuratJalanCmtName("", [])).toBe("CMT - Deera Indonesia");
   });
 });
 

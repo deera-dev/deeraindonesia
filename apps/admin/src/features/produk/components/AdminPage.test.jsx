@@ -94,6 +94,7 @@ const DEFAULT_FILTER = {
 
 const reloadStokMock = vi.fn();
 const deleteProductCascadeMock = vi.fn();
+const toggleProductDiscontinuedMock = vi.fn();
 const openModalMock = vi.fn();
 const closeModalMock = vi.fn();
 const setDraftMock = vi.fn();
@@ -107,6 +108,7 @@ vi.mock("../hooks", () => ({
   useSoldQtyMap: () => ({}),
   useProductBadges: () => badgesMock,
   useDeleteProductCascade: () => deleteProductCascadeMock,
+  useToggleProductDiscontinued: () => toggleProductDiscontinuedMock,
   usePushNotification: vi.fn(),
   useProductFilter: (...a) => useProductFilterMock(...a),
 }));
@@ -144,13 +146,19 @@ vi.mock("./ProductDetailModal", () => ({
 }));
 
 vi.mock("./ProductForm", () => ({
-  default: ({ product, onClose, onSaved, onDelete }) => (
+  default: ({ product, onClose, onSaved, onDelete, onToggleDiscontinued }) => (
     <div data-testid="product-form">
       <span>form-{product ? product.kode : "new"}</span>
       <button onClick={onClose}>close-form</button>
       <button onClick={() => onSaved("custom msg")}>save-form</button>
       <button onClick={() => onSaved()}>save-form-default</button>
       {onDelete && <button onClick={onDelete}>delete-from-form</button>}
+      {onToggleDiscontinued && (
+        <button onClick={() => onToggleDiscontinued(true)}>toggle-discontinued-true</button>
+      )}
+      {onToggleDiscontinued && (
+        <button onClick={() => onToggleDiscontinued(false)}>toggle-discontinued-false</button>
+      )}
     </div>
   ),
 }));
@@ -219,6 +227,7 @@ beforeEach(() => {
   logHistoryMock.mockReset();
   reloadStokMock.mockReset();
   deleteProductCascadeMock.mockReset();
+  toggleProductDiscontinuedMock.mockReset().mockResolvedValue();
   openModalMock.mockReset();
   closeModalMock.mockReset();
   setDraftMock.mockReset();
@@ -639,6 +648,48 @@ describe("AdminPage", () => {
       });
       expect(screen.getByText("Hapus Produk")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Hapus Semua" })).not.toBeDisabled();
+    });
+  });
+
+  // Admin: "fitur sold out atau barang udah ga ready lagi dan udah ga
+  // bakal ada lagi ... kalau button ini diklik, produk tersebut
+  // dihilangkan aja dari list produk active, tapi nanti bisa tetap
+  // dilihat, bisa dengan filter".
+  describe("toggle sold out permanen (discontinued) dari ProductForm", () => {
+    function openForm() {
+      useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
+      renderPage();
+      fireEvent.click(screen.getByText("tap-D-01-OSK"));
+      fireEvent.click(screen.getByText("edit-D-01-OSK"));
+    }
+
+    it("tandai sold out: memanggil toggleProductDiscontinued(kode, true, product), invalidate, tutup form, toast", async () => {
+      openForm();
+      fireEvent.click(screen.getByText("toggle-discontinued-true"));
+      await waitFor(() => expect(toggleProductDiscontinuedMock).toHaveBeenCalled());
+      expect(toggleProductDiscontinuedMock).toHaveBeenCalledWith(
+        "D-01-OSK",
+        true,
+        expect.objectContaining({ kode: "D-01-OSK" }),
+      );
+      expect(invalidateProductsMock).toHaveBeenCalled();
+      expect(screen.queryByTestId("product-form")).toBeNull();
+      expect(toastMock.success).toHaveBeenCalledWith(
+        "D-01-OSK ditandai sold out permanen — disembunyikan dari list aktif.",
+      );
+    });
+
+    it("aktifkan kembali: memanggil toggleProductDiscontinued(kode, false, product) & toast berbeda", async () => {
+      openForm();
+      fireEvent.click(screen.getByText("toggle-discontinued-false"));
+      await waitFor(() =>
+        expect(toggleProductDiscontinuedMock).toHaveBeenCalledWith(
+          "D-01-OSK",
+          false,
+          expect.anything(),
+        ),
+      );
+      expect(toastMock.success).toHaveBeenCalledWith("D-01-OSK diaktifkan kembali.");
     });
   });
 

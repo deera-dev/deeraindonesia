@@ -91,6 +91,8 @@ export default function TransferForm({
   const isEdit = !!initialData;
   const isDuplicate = !!duplicateData;
 
+  const [activeTab, setActiveTab] = useState<"warna" | "total">("warna");
+
   const draft = !isEdit && !isDuplicate ? readTransferDraft() : null;
   const { saveDraft, clearDraft: clearDraftStorage } = useTransferDraftActions();
 
@@ -176,10 +178,15 @@ export default function TransferForm({
     const seeded: SelectedMap = {};
     let dropped = 0;
     for (const di of duplicateData!.items ?? []) {
-      const stockRow = stokItems.find(
-        (it) => it.kode === di.kode && it.size === di.size && (it.warna ?? "") === (di.warna ?? ""),
-      );
-      const avail = stockRow ? (stockRow[fromLoc as StokLocation] ?? 0) : 0;
+      const loc = fromLoc as StokLocation;
+      const avail = di.aggregate
+        ? stokItems
+            .filter((it) => it.kode === di.kode && it.size === di.size)
+            .reduce((s, it) => s + (it[loc] ?? 0), 0)
+        : (stokItems.find(
+            (it) =>
+              it.kode === di.kode && it.size === di.size && (it.warna ?? "") === (di.warna ?? ""),
+          )?.[loc] ?? 0);
       const qty = Math.min(di.qty, avail);
       if (qty > 0) {
         seeded[`${di.kode}__${di.size}__${di.warna ?? ""}`] = qty;
@@ -197,6 +204,42 @@ export default function TransferForm({
     (products ?? []).forEach((p, i) => map.set(p.kode, i));
     return map;
   }, [products]);
+
+  const totalDisplayItems = useMemo<StokWarnaRow[]>(() => {
+    const loc = fromLoc as StokLocation;
+    const byKodeSize = new Map<string, StokWarnaRow>();
+    const rowCount = new Map<string, number>();
+    for (const item of stokItems) {
+      const k = `${item.kode}::${item.size}`;
+      rowCount.set(k, (rowCount.get(k) ?? 0) + 1);
+      let agg = byKodeSize.get(k);
+      if (!agg) {
+        agg = {
+          id: k,
+          kode: item.kode,
+          size: item.size,
+          warna: "_",
+          gudang: 0,
+          cideng: 0,
+          tegalgubug: 0,
+          ngorder: 0,
+        };
+        byKodeSize.set(k, agg);
+      }
+      agg[loc] += item[loc] ?? 0;
+    }
+    for (const item of stokItems) {
+      if (item.warna === "_") continue;
+      const agg = byKodeSize.get(`${item.kode}::${item.size}`);
+      const qty = selected[`${item.kode}__${item.size}__${item.warna ?? ""}`] ?? 0;
+      if (qty > 0 && agg) {
+        agg[loc] = Math.max(0, agg[loc] - qty);
+      }
+    }
+    return Array.from(byKodeSize.values()).filter(
+      (it) => (rowCount.get(`${it.kode}::${it.size}`) ?? 0) > 1,
+    );
+  }, [stokItems, fromLoc, selected]);
 
   const createTransfer = useCreateTransfer();
   const updateTransfer = useUpdateTransfer();
@@ -246,7 +289,8 @@ export default function TransferForm({
     const q = search.trim().toLowerCase();
 
     const groups: Record<string, StokWarnaRow[]> = {};
-    for (const item of stokItems) {
+    const sourceItems = activeTab === "total" ? totalDisplayItems : stokItems;
+    for (const item of sourceItems) {
       const kodeMatch = item.kode.toLowerCase().includes(q);
       const sizeMatch = (item.size?.toLowerCase() ?? "").includes(q);
       const warnaMatch = (item.warna?.toLowerCase() ?? "").includes(q);
@@ -270,7 +314,7 @@ export default function TransferForm({
           return (a.warna ?? "").localeCompare(b.warna ?? "");
         }),
       }));
-  }, [stokItems, search, kodeOrderIndex]);
+  }, [activeTab, totalDisplayItems, stokItems, search, kodeOrderIndex]);
 
   function itemKey(item: Pick<StokWarnaRow, "kode" | "size" | "warna">) {
     return `${item.kode}__${item.size}__${item.warna ?? ""}`;
@@ -335,7 +379,12 @@ export default function TransferForm({
   }
 
   const selectedItems = useMemo(() => {
-    return stokItems
+    const byKey = new Map<string, StokWarnaRow>();
+    for (const item of stokItems) byKey.set(itemKey(item), item);
+    for (const item of totalDisplayItems) {
+      if (!byKey.has(itemKey(item))) byKey.set(itemKey(item), item);
+    }
+    return Array.from(byKey.values())
       .map((item): SelectedItem | null => {
         const qty = selected[itemKey(item)] ?? 0;
         if (qty <= 0) return null;
@@ -345,10 +394,11 @@ export default function TransferForm({
           warna: item.warna ?? null,
           qty,
           stok_id: item.id,
+          ...(item.warna === "_" ? { aggregate: true } : {}),
         };
       })
       .filter((i): i is SelectedItem => i !== null);
-  }, [selected, stokItems]);
+  }, [selected, stokItems, totalDisplayItems]);
 
   const totalQty = selectedItems.reduce((s, i) => s + i.qty, 0);
 
@@ -547,6 +597,29 @@ export default function TransferForm({
               {LOC_LABELS[fromLoc] ?? fromLoc} yang berkurang saat disetujui.
             </p>
           )}
+          <div className="flex border border-skin-bdr text-xs">
+            <button
+              type="button"
+              onClick={() => setActiveTab("warna")}
+              className={`flex-1 py-2 tracking-[0.08em] uppercase font-semibold transition ${activeTab === "warna" ? "bg-skin-accent text-skin-on-accent" : "text-skin-text3 hover:bg-skin-raised"}`}
+            >
+              Per Warna
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("total")}
+              className={`flex-1 py-2 tracking-[0.08em] uppercase font-semibold transition border-l border-skin-bdr ${activeTab === "total" ? "bg-skin-accent text-skin-on-accent" : "text-skin-text3 hover:bg-skin-raised"}`}
+            >
+              Tanpa Warna (Total)
+            </button>
+          </div>
+          {activeTab === "total" && (
+            <p className="text-xs text-skin-text3 bg-skin-raised border border-skin-bdr-lt px-3 py-2">
+              Qty masuk sbg stok belum berwarna di{" "}
+              {LOC_LABELS[effectiveToLoc] ?? (effectiveToLoc || "lokasi tujuan")} — otomatis dapat
+              warna real saat terjual. Bisa dicampur dengan pilihan di tab Per Warna.
+            </p>
+          )}
           <input
             type="text"
             value={notes}
@@ -579,7 +652,9 @@ export default function TransferForm({
             <p className="text-xs text-skin-text4 py-8 text-center">
               {stokItems.length === 0
                 ? `Tidak ada stok di ${LOC_LABELS[fromLoc]}`
-                : "Tidak ada hasil pencarian"}
+                : activeTab === "total" && !search.trim()
+                  ? "Semua produk di sini cuma 1 warna — pakai tab Per Warna."
+                  : "Tidak ada hasil pencarian"}
             </p>
           ) : (
             <div className="divide-y divide-skin-bdr">
@@ -633,7 +708,7 @@ export default function TransferForm({
                               <span className="text-sm font-semibold text-skin-text">
                                 {item.size}
                               </span>
-                              {item.warna && (
+                              {item.warna && item.warna !== "_" && (
                                 <span className="text-xs text-skin-text3 bg-skin-page border border-skin-bdr px-1.5 py-0.5">
                                   {item.warna}
                                 </span>
@@ -643,6 +718,7 @@ export default function TransferForm({
                               className={`text-xs mt-0.5 font-medium ${avail === 0 ? "text-red-500" : avail < 3 ? "text-amber-600" : "text-green-600"}`}
                             >
                               {avail} pcs tersedia
+                              {activeTab === "total" ? " (gabungan semua warna)" : ""}
                             </p>
                           </div>
 

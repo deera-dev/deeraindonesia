@@ -1,7 +1,7 @@
 import { displayName, useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { LOCATIONS } from "@deera/shared/lib/marketDay";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTransactionNotification } from "../../shared/hooks/useTransactionNotification";
 import {
   allocateAcrossLocations,
@@ -379,9 +379,12 @@ export function useCheckout({
   const { user } = useAuth();
   const { notifyTransaction } = useTransactionNotification();
   const [saving, setSaving] = useState(false);
+  const bayarInFlightRef = useRef(false);
 
   async function bayar() {
     if (!cart.cart.length) return null;
+    if (bayarInFlightRef.current) return null;
+    bayarInFlightRef.current = true;
     setSaving(true);
 
     const payloadItems = cart.getPayloadItems();
@@ -487,6 +490,7 @@ export function useCheckout({
         toast.error("Gagal mencatat transaksi: " + err.message);
       }
     }
+    bayarInFlightRef.current = false;
     setSaving(false);
     return struk;
   }

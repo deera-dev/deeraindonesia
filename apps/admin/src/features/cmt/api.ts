@@ -121,6 +121,64 @@ export async function setorKirimCmtJahit({
   if (error) throw new Error(error.message);
 }
 
+export async function updateQtyKirimCmtJahitRows({
+  kirimNo,
+  items,
+}: {
+  kirimNo: string;
+  items: Array<{ id: string; qty: number | string }>;
+}): Promise<void> {
+  if (!items?.length) return;
+  const now = new Date().toISOString();
+  for (const it of items) {
+    const { error } = await supabase
+      .from("cmt_jahit_kirim")
+      .update({ qty: Number(it.qty) || 0, updated_at: now })
+      .eq("id", it.id);
+    if (error) throw error;
+  }
+
+  logHistory({
+    action: "cmt-jahit-edit-qty",
+    category: "produksi",
+    kode: kirimNo,
+    nama: `Koreksi qty ${items.length} baris`,
+    snapshot: { kirim_no: kirimNo, items },
+  }).catch(() => {});
+}
+
+export async function resyncKirimQtyFromCards(
+  kirimIds: Array<string | null | undefined> | null | undefined,
+): Promise<void> {
+  const uniqueIds = [...new Set(kirimIds ?? [])];
+  for (const kirimId of uniqueIds) {
+    const { data: kirimRow, error: kirimErr } = await supabase
+      .from("cmt_jahit_kirim")
+      .select("id, qty, status")
+      .eq("id", kirimId)
+      .maybeSingle();
+    if (kirimErr) throw kirimErr;
+    if (!kirimRow || kirimRow.status !== "dikirim") continue;
+
+    const { data: linkedCards, error: cardsErr } = await supabase
+      .from("jahit_cards")
+      .select("qty")
+      .eq("cmt_jahit_kirim_id", kirimId);
+    if (cardsErr) throw cardsErr;
+    const newQty = ((linkedCards ?? []) as Array<{ qty: number | string | null }>).reduce(
+      (s, c) => s + (Number(c.qty) || 0),
+      0,
+    );
+    if (newQty === kirimRow.qty) continue;
+
+    const { error } = await supabase
+      .from("cmt_jahit_kirim")
+      .update({ qty: newQty, updated_at: new Date().toISOString() })
+      .eq("id", kirimId);
+    if (error) throw error;
+  }
+}
+
 export async function batalKirimCmtJahit({
   kirimNo,
   ids,

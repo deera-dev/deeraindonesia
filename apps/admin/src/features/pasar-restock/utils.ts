@@ -1,3 +1,5 @@
+import type { RestockCard } from "./schema";
+
 // Default target minimal pcs per warna di tiap pasar — admin: "sekarang
 // default minimal seri pasar cideng adalah 2, tegalgubuk minimal 3, tapi
 // tetap bisa di edit minimal serinya". Nilai AKTUAL yang dipakai (termasuk
@@ -5,6 +7,7 @@
 // default awal/fallback.
 export const DEFAULT_TARGET_SERI: Record<string, number> = { cideng: 2, tegalgubug: 3 };
 export const TIDAK_BERGERAK_DAYS = 14;
+export const PRODUK_BARU_DAYS = 14;
 
 export const MARKETS = ["cideng", "tegalgubug"];
 
@@ -39,4 +42,52 @@ export function restockItemKey(kode: string, size: string, warna: string): strin
 // akan menciptakan stok dari udara di pasar tujuan.
 export function restockTransferQty(d: { butuh?: number; gudangQty?: number }): number {
   return Math.max(0, Math.min(d.butuh ?? 0, d.gudangQty ?? 0));
+}
+
+function parseTanggalUTC(tanggal: string | null | undefined): number | null {
+  if (!tanggal) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(tanggal));
+  if (!match) return null;
+  return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+export function isProdukBaru(
+  tanggal: string | null | undefined,
+  today: Date = new Date(),
+): boolean {
+  const produksiUTC = parseTanggalUTC(tanggal);
+  if (produksiUTC === null) return false;
+  const todayUTC = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  const days = (todayUTC - produksiUTC) / (1000 * 60 * 60 * 24);
+  return days >= 0 && days <= PRODUK_BARU_DAYS;
+}
+
+export type RestockSort = "terbaru" | "urgensi";
+
+export const RESTOCK_SORTS: RestockSort[] = ["terbaru", "urgensi"];
+
+export function restockSortLabel(sort: RestockSort): string {
+  return sort === "urgensi" ? "Urgensi" : "Terbaru";
+}
+
+export function sortRestockList(
+  list: RestockCard[] | null | undefined,
+  sortBy: RestockSort = "terbaru",
+): RestockCard[] {
+  const arr = [...(list ?? [])];
+  arr.sort((a, b) => {
+    if (sortBy === "urgensi") {
+      if (Boolean(a.anyHampirHabis) !== Boolean(b.anyHampirHabis)) return a.anyHampirHabis ? -1 : 1;
+      if ((a.maxButuh ?? 0) !== (b.maxButuh ?? 0)) return (b.maxButuh ?? 0) - (a.maxButuh ?? 0);
+    }
+    const at = parseTanggalUTC(a.tanggal);
+    const bt = parseTanggalUTC(b.tanggal);
+    if (at !== bt) {
+      if (at === null) return 1;
+      if (bt === null) return -1;
+      return bt - at;
+    }
+    return (b.kode ?? "").localeCompare(a.kode ?? "");
+  });
+  return arr;
 }

@@ -1,13 +1,15 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
 
 const mockUpdateHargaUpah = vi.fn();
+const mockUpdateQtyKirim = vi.fn();
 vi.mock("../hooks", () => ({
   useUpdateHargaUpahKirim: () => ({ updateHargaUpah: mockUpdateHargaUpah, saving: false }),
+  useUpdateQtyKirimCmtJahit: () => ({ updateQtyKirim: mockUpdateQtyKirim, saving: false }),
 }));
 
 import CmtJahitCard from "./CmtJahitCard";
@@ -20,8 +22,24 @@ const GROUP = (o) => ({
   hargaUpah: 0,
   status: "dikirim",
   rows: [
-    { id: "r1", kode_produk: "D-01-OSK", size: "Midi", warna: "HITAM", qty: 10, qty_setor: null },
-    { id: "r2", kode_produk: "D-01-OSK", size: "Midi", warna: "PUTIH", qty: 5, qty_setor: null },
+    {
+      id: "r1",
+      kode_produk: "D-01-OSK",
+      size: "Midi",
+      warna: "HITAM",
+      qty: 10,
+      qty_setor: null,
+      status: "dikirim",
+    },
+    {
+      id: "r2",
+      kode_produk: "D-01-OSK",
+      size: "Midi",
+      warna: "PUTIH",
+      qty: 5,
+      qty_setor: null,
+      status: "dikirim",
+    },
   ],
   ...o,
 });
@@ -29,6 +47,7 @@ const GROUP = (o) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   mockUpdateHargaUpah.mockResolvedValue(undefined);
+  mockUpdateQtyKirim.mockResolvedValue(undefined);
 });
 
 describe("CmtJahitCard", () => {
@@ -133,6 +152,109 @@ describe("CmtJahitCard", () => {
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining("gagal jaringan")),
     );
+  });
+
+  it("status dikirim -> tombol Edit Qty muncul; klik toggle ke mode edit (input qty muncul per baris)", () => {
+    render(
+      <CmtJahitCard group={GROUP({})} onSetor={vi.fn()} onBatal={vi.fn()} onSuratJalan={vi.fn()} />,
+    );
+    expect(screen.queryByTestId("qty-edit-r1")).toBeNull();
+    fireEvent.click(screen.getByText("Edit Qty"));
+    expect(screen.getByTestId("qty-edit-r1")).toHaveValue(10);
+    expect(screen.getByTestId("qty-edit-r2")).toHaveValue(5);
+    expect(screen.getByText("Batal Edit")).toBeInTheDocument();
+  });
+
+  it("status selain dikirim -> tombol Edit Qty tidak muncul (semua baris sudah final)", () => {
+    render(
+      <CmtJahitCard
+        group={GROUP({
+          status: "setor",
+          rows: [
+            {
+              id: "r1",
+              kode_produk: "D-01-OSK",
+              size: "Midi",
+              warna: "HITAM",
+              qty: 10,
+              qty_setor: 10,
+              status: "setor",
+            },
+          ],
+        })}
+        onSetor={vi.fn()}
+        onBatal={vi.fn()}
+        onSuratJalan={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("Edit Qty")).toBeNull();
+  });
+
+  it("ubah qty di mode edit lalu Simpan Qty -> memanggil updateQtyKirim dgn kirimNo & items terbaru", async () => {
+    render(
+      <CmtJahitCard group={GROUP({})} onSetor={vi.fn()} onBatal={vi.fn()} onSuratJalan={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByText("Edit Qty"));
+    fireEvent.change(screen.getByTestId("qty-edit-r1"), { target: { value: "7" } });
+    fireEvent.click(screen.getByText("Simpan Qty"));
+    await waitFor(() =>
+      expect(mockUpdateQtyKirim).toHaveBeenCalledWith({
+        kirimNo: "CMT-1",
+        items: [
+          { id: "r1", qty: 7 },
+          { id: "r2", qty: 5 },
+        ],
+      }),
+    );
+    expect(mockToast.success).toHaveBeenCalled();
+  });
+
+  it("gagal simpan qty -> toast.error, tetap di mode edit", async () => {
+    mockUpdateQtyKirim.mockRejectedValueOnce(new Error("gagal jaringan"));
+    render(
+      <CmtJahitCard group={GROUP({})} onSetor={vi.fn()} onBatal={vi.fn()} onSuratJalan={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByText("Edit Qty"));
+    fireEvent.click(screen.getByText("Simpan Qty"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining("gagal jaringan")),
+    );
+    expect(screen.getByText("Batal Edit")).toBeInTheDocument();
+  });
+
+  it("baris yg sudah bukan dikirim (campuran dlm satu grup) tidak ikut jadi input saat edit", () => {
+    render(
+      <CmtJahitCard
+        group={GROUP({
+          rows: [
+            {
+              id: "r1",
+              kode_produk: "D-01-OSK",
+              size: "Midi",
+              warna: "HITAM",
+              qty: 10,
+              qty_setor: null,
+              status: "dikirim",
+            },
+            {
+              id: "r2",
+              kode_produk: "D-01-OSK",
+              size: "Midi",
+              warna: "PUTIH",
+              qty: 5,
+              qty_setor: 5,
+              status: "setor",
+            },
+          ],
+        })}
+        onSetor={vi.fn()}
+        onBatal={vi.fn()}
+        onSuratJalan={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByText("Edit Qty"));
+    expect(screen.getByTestId("qty-edit-r1")).toBeInTheDocument();
+    expect(screen.queryByTestId("qty-edit-r2")).toBeNull();
   });
 
   it("draft resync kalau group.hargaUpah berubah dari luar (mis. setelah refetch)", () => {

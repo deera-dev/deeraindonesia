@@ -1,6 +1,7 @@
 import { supabase } from "@deera/shared/lib/supabase";
 import { logHistory } from "../history/api";
 import type {
+  BahanItem,
   BahanOption,
   DeleteHppTemplateTarget,
   HppConfigMap,
@@ -86,6 +87,40 @@ export async function deleteHppTemplate(target: DeleteHppTemplateTarget): Promis
     nama: target.kode_produk ?? "",
     snapshot: { total_hpp: target.total_hpp },
   }).catch(() => {});
+}
+
+export async function seedHppTemplateBahan(
+  kodeProduk: string,
+  bahanList: BahanOption[] | null | undefined,
+): Promise<void> {
+  if (!kodeProduk || !bahanList?.length) return;
+  const { data: existing } = await supabase
+    .from("hpp_template")
+    .select("id")
+    .eq("kode_produk", kodeProduk)
+    .maybeSingle();
+  if (existing) return;
+
+  const bahan_items: BahanItem[] = bahanList.map((b, i) => ({
+    bahan_id: b.id,
+    bahan_type: b._type,
+    nama_bahan: b.nama_bahan,
+    kode_bahan: b.kode_bahan ?? "",
+    satuan: b.satuan,
+    harga_satuan: Number(b.harga_satuan) || 0,
+    jenis: i === 0 ? "motif" : "tambahan",
+    qty_dipakai: "",
+    satuan_ukur: b.satuan,
+    untuk_n_baju: "",
+    warna_qtys: [],
+    qty_per_baju: 0,
+    subtotal: 0,
+  }));
+
+  await supabase
+    .from("hpp_template")
+    .insert({ kode_produk: kodeProduk, bahan_items, total_hpp: 0 })
+    .throwOnError();
 }
 
 export async function saveHppConfigValue(key: string, nilai: number): Promise<void> {

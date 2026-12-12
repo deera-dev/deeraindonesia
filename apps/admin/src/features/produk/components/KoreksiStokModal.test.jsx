@@ -1,0 +1,135 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const toastMock = { success: vi.fn(), error: vi.fn() };
+vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: toastMock }));
+
+const useStokWarnaRows = vi.fn();
+const applyMock = vi.fn();
+vi.mock("../hooks", () => ({
+  useStokWarnaRows: (...args) => useStokWarnaRows(...args),
+  useApplyKoreksiStok: () => ({ apply: (...args) => applyMock(...args), applying: false }),
+}));
+
+const KoreksiStokModal = (await import("./KoreksiStokModal")).default;
+
+const ROWS = [
+  { warna: "HITAM", gudang: 2, cideng: 5, tegalgubug: 0, ngorder: 0, updated_at: "2026-11-01" },
+  { warna: "PUTIH", gudang: 2, cideng: 0, tegalgubug: 4, ngorder: 0, updated_at: "2026-09-01" },
+];
+
+function renderModal(overrides = {}) {
+  return render(
+    <KoreksiStokModal
+      kode="D-07-OSK"
+      nama="Gamis Taqwa"
+      size="Midi"
+      target={9}
+      currentTotal={19}
+      onClose={vi.fn()}
+      {...overrides}
+    />,
+  );
+}
+
+beforeEach(() => {
+  toastMock.success.mockReset();
+  toastMock.error.mockReset();
+  applyMock.mockReset();
+  useStokWarnaRows.mockReturnValue({ rows: ROWS, loading: false });
+});
+
+describe("KoreksiStokModal", () => {
+  it("menampilkan ringkasan stok tercatat, seharusnya, & yang akan dikurangi", () => {
+    renderModal();
+    expect(screen.getByText("Koreksi Stok — Midi")).toBeInTheDocument();
+    expect(screen.getByText("19")).toBeInTheDocument();
+    expect(screen.getByText("9")).toBeInTheDocument();
+    expect(screen.getByText("10")).toBeInTheDocument(); // deficit = 19-9
+  });
+
+  it("menampilkan rencana perubahan per warna+lokasi sesuai planKoreksiStok (gudang dulu, paling lama di-update duluan)", () => {
+    renderModal();
+    // deficit 10: tahap1 gudang PUTIH(2->0) lalu HITAM(2->0) -> sisa 6;
+    // tahap2 baris PUTIH (paling lama): tegalgubug 4->0 -> sisa 2;
+    // lanjut HITAM: cideng 5->3
+    expect(screen.getByText("PUTIH · Gudang")).toBeInTheDocument();
+    expect(screen.getByText("HITAM · Gudang")).toBeInTheDocument();
+    expect(screen.getByText("PUTIH · Tegalgubug")).toBeInTheDocument();
+    expect(screen.getByText("HITAM · Cideng")).toBeInTheDocument();
+    expect(screen.getByText("5 → 3")).toBeInTheDocument();
+  });
+
+  it("memuat data stok -> tampil pesan loading, tombol Terapkan nonaktif", () => {
+    useStokWarnaRows.mockReturnValue({ rows: [], loading: true });
+    renderModal();
+    expect(screen.getByText("Memuat data stok...")).toBeInTheDocument();
+    expect(screen.getByText("Terapkan")).toBeDisabled();
+  });
+
+  it("tidak ada stok yang bisa dikurangi -> pesan kosong, tombol Terapkan nonaktif", () => {
+    useStokWarnaRows.mockReturnValue({ rows: [], loading: false });
+    renderModal();
+    expect(
+      screen.getByText("Tidak ada stok yang bisa dikurangi untuk ukuran ini."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Terapkan")).toBeDisabled();
+  });
+
+  it("stok yang ada tidak cukup -> tampil catatan sisaKurang", () => {
+    renderModal({ currentTotal: 50, target: 0 }); // deficit 50, stok yg ada cuma 2+5+2+4=13
+    expect(screen.getByText(/Stok yang ada tidak cukup/)).toBeInTheDocument();
+    expect(screen.getByText(/hanya bisa dikurangi 13 dari 50/)).toBeInTheDocument();
+  });
+
+  it("klik Batal memanggil onClose tanpa apply", () => {
+    const onClose = vi.fn();
+    renderModal({ onClose });
+    fireEvent.click(screen.getByText("Batal"));
+    expect(onClose).toHaveBeenCalled();
+    expect(applyMock).not.toHaveBeenCalled();
+  });
+
+  it("klik area luar (backdrop) memanggil onClose", () => {
+    const onClose = vi.fn();
+    const { container } = renderModal({ onClose });
+    fireEvent.click(container.querySelector(".absolute.inset-0"));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("klik Terapkan memanggil apply dgn kode/size/rows/changes/productMeta, toast sukses, lalu onClose", async () => {
+    applyMock.mockResolvedValue(undefined);
+    const onClose = vi.fn();
+    renderModal({ onClose });
+
+    fireEvent.click(screen.getByText("Terapkan"));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(applyMock).toHaveBeenCalledWith({
+      kode: "D-07-OSK",
+      size: "Midi",
+      rows: ROWS,
+      changes: expect.arrayContaining([
+        expect.objectContaining({ warna: "PUTIH", location: "gudang" }),
+      ]),
+      productMeta: { nama: "Gamis Taqwa" },
+    });
+    expect(toastMock.success).toHaveBeenCalledWith("Stok Midi dikoreksi ke 9.");
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("apply gagal -> toast error, onClose TIDAK dipanggil", async () => {
+    applyMock.mockRejectedValue(new Error("boom"));
+    const onClose = vi.fn();
+    renderModal({ onClose });
+
+    fireEvent.click(screen.getByText("Terapkan"));
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(toastMock.error).toHaveBeenCalledWith("Gagal koreksi stok: boom");
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});

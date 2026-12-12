@@ -1,6 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useEffect, useState } from "react";
-import { useUpdateHargaUpahKirim } from "../hooks";
+import { useUpdateHargaUpahKirim, useUpdateQtyKirimCmtJahit } from "../hooks";
 import type { KirimGroup } from "../schema";
 import { calcTotalUpahKirim, statusLabel } from "../utils";
 
@@ -16,7 +16,13 @@ export default function CmtJahitCard({
   onSuratJalan: (group: KirimGroup) => void;
 }) {
   const { updateHargaUpah, saving } = useUpdateHargaUpahKirim();
+  const { updateQtyKirim, saving: savingQty } = useUpdateQtyKirimCmtJahit();
   const [hargaDraft, setHargaDraft] = useState(String(group.hargaUpah ?? ""));
+  const [editingQty, setEditingQty] = useState(false);
+  const editableRows = group.rows.filter((r) => r.status === "dikirim");
+  const [qtyDraft, setQtyDraft] = useState<Record<string, string>>(() =>
+    Object.fromEntries(editableRows.map((r) => [r.id, String(r.qty)])),
+  );
 
   // Resync draft kalau harga berubah dari luar (refetch setelah simpan,
   // atau diedit dari tab/sesi lain) -- tidak mengganggu ketikan admin yg
@@ -26,6 +32,11 @@ export default function CmtJahitCard({
     setHargaDraft(String(group.hargaUpah ?? ""));
   }, [group.hargaUpah]);
 
+  const editableRowsKey = editableRows.map((r) => `${r.id}:${r.qty}`).join(",");
+  useEffect(() => {
+    setQtyDraft(Object.fromEntries(editableRows.map((r) => [r.id, String(r.qty)])));
+  }, [editableRowsKey]);
+
   const dirty = hargaDraft !== String(group.hargaUpah ?? "");
   const totalUpah = calcTotalUpahKirim({ ...group, hargaUpah: Number(hargaDraft) || 0 });
 
@@ -33,6 +44,19 @@ export default function CmtJahitCard({
     try {
       await updateHargaUpah({ kirimNo: group.kirimNo, hargaUpah: hargaDraft });
       toast.success("Upah/pcs disimpan.");
+    } catch (err) {
+      toast.error("Gagal: " + (err as Error).message);
+    }
+  }
+
+  async function handleSaveQty() {
+    try {
+      await updateQtyKirim({
+        kirimNo: group.kirimNo,
+        items: editableRows.map((r) => ({ id: r.id, qty: Number(qtyDraft[r.id]) || 0 })),
+      });
+      toast.success("Qty kirim diperbarui.");
+      setEditingQty(false);
     } catch (err) {
       toast.error("Gagal: " + (err as Error).message);
     }
@@ -53,13 +77,50 @@ export default function CmtJahitCard({
         </span>
       </div>
 
-      <div className="text-[11px] text-skin-text3 space-y-0.5">
+      <div className="space-y-0.5">
+        <div className="flex items-center justify-between">
+          <p className="text-[10px] text-skin-text4 uppercase tracking-[0.06em]">Rincian</p>
+          {editableRows.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setEditingQty((v) => !v)}
+              className="text-[10px] font-editorial tracking-[0.08em] uppercase text-skin-accent-text"
+            >
+              {editingQty ? "Batal Edit" : "Edit Qty"}
+            </button>
+          )}
+        </div>
         {group.rows.map((r) => (
-          <p key={r.id}>
-            {r.kode_produk} · {r.size} · {r.warna === "_" ? "(tanpa warna)" : r.warna} — {r.qty} pcs
-            {r.qty_setor != null && ` (setor ${r.qty_setor})`}
-          </p>
+          <div key={r.id} className="flex items-center gap-2 text-[11px] text-skin-text3">
+            <span className="flex-1">
+              {r.kode_produk} · {r.size} · {r.warna === "_" ? "(tanpa warna)" : r.warna}
+              {r.qty_setor != null && ` (setor ${r.qty_setor})`}
+            </span>
+            {editingQty && r.status === "dikirim" ? (
+              <input
+                type="number"
+                min="0"
+                aria-label={`qty-${r.id}`}
+                data-testid={`qty-edit-${r.id}`}
+                value={qtyDraft[r.id] ?? ""}
+                onChange={(e) => setQtyDraft((p) => ({ ...p, [r.id]: e.target.value }))}
+                className="w-16 shrink-0 border border-skin-bdr bg-skin-card px-1.5 py-0.5 text-xs text-skin-text"
+              />
+            ) : (
+              <span className="shrink-0">{r.qty} pcs</span>
+            )}
+          </div>
         ))}
+        {editingQty && (
+          <button
+            type="button"
+            onClick={handleSaveQty}
+            disabled={savingQty}
+            className="w-full mt-1 py-1.5 text-[11px] font-editorial tracking-[0.08em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-50"
+          >
+            {savingQty ? "Menyimpan..." : "Simpan Qty"}
+          </button>
+        )}
       </div>
 
       <div className="flex items-center gap-2">

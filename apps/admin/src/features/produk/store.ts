@@ -10,6 +10,7 @@ export interface ProductFilter {
   hppMin: string;
   hppMax: string;
   sort: string;
+  statusProduk: string;
 }
 
 export const DEFAULT_PRODUCT_FILTER: ProductFilter = {
@@ -22,6 +23,7 @@ export const DEFAULT_PRODUCT_FILTER: ProductFilter = {
   hppMin: "",
   hppMax: "",
   sort: "terbaru",
+  statusProduk: "aktif",
 };
 
 interface ProductFilterState {

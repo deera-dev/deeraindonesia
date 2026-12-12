@@ -25,6 +25,7 @@ import {
   changedToFullRows,
   dikerjakanKey,
   fillMissingStokRows,
+  isRiskyUncounted,
   LOC_TABS,
   locLabelOf,
   pendingWarnaPcs,
@@ -35,19 +36,22 @@ import {
 } from "../utils";
 import AllLocCountSheet from "./AllLocCountSheet";
 import GuideCard from "./GuideCard";
+import JadwalTab from "./JadwalTab";
 import OverflowConfirm from "./OverflowConfirm";
 import ProductCountSheet from "./ProductCountSheet";
+import RiwayatSelisihModal from "./RiwayatSelisihModal";
 
 const FILTERS: Array<[string, string]> = [
   ["semua", "Semua"],
   ["belum", "Belum"],
   ["sudah", "Sudah"],
   ["beda", "Beda buku"],
+  ["beresiko", "⚠ Ada stok, belum dihitung"],
 ];
 
 const STATUS_UI: Record<"belum" | "sudah", [string, string]> = {
-  belum: ["Belum dihitung", "text-skin-text2 border-skin-bdr"],
-  sudah: ["✓ Sudah dihitung", "text-emerald-600 border-emerald-500/50"],
+  belum: ["Belum dihitung", "bg-slate-600 text-white"],
+  sudah: ["✓ Sudah dihitung", "bg-emerald-600 text-white"],
 };
 
 interface ConfirmAsk {
@@ -64,22 +68,20 @@ export default function StokOpnamePage() {
   const planOverflow = usePlanOpnameOverflow();
   const checkSemua = useCheckStokSemua();
   const [confirmAsk, setConfirmAsk] = useState<ConfirmAsk | null>(null);
-  const {
-    loc,
-    counted,
-    guideDismissed,
-    setLoc,
-    markCounted,
-    resetCounted,
-    dismissGuide,
-    showGuide,
-  } = useStokOpnameSession();
+  const { loc, counted, guideDismissed, setLoc, markCounted, resetCounted, dismissGuide } =
+    useStokOpnameSession();
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("semua");
   const [openKode, setOpenKode] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [showPindahStok, setShowPindahStok] = useState(false);
+  const [view, setView] = useState<"hitung" | "jadwal">("hitung");
+  const [riwayatSelisih, setRiwayatSelisih] = useState<{
+    kode: string;
+    nama: string;
+    selisih: number;
+  } | null>(null);
 
   const locTotals = useMemo(() => {
     const t: Record<string, number> = { gudang: 0, cideng: 0, tegalgubug: 0, ngorder: 0 };
@@ -111,10 +113,21 @@ export default function StokOpnamePage() {
       return false;
     const st = productStatus(!!locCounted[p.kode]);
     if (filter === "beda") return bukuCompare(buku, p.kode, stokByKode[p.kode] ?? [])?.selisih;
+    if (filter === "beresiko")
+      return isRiskyUncounted(p.kode, locCounted, stokByKode[p.kode] ?? [], loc ?? "");
     return filter === "semua" || st === filter;
   });
   const doneCount = sorted.filter((p) => locCounted[p.kode]).length;
+  const riskyCount = useMemo(
+    () =>
+      loc
+        ? sorted.filter((p) => isRiskyUncounted(p.kode, locCounted, stokByKode[p.kode] ?? [], loc))
+            .length
+        : 0,
+    [sorted, locCounted, stokByKode, loc],
+  );
   const loading = prodLoading || stokLoading;
+  const showHitung = view === "hitung" || loc === "semua";
 
   const openProduct = openKode ? sorted.find((p) => p.kode === openKode) : null;
   const nextKode = openKode
@@ -154,7 +167,7 @@ export default function StokOpnamePage() {
         }
         await saveStokOpname({ changed, stokRows: allStokRows });
       }
-      markCounted("semua", openKode as string, 0);
+      await markCounted("semua", openKode as string, 0);
       toast.success(`${openKode} tersimpan (semua lokasi)`);
       setOpenKode(null);
     } catch (err) {
@@ -198,10 +211,17 @@ export default function StokOpnamePage() {
       if (Object.keys(changed).length > 0) {
         await saveStokOpname({ changed, stokRows: allStokRows });
       }
-      markCounted(loc as string, openKode as string, selisih);
+      await markCounted(loc as string, openKode as string, selisih);
       toast.success(
         `${openKode} tersimpan${selisih ? ` (stok ${selisih > 0 ? "+" : ""}${selisih})` : ""}`,
       );
+      if (selisih) {
+        setRiwayatSelisih({
+          kode: openKode as string,
+          nama: openProduct?.nama ?? (openKode as string),
+          selisih,
+        });
+      }
       setOpenKode(next && nextKode ? nextKode : null);
     } catch (err) {
       toast.error("Gagal simpan: " + (err as Error).message);
@@ -211,101 +231,103 @@ export default function StokOpnamePage() {
   return (
     <main className="min-h-screen bg-skin-page text-skin-text pb-20 md:pb-6 md:pl-64">
       <header className="sticky top-0 z-30 bg-skin-card border-b-2 border-skin-bdr shadow-sm">
-        <div className="flex items-center justify-between gap-3 px-4 py-4 md:px-8">
-          <div className="min-w-0">
-            <h1 className="font-headline text-skin-accent-text text-xl leading-none">
-              Stok Opname
-            </h1>
-            <p className="text-xs text-skin-text4 mt-1">
-              {loc ? (
-                <>
-                  Menghitung <b>{locLabelOf(loc)}</b> · {doneCount}/{sorted.length} produk dihitung
-                </>
-              ) : (
-                "Pilih lokasi yang akan dihitung"
-              )}
-            </p>
-          </div>
-          <div className="flex items-center gap-3 flex-shrink-0">
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 md:px-8">
+          <h1 className="font-headline text-skin-accent-text text-base leading-none flex-shrink-0">
+            Stok Opname
+          </h1>
+          <div className="flex items-center gap-2.5 flex-shrink-0 flex-wrap justify-end">
             <button
               onClick={() => setShowPindahStok(true)}
-              className="text-xs underline text-skin-text3 whitespace-nowrap"
+              className="text-[11px] underline text-skin-text3 whitespace-nowrap"
             >
               Pindahkan Stok Lokasi
             </button>
-            {guideDismissed && (
-              <button onClick={showGuide} className="text-xs underline text-skin-text3">
-                Cara pakai
+            {loc && loc !== "semua" && (
+              <button
+                onClick={() => setView(view === "hitung" ? "jadwal" : "hitung")}
+                className="text-[11px] underline text-skin-text3 whitespace-nowrap"
+              >
+                {view === "hitung" ? "Jadwal Cycle Count" : "← Kembali hitung"}
               </button>
             )}
           </div>
         </div>
 
-        <div
-          className="border-t border-skin-bdr-lt px-4 py-2 grid grid-cols-2 md:grid-cols-5 gap-2"
-          role="group"
-          aria-label="Lokasi"
-        >
-          {LOC_TABS.map((l) => (
-            <button
-              key={l.key}
-              onClick={() => setLoc(l.key)}
-              aria-pressed={loc === l.key}
-              className={`py-2 text-sm font-bold uppercase tracking-[0.06em] border-2 transition ${
-                loc === l.key
-                  ? "bg-skin-accent border-skin-accent text-skin-on-accent"
-                  : "border-skin-bdr text-skin-text3 hover:border-skin-accent"
-              }`}
-            >
-              {l.label}
-              <span
-                className="block text-[11px] font-semibold normal-case tracking-normal tabular-nums opacity-80"
-                data-testid={`total-${l.key}`}
-              >
-                {(locTotals as Record<string, number>)[l.key]!.toLocaleString("id-ID")} pcs
-              </span>
-            </button>
-          ))}
+        <div className="border-t border-skin-bdr-lt px-4 py-2">
+          <select
+            aria-label="Lokasi"
+            value={loc ?? ""}
+            onChange={(e) => setLoc(e.target.value)}
+            className="w-full bg-skin-card border-2 border-skin-bdr px-3 py-2 text-sm font-bold uppercase tracking-[0.04em] text-skin-text focus:outline-none focus:border-skin-accent"
+          >
+            <option value="" disabled>
+              Pilih lokasi
+            </option>
+            {LOC_TABS.map((l) => (
+              <option key={l.key} value={l.key} data-testid={`total-${l.key}`}>
+                {l.label} ·{" "}
+                {((locTotals as Record<string, number>)[l.key] ?? 0).toLocaleString("id-ID")} pcs
+              </option>
+            ))}
+          </select>
         </div>
 
         {loc && (
-          <div className="border-t border-skin-bdr-lt px-4 py-2 space-y-2">
-            <div className="h-1.5 bg-skin-bdr-lt" aria-hidden>
+          <div className="border-t border-skin-bdr-lt px-4 py-1.5 space-y-1.5">
+            <div className="h-1 bg-skin-bdr-lt" aria-hidden>
               <div
                 className="h-full bg-skin-accent transition-all"
                 style={{ width: `${sorted.length ? (doneCount / sorted.length) * 100 : 0}%` }}
               />
             </div>
+            {riskyCount > 0 && filter !== "beresiko" && (
+              <button
+                onClick={() => setFilter("beresiko")}
+                className="w-full text-left px-2.5 py-1.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20 transition"
+              >
+                ⚠ {riskyCount} produk tercatat masih ada stok di {locLabelOf(loc)} tapi belum
+                dihitung sesi ini — kemungkinan fisiknya sudah tidak ada. Tap untuk cek.
+              </button>
+            )}
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari kode atau nama produk..."
-              className="w-full md:max-w-md bg-skin-page border border-skin-bdr px-3 py-2 text-sm text-skin-text focus:outline-none focus:border-skin-accent placeholder:text-skin-text4"
+              className="w-full md:max-w-md bg-skin-page border border-skin-bdr px-3 py-1.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent placeholder:text-skin-text4"
             />
-            <div className="flex gap-1.5 flex-wrap">
-              {FILTERS.map(([key, label]) => (
-                <button
-                  key={key}
-                  onClick={() => setFilter(key!)}
-                  className={`px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.06em] border transition ${
-                    filter === key
-                      ? "bg-skin-accent border-skin-accent text-skin-on-accent"
-                      : "border-skin-bdr text-skin-text3"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
+            <div className="flex items-center gap-2">
+              <div className="flex gap-1.5 overflow-x-auto flex-1 min-w-0">
+                {FILTERS.map(([key, label]) => (
+                  <button
+                    key={key}
+                    onClick={() => setFilter(key)}
+                    className={`flex-shrink-0 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.04em] border whitespace-nowrap transition ${
+                      filter === key
+                        ? "bg-skin-accent border-skin-accent text-skin-on-accent"
+                        : "border-skin-bdr text-skin-text3"
+                    }`}
+                  >
+                    {label}
+                    {key === "beresiko" && riskyCount > 0 ? ` (${riskyCount})` : ""}
+                  </button>
+                ))}
+              </div>
               {doneCount > 0 &&
                 (confirmReset ? (
-                  <span className="text-xs text-skin-text2 flex items-center gap-2 ml-auto">
+                  <span className="text-[11px] text-skin-text2 flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap">
                     Reset penanda {locLabelOf(loc)}?
                     <button
                       className="underline font-bold text-red-500"
-                      onClick={() => {
-                        resetCounted(loc);
+                      onClick={async () => {
                         setConfirmReset(false);
+                        try {
+                          await resetCounted(loc);
+                        } catch (err) {
+                          toast.error(
+                            `Gagal reset sesi: ${err instanceof Error ? err.message : String(err)}`,
+                          );
+                        }
                       }}
                     >
                       Ya
@@ -317,7 +339,7 @@ export default function StokOpnamePage() {
                 ) : (
                   <button
                     onClick={() => setConfirmReset(true)}
-                    className="ml-auto text-xs underline text-skin-text3"
+                    className="flex-shrink-0 text-[11px] underline text-skin-text3 whitespace-nowrap"
                   >
                     Mulai sesi baru
                   </button>
@@ -336,78 +358,97 @@ export default function StokOpnamePage() {
             risiko salah kolom.
           </p>
         )}
-        {loc && loading && (
+
+        {loc && loc !== "semua" && view === "jadwal" && (
+          <JadwalTab
+            products={sorted}
+            loc={loc}
+            onPilihKode={(kode) => {
+              setOpenKode(kode);
+              setView("hitung");
+            }}
+          />
+        )}
+
+        {loc && showHitung && loading && (
           <p className="text-center text-sm text-skin-text3 py-12">Memuat data...</p>
         )}
-        {loc && !loading && visible.length === 0 && (
+        {loc && showHitung && !loading && visible.length === 0 && (
           <p className="text-center text-sm text-skin-text4 py-12">
             {q ? `Tidak ada produk "${search}"` : "Tidak ada produk di filter ini"}
           </p>
         )}
 
-        {loc && !loading && (
-          <ul className="space-y-2 lg:space-y-0 lg:grid lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 lg:gap-3">
+        {loc && showHitung && !loading && (
+          <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3">
             {visible.map((p) => {
               const rows = stokByKode[p.kode] ?? [];
               const c = locCounted[p.kode];
               const st = productStatus(!!c);
               const pend = pendingWarnaPcs(rows, loc as LocKey);
-              const bukuSum = bukuSummary(buku, p.kode);
-              const cmpRow = bukuCompare(buku, p.kode, rows);
+              const berisiko = isRiskyUncounted(p.kode, locCounted, rows, loc);
+              const buk = bukuCompare(buku, p.kode, rows);
               return (
                 <li key={p.kode}>
                   <button
                     onClick={() => setOpenKode(p.kode)}
-                    className="w-full flex items-center justify-between gap-3 px-4 py-3 bg-skin-card border border-skin-bdr text-left hover:border-skin-accent transition"
+                    className={`w-full h-full flex flex-col overflow-hidden bg-skin-card border-2 text-left transition ${
+                      berisiko
+                        ? "border-amber-500/60 hover:border-amber-500"
+                        : "border-skin-bdr hover:border-skin-accent"
+                    }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="flex-shrink-0 w-20 h-20 bg-skin-raised overflow-hidden">
-                        {p.image ? (
-                          <img
-                            src={cldUrl(p.image, { width: 160 })}
-                            alt={p.kode}
-                            loading="lazy"
-                            className="object-cover w-full h-full"
-                          />
-                        ) : (
-                          <span className="w-full h-full flex items-center justify-center text-skin-text4 text-xs">
-                            —
-                          </span>
-                        )}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="font-mono text-sm font-bold text-skin-text">{p.kode}</p>
-                        <p className="text-xs text-skin-text3 truncate">{p.nama}</p>
-                        {bukuSum && (
-                          <p className="text-[11px] text-skin-text3 mt-0.5">
-                            📒 Buku potongan: seharusnya {bukuSum.seharusnya} pcs
-                          </p>
-                        )}
-                        {pend > 0 && (
-                          <p className="text-[11px] text-red-500 font-bold mt-0.5">
-                            ⚠ {pend} pcs belum masukin warna
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <div className="text-right flex-shrink-0">
-                      <p className="text-sm font-bold tabular-nums">
-                        stok {productLocTotal(rows, loc)} pcs
-                      </p>
+                    <div className="relative aspect-square bg-skin-raised overflow-hidden">
+                      {p.image ? (
+                        <img
+                          src={cldUrl(p.image, { width: 320 })}
+                          alt={p.kode}
+                          loading="lazy"
+                          className="object-cover w-full h-full"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-skin-text4 text-3xl">
+                          —
+                        </div>
+                      )}
                       <span
-                        className={`inline-block mt-1 px-2 py-0.5 text-[11px] font-semibold border ${STATUS_UI[st][1]}`}
+                        className={`absolute top-1.5 left-1.5 px-2 py-0.5 text-[11px] font-semibold shadow ${STATUS_UI[st][1]}`}
                       >
                         {STATUS_UI[st][0]}
                       </span>
-                      {cmpRow && (
+                      {berisiko && (
+                        <span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-amber-500 text-white flex items-center justify-center text-sm font-bold shadow">
+                          ⚠
+                        </span>
+                      )}
+                    </div>
+                    <div className="p-2.5 flex-1 flex flex-col gap-1">
+                      <p className="font-mono text-base font-bold text-skin-text leading-tight">
+                        {p.kode}
+                      </p>
+                      <p className="text-xs text-skin-text3 truncate">{p.nama}</p>
+                      <p className="text-sm font-bold tabular-nums text-skin-text">
+                        stok {productLocTotal(rows, loc)} pcs
+                      </p>
+                      {bukuSummary(buku, p.kode) && (
+                        <p className="text-[11px] text-skin-text3">
+                          📒 Buku potongan: seharusnya {bukuSummary(buku, p.kode)?.seharusnya} pcs
+                        </p>
+                      )}
+                      {buk && (
                         <p
-                          className={`text-[11px] mt-1 font-semibold ${
-                            cmpRow.selisih === 0 ? "text-emerald-600" : "text-amber-600"
+                          className={`text-[11px] font-semibold ${
+                            buk.selisih === 0 ? "text-emerald-600" : "text-amber-600"
                           }`}
                         >
-                          {cmpRow.selisih === 0
+                          {buk.selisih === 0
                             ? "✓ cocok buku"
-                            : `⚠ beda buku ${cmpRow.selisih > 0 ? "+" : ""}${cmpRow.selisih}`}
+                            : `⚠ beda buku ${buk.selisih > 0 ? "+" : ""}${buk.selisih}`}
+                        </p>
+                      )}
+                      {pend > 0 && (
+                        <p className="text-[11px] text-red-500 font-bold">
+                          ⚠ {pend} pcs belum masukin warna
                         </p>
                       )}
                     </div>
@@ -457,6 +498,14 @@ export default function StokOpnamePage() {
           take={confirmAsk.take}
           onConfirm={() => confirmAsk.resolve(true)}
           onCancel={() => confirmAsk.resolve(false)}
+        />
+      )}
+      {riwayatSelisih && (
+        <RiwayatSelisihModal
+          kode={riwayatSelisih.kode}
+          nama={riwayatSelisih.nama}
+          selisih={riwayatSelisih.selisih}
+          onClose={() => setRiwayatSelisih(null)}
         />
       )}
 

@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -593,6 +593,147 @@ describe("TransferForm", () => {
         <TransferForm onClose={vi.fn()} onSaved={vi.fn()} duplicateData={makeDuplicateData()} />,
       );
       expect(screen.queryByText(/draft tersimpan dipulihkan/i)).not.toBeInTheDocument();
+    });
+  });
+
+  // Transfer Tanpa Warna (Desember 2026) — permintaan: transfer ke pasar
+  // bisa masukin TOTAL qty per kode+size tanpa pilih warna, supaya SO
+  // lengkap per-warna cukup di Gudang saja. Lihat migrasi
+  // 20261203_transfer_tanpa_warna.sql. Tab "Per Warna" dan "Tanpa Warna
+  // (Total)" BISA DICAMPUR dalam satu transfer — bukan mode eksklusif —
+  // karena RPC approve_transfer memproses item satu per satu secara
+  // berurutan terhadap stok yang live.
+  describe("tab Tanpa Warna (Total)", () => {
+    it("tab Per Warna / Tanpa Warna selalu tampil, termasuk saat edit", () => {
+      render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
+      expect(screen.getByText("Per Warna")).toBeInTheDocument();
+      expect(screen.getByText(/Tanpa Warna \(Total\)/)).toBeInTheDocument();
+
+      const init = {
+        from_location: "gudang",
+        to_location: "cideng",
+        items: [{ kode: "D-01-OSK", size: "Midi", warna: "HITAM", qty: 3 }],
+      };
+      render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} initialData={init} />);
+      expect(screen.getAllByText("Per Warna").length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/Tanpa Warna \(Total\)/).length).toBeGreaterThan(0);
+    });
+
+    it("klik Tanpa Warna menggabungkan semua warna kode+size jadi satu baris dgn total stok", async () => {
+      stokState.items = [
+        makeStokItem({ id: "s1", kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 10 }),
+        makeStokItem({ id: "s2", kode: "D-01-OSK", size: "Midi", warna: "MERAH", gudang: 7 }),
+      ];
+      render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
+      await pilihLokasi("gudang");
+      expect(screen.getByText("HITAM")).toBeInTheDocument();
+      expect(screen.getByText("MERAH")).toBeInTheDocument();
+
+      await userEvent.click(screen.getByText(/Tanpa Warna \(Total\)/));
+
+      expect(screen.queryByText("HITAM")).not.toBeInTheDocument();
+      expect(screen.queryByText("MERAH")).not.toBeInTheDocument();
+      expect(screen.getByText(/17 pcs tersedia \(gabungan semua warna\)/)).toBeInTheDocument();
+    });
+
+    it("kode+size dgn cuma 1 warna disembunyikan dari tab Tanpa Warna", async () => {
+      stokState.items = [
+        makeStokItem({ id: "s1", kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 10 }),
+      ];
+      render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
+      await pilihLokasi("gudang");
+      await userEvent.click(screen.getByText(/Tanpa Warna \(Total\)/));
+      expect(screen.getByText(/cuma 1 warna/i)).toBeInTheDocument();
+    });
+
+    it("qty di tab Tanpa Warna di-cap ke total gabungan semua warna", async () => {
+      stokState.items = [
+        makeStokItem({ id: "s1", kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 10 }),
+        makeStokItem({ id: "s2", kode: "D-01-OSK", size: "Midi", warna: "MERAH", gudang: 7 }),
+      ];
+      render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
+      await pilihLokasi("gudang");
+      await userEvent.click(screen.getByText(/Tanpa Warna \(Total\)/));
+
+      const input = screen.getByPlaceholderText("0");
+      await userEvent.type(input, "99");
+      expect(input.value).toBe("17");
+    });
+
+    it("submit tab Tanpa Warna mengirim item warna '_' dgn flag aggregate:true", async () => {
+      const savedTransfer = { transfer_no: "SJ-TOTAL-001", id: "t200", items: [] };
+      createTransferMock.mockResolvedValue(savedTransfer);
+      stokState.items = [
+        makeStokItem({ id: "s1", kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 10 }),
+        makeStokItem({ id: "s2", kode: "D-01-OSK", size: "Midi", warna: "MERAH", gudang: 7 }),
+      ];
+      render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
+      await pilihLokasi("gudang", "cideng");
+      await userEvent.click(screen.getByText(/Tanpa Warna \(Total\)/));
+      await userEvent.click(screen.getByText("+"));
+      await userEvent.click(screen.getByText("Buat Surat Jalan"));
+
+      await waitFor(() =>
+        expect(createTransferMock).toHaveBeenCalledWith(
+          expect.objectContaining({
+            items: [{ kode: "D-01-OSK", size: "Midi", warna: "_", qty: 1, aggregate: true }],
+          }),
+        ),
+      );
+    });
+
+    it("mode edit dgn item aggregate: qty terisi di tab Tanpa Warna", async () => {
+      const init = {
+        from_location: "gudang",
+        to_location: "cideng",
+        items: [{ kode: "D-01-OSK", size: "Midi", warna: "_", qty: 5, aggregate: true }],
+      };
+      stokState.items = [
+        makeStokItem({ id: "s1", kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 10 }),
+        makeStokItem({ id: "s2", kode: "D-01-OSK", size: "Midi", warna: "MERAH", gudang: 7 }),
+      ];
+      render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} initialData={init} />);
+      await userEvent.click(screen.getAllByText(/Tanpa Warna \(Total\)/)[0]);
+      expect(await screen.findByDisplayValue("5")).toBeInTheDocument();
+    });
+
+    // Permintaan user: "bisa ga campuran sekarang ada yang pake warna ada
+    // yang pakai total?" — jawabannya ya, keduanya boleh dipilih sekaligus
+    // dalam transfer yang sama.
+    it("campur: pilih qty di tab Per Warna DAN tab Tanpa Warna, keduanya terkirim dalam satu transfer", async () => {
+      const savedTransfer = { transfer_no: "SJ-MIX-001", id: "t300", items: [] };
+      createTransferMock.mockResolvedValue(savedTransfer);
+      stokState.items = [
+        makeStokItem({ id: "s1", kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 10 }),
+        makeStokItem({ id: "s2", kode: "D-01-OSK", size: "Midi", warna: "MERAH", gudang: 7 }),
+      ];
+      render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
+      await pilihLokasi("gudang", "cideng");
+
+      // Tab Per Warna: pilih 2 HITAM.
+      const hitamRow = screen.getByText("HITAM").closest("div.flex-1").parentElement;
+      await userEvent.click(within(hitamRow).getByText("+"));
+      await userEvent.click(within(hitamRow).getByText("+"));
+
+      // Tab Tanpa Warna: sisa yang BELUM dipilih per-warna (17 - 2 = 15) jadi batas, pilih 4.
+      await userEvent.click(screen.getByText(/Tanpa Warna \(Total\)/));
+      expect(screen.getByText(/15 pcs tersedia/)).toBeInTheDocument();
+      const totalInput = screen.getByPlaceholderText("0");
+      await userEvent.type(totalInput, "4");
+
+      await userEvent.click(screen.getByText("Buat Surat Jalan"));
+
+      await waitFor(() =>
+        expect(createTransferMock).toHaveBeenCalledWith(
+          expect.objectContaining({
+            items: expect.arrayContaining([
+              { kode: "D-01-OSK", size: "Midi", warna: "HITAM", qty: 2 },
+              { kode: "D-01-OSK", size: "Midi", warna: "_", qty: 4, aggregate: true },
+            ]),
+          }),
+        ),
+      );
+      expect(createTransferMock.mock.calls[0][0].items).toHaveLength(2);
     });
   });
 });

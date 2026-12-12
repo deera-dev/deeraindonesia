@@ -11,6 +11,7 @@ import {
   fetchCmtSetoranFull,
   setorKirimCmtJahit,
   updateHargaUpahKirim,
+  updateQtyKirimCmtJahitRows,
 } from "./api";
 
 export const cmtJahitKirimKeys = { all: ["cmt-jahit-kirim"] };
@@ -53,6 +54,14 @@ export function useUpdateHargaUpahKirimMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: updateHargaUpahKirim,
+    onSuccess: () => qc.invalidateQueries({ queryKey: cmtJahitKirimKeys.all }),
+  });
+}
+
+export function useUpdateQtyKirimCmtJahitMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: updateQtyKirimCmtJahitRows,
     onSuccess: () => qc.invalidateQueries({ queryKey: cmtJahitKirimKeys.all }),
   });
 }

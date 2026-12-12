@@ -26,3 +26,22 @@ describe("FotoCantikModal", () => {
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 });
+
+describe("FotoCantikModal — foto gagal di-blob (CORS) tapi url ada", () => {
+  it("tetap menampilkan foto via <img src=url>, bukan 'Tidak ada foto'", async () => {
+    vi.resetModules();
+    vi.doMock("../hooks", () => ({
+      useFotoCantik: () => ({
+        loading: false,
+        photos: [{ kode: "D-3", nama: "I", url: "https://cdn.deera.id/foto.jpg", blob: null }],
+      }),
+      sharePhotos: (...a) => share(...a),
+    }));
+    const { default: Modal } = await import("./FotoCantikModal");
+    render(<Modal sale={{ buyer_name: "A" }} onClose={vi.fn()} />);
+    expect(screen.queryByText("Tidak ada foto")).not.toBeInTheDocument();
+    const img = screen.getByAltText("D-3");
+    expect(img).toHaveAttribute("src", "https://cdn.deera.id/foto.jpg");
+    expect(screen.getByText(/Pratinjau saja/)).toBeInTheDocument();
+  });
+});

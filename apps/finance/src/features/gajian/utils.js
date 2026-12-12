@@ -1,3 +1,4 @@
+import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import { fmtRp as fmtRpLocal, fmtTanggal } from "../../shared/lib/format";
 
 export const TABS = [
@@ -382,7 +383,7 @@ export function generateWAText({
     ["CMT Luar", isFinal ? gajian.total_cmt : totals?.cmt],
   ].filter(([, v]) => (v ?? 0) > 0);
 
-  let lines = [];
+  const lines = [];
   lines.push(`*🧾 GAJIAN DEERA*`);
   lines.push(`${fmtTanggal(gajian.tanggal_sabtu)}`);
   if (isFinal) lines.push(`✅ _Final_`);
@@ -636,6 +637,22 @@ export function groupPendingCmtByVendor(jahitRows = [], fullRows = []) {
   }
 
   return Object.values(byKey).map((g) => ({ ...g, totalUpah: g.jumlahTerima * g.hargaUpah }));
+}
+
+export function resolveSizeOptions(produk) {
+  const own = (produk?.variants ?? []).map((v) => v.size).filter(Boolean);
+  return own.length ? own : SIZE_PRESETS.map((s) => s.size);
+}
+
+export function resolveWarnaOptions(produk) {
+  return produk?.warna?.length ? produk.warna : ["_"];
+}
+
+export function isReconciliationRowValid(row, produk) {
+  if (!row.size || !row.warna) return true;
+  return (
+    resolveSizeOptions(produk).includes(row.size) && resolveWarnaOptions(produk).includes(row.warna)
+  );
 }
 
 export function buildKodeReconciliation({ item, cards, soldRows, stokRows, logRows = [] }) {

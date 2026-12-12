@@ -31,6 +31,7 @@ export const productSchema = z.object({
   warna: z.array(z.string()),
   warna_images: z.record(z.string(), warnaImageEntrySchema).nullable(),
   position: z.number().nullable(),
+  discontinued: z.boolean().optional(),
   created_at: z.string(),
 });
 

@@ -6,8 +6,12 @@ vi.mock("@deera/shared/lib/supabase", () => ({
 vi.mock("../history/api", () => ({
   logHistory: vi.fn().mockResolvedValue(undefined),
 }));
+vi.mock("../cmt/api", () => ({
+  resyncKirimQtyFromCards: vi.fn().mockResolvedValue(undefined),
+}));
 
 import { supabase } from "@deera/shared/lib/supabase";
+import { resyncKirimQtyFromCards } from "../cmt/api";
 import { logHistory } from "../history/api";
 import {
   createJahitCardsForBatch,
@@ -164,7 +168,16 @@ describe("createJahitCardsForBatch", () => {
 
   it("hanya insert kombinasi size x warna yang belum ada kartunya", async () => {
     const existingChain = makeSelectEqChain({
-      data: [{ size: "Midi", warna: "HITAM" }],
+      data: [
+        {
+          id: "c1",
+          size: "Midi",
+          warna: "HITAM",
+          qty: 5,
+          status: "belum_assign",
+          cmt_jahit_kirim_id: null,
+        },
+      ],
       error: null,
     });
     const insertChain = makeInsertSelectChain({ data: [{ id: "new1" }], error: null });
@@ -190,11 +203,25 @@ describe("createJahitCardsForBatch", () => {
     expect(result).toEqual([{ id: "new1" }]);
   });
 
-  it("tidak insert apa pun kalau semua kombinasi sudah ada kartunya", async () => {
+  it("tidak insert apa pun kalau semua kombinasi sudah ada kartunya & qty-nya sudah sama", async () => {
     const existingChain = makeSelectEqChain({
       data: [
-        { size: "Midi", warna: "HITAM" },
-        { size: "Midi", warna: "PUTIH" },
+        {
+          id: "c1",
+          size: "Midi",
+          warna: "HITAM",
+          qty: 5,
+          status: "belum_assign",
+          cmt_jahit_kirim_id: null,
+        },
+        {
+          id: "c2",
+          size: "Midi",
+          warna: "PUTIH",
+          qty: 3,
+          status: "belum_assign",
+          cmt_jahit_kirim_id: null,
+        },
       ],
       error: null,
     });
@@ -208,12 +235,118 @@ describe("createJahitCardsForBatch", () => {
     });
     expect(result).toEqual([]);
     expect(supabase.from).toHaveBeenCalledTimes(1);
+    expect(resyncKirimQtyFromCards).not.toHaveBeenCalled();
   });
 
   it("tidak melakukan apa pun kalau batchId atau sizes kosong", async () => {
     expect(await createJahitCardsForBatch({ batchId: null, sizes })).toEqual([]);
     expect(await createJahitCardsForBatch({ batchId: "b1", sizes: [] })).toEqual([]);
     expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  // REVISI (Desember 2026 — admin: "kode 99 ten baru aja saya ubah warna
+  // birunya dari 17 ke 10", tapi kartu jahit & kirim CMT yang sudah ada
+  // masih nunjuk angka lama) -- kartu yang masih "belum_assign" ikut
+  // disamakan qty-nya ke angka produksi terbaru.
+  it("kartu existing yg masih belum_assign & qty beda -> di-update ke qty terbaru", async () => {
+    const existingChain = makeSelectEqChain({
+      data: [
+        {
+          id: "c1",
+          size: "Midi",
+          warna: "HITAM",
+          qty: 17,
+          status: "belum_assign",
+          cmt_jahit_kirim_id: null,
+        },
+        {
+          id: "c2",
+          size: "Midi",
+          warna: "PUTIH",
+          qty: 3,
+          status: "belum_assign",
+          cmt_jahit_kirim_id: null,
+        },
+      ],
+      error: null,
+    });
+    const updateChain = makeUpdateEqChain({ error: null });
+    supabase.from.mockReturnValueOnce(existingChain).mockReturnValueOnce(updateChain);
+
+    const result = await createJahitCardsForBatch({
+      batchId: "b1",
+      kode: "D-01-OSK",
+      nama: "Gamis A",
+      sizes: [
+        {
+          size: "Midi",
+          warna: [
+            { warna: "HITAM", qty: 10 },
+            { warna: "PUTIH", qty: 3 },
+          ],
+        },
+      ],
+    });
+
+    expect(updateChain.update).toHaveBeenCalledTimes(1);
+    expect(updateChain.update).toHaveBeenCalledWith(expect.objectContaining({ qty: 10 }));
+    expect(updateChain.eq).toHaveBeenCalledWith("id", "c1");
+    expect(result).toEqual([]);
+    expect(resyncKirimQtyFromCards).not.toHaveBeenCalled();
+  });
+
+  it("kartu existing sudah diambil penjahit (bukan belum_assign) & qty beda -> TIDAK disentuh", async () => {
+    const existingChain = makeSelectEqChain({
+      data: [
+        {
+          id: "c1",
+          size: "Midi",
+          warna: "HITAM",
+          qty: 17,
+          status: "ready_finishing",
+          cmt_jahit_kirim_id: null,
+        },
+      ],
+      error: null,
+    });
+    supabase.from.mockReturnValueOnce(existingChain);
+
+    await createJahitCardsForBatch({
+      batchId: "b1",
+      kode: "D-01-OSK",
+      nama: "Gamis A",
+      sizes: [{ size: "Midi", warna: [{ warna: "HITAM", qty: 10 }] }],
+    });
+
+    expect(supabase.from).toHaveBeenCalledTimes(1);
+    expect(resyncKirimQtyFromCards).not.toHaveBeenCalled();
+  });
+
+  it("kartu existing yg tertaut ke kirim CMT & qty beda -> di-update + resyncKirimQtyFromCards dipanggil dgn kirim id itu", async () => {
+    const existingChain = makeSelectEqChain({
+      data: [
+        {
+          id: "c1",
+          size: "Midi",
+          warna: "HITAM",
+          qty: 17,
+          status: "belum_assign",
+          cmt_jahit_kirim_id: "kirim1",
+        },
+      ],
+      error: null,
+    });
+    const updateChain = makeUpdateEqChain({ error: null });
+    supabase.from.mockReturnValueOnce(existingChain).mockReturnValueOnce(updateChain);
+
+    await createJahitCardsForBatch({
+      batchId: "b1",
+      kode: "D-01-OSK",
+      nama: "Gamis A",
+      sizes: [{ size: "Midi", warna: [{ warna: "HITAM", qty: 10 }] }],
+    });
+
+    expect(resyncKirimQtyFromCards).toHaveBeenCalledWith(["kirim1"]);
   });
 });
 

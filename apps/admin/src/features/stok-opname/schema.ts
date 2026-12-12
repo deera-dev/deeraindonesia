@@ -95,3 +95,31 @@ export interface CheckStokSemuaParams {
   kode: string;
   rows: CheckStokSemuaRow[];
 }
+
+export type CycleCountKategori = "A" | "B" | "C";
+
+export interface CycleCountCheckedRow {
+  kode: string;
+  location: string;
+  checked_at: string;
+}
+
+export type CycleCountKategoriMap = Record<string, CycleCountKategori>;
+
+export interface StokOpnameCountedRow {
+  location: string;
+  kode: string;
+  selisih: number | null;
+  checked_at: string;
+}
+
+export interface MarkStokOpnameCountedParams {
+  location: string;
+  kode: string;
+  selisih?: number | null;
+  email?: string | null;
+  name?: string | null;
+}
+
+export type CountedEntry = { at: string; selisih: number | null };
+export type CountedMap = Record<string, Record<string, CountedEntry>>;

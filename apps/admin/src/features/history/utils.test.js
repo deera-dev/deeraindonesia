@@ -15,6 +15,8 @@ describe("ACTION_META", () => {
       "tambah",
       "edit",
       "hapus",
+      "nonaktifkan",
+      "aktifkan",
       "transfer-buat",
       "transfer-approve",
       "transfer-reject",

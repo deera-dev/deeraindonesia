@@ -20,6 +20,7 @@ import {
   usePushNotification,
   useSoldQtyMap,
   useStokMap,
+  useToggleProductDiscontinued,
 } from "../hooks";
 import { BADGE_META, BADGE_ORDER, filterAndSortProducts, shareProductViaWA } from "../utils";
 import BulkSaveImageModal from "./BulkSaveImageModal";
@@ -52,6 +53,7 @@ export default function AdminPage() {
   const soldQtyMap = useSoldQtyMap();
   const badges = useProductBadges();
   const deleteProductCascade = useDeleteProductCascade();
+  const toggleProductDiscontinued = useToggleProductDiscontinued();
   const {
     applied: appliedFilter,
     draft: draftFilter,
@@ -125,6 +127,17 @@ export default function AdminPage() {
     } finally {
       setDeleting(false);
     }
+  }
+
+  async function handleToggleDiscontinued(product: Product, nextDiscontinued: boolean) {
+    await toggleProductDiscontinued(product.kode, nextDiscontinued, product);
+    invalidateProducts();
+    setEditing(null);
+    toast.success(
+      nextDiscontinued
+        ? `${product.kode} ditandai sold out permanen — disembunyikan dari list aktif.`
+        : `${product.kode} diaktifkan kembali.`,
+    );
   }
 
   async function handleShareWA(product: Product) {
@@ -479,6 +492,9 @@ export default function AdminPage() {
                   setEditing(null);
                 }
               : undefined
+          }
+          onToggleDiscontinued={
+            editing !== "new" ? (next) => handleToggleDiscontinued(editing, next) : undefined
           }
           onSaved={(msg) => {
             setEditing(null);

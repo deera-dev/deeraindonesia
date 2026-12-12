@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { labelDataUrl, labelText, labelUrl, useLabelPrint } from "../hooks";
+import {
+  ESCPOS_PAPER_WIDTHS,
+  labelDataUrl,
+  labelText,
+  labelUrl,
+  PRINTER_PROTOCOLS,
+  useLabelPrint,
+} from "../hooks";
 
 export interface CetakLabelModalProps {
   kode: string;
@@ -7,7 +14,20 @@ export interface CetakLabelModalProps {
 }
 
 export default function CetakLabelModal({ kode, onClose }: CetakLabelModalProps) {
-  const { rows, isLoading, setQty, total, print, busy, progress, error } = useLabelPrint(kode);
+  const {
+    rows,
+    isLoading,
+    setQty,
+    total,
+    print,
+    busy,
+    progress,
+    error,
+    protocol,
+    setProtocol,
+    escposPaperWidthMm,
+    setEscposPaperWidthMm,
+  } = useLabelPrint(kode);
   const [preview, setPreview] = useState<string | null>(null);
   const firstSize = rows[0]?.size;
   useEffect(() => {
@@ -49,6 +69,54 @@ export default function CetakLabelModal({ kode, onClose }: CetakLabelModalProps)
                 style={{ width: 240 }}
               />
               <p className="text-[11px] text-skin-text4 break-all text-center">{labelUrl(kode)}</p>
+            </div>
+          )}
+          <div
+            className="flex gap-1 bg-skin-page p-1 rounded-full"
+            role="group"
+            aria-label="Protokol printer"
+          >
+            {Object.entries(PRINTER_PROTOCOLS).map(([key, cfg]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setProtocol(key)}
+                className={`flex-1 py-2 text-[11px] uppercase tracking-[0.06em] font-semibold rounded-full transition ${
+                  protocol === key
+                    ? "bg-skin-accent text-skin-on-accent shadow-sm"
+                    : "text-skin-text2 hover:text-skin-text"
+                }`}
+              >
+                {cfg.label}
+              </button>
+            ))}
+          </div>
+          {protocol === "escpos" && (
+            <div>
+              <div
+                className="flex gap-1 bg-skin-page p-1 rounded-full"
+                role="group"
+                aria-label="Lebar kertas ESC/POS"
+              >
+                {Object.entries(ESCPOS_PAPER_WIDTHS).map(([key, cfg]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setEscposPaperWidthMm(key)}
+                    className={`flex-1 py-2 text-[11px] uppercase tracking-[0.06em] font-semibold rounded-full transition ${
+                      escposPaperWidthMm === key
+                        ? "bg-skin-accent text-skin-on-accent shadow-sm"
+                        : "text-skin-text2 hover:text-skin-text"
+                    }`}
+                  >
+                    {cfg.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-skin-text4 mt-1 px-1">
+                Pilih lebar kertas fisik yang terpasang supaya label tercetak di tengah, bukan
+                nempel ke kiri.
+              </p>
             </div>
           )}
           {isLoading && (

@@ -1,6 +1,7 @@
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import { uploadMedia } from "@deera/shared/lib/mediaUpload";
 import { supabase } from "@deera/shared/lib/supabase";
+import { logHistory } from "../history/api";
 import {
   type ProducedByKodeMap,
   type ProductAchievementRow,
@@ -256,4 +257,105 @@ export async function deleteProductCascade(kode: string, sumber?: string | null)
   });
   if (error) throw error;
   if (data?.error) throw new Error(data.error);
+}
+
+export async function toggleProductDiscontinued(
+  kode: string,
+  discontinued: boolean,
+  productMeta?: { nama?: string | null } | null,
+): Promise<void> {
+  const { error } = await supabase
+    .from("products")
+    .update({ discontinued, discontinued_at: discontinued ? new Date().toISOString() : null })
+    .eq("kode", kode);
+  if (error) throw error;
+  await logHistory({
+    action: discontinued ? "nonaktifkan" : "aktifkan",
+    category: "produk",
+    kode,
+    nama: productMeta?.nama ?? kode,
+    snapshot: { discontinued },
+  });
+}
+
+export interface StokWarnaLokasiRow {
+  warna: string;
+  gudang: number;
+  cideng: number;
+  tegalgubug: number;
+  ngorder: number;
+  updated_at?: string | null;
+}
+
+export interface KoreksiStokChange {
+  warna: string;
+  location: "gudang" | "cideng" | "tegalgubug" | "ngorder";
+  from: number;
+  to: number;
+}
+
+export async function fetchStokWarnaRows(
+  kode: string,
+  size: string,
+): Promise<StokWarnaLokasiRow[]> {
+  const { data, error } = await supabase
+    .from("stok_warna")
+    .select("warna, gudang, cideng, tegalgubug, ngorder, updated_at")
+    .eq("kode", kode)
+    .eq("size", size);
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function applyKoreksiStok({
+  kode,
+  size,
+  rows,
+  changes,
+  productMeta,
+}: {
+  kode: string;
+  size: string;
+  rows: StokWarnaLokasiRow[] | null | undefined;
+  changes: KoreksiStokChange[];
+  productMeta?: { nama?: string | null } | null;
+}): Promise<void> {
+  if (!changes?.length) return;
+  const now = new Date().toISOString();
+  const toByWarna: Record<string, Partial<Record<KoreksiStokChange["location"], number>>> = {};
+  for (const c of changes) {
+    (toByWarna[c.warna] ??= {})[c.location] = c.to;
+  }
+  const upsertRows = Object.entries(toByWarna).map(([warna, overrides]) => {
+    const row: Partial<StokWarnaLokasiRow> = (rows ?? []).find((r) => r.warna === warna) ?? {};
+    return {
+      kode,
+      size,
+      warna,
+      gudang: overrides.gudang ?? row.gudang ?? 0,
+      cideng: overrides.cideng ?? row.cideng ?? 0,
+      tegalgubug: overrides.tegalgubug ?? row.tegalgubug ?? 0,
+      ngorder: overrides.ngorder ?? row.ngorder ?? 0,
+      updated_at: now,
+    };
+  });
+  const { error } = await supabase
+    .from("stok_warna")
+    .upsert(upsertRows, { onConflict: "kode,size,warna" });
+  if (error) throw error;
+
+  await logHistory({
+    action: "koreksi-stok",
+    category: "stok",
+    kode,
+    nama: productMeta?.nama ?? kode,
+    snapshot: {
+      size,
+      changes: changes.map(({ warna, location, to }) => ({ warna, location, to })),
+    },
+    before: {
+      size,
+      changes: changes.map(({ warna, location, from }) => ({ warna, location, from })),
+    },
+  });
 }

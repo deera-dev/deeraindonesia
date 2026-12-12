@@ -1,6 +1,7 @@
 import { useInvalidateProducts } from "@deera/shared/features/products/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  applyKoreksiStok,
   deleteProductCascade,
   fetchDikirimByKode,
   fetchProducedByKode,
@@ -14,13 +15,16 @@ import {
   fetchSoldQtyMap,
   fetchStokMap,
   fetchStokWarnaByKode,
+  fetchStokWarnaRows,
   saveProduct,
+  toggleProductDiscontinued,
 } from "./api";
 import type { SaveProductParams } from "./schema";
 
 export const produkKeys = {
   stokMap: ["produk", "stok-map"],
   stokWarna: (kode: string) => ["produk", "stok-warna", kode],
+  stokWarnaRows: (kode: string, size: string) => ["produk", "stok-warna-rows", kode, size],
   salesByKode: (kode: string) => ["produk", "sales", kode],
   dikirimByKode: (kode: string) => ["produk", "dikirim", kode],
   salesDetailByKode: (kode: string) => ["produk", "sales-detail", kode],
@@ -143,5 +147,47 @@ export function useDeleteProductCascadeMutation() {
   return useMutation({
     mutationFn: (kode: string) => deleteProductCascade(kode),
     onSuccess: () => invalidateProdukQueries(queryClient, invalidateProducts),
+  });
+}
+
+export function useToggleProductDiscontinuedMutation() {
+  const queryClient = useQueryClient();
+  const invalidateProducts = useInvalidateProducts();
+  return useMutation({
+    mutationFn: ({
+      kode,
+      discontinued,
+      productMeta,
+    }: {
+      kode: string;
+      discontinued: boolean;
+      productMeta?: { nama?: string | null } | null;
+    }) => toggleProductDiscontinued(kode, discontinued, productMeta),
+    onSuccess: () => invalidateProdukQueries(queryClient, invalidateProducts),
+  });
+}
+
+export function useStokWarnaRowsQuery(
+  kode: string,
+  size: string,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
+  return useQuery({
+    queryKey: produkKeys.stokWarnaRows(kode, size),
+    queryFn: () => fetchStokWarnaRows(kode, size),
+    enabled: enabled && !!kode && !!size,
+  });
+}
+
+export function useApplyKoreksiStokMutation() {
+  const queryClient = useQueryClient();
+  const invalidateProducts = useInvalidateProducts();
+  return useMutation({
+    mutationFn: (payload: Parameters<typeof applyKoreksiStok>[0]) => applyKoreksiStok(payload),
+    onSuccess: (_, { kode, size }) => {
+      invalidateProdukQueries(queryClient, invalidateProducts);
+      queryClient.invalidateQueries({ queryKey: produkKeys.stokWarna(kode) });
+      queryClient.invalidateQueries({ queryKey: produkKeys.stokWarnaRows(kode, size) });
+    },
   });
 }
