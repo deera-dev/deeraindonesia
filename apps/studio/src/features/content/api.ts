@@ -1,4 +1,5 @@
 import { supabase } from "@deera/shared/lib/supabase";
+import { invokeAction } from "../../shared/lib/edgeFunction";
 import {
   type CaptionRequest,
   type CaptionResult,
@@ -70,33 +71,19 @@ export async function deleteContentPost(id: string): Promise<void> {
 
 const CAPTION_ERROR = "Gagal membuat caption AI. Coba lagi sebentar lagi.";
 
-async function functionErrorMessage(error: unknown): Promise<string | null> {
-  const context = (error as { context?: unknown } | null)?.context;
-  if (!(context instanceof Response)) return null;
-  try {
-    const body = (await context.json()) as { error?: unknown };
-    return typeof body.error === "string" ? body.error : null;
-  } catch {
-    return null;
-  }
-}
-
 export async function generateCaption(req: CaptionRequest): Promise<CaptionResult> {
-  const { data, error } = await supabase.functions.invoke("studio-ai-text", {
-    body: {
-      action: "caption",
-      input: {
-        productKode: req.productKode,
-        theme: captionThemeFor(req.theme),
-        contentType: req.contentType,
-        extraNotes: req.extraNotes?.trim() || undefined,
-      },
+  return invokeAction(
+    "studio-ai-text",
+    "caption",
+    {
+      productKode: req.productKode,
+      theme: captionThemeFor(req.theme),
+      contentType: req.contentType,
+      extraNotes: req.extraNotes?.trim() || undefined,
     },
-  });
-  if (error) throw new Error((await functionErrorMessage(error)) ?? CAPTION_ERROR);
-  const parsed = captionResultSchema.safeParse(data?.data);
-  if (!parsed.success) throw new Error(CAPTION_ERROR);
-  return parsed.data;
+    captionResultSchema,
+    CAPTION_ERROR,
+  );
 }
 
 export async function searchProducts(search: string): Promise<ProductOption[]> {
