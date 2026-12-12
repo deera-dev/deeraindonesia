@@ -20,7 +20,7 @@
 // sekarang dilewati (findBands dari tsplImage.js, dipakai jg oleh TSPL),
 // diganti feed kertas tepat per-dot (`ESC J n`, lihat feedForBlankRows di
 // bawah) alih-alih ikut dikirim sbg data bitmap kosong.
-import { concat, splitRows, findBands, MAX_PAGE_BYTES } from "./tsplImage";
+import { concat, findBands, MAX_PAGE_BYTES, splitRows } from "./tsplImage";
 
 const ESC = 0x1b;
 const GS = 0x1d;
@@ -87,7 +87,10 @@ function pushRasterRows(parts, bytes, widthBytes, y0, rows, whiteByte, colRange 
   for (const [s0, s1] of segments) {
     const segRows = s1 - s0;
     if (segRows <= 0) continue;
-    const slice = regionBytes.subarray((regionY0 + s0) * regionWidthBytes, (regionY0 + s1) * regionWidthBytes);
+    const slice = regionBytes.subarray(
+      (regionY0 + s0) * regionWidthBytes,
+      (regionY0 + s1) * regionWidthBytes,
+    );
     const xL = regionWidthBytes & 0xff;
     const xH = (regionWidthBytes >> 8) & 0xff;
     const yL = segRows & 0xff;
@@ -122,7 +125,10 @@ export function buildImageEscPos(bitmap, { feedLines = 4, trim = true, cropColum
       parts.push(feedForBlankRows(band.y0 - cursor));
       if (cropColumns) {
         parts.push(buildAbsolutePosition(band.bx0 * 8));
-        pushRasterRows(parts, bytes, widthBytes, band.y0, band.y1 - band.y0, whiteByte, [band.bx0, band.bx1]);
+        pushRasterRows(parts, bytes, widthBytes, band.y0, band.y1 - band.y0, whiteByte, [
+          band.bx0,
+          band.bx1,
+        ]);
       } else {
         pushRasterRows(parts, bytes, widthBytes, band.y0, band.y1 - band.y0, whiteByte);
       }

@@ -1,33 +1,33 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  buildWoNotes,
-  isWoSelesai,
-  filterByTab,
-  referenceFotos,
-  listAllWoFotos,
-  buildPrintHtml,
-  productFotos,
-  repeatCandidates,
-  buildRepeatPrefill,
-  repeatFotoFor,
-  fmtDate,
-  STATUS_META,
   buildNomor,
-  sortPlanningQueue,
-  nextPlanningUrutan,
+  buildPrintHtml,
   buildReorderUpdates,
-  sortWithPinnedFirst,
+  buildRepeatPrefill,
   buildTimeline,
-  formatDisplayName,
+  buildWoNotes,
   distinctBahan,
-  filterByBahan,
-  photoGridDims,
-  WO_ZONA,
-  MOTIF_OPTIONS,
   emptyZonaCatatan,
-  zonaHasContent,
+  filterByBahan,
+  filterByTab,
+  fmtDate,
+  formatDisplayName,
+  isWoSelesai,
   isZonaAktif,
+  listAllWoFotos,
+  MOTIF_OPTIONS,
+  nextPlanningUrutan,
+  photoGridDims,
+  productFotos,
+  referenceFotos,
+  repeatCandidates,
+  repeatFotoFor,
+  STATUS_META,
+  sortPlanningQueue,
+  sortWithPinnedFirst,
   splitCatatanPoints,
+  WO_ZONA,
+  zonaHasContent,
 } from "./utils";
 
 describe("fmtDate", () => {
@@ -192,7 +192,10 @@ describe("sortWithPinnedFirst", () => {
   });
 
   it("tidak memutasi array asli", () => {
-    const sampels = [{ id: "a", pinned: false }, { id: "b", pinned: true }];
+    const sampels = [
+      { id: "a", pinned: false },
+      { id: "b", pinned: true },
+    ];
     const original = [...sampels];
     sortWithPinnedFirst(sampels);
     expect(sampels).toEqual(original);
@@ -253,7 +256,10 @@ describe("listAllWoFotos", () => {
   });
   it("selected diberi label dalam urutan yang diminta", () => {
     const r = buildWoNotes({}, { selected: ["x", "y"] });
-    expect(r.refFotos).toEqual([{ label: "A", url: "x" }, { label: "B", url: "y" }]);
+    expect(r.refFotos).toEqual([
+      { label: "A", url: "x" },
+      { label: "B", url: "y" },
+    ]);
   });
 });
 
@@ -276,7 +282,13 @@ describe("buildWoNotes", () => {
 });
 
 describe("Planning Repeat utils (acuan = produk jadi)", () => {
-  const prod = { id: "p1", kode: "D-07-OSK", nama: "Gamis Arkana", image: "main.jpg", detail: ["d1", "d2", "d3"] };
+  const prod = {
+    id: "p1",
+    kode: "D-07-OSK",
+    nama: "Gamis Arkana",
+    image: "main.jpg",
+    detail: ["d1", "d2", "d3"],
+  };
 
   it("productFotos: image + detail, buang yang kosong", () => {
     expect(productFotos(prod)).toEqual(["main.jpg", "d1", "d2", "d3"]);
@@ -284,7 +296,9 @@ describe("Planning Repeat utils (acuan = produk jadi)", () => {
   });
 
   it("repeatCandidates: hanya produk ber-foto utama", () => {
-    expect(repeatCandidates([prod, { ...prod, id: "x", image: null }]).map((p) => p.id)).toEqual(["p1"]);
+    expect(repeatCandidates([prod, { ...prod, id: "x", image: null }]).map((p) => p.id)).toEqual([
+      "p1",
+    ]);
     expect(repeatCandidates(null)).toEqual([]);
   });
 
@@ -292,12 +306,21 @@ describe("Planning Repeat utils (acuan = produk jadi)", () => {
     const r = buildRepeatPrefill(prod);
     expect(r).toMatchObject({ nama: "Repeat D-07-OSK", repeat: { id: "p1", kode: "D-07-OSK" } });
     expect(r.modelFotos).toEqual(["main.jpg", "d1", "d2"]);
-    expect(buildRepeatPrefill({ ...prod, kode: null, nama: "Repeat Gamis Arkana" }).nama).toBe("Repeat Gamis Arkana");
+    expect(buildRepeatPrefill({ ...prod, kode: null, nama: "Repeat Gamis Arkana" }).nama).toBe(
+      "Repeat Gamis Arkana",
+    );
   });
 
   it("repeatFotoFor: foto produk acuan (by id/kode); fallback model_foto kalau produk hilang", () => {
-    expect(repeatFotoFor({ repeat_dari_id: "p1", model_foto: ["m"] }, [prod])).toEqual(["main.jpg", "d1", "d2", "d3"]);
-    expect(repeatFotoFor({ repeat_dari_kode: "D-07-OSK", model_foto: ["m"] }, [prod])[0]).toBe("main.jpg");
+    expect(repeatFotoFor({ repeat_dari_id: "p1", model_foto: ["m"] }, [prod])).toEqual([
+      "main.jpg",
+      "d1",
+      "d2",
+      "d3",
+    ]);
+    expect(repeatFotoFor({ repeat_dari_kode: "D-07-OSK", model_foto: ["m"] }, [prod])[0]).toBe(
+      "main.jpg",
+    );
     expect(repeatFotoFor({ repeat_dari_id: "x", model_foto: ["m"] }, [prod])).toEqual(["m"]);
   });
 });
@@ -329,9 +352,16 @@ describe("tab Selesai (WO selesai disembunyikan dari tab lain)", () => {
   });
   it("referenceFotos mengambil foto bahan (termasuk fallback bahan_foto) + model", () => {
     expect(
-      referenceFotos({ bahan_items: [{ foto: "a" }, { foto: null }], bahan_foto: "legacy", model_foto: ["m1", "m2"] }),
+      referenceFotos({
+        bahan_items: [{ foto: "a" }, { foto: null }],
+        bahan_foto: "legacy",
+        model_foto: ["m1", "m2"],
+      }),
     ).toEqual({ bahan: ["a"], model: ["m1", "m2"] });
-    expect(referenceFotos({ bahan_foto: "legacy", model_foto: [] })).toEqual({ bahan: ["legacy"], model: [] });
+    expect(referenceFotos({ bahan_foto: "legacy", model_foto: [] })).toEqual({
+      bahan: ["legacy"],
+      model: [],
+    });
   });
 });
 
@@ -477,7 +507,10 @@ describe("splitCatatanPoints", () => {
   });
 
   it("pecah per baris baru dan buang bullet marker lama", () => {
-    expect(splitCatatanPoints("- manset kancing 2\n- polos")).toEqual(["manset kancing 2", "polos"]);
+    expect(splitCatatanPoints("- manset kancing 2\n- polos")).toEqual([
+      "manset kancing 2",
+      "polos",
+    ]);
   });
 
   it("string kosong -> array kosong", () => {

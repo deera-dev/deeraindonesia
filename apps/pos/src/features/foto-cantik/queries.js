@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetchProductPhotos, fetchImageBlob, fetchKolasePilihanByKode } from "./api";
+import { fetchImageBlob, fetchKolasePilihanByKode, fetchProductPhotos } from "./api";
 
 export const fotoCantikKeys = { photos: (kodes, sizes) => ["foto-cantik", kodes, sizes] };
 

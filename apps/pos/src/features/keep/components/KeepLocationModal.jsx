@@ -1,4 +1,4 @@
-import { LOCATIONS, LOCATION_LABELS } from "@deera/shared/lib/marketDay";
+import { LOCATION_LABELS, LOCATIONS } from "@deera/shared/lib/marketDay";
 
 // Saran admin (November 2026): keep yang disimpan sambil lupa ganti dropdown
 // "Pasar" di atas (mis. abis edit keep lokasi lain, lupa balikin) bikin stok
@@ -13,7 +13,9 @@ export default function KeepLocationModal({ currentLocation, onConfirm, onCancel
       <div className="absolute inset-0" onClick={onCancel} />
       <div className="relative bg-skin-card w-full max-w-sm mx-auto border-t-2 md:border-2 border-skin-bdr shadow-2xl overflow-hidden">
         <div className="bg-skin-header px-4 py-3 flex items-center justify-between">
-          <span className="text-sm tracking-[0.1em] uppercase text-white font-medium">Keep untuk Pasar Mana?</span>
+          <span className="text-sm tracking-[0.1em] uppercase text-white font-medium">
+            Keep untuk Pasar Mana?
+          </span>
           <button onClick={onCancel} className="text-white/60 hover:text-white transition text-xl">
             ✕
           </button>
