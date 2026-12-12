@@ -30,6 +30,13 @@
  */
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { createActionHandler } from "../_shared/actions.ts";
+import {
+  deriveDefaultImageIds,
+  parseTransferInput,
+  REPUBLISH_FAILED,
+  REPUBLISH_INCOMPLETE,
+  slugifyWarna,
+} from "./selection.ts";
 
 function getClient(req: Request): SupabaseClient {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
@@ -82,15 +89,6 @@ async function uploadPublishedImage(
   }
   const json = await res.json();
   return json.secure_url as string;
-}
-
-// mis. "MERAH MARUN" -> "merah-marun", dipakai di public_id "seri-<warna>".
-function slugifyWarna(warna: string): string {
-  return warna
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
 }
 
 function displayName(
@@ -249,9 +247,67 @@ async function publish(supabase: SupabaseClient, input: PublishInput) {
   return { publishedAt, cloudinaryUrls: publishedImageUrls };
 }
 
+async function transfer(supabase: SupabaseClient, raw: unknown) {
+  const input = parseTransferInput(raw);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Unauthorized");
+
+  const { data: set } = await supabase
+    .from("ai_generation_sets")
+    .select("id, product_kode, published_at")
+    .eq("id", input.generationSetId)
+    .single();
+  if (!set) throw new Error("Generation set tidak ditemukan");
+  if (!set.product_kode) throw new Error("Set sampel belum punya kode produk, tidak bisa dipindah");
+  if (set.product_kode === input.newKode) throw new Error("Set ini sudah terhubung ke kode itu");
+
+  const { data: target } = await supabase
+    .from("products")
+    .select("kode, nama")
+    .eq("kode", input.newKode)
+    .single();
+  if (!target) throw new Error(`Kode produk "${input.newKode}" tidak ditemukan`);
+
+  const { error: updateError } = await supabase
+    .from("ai_generation_sets")
+    .update({ product_kode: target.kode })
+    .eq("id", set.id);
+  if (updateError) throw new Error("Gagal memindahkan set ke produk baru");
+
+  const result = {
+    oldKode: set.product_kode as string,
+    newKode: target.kode as string,
+    newNama: target.nama as string,
+    republished: false,
+    republishSkippedReason: null as string | null,
+  };
+  if (!set.published_at) return result;
+
+  const { data: generations } = await supabase
+    .from("ai_generations")
+    .select("id, image_role, status")
+    .eq("generation_set_id", set.id);
+  const derived = deriveDefaultImageIds(generations ?? []);
+  if (!derived || !derived.allCompleted) {
+    return { ...result, republishSkippedReason: REPUBLISH_INCOMPLETE };
+  }
+  try {
+    await publish(supabase, { generationSetId: set.id, imageIds: derived.imageIds });
+    return { ...result, republished: true };
+  } catch (err) {
+    return {
+      ...result,
+      republishSkippedReason: err instanceof Error ? err.message : REPUBLISH_FAILED,
+    };
+  }
+}
+
 const handler = createActionHandler(
   {
     publish: (input, { supabase }) => publish(supabase, input as PublishInput),
+    transfer: (input, { supabase }) => transfer(supabase, input),
   },
   getClient,
 );

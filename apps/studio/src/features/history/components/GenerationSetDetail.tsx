@@ -1,4 +1,5 @@
 import { CheckCircle2 } from "lucide-react";
+import { useState } from "react";
 import { Badge } from "../../../shared/components/ui/Badge";
 import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
 import {
@@ -11,9 +12,12 @@ import {
   sortGenerations,
 } from "../hooks";
 import { GenerationTile } from "./GenerationTile";
+import { SetActions } from "./SetActions";
+import { TransferPanel } from "./TransferPanel";
 
 export function GenerationSetDetail({ set }: { set: GenerationSet }) {
   const gens = sortGenerations(set.ai_generations);
+  const [transferOpen, setTransferOpen] = useState(false);
   return (
     <Card>
       <CardHeader className="flex flex-wrap items-center justify-between gap-3">
@@ -27,9 +31,13 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
               Dipublish {formatDate(set.published_at)}
             </Badge>
           )}
+          <SetActions set={set} onToggleTransfer={() => setTransferOpen((v) => !v)} />
         </div>
       </CardHeader>
       <CardBody>
+        {transferOpen && set.product_kode && (
+          <TransferPanel set={set} onClose={() => setTransferOpen(false)} />
+        )}
         <p className="mb-4 text-sm text-text-muted">
           Biaya foto: {formatRp(set.total_cost)}
           {set.video_cost !== null && <> · Biaya video: {formatRp(set.video_cost)}</>} · Dibuat{" "}
