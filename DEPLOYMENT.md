@@ -110,13 +110,21 @@ vercel --cwd apps/admin
 vercel --cwd apps/pos
 ```
 
-Vercel sudah dikonfigurasi untuk auto-deploy dari branch `main`.
+Vercel sudah dikonfigurasi untuk auto-deploy dari branch `master`.
 
 ### Hemat kuota build Vercel
 
-Tiap `apps/*/vercel.json` memakai `ignoreCommand: bash ../../scripts/vercel-ignore.sh`:
+Paket Hobby membatasi 100 deployment per hari, dan deployment yang dibatalkan oleh
+`ignoreCommand` bisa tetap tercatat. Karena itu tiap `apps/*/vercel.json` memakai
+`git.deploymentEnabled: { "**": false, "master": true }`: push ke branch selain `master`
+(termasuk `refactor`, `claude/*`, `ccr-*`) sama sekali tidak membuat deployment. Vercel membaca
+aturan ini dari branch yang di-push, jadi aturannya harus ada di `master` dan `refactor`.
+Preview manual tetap bisa lewat `vercel --cwd apps/<app>`.
 
-- **Preview (branch selain production) dilewati** — kecuali pesan commit memuat `[preview]`.
+Selain itu tiap `apps/*/vercel.json` memakai `ignoreCommand: bash ../../scripts/vercel-ignore.sh`:
+
+- **Preview (branch selain production) dilewati** — lapisan cadangan; penanda `[preview]` di
+  pesan commit tidak berlaku lagi karena preview sudah dimatikan oleh `git.deploymentEnabled`.
 - **Production** hanya build app yang benar-benar berubah sejak deploy production terakhir
   (`VERCEL_GIT_PREVIOUS_SHA`; fallback `HEAD^`): folder app itu, `packages/shared`, atau
   `package-lock.json`. Perubahan test (`*.test.js(x)`, `test/`) dan `.md` tidak memicu build.
