@@ -21,6 +21,19 @@ export const dashboardPostSchema = z.object({
   created_at: z.string(),
 });
 
+export const generationCostSchema = z.object({
+  cost: z.coerce.number().nullable(),
+  video_cost: z.coerce.number().nullable(),
+  created_at: z.string(),
+});
+
+export const falAccountSchema = z.object({
+  balanceUsd: z.number(),
+  currency: z.string(),
+  monthCostUsd: z.number(),
+  checkedAt: z.string(),
+});
+
 export const costLogSchema = z.object({
   feature: z.string(),
   cost_usd: z.coerce.number(),
@@ -32,11 +45,14 @@ export type PostStatus = z.infer<typeof postStatusSchema>;
 export type DashboardSet = z.infer<typeof dashboardSetSchema>;
 export type DashboardPost = z.infer<typeof dashboardPostSchema>;
 export type CostLog = z.infer<typeof costLogSchema>;
+export type GenerationCost = z.infer<typeof generationCostSchema>;
+export type FalAccount = z.infer<typeof falAccountSchema>;
 
 export interface DashboardData {
   sets: DashboardSet[];
   posts: DashboardPost[];
   costLogs: CostLog[];
+  generations: GenerationCost[];
   activeModels: number;
 }
 
@@ -55,7 +71,6 @@ export interface DashboardStats {
   skuThisMonth: number;
   contentThisMonth: number;
   costThisMonth: number;
-  costAllTime: number;
   activeModels: number;
   breakdown: { label: string; rp: number }[];
   attention: { key: string; label: string; sub: string }[];

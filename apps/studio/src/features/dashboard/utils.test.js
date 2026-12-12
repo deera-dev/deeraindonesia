@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeStats, greeting, startOfMonthISO, timeAgo, usdToRp } from "./utils";
+import { computeStats, formatUsd, greeting, startOfMonthISO, timeAgo, usdToRp } from "./utils";
 
 const NOW = new Date(2026, 11, 12, 10, 0, 0);
 const thisMonth = new Date(2026, 11, 5).toISOString();
@@ -17,12 +17,21 @@ const set = (over) => ({
   ...over,
 });
 
-const data = (over) => ({ sets: [], posts: [], costLogs: [], activeModels: 0, ...over });
+const data = (over) => ({
+  sets: [],
+  posts: [],
+  costLogs: [],
+  generations: [],
+  activeModels: 0,
+  ...over,
+});
+const gen = (cost, created_at = thisMonth, video_cost = null) => ({ cost, video_cost, created_at });
 
 describe("small helpers", () => {
   it("converts usd at the fixed rate and rounds", () => {
     expect(usdToRp(1)).toBe(17900);
     expect(usdToRp(0.15)).toBe(2685);
+    expect(formatUsd(12.4)).toBe("$12.40");
   });
 
   it("finds the start of the month in local time", () => {
@@ -46,13 +55,14 @@ describe("small helpers", () => {
 });
 
 describe("computeStats", () => {
-  it("adds set costs and logged costs for the month and all time", () => {
+  it("adds this month's photo, video and logged costs, not the set total", () => {
     const stats = computeStats(
       data({
         sets: [
-          set({ video_cost: 5000 }),
-          set({ id: "s2", created_at: lastMonth, total_cost: 7000 }),
+          set({ total_cost: 999999, video_cost: 5000 }),
+          set({ id: "s2", created_at: lastMonth, video_cost: 7000 }),
         ],
+        generations: [gen(2700), gen(2700, thisMonth, 3000), gen(2700, lastMonth)],
         costLogs: [
           { feature: "text_gen_caption", cost_usd: 1, created_at: thisMonth },
           { feature: "text_gen_caption", cost_usd: 1, created_at: lastMonth },
@@ -61,14 +71,14 @@ describe("computeStats", () => {
       NOW,
     );
     expect(stats.skuThisMonth).toBe(1);
-    expect(stats.costThisMonth).toBe(10000 + 5000 + 17900);
-    expect(stats.costAllTime).toBe(10000 + 5000 + 7000 + 17900 * 2);
+    expect(stats.costThisMonth).toBe(2700 * 2 + 3000 + 5000 + 17900);
   });
 
   it("breaks the month's cost down by feature, biggest first", () => {
     const stats = computeStats(
       data({
-        sets: [set({ total_cost: 1000, video_cost: 30000 })],
+        sets: [set({ video_cost: 30000 })],
+        generations: [gen(1000)],
         costLogs: [
           { feature: "nano_banana_combo_photo", cost_usd: 1, created_at: thisMonth },
           { feature: "fitur_baru", cost_usd: 0.01, created_at: thisMonth },

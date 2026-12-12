@@ -92,25 +92,23 @@ function setLabel(s: Pick<DashboardSet, "product_kode" | "sampel_nomor">): strin
   return s.sampel_nomor ?? s.product_kode ?? "—";
 }
 
-const setCost = (s: DashboardSet) => (s.total_cost ?? 0) + (s.video_cost ?? 0);
+export function formatUsd(n: number): string {
+  return `$${n.toFixed(2)}`;
+}
 
 export function computeStats(data: DashboardData, now: Date): DashboardStats {
   const since = startOfMonthISO(now);
-  const { sets, posts, costLogs } = data;
+  const { sets, posts, costLogs, generations } = data;
   const setsThisMonth = sets.filter((s) => s.created_at >= since);
   const postsThisMonth = posts.filter((p) => p.created_at >= since);
   const logsThisMonth = costLogs.filter((c) => c.created_at >= since);
-
-  const costThisMonth =
-    setsThisMonth.reduce((sum, s) => sum + setCost(s), 0) +
-    logsThisMonth.reduce((sum, c) => sum + usdToRp(c.cost_usd), 0);
-  const costAllTime =
-    sets.reduce((sum, s) => sum + setCost(s), 0) +
-    costLogs.reduce((sum, c) => sum + usdToRp(c.cost_usd), 0);
+  const gensThisMonth = generations.filter((g) => g.created_at >= since);
 
   const breakdownMap = new Map<string, number>();
-  const fotoRp = setsThisMonth.reduce((sum, s) => sum + (s.total_cost ?? 0), 0);
-  const videoRp = setsThisMonth.reduce((sum, s) => sum + (s.video_cost ?? 0), 0);
+  const fotoRp = gensThisMonth.reduce((sum, g) => sum + (g.cost ?? 0), 0);
+  const videoRp =
+    gensThisMonth.reduce((sum, g) => sum + (g.video_cost ?? 0), 0) +
+    setsThisMonth.reduce((sum, s) => sum + (s.video_cost ?? 0), 0);
   if (fotoRp > 0) breakdownMap.set("Foto produk (Generate/History)", fotoRp);
   if (videoRp > 0) breakdownMap.set("Video (Generate/History)", videoRp);
   for (const c of logsThisMonth) {
@@ -120,6 +118,7 @@ export function computeStats(data: DashboardData, now: Date): DashboardStats {
   const breakdown = Array.from(breakdownMap, ([label, rp]) => ({ label, rp })).sort(
     (a, b) => b.rp - a.rp,
   );
+  const costThisMonth = breakdown.reduce((sum, row) => sum + row.rp, 0);
 
   const attention: DashboardStats["attention"] = [
     ...setsThisMonth
@@ -173,7 +172,6 @@ export function computeStats(data: DashboardData, now: Date): DashboardStats {
     skuThisMonth: setsThisMonth.length,
     contentThisMonth: postsThisMonth.length,
     costThisMonth,
-    costAllTime,
     activeModels: data.activeModels,
     breakdown,
     attention,

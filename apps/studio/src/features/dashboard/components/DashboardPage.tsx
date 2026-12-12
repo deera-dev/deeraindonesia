@@ -1,9 +1,10 @@
 import { displayName, useAuth } from "@deera/shared/features/auth/hooks";
-import { Banknote, ImageIcon, Sparkles, UsersRound, Wallet } from "lucide-react";
+import { Banknote, ImageIcon, Sparkles, UsersRound } from "lucide-react";
 import { AppShell } from "../../../shared/components/AppShell";
 import { Card } from "../../../shared/components/ui/Card";
 import { formatRp, greeting, useDashboard } from "../hooks";
 import { AttentionPanel, CostBreakdownPanel, RecentActivityPanel } from "./DashboardPanels";
+import { FalCreditCard } from "./FalCreditCard";
 import { StatCard } from "./StatCard";
 
 export default function DashboardPage() {
@@ -48,15 +49,11 @@ export default function DashboardPage() {
               icon={Sparkles}
             />
             <StatCard
-              label="Biaya bulan ini"
+              label="Biaya tercatat bulan ini"
               value={formatRp(stats.costThisMonth)}
               icon={Banknote}
             />
-            <StatCard
-              label="Biaya sepanjang waktu"
-              value={formatRp(stats.costAllTime)}
-              icon={Wallet}
-            />
+            <FalCreditCard />
           </div>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <CostBreakdownPanel stats={stats} />
@@ -73,8 +70,8 @@ export default function DashboardPage() {
                 <span className="font-medium text-text">{stats.activeModels}</span>
               </div>
               <p className="mt-3 text-xs leading-relaxed text-text-faint">
-                Biaya di atas adalah perkiraan dari harga fal.ai yang diketahui. Angka tagihan yang
-                pasti ada di halaman billing fal.ai.
+                Biaya tercatat dihitung dari harga per foto yang diketahui, jadi bisa lebih kecil
+                dari tagihan asli. Angka pasti ada di kartu sisa kredit fal.ai.
               </p>
             </Card>
           </div>

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useDashboardQuery } from "./queries";
+import { useDashboardQuery, useFalAccountQuery } from "./queries";
 import { computeStats } from "./utils";
 
 export function useDashboard() {
@@ -11,5 +11,10 @@ export function useDashboard() {
   return { stats, loading: isLoading, error };
 }
 
-export type { ActivityItem, DashboardStats } from "./schema";
-export { formatRp, greeting, timeAgo } from "./utils";
+export function useFalAccount() {
+  const { data, isLoading, error } = useFalAccountQuery();
+  return { account: data ?? null, loading: isLoading, error };
+}
+
+export type { ActivityItem, DashboardStats, FalAccount } from "./schema";
+export { formatRp, formatUsd, greeting, timeAgo, usdToRp } from "./utils";

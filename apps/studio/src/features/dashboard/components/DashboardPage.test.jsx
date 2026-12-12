@@ -14,6 +14,7 @@ vi.mock("../hooks", async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, useDashboard: () => mockUseDashboard() };
 });
+vi.mock("./FalCreditCard", () => ({ FalCreditCard: () => <div>kartu kredit fal</div> }));
 
 const { default: DashboardPage } = await import("./DashboardPage");
 
@@ -21,7 +22,6 @@ const stats = {
   skuThisMonth: 4,
   contentThisMonth: 2,
   costThisMonth: 25000,
-  costAllTime: 900000,
   activeModels: 3,
   breakdown: [{ label: "Foto produk (Generate/History)", rp: 25000 }],
   attention: [{ key: "set-1", label: "Set D-01", sub: "Generate foto gagal" }],
@@ -76,7 +76,7 @@ describe("DashboardPage", () => {
     await render();
     expect(screen.getByText("4")).toBeInTheDocument();
     expect(screen.getAllByText("Rp 25.000")).toHaveLength(2);
-    expect(screen.getByText("Rp 900.000")).toBeInTheDocument();
+    expect(screen.getByText("kartu kredit fal")).toBeInTheDocument();
     expect(screen.getByText("Generate foto gagal")).toBeInTheDocument();
     expect(screen.getByText("Set foto D-01").closest("a")).toHaveAttribute("href", "/history");
     expect(screen.getByText("Konten D-02").closest("a")).toBeNull();
