@@ -9,6 +9,7 @@ const badgeVariants = cva(
         success: "bg-success-soft text-success",
         muted: "bg-white/[0.06] text-text-faint",
         gold: "bg-gold/15 text-gold-soft",
+        danger: "bg-danger-soft text-danger",
       },
     },
     defaultVariants: { tone: "muted" },

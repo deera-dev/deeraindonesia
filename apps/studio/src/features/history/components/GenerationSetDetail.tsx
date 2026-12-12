@@ -1,0 +1,52 @@
+import { CheckCircle2 } from "lucide-react";
+import { Badge } from "../../../shared/components/ui/Badge";
+import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
+import {
+  displayLabel,
+  formatDate,
+  formatRp,
+  type GenerationSet,
+  STATUS_LABELS,
+  STATUS_TONE,
+  sortGenerations,
+} from "../hooks";
+import { GenerationTile } from "./GenerationTile";
+
+export function GenerationSetDetail({ set }: { set: GenerationSet }) {
+  const gens = sortGenerations(set.ai_generations);
+  return (
+    <Card>
+      <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+        <CardTitle>{displayLabel(set)}</CardTitle>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone={STATUS_TONE[set.status]}>{STATUS_LABELS[set.status]}</Badge>
+          {!set.product_kode && <Badge tone="muted">Sampel</Badge>}
+          {set.published_at && (
+            <Badge tone="success">
+              <CheckCircle2 className="h-3 w-3" />
+              Dipublish {formatDate(set.published_at)}
+            </Badge>
+          )}
+        </div>
+      </CardHeader>
+      <CardBody>
+        <p className="mb-4 text-sm text-text-muted">
+          Biaya foto: {formatRp(set.total_cost)}
+          {set.video_cost !== null && <> · Biaya video: {formatRp(set.video_cost)}</>} · Dibuat{" "}
+          {formatDate(set.created_at)}
+        </p>
+        {gens.length === 0 ? (
+          <p className="text-sm text-text-faint">Set ini belum punya gambar.</p>
+        ) : (
+          <div className="flex flex-wrap gap-4">
+            {gens.map((gen) => (
+              <div key={gen.id} className="w-[calc(50%-0.5rem)] sm:w-40">
+                <GenerationTile gen={gen} />
+              </div>
+            ))}
+          </div>
+        )}
+      </CardBody>
+    </Card>
+  );
+}

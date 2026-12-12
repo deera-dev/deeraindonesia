@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router";
 import { LoginPage } from "./features/auth";
 import { DashboardPage } from "./features/dashboard";
+import { HistoryPage } from "./features/history";
 import { ModelsPage } from "./features/models";
 import { PosesPage } from "./features/poses";
 import { PresetsPage } from "./features/presets";
@@ -67,12 +68,23 @@ const presetsRoute = createRoute({
   ),
 });
 
+const historyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/history",
+  component: () => (
+    <ProtectedRoute>
+      <HistoryPage />
+    </ProtectedRoute>
+  ),
+});
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   loginRoute,
   modelsRoute,
   posesRoute,
   presetsRoute,
+  historyRoute,
 ]);
 
 export const router = createRouter({ routeTree });
