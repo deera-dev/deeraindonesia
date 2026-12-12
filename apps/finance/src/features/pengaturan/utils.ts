@@ -13,7 +13,31 @@ export const TARIF_KREATIF = {
   logo: 20_000,
 };
 
-export const DEFAULT_FINANCE_CONFIG = {
+export type FinanceConfigKey =
+  | "tarif_pola"
+  | "tarif_sampel"
+  | "tarif_gosok"
+  | "tarif_lipat"
+  | "tarif_buang_benang"
+  | "tarif_pasang_pin"
+  | "tarif_hangtag"
+  | "tarif_seri"
+  | "tarif_kancing"
+  | "tarif_lubang"
+  | "tarif_qc"
+  | "tarif_video"
+  | "tarif_foto"
+  | "tarif_logo";
+
+export type FinanceConfig = Record<FinanceConfigKey, number>;
+
+export interface FinanceConfigMeta {
+  key: FinanceConfigKey;
+  label: string;
+  group: "Potong" | "Finishing" | "QC" | "Kreatif";
+}
+
+export const DEFAULT_FINANCE_CONFIG: FinanceConfig = {
   tarif_pola: 50_000,
   tarif_sampel: 100_000,
   tarif_gosok: 1_300,
@@ -30,7 +54,7 @@ export const DEFAULT_FINANCE_CONFIG = {
   tarif_logo: 20_000,
 };
 
-export const FINANCE_CONFIG_META = [
+export const FINANCE_CONFIG_META: FinanceConfigMeta[] = [
   { key: "tarif_pola", label: "Tarif Pola / lembar", group: "Potong" },
   { key: "tarif_sampel", label: "Tarif Sampel / lembar", group: "Potong" },
   { key: "tarif_gosok", label: "Gosok / pcs", group: "Finishing" },
