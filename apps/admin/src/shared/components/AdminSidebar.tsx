@@ -1,7 +1,7 @@
 import ThemeToggle from "@deera/shared/components/ThemeToggle";
 import { useTheme } from "@deera/shared/features/theme/hooks";
 import { usePendingTransferCount } from "@deera/shared/features/transfers/hooks";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "@tanstack/react-router";
 import { NotifBell } from "../../features/notifikasi";
 import type { BadgeKey } from "./AdminBottomNav";
 import { BADGE_COLOR, formatBadgeCount, NAV_ITEMS } from "./AdminBottomNav";

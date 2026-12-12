@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 const navigate = vi.fn();
 const markSeen = vi.fn();
 const markRead = vi.fn();
-vi.mock("react-router-dom", () => ({ useNavigate: () => navigate }));
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
 vi.mock("../hooks", () => ({
   useNotifications: () => ({
     loading: false,
@@ -53,7 +53,7 @@ describe("NotifikasiPage", () => {
   it("klik item navigasi ke tujuan", () => {
     render(<NotifikasiPage />);
     fireEvent.click(screen.getByText("📦 Transfer"));
-    expect(navigate).toHaveBeenCalledWith("/transfer");
+    expect(navigate).toHaveBeenCalledWith({ href: "/transfer" });
     expect(markRead).toHaveBeenCalledWith("1");
   });
   it("tandai semua dibaca", () => {

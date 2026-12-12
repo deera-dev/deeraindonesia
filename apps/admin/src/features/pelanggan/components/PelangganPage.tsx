@@ -1,6 +1,6 @@
 import BackToTop from "@deera/shared/components/BackToTop";
+import { useSearch } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
 import { CalonCustomerList } from "../../calon-customer";
@@ -10,8 +10,8 @@ import { applyPelangganFilter, matchesSearch, PELANGGAN_FILTERS } from "../utils
 import PelangganDetailModal from "./PelangganDetailModal";
 
 export default function PelangganPage() {
-  const [searchParams] = useSearchParams();
-  const [tab, setTab] = useState(searchParams.get("tab") === "calon" ? "calon" : "pelanggan");
+  const routeSearch: { tab?: unknown } = useSearch({ strict: false });
+  const [tab, setTab] = useState(routeSearch.tab === "calon" ? "calon" : "pelanggan");
   const { pelanggan, loading, error } = usePelangganList();
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Pelanggan | null>(null);

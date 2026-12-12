@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TestRouter as MemoryRouter } from "../../../shared/testing/TestRouter";
 
 const useProductsMock = vi.fn();
 vi.mock("@deera/shared/features/products/hooks", () => ({
