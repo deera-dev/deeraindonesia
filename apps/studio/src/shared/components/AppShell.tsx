@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { to: "/models", label: "Models" },
   { to: "/poses", label: "Poses" },
   { to: "/presets", label: "Presets" },
+  { to: "/history", label: "History" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {

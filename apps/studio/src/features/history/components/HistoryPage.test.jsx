@@ -1,0 +1,130 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@deera/shared/features/auth/hooks", () => ({
+  useAuth: () => ({ user: { email: "denny@deera.id" } }),
+  displayName: () => "DENNY",
+  signOut: vi.fn(),
+}));
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children, to }) => <a href={to}>{children}</a>,
+  useRouterState: () => "/history",
+}));
+
+const mockUseGenerationSets = vi.fn();
+vi.mock("../hooks", async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, useGenerationSets: (...args) => mockUseGenerationSets(...args) };
+});
+
+import HistoryPage from "./HistoryPage";
+
+const gen = (over) => ({
+  id: "g1",
+  image_role: "utama",
+  status: "completed",
+  output_image_url: "https://img/full.jpg",
+  output_thumb_url: "https://img/thumb.jpg",
+  error_message: null,
+  variant_warna: null,
+  video_status: null,
+  video_url: null,
+  created_at: "2026-01-01T00:00:00Z",
+  ...over,
+});
+
+const set = (over) => ({
+  id: "s1",
+  product_kode: "D-01-OSK",
+  sampel_nomor: null,
+  status: "completed",
+  total_cost: 15000,
+  video_cost: null,
+  published_at: null,
+  created_at: "2026-01-01T00:00:00Z",
+  ai_generations: [gen()],
+  ...over,
+});
+
+const page = (sets, total = sets.length) => ({
+  sets,
+  total,
+  loading: false,
+  fetching: false,
+  error: null,
+});
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  mockUseGenerationSets.mockReset();
+});
+afterEach(() => vi.useRealTimers());
+
+describe("HistoryPage", () => {
+  it("shows the loading state", () => {
+    mockUseGenerationSets.mockReturnValue({ ...page([]), loading: true });
+    render(<HistoryPage />);
+    expect(screen.getByText("Memuat...")).toBeInTheDocument();
+  });
+
+  it("shows an error message", () => {
+    mockUseGenerationSets.mockReturnValue({ ...page([]), error: new Error("x") });
+    render(<HistoryPage />);
+    expect(screen.getByText(/Gagal memuat riwayat/)).toBeInTheDocument();
+  });
+
+  it("shows the empty state", () => {
+    mockUseGenerationSets.mockReturnValue(page([]));
+    render(<HistoryPage />);
+    expect(screen.getByText("Belum ada riwayat generate.")).toBeInTheDocument();
+  });
+
+  it("lists sets and shows the first one in detail", () => {
+    mockUseGenerationSets.mockReturnValue(
+      page([set(), set({ id: "s2", product_kode: null, sampel_nomor: "SMP-7", status: "failed" })]),
+    );
+    render(<HistoryPage />);
+    expect(screen.getAllByText("D-01-OSK")).toHaveLength(2);
+    expect(screen.getByText("SMP-7")).toBeInTheDocument();
+    expect(screen.getByText(/Biaya foto: Rp/)).toBeInTheDocument();
+    expect(screen.getByTitle("Buka ukuran penuh")).toHaveAttribute("href", "https://img/full.jpg");
+  });
+
+  it("switches the detail when another set is picked", () => {
+    mockUseGenerationSets.mockReturnValue(
+      page([
+        set(),
+        set({
+          id: "s2",
+          product_kode: null,
+          sampel_nomor: "SMP-7",
+          status: "failed",
+          ai_generations: [
+            gen({ status: "failed", output_image_url: null, error_message: "Timeout" }),
+          ],
+        }),
+      ]),
+    );
+    render(<HistoryPage />);
+    fireEvent.click(screen.getByText("SMP-7"));
+    expect(screen.getByText("Sampel")).toBeInTheDocument();
+    expect(screen.getByText("Timeout")).toBeInTheDocument();
+  });
+
+  it("debounces search and goes back to the first page", () => {
+    mockUseGenerationSets.mockReturnValue(page([set()], 25));
+    render(<HistoryPage />);
+    fireEvent.click(screen.getByRole("button", { name: /Berikutnya/ }));
+    expect(mockUseGenerationSets).toHaveBeenLastCalledWith("", 1);
+    fireEvent.change(screen.getByLabelText("Cari riwayat"), { target: { value: "D-01" } });
+    act(() => vi.advanceTimersByTime(300));
+    expect(mockUseGenerationSets).toHaveBeenLastCalledWith("D-01", 0);
+  });
+
+  it("shows pagination and disables the edges", () => {
+    mockUseGenerationSets.mockReturnValue(page([set()], 25));
+    render(<HistoryPage />);
+    expect(screen.getByText("25 riwayat · halaman 1 dari 3")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Sebelumnya/ })).toBeDisabled();
+  });
+});

@@ -1,0 +1,44 @@
+import { z } from "zod";
+
+export const generationSetStatusSchema = z.enum([
+  "queued",
+  "processing",
+  "completed",
+  "partial",
+  "failed",
+]);
+export type GenerationSetStatus = z.infer<typeof generationSetStatusSchema>;
+
+export const generationSchema = z.object({
+  id: z.string(),
+  image_role: z.string(),
+  status: z.string(),
+  output_image_url: z.string().nullable(),
+  output_thumb_url: z.string().nullable(),
+  error_message: z.string().nullable(),
+  variant_warna: z.string().nullable(),
+  video_status: z.string().nullable(),
+  video_url: z.string().nullable(),
+  created_at: z.string(),
+});
+export type Generation = z.infer<typeof generationSchema>;
+
+export const generationSetSchema = z.object({
+  id: z.string(),
+  product_kode: z.string().nullable(),
+  sampel_nomor: z.string().nullable(),
+  status: generationSetStatusSchema,
+  total_cost: z.number().nullable(),
+  video_cost: z.number().nullable(),
+  published_at: z.string().nullable(),
+  created_at: z.string(),
+  ai_generations: z.array(generationSchema),
+});
+export type GenerationSet = z.infer<typeof generationSetSchema>;
+
+export const generationSetsResponseSchema = z.array(generationSetSchema);
+
+export interface GenerationSetPage {
+  sets: GenerationSet[];
+  total: number;
+}
