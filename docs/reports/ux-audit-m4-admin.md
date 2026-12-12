@@ -13,7 +13,7 @@
 | 2 | Intuitif | perlu dicek | Sama. Kandidat dicek: form besar (`ProductForm`, `HPPForm`, `BatchForm`, `WorkOrderModal`). |
 | 3 | Navigasi konsisten | ✅ | Semua halaman memakai `AdminSidebar` + `AdminBottomNav` (atau `ProduksiLayout` yang membungkus keduanya). Routing sekarang TanStack Router (PR #143), path tidak berubah. |
 | 4 | Umpan balik cepat | 🟡 | Tombol simpan/hapus umumnya punya state loading/disabled + toast. Belum ada pengecekan otomatis per tombol; Aurum `Button` (`loading` bawaan) belum dipakai di Admin. |
-| 5 | Kecepatan | 🔲 | Belum ada code-splitting per route di Admin (semua halaman satu bundle). Kandidat: `lazyRouteComponent` TanStack Router per halaman. Belum ada angka/budget. |
+| 5 | Kecepatan | 🟡 | Code-splitting per halaman ✅ (`lazyRouteComponent`, commit ini): JS awal Admin turun dari 2.776 kB (787 kB gzip) jadi 611 kB (181 kB gzip), −77%. Belum ada budget/pengukuran otomatis (Lighthouse). |
 | 6 | Aksesibilitas | 🟡 | Diperbaiki: 57 tombol ikon tanpa label. Sisa: 17 elemen non-button yang bisa diklik. |
 | 7 | Copywriting | 🟡 | 9 tempat menampilkan pesan error mentah dari server. |
 
