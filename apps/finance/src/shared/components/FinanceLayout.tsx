@@ -1,10 +1,23 @@
 import BackToTop from "@deera/shared/components/BackToTop";
 import ThemeToggle from "@deera/shared/components/ThemeToggle";
 import { useTheme } from "@deera/shared/features/theme/hooks";
+import type { ReactNode } from "react";
 import FinanceBottomNav from "./FinanceBottomNav";
 import FinanceSidebar from "./FinanceSidebar";
 
-export default function FinanceLayout({ children, title, subtitle, headerAction }) {
+interface FinanceLayoutProps {
+  children: ReactNode;
+  title?: string;
+  subtitle?: string;
+  headerAction?: ReactNode;
+}
+
+export default function FinanceLayout({
+  children,
+  title,
+  subtitle,
+  headerAction,
+}: FinanceLayoutProps) {
   const { isDark, toggleTheme } = useTheme();
 
   return (

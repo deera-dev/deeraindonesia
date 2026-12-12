@@ -1,10 +1,17 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { inputCls, labelCls } from "../../../shared/lib/format";
 import { useSaveKaryawan } from "../hooks";
+import type { Karyawan } from "../schema";
 import { TIM_OPTIONS } from "../utils";
 
-export default function KaryawanForm({ initial, onSave, onClose }) {
+interface KaryawanFormProps {
+  initial?: Karyawan | null;
+  onSave: () => void;
+  onClose: () => void;
+}
+
+export default function KaryawanForm({ initial, onSave, onClose }: KaryawanFormProps) {
   const isEdit = !!initial?.id;
   const saveKaryawan = useSaveKaryawan();
   const [form, setForm] = useState({
@@ -16,11 +23,11 @@ export default function KaryawanForm({ initial, onSave, onClose }) {
   });
   const [saving, setSaving] = useState(false);
 
-  function set(k, v) {
+  function set<K extends keyof typeof form>(k: K, v: (typeof form)[K]) {
     setForm((f) => ({ ...f, [k]: v }));
   }
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!form.nama.trim()) {
       toast.error("Nama wajib diisi.");
@@ -43,7 +50,7 @@ export default function KaryawanForm({ initial, onSave, onClose }) {
       );
       onSave();
     } catch (err) {
-      toast.error("Gagal menyimpan: " + err.message);
+      toast.error("Gagal menyimpan: " + (err as Error).message);
     } finally {
       setSaving(false);
     }

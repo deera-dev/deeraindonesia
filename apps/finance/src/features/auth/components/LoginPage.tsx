@@ -1,6 +1,6 @@
 import PasswordInput from "@deera/shared/components/PasswordInput";
 import { signIn, useAuth } from "@deera/shared/features/auth/hooks";
-import { useState } from "react";
+import { type ChangeEvent, type FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 export default function LoginPage() {
@@ -16,7 +16,7 @@ export default function LoginPage() {
     return null;
   }
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
     setError("");
@@ -60,7 +60,7 @@ export default function LoginPage() {
             </label>
             <PasswordInput
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
               autoComplete="current-password"
               required
               className="bg-skin-card border-2 border-skin-bdr text-skin-text px-4 py-3.5 font-editorial text-base rounded-none outline-none focus:border-skin-accent transition"

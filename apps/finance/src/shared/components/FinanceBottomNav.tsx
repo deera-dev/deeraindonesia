@@ -1,6 +1,11 @@
+import type { ComponentType } from "react";
 import { Link, useLocation } from "react-router-dom";
 
-function IconDashboard({ active }) {
+interface IconProps {
+  active: boolean;
+}
+
+function IconDashboard({ active }: IconProps) {
   const c = active ? "#CAB170" : "currentColor";
   return (
     <svg
@@ -21,7 +26,7 @@ function IconDashboard({ active }) {
   );
 }
 
-function IconGajian({ active }) {
+function IconGajian({ active }: IconProps) {
   const c = active ? "#CAB170" : "currentColor";
   return (
     <svg
@@ -41,7 +46,7 @@ function IconGajian({ active }) {
   );
 }
 
-function IconKasbon({ active }) {
+function IconKasbon({ active }: IconProps) {
   const c = active ? "#CAB170" : "currentColor";
   return (
     <svg
@@ -62,7 +67,7 @@ function IconKasbon({ active }) {
   );
 }
 
-function IconPettycash({ active }) {
+function IconPettycash({ active }: IconProps) {
   const c = active ? "#CAB170" : "currentColor";
   return (
     <svg
@@ -82,7 +87,7 @@ function IconPettycash({ active }) {
   );
 }
 
-function IconKaryawan({ active }) {
+function IconKaryawan({ active }: IconProps) {
   const c = active ? "#CAB170" : "currentColor";
   return (
     <svg
@@ -103,7 +108,7 @@ function IconKaryawan({ active }) {
   );
 }
 
-function IconPengaturan({ active }) {
+function IconPengaturan({ active }: IconProps) {
   const c = active ? "#CAB170" : "currentColor";
   return (
     <svg
@@ -122,7 +127,12 @@ function IconPengaturan({ active }) {
   );
 }
 
-export const NAV_ITEMS = [
+export const NAV_ITEMS: {
+  to: string;
+  exact: boolean;
+  label: string;
+  Icon: ComponentType<IconProps>;
+}[] = [
   { to: "/", exact: true, label: "Dashboard", Icon: IconDashboard },
   { to: "/gajian", exact: false, label: "Gajian", Icon: IconGajian },
   { to: "/kasbon", exact: false, label: "Kasbon", Icon: IconKasbon },
@@ -134,7 +144,7 @@ export const NAV_ITEMS = [
 export default function FinanceBottomNav() {
   const { pathname } = useLocation();
 
-  function isActive(to, exact) {
+  function isActive(to: string, exact: boolean) {
     if (exact) return pathname === to;
     return pathname === to || pathname.startsWith(to + "/");
   }

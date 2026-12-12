@@ -1,6 +1,7 @@
 import { fmtRp, fmtTanggalPendek } from "../../../shared/lib/format";
+import type { GajianMinggu } from "../../gajian/schema";
 
-const BREAKDOWN = [
+const BREAKDOWN: [keyof GajianMinggu, string][] = [
   ["total_potong", "Potong"],
   ["total_jahit", "Jahit"],
   ["total_finishing", "Finishing"],
@@ -8,7 +9,7 @@ const BREAKDOWN = [
   ["total_cmt", "CMT"],
 ];
 
-export default function GajianRecentCard({ g, onClick }) {
+export default function GajianRecentCard({ g, onClick }: { g: GajianMinggu; onClick: () => void }) {
   return (
     <div
       className="bg-skin-card border border-skin-bdr p-4 cursor-pointer hover:border-skin-accent transition"
@@ -33,7 +34,7 @@ export default function GajianRecentCard({ g, onClick }) {
       </p>
       <div className="flex flex-wrap gap-x-4 gap-y-0.5 mt-2">
         {BREAKDOWN.map(([key, label]) => {
-          const val = g[key];
+          const val = g[key] as number | null | undefined;
           if (!val) return null;
           return (
             <p key={key} className="font-editorial text-xs text-skin-text3">

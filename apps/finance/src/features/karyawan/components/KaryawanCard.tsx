@@ -1,6 +1,13 @@
+import type { Karyawan } from "../schema";
 import { timLabel } from "../utils";
 
-export default function KaryawanCard({ k, onEdit, onToggleAktif }) {
+interface KaryawanCardProps {
+  k: Karyawan;
+  onEdit: (k: Karyawan) => void;
+  onToggleAktif: (k: Karyawan) => void;
+}
+
+export default function KaryawanCard({ k, onEdit, onToggleAktif }: KaryawanCardProps) {
   return (
     <div className={`bg-skin-card border border-skin-bdr p-4 ${!k.aktif ? "opacity-50" : ""}`}>
       <div className="flex items-start justify-between gap-2">

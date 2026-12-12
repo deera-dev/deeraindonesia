@@ -4,6 +4,7 @@ import FinanceLayout from "../../../shared/components/FinanceLayout";
 import KaryawanCard from "../components/KaryawanCard";
 import KaryawanForm from "../components/KaryawanForm";
 import { useKaryawanList, useToggleKaryawanAktif } from "../hooks";
+import type { Karyawan } from "../schema";
 import { TIM_OPTIONS, timLabel } from "../utils";
 
 const TIM_ALL = [{ value: "semua", label: "Semua Tim" }, ...TIM_OPTIONS];
@@ -12,16 +13,16 @@ export default function KaryawanPage() {
   const { karyawan, loading } = useKaryawanList();
   const toggleAktif = useToggleKaryawanAktif();
   const [showForm, setShowForm] = useState(false);
-  const [editTarget, setEditTarget] = useState(null);
+  const [editTarget, setEditTarget] = useState<Karyawan | null>(null);
   const [filterTim, setFilterTim] = useState("semua");
   const [showNonAktif, setShowNonAktif] = useState(false);
 
-  async function handleToggleAktif(k) {
+  async function handleToggleAktif(k: Karyawan) {
     try {
       await toggleAktif(k);
       toast.success(k.aktif ? "Karyawan dinonaktifkan." : "Karyawan diaktifkan.");
     } catch (err) {
-      toast.error("Gagal update: " + err.message);
+      toast.error("Gagal update: " + (err as Error).message);
     }
   }
 
@@ -31,10 +32,11 @@ export default function KaryawanPage() {
     return true;
   });
 
-  const byTim = filtered.reduce((acc, k) => {
+  const byTim = filtered.reduce<Record<string, Karyawan[]>>((acc, k) => {
     const t = k.tim ?? "lainnya";
-    if (!acc[t]) acc[t] = [];
-    acc[t].push(k);
+    const list = acc[t] ?? [];
+    acc[t] = list;
+    list.push(k);
     return acc;
   }, {});
 

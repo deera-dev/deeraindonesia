@@ -4,7 +4,7 @@ import { NAV_ITEMS } from "./FinanceBottomNav";
 export default function FinanceSidebar() {
   const { pathname } = useLocation();
 
-  function isActive(to, exact) {
+  function isActive(to: string, exact: boolean) {
     if (exact) return pathname === to;
     return pathname === to || pathname.startsWith(to + "/");
   }

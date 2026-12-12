@@ -1,4 +1,18 @@
-export default function StatCard({ label, value, sub, color = "text-skin-text", onClick }) {
+interface StatCardProps {
+  label: string;
+  value: string;
+  sub?: string;
+  color?: string;
+  onClick?: () => void;
+}
+
+export default function StatCard({
+  label,
+  value,
+  sub,
+  color = "text-skin-text",
+  onClick,
+}: StatCardProps) {
   return (
     <div
       className={`bg-skin-card border border-skin-bdr p-4 space-y-1 ${onClick ? "cursor-pointer hover:border-skin-accent transition" : ""}`}
