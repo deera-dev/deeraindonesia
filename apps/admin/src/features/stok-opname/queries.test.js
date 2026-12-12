@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, waitFor, act } from "@testing-library/react";
-import { createQueryWrapper } from "../../../../../test/helpers/renderWithProviders";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestQueryClient } from "../../../../../test/helpers/queryClient";
+import { createQueryWrapper } from "../../../../../test/helpers/renderWithProviders";
 
 const fetchAllStokWarnaMock = vi.fn();
 const saveStokOpnameMock = vi.fn();
@@ -73,9 +73,13 @@ describe("useSaveStokOpnameMutation", () => {
     const qc = createTestQueryClient();
     const invalidateSpy = vi.spyOn(qc, "invalidateQueries");
 
-    const { result } = renderHook(() => useSaveStokOpnameMutation(), { wrapper: createQueryWrapper(qc) });
+    const { result } = renderHook(() => useSaveStokOpnameMutation(), {
+      wrapper: createQueryWrapper(qc),
+    });
 
-    await act(async () => { await result.current.mutateAsync({ changed: {}, stokRows: [], products: [] }); });
+    await act(async () => {
+      await result.current.mutateAsync({ changed: {}, stokRows: [], products: [] });
+    });
 
     expect(saveStokOpnameMock).toHaveBeenCalled();
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: stokOpnameKeys.all });
@@ -88,7 +92,9 @@ describe("useCycleCountCheckedQuery", () => {
     const rows = [{ kode: "D-01", location: "gudang", checked_at: "2026-01-01T00:00:00Z" }];
     fetchCycleCountCheckedMock.mockResolvedValue(rows);
 
-    const { result } = renderHook(() => useCycleCountCheckedQuery(), { wrapper: createQueryWrapper() });
+    const { result } = renderHook(() => useCycleCountCheckedQuery(), {
+      wrapper: createQueryWrapper(),
+    });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toBe(rows);
@@ -99,7 +105,9 @@ describe("useCycleCountKategoriQuery", () => {
   it("memanggil fetchCycleCountKategori dengan default 90 hari", async () => {
     fetchCycleCountKategoriMock.mockResolvedValue({ "D-01": "A" });
 
-    const { result } = renderHook(() => useCycleCountKategoriQuery(), { wrapper: createQueryWrapper() });
+    const { result } = renderHook(() => useCycleCountKategoriQuery(), {
+      wrapper: createQueryWrapper(),
+    });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(fetchCycleCountKategoriMock).toHaveBeenCalledWith(90);
@@ -107,7 +115,9 @@ describe("useCycleCountKategoriQuery", () => {
   });
 
   it("query key berbeda per jumlah hari", () => {
-    expect(stokOpnameKeys.cycleCountKategori(90)).not.toEqual(stokOpnameKeys.cycleCountKategori(30));
+    expect(stokOpnameKeys.cycleCountKategori(90)).not.toEqual(
+      stokOpnameKeys.cycleCountKategori(30),
+    );
   });
 
   // BUG FIX (November 2026) — laporan admin: angka ringkasan "Stok &
@@ -121,9 +131,13 @@ describe("useCycleCountKategoriQuery", () => {
     const qc = createTestQueryClient();
     const invalidateSpy = vi.spyOn(qc, "invalidateQueries");
 
-    const { result } = renderHook(() => useSaveStokOpnameMutation(), { wrapper: createQueryWrapper(qc) });
+    const { result } = renderHook(() => useSaveStokOpnameMutation(), {
+      wrapper: createQueryWrapper(qc),
+    });
 
-    await act(async () => { await result.current.mutateAsync({ changed: {}, stokRows: [], products: [] }); });
+    await act(async () => {
+      await result.current.mutateAsync({ changed: {}, stokRows: [], products: [] });
+    });
 
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["produk", "stok-map"] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["produk", "stok-warna"] });
@@ -135,7 +149,9 @@ describe("useJahitDikerjakanQuery", () => {
     const rows = [{ kode: "D-01-OSK", size: "Midi", total_dikerjakan: 12 }];
     fetchJahitDikerjakanMock.mockResolvedValue(rows);
 
-    const { result } = renderHook(() => useJahitDikerjakanQuery(), { wrapper: createQueryWrapper() });
+    const { result } = renderHook(() => useJahitDikerjakanQuery(), {
+      wrapper: createQueryWrapper(),
+    });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toBe(rows);
@@ -150,10 +166,14 @@ describe("useJahitDikerjakanQuery", () => {
 // lagi) -- admin: "saya mau semua akun sync, jadi progressnya sama".
 describe("useStokOpnameCountedQuery", () => {
   it("memanggil fetchStokOpnameCounted dan mengembalikan data", async () => {
-    const rows = [{ location: "gudang", kode: "D-01", selisih: 0, checked_at: "2026-11-29T00:00:00Z" }];
+    const rows = [
+      { location: "gudang", kode: "D-01", selisih: 0, checked_at: "2026-11-29T00:00:00Z" },
+    ];
     fetchStokOpnameCountedMock.mockResolvedValue(rows);
 
-    const { result } = renderHook(() => useStokOpnameCountedQuery(), { wrapper: createQueryWrapper() });
+    const { result } = renderHook(() => useStokOpnameCountedQuery(), {
+      wrapper: createQueryWrapper(),
+    });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toBe(rows);
@@ -166,12 +186,18 @@ describe("useMarkStokOpnameCountedMutation", () => {
     const qc = createTestQueryClient();
     const invalidateSpy = vi.spyOn(qc, "invalidateQueries");
 
-    const { result } = renderHook(() => useMarkStokOpnameCountedMutation(), { wrapper: createQueryWrapper(qc) });
+    const { result } = renderHook(() => useMarkStokOpnameCountedMutation(), {
+      wrapper: createQueryWrapper(qc),
+    });
     await act(async () => {
       await result.current.mutateAsync({ location: "gudang", kode: "D-01", selisih: 0 });
     });
 
-    expect(markStokOpnameCountedMock.mock.calls[0][0]).toEqual({ location: "gudang", kode: "D-01", selisih: 0 });
+    expect(markStokOpnameCountedMock.mock.calls[0][0]).toEqual({
+      location: "gudang",
+      kode: "D-01",
+      selisih: 0,
+    });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: stokOpnameKeys.counted });
   });
 });
@@ -182,7 +208,9 @@ describe("useResetStokOpnameCountedMutation", () => {
     const qc = createTestQueryClient();
     const invalidateSpy = vi.spyOn(qc, "invalidateQueries");
 
-    const { result } = renderHook(() => useResetStokOpnameCountedMutation(), { wrapper: createQueryWrapper(qc) });
+    const { result } = renderHook(() => useResetStokOpnameCountedMutation(), {
+      wrapper: createQueryWrapper(qc),
+    });
     await act(async () => {
       await result.current.mutateAsync("gudang");
     });
@@ -197,7 +225,9 @@ describe("useStokOpnameCountedRealtime", () => {
     const unsubscribe = vi.fn();
     subscribeStokOpnameCountedMock.mockReturnValue(unsubscribe);
 
-    const { unmount } = renderHook(() => useStokOpnameCountedRealtime(), { wrapper: createQueryWrapper() });
+    const { unmount } = renderHook(() => useStokOpnameCountedRealtime(), {
+      wrapper: createQueryWrapper(),
+    });
     expect(subscribeStokOpnameCountedMock).toHaveBeenCalledTimes(1);
 
     unmount();

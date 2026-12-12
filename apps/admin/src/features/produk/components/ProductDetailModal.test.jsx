@@ -1,12 +1,14 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import ProductDetailModal from "./ProductDetailModal";
 
 vi.mock("@deera/shared/lib/cloudinary", () => ({
   cldUrl: (url) => `cld:${url}`,
 }));
 
-vi.mock("../../cetak-label", () => ({ CetakLabelModal: ({ kode }) => <div data-testid="cetak-label">{kode}</div> }));
+vi.mock("../../cetak-label", () => ({
+  CetakLabelModal: ({ kode }) => <div data-testid="cetak-label">{kode}</div>,
+}));
 
 vi.mock("../hooks", () => ({
   useProductBadgeHistory: vi.fn(() => []),
@@ -42,15 +44,30 @@ vi.mock("../hooks", () => ({
   })),
   useSalesDetailByKode: vi.fn(() => ({
     data: [
-      { id: "s1", created_at: "2026-08-20T10:00:00Z", buyer_name: "Alex", buyer_hp: "0812", location: "gudang", qty: 2 },
-      { id: "s2", created_at: "2026-08-21T10:00:00Z", buyer_name: "Sari", buyer_hp: "0813", location: "cideng", qty: 4 },
+      {
+        id: "s1",
+        created_at: "2026-08-20T10:00:00Z",
+        buyer_name: "Alex",
+        buyer_hp: "0812",
+        location: "gudang",
+        qty: 2,
+      },
+      {
+        id: "s2",
+        created_at: "2026-08-21T10:00:00Z",
+        buyer_name: "Sari",
+        buyer_hp: "0813",
+        location: "cideng",
+        qty: 4,
+      },
     ],
     isLoading: false,
   })),
 }));
 
 beforeEach(async () => {
-  const { useSalesByKode, useDikirimByKode, useProducedByKode, useSalesDetailByKode } = await import("../hooks");
+  const { useSalesByKode, useDikirimByKode, useProducedByKode, useSalesDetailByKode } =
+    await import("../hooks");
   useSalesByKode.mockReturnValue({
     data: { Midi: { gudang: 10, cideng: 5, tegalgubug: 3, total: 18 } },
     isLoading: false,
@@ -65,8 +82,22 @@ beforeEach(async () => {
   });
   useSalesDetailByKode.mockReturnValue({
     data: [
-      { id: "s1", created_at: "2026-08-20T10:00:00Z", buyer_name: "Alex", buyer_hp: "0812", location: "gudang", qty: 2 },
-      { id: "s2", created_at: "2026-08-21T10:00:00Z", buyer_name: "Sari", buyer_hp: "0813", location: "cideng", qty: 4 },
+      {
+        id: "s1",
+        created_at: "2026-08-20T10:00:00Z",
+        buyer_name: "Alex",
+        buyer_hp: "0812",
+        location: "gudang",
+        qty: 2,
+      },
+      {
+        id: "s2",
+        created_at: "2026-08-21T10:00:00Z",
+        buyer_name: "Sari",
+        buyer_hp: "0813",
+        location: "cideng",
+        qty: 4,
+      },
     ],
     isLoading: false,
   });
@@ -101,7 +132,10 @@ const BASE_PRODUCT = {
   nama: "Gamis Taqwa",
   bahan: "Ceruti",
   hpp: 150000,
-  variants: [{ size: "Midi", harga: 280000 }, { size: "Gamis", harga: 320000 }],
+  variants: [
+    { size: "Midi", harga: 280000 },
+    { size: "Gamis", harga: 320000 },
+  ],
   warna: ["HITAM", "MERAH"],
   image: "gamis.jpg",
 };
@@ -110,11 +144,16 @@ function renderModal(productOverrides = {}, otherProps = {}) {
   return render(
     <ProductDetailModal
       product={{ ...BASE_PRODUCT, ...productOverrides }}
-      stok={{ gudang: 5, cideng: 3, tegalgubug: 2, sizes: { Midi: { gudang: 5, cideng: 3, tegalgubug: 2 } } }}
+      stok={{
+        gudang: 5,
+        cideng: 3,
+        tegalgubug: 2,
+        sizes: { Midi: { gudang: 5, cideng: 3, tegalgubug: 2 } },
+      }}
       onClose={vi.fn()}
       onEdit={vi.fn()}
       {...otherProps}
-    />
+    />,
   );
 }
 
@@ -256,7 +295,13 @@ describe("ProductDetailModal", () => {
     // produk yang sedang full dibawa ngorder TIDAK boleh kelihatan "HABIS".
     it("stat Stok ikut menghitung ngorder, TIDAK 'HABIS' walau gudang/cideng/tegalgubug 0", () => {
       renderSingleSize({
-        stok: { gudang: 0, cideng: 0, tegalgubug: 0, ngorder: 4, sizes: { Midi: { gudang: 0, cideng: 0, tegalgubug: 0, ngorder: 4 } } },
+        stok: {
+          gudang: 0,
+          cideng: 0,
+          tegalgubug: 0,
+          ngorder: 4,
+          sizes: { Midi: { gudang: 0, cideng: 0, tegalgubug: 0, ngorder: 4 } },
+        },
       });
       expect(screen.queryAllByText("HABIS").length).toBe(0);
       expect(screen.getAllByText("4").length).toBeGreaterThanOrEqual(1);
@@ -296,7 +341,9 @@ describe("ProductDetailModal", () => {
         renderSingleSize();
         // sudah laku (terjual 18 + dikirim 0) = 18, sudah lebih dari produksi 14 sendirian
         expect(screen.getByText(/Sudah laku \(Terjual \+ Dikirim\)/)).toBeInTheDocument();
-        expect(screen.getByText(/malah Terjual \+ Dikirim sudah melebihi Produksi/)).toBeInTheDocument();
+        expect(
+          screen.getByText(/malah Terjual \+ Dikirim sudah melebihi Produksi/),
+        ).toBeInTheDocument();
       });
 
       it("tidak tampil saat Stok + Dikirim + Terjual <= Produksi tercatat", async () => {
@@ -371,8 +418,13 @@ describe("ProductDetailModal", () => {
     describe("per ukuran — tiap ukuran py kartu & cek sendiri, tidak digabung", () => {
       it("kode dgn 2 ukuran (Midi+Gamis) menampilkan 2 blok stat terpisah dgn label ukurannya", () => {
         const stok = {
-          gudang: 5, cideng: 0, tegalgubug: 0,
-          sizes: { Midi: { gudang: 5, cideng: 0, tegalgubug: 0 }, Gamis: { gudang: 0, cideng: 0, tegalgubug: 0 } },
+          gudang: 5,
+          cideng: 0,
+          tegalgubug: 0,
+          sizes: {
+            Midi: { gudang: 5, cideng: 0, tegalgubug: 0 },
+            Gamis: { gudang: 0, cideng: 0, tegalgubug: 0 },
+          },
         };
         renderModal({}, { stok });
         expect(screen.getByTestId("sizestat-Midi")).toBeInTheDocument();
@@ -390,8 +442,13 @@ describe("ProductDetailModal", () => {
 
       it("stok Gamis = 0 tidak membuat Midi ikut kelihatan HABIS, dan sebaliknya", () => {
         const stok = {
-          gudang: 5, cideng: 0, tegalgubug: 0,
-          sizes: { Midi: { gudang: 5, cideng: 0, tegalgubug: 0 }, Gamis: { gudang: 0, cideng: 0, tegalgubug: 0 } },
+          gudang: 5,
+          cideng: 0,
+          tegalgubug: 0,
+          sizes: {
+            Midi: { gudang: 5, cideng: 0, tegalgubug: 0 },
+            Gamis: { gudang: 0, cideng: 0, tegalgubug: 0 },
+          },
         };
         renderModal({}, { stok });
         const midi = within(screen.getByTestId("sizestat-Midi"));
@@ -435,7 +492,9 @@ describe("ProductDetailModal", () => {
 
     it("multi-size: menampilkan kartu bertumpuk per ukuran (bukan <table>) DI ATAS tabel per lokasi", () => {
       const stok = {
-        gudang: 4, cideng: 2, tegalgubug: 1,
+        gudang: 4,
+        cideng: 2,
+        tegalgubug: 1,
         sizes: {
           Midi: { gudang: 2, cideng: 1, tegalgubug: 0 },
           Gamis: { gudang: 2, cideng: 1, tegalgubug: 1 },
@@ -458,7 +517,10 @@ describe("ProductDetailModal", () => {
     // menghitung subtotal ukuran itu.
     it("kartu per ukuran menampilkan Ngorder dan ikut dihitung ke subtotal ukuran", () => {
       const stok = {
-        gudang: 2, cideng: 1, tegalgubug: 0, ngorder: 1,
+        gudang: 2,
+        cideng: 1,
+        tegalgubug: 0,
+        ngorder: 1,
         sizes: {
           Midi: { gudang: 2, cideng: 1, tegalgubug: 0, ngorder: 1 },
           Gamis: { gudang: 0, cideng: 0, tegalgubug: 0, ngorder: 0 },
@@ -472,7 +534,9 @@ describe("ProductDetailModal", () => {
 
     it("kartu per ukuran menampilkan 'HABIS' saat subtotal ukuran itu = 0", () => {
       const stok = {
-        gudang: 0, cideng: 0, tegalgubug: 0,
+        gudang: 0,
+        cideng: 0,
+        tegalgubug: 0,
         sizes: {
           Midi: { gudang: 0, cideng: 0, tegalgubug: 0 },
           Gamis: { gudang: 0, cideng: 0, tegalgubug: 0 },
@@ -486,7 +550,9 @@ describe("ProductDetailModal", () => {
 
     it("hanya 1 size di stok.sizes: TIDAK menampilkan kartu per ukuran (dianggap single-size)", () => {
       const stok = {
-        gudang: 3, cideng: 0, tegalgubug: 0,
+        gudang: 3,
+        cideng: 0,
+        tegalgubug: 0,
         sizes: { Midi: { gudang: 3, cideng: 0, tegalgubug: 0 } },
       };
       const { container } = renderModal({}, { stok });
@@ -570,7 +636,16 @@ describe("ProductDetailModal", () => {
       it("menampilkan pesan kosong saat lokasi tsb belum ada transaksi", async () => {
         const { useSalesDetailByKode } = await import("../hooks");
         useSalesDetailByKode.mockReturnValue({
-          data: [{ id: "s1", created_at: "2026-08-20T10:00:00Z", buyer_name: "Alex", buyer_hp: "0812", location: "cideng", qty: 2 }],
+          data: [
+            {
+              id: "s1",
+              created_at: "2026-08-20T10:00:00Z",
+              buyer_name: "Alex",
+              buyer_hp: "0812",
+              location: "cideng",
+              qty: 2,
+            },
+          ],
           isLoading: false,
         });
         renderModal();
@@ -581,7 +656,16 @@ describe("ProductDetailModal", () => {
       it("menampilkan 'Tanpa nama' saat buyer_name kosong/null", async () => {
         const { useSalesDetailByKode } = await import("../hooks");
         useSalesDetailByKode.mockReturnValue({
-          data: [{ id: "s2", created_at: "2026-08-21T10:00:00Z", buyer_name: null, buyer_hp: "", location: "gudang", qty: 1 }],
+          data: [
+            {
+              id: "s2",
+              created_at: "2026-08-21T10:00:00Z",
+              buyer_name: null,
+              buyer_hp: "",
+              location: "gudang",
+              qty: 1,
+            },
+          ],
           isLoading: false,
         });
         renderModal();
@@ -711,10 +795,17 @@ describe("ProductDetailModal", () => {
     it("menampilkan juara bulan lalu walau tidak lagi berlencana", async () => {
       const { useProductAchievements } = await import("../hooks");
       useProductAchievements.mockReturnValue([
-        { month: "2026-02-01", label: "Februari 2026", badge: "terlaris", detail: "Terjual 83 pcs sepanjang bulan" },
+        {
+          month: "2026-02-01",
+          label: "Februari 2026",
+          badge: "terlaris",
+          detail: "Terjual 83 pcs sepanjang bulan",
+        },
       ]);
       render(<ProductDetailModal product={BASE_PRODUCT} onClose={() => {}} onEdit={() => {}} />);
-      expect(screen.getByTestId("achievements")).toHaveTextContent("Mythic · Terlaris — Februari 2026");
+      expect(screen.getByTestId("achievements")).toHaveTextContent(
+        "Mythic · Terlaris — Februari 2026",
+      );
       expect(screen.getByTestId("achievements")).toHaveTextContent("Terjual 83 pcs");
       expect(screen.queryByTestId("rarity-banner")).toBeNull();
       useProductAchievements.mockReturnValue([]);
@@ -725,10 +816,21 @@ describe("ProductDetailModal", () => {
     it("menampilkan banner rarity, bingkai, dan riwayat lencana", async () => {
       const { useProductBadgeHistory } = await import("../hooks");
       useProductBadgeHistory.mockReturnValue([
-        { badge: "terlaris", first_seen: "2026-10-10T00:00:00Z", last_seen: "2026-10-16T00:00:00Z" },
+        {
+          badge: "terlaris",
+          first_seen: "2026-10-10T00:00:00Z",
+          last_seen: "2026-10-16T00:00:00Z",
+        },
         { badge: "terbaru", first_seen: "2026-10-01T00:00:00Z", last_seen: "2026-10-05T00:00:00Z" },
       ]);
-      const { container } = render(<ProductDetailModal product={BASE_PRODUCT} badge="terlaris" onClose={() => {}} onEdit={() => {}} />);
+      const { container } = render(
+        <ProductDetailModal
+          product={BASE_PRODUCT}
+          badge="terlaris"
+          onClose={() => {}}
+          onEdit={() => {}}
+        />,
+      );
       expect(screen.getByTestId("rarity-banner")).toHaveTextContent("Mythic");
       expect(container.querySelector("[data-badge='terlaris']").className).toContain("rar-mythic");
       expect(screen.getByTestId("badge-reason")).toHaveTextContent("Rp 3.012.556");
@@ -744,7 +846,13 @@ describe("ProductDetailModal", () => {
   });
 
   it("tombol Cetak Label membuka modal cetak label untuk kode produk", () => {
-    render(<ProductDetailModal product={{ kode: "D-1", nama: "A", image: "x.jpg", variants: [] }} onClose={() => {}} onEdit={() => {}} />);
+    render(
+      <ProductDetailModal
+        product={{ kode: "D-1", nama: "A", image: "x.jpg", variants: [] }}
+        onClose={() => {}}
+        onEdit={() => {}}
+      />,
+    );
     expect(screen.queryByTestId("cetak-label")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText(/Cetak Label/));
     expect(screen.getByTestId("cetak-label")).toHaveTextContent("D-1");

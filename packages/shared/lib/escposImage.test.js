@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { buildImageEscPos } from "./escposImage";
 import { MAX_PAGE_BYTES } from "./tsplImage";
 
@@ -26,7 +26,12 @@ function escJFeeds(out) {
 
 describe("buildImageEscPos", () => {
   it("diawali ESC @ (init) lalu GS v 0 dengan lebar/tinggi little-endian, diakhiri feed baris", () => {
-    const bitmap = { widthBytes: 2, height: 3, bytes: new Uint8Array(6).fill(0xaa), whiteByte: 0x00 };
+    const bitmap = {
+      widthBytes: 2,
+      height: 3,
+      bytes: new Uint8Array(6).fill(0xaa),
+      whiteByte: 0x00,
+    };
     const out = buildImageEscPos(bitmap, { feedLines: 2 });
     expect(Array.from(out.subarray(0, 2))).toEqual([0x1b, 0x40]);
     expect(Array.from(out.subarray(2, 10))).toEqual([0x1d, 0x76, 0x30, 0x00, 2, 0, 3, 0]);
@@ -40,7 +45,12 @@ describe("buildImageEscPos", () => {
     // Isi BUKAN whiteByte supaya dianggap konten (bukan kosong) — kalau
     // disamakan dgn whiteByte malah ke-trim habis, tidak ada blok GS v0 sama
     // sekali (lihat tes trim di bawah).
-    const bitmap = { widthBytes, height, bytes: new Uint8Array(widthBytes * height).fill(0xaa), whiteByte: 0x00 };
+    const bitmap = {
+      widthBytes,
+      height,
+      bytes: new Uint8Array(widthBytes * height).fill(0xaa),
+      whiteByte: 0x00,
+    };
     const out = buildImageEscPos(bitmap, { feedLines: 0 });
     const blocks = gsV0Blocks(out);
     expect(blocks.length).toBeGreaterThan(0);
@@ -63,7 +73,12 @@ describe("buildImageEscPos", () => {
   });
 
   it("struk kecil (satu band konten) tetap satu blok GS v 0", () => {
-    const bitmap = { widthBytes: 78, height: 50, bytes: new Uint8Array(78 * 50).fill(0xaa), whiteByte: 0x00 };
+    const bitmap = {
+      widthBytes: 78,
+      height: 50,
+      bytes: new Uint8Array(78 * 50).fill(0xaa),
+      whiteByte: 0x00,
+    };
     const out = buildImageEscPos(bitmap);
     expect(gsV0Blocks(out).length).toBe(1);
   });
@@ -95,7 +110,12 @@ describe("buildImageEscPos - trim baris kosong (kirim lebih cepat)", () => {
   });
 
   it("gambar kosong seluruhnya -> tanpa blok GS v0 sama sekali, cuma ESC J + feed akhir (tear-off) polos", () => {
-    const bitmap = { widthBytes: 4, height: 40, bytes: new Uint8Array(4 * 40).fill(0x00), whiteByte: 0x00 };
+    const bitmap = {
+      widthBytes: 4,
+      height: 40,
+      bytes: new Uint8Array(4 * 40).fill(0x00),
+      whiteByte: 0x00,
+    };
     const out = buildImageEscPos(bitmap, { feedLines: 2 });
     expect(gsV0Blocks(out)).toHaveLength(0);
     expect(escJFeeds(out)).toEqual([40]);
@@ -104,7 +124,12 @@ describe("buildImageEscPos - trim baris kosong (kirim lebih cepat)", () => {
   });
 
   it("gap kosong > 255 dots dipecah jadi beberapa ESC J (maks 255/perintah), totalnya tetap pas", () => {
-    const bitmap = { widthBytes: 4, height: 600, bytes: new Uint8Array(4 * 600).fill(0x00), whiteByte: 0x00 };
+    const bitmap = {
+      widthBytes: 4,
+      height: 600,
+      bytes: new Uint8Array(4 * 600).fill(0x00),
+      whiteByte: 0x00,
+    };
     const out = buildImageEscPos(bitmap, { feedLines: 0 });
     const feeds = escJFeeds(out);
     expect(feeds.every((n) => n <= 255)).toBe(true);
@@ -121,7 +146,12 @@ describe("buildImageEscPos - trim baris kosong (kirim lebih cepat)", () => {
   });
 
   it("trim: false -> perilaku lama (semua baris dikirim mentah2, tanpa pangkas blank)", () => {
-    const bitmap = { widthBytes: 78, height: 50, bytes: new Uint8Array(78 * 50).fill(0x00), whiteByte: 0x00 };
+    const bitmap = {
+      widthBytes: 78,
+      height: 50,
+      bytes: new Uint8Array(78 * 50).fill(0x00),
+      whiteByte: 0x00,
+    };
     const out = buildImageEscPos(bitmap, { trim: false, feedLines: 0 });
     const blocks = gsV0Blocks(out);
     expect(blocks.length).toBe(1);
@@ -189,7 +219,12 @@ describe("buildImageEscPos - cropColumns (eksperimen pangkas kiri-kanan)", () =>
   });
 
   it("band yg memang selebar halaman (bx0=0) -> ESC $ 0 (no-op), hasil tetap benar", () => {
-    const bitmap = { widthBytes: 4, height: 3, bytes: new Uint8Array(12).fill(0xaa), whiteByte: 0x00 };
+    const bitmap = {
+      widthBytes: 4,
+      height: 3,
+      bytes: new Uint8Array(12).fill(0xaa),
+      whiteByte: 0x00,
+    };
     const out = buildImageEscPos(bitmap, { feedLines: 0, cropColumns: true });
     expect(escDollarPositions(out)).toEqual([0]);
     expect(gsV0Blocks(out)[0].widthBytes).toBe(4);

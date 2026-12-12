@@ -1,5 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchKeepOrders, createKeepOrder, updateKeepOrder, markKeepPaid, cancelKeep, markKeepTerkirim } from "./api";
+import {
+  cancelKeep,
+  createKeepOrder,
+  fetchKeepOrders,
+  markKeepPaid,
+  markKeepTerkirim,
+  updateKeepOrder,
+} from "./api";
 
 export const keepKeys = { aktif: ["keep", "aktif"] };
 
@@ -9,11 +16,15 @@ export function useKeepOrdersQuery() {
 
 function useInvalidating(mutationFn) {
   const qc = useQueryClient();
-  return useMutation({ mutationFn, onSuccess: () => qc.invalidateQueries({ queryKey: keepKeys.aktif }) });
+  return useMutation({
+    mutationFn,
+    onSuccess: () => qc.invalidateQueries({ queryKey: keepKeys.aktif }),
+  });
 }
 
 export const useCreateKeepMutation = () => useInvalidating(createKeepOrder);
-export const useUpdateKeepMutation = () => useInvalidating(({ id, ...fields }) => updateKeepOrder(id, fields));
+export const useUpdateKeepMutation = () =>
+  useInvalidating(({ id, ...fields }) => updateKeepOrder(id, fields));
 export const useMarkKeepPaidMutation = () => useInvalidating(markKeepPaid);
 export const useCancelKeepMutation = () => useInvalidating(cancelKeep);
 export const useMarkKeepTerkirimMutation = () =>

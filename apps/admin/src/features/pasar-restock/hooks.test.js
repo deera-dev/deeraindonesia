@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./queries", () => ({ usePasarRestockQuery: vi.fn() }));
 vi.mock("@deera/shared/features/transfers/hooks", () => ({ useCreateTransfer: vi.fn() }));
+
 import { usePasarRestock, useTargetSeriQty } from "./hooks";
 import { usePasarRestockQuery } from "./queries";
 import { useTargetSeriStore } from "./store";
@@ -14,7 +15,10 @@ beforeEach(() => {
 
 describe("usePasarRestock", () => {
   it("memetakan hasil RPC ke daftar restock & tidak bergerak", () => {
-    usePasarRestockQuery.mockReturnValue({ data: { restock: [{ kode: "A" }], tidak_bergerak: [{ kode: "B" }] }, isLoading: false });
+    usePasarRestockQuery.mockReturnValue({
+      data: { restock: [{ kode: "A" }], tidak_bergerak: [{ kode: "B" }] },
+      isLoading: false,
+    });
     const { result } = renderHook(() => usePasarRestock("cideng", 2));
     expect(usePasarRestockQuery).toHaveBeenCalledWith("cideng", 2);
     expect(result.current.restockList).toEqual([{ kode: "A" }]);
