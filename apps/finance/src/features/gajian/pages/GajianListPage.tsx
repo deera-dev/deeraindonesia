@@ -1,10 +1,11 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useState } from "react";
+import { type MouseEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { fmtRp, fmtTanggalPendek } from "../../../shared/lib/format";
 import BuatPeriodeModal from "../components/BuatPeriodeModal";
 import { useDeleteGajianPeriode, useGajianList } from "../hooks";
+import type { GajianMinggu } from "../schema";
 import { buildRequestBreakdown } from "../utils";
 
 const TIM_BREAKDOWN = [
@@ -13,16 +14,16 @@ const TIM_BREAKDOWN = [
   ["total_finishing", "Finishing"],
   ["total_kreatif", "Kreatif"],
   ["total_cmt", "CMT"],
-];
+] as const;
 
 export default function GajianListPage() {
   const navigate = useNavigate();
   const { gajianList, loading } = useGajianList();
   const deleteGajianPeriode = useDeleteGajianPeriode();
   const [showBuat, setShowBuat] = useState(false);
-  const [deleting, setDeleting] = useState(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
 
-  async function handleDelete(g, e) {
+  async function handleDelete(g: GajianMinggu, e: MouseEvent) {
     e.stopPropagation();
     const isFinal = g.status === "final";
     const msg = `Hapus periode "Sabtu ${fmtTanggalPendek(g.tanggal_sabtu)}"${isFinal ? " (status: Final)" : ""}?\nSemua data gaji dalam periode ini akan ikut terhapus.`;
@@ -32,7 +33,7 @@ export default function GajianListPage() {
       await deleteGajianPeriode(g.id);
       toast.success("Periode dihapus.");
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     } finally {
       setDeleting(null);
     }

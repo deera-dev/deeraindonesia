@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { type ComponentType, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { fmtTanggalPendek } from "../../../shared/lib/format";
 import { useKaryawanAktif } from "../../karyawan";
+import type { Karyawan } from "../../karyawan/schema";
 import TabCmt from "../components/TabCmt";
 import TabFinishing from "../components/TabFinishing";
 import TabJahit from "../components/TabJahit";
@@ -12,9 +13,16 @@ import TabQC from "../components/TabQC";
 import TabRingkasan from "../components/TabRingkasan";
 import TabTambahan from "../components/TabTambahan";
 import { useGajianDetail } from "../hooks";
+import type { GajianMinggu } from "../schema";
 import { TABS } from "../utils";
 
-const TAB_COMPONENTS = {
+interface TabProps {
+  gajianId: string;
+  karyawanList: Karyawan[];
+  gajian: GajianMinggu;
+}
+
+const TAB_COMPONENTS: Record<string, ComponentType<TabProps>> = {
   Potong: TabPotong,
   Jahit: TabJahit,
   Finishing: TabFinishing,
@@ -61,7 +69,7 @@ export default function GajianDetailPage() {
     </div>
   );
 
-  const TabComponent = TAB_COMPONENTS[activeTab];
+  const TabComponent = TAB_COMPONENTS[activeTab]!;
   const showRingkasanPanel = activeTab !== "Ringkasan" && activeTab !== "Tambahan";
 
   return (
@@ -92,13 +100,13 @@ export default function GajianDetailPage() {
           </div>
 
           <div>
-            <TabComponent gajianId={id} karyawanList={karyawanList} gajian={gajian} />
+            <TabComponent gajianId={id!} karyawanList={karyawanList} gajian={gajian} />
           </div>
         </div>
 
         {showRingkasanPanel && (
           <div className="hidden md:block md:sticky md:top-20">
-            <TabRingkasan gajianId={id} gajian={gajian} compact />
+            <TabRingkasan gajianId={id!} gajian={gajian} compact />
           </div>
         )}
       </div>
