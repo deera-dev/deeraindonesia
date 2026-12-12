@@ -49,11 +49,15 @@ Secret yang dipakai server deerastudio: `FAL_KEY`, `R2_*` (Cloudflare R2),
    `ai_cost_log` bulan berjalan dan menolak panggilan baru kalau melewati
    batas (angka batas disimpan sebagai secret/env, bukan di kode). Butuh
    keputusan Denny soal angka batasnya.
-4. **Biaya tercatat dua kali di dua tempat.** `ai_generation_sets.total_cost`
-   /`video_cost` (Rp, integer) dan `ai_cost_log.cost_usd` (USD) untuk
-   panggilan yang sama, dengan kurs tetap Rp 17.900/USD di kode. Dashboard
-   menjumlah keduanya dengan aturan khusus supaya tidak dobel. Saat porting,
-   dashboard sebaiknya cukup baca `ai_cost_log`.
+4. **Biaya tersimpan di dua tempat.** Foto dan video Generate/History ada di
+   `ai_generation_sets.total_cost`/`video_cost` (Rp), biaya Content Studio di
+   `ai_cost_log.cost_usd` (USD, kurs tetap Rp 17.900/USD di kode). Data live
+   per 12 Des 2026: `ai_cost_log` belum punya baris `nano_banana_pro`,
+   `kontext_crop` atau `kling_video_clip`, jadi belum ada yang terhitung dobel,
+   dan membaca `ai_cost_log` saja akan melewatkan ±Rp 830 ribu biaya set foto.
+   Dashboard Studio karena itu tetap menjumlah keduanya seperti deerastudio.
+   Kalau nanti Edge Function mulai mencatat foto set ke `ai_cost_log`, rumus
+   dashboard perlu disesuaikan supaya tidak dobel.
 5. **`ai_cost_log` diisi pakai service-role.** RLS cuma mengizinkan SELECT
    untuk user login. Di Edge Function, insert biaya butuh service-role key
    (atau RPC `security definer` khusus insert biaya) — satu-satunya tempat
@@ -75,7 +79,7 @@ Termurah dan tanpa biaya AI dulu, supaya pola terbukti sebelum menyentuh
 panggilan berbayar:
 
 1. **History baca-saja** (daftar, search, halaman, detail) — kelompok A.
-2. **Dashboard** (ringkasan set, biaya dari `ai_cost_log`, konten) — baca-saja.
+2. **Dashboard** (ringkasan set, biaya dari set + `ai_cost_log`, konten) — baca-saja.
 3. **History aksi tanpa AI**: hapus set, pindah produk (`transfer`),
    tombol Publish memanggil `studio-publish` (sudah deploy, belum pernah
    dites end-to-end).
