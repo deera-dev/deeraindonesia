@@ -1,7 +1,47 @@
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import { fmtRp as fmtRpLocal, fmtTanggal } from "../../shared/lib/format";
+import type { FinanceConfig } from "../pengaturan/utils";
+import type {
+  CmtJahitKirim,
+  CmtSetoranFull,
+  FinishingItem,
+  GajianMinggu,
+  GajianTotals,
+  GajiFinishing,
+  GajiJahit,
+  GajiKreatif,
+  GajiPotong,
+  GajiQC,
+  JahitCard,
+  JahitCardUpdate,
+  JahitContribution,
+  KartuItem,
+  KasbonDeduction,
+  KodeReconciliation,
+  NumLike,
+  PendingCmtGroup,
+  PendingUnit,
+  PerKaryawanEntry,
+  PerKaryawanList,
+  ProdukOption,
+  ReconciliationRow,
+  RincianLine,
+  RincianRow,
+  SoldRow,
+  StokMasukLog,
+  StokRow,
+  TambahanItem,
+} from "./schema";
 
-export const TABS = [
+type KasbonForDeduction = {
+  id: string;
+  karyawan_id: string | null;
+  sisa: number;
+  karyawan?: { nama?: string } | null;
+};
+type KasbonDeds = Record<string, NumLike>;
+
+export const TABS: string[] = [
   "Potong",
   "Jahit",
   "Finishing",
@@ -12,18 +52,24 @@ export const TABS = [
   "Ringkasan",
 ];
 
-export const JAHIT_MARKS = [20000, 23000, 25000, 30000, 35000];
+export const JAHIT_MARKS: number[] = [20000, 23000, 25000, 30000, 35000];
 
-export const newKartu = () => ({ kode: "", warna: "", ukuran: "", jumlah: "", upah: 20000 });
+export const newKartu = (): KartuItem & { upah: number } => ({
+  kode: "",
+  warna: "",
+  ukuran: "",
+  jumlah: "",
+  upah: 20000,
+});
 export const newPermak = () => ({ keterangan: "", jumlah: "", upah: "" });
 
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
-export function isBlankKartu(it) {
+export function isBlankKartu(it: KartuItem): boolean {
   return !it.kode && !it._o?.kode && !it.jumlah && !it._o?.jumlah;
 }
 
-export function parseJahitQr(text) {
+export function parseJahitQr(text: unknown): string | null {
   const match = String(text ?? "").match(UUID_RE);
   return match ? match[0] : null;
 }
@@ -37,15 +83,25 @@ export const newProduk = () => ({
 });
 
 export function calcUpahPotong(
-  { jumlah_pola = 0, jumlah_sampel = 0, qty_potongan = 0, tarif_potongan = 4000 },
-  cfg,
-) {
+  {
+    jumlah_pola = 0,
+    jumlah_sampel = 0,
+    qty_potongan = 0,
+    tarif_potongan = 4000,
+  }: {
+    jumlah_pola?: number;
+    jumlah_sampel?: number;
+    qty_potongan?: number;
+    tarif_potongan?: number;
+  },
+  cfg: FinanceConfig,
+): number {
   return (
     jumlah_pola * cfg.tarif_pola + jumlah_sampel * cfg.tarif_sampel + qty_potongan * tarif_potongan
   );
 }
 
-export function calcFinishingPerPcs(cfg) {
+export function calcFinishingPerPcs(cfg: FinanceConfig): number {
   return (
     (cfg.tarif_gosok || 0) +
     (cfg.tarif_lipat || 0) +
@@ -56,7 +112,7 @@ export function calcFinishingPerPcs(cfg) {
   );
 }
 
-export function calcUpahFinishing(items = [], cfg) {
+export function calcUpahFinishing(items: FinishingItem[] = [], cfg: FinanceConfig): number {
   const tarifPcs = calcFinishingPerPcs(cfg);
   return items.reduce(
     (sum, item) =>
@@ -68,11 +124,11 @@ export function calcUpahFinishing(items = [], cfg) {
   );
 }
 
-export function calcKancingQty(jumlah, kancingPerPcs) {
+export function calcKancingQty(jumlah: NumLike, kancingPerPcs: NumLike): number {
   return (Number(jumlah) || 0) * (Number(kancingPerPcs) || 0);
 }
 
-export function deriveKancingPerPcs(oldItem) {
+export function deriveKancingPerPcs(oldItem: FinishingItem | null | undefined): number {
   if (!oldItem) return 0;
   if (
     oldItem.kancing_per_pcs !== undefined &&
@@ -86,12 +142,16 @@ export function deriveKancingPerPcs(oldItem) {
   return oldJumlah > 0 ? oldKancing / oldJumlah : 0;
 }
 
-export function calcLubangQty(jumlah, lubangPerPcs, pakaiLubang) {
+export function calcLubangQty(
+  jumlah: NumLike,
+  lubangPerPcs: NumLike,
+  pakaiLubang: boolean | undefined,
+): number {
   if (!pakaiLubang) return 0;
   return (Number(jumlah) || 0) * (Number(lubangPerPcs) || 0);
 }
 
-export function summarizeFinishingItems(items = [], cfg) {
+export function summarizeFinishingItems(items: FinishingItem[] = [], cfg: FinanceConfig) {
   const tarifPcs = calcFinishingPerPcs(cfg);
   let totalFinishingBiaya = 0;
   let totalKancingQty = 0;
@@ -113,23 +173,33 @@ export function summarizeFinishingItems(items = [], cfg) {
   };
 }
 
-export function sumFinishingItemsJumlah(items = []) {
+export function sumFinishingItemsJumlah(items: FinishingItem[] = []): number {
   return items.reduce((s, it) => s + (Number(it.jumlah) || 0), 0);
 }
 
-export function autoSelectIfSingle(options = []) {
-  const valid = (options ?? []).filter(Boolean);
-  return valid.length === 1 ? valid[0] : "";
+export function autoSelectIfSingle<T>(options: (T | null | undefined)[] | null = []): T | "" {
+  const valid = (options ?? []).filter((o): o is T => Boolean(o));
+  return valid.length === 1 ? (valid[0] as T) : "";
 }
 
-export function calcUpahKreatif({ jumlah_video = 0, jumlah_foto = 0, jumlah_logo = 0 }, cfg) {
+export function calcUpahKreatif(
+  {
+    jumlah_video = 0,
+    jumlah_foto = 0,
+    jumlah_logo = 0,
+  }: { jumlah_video?: number; jumlah_foto?: number; jumlah_logo?: number },
+  cfg: FinanceConfig,
+): number {
   return (
     jumlah_video * cfg.tarif_video + jumlah_foto * cfg.tarif_foto + jumlah_logo * cfg.tarif_logo
   );
 }
 
-export function rincianPotong(r, cfg) {
-  const out = [];
+export function rincianPotong(
+  r: Partial<RincianRow<GajiPotong>>,
+  cfg: FinanceConfig,
+): RincianLine[] {
+  const out: RincianLine[] = [];
   const jp = Number(r.jumlah_pola) || 0;
   const js = Number(r.jumlah_sampel) || 0;
   const qp = Number(r.qty_potongan) || 0;
@@ -148,8 +218,8 @@ export function rincianPotong(r, cfg) {
   return out;
 }
 
-export function rincianJahit(r) {
-  const out = [];
+export function rincianJahit(r: Partial<RincianRow<GajiJahit>>): RincianLine[] {
+  const out: RincianLine[] = [];
   for (const it of r.kartu_items ?? []) {
     const jml = Number(it.jumlah) || 0;
     const upah = Number(it.upah) || 0;
@@ -172,8 +242,11 @@ export function rincianJahit(r) {
   return out;
 }
 
-export function rincianKreatif(r, cfg) {
-  const out = [];
+export function rincianKreatif(
+  r: Partial<RincianRow<GajiKreatif>>,
+  cfg: FinanceConfig,
+): RincianLine[] {
+  const out: RincianLine[] = [];
   const v = Number(r.jumlah_video) || 0;
   const f = Number(r.jumlah_foto) || 0;
   const l = Number(r.jumlah_logo) || 0;
@@ -189,8 +262,8 @@ export function rincianKreatif(r, cfg) {
   return out;
 }
 
-export function rincianQC(r, cfg) {
-  const out = [];
+export function rincianQC(r: Partial<RincianRow<GajiQC>>, cfg: FinanceConfig): RincianLine[] {
+  const out: RincianLine[] = [];
   const pcs = Number(r.jumlah_pcs) || 0;
   if (pcs > 0)
     out.push({ label: `${pcs} pcs QC × ${fmtRpLocal(cfg.tarif_qc)}`, sub: pcs * cfg.tarif_qc });
@@ -199,8 +272,11 @@ export function rincianQC(r, cfg) {
   return out;
 }
 
-export function rincianFinishing(r, cfg) {
-  const out = [];
+export function rincianFinishing(
+  r: Partial<RincianRow<GajiFinishing>>,
+  cfg: FinanceConfig,
+): RincianLine[] {
+  const out: RincianLine[] = [];
   for (const it of r.items ?? []) {
     const jumlah = Number(it.jumlah) || 0;
     if (jumlah <= 0) continue;
@@ -216,7 +292,7 @@ export function rincianFinishing(r, cfg) {
 }
 
 // Urutan grup tim di "Rincian Per Karyawan" (lihat DECISIONS.md §9).
-const TIM_URUTAN = ["potong", "jahit", "finishing", "qc"];
+const TIM_URUTAN: (string | null | undefined)[] = ["potong", "jahit", "finishing", "qc"];
 
 export function buildPerKaryawanMap({
   potong = [],
@@ -225,13 +301,24 @@ export function buildPerKaryawanMap({
   kreatif = [],
   finishing = [],
   cfg,
-}) {
-  const map = {};
-  const add = (r, lines) => {
+}: {
+  potong?: Partial<RincianRow<GajiPotong>>[];
+  jahit?: Partial<RincianRow<GajiJahit>>[];
+  qc?: Partial<RincianRow<GajiQC>>[];
+  kreatif?: Partial<RincianRow<GajiKreatif>>[];
+  finishing?: Partial<RincianRow<GajiFinishing>>[];
+  cfg: FinanceConfig;
+}): PerKaryawanList {
+  const map: Record<string, PerKaryawanEntry> = {};
+  const add = (
+    r: { karyawan?: { nama: string } | null; total_upah?: number | null },
+    lines: RincianLine[],
+  ) => {
     const nama = r.karyawan?.nama ?? "—";
-    if (!map[nama]) map[nama] = { ...r.karyawan, total: 0, rincian: [] };
-    map[nama].total += r.total_upah || 0;
-    map[nama].rincian.push(...lines);
+    const entry = map[nama] ?? { ...r.karyawan, total: 0, rincian: [] };
+    map[nama] = entry;
+    entry.total += r.total_upah || 0;
+    entry.rincian.push(...lines);
   };
   for (const r of potong) add(r, rincianPotong(r, cfg));
   for (const r of jahit) add(r, rincianJahit(r));
@@ -248,9 +335,15 @@ export function buildPerKaryawanMap({
 
 // Beli Gas -> karyawan Finishing periode ini; Persiapan ATK -> karyawan QC dgn total terbesar
 // periode ini (lihat DECISIONS.md §9). Tidak mengubah perKaryawan kalau tim-nya tidak ada.
-export function attachGasAtkToPerKaryawan(perKaryawan, { beliGas = 0, atk = 0 } = {}) {
+export function attachGasAtkToPerKaryawan(
+  perKaryawan: PerKaryawanList,
+  { beliGas = 0, atk = 0 }: { beliGas?: number; atk?: number } = {},
+): PerKaryawanList {
   if (!beliGas && !atk) return perKaryawan;
-  const list = perKaryawan.map(([nama, data]) => [nama, { ...data, rincian: [...data.rincian] }]);
+  const list: PerKaryawanList = perKaryawan.map(([nama, data]) => [
+    nama,
+    { ...data, rincian: [...data.rincian] },
+  ]);
 
   if (beliGas > 0) {
     const entry = list.find(([, d]) => d.tim === "finishing");
@@ -270,15 +363,21 @@ export function attachGasAtkToPerKaryawan(perKaryawan, { beliGas = 0, atk = 0 } 
   return list;
 }
 
-export function sumTambahan(tambahan = []) {
+export function sumTambahan(tambahan: TambahanItem[] = []): number {
   return tambahan.reduce((s, it) => s + (Number(it.jumlah) || 0), 0);
 }
 
-export function sumKasbonDeduction(kasbon = [], kasbonDeds = {}) {
+export function sumKasbonDeduction(
+  kasbon: KasbonForDeduction[] = [],
+  kasbonDeds: KasbonDeds = {},
+): number {
   return kasbon.reduce((s, kb) => s + Math.min(Number(kasbonDeds[kb.id]) || 0, kb.sisa), 0);
 }
 
-export function buildKasbonDeductionsPayload(kasbon = [], kasbonDeds = {}) {
+export function buildKasbonDeductionsPayload(
+  kasbon: KasbonForDeduction[] = [],
+  kasbonDeds: KasbonDeds = {},
+): KasbonDeduction[] {
   return kasbon
     .filter((kb) => Number(kasbonDeds[kb.id]) > 0)
     .map((kb) => ({
@@ -289,7 +388,7 @@ export function buildKasbonDeductionsPayload(kasbon = [], kasbonDeds = {}) {
     }));
 }
 
-export function cleanTambahan(tambahan = []) {
+export function cleanTambahan(tambahan: TambahanItem[] = []): TambahanItem[] {
   return tambahan.filter((it) => it.label || it.jumlah);
 }
 
@@ -297,15 +396,26 @@ export const BELI_GAS_LABEL = "Beli Gas";
 export const BELI_GAS_AMOUNT = 100000;
 export const PERSIAPAN_ATK_LABEL = "Persiapan ATK";
 
-export function findTambahanByLabel(tambahan = [], label) {
+export function findTambahanByLabel(
+  tambahan: TambahanItem[] = [],
+  label: string,
+): TambahanItem | null {
   return tambahan.find((t) => t.label === label) ?? null;
 }
 
-export function otherTambahan(tambahan = []) {
+export function otherTambahan(tambahan: TambahanItem[] = []): TambahanItem[] {
   return tambahan.filter((t) => t.label !== BELI_GAS_LABEL && t.label !== PERSIAPAN_ATK_LABEL);
 }
 
-export function buildTambahanPayload({ otherItems = [], beliGasEnabled = false, atkJumlah = 0 }) {
+export function buildTambahanPayload({
+  otherItems = [],
+  beliGasEnabled = false,
+  atkJumlah = 0,
+}: {
+  otherItems?: TambahanItem[];
+  beliGasEnabled?: boolean;
+  atkJumlah?: NumLike;
+}): TambahanItem[] {
   const out = [...otherItems];
   if (beliGasEnabled) out.push({ label: BELI_GAS_LABEL, jumlah: BELI_GAS_AMOUNT });
   const atk = Number(atkJumlah) || 0;
@@ -313,7 +423,7 @@ export function buildTambahanPayload({ otherItems = [], beliGasEnabled = false, 
   return out;
 }
 
-export function pettycashTerpakaiFromSaldo(saldo) {
+export function pettycashTerpakaiFromSaldo(saldo: NumLike): number {
   const s = Number(saldo) || 0;
   return s < 0 ? -s : 0;
 }
@@ -324,7 +434,13 @@ export function calcTotalRequest({
   tambahan = [],
   kasbon = [],
   kasbonDeds = {},
-}) {
+}: {
+  totalGaji?: number;
+  pettycash?: NumLike;
+  tambahan?: TambahanItem[];
+  kasbon?: KasbonForDeduction[];
+  kasbonDeds?: KasbonDeds;
+}): number {
   return (
     totalGaji +
     (Number(pettycash) || 0) +
@@ -333,7 +449,7 @@ export function calcTotalRequest({
   );
 }
 
-export function buildRequestBreakdown(g = {}) {
+export function buildRequestBreakdown(g: Partial<GajianMinggu> = {}) {
   const gaji = Number(g.total_gaji) || 0;
   const pettycash = Number(g.pettycash) || 0;
   const tambahan = sumTambahan(g.tambahan ?? []);
@@ -355,7 +471,15 @@ export function generateWAText({
   pettycash,
   kasbonDeds,
   totalRequest,
-}) {
+}: {
+  gajian: GajianMinggu;
+  totals: GajianTotals | null | undefined;
+  perKaryawan: PerKaryawanList;
+  tambahan: TambahanItem[] | null | undefined;
+  pettycash: NumLike;
+  kasbonDeds: KasbonDeduction[] | null | undefined;
+  totalRequest: number;
+}): string {
   const fmtRp = fmtRpLocal;
   const isFinal = gajian.status === "final";
   const totalGaji = isFinal ? (gajian.total_gaji ?? 0) : (totals?.gaji ?? 0);
@@ -365,25 +489,26 @@ export function generateWAText({
     (k) => Number(k.jumlah) > 0,
   );
   const treq = isFinal ? (gajian.total_request ?? 0) : totalRequest;
-  const dedByNama = {};
+  const dedByNama: Record<string, number> = {};
   for (const k of kasbs) {
     const nama = k.nama || "—";
     dedByNama[nama] = (dedByNama[nama] ?? 0) + (Number(k.jumlah) || 0);
   }
 
   const sep = "━━━━━━━━━━━━━━━━━━━━━";
-  const pad = (s, n) => s + " ".repeat(Math.max(0, n - s.length));
+  const pad = (s: string, n: number) => s + " ".repeat(Math.max(0, n - s.length));
 
-  const timRows = [
+  const allTimRows: [string, number | null | undefined][] = [
     ["Tim Potong", isFinal ? gajian.total_potong : totals?.potong],
     ["Tim Jahit", isFinal ? gajian.total_jahit : totals?.jahit],
     ["Tim Finishing", isFinal ? gajian.total_finishing : totals?.finishing],
     ["Tim QC", isFinal ? gajian.total_qa : totals?.qa],
     ["Tim Kreatif", isFinal ? gajian.total_kreatif : totals?.kreatif],
     ["CMT Luar", isFinal ? gajian.total_cmt : totals?.cmt],
-  ].filter(([, v]) => (v ?? 0) > 0);
+  ];
+  const timRows = allTimRows.filter(([, v]) => (v ?? 0) > 0);
 
-  const lines = [];
+  const lines: string[] = [];
   lines.push(`*🧾 GAJIAN DEERA*`);
   lines.push(`${fmtTanggal(gajian.tanggal_sabtu)}`);
   if (isFinal) lines.push(`✅ _Final_`);
@@ -432,13 +557,21 @@ export function generateWAText({
   return lines.join("\n");
 }
 
-export function stokTotalFor(stokRows, size, warna) {
+export function stokTotalFor(
+  stokRows: StokRow[] | null | undefined,
+  size: string,
+  warna: string,
+): number {
   const row = (stokRows ?? []).find((r) => r.size === size && r.warna === warna);
   if (!row) return 0;
   return (Number(row.gudang) || 0) + (Number(row.cideng) || 0) + (Number(row.tegalgubug) || 0);
 }
 
-export function soldQtyFor(soldRows, size, warna) {
+export function soldQtyFor(
+  soldRows: SoldRow[] | null | undefined,
+  size: string,
+  warna: string,
+): number {
   return (soldRows ?? []).find((r) => r.size === size && r.warna === warna)?.qty ?? 0;
 }
 
@@ -452,7 +585,17 @@ export function buildReconciliationRow({
   qtyKartuPlaceholder = 0,
   soldRows,
   stokRows,
-}) {
+}: {
+  kode: string | undefined;
+  size: string;
+  warna: string;
+  qtyKartu: NumLike;
+  cardId?: string | null;
+  cmtKirimId?: string | null;
+  qtyKartuPlaceholder?: number;
+  soldRows: SoldRow[] | null | undefined;
+  stokRows: StokRow[] | null | undefined;
+}): ReconciliationRow {
   const stokSaatIni = stokTotalFor(stokRows, size, warna);
   const terjualSaatIni = soldQtyFor(soldRows, size, warna);
   const qtyKartuNum = Number(qtyKartu) || 0;
@@ -471,11 +614,22 @@ export function buildReconciliationRow({
   };
 }
 
-export function recalcReconciliationRow(row, soldRows, stokRows) {
+export function recalcReconciliationRow(
+  row: ReconciliationRow,
+  soldRows: SoldRow[] | null | undefined,
+  stokRows: StokRow[] | null | undefined,
+): ReconciliationRow {
   return buildReconciliationRow({ ...row, soldRows, stokRows });
 }
 
-export function newManualReconciliationRow(kode, { size = "", warna = "", placeholder = 0 } = {}) {
+export function newManualReconciliationRow(
+  kode: string | undefined,
+  {
+    size = "",
+    warna = "",
+    placeholder = 0,
+  }: { size?: string; warna?: string; placeholder?: number } = {},
+): ReconciliationRow {
   return {
     kode,
     size,
@@ -489,9 +643,12 @@ export function newManualReconciliationRow(kode, { size = "", warna = "", placeh
   };
 }
 
-export function buildManualRowsFromLog(kode, logRows = []) {
-  const seen = new Set();
-  const rows = [];
+export function buildManualRowsFromLog(
+  kode: string | undefined,
+  logRows: StokMasukLog[] = [],
+): ReconciliationRow[] {
+  const seen = new Set<string>();
+  const rows: ReconciliationRow[] = [];
   for (const log of logRows) {
     const key = `${log.size}__${log.warna}`;
     if (seen.has(key)) continue;
@@ -507,9 +664,9 @@ export function buildManualRowsFromLog(kode, logRows = []) {
   return rows;
 }
 
-export function pickPendingCards(cards = [], jumlah = 0) {
+export function pickPendingCards(cards: JahitCard[] = [], jumlah: NumLike = 0): JahitCard[] {
   const pending = cards.filter((c) => !(c.stok_masuk_log ?? []).length);
-  const batches = [];
+  const batches: { id: string | null | undefined; latest: string; cards: JahitCard[] }[] = [];
   for (const c of pending) {
     let b = batches.find((x) => x.id === c.batch_id);
     if (!b) {
@@ -517,28 +674,31 @@ export function pickPendingCards(cards = [], jumlah = 0) {
       batches.push(b);
     }
     b.cards.push(c);
-    if ((c.created_at ?? "") > b.latest) b.latest = c.created_at;
+    if ((c.created_at ?? "") > b.latest) b.latest = c.created_at ?? "";
   }
   if (batches.length === 0) return [];
   batches.sort((a, b) => (a.latest < b.latest ? 1 : a.latest > b.latest ? -1 : 0));
   const target = Number(jumlah) || 0;
   let sum = 0;
-  const picked = [];
+  const picked: JahitCard[] = [];
   for (const b of batches) {
     picked.push(...b.cards);
     sum += b.cards.reduce((s, c) => s + (Number(c.qty) || 0), 0);
     if (sum === target) return picked;
     if (sum > target) break;
   }
-  return batches[0].cards;
+  return batches[0]?.cards ?? [];
 }
 
 // Setoran CMT Jahit-saja (cmt_jahit_kirim, status='setor') — paralel ke
 // pickPendingCards tapi dikelompokkan per kirim_no (bukan batch_id) dan
 // qty-nya dari qty_setor (bukan qty kirim). Query pemanggil sudah
 // memfilter status='setor' jadi tidak perlu filter stok_masuk_log lagi.
-export function pickPendingCmtKirim(rows = [], jumlah = 0) {
-  const batches = [];
+export function pickPendingCmtKirim(
+  rows: CmtJahitKirim[] = [],
+  jumlah: NumLike = 0,
+): CmtJahitKirim[] {
+  const batches: { id: string | null | undefined; latest: string; rows: CmtJahitKirim[] }[] = [];
   for (const r of rows) {
     let b = batches.find((x) => x.id === r.kirim_no);
     if (!b) {
@@ -546,23 +706,23 @@ export function pickPendingCmtKirim(rows = [], jumlah = 0) {
       batches.push(b);
     }
     b.rows.push(r);
-    if ((r.created_at ?? "") > b.latest) b.latest = r.created_at;
+    if ((r.created_at ?? "") > b.latest) b.latest = r.created_at ?? "";
   }
   if (batches.length === 0) return [];
   batches.sort((a, b) => (a.latest < b.latest ? 1 : a.latest > b.latest ? -1 : 0));
   const target = Number(jumlah) || 0;
   let sum = 0;
-  const picked = [];
+  const picked: CmtJahitKirim[] = [];
   for (const b of batches) {
     picked.push(...b.rows);
     sum += b.rows.reduce((s, r) => s + (Number(r.qty_setor) || 0), 0);
     if (sum === target) return picked;
     if (sum > target) break;
   }
-  return batches[0].rows;
+  return batches[0]?.rows ?? [];
 }
 
-function normalizeJahitUnit(c) {
+function normalizeJahitUnit(c: JahitCard): PendingUnit {
   return {
     id: c.id,
     qty: Number(c.qty) || 0,
@@ -573,7 +733,7 @@ function normalizeJahitUnit(c) {
   };
 }
 
-function normalizeCmtUnit(r) {
+function normalizeCmtUnit(r: CmtJahitKirim): PendingUnit {
   return {
     id: r.id,
     qty: Number(r.qty_setor ?? r.qty) || 0,
@@ -592,7 +752,11 @@ function normalizeCmtUnit(r) {
 // kode ini (kasus campuran kartu+CMT utk kode yang sama tetap jatuh ke
 // kartu Jahit — tetap aman, cuma mismatch & perlu koreksi manual seperti
 // kasus mismatch lain).
-export function buildPendingUnits(jahitCardRows, cmtRows, jumlah) {
+export function buildPendingUnits(
+  jahitCardRows: JahitCard[] | null | undefined,
+  cmtRows: CmtJahitKirim[] | null | undefined,
+  jumlah: NumLike,
+): PendingUnit[] {
   const jahitPicked = pickPendingCards(jahitCardRows ?? [], jumlah);
   if (jahitPicked.length > 0) {
     return jahitPicked.map(normalizeJahitUnit);
@@ -604,13 +768,18 @@ export function buildPendingUnits(jahitCardRows, cmtRows, jumlah) {
 // upah supaya satu klik "Tambahkan ke Gajian Minggu Ini" bisa jadi satu
 // baris gaji_cmt per kombinasi itu (vendor beda / harga beda = baris
 // terpisah, konsisten dgn gaji_cmt yang satu baris = satu kesepakatan).
-export function groupPendingCmtByVendor(jahitRows = [], fullRows = []) {
-  const byKey = {};
-  const keyOf = (namaVendor, hargaUpah) => `${namaVendor}__${hargaUpah}`;
-  const ensure = (namaVendor, hargaUpah) => {
+export function groupPendingCmtByVendor(
+  jahitRows: CmtJahitKirim[] = [],
+  fullRows: CmtSetoranFull[] = [],
+): PendingCmtGroup[] {
+  const byKey: Record<string, Omit<PendingCmtGroup, "totalUpah">> = {};
+  const keyOf = (namaVendor: string | null | undefined, hargaUpah: NumLike) =>
+    `${namaVendor}__${hargaUpah}`;
+  const ensure = (namaVendor: string | null | undefined, hargaUpah: NumLike) => {
     const key = keyOf(namaVendor, hargaUpah);
-    if (!byKey[key]) {
-      byKey[key] = {
+    let group = byKey[key];
+    if (!group) {
+      group = {
         namaVendor,
         hargaUpah: Number(hargaUpah) || 0,
         jahitIds: [],
@@ -618,8 +787,9 @@ export function groupPendingCmtByVendor(jahitRows = [], fullRows = []) {
         jumlahKirim: 0,
         jumlahTerima: 0,
       };
+      byKey[key] = group;
     }
-    return byKey[key];
+    return group;
   };
 
   for (const r of jahitRows) {
@@ -639,35 +809,51 @@ export function groupPendingCmtByVendor(jahitRows = [], fullRows = []) {
   return Object.values(byKey).map((g) => ({ ...g, totalUpah: g.jumlahTerima * g.hargaUpah }));
 }
 
-export function resolveSizeOptions(produk) {
-  const own = (produk?.variants ?? []).map((v) => v.size).filter(Boolean);
+export function resolveSizeOptions(produk: ProdukOption | null | undefined): string[] {
+  const own = (produk?.variants ?? []).map((v) => v.size).filter((s): s is string => !!s);
   return own.length ? own : SIZE_PRESETS.map((s) => s.size);
 }
 
-export function resolveWarnaOptions(produk) {
+export function resolveWarnaOptions(produk: ProdukOption | null | undefined): string[] {
   return produk?.warna?.length ? produk.warna : ["_"];
 }
 
-export function isReconciliationRowValid(row, produk) {
+export function isReconciliationRowValid(
+  row: Pick<ReconciliationRow, "size" | "warna">,
+  produk: ProdukOption | null | undefined,
+): boolean {
   if (!row.size || !row.warna) return true;
   return (
     resolveSizeOptions(produk).includes(row.size) && resolveWarnaOptions(produk).includes(row.warna)
   );
 }
 
-export function buildKodeReconciliation({ item, cards, soldRows, stokRows, logRows = [] }) {
+export function buildKodeReconciliation({
+  item,
+  cards,
+  soldRows,
+  stokRows,
+  logRows = [],
+}: {
+  item: FinishingItem;
+  cards: (PendingUnit | JahitCard)[] | null | undefined;
+  soldRows: SoldRow[] | null | undefined;
+  stokRows: StokRow[] | null | undefined;
+  logRows?: StokMasukLog[];
+}): KodeReconciliation {
   const cardsSum = (cards ?? []).reduce((s, c) => s + (Number(c.qty) || 0), 0);
   const mismatch = (cards ?? []).length === 0 || cardsSum !== Number(item.jumlah);
+  const cardList = cards ?? [];
   const rows =
-    (cards ?? []).length > 0
-      ? cards.map((c) =>
+    cardList.length > 0
+      ? cardList.map((c) =>
           buildReconciliationRow({
             kode: item.kode_produk,
-            size: c.size,
-            warna: c.warna,
-            qtyKartu: c.qty,
+            size: c.size as string,
+            warna: c.warna as string,
+            qtyKartu: c.qty ?? 0,
             cardId: "cardId" in c ? c.cardId : c.id,
-            cmtKirimId: c.cmtKirimId ?? null,
+            cmtKirimId: ("cmtKirimId" in c ? c.cmtKirimId : null) ?? null,
             soldRows,
             stokRows,
           }),
@@ -685,12 +871,14 @@ export function buildKodeReconciliation({ item, cards, soldRows, stokRows, logRo
   };
 }
 
-export function buildJahitContributionsByKode(jahitRows = []) {
-  const byKode = {};
+export function buildJahitContributionsByKode(
+  jahitRows: Pick<GajiJahit, "karyawan_id" | "kartu_items" | "karyawan">[] = [],
+): Record<string, JahitContribution[]> {
+  const byKode: Record<string, JahitContribution[]> = {};
   for (const row of jahitRows) {
     const karyawanId = row.karyawan_id;
     const karyawanNama = row.karyawan?.nama ?? "—";
-    const perKode = {};
+    const perKode: Record<string, number> = {};
     for (const item of row.kartu_items ?? []) {
       const kode = item.kode;
       const qty = Number(item.jumlah) || 0;
@@ -698,15 +886,22 @@ export function buildJahitContributionsByKode(jahitRows = []) {
       perKode[kode] = (perKode[kode] ?? 0) + qty;
     }
     for (const [kode, qty] of Object.entries(perKode)) {
-      if (!byKode[kode]) byKode[kode] = [];
-      byKode[kode].push({ karyawanId, karyawanNama, qty });
+      const list = byKode[kode] ?? [];
+      byKode[kode] = list;
+      list.push({ karyawanId, karyawanNama, qty });
     }
   }
   return byKode;
 }
 
-export function buildJahitCardSync({ contributions = [], cards = [] }) {
-  const updates = [];
+export function buildJahitCardSync({
+  contributions = [],
+  cards = [],
+}: {
+  contributions?: JahitContribution[];
+  cards?: { id: string; qty?: NumLike }[];
+}): JahitCardUpdate[] {
+  const updates: JahitCardUpdate[] = [];
   let ci = 0;
   let remaining = contributions[0]?.qty ?? 0;
   for (const card of cards) {
@@ -716,6 +911,7 @@ export function buildJahitCardSync({ contributions = [], cards = [] }) {
     }
     if (ci >= contributions.length) break;
     const k = contributions[ci];
+    if (!k) break;
     updates.push({ cardId: card.id, karyawanId: k.karyawanId, karyawanNama: k.karyawanNama });
     remaining -= Number(card.qty) || 0;
   }

@@ -1,4 +1,31 @@
 import { supabase } from "@deera/shared/lib/supabase";
+import type {
+  CmtJahitKirim,
+  CmtSetoranFull,
+  FinalizeGajianPayload,
+  FinishingItem,
+  FinishingPayload,
+  GajianMinggu,
+  GajianRequestPayload,
+  GajianTotals,
+  GajiCmt,
+  GajiFinishing,
+  GajiJahit,
+  GajiKreatif,
+  GajiPayload,
+  GajiPotong,
+  GajiQC,
+  JahitCard,
+  JahitPayload,
+  KartuItem,
+  KodeReconciliation,
+  PendingCmtGroup,
+  ProdukOption,
+  RincianRow,
+  SaveGajiArgs,
+  StockIntakeRow,
+  StokMasukLog,
+} from "./schema";
 import {
   buildJahitCardSync,
   buildJahitContributionsByKode,
@@ -6,7 +33,7 @@ import {
   buildPendingUnits,
 } from "./utils";
 
-export async function fetchGajianList() {
+export async function fetchGajianList(): Promise<GajianMinggu[]> {
   const { data, error } = await supabase
     .from("gajian_minggu")
     .select("*")
@@ -15,13 +42,13 @@ export async function fetchGajianList() {
   return data ?? [];
 }
 
-export async function fetchGajianDetail(id) {
+export async function fetchGajianDetail(id: string): Promise<GajianMinggu> {
   const { data, error } = await supabase.from("gajian_minggu").select("*").eq("id", id).single();
   if (error) throw error;
   return data;
 }
 
-export async function createGajianPeriode(tanggalSabtu) {
+export async function createGajianPeriode(tanggalSabtu: string): Promise<string> {
   const { data: existing } = await supabase
     .from("gajian_minggu")
     .select("id")
@@ -39,7 +66,7 @@ export async function createGajianPeriode(tanggalSabtu) {
   return data.id;
 }
 
-export async function deleteGajianPeriode(id) {
+export async function deleteGajianPeriode(id: string): Promise<void> {
   for (const table of [
     "gaji_potong",
     "gaji_jahit",
@@ -56,9 +83,9 @@ export async function deleteGajianPeriode(id) {
 }
 
 export async function saveGajianRequest(
-  gajianId,
-  { pettycash, tambahan, kasbonDeductions, totalRequest },
-) {
+  gajianId: string,
+  { pettycash, tambahan, kasbonDeductions, totalRequest }: GajianRequestPayload,
+): Promise<void> {
   const { error } = await supabase
     .from("gajian_minggu")
     .update({
@@ -72,9 +99,9 @@ export async function saveGajianRequest(
 }
 
 export async function finalizeGajian(
-  gajianId,
-  { totals, pettycash, tambahan, kasbonDeductions, totalRequest },
-) {
+  gajianId: string,
+  { totals, pettycash, tambahan, kasbonDeductions, totalRequest }: FinalizeGajianPayload,
+): Promise<void> {
   const { error } = await supabase
     .from("gajian_minggu")
     .update({
@@ -95,7 +122,7 @@ export async function finalizeGajian(
   if (error) throw error;
 }
 
-export async function fetchGajianTotals(gajianId) {
+export async function fetchGajianTotals(gajianId: string): Promise<GajianTotals> {
   const [p, j, f, q, k, c] = await Promise.all([
     supabase.from("gaji_potong").select("total_upah").eq("gajian_id", gajianId),
     supabase.from("gaji_jahit").select("total_upah").eq("gajian_id", gajianId),
@@ -104,8 +131,9 @@ export async function fetchGajianTotals(gajianId) {
     supabase.from("gaji_kreatif").select("total_upah").eq("gajian_id", gajianId),
     supabase.from("gaji_cmt").select("total_upah").eq("gajian_id", gajianId),
   ]);
-  const sum = (res) => (res.data ?? []).reduce((s, r) => s + (r.total_upah || 0), 0);
-  const t = {
+  const sum = (res: { data: { total_upah: number | null }[] | null }) =>
+    (res.data ?? []).reduce((s, r) => s + (r.total_upah || 0), 0);
+  const t: Omit<GajianTotals, "gaji"> & { gaji?: number } = {
     potong: sum(p),
     jahit: sum(j),
     finishing: sum(f),
@@ -113,11 +141,11 @@ export async function fetchGajianTotals(gajianId) {
     kreatif: sum(k),
     cmt: sum(c),
   };
-  t.gaji = Object.values(t).reduce((s, v) => s + v, 0);
-  return t;
+  t.gaji = Object.values(t).reduce<number>((s, v) => s + (v ?? 0), 0);
+  return t as GajianTotals;
 }
 
-export async function fetchKaryawanIdsInGajian(gajianId) {
+export async function fetchKaryawanIdsInGajian(gajianId: string): Promise<string[]> {
   const [p, j, q, k, f] = await Promise.all([
     supabase.from("gaji_potong").select("karyawan_id").eq("gajian_id", gajianId),
     supabase.from("gaji_jahit").select("karyawan_id").eq("gajian_id", gajianId),
@@ -133,12 +161,12 @@ export async function fetchKaryawanIdsInGajian(gajianId) {
         ...(q.data ?? []).map((r) => r.karyawan_id),
         ...(k.data ?? []).map((r) => r.karyawan_id),
         ...(f.data ?? []).map((r) => r.karyawan_id),
-      ].filter(Boolean),
+      ].filter((id): id is string => Boolean(id)),
     ),
   ];
 }
 
-export async function fetchPotongForRincian(gajianId) {
+export async function fetchPotongForRincian(gajianId: string): Promise<RincianRow<GajiPotong>[]> {
   const { data, error } = await supabase
     .from("gaji_potong")
     .select(
@@ -146,28 +174,28 @@ export async function fetchPotongForRincian(gajianId) {
     )
     .eq("gajian_id", gajianId);
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []) as unknown as RincianRow<GajiPotong>[];
 }
 
-export async function fetchJahitForRincian(gajianId) {
+export async function fetchJahitForRincian(gajianId: string): Promise<RincianRow<GajiJahit>[]> {
   const { data, error } = await supabase
     .from("gaji_jahit")
     .select("karyawan(nama, no_rekening, nama_bank, tim), total_upah, kartu_items, permak_items")
     .eq("gajian_id", gajianId);
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []) as unknown as RincianRow<GajiJahit>[];
 }
 
-export async function fetchQCForRincian(gajianId) {
+export async function fetchQCForRincian(gajianId: string): Promise<RincianRow<GajiQC>[]> {
   const { data, error } = await supabase
     .from("gaji_qc")
     .select("karyawan(nama, no_rekening, nama_bank, tim), total_upah, jumlah_pcs")
     .eq("gajian_id", gajianId);
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []) as unknown as RincianRow<GajiQC>[];
 }
 
-export async function fetchKreatifForRincian(gajianId) {
+export async function fetchKreatifForRincian(gajianId: string): Promise<RincianRow<GajiKreatif>[]> {
   const { data, error } = await supabase
     .from("gaji_kreatif")
     .select(
@@ -175,19 +203,21 @@ export async function fetchKreatifForRincian(gajianId) {
     )
     .eq("gajian_id", gajianId);
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []) as unknown as RincianRow<GajiKreatif>[];
 }
 
-export async function fetchFinishingForRincian(gajianId) {
+export async function fetchFinishingForRincian(
+  gajianId: string,
+): Promise<RincianRow<GajiFinishing>[]> {
   const { data, error } = await supabase
     .from("gaji_finishing")
     .select("karyawan(nama, no_rekening, nama_bank, tim), total_upah, items")
     .eq("gajian_id", gajianId);
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []) as unknown as RincianRow<GajiFinishing>[];
 }
 
-export async function fetchPotong(gajianId) {
+export async function fetchPotong(gajianId: string): Promise<GajiPotong[]> {
   const { data, error } = await supabase
     .from("gaji_potong")
     .select("*, karyawan(nama)")
@@ -197,19 +227,19 @@ export async function fetchPotong(gajianId) {
   return data ?? [];
 }
 
-export async function savePotong({ payload, editingId }) {
+export async function savePotong({ payload, editingId }: SaveGajiArgs): Promise<void> {
   const { error } = editingId
     ? await supabase.from("gaji_potong").update(payload).eq("id", editingId)
     : await supabase.from("gaji_potong").insert(payload);
   if (error) throw error;
 }
 
-export async function deletePotong(id) {
+export async function deletePotong(id: string): Promise<void> {
   const { error } = await supabase.from("gaji_potong").delete().eq("id", id);
   if (error) throw error;
 }
 
-export async function fetchJahit(gajianId) {
+export async function fetchJahit(gajianId: string): Promise<GajiJahit[]> {
   const { data, error } = await supabase
     .from("gaji_jahit")
     .select("*, karyawan(nama)")
@@ -219,7 +249,7 @@ export async function fetchJahit(gajianId) {
   return data ?? [];
 }
 
-export async function fetchJahitCardById(id) {
+export async function fetchJahitCardById(id: string): Promise<JahitCard | null> {
   const { data, error } = await supabase
     .from("jahit_cards")
     .select("*, produksi_batch(upah_jahit, tukang_potong_nama)")
@@ -234,7 +264,15 @@ export async function fetchJahitCardById(id) {
 // kartu yang dilepas dari entri (dihapus/diedit) dikembalikan ke
 // ready_finishing supaya bisa di-scan ulang. Lihat
 // supabase/migrations/20261023_jahit_kartu_full_auto.sql.
-async function syncScannedJahitCards({ gajianJahitId, prevCardIds = [], nextCardIds = [] }) {
+async function syncScannedJahitCards({
+  gajianJahitId,
+  prevCardIds = [],
+  nextCardIds = [],
+}: {
+  gajianJahitId: string;
+  prevCardIds?: string[];
+  nextCardIds?: string[];
+}): Promise<void> {
   const toRelease = prevCardIds.filter((id) => !nextCardIds.includes(id));
   const toLink = nextCardIds.filter((id) => !prevCardIds.includes(id));
   const now = new Date().toISOString();
@@ -253,12 +291,15 @@ async function syncScannedJahitCards({ gajianJahitId, prevCardIds = [], nextCard
   }
 }
 
-function cardIdsOf(kartuItems) {
-  return (kartuItems ?? []).map((it) => it.jahit_card_id).filter(Boolean);
+function cardIdsOf(kartuItems: KartuItem[] | null | undefined): string[] {
+  return (kartuItems ?? []).map((it) => it.jahit_card_id).filter((id): id is string => Boolean(id));
 }
 
-export async function saveJahit({ payload, editingId }) {
-  let prevCardIds = [];
+export async function saveJahit({
+  payload,
+  editingId,
+}: SaveGajiArgs<JahitPayload>): Promise<string> {
+  let prevCardIds: string[] = [];
   if (editingId) {
     const { data: prevRow } = await supabase
       .from("gaji_jahit")
@@ -286,7 +327,7 @@ export async function saveJahit({ payload, editingId }) {
   return data.id;
 }
 
-export async function deleteJahit(id) {
+export async function deleteJahit(id: string): Promise<void> {
   const { data: row } = await supabase
     .from("gaji_jahit")
     .select("kartu_items")
@@ -308,7 +349,7 @@ export async function deleteJahit(id) {
   if (error) throw error;
 }
 
-export async function fetchFinishing(gajianId) {
+export async function fetchFinishing(gajianId: string): Promise<GajiFinishing | null> {
   const { data, error } = await supabase
     .from("gaji_finishing")
     .select("*")
@@ -318,7 +359,10 @@ export async function fetchFinishing(gajianId) {
   return data ?? null;
 }
 
-export async function saveFinishing({ payload, editingId }) {
+export async function saveFinishing({
+  payload,
+  editingId,
+}: SaveGajiArgs<FinishingPayload>): Promise<string | null> {
   const { data, error } = editingId
     ? await supabase
         .from("gaji_finishing")
@@ -331,13 +375,15 @@ export async function saveFinishing({ payload, editingId }) {
   return data?.id ?? editingId ?? null;
 }
 
-export async function deleteFinishing(id) {
+export async function deleteFinishing(id: string): Promise<void> {
   const { error } = await supabase.from("gaji_finishing").delete().eq("id", id);
   if (error) throw error;
 }
 
-export async function loadFinishingReconciliation(items) {
-  const results = {};
+export async function loadFinishingReconciliation(
+  items: FinishingItem[] | null | undefined,
+): Promise<Record<string, KodeReconciliation>> {
+  const results: Record<string, KodeReconciliation> = {};
   for (const item of items ?? []) {
     const kode = item.kode_produk;
     const [cardsRes, cmtRes, soldRes, stokRes] = await Promise.all([
@@ -362,12 +408,12 @@ export async function loadFinishingReconciliation(items) {
     if (stokRes.error) throw stokRes.error;
 
     const cards = buildPendingUnits(cardsRes.data ?? [], cmtRes.data ?? [], item.jumlah);
-    let logRows = [];
+    let logRows: StokMasukLog[] = [];
     if (cards.length === 0) {
       logRows = await fetchStokMasukLogByKode(kode);
     }
 
-    results[kode] = buildKodeReconciliation({
+    results[kode as string] = buildKodeReconciliation({
       item,
       cards,
       soldRows: soldRes.data ?? [],
@@ -378,7 +424,7 @@ export async function loadFinishingReconciliation(items) {
   return results;
 }
 
-export async function fetchStokMasukLogByKode(kode) {
+export async function fetchStokMasukLogByKode(kode: string | undefined): Promise<StokMasukLog[]> {
   const { data, error } = await supabase
     .from("stok_masuk_log")
     .select("size, warna, qty_kartu, created_at")
@@ -388,7 +434,17 @@ export async function fetchStokMasukLogByKode(kode) {
   return data ?? [];
 }
 
-export async function applyFinishingStockIntake({ rows, gajianFinishingId, userEmail, userName }) {
+export async function applyFinishingStockIntake({
+  rows,
+  gajianFinishingId,
+  userEmail,
+  userName,
+}: {
+  rows: StockIntakeRow[] | null | undefined;
+  gajianFinishingId?: string | null;
+  userEmail?: string | null;
+  userName?: string | null;
+}): Promise<void> {
   for (const row of rows ?? []) {
     if (row.qtyDitambahkan <= 0) continue;
 
@@ -434,7 +490,9 @@ export async function applyFinishingStockIntake({ rows, gajianFinishingId, userE
   }
 }
 
-export async function syncJahitCardsFromGajian(gajianId) {
+export async function syncJahitCardsFromGajian(
+  gajianId: string,
+): Promise<{ updatedCards: number; kodeSynced: string[] }> {
   const [jahitRes, finishingRes] = await Promise.all([
     supabase
       .from("gaji_jahit")
@@ -447,16 +505,21 @@ export async function syncJahitCardsFromGajian(gajianId) {
   if (finishingRes.error) throw finishingRes.error;
 
   const finishingKodes = new Set(
-    (finishingRes.data?.items ?? [])
+    ((finishingRes.data?.items ?? []) as FinishingItem[])
       .filter((it) => Number(it.jumlah) > 0)
-      .map((it) => it.kode_produk),
+      .map((it) => it.kode_produk as string),
   );
   if (finishingKodes.size === 0) return { updatedCards: 0, kodeSynced: [] };
 
-  const contribByKode = buildJahitContributionsByKode(jahitRes.data ?? []);
+  const contribByKode = buildJahitContributionsByKode(
+    (jahitRes.data ?? []) as unknown as Pick<
+      GajiJahit,
+      "karyawan_id" | "kartu_items" | "karyawan"
+    >[],
+  );
 
   let updatedCards = 0;
-  const kodeSynced = [];
+  const kodeSynced: string[] = [];
   for (const kode of finishingKodes) {
     const contributions = contribByKode[kode];
     if (!contributions?.length) continue;
@@ -496,7 +559,7 @@ export async function syncJahitCardsFromGajian(gajianId) {
   return { updatedCards, kodeSynced };
 }
 
-export async function fetchQC(gajianId) {
+export async function fetchQC(gajianId: string): Promise<GajiQC[]> {
   const { data, error } = await supabase
     .from("gaji_qc")
     .select("*, karyawan(nama)")
@@ -506,19 +569,19 @@ export async function fetchQC(gajianId) {
   return data ?? [];
 }
 
-export async function saveQC({ payload, editingId }) {
+export async function saveQC({ payload, editingId }: SaveGajiArgs): Promise<void> {
   const { error } = editingId
     ? await supabase.from("gaji_qc").update(payload).eq("id", editingId)
     : await supabase.from("gaji_qc").insert(payload);
   if (error) throw error;
 }
 
-export async function deleteQC(id) {
+export async function deleteQC(id: string): Promise<void> {
   const { error } = await supabase.from("gaji_qc").delete().eq("id", id);
   if (error) throw error;
 }
 
-export async function fetchKreatif(gajianId) {
+export async function fetchKreatif(gajianId: string): Promise<GajiKreatif[]> {
   const { data, error } = await supabase
     .from("gaji_kreatif")
     .select("*, karyawan(nama)")
@@ -528,19 +591,19 @@ export async function fetchKreatif(gajianId) {
   return data ?? [];
 }
 
-export async function saveKreatif({ payload, editingId }) {
+export async function saveKreatif({ payload, editingId }: SaveGajiArgs): Promise<void> {
   const { error } = editingId
     ? await supabase.from("gaji_kreatif").update(payload).eq("id", editingId)
     : await supabase.from("gaji_kreatif").insert(payload);
   if (error) throw error;
 }
 
-export async function deleteKreatif(id) {
+export async function deleteKreatif(id: string): Promise<void> {
   const { error } = await supabase.from("gaji_kreatif").delete().eq("id", id);
   if (error) throw error;
 }
 
-export async function fetchCmt(gajianId) {
+export async function fetchCmt(gajianId: string): Promise<GajiCmt[]> {
   const { data, error } = await supabase
     .from("gaji_cmt")
     .select("*")
@@ -550,14 +613,14 @@ export async function fetchCmt(gajianId) {
   return data ?? [];
 }
 
-export async function saveCmt({ payload, editingId }) {
+export async function saveCmt({ payload, editingId }: SaveGajiArgs): Promise<void> {
   const { error } = editingId
     ? await supabase.from("gaji_cmt").update(payload).eq("id", editingId)
     : await supabase.from("gaji_cmt").insert(payload);
   if (error) throw error;
 }
 
-export async function deleteCmt(id) {
+export async function deleteCmt(id: string): Promise<void> {
   const { error } = await supabase.from("gaji_cmt").delete().eq("id", id);
   if (error) throw error;
 }
@@ -565,7 +628,10 @@ export async function deleteCmt(id) {
 // Admin: setoran CMT (Jahit-saja sudah disetor/diserap Finishing, atau
 // Full yang langsung masuk stok) yang belum ditautkan ke suatu gaji_cmt —
 // acuan seksi "Setoran CMT belum tergaji" di TabCmt, pengganti isi manual.
-export async function fetchPendingCmtSetoran() {
+export async function fetchPendingCmtSetoran(): Promise<{
+  jahitRows: CmtJahitKirim[];
+  fullRows: CmtSetoranFull[];
+}> {
   const [jahitRes, fullRes] = await Promise.all([
     supabase
       .from("cmt_jahit_kirim")
@@ -583,8 +649,14 @@ export async function fetchPendingCmtSetoran() {
 // Begitu ditambahkan, baris cmt_jahit_kirim/cmt_setoran_full yang masuk
 // grup ini ditandai gaji_cmt_id (paralel ke jahit_cards.gajian_jahit_id)
 // supaya tidak ke-double-hitung di periode gajian lain.
-export async function syncPendingCmtIntoGajian({ gajianId, group }) {
-  const payload = {
+export async function syncPendingCmtIntoGajian({
+  gajianId,
+  group,
+}: {
+  gajianId: string;
+  group: PendingCmtGroup;
+}): Promise<string> {
+  const payload: GajiPayload = {
     gajian_id: gajianId,
     nama_vendor: group.namaVendor,
     jumlah_kirim: group.jumlahKirim,
@@ -613,7 +685,7 @@ export async function syncPendingCmtIntoGajian({ gajianId, group }) {
   return data.id;
 }
 
-export async function fetchProdukList() {
+export async function fetchProdukList(): Promise<ProdukOption[]> {
   const { data, error } = await supabase
     .from("products")
     .select("kode, nama, variants, warna")
@@ -622,7 +694,7 @@ export async function fetchProdukList() {
   return data ?? [];
 }
 
-export async function fetchUpahJahitByKode() {
+export async function fetchUpahJahitByKode(): Promise<Record<string, number>> {
   const { data, error } = await supabase
     .from("produksi_batch")
     .select("kode_produk, upah_jahit, tanggal_produksi, created_at")
@@ -630,7 +702,7 @@ export async function fetchUpahJahitByKode() {
     .order("created_at", { ascending: false });
   if (error) throw error;
 
-  const map = {};
+  const map: Record<string, number> = {};
   for (const row of data ?? []) {
     if (!row.kode_produk || map[row.kode_produk] !== undefined) continue;
     map[row.kode_produk] = Number(row.upah_jahit) || 0;
@@ -638,16 +710,16 @@ export async function fetchUpahJahitByKode() {
   return map;
 }
 
-export async function fetchUpahJahitHistoryByKode() {
+export async function fetchUpahJahitHistoryByKode(): Promise<Record<string, number>> {
   const { data, error } = await supabase
     .from("gaji_jahit")
     .select("kartu_items, created_at")
     .order("created_at", { ascending: false });
   if (error) throw error;
 
-  const map = {};
+  const map: Record<string, number> = {};
   for (const row of data ?? []) {
-    for (const item of row.kartu_items ?? []) {
+    for (const item of (row.kartu_items ?? []) as KartuItem[]) {
       if (!item?.kode || map[item.kode] !== undefined) continue;
       const upah = Number(item.upah) || 0;
       if (upah > 0) map[item.kode] = upah;
@@ -656,14 +728,15 @@ export async function fetchUpahJahitHistoryByKode() {
   return map;
 }
 
-export async function fetchProduksiTotalByKode() {
+export async function fetchProduksiTotalByKode(): Promise<Record<string, number>> {
   const { data, error } = await supabase.from("produksi_batch").select("kode_produk, sizes");
   if (error) throw error;
 
-  const map = {};
+  const map: Record<string, number> = {};
   for (const row of data ?? []) {
     if (!row.kode_produk) continue;
-    const batchQty = (row.sizes ?? []).reduce(
+    const sizes = (row.sizes ?? []) as { warna?: { qty?: unknown }[] | null }[];
+    const batchQty = sizes.reduce(
       (s, sz) => s + (sz.warna ?? []).reduce((ss, w) => ss + (Number(w.qty) || 0), 0),
       0,
     );
@@ -672,11 +745,11 @@ export async function fetchProduksiTotalByKode() {
   return map;
 }
 
-export async function fetchKancingHppByKode() {
+export async function fetchKancingHppByKode(): Promise<Record<string, number>> {
   const { data, error } = await supabase.from("hpp_template").select("kode_produk, kancing_qty");
   if (error) throw error;
 
-  const map = {};
+  const map: Record<string, number> = {};
   for (const row of data ?? []) {
     if (!row.kode_produk) continue;
     map[row.kode_produk] = Number(row.kancing_qty) || 0;
@@ -684,20 +757,23 @@ export async function fetchKancingHppByKode() {
   return map;
 }
 
-export async function syncKancingHppFromFinishing(items) {
+export async function syncKancingHppFromFinishing(
+  items: FinishingItem[] | null | undefined,
+): Promise<{ updated: string[] }> {
   const candidates = (items ?? []).filter((it) => it.kode_produk && Number(it.kancing_per_pcs) > 0);
   if (candidates.length === 0) return { updated: [] };
 
-  const kodes = [...new Set(candidates.map((it) => it.kode_produk))];
+  const kodes = [...new Set(candidates.map((it) => it.kode_produk as string))];
   const { data: templates, error } = await supabase
     .from("hpp_template")
     .select("kode_produk, kancing_qty")
     .in("kode_produk", kodes);
   if (error) throw error;
 
-  const updated = [];
+  const updated: string[] = [];
   for (const it of candidates) {
-    if (updated.includes(it.kode_produk)) continue;
+    const kodeProduk = it.kode_produk as string;
+    if (updated.includes(kodeProduk)) continue;
     const tpl = (templates ?? []).find((t) => t.kode_produk === it.kode_produk);
     if (!tpl) continue;
     if (Number(tpl.kancing_qty) > 0) continue;
@@ -705,9 +781,9 @@ export async function syncKancingHppFromFinishing(items) {
     const { error: updErr } = await supabase
       .from("hpp_template")
       .update({ kancing_qty: Number(it.kancing_per_pcs) })
-      .eq("kode_produk", it.kode_produk);
+      .eq("kode_produk", kodeProduk);
     if (updErr) throw updErr;
-    updated.push(it.kode_produk);
+    updated.push(kodeProduk);
   }
   return { updated };
 }

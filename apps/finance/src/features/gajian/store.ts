@@ -1,7 +1,15 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export const useRingkasanDraftStore = create(
+type DraftFields = Record<string, unknown>;
+
+interface RingkasanDraftState {
+  drafts: Record<string, DraftFields>;
+  setField: (id: string, key: string, value: unknown) => void;
+  clear: (id: string) => void;
+}
+
+export const useRingkasanDraftStore = create<RingkasanDraftState>()(
   persist(
     (set) => ({
       drafts: {},
