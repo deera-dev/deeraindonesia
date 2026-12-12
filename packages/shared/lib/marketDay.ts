@@ -15,15 +15,15 @@ export const TRANSFER_LOCATIONS = [...LOCATIONS, "ngorder"];
 
 export const DAY_NAMES = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
-export function getMarketLocation(date = new Date()) {
+export function getMarketLocation(date: Date = new Date()): "cideng" | "tegalgubug" | "gudang" {
   const day = date.getDay();
   if (day === 1 || day === 4) return "cideng";
   if (day === 5) return "tegalgubug";
   return "gudang";
 }
 
-export function getMarketLabel(loc) {
-  return LOCATION_LABELS[loc] ?? loc;
+export function getMarketLabel(loc: string): string {
+  return (LOCATION_LABELS as Record<string, string>)[loc] ?? loc;
 }
 
 export function getTodayInfo() {

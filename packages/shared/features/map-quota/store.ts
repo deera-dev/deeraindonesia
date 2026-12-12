@@ -1,7 +1,14 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export const MAP_QUOTA_LIMITS = {
+export type MapQuotaKind =
+  | "geocoding"
+  | "directions"
+  | "placesSearch"
+  | "placeDetails"
+  | "routeMatrix";
+
+export const MAP_QUOTA_LIMITS: Record<MapQuotaKind, number> = {
   geocoding: 250,
   directions: 800,
   placesSearch: 100,
@@ -9,12 +16,20 @@ export const MAP_QUOTA_LIMITS = {
   routeMatrix: 250,
 };
 
-function todayStr() {
+interface MapQuotaState {
+  date: string;
+  counts: Partial<Record<MapQuotaKind, number>>;
+  _resetIfNewDay: () => void;
+  remaining: (kind: MapQuotaKind) => number;
+  tryConsume: (kind: MapQuotaKind, amount?: number) => boolean;
+}
+
+function todayStr(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-export const useMapQuotaStore = create(
+export const useMapQuotaStore = create<MapQuotaState>()(
   persist(
     (set, get) => ({
       date: todayStr(),
