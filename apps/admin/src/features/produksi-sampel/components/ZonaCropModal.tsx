@@ -88,6 +88,7 @@ export default function ZonaCropModal({
             Potongan Foto — {zonaLabel}
           </h3>
           <button
+            aria-label="Tutup"
             onClick={onCancel}
             className="text-skin-text3 hover:text-red-500 transition text-xl leading-none"
           >

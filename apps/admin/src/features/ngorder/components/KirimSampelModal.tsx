@@ -61,6 +61,7 @@ export default function KirimSampelModal({
             Kirim Sampel — {toko.nama}
           </h2>
           <button
+            aria-label="Tutup"
             onClick={onClose}
             disabled={createMutation.isPending}
             className="text-skin-text3 hover:text-skin-text text-2xl w-8 h-8 flex items-center justify-center disabled:opacity-40 flex-shrink-0"

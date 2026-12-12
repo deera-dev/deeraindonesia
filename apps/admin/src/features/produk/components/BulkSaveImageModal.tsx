@@ -129,6 +129,7 @@ export default function BulkSaveImageModal({
             Unduh Gambar Banyak
           </h2>
           <button
+            aria-label="Tutup"
             onClick={onClose}
             disabled={exporting}
             className="text-skin-text3 hover:text-skin-text text-2xl w-8 h-8 flex items-center justify-center disabled:opacity-40"

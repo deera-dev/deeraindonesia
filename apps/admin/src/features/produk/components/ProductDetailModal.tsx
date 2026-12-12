@@ -479,6 +479,7 @@ export default function ProductDetailModal({
         <div className="flex items-center justify-between px-5 py-4 border-b-2 border-skin-bdr flex-shrink-0">
           <h3 className="text-2xl text-skin-accent-text leading-none font-headline">{p.kode}</h3>
           <button
+            aria-label="Tutup"
             onClick={onClose}
             className="w-10 h-10 flex items-center justify-center text-skin-text3 hover:text-skin-text text-2xl"
           >

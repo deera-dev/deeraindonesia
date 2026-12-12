@@ -73,6 +73,7 @@ export default function SuratJalanPinjamModal({
             Surat Jalan Pinjam Bahan
           </h2>
           <button
+            aria-label="Tutup"
             onClick={onClose}
             className="text-skin-text3 hover:text-skin-text transition text-xl leading-none"
           >

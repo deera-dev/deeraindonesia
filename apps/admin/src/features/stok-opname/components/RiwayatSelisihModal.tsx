@@ -72,6 +72,7 @@ export default function RiwayatSelisihModal({
             </p>
           </div>
           <button
+            aria-label="Tutup"
             type="button"
             onClick={onClose}
             className="text-2xl leading-none text-skin-text3 px-2"

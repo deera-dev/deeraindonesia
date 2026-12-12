@@ -82,6 +82,7 @@ export default function ProductShareModal({ product, onClose }: ProductShareModa
         <div className="flex items-center justify-between px-4 py-3 border-b border-skin-bdr-lt flex-shrink-0">
           <h3 className="font-headline text-lg text-skin-text">Bagikan Produk</h3>
           <button
+            aria-label="Tutup"
             type="button"
             onClick={onClose}
             className="text-skin-text3 hover:text-skin-text text-xl leading-none w-8 h-8 flex items-center justify-center"

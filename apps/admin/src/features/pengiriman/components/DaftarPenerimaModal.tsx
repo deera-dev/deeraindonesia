@@ -35,6 +35,7 @@ export default function DaftarPenerimaModal({
             </p>
           </div>
           <button
+            aria-label="Tutup"
             onClick={onClose}
             className="text-skin-text3 hover:text-skin-text transition text-xl leading-none"
           >

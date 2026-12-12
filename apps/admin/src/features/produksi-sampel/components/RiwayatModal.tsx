@@ -44,6 +44,7 @@ export default function RiwayatModal({ sampel, onClose }: { sampel: Sampel; onCl
               📌 <span>{sampel.pinned ? "Lepas Pin" : "Tandai Penting"}</span>
             </button>
             <button
+              aria-label="Tutup"
               type="button"
               onClick={onClose}
               className="text-skin-text3 hover:text-skin-text text-xl leading-none px-1 transition"

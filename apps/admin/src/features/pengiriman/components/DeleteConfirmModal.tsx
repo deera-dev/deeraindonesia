@@ -22,7 +22,11 @@ export default function DeleteConfirmModal({
           <span className="text-sm tracking-[0.1em] uppercase text-white font-medium">
             Hapus Pengiriman
           </span>
-          <button onClick={onCancel} className="text-white/60 hover:text-white transition text-xl">
+          <button
+            aria-label="Tutup"
+            onClick={onCancel}
+            className="text-white/60 hover:text-white transition text-xl"
+          >
             ✕
           </button>
         </div>

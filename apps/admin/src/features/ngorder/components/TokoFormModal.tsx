@@ -111,6 +111,7 @@ export default function TokoFormModal({
             {initial ? "Edit Toko" : "Tambah Toko"}
           </h2>
           <button
+            aria-label="Tutup"
             type="button"
             onClick={onClose}
             disabled={saving}

@@ -38,6 +38,7 @@ export default function HPPFilterModal({
             Filter Template HPP
           </h2>
           <button
+            aria-label="Tutup"
             onClick={onClose}
             className="text-skin-text3 hover:text-skin-text text-2xl w-8 h-8 flex items-center justify-center"
           >

@@ -20,6 +20,7 @@ export default function ConfirmGroupDoneModal({
             Tandai Selesai Semua
           </h2>
           <button
+            aria-label="Tutup"
             type="button"
             onClick={onClose}
             disabled={busy}

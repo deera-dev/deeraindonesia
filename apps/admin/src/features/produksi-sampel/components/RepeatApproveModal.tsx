@@ -25,6 +25,7 @@ export default function RepeatApproveModal({
             Approve Repeat
           </h2>
           <button
+            aria-label="Tutup"
             type="button"
             onClick={onClose}
             className="text-xl leading-none text-skin-text3 hover:text-skin-text"

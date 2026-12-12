@@ -21,7 +21,11 @@ export default function LocationChangeConfirmModal({
       <div className="relative bg-skin-card w-full max-w-sm mx-auto border-2 border-skin-bdr shadow-2xl overflow-hidden">
         <div className="bg-skin-header px-4 py-3 flex items-center justify-between">
           <span className="text-sm tracking-[0.1em] uppercase text-white font-medium">{title}</span>
-          <button onClick={onCancel} className="text-white/60 hover:text-white transition text-xl">
+          <button
+            aria-label="Tutup"
+            onClick={onCancel}
+            className="text-white/60 hover:text-white transition text-xl"
+          >
             ✕
           </button>
         </div>

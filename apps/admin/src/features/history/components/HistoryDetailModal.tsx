@@ -315,6 +315,7 @@ export default function HistoryDetailModal({
             </p>
           </div>
           <button
+            aria-label="Tutup"
             onClick={onClose}
             className="flex-shrink-0 w-9 h-9 flex items-center justify-center text-skin-text3 hover:text-red-500 transition text-2xl leading-none"
           >

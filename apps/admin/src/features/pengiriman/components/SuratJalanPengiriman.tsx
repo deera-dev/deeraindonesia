@@ -229,6 +229,7 @@ export default function SuratJalanPengiriman({
             </span>
           </div>
           <button
+            aria-label="Tutup"
             onClick={onClose}
             className="text-white/60 hover:text-white transition text-xl leading-none"
           >

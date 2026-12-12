@@ -59,6 +59,7 @@ export default function PindahStokLokasiModal({ onClose, onDone }: PindahStokLok
             Pindahkan Stok Lokasi
           </h2>
           <button
+            aria-label="Tutup"
             type="button"
             onClick={onClose}
             disabled={saving}

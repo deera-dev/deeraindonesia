@@ -51,6 +51,7 @@ export default function ReceiveCardModal({
             </p>
           </div>
           <button
+            aria-label="Tutup"
             type="button"
             onClick={onClose}
             className="text-skin-text3 hover:text-skin-text text-xl leading-none transition"
