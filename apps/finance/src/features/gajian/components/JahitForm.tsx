@@ -1,7 +1,8 @@
 import ScanKartuModal from "@deera/shared/components/ScanKartuModal";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
+import type { Karyawan } from "../../karyawan/schema";
 import {
   useLookupJahitCard,
   useProdukList,
@@ -9,13 +10,47 @@ import {
   useUpahJahitHistoryMap,
   useUpahJahitMap,
 } from "../hooks";
+import type { GajiJahit, KartuItem, NumLike, PermakItem } from "../schema";
 import { isBlankKartu, JAHIT_MARKS, newKartu, newPermak, parseJahitQr } from "../utils";
 import KaryawanSelect from "./KaryawanSelect";
 import { Modal, ModalFooter } from "./Modal";
 import RangeSlider from "./RangeSlider";
 import TotalBar from "./TotalBar";
 
-export default function JahitForm({ gajianId, initial, karyawanList, onSave, onClose }) {
+interface KartuDraft {
+  _o?: KartuItem;
+  kode: string;
+  warna: string;
+  ukuran: string;
+  jumlah: string;
+  upah: NumLike;
+  historicalUpah?: number | null;
+  jahitCardId?: string;
+  cardStatus?: string | null;
+}
+
+interface PermakDraft {
+  _o?: PermakItem;
+  keterangan: string;
+  jumlah: string;
+  upah: string;
+}
+
+interface JahitFormProps {
+  gajianId: string;
+  initial?: GajiJahit | null;
+  karyawanList: Karyawan[];
+  onSave: () => void;
+  onClose: () => void;
+}
+
+export default function JahitForm({
+  gajianId,
+  initial,
+  karyawanList,
+  onSave,
+  onClose,
+}: JahitFormProps) {
   const isEdit = !!initial?.id;
   const { produkList } = useProdukList();
   const { upahJahitByKode } = useUpahJahitMap();
@@ -24,7 +59,7 @@ export default function JahitForm({ gajianId, initial, karyawanList, onSave, onC
   const { lookup } = useLookupJahitCard();
 
   const [karyawanId, setKaryawanId] = useState(initial?.karyawan_id ?? "");
-  const [kartus, setKartus] = useState(
+  const [kartus, setKartus] = useState<KartuDraft[]>(
     initial?.kartu_items?.length
       ? initial.kartu_items.map((it) => ({
           _o: it,
@@ -34,10 +69,10 @@ export default function JahitForm({ gajianId, initial, karyawanList, onSave, onC
           jumlah: "",
           upah: it.upah ?? 20000,
         }))
-      : [newKartu()],
+      : [newKartu() as KartuDraft],
   );
   const [scannerOpen, setScannerOpen] = useState(false);
-  const [permaks, setPermaks] = useState(
+  const [permaks, setPermaks] = useState<PermakDraft[]>(
     initial?.permak_items?.length
       ? initial.permak_items.map((it) => ({ _o: it, keterangan: "", jumlah: "", upah: "" }))
       : [],
@@ -47,28 +82,29 @@ export default function JahitForm({ gajianId, initial, karyawanList, onSave, onC
   const [manualCatatan, setManualCatatan] = useState("");
   const [showManual, setShowManual] = useState(false);
 
-  const setKartu = (i, k, v) =>
+  const setKartu = (i: number, k: keyof KartuDraft, v: string | number) =>
     setKartus((p) =>
       p.map((it, idx) => {
         if (idx !== i) return it;
-        const next = { ...it, [k]: v };
+        const next = { ...it, [k]: v } as KartuDraft;
         if (k === "kode") {
-          const produk = produkList.find((prod) => prod.kode === v);
+          const kode = v as string;
+          const produk = produkList.find((prod) => prod.kode === kode);
           const sizes = (produk?.variants ?? []).map((vr) => vr.size).filter(Boolean);
-          next.ukuran = sizes.length === 1 ? sizes[0] : "";
+          next.ukuran = sizes.length === 1 ? (sizes[0] as string) : "";
           next.warna = "";
-          const historical = Number(upahHistoryByKode[v]) || 0;
-          const looked = historical > 0 ? historical : upahJahitByKode[v];
-          if (looked > 0) next.upah = looked;
+          const historical = Number(upahHistoryByKode[kode]) || 0;
+          const looked = historical > 0 ? historical : upahJahitByKode[kode];
+          if ((looked ?? 0) > 0) next.upah = looked;
           next.historicalUpah = historical > 0 ? historical : null;
         }
         return next;
       }),
     );
-  const setPermak = (i, k, v) =>
+  const setPermak = (i: number, k: keyof PermakDraft, v: string) =>
     setPermaks((p) => p.map((it, idx) => (idx === i ? { ...it, [k]: v } : it)));
 
-  async function handleScanResult(text) {
+  async function handleScanResult(text: string) {
     setScannerOpen(false);
     const cardId = parseJahitQr(text);
     if (!cardId) {
@@ -89,19 +125,21 @@ export default function JahitForm({ gajianId, initial, karyawanList, onSave, onC
         upah: Number(card.produksi_batch?.upah_jahit) || 20000,
         jahitCardId: card.id,
         cardStatus: card.status,
-      };
+      } as KartuDraft;
       setKartus((prev) => {
-        const hasBlank = prev.length === 1 && isBlankKartu(prev[0]);
+        const hasBlank = prev.length === 1 && isBlankKartu(prev[0]!);
         return hasBlank ? [scanned] : [...prev, scanned];
       });
       toast.success(`Kartu ${card.kode_produk} · ${card.size} · ${card.warna} berhasil di-scan.`);
     } catch (err) {
-      toast.error("Gagal ambil data kartu: " + err.message);
+      toast.error("Gagal ambil data kartu: " + (err as Error).message);
     }
   }
 
-  const rKartuNum = (it, k) => (it[k] !== "" ? Number(it[k]) : Number(it._o?.[k]) || 0);
-  const rPermakNum = (it, k) => (it[k] !== "" ? Number(it[k]) : Number(it._o?.[k]) || 0);
+  const rKartuNum = (it: KartuDraft, k: "jumlah") =>
+    it[k] !== "" ? Number(it[k]) : Number(it._o?.[k]) || 0;
+  const rPermakNum = (it: PermakDraft, k: "jumlah" | "upah") =>
+    it[k] !== "" ? Number(it[k]) : Number(it._o?.[k]) || 0;
 
   const totalKartu = kartus.reduce(
     (s, it) => s + rKartuNum(it, "jumlah") * (Number(it.upah) || 0),
@@ -113,7 +151,7 @@ export default function JahitForm({ gajianId, initial, karyawanList, onSave, onC
   );
   const total = totalKartu + totalPermak + (Number(manualJumlah) || 0);
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!karyawanId) {
       toast.error("Pilih karyawan.");
@@ -146,7 +184,7 @@ export default function JahitForm({ gajianId, initial, karyawanList, onSave, onC
       await saveJahit({ payload, editingId: initial?.id });
       onSave();
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     } finally {
       setSaving(false);
     }
@@ -174,7 +212,9 @@ export default function JahitForm({ gajianId, initial, karyawanList, onSave, onC
             <div className="space-y-4 md:grid md:grid-cols-2 md:gap-4 md:space-y-0 md:items-start">
               {kartus.map((it, i) => {
                 const produk = produkList.find((p) => p.kode === (it.kode || it._o?.kode));
-                const ukuranOpts = (produk?.variants ?? []).map((v) => v.size).filter(Boolean);
+                const ukuranOpts = (produk?.variants ?? [])
+                  .map((v) => v.size)
+                  .filter((s): s is string => Boolean(s));
                 const warnaOpts = (produk?.warna ?? []).filter(Boolean);
                 return (
                   <div key={i} className="bg-skin-raised p-3 space-y-3">
@@ -311,7 +351,7 @@ export default function JahitForm({ gajianId, initial, karyawanList, onSave, onC
               </button>
               <button
                 type="button"
-                onClick={() => setKartus((p) => [...p, newKartu()])}
+                onClick={() => setKartus((p) => [...p, newKartu() as KartuDraft])}
                 className="font-editorial text-xs tracking-[0.12em] uppercase text-skin-accent-text hover:text-skin-accent-text transition"
               >
                 + Tambah kartu manual
