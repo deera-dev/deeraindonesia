@@ -43,12 +43,10 @@ Secret yang dipakai server deerastudio: `FAL_KEY`, `R2_*` (Cloudflare R2),
    Cloudinary untuk thumbnail, (c) satori versi Deno (`npm:satori` +
    `resvg-wasm`). Perlu diputuskan per template; yang paling murah risikonya
    (a) untuk kolase, (b) untuk thumbnail.
-3. **Tidak ada batas biaya (cost-cap).** Semua panggilan berbayar langsung
-   jalan; biaya baru dicatat setelahnya (`ai_cost_log`, best-effort). Usul:
-   satu helper `_shared/ai-budget.ts` di Edge Function yang menjumlah
-   `ai_cost_log` bulan berjalan dan menolak panggilan baru kalau melewati
-   batas (angka batas disimpan sebagai secret/env, bukan di kode). Butuh
-   keputusan Denny soal angka batasnya.
+3. **Tidak ada batas biaya (cost-cap) — diputuskan tidak perlu.** Denny
+   (12 Des 2026): kredit fal.ai diisi di depan (biasanya $20), jadi saldo itu
+   sendiri yang jadi batas. Studio tidak menolak generate karena biaya;
+   biaya tetap dicatat dan ditampilkan.
 4. **Biaya tersimpan di dua tempat.** Foto dan video Generate/History ada di
    `ai_generation_sets.total_cost`/`video_cost` (Rp), biaya Content Studio di
    `ai_cost_log.cost_usd` (USD, kurs tetap Rp 17.900/USD di kode). Data live
@@ -58,6 +56,27 @@ Secret yang dipakai server deerastudio: `FAL_KEY`, `R2_*` (Cloudflare R2),
    Dashboard Studio karena itu tetap menjumlah keduanya seperti deerastudio.
    Kalau nanti Edge Function mulai mencatat foto set ke `ai_cost_log`, rumus
    dashboard perlu disesuaikan supaya tidak dobel.
+   **Kenapa catatan biaya deerastudio lebih kecil dari kredit fal.ai yang
+   terpakai** (dilaporkan Denny, dicek dari kode dan data live):
+   - Regenerate menimpa `ai_generations.cost` (selalu diisi 2.700), tidak
+     menambah. Foto yang diulang 5 kali tercatat 1 kali.
+   - Regenerate, lineup warna dan generate bebas tidak menambah
+     `ai_generation_sets.total_cost`, padahal dashboard lama membaca kolom
+     itu. Data live: jumlah `ai_generations.cost` Rp 965.920 vs
+     `total_cost` Rp 778.980.
+   - Request yang mati karena batas waktu server tetap ditagih fal.ai tapi
+     tidak dicatat (2 set masih `processing`).
+   - Harga foto/video ditulis manual (Rp 2.700/foto, Kling $0.112/detik,
+     kurs Rp 17.900); hanya AI teks yang memakai biaya asli dari respons.
+   Studio baru: dashboard menjumlah `ai_generations.cost` + `video_cost`
+   (bukan `total_cost`), dan menampilkan sisa kredit serta biaya asli bulan
+   ini langsung dari fal.ai lewat Edge Function `studio-fal-account`
+   (`GET /v1/account/billing?expand=credits` dan
+   `GET /v1/models/billing-events`, kunci fal.ai jenis BILLING/READONLY di
+   secret `FAL_BILLING_KEY`). Edge Function AI berikutnya wajib menambah
+   satu baris `ai_cost_log` per panggilan fal.ai (tidak pernah menimpa),
+   dicatat begitu fal.ai selesai, sebaiknya dengan `request_id` supaya bisa
+   dicocokkan ke billing-events.
 5. **`ai_cost_log` diisi pakai service-role.** RLS cuma mengizinkan SELECT
    untuk user login. Di Edge Function, insert biaya butuh service-role key
    (atau RPC `security definer` khusus insert biaya) — satu-satunya tempat
@@ -84,8 +103,9 @@ panggilan berbayar:
    tombol Publish memanggil `studio-publish` (sudah deploy, belum pernah
    dites end-to-end).
 4. **Content Studio CRUD** (`content_posts`) tanpa AI.
-5. **Helper biaya + cost-cap** (`_shared/ai-budget.ts`, test Deno) — WAJIB
-   sebelum langkah 6.
+5. **Helper biaya** (`_shared/ai-cost.ts`: catat tiap panggilan) dan sisa
+   kredit fal.ai di dashboard (`studio-fal-account`). Tanpa cost-cap, lihat
+   temuan #3.
 6. **AI teks** (kelompok C) lewat Edge Function — paling murah untuk
    membuktikan alur fal.ai di Deno.
 7. **AI gambar/video** (kelompok D/E) dengan pola antrean + polling.
