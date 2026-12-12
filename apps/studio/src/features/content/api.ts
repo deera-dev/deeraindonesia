@@ -7,8 +7,11 @@ import {
   type ContentPostSchedule,
   captionResultSchema,
   contentPostsResponseSchema,
+  type NewContentPost,
+  type ProductOption,
+  productOptionsResponseSchema,
 } from "./schema";
-import { captionThemeFor, PAGE_SIZE, sanitizeSearch } from "./utils";
+import { captionThemeFor, PAGE_SIZE, PRODUCT_SEARCH_LIMIT, sanitizeSearch } from "./utils";
 
 const POST_COLUMNS =
   "id, product_kode, image_urls, content_type, theme, caption, hashtags, scheduled_at, status, published_at, error_message, created_at";
@@ -86,6 +89,7 @@ export async function generateCaption(req: CaptionRequest): Promise<CaptionResul
         productKode: req.productKode,
         theme: captionThemeFor(req.theme),
         contentType: req.contentType,
+        extraNotes: req.extraNotes?.trim() || undefined,
       },
     },
   });
@@ -93,4 +97,36 @@ export async function generateCaption(req: CaptionRequest): Promise<CaptionResul
   const parsed = captionResultSchema.safeParse(data?.data);
   if (!parsed.success) throw new Error(CAPTION_ERROR);
   return parsed.data;
+}
+
+export async function searchProducts(search: string): Promise<ProductOption[]> {
+  let query = supabase
+    .from("products")
+    .select("kode, nama, image, detail, warna_images")
+    .order("created_at", { ascending: false })
+    .limit(PRODUCT_SEARCH_LIMIT);
+  const term = sanitizeSearch(search);
+  if (term) query = query.or(`kode.ilike.%${term}%,nama.ilike.%${term}%`);
+  const { data, error } = await query;
+  if (error) throw error;
+  return productOptionsResponseSchema.parse(data ?? []);
+}
+
+export async function createContentPost(post: NewContentPost): Promise<void> {
+  const caption = post.caption.trim();
+  if (!caption) throw new Error("Caption tidak boleh kosong.");
+  if (post.imageUrls.length === 0) throw new Error("Pilih minimal satu foto.");
+  const { data: auth } = await supabase.auth.getUser();
+  const { error } = await supabase.from("content_posts").insert({
+    product_kode: post.productKode,
+    image_urls: post.imageUrls,
+    content_type: post.contentType,
+    theme: post.theme,
+    caption,
+    hashtags: post.hashtags,
+    extra_notes: post.extraNotes.trim() || null,
+    status: "draft",
+    created_by_email: auth.user?.email ?? null,
+  });
+  if (error) throw error;
 }

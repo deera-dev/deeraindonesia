@@ -12,12 +12,16 @@ vi.mock("./queries", () => ({
   useScheduleContentPostMutation: vi.fn(() => mutation()),
   useDeleteContentPostMutation: vi.fn(() => mutation()),
   useGenerateCaptionMutation: vi.fn(() => mutation({ isPending: true })),
+  useCreateContentPostMutation: vi.fn(() => mutation({ isPending: true })),
+  useProductSearchQuery: vi.fn(() => ({ data: undefined, isLoading: true, error: null })),
 }));
 
 import {
   useContentPosts,
+  useCreateContentPost,
   useDeleteContentPost,
   useGenerateCaption,
+  useProductSearch,
   useScheduleContentPost,
   useUpdateContentPost,
 } from "./hooks";
@@ -43,5 +47,11 @@ describe("content hooks", () => {
     expect(typeof renderHook(() => useScheduleContentPost()).result.current).toBe("function");
     expect(typeof renderHook(() => useDeleteContentPost()).result.current).toBe("function");
     expect(renderHook(() => useGenerateCaption()).result.current.generating).toBe(true);
+    expect(renderHook(() => useCreateContentPost()).result.current.creating).toBe(true);
+  });
+
+  it("defaults product search to an empty list", () => {
+    const { result } = renderHook(() => useProductSearch("D"));
+    expect(result.current).toEqual({ products: [], loading: true, error: null });
   });
 });

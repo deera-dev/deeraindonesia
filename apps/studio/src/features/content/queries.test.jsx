@@ -8,14 +8,24 @@ vi.mock("./api", () => ({
   scheduleContentPost: vi.fn(async () => {}),
   deleteContentPost: vi.fn(async () => {}),
   generateCaption: vi.fn(async () => ({ caption: "Halo", hashtags: [] })),
+  createContentPost: vi.fn(async () => {}),
+  searchProducts: vi.fn(async () => []),
 }));
 
-import { deleteContentPost, fetchContentPosts, generateCaption } from "./api";
+import {
+  createContentPost,
+  deleteContentPost,
+  fetchContentPosts,
+  generateCaption,
+  searchProducts,
+} from "./api";
 import {
   contentKeys,
   useContentPostsQuery,
+  useCreateContentPostMutation,
   useDeleteContentPostMutation,
   useGenerateCaptionMutation,
+  useProductSearchQuery,
 } from "./queries";
 
 function setup() {
@@ -52,5 +62,17 @@ describe("content queries", () => {
     await act(() => result.current.mutateAsync(req));
     expect(generateCaption).toHaveBeenCalledWith(req, expect.anything());
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("searches products and refreshes the list after creating a post", async () => {
+    const { qc, wrapper } = setup();
+    const search = renderHook(() => useProductSearchQuery("gamis"), { wrapper });
+    await waitFor(() => expect(search.result.current.isSuccess).toBe(true));
+    expect(searchProducts).toHaveBeenCalledWith("gamis");
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    const create = renderHook(() => useCreateContentPostMutation(), { wrapper });
+    await act(() => create.result.current.mutateAsync({ productKode: "D-01" }));
+    expect(createContentPost).toHaveBeenCalled();
+    expect(spy).toHaveBeenCalledWith({ queryKey: contentKeys.all });
   });
 });

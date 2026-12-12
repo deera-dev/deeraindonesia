@@ -3,10 +3,14 @@ import {
   captionForCopy,
   captionThemeFor,
   fromDatetimeLocalValue,
+  MAX_PHOTOS,
   parseHashtags,
+  photoOptionsForProduct,
+  photosForContentType,
   sanitizeSearch,
   themeLabel,
   toDatetimeLocalValue,
+  togglePhotoUrl,
   totalPages,
 } from "./utils";
 
@@ -44,5 +48,34 @@ describe("content utils", () => {
     expect(sanitizeSearch(" D-0%1, ")).toBe("D-01");
     expect(totalPages(0)).toBe(1);
     expect(totalPages(21)).toBe(3);
+  });
+
+  it("lists unique photos of a product", () => {
+    const product = {
+      kode: "D-01",
+      nama: "Gamis",
+      image: "a.jpg",
+      detail: ["b.jpg", "a.jpg"],
+      warna_images: { HITAM: { image: "c.jpg" }, MERAH: null, HIJAU: { image: null } },
+    };
+    expect(photoOptionsForProduct(product)).toEqual([
+      { label: "Utama", url: "a.jpg" },
+      { label: "Detail 1", url: "b.jpg" },
+      { label: "Warna HITAM", url: "c.jpg" },
+    ]);
+    expect(
+      photoOptionsForProduct({ ...product, image: null, detail: null, warna_images: null }),
+    ).toEqual([]);
+  });
+
+  it("toggles photos by content type", () => {
+    expect(togglePhotoUrl(["a"], "b", "feed_single")).toEqual(["b"]);
+    expect(togglePhotoUrl(["a"], "a", "reel")).toEqual([]);
+    expect(togglePhotoUrl(["a"], "b", "carousel")).toEqual(["a", "b"]);
+    expect(togglePhotoUrl(["a", "b"], "a", "carousel")).toEqual(["b"]);
+    const full = Array.from({ length: MAX_PHOTOS }, (_, i) => String(i));
+    expect(togglePhotoUrl(full, "x", "carousel")).toBe(full);
+    expect(photosForContentType(["a", "b"], "feed_single")).toEqual(["a"]);
+    expect(photosForContentType(["a", "b"], "carousel")).toEqual(["a", "b"]);
   });
 });
