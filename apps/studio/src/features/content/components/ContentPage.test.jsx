@@ -11,6 +11,13 @@ vi.mock("@tanstack/react-router", () => ({
   useRouterState: () => "/content",
 }));
 vi.mock("./PostCard", () => ({ PostCard: ({ post }) => <div>{post.product_kode}</div> }));
+vi.mock("./NewPostPanel", () => ({
+  NewPostPanel: ({ onClose }) => (
+    <button type="button" onClick={onClose}>
+      panel baru
+    </button>
+  ),
+}));
 
 const mockUseContentPosts = vi.fn();
 vi.mock("../hooks", async (importOriginal) => {
@@ -57,5 +64,14 @@ describe("ContentPage", () => {
     fireEvent.change(screen.getByLabelText("Cari konten"), { target: { value: "D-09" } });
     act(() => vi.advanceTimersByTime(300));
     expect(mockUseContentPosts).toHaveBeenLastCalledWith("D-09", 0);
+  });
+
+  it("opens and closes the new post panel", () => {
+    mockUseContentPosts.mockReturnValue(page([]));
+    render(<ContentPage />);
+    fireEvent.click(screen.getByRole("button", { name: /Buat Konten Baru/ }));
+    expect(screen.queryByRole("button", { name: /Buat Konten Baru/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "panel baru" }));
+    expect(screen.getByRole("button", { name: /Buat Konten Baru/ })).toBeInTheDocument();
   });
 });

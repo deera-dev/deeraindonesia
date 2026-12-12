@@ -11,6 +11,7 @@ vi.mock("../../../shared/components/ui/ConfirmDialog", () => ({
 const mockSave = vi.fn();
 const mockSchedule = vi.fn();
 const mockDelete = vi.fn();
+const mockGenerate = vi.fn();
 vi.mock("../hooks", async (importOriginal) => {
   const actual = await importOriginal();
   return {
@@ -18,6 +19,7 @@ vi.mock("../hooks", async (importOriginal) => {
     useUpdateContentPost: () => ({ save: mockSave, saving: false }),
     useScheduleContentPost: () => mockSchedule,
     useDeleteContentPost: () => mockDelete,
+    useGenerateCaption: () => ({ generate: mockGenerate, generating: false }),
   };
 });
 
@@ -71,6 +73,33 @@ describe("PostCard", () => {
     );
     expect(mockToast.success).toHaveBeenCalledWith("Perubahan tersimpan");
     await waitFor(() => expect(screen.queryByLabelText("Caption")).toBeNull());
+  });
+
+  it("fills caption and hashtags from AI without saving", async () => {
+    mockGenerate.mockResolvedValueOnce({ caption: "Caption AI", hashtags: ["#gamis", "#deera"] });
+    render(<PostCard post={post()} />);
+    fireEvent.click(screen.getByTitle("Edit caption"));
+    fireEvent.click(screen.getByRole("button", { name: "Buat dengan AI" }));
+    await waitFor(() => expect(screen.getByLabelText("Caption")).toHaveValue("Caption AI"));
+    expect(mockGenerate).toHaveBeenCalledWith({
+      productKode: "D-01-OSK",
+      theme: "promo",
+      contentType: "carousel",
+    });
+    expect(screen.getByLabelText(/Hashtag/)).toHaveValue("#gamis #deera");
+    expect(mockSave).not.toHaveBeenCalled();
+    expect(mockToast.success).toHaveBeenCalledWith(
+      "Caption baru sudah diisi. Cek dulu, lalu simpan.",
+    );
+  });
+
+  it("keeps the old caption when AI fails", async () => {
+    mockGenerate.mockRejectedValueOnce(new Error("Produk tidak ditemukan."));
+    render(<PostCard post={post()} />);
+    fireEvent.click(screen.getByTitle("Edit caption"));
+    fireEvent.click(screen.getByRole("button", { name: "Buat dengan AI" }));
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Produk tidak ditemukan."));
+    expect(screen.getByLabelText("Caption")).toHaveValue("Caption lama");
   });
 
   it("shows the error when saving fails and keeps the editor open", async () => {

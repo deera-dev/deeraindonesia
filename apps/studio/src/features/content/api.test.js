@@ -2,18 +2,40 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@deera/shared/lib/supabase", () => {
   const chain = {};
-  for (const m of ["select", "order", "ilike", "range", "update", "delete", "eq", "neq"]) {
+  for (const m of [
+    "select",
+    "order",
+    "ilike",
+    "range",
+    "update",
+    "delete",
+    "eq",
+    "neq",
+    "limit",
+    "or",
+    "insert",
+  ]) {
     chain[m] = vi.fn().mockReturnValue(chain);
   }
   chain.then = (resolve) => resolve({ data: null, error: null, count: null });
-  return { supabase: { from: vi.fn().mockReturnValue(chain), _chain: chain } };
+  return {
+    supabase: {
+      from: vi.fn().mockReturnValue(chain),
+      functions: { invoke: vi.fn() },
+      auth: { getUser: vi.fn(async () => ({ data: { user: { email: "denny@deera.id" } } })) },
+      _chain: chain,
+    },
+  };
 });
 
 import { supabase } from "@deera/shared/lib/supabase";
 import {
+  createContentPost,
   deleteContentPost,
   fetchContentPosts,
+  generateCaption,
   scheduleContentPost,
+  searchProducts,
   updateContentPost,
 } from "./api";
 
@@ -113,5 +135,96 @@ describe("deleteContentPost", () => {
     await expect(deleteContentPost("p1")).rejects.toThrow(/sudah diterbitkan/);
     respond({ error: new Error("rls") });
     await expect(deleteContentPost("p1")).rejects.toThrow("rls");
+  });
+});
+
+describe("generateCaption", () => {
+  const req = { productKode: "D-01-OSK", theme: null, contentType: "reel" };
+
+  it("calls the caption action with a default theme", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { caption: "Halo", hashtags: ["#deera"] } },
+      error: null,
+    });
+    await expect(generateCaption(req)).resolves.toEqual({ caption: "Halo", hashtags: ["#deera"] });
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-text", {
+      body: {
+        action: "caption",
+        input: { productKode: "D-01-OSK", theme: "produk_highlight", contentType: "reel" },
+      },
+    });
+  });
+
+  it("shows the function's own error message", async () => {
+    const context = new Response(JSON.stringify({ error: "Produk tidak ditemukan." }), {
+      status: 400,
+    });
+    supabase.functions.invoke.mockResolvedValueOnce({ data: null, error: { context } });
+    await expect(generateCaption(req)).rejects.toThrow("Produk tidak ditemukan.");
+  });
+
+  it("falls back to a plain message for network errors and bad output", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({ data: null, error: new Error("fetch") });
+    await expect(generateCaption(req)).rejects.toThrow(/Gagal membuat caption AI/);
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { caption: "" } },
+      error: null,
+    });
+    await expect(generateCaption(req)).rejects.toThrow(/Gagal membuat caption AI/);
+  });
+});
+
+describe("searchProducts", () => {
+  it("searches by code or name and parses photos", async () => {
+    respond({
+      data: [{ kode: "D-01", nama: "Gamis", image: null, detail: "bad", warna_images: null }],
+    });
+    const products = await searchProducts(" gam(is) ");
+    expect(supabase.from).toHaveBeenCalledWith("products");
+    expect(chain.or).toHaveBeenCalledWith("kode.ilike.%gamis%,nama.ilike.%gamis%");
+    expect(products[0].detail).toBeNull();
+  });
+
+  it("lists latest products without a search and throws on error", async () => {
+    respond({ data: [] });
+    await searchProducts("");
+    expect(chain.or).not.toHaveBeenCalled();
+    respond({ error: new Error("rls") });
+    await expect(searchProducts("")).rejects.toThrow("rls");
+  });
+});
+
+describe("createContentPost", () => {
+  const draft = {
+    productKode: "D-01",
+    imageUrls: ["a.jpg"],
+    contentType: "feed_single",
+    theme: "promo",
+    caption: "  Halo  ",
+    hashtags: ["#deera"],
+    extraNotes: " ",
+  };
+
+  it("inserts a draft with the user's email", async () => {
+    respond({});
+    await createContentPost(draft);
+    expect(chain.insert).toHaveBeenCalledWith({
+      product_kode: "D-01",
+      image_urls: ["a.jpg"],
+      content_type: "feed_single",
+      theme: "promo",
+      caption: "Halo",
+      hashtags: ["#deera"],
+      extra_notes: null,
+      status: "draft",
+      created_by_email: "denny@deera.id",
+    });
+  });
+
+  it("refuses an empty caption or no photo and throws on error", async () => {
+    await expect(createContentPost({ ...draft, caption: " " })).rejects.toThrow(/Caption/);
+    await expect(createContentPost({ ...draft, imageUrls: [] })).rejects.toThrow(/foto/);
+    respond({ error: new Error("rls") });
+    await expect(createContentPost(draft)).rejects.toThrow("rls");
   });
 });

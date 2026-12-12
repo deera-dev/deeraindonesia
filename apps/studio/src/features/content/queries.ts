@@ -1,14 +1,21 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  createContentPost,
   deleteContentPost,
   fetchContentPosts,
+  generateCaption,
   scheduleContentPost,
+  searchProducts,
   updateContentPost,
 } from "./api";
 
 export const contentKeys = {
   all: ["content-posts"] as const,
   list: (search: string, page: number) => ["content-posts", "list", search, page] as const,
+};
+
+export const productSearchKeys = {
+  list: (search: string) => ["content-products", search] as const,
 };
 
 export function useContentPostsQuery(search: string, page: number) {
@@ -30,3 +37,14 @@ function useContentMutation<T>(mutationFn: (input: T) => Promise<void>) {
 export const useUpdateContentPostMutation = () => useContentMutation(updateContentPost);
 export const useScheduleContentPostMutation = () => useContentMutation(scheduleContentPost);
 export const useDeleteContentPostMutation = () => useContentMutation(deleteContentPost);
+
+export const useGenerateCaptionMutation = () => useMutation({ mutationFn: generateCaption });
+export const useCreateContentPostMutation = () => useContentMutation(createContentPost);
+
+export function useProductSearchQuery(search: string) {
+  return useQuery({
+    queryKey: productSearchKeys.list(search),
+    queryFn: () => searchProducts(search),
+    placeholderData: keepPreviousData,
+  });
+}

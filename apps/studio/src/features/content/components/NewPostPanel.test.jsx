@@ -1,0 +1,114 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
+vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
+
+const mockGenerate = vi.fn();
+const mockCreate = vi.fn();
+const product = {
+  kode: "D-01-OSK",
+  nama: "Gamis Osaka",
+  image: "a.jpg",
+  detail: ["b.jpg"],
+  warna_images: null,
+};
+vi.mock("../hooks", async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    useProductSearch: () => ({ products: [product], loading: false, error: null }),
+    useGenerateCaption: () => ({ generate: mockGenerate, generating: false }),
+    useCreateContentPost: () => ({ create: mockCreate, creating: false }),
+  };
+});
+
+import { NewPostPanel } from "./NewPostPanel";
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockCreate.mockResolvedValue(undefined);
+});
+
+function pickProduct() {
+  fireEvent.click(screen.getByRole("button", { name: /D-01-OSK/ }));
+}
+
+describe("NewPostPanel", () => {
+  it("shows only the product picker until a product is chosen", () => {
+    render(<NewPostPanel onClose={vi.fn()} />);
+    expect(screen.queryByLabelText("Caption")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Simpan sebagai Draft" })).toBeNull();
+  });
+
+  it("generates a caption and saves the draft", async () => {
+    const onClose = vi.fn();
+    mockGenerate.mockResolvedValueOnce({ caption: "Caption AI", hashtags: ["#gamis"] });
+    render(<NewPostPanel onClose={onClose} />);
+    pickProduct();
+    fireEvent.change(screen.getByLabelText("Format"), { target: { value: "carousel" } });
+    fireEvent.click(screen.getByRole("button", { name: "Detail 1" }));
+    fireEvent.change(screen.getByLabelText("Tema"), { target: { value: "promo" } });
+    fireEvent.change(screen.getByLabelText(/Catatan tambahan/), {
+      target: { value: "diskon 10%" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Buat Caption dengan AI" }));
+    await waitFor(() => expect(screen.getByLabelText("Caption")).toHaveValue("Caption AI"));
+    expect(mockGenerate).toHaveBeenCalledWith({
+      productKode: "D-01-OSK",
+      theme: "promo",
+      contentType: "carousel",
+      extraNotes: "diskon 10%",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan sebagai Draft" }));
+    await waitFor(() =>
+      expect(mockCreate).toHaveBeenCalledWith({
+        productKode: "D-01-OSK",
+        imageUrls: ["a.jpg", "b.jpg"],
+        contentType: "carousel",
+        theme: "promo",
+        caption: "Caption AI",
+        hashtags: ["#gamis"],
+        extraNotes: "diskon 10%",
+      }),
+    );
+    expect(mockToast.success).toHaveBeenCalledWith("Draft konten tersimpan");
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("keeps one photo for a single feed post and allows a hand-written caption", async () => {
+    render(<NewPostPanel onClose={vi.fn()} />);
+    pickProduct();
+    const save = screen.getByRole("button", { name: "Simpan sebagai Draft" });
+    expect(save).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Detail 1" }));
+    fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "Tulisan sendiri" } });
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(mockCreate).toHaveBeenCalledWith(
+        expect.objectContaining({ imageUrls: ["b.jpg"], contentType: "feed_single" }),
+      ),
+    );
+  });
+
+  it("shows errors from AI and saving", async () => {
+    mockGenerate.mockRejectedValueOnce(new Error("Kredit fal.ai habis."));
+    mockCreate.mockRejectedValueOnce(new Error("Gagal simpan"));
+    const onClose = vi.fn();
+    render(<NewPostPanel onClose={onClose} />);
+    pickProduct();
+    fireEvent.click(screen.getByRole("button", { name: "Buat Caption dengan AI" }));
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Kredit fal.ai habis."));
+    fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "Halo" } });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan sebagai Draft" }));
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal simpan"));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("closes on cancel", () => {
+    const onClose = vi.fn();
+    render(<NewPostPanel onClose={onClose} />);
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+});

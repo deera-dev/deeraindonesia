@@ -16,7 +16,8 @@ export default mergeConfig(
       setupFiles: [path.resolve(__dirname, "../../test/setup.js")],
       include: [
         "src/**/*.{test,spec}.{js,jsx,ts,tsx}",
-        "../../supabase/functions/_shared/fal-billing.test.ts",
+        "../../supabase/functions/_shared/{ai-cost,fal,fal-billing}.test.ts",
+        "../../supabase/functions/studio-*/**/*.test.ts",
       ],
       coverage: {
         provider: "v8",

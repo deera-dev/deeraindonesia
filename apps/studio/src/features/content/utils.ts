@@ -1,4 +1,4 @@
-import type { ContentPost, ContentStatus, ContentType } from "./schema";
+import type { ContentPost, ContentStatus, ContentType, PhotoOption, ProductOption } from "./schema";
 
 export const PAGE_SIZE = 10;
 
@@ -69,4 +69,37 @@ export function sanitizeSearch(raw: string): string {
 
 export function totalPages(total: number): number {
   return Math.max(1, Math.ceil(total / PAGE_SIZE));
+}
+
+export const DEFAULT_CAPTION_THEME = "produk_highlight";
+
+export function captionThemeFor(theme: string | null): string {
+  return theme && theme in THEME_LABELS ? theme : DEFAULT_CAPTION_THEME;
+}
+
+export const MAX_PHOTOS = 10;
+export const DEFAULT_NEW_THEME = "brand_awareness";
+export const PRODUCT_SEARCH_LIMIT = 30;
+
+export function photoOptionsForProduct(product: ProductOption): PhotoOption[] {
+  const options: PhotoOption[] = [];
+  if (product.image) options.push({ label: "Utama", url: product.image });
+  (product.detail ?? []).forEach((url, i) => {
+    options.push({ label: `Detail ${i + 1}`, url });
+  });
+  for (const [warna, value] of Object.entries(product.warna_images ?? {})) {
+    if (value?.image) options.push({ label: `Warna ${warna}`, url: value.image });
+  }
+  return options.filter((o, i) => options.findIndex((x) => x.url === o.url) === i);
+}
+
+export function togglePhotoUrl(urls: string[], url: string, contentType: ContentType): string[] {
+  if (contentType !== "carousel") return urls[0] === url && urls.length === 1 ? [] : [url];
+  if (urls.includes(url)) return urls.filter((u) => u !== url);
+  if (urls.length >= MAX_PHOTOS) return urls;
+  return [...urls, url];
+}
+
+export function photosForContentType(urls: string[], contentType: ContentType): string[] {
+  return contentType === "carousel" ? urls : urls.slice(0, 1);
 }

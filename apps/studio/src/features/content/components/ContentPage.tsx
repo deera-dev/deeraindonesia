@@ -1,16 +1,18 @@
-import { ChevronLeft, ChevronRight, Search, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Search, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../../shared/components/AppShell";
 import { Button } from "../../../shared/components/ui/Button";
 import { Card } from "../../../shared/components/ui/Card";
 import { Input } from "../../../shared/components/ui/Field";
 import { totalPages, useContentPosts } from "../hooks";
+import { NewPostPanel } from "./NewPostPanel";
 import { PostCard } from "./PostCard";
 
 export default function ContentPage() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
+  const [creating, setCreating] = useState(false);
   const { posts, total, loading, error } = useContentPosts(search, page);
 
   useEffect(() => {
@@ -25,14 +27,24 @@ export default function ContentPage() {
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <p className="text-xs uppercase tracking-wider text-gold-soft">Content Studio</p>
-        <h1 className="font-display text-2xl text-text">Konten</h1>
-        <p className="mt-1 text-sm text-text-muted">
-          Semua konten Instagram yang sudah dibuat. Ubah caption, atur jadwal, atau hapus draft.
-          Membuat konten baru dengan AI dan publish ke Instagram belum dipindahkan ke sini.
-        </p>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs uppercase tracking-wider text-gold-soft">Content Studio</p>
+          <h1 className="font-display text-2xl text-text">Konten</h1>
+          <p className="mt-1 text-sm text-text-muted">
+            Buat konten Instagram dari foto produk, ubah caption, atur jadwal, atau hapus draft.
+            Publish langsung ke Instagram belum dipindahkan ke sini.
+          </p>
+        </div>
+        {!creating && (
+          <Button type="button" onClick={() => setCreating(true)}>
+            <Plus className="h-4 w-4" />
+            Buat Konten Baru
+          </Button>
+        )}
       </div>
+
+      {creating && <NewPostPanel onClose={() => setCreating(false)} />}
 
       <div className="relative mb-4 max-w-sm">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-faint" />

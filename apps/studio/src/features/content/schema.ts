@@ -20,9 +20,29 @@ export const contentPostSchema = z.object({
 
 export const contentPostsResponseSchema = z.array(contentPostSchema);
 
+export const productOptionSchema = z.object({
+  kode: z.string(),
+  nama: z.string(),
+  image: z.string().nullable(),
+  detail: z.array(z.string()).nullable().catch(null),
+  warna_images: z
+    .record(z.string(), z.object({ image: z.string().nullish() }).passthrough().nullable())
+    .nullable()
+    .catch(null),
+});
+
+export const productOptionsResponseSchema = z.array(productOptionSchema);
+
+export const captionResultSchema = z.object({
+  caption: z.string().min(1),
+  hashtags: z.array(z.string()),
+});
+
 export type ContentStatus = z.infer<typeof contentStatusSchema>;
 export type ContentType = z.infer<typeof contentTypeSchema>;
 export type ContentPost = z.infer<typeof contentPostSchema>;
+export type CaptionResult = z.infer<typeof captionResultSchema>;
+export type ProductOption = z.infer<typeof productOptionSchema>;
 
 export interface ContentPostPage {
   posts: ContentPost[];
@@ -38,4 +58,26 @@ export interface ContentPostEdit {
 export interface ContentPostSchedule {
   id: string;
   scheduledAt: string | null;
+}
+
+export interface CaptionRequest {
+  productKode: string;
+  theme: string | null;
+  contentType: ContentType;
+  extraNotes?: string;
+}
+
+export interface PhotoOption {
+  label: string;
+  url: string;
+}
+
+export interface NewContentPost {
+  productKode: string;
+  imageUrls: string[];
+  contentType: ContentType;
+  theme: string;
+  caption: string;
+  hashtags: string[];
+  extraNotes: string;
 }
