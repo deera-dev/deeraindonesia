@@ -1,4 +1,12 @@
-export function AutoKodeSummary({ state, onEdit }) {
+import type { KodeReconciliation } from "../schema";
+
+export function AutoKodeSummary({
+  state,
+  onEdit,
+}: {
+  state: KodeReconciliation;
+  onEdit: () => void;
+}) {
   const tambah = state.rows.reduce((a, r) => a + (Number(r.qtyDitambahkan) || 0), 0);
   return (
     <div className="border border-skin-bdr-lt">

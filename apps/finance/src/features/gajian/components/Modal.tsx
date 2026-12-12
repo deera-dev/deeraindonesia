@@ -1,4 +1,13 @@
-export function Modal({ title, onClose, children, maxWidth = "md:max-w-lg" }) {
+import type { ReactNode } from "react";
+
+interface ModalProps {
+  title: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+  maxWidth?: string;
+}
+
+export function Modal({ title, onClose, children, maxWidth = "md:max-w-lg" }: ModalProps) {
   return (
     <div className="fixed inset-0 z-50 flex md:items-center md:justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0 hidden md:block" onClick={onClose} />
@@ -22,7 +31,15 @@ export function Modal({ title, onClose, children, maxWidth = "md:max-w-lg" }) {
   );
 }
 
-export function ModalFooter({ onCancel, saving, saveLabel = "Simpan" }) {
+export function ModalFooter({
+  onCancel,
+  saving,
+  saveLabel = "Simpan",
+}: {
+  onCancel: () => void;
+  saving: boolean;
+  saveLabel?: string;
+}) {
   return (
     <div className="shrink-0 border-t border-skin-bdr px-4 pt-3 pb-4 flex gap-2">
       <button

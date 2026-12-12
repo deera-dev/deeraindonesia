@@ -1,7 +1,15 @@
 import { inputCls } from "../../../shared/lib/format";
 import { timLabel } from "../../karyawan";
+import type { Karyawan } from "../../karyawan/schema";
 
-export default function KaryawanSelect({ value, onChange, list, timFilter }) {
+interface KaryawanSelectProps {
+  value: string;
+  onChange: (id: string) => void;
+  list: Karyawan[];
+  timFilter: string;
+}
+
+export default function KaryawanSelect({ value, onChange, list, timFilter }: KaryawanSelectProps) {
   const filtered = list.filter((k) => k.tim === timFilter);
   const opts = filtered.length > 0 ? filtered : list;
 

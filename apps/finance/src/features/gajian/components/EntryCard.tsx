@@ -1,6 +1,14 @@
 import { fmtRp } from "../../../shared/lib/format";
 
-export default function EntryCard({ nama, sub, amount, onEdit, onDelete }) {
+interface EntryCardProps {
+  nama: string;
+  sub?: string | null;
+  amount: number | null | undefined;
+  onEdit: () => void;
+  onDelete: () => void;
+}
+
+export default function EntryCard({ nama, sub, amount, onEdit, onDelete }: EntryCardProps) {
   return (
     <div className="flex items-center justify-between gap-3 bg-skin-card border border-skin-bdr px-4 py-3">
       <div className="min-w-0">

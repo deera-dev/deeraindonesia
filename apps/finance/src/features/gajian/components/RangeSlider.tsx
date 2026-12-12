@@ -1,11 +1,29 @@
 import { useState } from "react";
 import { labelCls } from "../../../shared/lib/format";
 
-function fmtK(v) {
+function fmtK(v: number) {
   return v >= 1000 ? `${v / 1000}k` : String(v);
 }
 
-export default function RangeSlider({ label, value, min, max, step = 1000, marks = [], onChange }) {
+interface RangeSliderProps {
+  label: string;
+  value: number | string;
+  min: number;
+  max: number;
+  step?: number;
+  marks?: number[];
+  onChange: (v: number) => void;
+}
+
+export default function RangeSlider({
+  label,
+  value,
+  min,
+  max,
+  step = 1000,
+  marks = [],
+  onChange,
+}: RangeSliderProps) {
   const [locked, setLocked] = useState(true);
   return (
     <div>
