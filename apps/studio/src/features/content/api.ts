@@ -1,11 +1,14 @@
 import { supabase } from "@deera/shared/lib/supabase";
 import {
+  type CaptionRequest,
+  type CaptionResult,
   type ContentPostEdit,
   type ContentPostPage,
   type ContentPostSchedule,
+  captionResultSchema,
   contentPostsResponseSchema,
 } from "./schema";
-import { PAGE_SIZE, sanitizeSearch } from "./utils";
+import { captionThemeFor, PAGE_SIZE, sanitizeSearch } from "./utils";
 
 const POST_COLUMNS =
   "id, product_kode, image_urls, content_type, theme, caption, hashtags, scheduled_at, status, published_at, error_message, created_at";
@@ -60,4 +63,34 @@ export async function deleteContentPost(id: string): Promise<void> {
     .select("id");
   if (error) throw error;
   if (!data || data.length === 0) throw new Error(PUBLISHED_ERROR);
+}
+
+const CAPTION_ERROR = "Gagal membuat caption AI. Coba lagi sebentar lagi.";
+
+async function functionErrorMessage(error: unknown): Promise<string | null> {
+  const context = (error as { context?: unknown } | null)?.context;
+  if (!(context instanceof Response)) return null;
+  try {
+    const body = (await context.json()) as { error?: unknown };
+    return typeof body.error === "string" ? body.error : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function generateCaption(req: CaptionRequest): Promise<CaptionResult> {
+  const { data, error } = await supabase.functions.invoke("studio-ai-text", {
+    body: {
+      action: "caption",
+      input: {
+        productKode: req.productKode,
+        theme: captionThemeFor(req.theme),
+        contentType: req.contentType,
+      },
+    },
+  });
+  if (error) throw new Error((await functionErrorMessage(error)) ?? CAPTION_ERROR);
+  const parsed = captionResultSchema.safeParse(data?.data);
+  if (!parsed.success) throw new Error(CAPTION_ERROR);
+  return parsed.data;
 }

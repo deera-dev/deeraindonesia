@@ -11,11 +11,13 @@ vi.mock("./queries", () => ({
   useUpdateContentPostMutation: vi.fn(() => mutation({ isPending: true })),
   useScheduleContentPostMutation: vi.fn(() => mutation()),
   useDeleteContentPostMutation: vi.fn(() => mutation()),
+  useGenerateCaptionMutation: vi.fn(() => mutation({ isPending: true })),
 }));
 
 import {
   useContentPosts,
   useDeleteContentPost,
+  useGenerateCaption,
   useScheduleContentPost,
   useUpdateContentPost,
 } from "./hooks";
@@ -40,5 +42,6 @@ describe("content hooks", () => {
     expect(renderHook(() => useUpdateContentPost()).result.current.saving).toBe(true);
     expect(typeof renderHook(() => useScheduleContentPost()).result.current).toBe("function");
     expect(typeof renderHook(() => useDeleteContentPost()).result.current).toBe("function");
+    expect(renderHook(() => useGenerateCaption()).result.current.generating).toBe(true);
   });
 });

@@ -70,3 +70,9 @@ export function sanitizeSearch(raw: string): string {
 export function totalPages(total: number): number {
   return Math.max(1, Math.ceil(total / PAGE_SIZE));
 }
+
+export const DEFAULT_CAPTION_THEME = "produk_highlight";
+
+export function captionThemeFor(theme: string | null): string {
+  return theme && theme in THEME_LABELS ? theme : DEFAULT_CAPTION_THEME;
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   captionForCopy,
+  captionThemeFor,
   fromDatetimeLocalValue,
   parseHashtags,
   sanitizeSearch,
@@ -10,6 +11,12 @@ import {
 } from "./utils";
 
 describe("content utils", () => {
+  it("picks a caption theme the AI knows", () => {
+    expect(captionThemeFor("tips_styling")).toBe("tips_styling");
+    expect(captionThemeFor(null)).toBe("produk_highlight");
+    expect(captionThemeFor("lainnya")).toBe("produk_highlight");
+  });
+
   it("keeps only real hashtags", () => {
     expect(parseHashtags("#gamis  mukena #  #deera\n#baru")).toEqual(["#gamis", "#deera", "#baru"]);
   });

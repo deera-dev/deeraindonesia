@@ -7,10 +7,16 @@ vi.mock("./api", () => ({
   updateContentPost: vi.fn(async () => {}),
   scheduleContentPost: vi.fn(async () => {}),
   deleteContentPost: vi.fn(async () => {}),
+  generateCaption: vi.fn(async () => ({ caption: "Halo", hashtags: [] })),
 }));
 
-import { deleteContentPost, fetchContentPosts } from "./api";
-import { contentKeys, useContentPostsQuery, useDeleteContentPostMutation } from "./queries";
+import { deleteContentPost, fetchContentPosts, generateCaption } from "./api";
+import {
+  contentKeys,
+  useContentPostsQuery,
+  useDeleteContentPostMutation,
+  useGenerateCaptionMutation,
+} from "./queries";
 
 function setup() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -36,5 +42,15 @@ describe("content queries", () => {
     await act(() => result.current.mutateAsync("p1"));
     expect(deleteContentPost).toHaveBeenCalled();
     expect(spy).toHaveBeenCalledWith({ queryKey: contentKeys.all });
+  });
+
+  it("generates a caption without touching the list", async () => {
+    const { qc, wrapper } = setup();
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    const { result } = renderHook(() => useGenerateCaptionMutation(), { wrapper });
+    const req = { productKode: "D-01-OSK", theme: null, contentType: "reel" };
+    await act(() => result.current.mutateAsync(req));
+    expect(generateCaption).toHaveBeenCalledWith(req, expect.anything());
+    expect(spy).not.toHaveBeenCalled();
   });
 });

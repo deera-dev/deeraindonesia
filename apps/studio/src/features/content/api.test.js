@@ -6,13 +6,20 @@ vi.mock("@deera/shared/lib/supabase", () => {
     chain[m] = vi.fn().mockReturnValue(chain);
   }
   chain.then = (resolve) => resolve({ data: null, error: null, count: null });
-  return { supabase: { from: vi.fn().mockReturnValue(chain), _chain: chain } };
+  return {
+    supabase: {
+      from: vi.fn().mockReturnValue(chain),
+      functions: { invoke: vi.fn() },
+      _chain: chain,
+    },
+  };
 });
 
 import { supabase } from "@deera/shared/lib/supabase";
 import {
   deleteContentPost,
   fetchContentPosts,
+  generateCaption,
   scheduleContentPost,
   updateContentPost,
 } from "./api";
@@ -113,5 +120,41 @@ describe("deleteContentPost", () => {
     await expect(deleteContentPost("p1")).rejects.toThrow(/sudah diterbitkan/);
     respond({ error: new Error("rls") });
     await expect(deleteContentPost("p1")).rejects.toThrow("rls");
+  });
+});
+
+describe("generateCaption", () => {
+  const req = { productKode: "D-01-OSK", theme: null, contentType: "reel" };
+
+  it("calls the caption action with a default theme", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { caption: "Halo", hashtags: ["#deera"] } },
+      error: null,
+    });
+    await expect(generateCaption(req)).resolves.toEqual({ caption: "Halo", hashtags: ["#deera"] });
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-text", {
+      body: {
+        action: "caption",
+        input: { productKode: "D-01-OSK", theme: "produk_highlight", contentType: "reel" },
+      },
+    });
+  });
+
+  it("shows the function's own error message", async () => {
+    const context = new Response(JSON.stringify({ error: "Produk tidak ditemukan." }), {
+      status: 400,
+    });
+    supabase.functions.invoke.mockResolvedValueOnce({ data: null, error: { context } });
+    await expect(generateCaption(req)).rejects.toThrow("Produk tidak ditemukan.");
+  });
+
+  it("falls back to a plain message for network errors and bad output", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({ data: null, error: new Error("fetch") });
+    await expect(generateCaption(req)).rejects.toThrow(/Gagal membuat caption AI/);
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { caption: "" } },
+      error: null,
+    });
+    await expect(generateCaption(req)).rejects.toThrow(/Gagal membuat caption AI/);
   });
 });

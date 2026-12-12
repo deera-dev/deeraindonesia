@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import {
   deleteContentPost,
   fetchContentPosts,
+  generateCaption,
   scheduleContentPost,
   updateContentPost,
 } from "./api";
@@ -30,3 +31,5 @@ function useContentMutation<T>(mutationFn: (input: T) => Promise<void>) {
 export const useUpdateContentPostMutation = () => useContentMutation(updateContentPost);
 export const useScheduleContentPostMutation = () => useContentMutation(scheduleContentPost);
 export const useDeleteContentPostMutation = () => useContentMutation(deleteContentPost);
+
+export const useGenerateCaptionMutation = () => useMutation({ mutationFn: generateCaption });

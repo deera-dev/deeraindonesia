@@ -1,6 +1,7 @@
 import {
   useContentPostsQuery,
   useDeleteContentPostMutation,
+  useGenerateCaptionMutation,
   useScheduleContentPostMutation,
   useUpdateContentPostMutation,
 } from "./queries";
@@ -21,6 +22,11 @@ export function useScheduleContentPost() {
 
 export function useDeleteContentPost() {
   return useDeleteContentPostMutation().mutateAsync;
+}
+
+export function useGenerateCaption() {
+  const m = useGenerateCaptionMutation();
+  return { generate: m.mutateAsync, generating: m.isPending };
 }
 
 export type { ContentPost } from "./schema";

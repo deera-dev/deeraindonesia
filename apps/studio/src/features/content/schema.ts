@@ -20,9 +20,15 @@ export const contentPostSchema = z.object({
 
 export const contentPostsResponseSchema = z.array(contentPostSchema);
 
+export const captionResultSchema = z.object({
+  caption: z.string().min(1),
+  hashtags: z.array(z.string()),
+});
+
 export type ContentStatus = z.infer<typeof contentStatusSchema>;
 export type ContentType = z.infer<typeof contentTypeSchema>;
 export type ContentPost = z.infer<typeof contentPostSchema>;
+export type CaptionResult = z.infer<typeof captionResultSchema>;
 
 export interface ContentPostPage {
   posts: ContentPost[];
@@ -38,4 +44,10 @@ export interface ContentPostEdit {
 export interface ContentPostSchedule {
   id: string;
   scheduledAt: string | null;
+}
+
+export interface CaptionRequest {
+  productKode: string;
+  theme: string | null;
+  contentType: ContentType;
 }
