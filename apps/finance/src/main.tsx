@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 import "./styles/numeric-font.css";
 import "@deera/shared/styles/index.css";
 import "@deera/shared/styles/rounded.css";
-import App from "./App.jsx";
+import App from "./App";
 
 const queryClient = createAppQueryClient();
 
@@ -19,7 +19,7 @@ document.addEventListener(
     const upper = el.value.toUpperCase();
     if (upper === el.value) return;
     const pos = el.selectionStart;
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, upper);
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, upper);
     try {
       el.setSelectionRange(pos, pos);
     } catch (_) {}
@@ -27,7 +27,7 @@ document.addEventListener(
   true,
 );
 
-createRoot(document.getElementById("root")).render(
+createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <App />
