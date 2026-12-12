@@ -1,8 +1,12 @@
-
+import {
+  bleConnect,
+  disconnectPrinter,
+  scheduleIdleDisconnect,
+  writeBleFast,
+} from "@deera/shared/lib/blePrinter";
 import { useState } from "react";
-import { buildImageTspl, dataUrlToGray, grayToBitmap } from "../lib/tsplImage";
 import { buildImageEscPos } from "../lib/escposImage";
-import { writeBleFast, disconnectPrinter, bleConnect, scheduleIdleDisconnect } from "@deera/shared/lib/blePrinter";
+import { buildImageTspl, dataUrlToGray, grayToBitmap } from "../lib/tsplImage";
 
 export const PAPER_WIDTHS = {
   100: { label: "100mm", dots: 800 },
@@ -75,12 +79,11 @@ export const CHUNK_SIZE_DEFAULT = 180;
 export const CROP_COLUMNS_DEFAULT = false;
 
 export {
+  disconnectPrinter,
   FAST_CHUNK_START,
   FAST_DELAY_MS,
   writeBleFast,
-  disconnectPrinter,
 } from "@deera/shared/lib/blePrinter";
-
 
 export function useTsplPrinter() {
   const [busy, setBusy] = useState(false);

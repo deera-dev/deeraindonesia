@@ -1,37 +1,37 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  buildOverflowChanges,
+  ALL_LOC,
   applyOverflowPlan,
-  LOCS,
-  SIZE_ORDER,
-  sortRows,
-  kodeNum,
-  sortProductsTerbaru,
-  SIZE_COLORS,
-  dikerjakanKey,
-  syntheticStokId,
-  isSyntheticStokId,
-  pendingPlaceholderRow,
-  parseCount,
-  computeSizeCount,
   buildChanged,
+  buildOverflowChanges,
+  bukuCompare,
+  bukuKey,
+  bukuRow,
+  bukuSeharusnyaForLoc,
+  bukuSummary,
+  CYCLE_COUNT_FREQUENCY_DAYS,
+  computeDueList,
+  computeSizeCount,
+  countedRowsToMap,
+  daysSince,
+  dikerjakanKey,
+  fillMissingStokRows,
+  isRiskyUncounted,
+  isSyntheticStokId,
+  kodeNum,
+  LOCS,
+  parseCount,
+  parseSyntheticStokId,
+  pendingPlaceholderRow,
+  pendingWarnaPcs,
   productLocTotal,
   productStatus,
-  isRiskyUncounted,
-  countedRowsToMap,
-  bukuCompare,
+  SIZE_COLORS,
+  SIZE_ORDER,
+  sortProductsTerbaru,
+  sortRows,
   stokAllTotal,
-  pendingWarnaPcs,
-  bukuRow,
-  bukuSummary,
-  bukuKey,
-  parseSyntheticStokId,
-  fillMissingStokRows,
-  bukuSeharusnyaForLoc,
-  ALL_LOC,
-  daysSince,
-  computeDueList,
-  CYCLE_COUNT_FREQUENCY_DAYS,
+  syntheticStokId,
 } from "./utils";
 
 describe("LOCS", () => {
@@ -68,14 +68,20 @@ describe("sortRows", () => {
   });
 
   it("tidak memutasi array asli", () => {
-    const rows = [{ size: "Gamis", warna: "A" }, { size: "Midi", warna: "B" }];
+    const rows = [
+      { size: "Gamis", warna: "A" },
+      { size: "Midi", warna: "B" },
+    ];
     const original = [...rows];
     sortRows(rows);
     expect(rows).toEqual(original);
   });
 
   it("size tidak dikenal mendapat order 99 (ditaruh paling akhir)", () => {
-    const rows = [{ size: "Unknown", warna: "A" }, { size: "Midi", warna: "B" }];
+    const rows = [
+      { size: "Unknown", warna: "A" },
+      { size: "Midi", warna: "B" },
+    ];
     const sorted = sortRows(rows);
     expect(sorted[0].size).toBe("Midi");
     expect(sorted[1].size).toBe("Unknown");
@@ -156,7 +162,6 @@ describe("dikerjakanKey", () => {
   });
 });
 
-
 describe("syntheticStokId / isSyntheticStokId / parseSyntheticStokId", () => {
   it("membuat id sintetik yang bisa dideteksi & di-decode balik", () => {
     const id = syntheticStokId("D-33-POL", "Midi", "_");
@@ -194,11 +199,24 @@ describe("fillMissingStokRows", () => {
   });
 
   it("hanya mengisi kombinasi yang BELUM ada, baris nyata tidak diduplikasi", () => {
-    const existing = [{ id: "real-1", kode: "D-33-POL", size: "Midi", warna: "HITAM", gudang: 5, cideng: 0, tegalgubug: 0 }];
+    const existing = [
+      {
+        id: "real-1",
+        kode: "D-33-POL",
+        size: "Midi",
+        warna: "HITAM",
+        gudang: 5,
+        cideng: 0,
+        tegalgubug: 0,
+      },
+    ];
     const result = fillMissingStokRows(product, existing);
     expect(result).toHaveLength(4);
     expect(result.find((r) => r.id === "real-1")).toMatchObject({ gudang: 5 });
-    const placeholderKeys = result.filter((r) => isSyntheticStokId(r.id)).map((r) => `${r.size}__${r.warna}`).sort();
+    const placeholderKeys = result
+      .filter((r) => isSyntheticStokId(r.id))
+      .map((r) => `${r.size}__${r.warna}`)
+      .sort();
     expect(placeholderKeys).toEqual(["Gamis__HITAM", "Gamis__MERAH", "Midi__MERAH"]);
   });
 
@@ -281,8 +299,16 @@ describe("hitung per produk", () => {
   });
 
   it("produk tanpa warna: satu baris stok, tanpa sisa", () => {
-    const plain = [{ id: "x", kode: "K", size: "Midi", warna: "_", gudang: 4, cideng: 0, tegalgubug: 0 }];
-    const c = computeSizeCount({ kode: "K", size: "Midi", sizeRows: plain, loc: "gudang", entries: { x: "7" } });
+    const plain = [
+      { id: "x", kode: "K", size: "Midi", warna: "_", gudang: 4, cideng: 0, tegalgubug: 0 },
+    ];
+    const c = computeSizeCount({
+      kode: "K",
+      size: "Midi",
+      sizeRows: plain,
+      loc: "gudang",
+      entries: { x: "7" },
+    });
     expect(c.hasColors).toBe(false);
     expect(c.pending).toBeNull();
     expect(c.changes[0].next).toBe(7);
@@ -329,8 +355,12 @@ describe("hitung per produk", () => {
 // gudang" — produk yg sistem catat stok > 0 di lokasi ini tapi belum
 // dihitung sesi ini kemungkinan besar fisiknya sudah hilang.
 describe("isRiskyUncounted", () => {
-  const rowsAdaStok = [{ kode: "K", size: "Midi", warna: "HITAM", gudang: 3, cideng: 0, tegalgubug: 0 }];
-  const rowsKosong = [{ kode: "K", size: "Midi", warna: "HITAM", gudang: 0, cideng: 0, tegalgubug: 0 }];
+  const rowsAdaStok = [
+    { kode: "K", size: "Midi", warna: "HITAM", gudang: 3, cideng: 0, tegalgubug: 0 },
+  ];
+  const rowsKosong = [
+    { kode: "K", size: "Midi", warna: "HITAM", gudang: 0, cideng: 0, tegalgubug: 0 },
+  ];
 
   it("belum dihitung & sistem catat ada stok di lokasi ini -> berisiko (true)", () => {
     expect(isRiskyUncounted("K", {}, rowsAdaStok, "gudang")).toBe(true);
@@ -378,7 +408,9 @@ describe("buku potongan (data dari backend get_buku_potongan)", () => {
     sizes: { K__Midi: { expected: 13, sold: 13, seharusnya: 0 } },
     kodes: { K: { expected: 13, sold: 10, seharusnya: 3 } },
   };
-  const stokRows = [{ kode: "K", size: "Midi", warna: "HITAM", gudang: 2, cideng: 1, tegalgubug: 0 }];
+  const stokRows = [
+    { kode: "K", size: "Midi", warna: "HITAM", gudang: 2, cideng: 1, tegalgubug: 0 },
+  ];
 
   it("bukuRow / bukuSummary hanya mencari data", () => {
     expect(bukuRow(buku, "K", "Midi", "HITAM")).toEqual({ expected: 10, sold: 4, seharusnya: 6 });
@@ -399,7 +431,10 @@ describe("buku potongan (data dari backend get_buku_potongan)", () => {
   // seharusnya ada di cideng sekian, tg sekian, gudang sekian" — entry.byLocation
   // (dari migrasi buku_potongan_seharusnya_per_lokasi) dipakai utk pecah ini.
   describe("bukuSeharusnyaForLoc", () => {
-    const entry = { seharusnya: 11, byLocation: { gudang: { seharusnya: 8 }, cideng: { seharusnya: 3 } } };
+    const entry = {
+      seharusnya: 11,
+      byLocation: { gudang: { seharusnya: 8 }, cideng: { seharusnya: 3 } },
+    };
 
     it("loc spesifik -> ambil dari byLocation, BUKAN totalan combined", () => {
       expect(bukuSeharusnyaForLoc(entry, "gudang")).toBe(8);
@@ -453,13 +488,25 @@ describe("Cycle Counting berbasis risiko", () => {
   it("computeDueList: kode tanpa kategori default ke C, kode belum pernah dihitung paling atas", () => {
     const products = [{ kode: "D-X", nama: "Belum Pernah" }];
     const due = computeDueList({ products, kategoriMap: {}, checkedRows: [], loc: "gudang" });
-    expect(due[0]).toMatchObject({ kode: "D-X", kategori: "C", lastCheckedAt: null, overdueBy: Infinity });
+    expect(due[0]).toMatchObject({
+      kode: "D-X",
+      kategori: "C",
+      lastCheckedAt: null,
+      overdueBy: Infinity,
+    });
   });
 
   it("computeDueList: mengabaikan checked_at di lokasi lain", () => {
     const products = [{ kode: "D-01", nama: "Produk" }];
-    const checkedRows = [{ kode: "D-01", location: "cideng", checked_at: new Date().toISOString() }];
-    const due = computeDueList({ products, kategoriMap: { "D-01": "A" }, checkedRows, loc: "gudang" });
+    const checkedRows = [
+      { kode: "D-01", location: "cideng", checked_at: new Date().toISOString() },
+    ];
+    const due = computeDueList({
+      products,
+      kategoriMap: { "D-01": "A" },
+      checkedRows,
+      loc: "gudang",
+    });
     expect(due[0].lastCheckedAt).toBeNull();
     expect(due[0].overdueBy).toBe(Infinity);
   });
@@ -468,7 +515,12 @@ describe("Cycle Counting berbasis risiko", () => {
     const recent = new Date(Date.now() - 1 * 86400000).toISOString();
     const products = [{ kode: "D-01", nama: "Produk" }];
     const checkedRows = [{ kode: "D-01", location: "gudang", checked_at: recent }];
-    const due = computeDueList({ products, kategoriMap: { "D-01": "A" }, checkedRows, loc: "gudang" });
+    const due = computeDueList({
+      products,
+      kategoriMap: { "D-01": "A" },
+      checkedRows,
+      loc: "gudang",
+    });
     expect(due).toEqual([]);
   });
 

@@ -1,7 +1,7 @@
-import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import ZonaCropModal from "./ZonaCropModal";
 
 vi.mock("@deera/shared/lib/cloudinary", () => ({
@@ -35,7 +35,12 @@ describe("ZonaCropModal", () => {
 
   it("dengan 1 foto kandidat, langsung ke tahap crop (tidak ada picker foto)", () => {
     render(
-      <ZonaCropModal zonaLabel="Dada" photos={["https://cloud/a.jpg"]} onConfirm={vi.fn()} onCancel={vi.fn()} />,
+      <ZonaCropModal
+        zonaLabel="Dada"
+        photos={["https://cloud/a.jpg"]}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
     );
     expect(screen.queryByTestId("zona-crop-foto-picker")).not.toBeInTheDocument();
     expect(screen.getByTestId("zona-crop-stage")).toBeInTheDocument();
@@ -59,14 +64,24 @@ describe("ZonaCropModal", () => {
 
   it("tombol Pakai Potongan Ini disabled sebelum ada rect digambar", () => {
     render(
-      <ZonaCropModal zonaLabel="Dada" photos={["https://cloud/a.jpg"]} onConfirm={vi.fn()} onCancel={vi.fn()} />,
+      <ZonaCropModal
+        zonaLabel="Dada"
+        photos={["https://cloud/a.jpg"]}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
     );
     expect(screen.getByText("Pakai Potongan Ini")).toBeDisabled();
   });
 
   it("drag di stage menggambar rect & menghitung fraksi 0-1 relatif terhadap bounding box", () => {
     render(
-      <ZonaCropModal zonaLabel="Dada" photos={["https://cloud/a.jpg"]} onConfirm={vi.fn()} onCancel={vi.fn()} />,
+      <ZonaCropModal
+        zonaLabel="Dada"
+        photos={["https://cloud/a.jpg"]}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
     );
     const stage = screen.getByTestId("zona-crop-stage");
     mockStageRect(stage, { left: 0, top: 0, width: 200, height: 100 });
@@ -80,7 +95,12 @@ describe("ZonaCropModal", () => {
 
   it("rect terlalu kecil (di bawah MIN_RECT) dianggap batal, tombol Pakai tetap disabled", () => {
     render(
-      <ZonaCropModal zonaLabel="Dada" photos={["https://cloud/a.jpg"]} onConfirm={vi.fn()} onCancel={vi.fn()} />,
+      <ZonaCropModal
+        zonaLabel="Dada"
+        photos={["https://cloud/a.jpg"]}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
     );
     const stage = screen.getByTestId("zona-crop-stage");
     mockStageRect(stage, { left: 0, top: 0, width: 200, height: 100 });
@@ -95,7 +115,12 @@ describe("ZonaCropModal", () => {
     const onConfirm = vi.fn();
     const user = userEvent.setup();
     render(
-      <ZonaCropModal zonaLabel="Dada" photos={["https://cloud/a.jpg"]} onConfirm={onConfirm} onCancel={vi.fn()} />,
+      <ZonaCropModal
+        zonaLabel="Dada"
+        photos={["https://cloud/a.jpg"]}
+        onConfirm={onConfirm}
+        onCancel={vi.fn()}
+      />,
     );
     const stage = screen.getByTestId("zona-crop-stage");
     mockStageRect(stage, { left: 0, top: 0, width: 200, height: 100 });
@@ -116,7 +141,12 @@ describe("ZonaCropModal", () => {
     const onCancel = vi.fn();
     const user = userEvent.setup();
     const { container } = render(
-      <ZonaCropModal zonaLabel="Dada" photos={["https://cloud/a.jpg"]} onConfirm={vi.fn()} onCancel={onCancel} />,
+      <ZonaCropModal
+        zonaLabel="Dada"
+        photos={["https://cloud/a.jpg"]}
+        onConfirm={vi.fn()}
+        onCancel={onCancel}
+      />,
     );
     await user.click(screen.getByText("Batal"));
     expect(onCancel).toHaveBeenCalledTimes(1);
