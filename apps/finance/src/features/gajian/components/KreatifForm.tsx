@@ -1,14 +1,30 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
+import type { Karyawan } from "../../karyawan/schema";
 import { useFinanceConfig } from "../../pengaturan/hooks";
 import { useSaveKreatif } from "../hooks";
+import type { GajiKreatif } from "../schema";
 import { calcUpahKreatif } from "../utils";
 import KaryawanSelect from "./KaryawanSelect";
 import { Modal, ModalFooter } from "./Modal";
 import TotalBar from "./TotalBar";
 
-export default function KreatifForm({ gajianId, initial, karyawanList, onSave, onClose }) {
+interface KreatifFormProps {
+  gajianId: string;
+  initial?: GajiKreatif | null;
+  karyawanList: Karyawan[];
+  onSave: () => void;
+  onClose: () => void;
+}
+
+export default function KreatifForm({
+  gajianId,
+  initial,
+  karyawanList,
+  onSave,
+  onClose,
+}: KreatifFormProps) {
   const isEdit = !!initial?.id;
   const { config: cfg } = useFinanceConfig();
   const saveKreatif = useSaveKreatif();
@@ -32,13 +48,13 @@ export default function KreatifForm({ gajianId, initial, karyawanList, onSave, o
   );
   const total = sistemKreatif + (Number(manualJumlah) || 0);
 
-  const fields = [
+  const fields: [string, string, (v: string) => void, string, string][] = [
     ["Video", video, setVideo, `×${fmtRp(cfg.tarif_video)}`, String(initial?.jumlah_video ?? 0)],
     ["Foto Seri", foto, setFoto, `×${fmtRp(cfg.tarif_foto)}`, String(initial?.jumlah_foto ?? 0)],
     ["Logo", logo, setLogo, `×${fmtRp(cfg.tarif_logo)}`, String(initial?.jumlah_logo ?? 0)],
   ];
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!karyawanId) {
       toast.error("Pilih karyawan.");
@@ -58,7 +74,7 @@ export default function KreatifForm({ gajianId, initial, karyawanList, onSave, o
       toast.success("Entri Kreatif disimpan.");
       onSave();
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     } finally {
       setSaving(false);
     }

@@ -1,19 +1,27 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { fmtRp } from "../../../shared/lib/format";
+import type { Karyawan } from "../../karyawan/schema";
 import { useDeletePotong, usePotong } from "../hooks";
+import type { GajiPotong } from "../schema";
 import EntryCard from "./EntryCard";
 import PotongForm from "./PotongForm";
 import TabHeader from "./TabHeader";
 import TotalBar from "./TotalBar";
 
-export default function TabPotong({ gajianId, karyawanList }) {
+export default function TabPotong({
+  gajianId,
+  karyawanList,
+}: {
+  gajianId: string;
+  karyawanList: Karyawan[];
+}) {
   const { rows, loading } = usePotong(gajianId);
   const deletePotong = useDeletePotong();
   const [showForm, setShowForm] = useState(false);
-  const [editTarget, setEditTarget] = useState(null);
+  const [editTarget, setEditTarget] = useState<GajiPotong | null>(null);
 
-  async function handleDelete(id) {
+  async function handleDelete(id: string) {
     if (!confirm("Hapus?")) return;
     await deletePotong(id);
     toast.success("Entri dihapus.");

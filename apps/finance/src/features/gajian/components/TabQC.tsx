@@ -1,17 +1,25 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
+import type { Karyawan } from "../../karyawan/schema";
 import { useDeleteQC, useQC } from "../hooks";
+import type { GajiQC } from "../schema";
 import EntryCard from "./EntryCard";
 import QCForm from "./QCForm";
 import TabHeader from "./TabHeader";
 import TotalBar from "./TotalBar";
 
-export default function TabQC({ gajianId, karyawanList }) {
+export default function TabQC({
+  gajianId,
+  karyawanList,
+}: {
+  gajianId: string;
+  karyawanList: Karyawan[];
+}) {
   const { rows, loading } = useQC(gajianId);
   const deleteQC = useDeleteQC();
-  const [form, setForm] = useState(null);
+  const [form, setForm] = useState<GajiQC | "new" | null>(null);
 
-  async function handleDelete(id) {
+  async function handleDelete(id: string) {
     if (!confirm("Hapus?")) return;
     await deleteQC(id);
     toast.success("Entri dihapus.");

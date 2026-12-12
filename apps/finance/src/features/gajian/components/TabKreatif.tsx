@@ -1,25 +1,37 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
-import { useDeleteJahit, useJahit } from "../hooks";
+import type { Karyawan } from "../../karyawan/schema";
+import { useDeleteKreatif, useKreatif } from "../hooks";
+import type { GajiKreatif } from "../schema";
 import EntryCard from "./EntryCard";
-import JahitForm from "./JahitForm";
+import KreatifForm from "./KreatifForm";
 import TabHeader from "./TabHeader";
 import TotalBar from "./TotalBar";
 
-function kartuDesc(r) {
-  const kartuTotal = (r.kartu_items ?? []).reduce((s, it) => s + (Number(it.jumlah) || 0), 0);
-  const permakTotal = (r.permak_items ?? []).length;
-  return `${kartuTotal} pcs · ${permakTotal} permak`;
+function desc(r: GajiKreatif) {
+  return [
+    r.jumlah_video ? `${r.jumlah_video}v` : null,
+    r.jumlah_foto ? `${r.jumlah_foto}f` : null,
+    r.jumlah_logo ? `${r.jumlah_logo}l` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
-export default function TabJahit({ gajianId, karyawanList }) {
-  const { rows, loading } = useJahit(gajianId);
-  const deleteJahit = useDeleteJahit();
-  const [form, setForm] = useState(null);
+export default function TabKreatif({
+  gajianId,
+  karyawanList,
+}: {
+  gajianId: string;
+  karyawanList: Karyawan[];
+}) {
+  const { rows, loading } = useKreatif(gajianId);
+  const deleteKreatif = useDeleteKreatif();
+  const [form, setForm] = useState<GajiKreatif | "new" | null>(null);
 
-  async function handleDelete(id) {
+  async function handleDelete(id: string) {
     if (!confirm("Hapus?")) return;
-    await deleteJahit(id);
+    await deleteKreatif(id);
     toast.success("Entri dihapus.");
   }
 
@@ -27,7 +39,7 @@ export default function TabJahit({ gajianId, karyawanList }) {
 
   return (
     <div>
-      <TabHeader title="Tim Jahit" onAdd={() => setForm("new")} />
+      <TabHeader title="Tim Kreatif" onAdd={() => setForm("new")} />
       {loading ? (
         <p className="text-sm text-skin-text3 text-center py-8">Memuat...</p>
       ) : rows.length === 0 ? (
@@ -38,7 +50,7 @@ export default function TabJahit({ gajianId, karyawanList }) {
             <EntryCard
               key={r.id}
               nama={r.karyawan?.nama ?? "—"}
-              sub={kartuDesc(r)}
+              sub={desc(r)}
               amount={r.total_upah}
               onEdit={() => setForm(r)}
               onDelete={() => handleDelete(r.id)}
@@ -46,10 +58,10 @@ export default function TabJahit({ gajianId, karyawanList }) {
           ))}
         </div>
       )}
-      {sistemTotal > 0 && <TotalBar label="Total Tim Jahit" value={sistemTotal} />}
+      {sistemTotal > 0 && <TotalBar label="Total Tim Kreatif" value={sistemTotal} />}
 
       {form && (
-        <JahitForm
+        <KreatifForm
           gajianId={gajianId}
           initial={form === "new" ? null : form}
           karyawanList={karyawanList}

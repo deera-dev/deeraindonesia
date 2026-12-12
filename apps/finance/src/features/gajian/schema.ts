@@ -120,6 +120,8 @@ export interface GajiFinishing extends GajiRowBase {
 
 export interface GajiQC extends GajiRowBase {
   karyawan_id: string | null;
+  kode_produk?: string | null;
+  nama_produk?: string | null;
   jumlah_pcs: number | null;
   karyawan?: KaryawanRef | null;
 }

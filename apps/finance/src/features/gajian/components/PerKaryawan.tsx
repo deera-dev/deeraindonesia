@@ -1,12 +1,19 @@
 import { fmtRp } from "../../../shared/lib/format";
 import { usePerKaryawanRincian } from "../hooks";
+import type { KasbonDeduction } from "../schema";
 
-export default function PerKaryawan({ gajianId, kasbonDeds = [] }) {
+export default function PerKaryawan({
+  gajianId,
+  kasbonDeds = [],
+}: {
+  gajianId: string;
+  kasbonDeds?: KasbonDeduction[];
+}) {
   const { perKaryawan, loading } = usePerKaryawanRincian(gajianId);
 
   if (loading || perKaryawan.length === 0) return null;
 
-  const dedByNama = {};
+  const dedByNama: Record<string, number> = {};
   for (const d of kasbonDeds) {
     const nama = d.nama || "—";
     dedByNama[nama] = (dedByNama[nama] ?? 0) + (Number(d.jumlah) || 0);

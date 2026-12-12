@@ -1,11 +1,19 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import { useSaveCmt } from "../hooks";
+import type { GajiCmt } from "../schema";
 import { Modal, ModalFooter } from "./Modal";
 import TotalBar from "./TotalBar";
 
-export default function CmtForm({ gajianId, initial, onSave, onClose }) {
+interface CmtFormProps {
+  gajianId: string;
+  initial?: GajiCmt | null;
+  onSave: () => void;
+  onClose: () => void;
+}
+
+export default function CmtForm({ gajianId, initial, onSave, onClose }: CmtFormProps) {
   const isEdit = !!initial?.id;
   const saveCmt = useSaveCmt();
 
@@ -23,14 +31,16 @@ export default function CmtForm({ gajianId, initial, onSave, onClose }) {
   const [showManual, setShowManual] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
-  const rNum = (k) => (f[k] !== "" ? Number(f[k]) : Number(initial?.[k]) || 0);
-  const rStr = (k) => (f[k] !== "" ? f[k] : (initial?.[k] ?? ""));
+  type Field = keyof typeof f;
+  const init = (initial ?? {}) as Partial<Record<Field, string | number | null>>;
+  const set = (k: Field, v: string) => setF((p) => ({ ...p, [k]: v }));
+  const rNum = (k: Field) => (f[k] !== "" ? Number(f[k]) : Number(init[k]) || 0);
+  const rStr = (k: Field) => (f[k] !== "" ? f[k] : String(init[k] ?? ""));
 
   const sistemCmt = rNum("jumlah_terima") * rNum("harga_upah");
   const total = sistemCmt + (Number(manualJumlah) || 0);
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSaving(true);
     try {
@@ -49,7 +59,7 @@ export default function CmtForm({ gajianId, initial, onSave, onClose }) {
       toast.success("Entri CMT disimpan.");
       onSave();
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     } finally {
       setSaving(false);
     }

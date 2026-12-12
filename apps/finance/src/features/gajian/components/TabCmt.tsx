@@ -2,30 +2,31 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { fmtRp } from "../../../shared/lib/format";
 import { useCmt, useDeleteCmt, usePendingCmtSetoran, useSyncPendingCmtIntoGajian } from "../hooks";
+import type { GajiCmt, PendingCmtGroup } from "../schema";
 import CmtForm from "./CmtForm";
 import EntryCard from "./EntryCard";
 import TabHeader from "./TabHeader";
 import TotalBar from "./TotalBar";
 
-export default function TabCmt({ gajianId }) {
+export default function TabCmt({ gajianId }: { gajianId: string }) {
   const { rows, loading } = useCmt(gajianId);
   const deleteCmt = useDeleteCmt();
   const { groups: pendingGroups, loading: loadingPending } = usePendingCmtSetoran();
   const { syncPendingCmt, syncing } = useSyncPendingCmtIntoGajian();
-  const [form, setForm] = useState(null);
+  const [form, setForm] = useState<GajiCmt | "new" | null>(null);
 
-  async function handleDelete(id) {
+  async function handleDelete(id: string) {
     if (!confirm("Hapus?")) return;
     await deleteCmt(id);
     toast.success("Entri dihapus.");
   }
 
-  async function handleSyncPending(group) {
+  async function handleSyncPending(group: PendingCmtGroup) {
     try {
       await syncPendingCmt({ gajianId, group });
       toast.success(`${group.namaVendor}: ditambahkan ke Gajian minggu ini.`);
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     }
   }
 

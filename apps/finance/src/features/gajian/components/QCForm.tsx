@@ -1,13 +1,23 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
+import type { Karyawan } from "../../karyawan/schema";
 import { useFinanceConfig } from "../../pengaturan/hooks";
 import { useFinishing, useProdukList, useSaveQC } from "../hooks";
+import type { GajiQC } from "../schema";
 import { sumFinishingItemsJumlah } from "../utils";
 import { Modal, ModalFooter } from "./Modal";
 import TotalBar from "./TotalBar";
 
-export default function QCForm({ gajianId, initial, karyawanList, onSave, onClose }) {
+interface QCFormProps {
+  gajianId: string;
+  initial?: GajiQC | null;
+  karyawanList: Karyawan[];
+  onSave: () => void;
+  onClose: () => void;
+}
+
+export default function QCForm({ gajianId, initial, karyawanList, onSave, onClose }: QCFormProps) {
   const isEdit = !!initial?.id;
   const { config: cfg } = useFinanceConfig();
   const { produkList } = useProdukList();
@@ -36,7 +46,7 @@ export default function QCForm({ gajianId, initial, karyawanList, onSave, onClos
   const sistemQC = rPcs * cfg.tarif_qc;
   const total = sistemQC + (Number(manualJumlah) || 0);
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!karyawanId) {
       toast.error("Pilih karyawan.");
@@ -58,7 +68,7 @@ export default function QCForm({ gajianId, initial, karyawanList, onSave, onClos
       toast.success("Entri QC disimpan.");
       onSave();
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     } finally {
       setSaving(false);
     }

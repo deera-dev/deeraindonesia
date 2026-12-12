@@ -1,15 +1,31 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
+import type { Karyawan } from "../../karyawan/schema";
 import { useFinanceConfig } from "../../pengaturan/hooks";
 import { useSavePotong } from "../hooks";
+import type { GajiPotong } from "../schema";
 import { calcUpahPotong } from "../utils";
 import KaryawanSelect from "./KaryawanSelect";
 import { Modal, ModalFooter } from "./Modal";
 import RangeSlider from "./RangeSlider";
 import TotalBar from "./TotalBar";
 
-export default function PotongForm({ gajianId, initial, karyawanList, onSave, onClose }) {
+interface PotongFormProps {
+  gajianId: string;
+  initial?: GajiPotong | null;
+  karyawanList: Karyawan[];
+  onSave: () => void;
+  onClose: () => void;
+}
+
+export default function PotongForm({
+  gajianId,
+  initial,
+  karyawanList,
+  onSave,
+  onClose,
+}: PotongFormProps) {
   const isEdit = !!initial?.id;
   const { config: cfg } = useFinanceConfig();
   const savePotong = useSavePotong();
@@ -18,7 +34,7 @@ export default function PotongForm({ gajianId, initial, karyawanList, onSave, on
   const [pola, setPola] = useState("");
   const [sampel, setSampel] = useState("");
   const [qty, setQty] = useState("");
-  const [tarif, setTarif] = useState(initial?.tarif_potongan ?? 4000);
+  const [tarif, setTarif] = useState<number>(initial?.tarif_potongan ?? 4000);
   const [manualJumlah, setManualJumlah] = useState("");
   const [manualCatatan, setManualCatatan] = useState("");
   const [showManual, setShowManual] = useState(false);
@@ -34,7 +50,7 @@ export default function PotongForm({ gajianId, initial, karyawanList, onSave, on
   );
   const total = sistemUpah + (Number(manualJumlah) || 0);
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!karyawanId) {
       toast.error("Pilih karyawan.");
@@ -56,7 +72,7 @@ export default function PotongForm({ gajianId, initial, karyawanList, onSave, on
       toast.success("Entri Potong disimpan.");
       onSave();
     } catch (err) {
-      toast.error("Gagal: " + err.message);
+      toast.error("Gagal: " + (err as Error).message);
     } finally {
       setSaving(false);
     }
