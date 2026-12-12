@@ -1,6 +1,18 @@
 import { supabase } from "@deera/shared/lib/supabase";
+import type {
+  CreateKasbonArgs,
+  CreateKasbonResult,
+  Kasbon,
+  KasbonBelumLunas,
+  KasbonDeductionArgs,
+  KasbonSaldoResult,
+  KasbonStatus,
+  PayCicilanArgs,
+  UpdateKasbonJumlahArgs,
+  UpdateRiwayatItemArgs,
+} from "./schema";
 
-export async function fetchKasbonAll() {
+export async function fetchKasbonAll(): Promise<Kasbon[]> {
   const { data, error } = await supabase
     .from("kasbon")
     .select("*, karyawan(nama, no_rekening, nama_bank)")
@@ -15,7 +27,7 @@ export async function createOrAccumulateKasbon({
   jumlah,
   keterangan,
   existingRows,
-}) {
+}: CreateKasbonArgs): Promise<CreateKasbonResult> {
   const existingBelum = (existingRows ?? []).find(
     (r) => r.karyawan_id === karyawanId && r.status === "belum",
   );
@@ -48,10 +60,15 @@ export async function createOrAccumulateKasbon({
   return { accumulated: false };
 }
 
-export async function updateKasbonJumlah({ initial, jumlah, tanggal, keterangan }) {
+export async function updateKasbonJumlah({
+  initial,
+  jumlah,
+  tanggal,
+  keterangan,
+}: UpdateKasbonJumlahArgs): Promise<KasbonSaldoResult> {
   const totalDibayar = initial.jumlah - initial.sisa;
   const newSisa = jumlah - totalDibayar;
-  const newStatus = newSisa <= 0 ? "lunas" : "belum";
+  const newStatus: KasbonStatus = newSisa <= 0 ? "lunas" : "belum";
   const { error } = await supabase
     .from("kasbon")
     .update({
@@ -66,15 +83,20 @@ export async function updateKasbonJumlah({ initial, jumlah, tanggal, keterangan 
   return { newSisa, newStatus };
 }
 
-export async function deleteKasbon(id) {
+export async function deleteKasbon(id: string): Promise<void> {
   const { error } = await supabase.from("kasbon").delete().eq("id", id);
   if (error) throw error;
 }
 
-export async function payCicilan({ kasbon, jumlah, tanggal, keterangan }) {
+export async function payCicilan({
+  kasbon,
+  jumlah,
+  tanggal,
+  keterangan,
+}: PayCicilanArgs): Promise<KasbonSaldoResult> {
   const newCicilan = [...(kasbon.cicilan ?? []), { tanggal, jumlah, keterangan }];
   const newSisa = Math.max(0, kasbon.sisa - jumlah);
-  const newStatus = newSisa <= 0 ? "lunas" : "belum";
+  const newStatus: KasbonStatus = newSisa <= 0 ? "lunas" : "belum";
   const { error } = await supabase
     .from("kasbon")
     .update({
@@ -94,7 +116,7 @@ export async function updateKasbonRiwayatItem({
   tanggal,
   jumlah,
   keterangan,
-}) {
+}: UpdateRiwayatItemArgs): Promise<KasbonSaldoResult & { newJumlah: number }> {
   const key = jenis === "tambah" ? "tambahan" : "cicilan";
   const list = [...(kasbon[key] ?? [])];
   const old = list[index];
@@ -105,7 +127,7 @@ export async function updateKasbonRiwayatItem({
   const newJumlah = jenis === "tambah" ? kasbon.jumlah + delta : kasbon.jumlah;
   const newSisa = jenis === "tambah" ? kasbon.sisa + delta : kasbon.sisa - delta;
   if (newSisa < 0) throw new Error("Perubahan ini membuat sisa kasbon jadi negatif.");
-  const newStatus = newSisa <= 0 ? "lunas" : "belum";
+  const newStatus: KasbonStatus = newSisa <= 0 ? "lunas" : "belum";
 
   const { error } = await supabase
     .from("kasbon")
@@ -120,7 +142,9 @@ export async function updateKasbonRiwayatItem({
   return { newJumlah, newSisa, newStatus };
 }
 
-export async function getKasbonBelumLunasByKaryawanIds(ids) {
+export async function getKasbonBelumLunasByKaryawanIds(
+  ids: string[] | null | undefined,
+): Promise<KasbonBelumLunas[]> {
   if (!ids?.length) return [];
   const { data, error } = await supabase
     .from("kasbon")
@@ -130,10 +154,13 @@ export async function getKasbonBelumLunasByKaryawanIds(ids) {
     .gt("sisa", 0)
     .order("tanggal");
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []) as unknown as KasbonBelumLunas[];
 }
 
-export async function applyKasbonDeductionFromGajian(kasbonRow, { jumlah, tanggal, keterangan }) {
+export async function applyKasbonDeductionFromGajian(
+  kasbonRow: Pick<Kasbon, "id" | "sisa" | "cicilan">,
+  { jumlah, tanggal, keterangan }: KasbonDeductionArgs,
+): Promise<void> {
   const newSisa = Math.max(0, kasbonRow.sisa - jumlah);
   const newCicilan = [...(kasbonRow.cicilan ?? []), { tanggal, jumlah, keterangan }];
   const { error } = await supabase
