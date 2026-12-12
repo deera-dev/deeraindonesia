@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { LOCATION_LABELS, LOCATIONS } from "@deera/shared/lib/marketDay";
 
 // Saran admin (November 2026): keep yang disimpan sambil lupa ganti dropdown
@@ -8,6 +9,8 @@ import { LOCATION_LABELS, LOCATIONS } from "@deera/shared/lib/marketDay";
 // lokasi tujuannya di sini dulu — satu kali tap, bukan modal bertingkat,
 // supaya tetap cocok dgn ritme pasar yang serba cepat.
 export default function KeepLocationModal({ currentLocation, onConfirm, onCancel }) {
+  useBackButtonClose(true, onCancel);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onCancel} />

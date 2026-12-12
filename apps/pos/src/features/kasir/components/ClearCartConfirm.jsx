@@ -1,4 +1,8 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+
 export default function ClearCartConfirm({ itemCount, onClose, onConfirm }) {
+  useBackButtonClose(true, onClose);
+
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />

@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 export default function OverflowConfirm({
   kode,
   take,
@@ -9,6 +10,8 @@ export default function OverflowConfirm({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  useBackButtonClose(true, onCancel);
+
   return (
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"

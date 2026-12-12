@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import type { ReactNode } from "react";
 
 interface BottomSheetProps {
@@ -17,6 +18,8 @@ export default function BottomSheet({
   children,
   maxWidthClass = "max-w-lg",
 }: BottomSheetProps) {
+  useBackButtonClose(true, onClose);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />

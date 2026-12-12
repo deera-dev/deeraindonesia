@@ -1,4 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import {
   computeBepLokasi,
   computeKebutuhanBahanMingguan,
@@ -66,6 +67,7 @@ function fmtTanggalLong(tanggal) {
 }
 
 function BiayaPasarModal({ biayaMap, onClose, onSaved }) {
+  useBackButtonClose(true, onClose);
   const [form, setForm] = useState(() => {
     const f = {};
     for (const loc of MARKET_LOCS) {

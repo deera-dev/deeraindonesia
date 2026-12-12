@@ -1,4 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useApplyKoreksiStok, useStokWarnaRows } from "../hooks";
 import { KOREKSI_LOC_LABEL, planKoreksiStok } from "../utils";
 
@@ -19,6 +20,7 @@ export default function KoreksiStokModal({
   currentTotal,
   onClose,
 }: KoreksiStokModalProps) {
+  useBackButtonClose(true, onClose);
   const { rows, loading } = useStokWarnaRows(kode, size);
   const { apply, applying } = useApplyKoreksiStok();
   const deficit = Math.max(0, (currentTotal ?? 0) - (target ?? 0));

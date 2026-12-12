@@ -1,6 +1,7 @@
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { type ComponentType, type ReactNode, useState } from "react";
 import ProduksiLayoutRaw from "../../../shared/components/ProduksiLayout";
@@ -64,6 +65,8 @@ function FormModal({
   onClose: () => void;
   children: ReactNode;
 }) {
+  useBackButtonClose(true, onClose);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
@@ -234,6 +237,7 @@ function BatchApprovalModal({
   onClose: () => void;
   loading: boolean;
 }) {
+  useBackButtonClose(true, onClose);
   const [sharing, setSharing] = useState(false);
 
   const decidedCount = Object.values(decisions).filter((d) => d.choice !== null).length;
@@ -383,6 +387,8 @@ function DeleteModal({
   onClose: () => void;
   loading: boolean;
 }) {
+  useBackButtonClose(true, onClose);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       <div className="absolute inset-0" onClick={onClose} />

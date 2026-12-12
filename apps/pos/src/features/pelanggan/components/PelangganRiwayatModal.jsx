@@ -1,4 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { useState } from "react";
@@ -9,6 +10,7 @@ import { useSalesByBuyerName, useSalesByPelanggan } from "../hooks";
 import { fmtDate, groupSaleItems } from "../utils";
 
 export default function PelangganRiwayatModal({ pelanggan, onClose }) {
+  useBackButtonClose(true, onClose);
   const isRegistered = !!pelanggan?.id;
   const byId = useSalesByPelanggan(isRegistered ? pelanggan.id : null);
   const byName = useSalesByBuyerName(!isRegistered ? pelanggan?.nama : null);

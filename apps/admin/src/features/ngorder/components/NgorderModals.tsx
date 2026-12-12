@@ -1,4 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useDeleteTokoMutation, type usePetaRencana } from "../hooks";
 import type { Toko, TokoKunjungan } from "../schema";
 import KunjunganModal from "./KunjunganModal";
@@ -26,8 +27,9 @@ export default function NgorderModals({
   rencana: ReturnType<typeof usePetaRencana>;
 }) {
   const deleteMutation = useDeleteTokoMutation();
-  if (!modal) return null;
   const close = () => setModal(null);
+  useBackButtonClose(modal?.type === "delete", close);
+  if (!modal) return null;
 
   if (modal.type === "form") {
     return (

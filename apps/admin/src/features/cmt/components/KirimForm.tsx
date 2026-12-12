@@ -1,5 +1,6 @@
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useState } from "react";
 import { useAvailablePotongan, useCreateKirimCmtJahit } from "../hooks";
 import type { JahitCardAvailable } from "../schema";
@@ -16,6 +17,7 @@ function newBlock(): Block {
 }
 
 export default function KirimForm({ onClose }: { onClose: () => void }) {
+  useBackButtonClose(true, onClose);
   const { products } = useProducts();
   const { fetchPotongan } = useAvailablePotongan();
   const { createKirim, creating } = useCreateKirimCmtJahit();

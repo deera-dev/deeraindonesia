@@ -1,4 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import {
   fetchPlaceDetails,
   type LatLng,
@@ -34,6 +35,7 @@ export default function PetaCariToko({
   center: LatLng | null;
   onClose: () => void;
 }) {
+  useBackButtonClose(true, onClose);
   const createToko = useCreateTokoMutation();
   const setLocation = useSetTokoLocationMutation();
   const resolveLink = useResolveGoogleMapsLinkMutation();

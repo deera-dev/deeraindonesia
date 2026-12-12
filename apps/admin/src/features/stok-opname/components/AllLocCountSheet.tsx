@@ -1,4 +1,5 @@
 import type { Product } from "@deera/shared/features/products/schema";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useEffect, useRef, useState } from "react";
 import type { ChangedMap, CheckStokSemuaResult, LocKey, OverItem, StokWarnaRow } from "../schema";
 import type { FullStokRow } from "../utils";
@@ -25,6 +26,7 @@ export default function AllLocCountSheet({
   onSubmit: (payload: { changed: ChangedMap }) => Promise<void>;
   onCheck?: (rows: FullStokRow[]) => Promise<CheckStokSemuaResult | null | undefined>;
 }) {
+  useBackButtonClose(true, onClose);
   const [entries, setEntries] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [over, setOver] = useState<OverItem[]>([]);

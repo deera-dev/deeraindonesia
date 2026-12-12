@@ -1,5 +1,6 @@
 import { useInvalidateProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useMemo, useState } from "react";
 import ProduksiLayout from "../../../shared/components/ProduksiLayout";
 import { useInvalidateStokBahan } from "../../produksi-bahan/hooks";
@@ -21,6 +22,8 @@ function BatchModal({
   onClose: () => void;
   onSave: () => unknown;
 }) {
+  useBackButtonClose(true, onClose);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
@@ -56,6 +59,9 @@ export default function ProduksiRecordPage() {
   const [deleteTarget, setDeleteTarget] = useState<ProduksiBatch | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [search, setSearch] = useState("");
+
+  useBackButtonClose(!!deleteTarget, () => !deleting && setDeleteTarget(null));
+
   const {
     applied: appliedFilter,
     draft: draftFilter,

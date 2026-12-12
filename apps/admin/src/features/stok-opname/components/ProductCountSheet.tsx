@@ -1,4 +1,5 @@
 import type { Product } from "@deera/shared/features/products/schema";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useEffect, useRef, useState } from "react";
 import type { BukuPotonganData, ChangedMap, LocKey, OverflowPlan, StokWarnaRow } from "../schema";
 import {
@@ -34,6 +35,7 @@ export default function ProductCountSheet({
   onPreviewOverflow?: (changed: ChangedMap) => Promise<OverflowPlan | null | undefined>;
   hasNext?: boolean;
 }) {
+  useBackButtonClose(true, () => tryClose());
   const [entries, setEntries] = useState<Record<string, string>>({});
   const [totals, setTotals] = useState<Record<string, string>>({});
   const [step, setStep] = useState<"isi" | "periksa">("isi");

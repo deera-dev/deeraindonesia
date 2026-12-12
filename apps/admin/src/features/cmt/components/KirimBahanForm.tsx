@@ -1,4 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useState } from "react";
 import { useCreateCmtFullKirim } from "../hooks";
 import type { BahanKirimItem } from "../schema";
@@ -7,6 +8,7 @@ import { newBahanItem } from "../utils";
 const SATUAN_OPTIONS = ["yard", "meter", "cm", "kg", "lembar", "roll"];
 
 export default function KirimBahanForm({ onClose }: { onClose: () => void }) {
+  useBackButtonClose(true, onClose);
   const { createKirimBahan, creating } = useCreateCmtFullKirim();
 
   const [namaVendor, setNamaVendor] = useState("");

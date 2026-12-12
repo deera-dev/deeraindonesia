@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useEffect, useState } from "react";
 import { detectDupes, useMergeDupes } from "../hooks";
 import type { BahanTable, DupeGroup } from "../schema";
@@ -10,6 +11,7 @@ export default function MergeDupeModal({
   table: BahanTable;
   onClose: () => void;
 }) {
+  useBackButtonClose(true, onClose);
   const [step, setStep] = useState<"loading" | "result" | "done">("loading");
   const [groups, setGroups] = useState<DupeGroup[]>([]);
   const [merging, setMerging] = useState(false);

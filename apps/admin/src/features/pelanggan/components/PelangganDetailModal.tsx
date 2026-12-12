@@ -1,4 +1,5 @@
 import { useProducts } from "@deera/shared/features/products/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { useMemo, useState } from "react";
@@ -80,6 +81,7 @@ export default function PelangganDetailModal({
   pelanggan: Pelanggan;
   onClose: () => void;
 }) {
+  useBackButtonClose(true, onClose);
   const { sales, loading } = useSalesByPelanggan(pelanggan?.id);
   const { products } = useProducts();
 

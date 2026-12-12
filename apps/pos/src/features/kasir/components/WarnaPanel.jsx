@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { getMarketLabel, LOCATIONS } from "@deera/shared/lib/marketDay";
 import { getEffectiveStokWarna, getStokAllLocations } from "../../../shared/lib/salesUtils";
@@ -22,6 +23,8 @@ export default function WarnaPanel({
   onSetWarna,
   onSetWarnaLoc,
 }) {
+  useBackButtonClose(!!warnaPanel, onClose);
+
   if (!warnaPanel) return null;
   const { product, variant } = warnaPanel;
   const locLabel = getMarketLabel(location);

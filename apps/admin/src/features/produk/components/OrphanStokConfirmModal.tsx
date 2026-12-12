@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 export interface OrphanStokConfirmModalProps {
   entries: Array<[string, number]> | null | undefined;
   onConfirm: () => void;
@@ -11,6 +12,8 @@ export default function OrphanStokConfirmModal({
   onCancel,
   loading,
 }: OrphanStokConfirmModalProps) {
+  useBackButtonClose(!!(entries && entries.length > 0), onCancel);
+
   if (!entries || entries.length === 0) return null;
   const totalQty = entries.reduce((s, [, qty]) => s + qty, 0);
 

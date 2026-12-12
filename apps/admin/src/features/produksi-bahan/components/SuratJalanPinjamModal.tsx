@@ -1,4 +1,5 @@
 import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { toPng } from "html-to-image";
 import { useRef, useState } from "react";
 import type { BahanItemRow } from "../schema";
@@ -11,6 +12,7 @@ export default function SuratJalanPinjamModal({
   items: BahanItemRow[];
   onClose: () => void;
 }) {
+  useBackButtonClose(true, onClose);
   const printRef = useRef<HTMLDivElement>(null);
   const [sharing, setSharing] = useState(false);
   const rep: Partial<BahanItemRow> = items[0] ?? {};

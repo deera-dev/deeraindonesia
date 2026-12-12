@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATIONS } from "@deera/shared/lib/marketDay";
 import { useMemo, useState } from "react";
@@ -28,6 +29,7 @@ function setBreakdownLocQty(breakdown, loc, newQty) {
 }
 
 export default function EditSaleModal({ sale, onClose, onSave }) {
+  useBackButtonClose(true, onClose);
   const [items, setItems] = useState(() => (sale.items ?? []).map((i) => ({ ...i })));
   const [buyerName, setBuyerName] = useState(sale.buyer_name ?? "");
   const [buyerHp, setBuyerHp] = useState(sale.buyer_hp ?? "");
@@ -270,6 +272,8 @@ export default function EditSaleModal({ sale, onClose, onSave }) {
   const total = Math.max(0, subtotal - discountNum);
 
   const [pendingRemove, setPendingRemove] = useState(null);
+
+  useBackButtonClose(!!pendingRemove, () => setPendingRemove(null));
 
   function requestRemoveItem(idx) {
     const item = items[idx];

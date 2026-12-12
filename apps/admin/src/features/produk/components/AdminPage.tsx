@@ -5,6 +5,7 @@ import { useKeepQtyByKode } from "@deera/shared/features/keep/hooks";
 import { useInvalidateProducts, useProducts } from "@deera/shared/features/products/hooks";
 import type { Product } from "@deera/shared/features/products/schema";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { supabase } from "@deera/shared/lib/supabase";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -77,6 +78,8 @@ export default function AdminPage() {
   const [bulkSaveImageOpen, setBulkSaveImageOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  useBackButtonClose(!!deleteTarget, () => !deleting && setDeleteTarget(null));
 
   useEffect(() => {
     const channel = supabase

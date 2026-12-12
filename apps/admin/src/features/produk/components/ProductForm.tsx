@@ -1,4 +1,5 @@
 import type { Product } from "@deera/shared/features/products/schema";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { buildKode } from "@deera/shared/lib/constants";
 import { MAX_VIDEO_MB, validateMedia } from "@deera/shared/lib/mediaUpload";
 import { useState } from "react";
@@ -46,6 +47,7 @@ export default function ProductForm({
   onDelete,
   onToggleDiscontinued,
 }: ProductFormProps) {
+  useBackButtonClose(true, onClose);
   const isEdit = !!product;
   const [originalKode] = useState(product?.kode ?? "");
   const saveProduct = useSaveProduct();

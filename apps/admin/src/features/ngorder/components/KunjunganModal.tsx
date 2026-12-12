@@ -1,4 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { type FormEvent, useState } from "react";
 import SosmedLinks from "../../../shared/components/SosmedLinks";
 import { buildGmapsPlaceUrl, KUNJUNGAN_STATUS_LABEL, parseSosmed } from "../hooks";
@@ -37,6 +38,7 @@ export default function KunjunganModal({
   saving: boolean;
   onClose: () => void;
 }) {
+  useBackButtonClose(true, onClose);
   const [status, setStatus] = useState<KunjunganStatus>(
     row.status === "rencana" ? "berlangsung" : row.status,
   );

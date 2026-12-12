@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useEffect, useRef, useState } from "react";
 import { searchPelanggan } from "../../pelanggan";
 import type { Pelanggan } from "../../pelanggan/schema";
@@ -40,6 +41,7 @@ export default function PengirimanForm({
   onClose: () => void;
   onSaved: (pengiriman: Pengiriman) => void;
 }) {
+  useBackButtonClose(true, onClose);
   const isEdit = !!initialData;
   const createPengiriman = useCreatePengiriman();
   const updatePengiriman = useUpdatePengiriman();

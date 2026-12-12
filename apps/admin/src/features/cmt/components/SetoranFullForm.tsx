@@ -1,5 +1,6 @@
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import { useState } from "react";
 import { useCreateSetoranFull } from "../hooks";
@@ -7,6 +8,7 @@ import type { SetoranFullItem } from "../schema";
 import { calcTotalUpahSetoranFull, newSetoranFullItem } from "../utils";
 
 export default function SetoranFullForm({ onClose }: { onClose: () => void }) {
+  useBackButtonClose(true, onClose);
   const { products } = useProducts();
   const { createSetoranFull, creating } = useCreateSetoranFull();
 

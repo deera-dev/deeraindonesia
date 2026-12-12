@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { geocodeAddressMulti, type LatLng } from "@deera/shared/lib/geocode";
 import { type FormEvent, useState } from "react";
 import {
@@ -20,6 +21,7 @@ export default function TokoFormModal({
   onClose: () => void;
   onSaved?: (row: Toko) => void;
 }) {
+  useBackButtonClose(true, onClose);
   const [nama, setNama] = useState(initial?.nama ?? "");
   const [alamat, setAlamat] = useState(initial?.alamat ?? "");
   const [daerah, setDaerah] = useState(initial?.daerah ?? "");

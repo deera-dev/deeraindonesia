@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { type PointerEvent, useRef, useState } from "react";
 import type { ZonaCrop } from "../schema";
@@ -41,6 +42,7 @@ export default function ZonaCropModal({
   onConfirm: (crop: ZonaCrop) => void;
   onCancel: () => void;
 }) {
+  useBackButtonClose(true, onCancel);
   const [url, setUrl] = useState<string | null>(
     initialUrl ?? (photos.length === 1 ? (photos[0] ?? null) : null),
   );

@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { toPng } from "html-to-image";
 import { useRef, useState } from "react";
 import {
@@ -104,6 +105,7 @@ function saveCropColumns(v) {
 }
 
 export default function Struk({ sale, onClose }) {
+  useBackButtonClose(!!sale, onClose);
   const contentRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [btMsg, setBtMsg] = useState("");

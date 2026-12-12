@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS, LOCATIONS } from "@deera/shared/lib/marketDay";
 import type { ProductFilter } from "../store";
@@ -48,6 +49,8 @@ export default function ProductFilterModal({
   onReset,
   onClose,
 }: ProductFilterModalProps) {
+  useBackButtonClose(true, onClose);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
