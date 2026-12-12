@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import { PETTYCASH_KATEGORI_OPTIONS } from "../utils";
 import { useSavePettycash } from "../hooks";
@@ -8,7 +9,7 @@ export default function PettycashForm({ initial, onSave, onClose }) {
   const isEdit = !!initial?.id;
   const savePettycash = useSavePettycash();
   const [form, setForm] = useState({
-    tanggal:    initial?.tanggal    ?? new Date().toISOString().slice(0, 10),
+    tanggal:    initial?.tanggal    ?? localDateStr(),
     jenis:      initial?.jenis      ?? "keluar",
     kategori:   initial?.kategori   ?? "Operasional",
     keterangan: "",

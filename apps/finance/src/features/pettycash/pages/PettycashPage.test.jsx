@@ -1,6 +1,7 @@
 import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { setWibClock, restoreClock, JAM_3_PAGI_WIB_1_JANUARI } from "../../../../../../test/helpers/wibClock";
 
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
@@ -239,5 +240,15 @@ describe("PettycashPage — showForm onSave", () => {
     fireEvent.click(screen.getByText("+ Catat"));
     fireEvent.click(screen.getByText("Save"));
     expect(screen.queryByTestId("form")).toBeNull();
+  });
+});
+
+describe("PettycashPage — filter bulan lokal (WIB)", () => {
+  beforeEach(() => setWibClock(JAM_3_PAGI_WIB_1_JANUARI));
+  afterEach(() => restoreClock());
+
+  it("jam 03.00 WIB pakai tanggal hari ini, bukan kemarin", () => {
+    render(<PettycashPage />);
+    expect(document.querySelector('input[type="month"]').value).toBe("2027-01");
   });
 });
