@@ -1,0 +1,39 @@
+import { renderHook } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("./queries", () => ({
+  useDashboardQuery: vi.fn(() => ({
+    data: {
+      sets: [],
+      posts: [],
+      costLogs: [{ feature: "text_gen_caption", cost_usd: 1, created_at: "2026-12-05T00:00:00Z" }],
+      activeModels: 2,
+    },
+    dataUpdatedAt: new Date(2026, 11, 12).getTime(),
+    isLoading: false,
+    error: null,
+  })),
+}));
+
+import { useDashboard } from "./hooks";
+import { useDashboardQuery } from "./queries";
+
+describe("useDashboard", () => {
+  it("computes stats from the loaded data", () => {
+    const { result } = renderHook(() => useDashboard());
+    expect(result.current.stats.costThisMonth).toBe(17900);
+    expect(result.current.stats.activeModels).toBe(2);
+  });
+
+  it("returns null stats while loading", () => {
+    useDashboardQuery.mockReturnValueOnce({
+      data: undefined,
+      dataUpdatedAt: 0,
+      isLoading: true,
+      error: null,
+    });
+    const { result } = renderHook(() => useDashboard());
+    expect(result.current.stats).toBeNull();
+    expect(result.current.loading).toBe(true);
+  });
+});

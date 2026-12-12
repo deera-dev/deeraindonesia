@@ -1,0 +1,147 @@
+import { describe, expect, it } from "vitest";
+import { computeStats, greeting, startOfMonthISO, timeAgo, usdToRp } from "./utils";
+
+const NOW = new Date(2026, 11, 12, 10, 0, 0);
+const thisMonth = new Date(2026, 11, 5).toISOString();
+const lastMonth = new Date(2026, 10, 20).toISOString();
+
+const set = (over) => ({
+  id: "s1",
+  product_kode: "D-01-OSK",
+  sampel_nomor: null,
+  status: "completed",
+  total_cost: 10000,
+  video_cost: null,
+  video_status: null,
+  created_at: thisMonth,
+  ...over,
+});
+
+const data = (over) => ({ sets: [], posts: [], costLogs: [], activeModels: 0, ...over });
+
+describe("small helpers", () => {
+  it("converts usd at the fixed rate and rounds", () => {
+    expect(usdToRp(1)).toBe(17900);
+    expect(usdToRp(0.15)).toBe(2685);
+  });
+
+  it("finds the start of the month in local time", () => {
+    expect(startOfMonthISO(NOW)).toBe(new Date(2026, 11, 1).toISOString());
+  });
+
+  it("greets by hour", () => {
+    expect(greeting(new Date(2026, 0, 1, 8))).toBe("Selamat pagi");
+    expect(greeting(new Date(2026, 0, 1, 12))).toBe("Selamat siang");
+    expect(greeting(new Date(2026, 0, 1, 16))).toBe("Selamat sore");
+    expect(greeting(new Date(2026, 0, 1, 20))).toBe("Selamat malam");
+  });
+
+  it("says how long ago something happened", () => {
+    const ago = (ms) => new Date(NOW.getTime() - ms).toISOString();
+    expect(timeAgo(ago(10_000), NOW)).toBe("baru saja");
+    expect(timeAgo(ago(5 * 60_000), NOW)).toBe("5 menit lalu");
+    expect(timeAgo(ago(3 * 3_600_000), NOW)).toBe("3 jam lalu");
+    expect(timeAgo(ago(2 * 86_400_000), NOW)).toBe("2 hari lalu");
+  });
+});
+
+describe("computeStats", () => {
+  it("adds set costs and logged costs for the month and all time", () => {
+    const stats = computeStats(
+      data({
+        sets: [
+          set({ video_cost: 5000 }),
+          set({ id: "s2", created_at: lastMonth, total_cost: 7000 }),
+        ],
+        costLogs: [
+          { feature: "text_gen_caption", cost_usd: 1, created_at: thisMonth },
+          { feature: "text_gen_caption", cost_usd: 1, created_at: lastMonth },
+        ],
+      }),
+      NOW,
+    );
+    expect(stats.skuThisMonth).toBe(1);
+    expect(stats.costThisMonth).toBe(10000 + 5000 + 17900);
+    expect(stats.costAllTime).toBe(10000 + 5000 + 7000 + 17900 * 2);
+  });
+
+  it("breaks the month's cost down by feature, biggest first", () => {
+    const stats = computeStats(
+      data({
+        sets: [set({ total_cost: 1000, video_cost: 30000 })],
+        costLogs: [
+          { feature: "nano_banana_combo_photo", cost_usd: 1, created_at: thisMonth },
+          { feature: "fitur_baru", cost_usd: 0.01, created_at: thisMonth },
+        ],
+      }),
+      NOW,
+    );
+    expect(stats.breakdown.map((b) => b.label)).toEqual([
+      "Video (Generate/History)",
+      "Foto Gabungan Produk AI (Content Studio)",
+      "Foto produk (Generate/History)",
+      "fitur_baru",
+    ]);
+  });
+
+  it("lists failed sets, failed videos and failed posts", () => {
+    const stats = computeStats(
+      data({
+        sets: [
+          set({ status: "failed" }),
+          set({ id: "s2", status: "partial", product_kode: null, sampel_nomor: "SMP-3" }),
+          set({ id: "s3", video_status: "failed", created_at: lastMonth }),
+        ],
+        posts: [{ id: "p1", product_kode: "D-09", status: "failed", created_at: thisMonth }],
+      }),
+      NOW,
+    );
+    expect(stats.attention.map((a) => `${a.label}|${a.sub}`)).toEqual([
+      "Set D-01-OSK|Generate foto gagal",
+      "Set SMP-3|Sebagian foto gagal",
+      "Video D-01-OSK|Generate video gagal",
+      "Konten D-09|Generate/publish konten gagal",
+    ]);
+  });
+
+  it("merges recent sets and posts, newest first, six at most", () => {
+    const sets = Array.from({ length: 5 }, (_, i) =>
+      set({ id: `s${i}`, created_at: new Date(2026, 11, 1 + i).toISOString() }),
+    );
+    const posts = [
+      {
+        id: "p1",
+        product_kode: "D-09",
+        status: "draft",
+        created_at: new Date(2026, 11, 10).toISOString(),
+      },
+      { id: "p2", product_kode: "D-08", status: "published", created_at: lastMonth },
+    ];
+    const { recent } = computeStats(data({ sets, posts }), NOW);
+    expect(recent).toHaveLength(6);
+    expect(recent[0]).toMatchObject({
+      key: "post-p1",
+      kind: "content",
+      sub: "Draft",
+      tone: "muted",
+    });
+    expect(recent[1]).toMatchObject({
+      kind: "generate",
+      label: "Set foto D-01-OSK",
+      tone: "success",
+    });
+    expect(recent.at(-1).key).toBe("set-s0");
+    expect(recent.some((r) => r.key === "post-p2")).toBe(false);
+  });
+
+  it("returns an empty month when nothing happened", () => {
+    const stats = computeStats(data({ activeModels: 4 }), NOW);
+    expect(stats).toMatchObject({
+      costThisMonth: 0,
+      breakdown: [],
+      attention: [],
+      recent: [],
+      activeModels: 4,
+    });
+  });
+});
