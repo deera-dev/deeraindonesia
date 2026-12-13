@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { renderHook, render, fireEvent } from "@testing-library/react";
 import { useBackButtonClose } from "./useBackButtonClose";
 
 // `history.back()` di jsdom bersifat async (popstate-nya tidak langsung
@@ -60,9 +61,13 @@ describe("useBackButtonClose", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("saat ditutup BUKAN lewat back (unmount biasa, entry kita masih current), history.back dipanggil sekali supaya back selanjutnya tidak jadi no-op", () => {
+  it("saat ditutup BUKAN lewat back (unmount biasa, entry kita masih current), history.back dipanggil sekali supaya back selanjutnya tidak jadi no-op", async () => {
     const { unmount } = renderHook(() => useBackButtonClose(true, vi.fn()));
     unmount();
+    // Pengecekan "apakah entry kita masih current" ditunda ke microtask
+    // (lihat useBackButtonClose.js) supaya modal lain yg mount di commit
+    // React yg sama kebagian push duluan — jadi di sini kita tunggu 1 tick.
+    await Promise.resolve();
     expect(backSpy).toHaveBeenCalledTimes(1);
   });
 
@@ -81,7 +86,7 @@ describe("useBackButtonClose", () => {
     expect(backSpy).not.toHaveBeenCalled();
   });
 
-  it("BUG: modal anak (nested) ditutup BUKAN lewat back (mis. onSelect di picker) TIDAK membuat modal induk yang masih terbuka ikut tertutup", () => {
+  it("BUG: modal anak (nested) ditutup BUKAN lewat back (mis. onSelect di picker) TIDAK membuat modal induk yang masih terbuka ikut tertutup", async () => {
     const onCloseParent = vi.fn();
     const onCloseChild = vi.fn();
 
@@ -92,6 +97,7 @@ describe("useBackButtonClose", () => {
 
     // Anak ditutup via aksi non-back (mis. memilih item) -> unmount biasa.
     unmountChild();
+    await Promise.resolve();
     expect(backSpy).toHaveBeenCalledTimes(1);
 
     // Simulasikan efek asinkron dari history.back() milik si anak itu:
@@ -103,7 +109,7 @@ describe("useBackButtonClose", () => {
     expect(onCloseChild).not.toHaveBeenCalled();
   });
 
-  it("BUG: kalau penutupan modal JUGA memicu push history lain (mis. navigasi <Link>) sebelum unmount, cleanup TIDAK memanggil history.back (tidak membatalkan navigasi itu)", () => {
+  it("BUG: kalau penutupan modal JUGA memicu push history lain (mis. navigasi <Link>) sebelum unmount, cleanup TIDAK memanggil history.back (tidak membatalkan navigasi itu)", async () => {
     const onClose = vi.fn();
     const { unmount } = renderHook(() => useBackButtonClose(true, onClose));
 
@@ -111,8 +117,43 @@ describe("useBackButtonClose", () => {
     window.history.pushState({ someOtherRoute: true }, "");
 
     unmount();
+    await Promise.resolve();
 
     expect(backSpy).not.toHaveBeenCalled();
+  });
+
+  it("BUG: modal ditutup BARENGAN modal lain dibuka di commit React yang SAMA (mis. tombol Edit yg manggil onClose() lalu onEdit() sekaligus) tidak ikut menutup modal baru itu", async () => {
+    const onCloseDetail = vi.fn();
+    const onCloseForm = vi.fn();
+
+    function DetailModal() {
+      useBackButtonClose(true, onCloseDetail);
+      return null;
+    }
+    function FormModal() {
+      useBackButtonClose(true, onCloseForm);
+      return null;
+    }
+    function Harness() {
+      const [mode, setMode] = useState("detail");
+      return (
+        <div>
+          {mode === "detail" && <DetailModal />}
+          {mode === "form" && <FormModal />}
+          <button onClick={() => setMode("form")}>Edit Produk</button>
+        </div>
+      );
+    }
+
+    const { getByText } = render(<Harness />);
+    // Tombol "Edit Produk" di ProductDetailModal manggil onClose() lalu
+    // onEdit() sekaligus dalam 1 handler -> DetailModal unmount, FormModal
+    // mount, dalam commit React yg SAMA.
+    fireEvent.click(getByText("Edit Produk"));
+    await Promise.resolve();
+
+    expect(onCloseForm).not.toHaveBeenCalled();
+    expect(onCloseDetail).not.toHaveBeenCalled();
   });
 
   it("selalu memanggil versi onClose terbaru (ref), bukan closure lama", () => {
