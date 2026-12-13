@@ -9,6 +9,10 @@ import {
   groupCardsByKodeSizeWarna,
   groupRowsByKode,
   calcTotalUpahKirim,
+  calcTotalBersihKirim,
+  calcKasbonOutstandingByVendor,
+  isKirimDibayar,
+  splitGroupsByStatus,
   buildSuratJalanCmtName,
 } from "./utils";
 
@@ -183,6 +187,35 @@ describe("groupKirimByNo", () => {
     const groups = groupKirimByNo(rows);
     expect(groups.map((g) => g.kirimNo)).toEqual(["CMT-1", "CMT-2"]);
   });
+
+  it("gajiCmtId diambil dari baris mana pun yang terisi", () => {
+    const rows = [
+      { id: "r1", kirim_no: "CMT-1", status: "selesai", gaji_cmt_id: null },
+      { id: "r2", kirim_no: "CMT-1", status: "selesai", gaji_cmt_id: "gc-1" },
+    ];
+    expect(groupKirimByNo(rows)[0].gajiCmtId).toBe("gc-1");
+  });
+
+  it("dibayarLangsung true hanya kalau SEMUA baris non-batal sudah dibayar_langsung", () => {
+    const semuaDibayar = [
+      { id: "r1", kirim_no: "CMT-1", status: "selesai", dibayar_langsung: true },
+      { id: "r2", kirim_no: "CMT-1", status: "selesai", dibayar_langsung: true },
+    ];
+    expect(groupKirimByNo(semuaDibayar)[0].dibayarLangsung).toBe(true);
+
+    const campur = [
+      { id: "r1", kirim_no: "CMT-2", status: "selesai", dibayar_langsung: true },
+      { id: "r2", kirim_no: "CMT-2", status: "selesai", dibayar_langsung: false },
+    ];
+    expect(groupKirimByNo(campur)[0].dibayarLangsung).toBe(false);
+
+    // baris 'batal' diabaikan dari pengecekan -- tidak ikut digaji.
+    const adaBatal = [
+      { id: "r1", kirim_no: "CMT-3", status: "selesai", dibayar_langsung: true },
+      { id: "r2", kirim_no: "CMT-3", status: "batal", dibayar_langsung: false },
+    ];
+    expect(groupKirimByNo(adaBatal)[0].dibayarLangsung).toBe(true);
+  });
 });
 
 describe("calcTotalUpahSetoranFull", () => {
@@ -270,5 +303,101 @@ describe("calcTotalUpahKirim", () => {
   it("rows kosong/undefined -> 0, tidak crash", () => {
     expect(calcTotalUpahKirim({ hargaUpah: 7000, rows: [] })).toBe(0);
     expect(calcTotalUpahKirim({ hargaUpah: 7000 })).toBe(0);
+  });
+});
+
+describe("calcTotalBersihKirim", () => {
+  const group = { hargaUpah: 7000, rows: [{ qty: 10, qty_setor: null }] };
+
+  it("tanpa kasbon outstanding -> totalBersih = totalModal", () => {
+    expect(calcTotalBersihKirim(group, 0)).toEqual({
+      totalModal: 70000,
+      kasbonDipakai: 0,
+      totalBersih: 70000,
+    });
+  });
+
+  it("kasbon outstanding lebih kecil dari totalModal -> dipotong penuh", () => {
+    expect(calcTotalBersihKirim(group, 20000)).toEqual({
+      totalModal: 70000,
+      kasbonDipakai: 20000,
+      totalBersih: 50000,
+    });
+  });
+
+  it("kasbon outstanding lebih besar dari totalModal -> dipotong maksimal sebesar totalModal, tidak sampai minus", () => {
+    expect(calcTotalBersihKirim(group, 999999)).toEqual({
+      totalModal: 70000,
+      kasbonDipakai: 70000,
+      totalBersih: 0,
+    });
+  });
+
+  it("kasbon outstanding diabaikan kalau default (tidak dikirim)", () => {
+    expect(calcTotalBersihKirim(group)).toEqual({
+      totalModal: 70000,
+      kasbonDipakai: 0,
+      totalBersih: 70000,
+    });
+  });
+});
+
+describe("calcKasbonOutstandingByVendor", () => {
+  it("kosong -> {}", () => {
+    expect(calcKasbonOutstandingByVendor([])).toEqual({});
+    expect(calcKasbonOutstandingByVendor(undefined)).toEqual({});
+  });
+
+  it("jumlahkan sisa per vendor, lewati yang sudah lunas", () => {
+    const rows = [
+      { nama_vendor: "Pak Erik", sisa: 100000, status: "belum" },
+      { nama_vendor: "Pak Erik", sisa: 50000, status: "belum" },
+      { nama_vendor: "Pak Erik", sisa: 0, status: "lunas" },
+      { nama_vendor: "Pak Wiwit", sisa: 200000, status: "belum" },
+    ];
+    expect(calcKasbonOutstandingByVendor(rows)).toEqual({
+      "Pak Erik": 150000,
+      "Pak Wiwit": 200000,
+    });
+  });
+});
+
+describe("isKirimDibayar", () => {
+  it("dibayarLangsung true -> dianggap dibayar, tanpa perlu cek finalizedGajiCmtIds", () => {
+    expect(isKirimDibayar({ dibayarLangsung: true, gajiCmtId: null }, new Set())).toBe(true);
+  });
+
+  it("gajiCmtId ada tapi gajian-nya BELUM final -> belum dianggap dibayar", () => {
+    expect(isKirimDibayar({ dibayarLangsung: false, gajiCmtId: "gc-1" }, new Set())).toBe(false);
+  });
+
+  it("gajiCmtId ada dan gajian-nya SUDAH final -> dianggap dibayar", () => {
+    expect(isKirimDibayar({ dibayarLangsung: false, gajiCmtId: "gc-1" }, new Set(["gc-1"]))).toBe(
+      true,
+    );
+  });
+
+  it("tidak ada gajiCmtId & tidak dibayarLangsung -> belum dibayar", () => {
+    expect(isKirimDibayar({ dibayarLangsung: false, gajiCmtId: null }, new Set())).toBe(false);
+  });
+});
+
+describe("splitGroupsByStatus", () => {
+  it("kosong -> dua array kosong", () => {
+    expect(splitGroupsByStatus([])).toEqual({ aktif: [], riwayat: [] });
+    expect(splitGroupsByStatus(undefined)).toEqual({ aktif: [], riwayat: [] });
+  });
+
+  it("dikirim/setor -> aktif; selesai/batal -> riwayat, urutan dipertahankan", () => {
+    const groups = [
+      { kirimNo: "CMT-1", status: "dikirim" },
+      { kirimNo: "CMT-2", status: "setor" },
+      { kirimNo: "CMT-3", status: "selesai" },
+      { kirimNo: "CMT-4", status: "batal" },
+    ];
+    expect(splitGroupsByStatus(groups)).toEqual({
+      aktif: [groups[0], groups[1]],
+      riwayat: [groups[2], groups[3]],
+    });
   });
 });

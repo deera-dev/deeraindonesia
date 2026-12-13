@@ -3,12 +3,17 @@ import {
   useBatalKirimCmtJahitMutation,
   useCmtFullKirimQuery,
   useCmtJahitKirimQuery,
+  useCmtKasbonQuery,
   useCmtSetoranFullQuery,
   useCreateCmtFullKirimMutation,
+  useCreateCmtKasbonMutation,
   useCreateKirimCmtJahitMutation,
   useCreateSetoranFullMutation,
   useDeleteCmtFullKirimMutation,
+  useDeleteCmtKasbonMutation,
+  useGajiCmtFinalizedQuery,
   useSetorKirimCmtJahitMutation,
+  useTandaiCmtJahitDibayarLangsungMutation,
   useUpdateHargaUpahKirimMutation,
   useUpdateQtyKirimCmtJahitMutation,
 } from "./queries";
@@ -71,4 +76,29 @@ export function useCreateCmtFullKirim() {
 export function useDeleteCmtFullKirim() {
   const { mutateAsync } = useDeleteCmtFullKirimMutation();
   return (id) => mutateAsync(id);
+}
+
+export function useCmtKasbon() {
+  const { data, isLoading } = useCmtKasbonQuery();
+  return { rows: data ?? [], loading: isLoading };
+}
+
+export function useCreateCmtKasbon() {
+  const { mutateAsync, isPending } = useCreateCmtKasbonMutation();
+  return { createKasbon: (params) => mutateAsync(params), creating: isPending };
+}
+
+export function useDeleteCmtKasbon() {
+  const { mutateAsync } = useDeleteCmtKasbonMutation();
+  return (id) => mutateAsync(id);
+}
+
+export function useGajiCmtFinalizedIds() {
+  const { data } = useGajiCmtFinalizedQuery();
+  return new Set(data ?? []);
+}
+
+export function useTandaiCmtJahitDibayarLangsung() {
+  const { mutateAsync, isPending } = useTandaiCmtJahitDibayarLangsungMutation();
+  return { tandaiDibayar: (params) => mutateAsync(params), submitting: isPending };
 }

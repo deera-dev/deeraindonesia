@@ -2,14 +2,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   batalKirimCmtJahit,
   createCmtFullKirim,
+  createCmtKasbon,
   createKirimCmtJahit,
   createSetoranFull,
   deleteCmtFullKirim,
+  deleteCmtKasbon,
   fetchAvailablePotonganByKode,
   fetchCmtFullKirim,
   fetchCmtJahitKirim,
+  fetchCmtKasbon,
   fetchCmtSetoranFull,
+  fetchGajiCmtFinalizedIds,
   setorKirimCmtJahit,
+  tandaiCmtJahitDibayarLangsung,
   updateHargaUpahKirim,
   updateQtyKirimCmtJahitRows,
 } from "./api";
@@ -17,6 +22,8 @@ import {
 export const cmtJahitKirimKeys = { all: ["cmt-jahit-kirim"] };
 export const cmtSetoranFullKeys = { all: ["cmt-setoran-full"] };
 export const cmtFullKirimKeys = { all: ["cmt-full-kirim"] };
+export const cmtKasbonKeys = { all: ["cmt-kasbon"] };
+export const gajiCmtFinalizedKeys = { all: ["cmt-gaji-cmt-finalized"] };
 
 export function useCmtJahitKirimQuery() {
   return useQuery({ queryKey: cmtJahitKirimKeys.all, queryFn: fetchCmtJahitKirim });
@@ -95,5 +102,40 @@ export function useDeleteCmtFullKirimMutation() {
   return useMutation({
     mutationFn: deleteCmtFullKirim,
     onSuccess: () => qc.invalidateQueries({ queryKey: cmtFullKirimKeys.all }),
+  });
+}
+
+export function useCmtKasbonQuery() {
+  return useQuery({ queryKey: cmtKasbonKeys.all, queryFn: fetchCmtKasbon });
+}
+
+export function useCreateCmtKasbonMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: createCmtKasbon,
+    onSuccess: () => qc.invalidateQueries({ queryKey: cmtKasbonKeys.all }),
+  });
+}
+
+export function useDeleteCmtKasbonMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: deleteCmtKasbon,
+    onSuccess: () => qc.invalidateQueries({ queryKey: cmtKasbonKeys.all }),
+  });
+}
+
+export function useGajiCmtFinalizedQuery() {
+  return useQuery({ queryKey: gajiCmtFinalizedKeys.all, queryFn: fetchGajiCmtFinalizedIds });
+}
+
+export function useTandaiCmtJahitDibayarLangsungMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: tandaiCmtJahitDibayarLangsung,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: cmtJahitKirimKeys.all });
+      qc.invalidateQueries({ queryKey: cmtKasbonKeys.all });
+    },
   });
 }

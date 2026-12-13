@@ -1,20 +1,38 @@
 import { useMemo, useState } from "react";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useBatalKirimCmtJahit, useCmtJahitKirim } from "../hooks";
-import { groupKirimByNo } from "../utils";
+import {
+  useBatalKirimCmtJahit,
+  useCmtJahitKirim,
+  useCmtKasbon,
+  useGajiCmtFinalizedIds,
+} from "../hooks";
+import {
+  calcKasbonOutstandingByVendor,
+  groupKirimByNo,
+  isKirimDibayar,
+  splitGroupsByStatus,
+} from "../utils";
 import CmtJahitCard from "./CmtJahitCard";
+import KasbonVendorSection from "./KasbonVendorSection";
 import KirimForm from "./KirimForm";
 import SetorModal from "./SetorModal";
 import SuratJalanCmtModal from "./SuratJalanCmtModal";
+import TandaiDibayarModal from "./TandaiDibayarModal";
 
 export default function CmtJahitTab() {
   const { rows, loading } = useCmtJahitKirim();
+  const { rows: kasbonRows } = useCmtKasbon();
+  const finalizedGajiCmtIds = useGajiCmtFinalizedIds();
   const batalKirim = useBatalKirimCmtJahit();
   const [showForm, setShowForm] = useState(false);
   const [setorTarget, setSetorTarget] = useState(null);
   const [suratJalanTarget, setSuratJalanTarget] = useState(null);
+  const [dibayarTarget, setDibayarTarget] = useState(null);
+  const [showRiwayat, setShowRiwayat] = useState(false);
 
   const groups = useMemo(() => groupKirimByNo(rows), [rows]);
+  const kasbonOutstandingByVendor = useMemo(() => calcKasbonOutstandingByVendor(kasbonRows), [kasbonRows]);
+  const { aktif, riwayat } = useMemo(() => splitGroupsByStatus(groups), [groups]);
 
   async function handleBatal(group) {
     if (!confirm(`Batalkan pengiriman ${group.kirimNo} ke ${group.namaVendor}?`)) return;
@@ -39,21 +57,68 @@ export default function CmtJahitTab() {
         + Kirim Potongan ke CMT
       </button>
 
+      <KasbonVendorSection />
+
       {loading ? (
         <p className="text-sm text-skin-text3 text-center py-8">Memuat...</p>
       ) : groups.length === 0 ? (
         <p className="text-sm text-skin-text3 text-center py-8">Belum ada pengiriman ke CMT.</p>
       ) : (
-        <div className="space-y-3">
-          {groups.map((g) => (
-            <CmtJahitCard
-              key={g.kirimNo}
-              group={g}
-              onSetor={setSetorTarget}
-              onBatal={handleBatal}
-              onSuratJalan={setSuratJalanTarget}
-            />
-          ))}
+        <div className="space-y-4">
+          <div className="space-y-3">
+            {aktif.length === 0 ? (
+              <p className="text-sm text-skin-text3 text-center py-4">Tidak ada pengiriman aktif.</p>
+            ) : (
+              aktif.map((g) => (
+                <CmtJahitCard
+                  key={g.kirimNo}
+                  group={g}
+                  onSetor={setSetorTarget}
+                  onBatal={handleBatal}
+                  onSuratJalan={setSuratJalanTarget}
+                  onTandaiDibayar={setDibayarTarget}
+                  kasbonOutstanding={kasbonOutstandingByVendor[g.namaVendor] ?? 0}
+                  dibayar={isKirimDibayar(g, finalizedGajiCmtIds)}
+                />
+              ))
+            )}
+          </div>
+
+          {riwayat.length > 0 && (
+            <div className="border-t border-skin-bdr-lt pt-3">
+              <button
+                type="button"
+                onClick={() => setShowRiwayat((v) => !v)}
+                className="w-full flex items-center justify-between mb-3"
+              >
+                <span className="text-xs text-skin-text3 uppercase tracking-[0.12em] font-semibold">
+                  Riwayat (Selesai & Dibatalkan) · {riwayat.length}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={`text-skin-text3 text-[10px] transition-transform ${showRiwayat ? "rotate-180" : ""}`}
+                >
+                  ▾
+                </span>
+              </button>
+              {showRiwayat && (
+                <div className="space-y-3">
+                  {riwayat.map((g) => (
+                    <CmtJahitCard
+                      key={g.kirimNo}
+                      group={g}
+                      onSetor={setSetorTarget}
+                      onBatal={handleBatal}
+                      onSuratJalan={setSuratJalanTarget}
+                      onTandaiDibayar={setDibayarTarget}
+                      kasbonOutstanding={kasbonOutstandingByVendor[g.namaVendor] ?? 0}
+                      dibayar={isKirimDibayar(g, finalizedGajiCmtIds)}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -61,6 +126,15 @@ export default function CmtJahitTab() {
       {setorTarget && <SetorModal group={setorTarget} onClose={() => setSetorTarget(null)} />}
       {suratJalanTarget && (
         <SuratJalanCmtModal group={suratJalanTarget} onClose={() => setSuratJalanTarget(null)} />
+      )}
+      {dibayarTarget && (
+        <TandaiDibayarModal
+          group={dibayarTarget.group}
+          totalModal={dibayarTarget.totalModal}
+          kasbonDipakai={dibayarTarget.kasbonDipakai}
+          totalBersih={dibayarTarget.totalBersih}
+          onClose={() => setDibayarTarget(null)}
+        />
       )}
     </div>
   );
