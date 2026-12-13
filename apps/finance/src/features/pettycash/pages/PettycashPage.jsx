@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { localDateStr } from "@deera/shared/lib/bepUtils";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { fmtRp, fmtTanggalPendek } from "../../../shared/lib/format";
 import { useDeletePettycash, usePettycashAll } from "../hooks";
@@ -11,7 +12,7 @@ export default function PettycashPage() {
   const [editTarget, setEditTarget] = useState(null);
   const [showShare, setShowShare] = useState(false);
   const [filterJenis, setFilterJenis] = useState("semua");
-  const [filterBulan, setFilterBulan] = useState(() => new Date().toISOString().slice(0, 7));
+  const [filterBulan, setFilterBulan] = useState(() => localDateStr().slice(0, 7));
 
   const { rows, saldo, loading, loadError } = usePettycashAll();
   const deletePettycash = useDeletePettycash();

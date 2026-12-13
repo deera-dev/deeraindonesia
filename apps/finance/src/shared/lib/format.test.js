@@ -4,6 +4,7 @@ import {
   getSabtu, getSenin,
   inputCls, labelCls,
 } from "./format";
+import { setWibClock, restoreClock, JAM_3_PAGI_WIB_SABTU } from "../../../../../test/helpers/wibClock";
 
 describe("fmtRp", () => {
   it("formats number as Rp", () => {
@@ -88,5 +89,18 @@ describe("CSS class constants", () => {
   it("labelCls is a non-empty string", () => {
     expect(typeof labelCls).toBe("string");
     expect(labelCls.length).toBeGreaterThan(0);
+  });
+});
+
+describe("getSabtu / getSenin — tanggal lokal (WIB)", () => {
+  beforeEach(() => setWibClock(JAM_3_PAGI_WIB_SABTU));
+  afterEach(() => restoreClock());
+
+  it("Sabtu jam 03.00 WIB: getSabtu = hari ini, bukan Jumat", () => {
+    expect(getSabtu()).toBe("2026-12-12");
+  });
+
+  it("Sabtu jam 03.00 WIB: getSenin = Senin minggu ini", () => {
+    expect(getSenin()).toBe("2026-12-07");
   });
 });

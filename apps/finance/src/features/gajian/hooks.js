@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef } from "react";
+import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { useRingkasanDraftStore } from "./store";
 import { useApplyKasbonDeduction, useKasbonBelumLunasByKaryawanIds } from "../kasbon/hooks";
 import { useFinanceConfig } from "../pengaturan/hooks";
@@ -128,14 +129,14 @@ export function useFinalizeGajian() {
       if (!kb) continue;
       await applyKasbonDeduction(kb, {
         jumlah: ded.jumlah,
-        tanggal: new Date().toISOString().slice(0, 10),
+        tanggal: localDateStr(),
         keterangan: `Potongan gajian ${gajian.tanggal_sabtu}`,
       });
     }
     if (Number(pettycash) > 0) {
       await savePettycash(
         {
-          tanggal: new Date().toISOString().slice(0, 10),
+          tanggal: localDateStr(),
           jenis: "isi",
           kategori: "Lainnya",
           keterangan: `Reimburse Uang Denny & Wulan - Gajian ${gajian.tanggal_sabtu}`,

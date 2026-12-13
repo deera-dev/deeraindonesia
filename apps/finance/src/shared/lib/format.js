@@ -1,3 +1,5 @@
+import { localDateStr } from "@deera/shared/lib/bepUtils";
+
 
 
 export function fmtRp(value) {
@@ -29,7 +31,7 @@ export function getSabtu(date = new Date()) {
   const day = d.getDay();
   const diff = (6 - day + 7) % 7;
   d.setDate(d.getDate() + diff);
-  return d.toISOString().slice(0, 10);
+  return localDateStr(d);
 }
 
 export function getSenin(date = new Date()) {
@@ -37,7 +39,7 @@ export function getSenin(date = new Date()) {
   const day = d.getDay();
   const diff = day === 0 ? -6 : 1 - day;
   d.setDate(d.getDate() + diff);
-  return d.toISOString().slice(0, 10);
+  return localDateStr(d);
 }
 
 
