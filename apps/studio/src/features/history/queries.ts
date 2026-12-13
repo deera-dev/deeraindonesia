@@ -1,15 +1,47 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { fetchGenerationSets } from "./api";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  fetchGenerationSets,
+  publishGenerationSet,
+  searchTransferTargets,
+  transferGenerationSet,
+} from "./api";
 
 export const historyKeys = {
   all: ["generation-sets"] as const,
   list: (search: string, page: number) => ["generation-sets", "list", search, page] as const,
+  transferTargets: (search: string, excludeKode: string | null) =>
+    ["transfer-targets", search, excludeKode] as const,
 };
 
 export function useGenerationSetsQuery(search: string, page: number) {
   return useQuery({
     queryKey: historyKeys.list(search, page),
     queryFn: () => fetchGenerationSets({ search, page }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function usePublishSetMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: publishGenerationSet,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: historyKeys.all }),
+  });
+}
+
+export function useTransferSetMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: transferGenerationSet,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: historyKeys.all }),
+  });
+}
+
+export function useTransferTargetsQuery(search: string, excludeKode: string | null) {
+  return useQuery({
+    queryKey: historyKeys.transferTargets(search, excludeKode),
+    queryFn: () => searchTransferTargets(search, excludeKode),
+    enabled: search.trim().length > 0,
     placeholderData: keepPreviousData,
   });
 }

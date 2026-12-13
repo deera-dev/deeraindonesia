@@ -14,7 +14,13 @@ vi.mock("@tanstack/react-router", () => ({
 const mockUseGenerationSets = vi.fn();
 vi.mock("../hooks", async (importOriginal) => {
   const actual = await importOriginal();
-  return { ...actual, useGenerationSets: (...args) => mockUseGenerationSets(...args) };
+  return {
+    ...actual,
+    useGenerationSets: (...args) => mockUseGenerationSets(...args),
+    usePublishSet: () => ({ publish: vi.fn(), publishing: false }),
+    useTransferSet: () => ({ transfer: vi.fn(), transferring: false }),
+    useTransferTargets: () => ({ targets: [], searching: false, error: null }),
+  };
 });
 
 import HistoryPage from "./HistoryPage";

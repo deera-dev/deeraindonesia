@@ -1,6 +1,17 @@
 import { supabase } from "@deera/shared/lib/supabase";
-import { type GenerationSetPage, generationSetsResponseSchema } from "./schema";
-import { PAGE_SIZE, sanitizeSearch } from "./utils";
+import { invokeAction } from "../../shared/lib/edgeFunction";
+import {
+  type GenerationSetPage,
+  generationSetsResponseSchema,
+  type PublishImageIds,
+  type PublishResult,
+  publishResultSchema,
+  type TransferResult,
+  type TransferTarget,
+  transferResultSchema,
+  transferTargetsResponseSchema,
+} from "./schema";
+import { PAGE_SIZE, sanitizeSearch, TRANSFER_SEARCH_LIMIT } from "./utils";
 
 const SET_COLUMNS =
   "id, product_kode, sampel_nomor, status, total_cost, video_cost, published_at, created_at, ai_generations(id, image_role, status, output_image_url, output_thumb_url, error_message, variant_warna, video_status, video_url, created_at)";
@@ -21,4 +32,49 @@ export async function fetchGenerationSets(params: {
   const { data, error, count } = await query.range(from, from + PAGE_SIZE - 1);
   if (error) throw error;
   return { sets: generationSetsResponseSchema.parse(data ?? []), total: count ?? 0 };
+}
+
+export function publishGenerationSet(input: {
+  generationSetId: string;
+  imageIds: PublishImageIds;
+}): Promise<PublishResult> {
+  return invokeAction(
+    "studio-publish",
+    "publish",
+    input,
+    publishResultSchema,
+    "Publish ke katalog gagal. Coba lagi.",
+  );
+}
+
+export function transferGenerationSet(input: {
+  generationSetId: string;
+  newKode: string;
+}): Promise<TransferResult> {
+  return invokeAction(
+    "studio-publish",
+    "transfer",
+    input,
+    transferResultSchema,
+    "Gagal memindahkan set ke produk lain. Coba lagi.",
+  );
+}
+
+export async function searchTransferTargets(
+  search: string,
+  excludeKode: string | null,
+): Promise<TransferTarget[]> {
+  const term = sanitizeSearch(search);
+  if (!term) return [];
+  const { data, error } = await supabase
+    .from("products")
+    .select("kode, nama")
+    .or(`kode.ilike.%${term}%,nama.ilike.%${term}%`)
+    .order("kode")
+    .limit(TRANSFER_SEARCH_LIMIT + 1);
+  if (error) throw error;
+  return transferTargetsResponseSchema
+    .parse(data ?? [])
+    .filter((p) => p.kode !== excludeKode)
+    .slice(0, TRANSFER_SEARCH_LIMIT);
 }
