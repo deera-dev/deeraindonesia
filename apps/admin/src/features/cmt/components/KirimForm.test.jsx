@@ -16,7 +16,11 @@ vi.mock("@deera/shared/features/products/hooks", () => ({
 
 const mockCreateKirim = vi.fn();
 const mockFetchPotongan = vi.fn();
+const mockSaveVendor = vi.fn(() => Promise.resolve());
+let mockVendors = [];
 vi.mock("../hooks", () => ({
+  useCmtVendors: () => ({ vendors: mockVendors, loading: false }),
+  useSaveCmtVendor: () => ({ saveVendor: mockSaveVendor, saving: false }),
   useCreateKirimCmtJahit: () => ({ createKirim: mockCreateKirim, creating: false }),
   useAvailablePotongan: () => ({ fetchPotongan: mockFetchPotongan, fetching: false }),
 }));
@@ -96,6 +100,27 @@ describe("KirimForm", () => {
     expect(args.user).toEqual({ email: "a@b.com" });
     expect(mockToast.success).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("vendor lama dipilih (beda huruf besar) -> nama vendor tersimpan dipakai, lokasi ikut disimpan", async () => {
+    mockVendors = [{ nama: "Pak Ebot", lokasi: "Cideng" }];
+    const onClose = vi.fn();
+    render(<KirimForm onClose={onClose} />);
+    await pickKode();
+    await screen.findByText(/Midi · HITAM — 10 pcs/);
+
+    fireEvent.change(screen.getByText("Nama Vendor *").nextSibling, {
+      target: { value: "pak ebot" },
+    });
+    fireEvent.change(screen.getByText("Tgl Kirim *").nextSibling, {
+      target: { value: "2026-11-18" },
+    });
+    fireEvent.click(screen.getByText("Kirim"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(mockCreateKirim.mock.calls[0][0].namaVendor).toBe("Pak Ebot");
+    expect(mockSaveVendor).toHaveBeenCalledWith({ nama: "Pak Ebot", lokasi: "Cideng" });
+    mockVendors = [];
   });
 
   it("belum pilih kode sama sekali -> submit toast.error, tidak memanggil createKirim", () => {

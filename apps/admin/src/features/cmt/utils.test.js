@@ -16,6 +16,8 @@ import {
   isKirimDibayar,
   splitGroupsByStatus,
   buildSuratJalanCmtName,
+  mergeCmtVendors,
+  findCmtVendor,
 } from "./utils";
 
 describe("newSetoranFullItem / newBahanItem", () => {
@@ -530,5 +532,38 @@ describe("buildInvoiceCmt", () => {
     );
     expect(inv.adaPerkiraan).toBe(false);
     expect(inv.totalModal).toBe(234000);
+  });
+});
+
+describe("mergeCmtVendors", () => {
+  it("gabung vendor tersimpan + nama lama, tanpa duplikat (abaikan huruf besar/spasi), urut nama", () => {
+    const result = mergeCmtVendors(
+      [{ nama: "Pak Ebot", lokasi: "Cideng" }],
+      ["pak ebot ", "Bu Ani", "", null, "Bu Ani"],
+    );
+    expect(result).toEqual([
+      { nama: "Bu Ani", lokasi: null },
+      { nama: "Pak Ebot", lokasi: "Cideng" },
+    ]);
+  });
+
+  it("input kosong/null -> array kosong", () => {
+    expect(mergeCmtVendors(null, undefined)).toEqual([]);
+  });
+
+  it("lokasi kosong jadi null", () => {
+    expect(mergeCmtVendors([{ nama: "A", lokasi: "" }], [])).toEqual([{ nama: "A", lokasi: null }]);
+  });
+});
+
+describe("findCmtVendor", () => {
+  const vendors = [{ nama: "Pak Ebot", lokasi: "Cideng" }];
+  it("cocok tanpa peduli huruf besar & spasi", () => {
+    expect(findCmtVendor(vendors, "  PAK EBOT ")).toEqual(vendors[0]);
+  });
+  it("tidak ketemu / nama kosong -> null", () => {
+    expect(findCmtVendor(vendors, "Bu Ani")).toBeNull();
+    expect(findCmtVendor(vendors, "")).toBeNull();
+    expect(findCmtVendor(null, "Pak Ebot")).toBeNull();
   });
 });

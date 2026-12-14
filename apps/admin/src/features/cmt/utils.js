@@ -234,3 +234,28 @@ export function buildInvoiceCmt(group, kasbonRows = [], { dibayar = false } = {}
     tanggalBayar: dibayar ? (group?.dibayarLangsungAt ?? null) : null,
   };
 }
+
+function vendorKey(nama) {
+  return (nama ?? "").trim().toLowerCase();
+}
+
+export function mergeCmtVendors(savedRows, names) {
+  const byKey = new Map();
+  for (const v of savedRows ?? []) {
+    const nama = v.nama?.trim();
+    if (!nama) continue;
+    byKey.set(vendorKey(nama), { nama, lokasi: v.lokasi || null });
+  }
+  for (const n of names ?? []) {
+    const nama = n?.trim();
+    if (!nama || byKey.has(vendorKey(nama))) continue;
+    byKey.set(vendorKey(nama), { nama, lokasi: null });
+  }
+  return [...byKey.values()].sort((a, b) => a.nama.localeCompare(b.nama, "id"));
+}
+
+export function findCmtVendor(vendors, nama) {
+  const key = vendorKey(nama);
+  if (!key) return null;
+  return (vendors ?? []).find((v) => vendorKey(v.nama) === key) ?? null;
+}

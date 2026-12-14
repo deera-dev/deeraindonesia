@@ -1,7 +1,7 @@
 import { supabase } from "@deera/shared/lib/supabase";
 import { displayName } from "@deera/shared/features/auth/api";
 import { logHistory } from "../history/api";
-import { groupCardsByKodeSizeWarna } from "./utils";
+import { groupCardsByKodeSizeWarna, mergeCmtVendors } from "./utils";
 
 export function generateKirimNo() {
   const now = new Date();
@@ -428,7 +428,13 @@ export async function fetchGajiCmtFinalizedIds() {
 // FIFO (tanggal kasbon paling lama duluan) dari totalModal kirim ini,
 // maksimal sebesar totalModal itu sendiri -- sisa kasbon yang lebih besar
 // dari totalModal TETAP tersisa (potongan lanjut di kirim berikutnya).
-export async function tandaiCmtJahitDibayarLangsung({ kirimNo, namaVendor, ids, totalModal, user }) {
+export async function tandaiCmtJahitDibayarLangsung({
+  kirimNo,
+  namaVendor,
+  ids,
+  totalModal,
+  user,
+}) {
   if (!ids?.length) throw new Error("Tidak ada baris untuk ditandai dibayar.");
 
   const { data: kasbonRows, error: kasbonErr } = await supabase
@@ -454,7 +460,10 @@ export async function tandaiCmtJahitDibayarLangsung({ kirimNo, namaVendor, ids, 
       .update({
         sisa: sisaBaru,
         status: sisaBaru === 0 ? "lunas" : "belum",
-        riwayat_potongan: [...(k.riwayat_potongan ?? []), { tanggal: now, jumlah: ambil, kirim_no: kirimNo }],
+        riwayat_potongan: [
+          ...(k.riwayat_potongan ?? []),
+          { tanggal: now, jumlah: ambil, kirim_no: kirimNo },
+        ],
         updated_at: now,
       })
       .eq("id", k.id);
@@ -487,4 +496,64 @@ export async function tandaiCmtJahitDibayarLangsung({ kirimNo, namaVendor, ids, 
   }).catch(() => {});
 
   return { kasbonDipakai, totalBersih };
+}
+
+export async function fetchCmtVendors() {
+  const [saved, ...sources] = await Promise.all([
+    supabase.from("cmt_vendor").select("nama, lokasi"),
+    supabase.from("cmt_jahit_kirim").select("nama_vendor"),
+    supabase.from("cmt_setoran_full").select("nama_vendor"),
+    supabase.from("cmt_full_kirim").select("nama_vendor"),
+    supabase.from("cmt_kasbon").select("nama_vendor"),
+  ]);
+  for (const res of sources) if (res.error) throw res.error;
+  const names = sources.flatMap((res) => (res.data ?? []).map((r) => r.nama_vendor));
+  return mergeCmtVendors(saved.error ? [] : (saved.data ?? []), names);
+}
+
+export async function saveCmtVendor({ nama, lokasi }) {
+  const namaBersih = nama?.trim();
+  if (!namaBersih) return;
+  const now = new Date().toISOString();
+  const { error } =
+    lokasi === undefined
+      ? await supabase
+          .from("cmt_vendor")
+          .upsert({ nama: namaBersih }, { onConflict: "nama", ignoreDuplicates: true })
+      : await supabase
+          .from("cmt_vendor")
+          .upsert(
+            { nama: namaBersih, lokasi: lokasi?.trim() || null, updated_at: now },
+            { onConflict: "nama" },
+          );
+  if (error) throw error;
+}
+
+export async function updateKirimCmtJahit({
+  kirimNo,
+  namaVendor,
+  tanggalKirim,
+  estimasiSelesai,
+  catatan,
+}) {
+  if (!kirimNo) throw new Error("No kirim tidak ada.");
+  if (!namaVendor?.trim()) throw new Error("Nama vendor wajib diisi.");
+  if (!tanggalKirim) throw new Error("Tanggal kirim wajib diisi.");
+  const patch = {
+    nama_vendor: namaVendor.trim(),
+    tanggal_kirim: tanggalKirim,
+    estimasi_selesai: estimasiSelesai || null,
+    catatan: catatan?.trim() || null,
+    updated_at: new Date().toISOString(),
+  };
+  const { error } = await supabase.from("cmt_jahit_kirim").update(patch).eq("kirim_no", kirimNo);
+  if (error) throw error;
+
+  logHistory({
+    action: "cmt-jahit-edit",
+    category: "produksi",
+    kode: kirimNo,
+    nama: `Edit kiriman · ${patch.nama_vendor}`,
+    snapshot: { kirim_no: kirimNo, ...patch },
+  }).catch(() => {});
 }

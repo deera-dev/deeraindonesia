@@ -4,15 +4,18 @@ import {
   useBatalKirimCmtJahit,
   useCmtJahitKirim,
   useCmtKasbon,
+  useCmtVendors,
   useGajiCmtFinalizedIds,
 } from "../hooks";
 import {
   calcKasbonOutstandingByVendor,
+  findCmtVendor,
   groupKirimByNo,
   isKirimDibayar,
   splitGroupsByStatus,
 } from "../utils";
 import CmtJahitCard from "./CmtJahitCard";
+import EditKirimModal from "./EditKirimModal";
 import InvoiceCmtModal from "./InvoiceCmtModal";
 import KasbonVendorSection from "./KasbonVendorSection";
 import KirimForm from "./KirimForm";
@@ -24,11 +27,13 @@ export default function CmtJahitTab() {
   const { rows, loading } = useCmtJahitKirim();
   const { rows: kasbonRows } = useCmtKasbon();
   const finalizedGajiCmtIds = useGajiCmtFinalizedIds();
+  const { vendors } = useCmtVendors();
   const batalKirim = useBatalKirimCmtJahit();
   const [showForm, setShowForm] = useState(false);
   const [setorTarget, setSetorTarget] = useState(null);
   const [suratJalanTarget, setSuratJalanTarget] = useState(null);
   const [invoiceTarget, setInvoiceTarget] = useState(null);
+  const [editTarget, setEditTarget] = useState(null);
   const [dibayarTarget, setDibayarTarget] = useState(null);
   const [showRiwayat, setShowRiwayat] = useState(false);
 
@@ -84,6 +89,8 @@ export default function CmtJahitTab() {
                   onBatal={handleBatal}
                   onSuratJalan={setSuratJalanTarget}
                   onInvoice={setInvoiceTarget}
+                  onEdit={setEditTarget}
+                  lokasiVendor={findCmtVendor(vendors, g.namaVendor)?.lokasi ?? null}
                   onTandaiDibayar={setDibayarTarget}
                   kasbonOutstanding={kasbonOutstandingByVendor[g.namaVendor] ?? 0}
                   dibayar={isKirimDibayar(g, finalizedGajiCmtIds)}
@@ -119,6 +126,8 @@ export default function CmtJahitTab() {
                       onBatal={handleBatal}
                       onSuratJalan={setSuratJalanTarget}
                       onInvoice={setInvoiceTarget}
+                      onEdit={setEditTarget}
+                      lokasiVendor={findCmtVendor(vendors, g.namaVendor)?.lokasi ?? null}
                       onTandaiDibayar={setDibayarTarget}
                       kasbonOutstanding={kasbonOutstandingByVendor[g.namaVendor] ?? 0}
                       dibayar={isKirimDibayar(g, finalizedGajiCmtIds)}
@@ -136,6 +145,7 @@ export default function CmtJahitTab() {
       {suratJalanTarget && (
         <SuratJalanCmtModal group={suratJalanTarget} onClose={() => setSuratJalanTarget(null)} />
       )}
+      {editTarget && <EditKirimModal group={editTarget} onClose={() => setEditTarget(null)} />}
       {invoiceTarget && (
         <InvoiceCmtModal
           group={invoiceTarget}

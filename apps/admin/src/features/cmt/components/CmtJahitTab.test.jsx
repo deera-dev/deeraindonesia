@@ -9,9 +9,11 @@ const mockUseCmtJahitKirim = vi.fn();
 const mockUseCmtKasbon = vi.fn();
 const mockUseGajiCmtFinalizedIds = vi.fn();
 const mockBatalKirim = vi.fn();
+let mockVendors = [];
 vi.mock("../hooks", () => ({
   useCmtJahitKirim: (...a) => mockUseCmtJahitKirim(...a),
   useCmtKasbon: (...a) => mockUseCmtKasbon(...a),
+  useCmtVendors: () => ({ vendors: mockVendors, loading: false }),
   useGajiCmtFinalizedIds: (...a) => mockUseGajiCmtFinalizedIds(...a),
   useBatalKirimCmtJahit: () => mockBatalKirim,
 }));
@@ -23,6 +25,8 @@ vi.mock("./CmtJahitCard", () => ({
     onBatal,
     onSuratJalan,
     onInvoice,
+    onEdit,
+    lokasiVendor,
     onTandaiDibayar,
     kasbonOutstanding,
     dibayar,
@@ -36,6 +40,8 @@ vi.mock("./CmtJahitCard", () => ({
       <button onClick={() => onBatal(group)}>Batalkan</button>
       <button onClick={() => onSuratJalan(group)}>Surat Jalan</button>
       <button onClick={() => onInvoice(group)}>Invoice</button>
+      <button onClick={() => onEdit(group)}>Edit {group.kirimNo}</button>
+      <span data-testid={`lokasi-${group.kirimNo}`}>{lokasiVendor ?? ""}</span>
       <button
         onClick={() =>
           onTandaiDibayar({ group, totalModal: 1000, kasbonDipakai: 0, totalBersih: 1000 })
@@ -67,6 +73,14 @@ vi.mock("./SetorModal", () => ({
 vi.mock("./SuratJalanCmtModal", () => ({
   default: ({ group, onClose }) => (
     <div data-testid="surat-jalan-modal">
+      <span>{group.kirimNo}</span>
+      <button onClick={onClose}>Close</button>
+    </div>
+  ),
+}));
+vi.mock("./EditKirimModal", () => ({
+  default: ({ group, onClose }) => (
+    <div data-testid="edit-kirim-modal">
       <span>{group.kirimNo}</span>
       <button onClick={onClose}>Close</button>
     </div>
@@ -116,6 +130,7 @@ beforeEach(() => {
   mockUseCmtKasbon.mockReturnValue({ rows: [] });
   mockUseGajiCmtFinalizedIds.mockReturnValue(new Set());
   mockBatalKirim.mockResolvedValue(undefined);
+  mockVendors = [];
   vi.stubGlobal(
     "confirm",
     vi.fn(() => true),
@@ -242,5 +257,19 @@ describe("CmtJahitTab", () => {
 
     fireEvent.click(screen.getByText("Close"));
     expect(screen.queryByTestId("invoice-modal")).toBeNull();
+  });
+
+  it("lokasi vendor tersimpan diteruskan ke CmtJahitCard (cocok tanpa beda huruf besar/kecil)", () => {
+    mockVendors = [{ nama: "VENDOR A", lokasi: "Cideng" }];
+    render(<CmtJahitTab />);
+    expect(screen.getByTestId("lokasi-CMT-1")).toHaveTextContent("Cideng");
+  });
+
+  it("klik Edit dari card membuka EditKirimModal, Close menutupnya", () => {
+    render(<CmtJahitTab />);
+    fireEvent.click(screen.getByText("Edit CMT-1"));
+    expect(screen.getByTestId("edit-kirim-modal")).toHaveTextContent("CMT-1");
+    fireEvent.click(screen.getByText("Close"));
+    expect(screen.queryByTestId("edit-kirim-modal")).toBeNull();
   });
 });

@@ -10,7 +10,11 @@ vi.mock("@deera/shared/features/auth/hooks", () => ({
 }));
 
 const mockCreateKirimBahan = vi.fn();
+const mockSaveVendor = vi.fn(() => Promise.resolve());
+let mockVendors = [];
 vi.mock("../hooks", () => ({
+  useCmtVendors: () => ({ vendors: mockVendors, loading: false }),
+  useSaveCmtVendor: () => ({ saveVendor: mockSaveVendor, saving: false }),
   useCreateCmtFullKirim: () => ({ createKirimBahan: mockCreateKirimBahan, creating: false }),
 }));
 
