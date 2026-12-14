@@ -7,6 +7,7 @@ import {
   useCmtVendors,
   useCreateKirimCmtJahit,
   useSaveCmtVendor,
+  useUpahVendor,
 } from "../hooks";
 import { findCmtVendor } from "../utils";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
@@ -29,7 +30,7 @@ export default function KirimForm({ onClose }) {
   const [lokasiVendor, setLokasiVendor] = useState("");
   const [tanggalKirim, setTanggalKirim] = useState(() => new Date().toISOString().slice(0, 10));
   const [estimasiSelesai, setEstimasiSelesai] = useState("");
-  const [hargaUpah, setHargaUpah] = useState("");
+  const { hargaUpah, otomatis: upahOtomatis, ubahUpah, isiDariVendor } = useUpahVendor();
   const [catatan, setCatatan] = useState("");
   const [blocks, setBlocks] = useState([newBlock()]);
 
@@ -101,6 +102,7 @@ export default function KirimForm({ onClose }) {
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             <VendorInput
               vendors={vendors}
+              onVendorMatch={isiDariVendor}
               nama={namaVendor}
               onNamaChange={setNamaVendor}
               lokasi={lokasiVendor}
@@ -135,10 +137,15 @@ export default function KirimForm({ onClose }) {
                 type="number"
                 min="0"
                 value={hargaUpah}
-                onChange={(e) => setHargaUpah(e.target.value)}
+                onChange={(e) => ubahUpah(e.target.value)}
                 placeholder="Belum sepakat harga? Kosongkan dulu"
                 className="w-full border border-skin-bdr bg-skin-card px-3 py-2 text-sm text-skin-text"
               />
+              {upahOtomatis && (
+                <p className="text-[11px] text-skin-text4">
+                  Terisi otomatis dari upah terakhir vendor ini. Bisa diubah.
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">

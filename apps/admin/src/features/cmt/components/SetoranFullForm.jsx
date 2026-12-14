@@ -3,7 +3,7 @@ import { useAuth } from "@deera/shared/features/auth/hooks";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
-import { useCreateSetoranFull, useCmtVendors, useSaveCmtVendor } from "../hooks";
+import { useCreateSetoranFull, useCmtVendors, useSaveCmtVendor, useUpahVendor } from "../hooks";
 import VendorInput from "./VendorInput";
 import { findCmtVendor, calcTotalUpahSetoranFull, newSetoranFullItem } from "../utils";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
@@ -19,7 +19,7 @@ export default function SetoranFullForm({ onClose }) {
   const [namaVendor, setNamaVendor] = useState("");
   const [kodeProduk, setKodeProduk] = useState("");
   const [tanggalSetor, setTanggalSetor] = useState(() => new Date().toISOString().slice(0, 10));
-  const [hargaUpah, setHargaUpah] = useState("");
+  const { hargaUpah, otomatis: upahOtomatis, ubahUpah, isiDariVendor } = useUpahVendor();
   const [catatan, setCatatan] = useState("");
   const [items, setItems] = useState([newSetoranFullItem()]);
 
@@ -70,7 +70,12 @@ export default function SetoranFullForm({ onClose }) {
           </div>
 
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            <VendorInput vendors={vendors} nama={namaVendor} onNamaChange={setNamaVendor} />
+            <VendorInput
+              vendors={vendors}
+              nama={namaVendor}
+              onNamaChange={setNamaVendor}
+              onVendorMatch={isiDariVendor}
+            />
             <div className="space-y-1">
               <label className="text-xs text-skin-text3">Kode Produk *</label>
               <input
@@ -108,10 +113,15 @@ export default function SetoranFullForm({ onClose }) {
                   type="number"
                   min="0"
                   value={hargaUpah}
-                  onChange={(e) => setHargaUpah(e.target.value)}
+                  onChange={(e) => ubahUpah(e.target.value)}
                   placeholder="Belum sepakat harga? Kosongkan dulu"
                   className="w-full border border-skin-bdr bg-skin-card px-3 py-2 text-sm text-skin-text"
                 />
+                {upahOtomatis && (
+                  <p className="text-[11px] text-skin-text4">
+                    Terisi otomatis dari upah terakhir vendor ini. Bisa diubah.
+                  </p>
+                )}
               </div>
             </div>
 

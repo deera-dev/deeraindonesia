@@ -501,14 +501,18 @@ export async function tandaiCmtJahitDibayarLangsung({
 export async function fetchCmtVendors() {
   const [saved, ...sources] = await Promise.all([
     supabase.from("cmt_vendor").select("nama, lokasi"),
-    supabase.from("cmt_jahit_kirim").select("nama_vendor"),
-    supabase.from("cmt_setoran_full").select("nama_vendor"),
+    supabase.from("cmt_jahit_kirim").select("nama_vendor, harga_upah, created_at"),
+    supabase.from("cmt_setoran_full").select("nama_vendor, harga_upah, created_at"),
     supabase.from("cmt_full_kirim").select("nama_vendor"),
     supabase.from("cmt_kasbon").select("nama_vendor"),
   ]);
   for (const res of sources) if (res.error) throw res.error;
-  const names = sources.flatMap((res) => (res.data ?? []).map((r) => r.nama_vendor));
-  return mergeCmtVendors(saved.error ? [] : (saved.data ?? []), names);
+  const rows = sources.flatMap((res) => res.data ?? []);
+  return mergeCmtVendors(
+    saved.error ? [] : (saved.data ?? []),
+    rows.map((r) => r.nama_vendor),
+    rows,
+  );
 }
 
 export async function saveCmtVendor({ nama, lokasi }) {

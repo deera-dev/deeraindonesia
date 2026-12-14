@@ -1057,15 +1057,18 @@ describe("fetchCmtVendors", () => {
     mockTables({
       cmt_vendor: { data: [{ nama: "Pak Ebot", lokasi: "Cideng" }], error: null },
       cmt_jahit_kirim: {
-        data: [{ nama_vendor: "Bu Ani" }, { nama_vendor: "pak ebot" }],
+        data: [
+          { nama_vendor: "Bu Ani", harga_upah: 26000, created_at: "2026-12-01T00:00:00Z" },
+          { nama_vendor: "pak ebot", harga_upah: 0, created_at: "2026-12-02T00:00:00Z" },
+        ],
         error: null,
       },
       cmt_kasbon: { data: [{ nama_vendor: "Mang Udin" }], error: null },
     });
     expect(await fetchCmtVendors()).toEqual([
-      { nama: "Bu Ani", lokasi: null },
-      { nama: "Mang Udin", lokasi: null },
-      { nama: "Pak Ebot", lokasi: "Cideng" },
+      { nama: "Bu Ani", lokasi: null, upahTerakhir: 26000 },
+      { nama: "Mang Udin", lokasi: null, upahTerakhir: null },
+      { nama: "Pak Ebot", lokasi: "Cideng", upahTerakhir: null },
     ]);
   });
 
@@ -1074,7 +1077,7 @@ describe("fetchCmtVendors", () => {
       cmt_vendor: { data: null, error: { message: "relation does not exist" } },
       cmt_setoran_full: { data: [{ nama_vendor: "Bu Ani" }], error: null },
     });
-    expect(await fetchCmtVendors()).toEqual([{ nama: "Bu Ani", lokasi: null }]);
+    expect(await fetchCmtVendors()).toEqual([{ nama: "Bu Ani", lokasi: null, upahTerakhir: null }]);
   });
 
   it("error dari tabel kiriman -> throw", async () => {

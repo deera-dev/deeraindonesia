@@ -1,4 +1,5 @@
 import React from "react";
+import { nextUpahDariVendor } from "../utils";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
@@ -21,6 +22,15 @@ vi.mock("../hooks", () => ({
   useCmtVendors: () => ({ vendors: mockVendors, loading: false }),
   useSaveCmtVendor: () => ({ saveVendor: mockSaveVendor, saving: false }),
   useCreateSetoranFull: () => ({ createSetoranFull: mockCreateSetoranFull, creating: false }),
+  useUpahVendor: () => {
+    const [state, setState] = React.useState({ hargaUpah: "", otomatis: false });
+    return {
+      hargaUpah: state.hargaUpah,
+      otomatis: state.otomatis,
+      ubahUpah: (value) => setState({ hargaUpah: value, otomatis: false }),
+      isiDariVendor: (vendor) => setState((prev) => nextUpahDariVendor(prev, vendor)),
+    };
+  },
 }));
 
 import SetoranFullForm from "./SetoranFullForm";

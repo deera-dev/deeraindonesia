@@ -18,6 +18,8 @@ import {
   buildSuratJalanCmtName,
   mergeCmtVendors,
   findCmtVendor,
+  latestUpahByVendor,
+  nextUpahDariVendor,
 } from "./utils";
 
 describe("newSetoranFullItem / newBahanItem", () => {
@@ -542,8 +544,8 @@ describe("mergeCmtVendors", () => {
       ["pak ebot ", "Bu Ani", "", null, "Bu Ani"],
     );
     expect(result).toEqual([
-      { nama: "Bu Ani", lokasi: null },
-      { nama: "Pak Ebot", lokasi: "Cideng" },
+      { nama: "Bu Ani", lokasi: null, upahTerakhir: null },
+      { nama: "Pak Ebot", lokasi: "Cideng", upahTerakhir: null },
     ]);
   });
 
@@ -552,7 +554,9 @@ describe("mergeCmtVendors", () => {
   });
 
   it("lokasi kosong jadi null", () => {
-    expect(mergeCmtVendors([{ nama: "A", lokasi: "" }], [])).toEqual([{ nama: "A", lokasi: null }]);
+    expect(mergeCmtVendors([{ nama: "A", lokasi: "" }], [])).toEqual([
+      { nama: "A", lokasi: null, upahTerakhir: null },
+    ]);
   });
 });
 
@@ -565,5 +569,55 @@ describe("findCmtVendor", () => {
     expect(findCmtVendor(vendors, "Bu Ani")).toBeNull();
     expect(findCmtVendor(vendors, "")).toBeNull();
     expect(findCmtVendor(null, "Pak Ebot")).toBeNull();
+  });
+});
+
+describe("latestUpahByVendor / upahTerakhir", () => {
+  const rows = [
+    { nama_vendor: "Pak Ebot", harga_upah: 25000, created_at: "2026-12-01T00:00:00Z" },
+    { nama_vendor: "pak ebot", harga_upah: 27000, created_at: "2026-12-10T00:00:00Z" },
+    { nama_vendor: "Pak Ebot", harga_upah: 0, created_at: "2026-12-12T00:00:00Z" },
+    { nama_vendor: "Bu Ani", harga_upah: 30000, created_at: "2026-11-01T00:00:00Z" },
+  ];
+
+  it("ambil upah terbaru yang > 0 per vendor (abaikan huruf besar)", () => {
+    const m = latestUpahByVendor(rows);
+    expect(m.get("pak ebot")).toBe(27000);
+    expect(m.get("bu ani")).toBe(30000);
+  });
+
+  it("mergeCmtVendors menempelkan upahTerakhir ke vendor", () => {
+    const vendors = mergeCmtVendors([], ["Pak Ebot", "Bu Ani", "Mang Udin"], rows);
+    expect(vendors).toEqual([
+      { nama: "Bu Ani", lokasi: null, upahTerakhir: 30000 },
+      { nama: "Mang Udin", lokasi: null, upahTerakhir: null },
+      { nama: "Pak Ebot", lokasi: null, upahTerakhir: 27000 },
+    ]);
+  });
+});
+
+describe("nextUpahDariVendor", () => {
+  const kosong = { hargaUpah: "", otomatis: false };
+  it("upah kosong + vendor punya upah terakhir -> terisi otomatis", () => {
+    expect(nextUpahDariVendor(kosong, { upahTerakhir: 25000 })).toEqual({
+      hargaUpah: "25000",
+      otomatis: true,
+    });
+  });
+  it("upah diketik manual -> tidak ditimpa", () => {
+    const manual = { hargaUpah: "20000", otomatis: false };
+    expect(nextUpahDariVendor(manual, { upahTerakhir: 25000 })).toBe(manual);
+  });
+  it("ganti ke vendor lain -> upah otomatis ikut ganti", () => {
+    const auto = { hargaUpah: "25000", otomatis: true };
+    expect(nextUpahDariVendor(auto, { upahTerakhir: 30000 })).toEqual({
+      hargaUpah: "30000",
+      otomatis: true,
+    });
+  });
+  it("ganti ke vendor baru tanpa upah -> upah otomatis dikosongkan", () => {
+    const auto = { hargaUpah: "25000", otomatis: true };
+    expect(nextUpahDariVendor(auto, null)).toEqual(kosong);
+    expect(nextUpahDariVendor(kosong, null)).toBe(kosong);
   });
 });

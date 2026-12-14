@@ -3,7 +3,14 @@ import { findCmtVendor } from "../utils";
 
 const inputCls = "w-full border border-skin-bdr bg-skin-card px-3 py-2 text-sm text-skin-text";
 
-export default function VendorInput({ vendors, nama, onNamaChange, lokasi, onLokasiChange }) {
+export default function VendorInput({
+  vendors,
+  nama,
+  onNamaChange,
+  lokasi,
+  onLokasiChange,
+  onVendorMatch,
+}) {
   const listId = useId();
   const known = findCmtVendor(vendors, nama);
 
@@ -11,6 +18,7 @@ export default function VendorInput({ vendors, nama, onNamaChange, lokasi, onLok
     onNamaChange(value);
     const v = findCmtVendor(vendors, value);
     if (v && onLokasiChange) onLokasiChange(v.lokasi ?? "");
+    if (onVendorMatch) onVendorMatch(v);
   }
 
   return (
