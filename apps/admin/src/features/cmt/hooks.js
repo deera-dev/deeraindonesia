@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { nextUpahDariVendor } from "./utils";
 import {
   useAvailablePotonganMutation,
   useBatalKirimCmtJahitMutation,
@@ -119,4 +121,14 @@ export function useSaveCmtVendor() {
 export function useUpdateKirimCmtJahit() {
   const { mutateAsync, isPending } = useUpdateKirimCmtJahitMutation();
   return { updateKirim: (params) => mutateAsync(params), saving: isPending };
+}
+
+export function useUpahVendor() {
+  const [state, setState] = useState({ hargaUpah: "", otomatis: false });
+  return {
+    hargaUpah: state.hargaUpah,
+    otomatis: state.otomatis,
+    ubahUpah: (value) => setState({ hargaUpah: value, otomatis: false }),
+    isiDariVendor: (vendor) => setState((prev) => nextUpahDariVendor(prev, vendor)),
+  };
 }

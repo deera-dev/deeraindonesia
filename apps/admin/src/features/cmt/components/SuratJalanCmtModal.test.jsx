@@ -72,8 +72,7 @@ describe("SuratJalanCmtModal", () => {
     try {
       Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
       Object.defineProperty(navigator, "canShare", { configurable: true, value: undefined });
-    } catch (_) {
-    }
+    } catch (_) {}
   });
 
   it("group null -> tidak render apapun", () => {
@@ -90,6 +89,11 @@ describe("SuratJalanCmtModal", () => {
     expect(screen.getByText("PUTIH")).toBeInTheDocument();
     // total keseluruhan = 13+11+10 = 34
     expect(screen.getByText("34")).toBeInTheDocument();
+  });
+
+  it("area isi surat jalan memesan tempat scrollbar supaya skala pratinjau tidak goyang", () => {
+    render(<SuratJalanCmtModal group={GROUP} onClose={vi.fn()} />);
+    expect(document.getElementById("sj-cmt-body").className).toContain("[scrollbar-gutter:stable]");
   });
 
   it("estimasi selesai ditampilkan kalau ada", () => {
@@ -124,7 +128,9 @@ describe("SuratJalanCmtModal", () => {
     await waitFor(() => expect(toPng).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(pdfAddImageMock).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(pdfSaveMock).toHaveBeenCalledTimes(1));
-    expect(pdfSaveMock.mock.calls[0][0]).toBe("CMT Pak Gimung - D-084-PRS D-077-TEN - Deera Indonesia.pdf");
+    expect(pdfSaveMock.mock.calls[0][0]).toBe(
+      "CMT Pak Gimung - D-084-PRS D-077-TEN - Deera Indonesia.pdf",
+    );
   });
 
   it("tombol Bagikan PDF pakai navigator.share saat tersedia", async () => {

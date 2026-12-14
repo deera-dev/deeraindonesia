@@ -239,7 +239,7 @@ function vendorKey(nama) {
   return (nama ?? "").trim().toLowerCase();
 }
 
-export function mergeCmtVendors(savedRows, names) {
+export function mergeCmtVendors(savedRows, names, upahRows = []) {
   const byKey = new Map();
   for (const v of savedRows ?? []) {
     const nama = v.nama?.trim();
@@ -251,11 +251,35 @@ export function mergeCmtVendors(savedRows, names) {
     if (!nama || byKey.has(vendorKey(nama))) continue;
     byKey.set(vendorKey(nama), { nama, lokasi: null });
   }
-  return [...byKey.values()].sort((a, b) => a.nama.localeCompare(b.nama, "id"));
+  const upahByKey = latestUpahByVendor(upahRows);
+  return [...byKey.values()]
+    .map((v) => ({ ...v, upahTerakhir: upahByKey.get(vendorKey(v.nama)) ?? null }))
+    .sort((a, b) => a.nama.localeCompare(b.nama, "id"));
+}
+
+export function latestUpahByVendor(rows) {
+  const latest = new Map();
+  for (const r of rows ?? []) {
+    const upah = Number(r.harga_upah) || 0;
+    const key = vendorKey(r.nama_vendor);
+    if (!key || upah <= 0) continue;
+    const prev = latest.get(key);
+    if (!prev || (r.created_at ?? "") > prev.at) latest.set(key, { upah, at: r.created_at ?? "" });
+  }
+  return new Map([...latest].map(([k, v]) => [k, v.upah]));
 }
 
 export function findCmtVendor(vendors, nama) {
   const key = vendorKey(nama);
   if (!key) return null;
   return (vendors ?? []).find((v) => vendorKey(v.nama) === key) ?? null;
+}
+
+export function nextUpahDariVendor(state, vendor) {
+  const upah = vendor?.upahTerakhir;
+  if (upah && (state.hargaUpah === "" || state.otomatis)) {
+    return { hargaUpah: String(upah), otomatis: true };
+  }
+  if (!upah && state.otomatis) return { hargaUpah: "", otomatis: false };
+  return state;
 }

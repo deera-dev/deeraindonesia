@@ -1,4 +1,5 @@
 import React from "react";
+import { nextUpahDariVendor } from "../utils";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
@@ -23,6 +24,15 @@ vi.mock("../hooks", () => ({
   useSaveCmtVendor: () => ({ saveVendor: mockSaveVendor, saving: false }),
   useCreateKirimCmtJahit: () => ({ createKirim: mockCreateKirim, creating: false }),
   useAvailablePotongan: () => ({ fetchPotongan: mockFetchPotongan, fetching: false }),
+  useUpahVendor: () => {
+    const [state, setState] = React.useState({ hargaUpah: "", otomatis: false });
+    return {
+      hargaUpah: state.hargaUpah,
+      otomatis: state.otomatis,
+      ubahUpah: (value) => setState({ hargaUpah: value, otomatis: false }),
+      isiDariVendor: (vendor) => setState((prev) => nextUpahDariVendor(prev, vendor)),
+    };
+  },
 }));
 
 import KirimForm from "./KirimForm";
@@ -120,6 +130,22 @@ describe("KirimForm", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(mockCreateKirim.mock.calls[0][0].namaVendor).toBe("Pak Ebot");
     expect(mockSaveVendor).toHaveBeenCalledWith({ nama: "Pak Ebot", lokasi: "Cideng" });
+    mockVendors = [];
+  });
+
+  it("pilih vendor lama -> upah/pcs terisi otomatis dari upah terakhir, tetap bisa diubah", async () => {
+    mockVendors = [{ nama: "Pak Ebot", lokasi: null, upahTerakhir: 27000 }];
+    render(<KirimForm onClose={vi.fn()} />);
+    const upah = screen.getByText(/Upah\/pcs/).nextSibling;
+    fireEvent.change(screen.getByText("Nama Vendor *").nextSibling, {
+      target: { value: "Pak Ebot" },
+    });
+    expect(upah).toHaveValue(27000);
+    expect(screen.getByText(/Terisi otomatis dari upah terakhir/)).toBeInTheDocument();
+
+    fireEvent.change(upah, { target: { value: "30000" } });
+    expect(upah).toHaveValue(30000);
+    expect(screen.queryByText(/Terisi otomatis dari upah terakhir/)).toBeNull();
     mockVendors = [];
   });
 

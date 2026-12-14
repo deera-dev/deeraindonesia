@@ -90,9 +90,32 @@ describe("InvoiceCmtModal", () => {
     expect(screen.queryByText(/perkiraan/)).toBeNull();
   });
 
-  it("tanpa kasbon -> baris potong kasbon tidak tampil", () => {
+  it("kasbon dipotong ditulis sebagai Sudah dibayar, tanpa kata kasbon", () => {
+    render(<InvoiceCmtModal group={GROUP} kasbonRows={KASBON} onClose={onClose} />);
+    expect(screen.getByText("Sudah dibayar")).toBeInTheDocument();
+    expect(screen.queryByText(/kasbon/i)).toBeNull();
+    expect(screen.queryByText("Sisa sudah dibayar")).toBeNull();
+  });
+
+  it("sudah dibayar lebih besar dari upah -> sisanya tampil untuk invoice berikutnya", () => {
+    const besar = [{ ...KASBON[0], sisa: 800000 }];
+    render(<InvoiceCmtModal group={GROUP} kasbonRows={besar} onClose={onClose} />);
+    expect(screen.getByText("Sisa sudah dibayar")).toBeInTheDocument();
+    expect(screen.getByText("Rp 150.000")).toBeInTheDocument();
+    expect(screen.getByText("dipotong di invoice berikutnya")).toBeInTheDocument();
+    expect(screen.queryByText(/kasbon/i)).toBeNull();
+  });
+
+  it("area isi invoice memesan tempat scrollbar supaya skala pratinjau tidak goyang", () => {
+    render(<InvoiceCmtModal group={GROUP} kasbonRows={KASBON} onClose={onClose} />);
+    expect(screen.getByTestId("invoice-cmt-body").className).toContain("[scrollbar-gutter:stable]");
+  });
+
+  it("tanpa kasbon -> tidak ada baris Sudah dibayar maupun sisanya, tidak ada kata kasbon", () => {
     render(<InvoiceCmtModal group={GROUP} kasbonRows={[]} onClose={onClose} />);
-    expect(screen.queryByText("Dipotong kasbon")).toBeNull();
+    expect(screen.queryByText("Sudah dibayar")).toBeNull();
+    expect(screen.queryByText("Sisa sudah dibayar")).toBeNull();
+    expect(screen.queryByText(/kasbon/i)).toBeNull();
   });
 
   it("sudah dibayar -> status LUNAS dan label Total ditransfer", () => {

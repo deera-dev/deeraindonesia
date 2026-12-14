@@ -150,7 +150,10 @@ export default function InvoiceCmtModal({ group, kasbonRows = [], dibayar = fals
           </button>
         </div>
 
-        <div className="overflow-y-auto flex-1 bg-white">
+        <div
+          data-testid="invoice-cmt-body"
+          className="overflow-y-auto [scrollbar-gutter:stable] flex-1 bg-white"
+        >
           <ScaleToFitPreview contentWidth={600}>
             <div
               ref={contentRef}
@@ -317,7 +320,7 @@ export default function InvoiceCmtModal({ group, kasbonRows = [], dibayar = fals
                 />
                 {inv.kasbonDipakai > 0 && (
                   <SummaryRow
-                    label="Dipotong kasbon"
+                    label="Sudah dibayar"
                     value={`-${fmtRp(inv.kasbonDipakai)}`}
                     color="#b45309"
                   />
@@ -338,10 +341,17 @@ export default function InvoiceCmtModal({ group, kasbonRows = [], dibayar = fals
                   marginBottom: 18,
                 }}
               >
-                <div>
-                  <div style={labelStyle}>Sisa kasbon</div>
-                  <div style={{ fontWeight: 700 }}>{fmtRp(inv.sisaKasbonSetelah)}</div>
-                </div>
+                {inv.sisaKasbonSetelah > 0 ? (
+                  <div>
+                    <div style={labelStyle}>Sisa sudah dibayar</div>
+                    <div style={{ fontWeight: 700 }}>{fmtRp(inv.sisaKasbonSetelah)}</div>
+                    <div style={{ fontSize: 9, color: "#888", marginTop: 2 }}>
+                      dipotong di invoice berikutnya
+                    </div>
+                  </div>
+                ) : (
+                  <div />
+                )}
                 <div style={{ textAlign: "right" }}>
                   <div style={labelStyle}>Status</div>
                   <div style={{ fontWeight: 700, color: inv.dibayar ? "#047857" : "#1a1a1a" }}>
