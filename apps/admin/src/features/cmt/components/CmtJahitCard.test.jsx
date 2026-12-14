@@ -356,4 +356,47 @@ describe("CmtJahitCard", () => {
     );
     expect(screen.queryByText("+ Kasbon")).toBeNull();
   });
+
+  it("tombol Edit memanggil onEdit dengan group, tidak muncul kalau batal", () => {
+    const onEdit = vi.fn();
+    const { rerender } = render(
+      <CmtJahitCard
+        group={GROUP({})}
+        onSetor={vi.fn()}
+        onBatal={vi.fn()}
+        onSuratJalan={vi.fn()}
+        onEdit={onEdit}
+      />,
+    );
+    fireEvent.click(screen.getByText("Edit"));
+    expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ kirimNo: "CMT-1" }));
+
+    rerender(
+      <CmtJahitCard
+        group={GROUP({ status: "batal" })}
+        onSetor={vi.fn()}
+        onBatal={vi.fn()}
+        onSuratJalan={vi.fn()}
+        onEdit={onEdit}
+      />,
+    );
+    expect(screen.queryByText("Edit")).toBeNull();
+  });
+
+  it("lokasi vendor tampil di kartu kalau ada", () => {
+    const { rerender } = render(
+      <CmtJahitCard
+        group={GROUP({})}
+        onSetor={vi.fn()}
+        onBatal={vi.fn()}
+        onSuratJalan={vi.fn()}
+        lokasiVendor="Cideng"
+      />,
+    );
+    expect(screen.getByText("Lokasi: Cideng")).toBeInTheDocument();
+    rerender(
+      <CmtJahitCard group={GROUP({})} onSetor={vi.fn()} onBatal={vi.fn()} onSuratJalan={vi.fn()} />,
+    );
+    expect(screen.queryByText(/Lokasi:/)).toBeNull();
+  });
 });

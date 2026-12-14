@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useCreateCmtFullKirim } from "../hooks";
-import { newBahanItem } from "../utils";
+import { useCreateCmtFullKirim, useCmtVendors, useSaveCmtVendor } from "../hooks";
+import VendorInput from "./VendorInput";
+import { findCmtVendor, newBahanItem } from "../utils";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 const SATUAN_OPTIONS = ["yard", "meter", "cm", "kg", "lembar", "roll"];
@@ -11,6 +12,8 @@ export default function KirimBahanForm({ onClose }) {
   useBackButtonClose(true, onClose);
   const { user } = useAuth();
   const { createKirimBahan, creating } = useCreateCmtFullKirim();
+  const { vendors } = useCmtVendors();
+  const { saveVendor } = useSaveCmtVendor();
 
   const [namaVendor, setNamaVendor] = useState("");
   const [tanggalKirim, setTanggalKirim] = useState(() => new Date().toISOString().slice(0, 10));
@@ -29,8 +32,9 @@ export default function KirimBahanForm({ onClose }) {
       return;
     }
     try {
+      const nama = findCmtVendor(vendors, namaVendor)?.nama ?? namaVendor.trim();
       await createKirimBahan({
-        namaVendor,
+        namaVendor: nama,
         tanggalKirim,
         estimasiSelesai,
         bahan: cleanBahan,
@@ -38,6 +42,7 @@ export default function KirimBahanForm({ onClose }) {
         user,
       });
       toast.success("Pengiriman bahan ke CMT dicatat.");
+      saveVendor({ nama }).catch(() => {});
       onClose();
     } catch (err) {
       toast.error("Gagal: " + err.message);
@@ -61,16 +66,7 @@ export default function KirimBahanForm({ onClose }) {
           </div>
 
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            <div className="space-y-1">
-              <label className="text-xs text-skin-text3">Nama Vendor *</label>
-              <input
-                type="text"
-                required
-                value={namaVendor}
-                onChange={(e) => setNamaVendor(e.target.value)}
-                className="w-full border border-skin-bdr bg-skin-card px-3 py-2 text-sm text-skin-text"
-              />
-            </div>
+            <VendorInput vendors={vendors} nama={namaVendor} onNamaChange={setNamaVendor} />
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
                 <label className="text-xs text-skin-text3">Tgl Kirim *</label>

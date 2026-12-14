@@ -3,8 +3,9 @@ import { useAuth } from "@deera/shared/features/auth/hooks";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
-import { useCreateSetoranFull } from "../hooks";
-import { calcTotalUpahSetoranFull, newSetoranFullItem } from "../utils";
+import { useCreateSetoranFull, useCmtVendors, useSaveCmtVendor } from "../hooks";
+import VendorInput from "./VendorInput";
+import { findCmtVendor, calcTotalUpahSetoranFull, newSetoranFullItem } from "../utils";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
 export default function SetoranFullForm({ onClose }) {
@@ -12,6 +13,8 @@ export default function SetoranFullForm({ onClose }) {
   const { user } = useAuth();
   const { products } = useProducts();
   const { createSetoranFull, creating } = useCreateSetoranFull();
+  const { vendors } = useCmtVendors();
+  const { saveVendor } = useSaveCmtVendor();
 
   const [namaVendor, setNamaVendor] = useState("");
   const [kodeProduk, setKodeProduk] = useState("");
@@ -31,8 +34,9 @@ export default function SetoranFullForm({ onClose }) {
   async function handleSubmit(e) {
     e.preventDefault();
     try {
+      const nama = findCmtVendor(vendors, namaVendor)?.nama ?? namaVendor.trim();
       await createSetoranFull({
-        namaVendor,
+        namaVendor: nama,
         kodeProduk,
         namaProduk: produk?.nama ?? "",
         tanggalSetor,
@@ -42,6 +46,7 @@ export default function SetoranFullForm({ onClose }) {
         user,
       });
       toast.success("Setoran CMT Full dicatat — stok Gudang bertambah.");
+      saveVendor({ nama }).catch(() => {});
       onClose();
     } catch (err) {
       toast.error("Gagal: " + err.message);
@@ -65,16 +70,7 @@ export default function SetoranFullForm({ onClose }) {
           </div>
 
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            <div className="space-y-1">
-              <label className="text-xs text-skin-text3">Nama Vendor *</label>
-              <input
-                type="text"
-                required
-                value={namaVendor}
-                onChange={(e) => setNamaVendor(e.target.value)}
-                className="w-full border border-skin-bdr bg-skin-card px-3 py-2 text-sm text-skin-text"
-              />
-            </div>
+            <VendorInput vendors={vendors} nama={namaVendor} onNamaChange={setNamaVendor} />
             <div className="space-y-1">
               <label className="text-xs text-skin-text3">Kode Produk *</label>
               <input

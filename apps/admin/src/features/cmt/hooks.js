@@ -5,6 +5,7 @@ import {
   useCmtJahitKirimQuery,
   useCmtKasbonQuery,
   useCmtSetoranFullQuery,
+  useCmtVendorsQuery,
   useCreateCmtFullKirimMutation,
   useCreateCmtKasbonMutation,
   useCreateKirimCmtJahitMutation,
@@ -12,9 +13,11 @@ import {
   useDeleteCmtFullKirimMutation,
   useDeleteCmtKasbonMutation,
   useGajiCmtFinalizedQuery,
+  useSaveCmtVendorMutation,
   useSetorKirimCmtJahitMutation,
   useTandaiCmtJahitDibayarLangsungMutation,
   useUpdateHargaUpahKirimMutation,
+  useUpdateKirimCmtJahitMutation,
   useUpdateQtyKirimCmtJahitMutation,
 } from "./queries";
 
@@ -101,4 +104,19 @@ export function useGajiCmtFinalizedIds() {
 export function useTandaiCmtJahitDibayarLangsung() {
   const { mutateAsync, isPending } = useTandaiCmtJahitDibayarLangsungMutation();
   return { tandaiDibayar: (params) => mutateAsync(params), submitting: isPending };
+}
+
+export function useCmtVendors() {
+  const { data, isLoading } = useCmtVendorsQuery();
+  return { vendors: data ?? [], loading: isLoading };
+}
+
+export function useSaveCmtVendor() {
+  const { mutateAsync, isPending } = useSaveCmtVendorMutation();
+  return { saveVendor: (params) => mutateAsync(params), saving: isPending };
+}
+
+export function useUpdateKirimCmtJahit() {
+  const { mutateAsync, isPending } = useUpdateKirimCmtJahitMutation();
+  return { updateKirim: (params) => mutateAsync(params), saving: isPending };
 }

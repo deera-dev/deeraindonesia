@@ -20,8 +20,10 @@ export default function CmtJahitCard({
   onBatal,
   onSuratJalan,
   onInvoice,
+  onEdit,
   onTandaiDibayar,
   kasbonOutstanding = 0,
+  lokasiVendor = null,
   dibayar = false,
 }) {
   const { updateHargaUpah, saving } = useUpdateHargaUpahKirim();
@@ -89,6 +91,9 @@ export default function CmtJahitCard({
             {group.kirimNo} · kirim {group.tanggalKirim}
             {group.estimasiSelesai ? ` · estimasi ${group.estimasiSelesai}` : ""}
           </p>
+          {lokasiVendor && (
+            <p className="text-[11px] text-skin-text3 truncate">Lokasi: {lokasiVendor}</p>
+          )}
         </div>
         <div className="shrink-0 flex flex-col items-end gap-1">
           <span className="text-[9px] font-editorial tracking-[0.08em] uppercase px-1.5 py-0.5 border bg-skin-raised text-skin-text3 border-skin-bdr">
@@ -98,6 +103,15 @@ export default function CmtJahitCard({
             <span className="text-[9px] font-editorial tracking-[0.08em] uppercase px-1.5 py-0.5 border border-emerald-600 bg-emerald-50 text-emerald-700">
               Sudah Dibayar
             </span>
+          )}
+          {group.status !== "batal" && onEdit && (
+            <button
+              type="button"
+              onClick={() => onEdit(group)}
+              className="text-[10px] font-editorial tracking-[0.08em] uppercase text-skin-accent-text"
+            >
+              Edit
+            </button>
           )}
         </div>
       </div>
