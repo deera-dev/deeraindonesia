@@ -14,7 +14,6 @@ export async function fetchCmtJahitKirim() {
   const { data, error } = await supabase
     .from("cmt_jahit_kirim")
     .select("*")
-    .neq("status", "selesai")
     .order("created_at", { ascending: false });
   if (error) throw error;
   return data ?? [];
@@ -365,4 +364,127 @@ export async function createCmtFullKirim({
 export async function deleteCmtFullKirim(id) {
   const { error } = await supabase.from("cmt_full_kirim").delete().eq("id", id);
   if (error) throw error;
+}
+
+// Kasbon (uang muka) ke vendor CMT -- TERPISAH dari tabel kasbon karyawan
+// (Finance) karena vendor luar tidak punya karyawan_id. Dikurangkan dari
+// Perkiraan Total Modal tiap kirim vendor yang sama (lihat
+// calcTotalBersihKirim di utils.js), dipotong otomatis saat admin menekan
+// "Tandai Dibayar" (lihat tandaiCmtJahitDibayarLangsung di bawah).
+export async function fetchCmtKasbon() {
+  const { data, error } = await supabase
+    .from("cmt_kasbon")
+    .select("*")
+    .order("tanggal", { ascending: true });
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function createCmtKasbon({ namaVendor, tanggal, jumlah, keterangan, user }) {
+  if (!namaVendor?.trim()) throw new Error("Nama vendor wajib diisi.");
+  const nominal = Number(jumlah) || 0;
+  if (nominal <= 0) throw new Error("Jumlah kasbon harus lebih dari 0.");
+
+  const row = {
+    nama_vendor: namaVendor.trim(),
+    tanggal: tanggal || new Date().toISOString().split("T")[0],
+    jumlah: nominal,
+    sisa: nominal,
+    keterangan: keterangan || null,
+    created_by: user?.email ?? null,
+    created_by_name: displayName(user),
+  };
+  const { data, error } = await supabase.from("cmt_kasbon").insert(row).select().single();
+  if (error) throw error;
+
+  logHistory({
+    action: "cmt-kasbon-tambah",
+    category: "produksi",
+    kode: row.nama_vendor,
+    nama: `Kasbon ${row.nama_vendor} · Rp ${nominal.toLocaleString("id-ID")}`,
+    snapshot: row,
+  }).catch(() => {});
+
+  return data;
+}
+
+export async function deleteCmtKasbon(id) {
+  const { error } = await supabase.from("cmt_kasbon").delete().eq("id", id);
+  if (error) throw error;
+}
+
+// Status "Sudah Dibayar" via Finance (gaji_cmt) HANYA dianggap lunas kalau
+// periode gajian_minggu-nya sudah difinalisasi -- sekadar masuk draft
+// gajian minggu ini belum cukup (lihat isKirimDibayar di utils.js).
+export async function fetchGajiCmtFinalizedIds() {
+  const { data, error } = await supabase.from("gaji_cmt").select("id, gajian_minggu(status)");
+  if (error) throw error;
+  return (data ?? []).filter((r) => r.gajian_minggu?.status === "final").map((r) => r.id);
+}
+
+// "Tandai Dibayar" langsung dari Admin, TANPA lewat gaji_cmt/Finance --
+// utk vendor yang dibayar cash di tempat, di luar siklus gajian mingguan
+// (lihat diskusi fitur). Kasbon vendor yang masih 'belum' lunas dipotong
+// FIFO (tanggal kasbon paling lama duluan) dari totalModal kirim ini,
+// maksimal sebesar totalModal itu sendiri -- sisa kasbon yang lebih besar
+// dari totalModal TETAP tersisa (potongan lanjut di kirim berikutnya).
+export async function tandaiCmtJahitDibayarLangsung({ kirimNo, namaVendor, ids, totalModal, user }) {
+  if (!ids?.length) throw new Error("Tidak ada baris untuk ditandai dibayar.");
+
+  const { data: kasbonRows, error: kasbonErr } = await supabase
+    .from("cmt_kasbon")
+    .select("*")
+    .eq("nama_vendor", namaVendor)
+    .eq("status", "belum")
+    .order("tanggal", { ascending: true });
+  if (kasbonErr) throw kasbonErr;
+
+  let sisaButuh = Number(totalModal) || 0;
+  let kasbonDipakai = 0;
+  const now = new Date().toISOString();
+  for (const k of kasbonRows ?? []) {
+    if (sisaButuh <= 0) break;
+    const ambil = Math.min(k.sisa, sisaButuh);
+    if (ambil <= 0) continue;
+    sisaButuh -= ambil;
+    kasbonDipakai += ambil;
+    const sisaBaru = k.sisa - ambil;
+    const { error: updKasbonErr } = await supabase
+      .from("cmt_kasbon")
+      .update({
+        sisa: sisaBaru,
+        status: sisaBaru === 0 ? "lunas" : "belum",
+        riwayat_potongan: [...(k.riwayat_potongan ?? []), { tanggal: now, jumlah: ambil, kirim_no: kirimNo }],
+        updated_at: now,
+      })
+      .eq("id", k.id);
+    if (updKasbonErr) throw updKasbonErr;
+  }
+
+  const totalBersih = (Number(totalModal) || 0) - kasbonDipakai;
+
+  const { error } = await supabase
+    .from("cmt_jahit_kirim")
+    .update({
+      dibayar_langsung: true,
+      dibayar_langsung_at: now,
+      dibayar_langsung_jumlah: totalBersih,
+      dibayar_langsung_by: user?.email ?? null,
+      dibayar_langsung_by_name: displayName(user),
+      updated_at: now,
+    })
+    .in("id", ids);
+  if (error) throw error;
+
+  logHistory({
+    action: "cmt-jahit-dibayar-langsung",
+    category: "produksi",
+    kode: kirimNo,
+    nama: `${namaVendor} · dibayar Rp ${totalBersih.toLocaleString("id-ID")}${
+      kasbonDipakai > 0 ? ` (kasbon dipotong Rp ${kasbonDipakai.toLocaleString("id-ID")})` : ""
+    }`,
+    snapshot: { kirim_no: kirimNo, totalModal, kasbonDipakai, totalBersih },
+  }).catch(() => {});
+
+  return { kasbonDipakai, totalBersih };
 }

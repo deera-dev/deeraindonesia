@@ -73,13 +73,62 @@ export function groupKirimByNo(rows) {
   }
   return order.map((no) => {
     const g = byNo[no];
+    const payableRows = g.rows.filter((r) => r.status !== "batal");
     return {
       ...g,
       status: kirimGroupStatus(g.rows),
       totalQtyKirim: g.rows.reduce((s, r) => s + (Number(r.qty) || 0), 0),
       totalQtySetor: g.rows.reduce((s, r) => s + (Number(r.qty_setor) || 0), 0),
+      gajiCmtId: g.rows.find((r) => r.gaji_cmt_id)?.gaji_cmt_id ?? null,
+      dibayarLangsung: payableRows.length > 0 && payableRows.every((r) => r.dibayar_langsung),
+      dibayarLangsungJumlah:
+        payableRows.find((r) => r.dibayar_langsung_jumlah != null)?.dibayar_langsung_jumlah ?? null,
+      dibayarLangsungAt: payableRows.find((r) => r.dibayar_langsung_at)?.dibayar_langsung_at ?? null,
     };
   });
+}
+
+// Kasbon vendor (lihat cmt_kasbon) dikurangkan dari Perkiraan Total Modal
+// SEBELUM dibayar -- admin: "ada info buat kasbon juga, jadi dikurangin
+// tuh totalnya". kasbonOutstanding dipotong maksimal sebesar totalModal
+// (tidak sampai minus) -- lihat tandaiCmtJahitDibayarLangsung di api.js
+// utk logika potong aslinya (FIFO per kasbon row).
+export function calcTotalBersihKirim(group, kasbonOutstanding = 0) {
+  const totalModal = calcTotalUpahKirim(group);
+  const kasbonDipakai = Math.min(totalModal, Math.max(0, kasbonOutstanding));
+  return { totalModal, kasbonDipakai, totalBersih: totalModal - kasbonDipakai };
+}
+
+export function calcKasbonOutstandingByVendor(kasbonRows) {
+  const out = {};
+  for (const k of kasbonRows ?? []) {
+    if (k.status === "lunas") continue;
+    out[k.nama_vendor] = (out[k.nama_vendor] ?? 0) + (Number(k.sisa) || 0);
+  }
+  return out;
+}
+
+// Badge "Sudah Dibayar": lewat "Tandai Dibayar" langsung (Admin, di luar
+// siklus gajian), ATAU lewat gaji_cmt yang gajian mingguannya SUDAH
+// difinalisasi Finance -- sekadar masuk draft gajian minggu ini belum
+// dianggap lunas (lihat diskusi fitur).
+export function isKirimDibayar(group, finalizedGajiCmtIds) {
+  if (group.dibayarLangsung) return true;
+  if (group.gajiCmtId && finalizedGajiCmtIds?.has(group.gajiCmtId)) return true;
+  return false;
+}
+
+// Pisahkan grup AKTIF (dikirim/setor -- masih butuh perhatian) dari
+// RIWAYAT (selesai/batal -- sudah tuntas) supaya tidak campur jadi satu
+// daftar panjang yang bikin bingung (lihat CmtJahitTab.jsx).
+export function splitGroupsByStatus(groups) {
+  const aktif = [];
+  const riwayat = [];
+  for (const g of groups ?? []) {
+    if (g.status === "selesai" || g.status === "batal") riwayat.push(g);
+    else aktif.push(g);
+  }
+  return { aktif, riwayat };
 }
 
 export function calcTotalUpahSetoranFull(items, hargaUpah) {

@@ -565,6 +565,11 @@ export async function deleteCmt(id) {
 // Admin: setoran CMT (Jahit-saja sudah disetor/diserap Finishing, atau
 // Full yang langsung masuk stok) yang belum ditautkan ke suatu gaji_cmt —
 // acuan seksi "Setoran CMT belum tergaji" di TabCmt, pengganti isi manual.
+// Baris CMT Jahit yang sudah "Tandai Dibayar" langsung dari Admin (lihat
+// apps/admin/src/features/cmt/api.js, tandaiCmtJahitDibayarLangsung) juga
+// dikecualikan — SAMA seperti kalau gaji_cmt_id terisi, karena vendor itu
+// sudah dibayar (cuma di luar siklus gajian mingguan, jadi memang tidak
+// pernah masuk gaji_cmt).
 export async function fetchPendingCmtSetoran() {
   const [jahitRes, fullRes] = await Promise.all([
     supabase
@@ -572,6 +577,7 @@ export async function fetchPendingCmtSetoran() {
       .select("*")
       .in("status", ["setor", "selesai"])
       .is("gaji_cmt_id", null)
+      .eq("dibayar_langsung", false)
       .order("created_at"),
     supabase.from("cmt_setoran_full").select("*").is("gaji_cmt_id", null).order("created_at"),
   ]);

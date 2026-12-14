@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useUpdateHargaUpahKirim, useUpdateQtyKirimCmtJahit } from "../hooks";
-import { calcTotalUpahKirim, statusLabel } from "../utils";
+import { calcTotalBersihKirim, statusLabel } from "../utils";
 
 // REVISI (Desember 2026 — admin: "ini bisa di edit dong, terus sync
 // harusnya sama jumlah produksi"): baris masih "dikirim" (belum disetor)
@@ -13,7 +13,15 @@ import { calcTotalUpahKirim, statusLabel } from "../utils";
 // ini jalur manual utk kasus itu tidak berlaku (mis. kartu sumber sudah
 // diambil penjahit internal duluan) atau koreksi lain yang memang perlu
 // diisi tangan.
-export default function CmtJahitCard({ group, onSetor, onBatal, onSuratJalan }) {
+export default function CmtJahitCard({
+  group,
+  onSetor,
+  onBatal,
+  onSuratJalan,
+  onTandaiDibayar,
+  kasbonOutstanding = 0,
+  dibayar = false,
+}) {
   const { updateHargaUpah, saving } = useUpdateHargaUpahKirim();
   const { updateQtyKirim, saving: savingQty } = useUpdateQtyKirimCmtJahit();
   const [hargaDraft, setHargaDraft] = useState(String(group.hargaUpah ?? ""));
@@ -42,7 +50,10 @@ export default function CmtJahitCard({ group, onSetor, onBatal, onSuratJalan }) 
   }, [editableRowsKey]);
 
   const dirty = hargaDraft !== String(group.hargaUpah ?? "");
-  const totalUpah = calcTotalUpahKirim({ ...group, hargaUpah: Number(hargaDraft) || 0 });
+  const { totalModal, kasbonDipakai, totalBersih } = calcTotalBersihKirim(
+    { ...group, hargaUpah: Number(hargaDraft) || 0 },
+    kasbonOutstanding,
+  );
 
   async function handleSaveHarga() {
     try {
@@ -76,9 +87,16 @@ export default function CmtJahitCard({ group, onSetor, onBatal, onSuratJalan }) 
             {group.estimasiSelesai ? ` · estimasi ${group.estimasiSelesai}` : ""}
           </p>
         </div>
-        <span className="shrink-0 text-[9px] font-editorial tracking-[0.08em] uppercase px-1.5 py-0.5 border bg-skin-raised text-skin-text3 border-skin-bdr">
-          {statusLabel(group.status)}
-        </span>
+        <div className="shrink-0 flex flex-col items-end gap-1">
+          <span className="text-[9px] font-editorial tracking-[0.08em] uppercase px-1.5 py-0.5 border bg-skin-raised text-skin-text3 border-skin-bdr">
+            {statusLabel(group.status)}
+          </span>
+          {dibayar && (
+            <span className="text-[9px] font-editorial tracking-[0.08em] uppercase px-1.5 py-0.5 border border-emerald-600 bg-emerald-50 text-emerald-700">
+              Sudah Dibayar
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="space-y-0.5">
@@ -151,13 +169,28 @@ export default function CmtJahitCard({ group, onSetor, onBatal, onSuratJalan }) 
           </button>
         )}
       </div>
-      {totalUpah > 0 && (
-        <p className="text-[11px] text-skin-text3">
-          Perkiraan total modal:{" "}
-          <span className="font-semibold text-skin-accent-text">
-            {totalUpah.toLocaleString("id-ID")}
-          </span>
-        </p>
+      {totalModal > 0 && (
+        <div className="text-[11px] text-skin-text3 space-y-0.5">
+          <p>
+            Perkiraan total modal:{" "}
+            <span className="font-semibold text-skin-accent-text">
+              {totalModal.toLocaleString("id-ID")}
+            </span>
+          </p>
+          {kasbonDipakai > 0 && (
+            <>
+              <p>
+                Dikurangi kasbon: <span className="text-amber-600">-{kasbonDipakai.toLocaleString("id-ID")}</span>
+              </p>
+              <p>
+                Total dibayar bersih:{" "}
+                <span className="font-bold text-skin-accent-text">
+                  {totalBersih.toLocaleString("id-ID")}
+                </span>
+              </p>
+            </>
+          )}
+        </div>
       )}
 
       <button
@@ -184,6 +217,15 @@ export default function CmtJahitCard({ group, onSetor, onBatal, onSuratJalan }) 
             Batalkan
           </button>
         </div>
+      )}
+      {(group.status === "setor" || group.status === "selesai") && !dibayar && (
+        <button
+          type="button"
+          onClick={() => onTandaiDibayar({ group, totalModal, kasbonDipakai, totalBersih })}
+          className="w-full py-2 text-xs font-editorial tracking-[0.1em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition"
+        >
+          Tandai Dibayar
+        </button>
       )}
     </div>
   );
