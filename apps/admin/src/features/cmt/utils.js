@@ -83,7 +83,8 @@ export function groupKirimByNo(rows) {
       dibayarLangsung: payableRows.length > 0 && payableRows.every((r) => r.dibayar_langsung),
       dibayarLangsungJumlah:
         payableRows.find((r) => r.dibayar_langsung_jumlah != null)?.dibayar_langsung_jumlah ?? null,
-      dibayarLangsungAt: payableRows.find((r) => r.dibayar_langsung_at)?.dibayar_langsung_at ?? null,
+      dibayarLangsungAt:
+        payableRows.find((r) => r.dibayar_langsung_at)?.dibayar_langsung_at ?? null,
     };
   });
 }
@@ -179,4 +180,57 @@ export function groupRowsByKode(rows) {
     byKode[r.kode_produk].totalQty += Number(r.qty) || 0;
   }
   return order.map((k) => byKode[k]);
+}
+
+export function buildInvoiceCmtName(namaVendor, kodeGroups) {
+  return `Invoice ${buildSuratJalanCmtName(namaVendor, kodeGroups)}`;
+}
+
+export function buildInvoiceCmt(group, kasbonRows = [], { dibayar = false } = {}) {
+  const hargaUpah = Number(group?.hargaUpah) || 0;
+  const lines = (group?.rows ?? [])
+    .filter((r) => r.status !== "batal")
+    .map((r) => {
+      const sudahSetor = r.qty_setor != null;
+      const qty = Number(sudahSetor ? r.qty_setor : r.qty) || 0;
+      return {
+        id: r.id,
+        kode_produk: r.kode_produk,
+        nama_produk: r.nama_produk,
+        size: r.size,
+        warna: r.warna,
+        qty,
+        sudahSetor,
+        subtotal: qty * hargaUpah,
+      };
+    });
+  const totalQty = lines.reduce((s, l) => s + l.qty, 0);
+  const totalModal = totalQty * hargaUpah;
+
+  const vendorKasbon = (kasbonRows ?? []).filter((k) => k.nama_vendor === group?.namaVendor);
+  const sisaKasbonSekarang = vendorKasbon
+    .filter((k) => k.status !== "lunas")
+    .reduce((s, k) => s + (Number(k.sisa) || 0), 0);
+
+  const kasbonDipakai = dibayar
+    ? vendorKasbon
+        .flatMap((k) => k.riwayat_potongan ?? [])
+        .filter((p) => p.kirim_no === group?.kirimNo)
+        .reduce((s, p) => s + (Number(p.jumlah) || 0), 0)
+    : Math.min(totalModal, Math.max(0, sisaKasbonSekarang));
+
+  return {
+    lines,
+    hargaUpah,
+    totalQty,
+    totalModal,
+    kasbonDipakai,
+    totalTransfer: totalModal - kasbonDipakai,
+    sisaKasbonSetelah: dibayar
+      ? sisaKasbonSekarang
+      : Math.max(0, sisaKasbonSekarang - kasbonDipakai),
+    adaPerkiraan: lines.some((l) => !l.sudahSetor),
+    dibayar,
+    tanggalBayar: dibayar ? (group?.dibayarLangsungAt ?? null) : null,
+  };
 }

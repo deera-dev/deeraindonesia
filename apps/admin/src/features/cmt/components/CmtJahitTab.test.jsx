@@ -17,7 +17,16 @@ vi.mock("../hooks", () => ({
 }));
 
 vi.mock("./CmtJahitCard", () => ({
-  default: ({ group, onSetor, onBatal, onSuratJalan, onTandaiDibayar, kasbonOutstanding, dibayar }) => (
+  default: ({
+    group,
+    onSetor,
+    onBatal,
+    onSuratJalan,
+    onInvoice,
+    onTandaiDibayar,
+    kasbonOutstanding,
+    dibayar,
+  }) => (
     <div data-testid={`cmt-jahit-card-${group.kirimNo}`}>
       <span>{group.namaVendor}</span>
       <span>{group.kirimNo}</span>
@@ -26,7 +35,12 @@ vi.mock("./CmtJahitCard", () => ({
       <button onClick={() => onSetor(group)}>Setor</button>
       <button onClick={() => onBatal(group)}>Batalkan</button>
       <button onClick={() => onSuratJalan(group)}>Surat Jalan</button>
-      <button onClick={() => onTandaiDibayar({ group, totalModal: 1000, kasbonDipakai: 0, totalBersih: 1000 })}>
+      <button onClick={() => onInvoice(group)}>Invoice</button>
+      <button
+        onClick={() =>
+          onTandaiDibayar({ group, totalModal: 1000, kasbonDipakai: 0, totalBersih: 1000 })
+        }
+      >
         Tandai Dibayar {group.kirimNo}
       </button>
     </div>
@@ -54,6 +68,16 @@ vi.mock("./SuratJalanCmtModal", () => ({
   default: ({ group, onClose }) => (
     <div data-testid="surat-jalan-modal">
       <span>{group.kirimNo}</span>
+      <button onClick={onClose}>Close</button>
+    </div>
+  ),
+}));
+vi.mock("./InvoiceCmtModal", () => ({
+  default: ({ group, kasbonRows, dibayar, onClose }) => (
+    <div data-testid="invoice-modal">
+      <span>{group.kirimNo}</span>
+      <span data-testid="invoice-kasbon-rows">{kasbonRows.length}</span>
+      <span data-testid="invoice-dibayar">{String(dibayar)}</span>
       <button onClick={onClose}>Close</button>
     </div>
   ),
@@ -188,7 +212,9 @@ describe("CmtJahitTab", () => {
   });
 
   it("meneruskan kasbonOutstanding per vendor & dibayar ke CmtJahitCard", () => {
-    mockUseCmtKasbon.mockReturnValue({ rows: [{ nama_vendor: "Vendor A", sisa: 15000, status: "belum" }] });
+    mockUseCmtKasbon.mockReturnValue({
+      rows: [{ nama_vendor: "Vendor A", sisa: 15000, status: "belum" }],
+    });
     mockUseGajiCmtFinalizedIds.mockReturnValue(new Set());
     render(<CmtJahitTab />);
     expect(screen.getByTestId("kasbon-CMT-1")).toHaveTextContent("15000");
@@ -202,5 +228,19 @@ describe("CmtJahitTab", () => {
 
     fireEvent.click(screen.getByText("Close"));
     expect(screen.queryByTestId("tandai-dibayar-modal")).toBeNull();
+  });
+
+  it("klik Invoice dari card membuka InvoiceCmtModal dgn kasbon & status dibayar, Close menutupnya", () => {
+    mockUseCmtKasbon.mockReturnValue({
+      rows: [{ nama_vendor: "Vendor A", sisa: 15000, status: "belum" }],
+    });
+    render(<CmtJahitTab />);
+    fireEvent.click(screen.getByText("Invoice"));
+    expect(screen.getByTestId("invoice-modal")).toBeInTheDocument();
+    expect(screen.getByTestId("invoice-kasbon-rows")).toHaveTextContent("1");
+    expect(screen.getByTestId("invoice-dibayar")).toHaveTextContent("false");
+
+    fireEvent.click(screen.getByText("Close"));
+    expect(screen.queryByTestId("invoice-modal")).toBeNull();
   });
 });
