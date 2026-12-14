@@ -150,7 +150,10 @@ export default function InvoiceCmtModal({ group, kasbonRows = [], dibayar = fals
           </button>
         </div>
 
-        <div className="overflow-y-auto flex-1 bg-white">
+        <div
+          data-testid="invoice-cmt-body"
+          className="overflow-y-auto [scrollbar-gutter:stable] flex-1 bg-white"
+        >
           <ScaleToFitPreview contentWidth={600}>
             <div
               ref={contentRef}

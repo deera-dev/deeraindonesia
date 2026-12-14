@@ -90,6 +90,11 @@ describe("InvoiceCmtModal", () => {
     expect(screen.queryByText(/perkiraan/)).toBeNull();
   });
 
+  it("area isi invoice memesan tempat scrollbar supaya skala pratinjau tidak goyang", () => {
+    render(<InvoiceCmtModal group={GROUP} kasbonRows={KASBON} onClose={onClose} />);
+    expect(screen.getByTestId("invoice-cmt-body").className).toContain("[scrollbar-gutter:stable]");
+  });
+
   it("tanpa kasbon -> baris potong kasbon tidak tampil", () => {
     render(<InvoiceCmtModal group={GROUP} kasbonRows={[]} onClose={onClose} />);
     expect(screen.queryByText("Dipotong kasbon")).toBeNull();
