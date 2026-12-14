@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  buildInvoiceCmt,
+  buildInvoiceCmtName,
   newSetoranFullItem,
   newBahanItem,
   kirimGroupStatus,
@@ -268,11 +270,15 @@ describe("buildSuratJalanCmtName", () => {
     );
   });
   it("nama vendor kosong -> dilewati, tetap ada kode", () => {
-    expect(buildSuratJalanCmtName("", [{ kode: "D-07-OSK" }])).toBe("CMT - D-07-OSK - Deera Indonesia");
+    expect(buildSuratJalanCmtName("", [{ kode: "D-07-OSK" }])).toBe(
+      "CMT - D-07-OSK - Deera Indonesia",
+    );
   });
   it("kodeGroups kosong/undefined -> dilewati, tetap ada nama vendor", () => {
     expect(buildSuratJalanCmtName("Vendor Jaya", [])).toBe("CMT Vendor Jaya - Deera Indonesia");
-    expect(buildSuratJalanCmtName("Vendor Jaya", undefined)).toBe("CMT Vendor Jaya - Deera Indonesia");
+    expect(buildSuratJalanCmtName("Vendor Jaya", undefined)).toBe(
+      "CMT Vendor Jaya - Deera Indonesia",
+    );
   });
   it("nama dan kode kosong -> tetap valid, cuma CMT - Deera Indonesia", () => {
     expect(buildSuratJalanCmtName("", [])).toBe("CMT - Deera Indonesia");
@@ -399,5 +405,130 @@ describe("splitGroupsByStatus", () => {
       aktif: [groups[0], groups[1]],
       riwayat: [groups[2], groups[3]],
     });
+  });
+});
+
+describe("buildInvoiceCmtName", () => {
+  it("diawali 'Invoice' lalu nama surat jalan CMT", () => {
+    expect(buildInvoiceCmtName("Pak Ebot", [{ kode: "D-112-TEN" }])).toBe(
+      "Invoice CMT Pak Ebot - D-112-TEN - Deera Indonesia",
+    );
+  });
+});
+
+describe("buildInvoiceCmt", () => {
+  const GROUP = (o) => ({
+    kirimNo: "CMT-1",
+    namaVendor: "Pak Ebot",
+    hargaUpah: 26000,
+    rows: [
+      {
+        id: "r1",
+        kode_produk: "D-112-TEN",
+        size: "Midi",
+        warna: "HITAM",
+        qty: 14,
+        qty_setor: 13,
+        status: "setor",
+      },
+      {
+        id: "r2",
+        kode_produk: "D-112-TEN",
+        size: "Midi",
+        warna: "PUTIH",
+        qty: 12,
+        qty_setor: null,
+        status: "dikirim",
+      },
+      {
+        id: "r3",
+        kode_produk: "D-112-TEN",
+        size: "Midi",
+        warna: "PINK",
+        qty: 5,
+        qty_setor: null,
+        status: "batal",
+      },
+    ],
+    ...o,
+  });
+
+  it("pakai qty setor kalau ada, qty kirim kalau belum, baris batal tidak dihitung", () => {
+    const inv = buildInvoiceCmt(GROUP({}));
+    expect(inv.lines.map((l) => [l.id, l.qty, l.subtotal])).toEqual([
+      ["r1", 13, 338000],
+      ["r2", 12, 312000],
+    ]);
+    expect(inv.totalQty).toBe(25);
+    expect(inv.totalModal).toBe(650000);
+    expect(inv.adaPerkiraan).toBe(true);
+    expect(inv.kasbonDipakai).toBe(0);
+    expect(inv.totalTransfer).toBe(650000);
+    expect(inv.sisaKasbonSetelah).toBe(0);
+  });
+
+  it("belum dibayar: kasbon vendor yang belum lunas dipotong, sisanya tercatat", () => {
+    const kasbon = [
+      { nama_vendor: "Pak Ebot", sisa: 100000, status: "belum" },
+      { nama_vendor: "Pak Ebot", sisa: 50000, status: "belum" },
+      { nama_vendor: "Pak Ebot", sisa: 0, status: "lunas" },
+      { nama_vendor: "Vendor Lain", sisa: 999000, status: "belum" },
+    ];
+    const inv = buildInvoiceCmt(GROUP({}), kasbon);
+    expect(inv.kasbonDipakai).toBe(150000);
+    expect(inv.totalTransfer).toBe(500000);
+    expect(inv.sisaKasbonSetelah).toBe(0);
+    expect(inv.dibayar).toBe(false);
+  });
+
+  it("belum dibayar: kasbon lebih besar dari upah dipotong maksimal sebesar upah", () => {
+    const kasbon = [{ nama_vendor: "Pak Ebot", sisa: 800000, status: "belum" }];
+    const inv = buildInvoiceCmt(GROUP({}), kasbon);
+    expect(inv.kasbonDipakai).toBe(650000);
+    expect(inv.totalTransfer).toBe(0);
+    expect(inv.sisaKasbonSetelah).toBe(150000);
+  });
+
+  it("sudah dibayar: kasbon dipotong diambil dari riwayat potongan kirim ini", () => {
+    const kasbon = [
+      {
+        nama_vendor: "Pak Ebot",
+        sisa: 0,
+        status: "lunas",
+        riwayat_potongan: [
+          { kirim_no: "CMT-0", jumlah: 20000 },
+          { kirim_no: "CMT-1", jumlah: 30000 },
+        ],
+      },
+      { nama_vendor: "Pak Ebot", sisa: 40000, status: "belum", riwayat_potongan: [] },
+    ];
+    const inv = buildInvoiceCmt(GROUP({ dibayarLangsungAt: "2026-12-14T03:00:00Z" }), kasbon, {
+      dibayar: true,
+    });
+    expect(inv.kasbonDipakai).toBe(30000);
+    expect(inv.totalTransfer).toBe(620000);
+    expect(inv.sisaKasbonSetelah).toBe(40000);
+    expect(inv.dibayar).toBe(true);
+    expect(inv.tanggalBayar).toBe("2026-12-14T03:00:00Z");
+  });
+
+  it("semua baris sudah disetor -> bukan perkiraan", () => {
+    const inv = buildInvoiceCmt(
+      GROUP({
+        rows: [
+          {
+            id: "r1",
+            kode_produk: "A",
+            size: "Midi",
+            warna: "_",
+            qty: 10,
+            qty_setor: 9,
+            status: "selesai",
+          },
+        ],
+      }),
+    );
+    expect(inv.adaPerkiraan).toBe(false);
+    expect(inv.totalModal).toBe(234000);
   });
 });

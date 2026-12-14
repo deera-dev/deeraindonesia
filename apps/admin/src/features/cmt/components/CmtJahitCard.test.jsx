@@ -12,6 +12,15 @@ vi.mock("../hooks", () => ({
   useUpdateQtyKirimCmtJahit: () => ({ updateQtyKirim: mockUpdateQtyKirim, saving: false }),
 }));
 
+vi.mock("./KasbonVendorForm", () => ({
+  default: ({ namaVendor, onDone }) => (
+    <div data-testid="kasbon-form">
+      <span>{namaVendor}</span>
+      <button onClick={onDone}>Tutup Form</button>
+    </div>
+  ),
+}));
+
 import CmtJahitCard from "./CmtJahitCard";
 
 const GROUP = (o) => ({
@@ -22,8 +31,24 @@ const GROUP = (o) => ({
   hargaUpah: 0,
   status: "dikirim",
   rows: [
-    { id: "r1", kode_produk: "D-01-OSK", size: "Midi", warna: "HITAM", qty: 10, qty_setor: null, status: "dikirim" },
-    { id: "r2", kode_produk: "D-01-OSK", size: "Midi", warna: "PUTIH", qty: 5, qty_setor: null, status: "dikirim" },
+    {
+      id: "r1",
+      kode_produk: "D-01-OSK",
+      size: "Midi",
+      warna: "HITAM",
+      qty: 10,
+      qty_setor: null,
+      status: "dikirim",
+    },
+    {
+      id: "r2",
+      kode_produk: "D-01-OSK",
+      size: "Midi",
+      warna: "PUTIH",
+      qty: 5,
+      qty_setor: null,
+      status: "dikirim",
+    },
   ],
   ...o,
 });
@@ -155,7 +180,15 @@ describe("CmtJahitCard", () => {
         group={GROUP({
           status: "setor",
           rows: [
-            { id: "r1", kode_produk: "D-01-OSK", size: "Midi", warna: "HITAM", qty: 10, qty_setor: 10, status: "setor" },
+            {
+              id: "r1",
+              kode_produk: "D-01-OSK",
+              size: "Midi",
+              warna: "HITAM",
+              qty: 10,
+              qty_setor: 10,
+              status: "setor",
+            },
           ],
         })}
         onSetor={vi.fn()}
@@ -203,8 +236,24 @@ describe("CmtJahitCard", () => {
       <CmtJahitCard
         group={GROUP({
           rows: [
-            { id: "r1", kode_produk: "D-01-OSK", size: "Midi", warna: "HITAM", qty: 10, qty_setor: null, status: "dikirim" },
-            { id: "r2", kode_produk: "D-01-OSK", size: "Midi", warna: "PUTIH", qty: 5, qty_setor: 5, status: "setor" },
+            {
+              id: "r1",
+              kode_produk: "D-01-OSK",
+              size: "Midi",
+              warna: "HITAM",
+              qty: 10,
+              qty_setor: null,
+              status: "dikirim",
+            },
+            {
+              id: "r2",
+              kode_produk: "D-01-OSK",
+              size: "Midi",
+              warna: "PUTIH",
+              qty: 5,
+              qty_setor: 5,
+              status: "setor",
+            },
           ],
         })}
         onSetor={vi.fn()}
@@ -236,5 +285,75 @@ describe("CmtJahitCard", () => {
     );
     expect(screen.getByLabelText("Upah/pcs")).toHaveValue(5000);
     expect(screen.queryByText("Simpan")).toBeNull();
+  });
+
+  it("tombol Invoice muncul kalau upah sudah diisi, memanggil onInvoice dgn group", () => {
+    const onInvoice = vi.fn();
+    const g = GROUP({ hargaUpah: 7000, status: "setor" });
+    render(
+      <CmtJahitCard
+        group={g}
+        onSetor={vi.fn()}
+        onBatal={vi.fn()}
+        onSuratJalan={vi.fn()}
+        onInvoice={onInvoice}
+      />,
+    );
+    fireEvent.click(screen.getByText("Invoice"));
+    expect(onInvoice).toHaveBeenCalledWith(g);
+  });
+
+  it("tombol Invoice tidak muncul kalau upah belum diisi atau kirim dibatalkan", () => {
+    const { rerender } = render(
+      <CmtJahitCard
+        group={GROUP({ hargaUpah: 0 })}
+        onSetor={vi.fn()}
+        onBatal={vi.fn()}
+        onSuratJalan={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("Invoice")).toBeNull();
+    rerender(
+      <CmtJahitCard
+        group={GROUP({ hargaUpah: 7000, status: "batal" })}
+        onSetor={vi.fn()}
+        onBatal={vi.fn()}
+        onSuratJalan={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("Invoice")).toBeNull();
+  });
+
+  it("menampilkan kasbon belum lunas vendor, tombol + Kasbon membuka form dgn nama vendor kartu", () => {
+    render(
+      <CmtJahitCard
+        group={GROUP({})}
+        onSetor={vi.fn()}
+        onBatal={vi.fn()}
+        onSuratJalan={vi.fn()}
+        kasbonOutstanding={25000}
+      />,
+    );
+    expect(screen.getByText(/Kasbon belum lunas/)).toBeInTheDocument();
+    expect(screen.getByText("25.000")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("+ Kasbon"));
+    expect(screen.getByTestId("kasbon-form")).toHaveTextContent("Vendor A");
+    expect(screen.queryByText("+ Kasbon")).toBeNull();
+
+    fireEvent.click(screen.getByText("Tutup Form"));
+    expect(screen.queryByTestId("kasbon-form")).toBeNull();
+    expect(screen.getByText("+ Kasbon")).toBeInTheDocument();
+  });
+
+  it("kirim yang dibatalkan tidak menampilkan baris kasbon", () => {
+    render(
+      <CmtJahitCard
+        group={GROUP({ status: "batal" })}
+        onSetor={vi.fn()}
+        onBatal={vi.fn()}
+        onSuratJalan={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("+ Kasbon")).toBeNull();
   });
 });

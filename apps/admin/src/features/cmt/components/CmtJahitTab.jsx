@@ -13,6 +13,7 @@ import {
   splitGroupsByStatus,
 } from "../utils";
 import CmtJahitCard from "./CmtJahitCard";
+import InvoiceCmtModal from "./InvoiceCmtModal";
 import KasbonVendorSection from "./KasbonVendorSection";
 import KirimForm from "./KirimForm";
 import SetorModal from "./SetorModal";
@@ -27,11 +28,15 @@ export default function CmtJahitTab() {
   const [showForm, setShowForm] = useState(false);
   const [setorTarget, setSetorTarget] = useState(null);
   const [suratJalanTarget, setSuratJalanTarget] = useState(null);
+  const [invoiceTarget, setInvoiceTarget] = useState(null);
   const [dibayarTarget, setDibayarTarget] = useState(null);
   const [showRiwayat, setShowRiwayat] = useState(false);
 
   const groups = useMemo(() => groupKirimByNo(rows), [rows]);
-  const kasbonOutstandingByVendor = useMemo(() => calcKasbonOutstandingByVendor(kasbonRows), [kasbonRows]);
+  const kasbonOutstandingByVendor = useMemo(
+    () => calcKasbonOutstandingByVendor(kasbonRows),
+    [kasbonRows],
+  );
   const { aktif, riwayat } = useMemo(() => splitGroupsByStatus(groups), [groups]);
 
   async function handleBatal(group) {
@@ -67,7 +72,9 @@ export default function CmtJahitTab() {
         <div className="space-y-4">
           <div className="space-y-3">
             {aktif.length === 0 ? (
-              <p className="text-sm text-skin-text3 text-center py-4">Tidak ada pengiriman aktif.</p>
+              <p className="text-sm text-skin-text3 text-center py-4">
+                Tidak ada pengiriman aktif.
+              </p>
             ) : (
               aktif.map((g) => (
                 <CmtJahitCard
@@ -76,6 +83,7 @@ export default function CmtJahitTab() {
                   onSetor={setSetorTarget}
                   onBatal={handleBatal}
                   onSuratJalan={setSuratJalanTarget}
+                  onInvoice={setInvoiceTarget}
                   onTandaiDibayar={setDibayarTarget}
                   kasbonOutstanding={kasbonOutstandingByVendor[g.namaVendor] ?? 0}
                   dibayar={isKirimDibayar(g, finalizedGajiCmtIds)}
@@ -110,6 +118,7 @@ export default function CmtJahitTab() {
                       onSetor={setSetorTarget}
                       onBatal={handleBatal}
                       onSuratJalan={setSuratJalanTarget}
+                      onInvoice={setInvoiceTarget}
                       onTandaiDibayar={setDibayarTarget}
                       kasbonOutstanding={kasbonOutstandingByVendor[g.namaVendor] ?? 0}
                       dibayar={isKirimDibayar(g, finalizedGajiCmtIds)}
@@ -126,6 +135,14 @@ export default function CmtJahitTab() {
       {setorTarget && <SetorModal group={setorTarget} onClose={() => setSetorTarget(null)} />}
       {suratJalanTarget && (
         <SuratJalanCmtModal group={suratJalanTarget} onClose={() => setSuratJalanTarget(null)} />
+      )}
+      {invoiceTarget && (
+        <InvoiceCmtModal
+          group={invoiceTarget}
+          kasbonRows={kasbonRows}
+          dibayar={isKirimDibayar(invoiceTarget, finalizedGajiCmtIds)}
+          onClose={() => setInvoiceTarget(null)}
+        />
       )}
       {dibayarTarget && (
         <TandaiDibayarModal

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useUpdateHargaUpahKirim, useUpdateQtyKirimCmtJahit } from "../hooks";
 import { calcTotalBersihKirim, statusLabel } from "../utils";
+import KasbonVendorForm from "./KasbonVendorForm";
 
 // REVISI (Desember 2026 — admin: "ini bisa di edit dong, terus sync
 // harusnya sama jumlah produksi"): baris masih "dikirim" (belum disetor)
@@ -18,6 +19,7 @@ export default function CmtJahitCard({
   onSetor,
   onBatal,
   onSuratJalan,
+  onInvoice,
   onTandaiDibayar,
   kasbonOutstanding = 0,
   dibayar = false,
@@ -26,6 +28,7 @@ export default function CmtJahitCard({
   const { updateQtyKirim, saving: savingQty } = useUpdateQtyKirimCmtJahit();
   const [hargaDraft, setHargaDraft] = useState(String(group.hargaUpah ?? ""));
   const [editingQty, setEditingQty] = useState(false);
+  const [showKasbonForm, setShowKasbonForm] = useState(false);
   const editableRows = group.rows.filter((r) => r.status === "dikirim");
   const [qtyDraft, setQtyDraft] = useState(() =>
     Object.fromEntries(editableRows.map((r) => [r.id, String(r.qty)])),
@@ -180,7 +183,8 @@ export default function CmtJahitCard({
           {kasbonDipakai > 0 && (
             <>
               <p>
-                Dikurangi kasbon: <span className="text-amber-600">-{kasbonDipakai.toLocaleString("id-ID")}</span>
+                Dikurangi kasbon:{" "}
+                <span className="text-amber-600">-{kasbonDipakai.toLocaleString("id-ID")}</span>
               </p>
               <p>
                 Total dibayar bersih:{" "}
@@ -193,13 +197,49 @@ export default function CmtJahitCard({
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={() => onSuratJalan(group)}
-        className="w-full py-2 text-xs font-editorial tracking-[0.1em] uppercase border border-skin-bdr text-skin-text2"
-      >
-        Surat Jalan
-      </button>
+      {group.status !== "batal" && (
+        <div className="flex items-center justify-between gap-2 text-[11px]">
+          <span className="text-skin-text3">
+            Kasbon belum lunas:{" "}
+            <span
+              className={kasbonOutstanding > 0 ? "font-semibold text-amber-600" : "text-skin-text4"}
+            >
+              {kasbonOutstanding.toLocaleString("id-ID")}
+            </span>
+          </span>
+          {!showKasbonForm && (
+            <button
+              type="button"
+              onClick={() => setShowKasbonForm(true)}
+              className="shrink-0 text-[10px] font-editorial tracking-[0.08em] uppercase text-skin-accent-text"
+            >
+              + Kasbon
+            </button>
+          )}
+        </div>
+      )}
+      {showKasbonForm && (
+        <KasbonVendorForm namaVendor={group.namaVendor} onDone={() => setShowKasbonForm(false)} />
+      )}
+
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => onSuratJalan(group)}
+          className="flex-1 py-2 text-xs font-editorial tracking-[0.1em] uppercase border border-skin-bdr text-skin-text2"
+        >
+          Surat Jalan
+        </button>
+        {totalModal > 0 && group.status !== "batal" && (
+          <button
+            type="button"
+            onClick={() => onInvoice(group)}
+            className="flex-1 py-2 text-xs font-editorial tracking-[0.1em] uppercase border border-skin-bdr text-skin-text2"
+          >
+            Invoice
+          </button>
+        )}
+      </div>
       {group.status === "dikirim" && (
         <div className="flex gap-2 pt-1">
           <button
