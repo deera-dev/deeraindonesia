@@ -1,0 +1,321 @@
+import type { BackgroundMode } from "./background.ts";
+import {
+  collectGarmentReferences,
+  type GarmentReference,
+  type NanoBananaGenerateInput,
+  type ProductImagesShape,
+  prioritizeReference,
+} from "./prompt.ts";
+
+export type PassRole = "utama" | "angle" | "seri" | "seri_angle";
+export type GenStatus = "queued" | "processing" | "completed" | "failed";
+
+export const IDENTITY_REFERENCE_COUNT = 2;
+export const MAX_SERI_ENTRIES = 6;
+export const STUCK_SUBMIT_MS = 15 * 60 * 1000;
+export const GENERATION_TIMEOUT_MS = 60 * 60 * 1000;
+
+const PRODUCT_IMAGE_KEYS: (keyof ProductImagesShape)[] = [
+  "front",
+  "back",
+  "detailNeck",
+  "detailSleeve",
+  "detailHand",
+  "detailBack",
+  "detailChest",
+  "detailHem",
+  "fullBody",
+];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export interface SeriEntry {
+  warna: string;
+  image: string;
+}
+
+export interface GenerateSetRequest {
+  modelId: string;
+  poseId: string;
+  productKode?: string;
+  backgroundMode: BackgroundMode;
+  backgroundPresetId?: string;
+  accessoryPresetIds: string[];
+  productImages: ProductImagesShape;
+  productWarna?: string;
+  seriEntries: SeriEntry[];
+}
+
+function isUrl(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function optionalText(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed.length ? trimmed : undefined;
+}
+
+function requireUuid(value: unknown, message: string): string {
+  if (typeof value !== "string" || !UUID.test(value)) throw new Error(message);
+  return value;
+}
+
+export function parseGenerateSetRequest(raw: unknown): GenerateSetRequest {
+  const body = (raw ?? {}) as Record<string, unknown>;
+  const modelId = requireUuid(body.modelId, "Pilih model dulu.");
+  const poseId = requireUuid(body.poseId, "Pilih pose dulu.");
+
+  const mode = body.backgroundMode ?? "auto";
+  if (mode !== "auto" && mode !== "preset" && mode !== "ai_improvised") {
+    throw new Error("Pilihan background tidak dikenal.");
+  }
+
+  const backgroundPresetId =
+    body.backgroundPresetId == null || body.backgroundPresetId === ""
+      ? undefined
+      : requireUuid(body.backgroundPresetId, "Preset background tidak valid.");
+
+  const accessoryRaw = Array.isArray(body.accessoryPresetIds) ? body.accessoryPresetIds : [];
+  const accessoryPresetIds = accessoryRaw.map((id) =>
+    requireUuid(id, "Preset aksesoris tidak valid."),
+  );
+
+  const imagesRaw = (body.productImages ?? {}) as Record<string, unknown>;
+  if (!isUrl(imagesRaw.front)) throw new Error("Foto produk tampak depan wajib diupload.");
+  const productImages: ProductImagesShape = { front: imagesRaw.front };
+  for (const key of PRODUCT_IMAGE_KEYS) {
+    const value = imagesRaw[key];
+    if (key === "front" || value == null || value === "") continue;
+    if (!isUrl(value))
+      throw new Error("Ada foto produk yang alamatnya tidak valid. Upload ulang fotonya.");
+    productImages[key] = value;
+  }
+
+  const seriRaw = Array.isArray(body.seriEntries) ? body.seriEntries : [];
+  if (seriRaw.length > MAX_SERI_ENTRIES) {
+    throw new Error(`Maksimal ${MAX_SERI_ENTRIES} warna seri dalam satu kali generate.`);
+  }
+  const seriEntries = seriRaw.map((entry) => {
+    const e = (entry ?? {}) as Record<string, unknown>;
+    const warna = optionalText(e.warna);
+    if (!warna) throw new Error("Setiap warna seri harus diberi nama warna.");
+    if (!isUrl(e.image)) throw new Error(`Foto untuk warna seri "${warna}" belum diupload.`);
+    return { warna, image: e.image };
+  });
+
+  return {
+    modelId,
+    poseId,
+    productKode: optionalText(body.productKode),
+    backgroundMode: mode,
+    backgroundPresetId,
+    accessoryPresetIds,
+    productImages,
+    productWarna: optionalText(body.productWarna),
+    seriEntries,
+  };
+}
+
+export function parseSetId(raw: unknown): string {
+  const body = (raw ?? {}) as Record<string, unknown>;
+  return requireUuid(body.setId, "Set foto tidak ditemukan.");
+}
+
+export function buildSampelNomor(
+  now: Date = new Date(),
+  random: () => number = Math.random,
+): string {
+  const ymd = `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, "0")}${String(now.getUTCDate()).padStart(2, "0")}`;
+  const rand = Math.floor(random() * 36 ** 4)
+    .toString(36)
+    .padStart(4, "0")
+    .toUpperCase();
+  return `GEN-${ymd}-${rand}`;
+}
+
+export function seedFromSetId(setId: string): number {
+  return Number.parseInt(setId.replace(/-/g, "").slice(0, 8), 16) % 1_000_000_000;
+}
+
+export interface PlannedGeneration {
+  image_role: PassRole;
+  pose_id: string | null;
+  variant_warna: string | null;
+  variant_product_images: { image: string } | null;
+  status: GenStatus;
+}
+
+export function planGenerations(
+  request: GenerateSetRequest,
+  backPoseId: string,
+): PlannedGeneration[] {
+  const plan: PlannedGeneration[] = [
+    {
+      image_role: "utama",
+      pose_id: request.poseId,
+      variant_warna: null,
+      variant_product_images: null,
+      status: "processing",
+    },
+    {
+      image_role: "angle",
+      pose_id: backPoseId,
+      variant_warna: null,
+      variant_product_images: null,
+      status: "queued",
+    },
+  ];
+  for (const entry of request.seriEntries) {
+    const variant = { image: entry.image };
+    plan.push(
+      {
+        image_role: "seri",
+        pose_id: null,
+        variant_warna: entry.warna,
+        variant_product_images: variant,
+        status: "queued",
+      },
+      {
+        image_role: "seri_angle",
+        pose_id: backPoseId,
+        variant_warna: entry.warna,
+        variant_product_images: variant,
+        status: "queued",
+      },
+    );
+  }
+  return plan;
+}
+
+export interface PassGeneration {
+  image_role: string;
+  pose_id: string | null;
+  variant_warna: string | null;
+  variant_product_images: { image?: string } | null;
+}
+
+export interface PassContext {
+  productImages: ProductImagesShape;
+  productWarna?: string;
+  backgroundDescription: string;
+  backgroundReferenceImageUrl?: string;
+  accessoryPromptFragments: string[];
+  utamaPoseUrl: string;
+  posesById: Map<string, string>;
+  identityPool: string[];
+  utamaResultUrl?: string;
+}
+
+export function colorTargetReference(warna: string, image: string): GarmentReference {
+  return {
+    url: image,
+    label: `TARGET COLOR FULL-BODY FLAT-LAY ("${warna}") — this is the specific colorway being generated in this photo; use ONLY to determine color/fabric shade, not construction (see clause 2b)`,
+  };
+}
+
+function backFirst(refs: GarmentReference[], images: ProductImagesShape): GarmentReference[] {
+  return prioritizeReference(prioritizeReference(refs, images.detailBack), images.back);
+}
+
+export function buildPassInput(gen: PassGeneration, ctx: PassContext): NanoBananaGenerateInput {
+  const role = gen.image_role as PassRole;
+  const isBackView = role === "angle" || role === "seri_angle";
+  const isSeriRole = role === "seri" || role === "seri_angle";
+
+  const poseImageUrl =
+    role === "seri" || role === "utama" ? ctx.utamaPoseUrl : ctx.posesById.get(gen.pose_id ?? "");
+  if (!poseImageUrl) throw new Error("Foto pose untuk foto ini tidak ditemukan.");
+
+  const primary = collectGarmentReferences(ctx.productImages);
+  let garmentReferences = primary;
+  if (isSeriRole) {
+    const image = gen.variant_product_images?.image;
+    if (!image || !gen.variant_warna) throw new Error("Foto warna seri tidak ditemukan.");
+    garmentReferences = [...primary, colorTargetReference(gen.variant_warna, image)];
+  }
+  if (isBackView) garmentReferences = backFirst(garmentReferences, ctx.productImages);
+
+  return {
+    poseImageUrl,
+    identityReferenceUrls: ctx.identityPool
+      .filter((url) => url !== poseImageUrl)
+      .slice(0, IDENTITY_REFERENCE_COUNT),
+    garmentReferences,
+    backgroundDescription: ctx.backgroundDescription,
+    backgroundReferenceImageUrl: ctx.backgroundReferenceImageUrl,
+    sceneReferenceImageUrl: role === "utama" ? undefined : ctx.utamaResultUrl,
+    productWarna: gen.variant_warna ?? ctx.productWarna,
+    accessoryPromptFragments: ctx.accessoryPromptFragments,
+    isColorVariant: isSeriRole,
+    isBackView,
+  };
+}
+
+export interface GenState {
+  id: string;
+  image_role: string;
+  status: string;
+  fal_request_id: string | null;
+  cost: number | null;
+  created_at: string;
+}
+
+export interface PollPlan {
+  check: GenState[];
+  submit: GenState[];
+  expire: { gen: GenState; reason: string }[];
+}
+
+export const EXPIRED_SUBMIT =
+  "Permintaan ke fal.ai terputus sebelum sempat dikirim. Coba generate ulang foto ini.";
+export const EXPIRED_WAIT = "Foto ini tidak selesai dalam 1 jam. Coba generate ulang foto ini.";
+
+function isTerminal(status: string): boolean {
+  return status === "completed" || status === "failed";
+}
+
+export function planPoll(gens: GenState[], now: number = Date.now()): PollPlan {
+  const plan: PollPlan = { check: [], submit: [], expire: [] };
+  const utama = gens.find((g) => g.image_role === "utama");
+  const utamaDone = !utama || isTerminal(utama.status);
+
+  for (const gen of gens) {
+    if (isTerminal(gen.status)) continue;
+    const age = now - new Date(gen.created_at).getTime();
+    if (age > GENERATION_TIMEOUT_MS) {
+      plan.expire.push({ gen, reason: EXPIRED_WAIT });
+      continue;
+    }
+    if (gen.status === "processing" && gen.fal_request_id) {
+      plan.check.push(gen);
+    } else if (gen.status === "processing") {
+      if (age > STUCK_SUBMIT_MS) plan.expire.push({ gen, reason: EXPIRED_SUBMIT });
+    } else if (gen.status === "queued" && utamaDone && gen.image_role !== "utama") {
+      plan.submit.push(gen);
+    }
+  }
+  return plan;
+}
+
+export type SetStatus = "processing" | "completed" | "partial" | "failed";
+
+export function summarizeSet(gens: { status: string; cost: number | null }[]): {
+  status: SetStatus;
+  totalCost: number;
+} {
+  const totalCost = gens.reduce(
+    (sum, g) => sum + (g.status === "completed" ? (g.cost ?? 0) : 0),
+    0,
+  );
+  if (gens.length === 0 || gens.some((g) => !isTerminal(g.status)))
+    return { status: "processing", totalCost };
+  const completed = gens.filter((g) => g.status === "completed").length;
+  if (completed === gens.length) return { status: "completed", totalCost };
+  return { status: completed === 0 ? "failed" : "partial", totalCost };
+}
