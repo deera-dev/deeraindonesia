@@ -15,6 +15,7 @@ import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { logHistory } from "../../history/hooks";
 import {
   useStokMap,
+  useKodeBelumKePasar,
   useSoldQtyMap,
   useProductBadges,
   useDeleteProductCascade,
@@ -39,6 +40,7 @@ export default function AdminPage() {
   usePushNotification();
 
   const { stokMap, reload: reloadStok } = useStokMap();
+  const belumKePasarMap = useKodeBelumKePasar();
   const keepQtyMap = useKeepQtyByKode();
   const soldQtyMap = useSoldQtyMap();
   const badges = useProductBadges();
@@ -348,6 +350,7 @@ export default function AdminPage() {
                   product={p}
                   stok={stokMap[p.kode] ?? { gudang: 0, cideng: 0, tegalgubug: 0, ngorder: 0 }}
                   hasStok={Object.prototype.hasOwnProperty.call(stokMap, p.kode)}
+                  belumKePasar={belumKePasarMap[p.kode] ?? []}
                   badge={badges[p.kode] ?? null}
                   keepQty={keepQtyMap[p.kode] ?? 0}
                   onTap={() => setDetailProduct(p)}
@@ -429,6 +432,7 @@ export default function AdminPage() {
           product={detailProduct}
           stok={stokMap[detailProduct.kode] ?? { gudang: 0, cideng: 0, tegalgubug: 0, ngorder: 0 }}
           hasStok={Object.prototype.hasOwnProperty.call(stokMap, detailProduct.kode)}
+          belumKePasar={belumKePasarMap[detailProduct.kode] ?? []}
           badge={badges[detailProduct.kode] ?? null}
           keepQty={keepQtyMap[detailProduct.kode] ?? 0}
           onClose={() => setDetailProduct(null)}

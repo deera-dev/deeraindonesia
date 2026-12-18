@@ -102,6 +102,7 @@ const useStokMapMock = vi.fn();
 let badgesMock = {};
 vi.mock("../hooks", () => ({
   useStokMap: (...a) => useStokMapMock(...a),
+  useKodeBelumKePasar: () => ({}),
   useSoldQtyMap: () => ({}),
   useProductBadges: () => badgesMock,
   useDeleteProductCascade: () => deleteProductCascadeMock,

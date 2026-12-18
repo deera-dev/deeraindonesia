@@ -81,7 +81,7 @@ function SalesDetailList({ kode, location }) {
   );
 }
 
-function StokPenjualanRow({ label, stokVal, terjualVal, stokTitle, kode, location, isOpen, onToggle, emphasis = false, testId }) {
+function StokPenjualanRow({ label, stokVal, terjualVal, stokTitle, kode, location, isOpen, onToggle, emphasis = false, testId, belumPernah = false }) {
   return (
     <div>
       <button
@@ -100,6 +100,14 @@ function StokPenjualanRow({ label, stokVal, terjualVal, stokTitle, kode, locatio
           }
         >
           {label}
+          {belumPernah && (
+            <span
+              title={`${kode} belum pernah dibawa ke ${label}`}
+              className="ml-1.5 inline-block align-middle text-[9px] font-semibold uppercase tracking-wide text-amber-600 bg-amber-50 dark:bg-amber-950 px-1 py-0.5 rounded"
+            >
+              Belum Pernah
+            </span>
+          )}
         </span>
         <span title={stokTitle} className={`text-right ${emphasis ? "text-sm font-bold text-skin-text" : "text-sm text-skin-text2"}`}>
           {stokVal}
@@ -123,7 +131,7 @@ function StokPenjualanRow({ label, stokVal, terjualVal, stokTitle, kode, locatio
   );
 }
 
-function StokPenjualanSection({ stok, sales, salesLoading, kode, isHabis, isBelumDiisi, total }) {
+function StokPenjualanSection({ stok, sales, salesLoading, kode, isHabis, isBelumDiisi, total, belumKePasar = [] }) {
   const [openLoc, setOpenLoc] = useState(null);
   function toggleLoc(key) {
     setOpenLoc((prev) => (prev === key ? null : key));
@@ -181,6 +189,7 @@ function StokPenjualanSection({ stok, sales, salesLoading, kode, isHabis, isBelu
               location={key}
               isOpen={openLoc === key}
               onToggle={() => toggleLoc(key)}
+              belumPernah={(stok[key] ?? 0) === 0 && belumKePasar.includes(key)}
             />
           ))}
           <StokPenjualanRow
@@ -266,6 +275,7 @@ export default function ProductDetailModal({
   product: p,
   stok = {},
   hasStok = true,
+  belumKePasar = [],
   badge = null,
   keepQty = 0,
   onClose,
@@ -509,6 +519,7 @@ export default function ProductDetailModal({
             isHabis={isHabis}
             isBelumDiisi={isBelumDiisi}
             total={total}
+            belumKePasar={belumKePasar}
           />
 
           <AccordionSection title="Stok Sesuai Produksi">
