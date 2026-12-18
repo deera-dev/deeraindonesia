@@ -123,8 +123,16 @@ export async function insertSaleIdempotent(payload) {
   return { id: existing?.id ?? null, isNew: false };
 }
 
+// "pending" selalu dicoba. "error" (gagal sync sebelumnya) HANYA dicoba
+// ulang kalau punya client_ref -- upsert idempoten menjamin retry baris
+// itu aman walau sempat sukses di server tapi klien tidak tahu (ghost
+// success). Baris "error" TANPA client_ref (dibuat sebelum fix ini) sengaja
+// TIDAK diretry otomatis -- insert polos bisa bikin baris dobel kalau
+// kegagalan sebelumnya ternyata ghost success, sama seperti bug asli yang
+// ditemukan di produksi (lihat migrasi sales_client_ref_idempotency).
 export async function flushPendingSales() {
-  const pending = await db.sales.where("status").equals("pending").toArray();
+  const candidates = await db.sales.where("status").anyOf(["pending", "error"]).toArray();
+  const pending = candidates.filter((s) => s.status === "pending" || s.client_ref);
   if (pending.length === 0) return { synced: 0, errors: 0 };
 
   let synced = 0,
