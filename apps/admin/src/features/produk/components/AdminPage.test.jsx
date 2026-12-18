@@ -86,6 +86,7 @@ const DEFAULT_FILTER = {
   hargaMax: "",
   hppMin: "",
   hppMax: "",
+  belumKePasar: "semua",
   sort: "terbaru",
 };
 

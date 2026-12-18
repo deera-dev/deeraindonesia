@@ -164,8 +164,13 @@ export default function AdminPage() {
   const [badgeFilter, setBadgeFilter] = useState(null);
   const sortedAll = useMemo(
     () =>
-      filterAndSortProducts(products, appliedFilter, { stokMap, soldQtyMap, search }),
-    [products, appliedFilter, stokMap, soldQtyMap, search],
+      filterAndSortProducts(products, appliedFilter, {
+        stokMap,
+        soldQtyMap,
+        search,
+        belumKePasarMap,
+      }),
+    [products, appliedFilter, stokMap, soldQtyMap, search, belumKePasarMap],
   );
   const sorted = useMemo(() => {
     if (!badgeFilter) return sortedAll;
@@ -175,9 +180,14 @@ export default function AdminPage() {
   const previewCount = useMemo(
     () =>
       isModalOpen
-        ? filterAndSortProducts(products, draftFilter, { stokMap, soldQtyMap, search }).length
+        ? filterAndSortProducts(products, draftFilter, {
+            stokMap,
+            soldQtyMap,
+            search,
+            belumKePasarMap,
+          }).length
         : 0,
-    [isModalOpen, products, draftFilter, stokMap, soldQtyMap, search],
+    [isModalOpen, products, draftFilter, stokMap, soldQtyMap, search, belumKePasarMap],
   );
 
   return (
