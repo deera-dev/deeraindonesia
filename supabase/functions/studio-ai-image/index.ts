@@ -1,0 +1,408 @@
+import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { createActionHandler } from "../_shared/actions.ts";
+import { type CostLogClient, logAiCost, usdToRp } from "../_shared/ai-cost.ts";
+import { checkFalQueue, firstImageUrl, submitFalQueue } from "../_shared/fal-queue.ts";
+import { type BackgroundPreset, composeBackground } from "./background.ts";
+import {
+  buildPassInput,
+  buildSampelNomor,
+  type GenState,
+  IDENTITY_REFERENCE_COUNT,
+  type PassContext,
+  type PassGeneration,
+  parseGenerateSetRequest,
+  parseSetId,
+  planGenerations,
+  planPoll,
+  seedFromSetId,
+  summarizeSet,
+} from "./plan.ts";
+import {
+  buildNanoBananaRequest,
+  NANO_BANANA_COST_USD,
+  NANO_BANANA_ENDPOINT,
+  type ProductImagesShape,
+} from "./prompt.ts";
+import { type CloudinaryConfig, storeGeneratedImage } from "./storage.ts";
+
+const GEN_COLUMNS =
+  "id, image_role, status, fal_request_id, cost, created_at, pose_id, variant_warna, variant_product_images, output_image_url, output_thumb_url, error_message";
+const COST_PER_IMAGE = usdToRp(NANO_BANANA_COST_USD);
+
+type GenRow = GenState &
+  PassGeneration & {
+    output_image_url: string | null;
+    output_thumb_url: string | null;
+    error_message: string | null;
+  };
+
+interface SetRow {
+  id: string;
+  model_id: string;
+  pose_id: string;
+  product_images: ProductImagesShape;
+  product_warna: string | null;
+  background_description: string | null;
+  background_preset_id: string | null;
+  accessory_preset_ids: string[] | null;
+  status: string;
+}
+
+function getClient(req: Request): SupabaseClient {
+  return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+  });
+}
+
+function getAdminClient(): CostLogClient {
+  return createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  ) as unknown as CostLogClient;
+}
+
+function cloudinaryConfig(): CloudinaryConfig | null {
+  const cloudName = Deno.env.get("CLOUDINARY_CLOUD_NAME");
+  const apiKey = Deno.env.get("CLOUDINARY_API_KEY");
+  const apiSecret = Deno.env.get("CLOUDINARY_API_SECRET");
+  return cloudName && apiKey && apiSecret ? { cloudName, apiKey, apiSecret } : null;
+}
+
+async function requireUser(supabase: SupabaseClient) {
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) throw new Error("Sesi login sudah habis. Silakan login ulang.");
+}
+
+function toPreset(row: Record<string, unknown>): BackgroundPreset {
+  const list = (value: unknown) => (Array.isArray(value) ? (value as string[]) : []);
+  return {
+    id: row.id as string,
+    name: row.name as string,
+    prompt_fragment: row.prompt_fragment as string,
+    mood_tags: list(row.mood_tags),
+    warna_affinity: list(row.warna_affinity),
+    cocok_untuk_kategori: list(row.cocok_untuk_kategori),
+    last_used_at: (row.last_used_at as string | null) ?? null,
+    use_count: (row.use_count as number | null) ?? 0,
+    reference_image_url: (row.reference_image_url as string | null) ?? null,
+  };
+}
+
+async function loadIdentityPool(supabase: SupabaseClient, modelId: string): Promise<string[]> {
+  const { data } = await supabase
+    .from("ai_poses")
+    .select("reference_image_url")
+    .eq("model_id", modelId)
+    .eq("is_active", true)
+    .order("created_at", { ascending: true })
+    .limit(IDENTITY_REFERENCE_COUNT + 2);
+  return (data ?? []).map((p) => p.reference_image_url as string).filter(Boolean);
+}
+
+async function loadAccessoryFragments(supabase: SupabaseClient, ids: string[]): Promise<string[]> {
+  if (!ids.length) return [];
+  const { data, error } = await supabase
+    .from("ai_accessory_presets")
+    .select("prompt_fragment")
+    .in("id", ids);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((a) => a.prompt_fragment as string).filter(Boolean);
+}
+
+async function loadPoseUrls(supabase: SupabaseClient, ids: string[]): Promise<Map<string, string>> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (!unique.length) return new Map();
+  const { data, error } = await supabase
+    .from("ai_poses")
+    .select("id, reference_image_url")
+    .in("id", unique);
+  if (error) throw new Error(error.message);
+  return new Map((data ?? []).map((p) => [p.id as string, p.reference_image_url as string]));
+}
+
+async function submitPass(
+  supabase: SupabaseClient,
+  setId: string,
+  gen: PassGeneration & { id: string },
+  ctx: PassContext,
+): Promise<void> {
+  try {
+    const request = buildNanoBananaRequest(buildPassInput(gen, ctx), seedFromSetId(setId));
+    const requestId = await submitFalQueue(NANO_BANANA_ENDPOINT, request, Deno.env.get("FAL_KEY"));
+    await supabase.from("ai_generations").update({ fal_request_id: requestId }).eq("id", gen.id);
+  } catch (err) {
+    await supabase
+      .from("ai_generations")
+      .update({ status: "failed", error_message: (err as Error).message })
+      .eq("id", gen.id);
+  }
+}
+
+async function generateSet(supabase: SupabaseClient, raw: unknown) {
+  await requireUser(supabase);
+  const request = parseGenerateSetRequest(raw);
+
+  const { data: mainPose } = await supabase
+    .from("ai_poses")
+    .select("id, reference_image_url")
+    .eq("id", request.poseId)
+    .eq("model_id", request.modelId)
+    .maybeSingle();
+  if (!mainPose) throw new Error("Pose utama tidak ditemukan untuk model ini.");
+
+  const { data: backPoses } = await supabase
+    .from("ai_poses")
+    .select("id, reference_image_url")
+    .eq("model_id", request.modelId)
+    .eq("is_back_view", true)
+    .eq("is_active", true)
+    .order("created_at", { ascending: true })
+    .limit(1);
+  const backPose = backPoses?.[0];
+  if (!backPose) {
+    throw new Error(
+      'Model ini belum punya pose "Pose Belakang". Tandai satu pose sebagai Pose Belakang di halaman Pose dulu, karena dipakai untuk foto tampak belakang.',
+    );
+  }
+
+  const [identityPool, accessoryPromptFragments, presetsResult] = await Promise.all([
+    loadIdentityPool(supabase, request.modelId),
+    loadAccessoryFragments(supabase, request.accessoryPresetIds),
+    supabase.from("ai_background_presets").select("*").eq("is_active", true),
+  ]);
+  const presets = (presetsResult.data ?? []).map(toPreset);
+  const background = composeBackground({
+    mode: request.backgroundMode,
+    productWarna: request.productWarna,
+    presets,
+    forcedPresetId: request.backgroundPresetId,
+  });
+  if (background.presetId) {
+    await supabase
+      .from("ai_background_presets")
+      .update({ last_used_at: new Date().toISOString() })
+      .eq("id", background.presetId);
+  }
+
+  const { data: set, error: setError } = await supabase
+    .from("ai_generation_sets")
+    .insert({
+      product_kode: request.productKode ?? null,
+      sampel_nomor: request.productKode ? null : buildSampelNomor(),
+      model_id: request.modelId,
+      pose_id: request.poseId,
+      background_mode: request.backgroundMode,
+      background_preset_id: background.presetId ?? null,
+      background_description: background.description,
+      accessory_preset_ids: request.accessoryPresetIds,
+      product_images: request.productImages,
+      product_warna: request.productWarna ?? null,
+      status: "processing",
+    })
+    .select("id")
+    .single();
+  if (setError || !set)
+    throw new Error(`Gagal membuat set foto: ${setError?.message ?? "tidak ada data"}`);
+
+  const planned = planGenerations(request, backPose.id as string).map((g) => ({
+    ...g,
+    generation_set_id: set.id,
+  }));
+  const { data: gens, error: gensError } = await supabase
+    .from("ai_generations")
+    .insert(planned)
+    .select("id, image_role, pose_id, variant_warna, variant_product_images");
+  if (gensError || !gens) {
+    await supabase.from("ai_generation_sets").update({ status: "failed" }).eq("id", set.id);
+    throw new Error(`Gagal menyiapkan daftar foto: ${gensError?.message ?? "tidak ada data"}`);
+  }
+
+  const utama = gens.find((g) => g.image_role === "utama");
+  if (utama) {
+    await submitPass(supabase, set.id as string, utama as PassGeneration & { id: string }, {
+      productImages: request.productImages,
+      productWarna: request.productWarna,
+      backgroundDescription: background.description,
+      backgroundReferenceImageUrl: background.referenceImageUrl,
+      accessoryPromptFragments,
+      utamaPoseUrl: mainPose.reference_image_url as string,
+      posesById: new Map([[backPose.id as string, backPose.reference_image_url as string]]),
+      identityPool,
+    });
+  }
+
+  return { generationSetId: set.id as string };
+}
+
+async function loadGens(supabase: SupabaseClient, setId: string): Promise<GenRow[]> {
+  const { data, error } = await supabase
+    .from("ai_generations")
+    .select(GEN_COLUMNS)
+    .eq("generation_set_id", setId)
+    .order("created_at", { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as GenRow[];
+}
+
+async function settleCheck(supabase: SupabaseClient, setId: string, gen: GenRow): Promise<void> {
+  const state = await checkFalQueue(
+    NANO_BANANA_ENDPOINT,
+    gen.fal_request_id!,
+    Deno.env.get("FAL_KEY"),
+  );
+  if (state.state === "pending") return;
+
+  const falUrl = state.state === "completed" ? firstImageUrl(state.data) : null;
+  if (!falUrl) {
+    const message =
+      state.state === "failed" ? state.error : "fal.ai selesai tapi tidak mengirim gambar.";
+    await supabase
+      .from("ai_generations")
+      .update({ status: "failed", error_message: message })
+      .eq("id", gen.id)
+      .eq("status", "processing");
+    return;
+  }
+
+  const { data: claimed } = await supabase
+    .from("ai_generations")
+    .update({
+      status: "completed",
+      output_image_url: falUrl,
+      has_stage2: true,
+      cost: COST_PER_IMAGE,
+      generation_time_ms: Date.now() - new Date(gen.created_at).getTime(),
+    })
+    .eq("id", gen.id)
+    .eq("status", "processing")
+    .select("id");
+  if (!claimed?.length) return;
+
+  await logAiCost(getAdminClient(), {
+    feature: "image_gen_nano_banana",
+    model: NANO_BANANA_ENDPOINT,
+    costUsd: NANO_BANANA_COST_USD,
+    refType: "generation",
+    refId: gen.id,
+    note: gen.image_role,
+  });
+
+  const stored = await storeGeneratedImage(falUrl, setId, gen.id, cloudinaryConfig());
+  if (stored.imageUrl !== falUrl) {
+    await supabase
+      .from("ai_generations")
+      .update({ output_image_url: stored.imageUrl, output_thumb_url: stored.thumbUrl })
+      .eq("id", gen.id);
+  }
+}
+
+async function poll(supabase: SupabaseClient, raw: unknown) {
+  await requireUser(supabase);
+  const setId = parseSetId(raw);
+  const { data: setData, error: setError } = await supabase
+    .from("ai_generation_sets")
+    .select(
+      "id, model_id, pose_id, product_images, product_warna, background_description, background_preset_id, accessory_preset_ids, status",
+    )
+    .eq("id", setId)
+    .maybeSingle();
+  if (setError) throw new Error(setError.message);
+  if (!setData) throw new Error("Set foto tidak ditemukan.");
+  const set = setData as SetRow;
+
+  let gens = await loadGens(supabase, setId);
+  const first = planPoll(gens);
+  for (const { gen, reason } of first.expire) {
+    await supabase
+      .from("ai_generations")
+      .update({ status: "failed", error_message: reason })
+      .eq("id", gen.id)
+      .in("status", ["queued", "processing"]);
+  }
+  await Promise.all(first.check.map((gen) => settleCheck(supabase, setId, gen as GenRow)));
+
+  gens = await loadGens(supabase, setId);
+  const toSubmit = planPoll(gens).submit as GenRow[];
+  if (toSubmit.length) {
+    const utama = gens.find((g) => g.image_role === "utama");
+    const [poseUrls, identityPool, accessoryPromptFragments, presetResult] = await Promise.all([
+      loadPoseUrls(supabase, [set.pose_id, ...toSubmit.map((g) => g.pose_id ?? "")]),
+      loadIdentityPool(supabase, set.model_id),
+      loadAccessoryFragments(supabase, set.accessory_preset_ids ?? []),
+      set.background_preset_id
+        ? supabase
+            .from("ai_background_presets")
+            .select("reference_image_url")
+            .eq("id", set.background_preset_id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
+    const utamaPoseUrl = poseUrls.get(set.pose_id);
+    const ctx: PassContext | null = utamaPoseUrl
+      ? {
+          productImages: set.product_images,
+          productWarna: set.product_warna ?? undefined,
+          backgroundDescription: set.background_description ?? "",
+          backgroundReferenceImageUrl:
+            (presetResult.data?.reference_image_url as string | null) ?? undefined,
+          accessoryPromptFragments,
+          utamaPoseUrl,
+          posesById: poseUrls,
+          identityPool,
+          utamaResultUrl:
+            utama?.status === "completed" ? (utama.output_image_url ?? undefined) : undefined,
+        }
+      : null;
+
+    for (const gen of toSubmit) {
+      const { data: claimed } = await supabase
+        .from("ai_generations")
+        .update({ status: "processing" })
+        .eq("id", gen.id)
+        .eq("status", "queued")
+        .select("id");
+      if (!claimed?.length) continue;
+      if (!ctx) {
+        await supabase
+          .from("ai_generations")
+          .update({ status: "failed", error_message: "Foto pose utama sudah tidak ada." })
+          .eq("id", gen.id);
+        continue;
+      }
+      await submitPass(supabase, setId, gen, ctx);
+    }
+    gens = await loadGens(supabase, setId);
+  }
+
+  const summary = summarizeSet(gens);
+  if (summary.status !== "processing" && set.status !== summary.status) {
+    await supabase
+      .from("ai_generation_sets")
+      .update({ status: summary.status, total_cost: summary.totalCost })
+      .eq("id", setId);
+  }
+
+  return {
+    status: summary.status,
+    totalCost: summary.totalCost,
+    generations: gens.map((g) => ({
+      id: g.id,
+      image_role: g.image_role,
+      status: g.status,
+      variant_warna: g.variant_warna,
+      output_image_url: g.output_image_url,
+      output_thumb_url: g.output_thumb_url,
+      error_message: g.error_message,
+    })),
+  };
+}
+
+Deno.serve(
+  createActionHandler(
+    {
+      generateSet: (input, { supabase }) => generateSet(supabase, input),
+      poll: (input, { supabase }) => poll(supabase, input),
+    },
+    getClient,
+  ),
+);
