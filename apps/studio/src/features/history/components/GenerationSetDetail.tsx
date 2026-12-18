@@ -1,4 +1,5 @@
-import { CheckCircle2 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { CheckCircle2, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "../../../shared/components/ui/Badge";
 import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
@@ -35,6 +36,19 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
         </div>
       </CardHeader>
       <CardBody>
+        {(set.status === "queued" || set.status === "processing") && (
+          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-gold/30 bg-gold/[0.05] px-3 py-2 text-sm text-text">
+            <Loader2 className="h-4 w-4 animate-spin text-gold-soft" />
+            Set ini belum selesai. Buka progresnya supaya foto yang tersisa ikut dibuat.
+            <Link
+              to="/generate"
+              search={{ set: set.id }}
+              className="font-medium text-gold hover:underline"
+            >
+              Lihat progres
+            </Link>
+          </div>
+        )}
         {transferOpen && set.product_kode && (
           <TransferPanel set={set} onClose={() => setTransferOpen(false)} />
         )}
