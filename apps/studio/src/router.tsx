@@ -4,10 +4,12 @@ import {
   createRouter,
   Navigate,
   Outlet,
+  useNavigate,
 } from "@tanstack/react-router";
 import { LoginPage } from "./features/auth";
 import { ContentPage } from "./features/content";
 import { DashboardPage } from "./features/dashboard";
+import { GeneratePage } from "./features/generate";
 import { HistoryPage } from "./features/history";
 import { ModelsPage } from "./features/models";
 import { PosesPage } from "./features/poses";
@@ -79,6 +81,27 @@ const historyRoute = createRoute({
   ),
 });
 
+const generateRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/generate",
+  validateSearch: (search: Record<string, unknown>): { set?: string } =>
+    typeof search.set === "string" && search.set ? { set: search.set } : {},
+  component: GenerateRouteComponent,
+});
+
+function GenerateRouteComponent() {
+  const { set } = generateRoute.useSearch();
+  const navigate = useNavigate();
+  return (
+    <ProtectedRoute>
+      <GeneratePage
+        setId={set ?? null}
+        onSetIdChange={(id) => navigate({ to: "/generate", search: id ? { set: id } : {} })}
+      />
+    </ProtectedRoute>
+  );
+}
+
 const contentRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/content",
@@ -95,6 +118,7 @@ const routeTree = rootRoute.addChildren([
   modelsRoute,
   posesRoute,
   presetsRoute,
+  generateRoute,
   historyRoute,
   contentRoute,
 ]);
