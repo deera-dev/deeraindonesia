@@ -3,6 +3,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const mockAskConfirm = vi.hoisted(() => vi.fn());
+vi.mock("../../../shared/confirm/hooks", () => ({ useConfirm: () => mockAskConfirm }));
+
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
 vi.mock("../../../shared/components/FinanceLayout", () => ({
@@ -64,10 +67,7 @@ import PettycashPage from "./PettycashPage";
 beforeEach(() => {
   vi.clearAllMocks();
   mockDelete.mockResolvedValue(undefined);
-  vi.stubGlobal(
-    "confirm",
-    vi.fn(() => true),
-  );
+  mockAskConfirm.mockResolvedValue(true);
 });
 
 describe("PettycashPage", () => {
@@ -114,12 +114,10 @@ describe("PettycashPage", () => {
   });
 
   it("does not delete when confirm=false", async () => {
-    vi.stubGlobal(
-      "confirm",
-      vi.fn(() => false),
-    );
+    mockAskConfirm.mockResolvedValue(false);
     render(<PettycashPage />);
     fireEvent.click(screen.getAllByText("Hapus")[0]);
+    await waitFor(() => expect(mockAskConfirm).toHaveBeenCalled());
     expect(mockDelete).not.toHaveBeenCalled();
   });
 });

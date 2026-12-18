@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
+import { useConfirm } from "../../../shared/confirm/hooks";
 import { useFinalizeGajian, useRingkasanValues } from "../hooks";
 import type { GajianMinggu, GajianTotals } from "../schema";
 import { buildKasbonDeductionsPayload, cleanTambahan } from "../utils";
@@ -32,8 +33,16 @@ export default function TabRingkasan({
     clearDraft,
   } = v;
 
+  const askConfirm = useConfirm();
+
   async function handleFinalize() {
-    if (!confirm("Finalisasi gajian periode ini? Setelah final, data tidak bisa diubah lagi."))
+    if (
+      !(await askConfirm({
+        title: "Finalisasi gajian periode ini?",
+        message: "Setelah final, data gaji periode ini tidak bisa diubah lagi.",
+        confirmLabel: "Ya, Finalisasi",
+      }))
+    )
       return;
     setFinalizing(true);
     try {

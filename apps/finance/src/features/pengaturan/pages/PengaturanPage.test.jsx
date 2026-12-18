@@ -2,6 +2,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const mockAskConfirm = vi.hoisted(() => vi.fn());
+vi.mock("../../../shared/confirm/hooks", () => ({ useConfirm: () => mockAskConfirm }));
+
 const { mockToast, mockConfig, mockSaveConfig } = vi.hoisted(() => ({
   mockToast: { error: vi.fn(), success: vi.fn() },
   mockConfig: { tarif_qc: 1500, tarif_video: 60000 },
@@ -40,10 +43,7 @@ import PengaturanPage from "./PengaturanPage";
 beforeEach(() => {
   vi.clearAllMocks();
   mockSaveConfig.mockResolvedValue(undefined);
-  vi.stubGlobal(
-    "confirm",
-    vi.fn(() => true),
-  );
+  mockAskConfirm.mockResolvedValue(true);
   hooksModule.useFinanceConfig.mockReturnValue({ config: mockConfig, loading: false });
   hooksModule.useSaveFinanceConfig.mockReturnValue(mockSaveConfig);
 });
@@ -96,12 +96,10 @@ describe("PengaturanPage", () => {
   });
 
   it("does not reset when confirm=false", async () => {
-    vi.stubGlobal(
-      "confirm",
-      vi.fn(() => false),
-    );
+    mockAskConfirm.mockResolvedValue(false);
     render(<PengaturanPage />);
     fireEvent.click(screen.getByText("Reset Default"));
+    await waitFor(() => expect(mockAskConfirm).toHaveBeenCalled());
     expect(mockSaveConfig).not.toHaveBeenCalled();
   });
 });

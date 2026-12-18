@@ -2,6 +2,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const mockAskConfirm = vi.hoisted(() => vi.fn());
+vi.mock("../../../shared/confirm/hooks", () => ({ useConfirm: () => mockAskConfirm }));
+
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: vi.fn(() => vi.fn()),
 }));
@@ -73,10 +76,7 @@ function renderPage() {
 beforeEach(() => {
   vi.clearAllMocks();
   mockDeleteGajianPeriode.mockResolvedValue(undefined);
-  vi.stubGlobal(
-    "confirm",
-    vi.fn(() => true),
-  );
+  mockAskConfirm.mockResolvedValue(true);
 });
 
 describe("GajianListPage", () => {
@@ -137,12 +137,10 @@ describe("GajianListPage", () => {
   });
 
   it("does not delete when confirm=false", async () => {
-    vi.stubGlobal(
-      "confirm",
-      vi.fn(() => false),
-    );
+    mockAskConfirm.mockResolvedValue(false);
     renderPage();
     fireEvent.click(screen.getAllByText("Hapus")[0]);
+    await waitFor(() => expect(mockAskConfirm).toHaveBeenCalled());
     expect(mockDeleteGajianPeriode).not.toHaveBeenCalled();
   });
 

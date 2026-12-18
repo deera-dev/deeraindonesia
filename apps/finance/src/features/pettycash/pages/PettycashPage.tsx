@@ -1,6 +1,7 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
+import { useConfirm } from "../../../shared/confirm/hooks";
 import { fmtRp, fmtTanggalPendek, localDateStr } from "../../../shared/lib/format";
 import PettycashForm from "../components/PettycashForm";
 import PettycashShareModal from "../components/PettycashShareModal";
@@ -17,8 +18,18 @@ export default function PettycashPage() {
   const { rows, saldo, loading, loadError } = usePettycashAll();
   const deletePettycash = useDeletePettycash();
 
+  const askConfirm = useConfirm();
+
   async function handleDelete(id: string) {
-    if (!confirm("Hapus entri petty cash ini?")) return;
+    if (
+      !(await askConfirm({
+        title: "Hapus entri petty cash ini?",
+        message: "Data yang dihapus tidak bisa dikembalikan.",
+        confirmLabel: "Ya, Hapus",
+        danger: true,
+      }))
+    )
+      return;
     await deletePettycash(id);
     toast.success("Entri dihapus.");
   }

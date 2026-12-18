@@ -1,6 +1,7 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
+import { useConfirm } from "../../../shared/confirm/hooks";
 import { fmtRp } from "../../../shared/lib/format";
 import { useKaryawanAktif } from "../../karyawan/hooks";
 import CicilanModal from "../components/CicilanModal";
@@ -27,8 +28,18 @@ export default function KasbonPage() {
   } | null>(null);
   const [filterStatus, setFilterStatus] = useState("belum");
 
+  const askConfirm = useConfirm();
+
   async function handleDelete(id: string) {
-    if (!confirm("Hapus kasbon ini?")) return;
+    if (
+      !(await askConfirm({
+        title: "Hapus kasbon ini?",
+        message: "Data yang dihapus tidak bisa dikembalikan.",
+        confirmLabel: "Ya, Hapus",
+        danger: true,
+      }))
+    )
+      return;
     await deleteKasbon(id);
     toast.success("Kasbon dihapus.");
   }

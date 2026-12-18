@@ -1,6 +1,7 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useEffect, useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
+import { useConfirm } from "../../../shared/confirm/hooks";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import { useFinanceConfig, useSaveFinanceConfig } from "../hooks";
 import { DEFAULT_FINANCE_CONFIG, FINANCE_CONFIG_META, type FinanceConfigKey } from "../utils";
@@ -46,8 +47,18 @@ export default function PengaturanPage() {
     }
   }
 
+  const askConfirm = useConfirm();
+
   async function handleReset() {
-    if (!confirm("Reset semua tarif ke nilai default?")) return;
+    if (
+      !(await askConfirm({
+        title: "Kembalikan semua tarif ke awal?",
+        message: "Semua tarif diganti ke nilai default. Tarif yang sudah diubah akan hilang.",
+        confirmLabel: "Ya, Reset",
+        danger: true,
+      }))
+    )
+      return;
     setSaving(true);
     try {
       await Promise.all(
