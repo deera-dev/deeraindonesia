@@ -23,6 +23,7 @@ vi.mock("../hooks", async (importOriginal) => {
     usePublishSet: () => ({ publish: vi.fn(), publishing: false }),
     useTransferSet: () => ({ transfer: vi.fn(), transferring: false }),
     useAddSeri: () => ({ addSeri: vi.fn(), adding: false }),
+    useRegenerate: () => ({ regenerate: vi.fn(), regenerating: false }),
     useTransferTargets: () => ({ targets: [], searching: false, error: null }),
   };
 });
@@ -125,6 +126,19 @@ describe("HistoryPage", () => {
     expect(screen.getByLabelText("Nama warna seri baru")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(screen.queryByLabelText("Nama warna seri baru")).not.toBeInTheDocument();
+  });
+
+  it("opens the regenerate panel for a finished photo", () => {
+    mockUseGenerationSets.mockReturnValue(page([set()]));
+    render(<HistoryPage />);
+    fireEvent.click(screen.getByText("Generate ulang"));
+    expect(screen.getByText("Generate ulang: Utama")).toBeInTheDocument();
+  });
+
+  it("hides regenerate while the set is running", () => {
+    mockUseGenerationSets.mockReturnValue(page([set({ status: "processing" })]));
+    render(<HistoryPage />);
+    expect(screen.queryByText("Generate ulang")).not.toBeInTheDocument();
   });
 
   it("switches the detail when another set is picked", () => {

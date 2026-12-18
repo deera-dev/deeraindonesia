@@ -1,3 +1,4 @@
+import { RefreshCw } from "lucide-react";
 import { cn } from "../../../shared/lib/utils";
 import { type Generation, generationLabel } from "../hooks";
 
@@ -8,7 +9,13 @@ const STATUS_TEXT: Record<string, string> = {
   failed: "Gagal",
 };
 
-export function GenerationTile({ gen }: { gen: Generation }) {
+export function GenerationTile({
+  gen,
+  onRegenerate,
+}: {
+  gen: Generation;
+  onRegenerate?: () => void;
+}) {
   const label = generationLabel(gen);
   const failed = gen.status === "failed";
   return (
@@ -63,6 +70,16 @@ export function GenerationTile({ gen }: { gen: Generation }) {
             </a>
           )}
         </div>
+        {onRegenerate && (
+          <button
+            type="button"
+            onClick={onRegenerate}
+            className="mt-1 inline-flex items-center gap-1 text-xs text-gold hover:underline"
+          >
+            <RefreshCw className="h-3 w-3" />
+            Generate ulang
+          </button>
+        )}
       </div>
     </div>
   );

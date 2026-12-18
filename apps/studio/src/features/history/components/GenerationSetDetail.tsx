@@ -5,6 +5,7 @@ import { Badge } from "../../../shared/components/ui/Badge";
 import { Button } from "../../../shared/components/ui/Button";
 import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
 import {
+  canRegenerate,
   displayLabel,
   formatDate,
   formatRp,
@@ -16,6 +17,7 @@ import {
 } from "../hooks";
 import { AddSeriPanel } from "./AddSeriPanel";
 import { GenerationTile } from "./GenerationTile";
+import { RegeneratePanel } from "./RegeneratePanel";
 import { SetActions } from "./SetActions";
 import { TransferPanel } from "./TransferPanel";
 
@@ -23,7 +25,9 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
   const gens = sortGenerations(set.ai_generations);
   const [transferOpen, setTransferOpen] = useState(false);
   const [seriOpen, setSeriOpen] = useState(false);
+  const [regenId, setRegenId] = useState<string | null>(null);
   const running = isRunning(set.status);
+  const regenGen = running ? undefined : gens.find((g) => g.id === regenId);
   return (
     <Card>
       <CardHeader className="flex flex-wrap items-center justify-between gap-3">
@@ -66,6 +70,14 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
           </div>
         )}
         {seriOpen && !running && <AddSeriPanel set={set} onClose={() => setSeriOpen(false)} />}
+        {regenGen && (
+          <RegeneratePanel
+            key={regenGen.id}
+            gen={regenGen}
+            setId={set.id}
+            onClose={() => setRegenId(null)}
+          />
+        )}
         {transferOpen && set.product_kode && (
           <TransferPanel set={set} onClose={() => setTransferOpen(false)} />
         )}
@@ -80,7 +92,12 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
           <div className="flex flex-wrap gap-4">
             {gens.map((gen) => (
               <div key={gen.id} className="w-[calc(50%-0.5rem)] sm:w-40">
-                <GenerationTile gen={gen} />
+                <GenerationTile
+                  gen={gen}
+                  onRegenerate={
+                    canRegenerate(gen, set.status) ? () => setRegenId(gen.id) : undefined
+                  }
+                />
               </div>
             ))}
           </div>

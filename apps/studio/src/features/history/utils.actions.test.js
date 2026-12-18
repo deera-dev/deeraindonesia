@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   canAddSeriDraft,
+  canRegenerate,
   isRunning,
   MAX_ADD_SERI,
   publishPlan,
   readySeriEntries,
+  regenerateConfirmText,
   transferConfirmText,
 } from "./utils";
 
@@ -92,5 +94,24 @@ describe("add seri helpers", () => {
     expect(isRunning("processing")).toBe(true);
     expect(isRunning("completed")).toBe(false);
     expect(isRunning("failed")).toBe(false);
+  });
+});
+
+describe("regenerate helpers", () => {
+  it("allows regenerate only for finished AI photos in a finished set", () => {
+    expect(canRegenerate({ image_role: "utama", status: "completed" }, "completed")).toBe(true);
+    expect(canRegenerate({ image_role: "seri_angle", status: "failed" }, "partial")).toBe(true);
+    expect(canRegenerate({ image_role: "utama", status: "completed" }, "processing")).toBe(false);
+    expect(canRegenerate({ image_role: "detail", status: "completed" }, "completed")).toBe(false);
+    expect(canRegenerate({ image_role: "angle", status: "queued" }, "failed")).toBe(false);
+  });
+
+  it("explains what regenerate does and costs", () => {
+    expect(regenerateConfirmText({ image_role: "angle" }, "")).toBe(
+      "AI membuat ulang foto ini dengan hasil acak yang baru. Perkiraan biaya Rp 2.685, dipotong dari saldo fal.ai.",
+    );
+    expect(regenerateConfirmText({ image_role: "utama" }, "kerah")).toContain(
+      "mengikuti catatan perbaikanmu. Foto lain di set ini tidak ikut dibuat ulang.",
+    );
   });
 });

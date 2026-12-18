@@ -61,8 +61,8 @@ export const transferResultSchema = z.object({
 });
 export type TransferResult = z.infer<typeof transferResultSchema>;
 
-export const addSeriResultSchema = z.object({ generationSetId: z.string() });
-export type AddSeriResult = z.infer<typeof addSeriResultSchema>;
+export const startedSetSchema = z.object({ generationSetId: z.string() });
+export type StartedSet = z.infer<typeof startedSetSchema>;
 
 export interface SeriDraft {
   warna: string;

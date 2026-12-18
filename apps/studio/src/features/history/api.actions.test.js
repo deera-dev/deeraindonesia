@@ -19,6 +19,7 @@ import { supabase } from "@deera/shared/lib/supabase";
 import {
   addSeriToSet,
   publishGenerationSet,
+  regenerateGeneration,
   searchTransferTargets,
   transferGenerationSet,
 } from "./api";
@@ -105,5 +106,20 @@ describe("addSeriToSet", () => {
       },
     });
     await expect(addSeriToSet({ setId: "s1", seriEntries: [] })).rejects.toThrow();
+  });
+});
+
+describe("regenerateGeneration", () => {
+  it("calls the regenerate action", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { generationSetId: "s1" } },
+      error: null,
+    });
+    const input = { generationId: "g1", note: "kerah", referenceImageUrls: [] };
+    const res = await regenerateGeneration(input);
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-image", {
+      body: { action: "regenerate", input },
+    });
+    expect(res.generationSetId).toBe("s1");
   });
 });

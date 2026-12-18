@@ -3,6 +3,7 @@ import {
   addSeriToSet,
   fetchGenerationSets,
   publishGenerationSet,
+  regenerateGeneration,
   searchTransferTargets,
   transferGenerationSet,
 } from "./api";
@@ -51,6 +52,14 @@ export function useAddSeriMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: addSeriToSet,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: historyKeys.all }),
+  });
+}
+
+export function useRegenerateMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: regenerateGeneration,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: historyKeys.all }),
   });
 }

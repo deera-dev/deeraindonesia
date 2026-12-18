@@ -1,13 +1,13 @@
 import { supabase } from "@deera/shared/lib/supabase";
 import { invokeAction } from "../../shared/lib/edgeFunction";
 import {
-  type AddSeriResult,
-  addSeriResultSchema,
   type GenerationSetPage,
   generationSetsResponseSchema,
   type PublishImageIds,
   type PublishResult,
   publishResultSchema,
+  type StartedSet,
+  startedSetSchema,
   type TransferResult,
   type TransferTarget,
   transferResultSchema,
@@ -84,12 +84,26 @@ export async function searchTransferTargets(
 export function addSeriToSet(input: {
   setId: string;
   seriEntries: { warna: string; image: string }[];
-}): Promise<AddSeriResult> {
+}): Promise<StartedSet> {
   return invokeAction(
     "studio-ai-image",
     "addSeri",
     input,
-    addSeriResultSchema,
+    startedSetSchema,
     "Warna seri gagal ditambahkan. Coba lagi.",
+  );
+}
+
+export function regenerateGeneration(input: {
+  generationId: string;
+  note?: string;
+  referenceImageUrls: string[];
+}): Promise<StartedSet> {
+  return invokeAction(
+    "studio-ai-image",
+    "regenerate",
+    input,
+    startedSetSchema,
+    "Foto gagal digenerate ulang. Coba lagi.",
   );
 }

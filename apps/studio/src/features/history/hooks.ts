@@ -2,6 +2,7 @@ import {
   useAddSeriMutation,
   useGenerationSetsQuery,
   usePublishSetMutation,
+  useRegenerateMutation,
   useTransferSetMutation,
   useTransferTargetsQuery,
 } from "./queries";
@@ -32,6 +33,11 @@ export function useAddSeri() {
   return { addSeri: m.mutateAsync, adding: m.isPending };
 }
 
+export function useRegenerate() {
+  const m = useRegenerateMutation();
+  return { regenerate: m.mutateAsync, regenerating: m.isPending };
+}
+
 export function useTransferTargets(search: string, excludeKode: string | null) {
   const { data, isFetching, error } = useTransferTargetsQuery(search, excludeKode);
   return { targets: search.trim() ? (data ?? []) : [], searching: isFetching, error };
@@ -48,6 +54,7 @@ export type {
 export {
   COST_PER_PHOTO,
   canAddSeriDraft,
+  canRegenerate,
   coverImage,
   displayLabel,
   formatDate,
@@ -55,8 +62,11 @@ export {
   generationLabel,
   isRunning,
   MAX_ADD_SERI,
+  MAX_CORRECTION_NOTE,
+  MAX_CORRECTION_REFERENCES,
   publishPlan,
   readySeriEntries,
+  regenerateConfirmText,
   STATUS_LABELS,
   STATUS_TONE,
   sortGenerations,

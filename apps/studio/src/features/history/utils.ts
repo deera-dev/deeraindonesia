@@ -144,3 +144,24 @@ export function canAddSeriDraft(drafts: SeriDraft[], warna: string): boolean {
 export function isRunning(status: GenerationSetStatus): boolean {
   return status === "queued" || status === "processing";
 }
+
+export const MAX_CORRECTION_NOTE = 500;
+export const MAX_CORRECTION_REFERENCES = 3;
+const REGENERATABLE_ROLES = ["utama", "angle", "seri", "seri_angle"];
+
+export function canRegenerate(
+  gen: Pick<Generation, "image_role" | "status">,
+  setStatus: GenerationSetStatus,
+): boolean {
+  if (isRunning(setStatus)) return false;
+  if (!REGENERATABLE_ROLES.includes(gen.image_role)) return false;
+  return gen.status === "completed" || gen.status === "failed";
+}
+
+export function regenerateConfirmText(gen: Pick<Generation, "image_role">, note: string): string {
+  const base = note.trim()
+    ? "AI membuat ulang foto ini mengikuti catatan perbaikanmu."
+    : "AI membuat ulang foto ini dengan hasil acak yang baru.";
+  const others = gen.image_role === "utama" ? " Foto lain di set ini tidak ikut dibuat ulang." : "";
+  return `${base}${others} Perkiraan biaya ${formatRp(COST_PER_PHOTO)}, dipotong dari saldo fal.ai.`;
+}

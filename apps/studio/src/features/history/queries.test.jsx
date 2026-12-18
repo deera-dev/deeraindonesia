@@ -5,10 +5,16 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("./api", () => ({
   fetchGenerationSets: vi.fn(async () => ({ sets: [{ id: "s1" }], total: 1 })),
   addSeriToSet: vi.fn(async () => ({ generationSetId: "s1" })),
+  regenerateGeneration: vi.fn(async () => ({ generationSetId: "s1" })),
 }));
 
-import { addSeriToSet, fetchGenerationSets } from "./api";
-import { historyKeys, useAddSeriMutation, useGenerationSetsQuery } from "./queries";
+import { addSeriToSet, fetchGenerationSets, regenerateGeneration } from "./api";
+import {
+  historyKeys,
+  useAddSeriMutation,
+  useGenerationSetsQuery,
+  useRegenerateMutation,
+} from "./queries";
 
 function wrapper() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -39,6 +45,19 @@ describe("useAddSeriMutation", () => {
     const input = { setId: "s1", seriEntries: [{ warna: "Navy", image: "https://a.jpg" }] };
     await act(() => result.current.mutateAsync(input));
     expect(addSeriToSet.mock.calls[0][0]).toEqual(input);
+    expect(spy).toHaveBeenCalledWith({ queryKey: historyKeys.all });
+  });
+});
+
+describe("useRegenerateMutation", () => {
+  it("regenerates and refreshes the history list", async () => {
+    const qc = new QueryClient();
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    const w = ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+    const { result } = renderHook(() => useRegenerateMutation(), { wrapper: w });
+    const input = { generationId: "g1", referenceImageUrls: [] };
+    await act(() => result.current.mutateAsync(input));
+    expect(regenerateGeneration.mock.calls[0][0]).toEqual(input);
     expect(spy).toHaveBeenCalledWith({ queryKey: historyKeys.all });
   });
 });
