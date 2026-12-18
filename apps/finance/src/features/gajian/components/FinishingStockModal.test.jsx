@@ -218,7 +218,9 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
     render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={onClose} />);
     await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
     fireEvent.click(screen.getByText("Konfirmasi & Update Stok"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal update stok: db down"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Stok belum diperbarui. db down"),
+    );
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -226,7 +228,9 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
     mockLoadReconciliation.mockRejectedValueOnce(new Error("network error"));
     render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
     await waitFor(() =>
-      expect(mockToast.error).toHaveBeenCalledWith("Gagal memuat data rekonsiliasi: network error"),
+      expect(mockToast.error).toHaveBeenCalledWith(
+        "Data stok finishing belum bisa dimuat. Koneksi internet terputus. Cek internet lalu coba lagi.",
+      ),
     );
   });
 

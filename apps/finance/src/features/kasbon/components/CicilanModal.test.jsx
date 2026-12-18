@@ -81,7 +81,9 @@ describe("CicilanModal", () => {
     const input = document.querySelector('input[type="number"]');
     fireEvent.change(input, { target: { value: "300000" } });
     fireEvent.submit(document.querySelector("form"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: DB error"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Cicilan belum tersimpan. DB error"),
+    );
   });
 });
 

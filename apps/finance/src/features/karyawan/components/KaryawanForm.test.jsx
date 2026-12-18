@@ -76,7 +76,9 @@ describe("KaryawanForm", () => {
     fireEvent.change(screen.getByPlaceholderText("NAMA LENGKAP"), { target: { value: "ANI" } });
     fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
     await waitFor(() =>
-      expect(mockToast.error).toHaveBeenCalledWith("Gagal menyimpan: Network error"),
+      expect(mockToast.error).toHaveBeenCalledWith(
+        "Data karyawan belum tersimpan. Koneksi internet terputus. Cek internet lalu coba lagi.",
+      ),
     );
   });
 

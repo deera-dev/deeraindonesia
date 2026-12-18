@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
+import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useFinanceConfig } from "../../pengaturan/hooks";
@@ -120,7 +121,7 @@ export default function FinishingForm({
       toast.success("Data Finishing disimpan.");
       onSave({ items: payload.items, gajianFinishingId });
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(errorText("Data gaji belum tersimpan.", err));
     } finally {
       setSaving(false);
     }

@@ -1,6 +1,7 @@
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useEffect, useState } from "react";
+import { errorText } from "../../../shared/lib/errors";
 import { inputCls, labelCls } from "../../../shared/lib/format";
 import {
   useApplyFinishingStockIntake,
@@ -162,7 +163,7 @@ export default function FinishingStockModal({
         const result = await loadReconciliation(items);
         if (!cancelled) setKodeStates(result);
       } catch (err) {
-        if (!cancelled) toast.error("Gagal memuat data rekonsiliasi: " + (err as Error).message);
+        if (!cancelled) toast.error(errorText("Data stok finishing belum bisa dimuat.", err));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -233,7 +234,7 @@ export default function FinishingStockModal({
       toast.success("Stok Gudang berhasil disinkronkan.");
       onClose();
     } catch (err) {
-      toast.error("Gagal update stok: " + (err as Error).message);
+      toast.error(errorText("Stok belum diperbarui.", err));
     }
   }
 

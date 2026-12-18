@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
+import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useFinanceConfig } from "../../pengaturan/hooks";
@@ -74,7 +75,7 @@ export default function KreatifForm({
       toast.success("Entri Kreatif disimpan.");
       onSave();
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(errorText("Data gaji belum tersimpan.", err));
     } finally {
       setSaving(false);
     }

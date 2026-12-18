@@ -81,6 +81,8 @@ describe("KreatifForm", () => {
     render(<KreatifForm gajianId="g1" karyawanList={[]} onSave={vi.fn()} onClose={vi.fn()} />);
     fireEvent.change(screen.getByTestId("karyawan-select"), { target: { value: "k1" } });
     fireEvent.submit(document.querySelector("form"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: error"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Data gaji belum tersimpan. error"),
+    );
   });
 });

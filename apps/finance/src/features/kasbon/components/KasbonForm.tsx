@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
+import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls, localDateStr } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useCreateOrAccumulateKasbon, useUpdateKasbonJumlah } from "../hooks";
@@ -82,7 +83,7 @@ export default function KasbonForm({
       }
       onSave();
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(errorText("Kasbon belum tersimpan.", err));
     } finally {
       setSaving(false);
     }

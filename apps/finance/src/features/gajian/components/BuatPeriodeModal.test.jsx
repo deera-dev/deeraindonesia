@@ -44,7 +44,9 @@ describe("BuatPeriodeModal", () => {
     mockCreate.mockRejectedValueOnce(new Error("Duplicate periode"));
     render(<BuatPeriodeModal onClose={vi.fn()} onSave={vi.fn()} />);
     fireEvent.submit(document.querySelector("form"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Duplicate periode"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Periode belum dibuat. Duplicate periode"),
+    );
   });
 
   it("calls onClose when Batal clicked", () => {

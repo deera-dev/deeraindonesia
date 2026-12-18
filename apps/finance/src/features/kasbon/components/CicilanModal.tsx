@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
+import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls, localDateStr } from "../../../shared/lib/format";
 import { usePayCicilan } from "../hooks";
 import type { Kasbon } from "../schema";
@@ -41,7 +42,7 @@ export default function CicilanModal({ kasbon, onClose, onSave }: CicilanModalPr
       );
       onSave();
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(errorText("Cicilan belum tersimpan.", err));
     } finally {
       setSaving(false);
     }

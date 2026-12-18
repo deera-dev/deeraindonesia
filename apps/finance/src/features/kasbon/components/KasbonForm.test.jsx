@@ -274,7 +274,9 @@ describe("KasbonForm — edit mode edge cases", () => {
     const numInput = document.querySelector('input[type="number"]');
     fireEvent.change(numInput, { target: { value: "1200000" } });
     fireEvent.submit(document.querySelector("form"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: DB error"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Kasbon belum tersimpan. DB error"),
+    );
   });
 
   it("shows error toast when createOrAccumulate throws (new mode)", async () => {
@@ -292,7 +294,9 @@ describe("KasbonForm — edit mode edge cases", () => {
     const numInput = document.querySelector('input[type="number"]');
     fireEvent.change(numInput, { target: { value: "500000" } });
     fireEvent.submit(document.querySelector("form"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: network fail"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Kasbon belum tersimpan. network fail"),
+    );
   });
 });
 

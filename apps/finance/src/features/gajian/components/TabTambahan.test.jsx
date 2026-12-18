@@ -164,7 +164,9 @@ describe("TabTambahan", () => {
     mockSaveRequest.mockRejectedValueOnce(new Error("err"));
     render(<TabTambahan gajianId="g1" gajian={gajianDraft} />);
     fireEvent.click(screen.getByText("Simpan sebagai Draft"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: err"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Draft gajian belum tersimpan. err"),
+    );
     expect(mockClearDraft).not.toHaveBeenCalled();
   });
 

@@ -1,6 +1,7 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { useConfirm } from "../../../shared/confirm/hooks";
+import { errorText } from "../../../shared/lib/errors";
 import { useFinalizeGajian, useRingkasanValues } from "../hooks";
 import type { GajianMinggu, GajianTotals } from "../schema";
 import { buildKasbonDeductionsPayload, cleanTambahan } from "../utils";
@@ -57,7 +58,7 @@ export default function TabRingkasan({
       clearDraft();
       toast.success("Gajian difinalisasi.");
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(errorText("Gajian belum difinalisasi.", err));
     } finally {
       setFinalizing(false);
     }

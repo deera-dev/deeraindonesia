@@ -86,7 +86,9 @@ describe("PengaturanPage", () => {
     const inputs = screen.getAllByRole("spinbutton");
     fireEvent.change(inputs[0], { target: { value: "2000" } });
     fireEvent.click(screen.getByText("Simpan Perubahan"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: server error"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Tarif belum tersimpan. server error"),
+    );
   });
 
   it("calls saveConfig with default values on reset confirmed", async () => {
@@ -109,7 +111,9 @@ describe("PengaturanPage — additional branches", () => {
     mockSaveConfig.mockRejectedValueOnce(new Error("reset fail"));
     render(<PengaturanPage />);
     fireEvent.click(screen.getByText("Reset Default"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: reset fail"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Tarif belum di-reset. reset fail"),
+    );
   });
 
   it("fmtRp(0) shown when config value is 0 (Number(val)||0 branch)", async () => {

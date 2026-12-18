@@ -2,6 +2,7 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { useConfirm } from "../../../shared/confirm/hooks";
+import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, fmtTanggalPendek, localDateStr } from "../../../shared/lib/format";
 import PettycashForm from "../components/PettycashForm";
 import PettycashShareModal from "../components/PettycashShareModal";
@@ -126,7 +127,7 @@ export default function PettycashPage() {
 
       {loadError && (
         <div className="mb-4 px-4 py-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 text-sm font-editorial">
-          ⚠ Gagal memuat petty cash: {loadError}. Pastikan tabel pettycash sudah dibuat di Supabase.
+          ⚠ {errorText("Petty cash belum bisa dimuat.", { message: loadError })}
         </div>
       )}
       {loading ? (

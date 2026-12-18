@@ -1,6 +1,7 @@
 import ScanKartuModal from "@deera/shared/components/ScanKartuModal";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
+import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import {
@@ -132,7 +133,7 @@ export default function JahitForm({
       });
       toast.success(`Kartu ${card.kode_produk} · ${card.size} · ${card.warna} berhasil di-scan.`);
     } catch (err) {
-      toast.error("Gagal ambil data kartu: " + (err as Error).message);
+      toast.error(errorText("Data kartu jahit belum bisa diambil.", err));
     }
   }
 
@@ -184,7 +185,7 @@ export default function JahitForm({
       await saveJahit({ payload, editingId: initial?.id });
       onSave();
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(errorText("Data gaji belum tersimpan.", err));
     } finally {
       setSaving(false);
     }
