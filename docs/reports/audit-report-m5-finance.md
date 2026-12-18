@@ -110,6 +110,9 @@ dibangun ulang dari repo, tabel-tabel ini hilang. Usulan: tulis migrasi
    di server). File dan test sudah ada, **belum di-deploy**. Halaman
    Pengaturan masih baca langsung ke tabel sampai function ini di-deploy dan
    dites dari browser asli, baru `pengaturan/api.ts` dipindah.
+   `supabase/functions/finance-pettycash` (aksi `list`, `save`, `remove`,
+   cek tanggal/jenis/kategori/jumlah di server) juga sudah ada, belum
+   di-deploy, sama seperti di atas.
 
 ## 4. Cek 7 Prinsip UX (Finance, per 2026-12-12)
 
