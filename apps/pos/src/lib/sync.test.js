@@ -9,6 +9,7 @@ vi.mock("@deera/shared/lib/supabase", () => {
     order: vi.fn().mockReturnThis(),
     single: vi.fn().mockReturnThis(),
     insert: vi.fn().mockReturnThis(),
+    upsert: vi.fn().mockReturnThis(),
     update: vi.fn().mockReturnThis(),
     delete: vi.fn().mockReturnThis(),
   };
@@ -28,6 +29,7 @@ import {
   syncProducts, syncStok, applyStokToSupabase, applyStokLocal,
   waitForPendingInsert, flushPendingSales, markSaleDeleted,
   syncSalesForRange, deleteSaleFromSupabase, syncPelanggan, initSync,
+  insertSaleIdempotent,
 } from "./sync";
 
 function makeChain(terminal, result) {
@@ -51,6 +53,14 @@ function makeDoubleOrderChain(result) {
   const c = { select: vi.fn().mockReturnThis(), order: orderMock };
   orderMock.mockReturnValueOnce(c).mockResolvedValueOnce(result);
   return c;
+}
+
+function makeUpsertChain(result) {
+  return { upsert: vi.fn().mockReturnThis(), select: vi.fn().mockResolvedValue(result) };
+}
+
+function makeSelectEqSingleChain(result) {
+  return { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), single: vi.fn().mockResolvedValue(result) };
 }
 
 beforeEach(async () => {
@@ -212,6 +222,47 @@ describe("waitForPendingInsert", () => {
   });
 });
 
+describe("insertSaleIdempotent", () => {
+  it("upsert mengembalikan 1 baris -> isNew:true", async () => {
+    supabase.from.mockReturnValueOnce(makeUpsertChain({ data: [{ id: "sup-1" }], error: null }));
+    const result = await insertSaleIdempotent({ client_ref: "ref-1", total: 100 });
+    expect(result).toEqual({ id: "sup-1", isNew: true });
+  });
+
+  it("memanggil upsert dengan onConflict client_ref & ignoreDuplicates true", async () => {
+    const chain = makeUpsertChain({ data: [{ id: "sup-5" }], error: null });
+    supabase.from.mockReturnValueOnce(chain);
+    await insertSaleIdempotent({ client_ref: "ref-5", total: 100 });
+    expect(chain.upsert).toHaveBeenCalledWith(
+      { client_ref: "ref-5", total: 100 },
+      { onConflict: "client_ref", ignoreDuplicates: true },
+    );
+  });
+
+  // Race: baris dgn client_ref ini sudah ter-insert lebih dulu oleh
+  // percobaan lain (ON CONFLICT DO NOTHING -> upsert tidak mengembalikan
+  // baris) -- fallback select by client_ref utk dapat id yang sudah ada.
+  it("upsert di-skip krn sudah ada (ON CONFLICT DO NOTHING) -> fallback select by client_ref, isNew:false", async () => {
+    supabase.from
+      .mockReturnValueOnce(makeUpsertChain({ data: [], error: null }))
+      .mockReturnValueOnce(makeSelectEqSingleChain({ data: { id: "sup-existing" }, error: null }));
+    const result = await insertSaleIdempotent({ client_ref: "ref-2", total: 100 });
+    expect(result).toEqual({ id: "sup-existing", isNew: false });
+  });
+
+  it("melempar error dari upsert", async () => {
+    supabase.from.mockReturnValueOnce(makeUpsertChain({ data: null, error: { message: "upsert fail" } }));
+    await expect(insertSaleIdempotent({ client_ref: "ref-3" })).rejects.toMatchObject({ message: "upsert fail" });
+  });
+
+  it("melempar error dari select fallback", async () => {
+    supabase.from
+      .mockReturnValueOnce(makeUpsertChain({ data: [], error: null }))
+      .mockReturnValueOnce(makeSelectEqSingleChain({ data: null, error: { message: "select fail" } }));
+    await expect(insertSaleIdempotent({ client_ref: "ref-4" })).rejects.toMatchObject({ message: "select fail" });
+  });
+});
+
 describe("flushPendingSales", () => {
   it("returns synced:0 errors:0 when no pending", async () => {
     expect(await flushPendingSales()).toEqual({ synced: 0, errors: 0 });
@@ -242,6 +293,42 @@ describe("flushPendingSales", () => {
     const result = await flushPendingSales();
     expect(result.errors).toBe(1);
     expect((await db.sales.get(saleId)).status).toBe("error");
+  });
+
+  // Baris dgn client_ref (dibuat via createSale sejak fix idempotency)
+  // pakai insertSaleIdempotent (upsert), BUKAN insert polos lagi.
+  it("baris dgn client_ref -> pakai upsert (insertSaleIdempotent), isNew:true -> apply stok & mark synced", async () => {
+    const adjs = [{ kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: -1 }];
+    const saleId = await db.sales.add({
+      status: "pending", date: "2026-07-01", created_at: new Date().toISOString(),
+      stok_adjustments: adjs, client_ref: "ref-flush-1",
+    });
+    supabase.from.mockReturnValueOnce(makeUpsertChain({ data: [{ id: "sup-flush-1" }], error: null }));
+    const result = await flushPendingSales();
+    expect(result.synced).toBe(1);
+    expect(supabase.rpc).toHaveBeenCalledWith("apply_stok_adjustments", { p_adjustments: adjs });
+    expect((await db.sales.get(saleId)).status).toBe("synced");
+    expect((await db.sales.get(saleId)).supabase_id).toBe("sup-flush-1");
+  });
+
+  // Race asli yg ditemukan di produksi: createSale() (percobaan pertama,
+  // masih lambat di background krn koneksi flaky) ternyata sudah berhasil
+  // insert duluan -- flush ini cuma menemukan baris yg SUDAH ADA (isNew
+  // false) utk client_ref yg sama. Stok TIDAK BOLEH dipotong lagi.
+  it("baris dgn client_ref yg sudah disinkron percobaan lain (isNew:false) -> TIDAK apply stok lagi, tetap mark synced", async () => {
+    const adjs = [{ kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: -1 }];
+    const saleId = await db.sales.add({
+      status: "pending", date: "2026-07-01", created_at: new Date().toISOString(),
+      stok_adjustments: adjs, client_ref: "ref-flush-2",
+    });
+    supabase.from
+      .mockReturnValueOnce(makeUpsertChain({ data: [], error: null }))
+      .mockReturnValueOnce(makeSelectEqSingleChain({ data: { id: "sup-flush-existing" }, error: null }));
+    const result = await flushPendingSales();
+    expect(result.synced).toBe(1);
+    expect(supabase.rpc).not.toHaveBeenCalled();
+    expect((await db.sales.get(saleId)).status).toBe("synced");
+    expect((await db.sales.get(saleId)).supabase_id).toBe("sup-flush-existing");
   });
 });
 

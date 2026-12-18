@@ -10,7 +10,14 @@ import {
   syncSalesForRange,
   markSaleDeleted,
   waitForPendingInsert,
+  insertSaleIdempotent,
 } from "../../lib/sync";
+
+function newClientRef() {
+  return (
+    globalThis.crypto?.randomUUID?.() ?? `c${Date.now()}${Math.random().toString(16).slice(2)}`
+  );
+}
 
 function localDateStr(d = new Date()) {
   return (
@@ -253,6 +260,7 @@ export function useCreateSale() {
       stok_adjustments: adjs,
       created_by_email: user?.email ?? null,
       created_by_name: displayName(user),
+      client_ref: newClientRef(),
     };
 
     const localId = await db.sales.add(sale);
@@ -261,14 +269,14 @@ export function useCreateSale() {
     if (navigator.onLine) {
       try {
         const { id: _lid, status, supabase_id: _sid, ...payload } = { ...sale, id: localId };
-        const { data, error } = await supabase.from("sales").insert(payload).select("id").single();
-        if (!error) {
-          if (!skipStockAdjustment) await applyStokToSupabase(adjs);
-          await db.sales.update(localId, { status: "synced", supabase_id: data?.id ?? null });
+        const { id: supaId, isNew } = await insertSaleIdempotent(payload);
+        if (isNew && !skipStockAdjustment) await applyStokToSupabase(adjs);
+        await db.sales.update(localId, { status: "synced", supabase_id: supaId });
 
+        if (isNew) {
           supabase.functions
             .invoke("notify-sale", {
-              body: { sale: { ...sale, id: data?.id }, createdBy: displayName(user) },
+              body: { sale: { ...sale, id: supaId }, createdBy: displayName(user) },
             })
             .catch(() => {
             });
@@ -338,6 +346,7 @@ export function useCreateRetur() {
       stok_adjustments: adjs,
       created_by_email: user?.email ?? null,
       created_by_name: displayName(user),
+      client_ref: newClientRef(),
     };
 
     const localId = await db.sales.add(retur);
@@ -346,11 +355,9 @@ export function useCreateRetur() {
     if (navigator.onLine) {
       try {
         const { id: _lid, status, supabase_id: _sid, ...payload } = { ...retur, id: localId };
-        const { data, error } = await supabase.from("sales").insert(payload).select("id").single();
-        if (!error) {
-          await applyStokToSupabase(adjs);
-          await db.sales.update(localId, { status: "synced", supabase_id: data?.id ?? null });
-        }
+        const { id: supaId, isNew } = await insertSaleIdempotent(payload);
+        if (isNew) await applyStokToSupabase(adjs);
+        await db.sales.update(localId, { status: "synced", supabase_id: supaId });
       } catch {
       }
     }
