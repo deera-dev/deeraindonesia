@@ -330,6 +330,46 @@ describe("flushPendingSales", () => {
     expect((await db.sales.get(saleId)).status).toBe("synced");
     expect((await db.sales.get(saleId)).supabase_id).toBe("sup-flush-existing");
   });
+
+  // Admin lapor: transaksi "gagal sync" (status error) tetap gagal
+  // meski internet sudah ada lagi -- root cause: flushPendingSales cuma
+  // query status "pending", status "error" tidak pernah dicoba lagi
+  // selamanya. Sekarang baris error YANG PUNYA client_ref aman diretry
+  // (upsert idempoten).
+  it('baris status "error" dgn client_ref -> diretry otomatis, sukses -> jadi synced', async () => {
+    const saleId = await db.sales.add({
+      status: "error", date: "2026-07-01", created_at: new Date().toISOString(),
+      stok_adjustments: [], client_ref: "ref-retry-1", error_msg: "sebelumnya gagal",
+    });
+    supabase.from.mockReturnValueOnce(makeUpsertChain({ data: [{ id: "sup-retry-1" }], error: null }));
+    const result = await flushPendingSales();
+    expect(result.synced).toBe(1);
+    expect((await db.sales.get(saleId)).status).toBe("synced");
+    expect((await db.sales.get(saleId)).supabase_id).toBe("sup-retry-1");
+  });
+
+  it('baris status "error" dgn client_ref -> gagal lagi -> tetap "error", terhitung di errors', async () => {
+    const saleId = await db.sales.add({
+      status: "error", date: "2026-07-01", created_at: new Date().toISOString(),
+      stok_adjustments: [], client_ref: "ref-retry-2",
+    });
+    const failChain = { upsert: vi.fn().mockReturnThis(), select: vi.fn().mockRejectedValue(new Error("masih gagal")) };
+    supabase.from.mockReturnValueOnce(failChain);
+    const result = await flushPendingSales();
+    expect(result.errors).toBe(1);
+    expect((await db.sales.get(saleId)).status).toBe("error");
+  });
+
+  it('baris status "error" TANPA client_ref (sebelum fix idempotency) -> TIDAK diretry otomatis', async () => {
+    const saleId = await db.sales.add({
+      status: "error", date: "2026-07-01", created_at: new Date().toISOString(),
+      stok_adjustments: [], error_msg: "gagal lama, tanpa client_ref",
+    });
+    const result = await flushPendingSales();
+    expect(result).toEqual({ synced: 0, errors: 0 });
+    expect(supabase.from).not.toHaveBeenCalled();
+    expect((await db.sales.get(saleId)).status).toBe("error");
+  });
 });
 
 describe("markSaleDeleted", () => {
