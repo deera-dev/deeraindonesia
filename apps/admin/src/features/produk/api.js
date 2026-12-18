@@ -15,6 +15,14 @@ export async function fetchSoldQtyMap() {
   return data;
 }
 
+// {kode: ["cideng","tegalgubug"]} -- HANYA kode yg punya lokasi belum
+// pernah dikunjungi; lihat catatan histori di migrasi RPC-nya.
+export async function fetchKodeBelumKePasar() {
+  const { data, error } = await supabase.rpc("get_kode_belum_ke_pasar");
+  if (error || !data) return {};
+  return data;
+}
+
 export async function fetchProductBadges(days = 30) {
   const { data, error } = await supabase.rpc("refresh_product_badges", { p_days: days });
   if (error || !data) return {};

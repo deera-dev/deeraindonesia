@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";
 
 const useStokMapQuery = vi.fn();
+const useKodeBelumKePasarQuery = vi.fn();
 const useStokWarnaByKodeQuery = vi.fn();
 const useStokWarnaRowsQuery = vi.fn();
 const useApplyKoreksiStokMutation = vi.fn();
@@ -13,6 +14,7 @@ const useDeleteProductCascadeMutation = vi.fn();
 const useToggleProductDiscontinuedMutation = vi.fn();
 vi.mock("./queries", () => ({
   useStokMapQuery: (...args) => useStokMapQuery(...args),
+  useKodeBelumKePasarQuery: (...args) => useKodeBelumKePasarQuery(...args),
   useStokWarnaByKodeQuery: (...args) => useStokWarnaByKodeQuery(...args),
   useStokWarnaRowsQuery: (...args) => useStokWarnaRowsQuery(...args),
   useApplyKoreksiStokMutation: (...args) => useApplyKoreksiStokMutation(...args),
@@ -26,6 +28,7 @@ vi.mock("./queries", () => ({
 
 const {
   useStokMap,
+  useKodeBelumKePasar,
   useStokWarnaByKode,
   useStokWarnaRows,
   useApplyKoreksiStok,
@@ -40,6 +43,7 @@ const {
 
 beforeEach(() => {
   useStokMapQuery.mockReset();
+  useKodeBelumKePasarQuery.mockReset();
   useStokWarnaByKodeQuery.mockReset();
   useStokWarnaRowsQuery.mockReset();
   useApplyKoreksiStokMutation.mockReset();
@@ -69,6 +73,25 @@ describe("useStokMap", () => {
     const { result } = renderHook(() => useStokMap());
 
     expect(result.current.stokMap).toEqual({});
+  });
+});
+
+describe("useKodeBelumKePasar", () => {
+  it("mengembalikan data dari query", () => {
+    const data = { "D-108-QUE": ["cideng", "tegalgubug"] };
+    useKodeBelumKePasarQuery.mockReturnValue({ data });
+
+    const { result } = renderHook(() => useKodeBelumKePasar());
+
+    expect(result.current).toBe(data);
+  });
+
+  it("fallback ke {} saat data undefined", () => {
+    useKodeBelumKePasarQuery.mockReturnValue({ data: undefined });
+
+    const { result } = renderHook(() => useKodeBelumKePasar());
+
+    expect(result.current).toEqual({});
   });
 });
 

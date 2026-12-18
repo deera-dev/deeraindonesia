@@ -1,5 +1,6 @@
 import {
   useStokMapQuery,
+  useKodeBelumKePasarQuery,
   useStokWarnaByKodeQuery,
   useSalesByKodeQuery,
   useDikirimByKodeQuery,
@@ -20,6 +21,13 @@ export { usePushNotification } from "./usePushNotification";
 export function useStokMap() {
   const { data, refetch } = useStokMapQuery();
   return { stokMap: data ?? {}, reload: refetch };
+}
+
+// {kode: ["cideng","tegalgubug"]} -- lokasi pasar yg BELUM PERNAH
+// dikunjungi kode itu (lihat catatan histori di api.js/migrasi RPC).
+export function useKodeBelumKePasar() {
+  const { data } = useKodeBelumKePasarQuery();
+  return data ?? {};
 }
 
 export function useStokWarnaByKode(kode, options) {

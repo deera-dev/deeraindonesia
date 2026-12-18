@@ -123,6 +123,30 @@ describe("ProductCard", () => {
   });
 });
 
+describe("ProductCard — belumKePasar (info kode belum pernah dibawa ke lokasi)", () => {
+  it("label CD jadi amber + title saat stok cideng=0 & belumKePasar berisi 'cideng'", () => {
+    renderCard({ stok: { gudang: 4, cideng: 0, tegalgubug: 2 }, belumKePasar: ["cideng"] });
+    expect(screen.getByText("CD")).toHaveClass("text-amber-500");
+    expect(screen.getByTitle("D-01-OSK belum pernah dibawa ke Cideng")).toBeInTheDocument();
+  });
+
+  it("tidak amber kalau stok lokasi itu > 0 walau ada di belumKePasar (data stale)", () => {
+    renderCard({ stok: { gudang: 4, cideng: 1, tegalgubug: 2 }, belumKePasar: ["cideng"] });
+    expect(screen.getByText("CD")).not.toHaveClass("text-amber-500");
+    expect(screen.queryByTitle(/belum pernah dibawa/)).toBeNull();
+  });
+
+  it("tidak amber kalau stok=0 tapi lokasi tidak ada di belumKePasar", () => {
+    renderCard({ stok: { gudang: 4, cideng: 0, tegalgubug: 2 }, belumKePasar: [] });
+    expect(screen.getByText("CD")).not.toHaveClass("text-amber-500");
+  });
+
+  it("default belumKePasar=[] tidak menampilkan tooltip apapun", () => {
+    renderCard({ stok: { gudang: 0, cideng: 0, tegalgubug: 0 } });
+    expect(screen.queryByTitle(/belum pernah dibawa/)).toBeNull();
+  });
+});
+
 describe("ProductCard — hasStok (permintaan Denny 2026-09: jangan HABIS kalau stok belum pernah diisi)", () => {
   it("hasStok=false + ada foto + total=0 -> BUKAN HABIS, tampil '–' netral", () => {
     renderCard({ stok: { gudang: 0, cideng: 0, tegalgubug: 0 }, hasStok: false });

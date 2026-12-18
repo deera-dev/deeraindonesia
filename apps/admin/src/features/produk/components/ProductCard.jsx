@@ -1,4 +1,5 @@
 import { cldUrl } from "@deera/shared/lib/cloudinary";
+import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { BADGE_META } from "../utils";
 
 
@@ -20,6 +21,7 @@ export default function ProductCard({
   product: p,
   stok = {},
   hasStok = true,
+  belumKePasar = [],
   badge = null,
   keepQty = 0,
   onTap,
@@ -122,6 +124,7 @@ export default function ProductCard({
       <div className="grid grid-cols-3 divide-x divide-skin-bdr-lt border-t border-skin-bdr-lt mx-2.5 mb-2">
         {LOCS.map(({ key, label }) => {
           const val = stok[key] ?? 0;
+          const neverHere = val === 0 && belumKePasar.includes(key);
           const color =
             val === 0
               ? "text-red-500"
@@ -129,8 +132,16 @@ export default function ProductCard({
                 ? "text-amber-400"
                 : "text-emerald-500 dark:text-emerald-400";
           return (
-            <div key={key} className="flex flex-col items-center py-2">
-              <span className="text-[11px] text-skin-text3 font-bold tracking-widest leading-none mb-1 uppercase">
+            <div
+              key={key}
+              className="flex flex-col items-center py-2"
+              title={neverHere ? `${p.kode} belum pernah dibawa ke ${LOCATION_LABELS[key]}` : undefined}
+            >
+              <span
+                className={`text-[11px] font-bold tracking-widest leading-none mb-1 uppercase ${
+                  neverHere ? "text-amber-500" : "text-skin-text3"
+                }`}
+              >
                 {label}
               </span>
               <span className={`text-2xl font-black leading-tight ${color}`}>{val}</span>
