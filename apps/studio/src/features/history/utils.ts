@@ -3,6 +3,7 @@ import type {
   GenerationSet,
   GenerationSetStatus,
   PublishImageIds,
+  SeriDraft,
   TransferTarget,
 } from "./schema";
 
@@ -123,4 +124,23 @@ export function transferConfirmText(
   const base = `Set ini pindah dari "${set.product_kode}" ke "${target.kode}" (${target.nama}). Foto tidak digenerate ulang, hanya kode produknya yang berubah.`;
   if (!set.published_at) return base;
   return `${base} Set ini sudah pernah dipublish, jadi setelah pindah akan otomatis dipublish ulang ke katalog "${target.kode}". Katalog "${set.product_kode}" tidak dibersihkan otomatis, cek manual kalau perlu.`;
+}
+
+export const MAX_ADD_SERI = 6;
+export const COST_PER_PHOTO = 2685;
+
+export function readySeriEntries(drafts: SeriDraft[]): { warna: string; image: string }[] {
+  return drafts
+    .filter((d): d is { warna: string; image: string } => !!d.image && d.warna.trim().length > 0)
+    .map((d) => ({ warna: d.warna.trim(), image: d.image }));
+}
+
+export function canAddSeriDraft(drafts: SeriDraft[], warna: string): boolean {
+  const name = warna.trim().toUpperCase();
+  if (!name || drafts.length >= MAX_ADD_SERI) return false;
+  return !drafts.some((d) => d.warna.trim().toUpperCase() === name);
+}
+
+export function isRunning(status: GenerationSetStatus): boolean {
+  return status === "queued" || status === "processing";
 }

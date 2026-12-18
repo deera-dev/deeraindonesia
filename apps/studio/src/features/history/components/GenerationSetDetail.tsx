@@ -1,17 +1,20 @@
 import { Link } from "@tanstack/react-router";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { CheckCircle2, Loader2, Palette } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "../../../shared/components/ui/Badge";
+import { Button } from "../../../shared/components/ui/Button";
 import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
 import {
   displayLabel,
   formatDate,
   formatRp,
   type GenerationSet,
+  isRunning,
   STATUS_LABELS,
   STATUS_TONE,
   sortGenerations,
 } from "../hooks";
+import { AddSeriPanel } from "./AddSeriPanel";
 import { GenerationTile } from "./GenerationTile";
 import { SetActions } from "./SetActions";
 import { TransferPanel } from "./TransferPanel";
@@ -19,6 +22,8 @@ import { TransferPanel } from "./TransferPanel";
 export function GenerationSetDetail({ set }: { set: GenerationSet }) {
   const gens = sortGenerations(set.ai_generations);
   const [transferOpen, setTransferOpen] = useState(false);
+  const [seriOpen, setSeriOpen] = useState(false);
+  const running = isRunning(set.status);
   return (
     <Card>
       <CardHeader className="flex flex-wrap items-center justify-between gap-3">
@@ -32,11 +37,22 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
               Dipublish {formatDate(set.published_at)}
             </Badge>
           )}
+          {!running && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setSeriOpen((v) => !v)}
+            >
+              <Palette className="h-4 w-4" />
+              Tambah Warna Seri
+            </Button>
+          )}
           <SetActions set={set} onToggleTransfer={() => setTransferOpen((v) => !v)} />
         </div>
       </CardHeader>
       <CardBody>
-        {(set.status === "queued" || set.status === "processing") && (
+        {running && (
           <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-gold/30 bg-gold/[0.05] px-3 py-2 text-sm text-text">
             <Loader2 className="h-4 w-4 animate-spin text-gold-soft" />
             Set ini belum selesai. Buka progresnya supaya foto yang tersisa ikut dibuat.
@@ -49,6 +65,7 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
             </Link>
           </div>
         )}
+        {seriOpen && !running && <AddSeriPanel set={set} onClose={() => setSeriOpen(false)} />}
         {transferOpen && set.product_kode && (
           <TransferPanel set={set} onClose={() => setTransferOpen(false)} />
         )}

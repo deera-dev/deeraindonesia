@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  addSeriToSet,
   fetchGenerationSets,
   publishGenerationSet,
   searchTransferTargets,
@@ -43,5 +44,13 @@ export function useTransferTargetsQuery(search: string, excludeKode: string | nu
     queryFn: () => searchTransferTargets(search, excludeKode),
     enabled: search.trim().length > 0,
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useAddSeriMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: addSeriToSet,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: historyKeys.all }),
   });
 }

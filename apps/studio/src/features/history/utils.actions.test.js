@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { publishPlan, transferConfirmText } from "./utils";
+import {
+  canAddSeriDraft,
+  isRunning,
+  MAX_ADD_SERI,
+  publishPlan,
+  readySeriEntries,
+  transferConfirmText,
+} from "./utils";
 
 const gen = (id, image_role, status = "completed") => ({ id, image_role, status });
 
@@ -59,5 +66,31 @@ describe("transferConfirmText", () => {
   it("mentions auto republish for a published set", () => {
     const text = transferConfirmText({ product_kode: "D-01", published_at: "2026-01-01" }, target);
     expect(text).toContain("otomatis dipublish ulang");
+  });
+});
+
+describe("add seri helpers", () => {
+  it("keeps only drafts with a photo and trims names", () => {
+    expect(
+      readySeriEntries([
+        { warna: " Navy ", image: "https://a.jpg" },
+        { warna: "Hitam", image: null },
+      ]),
+    ).toEqual([{ warna: "Navy", image: "https://a.jpg" }]);
+  });
+
+  it("blocks empty, duplicate and over-limit names", () => {
+    expect(canAddSeriDraft([], "  ")).toBe(false);
+    expect(canAddSeriDraft([{ warna: "Navy", image: null }], "NAVY")).toBe(false);
+    const full = Array.from({ length: MAX_ADD_SERI }, (_, i) => ({ warna: `W${i}`, image: null }));
+    expect(canAddSeriDraft(full, "Baru")).toBe(false);
+    expect(canAddSeriDraft([], "Navy")).toBe(true);
+  });
+
+  it("knows when a set is still running", () => {
+    expect(isRunning("queued")).toBe(true);
+    expect(isRunning("processing")).toBe(true);
+    expect(isRunning("completed")).toBe(false);
+    expect(isRunning("failed")).toBe(false);
   });
 });

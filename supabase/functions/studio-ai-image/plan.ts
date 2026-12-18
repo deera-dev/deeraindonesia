@@ -66,6 +66,38 @@ function requireUuid(value: unknown, message: string): string {
   return value;
 }
 
+function parseSeriEntries(raw: unknown): SeriEntry[] {
+  const seriRaw = Array.isArray(raw) ? raw : [];
+  if (seriRaw.length > MAX_SERI_ENTRIES) {
+    throw new Error(`Maksimal ${MAX_SERI_ENTRIES} warna seri dalam satu kali generate.`);
+  }
+  const seen = new Set<string>();
+  return seriRaw.map((entry) => {
+    const e = (entry ?? {}) as Record<string, unknown>;
+    const warna = optionalText(e.warna);
+    if (!warna) throw new Error("Setiap warna seri harus diberi nama warna.");
+    if (!isUrl(e.image)) throw new Error(`Foto untuk warna seri "${warna}" belum diupload.`);
+    const key = warna.toUpperCase();
+    if (seen.has(key))
+      throw new Error(`Warna seri "${warna}" dobel. Pakai nama warna yang berbeda.`);
+    seen.add(key);
+    return { warna, image: e.image };
+  });
+}
+
+export interface AddSeriRequest {
+  setId: string;
+  seriEntries: SeriEntry[];
+}
+
+export function parseAddSeriRequest(raw: unknown): AddSeriRequest {
+  const body = (raw ?? {}) as Record<string, unknown>;
+  const setId = requireUuid(body.setId, "Set foto tidak ditemukan.");
+  const seriEntries = parseSeriEntries(body.seriEntries);
+  if (!seriEntries.length) throw new Error("Tambahkan minimal 1 warna seri beserta fotonya.");
+  return { setId, seriEntries };
+}
+
 export function parseGenerateSetRequest(raw: unknown): GenerateSetRequest {
   const body = (raw ?? {}) as Record<string, unknown>;
   const modelId = requireUuid(body.modelId, "Pilih model dulu.");
@@ -97,17 +129,7 @@ export function parseGenerateSetRequest(raw: unknown): GenerateSetRequest {
     productImages[key] = value;
   }
 
-  const seriRaw = Array.isArray(body.seriEntries) ? body.seriEntries : [];
-  if (seriRaw.length > MAX_SERI_ENTRIES) {
-    throw new Error(`Maksimal ${MAX_SERI_ENTRIES} warna seri dalam satu kali generate.`);
-  }
-  const seriEntries = seriRaw.map((entry) => {
-    const e = (entry ?? {}) as Record<string, unknown>;
-    const warna = optionalText(e.warna);
-    if (!warna) throw new Error("Setiap warna seri harus diberi nama warna.");
-    if (!isUrl(e.image)) throw new Error(`Foto untuk warna seri "${warna}" belum diupload.`);
-    return { warna, image: e.image };
-  });
+  const seriEntries = parseSeriEntries(body.seriEntries);
 
   return {
     modelId,
@@ -155,7 +177,7 @@ export function planGenerations(
   request: GenerateSetRequest,
   backPoseId: string,
 ): PlannedGeneration[] {
-  const plan: PlannedGeneration[] = [
+  return [
     {
       image_role: "utama",
       pose_id: request.poseId,
@@ -170,10 +192,14 @@ export function planGenerations(
       variant_product_images: null,
       status: "queued",
     },
+    ...planSeriGenerations(request.seriEntries, backPoseId),
   ];
-  for (const entry of request.seriEntries) {
+}
+
+export function planSeriGenerations(entries: SeriEntry[], backPoseId: string): PlannedGeneration[] {
+  return entries.flatMap((entry) => {
     const variant = { image: entry.image };
-    plan.push(
+    return [
       {
         image_role: "seri",
         pose_id: null,
@@ -188,9 +214,8 @@ export function planGenerations(
         variant_product_images: variant,
         status: "queued",
       },
-    );
-  }
-  return plan;
+    ] satisfies PlannedGeneration[];
+  });
 }
 
 export interface PassGeneration {

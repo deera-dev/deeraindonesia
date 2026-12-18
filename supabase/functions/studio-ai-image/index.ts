@@ -10,10 +10,12 @@ import {
   IDENTITY_REFERENCE_COUNT,
   type PassContext,
   type PassGeneration,
+  parseAddSeriRequest,
   parseGenerateSetRequest,
   parseSetId,
   planGenerations,
   planPoll,
+  planSeriGenerations,
   seedFromSetId,
   summarizeSet,
 } from "./plan.ts";
@@ -46,6 +48,7 @@ interface SetRow {
   background_preset_id: string | null;
   accessory_preset_ids: string[] | null;
   status: string;
+  total_cost: number | null;
 }
 
 function getClient(req: Request): SupabaseClient {
@@ -138,6 +141,24 @@ async function submitPass(
   }
 }
 
+async function requireBackPose(supabase: SupabaseClient, modelId: string) {
+  const { data } = await supabase
+    .from("ai_poses")
+    .select("id, reference_image_url")
+    .eq("model_id", modelId)
+    .eq("is_back_view", true)
+    .eq("is_active", true)
+    .order("created_at", { ascending: true })
+    .limit(1);
+  const backPose = data?.[0];
+  if (!backPose) {
+    throw new Error(
+      'Model ini belum punya pose "Pose Belakang". Tandai satu pose sebagai Pose Belakang di halaman Pose dulu, karena dipakai untuk foto tampak belakang.',
+    );
+  }
+  return backPose;
+}
+
 async function generateSet(supabase: SupabaseClient, raw: unknown) {
   await requireUser(supabase);
   const request = parseGenerateSetRequest(raw);
@@ -150,20 +171,7 @@ async function generateSet(supabase: SupabaseClient, raw: unknown) {
     .maybeSingle();
   if (!mainPose) throw new Error("Pose utama tidak ditemukan untuk model ini.");
 
-  const { data: backPoses } = await supabase
-    .from("ai_poses")
-    .select("id, reference_image_url")
-    .eq("model_id", request.modelId)
-    .eq("is_back_view", true)
-    .eq("is_active", true)
-    .order("created_at", { ascending: true })
-    .limit(1);
-  const backPose = backPoses?.[0];
-  if (!backPose) {
-    throw new Error(
-      'Model ini belum punya pose "Pose Belakang". Tandai satu pose sebagai Pose Belakang di halaman Pose dulu, karena dipakai untuk foto tampak belakang.',
-    );
-  }
+  const backPose = await requireBackPose(supabase, request.modelId);
 
   const [identityPool, accessoryPromptFragments, presetsResult] = await Promise.all([
     loadIdentityPool(supabase, request.modelId),
@@ -234,6 +242,40 @@ async function generateSet(supabase: SupabaseClient, raw: unknown) {
   return { generationSetId: set.id as string };
 }
 
+async function addSeri(supabase: SupabaseClient, raw: unknown) {
+  await requireUser(supabase);
+  const request = parseAddSeriRequest(raw);
+  const { data: set, error } = await supabase
+    .from("ai_generation_sets")
+    .select("id, model_id, product_images, status")
+    .eq("id", request.setId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!set) throw new Error("Set foto tidak ditemukan.");
+  if (set.status === "queued" || set.status === "processing") {
+    throw new Error("Set ini masih diproses. Tunggu sampai selesai, lalu tambah warna seri.");
+  }
+  const images = (set.product_images ?? {}) as ProductImagesShape;
+  if (!images.front) {
+    throw new Error(
+      "Set ini tidak punya foto produk tersimpan, jadi warna seri tidak bisa ditambah.",
+    );
+  }
+  const backPose = await requireBackPose(supabase, set.model_id as string);
+
+  const planned = planSeriGenerations(request.seriEntries, backPose.id as string).map((g) => ({
+    ...g,
+    generation_set_id: request.setId,
+  }));
+  const { error: insertError } = await supabase.from("ai_generations").insert(planned);
+  if (insertError) throw new Error(`Gagal menyiapkan warna seri: ${insertError.message}`);
+  await supabase
+    .from("ai_generation_sets")
+    .update({ status: "processing" })
+    .eq("id", request.setId);
+  return { generationSetId: request.setId };
+}
+
 async function loadGens(supabase: SupabaseClient, setId: string): Promise<GenRow[]> {
   const { data, error } = await supabase
     .from("ai_generations")
@@ -302,7 +344,7 @@ async function poll(supabase: SupabaseClient, raw: unknown) {
   const { data: setData, error: setError } = await supabase
     .from("ai_generation_sets")
     .select(
-      "id, model_id, pose_id, product_images, product_warna, background_description, background_preset_id, accessory_preset_ids, status",
+      "id, model_id, pose_id, product_images, product_warna, background_description, background_preset_id, accessory_preset_ids, status, total_cost",
     )
     .eq("id", setId)
     .maybeSingle();
@@ -375,7 +417,10 @@ async function poll(supabase: SupabaseClient, raw: unknown) {
   }
 
   const summary = summarizeSet(gens);
-  if (summary.status !== "processing" && set.status !== summary.status) {
+  if (
+    summary.status !== "processing" &&
+    (set.status !== summary.status || set.total_cost !== summary.totalCost)
+  ) {
     await supabase
       .from("ai_generation_sets")
       .update({ status: summary.status, total_cost: summary.totalCost })
@@ -402,6 +447,7 @@ Deno.serve(
     {
       generateSet: (input, { supabase }) => generateSet(supabase, input),
       poll: (input, { supabase }) => poll(supabase, input),
+      addSeri: (input, { supabase }) => addSeri(supabase, input),
     },
     getClient,
   ),

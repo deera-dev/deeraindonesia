@@ -6,10 +6,12 @@ import {
   EXPIRED_WAIT,
   type GenState,
   type PassContext,
+  parseAddSeriRequest,
   parseGenerateSetRequest,
   parseSetId,
   planGenerations,
   planPoll,
+  planSeriGenerations,
   seedFromSetId,
   summarizeSet,
 } from "./plan.ts";
@@ -85,6 +87,62 @@ describe("parseGenerateSetRequest", () => {
         productImages: { front: "https://x/f.jpg", back: "file.jpg" },
       }),
     ).toThrow("alamatnya tidak valid");
+  });
+});
+
+describe("parseAddSeriRequest", () => {
+  const SET = "44444444-4444-4444-8444-444444444444";
+
+  it("accepts a set id with seri entries", () => {
+    expect(
+      parseAddSeriRequest({
+        setId: SET,
+        seriEntries: [{ warna: " navy ", image: "https://x/n.jpg" }],
+      }),
+    ).toEqual({ setId: SET, seriEntries: [{ warna: "navy", image: "https://x/n.jpg" }] });
+  });
+
+  it("requires at least one entry", () => {
+    expect(() => parseAddSeriRequest({ setId: SET, seriEntries: [] })).toThrow(
+      "Tambahkan minimal 1 warna seri beserta fotonya.",
+    );
+  });
+
+  it("rejects a bad set id and duplicate warna", () => {
+    expect(() => parseAddSeriRequest({ setId: "x", seriEntries: [] })).toThrow(
+      "Set foto tidak ditemukan.",
+    );
+    expect(() =>
+      parseAddSeriRequest({
+        setId: SET,
+        seriEntries: [
+          { warna: "Navy", image: "https://x/1.jpg" },
+          { warna: "NAVY", image: "https://x/2.jpg" },
+        ],
+      }),
+    ).toThrow('Warna seri "NAVY" dobel.');
+  });
+});
+
+describe("planSeriGenerations", () => {
+  it("plans a front and back pass per warna, all queued", () => {
+    const plan = planSeriGenerations([{ warna: "NAVY", image: "https://x/n.jpg" }], BACK);
+    expect(plan).toEqual([
+      {
+        image_role: "seri",
+        pose_id: null,
+        variant_warna: "NAVY",
+        variant_product_images: { image: "https://x/n.jpg" },
+        status: "queued",
+      },
+      {
+        image_role: "seri_angle",
+        pose_id: BACK,
+        variant_warna: "NAVY",
+        variant_product_images: { image: "https://x/n.jpg" },
+        status: "queued",
+      },
+    ]);
   });
 });
 

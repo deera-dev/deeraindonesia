@@ -16,7 +16,12 @@ vi.mock("@deera/shared/lib/supabase", () => {
 });
 
 import { supabase } from "@deera/shared/lib/supabase";
-import { publishGenerationSet, searchTransferTargets, transferGenerationSet } from "./api";
+import {
+  addSeriToSet,
+  publishGenerationSet,
+  searchTransferTargets,
+  transferGenerationSet,
+} from "./api";
 
 const chain = supabase._chain;
 
@@ -74,5 +79,31 @@ describe("searchTransferTargets", () => {
     const res = await searchTransferTargets("D-0", "D-01");
     expect(supabase.from).toHaveBeenCalledWith("products");
     expect(res).toEqual([{ kode: "D-02", nama: "Baru" }]);
+  });
+});
+
+describe("addSeriToSet", () => {
+  it("calls the addSeri action", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { generationSetId: "s1" } },
+      error: null,
+    });
+    const seriEntries = [{ warna: "Navy", image: "https://a.jpg" }];
+    const res = await addSeriToSet({ setId: "s1", seriEntries });
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-image", {
+      body: { action: "addSeri", input: { setId: "s1", seriEntries } },
+    });
+    expect(res.generationSetId).toBe("s1");
+  });
+
+  it("shows the server message on failure", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: null,
+      error: {
+        message: "x",
+        context: { json: async () => ({ error: "Set ini masih diproses." }) },
+      },
+    });
+    await expect(addSeriToSet({ setId: "s1", seriEntries: [] })).rejects.toThrow();
   });
 });

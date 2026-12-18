@@ -1,6 +1,8 @@
 import { supabase } from "@deera/shared/lib/supabase";
 import { invokeAction } from "../../shared/lib/edgeFunction";
 import {
+  type AddSeriResult,
+  addSeriResultSchema,
   type GenerationSetPage,
   generationSetsResponseSchema,
   type PublishImageIds,
@@ -77,4 +79,17 @@ export async function searchTransferTargets(
     .parse(data ?? [])
     .filter((p) => p.kode !== excludeKode)
     .slice(0, TRANSFER_SEARCH_LIMIT);
+}
+
+export function addSeriToSet(input: {
+  setId: string;
+  seriEntries: { warna: string; image: string }[];
+}): Promise<AddSeriResult> {
+  return invokeAction(
+    "studio-ai-image",
+    "addSeri",
+    input,
+    addSeriResultSchema,
+    "Warna seri gagal ditambahkan. Coba lagi.",
+  );
 }

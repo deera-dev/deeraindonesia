@@ -1,13 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./api", () => ({
   fetchGenerationSets: vi.fn(async () => ({ sets: [{ id: "s1" }], total: 1 })),
+  addSeriToSet: vi.fn(async () => ({ generationSetId: "s1" })),
 }));
 
-import { fetchGenerationSets } from "./api";
-import { historyKeys, useGenerationSetsQuery } from "./queries";
+import { addSeriToSet, fetchGenerationSets } from "./api";
+import { historyKeys, useAddSeriMutation, useGenerationSetsQuery } from "./queries";
 
 function wrapper() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -26,5 +27,18 @@ describe("useGenerationSetsQuery", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(fetchGenerationSets).toHaveBeenCalledWith({ search: "D-01", page: 2 });
     expect(result.current.data.total).toBe(1);
+  });
+});
+
+describe("useAddSeriMutation", () => {
+  it("adds seri and refreshes the history list", async () => {
+    const qc = new QueryClient();
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    const w = ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+    const { result } = renderHook(() => useAddSeriMutation(), { wrapper: w });
+    const input = { setId: "s1", seriEntries: [{ warna: "Navy", image: "https://a.jpg" }] };
+    await act(() => result.current.mutateAsync(input));
+    expect(addSeriToSet.mock.calls[0][0]).toEqual(input);
+    expect(spy).toHaveBeenCalledWith({ queryKey: historyKeys.all });
   });
 });
