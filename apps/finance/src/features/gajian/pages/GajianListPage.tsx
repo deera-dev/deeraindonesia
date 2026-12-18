@@ -2,6 +2,7 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import { useNavigate } from "@tanstack/react-router";
 import { type MouseEvent, useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
+import { useConfirm } from "../../../shared/confirm/hooks";
 import { fmtRp, fmtTanggalPendek } from "../../../shared/lib/format";
 import BuatPeriodeModal from "../components/BuatPeriodeModal";
 import { useDeleteGajianPeriode, useGajianList } from "../hooks";
@@ -23,11 +24,18 @@ export default function GajianListPage() {
   const [showBuat, setShowBuat] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
 
+  const askConfirm = useConfirm();
+
   async function handleDelete(g: GajianMinggu, e: MouseEvent) {
     e.stopPropagation();
     const isFinal = g.status === "final";
-    const msg = `Hapus periode "Sabtu ${fmtTanggalPendek(g.tanggal_sabtu)}"${isFinal ? " (status: Final)" : ""}?\nSemua data gaji dalam periode ini akan ikut terhapus.`;
-    if (!confirm(msg)) return;
+    const ok = await askConfirm({
+      title: `Hapus periode Sabtu ${fmtTanggalPendek(g.tanggal_sabtu)}?`,
+      message: `${isFinal ? "Periode ini sudah final. " : ""}Semua data gaji dalam periode ini ikut terhapus dan tidak bisa dikembalikan.`,
+      confirmLabel: "Ya, Hapus",
+      danger: true,
+    });
+    if (!ok) return;
     setDeleting(g.id);
     try {
       await deleteGajianPeriode(g.id);

@@ -2,6 +2,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const mockAskConfirm = vi.hoisted(() => vi.fn());
+vi.mock("../../../shared/confirm/hooks", () => ({ useConfirm: () => mockAskConfirm }));
+
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
 vi.mock("../../../shared/lib/format", () => ({
@@ -96,10 +99,7 @@ beforeEach(() => {
   values = baseValues();
   mockSaveRequest.mockResolvedValue(undefined);
   mockFinalize.mockResolvedValue(undefined);
-  vi.stubGlobal(
-    "confirm",
-    vi.fn(() => true),
-  );
+  mockAskConfirm.mockResolvedValue(true);
 });
 
 import TabRingkasan from "./TabRingkasan";

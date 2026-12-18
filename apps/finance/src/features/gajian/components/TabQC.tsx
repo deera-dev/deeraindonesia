@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
+import { useConfirm } from "../../../shared/confirm/hooks";
 import type { Karyawan } from "../../karyawan/schema";
 import { useDeleteQC, useQC } from "../hooks";
 import type { GajiQC } from "../schema";
@@ -19,8 +20,18 @@ export default function TabQC({
   const deleteQC = useDeleteQC();
   const [form, setForm] = useState<GajiQC | "new" | null>(null);
 
+  const askConfirm = useConfirm();
+
   async function handleDelete(id: string) {
-    if (!confirm("Hapus?")) return;
+    if (
+      !(await askConfirm({
+        title: "Hapus entri gaji ini?",
+        message: "Data yang dihapus tidak bisa dikembalikan.",
+        confirmLabel: "Ya, Hapus",
+        danger: true,
+      }))
+    )
+      return;
     await deleteQC(id);
     toast.success("Entri dihapus.");
   }

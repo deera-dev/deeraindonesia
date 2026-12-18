@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
+import { useConfirm } from "../../../shared/confirm/hooks";
 import { fmtRp } from "../../../shared/lib/format";
 import { useCmt, useDeleteCmt, usePendingCmtSetoran, useSyncPendingCmtIntoGajian } from "../hooks";
 import type { GajiCmt, PendingCmtGroup } from "../schema";
@@ -15,8 +16,18 @@ export default function TabCmt({ gajianId }: { gajianId: string }) {
   const { syncPendingCmt, syncing } = useSyncPendingCmtIntoGajian();
   const [form, setForm] = useState<GajiCmt | "new" | null>(null);
 
+  const askConfirm = useConfirm();
+
   async function handleDelete(id: string) {
-    if (!confirm("Hapus?")) return;
+    if (
+      !(await askConfirm({
+        title: "Hapus entri gaji ini?",
+        message: "Data yang dihapus tidak bisa dikembalikan.",
+        confirmLabel: "Ya, Hapus",
+        danger: true,
+      }))
+    )
+      return;
     await deleteCmt(id);
     toast.success("Entri dihapus.");
   }

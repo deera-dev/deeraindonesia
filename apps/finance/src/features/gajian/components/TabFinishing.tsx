@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
+import { useConfirm } from "../../../shared/confirm/hooks";
 import { fmtRp } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useDeleteFinishing, useFinishing } from "../hooks";
@@ -24,8 +25,18 @@ export default function TabFinishing({
   } | null>(null);
   const isCreate = !record;
 
+  const askConfirm = useConfirm();
+
   async function handleDelete() {
-    if (!confirm("Hapus data finishing?")) return;
+    if (
+      !(await askConfirm({
+        title: "Hapus data finishing ini?",
+        message: "Data yang dihapus tidak bisa dikembalikan.",
+        confirmLabel: "Ya, Hapus",
+        danger: true,
+      }))
+    )
+      return;
     await deleteFinishing(record!.id);
     toast.success("Data finishing dihapus.");
   }

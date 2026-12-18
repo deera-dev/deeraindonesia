@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
+import { useConfirm } from "../../../shared/confirm/hooks";
 import { fmtRp } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useDeletePotong, usePotong } from "../hooks";
@@ -21,8 +22,18 @@ export default function TabPotong({
   const [showForm, setShowForm] = useState(false);
   const [editTarget, setEditTarget] = useState<GajiPotong | null>(null);
 
+  const askConfirm = useConfirm();
+
   async function handleDelete(id: string) {
-    if (!confirm("Hapus?")) return;
+    if (
+      !(await askConfirm({
+        title: "Hapus entri gaji ini?",
+        message: "Data yang dihapus tidak bisa dikembalikan.",
+        confirmLabel: "Ya, Hapus",
+        danger: true,
+      }))
+    )
+      return;
     await deletePotong(id);
     toast.success("Entri dihapus.");
   }

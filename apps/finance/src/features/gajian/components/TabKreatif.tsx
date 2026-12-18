@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
+import { useConfirm } from "../../../shared/confirm/hooks";
 import type { Karyawan } from "../../karyawan/schema";
 import { useDeleteKreatif, useKreatif } from "../hooks";
 import type { GajiKreatif } from "../schema";
@@ -29,8 +30,18 @@ export default function TabKreatif({
   const deleteKreatif = useDeleteKreatif();
   const [form, setForm] = useState<GajiKreatif | "new" | null>(null);
 
+  const askConfirm = useConfirm();
+
   async function handleDelete(id: string) {
-    if (!confirm("Hapus?")) return;
+    if (
+      !(await askConfirm({
+        title: "Hapus entri gaji ini?",
+        message: "Data yang dihapus tidak bisa dikembalikan.",
+        confirmLabel: "Ya, Hapus",
+        danger: true,
+      }))
+    )
+      return;
     await deleteKreatif(id);
     toast.success("Entri dihapus.");
   }
