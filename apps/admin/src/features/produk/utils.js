@@ -212,7 +212,7 @@ export async function processImageFile(file, { onNotice, onError } = {}) {
 export function filterAndSortProducts(
   products,
   filter,
-  { stokMap = {}, soldQtyMap = {}, search = "" } = {},
+  { stokMap = {}, soldQtyMap = {}, search = "", belumKePasarMap = {} } = {},
 ) {
   const q = search.trim().toLowerCase();
   const hargaMin = filter.hargaMin === "" ? null : Number(filter.hargaMin);
@@ -254,6 +254,11 @@ export function filterAndSortProducts(
 
     if (filter.lokasi && filter.lokasi !== "semua" && !((s[filter.lokasi] ?? 0) > 0)) {
       return false;
+    }
+
+    if (filter.belumKePasar && filter.belumKePasar !== "semua") {
+      const belum = belumKePasarMap[p.kode] ?? [];
+      if (!belum.includes(filter.belumKePasar)) return false;
     }
 
     if (hargaMin !== null || hargaMax !== null) {

@@ -9,6 +9,9 @@ export const DEFAULT_PRODUCT_FILTER = {
   hargaMax: "",
   hppMin: "",
   hppMax: "",
+  // "semua" | "cideng" | "tegalgubug" -- filter kode yg BELUM PERNAH
+  // dibawa ke pasar itu (lihat `belumKePasarMap`, get_kode_belum_ke_pasar).
+  belumKePasar: "semua",
   sort: "terbaru",
   // Produk "sold out permanen" (lihat utils.js filterAndSortProducts)
   // disembunyikan dari grid utama by default -- admin harus sengaja

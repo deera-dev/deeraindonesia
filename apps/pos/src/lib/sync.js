@@ -95,6 +95,34 @@ export function waitForPendingInsert(localSaleId) {
   return _inFlightInserts.get(localSaleId) ?? Promise.resolve();
 }
 
+// Koneksi di pasar sering flaky: createSale() bisa mengirim insert yang
+// SUKSES di server tapi responnya tidak sampai ke browser, jadi baris
+// lokal tetap "pending" -- begitu online lagi, flushPendingSales() retry
+// baris yang SAMA, bisa jalan BARENGAN dgn percobaan pertama yang masih
+// lambat di background (dikonfirmasi lewat Supabase edge logs: pernah
+// kejadian nyata, apply_stok_adjustments terpanggil 2x utk 1 transaksi).
+// payload.client_ref (UUID dibuat sekali saat transaksi dibuat, lihat
+// features/penjualan/hooks.js) menjamin di level database -- lewat
+// UNIQUE index -- percobaan insert kedua utk client_ref yang sama TIDAK
+// PERNAH membuat baris baru, apapun race yang terjadi di sisi klien.
+export async function insertSaleIdempotent(payload) {
+  const { data, error } = await supabase
+    .from("sales")
+    .upsert(payload, { onConflict: "client_ref", ignoreDuplicates: true })
+    .select("id");
+  if (error) throw error;
+  if (data?.length > 0) {
+    return { id: data[0].id, isNew: true };
+  }
+  const { data: existing, error: selectError } = await supabase
+    .from("sales")
+    .select("id")
+    .eq("client_ref", payload.client_ref)
+    .single();
+  if (selectError) throw selectError;
+  return { id: existing?.id ?? null, isNew: false };
+}
+
 export async function flushPendingSales() {
   const pending = await db.sales.where("status").equals("pending").toArray();
   if (pending.length === 0) return { synced: 0, errors: 0 };
@@ -105,14 +133,23 @@ export async function flushPendingSales() {
     const insertPromise = (async () => {
       try {
         const { id: localId, status, supabase_id: _sid, ...payload } = sale;
-        const { data, error } = await supabase.from("sales").insert(payload).select("id").single();
-        if (error) throw error;
+        let supabaseId, isNew;
+        if (payload.client_ref) {
+          ({ id: supabaseId, isNew } = await insertSaleIdempotent(payload));
+        } else {
+          // Baris lama (dibuat sebelum client_ref ada) -- tetap insert
+          // polos spt sebelumnya, tidak ada idempotency utk baris ini.
+          const { data, error } = await supabase.from("sales").insert(payload).select("id").single();
+          if (error) throw error;
+          supabaseId = data?.id ?? null;
+          isNew = true;
+        }
 
-        if (sale.stok_adjustments?.length > 0) {
+        if (isNew && sale.stok_adjustments?.length > 0) {
           await applyStokToSupabase(sale.stok_adjustments);
         }
 
-        await db.sales.update(localId, { status: "synced", supabase_id: data?.id ?? null });
+        await db.sales.update(localId, { status: "synced", supabase_id: supabaseId });
         synced++;
       } catch (err) {
         await db.sales.update(sale.id, { status: "error", error_msg: err.message });

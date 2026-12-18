@@ -566,6 +566,44 @@ describe("filterAndSortProducts", () => {
       expect(result.map((p) => p.kode).sort()).toEqual(["A-01", "A-02"]);
     });
   });
+
+  // Admin: "tambahin juga ke filter, mana aja yang belum pernah dibawa
+  // ke cideng, mana aja yang belum pernah dibawa ke tegalgubug".
+  describe("belumKePasar", () => {
+    const belumKePasarMap = {
+      "A-01": ["cideng", "tegalgubug"],
+      "A-02": ["tegalgubug"],
+      // A-03 tidak ada di map = sudah pernah ke semua pasar
+    };
+
+    it('default "semua" -> tidak memfilter apa pun', () => {
+      const result = filterAndSortProducts([P1, P2, P3], DEFAULT_FILTER, { belumKePasarMap });
+      expect(result.map((p) => p.kode).sort()).toEqual(["A-01", "A-02", "A-03"]);
+    });
+
+    it('"cideng" -> hanya kode yg belum pernah ke cideng', () => {
+      const result = filterAndSortProducts(
+        [P1, P2, P3],
+        { ...DEFAULT_FILTER, belumKePasar: "cideng" },
+        { belumKePasarMap },
+      );
+      expect(result.map((p) => p.kode)).toEqual(["A-01"]);
+    });
+
+    it('"tegalgubug" -> hanya kode yg belum pernah ke tegalgubug', () => {
+      const result = filterAndSortProducts(
+        [P1, P2, P3],
+        { ...DEFAULT_FILTER, belumKePasar: "tegalgubug" },
+        { belumKePasarMap },
+      );
+      expect(result.map((p) => p.kode).sort()).toEqual(["A-01", "A-02"]);
+    });
+
+    it("tanpa belumKePasarMap (default {}) -> tidak ada yg lolos filter selain 'semua'", () => {
+      const result = filterAndSortProducts([P1, P2, P3], { ...DEFAULT_FILTER, belumKePasar: "cideng" });
+      expect(result).toEqual([]);
+    });
+  });
 });
 
 describe("BADGE_META", () => {

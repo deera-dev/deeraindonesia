@@ -35,12 +35,13 @@ vi.mock("../../lib/sync", () => ({
   syncSalesForRange: vi.fn().mockResolvedValue(undefined),
   markSaleDeleted: vi.fn(),
   waitForPendingInsert: vi.fn().mockResolvedValue(undefined),
+  insertSaleIdempotent: vi.fn(),
 }));
 
 import { supabase } from "@deera/shared/lib/supabase";
 import { useAuth, displayName } from "@deera/shared/features/auth/hooks";
 import { db } from "../../lib/db";
-import { applyStokLocal, applyStokToSupabase, deleteSaleFromSupabase, markSaleDeleted } from "../../lib/sync";
+import { applyStokLocal, applyStokToSupabase, deleteSaleFromSupabase, markSaleDeleted, insertSaleIdempotent } from "../../lib/sync";
 import {
   useSalesReport,
   useCreateSale,
@@ -65,6 +66,8 @@ beforeEach(() => {
   db.sales.update.mockResolvedValue(1);
   db.sales.delete.mockResolvedValue(undefined);
   db.sales.sortBy.mockResolvedValue([]);
+
+  insertSaleIdempotent.mockResolvedValue({ id: "sup-1", isNew: true });
 
   supabase.from.mockReturnValue({
     insert: vi.fn().mockReturnThis(),
@@ -156,14 +159,53 @@ describe("useCreateSale", () => {
   it("syncs to supabase when online", async () => {
     const { result } = renderHook(() => useCreateSale());
     await result.current({ items: [], total: 0, discount: 0, buyerName: "", buyerHp: "", pelangganId: null, location: "gudang" });
-    expect(supabase.from).toHaveBeenCalled();
+    expect(insertSaleIdempotent).toHaveBeenCalled();
   });
 
   it("does not sync when offline", async () => {
     Object.defineProperty(navigator, "onLine", { value: false, writable: true, configurable: true });
     const { result } = renderHook(() => useCreateSale());
     await result.current({ items: [], total: 0, discount: 0, buyerName: "", buyerHp: "", pelangganId: null, location: "gudang" });
-    expect(supabase.from).not.toHaveBeenCalled();
+    expect(insertSaleIdempotent).not.toHaveBeenCalled();
+  });
+
+  it("sertakan client_ref unik di payload sale (idempotency key)", async () => {
+    const { result } = renderHook(() => useCreateSale());
+    await result.current({ items: [], total: 0, discount: 0, buyerName: "", buyerHp: "", pelangganId: null, location: "gudang" });
+    const callArgs = db.sales.add.mock.calls[0][0];
+    expect(typeof callArgs.client_ref).toBe("string");
+    expect(callArgs.client_ref.length).toBeGreaterThan(0);
+    expect(insertSaleIdempotent).toHaveBeenCalledWith(expect.objectContaining({ client_ref: callArgs.client_ref }));
+  });
+
+  it("isNew=true -> applyStokToSupabase dipanggil & notify-sale dikirim", async () => {
+    insertSaleIdempotent.mockResolvedValue({ id: "sup-new", isNew: true });
+    const { result } = renderHook(() => useCreateSale());
+    await result.current({
+      items: [{ kode: "D-01", size: "Midi", warna: [{ nama: "HITAM", qty: 1 }], harga: 100000 }],
+      total: 100000, discount: 0, buyerName: "", buyerHp: "", pelangganId: null, location: "gudang",
+    });
+    expect(applyStokToSupabase).toHaveBeenCalled();
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("notify-sale", expect.any(Object));
+    expect(db.sales.update).toHaveBeenCalledWith(1, { status: "synced", supabase_id: "sup-new" });
+  });
+
+  // Race: flushPendingSales() (retry otomatis saat online lagi) sempat
+  // duluan insert baris yg sama (client_ref match) SEBELUM percobaan ini
+  // selesai -- insertSaleIdempotent mengembalikan isNew:false. Stok
+  // TIDAK BOLEH dipotong lagi (sudah dipotong oleh percobaan yg menang),
+  // notifikasi juga tidak boleh dobel, tapi baris lokal tetap harus
+  // ditandai synced supaya tidak coba2 insert lagi lain waktu.
+  it("isNew=false (sudah disinkron percobaan lain) -> TIDAK applyStokToSupabase/notify lagi, tetap mark synced", async () => {
+    insertSaleIdempotent.mockResolvedValue({ id: "sup-existing", isNew: false });
+    const { result } = renderHook(() => useCreateSale());
+    await result.current({
+      items: [{ kode: "D-01", size: "Midi", warna: [{ nama: "HITAM", qty: 1 }], harga: 100000 }],
+      total: 100000, discount: 0, buyerName: "", buyerHp: "", pelangganId: null, location: "gudang",
+    });
+    expect(applyStokToSupabase).not.toHaveBeenCalled();
+    expect(supabase.functions.invoke).not.toHaveBeenCalled();
+    expect(db.sales.update).toHaveBeenCalledWith(1, { status: "synced", supabase_id: "sup-existing" });
   });
 
   it("builds stok adjustments from warna items", async () => {
@@ -188,11 +230,7 @@ describe("useCreateSale", () => {
   });
 
   it("continues silently if supabase insert fails", async () => {
-    supabase.from.mockReturnValue({
-      insert: vi.fn().mockReturnThis(),
-      select: vi.fn().mockReturnThis(),
-      single: vi.fn().mockRejectedValue(new Error("network fail")),
-    });
+    insertSaleIdempotent.mockRejectedValue(new Error("network fail"));
     const { result } = renderHook(() => useCreateSale());
     await expect(result.current({ items: [], total: 0, discount: 0, buyerName: "", buyerHp: "", pelangganId: null, location: "gudang" })).resolves.toBe(1);
   });
@@ -327,14 +365,34 @@ describe("useCreateRetur", () => {
   it("syncs to supabase when online", async () => {
     const { result } = renderHook(() => useCreateRetur());
     await result.current({ originalSale: { location: "gudang" }, items: [], total: 0 });
-    expect(supabase.from).toHaveBeenCalled();
+    expect(insertSaleIdempotent).toHaveBeenCalled();
   });
 
   it("does not sync when offline", async () => {
     Object.defineProperty(navigator, "onLine", { value: false, writable: true, configurable: true });
     const { result } = renderHook(() => useCreateRetur());
     await result.current({ originalSale: { location: "gudang" }, items: [], total: 0 });
-    expect(supabase.from).not.toHaveBeenCalled();
+    expect(insertSaleIdempotent).not.toHaveBeenCalled();
+  });
+
+  it("sertakan client_ref unik di payload retur (idempotency key)", async () => {
+    const { result } = renderHook(() => useCreateRetur());
+    await result.current({ originalSale: { location: "gudang" }, items: [], total: 0 });
+    const callArgs = db.sales.add.mock.calls[0][0];
+    expect(typeof callArgs.client_ref).toBe("string");
+    expect(callArgs.client_ref.length).toBeGreaterThan(0);
+  });
+
+  it("isNew=false (race dgn flush) -> TIDAK applyStokToSupabase lagi, tetap mark synced", async () => {
+    insertSaleIdempotent.mockResolvedValue({ id: "sup-existing-retur", isNew: false });
+    const { result } = renderHook(() => useCreateRetur());
+    await result.current({
+      originalSale: { location: "gudang" },
+      items: [{ kode: "D-01", size: "Midi", warna: [{ nama: "HITAM", qty: 1 }], harga: 100000 }],
+      total: 100000,
+    });
+    expect(applyStokToSupabase).not.toHaveBeenCalled();
+    expect(db.sales.update).toHaveBeenCalledWith(1, { status: "synced", supabase_id: "sup-existing-retur" });
   });
 
   it("full retur of a multi-location sale exactly reverses original adjustments", async () => {
