@@ -57,6 +57,9 @@ berisi `add_kasbon`, `pay_kasbon` (dipakai juga untuk potong dari gajian),
 Postgres 16 lokal, termasuk 10 tambah kasbon bersamaan (hasil 1 baris,
 total benar) dan 5 bayar bersamaan (tidak ada yang hilang). `kasbon/api.ts`
 belum dipindah ke RPC ini sampai file-nya diterapkan ke database.
+Edge Function `supabase/functions/finance-kasbon` (aksi `list`, `add`,
+`pay`, `update-jumlah`, `update-riwayat`, `remove`) memanggil RPC di atas.
+Belum di-deploy; harus di-deploy SETELAH migrasi RPC diterapkan.
 
 ### 2.3 Identitas dari browser
 
