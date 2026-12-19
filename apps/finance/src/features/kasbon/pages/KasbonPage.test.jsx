@@ -134,6 +134,15 @@ describe("KasbonPage", () => {
     expect(mockToast.success).toHaveBeenCalled();
   });
 
+  it("shows an error when delete fails", async () => {
+    mockDeleteKasbon.mockRejectedValueOnce(new Error("DB error"));
+    render(<KasbonPage />);
+    fireEvent.click(screen.getByText("Hapus"));
+    await waitFor(() => expect(mockDeleteKasbon).toHaveBeenCalledWith("kb1"));
+    expect(mockToast.error).toHaveBeenCalledWith("Kasbon belum terhapus. DB error");
+    expect(mockToast.success).not.toHaveBeenCalled();
+  });
+
   it("does not delete when confirm=false", async () => {
     mockAskConfirm.mockResolvedValue(false);
     render(<KasbonPage />);

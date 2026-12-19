@@ -1,6 +1,7 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { useConfirm } from "../../../shared/confirm/hooks";
+import { errorText } from "../../../shared/lib/errors";
 import { fmtRp } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useDeleteFinishing, useFinishing } from "../hooks";
@@ -37,8 +38,12 @@ export default function TabFinishing({
       }))
     )
       return;
-    await deleteFinishing(record!.id);
-    toast.success("Data finishing dihapus.");
+    try {
+      await deleteFinishing(record!.id);
+      toast.success("Data finishing dihapus.");
+    } catch (err) {
+      toast.error(errorText("Data finishing belum terhapus.", err));
+    }
   }
 
   if (loading) return <p className="text-sm text-skin-text3 text-center py-8">Memuat...</p>;

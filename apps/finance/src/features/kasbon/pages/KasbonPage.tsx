@@ -2,6 +2,7 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { useConfirm } from "../../../shared/confirm/hooks";
+import { errorText } from "../../../shared/lib/errors";
 import { fmtRp } from "../../../shared/lib/format";
 import { useKaryawanAktif } from "../../karyawan/hooks";
 import CicilanModal from "../components/CicilanModal";
@@ -40,8 +41,12 @@ export default function KasbonPage() {
       }))
     )
       return;
-    await deleteKasbon(id);
-    toast.success("Kasbon dihapus.");
+    try {
+      await deleteKasbon(id);
+      toast.success("Kasbon dihapus.");
+    } catch (err) {
+      toast.error(errorText("Kasbon belum terhapus.", err));
+    }
   }
 
   const filtered = filterStatus === "semua" ? rows : rows.filter((r) => r.status === filterStatus);

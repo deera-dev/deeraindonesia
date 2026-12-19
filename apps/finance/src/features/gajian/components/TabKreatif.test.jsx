@@ -104,4 +104,13 @@ describe("TabKreatif", () => {
     await waitFor(() => expect(mockDeleteKreatif).toHaveBeenCalledWith("kr1"));
     expect(mockToast.success).toHaveBeenCalled();
   });
+
+  it("shows an error when delete fails", async () => {
+    mockDeleteKreatif.mockRejectedValueOnce(new Error("DB error"));
+    render(<TabKreatif gajianId="g1" karyawanList={[]} />);
+    fireEvent.click(screen.getByText("Del"));
+    await waitFor(() => expect(mockDeleteKreatif).toHaveBeenCalledWith("kr1"));
+    expect(mockToast.error).toHaveBeenCalledWith("Entri gaji belum terhapus. DB error");
+    expect(mockToast.success).not.toHaveBeenCalled();
+  });
 });

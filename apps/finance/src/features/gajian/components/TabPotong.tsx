@@ -1,6 +1,7 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { useConfirm } from "../../../shared/confirm/hooks";
+import { errorText } from "../../../shared/lib/errors";
 import { fmtRp } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useDeletePotong, usePotong } from "../hooks";
@@ -34,8 +35,12 @@ export default function TabPotong({
       }))
     )
       return;
-    await deletePotong(id);
-    toast.success("Entri dihapus.");
+    try {
+      await deletePotong(id);
+      toast.success("Entri dihapus.");
+    } catch (err) {
+      toast.error(errorText("Entri gaji belum terhapus.", err));
+    }
   }
 
   const sistemTotal = rows.reduce((s, r) => s + (r.total_upah || 0), 0);
