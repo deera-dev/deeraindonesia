@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import type { ReactNode } from "react";
 import type { HistoryEntry, HistorySnapshot } from "../schema";
 import { getMeta } from "../utils";
@@ -265,6 +266,7 @@ export default function HistoryDetailModal({
   item: HistoryEntry | null;
   onClose: () => void;
 }) {
+  useBackButtonClose(!!item, onClose);
   if (!item) return null;
   const meta = getMeta(item.action);
   const isPelanggan = item.action?.startsWith("pelanggan-");

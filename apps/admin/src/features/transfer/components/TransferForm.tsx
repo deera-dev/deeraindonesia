@@ -3,6 +3,7 @@ import { useStokByLocation } from "@deera/shared/features/stok/hooks";
 import type { StokLocation, StokWarnaRow } from "@deera/shared/features/stok/schema";
 import { useCreateTransfer, useUpdateTransfer } from "@deera/shared/features/transfers/hooks";
 import type { Transfer, TransferItem } from "@deera/shared/features/transfers/schema";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { LOCATION_LABELS, TRANSFER_LOCATIONS } from "@deera/shared/lib/marketDay";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { readTransferDraft, useTransferDraftActions } from "../hooks";
@@ -88,6 +89,7 @@ export default function TransferForm({
   initialData?: Transfer | null;
   duplicateData?: TransferSeed | null;
 }) {
+  useBackButtonClose(true, onClose);
   const isEdit = !!initialData;
   const isDuplicate = !!duplicateData;
 

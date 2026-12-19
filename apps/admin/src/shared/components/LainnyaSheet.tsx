@@ -1,5 +1,6 @@
 import ThemeToggle from "@deera/shared/components/ThemeToggle";
 import { useTheme } from "@deera/shared/features/theme/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { Link } from "@tanstack/react-router";
 import type { BadgeKey, NavItem } from "./AdminBottomNav";
 
@@ -14,6 +15,7 @@ export default function LainnyaSheet({
   onClose: () => void;
   badges?: Partial<Record<BadgeKey, number>>;
 }) {
+  useBackButtonClose(true, onClose);
   const { isDark, toggleTheme } = useTheme();
 
   return (

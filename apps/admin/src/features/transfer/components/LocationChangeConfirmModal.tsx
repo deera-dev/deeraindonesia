@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 // Saran admin (November 2026): "setiap ganti dari dan ke nya kalau
 // valuenya sudah ada dan mau diubah lagi, ada dialognya dulu" — dropdown
 // lokasi gampang ke-klik tidak sengaja (apalagi di HP), bisa diam2 ganti
@@ -14,6 +15,8 @@ export default function LocationChangeConfirmModal({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  useBackButtonClose(true, onCancel);
+
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 backdrop-blur-sm px-4">
       <div className="absolute inset-0" onClick={onCancel} />

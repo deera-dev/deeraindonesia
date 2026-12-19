@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { qrDataUrl } from "../render";
@@ -50,6 +51,8 @@ export default function PrintKartuBatchModal({
     ro.observe(outer);
     return () => ro.disconnect();
   }, []);
+
+  useBackButtonClose(!!cards?.length, onClose);
 
   if (!cards?.length) return null;
 

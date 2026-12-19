@@ -1,4 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useKaryawanPotong } from "../../produksi-record/hooks";
@@ -66,6 +67,8 @@ export default function PrintKartuModal({
     ro.observe(outer);
     return () => ro.disconnect();
   }, []);
+
+  useBackButtonClose(!!card, onClose);
 
   if (!card) return null;
 

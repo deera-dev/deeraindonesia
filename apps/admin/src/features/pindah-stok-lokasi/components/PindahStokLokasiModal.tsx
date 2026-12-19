@@ -1,4 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { LOCATION_LABELS, LOCATIONS } from "@deera/shared/lib/marketDay";
 import { useState } from "react";
 import { useMoveStokLokasi } from "../hooks";
@@ -13,6 +14,7 @@ export interface PindahStokLokasiModalProps {
 }
 
 export default function PindahStokLokasiModal({ onClose, onDone }: PindahStokLokasiModalProps) {
+  useBackButtonClose(true, onClose);
   const [fromLocation, setFromLocation] = useState("");
   const [toLocation, setToLocation] = useState("");
   const [password, setPassword] = useState("");

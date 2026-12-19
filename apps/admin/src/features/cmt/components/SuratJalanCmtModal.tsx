@@ -1,4 +1,5 @@
 import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { toPng } from "html-to-image";
 import { jsPDF } from "jspdf";
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -31,6 +32,8 @@ export default function SuratJalanCmtModal({
   const [busy, setBusy] = useState(false);
   const kodeGroups = group ? groupRowsByKode(group.rows) : [];
   const docName = group ? buildSuratJalanCmtName(group.namaVendor, kodeGroups) : "";
+
+  useBackButtonClose(!!group, onClose);
 
   useEffect(() => {
     if (!group) return;

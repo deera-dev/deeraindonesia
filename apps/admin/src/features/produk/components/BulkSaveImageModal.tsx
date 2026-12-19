@@ -1,4 +1,5 @@
 import type { Product } from "@deera/shared/features/products/schema";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { useMemo, useRef, useState } from "react";
@@ -43,6 +44,7 @@ export default function BulkSaveImageModal({
   onClose,
   onSaved,
 }: BulkSaveImageModalProps) {
+  useBackButtonClose(true, onClose);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [exporting, setExporting] = useState(false);

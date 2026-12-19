@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { useMemo, useState } from "react";
@@ -12,6 +13,7 @@ const PRESETS = [
 ];
 
 export default function TukarTambahModal({ onClose, onConfirm }) {
+  useBackButtonClose(true, onClose);
   const [preset, setPreset] = useState("week");
   const [search, setSearch] = useState("");
   const [pickedSale, setPickedSale] = useState(null);

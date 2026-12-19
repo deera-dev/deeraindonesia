@@ -1,4 +1,5 @@
 import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { toPng } from "html-to-image";
 import { useRef, useState } from "react";
 import type { Pengiriman } from "../schema";
@@ -154,6 +155,8 @@ export default function SuratJalanPengiriman({
   const contentRef = useRef<HTMLDivElement>(null);
   const [paperWidth, setPaperWidth] = useState(DEFAULT_PAPER_WIDTH);
   const [busy, setBusy] = useState(false);
+
+  useBackButtonClose(!!pengiriman, onClose);
 
   if (!pengiriman) return null;
 

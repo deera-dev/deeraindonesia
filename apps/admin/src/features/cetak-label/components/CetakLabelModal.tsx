@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useEffect, useState } from "react";
 import {
   ESCPOS_PAPER_WIDTHS,
@@ -14,6 +15,7 @@ export interface CetakLabelModalProps {
 }
 
 export default function CetakLabelModal({ kode, onClose }: CetakLabelModalProps) {
+  useBackButtonClose(true, onClose);
   const {
     rows,
     isLoading,

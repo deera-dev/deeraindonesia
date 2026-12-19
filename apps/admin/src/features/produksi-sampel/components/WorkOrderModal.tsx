@@ -1,6 +1,7 @@
 import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import { STORE_INFO } from "@deera/shared/lib/storeInfo";
@@ -566,6 +567,7 @@ export default function WorkOrderModal({
   sampel: Sampel | null;
   onClose: () => void;
 }) {
+  useBackButtonClose(true, onClose);
   const { user } = useAuth();
   const logWorkOrder = useLogWorkOrder();
   const saveWoDraft = useSaveWoDraft();

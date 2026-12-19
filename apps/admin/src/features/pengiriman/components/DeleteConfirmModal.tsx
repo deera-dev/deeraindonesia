@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import type { Pengiriman } from "../schema";
 
 export default function DeleteConfirmModal({
@@ -11,6 +12,7 @@ export default function DeleteConfirmModal({
   onCancel: () => void;
   loading: boolean;
 }) {
+  useBackButtonClose(!!pengiriman, onCancel);
   if (!pengiriman) return null;
 
   return (

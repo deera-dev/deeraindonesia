@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useMemo } from "react";
 import { useHistoryByKode } from "../../history/hooks";
 import { getMeta, summarizeHistory } from "../../history/utils";
@@ -34,6 +35,7 @@ export default function RiwayatSelisihModal({
   selisih,
   onClose,
 }: RiwayatSelisihModalProps) {
+  useBackButtonClose(true, onClose);
   const { history, loading: loadingHistory } = useHistoryByKode(kode);
   const { data: sales, isLoading: loadingSales } = useSalesDetailByKode(kode);
   const loading = loadingHistory || loadingSales;

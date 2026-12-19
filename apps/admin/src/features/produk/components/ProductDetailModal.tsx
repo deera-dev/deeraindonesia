@@ -1,4 +1,5 @@
 import type { Product } from "@deera/shared/features/products/schema";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { useState } from "react";
@@ -431,6 +432,7 @@ export default function ProductDetailModal({
   onClose,
   onEdit,
 }: ProductDetailModalProps) {
+  useBackButtonClose(true, onClose);
   const [showSimpanGambar, setShowSimpanGambar] = useState(false);
   const [showLabel, setShowLabel] = useState(false);
   const [fotoIdx, setFotoIdx] = useState(0);

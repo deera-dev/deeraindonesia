@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useMemo, useState } from "react";
 import { useCalonCustomerListQuery, useDeleteCalonCustomerMutation } from "../hooks";
 import type { CalonCustomer } from "../schema";
@@ -10,6 +11,8 @@ export default function CalonCustomerList() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<CalonCustomer | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<CalonCustomer | null>(null);
+
+  useBackButtonClose(!!confirmDelete, () => setConfirmDelete(null));
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

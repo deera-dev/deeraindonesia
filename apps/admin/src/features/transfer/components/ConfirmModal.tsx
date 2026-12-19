@@ -1,4 +1,5 @@
 import type { Transfer, TransferItem } from "@deera/shared/features/transfers/schema";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { useState } from "react";
 
@@ -101,6 +102,8 @@ export default function ConfirmModal({
   loading?: boolean;
 }) {
   const [reason, setReason] = useState("");
+
+  useBackButtonClose(!!(transfer && type), onCancel);
 
   if (!transfer || !type) return null;
   const cfg = CONFIG[type];

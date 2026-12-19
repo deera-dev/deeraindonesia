@@ -1,9 +1,11 @@
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useState } from "react";
 import { useSetorKirimCmtJahit } from "../hooks";
 import type { KirimGroup } from "../schema";
 
 export default function SetorModal({ group, onClose }: { group: KirimGroup; onClose: () => void }) {
+  useBackButtonClose(true, onClose);
   const { setorKirim, submitting } = useSetorKirimCmtJahit();
   const pendingRows = group.rows.filter((r) => r.status === "dikirim");
   const [qtyByRow, setQtyByRow] = useState<Record<string, string>>(() =>

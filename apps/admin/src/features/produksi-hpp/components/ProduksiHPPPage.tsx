@@ -1,5 +1,6 @@
 import { useInvalidateProducts, useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useMemo, useState } from "react";
 import ProduksiLayout from "../../../shared/components/ProduksiLayout";
 import { useBatches } from "../../produksi-record/hooks";
@@ -57,6 +58,10 @@ export default function ProduksiHPPPage() {
   const [shareHPP, setShareHPP] = useState<HppTemplate | null>(null);
   const [activeTab, setActiveTab] = useState("template");
   const [search, setSearch] = useState("");
+
+  useBackButtonClose(showForm, closeForm);
+  useBackButtonClose(!!deleteTarget, () => setDeleteTarget(null));
+
   const {
     applied: appliedFilter,
     draft: draftFilter,

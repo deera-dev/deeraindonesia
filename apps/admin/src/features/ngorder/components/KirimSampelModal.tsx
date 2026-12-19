@@ -1,5 +1,6 @@
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useMemo, useState } from "react";
 import { useCreateKirimanMutation } from "../hooks";
 import type { SampelKirimanItem, Toko } from "../schema";
@@ -22,6 +23,8 @@ export default function KirimSampelModal({
 }) {
   const products = useProducts().products ?? [];
   const createMutation = useCreateKirimanMutation(toko.id);
+
+  useBackButtonClose(true, () => !createMutation.isPending && onClose());
 
   const [tanggal, setTanggal] = useState(todayStr());
   const [catatan, setCatatan] = useState("");

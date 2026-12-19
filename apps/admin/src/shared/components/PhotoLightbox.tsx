@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useEffect, useState } from "react";
 
 export default function PhotoLightbox({
@@ -16,6 +17,9 @@ export default function PhotoLightbox({
   useEffect(() => {
     setZoomed(false);
   }, [index]);
+
+  const isOpen = index !== null && index !== undefined && !!images?.[index];
+  useBackButtonClose(isOpen, onClose);
 
   if (index === null || index === undefined) return null;
   const src = images?.[index];

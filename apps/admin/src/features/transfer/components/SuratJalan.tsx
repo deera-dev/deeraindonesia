@@ -1,6 +1,7 @@
 import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import type { Transfer, TransferItem } from "@deera/shared/features/transfers/schema";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { STORE_INFO } from "@deera/shared/lib/storeInfo";
 import { toPng } from "html-to-image";
@@ -460,6 +461,8 @@ export default function SuratJalan({
     (products ?? []).forEach((p, i) => map.set(p.kode, i));
     return map;
   }, [products]);
+
+  useBackButtonClose(!!transfer, onClose);
 
   if (!transfer) return null;
 

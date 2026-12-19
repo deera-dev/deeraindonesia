@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useEffect, useState } from "react";
 import {
   useCampaignDetailQuery,
@@ -20,6 +21,8 @@ export default function BlastHistoryList({ autoOpenId }: { autoOpenId?: string |
   const deleteMutation = useDeleteCampaignMutation();
   const [openCampaignId, setOpenCampaignId] = useState<string | null>(autoOpenId ?? null);
   const [confirmDelete, setConfirmDelete] = useState<BlastCampaign | null>(null);
+
+  useBackButtonClose(!!confirmDelete, () => setConfirmDelete(null));
 
   useEffect(() => {
     if (autoOpenId) setOpenCampaignId(autoOpenId);

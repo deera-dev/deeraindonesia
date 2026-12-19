@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { useMemo, useState } from "react";
 import type { ProductLike } from "../utils";
@@ -11,6 +12,7 @@ export default function RepeatPicker({
   onSelect: (product: ProductLike) => void;
   onClose: () => void;
 }) {
+  useBackButtonClose(true, onClose);
   const [q, setQ] = useState("");
   const list = useMemo(() => {
     const k = q.trim().toLowerCase();

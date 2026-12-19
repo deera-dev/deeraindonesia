@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useState } from "react";
 import type { BahanOption } from "../schema";
 import { fmtRp } from "../utils";
@@ -11,6 +12,7 @@ export default function BahanPickerModal({
   onSelect: (o: BahanOption) => void;
   onClose: () => void;
 }) {
+  useBackButtonClose(true, onClose);
   const [q, setQ] = useState("");
   const filtered = options.filter(
     (o) =>

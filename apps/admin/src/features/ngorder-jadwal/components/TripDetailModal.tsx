@@ -1,4 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useState } from "react";
 import type { Toko } from "../../ngorder/schema";
 import {
@@ -67,6 +68,8 @@ export default function TripDetailModal({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const trip = trips.find((t) => t.id === tripId);
   const { data: opens = [] } = useTripOpensQuery(trip?.id);
+
+  useBackButtonClose(!!trip, onClose);
   if (!trip) return null;
 
   const s = summarizeTrip(trip);

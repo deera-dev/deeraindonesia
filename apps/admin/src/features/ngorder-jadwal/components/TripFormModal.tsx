@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useState } from "react";
 import {
   localDateStr,
@@ -27,6 +28,7 @@ export default function TripFormModal({
   onClose: () => void;
   onSaved?: (trip: Trip) => void;
 }) {
+  useBackButtonClose(true, onClose);
   const today = defaultDate ?? localDateStr();
   const [nama, setNama] = useState(initial?.nama ?? "");
   const [mulai, setMulai] = useState(initial?.tanggal_mulai ?? today);

@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { useState } from "react";
@@ -24,6 +25,9 @@ export default function KeepListModal({
   const [confirm, setConfirm] = useState(null);
   const [struk, setStruk] = useState(null);
   const [search, setSearch] = useState("");
+
+  useBackButtonClose(true, onClose);
+  useBackButtonClose(!!confirm, () => setConfirm(null));
 
   const q = search.trim().toLowerCase();
   const list = q
