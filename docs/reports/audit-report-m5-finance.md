@@ -47,9 +47,12 @@ berisi `create_gajian_periode`, `delete_gajian_periode`, `save_gaji_jahit`,
 (total dihitung di server, potong kasbon + catat petty cash dalam satu
 transaksi, ditolak kalau periode sudah final). Dites di Postgres 16 lokal:
 5 sinkron CMT bersamaan → 1 baris, 4 finalisasi bersamaan → hanya 1 yang
-lolos (kasbon tidak terpotong dobel). **Belum**: `syncJahitCardsFromGajian`
-(logika pencocokan kartu masih di JS) dan `applyFinishingStockIntake`.
-Client belum dipindah sampai file ini diterapkan.
+lolos (kasbon tidak terpotong dobel). Tambahan: `sync_jahit_cards_from_gajian`
+(port `buildJahitCardSync`, hasilnya dicek sama dengan versi JS, dan sekarang
+ikut jalan di dalam `finalize_gajian`) dan `apply_finishing_stock_intake`
+(stok masuk + log dalam satu transaksi, identitas dari `auth.uid()` bukan
+dari browser, memakai RPC live `increment_stok_gudang` yang belum ada file
+migrasinya di repo). Client belum dipindah sampai file ini diterapkan.
 
 ### 2.2 Read-modify-write di sisi browser (rawan tabrakan)
 
