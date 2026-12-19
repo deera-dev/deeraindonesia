@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  checkVideo,
   createContentPost,
   createPoster,
   deleteContentPost,
@@ -8,6 +9,7 @@ import {
   generateCaption,
   scheduleContentPost,
   searchProducts,
+  startVideo,
   suggestHeadline,
   updateContentPost,
 } from "./api";
@@ -71,4 +73,12 @@ export function useGenerateCalendarMutation() {
     }) => generateCalendar(input, input.onProgress),
     onSettled: () => queryClient.invalidateQueries({ queryKey: contentKeys.all }),
   });
+}
+
+export function useStartVideoMutation() {
+  return useMutation({ mutationFn: startVideo });
+}
+
+export function useCheckVideoMutation() {
+  return useMutation({ mutationFn: checkVideo });
 }

@@ -23,6 +23,12 @@ vi.mock("../hooks", async (importOriginal) => {
     useCreateContentPost: () => ({ create: mockCreate, creating: false }),
     useCreatePoster: () => ({ createPoster: mockPoster, creating: false }),
     useSuggestHeadline: () => ({ suggest: vi.fn(), suggesting: false }),
+    useVideoGeneration: () => ({
+      state: { status: "completed", videoUrl: "https://v.mp4", clipJobs: [] },
+      start: vi.fn(),
+      starting: false,
+      reset: vi.fn(),
+    }),
   };
 });
 
@@ -137,5 +143,21 @@ describe("NewPostPanel poster", () => {
       "true",
     );
     expect(screen.getByRole("button", { name: "Utama" })).toHaveAttribute("aria-pressed", "false");
+  });
+});
+
+describe("NewPostPanel reel", () => {
+  it("saves a reel with its video", async () => {
+    mockGenerate.mockResolvedValueOnce({ caption: "Halo", hashtags: [] });
+    render(<NewPostPanel onClose={vi.fn()} />);
+    pickProduct();
+    fireEvent.change(screen.getByLabelText("Format"), { target: { value: "reel" } });
+    fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "Halo reel" } });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan sebagai Draft" }));
+    await waitFor(() => expect(mockCreate).toHaveBeenCalled());
+    expect(mockCreate.mock.calls[0][0]).toMatchObject({
+      contentType: "reel",
+      videoUrl: "https://v.mp4",
+    });
   });
 });

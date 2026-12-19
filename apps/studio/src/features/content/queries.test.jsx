@@ -16,9 +16,12 @@ vi.mock("./api", () => ({
   }),
   searchProducts: vi.fn(async () => []),
   suggestHeadline: vi.fn(async () => ({ headline: [{ text: "x", script: false }] })),
+  startVideo: vi.fn(async () => []),
+  checkVideo: vi.fn(async () => ({ videoStatus: "processing" })),
 }));
 
 import {
+  checkVideo,
   createContentPost,
   createPoster,
   deleteContentPost,
@@ -26,10 +29,12 @@ import {
   generateCalendar,
   generateCaption,
   searchProducts,
+  startVideo,
   suggestHeadline,
 } from "./api";
 import {
   contentKeys,
+  useCheckVideoMutation,
   useContentPostsQuery,
   useCreateContentPostMutation,
   useCreatePosterMutation,
@@ -37,6 +42,7 @@ import {
   useGenerateCalendarMutation,
   useGenerateCaptionMutation,
   useProductSearchQuery,
+  useStartVideoMutation,
   useSuggestHeadlineMutation,
 } from "./queries";
 
@@ -127,5 +133,19 @@ describe("useGenerateCalendarMutation", () => {
     expect(generateCalendar.mock.calls[0][0]).toMatchObject({ month: "2027-02", postsPerWeek: 1 });
     expect(onProgress).toHaveBeenCalledWith({ done: 1, total: 1 });
     expect(spy).toHaveBeenCalledWith({ queryKey: contentKeys.all });
+  });
+});
+
+describe("video mutations", () => {
+  it("start and check call the api", async () => {
+    const { wrapper } = setup();
+    const startHook = renderHook(() => useStartVideoMutation(), { wrapper });
+    const checkHook = renderHook(() => useCheckVideoMutation(), { wrapper });
+    await act(async () => {
+      await startHook.result.current.mutateAsync({ sourceImageUrls: ["a"], prompt: "p" });
+      await checkHook.result.current.mutateAsync({ clipJobs: [], mergeRequestId: null });
+    });
+    expect(startVideo).toHaveBeenCalled();
+    expect(checkVideo).toHaveBeenCalled();
   });
 });

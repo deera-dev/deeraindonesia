@@ -5,6 +5,7 @@ import {
   type CalendarResult,
   type CaptionRequest,
   type CaptionResult,
+  type ClipJob,
   type ContentPostEdit,
   type ContentPostPage,
   type ContentPostSchedule,
@@ -20,6 +21,10 @@ import {
   type ProductOption,
   posterResultSchema,
   productOptionsResponseSchema,
+  type VideoStartRequest,
+  type VideoStatusResult,
+  videoStartSchema,
+  videoStatusSchema,
 } from "./schema";
 import {
   CALENDAR_PRODUCT_LIMIT,
@@ -130,6 +135,7 @@ export async function createContentPost(post: NewContentPost): Promise<void> {
     hashtags: post.hashtags,
     extra_notes: post.extraNotes.trim() || null,
     scheduled_at: post.scheduledAt ?? null,
+    video_url: post.videoUrl ?? null,
     status: post.scheduledAt ? "scheduled" : "draft",
     created_by_email: auth.user?.email ?? null,
   });
@@ -208,4 +214,28 @@ export async function generateCalendar(
     onProgress({ done: i + 1, total: items.length });
   }
   return result;
+}
+
+export async function startVideo(req: VideoStartRequest): Promise<ClipJob[]> {
+  const result = await invokeAction(
+    "studio-ai-video",
+    "start",
+    req,
+    videoStartSchema,
+    "Video gagal dimulai. Coba lagi.",
+  );
+  return result.clipJobs;
+}
+
+export function checkVideo(input: {
+  clipJobs: ClipJob[];
+  mergeRequestId: string | null;
+}): Promise<VideoStatusResult> {
+  return invokeAction(
+    "studio-ai-video",
+    "status",
+    input,
+    videoStatusSchema,
+    "Status video gagal dicek. Coba lagi.",
+  );
 }

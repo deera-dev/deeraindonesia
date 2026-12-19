@@ -81,6 +81,7 @@ export interface NewContentPost {
   hashtags: string[];
   extraNotes: string;
   scheduledAt?: string;
+  videoUrl?: string;
 }
 
 export const calendarProductSchema = z.object({ kode: z.string(), image: z.string() });
@@ -132,4 +133,28 @@ export interface HeadlineRequest {
   productKode: string;
   theme: string | null;
   extraNotes?: string;
+}
+
+export const clipJobSchema = z.object({
+  requestId: z.string(),
+  sourceUrl: z.string(),
+  status: z.enum(["queued", "processing", "completed", "failed"]),
+  clipUrl: z.string().nullable(),
+  errorMessage: z.string().nullable().optional(),
+});
+export const videoStartSchema = z.object({ clipJobs: z.array(clipJobSchema) });
+export const videoStatusSchema = z.object({
+  videoStatus: z.enum(["processing", "completed", "failed"]),
+  videoUrl: z.string().nullable(),
+  errorMessage: z.string().nullable(),
+  clipJobs: z.array(clipJobSchema),
+  mergeRequestId: z.string().nullable(),
+});
+export type ClipJob = z.infer<typeof clipJobSchema>;
+export type VideoStatusResult = z.infer<typeof videoStatusSchema>;
+
+export interface VideoStartRequest {
+  sourceImageUrls: string[];
+  prompt: string;
+  durationPerClipSeconds: number;
 }

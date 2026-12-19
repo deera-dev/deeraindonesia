@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  useCheckVideoMutation,
   useContentPostsQuery,
   useCreateContentPostMutation,
   useCreatePosterMutation,
@@ -8,10 +9,12 @@ import {
   useGenerateCaptionMutation,
   useProductSearchQuery,
   useScheduleContentPostMutation,
+  useStartVideoMutation,
   useSuggestHeadlineMutation,
   useUpdateContentPostMutation,
 } from "./queries";
-import type { CalendarProgress, CalendarResult } from "./schema";
+import type { CalendarProgress, CalendarResult, ClipJob, VideoStartRequest } from "./schema";
+import { VIDEO_POLL_MS } from "./utils";
 
 export function useContentPosts(search: string, page: number) {
   const { data, isLoading, error } = useContentPostsQuery(search, page);
@@ -56,6 +59,58 @@ export function useContentCalendar() {
   return { run, running: m.isPending, progress };
 }
 
+export type VideoState =
+  | { status: "idle" }
+  | { status: "processing"; clipJobs: ClipJob[]; mergeRequestId: string | null }
+  | { status: "completed"; videoUrl: string; clipJobs: ClipJob[] }
+  | { status: "failed"; error: string };
+
+export function useVideoGeneration(pollMs: number = VIDEO_POLL_MS) {
+  const startMutation = useStartVideoMutation();
+  const checkMutation = useCheckVideoMutation();
+  const [state, setState] = useState<VideoState>({ status: "idle" });
+  const check = useRef(checkMutation.mutateAsync);
+  check.current = checkMutation.mutateAsync;
+
+  useEffect(() => {
+    if (state.status !== "processing") return;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await check.current({
+          clipJobs: state.clipJobs,
+          mergeRequestId: state.mergeRequestId,
+        });
+        if (res.videoStatus === "completed" && res.videoUrl) {
+          setState({ status: "completed", videoUrl: res.videoUrl, clipJobs: res.clipJobs });
+        } else if (res.videoStatus === "failed") {
+          setState({ status: "failed", error: res.errorMessage ?? "Video gagal dibuat." });
+        } else {
+          setState({
+            status: "processing",
+            clipJobs: res.clipJobs,
+            mergeRequestId: res.mergeRequestId,
+          });
+        }
+      } catch {
+        setState((prev) => (prev.status === "processing" ? { ...prev } : prev));
+      }
+    }, pollMs);
+    return () => clearTimeout(timer);
+  }, [state, pollMs]);
+
+  async function start(req: VideoStartRequest) {
+    const clipJobs = await startMutation.mutateAsync(req);
+    setState({ status: "processing", clipJobs, mergeRequestId: null });
+  }
+
+  return {
+    state,
+    start,
+    starting: startMutation.isPending,
+    reset: () => setState({ status: "idle" }),
+  };
+}
+
 export function useSuggestHeadline() {
   const m = useSuggestHeadlineMutation();
   return { suggest: m.mutateAsync, suggesting: m.isPending };
@@ -75,13 +130,17 @@ export type {
   ProductOption,
 } from "./schema";
 export {
+  allowsManyPhotos,
   buildPosterRequest,
   CONTENT_TYPE_LABELS,
   calendarDates,
   captionForCopy,
+  clipProgress,
   DEFAULT_NEW_THEME,
   emptyPosterLines,
+  estimateVideoCost,
   formatDateTime,
+  formatRupiah,
   fromDatetimeLocalValue,
   linesFromSuggestion,
   MAX_PHOTOS,
@@ -99,4 +158,5 @@ export {
   toDatetimeLocalValue,
   togglePhotoUrl,
   totalPages,
+  VIDEO_DURATION_OPTIONS,
 } from "./utils";

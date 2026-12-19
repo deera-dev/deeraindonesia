@@ -103,15 +103,19 @@ export function photoOptionsForProduct(product: ProductOption): PhotoOption[] {
   return options.filter((o, i) => options.findIndex((x) => x.url === o.url) === i);
 }
 
+export function allowsManyPhotos(contentType: ContentType): boolean {
+  return contentType === "carousel" || contentType === "reel";
+}
+
 export function togglePhotoUrl(urls: string[], url: string, contentType: ContentType): string[] {
-  if (contentType !== "carousel") return urls[0] === url && urls.length === 1 ? [] : [url];
+  if (!allowsManyPhotos(contentType)) return urls[0] === url && urls.length === 1 ? [] : [url];
   if (urls.includes(url)) return urls.filter((u) => u !== url);
   if (urls.length >= MAX_PHOTOS) return urls;
   return [...urls, url];
 }
 
 export function photosForContentType(urls: string[], contentType: ContentType): string[] {
-  return contentType === "carousel" ? urls : urls.slice(0, 1);
+  return allowsManyPhotos(contentType) ? urls : urls.slice(0, 1);
 }
 
 export const MAX_POSTER_LINES = 3;
@@ -205,4 +209,20 @@ export function planCalendar(dates: string[], products: CalendarProduct[]): Cale
 export function nextMonthValue(now: Date = new Date()): string {
   const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
   return `${next.getFullYear()}-${pad(next.getMonth() + 1)}`;
+}
+
+export const VIDEO_COST_PER_SECOND = 2005;
+export const VIDEO_DURATION_OPTIONS = [3, 5, 7, 10];
+export const VIDEO_POLL_MS = 5000;
+
+export function estimateVideoCost(clips: number, secondsPerClip: number): number {
+  return clips * secondsPerClip * VIDEO_COST_PER_SECOND;
+}
+
+export function clipProgress(jobs: { status: string }[]): { done: number; total: number } {
+  return { done: jobs.filter((j) => j.status === "completed").length, total: jobs.length };
+}
+
+export function formatRupiah(value: number): string {
+  return `Rp ${value.toLocaleString("id-ID")}`;
 }

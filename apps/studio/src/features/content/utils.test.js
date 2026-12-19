@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  allowsManyPhotos,
   buildPosterRequest,
   calendarDates,
   captionForCopy,
   captionThemeFor,
+  clipProgress,
   emptyPosterLines,
+  estimateVideoCost,
+  formatRupiah,
   fromDatetimeLocalValue,
   linesFromSuggestion,
   MAX_PHOTOS,
@@ -78,6 +82,8 @@ describe("content utils", () => {
   it("toggles photos by content type", () => {
     expect(togglePhotoUrl(["a"], "b", "feed_single")).toEqual(["b"]);
     expect(togglePhotoUrl(["a"], "a", "reel")).toEqual([]);
+    expect(togglePhotoUrl(["a"], "b", "reel")).toEqual(["a", "b"]);
+    expect(photosForContentType(["a", "b"], "reel")).toEqual(["a", "b"]);
     expect(togglePhotoUrl(["a"], "b", "carousel")).toEqual(["a", "b"]);
     expect(togglePhotoUrl(["a", "b"], "a", "carousel")).toEqual(["b"]);
     const full = Array.from({ length: MAX_PHOTOS }, (_, i) => String(i));
@@ -165,5 +171,22 @@ describe("calendar helpers", () => {
 
   it("defaults to next month", () => {
     expect(nextMonthValue(new Date(2026, 11, 19))).toBe("2027-01");
+  });
+});
+
+describe("video helpers", () => {
+  it("allows several photos for carousel and reel", () => {
+    expect(allowsManyPhotos("carousel")).toBe(true);
+    expect(allowsManyPhotos("reel")).toBe(true);
+    expect(allowsManyPhotos("feed_single")).toBe(false);
+  });
+
+  it("estimates the cost and counts finished clips", () => {
+    expect(estimateVideoCost(3, 5)).toBe(30075);
+    expect(formatRupiah(30075)).toBe("Rp 30.075");
+    expect(clipProgress([{ status: "completed" }, { status: "processing" }])).toEqual({
+      done: 1,
+      total: 2,
+    });
   });
 });

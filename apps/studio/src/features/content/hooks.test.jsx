@@ -1,6 +1,8 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+const mockStartVideo = vi.fn();
+const mockCheckVideo = vi.fn();
 const mutation = (over = {}) => ({ mutateAsync: vi.fn(), isPending: false, ...over });
 vi.mock("./queries", () => ({
   useContentPostsQuery: vi.fn(() => ({
@@ -16,6 +18,8 @@ vi.mock("./queries", () => ({
   useProductSearchQuery: vi.fn(() => ({ data: undefined, isLoading: true, error: null })),
   useCreatePosterMutation: vi.fn(() => mutation()),
   useSuggestHeadlineMutation: vi.fn(() => mutation()),
+  useStartVideoMutation: vi.fn(() => ({ isPending: false, mutateAsync: mockStartVideo })),
+  useCheckVideoMutation: vi.fn(() => ({ isPending: false, mutateAsync: mockCheckVideo })),
   useGenerateCalendarMutation: vi.fn(() => ({
     isPending: false,
     mutateAsync: vi.fn(async ({ onProgress }) => {
@@ -34,6 +38,7 @@ import {
   useProductSearch,
   useScheduleContentPost,
   useUpdateContentPost,
+  useVideoGeneration,
 } from "./hooks";
 import { useContentPostsQuery } from "./queries";
 
@@ -75,5 +80,71 @@ describe("useContentCalendar", () => {
     });
     expect(out).toEqual({ created: 2, failed: [] });
     expect(result.current.progress).toEqual({ done: 1, total: 2 });
+  });
+});
+
+describe("useVideoGeneration", () => {
+  const job = (over = {}) => ({
+    requestId: "r1",
+    sourceUrl: "https://a.jpg",
+    status: "queued",
+    clipUrl: null,
+    ...over,
+  });
+
+  it("polls until the video is done", async () => {
+    mockStartVideo.mockResolvedValueOnce([job()]);
+    mockCheckVideo
+      .mockResolvedValueOnce({
+        videoStatus: "processing",
+        videoUrl: null,
+        errorMessage: null,
+        clipJobs: [job({ status: "completed", clipUrl: "https://c.mp4" })],
+        mergeRequestId: "m1",
+      })
+      .mockResolvedValueOnce({
+        videoStatus: "completed",
+        videoUrl: "https://v.mp4",
+        errorMessage: null,
+        clipJobs: [job({ status: "completed", clipUrl: "https://c.mp4" })],
+        mergeRequestId: "m1",
+      });
+    const { result } = renderHook(() => useVideoGeneration(1));
+    await act(async () => {
+      await result.current.start({
+        sourceImageUrls: ["https://a.jpg"],
+        prompt: "p",
+        durationPerClipSeconds: 5,
+      });
+    });
+    await waitFor(() => expect(result.current.state.status).toBe("completed"));
+    expect(result.current.state.videoUrl).toBe("https://v.mp4");
+    expect(mockCheckVideo.mock.calls[1][0]).toEqual({
+      clipJobs: [job({ status: "completed", clipUrl: "https://c.mp4" })],
+      mergeRequestId: "m1",
+    });
+    act(() => result.current.reset());
+    expect(result.current.state.status).toBe("idle");
+  });
+
+  it("reports a failed video and keeps polling after a network error", async () => {
+    mockStartVideo.mockResolvedValueOnce([job()]);
+    mockCheckVideo.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({
+      videoStatus: "failed",
+      videoUrl: null,
+      errorMessage: "Klip ditolak.",
+      clipJobs: [job({ status: "failed" })],
+      mergeRequestId: null,
+    });
+    const { result } = renderHook(() => useVideoGeneration(1));
+    await act(async () => {
+      await result.current.start({
+        sourceImageUrls: ["https://a.jpg"],
+        prompt: "p",
+        durationPerClipSeconds: 5,
+      });
+    });
+    await waitFor(() => expect(result.current.state.status).toBe("failed"));
+    expect(result.current.state.error).toBe("Klip ditolak.");
   });
 });

@@ -31,6 +31,7 @@ vi.mock("@deera/shared/lib/supabase", () => {
 
 import { supabase } from "@deera/shared/lib/supabase";
 import {
+  checkVideo,
   createContentPost,
   createPoster,
   deleteContentPost,
@@ -39,6 +40,7 @@ import {
   generateCaption,
   scheduleContentPost,
   searchProducts,
+  startVideo,
   suggestHeadline,
   updateContentPost,
 } from "./api";
@@ -221,6 +223,7 @@ describe("createContentPost", () => {
       hashtags: ["#deera"],
       extra_notes: null,
       scheduled_at: null,
+      video_url: null,
       status: "draft",
       created_by_email: "denny@deera.id",
     });
@@ -316,5 +319,50 @@ describe("generateCalendar", () => {
     await expect(generateCalendar({ month: "2027-02", postsPerWeek: 3 })).rejects.toThrow(
       "Belum ada produk",
     );
+  });
+});
+
+describe("video", () => {
+  it("starts the clips and checks their status", async () => {
+    const job = {
+      requestId: "r1",
+      sourceUrl: "https://a.jpg",
+      status: "queued",
+      clipUrl: null,
+    };
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { clipJobs: [job] } },
+      error: null,
+    });
+    const req = { sourceImageUrls: ["https://a.jpg"], prompt: "jalan", durationPerClipSeconds: 5 };
+    expect(await startVideo(req)).toEqual([job]);
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-video", {
+      body: { action: "start", input: req },
+    });
+
+    const status = {
+      videoStatus: "completed",
+      videoUrl: "https://v.mp4",
+      errorMessage: null,
+      clipJobs: [job],
+      mergeRequestId: null,
+    };
+    supabase.functions.invoke.mockResolvedValueOnce({ data: { data: status }, error: null });
+    expect(await checkVideo({ clipJobs: [job], mergeRequestId: null })).toEqual(status);
+  });
+
+  it("saves the video url with a reel", async () => {
+    respond({});
+    await createContentPost({
+      productKode: "D-01",
+      imageUrls: ["a.jpg"],
+      contentType: "reel",
+      theme: "promo",
+      caption: "Halo",
+      hashtags: [],
+      extraNotes: "",
+      videoUrl: "https://v.mp4",
+    });
+    expect(chain.insert.mock.calls[0][0].video_url).toBe("https://v.mp4");
   });
 });
