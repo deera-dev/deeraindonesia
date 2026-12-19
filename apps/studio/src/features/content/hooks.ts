@@ -12,6 +12,7 @@ import {
   useStartVideoMutation,
   useSuggestBottomCaptionMutation,
   useSuggestHeadlineMutation,
+  useSuggestStoryboardMutation,
   useUpdateContentPostMutation,
 } from "./queries";
 import type { CalendarProgress, CalendarResult, ClipJob, VideoStartRequest } from "./schema";
@@ -122,6 +123,11 @@ export function useSuggestBottomCaption() {
   return { suggestBottom: m.mutateAsync, suggestingBottom: m.isPending };
 }
 
+export function useSuggestStoryboard() {
+  const m = useSuggestStoryboardMutation();
+  return { suggestStoryboard: m.mutateAsync, suggestingStoryboard: m.isPending };
+}
+
 export function useCreatePoster() {
   const m = useCreatePosterMutation();
   return { createPoster: m.mutateAsync, creating: m.isPending };
@@ -158,8 +164,11 @@ export {
   photoOptionsForProduct,
   photosForContentType,
   posterColors,
+  replacePhotoUrl,
+  type SceneDraft,
   STATUS_LABELS,
   STATUS_TONE,
+  scenesFromStoryboard,
   THEME_LABELS,
   themeLabel,
   toDatetimeLocalValue,

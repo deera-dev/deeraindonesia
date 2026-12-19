@@ -7,6 +7,7 @@ import {
   freeformListSchema,
   freeformPollSchema,
   freeformStartSchema,
+  type MarketingPhotoRequest,
 } from "./schema";
 import { HISTORY_LIMIT } from "./utils";
 
@@ -27,6 +28,17 @@ export async function startFreeform(req: FreeformRequest): Promise<string> {
     req,
     freeformStartSchema,
     "Generate gagal dimulai. Coba lagi.",
+  );
+  return result.id;
+}
+
+export async function startMarketingPhoto(req: MarketingPhotoRequest): Promise<string> {
+  const result = await invokeAction(
+    "studio-ai-freeform",
+    "marketing",
+    { sourceImageUrl: req.sourceImageUrl, sceneDescription: req.sceneDescription.trim() },
+    freeformStartSchema,
+    "Foto marketing gagal dimulai. Coba lagi.",
   );
   return result.id;
 }

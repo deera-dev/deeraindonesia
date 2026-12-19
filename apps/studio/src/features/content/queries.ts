@@ -12,6 +12,7 @@ import {
   startVideo,
   suggestBottomCaption,
   suggestHeadline,
+  suggestStoryboard,
   updateContentPost,
 } from "./api";
 import type { CalendarProgress } from "./schema";
@@ -62,6 +63,10 @@ export function useCreatePosterMutation() {
 
 export function useSuggestBottomCaptionMutation() {
   return useMutation({ mutationFn: suggestBottomCaption });
+}
+
+export function useSuggestStoryboardMutation() {
+  return useMutation({ mutationFn: suggestStoryboard });
 }
 
 export function useSuggestHeadlineMutation() {

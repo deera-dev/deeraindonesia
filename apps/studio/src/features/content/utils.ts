@@ -139,6 +139,30 @@ export function headlineText(lines: PosterLineDraft[]): string {
     .join(" ");
 }
 
+export function replacePhotoUrl(photos: string[], from: string, to: string): string[] {
+  if (from === to) return photos;
+  if (photos.includes(to)) return photos.filter((u) => u !== from);
+  return photos.map((u) => (u === from ? to : u));
+}
+
+export interface SceneDraft {
+  label?: string;
+  scene: string;
+}
+
+export function scenesFromStoryboard(
+  photos: string[],
+  scenes: { label: string; sceneIdea: string }[],
+  current: Record<string, SceneDraft>,
+): Record<string, SceneDraft> {
+  const next = { ...current };
+  photos.forEach((url, i) => {
+    const s = scenes[i];
+    if (s) next[url] = { label: s.label, scene: s.sceneIdea };
+  });
+  return next;
+}
+
 export function posterColors(product: ProductOption): string[] {
   return Object.keys(product.warna_images ?? {}).filter((w) => w.trim() && w !== "_");
 }

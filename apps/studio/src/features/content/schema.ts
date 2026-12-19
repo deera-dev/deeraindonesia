@@ -139,6 +139,18 @@ export interface BottomCaptionRequest {
   headlineText?: string;
 }
 
+export const storyboardResultSchema = z.object({
+  scenes: z.array(z.object({ label: z.string(), sceneIdea: z.string() })).min(1),
+});
+export type StoryboardResult = z.infer<typeof storyboardResultSchema>;
+
+export interface StoryboardRequest {
+  productKode: string;
+  theme: string | null;
+  extraNotes?: string;
+  sceneCount: number;
+}
+
 export interface HeadlineRequest {
   productKode: string;
   theme: string | null;

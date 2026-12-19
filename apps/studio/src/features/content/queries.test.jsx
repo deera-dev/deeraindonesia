@@ -17,6 +17,7 @@ vi.mock("./api", () => ({
   searchProducts: vi.fn(async () => []),
   suggestHeadline: vi.fn(async () => ({ headline: [{ text: "x", script: false }] })),
   suggestBottomCaption: vi.fn(async () => ({ bottomCaption: "x" })),
+  suggestStoryboard: vi.fn(async () => ({ scenes: [] })),
   startVideo: vi.fn(async () => []),
   checkVideo: vi.fn(async () => ({ videoStatus: "processing" })),
 }));
@@ -33,6 +34,7 @@ import {
   startVideo,
   suggestBottomCaption,
   suggestHeadline,
+  suggestStoryboard,
 } from "./api";
 import {
   contentKeys,
@@ -47,6 +49,7 @@ import {
   useStartVideoMutation,
   useSuggestBottomCaptionMutation,
   useSuggestHeadlineMutation,
+  useSuggestStoryboardMutation,
 } from "./queries";
 
 function setup() {
@@ -133,6 +136,18 @@ describe("useSuggestBottomCaptionMutation", () => {
       await result.current.mutateAsync(req);
     });
     expect(suggestBottomCaption.mock.calls[0][0]).toEqual(req);
+  });
+});
+
+describe("useSuggestStoryboardMutation", () => {
+  it("asks for a storyboard", async () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useSuggestStoryboardMutation(), { wrapper });
+    const req = { productKode: "D-01", theme: "promo", sceneCount: 2 };
+    await act(async () => {
+      await result.current.mutateAsync(req);
+    });
+    expect(suggestStoryboard.mock.calls[0][0]).toEqual(req);
   });
 });
 

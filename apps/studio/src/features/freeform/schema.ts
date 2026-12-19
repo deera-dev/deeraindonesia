@@ -28,6 +28,11 @@ export type FreeformStatus = z.infer<typeof freeformStatusSchema>;
 export type FreeformItem = z.infer<typeof freeformItemSchema>;
 export type FreeformPoll = z.infer<typeof freeformPollSchema>;
 
+export interface MarketingPhotoRequest {
+  sourceImageUrl: string;
+  sceneDescription: string;
+}
+
 export interface FreeformRequest {
   prompt: string;
   referenceImageUrls: string[];

@@ -19,7 +19,9 @@ import {
   photosForContentType,
   planCalendar,
   posterColors,
+  replacePhotoUrl,
   sanitizeSearch,
+  scenesFromStoryboard,
   themeLabel,
   toDatetimeLocalValue,
   togglePhotoUrl,
@@ -128,6 +130,28 @@ describe("poster helpers", () => {
       colors: ["HITAM"],
       bottomCaption: "Adem",
     });
+  });
+});
+
+describe("replacePhotoUrl", () => {
+  it("swaps the photo in place", () => {
+    expect(replacePhotoUrl(["a", "b", "c"], "b", "x")).toEqual(["a", "x", "c"]);
+  });
+
+  it("drops the source when the new photo is already selected", () => {
+    expect(replacePhotoUrl(["a", "x"], "a", "x")).toEqual(["x"]);
+    expect(replacePhotoUrl(["x"], "x", "x")).toEqual(["x"]);
+  });
+});
+
+describe("scenesFromStoryboard", () => {
+  it("fills scenes in photo order and keeps photos without a scene", () => {
+    expect(
+      scenesFromStoryboard(["a", "b"], [{ label: "Satu", sceneIdea: "one" }], {
+        b: { scene: "mine" },
+        z: { scene: "old" },
+      }),
+    ).toEqual({ a: { label: "Satu", scene: "one" }, b: { scene: "mine" }, z: { scene: "old" } });
   });
 });
 

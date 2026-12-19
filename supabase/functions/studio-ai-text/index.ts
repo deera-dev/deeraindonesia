@@ -21,6 +21,12 @@ import {
   parseHeadlineOutput,
   parseHeadlineRequest,
 } from "./headline.ts";
+import {
+  buildStoryboardPrompt,
+  parseStoryboardOutput,
+  parseStoryboardRequest,
+  STORYBOARD_SYSTEM_PROMPT,
+} from "./storyboard.ts";
 
 function getClient(req: Request): SupabaseClient {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
@@ -153,12 +159,50 @@ async function bottomCaption(supabase: SupabaseClient, raw: unknown) {
   return parseBottomCaptionOutput(result.output);
 }
 
+async function storyboard(supabase: SupabaseClient, raw: unknown) {
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) throw new Error("Sesi login sudah habis. Silakan login ulang.");
+
+  const input = parseStoryboardRequest(raw);
+  const { data: product, error } = await supabase
+    .from("products")
+    .select("kode, nama, bahan, warna")
+    .eq("kode", input.productKode)
+    .single();
+  if (error || !product) throw new Error(`Produk "${input.productKode}" tidak ditemukan.`);
+
+  const result = await falText(
+    {
+      prompt: buildStoryboardPrompt({
+        product: productContextFromRow(product),
+        theme: input.theme,
+        extraNotes: input.extraNotes,
+        sceneCount: input.sceneCount,
+      }),
+      systemPrompt: STORYBOARD_SYSTEM_PROMPT,
+      temperature: 1,
+      maxTokens: 900,
+    },
+    Deno.env.get("FAL_KEY"),
+  );
+
+  await logAiCost(getAdminClient() as unknown as CostLogClient, {
+    feature: "text_gen_storyboard",
+    model: result.model,
+    costUsd: result.costUsd,
+    note: input.productKode,
+  });
+
+  return parseStoryboardOutput(result.output, input.sceneCount);
+}
+
 Deno.serve(
   createActionHandler(
     {
       caption: (input, { supabase }) => caption(supabase, input),
       headline: (input, { supabase }) => headline(supabase, input),
       bottomCaption: (input, { supabase }) => bottomCaption(supabase, input),
+      storyboard: (input, { supabase }) => storyboard(supabase, input),
     },
     getClient,
   ),

@@ -1,4 +1,9 @@
-import { useFreeformHistoryQuery, useFreeformPollQuery, useStartFreeformMutation } from "./queries";
+import {
+  useFreeformHistoryQuery,
+  useFreeformPollQuery,
+  useStartFreeformMutation,
+  useStartMarketingPhotoMutation,
+} from "./queries";
 
 export function useFreeformHistory() {
   const { data, isLoading, error } = useFreeformHistoryQuery();
@@ -8,6 +13,11 @@ export function useFreeformHistory() {
 export function useStartFreeform() {
   const m = useStartFreeformMutation();
   return { start: m.mutateAsync, starting: m.isPending };
+}
+
+export function useStartMarketingPhoto() {
+  const m = useStartMarketingPhotoMutation();
+  return { startMarketing: m.mutateAsync, startingMarketing: m.isPending };
 }
 
 export function useFreeformResult(id: string | null) {

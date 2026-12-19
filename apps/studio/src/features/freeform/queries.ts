@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchFreeformHistory, pollFreeform, startFreeform } from "./api";
+import { fetchFreeformHistory, pollFreeform, startFreeform, startMarketingPhoto } from "./api";
 import { isFinished, POLL_INTERVAL_MS } from "./utils";
 
 export const freeformKeys = {
@@ -15,6 +15,14 @@ export function useStartFreeformMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: startFreeform,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: freeformKeys.history }),
+  });
+}
+
+export function useStartMarketingPhotoMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: startMarketingPhoto,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: freeformKeys.history }),
   });
 }

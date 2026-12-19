@@ -14,6 +14,29 @@ const product = {
   detail: ["b.jpg"],
   warna_images: null,
 };
+vi.mock("../../../shared/components/ui/ConfirmDialog", () => ({
+  confirmDialog: vi.fn(async () => true),
+}));
+vi.mock("../../freeform", () => ({
+  COST_PER_IMAGE: 2685,
+  formatRp: (v) => `Rp ${v}`,
+  useStartMarketingPhoto: () => ({
+    startMarketing: vi.fn(async () => "m1"),
+    startingMarketing: false,
+  }),
+  useFreeformResult: (id) => ({
+    result: id
+      ? {
+          id,
+          status: "completed",
+          output_image_url: "https://img/marketing.png",
+          output_thumb_url: null,
+          error_message: null,
+        }
+      : null,
+    error: null,
+  }),
+}));
 vi.mock("../hooks", async (importOriginal) => {
   const actual = await importOriginal();
   return {
@@ -24,6 +47,7 @@ vi.mock("../hooks", async (importOriginal) => {
     useCreatePoster: () => ({ createPoster: mockPoster, creating: false }),
     useSuggestHeadline: () => ({ suggest: vi.fn(), suggesting: false }),
     useSuggestBottomCaption: () => ({ suggestBottom: vi.fn(), suggestingBottom: false }),
+    useSuggestStoryboard: () => ({ suggestStoryboard: vi.fn(), suggestingStoryboard: false }),
     useVideoGeneration: () => ({
       state: { status: "completed", videoUrl: "https://v.mp4", clipJobs: [] },
       start: vi.fn(),
@@ -140,6 +164,24 @@ describe("NewPostPanel poster", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Pakai sebagai Foto" }));
     expect(screen.getByRole("button", { name: "Poster 1" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Utama" })).toHaveAttribute("aria-pressed", "false");
+  });
+});
+
+describe("NewPostPanel marketing photo", () => {
+  it("replaces the source photo with the marketing photo", async () => {
+    render(<NewPostPanel onClose={vi.fn()} />);
+    pickProduct();
+    fireEvent.click(screen.getByRole("button", { name: "Foto Marketing AI" }));
+    fireEvent.change(screen.getByLabelText("Arahan suasana foto 1"), {
+      target: { value: "a sunlit courtyard" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Buat Foto" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Pakai Foto Ini" }));
+    expect(screen.getByRole("button", { name: "Foto Marketing 1" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );

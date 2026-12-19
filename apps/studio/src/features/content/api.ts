@@ -24,6 +24,9 @@ import {
   type ProductOption,
   posterResultSchema,
   productOptionsResponseSchema,
+  type StoryboardRequest,
+  type StoryboardResult,
+  storyboardResultSchema,
   type VideoStartRequest,
   type VideoStatusResult,
   videoStartSchema,
@@ -181,6 +184,21 @@ export function suggestBottomCaption(req: BottomCaptionRequest): Promise<BottomC
     },
     bottomCaptionResultSchema,
     "Teks bawah gagal dibuat. Coba lagi.",
+  );
+}
+
+export function suggestStoryboard(req: StoryboardRequest): Promise<StoryboardResult> {
+  return invokeAction(
+    "studio-ai-text",
+    "storyboard",
+    {
+      productKode: req.productKode,
+      theme: captionThemeFor(req.theme),
+      extraNotes: req.extraNotes?.trim() || undefined,
+      sceneCount: req.sceneCount,
+    },
+    storyboardResultSchema,
+    "Alur cerita gagal dibuat. Coba lagi.",
   );
 }
 

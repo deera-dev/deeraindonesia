@@ -14,7 +14,7 @@ vi.mock("@deera/shared/lib/supabase", () => {
 });
 
 import { supabase } from "@deera/shared/lib/supabase";
-import { fetchFreeformHistory, pollFreeform, startFreeform } from "./api";
+import { fetchFreeformHistory, pollFreeform, startFreeform, startMarketingPhoto } from "./api";
 
 const chain = supabase._chain;
 
@@ -52,6 +52,22 @@ describe("start and poll", () => {
     expect(await startFreeform(req)).toBe("f1");
     expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-freeform", {
       body: { action: "start", input: req },
+    });
+  });
+
+  it("starts a marketing photo from one product photo", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({ data: { data: { id: "m1" } }, error: null });
+    expect(
+      await startMarketingPhoto({
+        sourceImageUrl: "https://img/a.jpg",
+        sceneDescription: " garden ",
+      }),
+    ).toBe("m1");
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-freeform", {
+      body: {
+        action: "marketing",
+        input: { sourceImageUrl: "https://img/a.jpg", sceneDescription: "garden" },
+      },
     });
   });
 

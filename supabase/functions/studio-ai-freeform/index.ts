@@ -7,10 +7,17 @@ import {
   buildFreeformInput,
   endpointFor,
   FREEFORM_COST_USD,
+  FREEFORM_EDIT_ENDPOINT,
   parseFreeformId,
   parseFreeformRequest,
   planFreeformPoll,
 } from "./freeform.ts";
+import {
+  buildMarketingInput,
+  MARKETING_ASPECT_RATIO,
+  marketingLabel,
+  parseMarketingRequest,
+} from "./marketing.ts";
 
 const COLUMNS =
   "id, prompt, reference_image_urls, aspect_ratio, status, fal_request_id, output_image_url, output_thumb_url, error_message, cost, created_at";
@@ -56,41 +63,81 @@ async function requireUser(supabase: SupabaseClient) {
   return data.user;
 }
 
-async function start(supabase: SupabaseClient, raw: unknown) {
-  const user = await requireUser(supabase);
-  const request = parseFreeformRequest(raw);
-  const { data: row, error } = await supabase
+async function queueGeneration(
+  supabase: SupabaseClient,
+  row: {
+    prompt: string;
+    reference_image_urls: string[];
+    aspect_ratio: string;
+    email: string | null;
+  },
+  endpoint: string,
+  input: unknown,
+): Promise<{ id: string }> {
+  const { data, error } = await supabase
     .from("freeform_generations")
     .insert({
-      prompt: request.prompt,
-      reference_image_urls: request.referenceImageUrls,
-      aspect_ratio: request.aspectRatio,
+      prompt: row.prompt,
+      reference_image_urls: row.reference_image_urls,
+      aspect_ratio: row.aspect_ratio,
       status: "processing",
-      created_by_email: user.email ?? null,
+      created_by_email: row.email,
     })
     .select("id")
     .single();
-  if (error || !row) {
+  if (error || !data) {
     throw new Error(`Permintaan generate gagal disimpan: ${error?.message ?? "tidak ada data"}`);
   }
 
   try {
-    const requestId = await submitFalQueue(
-      endpointFor(request.referenceImageUrls.length),
-      buildFreeformInput(request, Math.floor(Math.random() * 1_000_000_000)),
-      Deno.env.get("FAL_KEY"),
-    );
+    const requestId = await submitFalQueue(endpoint, input, Deno.env.get("FAL_KEY"));
     await supabase
       .from("freeform_generations")
       .update({ fal_request_id: requestId })
-      .eq("id", row.id);
+      .eq("id", data.id);
   } catch (err) {
     await supabase
       .from("freeform_generations")
       .update({ status: "failed", error_message: (err as Error).message })
-      .eq("id", row.id);
+      .eq("id", data.id);
   }
-  return { id: row.id as string };
+  return { id: data.id as string };
+}
+
+function randomSeed(): number {
+  return Math.floor(Math.random() * 1_000_000_000);
+}
+
+async function start(supabase: SupabaseClient, raw: unknown) {
+  const user = await requireUser(supabase);
+  const request = parseFreeformRequest(raw);
+  return queueGeneration(
+    supabase,
+    {
+      prompt: request.prompt,
+      reference_image_urls: request.referenceImageUrls,
+      aspect_ratio: request.aspectRatio,
+      email: user.email ?? null,
+    },
+    endpointFor(request.referenceImageUrls.length),
+    buildFreeformInput(request, randomSeed()),
+  );
+}
+
+async function marketing(supabase: SupabaseClient, raw: unknown) {
+  const user = await requireUser(supabase);
+  const request = parseMarketingRequest(raw);
+  return queueGeneration(
+    supabase,
+    {
+      prompt: marketingLabel(request.sceneDescription),
+      reference_image_urls: [request.sourceImageUrl],
+      aspect_ratio: MARKETING_ASPECT_RATIO,
+      email: user.email ?? null,
+    },
+    FREEFORM_EDIT_ENDPOINT,
+    buildMarketingInput(request, randomSeed()),
+  );
 }
 
 async function loadRow(supabase: SupabaseClient, id: string): Promise<FreeformRow> {
@@ -178,6 +225,7 @@ Deno.serve(
   createActionHandler(
     {
       start: (input, { supabase }) => start(supabase, input),
+      marketing: (input, { supabase }) => marketing(supabase, input),
       poll: (input, { supabase }) => poll(supabase, input),
     },
     getClient,

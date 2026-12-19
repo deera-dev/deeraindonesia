@@ -43,6 +43,7 @@ import {
   startVideo,
   suggestBottomCaption,
   suggestHeadline,
+  suggestStoryboard,
   updateContentPost,
 } from "./api";
 
@@ -314,6 +315,23 @@ describe("suggestBottomCaption", () => {
       error: null,
     });
     await expect(suggestBottomCaption({ productKode: "D-01", theme: "promo" })).rejects.toThrow();
+  });
+});
+
+describe("suggestStoryboard", () => {
+  it("asks for one scene per photo", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { scenes: [{ label: "A", sceneIdea: "a" }] } },
+      error: null,
+    });
+    const res = await suggestStoryboard({ productKode: "D-01", theme: "promo", sceneCount: 3 });
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-text", {
+      body: {
+        action: "storyboard",
+        input: { productKode: "D-01", theme: "promo", extraNotes: undefined, sceneCount: 3 },
+      },
+    });
+    expect(res.scenes).toHaveLength(1);
   });
 });
 
