@@ -117,6 +117,17 @@ describe("FreeformPage", () => {
     expect(screen.getByText("Gagal")).toBeInTheDocument();
   });
 
+  it("resumes checking a generation that is still running", () => {
+    mockHistory.mockReturnValue({
+      items: [item({ id: "f3", status: "processing", output_image_url: null })],
+      loading: false,
+      error: null,
+    });
+    render(<FreeformPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Cek progres gambar ini" }));
+    expect(mockResult).toHaveBeenLastCalledWith("f3");
+  });
+
   it("shows the history error", () => {
     mockHistory.mockReturnValue({ items: [], loading: false, error: new Error("x") });
     render(<FreeformPage />);

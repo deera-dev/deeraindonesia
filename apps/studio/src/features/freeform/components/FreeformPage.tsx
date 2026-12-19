@@ -23,7 +23,7 @@ export default function FreeformPage() {
       <div className="flex flex-col gap-4">
         <FreeformForm busy={busy} onStarted={setCurrentId} />
         {currentId && <FreeformResult result={result} error={error} />}
-        <FreeformHistory />
+        <FreeformHistory onResume={setCurrentId} />
       </div>
     </AppShell>
   );

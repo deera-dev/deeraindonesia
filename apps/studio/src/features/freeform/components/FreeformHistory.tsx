@@ -2,7 +2,7 @@ import { Loader2 } from "lucide-react";
 import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
 import { useFreeformHistory } from "../hooks";
 
-export function FreeformHistory() {
+export function FreeformHistory({ onResume }: { onResume: (id: string) => void }) {
   const { items, loading, error } = useFreeformHistory();
   return (
     <Card>
@@ -40,9 +40,15 @@ export function FreeformHistory() {
                     Gagal
                   </span>
                 ) : (
-                  <span className="flex h-full items-center justify-center">
-                    <Loader2 className="h-4 w-4 animate-spin text-text-faint" />
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onResume(item.id)}
+                    aria-label="Cek progres gambar ini"
+                    className="flex h-full w-full flex-col items-center justify-center gap-1 text-[10px] text-text-faint hover:text-text"
+                  >
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Cek progres
+                  </button>
                 )}
               </div>
             ))}
