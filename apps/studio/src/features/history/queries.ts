@@ -3,9 +3,11 @@ import {
   addSeriToSet,
   createCollage,
   fetchGenerationSets,
+  finishLineup,
   publishGenerationSet,
   regenerateGeneration,
   searchTransferTargets,
+  startLineup,
   transferGenerationSet,
 } from "./api";
 
@@ -70,5 +72,21 @@ export function useCreateCollageMutation() {
   return useMutation({
     mutationFn: createCollage,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: historyKeys.all }),
+  });
+}
+
+export function useStartLineupMutation() {
+  return useMutation({ mutationFn: startLineup });
+}
+
+export function useFinishLineupMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: finishLineup,
+    onSuccess: (result) => {
+      if (result.status === "completed") {
+        return queryClient.invalidateQueries({ queryKey: historyKeys.all });
+      }
+    },
   });
 }

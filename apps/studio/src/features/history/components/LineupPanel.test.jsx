@@ -1,0 +1,141 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
+const mockConfirm = vi.hoisted(() => vi.fn());
+const mockStart = vi.hoisted(() => vi.fn());
+const lineup = vi.hoisted(() => ({ state: { status: "idle" } }));
+
+vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
+vi.mock("../../../shared/components/ui/ConfirmDialog", () => ({
+  confirmDialog: (...args) => mockConfirm(...args),
+}));
+vi.mock("../../../shared/components/ui/ImageUploadField", () => ({
+  ImageUploadField: ({ label, value, onChange }) => (
+    <button type="button" onClick={() => onChange(`https://img/${label}.jpg`)}>
+      {value ? `Ganti ${label}` : `Upload ${label}`}
+    </button>
+  ),
+}));
+vi.mock("../hooks", async () => {
+  const utils = await vi.importActual("../utils");
+  return {
+    ...utils,
+    useLineupGeneration: () => ({ state: lineup.state, start: mockStart, starting: false }),
+  };
+});
+
+import { LineupPanel } from "./LineupPanel";
+
+const set = {
+  id: "s1",
+  lineup_color_refs: [
+    { warna: "HITAM", image: "https://img/h.jpg" },
+    { warna: "NAVY", image: "https://img/n.jpg" },
+  ],
+  lineup_color_order: ["NAVY", "HITAM"],
+};
+
+function renderPanel(props = {}) {
+  const onClose = vi.fn();
+  render(<LineupPanel set={set} onClose={onClose} {...props} />);
+  return { onClose };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  lineup.state = { status: "idle" };
+});
+
+describe("LineupPanel", () => {
+  it("starts from the saved colours in their saved order", () => {
+    renderPanel();
+    const labels = screen.getAllByRole("button", { name: /^Ganti/ }).map((b) => b.textContent);
+    expect(labels).toEqual(["Ganti NAVY", "Ganti HITAM"]);
+    expect(screen.getByRole("button", { name: "Buat Lineup Warna" })).toBeEnabled();
+  });
+
+  it("adds a colour that needs a photo first, and blocks duplicates", () => {
+    renderPanel();
+    fireEvent.change(screen.getByLabelText("Tambah warna"), { target: { value: "maroon" } });
+    fireEvent.click(screen.getByRole("button", { name: "Tambah" }));
+    expect(screen.getByRole("button", { name: "Upload MAROON" })).toBeInTheDocument();
+    expect(screen.getByText("Upload foto untuk setiap warna.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Buat Lineup Warna" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Upload MAROON" }));
+    expect(screen.getByRole("button", { name: "Buat Lineup Warna" })).toBeEnabled();
+    fireEvent.change(screen.getByLabelText("Tambah warna"), { target: { value: "Navy" } });
+    fireEvent.click(screen.getByRole("button", { name: "Tambah" }));
+    expect(mockToast.error).toHaveBeenCalledWith("Warna NAVY sudah ada.");
+  });
+
+  it("reorders and removes colours", () => {
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Geser HITAM ke kiri" }));
+    const labels = screen.getAllByRole("button", { name: /^Ganti/ }).map((b) => b.textContent);
+    expect(labels).toEqual(["Ganti HITAM", "Ganti NAVY"]);
+    fireEvent.click(screen.getByRole("button", { name: "Hapus NAVY" }));
+    expect(screen.getByText("Tambahkan minimal 2 warna.")).toBeInTheDocument();
+  });
+
+  it("asks about the cost, then starts with the chosen style", async () => {
+    mockConfirm.mockResolvedValueOnce(true);
+    renderPanel();
+    fireEvent.change(screen.getByLabelText("Gaya"), { target: { value: "vertical" } });
+    fireEvent.change(screen.getByLabelText("Catatan gaya (opsional, bahasa Inggris)"), {
+      target: { value: "soft light" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Buat Lineup Warna" }));
+    await waitFor(() =>
+      expect(mockStart).toHaveBeenCalledWith({
+        colors: [
+          { warna: "NAVY", image: "https://img/n.jpg" },
+          { warna: "HITAM", image: "https://img/h.jpg" },
+        ],
+        style: "vertical",
+        styleNote: "soft light",
+      }),
+    );
+    expect(mockConfirm.mock.calls[0][0].title).toBe("Buat lineup 2 warna?");
+  });
+
+  it("does nothing when the cost question is cancelled", async () => {
+    mockConfirm.mockResolvedValueOnce(false);
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Buat Lineup Warna" }));
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
+    expect(mockStart).not.toHaveBeenCalled();
+  });
+
+  it("shows the start error", async () => {
+    mockConfirm.mockResolvedValueOnce(true);
+    mockStart.mockRejectedValueOnce(new Error("Lineup warna gagal dimulai. Coba lagi."));
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Buat Lineup Warna" }));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Lineup warna gagal dimulai. Coba lagi."),
+    );
+  });
+
+  it("shows progress, failure and the finished lineup", () => {
+    lineup.state = { status: "processing", requestId: "r1", style: "hanger" };
+    const { unmount } = render(<LineupPanel set={set} onClose={vi.fn()} />);
+    expect(screen.getByText(/Lineup sedang dibuat/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Buat Lineup Warna" })).toBeDisabled();
+    unmount();
+    lineup.state = { status: "failed", error: "Saldo habis." };
+    const second = render(<LineupPanel set={set} onClose={vi.fn()} />);
+    expect(screen.getByText("Lineup gagal dibuat. Saldo habis.")).toBeInTheDocument();
+    second.unmount();
+    lineup.state = { status: "completed", imageUrl: "https://img/l.png" };
+    renderPanel();
+    expect(screen.getByAltText("Hasil lineup warna")).toHaveAttribute("src", "https://img/l.png");
+    expect(screen.getByRole("button", { name: "Buat Ulang Lineup" })).toBeEnabled();
+  });
+
+  it("closes", () => {
+    const { onClose } = renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Tutup lineup warna" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+});

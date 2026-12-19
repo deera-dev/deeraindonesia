@@ -19,9 +19,11 @@ import { supabase } from "@deera/shared/lib/supabase";
 import {
   addSeriToSet,
   createCollage,
+  finishLineup,
   publishGenerationSet,
   regenerateGeneration,
   searchTransferTargets,
+  startLineup,
   transferGenerationSet,
 } from "./api";
 
@@ -142,5 +144,37 @@ describe("createCollage", () => {
       body: { action: "collage", input },
     });
     expect(res.generationId).toBe("k1");
+  });
+});
+
+describe("lineup", () => {
+  it("starts a lineup and returns the request id", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { requestId: "r1" } },
+      error: null,
+    });
+    const colors = [
+      { warna: "HITAM", image: "https://img/h.jpg" },
+      { warna: "NAVY", image: "https://img/n.jpg" },
+    ];
+    expect(await startLineup({ setId: "s1", colors, style: "hanger", styleNote: " " })).toBe("r1");
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-template", {
+      body: {
+        action: "lineupStart",
+        input: { setId: "s1", colors, style: "hanger", styleNote: undefined },
+      },
+    });
+  });
+
+  it("checks whether the lineup is finished", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { status: "completed", generationId: "g1", imageUrl: "https://img/l.png" } },
+      error: null,
+    });
+    const res = await finishLineup({ setId: "s1", requestId: "r1", style: "vertical" });
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-template", {
+      body: { action: "lineupFinish", input: { setId: "s1", requestId: "r1", style: "vertical" } },
+    });
+    expect(res.imageUrl).toBe("https://img/l.png");
   });
 });

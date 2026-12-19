@@ -5,6 +5,10 @@ import {
   collageResultSchema,
   type GenerationSetPage,
   generationSetsResponseSchema,
+  type LineupFinish,
+  type LineupStartInput,
+  lineupFinishSchema,
+  lineupStartSchema,
   type PublishImageIds,
   type PublishResult,
   publishResultSchema,
@@ -18,7 +22,7 @@ import {
 import { PAGE_SIZE, sanitizeSearch, TRANSFER_SEARCH_LIMIT } from "./utils";
 
 const SET_COLUMNS =
-  "id, product_kode, sampel_nomor, status, total_cost, video_cost, published_at, created_at, ai_generations(id, image_role, status, output_image_url, output_thumb_url, error_message, variant_warna, video_status, video_url, created_at)";
+  "id, product_kode, sampel_nomor, status, total_cost, video_cost, published_at, created_at, lineup_color_refs, lineup_color_order, ai_generations(id, image_role, status, output_image_url, output_thumb_url, error_message, variant_warna, video_status, video_url, created_at)";
 
 export async function fetchGenerationSets(params: {
   search: string;
@@ -124,5 +128,30 @@ export function createCollage(input: {
     input,
     collageResultSchema,
     "Kolase gagal dibuat. Coba lagi.",
+  );
+}
+
+export async function startLineup(input: LineupStartInput): Promise<string> {
+  const result = await invokeAction(
+    "studio-template",
+    "lineupStart",
+    { ...input, styleNote: input.styleNote?.trim() || undefined },
+    lineupStartSchema,
+    "Lineup warna gagal dimulai. Coba lagi.",
+  );
+  return result.requestId;
+}
+
+export function finishLineup(input: {
+  setId: string;
+  requestId: string;
+  style: string;
+}): Promise<LineupFinish> {
+  return invokeAction(
+    "studio-template",
+    "lineupFinish",
+    input,
+    lineupFinishSchema,
+    "Status lineup warna gagal dicek. Coba lagi.",
   );
 }

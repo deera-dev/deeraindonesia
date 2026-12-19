@@ -2,6 +2,7 @@ import type {
   Generation,
   GenerationSet,
   GenerationSetStatus,
+  LineupColorDraft,
   PublishImageIds,
   SeriDraft,
   TransferTarget,
@@ -41,6 +42,52 @@ const ROLE_ORDER = Object.keys(ROLE_LABELS);
 
 export function roleLabel(role: string): string {
   return ROLE_LABELS[role] ?? role;
+}
+
+export const LINEUP_POLL_MS = 5000;
+export const LINEUP_MIN_COLORS = 2;
+export const LINEUP_MAX_COLORS = 7;
+
+export const LINEUP_STYLE_OPTIONS = [
+  { value: "hanger", label: "Digantung di hanger" },
+  { value: "fanned", label: "Berdiri berjejer" },
+  { value: "folded", label: "Terlipat rapi" },
+  { value: "flatlay", label: "Flat lay dari atas" },
+  { value: "vertical", label: "Tumpukan tegak (potret)" },
+];
+
+export function lineupDraftFromSet(
+  set: Pick<GenerationSet, "lineup_color_refs" | "lineup_color_order">,
+): LineupColorDraft[] {
+  const refs = set.lineup_color_refs;
+  const order = set.lineup_color_order.filter((w) => refs.some((r) => r.warna === w));
+  const rest = refs.map((r) => r.warna).filter((w) => !order.includes(w));
+  return [...order, ...rest].map((warna) => {
+    const ref = refs.find((r) => r.warna === warna);
+    return { warna, image: ref?.image ?? null };
+  });
+}
+
+export function moveItem<T>(list: T[], index: number, delta: number): T[] {
+  const target = index + delta;
+  if (target < 0 || target >= list.length) return list;
+  const next = [...list];
+  [next[index], next[target]] = [next[target] as T, next[index] as T];
+  return next;
+}
+
+export function lineupProblem(colors: LineupColorDraft[]): string | null {
+  if (colors.length < LINEUP_MIN_COLORS) return `Tambahkan minimal ${LINEUP_MIN_COLORS} warna.`;
+  if (colors.length > LINEUP_MAX_COLORS) return `Maksimal ${LINEUP_MAX_COLORS} warna.`;
+  if (colors.some((c) => !c.warna.trim())) return "Isi nama setiap warna.";
+  if (colors.some((c) => !c.image)) return "Upload foto untuk setiap warna.";
+  const names = colors.map((c) => c.warna.trim().toUpperCase());
+  if (new Set(names).size !== names.length) return "Ada nama warna yang dobel.";
+  return null;
+}
+
+export function readyLineupColors(colors: LineupColorDraft[]): { warna: string; image: string }[] {
+  return colors.map((c) => ({ warna: c.warna.trim().toUpperCase(), image: c.image as string }));
 }
 
 export function generationLabel(gen: Pick<Generation, "image_role" | "variant_warna">): string {

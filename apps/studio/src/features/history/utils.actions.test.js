@@ -4,9 +4,13 @@ import {
   canRegenerate,
   collagePhotos,
   isRunning,
+  lineupDraftFromSet,
+  lineupProblem,
   MAX_ADD_SERI,
+  moveItem,
   pickCollagePhoto,
   publishPlan,
+  readyLineupColors,
   readySeriEntries,
   regenerateConfirmText,
   transferConfirmText,
@@ -133,5 +137,51 @@ describe("collage helpers", () => {
     expect(pickCollagePhoto(["a"], "b")).toEqual(["a", "b"]);
     expect(pickCollagePhoto(["a", "b"], "c")).toEqual(["b", "c"]);
     expect(pickCollagePhoto(["a", "b"], "a")).toEqual(["b"]);
+  });
+});
+
+describe("lineup helpers", () => {
+  it("builds the draft in the saved order, adding colours missing from it", () => {
+    expect(
+      lineupDraftFromSet({
+        lineup_color_refs: [
+          { warna: "A", image: "https://img/a.jpg" },
+          { warna: "B", image: "https://img/b.jpg" },
+          { warna: "C", image: "https://img/c.jpg" },
+        ],
+        lineup_color_order: ["C", "X", "A"],
+      }),
+    ).toEqual([
+      { warna: "C", image: "https://img/c.jpg" },
+      { warna: "A", image: "https://img/a.jpg" },
+      { warna: "B", image: "https://img/b.jpg" },
+    ]);
+  });
+
+  it("moves an item and ignores moves past the ends", () => {
+    expect(moveItem(["a", "b", "c"], 0, 1)).toEqual(["b", "a", "c"]);
+    const list = ["a", "b"];
+    expect(moveItem(list, 0, -1)).toBe(list);
+    expect(moveItem(list, 1, 1)).toBe(list);
+  });
+
+  it("explains what is missing before a lineup can be made", () => {
+    const ok = { warna: "A", image: "https://img/a.jpg" };
+    expect(lineupProblem([ok])).toBe("Tambahkan minimal 2 warna.");
+    expect(lineupProblem(Array.from({ length: 8 }, (_, i) => ({ ...ok, warna: `W${i}` })))).toBe(
+      "Maksimal 7 warna.",
+    );
+    expect(lineupProblem([ok, { warna: " ", image: "x" }])).toBe("Isi nama setiap warna.");
+    expect(lineupProblem([ok, { warna: "B", image: null }])).toBe(
+      "Upload foto untuk setiap warna.",
+    );
+    expect(lineupProblem([ok, { warna: "a", image: "x" }])).toBe("Ada nama warna yang dobel.");
+    expect(lineupProblem([ok, { warna: "B", image: "x" }])).toBeNull();
+  });
+
+  it("sends trimmed upper-case names", () => {
+    expect(readyLineupColors([{ warna: " navy ", image: "x" }])).toEqual([
+      { warna: "NAVY", image: "x" },
+    ]);
   });
 });

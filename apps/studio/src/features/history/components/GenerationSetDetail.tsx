@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { CheckCircle2, Columns2, Loader2, Palette } from "lucide-react";
+import { CheckCircle2, Columns2, LayoutGrid, Loader2, Palette } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "../../../shared/components/ui/Badge";
 import { Button } from "../../../shared/components/ui/Button";
@@ -19,6 +19,7 @@ import {
 import { AddSeriPanel } from "./AddSeriPanel";
 import { CollagePanel } from "./CollagePanel";
 import { GenerationTile } from "./GenerationTile";
+import { LineupPanel } from "./LineupPanel";
 import { RegeneratePanel } from "./RegeneratePanel";
 import { SetActions } from "./SetActions";
 import { TransferPanel } from "./TransferPanel";
@@ -29,6 +30,7 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
   const [seriOpen, setSeriOpen] = useState(false);
   const [regenId, setRegenId] = useState<string | null>(null);
   const [collageOpen, setCollageOpen] = useState(false);
+  const [lineupOpen, setLineupOpen] = useState(false);
   const running = isRunning(set.status);
   const canCollage = !running && collagePhotos(gens).length >= 2;
   const regenGen = running ? undefined : gens.find((g) => g.id === regenId);
@@ -67,6 +69,17 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
               Kolase 2 Foto
             </Button>
           )}
+          {!running && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setLineupOpen((v) => !v)}
+            >
+              <LayoutGrid className="h-4 w-4" />
+              Lineup Warna
+            </Button>
+          )}
           <SetActions set={set} onToggleTransfer={() => setTransferOpen((v) => !v)} />
         </div>
       </CardHeader>
@@ -88,6 +101,7 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
         {collageOpen && canCollage && (
           <CollagePanel set={set} onClose={() => setCollageOpen(false)} />
         )}
+        {lineupOpen && !running && <LineupPanel set={set} onClose={() => setLineupOpen(false)} />}
         {regenGen && (
           <RegeneratePanel
             key={regenGen.id}

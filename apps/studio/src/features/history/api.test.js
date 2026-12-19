@@ -23,6 +23,8 @@ const row = {
   video_cost: null,
   published_at: null,
   created_at: "2026-01-01T00:00:00Z",
+  lineup_color_refs: [{ warna: "HITAM", image: "https://img/h.jpg" }],
+  lineup_color_order: ["HITAM"],
   ai_generations: [],
 };
 
@@ -38,6 +40,7 @@ describe("fetchGenerationSets", () => {
     expect(chain.select).toHaveBeenCalledWith(expect.stringContaining("ai_generations("), {
       count: "exact",
     });
+    expect(chain.select.mock.calls[0][0]).toContain("lineup_color_refs, lineup_color_order");
     expect(chain.order).toHaveBeenCalledWith("created_at", { ascending: false });
     expect(chain.range).toHaveBeenCalledWith(20, 29);
     expect(chain.or).not.toHaveBeenCalled();

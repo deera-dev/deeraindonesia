@@ -32,6 +32,8 @@ export const generationSetSchema = z.object({
   video_cost: z.number().nullable(),
   published_at: z.string().nullable(),
   created_at: z.string(),
+  lineup_color_refs: z.array(z.object({ warna: z.string(), image: z.string() })).catch([]),
+  lineup_color_order: z.array(z.string()).catch([]),
   ai_generations: z.array(generationSchema),
 });
 export type GenerationSet = z.infer<typeof generationSetSchema>;
@@ -75,3 +77,25 @@ export const transferTargetsResponseSchema = z.array(transferTargetSchema);
 
 export const collageResultSchema = z.object({ generationId: z.string(), imageUrl: z.string() });
 export type CollageResult = z.infer<typeof collageResultSchema>;
+
+export interface LineupColorDraft {
+  warna: string;
+  image: string | null;
+}
+
+export interface LineupStartInput {
+  setId: string;
+  colors: { warna: string; image: string }[];
+  style: string;
+  styleNote?: string;
+}
+
+export const lineupStartSchema = z.object({ requestId: z.string() });
+
+export const lineupFinishSchema = z.object({
+  status: z.enum(["processing", "completed", "failed"]),
+  generationId: z.string().optional(),
+  imageUrl: z.string().nullable().optional(),
+  error: z.string().optional(),
+});
+export type LineupFinish = z.infer<typeof lineupFinishSchema>;
