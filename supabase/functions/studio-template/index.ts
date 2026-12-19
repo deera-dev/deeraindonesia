@@ -3,8 +3,7 @@ import { createActionHandler } from "../_shared/actions.ts";
 import { type CostLogClient, logAiCost, usdToRp } from "../_shared/ai-cost.ts";
 import { checkFalQueue, firstImageUrl, submitFalQueue } from "../_shared/fal-queue.ts";
 import { type CloudinaryConfig, storeGeneratedImage } from "../studio-ai-image/storage.ts";
-import { fromBase64, loadTemplateAssets, type TemplateAssets, toBase64 } from "./assets.ts";
-import { ASSET_BASE64 } from "./assets-data.ts";
+import { fetchAsset, loadTemplateAssets, type TemplateAssets, toBase64 } from "./assets.ts";
 import { buildCollage, COLLAGE_WIDTH, collageHeight, parseCollageRequest } from "./collage.ts";
 import { sizedForTemplate } from "./images.ts";
 import {
@@ -47,11 +46,7 @@ function cloudinaryConfig(): CloudinaryConfig | null {
 
 function templateAssets(): Promise<TemplateAssets> {
   if (!assetsCache) {
-    assetsCache = loadTemplateAssets(async (file) => {
-      const data = ASSET_BASE64[file];
-      if (!data) throw new Error(`Aset template ${file} tidak ada.`);
-      return fromBase64(data);
-    }).catch((err) => {
+    assetsCache = loadTemplateAssets(fetchAsset()).catch((err) => {
       assetsCache = null;
       throw err;
     });

@@ -1,14 +1,15 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  ASSET_BASE_URL,
+  assetUrl,
   FONT_FILES,
-  fromBase64,
+  fetchAsset,
   LOGO_FILE,
   loadTemplateAssets,
   TOP_BADGE_FILE,
   toBase64,
 } from "./assets.ts";
-import { ASSET_BASE64 } from "./assets-data.ts";
 
 describe("toBase64", () => {
   it("encodes bytes", () => {
@@ -34,17 +35,35 @@ describe("loadTemplateAssets", () => {
   });
 });
 
-describe("assets-data", () => {
-  it("decodes back to the original bytes", () => {
-    expect(Array.from(fromBase64(toBase64(new Uint8Array([0, 255, 7]))))).toEqual([0, 255, 7]);
+describe("fetchAsset", () => {
+  it("points at the asset files of a fixed commit", () => {
+    expect(ASSET_BASE_URL).toMatch(
+      /^https:\/\/raw\.githubusercontent\.com\/deera-dev\/deeraindonesia\/[0-9a-f]{40}\/supabase\/functions\/studio-template\/assets$/,
+    );
+    expect(assetUrl(LOGO_FILE)).toBe(`${ASSET_BASE_URL}/logo-mark.png`);
   });
 
-  it("matches every asset file, so run build-assets.mjs after changing one", () => {
-    const files = [TOP_BADGE_FILE, LOGO_FILE, ...FONT_FILES.map((f) => f.file)];
-    expect(Object.keys(ASSET_BASE64).sort()).toEqual([...files].sort());
-    for (const file of files) {
-      const onDisk = readFileSync(`${import.meta.dirname}/assets/${file}`).toString("base64");
-      expect(ASSET_BASE64[file]).toBe(onDisk);
+  it("returns the downloaded bytes", async () => {
+    const urls: string[] = [];
+    const fetchFn = (async (url: string) => {
+      urls.push(url);
+      return new Response(new Uint8Array([1, 2, 3]));
+    }) as typeof fetch;
+    const bytes = await fetchAsset(fetchFn)(TOP_BADGE_FILE);
+    expect(Array.from(bytes)).toEqual([1, 2, 3]);
+    expect(urls).toEqual([assetUrl(TOP_BADGE_FILE)]);
+  });
+
+  it("explains a failed download", async () => {
+    const fetchFn = (async () => new Response("nope", { status: 503 })) as typeof fetch;
+    await expect(fetchAsset(fetchFn)(LOGO_FILE)).rejects.toThrow(
+      "Font atau logo template gagal diambil (503). Coba lagi sebentar.",
+    );
+  });
+
+  it("has every asset file the template needs in the repo", () => {
+    for (const file of [TOP_BADGE_FILE, LOGO_FILE, ...FONT_FILES.map((f) => f.file)]) {
+      expect(readFileSync(`${import.meta.dirname}/assets/${file}`).length).toBeGreaterThan(0);
     }
   });
 });

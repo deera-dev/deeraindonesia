@@ -22,6 +22,22 @@ export const FONT_FILES: { file: string; name: string; weight: 400 | 600 | 700 }
 ];
 export const TOP_BADGE_FILE = "brand-top-badge.png";
 export const LOGO_FILE = "logo-mark.png";
+export const ASSET_BASE_URL =
+  "https://raw.githubusercontent.com/deera-dev/deeraindonesia/98a70459f3290986003c3eb73acf0417e5500679/supabase/functions/studio-template/assets";
+
+export function assetUrl(file: string): string {
+  return `${ASSET_BASE_URL}/${file}`;
+}
+
+export function fetchAsset(fetchFn: typeof fetch = fetch): ReadAsset {
+  return async (file) => {
+    const res = await fetchFn(assetUrl(file));
+    if (!res.ok) {
+      throw new Error(`Font atau logo template gagal diambil (${res.status}). Coba lagi sebentar.`);
+    }
+    return new Uint8Array(await res.arrayBuffer());
+  };
+}
 
 export function toBase64(bytes: Uint8Array): string {
   let binary = "";
@@ -30,13 +46,6 @@ export function toBase64(bytes: Uint8Array): string {
     binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
   }
   return btoa(binary);
-}
-
-export function fromBase64(value: string): Uint8Array {
-  const binary = atob(value);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes;
 }
 
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
