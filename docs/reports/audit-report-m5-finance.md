@@ -105,8 +105,10 @@ dibangun ulang dari repo, tabel-tabel ini hilang. Usulan: tulis migrasi
 - `pengaturan/api.fetchFinanceConfig` mengabaikan error: kalau gagal baca,
   diam-diam memakai tarif default. Untuk hitungan gaji ini lebih baik
   ditampilkan sebagai error.
-- `createGajianPeriode` cek-dulu-baru-insert; aman karena ada `UNIQUE
-  (tanggal_sabtu)`, tapi pesan error dari constraint belum diterjemahkan.
+- ✅ `createGajianPeriode` cek-dulu-baru-insert; aman karena ada `UNIQUE
+  (tanggal_sabtu)`. Kalau dua orang membuat periode yang sama bersamaan,
+  pesan dari constraint sekarang juga "Periode dengan tanggal Sabtu ini
+  sudah ada."
 - Tabel `kas` ada di DB tapi tidak dipakai Finance (fitur `kas` di
   `CLAUDE.md` §4/§8 sudah tidak ada di kode). Perlu konfirmasi: dipakai
   app lain atau mati?

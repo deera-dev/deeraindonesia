@@ -49,19 +49,21 @@ export async function fetchGajianDetail(id: string): Promise<GajianMinggu> {
 }
 
 export async function createGajianPeriode(tanggalSabtu: string): Promise<string> {
+  const duplicate = "Periode dengan tanggal Sabtu ini sudah ada.";
   const { data: existing } = await supabase
     .from("gajian_minggu")
     .select("id")
     .eq("tanggal_sabtu", tanggalSabtu)
     .maybeSingle();
   if (existing) {
-    throw new Error("Periode dengan tanggal Sabtu ini sudah ada.");
+    throw new Error(duplicate);
   }
   const { data, error } = await supabase
     .from("gajian_minggu")
     .insert({ tanggal_sabtu: tanggalSabtu, status: "draft" })
     .select()
     .single();
+  if (error?.code === "23505") throw new Error(duplicate);
   if (error) throw error;
   return data.id;
 }
