@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { to: "/poses", label: "Poses" },
   { to: "/presets", label: "Presets" },
   { to: "/generate", label: "Generate" },
+  { to: "/generate-bebas", label: "Generate Bebas" },
   { to: "/history", label: "History" },
   { to: "/content", label: "Konten" },
 ];

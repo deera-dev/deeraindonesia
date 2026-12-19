@@ -1,0 +1,185 @@
+import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { createActionHandler } from "../_shared/actions.ts";
+import { type CostLogClient, logAiCost, usdToRp } from "../_shared/ai-cost.ts";
+import { checkFalQueue, firstImageUrl, submitFalQueue } from "../_shared/fal-queue.ts";
+import { type CloudinaryConfig, storeGeneratedImage } from "../studio-ai-image/storage.ts";
+import {
+  buildFreeformInput,
+  endpointFor,
+  FREEFORM_COST_USD,
+  parseFreeformId,
+  parseFreeformRequest,
+  planFreeformPoll,
+} from "./freeform.ts";
+
+const COLUMNS =
+  "id, prompt, reference_image_urls, aspect_ratio, status, fal_request_id, output_image_url, output_thumb_url, error_message, cost, created_at";
+const COST_PER_IMAGE = usdToRp(FREEFORM_COST_USD);
+
+interface FreeformRow {
+  id: string;
+  prompt: string;
+  reference_image_urls: string[] | null;
+  aspect_ratio: string;
+  status: string;
+  fal_request_id: string | null;
+  output_image_url: string | null;
+  output_thumb_url: string | null;
+  error_message: string | null;
+  cost: number | null;
+  created_at: string;
+}
+
+function getClient(req: Request): SupabaseClient {
+  return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+  });
+}
+
+function getAdminClient(): CostLogClient {
+  return createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  ) as unknown as CostLogClient;
+}
+
+function cloudinaryConfig(): CloudinaryConfig | null {
+  const cloudName = Deno.env.get("CLOUDINARY_CLOUD_NAME");
+  const apiKey = Deno.env.get("CLOUDINARY_API_KEY");
+  const apiSecret = Deno.env.get("CLOUDINARY_API_SECRET");
+  return cloudName && apiKey && apiSecret ? { cloudName, apiKey, apiSecret } : null;
+}
+
+async function requireUser(supabase: SupabaseClient) {
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) throw new Error("Sesi login sudah habis. Silakan login ulang.");
+  return data.user;
+}
+
+async function start(supabase: SupabaseClient, raw: unknown) {
+  const user = await requireUser(supabase);
+  const request = parseFreeformRequest(raw);
+  const { data: row, error } = await supabase
+    .from("freeform_generations")
+    .insert({
+      prompt: request.prompt,
+      reference_image_urls: request.referenceImageUrls,
+      aspect_ratio: request.aspectRatio,
+      status: "processing",
+      created_by_email: user.email ?? null,
+    })
+    .select("id")
+    .single();
+  if (error || !row) {
+    throw new Error(`Permintaan generate gagal disimpan: ${error?.message ?? "tidak ada data"}`);
+  }
+
+  try {
+    const requestId = await submitFalQueue(
+      endpointFor(request.referenceImageUrls.length),
+      buildFreeformInput(request, Math.floor(Math.random() * 1_000_000_000)),
+      Deno.env.get("FAL_KEY"),
+    );
+    await supabase
+      .from("freeform_generations")
+      .update({ fal_request_id: requestId })
+      .eq("id", row.id);
+  } catch (err) {
+    await supabase
+      .from("freeform_generations")
+      .update({ status: "failed", error_message: (err as Error).message })
+      .eq("id", row.id);
+  }
+  return { id: row.id as string };
+}
+
+async function loadRow(supabase: SupabaseClient, id: string): Promise<FreeformRow> {
+  const { data, error } = await supabase
+    .from("freeform_generations")
+    .select(COLUMNS)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("Gambar tidak ditemukan.");
+  return data as FreeformRow;
+}
+
+async function settle(supabase: SupabaseClient, row: FreeformRow): Promise<void> {
+  const endpoint = endpointFor(row.reference_image_urls?.length ?? 0);
+  const state = await checkFalQueue(endpoint, row.fal_request_id!, Deno.env.get("FAL_KEY"));
+  if (state.state === "pending") return;
+
+  const falUrl = state.state === "completed" ? firstImageUrl(state.data) : null;
+  if (!falUrl) {
+    const message =
+      state.state === "failed" ? state.error : "fal.ai selesai tapi tidak mengirim gambar.";
+    await supabase
+      .from("freeform_generations")
+      .update({ status: "failed", error_message: message })
+      .eq("id", row.id)
+      .eq("status", "processing");
+    return;
+  }
+
+  const { data: claimed } = await supabase
+    .from("freeform_generations")
+    .update({
+      status: "completed",
+      output_image_url: falUrl,
+      cost: COST_PER_IMAGE,
+      generation_time_ms: Date.now() - new Date(row.created_at).getTime(),
+    })
+    .eq("id", row.id)
+    .eq("status", "processing")
+    .select("id");
+  if (!claimed?.length) return;
+
+  await logAiCost(getAdminClient(), {
+    feature: "image_gen_freeform",
+    model: endpoint,
+    costUsd: FREEFORM_COST_USD,
+    note: row.id,
+  });
+
+  const stored = await storeGeneratedImage(falUrl, "freeform", row.id, cloudinaryConfig());
+  if (stored.imageUrl !== falUrl) {
+    await supabase
+      .from("freeform_generations")
+      .update({ output_image_url: stored.imageUrl, output_thumb_url: stored.thumbUrl })
+      .eq("id", row.id);
+  }
+}
+
+async function poll(supabase: SupabaseClient, raw: unknown) {
+  await requireUser(supabase);
+  const id = parseFreeformId(raw);
+  const row = await loadRow(supabase, id);
+  const step = planFreeformPoll(row);
+  if (step.kind === "expire") {
+    await supabase
+      .from("freeform_generations")
+      .update({ status: "failed", error_message: step.reason })
+      .eq("id", id)
+      .eq("status", "processing");
+  } else if (step.kind === "check") {
+    await settle(supabase, row);
+  }
+  const latest = step.kind === "none" ? row : await loadRow(supabase, id);
+  return {
+    id: latest.id,
+    status: latest.status,
+    output_image_url: latest.output_image_url,
+    output_thumb_url: latest.output_thumb_url,
+    error_message: latest.error_message,
+  };
+}
+
+Deno.serve(
+  createActionHandler(
+    {
+      start: (input, { supabase }) => start(supabase, input),
+      poll: (input, { supabase }) => poll(supabase, input),
+    },
+    getClient,
+  ),
+);

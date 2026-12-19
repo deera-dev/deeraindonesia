@@ -1,0 +1,42 @@
+import { supabase } from "@deera/shared/lib/supabase";
+import { invokeAction } from "../../shared/lib/edgeFunction";
+import {
+  type FreeformItem,
+  type FreeformPoll,
+  type FreeformRequest,
+  freeformListSchema,
+  freeformPollSchema,
+  freeformStartSchema,
+} from "./schema";
+import { HISTORY_LIMIT } from "./utils";
+
+export async function fetchFreeformHistory(): Promise<FreeformItem[]> {
+  const { data, error } = await supabase
+    .from("freeform_generations")
+    .select("id, prompt, status, output_image_url, output_thumb_url, error_message, created_at")
+    .order("created_at", { ascending: false })
+    .limit(HISTORY_LIMIT);
+  if (error) throw error;
+  return freeformListSchema.parse(data ?? []);
+}
+
+export async function startFreeform(req: FreeformRequest): Promise<string> {
+  const result = await invokeAction(
+    "studio-ai-freeform",
+    "start",
+    req,
+    freeformStartSchema,
+    "Generate gagal dimulai. Coba lagi.",
+  );
+  return result.id;
+}
+
+export function pollFreeform(id: string): Promise<FreeformPoll> {
+  return invokeAction(
+    "studio-ai-freeform",
+    "poll",
+    { id },
+    freeformPollSchema,
+    "Status gambar gagal dicek. Coba lagi.",
+  );
+}

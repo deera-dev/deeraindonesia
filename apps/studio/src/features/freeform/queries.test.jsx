@@ -1,0 +1,57 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("./api", () => ({
+  fetchFreeformHistory: vi.fn(async () => [{ id: "f1" }]),
+  startFreeform: vi.fn(async () => "f2"),
+  pollFreeform: vi.fn(async () => ({ id: "f2", status: "completed" })),
+}));
+
+import { pollFreeform, startFreeform } from "./api";
+import {
+  freeformKeys,
+  useFreeformHistoryQuery,
+  useFreeformPollQuery,
+  useStartFreeformMutation,
+} from "./queries";
+
+function setup() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const spy = vi.spyOn(qc, "invalidateQueries");
+  const wrapper = ({ children }) => (
+    <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+  );
+  return { spy, wrapper };
+}
+
+describe("freeform queries", () => {
+  it("loads the history", async () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useFreeformHistoryQuery(), { wrapper });
+    await waitFor(() => expect(result.current.data).toEqual([{ id: "f1" }]));
+  });
+
+  it("starts a generation and refreshes the history", async () => {
+    const { spy, wrapper } = setup();
+    const { result } = renderHook(() => useStartFreeformMutation(), { wrapper });
+    const req = { prompt: "x", referenceImageUrls: [], aspectRatio: "1:1" };
+    await act(() => result.current.mutateAsync(req));
+    expect(startFreeform.mock.calls[0][0]).toEqual(req);
+    expect(spy).toHaveBeenCalledWith({ queryKey: freeformKeys.history });
+  });
+
+  it("polls until finished and refreshes the history", async () => {
+    const { spy, wrapper } = setup();
+    const { result } = renderHook(() => useFreeformPollQuery("f2"), { wrapper });
+    await waitFor(() => expect(result.current.data?.status).toBe("completed"));
+    expect(pollFreeform).toHaveBeenCalledWith("f2");
+    expect(spy).toHaveBeenCalledWith({ queryKey: freeformKeys.history });
+  });
+
+  it("does not poll without an id", () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useFreeformPollQuery(null), { wrapper });
+    expect(result.current.fetchStatus).toBe("idle");
+  });
+});
