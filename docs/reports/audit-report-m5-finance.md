@@ -85,15 +85,11 @@ dari `auth.uid()` di RPC.
 
 ### 2.4 Tanggal memakai `toISOString()` (bug zona waktu)
 
-`CLAUDE.md` §13 melarang ini. Di WIB (UTC+7), antara jam 00.00–06.59
-`new Date().toISOString().slice(0, 10)` menghasilkan tanggal **kemarin**.
-Titiknya: `shared/lib/format.ts` (`getSabtu`, `getSenin`),
-`PettycashForm`, `KasbonForm`, `CicilanModal`, `PettycashPage` (filter
-bulan), `dashboard/hooks.ts` (bulan ini), `gajian/hooks.js` (tanggal
-potongan kasbon). Dampak nyata: kasbon/pettycash yang dicatat dini hari
-dapat tanggal kemarin; di tanggal 1 jam < 07.00 dashboard menghitung bulan
-lalu. **Perbaikan mengubah perilaku yang terlihat**, jadi menunggu
-persetujuan Denny (perbaikannya kecil: pakai `localDateStr()`).
+✅ Sudah beres (PR #151 di master, ikut ke refactor lewat sync). Tanggal
+kasbon, cicilan, petty cash, potongan kasbon di gajian, filter bulan dan
+dashboard memakai `localDateStr()`. Sisa `toISOString()` di
+`gajian/api.ts` dan `pengaturan/api.ts` hanya untuk cap waktu
+`updated_at`/`created_at` (waktu UTC lengkap), jadi memang benar.
 
 ### 2.5 Tabel tanpa file migrasi di repo
 
@@ -129,7 +125,7 @@ dibangun ulang dari repo, tabel-tabel ini hilang. Usulan: tulis migrasi
    Catalog dan Studio, yang test-nya juga masih `.jsx`).
 4. ✅ TanStack Router (ganti `react-router-dom`), pola sama dengan Catalog:
    `src/router.tsx` + `RouterProvider`. URL dan halaman tidak berubah.
-5. Butuh persetujuan Denny: perbaikan tanggal (§2.4), ganti `confirm()`
+5. Butuh persetujuan Denny: ganti `confirm()`
    (§4), RPC atomik (§2.1–2.3, setelah backup jalan), migrasi snapshot (§2.5).
 6. Aurum (mengubah tampilan, perlu persetujuan) dan Edge Function (perlu
    deploy + tes HTTP beneran, setelah backup jalan).
