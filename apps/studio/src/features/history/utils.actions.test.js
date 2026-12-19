@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   canAddSeriDraft,
   canRegenerate,
+  collagePhotos,
   isRunning,
   MAX_ADD_SERI,
+  pickCollagePhoto,
   publishPlan,
   readySeriEntries,
   regenerateConfirmText,
@@ -113,5 +115,23 @@ describe("regenerate helpers", () => {
     expect(regenerateConfirmText({ image_role: "utama" }, "kerah")).toContain(
       "mengikuti catatan perbaikanmu. Foto lain di set ini tidak ikut dibuat ulang.",
     );
+  });
+});
+
+describe("collage helpers", () => {
+  it("keeps only finished photos with an image", () => {
+    const gens = [
+      { id: "a", status: "completed", output_image_url: "https://a" },
+      { id: "b", status: "failed", output_image_url: null },
+      { id: "c", status: "completed", output_image_url: null },
+    ];
+    expect(collagePhotos(gens).map((g) => g.id)).toEqual(["a"]);
+  });
+
+  it("picks left then right, and a third pick drops the oldest", () => {
+    expect(pickCollagePhoto([], "a")).toEqual(["a"]);
+    expect(pickCollagePhoto(["a"], "b")).toEqual(["a", "b"]);
+    expect(pickCollagePhoto(["a", "b"], "c")).toEqual(["b", "c"]);
+    expect(pickCollagePhoto(["a", "b"], "a")).toEqual(["b"]);
   });
 });

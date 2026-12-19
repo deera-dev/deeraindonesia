@@ -1,5 +1,6 @@
 import {
   useAddSeriMutation,
+  useCreateCollageMutation,
   useGenerationSetsQuery,
   usePublishSetMutation,
   useRegenerateMutation,
@@ -38,6 +39,11 @@ export function useRegenerate() {
   return { regenerate: m.mutateAsync, regenerating: m.isPending };
 }
 
+export function useCreateCollage() {
+  const m = useCreateCollageMutation();
+  return { createCollage: m.mutateAsync, creating: m.isPending };
+}
+
 export function useTransferTargets(search: string, excludeKode: string | null) {
   const { data, isFetching, error } = useTransferTargetsQuery(search, excludeKode);
   return { targets: search.trim() ? (data ?? []) : [], searching: isFetching, error };
@@ -55,6 +61,7 @@ export {
   COST_PER_PHOTO,
   canAddSeriDraft,
   canRegenerate,
+  collagePhotos,
   coverImage,
   displayLabel,
   formatDate,
@@ -64,6 +71,7 @@ export {
   MAX_ADD_SERI,
   MAX_CORRECTION_NOTE,
   MAX_CORRECTION_REFERENCES,
+  pickCollagePhoto,
   publishPlan,
   readySeriEntries,
   regenerateConfirmText,

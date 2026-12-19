@@ -72,3 +72,6 @@ export interface SeriDraft {
 export const transferTargetSchema = z.object({ kode: z.string(), nama: z.string() });
 export type TransferTarget = z.infer<typeof transferTargetSchema>;
 export const transferTargetsResponseSchema = z.array(transferTargetSchema);
+
+export const collageResultSchema = z.object({ generationId: z.string(), imageUrl: z.string() });
+export type CollageResult = z.infer<typeof collageResultSchema>;

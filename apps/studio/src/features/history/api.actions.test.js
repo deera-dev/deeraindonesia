@@ -18,6 +18,7 @@ vi.mock("@deera/shared/lib/supabase", () => {
 import { supabase } from "@deera/shared/lib/supabase";
 import {
   addSeriToSet,
+  createCollage,
   publishGenerationSet,
   regenerateGeneration,
   searchTransferTargets,
@@ -121,5 +122,25 @@ describe("regenerateGeneration", () => {
       body: { action: "regenerate", input },
     });
     expect(res.generationSetId).toBe("s1");
+  });
+});
+
+describe("createCollage", () => {
+  it("calls the collage action", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { generationId: "k1", imageUrl: "https://img/k1.png" } },
+      error: null,
+    });
+    const input = {
+      setId: "s1",
+      leftGenerationId: "g1",
+      rightGenerationId: "g2",
+      showInfo: false,
+    };
+    const res = await createCollage(input);
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-template", {
+      body: { action: "collage", input },
+    });
+    expect(res.generationId).toBe("k1");
   });
 });

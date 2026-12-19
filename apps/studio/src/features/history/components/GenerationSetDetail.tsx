@@ -1,11 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { CheckCircle2, Loader2, Palette } from "lucide-react";
+import { CheckCircle2, Columns2, Loader2, Palette } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "../../../shared/components/ui/Badge";
 import { Button } from "../../../shared/components/ui/Button";
 import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
 import {
   canRegenerate,
+  collagePhotos,
   displayLabel,
   formatDate,
   formatRp,
@@ -16,6 +17,7 @@ import {
   sortGenerations,
 } from "../hooks";
 import { AddSeriPanel } from "./AddSeriPanel";
+import { CollagePanel } from "./CollagePanel";
 import { GenerationTile } from "./GenerationTile";
 import { RegeneratePanel } from "./RegeneratePanel";
 import { SetActions } from "./SetActions";
@@ -26,7 +28,9 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
   const [transferOpen, setTransferOpen] = useState(false);
   const [seriOpen, setSeriOpen] = useState(false);
   const [regenId, setRegenId] = useState<string | null>(null);
+  const [collageOpen, setCollageOpen] = useState(false);
   const running = isRunning(set.status);
+  const canCollage = !running && collagePhotos(gens).length >= 2;
   const regenGen = running ? undefined : gens.find((g) => g.id === regenId);
   return (
     <Card>
@@ -52,6 +56,17 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
               Tambah Warna Seri
             </Button>
           )}
+          {canCollage && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setCollageOpen((v) => !v)}
+            >
+              <Columns2 className="h-4 w-4" />
+              Kolase 2 Foto
+            </Button>
+          )}
           <SetActions set={set} onToggleTransfer={() => setTransferOpen((v) => !v)} />
         </div>
       </CardHeader>
@@ -70,6 +85,9 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
           </div>
         )}
         {seriOpen && !running && <AddSeriPanel set={set} onClose={() => setSeriOpen(false)} />}
+        {collageOpen && canCollage && (
+          <CollagePanel set={set} onClose={() => setCollageOpen(false)} />
+        )}
         {regenGen && (
           <RegeneratePanel
             key={regenGen.id}

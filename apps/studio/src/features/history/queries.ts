@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   addSeriToSet,
+  createCollage,
   fetchGenerationSets,
   publishGenerationSet,
   regenerateGeneration,
@@ -60,6 +61,14 @@ export function useRegenerateMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: regenerateGeneration,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: historyKeys.all }),
+  });
+}
+
+export function useCreateCollageMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createCollage,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: historyKeys.all }),
   });
 }

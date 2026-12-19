@@ -165,3 +165,12 @@ export function regenerateConfirmText(gen: Pick<Generation, "image_role">, note:
   const others = gen.image_role === "utama" ? " Foto lain di set ini tidak ikut dibuat ulang." : "";
   return `${base}${others} Perkiraan biaya ${formatRp(COST_PER_PHOTO)}, dipotong dari saldo fal.ai.`;
 }
+
+export function collagePhotos(gens: Generation[]): Generation[] {
+  return gens.filter((g) => g.status === "completed" && !!g.output_image_url);
+}
+
+export function pickCollagePhoto(picked: string[], id: string): string[] {
+  if (picked.includes(id)) return picked.filter((p) => p !== id);
+  return picked.length >= 2 ? [picked[1] as string, id] : [...picked, id];
+}

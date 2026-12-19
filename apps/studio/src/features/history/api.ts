@@ -1,6 +1,8 @@
 import { supabase } from "@deera/shared/lib/supabase";
 import { invokeAction } from "../../shared/lib/edgeFunction";
 import {
+  type CollageResult,
+  collageResultSchema,
   type GenerationSetPage,
   generationSetsResponseSchema,
   type PublishImageIds,
@@ -105,5 +107,22 @@ export function regenerateGeneration(input: {
     input,
     startedSetSchema,
     "Foto gagal digenerate ulang. Coba lagi.",
+  );
+}
+
+export function createCollage(input: {
+  setId: string;
+  leftGenerationId: string;
+  rightGenerationId: string;
+  kode?: string;
+  size?: string;
+  showInfo: boolean;
+}): Promise<CollageResult> {
+  return invokeAction(
+    "studio-template",
+    "collage",
+    input,
+    collageResultSchema,
+    "Kolase gagal dibuat. Coba lagi.",
   );
 }
