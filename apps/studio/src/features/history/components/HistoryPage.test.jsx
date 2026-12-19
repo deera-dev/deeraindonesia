@@ -7,7 +7,9 @@ vi.mock("@deera/shared/features/auth/hooks", () => ({
   signOut: vi.fn(),
 }));
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children, to }) => <a href={to}>{children}</a>,
+  Link: ({ children, to, search }) => (
+    <a href={search?.set ? `${to}?set=${search.set}` : to}>{children}</a>
+  ),
   useRouterState: () => "/history",
 }));
 
@@ -94,6 +96,18 @@ describe("HistoryPage", () => {
     expect(screen.getByText("SMP-7")).toBeInTheDocument();
     expect(screen.getByText(/Biaya foto: Rp/)).toBeInTheDocument();
     expect(screen.getByTitle("Buka ukuran penuh")).toHaveAttribute("href", "https://img/full.jpg");
+  });
+
+  it("links an unfinished set to its progress page", () => {
+    mockUseGenerationSets.mockReturnValue(page([set({ id: "s9", status: "processing" })]));
+    render(<HistoryPage />);
+    expect(screen.getByText("Lihat progres")).toHaveAttribute("href", "/generate?set=s9");
+  });
+
+  it("hides the progress link for finished sets", () => {
+    mockUseGenerationSets.mockReturnValue(page([set()]));
+    render(<HistoryPage />);
+    expect(screen.queryByText("Lihat progres")).not.toBeInTheDocument();
   });
 
   it("switches the detail when another set is picked", () => {

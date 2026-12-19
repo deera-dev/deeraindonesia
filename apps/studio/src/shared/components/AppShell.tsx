@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { to: "/models", label: "Models" },
   { to: "/poses", label: "Poses" },
   { to: "/presets", label: "Presets" },
+  { to: "/generate", label: "Generate" },
   { to: "/history", label: "History" },
   { to: "/content", label: "Konten" },
 ];
