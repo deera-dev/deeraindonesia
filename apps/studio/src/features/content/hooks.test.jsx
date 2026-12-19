@@ -1,4 +1,4 @@
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const mutation = (over = {}) => ({ mutateAsync: vi.fn(), isPending: false, ...over });
@@ -14,9 +14,19 @@ vi.mock("./queries", () => ({
   useGenerateCaptionMutation: vi.fn(() => mutation({ isPending: true })),
   useCreateContentPostMutation: vi.fn(() => mutation({ isPending: true })),
   useProductSearchQuery: vi.fn(() => ({ data: undefined, isLoading: true, error: null })),
+  useCreatePosterMutation: vi.fn(() => mutation()),
+  useSuggestHeadlineMutation: vi.fn(() => mutation()),
+  useGenerateCalendarMutation: vi.fn(() => ({
+    isPending: false,
+    mutateAsync: vi.fn(async ({ onProgress }) => {
+      onProgress({ done: 1, total: 2 });
+      return { created: 2, failed: [] };
+    }),
+  })),
 }));
 
 import {
+  useContentCalendar,
   useContentPosts,
   useCreateContentPost,
   useDeleteContentPost,
@@ -53,5 +63,17 @@ describe("content hooks", () => {
   it("defaults product search to an empty list", () => {
     const { result } = renderHook(() => useProductSearch("D"));
     expect(result.current).toEqual({ products: [], loading: true, error: null });
+  });
+});
+
+describe("useContentCalendar", () => {
+  it("runs the calendar and keeps the latest progress", async () => {
+    const { result } = renderHook(() => useContentCalendar());
+    let out;
+    await act(async () => {
+      out = await result.current.run("2027-02", 2);
+    });
+    expect(out).toEqual({ created: 2, failed: [] });
+    expect(result.current.progress).toEqual({ done: 1, total: 2 });
   });
 });

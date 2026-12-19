@@ -10,6 +10,10 @@ vi.mock("./api", () => ({
   generateCaption: vi.fn(async () => ({ caption: "Halo", hashtags: [] })),
   createContentPost: vi.fn(async () => {}),
   createPoster: vi.fn(async () => ({ url: "https://img/p.png" })),
+  generateCalendar: vi.fn(async (_input, onProgress) => {
+    onProgress({ done: 1, total: 1 });
+    return { created: 1, failed: [] };
+  }),
   searchProducts: vi.fn(async () => []),
   suggestHeadline: vi.fn(async () => ({ headline: [{ text: "x", script: false }] })),
 }));
@@ -19,6 +23,7 @@ import {
   createPoster,
   deleteContentPost,
   fetchContentPosts,
+  generateCalendar,
   generateCaption,
   searchProducts,
   suggestHeadline,
@@ -29,6 +34,7 @@ import {
   useCreateContentPostMutation,
   useCreatePosterMutation,
   useDeleteContentPostMutation,
+  useGenerateCalendarMutation,
   useGenerateCaptionMutation,
   useProductSearchQuery,
   useSuggestHeadlineMutation,
@@ -106,5 +112,20 @@ describe("useSuggestHeadlineMutation", () => {
       await result.current.mutateAsync(req);
     });
     expect(suggestHeadline.mock.calls[0][0]).toEqual(req);
+  });
+});
+
+describe("useGenerateCalendarMutation", () => {
+  it("builds the calendar and refreshes the post list", async () => {
+    const { qc, wrapper } = setup();
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    const { result } = renderHook(() => useGenerateCalendarMutation(), { wrapper });
+    const onProgress = vi.fn();
+    await act(async () => {
+      await result.current.mutateAsync({ month: "2027-02", postsPerWeek: 1, onProgress });
+    });
+    expect(generateCalendar.mock.calls[0][0]).toMatchObject({ month: "2027-02", postsPerWeek: 1 });
+    expect(onProgress).toHaveBeenCalledWith({ done: 1, total: 1 });
+    expect(spy).toHaveBeenCalledWith({ queryKey: contentKeys.all });
   });
 });

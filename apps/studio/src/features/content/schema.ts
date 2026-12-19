@@ -80,6 +80,28 @@ export interface NewContentPost {
   caption: string;
   hashtags: string[];
   extraNotes: string;
+  scheduledAt?: string;
+}
+
+export const calendarProductSchema = z.object({ kode: z.string(), image: z.string() });
+export const calendarProductsSchema = z.array(calendarProductSchema);
+export type CalendarProduct = z.infer<typeof calendarProductSchema>;
+
+export interface CalendarItem {
+  productKode: string;
+  imageUrl: string;
+  theme: string;
+  scheduledAt: string;
+}
+
+export interface CalendarProgress {
+  done: number;
+  total: number;
+}
+
+export interface CalendarResult {
+  created: number;
+  failed: { productKode: string; scheduledAt: string; error: string }[];
 }
 
 export const posterResultSchema = z.object({ url: z.string() });

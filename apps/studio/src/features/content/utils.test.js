@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   buildPosterRequest,
+  calendarDates,
   captionForCopy,
   captionThemeFor,
   emptyPosterLines,
   fromDatetimeLocalValue,
   linesFromSuggestion,
   MAX_PHOTOS,
+  nextMonthValue,
   parseHashtags,
   photoOptionsForProduct,
   photosForContentType,
+  planCalendar,
   posterColors,
   sanitizeSearch,
   themeLabel,
@@ -128,5 +131,39 @@ describe("linesFromSuggestion", () => {
       { text: "", script: false },
       { text: "", script: false },
     ]);
+  });
+});
+
+describe("calendar helpers", () => {
+  it("picks the weekdays for each posting rhythm", () => {
+    expect(calendarDates("2027-02", 1)).toEqual([
+      "2027-02-03T09:00:00+07:00",
+      "2027-02-10T09:00:00+07:00",
+      "2027-02-17T09:00:00+07:00",
+      "2027-02-24T09:00:00+07:00",
+    ]);
+    expect(calendarDates("2027-02", 3)).toHaveLength(12);
+    expect(calendarDates("2027-02", 5)).toHaveLength(20);
+    expect(calendarDates("bukan", 3)).toEqual([]);
+  });
+
+  it("rotates products and themes", () => {
+    const plan = planCalendar(
+      ["d1", "d2", "d3"],
+      [
+        { kode: "A", image: "a" },
+        { kode: "B", image: "b" },
+      ],
+    );
+    expect(plan.map((p) => [p.productKode, p.theme])).toEqual([
+      ["A", "brand_awareness"],
+      ["B", "tips_styling"],
+      ["A", "produk_highlight"],
+    ]);
+    expect(planCalendar(["d1"], [])).toEqual([]);
+  });
+
+  it("defaults to next month", () => {
+    expect(nextMonthValue(new Date(2026, 11, 19))).toBe("2027-01");
   });
 });

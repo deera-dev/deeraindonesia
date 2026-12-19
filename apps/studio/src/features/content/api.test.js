@@ -14,6 +14,7 @@ vi.mock("@deera/shared/lib/supabase", () => {
     "limit",
     "or",
     "insert",
+    "not",
   ]) {
     chain[m] = vi.fn().mockReturnValue(chain);
   }
@@ -34,6 +35,7 @@ import {
   createPoster,
   deleteContentPost,
   fetchContentPosts,
+  generateCalendar,
   generateCaption,
   scheduleContentPost,
   searchProducts,
@@ -218,8 +220,18 @@ describe("createContentPost", () => {
       caption: "Halo",
       hashtags: ["#deera"],
       extra_notes: null,
+      scheduled_at: null,
       status: "draft",
       created_by_email: "denny@deera.id",
+    });
+  });
+
+  it("inserts a scheduled post when a time is given", async () => {
+    respond({});
+    await createContentPost({ ...draft, scheduledAt: "2027-01-04T09:00:00+07:00" });
+    expect(chain.insert.mock.calls[0][0]).toMatchObject({
+      scheduled_at: "2027-01-04T09:00:00+07:00",
+      status: "scheduled",
     });
   });
 
@@ -264,5 +276,45 @@ describe("suggestHeadline", () => {
       },
     });
     expect(res.headline[0].text).toBe("Anggun");
+  });
+});
+
+describe("generateCalendar", () => {
+  it("writes a caption and a scheduled post for each date, and keeps going after a failure", async () => {
+    respond({ data: [{ kode: "D-01", image: "a.jpg" }] });
+    supabase.functions.invoke
+      .mockResolvedValueOnce({ data: { data: { caption: "Satu", hashtags: [] } }, error: null })
+      .mockResolvedValueOnce({ data: null, error: new Error("x") })
+      .mockResolvedValue({ data: { data: { caption: "Lagi", hashtags: ["#d"] } }, error: null });
+    const progress = [];
+    const res = await generateCalendar({ month: "2027-02", postsPerWeek: 1 }, (p) =>
+      progress.push(p),
+    );
+    expect(chain.not).toHaveBeenCalledWith("image", "is", null);
+    expect(res.created).toBe(3);
+    expect(res.failed).toEqual([
+      {
+        productKode: "D-01",
+        scheduledAt: "2027-02-10T09:00:00+07:00",
+        error: "Gagal membuat caption AI. Coba lagi sebentar lagi.",
+      },
+    ]);
+    expect(progress[0]).toEqual({ done: 0, total: 4 });
+    expect(progress.at(-1)).toEqual({ done: 4, total: 4 });
+    expect(chain.insert.mock.calls[0][0]).toMatchObject({
+      product_kode: "D-01",
+      image_urls: ["a.jpg"],
+      theme: "brand_awareness",
+      caption: "Satu",
+      status: "scheduled",
+      scheduled_at: "2027-02-03T09:00:00+07:00",
+    });
+  });
+
+  it("stops when no product has a photo", async () => {
+    respond({ data: [] });
+    await expect(generateCalendar({ month: "2027-02", postsPerWeek: 3 })).rejects.toThrow(
+      "Belum ada produk",
+    );
   });
 });

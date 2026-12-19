@@ -4,12 +4,14 @@ import {
   createPoster,
   deleteContentPost,
   fetchContentPosts,
+  generateCalendar,
   generateCaption,
   scheduleContentPost,
   searchProducts,
   suggestHeadline,
   updateContentPost,
 } from "./api";
+import type { CalendarProgress } from "./schema";
 
 export const contentKeys = {
   all: ["content-posts"] as const,
@@ -57,4 +59,16 @@ export function useCreatePosterMutation() {
 
 export function useSuggestHeadlineMutation() {
   return useMutation({ mutationFn: suggestHeadline });
+}
+
+export function useGenerateCalendarMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      month: string;
+      postsPerWeek: number;
+      onProgress: (progress: CalendarProgress) => void;
+    }) => generateCalendar(input, input.onProgress),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: contentKeys.all }),
+  });
 }

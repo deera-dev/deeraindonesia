@@ -1,14 +1,17 @@
+import { useState } from "react";
 import {
   useContentPostsQuery,
   useCreateContentPostMutation,
   useCreatePosterMutation,
   useDeleteContentPostMutation,
+  useGenerateCalendarMutation,
   useGenerateCaptionMutation,
   useProductSearchQuery,
   useScheduleContentPostMutation,
   useSuggestHeadlineMutation,
   useUpdateContentPostMutation,
 } from "./queries";
+import type { CalendarProgress, CalendarResult } from "./schema";
 
 export function useContentPosts(search: string, page: number) {
   const { data, isLoading, error } = useContentPostsQuery(search, page);
@@ -43,6 +46,16 @@ export function useProductSearch(search: string) {
   return { products: data ?? [], loading: isLoading, error };
 }
 
+export function useContentCalendar() {
+  const m = useGenerateCalendarMutation();
+  const [progress, setProgress] = useState<CalendarProgress | null>(null);
+  async function run(month: string, postsPerWeek: number): Promise<CalendarResult> {
+    setProgress(null);
+    return m.mutateAsync({ month, postsPerWeek, onProgress: setProgress });
+  }
+  return { run, running: m.isPending, progress };
+}
+
 export function useSuggestHeadline() {
   const m = useSuggestHeadlineMutation();
   return { suggest: m.mutateAsync, suggesting: m.isPending };
@@ -54,6 +67,7 @@ export function useCreatePoster() {
 }
 
 export type {
+  CalendarResult,
   ContentPost,
   ContentType,
   PhotoOption,
@@ -63,6 +77,7 @@ export type {
 export {
   buildPosterRequest,
   CONTENT_TYPE_LABELS,
+  calendarDates,
   captionForCopy,
   DEFAULT_NEW_THEME,
   emptyPosterLines,
@@ -71,6 +86,8 @@ export {
   linesFromSuggestion,
   MAX_PHOTOS,
   MAX_POSTER_LINES,
+  nextMonthValue,
+  POSTS_PER_WEEK_OPTIONS,
   parseHashtags,
   photoOptionsForProduct,
   photosForContentType,

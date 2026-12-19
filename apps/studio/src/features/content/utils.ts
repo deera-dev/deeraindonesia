@@ -1,4 +1,6 @@
 import type {
+  CalendarItem,
+  CalendarProduct,
   ContentPost,
   ContentStatus,
   ContentType,
@@ -148,4 +150,59 @@ export function buildPosterRequest(input: {
     colors: input.colors,
     bottomCaption: input.bottomCaption.trim() || undefined,
   };
+}
+
+export const CALENDAR_PRODUCT_LIMIT = 30;
+export const POSTS_PER_WEEK_OPTIONS = [1, 2, 3, 4, 5];
+const WEEKDAY_PATTERN: Record<number, number[]> = {
+  1: [2],
+  2: [1, 4],
+  3: [0, 2, 4],
+  4: [0, 1, 3, 4],
+  5: [0, 1, 2, 3, 4],
+};
+const THEME_ROTATION = [
+  "brand_awareness",
+  "tips_styling",
+  "produk_highlight",
+  "brand_story",
+  "brand_awareness",
+  "promo",
+];
+const pad = (n: number) => String(n).padStart(2, "0");
+
+export function calendarDates(month: string, postsPerWeek: number): string[] {
+  const match = /^(\d{4})-(\d{2})$/.exec(month);
+  if (!match) return [];
+  const year = Number(match[1]);
+  const monthIndex = Number(match[2]);
+  const pattern = WEEKDAY_PATTERN[postsPerWeek] ?? WEEKDAY_PATTERN[3] ?? [];
+  const lastDay = new Date(Date.UTC(year, monthIndex, 0)).getUTCDate();
+  const dates: string[] = [];
+  for (let day = 1; day <= lastDay; day++) {
+    const weekday = new Date(Date.UTC(year, monthIndex - 1, day)).getUTCDay();
+    const mondayIndexed = weekday === 0 ? 6 : weekday - 1;
+    if (pattern.includes(mondayIndexed)) {
+      dates.push(`${year}-${pad(monthIndex)}-${pad(day)}T09:00:00+07:00`);
+    }
+  }
+  return dates;
+}
+
+export function planCalendar(dates: string[], products: CalendarProduct[]): CalendarItem[] {
+  if (products.length === 0) return [];
+  return dates.map((scheduledAt, i) => {
+    const product = products[i % products.length] as CalendarProduct;
+    return {
+      productKode: product.kode,
+      imageUrl: product.image,
+      theme: THEME_ROTATION[i % THEME_ROTATION.length] as string,
+      scheduledAt,
+    };
+  });
+}
+
+export function nextMonthValue(now: Date = new Date()): string {
+  const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  return `${next.getFullYear()}-${pad(next.getMonth() + 1)}`;
 }
