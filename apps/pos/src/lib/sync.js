@@ -95,8 +95,58 @@ export function waitForPendingInsert(localSaleId) {
   return _inFlightInserts.get(localSaleId) ?? Promise.resolve();
 }
 
+const SALE_COLUMNS = [
+  "date",
+  "created_at",
+  "type",
+  "location",
+  "buyer_name",
+  "buyer_hp",
+  "pelanggan_id",
+  "items",
+  "discount",
+  "total",
+  "stok_adjustments",
+  "edit_history",
+  "created_by_email",
+  "created_by_name",
+  "client_ref",
+];
+
+// Baris lokal punya kolom yang tidak ada di tabel sales (status, error_msg,
+// supabase_id, dst). Mengirimnya bikin PostgREST menolak (PGRST204).
+export function toSalePayload(sale) {
+  const payload = {};
+  for (const col of SALE_COLUMNS) {
+    if (sale[col] !== undefined) payload[col] = sale[col];
+  }
+  return payload;
+}
+
+// Index unik client_ref bersifat parsial (WHERE client_ref IS NOT NULL), jadi
+// upsert onConflict ditolak Postgres (42P10). Pakai insert biasa: duplikat
+// client_ref ditolak dgn 23505, lalu ambil id baris yang sudah ada.
+export async function insertSaleIdempotent(sale) {
+  const payload = toSalePayload(sale);
+  const { data, error } = await supabase.from("sales").insert(payload).select("id").single();
+  if (!error) return { id: data?.id ?? null, isNew: true };
+  if (error.code !== "23505" || !payload.client_ref) throw error;
+
+  const { data: existing, error: selectError } = await supabase
+    .from("sales")
+    .select("id")
+    .eq("client_ref", payload.client_ref)
+    .maybeSingle();
+  if (selectError) throw selectError;
+  if (!existing) throw error;
+  return { id: existing.id, isNew: false };
+}
+
+// "error" hanya diretry kalau punya client_ref (aman dari dobel). Baris lama
+// tanpa client_ref tidak diretry otomatis.
 export async function flushPendingSales() {
-  const pending = await db.sales.where("status").equals("pending").toArray();
+  const candidates = await db.sales.where("status").anyOf(["pending", "error"]).toArray();
+  const pending = candidates.filter((s) => s.status === "pending" || s.client_ref);
   if (pending.length === 0) return { synced: 0, errors: 0 };
 
   let synced = 0,
@@ -104,15 +154,29 @@ export async function flushPendingSales() {
   for (const sale of pending) {
     const insertPromise = (async () => {
       try {
-        const { id: localId, status, supabase_id: _sid, ...payload } = sale;
-        const { data, error } = await supabase.from("sales").insert(payload).select("id").single();
-        if (error) throw error;
+        let supabaseId, isNew;
+        if (sale.client_ref) {
+          ({ id: supabaseId, isNew } = await insertSaleIdempotent(sale));
+        } else {
+          const { data, error } = await supabase
+            .from("sales")
+            .insert(toSalePayload(sale))
+            .select("id")
+            .single();
+          if (error) throw error;
+          supabaseId = data?.id ?? null;
+          isNew = true;
+        }
 
-        if (sale.stok_adjustments?.length > 0) {
+        if (isNew && !sale.skip_stok_remote && sale.stok_adjustments?.length > 0) {
           await applyStokToSupabase(sale.stok_adjustments);
         }
 
-        await db.sales.update(localId, { status: "synced", supabase_id: data?.id ?? null });
+        await db.sales.update(sale.id, {
+          status: "synced",
+          supabase_id: supabaseId,
+          error_msg: null,
+        });
         synced++;
       } catch (err) {
         await db.sales.update(sale.id, { status: "error", error_msg: err.message });

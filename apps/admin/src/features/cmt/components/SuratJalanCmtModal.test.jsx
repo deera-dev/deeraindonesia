@@ -91,6 +91,11 @@ describe("SuratJalanCmtModal", () => {
     expect(screen.getByText("34")).toBeInTheDocument();
   });
 
+  it("area isi surat jalan memesan tempat scrollbar supaya skala pratinjau tidak goyang", () => {
+    render(<SuratJalanCmtModal group={GROUP} onClose={vi.fn()} />);
+    expect(document.getElementById("sj-cmt-body").className).toContain("[scrollbar-gutter:stable]");
+  });
+
   it("estimasi selesai ditampilkan kalau ada", () => {
     render(<SuratJalanCmtModal group={GROUP} onClose={onClose} />);
     expect(screen.getByText(/Estimasi selesai/)).toBeInTheDocument();

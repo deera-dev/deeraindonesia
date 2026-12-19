@@ -275,11 +275,13 @@ export function filterAndSortProducts<T extends ProductForFilter>(
     lokasi: string;
     sort: string;
     statusProduk?: string;
+    belumKePasar?: string;
   },
   {
     stokMap = {},
     soldQtyMap = {},
     search = "",
+    belumKePasarMap = {},
   }: {
     stokMap?: Record<
       string,
@@ -287,6 +289,7 @@ export function filterAndSortProducts<T extends ProductForFilter>(
     >;
     soldQtyMap?: Record<string, number>;
     search?: string;
+    belumKePasarMap?: Record<string, string[]>;
   } = {},
 ): T[] {
   const q = search.trim().toLowerCase();
@@ -330,6 +333,11 @@ export function filterAndSortProducts<T extends ProductForFilter>(
       !((s[filter.lokasi as keyof typeof s] ?? 0) > 0)
     ) {
       return false;
+    }
+
+    if (filter.belumKePasar && filter.belumKePasar !== "semua") {
+      const belum = belumKePasarMap[p.kode] ?? [];
+      if (!belum.includes(filter.belumKePasar)) return false;
     }
 
     if (hargaMin !== null || hargaMax !== null) {

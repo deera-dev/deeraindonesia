@@ -1,17 +1,28 @@
+import { useState } from "react";
 import {
   useAvailablePotonganMutation,
   useBatalKirimCmtJahitMutation,
   useCmtFullKirimQuery,
   useCmtJahitKirimQuery,
+  useCmtKasbonQuery,
   useCmtSetoranFullQuery,
+  useCmtVendorsQuery,
   useCreateCmtFullKirimMutation,
+  useCreateCmtKasbonMutation,
   useCreateKirimCmtJahitMutation,
   useCreateSetoranFullMutation,
   useDeleteCmtFullKirimMutation,
+  useDeleteCmtKasbonMutation,
+  useGajiCmtFinalizedQuery,
+  useSaveCmtVendorMutation,
   useSetorKirimCmtJahitMutation,
+  useTandaiCmtJahitDibayarLangsungMutation,
   useUpdateHargaUpahKirimMutation,
+  useUpdateKirimCmtJahitMutation,
   useUpdateQtyKirimCmtJahitMutation,
 } from "./queries";
+import type { CmtVendor } from "./schema";
+import { nextUpahDariVendor } from "./utils";
 
 export function useCmtJahitKirim() {
   const { data, isLoading } = useCmtJahitKirimQuery();
@@ -92,4 +103,67 @@ export function useCreateCmtFullKirim() {
 export function useDeleteCmtFullKirim() {
   const { mutateAsync } = useDeleteCmtFullKirimMutation();
   return (id: string) => mutateAsync(id);
+}
+
+export function useCmtKasbon() {
+  const { data, isLoading } = useCmtKasbonQuery();
+  return { rows: data ?? [], loading: isLoading };
+}
+
+export function useCreateCmtKasbon() {
+  const { mutateAsync, isPending } = useCreateCmtKasbonMutation();
+  return {
+    createKasbon: (params: Parameters<typeof mutateAsync>[0]) => mutateAsync(params),
+    creating: isPending,
+  };
+}
+
+export function useDeleteCmtKasbon() {
+  const { mutateAsync } = useDeleteCmtKasbonMutation();
+  return (id: string) => mutateAsync(id);
+}
+
+export function useGajiCmtFinalizedIds() {
+  const { data } = useGajiCmtFinalizedQuery();
+  return new Set(data ?? []);
+}
+
+export function useTandaiCmtJahitDibayarLangsung() {
+  const { mutateAsync, isPending } = useTandaiCmtJahitDibayarLangsungMutation();
+  return {
+    tandaiDibayar: (params: Parameters<typeof mutateAsync>[0]) => mutateAsync(params),
+    submitting: isPending,
+  };
+}
+
+export function useCmtVendors() {
+  const { data, isLoading } = useCmtVendorsQuery();
+  return { vendors: data ?? [], loading: isLoading };
+}
+
+export function useSaveCmtVendor() {
+  const { mutateAsync, isPending } = useSaveCmtVendorMutation();
+  return {
+    saveVendor: (params: Parameters<typeof mutateAsync>[0]) => mutateAsync(params),
+    saving: isPending,
+  };
+}
+
+export function useUpdateKirimCmtJahit() {
+  const { mutateAsync, isPending } = useUpdateKirimCmtJahitMutation();
+  return {
+    updateKirim: (params: Parameters<typeof mutateAsync>[0]) => mutateAsync(params),
+    saving: isPending,
+  };
+}
+
+export function useUpahVendor() {
+  const [state, setState] = useState({ hargaUpah: "", otomatis: false });
+  return {
+    hargaUpah: state.hargaUpah,
+    otomatis: state.otomatis,
+    ubahUpah: (value: string) => setState({ hargaUpah: value, otomatis: false }),
+    isiDariVendor: (vendor: CmtVendor | null | undefined) =>
+      setState((prev) => nextUpahDariVendor(prev, vendor)),
+  };
 }

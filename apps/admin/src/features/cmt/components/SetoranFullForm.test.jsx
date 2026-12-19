@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nextUpahDariVendor } from "../utils";
 
 const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
@@ -11,8 +12,21 @@ vi.mock("@deera/shared/features/products/hooks", () => ({
 }));
 
 const mockCreateSetoranFull = vi.fn();
+const mockSaveVendor = vi.fn(() => Promise.resolve());
+const mockVendors = [];
 vi.mock("../hooks", () => ({
+  useCmtVendors: () => ({ vendors: mockVendors, loading: false }),
+  useSaveCmtVendor: () => ({ saveVendor: mockSaveVendor, saving: false }),
   useCreateSetoranFull: () => ({ createSetoranFull: mockCreateSetoranFull, creating: false }),
+  useUpahVendor: () => {
+    const [state, setState] = React.useState({ hargaUpah: "", otomatis: false });
+    return {
+      hargaUpah: state.hargaUpah,
+      otomatis: state.otomatis,
+      ubahUpah: (value) => setState({ hargaUpah: value, otomatis: false }),
+      isiDariVendor: (vendor) => setState((prev) => nextUpahDariVendor(prev, vendor)),
+    };
+  },
 }));
 
 import SetoranFullForm from "./SetoranFullForm";

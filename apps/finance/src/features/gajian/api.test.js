@@ -1280,6 +1280,7 @@ describe("fetchPendingCmtSetoran", () => {
 
     expect(jahitChain.in).toHaveBeenCalledWith("status", ["setor", "selesai"]);
     expect(jahitChain.is).toHaveBeenCalledWith("gaji_cmt_id", null);
+    expect(jahitChain.eq).toHaveBeenCalledWith("dibayar_langsung", false);
     expect(fullChain.is).toHaveBeenCalledWith("gaji_cmt_id", null);
     expect(result).toEqual({ jahitRows: [{ id: "j1" }], fullRows: [{ id: "f1" }] });
   });

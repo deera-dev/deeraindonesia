@@ -638,6 +638,7 @@ export async function fetchPendingCmtSetoran(): Promise<{
       .select("*")
       .in("status", ["setor", "selesai"])
       .is("gaji_cmt_id", null)
+      .eq("dibayar_langsung", false)
       .order("created_at"),
     supabase.from("cmt_setoran_full").select("*").is("gaji_cmt_id", null).order("created_at"),
   ]);

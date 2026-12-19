@@ -4,6 +4,7 @@ import {
   applyKoreksiStok,
   deleteProductCascade,
   fetchDikirimByKode,
+  fetchKodeBelumKePasar,
   fetchProducedByKode,
   fetchProductAchievements,
   fetchProductBadgeHistory,
@@ -23,6 +24,7 @@ import type { SaveProductParams } from "./schema";
 
 export const produkKeys = {
   stokMap: ["produk", "stok-map"],
+  belumKePasar: ["produk", "belum-ke-pasar"],
   stokWarna: (kode: string) => ["produk", "stok-warna", kode],
   stokWarnaRows: (kode: string, size: string) => ["produk", "stok-warna-rows", kode, size],
   salesByKode: (kode: string) => ["produk", "sales", kode],
@@ -34,6 +36,14 @@ export const produkKeys = {
 
 export function useStokMapQuery() {
   return useQuery({ queryKey: produkKeys.stokMap, queryFn: fetchStokMap });
+}
+
+export function useKodeBelumKePasarQuery() {
+  return useQuery({
+    queryKey: produkKeys.belumKePasar,
+    queryFn: fetchKodeBelumKePasar,
+    staleTime: 60_000,
+  });
 }
 
 export function useStokWarnaByKodeQuery(kode: string, { enabled = true } = {}) {

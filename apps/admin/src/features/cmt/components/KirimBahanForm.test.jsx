@@ -6,7 +6,11 @@ const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
 
 const mockCreateKirimBahan = vi.fn();
+const mockSaveVendor = vi.fn(() => Promise.resolve());
+const mockVendors = [];
 vi.mock("../hooks", () => ({
+  useCmtVendors: () => ({ vendors: mockVendors, loading: false }),
+  useSaveCmtVendor: () => ({ saveVendor: mockSaveVendor, saving: false }),
   useCreateCmtFullKirim: () => ({ createKirimBahan: mockCreateKirimBahan, creating: false }),
 }));
 

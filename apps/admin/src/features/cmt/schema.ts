@@ -15,6 +15,10 @@ export interface CmtJahitKirimRow {
   status: "dikirim" | "setor" | "selesai" | "batal";
   catatan: string | null;
   created_at: string;
+  gaji_cmt_id?: string | null;
+  dibayar_langsung?: boolean | null;
+  dibayar_langsung_at?: string | null;
+  dibayar_langsung_jumlah?: number | null;
 }
 
 export interface JahitCardAvailable {
@@ -82,11 +86,46 @@ export interface KirimGroup {
   status: "dikirim" | "setor" | "selesai" | "batal";
   totalQtyKirim: number;
   totalQtySetor: number;
+  gajiCmtId: string | null;
+  dibayarLangsung: boolean;
+  dibayarLangsungJumlah: number | null;
+  dibayarLangsungAt: string | null;
 }
 
-export interface KodeGroup {
+export interface KodeGroup<R = CmtJahitKirimRow> {
   kode: string;
   namaProduk: string;
-  rows: CmtJahitKirimRow[];
+  rows: R[];
   totalQty: number;
+}
+
+export interface CmtKasbonPotongan {
+  tanggal: string;
+  jumlah: number;
+  kirim_no: string;
+}
+
+export interface CmtKasbonRow {
+  id: string;
+  nama_vendor: string;
+  tanggal: string;
+  jumlah: number;
+  sisa: number;
+  status: "belum" | "lunas";
+  keterangan: string | null;
+  riwayat_potongan: CmtKasbonPotongan[] | null;
+  created_at?: string;
+}
+
+export interface TandaiDibayarTarget {
+  group: KirimGroup;
+  totalModal: number;
+  kasbonDipakai: number;
+  totalBersih: number;
+}
+
+export interface CmtVendor {
+  nama: string;
+  lokasi: string | null;
+  upahTerakhir: number | null;
 }

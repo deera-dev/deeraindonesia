@@ -675,6 +675,37 @@ describe("ProductDetailModal", () => {
     });
   });
 
+  describe("belumKePasar (badge 'Belum Pernah' di baris Stok & Penjualan)", () => {
+    it("menampilkan badge 'Belum Pernah' pada baris Cideng saat stok cideng=0 & belumKePasar berisi 'cideng'", () => {
+      renderModal({}, { stok: { gudang: 5, cideng: 0, tegalgubug: 2 }, belumKePasar: ["cideng"] });
+      const cidengRow = screen.getAllByText("Cideng")[0].closest("button");
+      expect(within(cidengRow).getByText("Belum Pernah")).toBeInTheDocument();
+    });
+
+    it("tidak menampilkan badge saat stok lokasi itu > 0 walau ada di belumKePasar", () => {
+      renderModal({}, { stok: { gudang: 5, cideng: 3, tegalgubug: 2 }, belumKePasar: ["cideng"] });
+      const cidengRow = screen.getAllByText("Cideng")[0].closest("button");
+      expect(within(cidengRow).queryByText("Belum Pernah")).toBeNull();
+    });
+
+    it("tidak menampilkan badge saat lokasi tidak ada di belumKePasar walau stok=0", () => {
+      renderModal({}, { stok: { gudang: 5, cideng: 0, tegalgubug: 2 }, belumKePasar: [] });
+      const cidengRow = screen.getAllByText("Cideng")[0].closest("button");
+      expect(within(cidengRow).queryByText("Belum Pernah")).toBeNull();
+    });
+
+    it("baris Gudang tidak dapat badge saat stok gudang=0 (belumKePasar dari backend hanya berisi cideng/tegalgubug)", () => {
+      renderModal({}, { stok: { gudang: 0, cideng: 3, tegalgubug: 2 }, belumKePasar: ["cideng"] });
+      const gudangRow = screen.getAllByText("Gudang")[0].closest("button");
+      expect(within(gudangRow).queryByText("Belum Pernah")).toBeNull();
+    });
+
+    it("default belumKePasar=[] tidak menampilkan badge apapun", () => {
+      renderModal({}, { stok: { gudang: 0, cideng: 0, tegalgubug: 0 } });
+      expect(screen.queryByText("Belum Pernah")).toBeNull();
+    });
+  });
+
   describe("Stok Sesuai Produksi", () => {
     it("bisa di-collapse via klik header", () => {
       renderModal();

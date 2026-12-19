@@ -16,6 +16,7 @@ export interface StokByLocation {
 
 export type StokMap = Record<string, StokByLocation>;
 export type SoldQtyMap = Record<string, number>;
+export type KodeBelumKePasarMap = Record<string, string[]>;
 export type ProductBadgeMap = Record<string, string>;
 
 export interface SalesBySizeEntry {

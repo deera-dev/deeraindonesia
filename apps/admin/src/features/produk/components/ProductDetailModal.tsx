@@ -133,6 +133,7 @@ function StokPenjualanRow({
   onToggle,
   emphasis = false,
   testId,
+  belumPernah = false,
 }: {
   label: string;
   stokVal: string | number;
@@ -144,6 +145,7 @@ function StokPenjualanRow({
   onToggle: () => void;
   emphasis?: boolean;
   testId?: string;
+  belumPernah?: boolean;
 }) {
   return (
     <div>
@@ -163,6 +165,14 @@ function StokPenjualanRow({
           }
         >
           {label}
+          {belumPernah && (
+            <span
+              title={`${kode} belum pernah dibawa ke ${label}`}
+              className="ml-1.5 inline-block align-middle text-[9px] font-semibold uppercase tracking-wide text-amber-600 bg-amber-50 dark:bg-amber-950 px-1 py-0.5 rounded"
+            >
+              Belum Pernah
+            </span>
+          )}
         </span>
         <span
           title={stokTitle}
@@ -210,6 +220,7 @@ function StokPenjualanSection({
   isHabis,
   isBelumDiisi,
   total,
+  belumKePasar = [],
 }: {
   stok: DetailStok;
   sales: LocationSalesSummary;
@@ -218,6 +229,7 @@ function StokPenjualanSection({
   isHabis: boolean;
   isBelumDiisi: boolean;
   total: number;
+  belumKePasar?: string[];
 }) {
   const [openLoc, setOpenLoc] = useState<string | null>(null);
   function toggleLoc(key: string) {
@@ -292,6 +304,10 @@ function StokPenjualanSection({
               location={key}
               isOpen={openLoc === key}
               onToggle={() => toggleLoc(key)}
+              belumPernah={
+                ((stok as unknown as Record<string, number | undefined>)[key] ?? 0) === 0 &&
+                belumKePasar.includes(key)
+              }
             />
           ))}
           <StokPenjualanRow
@@ -415,6 +431,7 @@ export interface ProductDetailModalProps {
   product: DetailProduct;
   stok?: DetailStok;
   hasStok?: boolean;
+  belumKePasar?: string[];
   badge?: string | null;
   keepQty?: number;
   onClose: () => void;
@@ -427,6 +444,7 @@ export default function ProductDetailModal({
   product: p,
   stok = EMPTY_STOK,
   hasStok = true,
+  belumKePasar = [],
   badge = null,
   keepQty = 0,
   onClose,
@@ -723,6 +741,7 @@ export default function ProductDetailModal({
             isHabis={isHabis}
             isBelumDiisi={isBelumDiisi}
             total={total}
+            belumKePasar={belumKePasar}
           />
 
           <AccordionSection title="Stok Sesuai Produksi">

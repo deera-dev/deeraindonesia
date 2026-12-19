@@ -130,7 +130,10 @@ export default function SuratJalanCmtModal({
             </button>
           </div>
 
-          <div id="sj-cmt-body" className="overflow-y-auto flex-1 bg-white">
+          <div
+            id="sj-cmt-body"
+            className="overflow-y-auto [scrollbar-gutter:stable] flex-1 bg-white"
+          >
             <ScaleToFitPreview contentWidth={600}>
               <div
                 ref={contentRef}

@@ -15,6 +15,12 @@ const STATUS_PRODUK_OPTIONS = [
   { value: "semua", label: "Semua (termasuk sold out)" },
 ];
 
+const BELUM_KE_PASAR_OPTIONS = [
+  { value: "semua", label: "Semua" },
+  { value: "cideng", label: "Belum Pernah ke Cideng" },
+  { value: "tegalgubug", label: "Belum Pernah ke Tegalgubug" },
+];
+
 const SORT_OPTIONS = [
   { value: "terbaru", label: "Tanggal: Terbaru" },
   { value: "terlama", label: "Tanggal: Terlama" },
@@ -147,6 +153,24 @@ export default function ProductFilterModal({
               {LOCATIONS.map((loc: string) => (
                 <option key={loc} value={loc}>
                   Ada di {(LOCATION_LABELS as Record<string, string>)[loc] ?? loc}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="filter-belum-ke-pasar" className={labelCls}>
+              Belum Pernah Ke Pasar
+            </label>
+            <select
+              id="filter-belum-ke-pasar"
+              value={draft.belumKePasar}
+              onChange={(e) => onChange({ belumKePasar: e.target.value })}
+              className={selectCls}
+            >
+              {BELUM_KE_PASAR_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
                 </option>
               ))}
             </select>

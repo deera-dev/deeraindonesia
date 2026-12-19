@@ -89,6 +89,7 @@ const DEFAULT_FILTER = {
   hargaMax: "",
   hppMin: "",
   hppMax: "",
+  belumKePasar: "semua",
   sort: "terbaru",
 };
 
@@ -105,6 +106,7 @@ const useStokMapMock = vi.fn();
 let badgesMock = {};
 vi.mock("../hooks", () => ({
   useStokMap: (...a) => useStokMapMock(...a),
+  useKodeBelumKePasar: () => ({}),
   useSoldQtyMap: () => ({}),
   useProductBadges: () => badgesMock,
   useDeleteProductCascade: () => deleteProductCascadeMock,

@@ -3,6 +3,7 @@ import { uploadMedia } from "@deera/shared/lib/mediaUpload";
 import { supabase } from "@deera/shared/lib/supabase";
 import { logHistory } from "../history/api";
 import {
+  type KodeBelumKePasarMap,
   type ProducedByKodeMap,
   type ProductAchievementRow,
   type ProductBadgeHistoryRow,
@@ -27,6 +28,12 @@ export async function fetchStokMap(): Promise<StokMap> {
 
 export async function fetchSoldQtyMap(): Promise<SoldQtyMap> {
   const { data, error } = await supabase.rpc("get_product_sold_qty");
+  if (error || !data) return {};
+  return data;
+}
+
+export async function fetchKodeBelumKePasar(): Promise<KodeBelumKePasarMap> {
+  const { data, error } = await supabase.rpc("get_kode_belum_ke_pasar");
   if (error || !data) return {};
   return data;
 }

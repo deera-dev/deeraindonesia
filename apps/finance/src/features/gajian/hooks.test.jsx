@@ -2,6 +2,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  JAM_3_PAGI_WIB_SABTU,
+  restoreClock,
+  setWibClock,
+} from "../../../../../test/helpers/wibClock";
 
 const mockFinalizeMutateAsync = vi.fn();
 const mockSyncJahitCardsMutateAsync = vi.fn();
@@ -532,5 +537,38 @@ describe("useRingkasanValues (total & isian tab Tambahan/Ringkasan)", () => {
     expect(result.current.totalGaji).toBe(777);
     expect(result.current.totalRequest).toBe(999);
     expect(result.current.shareKasbonDeds).toEqual([{ nama: "A", jumlah: 1 }]);
+  });
+});
+
+describe("useFinalizeGajian — tanggal pencatatan lokal (WIB)", () => {
+  const gajian = { id: "g1", tanggal_sabtu: "2026-12-12" };
+
+  beforeEach(() => {
+    mockApplyKasbonDeduction.mockClear();
+    mockSavePettycash.mockClear();
+    mockSyncJahitCardsMutateAsync.mockResolvedValue({ updatedCards: 0, kodeSynced: [] });
+    setWibClock(JAM_3_PAGI_WIB_SABTU);
+  });
+  afterEach(() => restoreClock());
+
+  it("jam 03.00 WIB potongan kasbon & isi petty cash bertanggal hari ini", async () => {
+    const { result } = renderHook(() => useFinalizeGajian(), { wrapper: w() });
+    const kasbon = [{ id: "kb1" }];
+    await result.current(gajian, {
+      totals: {},
+      pettycash: 10000,
+      tambahan: [],
+      kasbon,
+      kasbonDeductions: [{ kasbon_id: "kb1", jumlah: 50000 }],
+      totalRequest: 60000,
+    });
+    expect(mockApplyKasbonDeduction).toHaveBeenCalledWith(
+      kasbon[0],
+      expect.objectContaining({ tanggal: "2026-12-12" }),
+    );
+    expect(mockSavePettycash).toHaveBeenCalledWith(
+      expect.objectContaining({ tanggal: "2026-12-12" }),
+      null,
+    );
   });
 });

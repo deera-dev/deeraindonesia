@@ -84,3 +84,11 @@ Dokumen keputusan final yang menggantikan/menuntaskan draft rencana sebelumnya.
 |---|---|
 | [migration-plan.md](decisions/migration-plan.md) | Migration Plan FINAL — hasil review adversarial atas `migration-roadmap.md`, menggantikan prioritas & desain di dalamnya. |
 | [stack-rewrite-2026.md](decisions/stack-rewrite-2026.md) | **Baca ini dulu kalau melanjutkan rewrite stack (TS/TanStack/Zod/Edge Functions/Aurum/+app Studio)** — status tiap milestone, aturan kerja tetap, keputusan final yang jangan dibahas ulang, dan daftar risiko yang belum beres. |
+
+## operations/
+
+Panduan operasional — hal yang dijalankan rutin untuk menjaga sistem production.
+
+| Dokumen | Ringkasan |
+|---|---|
+| [backup-database.md](operations/backup-database.md) | Backup database harian lewat GitHub Actions (terenkripsi), setup secret, dan cara restore. |

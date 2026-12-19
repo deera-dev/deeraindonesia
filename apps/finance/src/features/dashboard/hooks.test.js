@@ -1,5 +1,10 @@
 import { renderHook } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  JAM_3_PAGI_WIB_1_JANUARI,
+  restoreClock,
+  setWibClock,
+} from "../../../../../test/helpers/wibClock";
 
 vi.mock("../gajian", () => ({
   useGajianList: vi.fn(() => ({
@@ -37,6 +42,7 @@ vi.mock("../pettycash", () => ({
 }));
 
 import { useKasbonList } from "../kasbon";
+import { usePettycashAll } from "../pettycash";
 import { useDashboardStats } from "./hooks";
 
 describe("useDashboardStats", () => {
@@ -85,5 +91,23 @@ describe("useDashboardStats", () => {
     const { result } = renderHook(() => useDashboardStats());
     expect(result.current.totalSisaKasbon).toBe(0);
     expect(result.current.kasbonCount).toBe(1);
+  });
+});
+
+describe("useDashboardStats — bulan ini lokal (WIB)", () => {
+  beforeAll(() => setWibClock(JAM_3_PAGI_WIB_1_JANUARI));
+  afterAll(() => restoreClock());
+
+  it("tanggal 1 jam 03.00 WIB menghitung bulan ini, bukan bulan lalu", () => {
+    usePettycashAll.mockReturnValueOnce({
+      saldo: 0,
+      rows: [
+        { tanggal: "2027-01-01", jenis: "isi", jumlah: 70000 },
+        { tanggal: "2026-12-31", jenis: "isi", jumlah: 900000 },
+      ],
+      loading: false,
+    });
+    const { result } = renderHook(() => useDashboardStats());
+    expect(result.current.pettycashMasuk).toBe(70000);
   });
 });

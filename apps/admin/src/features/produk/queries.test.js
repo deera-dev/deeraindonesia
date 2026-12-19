@@ -4,6 +4,7 @@ import { createTestQueryClient } from "../../../../../test/helpers/queryClient";
 import { createQueryWrapper } from "../../../../../test/helpers/renderWithProviders";
 
 const fetchStokMap = vi.fn();
+const fetchKodeBelumKePasar = vi.fn();
 const fetchStokWarnaByKode = vi.fn();
 const fetchStokWarnaRows = vi.fn();
 const applyKoreksiStok = vi.fn();
@@ -15,6 +16,7 @@ const deleteProductCascade = vi.fn();
 const toggleProductDiscontinued = vi.fn();
 vi.mock("./api", () => ({
   fetchStokMap: (...args) => fetchStokMap(...args),
+  fetchKodeBelumKePasar: (...args) => fetchKodeBelumKePasar(...args),
   fetchStokWarnaByKode: (...args) => fetchStokWarnaByKode(...args),
   fetchStokWarnaRows: (...args) => fetchStokWarnaRows(...args),
   applyKoreksiStok: (...args) => applyKoreksiStok(...args),
@@ -34,6 +36,7 @@ vi.mock("@deera/shared/features/products/hooks", () => ({
 const {
   produkKeys,
   useStokMapQuery,
+  useKodeBelumKePasarQuery,
   useStokWarnaByKodeQuery,
   useStokWarnaRowsQuery,
   useProducedByKodeQuery,
@@ -47,6 +50,7 @@ const {
 
 beforeEach(() => {
   fetchStokMap.mockReset();
+  fetchKodeBelumKePasar.mockReset();
   fetchStokWarnaByKode.mockReset();
   fetchStokWarnaRows.mockReset();
   applyKoreksiStok.mockReset();
@@ -69,6 +73,21 @@ describe("useStokMapQuery", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toBe(data);
     expect(fetchStokMap).toHaveBeenCalled();
+  });
+});
+
+describe("useKodeBelumKePasarQuery", () => {
+  it("memanggil fetchKodeBelumKePasar dan mengembalikan data", async () => {
+    const data = { "D-108-QUE": ["cideng", "tegalgubug"] };
+    fetchKodeBelumKePasar.mockResolvedValue(data);
+
+    const { result } = renderHook(() => useKodeBelumKePasarQuery(), {
+      wrapper: createQueryWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toBe(data);
+    expect(fetchKodeBelumKePasar).toHaveBeenCalled();
   });
 });
 

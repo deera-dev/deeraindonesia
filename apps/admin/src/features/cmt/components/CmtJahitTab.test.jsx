@@ -6,22 +6,54 @@ const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
 
 const mockUseCmtJahitKirim = vi.fn();
+const mockUseCmtKasbon = vi.fn();
+const mockUseGajiCmtFinalizedIds = vi.fn();
 const mockBatalKirim = vi.fn();
+let mockVendors = [];
 vi.mock("../hooks", () => ({
   useCmtJahitKirim: (...a) => mockUseCmtJahitKirim(...a),
+  useCmtKasbon: (...a) => mockUseCmtKasbon(...a),
+  useCmtVendors: () => ({ vendors: mockVendors, loading: false }),
+  useGajiCmtFinalizedIds: (...a) => mockUseGajiCmtFinalizedIds(...a),
   useBatalKirimCmtJahit: () => mockBatalKirim,
 }));
 
 vi.mock("./CmtJahitCard", () => ({
-  default: ({ group, onSetor, onBatal, onSuratJalan }) => (
+  default: ({
+    group,
+    onSetor,
+    onBatal,
+    onSuratJalan,
+    onInvoice,
+    onEdit,
+    lokasiVendor,
+    onTandaiDibayar,
+    kasbonOutstanding,
+    dibayar,
+  }) => (
     <div data-testid={`cmt-jahit-card-${group.kirimNo}`}>
       <span>{group.namaVendor}</span>
       <span>{group.kirimNo}</span>
+      <span data-testid={`kasbon-${group.kirimNo}`}>{kasbonOutstanding}</span>
+      <span data-testid={`dibayar-${group.kirimNo}`}>{String(dibayar)}</span>
       <button onClick={() => onSetor(group)}>Setor</button>
       <button onClick={() => onBatal(group)}>Batalkan</button>
       <button onClick={() => onSuratJalan(group)}>Surat Jalan</button>
+      <button onClick={() => onInvoice(group)}>Invoice</button>
+      <button onClick={() => onEdit(group)}>Edit {group.kirimNo}</button>
+      <span data-testid={`lokasi-${group.kirimNo}`}>{lokasiVendor ?? ""}</span>
+      <button
+        onClick={() =>
+          onTandaiDibayar({ group, totalModal: 1000, kasbonDipakai: 0, totalBersih: 1000 })
+        }
+      >
+        Tandai Dibayar {group.kirimNo}
+      </button>
     </div>
   ),
+}));
+vi.mock("./KasbonVendorSection", () => ({
+  default: () => <div data-testid="kasbon-vendor-section" />,
 }));
 vi.mock("./KirimForm", () => ({
   default: ({ onClose }) => (
@@ -42,6 +74,33 @@ vi.mock("./SuratJalanCmtModal", () => ({
   default: ({ group, onClose }) => (
     <div data-testid="surat-jalan-modal">
       <span>{group.kirimNo}</span>
+      <button onClick={onClose}>Close</button>
+    </div>
+  ),
+}));
+vi.mock("./EditKirimModal", () => ({
+  default: ({ group, onClose }) => (
+    <div data-testid="edit-kirim-modal">
+      <span>{group.kirimNo}</span>
+      <button onClick={onClose}>Close</button>
+    </div>
+  ),
+}));
+vi.mock("./InvoiceCmtModal", () => ({
+  default: ({ group, kasbonRows, dibayar, onClose }) => (
+    <div data-testid="invoice-modal">
+      <span>{group.kirimNo}</span>
+      <span data-testid="invoice-kasbon-rows">{kasbonRows.length}</span>
+      <span data-testid="invoice-dibayar">{String(dibayar)}</span>
+      <button onClick={onClose}>Close</button>
+    </div>
+  ),
+}));
+vi.mock("./TandaiDibayarModal", () => ({
+  default: ({ group, totalModal, onClose }) => (
+    <div data-testid="tandai-dibayar-modal">
+      <span>{group.kirimNo}</span>
+      <span>{totalModal}</span>
       <button onClick={onClose}>Close</button>
     </div>
   ),
@@ -68,7 +127,10 @@ const ROW = (o) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   mockUseCmtJahitKirim.mockReturnValue({ rows: [ROW({})], loading: false });
+  mockUseCmtKasbon.mockReturnValue({ rows: [] });
+  mockUseGajiCmtFinalizedIds.mockReturnValue(new Set());
   mockBatalKirim.mockResolvedValue(undefined);
+  mockVendors = [];
   vi.stubGlobal(
     "confirm",
     vi.fn(() => true),
@@ -139,5 +201,75 @@ describe("CmtJahitTab", () => {
     await vi.waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining("gagal jaringan")),
     );
+  });
+
+  it("selalu menampilkan KasbonVendorSection", () => {
+    render(<CmtJahitTab />);
+    expect(screen.getByTestId("kasbon-vendor-section")).toBeInTheDocument();
+  });
+
+  it("grup status dikirim/setor masuk aktif (bukan di balik Riwayat)", () => {
+    mockUseCmtJahitKirim.mockReturnValue({ rows: [ROW({ status: "dikirim" })], loading: false });
+    render(<CmtJahitTab />);
+    expect(screen.getByTestId("cmt-jahit-card-CMT-1")).toBeInTheDocument();
+    expect(screen.queryByText(/Riwayat \(Selesai & Dibatalkan\)/)).toBeNull();
+  });
+
+  it("grup status selesai/batal masuk Riwayat, tersembunyi sampai dibuka", () => {
+    mockUseCmtJahitKirim.mockReturnValue({ rows: [ROW({ status: "selesai" })], loading: false });
+    render(<CmtJahitTab />);
+    expect(screen.getByText("Tidak ada pengiriman aktif.")).toBeInTheDocument();
+    expect(screen.getByText(/Riwayat \(Selesai & Dibatalkan\) · 1/)).toBeInTheDocument();
+    expect(screen.queryByTestId("cmt-jahit-card-CMT-1")).toBeNull();
+
+    fireEvent.click(screen.getByText(/Riwayat \(Selesai & Dibatalkan\)/));
+    expect(screen.getByTestId("cmt-jahit-card-CMT-1")).toBeInTheDocument();
+  });
+
+  it("meneruskan kasbonOutstanding per vendor & dibayar ke CmtJahitCard", () => {
+    mockUseCmtKasbon.mockReturnValue({
+      rows: [{ nama_vendor: "Vendor A", sisa: 15000, status: "belum" }],
+    });
+    mockUseGajiCmtFinalizedIds.mockReturnValue(new Set());
+    render(<CmtJahitTab />);
+    expect(screen.getByTestId("kasbon-CMT-1")).toHaveTextContent("15000");
+    expect(screen.getByTestId("dibayar-CMT-1")).toHaveTextContent("false");
+  });
+
+  it("klik Tandai Dibayar dari card membuka TandaiDibayarModal, Close menutupnya", () => {
+    render(<CmtJahitTab />);
+    fireEvent.click(screen.getByText("Tandai Dibayar CMT-1"));
+    expect(screen.getByTestId("tandai-dibayar-modal")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Close"));
+    expect(screen.queryByTestId("tandai-dibayar-modal")).toBeNull();
+  });
+
+  it("klik Invoice dari card membuka InvoiceCmtModal dgn kasbon & status dibayar, Close menutupnya", () => {
+    mockUseCmtKasbon.mockReturnValue({
+      rows: [{ nama_vendor: "Vendor A", sisa: 15000, status: "belum" }],
+    });
+    render(<CmtJahitTab />);
+    fireEvent.click(screen.getByText("Invoice"));
+    expect(screen.getByTestId("invoice-modal")).toBeInTheDocument();
+    expect(screen.getByTestId("invoice-kasbon-rows")).toHaveTextContent("1");
+    expect(screen.getByTestId("invoice-dibayar")).toHaveTextContent("false");
+
+    fireEvent.click(screen.getByText("Close"));
+    expect(screen.queryByTestId("invoice-modal")).toBeNull();
+  });
+
+  it("lokasi vendor tersimpan diteruskan ke CmtJahitCard (cocok tanpa beda huruf besar/kecil)", () => {
+    mockVendors = [{ nama: "VENDOR A", lokasi: "Cideng" }];
+    render(<CmtJahitTab />);
+    expect(screen.getByTestId("lokasi-CMT-1")).toHaveTextContent("Cideng");
+  });
+
+  it("klik Edit dari card membuka EditKirimModal, Close menutupnya", () => {
+    render(<CmtJahitTab />);
+    fireEvent.click(screen.getByText("Edit CMT-1"));
+    expect(screen.getByTestId("edit-kirim-modal")).toHaveTextContent("CMT-1");
+    fireEvent.click(screen.getByText("Close"));
+    expect(screen.queryByTestId("edit-kirim-modal")).toBeNull();
   });
 });

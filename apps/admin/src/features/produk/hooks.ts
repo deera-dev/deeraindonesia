@@ -2,6 +2,7 @@ import {
   useApplyKoreksiStokMutation,
   useDeleteProductCascadeMutation,
   useDikirimByKodeQuery,
+  useKodeBelumKePasarQuery,
   useProducedByKodeQuery,
   useProductAchievementsQuery,
   useProductBadgeHistoryQuery,
@@ -17,6 +18,7 @@ import {
   useStokWarnaRowsQuery,
   useToggleProductDiscontinuedMutation,
 } from "./queries";
+import type { KodeBelumKePasarMap } from "./schema";
 import { DEFAULT_PRODUCT_FILTER, useProductFilterStore } from "./store";
 
 export { usePushNotification } from "./usePushNotification";
@@ -24,6 +26,11 @@ export { usePushNotification } from "./usePushNotification";
 export function useStokMap() {
   const { data, refetch } = useStokMapQuery();
   return { stokMap: data ?? {}, reload: refetch };
+}
+
+export function useKodeBelumKePasar(): KodeBelumKePasarMap {
+  const { data } = useKodeBelumKePasarQuery();
+  return data ?? {};
 }
 
 export function useStokWarnaByKode(kode: string, options?: { enabled?: boolean }) {

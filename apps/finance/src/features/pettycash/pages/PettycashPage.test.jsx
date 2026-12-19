@@ -1,7 +1,12 @@
 import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  JAM_3_PAGI_WIB_1_JANUARI,
+  restoreClock,
+  setWibClock,
+} from "../../../../../../test/helpers/wibClock";
 
 const mockAskConfirm = vi.hoisted(() => vi.fn());
 vi.mock("../../../shared/confirm/hooks", () => ({ useConfirm: () => mockAskConfirm }));
@@ -298,5 +303,15 @@ describe("PettycashPage — showForm onSave", () => {
     fireEvent.click(screen.getByText("+ Catat"));
     fireEvent.click(screen.getByText("Save"));
     expect(screen.queryByTestId("form")).toBeNull();
+  });
+});
+
+describe("PettycashPage — filter bulan lokal (WIB)", () => {
+  beforeEach(() => setWibClock(JAM_3_PAGI_WIB_1_JANUARI));
+  afterEach(() => restoreClock());
+
+  it("jam 03.00 WIB pakai tanggal hari ini, bukan kemarin", () => {
+    render(<PettycashPage />);
+    expect(document.querySelector('input[type="month"]').value).toBe("2027-01");
   });
 });

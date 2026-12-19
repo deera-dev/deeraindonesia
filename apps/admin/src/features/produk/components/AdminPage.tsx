@@ -16,6 +16,7 @@ import { logHistory } from "../../history/hooks";
 import { NotifBell } from "../../notifikasi";
 import {
   useDeleteProductCascade,
+  useKodeBelumKePasar,
   useProductBadges,
   useProductFilter,
   usePushNotification,
@@ -50,6 +51,7 @@ export default function AdminPage() {
   usePushNotification();
 
   const { stokMap, reload: reloadStok } = useStokMap();
+  const belumKePasarMap = useKodeBelumKePasar();
   const keepQtyMap = useKeepQtyByKode() as Record<string, number>;
   const soldQtyMap = useSoldQtyMap();
   const badges = useProductBadges();
@@ -171,8 +173,14 @@ export default function AdminPage() {
 
   const [badgeFilter, setBadgeFilter] = useState<string | null>(null);
   const sortedAll = useMemo(
-    () => filterAndSortProducts(products ?? [], appliedFilter, { stokMap, soldQtyMap, search }),
-    [products, appliedFilter, stokMap, soldQtyMap, search],
+    () =>
+      filterAndSortProducts(products ?? [], appliedFilter, {
+        stokMap,
+        soldQtyMap,
+        search,
+        belumKePasarMap,
+      }),
+    [products, appliedFilter, stokMap, soldQtyMap, search, belumKePasarMap],
   );
   const sorted = useMemo(() => {
     if (!badgeFilter) return sortedAll;
@@ -184,9 +192,14 @@ export default function AdminPage() {
   const previewCount = useMemo(
     () =>
       isModalOpen
-        ? filterAndSortProducts(products ?? [], draftFilter, { stokMap, soldQtyMap, search }).length
+        ? filterAndSortProducts(products ?? [], draftFilter, {
+            stokMap,
+            soldQtyMap,
+            search,
+            belumKePasarMap,
+          }).length
         : 0,
-    [isModalOpen, products, draftFilter, stokMap, soldQtyMap, search],
+    [isModalOpen, products, draftFilter, stokMap, soldQtyMap, search, belumKePasarMap],
   );
 
   return (
@@ -397,6 +410,7 @@ export default function AdminPage() {
                   product={p}
                   stok={stokMap[p.kode] ?? EMPTY_STOK}
                   hasStok={Object.prototype.hasOwnProperty.call(stokMap, p.kode)}
+                  belumKePasar={belumKePasarMap[p.kode] ?? []}
                   badge={badges[p.kode] ?? null}
                   keepQty={keepQtyMap[p.kode] ?? 0}
                   onTap={() => setDetailProduct(p)}
@@ -477,6 +491,7 @@ export default function AdminPage() {
           product={detailProduct}
           stok={stokMap[detailProduct.kode] ?? EMPTY_STOK}
           hasStok={Object.prototype.hasOwnProperty.call(stokMap, detailProduct.kode)}
+          belumKePasar={belumKePasarMap[detailProduct.kode] ?? []}
           badge={badges[detailProduct.kode] ?? null}
           keepQty={keepQtyMap[detailProduct.kode] ?? 0}
           onClose={() => setDetailProduct(null)}

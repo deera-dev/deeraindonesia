@@ -20,6 +20,7 @@ vi.mock("../history/api", () => ({
 
 const {
   fetchStokMap,
+  fetchKodeBelumKePasar,
   fetchStokWarnaByKode,
   fetchStokWarnaRows,
   applyKoreksiStok,
@@ -84,6 +85,38 @@ describe("fetchStokMap", () => {
     expect(map.A.tegalgubug).toBe(3);
     expect(map.A.sizes.Midi).toEqual({ gudang: 5, cideng: 3, tegalgubug: 2 });
     expect(map.A.sizes.Gamis).toEqual({ gudang: 1, cideng: 1, tegalgubug: 1 });
+  });
+});
+
+describe("fetchKodeBelumKePasar", () => {
+  it("memanggil rpc('get_kode_belum_ke_pasar') tanpa parameter", async () => {
+    supabaseMock.rpc.mockResolvedValueOnce({ data: {}, error: null });
+
+    await fetchKodeBelumKePasar();
+
+    expect(supabaseMock.rpc).toHaveBeenCalledWith("get_kode_belum_ke_pasar");
+  });
+
+  it("mengembalikan {} saat supabase mengembalikan error", async () => {
+    supabaseMock.rpc.mockResolvedValueOnce({ data: null, error: new Error("boom") });
+    expect(await fetchKodeBelumKePasar()).toEqual({});
+  });
+
+  it("mengembalikan {} saat data null (tanpa error)", async () => {
+    supabaseMock.rpc.mockResolvedValueOnce({ data: null, error: null });
+    expect(await fetchKodeBelumKePasar()).toEqual({});
+  });
+
+  it("meneruskan hasil map dari RPC apa adanya (kode -> lokasi belum pernah)", async () => {
+    const rpcResult = {
+      "D-108-QUE": ["cideng", "tegalgubug"],
+      "D-084-PRS": ["tegalgubug"],
+    };
+    supabaseMock.rpc.mockResolvedValueOnce({ data: rpcResult, error: null });
+
+    const map = await fetchKodeBelumKePasar();
+
+    expect(map).toEqual(rpcResult);
   });
 });
 
