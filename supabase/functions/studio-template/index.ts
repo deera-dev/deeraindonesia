@@ -3,6 +3,7 @@ import { createActionHandler } from "../_shared/actions.ts";
 import { type CloudinaryConfig, storeGeneratedImage } from "../studio-ai-image/storage.ts";
 import { loadTemplateAssets, type TemplateAssets, toBase64 } from "./assets.ts";
 import { buildCollage, COLLAGE_WIDTH, collageHeight, parseCollageRequest } from "./collage.ts";
+import { sizedForTemplate } from "./images.ts";
 import { buildPoster, POSTER_HEIGHT, POSTER_WIDTH, parsePosterRequest } from "./poster.ts";
 import { renderPng } from "./render.ts";
 
@@ -64,8 +65,8 @@ async function collage(supabase: SupabaseClient, raw: unknown) {
     return gen.output_image_url as string;
   };
   const input = {
-    leftUrl: urlOf(request.leftGenerationId),
-    rightUrl: urlOf(request.rightGenerationId),
+    leftUrl: sizedForTemplate(urlOf(request.leftGenerationId), 800),
+    rightUrl: sizedForTemplate(urlOf(request.rightGenerationId), 800),
     kode: request.kode,
     size: request.size,
     showInfo: request.showInfo,
@@ -119,7 +120,10 @@ async function poster(supabase: SupabaseClient, raw: unknown) {
   let png: Uint8Array;
   try {
     png = await renderPng(
-      buildPoster(request, assets.logoDataUri),
+      buildPoster(
+        { ...request, photoUrl: sizedForTemplate(request.photoUrl, POSTER_WIDTH) },
+        assets.logoDataUri,
+      ),
       POSTER_WIDTH,
       POSTER_HEIGHT,
       assets.fonts,
