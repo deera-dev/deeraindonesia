@@ -165,6 +165,8 @@ Dicek dari kode, belum dicoba langsung oleh kasir/staff.
   `FinanceSidebar` (desktop) memakai daftar menu yang sama.
 - **Aksesibilitas (prinsip 6)**: belum memakai token Aurum yang sudah dicek
   kontrasnya; ikut beres saat pindah ke Aurum.
-- **Kecepatan (prinsip 5)**: build masih satu file JS besar (peringatan
-  chunk > 500 KB). Bisa dipecah per halaman setelah Router, tanpa mengubah
-  tampilan.
+- **Kecepatan (prinsip 5)**: 🟡 halaman sekarang dimuat per halaman
+  (`lazyRouteComponent`, pola sama dengan Admin). File JS awal turun dari
+  928 KB (272 KB gzip) jadi 599 KB (178 KB gzip). Masih di atas batas
+  peringatan 500 KB karena berisi React, Supabase, Router dan Query; belum
+  ada app lain yang memecah library ini.

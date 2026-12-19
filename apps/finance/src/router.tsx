@@ -2,17 +2,12 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Navigate,
   Outlet,
 } from "@tanstack/react-router";
 import type { ComponentType } from "react";
 import { LoginPage } from "./features/auth";
-import { DashboardPage } from "./features/dashboard";
-import { GajianDetailPage, GajianListPage } from "./features/gajian";
-import { KaryawanPage } from "./features/karyawan";
-import { KasbonPage } from "./features/kasbon";
-import { PengaturanPage } from "./features/pengaturan";
-import { PettycashPage } from "./features/pettycash";
 import ProtectedRoute from "./shared/components/ProtectedRoute";
 
 function protectedPage(Page: ComponentType) {
@@ -39,43 +34,51 @@ const loginRoute = createRoute({
 const dashboardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  component: protectedPage(DashboardPage),
+  component: protectedPage(
+    lazyRouteComponent(() => import("./features/dashboard"), "DashboardPage"),
+  ),
 });
 
 const karyawanRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/karyawan",
-  component: protectedPage(KaryawanPage),
+  component: protectedPage(lazyRouteComponent(() => import("./features/karyawan"), "KaryawanPage")),
 });
 
 const gajianListRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/gajian",
-  component: protectedPage(GajianListPage),
+  component: protectedPage(lazyRouteComponent(() => import("./features/gajian"), "GajianListPage")),
 });
 
 const gajianDetailRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/gajian/$id",
-  component: protectedPage(GajianDetailPage),
+  component: protectedPage(
+    lazyRouteComponent(() => import("./features/gajian"), "GajianDetailPage"),
+  ),
 });
 
 const kasbonRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/kasbon",
-  component: protectedPage(KasbonPage),
+  component: protectedPage(lazyRouteComponent(() => import("./features/kasbon"), "KasbonPage")),
 });
 
 const pettycashRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/pettycash",
-  component: protectedPage(PettycashPage),
+  component: protectedPage(
+    lazyRouteComponent(() => import("./features/pettycash"), "PettycashPage"),
+  ),
 });
 
 const pengaturanRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/pengaturan",
-  component: protectedPage(PengaturanPage),
+  component: protectedPage(
+    lazyRouteComponent(() => import("./features/pengaturan"), "PengaturanPage"),
+  ),
 });
 
 const routeTree = rootRoute.addChildren([
