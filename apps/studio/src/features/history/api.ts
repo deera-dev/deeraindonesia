@@ -104,6 +104,7 @@ export function regenerateGeneration(input: {
   generationId: string;
   note?: string;
   referenceImageUrls: string[];
+  lockGarment?: boolean;
 }): Promise<StartedSet> {
   return invokeAction(
     "studio-ai-image",

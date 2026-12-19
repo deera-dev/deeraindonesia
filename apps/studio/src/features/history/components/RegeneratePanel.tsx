@@ -28,6 +28,8 @@ export function RegeneratePanel({
 }) {
   const [note, setNote] = useState("");
   const [refs, setRefs] = useState<(string | null)[]>(SLOTS.map(() => null));
+  const [lock, setLock] = useState(false);
+  const canLock = !!gen.output_image_url && !!note.trim();
   const { regenerate, regenerating } = useRegenerate();
   const navigate = useNavigate();
   const label = generationLabel(gen);
@@ -37,7 +39,7 @@ export function RegeneratePanel({
   async function handleSubmit() {
     const ok = await confirmDialog({
       title: `Generate ulang ${label}?`,
-      description: regenerateConfirmText(gen, note),
+      description: regenerateConfirmText(gen, note, canLock && lock),
       confirmLabel: "Ya, generate ulang",
     });
     if (!ok) return;
@@ -46,6 +48,7 @@ export function RegeneratePanel({
         generationId: gen.id,
         note: note.trim() || undefined,
         referenceImageUrls,
+        lockGarment: canLock && lock,
       });
       toast.success("Foto sedang dibuat ulang. Progresnya bisa dilihat di sini.");
       navigate({ to: "/generate", search: { set: setId } });
@@ -80,6 +83,24 @@ export function RegeneratePanel({
         Kalau kosong, AI membuat ulang dengan hasil acak yang baru. {note.length}/
         {MAX_CORRECTION_NOTE}
       </FieldHint>
+      {gen.output_image_url && (
+        <label className="mt-2 flex items-start gap-2 text-sm text-text">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={lock}
+            disabled={!note.trim()}
+            onChange={(e) => setLock(e.target.checked)}
+          />
+          <span>
+            Kunci produk
+            <span className="block text-xs text-text-muted">
+              Foto yang sekarang dipakai sebagai dasar, AI cuma memperbaiki yang ditulis di catatan.
+              Butuh catatan perbaikan.
+            </span>
+          </span>
+        </label>
+      )}
       <p className="mt-3 mb-1 text-sm text-text">Foto referensi (opsional, maks {SLOTS.length})</p>
       <div className="mb-3 flex flex-wrap gap-3">
         {SLOTS.map((i) => (

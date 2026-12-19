@@ -53,6 +53,7 @@ describe("RegeneratePanel", () => {
       generationId: "g1",
       note: undefined,
       referenceImageUrls: [],
+      lockGarment: false,
     });
     expect(mockNavigate).toHaveBeenCalledWith({ to: "/generate", search: { set: "s1" } });
     expect(mockToast.success).toHaveBeenCalled();
@@ -73,7 +74,30 @@ describe("RegeneratePanel", () => {
       generationId: "g1",
       note: "kerah terlalu tinggi",
       referenceImageUrls: ["https://img/ref.jpg"],
+      lockGarment: false,
     });
+  });
+
+  it("locks the product when asked, only with a note and an existing photo", async () => {
+    mockConfirm.mockResolvedValueOnce(true);
+    mockRegenerate.mockResolvedValueOnce({ generationSetId: "s1" });
+    render(
+      <RegeneratePanel
+        gen={{ ...gen, output_image_url: "https://img/old.png" }}
+        setId="s1"
+        onClose={vi.fn()}
+      />,
+    );
+    const box = screen.getByRole("checkbox", { name: /Kunci produk/ });
+    expect(box).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Catatan perbaikan (boleh kosong)"), {
+      target: { value: "background lebih terang" },
+    });
+    fireEvent.click(box);
+    submit();
+    await waitFor(() => expect(mockRegenerate).toHaveBeenCalled());
+    expect(mockConfirm.mock.calls[0][0].description).toContain("produknya tidak diubah");
+    expect(mockRegenerate.mock.calls[0][0].lockGarment).toBe(true);
   });
 
   it("asks for a note when only references are given", () => {

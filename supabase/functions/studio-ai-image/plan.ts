@@ -151,6 +151,7 @@ export interface RegenerateRequest {
   generationId: string;
   note?: string;
   referenceImageUrls: string[];
+  lockGarment: boolean;
 }
 
 export function parseRegenerateRequest(raw: unknown): RegenerateRequest {
@@ -169,7 +170,19 @@ export function parseRegenerateRequest(raw: unknown): RegenerateRequest {
   if (refsRaw.length > 0 && !note) {
     throw new Error("Tulis catatan perbaikan supaya foto referensinya bisa dipakai.");
   }
-  return { generationId, note, referenceImageUrls: refsRaw };
+  const lockGarment = body.lockGarment === true;
+  if (lockGarment && !note) {
+    throw new Error("Tulis bagian yang perlu diperbaiki supaya produk bisa dikunci.");
+  }
+  return { generationId, note, referenceImageUrls: refsRaw, lockGarment };
+}
+
+export function refineTarget(
+  request: Pick<RegenerateRequest, "lockGarment" | "note">,
+  previousResultUrl: string | null,
+): { note: string; previousResultUrl: string } | null {
+  if (!request.lockGarment || !request.note || !previousResultUrl) return null;
+  return { note: request.note, previousResultUrl };
 }
 
 export function isPassRole(role: string): role is PassRole {

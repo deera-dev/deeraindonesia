@@ -15,6 +15,7 @@ import {
   planGenerations,
   planPoll,
   planSeriGenerations,
+  refineTarget,
   regenerateSeed,
   seedFromSetId,
   sortForDisplay,
@@ -382,6 +383,7 @@ describe("parseRegenerateRequest", () => {
       generationId: GEN,
       note: undefined,
       referenceImageUrls: [],
+      lockGarment: false,
     });
   });
 
@@ -396,7 +398,31 @@ describe("parseRegenerateRequest", () => {
       generationId: GEN,
       note: "lengan kurang panjang",
       referenceImageUrls: ["https://x/1.jpg"],
+      lockGarment: false,
     });
+  });
+
+  it("locks the product only with a note", () => {
+    expect(
+      parseRegenerateRequest({
+        generationId: GEN,
+        note: "background lebih terang",
+        lockGarment: true,
+      }).lockGarment,
+    ).toBe(true);
+    expect(() => parseRegenerateRequest({ generationId: GEN, lockGarment: true })).toThrow(
+      "supaya produk bisa dikunci",
+    );
+  });
+
+  it("refines the previous photo only when locked, noted and already made", () => {
+    expect(refineTarget({ lockGarment: true, note: "x" }, "https://img/old.png")).toEqual({
+      note: "x",
+      previousResultUrl: "https://img/old.png",
+    });
+    expect(refineTarget({ lockGarment: false, note: "x" }, "https://img/old.png")).toBeNull();
+    expect(refineTarget({ lockGarment: true, note: undefined }, "https://img/old.png")).toBeNull();
+    expect(refineTarget({ lockGarment: true, note: "x" }, null)).toBeNull();
   });
 
   it("rejects bad input with clear messages", () => {

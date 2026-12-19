@@ -20,6 +20,7 @@ import {
   planGenerations,
   planPoll,
   planSeriGenerations,
+  refineTarget,
   regenerateSeed,
   seedFromSetId,
   sortForDisplay,
@@ -27,6 +28,7 @@ import {
 } from "./plan.ts";
 import {
   buildNanoBananaRequest,
+  buildRefineRequest,
   NANO_BANANA_COST_USD,
   NANO_BANANA_ENDPOINT,
   type ProductImagesShape,
@@ -148,6 +150,22 @@ async function submitPass(
       .from("ai_generations")
       .update({ status: "failed", error_message: (err as Error).message })
       .eq("id", gen.id);
+  }
+}
+
+async function submitRefine(
+  supabase: SupabaseClient,
+  genId: string,
+  request: ReturnType<typeof buildRefineRequest>,
+): Promise<void> {
+  try {
+    const requestId = await submitFalQueue(NANO_BANANA_ENDPOINT, request, Deno.env.get("FAL_KEY"));
+    await supabase.from("ai_generations").update({ fal_request_id: requestId }).eq("id", genId);
+  } catch (err) {
+    await supabase
+      .from("ai_generations")
+      .update({ status: "failed", error_message: (err as Error).message })
+      .eq("id", genId);
   }
 }
 
@@ -419,9 +437,11 @@ async function regenerate(supabase: SupabaseClient, raw: unknown) {
     throw new Error("Set ini masih diproses. Tunggu sampai selesai, lalu generate ulang fotonya.");
   }
 
+  const previousResultUrl = gen.output_image_url;
+  const refine = refineTarget(request, previousResultUrl);
   const gens = await loadGens(supabase, setId);
-  const ctx = await loadPassContext(supabase, set, gens, [gen.pose_id ?? ""]);
-  if (!ctx) throw new Error("Foto pose utama sudah tidak ada.");
+  const ctx = refine ? null : await loadPassContext(supabase, set, gens, [gen.pose_id ?? ""]);
+  if (!refine && !ctx) throw new Error("Foto pose utama sudah tidak ada.");
 
   const { data: claimed } = await supabase
     .from("ai_generations")
@@ -437,11 +457,22 @@ async function regenerate(supabase: SupabaseClient, raw: unknown) {
   if (!claimed?.length) throw new Error("Foto ini sedang diproses. Tunggu sampai selesai.");
 
   await supabase.from("ai_generation_sets").update({ status: "processing" }).eq("id", setId);
-  await submitPass(supabase, setId, gen, ctx, {
-    note: request.note,
-    referenceImageUrls: request.referenceImageUrls,
-    previousResultUrl: gen.output_image_url ?? undefined,
-  });
+  if (refine) {
+    await submitRefine(
+      supabase,
+      gen.id,
+      buildRefineRequest(
+        { ...refine, referenceImageUrls: request.referenceImageUrls },
+        regenerateSeed(),
+      ),
+    );
+  } else if (ctx) {
+    await submitPass(supabase, setId, gen, ctx, {
+      note: request.note,
+      referenceImageUrls: request.referenceImageUrls,
+      previousResultUrl: previousResultUrl ?? undefined,
+    });
+  }
   return { generationSetId: setId };
 }
 

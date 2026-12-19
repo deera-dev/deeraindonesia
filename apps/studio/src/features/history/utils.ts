@@ -205,10 +205,17 @@ export function canRegenerate(
   return gen.status === "completed" || gen.status === "failed";
 }
 
-export function regenerateConfirmText(gen: Pick<Generation, "image_role">, note: string): string {
-  const base = note.trim()
-    ? "AI membuat ulang foto ini mengikuti catatan perbaikanmu."
-    : "AI membuat ulang foto ini dengan hasil acak yang baru.";
+export function regenerateConfirmText(
+  gen: Pick<Generation, "image_role">,
+  note: string,
+  lockGarment = false,
+): string {
+  const base =
+    lockGarment && note.trim()
+      ? "AI memperbaiki foto yang sekarang sesuai catatanmu, produknya tidak diubah."
+      : note.trim()
+        ? "AI membuat ulang foto ini mengikuti catatan perbaikanmu."
+        : "AI membuat ulang foto ini dengan hasil acak yang baru.";
   const others = gen.image_role === "utama" ? " Foto lain di set ini tidak ikut dibuat ulang." : "";
   return `${base}${others} Perkiraan biaya ${formatRp(COST_PER_PHOTO)}, dipotong dari saldo fal.ai.`;
 }
