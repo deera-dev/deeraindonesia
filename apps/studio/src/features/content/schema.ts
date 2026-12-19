@@ -187,3 +187,16 @@ export interface VideoStartRequest {
   prompt: string;
   durationPerClipSeconds: number;
 }
+
+export const instagramStatusSchema = z.object({
+  configured: z.boolean(),
+  accountMasked: z.string().nullable(),
+});
+export type InstagramStatus = z.infer<typeof instagramStatusSchema>;
+
+export const instagramPublishSchema = z.object({
+  status: z.enum(["published", "processing"]),
+  mediaId: z.string().optional(),
+  containerId: z.string().optional(),
+});
+export type InstagramPublish = z.infer<typeof instagramPublishSchema>;

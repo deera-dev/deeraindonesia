@@ -31,13 +31,16 @@ vi.mock("@deera/shared/lib/supabase", () => {
 
 import { supabase } from "@deera/shared/lib/supabase";
 import {
+  checkInstagramPublish,
   checkVideo,
   createContentPost,
   createPoster,
   deleteContentPost,
   fetchContentPosts,
+  fetchInstagramStatus,
   generateCalendar,
   generateCaption,
+  publishToInstagram,
   scheduleContentPost,
   searchProducts,
   startVideo,
@@ -439,5 +442,40 @@ describe("video", () => {
       videoUrl: "https://v.mp4",
     });
     expect(chain.insert.mock.calls[0][0].video_url).toBe("https://v.mp4");
+  });
+});
+
+describe("Instagram", () => {
+  it("reads the connection status", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { configured: false, accountMasked: null } },
+      error: null,
+    });
+    expect(await fetchInstagramStatus()).toEqual({ configured: false, accountMasked: null });
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-content-publish", {
+      body: { action: "status", input: {} },
+    });
+  });
+
+  it("publishes a post and checks a reel", async () => {
+    supabase.functions.invoke
+      .mockResolvedValueOnce({
+        data: { data: { status: "processing", containerId: "c1" } },
+        error: null,
+      })
+      .mockResolvedValueOnce({
+        data: { data: { status: "published", mediaId: "m1" } },
+        error: null,
+      });
+    expect((await publishToInstagram("p1")).containerId).toBe("c1");
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-content-publish", {
+      body: { action: "publish", input: { postId: "p1" } },
+    });
+    expect((await checkInstagramPublish({ postId: "p1", containerId: "c1" })).status).toBe(
+      "published",
+    );
+    expect(supabase.functions.invoke).toHaveBeenLastCalledWith("studio-content-publish", {
+      body: { action: "publishCheck", input: { postId: "p1", containerId: "c1" } },
+    });
   });
 });

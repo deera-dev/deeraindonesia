@@ -19,6 +19,10 @@ import {
   type HeadlineRequest,
   type HeadlineResult,
   headlineResultSchema,
+  type InstagramPublish,
+  type InstagramStatus,
+  instagramPublishSchema,
+  instagramStatusSchema,
   type NewContentPost,
   type PosterRequest,
   type PosterResult,
@@ -289,5 +293,38 @@ export function checkVideo(input: {
     input,
     videoStatusSchema,
     "Status video gagal dicek. Coba lagi.",
+  );
+}
+
+export function fetchInstagramStatus(): Promise<InstagramStatus> {
+  return invokeAction(
+    "studio-content-publish",
+    "status",
+    {},
+    instagramStatusSchema,
+    "Status Instagram gagal dicek.",
+  );
+}
+
+export function publishToInstagram(postId: string): Promise<InstagramPublish> {
+  return invokeAction(
+    "studio-content-publish",
+    "publish",
+    { postId },
+    instagramPublishSchema,
+    "Publish ke Instagram gagal. Coba lagi.",
+  );
+}
+
+export function checkInstagramPublish(input: {
+  postId: string;
+  containerId: string;
+}): Promise<InstagramPublish> {
+  return invokeAction(
+    "studio-content-publish",
+    "publishCheck",
+    input,
+    instagramPublishSchema,
+    "Status publish Reel gagal dicek. Coba lagi.",
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  useCheckInstagramPublishMutation,
   useCheckVideoMutation,
   useContentPostsQuery,
   useCreateContentPostMutation,
@@ -7,7 +8,9 @@ import {
   useDeleteContentPostMutation,
   useGenerateCalendarMutation,
   useGenerateCaptionMutation,
+  useInstagramStatusQuery,
   useProductSearchQuery,
+  usePublishToInstagramMutation,
   useScheduleContentPostMutation,
   useStartVideoMutation,
   useSuggestBottomCaptionMutation,
@@ -17,7 +20,7 @@ import {
   useUpdateContentPostMutation,
 } from "./queries";
 import type { CalendarProgress, CalendarResult, ClipJob, VideoStartRequest } from "./schema";
-import { VIDEO_POLL_MS } from "./utils";
+import { INSTAGRAM_POLL_MS, VIDEO_POLL_MS } from "./utils";
 
 export function useContentPosts(search: string, page: number) {
   const { data, isLoading, error } = useContentPostsQuery(search, page);
@@ -132,6 +135,59 @@ export function useSuggestStoryboard() {
 export function useSuggestGroupStoryboard() {
   const m = useSuggestGroupStoryboardMutation();
   return { suggestGroup: m.mutateAsync, suggestingGroup: m.isPending };
+}
+
+export function useInstagramStatus() {
+  const { data } = useInstagramStatusQuery();
+  return { connected: data?.configured === true };
+}
+
+export type InstagramPublishState =
+  | { status: "idle" }
+  | { status: "processing"; containerId: string }
+  | { status: "published" }
+  | { status: "failed"; error: string };
+
+export function useInstagramPublish(postId: string, pollMs: number = INSTAGRAM_POLL_MS) {
+  const publishMutation = usePublishToInstagramMutation();
+  const checkMutation = useCheckInstagramPublishMutation();
+  const [state, setState] = useState<InstagramPublishState>({ status: "idle" });
+  const check = useRef(checkMutation.mutateAsync);
+  check.current = checkMutation.mutateAsync;
+
+  useEffect(() => {
+    if (state.status !== "processing") return;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await check.current({ postId, containerId: state.containerId });
+        setState(res.status === "published" ? { status: "published" } : { ...state });
+      } catch (err) {
+        setState({
+          status: "failed",
+          error: err instanceof Error ? err.message : "Publish ke Instagram gagal.",
+        });
+      }
+    }, pollMs);
+    return () => clearTimeout(timer);
+  }, [state, postId, pollMs]);
+
+  async function publish() {
+    try {
+      const res = await publishMutation.mutateAsync(postId);
+      setState(
+        res.status === "processing" && res.containerId
+          ? { status: "processing", containerId: res.containerId }
+          : { status: "published" },
+      );
+    } catch (err) {
+      setState({
+        status: "failed",
+        error: err instanceof Error ? err.message : "Publish ke Instagram gagal.",
+      });
+    }
+  }
+
+  return { state, publish, publishing: publishMutation.isPending };
 }
 
 export function useCreatePoster() {

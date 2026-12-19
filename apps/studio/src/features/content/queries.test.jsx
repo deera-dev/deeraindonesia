@@ -17,6 +17,9 @@ vi.mock("./api", () => ({
   searchProducts: vi.fn(async () => []),
   suggestHeadline: vi.fn(async () => ({ headline: [{ text: "x", script: false }] })),
   suggestBottomCaption: vi.fn(async () => ({ bottomCaption: "x" })),
+  fetchInstagramStatus: vi.fn(async () => ({ configured: true, accountMasked: "...1" })),
+  publishToInstagram: vi.fn(async () => ({ status: "published", mediaId: "m1" })),
+  checkInstagramPublish: vi.fn(async () => ({ status: "processing" })),
   suggestStoryboard: vi.fn(async () => ({ scenes: [] })),
   suggestGroupStoryboard: vi.fn(async () => ({ scenes: [] })),
   startVideo: vi.fn(async () => []),
@@ -24,6 +27,7 @@ vi.mock("./api", () => ({
 }));
 
 import {
+  checkInstagramPublish,
   checkVideo,
   createContentPost,
   createPoster,
@@ -31,6 +35,7 @@ import {
   fetchContentPosts,
   generateCalendar,
   generateCaption,
+  publishToInstagram,
   searchProducts,
   startVideo,
   suggestBottomCaption,
@@ -40,6 +45,7 @@ import {
 } from "./api";
 import {
   contentKeys,
+  useCheckInstagramPublishMutation,
   useCheckVideoMutation,
   useContentPostsQuery,
   useCreateContentPostMutation,
@@ -47,7 +53,9 @@ import {
   useDeleteContentPostMutation,
   useGenerateCalendarMutation,
   useGenerateCaptionMutation,
+  useInstagramStatusQuery,
   useProductSearchQuery,
+  usePublishToInstagramMutation,
   useStartVideoMutation,
   useSuggestBottomCaptionMutation,
   useSuggestGroupStoryboardMutation,
@@ -192,5 +200,30 @@ describe("video mutations", () => {
     });
     expect(startVideo).toHaveBeenCalled();
     expect(checkVideo).toHaveBeenCalled();
+  });
+});
+
+describe("Instagram queries", () => {
+  it("reads the status", async () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useInstagramStatusQuery(), { wrapper });
+    await waitFor(() => expect(result.current.data?.configured).toBe(true));
+  });
+
+  it("refreshes the posts after a publish, but not while a reel is still processing", async () => {
+    const { qc, wrapper } = setup();
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    const pub = renderHook(() => usePublishToInstagramMutation(), { wrapper });
+    await act(async () => {
+      await pub.result.current.mutateAsync("p1");
+    });
+    expect(publishToInstagram.mock.calls[0][0]).toBe("p1");
+    expect(spy).toHaveBeenCalledTimes(1);
+    const chk = renderHook(() => useCheckInstagramPublishMutation(), { wrapper });
+    await act(async () => {
+      await chk.result.current.mutateAsync({ postId: "p1", containerId: "c1" });
+    });
+    expect(checkInstagramPublish).toHaveBeenCalled();
+    expect(spy).toHaveBeenCalledTimes(1);
   });
 });

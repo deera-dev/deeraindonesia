@@ -179,6 +179,8 @@ export function toggleGroupProduct<T extends { kode: string }>(
   return [...extras, product];
 }
 
+export const INSTAGRAM_POLL_MS = 5000;
+
 export function posterColors(product: ProductOption): string[] {
   return Object.keys(product.warna_images ?? {}).filter((w) => w.trim() && w !== "_");
 }

@@ -1,12 +1,15 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  checkInstagramPublish,
   checkVideo,
   createContentPost,
   createPoster,
   deleteContentPost,
   fetchContentPosts,
+  fetchInstagramStatus,
   generateCalendar,
   generateCaption,
+  publishToInstagram,
   scheduleContentPost,
   searchProducts,
   startVideo,
@@ -96,4 +99,34 @@ export function useStartVideoMutation() {
 
 export function useCheckVideoMutation() {
   return useMutation({ mutationFn: checkVideo });
+}
+
+export function useInstagramStatusQuery() {
+  return useQuery({
+    queryKey: ["instagram-status"] as const,
+    queryFn: fetchInstagramStatus,
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+  });
+}
+
+function refreshWhenPublished(queryClient: ReturnType<typeof useQueryClient>) {
+  return {
+    onSuccess: (result: { status: string }) => {
+      if (result.status === "published") {
+        return queryClient.invalidateQueries({ queryKey: contentKeys.all });
+      }
+    },
+    onError: () => queryClient.invalidateQueries({ queryKey: contentKeys.all }),
+  };
+}
+
+export function usePublishToInstagramMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: publishToInstagram, ...refreshWhenPublished(queryClient) });
+}
+
+export function useCheckInstagramPublishMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: checkInstagramPublish, ...refreshWhenPublished(queryClient) });
 }

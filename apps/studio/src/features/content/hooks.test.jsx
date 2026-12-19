@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 
 const mockStartVideo = vi.fn();
 const mockCheckVideo = vi.fn();
+const mockPublish = vi.fn();
+const mockCheckPublish = vi.fn();
+const mockIgStatus = vi.fn(() => ({ data: { configured: true, accountMasked: "...1234" } }));
 const mutation = (over = {}) => ({ mutateAsync: vi.fn(), isPending: false, ...over });
 vi.mock("./queries", () => ({
   useContentPostsQuery: vi.fn(() => ({
@@ -20,6 +23,9 @@ vi.mock("./queries", () => ({
   useSuggestHeadlineMutation: vi.fn(() => mutation()),
   useStartVideoMutation: vi.fn(() => ({ isPending: false, mutateAsync: mockStartVideo })),
   useCheckVideoMutation: vi.fn(() => ({ isPending: false, mutateAsync: mockCheckVideo })),
+  useInstagramStatusQuery: () => mockIgStatus(),
+  usePublishToInstagramMutation: () => ({ isPending: false, mutateAsync: mockPublish }),
+  useCheckInstagramPublishMutation: () => ({ isPending: false, mutateAsync: mockCheckPublish }),
   useGenerateCalendarMutation: vi.fn(() => ({
     isPending: false,
     mutateAsync: vi.fn(async ({ onProgress }) => {
@@ -35,6 +41,8 @@ import {
   useCreateContentPost,
   useDeleteContentPost,
   useGenerateCaption,
+  useInstagramPublish,
+  useInstagramStatus,
   useProductSearch,
   useScheduleContentPost,
   useUpdateContentPost,
@@ -146,5 +154,58 @@ describe("useVideoGeneration", () => {
     });
     await waitFor(() => expect(result.current.state.status).toBe("failed"));
     expect(result.current.state.error).toBe("Klip ditolak.");
+  });
+});
+
+describe("useInstagramStatus", () => {
+  it("is connected only when the server says so", () => {
+    expect(renderHook(() => useInstagramStatus()).result.current.connected).toBe(true);
+    mockIgStatus.mockReturnValueOnce({ data: undefined });
+    expect(renderHook(() => useInstagramStatus()).result.current.connected).toBe(false);
+  });
+});
+
+describe("useInstagramPublish", () => {
+  it("is done at once for a photo post", async () => {
+    mockPublish.mockResolvedValueOnce({ status: "published", mediaId: "m1" });
+    const { result } = renderHook(() => useInstagramPublish("p1", 5));
+    await act(async () => {
+      await result.current.publish();
+    });
+    expect(mockPublish).toHaveBeenCalledWith("p1");
+    expect(result.current.state).toEqual({ status: "published" });
+  });
+
+  it("keeps checking a reel until Instagram finishes", async () => {
+    mockPublish.mockResolvedValueOnce({ status: "processing", containerId: "c1" });
+    mockCheckPublish
+      .mockResolvedValueOnce({ status: "processing" })
+      .mockResolvedValueOnce({ status: "published", mediaId: "m1" });
+    const { result } = renderHook(() => useInstagramPublish("p1", 5));
+    await act(async () => {
+      await result.current.publish();
+    });
+    expect(result.current.state).toEqual({ status: "processing", containerId: "c1" });
+    await waitFor(() => expect(result.current.state).toEqual({ status: "published" }));
+    expect(mockCheckPublish).toHaveBeenCalledWith({ postId: "p1", containerId: "c1" });
+  });
+
+  it("shows why publishing failed", async () => {
+    mockPublish.mockRejectedValueOnce(new Error("Instagram belum terhubung."));
+    const { result } = renderHook(() => useInstagramPublish("p1", 5));
+    await act(async () => {
+      await result.current.publish();
+    });
+    expect(result.current.state).toEqual({ status: "failed", error: "Instagram belum terhubung." });
+  });
+
+  it("stops when a reel check fails", async () => {
+    mockPublish.mockResolvedValueOnce({ status: "processing", containerId: "c2" });
+    mockCheckPublish.mockRejectedValueOnce(new Error("Instagram gagal memproses video Reel ini."));
+    const { result } = renderHook(() => useInstagramPublish("p1", 5));
+    await act(async () => {
+      await result.current.publish();
+    });
+    await waitFor(() => expect(result.current.state.status).toBe("failed"));
   });
 });

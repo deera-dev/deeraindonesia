@@ -12,6 +12,8 @@ const mockSave = vi.fn();
 const mockSchedule = vi.fn();
 const mockDelete = vi.fn();
 const mockGenerate = vi.fn();
+const mockIgPublish = vi.fn();
+const ig = vi.hoisted(() => ({ connected: false, state: { status: "idle" } }));
 vi.mock("../hooks", async (importOriginal) => {
   const actual = await importOriginal();
   return {
@@ -20,6 +22,8 @@ vi.mock("../hooks", async (importOriginal) => {
     useScheduleContentPost: () => mockSchedule,
     useDeleteContentPost: () => mockDelete,
     useGenerateCaption: () => ({ generate: mockGenerate, generating: false }),
+    useInstagramStatus: () => ({ connected: ig.connected }),
+    useInstagramPublish: () => ({ state: ig.state, publish: mockIgPublish, publishing: false }),
   };
 });
 
@@ -43,6 +47,8 @@ const post = (over) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  ig.connected = false;
+  ig.state = { status: "idle" };
   mockSave.mockResolvedValue(undefined);
   mockSchedule.mockResolvedValue(undefined);
   mockDelete.mockResolvedValue(undefined);
@@ -158,5 +164,46 @@ describe("PostCard", () => {
     expect(screen.queryByTitle("Hapus")).toBeNull();
     expect(screen.queryByLabelText(/Jadwal posting/)).toBeNull();
     expect(screen.getByText(/^Diterbitkan /)).toBeInTheDocument();
+  });
+});
+
+describe("PostCard Instagram", () => {
+  it("hides the publish button while Instagram is not connected", () => {
+    render(<PostCard post={post()} />);
+    expect(screen.queryByTitle("Terbitkan ke Instagram")).toBeNull();
+  });
+
+  it("asks first, then publishes", async () => {
+    ig.connected = true;
+    mockConfirm.mockResolvedValueOnce(true);
+    render(<PostCard post={post()} />);
+    fireEvent.click(screen.getByTitle("Terbitkan ke Instagram"));
+    await waitFor(() => expect(mockIgPublish).toHaveBeenCalled());
+    expect(mockConfirm.mock.calls[0][0].title).toBe("Terbitkan ke Instagram sekarang?");
+  });
+
+  it("does not publish when cancelled or already published", async () => {
+    ig.connected = true;
+    mockConfirm.mockResolvedValueOnce(false);
+    const { unmount } = render(<PostCard post={post()} />);
+    fireEvent.click(screen.getByTitle("Terbitkan ke Instagram"));
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
+    expect(mockIgPublish).not.toHaveBeenCalled();
+    unmount();
+    render(<PostCard post={post({ status: "published" })} />);
+    expect(screen.queryByTitle("Terbitkan ke Instagram")).toBeNull();
+  });
+
+  it("shows reel progress and Instagram errors", () => {
+    ig.connected = true;
+    ig.state = { status: "processing", containerId: "c1" };
+    const { unmount } = render(<PostCard post={post()} />);
+    expect(screen.getByText(/Instagram sedang memproses video Reel/)).toBeInTheDocument();
+    expect(screen.getByTitle("Terbitkan ke Instagram")).toBeDisabled();
+    unmount();
+    ig.state = { status: "failed", error: "Instagram menolak: Invalid image" };
+    render(<PostCard post={post({ error_message: "lama" })} />);
+    expect(screen.getByText("Instagram menolak: Invalid image")).toBeInTheDocument();
+    expect(screen.queryByText("lama")).toBeNull();
   });
 });

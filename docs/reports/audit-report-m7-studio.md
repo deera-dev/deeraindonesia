@@ -134,7 +134,7 @@ Semua deploy butuh izin Denny.
 | Generate bebas, foto marketing, foto gabungan | Generate Bebas dan Konten, `studio-ai-freeform` `start`/`marketing`/`combo`/`poll` | Di repo (perlu migrasi `20261219_freeform_generations_fal_request_id.sql`) |
 | Video Reel (Kling + gabung) | Konten, `studio-ai-video` `start`/`status` | Di repo |
 | Jadwal sebulan | Konten (browser memanggil `caption` per tanggal) | Di repo (ikut `studio-ai-text`) |
-| Publish konten ke Instagram, status Instagram | Belum | Belum diporting. Di deerastudio juga belum aktif (butuh token Meta setelah App Review). |
+| Publish konten ke Instagram, status Instagram | Konten (tombol kirim di kartu konten), `studio-content-publish` `status`/`publish`/`publishCheck` | Di repo. Baru bisa dipakai setelah secret `INSTAGRAM_ACCESS_TOKEN` dan `INSTAGRAM_BUSINESS_ACCOUNT_ID` diisi (butuh Meta App Review, di deerastudio juga belum aktif). Tombolnya tidak muncul selama belum terhubung. |
 | `upload-working-image`, `backfill-thumbs` | Tidak perlu | Upload sudah lewat Cloudinary, thumbnail lewat transformasi URL Cloudinary. |
 | `suggest-combo-scene` | Foto Gabungan Produk, alur cerita grup dengan jumlah foto 1 | Di repo (sama fungsinya, tidak dibuat terpisah) |
 | `generations/[id]/generate-video` | Tidak perlu | Di deerastudio sudah dimatikan (menjawab 410), diganti video Reel di Konten. |
