@@ -128,7 +128,7 @@ Semua deploy butuh izin Denny.
 | Caption AI | Konten, `studio-ai-text` action `caption` | Live |
 | Generate set foto (`generate-set`) | Generate, `studio-ai-image` `generateSet`/`poll` | Live |
 | Tambah warna seri, generate ulang 1 foto | History, `studio-ai-image` `addSeri`/`regenerate` | Di repo (perlu deploy ulang `studio-ai-image`) |
-| Kolase 2 foto, poster | History dan Konten, `studio-template` `collage`/`poster` | Di repo (deploy perlu Supabase CLI karena ada file font/logo) |
+| Kolase 2 foto, poster | History dan Konten, `studio-template` `collage`/`poster` | Di repo |
 | Lineup warna | History, `studio-template` `lineupStart`/`lineupFinish` | Di repo |
 | Saran judul, teks bawah, alur cerita, alur cerita grup | Konten, `studio-ai-text` `headline`/`bottomCaption`/`storyboard`/`groupStoryboard` | Di repo (perlu deploy ulang `studio-ai-text`) |
 | Generate bebas, foto marketing, foto gabungan | Generate Bebas dan Konten, `studio-ai-freeform` `start`/`marketing`/`combo`/`poll` | Di repo (perlu migrasi `20261219_freeform_generations_fal_request_id.sql`) |
