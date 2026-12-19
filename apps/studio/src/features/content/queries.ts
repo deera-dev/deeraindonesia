@@ -10,6 +10,7 @@ import {
   scheduleContentPost,
   searchProducts,
   startVideo,
+  suggestBottomCaption,
   suggestHeadline,
   updateContentPost,
 } from "./api";
@@ -57,6 +58,10 @@ export function useProductSearchQuery(search: string) {
 
 export function useCreatePosterMutation() {
   return useMutation({ mutationFn: createPoster });
+}
+
+export function useSuggestBottomCaptionMutation() {
+  return useMutation({ mutationFn: suggestBottomCaption });
 }
 
 export function useSuggestHeadlineMutation() {

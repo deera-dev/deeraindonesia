@@ -23,6 +23,7 @@ vi.mock("../hooks", async (importOriginal) => {
     useCreateContentPost: () => ({ create: mockCreate, creating: false }),
     useCreatePoster: () => ({ createPoster: mockPoster, creating: false }),
     useSuggestHeadline: () => ({ suggest: vi.fn(), suggesting: false }),
+    useSuggestBottomCaption: () => ({ suggestBottom: vi.fn(), suggestingBottom: false }),
     useVideoGeneration: () => ({
       state: { status: "completed", videoUrl: "https://v.mp4", clipJobs: [] },
       start: vi.fn(),

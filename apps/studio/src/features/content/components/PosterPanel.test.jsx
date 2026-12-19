@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockPoster = vi.fn();
 const mockSuggest = vi.fn();
+const mockSuggestBottom = vi.fn();
 const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
@@ -12,6 +13,7 @@ vi.mock("../hooks", async () => {
     ...utils,
     useCreatePoster: () => ({ createPoster: mockPoster, creating: false }),
     useSuggestHeadline: () => ({ suggest: mockSuggest, suggesting: false }),
+    useSuggestBottomCaption: () => ({ suggestBottom: mockSuggestBottom, suggestingBottom: false }),
   };
 });
 
@@ -105,6 +107,35 @@ describe("PosterPanel AI suggestion", () => {
     fireEvent.click(screen.getByRole("button", { name: "Saran Judul dari AI" }));
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith("Saran judul gagal dibuat. Coba lagi."),
+    );
+  });
+});
+
+describe("PosterPanel bottom caption from AI", () => {
+  it("replaces only the bottom text, using the current headline", async () => {
+    mockSuggestBottom.mockResolvedValueOnce({ bottomCaption: "Pelan, dan penuh makna." });
+    renderPanel();
+    fireEvent.change(screen.getByLabelText("Judul baris 1"), { target: { value: "Anggun" } });
+    fireEvent.change(screen.getByLabelText("Judul baris 3"), { target: { value: "di Langkah" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ganti dari AI" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Teks bawah (opsional)")).toHaveValue("Pelan, dan penuh makna."),
+    );
+    expect(mockSuggestBottom).toHaveBeenCalledWith({
+      productKode: "D-01-OSK",
+      theme: "promo",
+      extraNotes: "Lebaran",
+      headlineText: "Anggun di Langkah",
+    });
+    expect(screen.getByLabelText("Judul baris 1")).toHaveValue("Anggun");
+  });
+
+  it("shows the AI error", async () => {
+    mockSuggestBottom.mockRejectedValueOnce(new Error("Teks bawah gagal dibuat. Coba lagi."));
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Ganti dari AI" }));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Teks bawah gagal dibuat. Coba lagi."),
     );
   });
 });

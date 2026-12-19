@@ -3,6 +3,12 @@ import { createActionHandler } from "../_shared/actions.ts";
 import { type CostLogClient, logAiCost } from "../_shared/ai-cost.ts";
 import { falText } from "../_shared/fal.ts";
 import {
+  BOTTOM_CAPTION_SYSTEM_PROMPT,
+  buildBottomCaptionPrompt,
+  parseBottomCaptionOutput,
+  parseBottomCaptionRequest,
+} from "./bottom-caption.ts";
+import {
   buildCaptionPrompt,
   CAPTION_SYSTEM_PROMPT,
   parseCaptionOutput,
@@ -110,11 +116,49 @@ async function headline(supabase: SupabaseClient, raw: unknown) {
   return parseHeadlineOutput(result.output);
 }
 
+async function bottomCaption(supabase: SupabaseClient, raw: unknown) {
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) throw new Error("Sesi login sudah habis. Silakan login ulang.");
+
+  const input = parseBottomCaptionRequest(raw);
+  const { data: product, error } = await supabase
+    .from("products")
+    .select("kode, nama, bahan, warna")
+    .eq("kode", input.productKode)
+    .single();
+  if (error || !product) throw new Error(`Produk "${input.productKode}" tidak ditemukan.`);
+
+  const result = await falText(
+    {
+      prompt: buildBottomCaptionPrompt({
+        product: productContextFromRow(product),
+        theme: input.theme,
+        extraNotes: input.extraNotes,
+        headlineText: input.headlineText,
+      }),
+      systemPrompt: BOTTOM_CAPTION_SYSTEM_PROMPT,
+      temperature: 1,
+      maxTokens: 120,
+    },
+    Deno.env.get("FAL_KEY"),
+  );
+
+  await logAiCost(getAdminClient() as unknown as CostLogClient, {
+    feature: "text_gen_bottom_caption",
+    model: result.model,
+    costUsd: result.costUsd,
+    note: input.productKode,
+  });
+
+  return parseBottomCaptionOutput(result.output);
+}
+
 Deno.serve(
   createActionHandler(
     {
       caption: (input, { supabase }) => caption(supabase, input),
       headline: (input, { supabase }) => headline(supabase, input),
+      bottomCaption: (input, { supabase }) => bottomCaption(supabase, input),
     },
     getClient,
   ),

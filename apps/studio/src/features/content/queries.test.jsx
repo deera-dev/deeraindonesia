@@ -16,6 +16,7 @@ vi.mock("./api", () => ({
   }),
   searchProducts: vi.fn(async () => []),
   suggestHeadline: vi.fn(async () => ({ headline: [{ text: "x", script: false }] })),
+  suggestBottomCaption: vi.fn(async () => ({ bottomCaption: "x" })),
   startVideo: vi.fn(async () => []),
   checkVideo: vi.fn(async () => ({ videoStatus: "processing" })),
 }));
@@ -30,6 +31,7 @@ import {
   generateCaption,
   searchProducts,
   startVideo,
+  suggestBottomCaption,
   suggestHeadline,
 } from "./api";
 import {
@@ -43,6 +45,7 @@ import {
   useGenerateCaptionMutation,
   useProductSearchQuery,
   useStartVideoMutation,
+  useSuggestBottomCaptionMutation,
   useSuggestHeadlineMutation,
 } from "./queries";
 
@@ -118,6 +121,18 @@ describe("useSuggestHeadlineMutation", () => {
       await result.current.mutateAsync(req);
     });
     expect(suggestHeadline.mock.calls[0][0]).toEqual(req);
+  });
+});
+
+describe("useSuggestBottomCaptionMutation", () => {
+  it("asks for a bottom caption", async () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useSuggestBottomCaptionMutation(), { wrapper });
+    const req = { productKode: "D-01", theme: "promo", headlineText: "Anggun" };
+    await act(async () => {
+      await result.current.mutateAsync(req);
+    });
+    expect(suggestBottomCaption.mock.calls[0][0]).toEqual(req);
   });
 });
 

@@ -10,6 +10,7 @@ import {
   useProductSearchQuery,
   useScheduleContentPostMutation,
   useStartVideoMutation,
+  useSuggestBottomCaptionMutation,
   useSuggestHeadlineMutation,
   useUpdateContentPostMutation,
 } from "./queries";
@@ -116,6 +117,11 @@ export function useSuggestHeadline() {
   return { suggest: m.mutateAsync, suggesting: m.isPending };
 }
 
+export function useSuggestBottomCaption() {
+  const m = useSuggestBottomCaptionMutation();
+  return { suggestBottom: m.mutateAsync, suggestingBottom: m.isPending };
+}
+
 export function useCreatePoster() {
   const m = useCreatePosterMutation();
   return { createPoster: m.mutateAsync, creating: m.isPending };
@@ -142,6 +148,7 @@ export {
   formatDateTime,
   formatRupiah,
   fromDatetimeLocalValue,
+  headlineText,
   linesFromSuggestion,
   MAX_PHOTOS,
   MAX_POSTER_LINES,

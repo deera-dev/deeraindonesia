@@ -41,6 +41,7 @@ import {
   scheduleContentPost,
   searchProducts,
   startVideo,
+  suggestBottomCaption,
   suggestHeadline,
   updateContentPost,
 } from "./api";
@@ -279,6 +280,40 @@ describe("suggestHeadline", () => {
       },
     });
     expect(res.headline[0].text).toBe("Anggun");
+  });
+});
+
+describe("suggestBottomCaption", () => {
+  it("calls the bottomCaption action with the current headline", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { bottomCaption: "Pelan saja." } },
+      error: null,
+    });
+    const res = await suggestBottomCaption({
+      productKode: "D-01",
+      theme: "promo",
+      headlineText: " Anggun ",
+    });
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-text", {
+      body: {
+        action: "bottomCaption",
+        input: {
+          productKode: "D-01",
+          theme: "promo",
+          extraNotes: undefined,
+          headlineText: "Anggun",
+        },
+      },
+    });
+    expect(res.bottomCaption).toBe("Pelan saja.");
+  });
+
+  it("rejects an empty answer", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { bottomCaption: "" } },
+      error: null,
+    });
+    await expect(suggestBottomCaption({ productKode: "D-01", theme: "promo" })).rejects.toThrow();
   });
 });
 

@@ -129,6 +129,16 @@ export const headlineResultSchema = z.object({
 });
 export type HeadlineResult = z.infer<typeof headlineResultSchema>;
 
+export const bottomCaptionResultSchema = z.object({ bottomCaption: z.string().min(1) });
+export type BottomCaptionResult = z.infer<typeof bottomCaptionResultSchema>;
+
+export interface BottomCaptionRequest {
+  productKode: string;
+  theme: string | null;
+  extraNotes?: string;
+  headlineText?: string;
+}
+
 export interface HeadlineRequest {
   productKode: string;
   theme: string | null;

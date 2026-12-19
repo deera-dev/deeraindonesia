@@ -1,6 +1,9 @@
 import { supabase } from "@deera/shared/lib/supabase";
 import { invokeAction } from "../../shared/lib/edgeFunction";
 import {
+  type BottomCaptionRequest,
+  type BottomCaptionResult,
+  bottomCaptionResultSchema,
   type CalendarProgress,
   type CalendarResult,
   type CaptionRequest,
@@ -163,6 +166,21 @@ export function suggestHeadline(req: HeadlineRequest): Promise<HeadlineResult> {
     },
     headlineResultSchema,
     "Saran judul gagal dibuat. Coba lagi.",
+  );
+}
+
+export function suggestBottomCaption(req: BottomCaptionRequest): Promise<BottomCaptionResult> {
+  return invokeAction(
+    "studio-ai-text",
+    "bottomCaption",
+    {
+      productKode: req.productKode,
+      theme: captionThemeFor(req.theme),
+      extraNotes: req.extraNotes?.trim() || undefined,
+      headlineText: req.headlineText?.trim() || undefined,
+    },
+    bottomCaptionResultSchema,
+    "Teks bawah gagal dibuat. Coba lagi.",
   );
 }
 

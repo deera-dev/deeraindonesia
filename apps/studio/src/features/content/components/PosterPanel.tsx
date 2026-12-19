@@ -6,9 +6,11 @@ import { Input, Label } from "../../../shared/components/ui/Field";
 import {
   buildPosterRequest,
   emptyPosterLines,
+  headlineText,
   linesFromSuggestion,
   type PosterLineDraft,
   useCreatePoster,
+  useSuggestBottomCaption,
   useSuggestHeadline,
 } from "../hooks";
 
@@ -37,6 +39,8 @@ export function PosterPanel({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const { createPoster, creating } = useCreatePoster();
   const { suggest, suggesting } = useSuggestHeadline();
+  const { suggestBottom, suggestingBottom } = useSuggestBottomCaption();
+  const busy = creating || suggesting || suggestingBottom;
   const hasHeadline = lines.some((l) => l.text.trim());
 
   function updateLine(index: number, patch: Partial<PosterLineDraft>) {
@@ -52,6 +56,20 @@ export function PosterPanel({
       toast.success("Saran judul sudah diisi. Ubah kalau perlu, lalu buat poster.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Saran judul gagal dibuat. Coba lagi.");
+    }
+  }
+
+  async function handleSuggestBottom() {
+    try {
+      const result = await suggestBottom({
+        productKode,
+        theme,
+        extraNotes: notes,
+        headlineText: headlineText(lines),
+      });
+      setBottomCaption(result.bottomCaption);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Teks bawah gagal dibuat. Coba lagi.");
     }
   }
 
@@ -92,7 +110,7 @@ export function PosterPanel({
         variant="outline"
         className="mb-3"
         loading={suggesting}
-        disabled={creating}
+        disabled={busy && !suggesting}
         onClick={handleSuggest}
       >
         {!suggesting && <Sparkles className="h-3.5 w-3.5" />}
@@ -127,7 +145,20 @@ export function PosterPanel({
           value={subtitle}
           onChange={(e) => setSubtitle(e.target.value)}
         />
-        <Label htmlFor="poster-bottom">Teks bawah (opsional)</Label>
+        <div className="flex items-end justify-between gap-2">
+          <Label htmlFor="poster-bottom">Teks bawah (opsional)</Label>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            loading={suggestingBottom}
+            disabled={busy && !suggestingBottom}
+            onClick={handleSuggestBottom}
+          >
+            {!suggestingBottom && <Sparkles className="h-3.5 w-3.5" />}
+            Ganti dari AI
+          </Button>
+        </div>
         <Input
           id="poster-bottom"
           maxLength={200}
@@ -157,7 +188,7 @@ export function PosterPanel({
         <Button
           type="button"
           loading={creating}
-          disabled={!hasHeadline || suggesting}
+          disabled={!hasHeadline || (busy && !creating)}
           onClick={handleRender}
         >
           {previewUrl ? "Buat Ulang Poster" : "Buat Poster"}

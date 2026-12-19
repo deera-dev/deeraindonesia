@@ -10,6 +10,7 @@ import {
   estimateVideoCost,
   formatRupiah,
   fromDatetimeLocalValue,
+  headlineText,
   linesFromSuggestion,
   MAX_PHOTOS,
   nextMonthValue,
@@ -127,6 +128,19 @@ describe("poster helpers", () => {
       colors: ["HITAM"],
       bottomCaption: "Adem",
     });
+  });
+});
+
+describe("headlineText", () => {
+  it("joins the filled lines with spaces", () => {
+    expect(
+      headlineText([
+        { text: " Anggun ", script: false },
+        { text: "", script: true },
+        { text: "di Langkah", script: false },
+      ]),
+    ).toBe("Anggun di Langkah");
+    expect(headlineText([{ text: " ", script: false }])).toBe("");
   });
 });
 
