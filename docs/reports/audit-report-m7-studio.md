@@ -127,14 +127,14 @@ Semua deploy butuh izin Denny.
 | Content Studio CRUD | Konten | Live (tanpa Edge Function) |
 | Caption AI | Konten, `studio-ai-text` action `caption` | Live |
 | Generate set foto (`generate-set`) | Generate, `studio-ai-image` `generateSet`/`poll` | Live |
-| Tambah warna seri, generate ulang 1 foto | History, `studio-ai-image` `addSeri`/`regenerate` | Di repo (perlu deploy ulang `studio-ai-image`) |
-| Kolase 2 foto, poster | History dan Konten, `studio-template` `collage`/`poster` | Di repo |
-| Lineup warna | History, `studio-template` `lineupStart`/`lineupFinish` | Di repo |
-| Saran judul, teks bawah, alur cerita, alur cerita grup | Konten, `studio-ai-text` `headline`/`bottomCaption`/`storyboard`/`groupStoryboard` | Di repo (perlu deploy ulang `studio-ai-text`) |
-| Generate bebas, foto marketing, foto gabungan | Generate Bebas dan Konten, `studio-ai-freeform` `start`/`marketing`/`combo`/`poll` | Di repo (perlu migrasi `20261219_freeform_generations_fal_request_id.sql`) |
-| Video Reel (Kling + gabung) | Konten, `studio-ai-video` `start`/`status` | Di repo |
-| Jadwal sebulan | Konten (browser memanggil `caption` per tanggal) | Di repo (ikut `studio-ai-text`) |
-| Publish konten ke Instagram, status Instagram | Konten (tombol kirim di kartu konten), `studio-content-publish` `status`/`publish`/`publishCheck` | Di repo. Baru bisa dipakai setelah secret `INSTAGRAM_ACCESS_TOKEN` dan `INSTAGRAM_BUSINESS_ACCOUNT_ID` diisi (butuh Meta App Review, di deerastudio juga belum aktif). Tombolnya tidak muncul selama belum terhubung. |
+| Tambah warna seri, generate ulang 1 foto | History, `studio-ai-image` `addSeri`/`regenerate` | Live |
+| Kolase 2 foto, poster | History dan Konten, `studio-template` `collage`/`poster` | Di repo (belum di-deploy) |
+| Lineup warna | History, `studio-template` `lineupStart`/`lineupFinish` | Di repo (belum di-deploy) |
+| Saran judul, teks bawah, alur cerita, alur cerita grup | Konten, `studio-ai-text` `headline`/`bottomCaption`/`storyboard`/`groupStoryboard` | Live |
+| Generate bebas, foto marketing, foto gabungan | Generate Bebas dan Konten, `studio-ai-freeform` `start`/`marketing`/`combo`/`poll` | Live (migrasi `20261219_freeform_generations_fal_request_id.sql` sudah jalan) |
+| Video Reel (Kling + gabung) | Konten, `studio-ai-video` `start`/`status` | Live |
+| Jadwal sebulan | Konten (browser memanggil `caption` per tanggal) | Live (ikut `studio-ai-text`) |
+| Publish konten ke Instagram, status Instagram | Konten (tombol kirim di kartu konten), `studio-content-publish` `status`/`publish`/`publishCheck` | Live. Baru bisa dipakai setelah secret `INSTAGRAM_ACCESS_TOKEN` dan `INSTAGRAM_BUSINESS_ACCOUNT_ID` diisi (butuh Meta App Review, di deerastudio juga belum aktif). Tombolnya tidak muncul selama belum terhubung. |
 | `upload-working-image`, `backfill-thumbs` | Tidak perlu | Upload sudah lewat Cloudinary, thumbnail lewat transformasi URL Cloudinary. |
 | `suggest-combo-scene` | Foto Gabungan Produk, alur cerita grup dengan jumlah foto 1 | Di repo (sama fungsinya, tidak dibuat terpisah) |
 | `generations/[id]/generate-video` | Tidak perlu | Di deerastudio sudah dimatikan (menjawab 410), diganti video Reel di Konten. |
@@ -150,6 +150,10 @@ Catatan yang beda dari deerastudio:
   (sekitar 0,7 detik per gambar), tapi belum dites di server Supabase, jadi
   batas CPU Edge Function masih jadi risiko. Foto dikecilkan dulu lewat
   transformasi Cloudinary supaya render lebih ringan.
+- Font dan logo template diambil dari GitHub (raw.githubusercontent.com)
+  saat fungsi pertama kali jalan, dikunci ke satu commit supaya isinya
+  tidak berubah. Kalau file di `studio-template/assets/` diganti, alamat
+  commit di `ASSET_BASE_URL` (`assets.ts`) juga harus diganti.
 - Status video Reel dan lineup warna dipegang browser. Kalau halaman
   ditutup sebelum selesai, hasilnya tidak tersimpan (biaya fal.ai tetap
   terpakai).
