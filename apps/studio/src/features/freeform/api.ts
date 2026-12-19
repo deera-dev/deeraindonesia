@@ -1,6 +1,7 @@
 import { supabase } from "@deera/shared/lib/supabase";
 import { invokeAction } from "../../shared/lib/edgeFunction";
 import {
+  type ComboPhotoRequest,
   type FreeformItem,
   type FreeformPoll,
   type FreeformRequest,
@@ -39,6 +40,17 @@ export async function startMarketingPhoto(req: MarketingPhotoRequest): Promise<s
     { sourceImageUrl: req.sourceImageUrl, sceneDescription: req.sceneDescription.trim() },
     freeformStartSchema,
     "Foto marketing gagal dimulai. Coba lagi.",
+  );
+  return result.id;
+}
+
+export async function startComboPhoto(req: ComboPhotoRequest): Promise<string> {
+  const result = await invokeAction(
+    "studio-ai-freeform",
+    "combo",
+    { sourceImageUrls: req.sourceImageUrls, sceneDescription: req.sceneDescription.trim() },
+    freeformStartSchema,
+    "Foto gabungan gagal dimulai. Coba lagi.",
   );
   return result.id;
 }

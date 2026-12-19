@@ -33,6 +33,11 @@ export interface MarketingPhotoRequest {
   sceneDescription: string;
 }
 
+export interface ComboPhotoRequest {
+  sourceImageUrls: string[];
+  sceneDescription: string;
+}
+
 export interface FreeformRequest {
   prompt: string;
   referenceImageUrls: string[];

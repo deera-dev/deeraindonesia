@@ -11,6 +11,7 @@ import {
   useScheduleContentPostMutation,
   useStartVideoMutation,
   useSuggestBottomCaptionMutation,
+  useSuggestGroupStoryboardMutation,
   useSuggestHeadlineMutation,
   useSuggestStoryboardMutation,
   useUpdateContentPostMutation,
@@ -128,6 +129,11 @@ export function useSuggestStoryboard() {
   return { suggestStoryboard: m.mutateAsync, suggestingStoryboard: m.isPending };
 }
 
+export function useSuggestGroupStoryboard() {
+  const m = useSuggestGroupStoryboardMutation();
+  return { suggestGroup: m.mutateAsync, suggestingGroup: m.isPending };
+}
+
 export function useCreatePoster() {
   const m = useCreatePosterMutation();
   return { createPoster: m.mutateAsync, creating: m.isPending };
@@ -154,8 +160,10 @@ export {
   formatDateTime,
   formatRupiah,
   fromDatetimeLocalValue,
+  GROUP_SCENE_OPTIONS,
   headlineText,
   linesFromSuggestion,
+  MAX_GROUP_EXTRAS,
   MAX_PHOTOS,
   MAX_POSTER_LINES,
   nextMonthValue,
@@ -172,6 +180,7 @@ export {
   THEME_LABELS,
   themeLabel,
   toDatetimeLocalValue,
+  toggleGroupProduct,
   togglePhotoUrl,
   totalPages,
   VIDEO_DURATION_OPTIONS,

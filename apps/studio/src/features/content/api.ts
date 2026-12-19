@@ -15,6 +15,7 @@ import {
   calendarProductsSchema,
   captionResultSchema,
   contentPostsResponseSchema,
+  type GroupStoryboardRequest,
   type HeadlineRequest,
   type HeadlineResult,
   headlineResultSchema,
@@ -193,6 +194,21 @@ export function suggestStoryboard(req: StoryboardRequest): Promise<StoryboardRes
     "storyboard",
     {
       productKode: req.productKode,
+      theme: captionThemeFor(req.theme),
+      extraNotes: req.extraNotes?.trim() || undefined,
+      sceneCount: req.sceneCount,
+    },
+    storyboardResultSchema,
+    "Alur cerita gagal dibuat. Coba lagi.",
+  );
+}
+
+export function suggestGroupStoryboard(req: GroupStoryboardRequest): Promise<StoryboardResult> {
+  return invokeAction(
+    "studio-ai-text",
+    "groupStoryboard",
+    {
+      productKodes: req.productKodes,
       theme: captionThemeFor(req.theme),
       extraNotes: req.extraNotes?.trim() || undefined,
       sceneCount: req.sceneCount,

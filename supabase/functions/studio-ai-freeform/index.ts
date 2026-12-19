@@ -13,9 +13,12 @@ import {
   planFreeformPoll,
 } from "./freeform.ts";
 import {
+  buildComboInput,
   buildMarketingInput,
+  comboLabel,
   MARKETING_ASPECT_RATIO,
   marketingLabel,
+  parseComboRequest,
   parseMarketingRequest,
 } from "./marketing.ts";
 
@@ -140,6 +143,22 @@ async function marketing(supabase: SupabaseClient, raw: unknown) {
   );
 }
 
+async function combo(supabase: SupabaseClient, raw: unknown) {
+  const user = await requireUser(supabase);
+  const request = parseComboRequest(raw);
+  return queueGeneration(
+    supabase,
+    {
+      prompt: comboLabel(request.sceneDescription),
+      reference_image_urls: request.sourceImageUrls,
+      aspect_ratio: MARKETING_ASPECT_RATIO,
+      email: user.email ?? null,
+    },
+    FREEFORM_EDIT_ENDPOINT,
+    buildComboInput(request, randomSeed()),
+  );
+}
+
 async function loadRow(supabase: SupabaseClient, id: string): Promise<FreeformRow> {
   const { data, error } = await supabase
     .from("freeform_generations")
@@ -226,6 +245,7 @@ Deno.serve(
     {
       start: (input, { supabase }) => start(supabase, input),
       marketing: (input, { supabase }) => marketing(supabase, input),
+      combo: (input, { supabase }) => combo(supabase, input),
       poll: (input, { supabase }) => poll(supabase, input),
     },
     getClient,

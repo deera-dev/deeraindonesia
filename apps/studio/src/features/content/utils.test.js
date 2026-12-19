@@ -24,6 +24,7 @@ import {
   scenesFromStoryboard,
   themeLabel,
   toDatetimeLocalValue,
+  toggleGroupProduct,
   togglePhotoUrl,
   totalPages,
 } from "./utils";
@@ -130,6 +131,20 @@ describe("poster helpers", () => {
       colors: ["HITAM"],
       bottomCaption: "Adem",
     });
+  });
+});
+
+describe("toggleGroupProduct", () => {
+  const p = (kode) => ({ kode });
+  it("adds and removes extra products but never the main one", () => {
+    expect(toggleGroupProduct([], p("B"), "A")).toEqual([p("B")]);
+    expect(toggleGroupProduct([p("B")], p("B"), "A")).toEqual([]);
+    expect(toggleGroupProduct([p("B")], p("A"), "A")).toEqual([p("B")]);
+  });
+
+  it("stops at 4 extra products", () => {
+    const four = ["B", "C", "D", "E"].map(p);
+    expect(toggleGroupProduct(four, p("F"), "A")).toBe(four);
   });
 });
 

@@ -20,6 +20,7 @@ vi.mock("../../../shared/components/ui/ConfirmDialog", () => ({
 vi.mock("../../freeform", () => ({
   COST_PER_IMAGE: 2685,
   formatRp: (v) => `Rp ${v}`,
+  useStartComboPhoto: () => ({ startCombo: vi.fn(async () => "c1"), startingCombo: false }),
   useStartMarketingPhoto: () => ({
     startMarketing: vi.fn(async () => "m1"),
     startingMarketing: false,
@@ -48,6 +49,7 @@ vi.mock("../hooks", async (importOriginal) => {
     useSuggestHeadline: () => ({ suggest: vi.fn(), suggesting: false }),
     useSuggestBottomCaption: () => ({ suggestBottom: vi.fn(), suggestingBottom: false }),
     useSuggestStoryboard: () => ({ suggestStoryboard: vi.fn(), suggestingStoryboard: false }),
+    useSuggestGroupStoryboard: () => ({ suggestGroup: vi.fn(), suggestingGroup: false }),
     useVideoGeneration: () => ({
       state: { status: "completed", videoUrl: "https://v.mp4", clipJobs: [] },
       start: vi.fn(),
@@ -186,6 +188,18 @@ describe("NewPostPanel marketing photo", () => {
       "true",
     );
     expect(screen.getByRole("button", { name: "Utama" })).toHaveAttribute("aria-pressed", "false");
+  });
+});
+
+describe("NewPostPanel group photo", () => {
+  it("opens the group photo panel with the chosen product", () => {
+    render(<NewPostPanel onClose={vi.fn()} />);
+    pickProduct();
+    fireEvent.click(screen.getByRole("button", { name: "Foto Gabungan Produk" }));
+    expect(screen.getByText("Foto gabungan beberapa produk")).toBeInTheDocument();
+    expect(screen.getByText("Pilih minimal 2 produk yang punya foto utama.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tutup foto gabungan" }));
+    expect(screen.getByRole("button", { name: "Foto Gabungan Produk" })).toBeInTheDocument();
   });
 });
 

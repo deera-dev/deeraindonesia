@@ -1,6 +1,7 @@
 import {
   useFreeformHistoryQuery,
   useFreeformPollQuery,
+  useStartComboPhotoMutation,
   useStartFreeformMutation,
   useStartMarketingPhotoMutation,
 } from "./queries";
@@ -18,6 +19,11 @@ export function useStartFreeform() {
 export function useStartMarketingPhoto() {
   const m = useStartMarketingPhotoMutation();
   return { startMarketing: m.mutateAsync, startingMarketing: m.isPending };
+}
+
+export function useStartComboPhoto() {
+  const m = useStartComboPhotoMutation();
+  return { startCombo: m.mutateAsync, startingCombo: m.isPending };
 }
 
 export function useFreeformResult(id: string | null) {

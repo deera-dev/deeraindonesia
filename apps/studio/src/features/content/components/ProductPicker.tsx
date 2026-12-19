@@ -6,9 +6,15 @@ import { type ProductOption, useProductSearch } from "../hooks";
 export function ProductPicker({
   selected,
   onSelect,
+  inputId = "new-post-product",
+  label = "Produk",
+  selectedKodes,
 }: {
   selected: ProductOption | null;
   onSelect: (product: ProductOption) => void;
+  inputId?: string;
+  label?: string;
+  selectedKodes?: string[];
 }) {
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
@@ -21,11 +27,11 @@ export function ProductPicker({
 
   return (
     <div>
-      <Label htmlFor="new-post-product">Produk</Label>
+      <Label htmlFor={inputId}>{label}</Label>
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-faint" />
         <Input
-          id="new-post-product"
+          id={inputId}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Cari kode atau nama produk..."
@@ -41,7 +47,9 @@ export function ProductPicker({
           <p className="text-xs text-text-faint">Tidak ada produk yang cocok.</p>
         ) : (
           products.map((p) => {
-            const active = selected?.kode === p.kode;
+            const active = selectedKodes
+              ? selectedKodes.includes(p.kode)
+              : selected?.kode === p.kode;
             return (
               <button
                 key={p.kode}

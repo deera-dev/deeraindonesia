@@ -22,7 +22,10 @@ import {
   parseHeadlineRequest,
 } from "./headline.ts";
 import {
+  buildGroupStoryboardPrompt,
   buildStoryboardPrompt,
+  GROUP_STORYBOARD_SYSTEM_PROMPT,
+  parseGroupStoryboardRequest,
   parseStoryboardOutput,
   parseStoryboardRequest,
   STORYBOARD_SYSTEM_PROMPT,
@@ -196,6 +199,45 @@ async function storyboard(supabase: SupabaseClient, raw: unknown) {
   return parseStoryboardOutput(result.output, input.sceneCount);
 }
 
+async function groupStoryboard(supabase: SupabaseClient, raw: unknown) {
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) throw new Error("Sesi login sudah habis. Silakan login ulang.");
+
+  const input = parseGroupStoryboardRequest(raw);
+  const { data: rows, error } = await supabase
+    .from("products")
+    .select("kode, nama")
+    .in("kode", input.productKodes);
+  if (error) throw new Error(error.message);
+  const byKode = new Map((rows ?? []).map((r) => [r.kode as string, r.nama as string]));
+  const missing = input.productKodes.filter((k) => !byKode.has(k));
+  if (missing.length) throw new Error(`Produk "${missing.join(", ")}" tidak ditemukan.`);
+
+  const result = await falText(
+    {
+      prompt: buildGroupStoryboardPrompt({
+        products: input.productKodes.map((k) => ({ nama: byKode.get(k) as string })),
+        theme: input.theme,
+        extraNotes: input.extraNotes,
+        sceneCount: input.sceneCount,
+      }),
+      systemPrompt: GROUP_STORYBOARD_SYSTEM_PROMPT,
+      temperature: 1,
+      maxTokens: 900,
+    },
+    Deno.env.get("FAL_KEY"),
+  );
+
+  await logAiCost(getAdminClient() as unknown as CostLogClient, {
+    feature: "text_gen_group_storyboard",
+    model: result.model,
+    costUsd: result.costUsd,
+    note: input.productKodes.join(","),
+  });
+
+  return parseStoryboardOutput(result.output, input.sceneCount);
+}
+
 Deno.serve(
   createActionHandler(
     {
@@ -203,6 +245,7 @@ Deno.serve(
       headline: (input, { supabase }) => headline(supabase, input),
       bottomCaption: (input, { supabase }) => bottomCaption(supabase, input),
       storyboard: (input, { supabase }) => storyboard(supabase, input),
+      groupStoryboard: (input, { supabase }) => groupStoryboard(supabase, input),
     },
     getClient,
   ),

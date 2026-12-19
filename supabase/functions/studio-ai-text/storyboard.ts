@@ -116,3 +116,78 @@ export function parseStoryboardOutput(
     throw new Error("AI tidak memberi alur cerita yang bisa dipakai. Coba lagi.");
   return { scenes };
 }
+
+export const MAX_GROUP_PRODUCTS = 5;
+export const MAX_GROUP_SCENES = 6;
+
+export interface GroupStoryboardRequest {
+  productKodes: string[];
+  theme: ContentTheme;
+  extraNotes?: string;
+  sceneCount: number;
+}
+
+export const GROUP_STORYBOARD_SYSTEM_PROMPT = [
+  "Kamu adalah social media specialist dan creative director top-tier untuk Deera Indonesia, brand fashion muslim (gamis dan mukena) asal Indonesia, yang sedang merancang STORYBOARD untuk 1 post carousel Instagram bertema GRUP -- beberapa model tampil BERSAMA di SETIAP frame (bukan 1 model per slide).",
+  "Tugasmu: rancang SATU alur cerita/momen yang utuh, terbagi jadi beberapa 'scene' berurutan -- SATU scene sama dengan SATU frame baru yang berisi SEMUA orang dalam grup ini tampil bersama. Semua scene harus terasa seperti bagian dari SATU cerita/hari/momen yang sama (setting, mood, waktu, dan hubungan/kebersamaan yang konsisten) -- supaya kalau audiens geser slide demi slide, mereka merasa mengikuti 1 cerita kebersamaan yang mengalir.",
+  "SETIAP scene HARUS beda secara visual dari scene lain (aktivitas/gestur/framing/sudut/posisi masing-masing orang berbeda) supaya tidak terasa redundan, TAPI tetap 1 dunia/cerita yang sama (lokasi/rangkaian ruang yang sama atau berdekatan, waktu hari yang masuk akal, hubungan/mood emosional yang sama antar orang di grup ini -- mis. sekelompok sahabat, saudara, atau kolega yang menghabiskan waktu bersama).",
+  "Urutan yang disarankan (boleh disesuaikan tema): scene pembuka (mis. berkumpul/menyambut), 1+ scene tengah (aktivitas/interaksi bersama), scene penutup (mis. momen hangat/tertawa bersama/berpisah). Progresi/kontinuitas cerita tetap wajib ada walau cuma sceneCount=1.",
+  "PENTING (anti-jualan): fokus ke KEHANGATAN HUBUNGAN/KEBERSAMAAN grup ini dan suasana momennya -- BUKAN ke produk yang mereka pakai. Jangan sebut kata benda produk, kode, warna, atau fitur pakaian sama sekali di dalam sceneIdea -- itu urusan sistem lain yang menjaga fidelity garment, tugasmu cuma cerita/momen kebersamaannya.",
+  "Balas HANYA dalam format JSON PERSIS berikut, tanpa teks/markdown lain di luar JSON:",
+  '{"scenes":[{"label":"...","sceneIdea":"..."}, ...]}',
+  "Jumlah item di 'scenes' HARUS PERSIS sama dengan sceneCount yang diminta di data di bawah.",
+  "'label': label pendek Bahasa Indonesia (maks kira-kira 6 kata) buat admin, mis. 'Berkumpul sore hari'.",
+  "'sceneIdea': SATU arahan MOMEN/CERITA dalam BAHASA INGGRIS sederhana yang melibatkan SEMUA orang di grup ini tampil bersama (dipakai AI image-generator lain utk menggabungkan beberapa foto produk yang sudah ada jadi 1 frame baru). Bayangkan MOMEN NARATIF nyata yang sedang terjadi antar mereka (mengobrol, tertawa bersama, jalan berdampingan, duduk sambil ngeteh, dsb), lengkap dengan setting/lighting/elemen ambient pendukung cerita. Tiap sceneIdea harus jelas beda dari sceneIdea lain di array ini, tapi tetap konsisten lokasi/waktu/mood dengan scene lain.",
+  "ATURAN ANTI-HALUSINASI (WAJIB): JANGAN mengarang bahan/harga/diskon/testimoni/statistik/jumlah stok yang tidak ada di data produk di bawah.",
+].join("\n");
+
+export function parseGroupStoryboardRequest(raw: unknown): GroupStoryboardRequest {
+  const input = (raw ?? {}) as Record<string, unknown>;
+  const kodes = Array.isArray(input.productKodes)
+    ? input.productKodes.map((k) => (typeof k === "string" ? k.trim() : ""))
+    : [];
+  if (kodes.some((k) => !k)) throw new Error("Kode produk tidak valid.");
+  const unique = [...new Set(kodes)];
+  if (unique.length < 2 || unique.length > MAX_GROUP_PRODUCTS) {
+    throw new Error(`Pilih 2 sampai ${MAX_GROUP_PRODUCTS} produk yang berbeda.`);
+  }
+  if (!CONTENT_THEMES.includes(input.theme as ContentTheme)) {
+    throw new Error("Tema konten tidak dikenal.");
+  }
+  const count = input.sceneCount;
+  if (
+    typeof count !== "number" ||
+    !Number.isInteger(count) ||
+    count < 1 ||
+    count > MAX_GROUP_SCENES
+  ) {
+    throw new Error(`Jumlah foto harus 1 sampai ${MAX_GROUP_SCENES}.`);
+  }
+  const notes = typeof input.extraNotes === "string" ? input.extraNotes.trim() : "";
+  return {
+    productKodes: unique,
+    theme: input.theme as ContentTheme,
+    extraNotes: notes || undefined,
+    sceneCount: count,
+  };
+}
+
+export function buildGroupStoryboardPrompt(input: {
+  products: { nama: string }[];
+  theme: ContentTheme;
+  extraNotes?: string;
+  sceneCount: number;
+}): string {
+  const { products, theme, extraNotes, sceneCount } = input;
+  return [
+    "PRODUK-PRODUK YANG TAMPIL DI GRUP INI (fakta, jangan tambah-tambahi -- cuma nama, JANGAN uraikan spesifikasi):",
+    ...products.map((p, i) => `- Orang ke-${i + 1}: ${p.nama}`),
+    "",
+    `TEMA POSTINGAN: ${THEME_LABELS[theme]}`,
+    THEME_GUIDANCE[theme],
+    extraNotes ? `\nCATATAN TAMBAHAN DARI ADMIN (boleh dipakai sbg fakta):\n${extraNotes}` : "",
+    "",
+    `JUMLAH SCENE/FRAME GABUNGAN YANG DIBUTUHKAN (sceneCount): ${sceneCount}`,
+    "Rancang storyboard sesuai format JSON yang diminta di system prompt -- persis sceneCount item, satu alur cerita kebersamaan yang utuh.",
+  ].join("\n");
+}

@@ -1,7 +1,8 @@
-import { ImagePlus, Wand2 } from "lucide-react";
+import { ImagePlus, Users, Wand2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../../../shared/components/ui/Button";
 import { type ProductOption, posterColors } from "../hooks";
+import { GroupComboPanel } from "./GroupComboPanel";
 import { MarketingPhotoPanel } from "./MarketingPhotoPanel";
 import { PosterPanel } from "./PosterPanel";
 
@@ -12,6 +13,7 @@ export function PhotoTools({
   notes,
   onPoster,
   onMarketing,
+  onCombo,
 }: {
   product: ProductOption;
   photos: string[];
@@ -19,8 +21,9 @@ export function PhotoTools({
   notes: string;
   onPoster: (url: string) => void;
   onMarketing: (sourceUrl: string, newUrl: string) => void;
+  onCombo: (url: string) => void;
 }) {
-  const [tool, setTool] = useState<"poster" | "marketing" | null>(null);
+  const [tool, setTool] = useState<"poster" | "marketing" | "combo" | null>(null);
 
   if (tool === "poster" && photos[0]) {
     return (
@@ -52,6 +55,18 @@ export function PhotoTools({
     );
   }
 
+  if (tool === "combo") {
+    return (
+      <GroupComboPanel
+        mainProduct={product}
+        theme={theme}
+        notes={notes}
+        onUse={onCombo}
+        onClose={() => setTool(null)}
+      />
+    );
+  }
+
   return (
     <div className="flex flex-wrap gap-2">
       <Button
@@ -73,6 +88,10 @@ export function PhotoTools({
       >
         <Wand2 className="h-4 w-4" />
         Foto Marketing AI
+      </Button>
+      <Button type="button" variant="outline" size="sm" onClick={() => setTool("combo")}>
+        <Users className="h-4 w-4" />
+        Foto Gabungan Produk
       </Button>
     </div>
   );

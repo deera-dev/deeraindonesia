@@ -151,6 +151,13 @@ export interface StoryboardRequest {
   sceneCount: number;
 }
 
+export interface GroupStoryboardRequest {
+  productKodes: string[];
+  theme: string | null;
+  extraNotes?: string;
+  sceneCount: number;
+}
+
 export interface HeadlineRequest {
   productKode: string;
   theme: string | null;

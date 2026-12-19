@@ -163,6 +163,22 @@ export function scenesFromStoryboard(
   return next;
 }
 
+export const MAX_GROUP_EXTRAS = 4;
+export const GROUP_SCENE_OPTIONS = [1, 2, 3, 4, 5, 6];
+
+export function toggleGroupProduct<T extends { kode: string }>(
+  extras: T[],
+  product: T,
+  mainKode: string,
+): T[] {
+  if (product.kode === mainKode) return extras;
+  if (extras.some((p) => p.kode === product.kode)) {
+    return extras.filter((p) => p.kode !== product.kode);
+  }
+  if (extras.length >= MAX_GROUP_EXTRAS) return extras;
+  return [...extras, product];
+}
+
 export function posterColors(product: ProductOption): string[] {
   return Object.keys(product.warna_images ?? {}).filter((w) => w.trim() && w !== "_");
 }

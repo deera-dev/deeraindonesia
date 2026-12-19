@@ -42,6 +42,7 @@ import {
   searchProducts,
   startVideo,
   suggestBottomCaption,
+  suggestGroupStoryboard,
   suggestHeadline,
   suggestStoryboard,
   updateContentPost,
@@ -315,6 +316,27 @@ describe("suggestBottomCaption", () => {
       error: null,
     });
     await expect(suggestBottomCaption({ productKode: "D-01", theme: "promo" })).rejects.toThrow();
+  });
+});
+
+describe("suggestGroupStoryboard", () => {
+  it("asks for scenes with every product together", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { scenes: [{ label: "A", sceneIdea: "a" }] } },
+      error: null,
+    });
+    await suggestGroupStoryboard({
+      productKodes: ["D-01", "D-02"],
+      theme: "promo",
+      extraNotes: "x",
+      sceneCount: 2,
+    });
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-text", {
+      body: {
+        action: "groupStoryboard",
+        input: { productKodes: ["D-01", "D-02"], theme: "promo", extraNotes: "x", sceneCount: 2 },
+      },
+    });
   });
 });
 

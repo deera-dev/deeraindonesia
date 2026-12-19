@@ -14,7 +14,13 @@ vi.mock("@deera/shared/lib/supabase", () => {
 });
 
 import { supabase } from "@deera/shared/lib/supabase";
-import { fetchFreeformHistory, pollFreeform, startFreeform, startMarketingPhoto } from "./api";
+import {
+  fetchFreeformHistory,
+  pollFreeform,
+  startComboPhoto,
+  startFreeform,
+  startMarketingPhoto,
+} from "./api";
 
 const chain = supabase._chain;
 
@@ -68,6 +74,15 @@ describe("start and poll", () => {
         action: "marketing",
         input: { sourceImageUrl: "https://img/a.jpg", sceneDescription: "garden" },
       },
+    });
+  });
+
+  it("starts a combo photo from several product photos", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({ data: { data: { id: "c1" } }, error: null });
+    const urls = ["https://img/a.jpg", "https://img/b.jpg"];
+    expect(await startComboPhoto({ sourceImageUrls: urls, sceneDescription: " tea " })).toBe("c1");
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-freeform", {
+      body: { action: "combo", input: { sourceImageUrls: urls, sceneDescription: "tea" } },
     });
   });
 

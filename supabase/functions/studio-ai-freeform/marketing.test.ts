@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildComboInput,
   buildMarketingInput,
   buildMarketingPrompt,
+  comboLabel,
   marketingLabel,
+  parseComboRequest,
   parseMarketingRequest,
 } from "./marketing.ts";
 
@@ -52,5 +55,60 @@ describe("buildMarketingInput", () => {
 
   it("labels the history row so it is recognisable", () => {
     expect(marketingLabel("garden")).toBe("Foto marketing: garden");
+  });
+});
+
+describe("parseComboRequest", () => {
+  it("dedupes photos and keeps the scene", () => {
+    expect(
+      parseComboRequest({
+        sourceImageUrls: ["https://img/a.jpg", "https://img/b.jpg", "https://img/a.jpg"],
+        sceneDescription: " friends at tea ",
+      }),
+    ).toEqual({
+      sourceImageUrls: ["https://img/a.jpg", "https://img/b.jpg"],
+      sceneDescription: "friends at tea",
+    });
+  });
+
+  it("needs 2-5 different photos and a scene", () => {
+    const one = {
+      sourceImageUrls: ["https://img/a.jpg", "https://img/a.jpg"],
+      sceneDescription: "x",
+    };
+    expect(() => parseComboRequest(one)).toThrow("2 sampai 5 foto berbeda");
+    const six = {
+      sourceImageUrls: ["a", "b", "c", "d", "e", "f"].map((n) => `https://img/${n}.jpg`),
+      sceneDescription: "x",
+    };
+    expect(() => parseComboRequest(six)).toThrow("2 sampai 5 foto berbeda");
+    expect(() => parseComboRequest({ sourceImageUrls: ["x", "y"], sceneDescription: "x" })).toThrow(
+      "Foto produk tidak valid",
+    );
+    expect(() =>
+      parseComboRequest({
+        sourceImageUrls: ["https://img/a.jpg", "https://img/b.jpg"],
+        sceneDescription: "",
+      }),
+    ).toThrow("Tulis arahan suasana dulu.");
+  });
+});
+
+describe("buildComboInput", () => {
+  it("names every person in the prompt and sends all photos", () => {
+    const input = buildComboInput(
+      {
+        sourceImageUrls: ["https://img/a.jpg", "https://img/b.jpg", "https://img/c.jpg"],
+        sceneDescription: "a picnic",
+      },
+      7,
+    );
+    expect(input.image_urls).toHaveLength(3);
+    expect(input.aspect_ratio).toBe("4:5");
+    expect(input.prompt).toContain("given 3 separate source photographs");
+    expect(input.prompt).toContain("woman from Photo third");
+    expect(input.prompt).not.toContain("Photo fourth");
+    expect(input.prompt).toContain("SCENE & STORY: a picnic.");
+    expect(comboLabel("a picnic")).toBe("Foto gabungan: a picnic");
   });
 });

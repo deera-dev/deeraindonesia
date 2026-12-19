@@ -11,6 +11,7 @@ import {
   searchProducts,
   startVideo,
   suggestBottomCaption,
+  suggestGroupStoryboard,
   suggestHeadline,
   suggestStoryboard,
   updateContentPost,
@@ -63,6 +64,10 @@ export function useCreatePosterMutation() {
 
 export function useSuggestBottomCaptionMutation() {
   return useMutation({ mutationFn: suggestBottomCaption });
+}
+
+export function useSuggestGroupStoryboardMutation() {
+  return useMutation({ mutationFn: suggestGroupStoryboard });
 }
 
 export function useSuggestStoryboardMutation() {

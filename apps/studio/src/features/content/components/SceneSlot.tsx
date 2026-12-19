@@ -4,62 +4,69 @@ import { useState } from "react";
 import { Button } from "../../../shared/components/ui/Button";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { Label, Textarea } from "../../../shared/components/ui/Field";
-import {
-  COST_PER_IMAGE,
-  formatRp,
-  useFreeformResult,
-  useStartMarketingPhoto,
-} from "../../freeform";
+import { COST_PER_IMAGE, formatRp, useFreeformResult } from "../../freeform";
 import type { SceneDraft } from "../hooks";
 
-export function MarketingSlot({
-  index,
-  sourceUrl,
+export function SceneSlot({
+  id,
+  label,
+  previewUrl,
   draft,
+  confirmTitle,
   onChange,
+  onStart,
   onUse,
+  disabled = false,
 }: {
-  index: number;
-  sourceUrl: string;
+  disabled?: boolean;
+  id: string;
+  label: string;
+  previewUrl: string | null;
   draft: SceneDraft | undefined;
+  confirmTitle: string;
   onChange: (scene: string) => void;
+  onStart: (scene: string) => Promise<string>;
   onUse: (url: string) => void;
 }) {
   const [jobId, setJobId] = useState<string | null>(null);
-  const { startMarketing, startingMarketing } = useStartMarketingPhoto();
+  const [starting, setStarting] = useState(false);
   const { result, error } = useFreeformResult(jobId);
   const scene = draft?.scene ?? "";
   const running = !!jobId && !error && (!result || result.status === "processing");
   const outputUrl = result?.status === "completed" ? result.output_image_url : null;
+  const shownUrl = outputUrl ?? previewUrl;
 
   async function handleGenerate() {
     const ok = await confirmDialog({
-      title: "Buat foto marketing?",
+      title: confirmTitle,
       description: `Perkiraan biaya ${formatRp(COST_PER_IMAGE)}, dipotong dari saldo fal.ai. Wajah dan baju model tetap sama, suasananya yang berubah.`,
       confirmLabel: "Ya, buat",
     });
     if (!ok) return;
+    setStarting(true);
     try {
-      setJobId(await startMarketing({ sourceImageUrl: sourceUrl, sceneDescription: scene }));
+      setJobId(await onStart(scene));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Foto marketing gagal dimulai. Coba lagi.");
+      toast.error(err instanceof Error ? err.message : "Foto gagal dimulai. Coba lagi.");
+    } finally {
+      setStarting(false);
     }
   }
 
   return (
     <div className="flex gap-3 rounded-lg border border-border p-2">
-      <img
-        src={outputUrl ?? sourceUrl}
-        alt={`Foto ${index + 1}`}
-        className="h-28 w-20 shrink-0 rounded object-cover"
-      />
+      {shownUrl ? (
+        <img src={shownUrl} alt={label} className="h-28 w-20 shrink-0 rounded object-cover" />
+      ) : (
+        <div className="h-28 w-20 shrink-0 rounded border border-dashed border-border" />
+      )}
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <Label htmlFor={`marketing-scene-${index}`}>
-          Arahan suasana foto {index + 1}
+        <Label htmlFor={id}>
+          {label}
           {draft?.label ? ` · ${draft.label}` : ""}
         </Label>
         <Textarea
-          id={`marketing-scene-${index}`}
+          id={id}
           rows={3}
           maxLength={1000}
           value={scene}
@@ -83,11 +90,11 @@ export function MarketingSlot({
             type="button"
             size="sm"
             variant="outline"
-            loading={startingMarketing}
-            disabled={!scene.trim() || running}
+            loading={starting}
+            disabled={disabled || !scene.trim() || running}
             onClick={handleGenerate}
           >
-            {!startingMarketing && <Wand2 className="h-3.5 w-3.5" />}
+            {!starting && <Wand2 className="h-3.5 w-3.5" />}
             {outputUrl ? "Buat Ulang" : "Buat Foto"}
           </Button>
           {outputUrl && (

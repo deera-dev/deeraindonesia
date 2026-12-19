@@ -2,8 +2,9 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import { Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../../../shared/components/ui/Button";
+import { useStartMarketingPhoto } from "../../freeform";
 import { type SceneDraft, scenesFromStoryboard, useSuggestStoryboard } from "../hooks";
-import { MarketingSlot } from "./MarketingSlot";
+import { SceneSlot } from "./SceneSlot";
 
 export function MarketingPhotoPanel({
   photos,
@@ -24,6 +25,7 @@ export function MarketingPhotoPanel({
   const [drafts, setDrafts] = useState<Record<string, SceneDraft>>({});
   const [used, setUsed] = useState<Record<string, string>>({});
   const { suggestStoryboard, suggestingStoryboard } = useSuggestStoryboard();
+  const { startMarketing } = useStartMarketingPhoto();
 
   async function handleStoryboard() {
     try {
@@ -74,12 +76,15 @@ export function MarketingPhotoPanel({
       </Button>
       <div className="flex flex-col gap-2">
         {sources.map((url, i) => (
-          <MarketingSlot
+          <SceneSlot
             key={url}
-            index={i}
-            sourceUrl={url}
+            id={`marketing-scene-${i}`}
+            label={`Arahan suasana foto ${i + 1}`}
+            previewUrl={url}
             draft={drafts[url]}
+            confirmTitle="Buat foto marketing?"
             onChange={(scene) => setDrafts((prev) => ({ ...prev, [url]: { ...prev[url], scene } }))}
+            onStart={(scene) => startMarketing({ sourceImageUrl: url, sceneDescription: scene })}
             onUse={(newUrl) => handleUse(url, newUrl)}
           />
         ))}

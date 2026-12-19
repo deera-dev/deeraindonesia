@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildGroupStoryboardPrompt,
   buildStoryboardPrompt,
+  parseGroupStoryboardRequest,
   parseStoryboardOutput,
   parseStoryboardRequest,
 } from "./storyboard.ts";
@@ -70,5 +72,55 @@ describe("parseStoryboardOutput", () => {
     ).toHaveLength(1);
     expect(() => parseStoryboardOutput('{"scenes":[]}', 2)).toThrow("AI tidak memberi alur cerita");
     expect(() => parseStoryboardOutput("bukan json", 2)).toThrow("tidak bisa dibaca");
+  });
+});
+
+describe("parseGroupStoryboardRequest", () => {
+  it("dedupes products and accepts 1-6 scenes", () => {
+    expect(
+      parseGroupStoryboardRequest({
+        productKodes: [" D-01 ", "D-02", "D-01"],
+        theme: "brand_story",
+        sceneCount: 6,
+      }),
+    ).toEqual({
+      productKodes: ["D-01", "D-02"],
+      theme: "brand_story",
+      extraNotes: undefined,
+      sceneCount: 6,
+    });
+  });
+
+  it("rejects too few or too many products and bad counts", () => {
+    const base = { theme: "promo", sceneCount: 2 };
+    expect(() => parseGroupStoryboardRequest({ ...base, productKodes: ["D-01", "D-01"] })).toThrow(
+      "Pilih 2 sampai 5 produk",
+    );
+    expect(() =>
+      parseGroupStoryboardRequest({ ...base, productKodes: ["a", "b", "c", "d", "e", "f"] }),
+    ).toThrow("Pilih 2 sampai 5 produk");
+    expect(() => parseGroupStoryboardRequest({ ...base, productKodes: ["a", 1] })).toThrow(
+      "Kode produk tidak valid.",
+    );
+    expect(() =>
+      parseGroupStoryboardRequest({ ...base, productKodes: ["a", "b"], sceneCount: 7 }),
+    ).toThrow("Jumlah foto harus 1 sampai 6.");
+    expect(() =>
+      parseGroupStoryboardRequest({ ...base, productKodes: ["a", "b"], theme: "x" }),
+    ).toThrow("Tema konten tidak dikenal.");
+  });
+});
+
+describe("buildGroupStoryboardPrompt", () => {
+  it("lists each person by product name only", () => {
+    const prompt = buildGroupStoryboardPrompt({
+      products: [{ nama: "Gamis Osaka" }, { nama: "Mukena Kyoto" }],
+      theme: "promo",
+      sceneCount: 2,
+    });
+    expect(prompt).toContain("- Orang ke-1: Gamis Osaka");
+    expect(prompt).toContain("- Orang ke-2: Mukena Kyoto");
+    expect(prompt).toContain("(sceneCount): 2");
+    expect(prompt).not.toContain("CATATAN TAMBAHAN");
   });
 });

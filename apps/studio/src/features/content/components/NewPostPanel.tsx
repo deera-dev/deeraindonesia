@@ -58,6 +58,12 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
     toast.success("Poster dipakai sebagai foto konten.");
   }
 
+  function applyCombo(url: string) {
+    setPosters((prev) => [{ label: `Foto Gabungan ${prev.length + 1}`, url }, ...prev]);
+    setPhotos((prev) => (prev.includes(url) ? prev : togglePhotoUrl(prev, url, contentType)));
+    toast.success("Foto gabungan dipakai sebagai foto konten.");
+  }
+
   function applyMarketing(sourceUrl: string, url: string) {
     setPosters((prev) => [{ label: `Foto Marketing ${prev.length + 1}`, url }, ...prev]);
     setPhotos((prev) => replacePhotoUrl(prev, sourceUrl, url));
@@ -124,6 +130,7 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
               notes={notes}
               onPoster={applyPoster}
               onMarketing={applyMarketing}
+              onCombo={applyCombo}
             />
             <div className="flex flex-wrap gap-3">
               <div className="min-w-40 flex-1">

@@ -75,3 +75,84 @@ export function buildMarketingInput(request: MarketingRequest, seed: number): Ma
     seed,
   };
 }
+
+export const MIN_COMBO_PHOTOS = 2;
+export const MAX_COMBO_PHOTOS = 5;
+
+export interface ComboRequest {
+  sourceImageUrls: string[];
+  sceneDescription: string;
+}
+
+export interface ComboFalInput extends Omit<MarketingFalInput, "image_urls"> {
+  image_urls: string[];
+}
+
+const ORDINALS = ["first", "second", "third", "fourth", "fifth"];
+
+export function parseComboRequest(raw: unknown): ComboRequest {
+  const body = (raw ?? {}) as Record<string, unknown>;
+  const urls = body.sourceImageUrls;
+  if (!Array.isArray(urls) || !urls.every(isUrl)) {
+    throw new Error("Foto produk tidak valid. Pilih ulang fotonya.");
+  }
+  const unique = [...new Set(urls)];
+  if (unique.length < MIN_COMBO_PHOTOS || unique.length > MAX_COMBO_PHOTOS) {
+    throw new Error(
+      `Foto gabungan butuh ${MIN_COMBO_PHOTOS} sampai ${MAX_COMBO_PHOTOS} foto berbeda.`,
+    );
+  }
+  const { sceneDescription } = parseMarketingRequest({
+    sourceImageUrl: unique[0],
+    sceneDescription: body.sceneDescription,
+  });
+  return { sourceImageUrls: unique, sceneDescription };
+}
+
+function comboIdentityRules(count: number): string {
+  const lines = [
+    `You are an expert editorial fashion photo director. You are given ${count} separate source photographs, each showing ONE real woman wearing ONE real garment (Photo ${ORDINALS.slice(0, count).join(", ")} are ${count} different women with ${count} different garments, currently photographed separately in plain/studio settings).`,
+    `TASK: compose a SINGLE new photorealistic photograph that shows ALL ${count} women together in the SAME new scene/moment described below, as if they had all been photographed together at the same time and place — like a group of friends or models appearing together in one premium editorial fashion photograph.`,
+  ];
+  for (let i = 0; i < count; i++) {
+    lines.push(
+      `MUST STAY IDENTICAL for the woman from Photo ${ORDINALS[i]} (non-negotiable): her face and facial identity (face shape, eyes, eyebrows, nose, lips, jawline, skin tone, skin texture), her hijab/headscarf color and general style, and the exact garment from Photo ${ORDINALS[i]} — color, fabric, texture, lace, embroidery, motifs, patterns, trims, stitching, silhouette, proportions — reproduced exactly, not redesigned or simplified.`,
+    );
+  }
+  lines.push(
+    "Do not blend, mix, or swap any facial features or garment details between the women — each keeps HER OWN face and HER OWN garment exactly as shown in her respective source photo.",
+    "MAY CHANGE to fit the composed scene (encouraged): every woman's pose, body language, gesture, gaze direction, their positions/framing relative to each other, and how they interact (standing together, walking side by side, sitting and chatting, arranged in a natural group composition, etc.) — a natural, candid-feeling composition is preferred over stiff catalog poses simply pasted next to each other.",
+    "The lighting, color grade, shadows, and perspective on every woman must be consistent with each other and with the new scene, as if genuinely photographed together in one shot.",
+    `If ${count} people is a lot to fit naturally in one frame, prefer a believable, well-composed group arrangement (slightly staggered depth, natural clustering) over cramming everyone stiffly in a single flat row.`,
+  );
+  return lines.join(" ");
+}
+
+export function buildComboPrompt(count: number, sceneDescription: string): string {
+  return [
+    comboIdentityRules(count),
+    "",
+    `SCENE & STORY: ${sceneDescription}.`,
+    "",
+    "Bring this scene to life as a genuine editorial moment featuring everyone together — natural implied activity, ambient life, or context where the scene description calls for it, rather than an empty, static studio backdrop. Photorealistic, high-end editorial fashion photography, premium modest-fashion brand aesthetic. No text, no watermark, no logo anywhere in the image.",
+    "",
+    `Before finalizing, verify internally: are these still unmistakably the same ${count} women from the ${count} source photos? Does each garment still match its own source photo exactly in color, pattern, embroidery, and silhouette? Does it look like one real photograph of everyone together, not images crudely merged? If any face or garment detail drifted, fix it — identity and garment fidelity for EVERYONE always wins over composition creativity.`,
+    "",
+    `Produce ONE final photorealistic image containing all ${count} women together in the same frame.`,
+  ].join("\n");
+}
+
+export function comboLabel(sceneDescription: string): string {
+  return `Foto gabungan: ${sceneDescription}`;
+}
+
+export function buildComboInput(request: ComboRequest, seed: number): ComboFalInput {
+  return {
+    prompt: buildComboPrompt(request.sourceImageUrls.length, request.sceneDescription),
+    image_urls: request.sourceImageUrls,
+    aspect_ratio: MARKETING_ASPECT_RATIO,
+    resolution: "2K",
+    output_format: "png",
+    seed,
+  };
+}

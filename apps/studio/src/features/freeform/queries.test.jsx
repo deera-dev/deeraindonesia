@@ -6,14 +6,16 @@ vi.mock("./api", () => ({
   fetchFreeformHistory: vi.fn(async () => [{ id: "f1" }]),
   startFreeform: vi.fn(async () => "f2"),
   startMarketingPhoto: vi.fn(async () => "m1"),
+  startComboPhoto: vi.fn(async () => "c1"),
   pollFreeform: vi.fn(async () => ({ id: "f2", status: "completed" })),
 }));
 
-import { pollFreeform, startFreeform, startMarketingPhoto } from "./api";
+import { pollFreeform, startComboPhoto, startFreeform, startMarketingPhoto } from "./api";
 import {
   freeformKeys,
   useFreeformHistoryQuery,
   useFreeformPollQuery,
+  useStartComboPhotoMutation,
   useStartFreeformMutation,
   useStartMarketingPhotoMutation,
 } from "./queries";
@@ -28,6 +30,18 @@ function setup() {
 }
 
 describe("freeform queries", () => {
+  it("starts a combo photo and refreshes the history", async () => {
+    const { spy, wrapper } = setup();
+    const { result } = renderHook(() => useStartComboPhotoMutation(), { wrapper });
+    const req = {
+      sourceImageUrls: ["https://img/a.jpg", "https://img/b.jpg"],
+      sceneDescription: "tea",
+    };
+    await act(() => result.current.mutateAsync(req));
+    expect(startComboPhoto.mock.calls[0][0]).toEqual(req);
+    expect(spy).toHaveBeenCalledWith({ queryKey: freeformKeys.history });
+  });
+
   it("starts a marketing photo and refreshes the history", async () => {
     const { spy, wrapper } = setup();
     const { result } = renderHook(() => useStartMarketingPhotoMutation(), { wrapper });
