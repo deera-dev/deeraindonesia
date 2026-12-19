@@ -6,6 +6,7 @@ vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
 
 const mockGenerate = vi.fn();
 const mockCreate = vi.fn();
+const mockPoster = vi.fn();
 const product = {
   kode: "D-01-OSK",
   nama: "Gamis Osaka",
@@ -20,6 +21,7 @@ vi.mock("../hooks", async (importOriginal) => {
     useProductSearch: () => ({ products: [product], loading: false, error: null }),
     useGenerateCaption: () => ({ generate: mockGenerate, generating: false }),
     useCreateContentPost: () => ({ create: mockCreate, creating: false }),
+    useCreatePoster: () => ({ createPoster: mockPoster, creating: false }),
   };
 });
 
@@ -110,5 +112,29 @@ describe("NewPostPanel", () => {
     render(<NewPostPanel onClose={onClose} />);
     fireEvent.click(screen.getByRole("button", { name: "Batal" }));
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe("NewPostPanel poster", () => {
+  it("adds a rendered poster as the selected photo", async () => {
+    mockPoster.mockResolvedValueOnce({ url: "https://img/poster.png" });
+    render(<NewPostPanel onClose={vi.fn()} />);
+    pickProduct();
+    fireEvent.click(screen.getByRole("button", { name: "Buat Poster dari Foto" }));
+    fireEvent.change(screen.getByLabelText("Judul baris 1"), { target: { value: "Anggun" } });
+    fireEvent.click(screen.getByRole("button", { name: "Buat Poster" }));
+    await waitFor(() => expect(screen.getByAltText("Pratinjau poster")).toBeInTheDocument());
+    expect(mockPoster.mock.calls[0][0]).toMatchObject({
+      photoUrl: "a.jpg",
+      headline: [{ text: "Anggun", script: false }],
+      productCode: "D-01-OSK",
+      colors: [],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Pakai sebagai Foto" }));
+    expect(screen.getByRole("button", { name: "Poster 1" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Utama" })).toHaveAttribute("aria-pressed", "false");
   });
 });

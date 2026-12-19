@@ -1,6 +1,7 @@
 import {
   useContentPostsQuery,
   useCreateContentPostMutation,
+  useCreatePosterMutation,
   useDeleteContentPostMutation,
   useGenerateCaptionMutation,
   useProductSearchQuery,
@@ -41,17 +42,32 @@ export function useProductSearch(search: string) {
   return { products: data ?? [], loading: isLoading, error };
 }
 
-export type { ContentPost, ContentType, PhotoOption, ProductOption } from "./schema";
+export function useCreatePoster() {
+  const m = useCreatePosterMutation();
+  return { createPoster: m.mutateAsync, creating: m.isPending };
+}
+
+export type {
+  ContentPost,
+  ContentType,
+  PhotoOption,
+  PosterLineDraft,
+  ProductOption,
+} from "./schema";
 export {
+  buildPosterRequest,
   CONTENT_TYPE_LABELS,
   captionForCopy,
   DEFAULT_NEW_THEME,
+  emptyPosterLines,
   formatDateTime,
   fromDatetimeLocalValue,
   MAX_PHOTOS,
+  MAX_POSTER_LINES,
   parseHashtags,
   photoOptionsForProduct,
   photosForContentType,
+  posterColors,
   STATUS_LABELS,
   STATUS_TONE,
   THEME_LABELS,

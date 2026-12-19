@@ -9,11 +9,13 @@ vi.mock("./api", () => ({
   deleteContentPost: vi.fn(async () => {}),
   generateCaption: vi.fn(async () => ({ caption: "Halo", hashtags: [] })),
   createContentPost: vi.fn(async () => {}),
+  createPoster: vi.fn(async () => ({ url: "https://img/p.png" })),
   searchProducts: vi.fn(async () => []),
 }));
 
 import {
   createContentPost,
+  createPoster,
   deleteContentPost,
   fetchContentPosts,
   generateCaption,
@@ -23,6 +25,7 @@ import {
   contentKeys,
   useContentPostsQuery,
   useCreateContentPostMutation,
+  useCreatePosterMutation,
   useDeleteContentPostMutation,
   useGenerateCaptionMutation,
   useProductSearchQuery,
@@ -74,5 +77,19 @@ describe("content queries", () => {
     await act(() => create.result.current.mutateAsync({ productKode: "D-01" }));
     expect(createContentPost).toHaveBeenCalled();
     expect(spy).toHaveBeenCalledWith({ queryKey: contentKeys.all });
+  });
+});
+
+describe("useCreatePosterMutation", () => {
+  it("renders a poster", async () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useCreatePosterMutation(), { wrapper });
+    const req = { photoUrl: "https://a", headline: [{ text: "x", script: false }], colors: [] };
+    let out;
+    await act(async () => {
+      out = await result.current.mutateAsync(req);
+    });
+    expect(createPoster.mock.calls[0][0]).toEqual(req);
+    expect(out.url).toBe("https://img/p.png");
   });
 });

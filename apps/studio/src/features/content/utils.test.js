@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildPosterRequest,
   captionForCopy,
   captionThemeFor,
+  emptyPosterLines,
   fromDatetimeLocalValue,
   MAX_PHOTOS,
   parseHashtags,
   photoOptionsForProduct,
   photosForContentType,
+  posterColors,
   sanitizeSearch,
   themeLabel,
   toDatetimeLocalValue,
@@ -77,5 +80,42 @@ describe("content utils", () => {
     expect(togglePhotoUrl(full, "x", "carousel")).toBe(full);
     expect(photosForContentType(["a", "b"], "feed_single")).toEqual(["a"]);
     expect(photosForContentType(["a", "b"], "carousel")).toEqual(["a", "b"]);
+  });
+});
+
+describe("poster helpers", () => {
+  it("starts with 3 empty lines, the second in handwriting", () => {
+    expect(emptyPosterLines().map((l) => l.script)).toEqual([false, true, false]);
+  });
+
+  it("lists product colours without the placeholder", () => {
+    expect(posterColors({ warna_images: { HITAM: null, _: null, NAVY: { image: "n" } } })).toEqual([
+      "HITAM",
+      "NAVY",
+    ]);
+    expect(posterColors({ warna_images: null })).toEqual([]);
+  });
+
+  it("builds the request with only the filled parts", () => {
+    expect(
+      buildPosterRequest({
+        photoUrl: "https://a",
+        lines: [
+          { text: " Anggun ", script: false },
+          { text: "", script: true },
+        ],
+        subtitle: " ",
+        productCode: null,
+        colors: ["HITAM"],
+        bottomCaption: "Adem",
+      }),
+    ).toEqual({
+      photoUrl: "https://a",
+      headline: [{ text: "Anggun", script: false }],
+      subtitle: undefined,
+      productCode: undefined,
+      colors: ["HITAM"],
+      bottomCaption: "Adem",
+    });
   });
 });

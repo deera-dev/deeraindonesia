@@ -9,7 +9,10 @@ import {
   captionResultSchema,
   contentPostsResponseSchema,
   type NewContentPost,
+  type PosterRequest,
+  type PosterResult,
   type ProductOption,
+  posterResultSchema,
   productOptionsResponseSchema,
 } from "./schema";
 import { captionThemeFor, PAGE_SIZE, PRODUCT_SEARCH_LIMIT, sanitizeSearch } from "./utils";
@@ -116,4 +119,14 @@ export async function createContentPost(post: NewContentPost): Promise<void> {
     created_by_email: auth.user?.email ?? null,
   });
   if (error) throw error;
+}
+
+export function createPoster(req: PosterRequest): Promise<PosterResult> {
+  return invokeAction(
+    "studio-template",
+    "poster",
+    req,
+    posterResultSchema,
+    "Poster gagal dibuat. Coba lagi.",
+  );
 }

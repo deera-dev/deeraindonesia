@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FONT_FILES, loadTemplateAssets, TOP_BADGE_FILE, toBase64 } from "./assets.ts";
+import { FONT_FILES, LOGO_FILE, loadTemplateAssets, TOP_BADGE_FILE, toBase64 } from "./assets.ts";
 
 describe("toBase64", () => {
   it("encodes bytes", () => {
@@ -17,6 +17,7 @@ describe("loadTemplateAssets", () => {
     const read = async (file: string) => new TextEncoder().encode(file);
     const assets = await loadTemplateAssets(read);
     expect(assets.topBadgeDataUri).toBe(`data:image/png;base64,${btoa(TOP_BADGE_FILE)}`);
+    expect(assets.logoDataUri).toBe(`data:image/png;base64,${btoa(LOGO_FILE)}`);
     expect(assets.fonts.map((f) => [f.name, f.weight])).toEqual(
       FONT_FILES.map((f) => [f.name, f.weight]),
     );

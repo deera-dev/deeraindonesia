@@ -1,5 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { Sparkles } from "lucide-react";
+import { ImagePlus, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../../../shared/components/ui/Button";
 import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
@@ -8,16 +8,19 @@ import {
   CONTENT_TYPE_LABELS,
   type ContentType,
   DEFAULT_NEW_THEME,
+  type PhotoOption,
   type ProductOption,
   parseHashtags,
   photoOptionsForProduct,
   photosForContentType,
+  posterColors,
   THEME_LABELS,
   togglePhotoUrl,
   useCreateContentPost,
   useGenerateCaption,
 } from "../hooks";
 import { PhotoPicker } from "./PhotoPicker";
+import { PosterPanel } from "./PosterPanel";
 import { ProductPicker } from "./ProductPicker";
 
 export function NewPostPanel({ onClose }: { onClose: () => void }) {
@@ -28,12 +31,16 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
   const [notes, setNotes] = useState("");
   const [caption, setCaption] = useState("");
   const [hashtags, setHashtags] = useState("");
+  const [posters, setPosters] = useState<PhotoOption[]>([]);
+  const [posterOpen, setPosterOpen] = useState(false);
   const { generate, generating } = useGenerateCaption();
   const { create, creating } = useCreateContentPost();
 
   function selectProduct(p: ProductOption) {
     setProduct(p);
     setPhotos(p.image ? [p.image] : []);
+    setPosters([]);
+    setPosterOpen(false);
     setCaption("");
     setHashtags("");
   }
@@ -41,6 +48,13 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
   function changeContentType(value: ContentType) {
     setContentType(value);
     setPhotos((prev) => photosForContentType(prev, value));
+  }
+
+  function applyPoster(url: string) {
+    setPosters((prev) => [{ label: `Poster ${prev.length + 1}`, url }, ...prev]);
+    setPhotos((prev) => togglePhotoUrl(prev, url, contentType));
+    setPosterOpen(false);
+    toast.success("Poster dipakai sebagai foto konten.");
   }
 
   async function handleGenerate() {
@@ -90,11 +104,32 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
         {product && (
           <>
             <PhotoPicker
-              options={photoOptionsForProduct(product)}
+              options={[...posters, ...photoOptionsForProduct(product)]}
               selected={photos}
               multiple={contentType === "carousel"}
               onToggle={(url) => setPhotos((prev) => togglePhotoUrl(prev, url, contentType))}
             />
+            {posterOpen && photos[0] ? (
+              <PosterPanel
+                photoUrl={photos[0]}
+                productKode={product.kode}
+                colors={posterColors(product)}
+                onUse={applyPoster}
+                onClose={() => setPosterOpen(false)}
+              />
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="self-start"
+                disabled={photos.length === 0}
+                onClick={() => setPosterOpen(true)}
+              >
+                <ImagePlus className="h-4 w-4" />
+                Buat Poster dari Foto
+              </Button>
+            )}
             <div className="flex flex-wrap gap-3">
               <div className="min-w-40 flex-1">
                 <Label htmlFor="new-post-type">Format</Label>

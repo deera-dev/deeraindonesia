@@ -3,6 +3,7 @@ import { createActionHandler } from "../_shared/actions.ts";
 import { type CloudinaryConfig, storeGeneratedImage } from "../studio-ai-image/storage.ts";
 import { loadTemplateAssets, type TemplateAssets, toBase64 } from "./assets.ts";
 import { buildCollage, COLLAGE_WIDTH, collageHeight, parseCollageRequest } from "./collage.ts";
+import { buildPoster, POSTER_HEIGHT, POSTER_WIDTH, parsePosterRequest } from "./poster.ts";
 import { renderPng } from "./render.ts";
 
 let assetsCache: Promise<TemplateAssets> | null = null;
@@ -111,10 +112,39 @@ async function collage(supabase: SupabaseClient, raw: unknown) {
   return { generationId, imageUrl: stored.imageUrl };
 }
 
+async function poster(supabase: SupabaseClient, raw: unknown) {
+  await requireUser(supabase);
+  const request = parsePosterRequest(raw);
+  const assets = await templateAssets();
+  let png: Uint8Array;
+  try {
+    png = await renderPng(
+      buildPoster(request, assets.logoDataUri),
+      POSTER_WIDTH,
+      POSTER_HEIGHT,
+      assets.fonts,
+    );
+  } catch {
+    throw new Error(
+      "Poster gagal dibuat. Cek foto yang dipilih masih bisa dibuka, lalu coba lagi.",
+    );
+  }
+  const dataUri = `data:image/png;base64,${toBase64(png)}`;
+  const stored = await storeGeneratedImage(
+    dataUri,
+    "posters",
+    crypto.randomUUID(),
+    cloudinaryConfig(),
+  );
+  if (stored.imageUrl === dataUri) throw new Error("Poster gagal disimpan. Coba lagi.");
+  return { url: stored.imageUrl };
+}
+
 Deno.serve(
   createActionHandler(
     {
       collage: (input, { supabase }) => collage(supabase, input),
+      poster: (input, { supabase }) => poster(supabase, input),
     },
     getClient,
   ),

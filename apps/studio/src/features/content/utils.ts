@@ -1,4 +1,12 @@
-import type { ContentPost, ContentStatus, ContentType, PhotoOption, ProductOption } from "./schema";
+import type {
+  ContentPost,
+  ContentStatus,
+  ContentType,
+  PhotoOption,
+  PosterLineDraft,
+  PosterRequest,
+  ProductOption,
+} from "./schema";
 
 export const PAGE_SIZE = 10;
 
@@ -102,4 +110,38 @@ export function togglePhotoUrl(urls: string[], url: string, contentType: Content
 
 export function photosForContentType(urls: string[], contentType: ContentType): string[] {
   return contentType === "carousel" ? urls : urls.slice(0, 1);
+}
+
+export const MAX_POSTER_LINES = 3;
+
+export function emptyPosterLines(): PosterLineDraft[] {
+  return [
+    { text: "", script: false },
+    { text: "", script: true },
+    { text: "", script: false },
+  ];
+}
+
+export function posterColors(product: ProductOption): string[] {
+  return Object.keys(product.warna_images ?? {}).filter((w) => w.trim() && w !== "_");
+}
+
+export function buildPosterRequest(input: {
+  photoUrl: string;
+  lines: PosterLineDraft[];
+  subtitle: string;
+  productCode: string | null;
+  colors: string[];
+  bottomCaption: string;
+}): PosterRequest {
+  return {
+    photoUrl: input.photoUrl,
+    headline: input.lines
+      .map((l) => ({ text: l.text.trim(), script: l.script }))
+      .filter((l) => l.text),
+    subtitle: input.subtitle.trim() || undefined,
+    productCode: input.productCode ?? undefined,
+    colors: input.colors,
+    bottomCaption: input.bottomCaption.trim() || undefined,
+  };
 }

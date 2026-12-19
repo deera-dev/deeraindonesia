@@ -31,6 +31,7 @@ vi.mock("@deera/shared/lib/supabase", () => {
 import { supabase } from "@deera/shared/lib/supabase";
 import {
   createContentPost,
+  createPoster,
   deleteContentPost,
   fetchContentPosts,
   generateCaption,
@@ -226,5 +227,24 @@ describe("createContentPost", () => {
     await expect(createContentPost({ ...draft, imageUrls: [] })).rejects.toThrow(/foto/);
     respond({ error: new Error("rls") });
     await expect(createContentPost(draft)).rejects.toThrow("rls");
+  });
+});
+
+describe("createPoster", () => {
+  it("calls the poster action", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { url: "https://img/p.png" } },
+      error: null,
+    });
+    const req = {
+      photoUrl: "https://img/a.jpg",
+      headline: [{ text: "Anggun", script: false }],
+      colors: [],
+    };
+    const res = await createPoster(req);
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-template", {
+      body: { action: "poster", input: req },
+    });
+    expect(res.url).toBe("https://img/p.png");
   });
 });

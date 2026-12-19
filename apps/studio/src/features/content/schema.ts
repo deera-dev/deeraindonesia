@@ -81,3 +81,20 @@ export interface NewContentPost {
   hashtags: string[];
   extraNotes: string;
 }
+
+export const posterResultSchema = z.object({ url: z.string() });
+export type PosterResult = z.infer<typeof posterResultSchema>;
+
+export interface PosterLineDraft {
+  text: string;
+  script: boolean;
+}
+
+export interface PosterRequest {
+  photoUrl: string;
+  headline: PosterLineDraft[];
+  subtitle?: string;
+  productCode?: string;
+  colors: string[];
+  bottomCaption?: string;
+}

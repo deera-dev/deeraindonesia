@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createContentPost,
+  createPoster,
   deleteContentPost,
   fetchContentPosts,
   generateCaption,
@@ -47,4 +48,8 @@ export function useProductSearchQuery(search: string) {
     queryFn: () => searchProducts(search),
     placeholderData: keepPreviousData,
   });
+}
+
+export function useCreatePosterMutation() {
+  return useMutation({ mutationFn: createPoster });
 }
