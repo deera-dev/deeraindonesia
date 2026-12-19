@@ -105,6 +105,11 @@ dibangun ulang dari repo, tabel-tabel ini hilang. Usulan: tulis migrasi
    (§4), RPC atomik (§2.1–2.3, setelah backup jalan), migrasi snapshot (§2.5).
 6. Aurum (mengubah tampilan, perlu persetujuan) dan Edge Function (perlu
    deploy + tes HTTP beneran, setelah backup jalan).
+7. 🟡 Edge Function pertama: `supabase/functions/finance-config` (baca dan
+   simpan tarif di halaman Pengaturan, aksi `list` dan `save`, cek isi tarif
+   di server). File dan test sudah ada, **belum di-deploy**. Halaman
+   Pengaturan masih baca langsung ke tabel sampai function ini di-deploy dan
+   dites dari browser asli, baru `pengaturan/api.ts` dipindah.
 
 ## 4. Cek 7 Prinsip UX (Finance, per 2026-12-12)
 
