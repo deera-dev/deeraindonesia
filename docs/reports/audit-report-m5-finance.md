@@ -63,17 +63,19 @@ bersamaan, salah satu perubahan hilang. `createOrAccumulateKasbon` juga
 mencari kasbon "belum" dari daftar di cache, bukan dari DB. Usulan: RPC
 `kasbon_*` yang menghitung `sisa` di SQL dengan `UPDATE … RETURNING`.
 
-🟡 **File RPC sudah ada, belum diterapkan ke DB** (Denny setuju 2026-12-19:
-file di repo saja): `supabase/migrations/20261219_kasbon_atomic_rpc.sql`
-berisi `add_kasbon`, `pay_kasbon` (dipakai juga untuk potong dari gajian),
-`update_kasbon_jumlah`, `update_kasbon_riwayat`. Tiap fungsi mengunci baris
-(atau karyawan, untuk tambah kasbon) sebelum membaca saldo. Sudah dites di
-Postgres 16 lokal, termasuk 10 tambah kasbon bersamaan (hasil 1 baris,
-total benar) dan 5 bayar bersamaan (tidak ada yang hilang). `kasbon/api.ts`
-belum dipindah ke RPC ini sampai file-nya diterapkan ke database.
+🟡 **RPC sudah aktif di DB produksi, client belum pindah** (Denny setuju
+2026-12-19, diterapkan setelah cek backup terbaru berhasil):
+`supabase/migrations/20261219_kasbon_atomic_rpc.sql` berisi `add_kasbon`,
+`pay_kasbon` (dipakai juga untuk potong dari gajian), `update_kasbon_jumlah`,
+`update_kasbon_riwayat`. Tiap fungsi mengunci baris (atau karyawan, untuk
+tambah kasbon) sebelum membaca saldo. Sudah dites di Postgres 16 lokal,
+termasuk 10 tambah kasbon bersamaan (hasil 1 baris, total benar) dan 5 bayar
+bersamaan (tidak ada yang hilang). Di produksi: 4 fungsi ada, `anon` tidak
+bisa execute, `authenticated` bisa, pesan error keluar benar.
 Edge Function `supabase/functions/finance-kasbon` (aksi `list`, `add`,
-`pay`, `update-jumlah`, `update-riwayat`, `remove`) memanggil RPC di atas.
-Belum di-deploy; harus di-deploy SETELAH migrasi RPC diterapkan.
+`pay`, `update-jumlah`, `update-riwayat`, `remove`) sudah di-deploy
+(2026-12-19, `verify_jwt` aktif). `kasbon/api.ts` belum dipindah ke Edge
+Function ini; perlu dicek lewat browser sebelum halaman Kasbon dipindah.
 
 ### 2.3 Identitas dari browser
 
