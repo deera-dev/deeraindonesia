@@ -95,41 +95,55 @@ export function waitForPendingInsert(localSaleId) {
   return _inFlightInserts.get(localSaleId) ?? Promise.resolve();
 }
 
-// Koneksi di pasar sering flaky: createSale() bisa mengirim insert yang
-// SUKSES di server tapi responnya tidak sampai ke browser, jadi baris
-// lokal tetap "pending" -- begitu online lagi, flushPendingSales() retry
-// baris yang SAMA, bisa jalan BARENGAN dgn percobaan pertama yang masih
-// lambat di background (dikonfirmasi lewat Supabase edge logs: pernah
-// kejadian nyata, apply_stok_adjustments terpanggil 2x utk 1 transaksi).
-// payload.client_ref (UUID dibuat sekali saat transaksi dibuat, lihat
-// features/penjualan/hooks.js) menjamin di level database -- lewat
-// UNIQUE index -- percobaan insert kedua utk client_ref yang sama TIDAK
-// PERNAH membuat baris baru, apapun race yang terjadi di sisi klien.
-export async function insertSaleIdempotent(payload) {
-  const { data, error } = await supabase
-    .from("sales")
-    .upsert(payload, { onConflict: "client_ref", ignoreDuplicates: true })
-    .select("id");
-  if (error) throw error;
-  if (data?.length > 0) {
-    return { id: data[0].id, isNew: true };
+const SALE_COLUMNS = [
+  "date",
+  "created_at",
+  "type",
+  "location",
+  "buyer_name",
+  "buyer_hp",
+  "pelanggan_id",
+  "items",
+  "discount",
+  "total",
+  "stok_adjustments",
+  "edit_history",
+  "created_by_email",
+  "created_by_name",
+  "client_ref",
+];
+
+// Baris lokal punya kolom yang tidak ada di tabel sales (status, error_msg,
+// supabase_id, dst). Mengirimnya bikin PostgREST menolak (PGRST204).
+export function toSalePayload(sale) {
+  const payload = {};
+  for (const col of SALE_COLUMNS) {
+    if (sale[col] !== undefined) payload[col] = sale[col];
   }
+  return payload;
+}
+
+// Index unik client_ref bersifat parsial (WHERE client_ref IS NOT NULL), jadi
+// upsert onConflict ditolak Postgres (42P10). Pakai insert biasa: duplikat
+// client_ref ditolak dgn 23505, lalu ambil id baris yang sudah ada.
+export async function insertSaleIdempotent(sale) {
+  const payload = toSalePayload(sale);
+  const { data, error } = await supabase.from("sales").insert(payload).select("id").single();
+  if (!error) return { id: data?.id ?? null, isNew: true };
+  if (error.code !== "23505" || !payload.client_ref) throw error;
+
   const { data: existing, error: selectError } = await supabase
     .from("sales")
     .select("id")
     .eq("client_ref", payload.client_ref)
-    .single();
+    .maybeSingle();
   if (selectError) throw selectError;
-  return { id: existing?.id ?? null, isNew: false };
+  if (!existing) throw error;
+  return { id: existing.id, isNew: false };
 }
 
-// "pending" selalu dicoba. "error" (gagal sync sebelumnya) HANYA dicoba
-// ulang kalau punya client_ref -- upsert idempoten menjamin retry baris
-// itu aman walau sempat sukses di server tapi klien tidak tahu (ghost
-// success). Baris "error" TANPA client_ref (dibuat sebelum fix ini) sengaja
-// TIDAK diretry otomatis -- insert polos bisa bikin baris dobel kalau
-// kegagalan sebelumnya ternyata ghost success, sama seperti bug asli yang
-// ditemukan di produksi (lihat migrasi sales_client_ref_idempotency).
+// "error" hanya diretry kalau punya client_ref (aman dari dobel). Baris lama
+// tanpa client_ref tidak diretry otomatis.
 export async function flushPendingSales() {
   const candidates = await db.sales.where("status").anyOf(["pending", "error"]).toArray();
   const pending = candidates.filter((s) => s.status === "pending" || s.client_ref);
@@ -140,24 +154,25 @@ export async function flushPendingSales() {
   for (const sale of pending) {
     const insertPromise = (async () => {
       try {
-        const { id: localId, status, supabase_id: _sid, ...payload } = sale;
         let supabaseId, isNew;
-        if (payload.client_ref) {
-          ({ id: supabaseId, isNew } = await insertSaleIdempotent(payload));
+        if (sale.client_ref) {
+          ({ id: supabaseId, isNew } = await insertSaleIdempotent(sale));
         } else {
-          // Baris lama (dibuat sebelum client_ref ada) -- tetap insert
-          // polos spt sebelumnya, tidak ada idempotency utk baris ini.
-          const { data, error } = await supabase.from("sales").insert(payload).select("id").single();
+          const { data, error } = await supabase
+            .from("sales")
+            .insert(toSalePayload(sale))
+            .select("id")
+            .single();
           if (error) throw error;
           supabaseId = data?.id ?? null;
           isNew = true;
         }
 
-        if (isNew && sale.stok_adjustments?.length > 0) {
+        if (isNew && !sale.skip_stok_remote && sale.stok_adjustments?.length > 0) {
           await applyStokToSupabase(sale.stok_adjustments);
         }
 
-        await db.sales.update(localId, { status: "synced", supabase_id: supabaseId });
+        await db.sales.update(sale.id, { status: "synced", supabase_id: supabaseId, error_msg: null });
         synced++;
       } catch (err) {
         await db.sales.update(sale.id, { status: "error", error_msg: err.message });

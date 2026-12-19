@@ -261,6 +261,7 @@ export function useCreateSale() {
       created_by_email: user?.email ?? null,
       created_by_name: displayName(user),
       client_ref: newClientRef(),
+      ...(skipStockAdjustment ? { skip_stok_remote: true } : {}),
     };
 
     const localId = await db.sales.add(sale);
