@@ -146,8 +146,9 @@ Catatan yang beda dari deerastudio:
 - Hasil gambar disimpan ke Cloudinary, bukan R2 (kunci R2 tidak ada di
   Supabase). Video Reel masih alamat fal.ai seperti deerastudio.
 - Template (kolase, poster, lineup) dirender di Edge Function dengan
-  `npm:satori` + `npm:@resvg/resvg-wasm`. Belum dites di server sungguhan,
-  jadi batas CPU Edge Function masih jadi risiko. Foto dikecilkan dulu lewat
+  `npm:satori` + `npm:@resvg/resvg-wasm`. Sudah jalan di Deno 2.9 lokal
+  (sekitar 0,7 detik per gambar), tapi belum dites di server Supabase, jadi
+  batas CPU Edge Function masih jadi risiko. Foto dikecilkan dulu lewat
   transformasi Cloudinary supaya render lebih ringan.
 - Status video Reel dan lineup warna dipegang browser. Kalau halaman
   ditutup sebelum selesai, hasilnya tidak tersimpan (biaya fal.ai tetap
