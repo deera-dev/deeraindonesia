@@ -93,12 +93,17 @@ dashboard memakai `localDateStr()`. Sisa `toISOString()` di
 
 ### 2.5 Tabel tanpa file migrasi di repo
 
-Tabel `finance_config`, `pettycash` dan kolom
-`gajian_minggu.kasbon_deductions`, `kasbon.tambahan` hanya ada di
-`supabase/_archive/` (bukan `supabase/migrations/`). Tabel `gaji_qc` tidak
-ada di file mana pun (migrasi awal membuat `gaji_qa`). Sama seperti tabel `ai_*` (§6 #17 dokumen status): kalau DB perlu
-dibangun ulang dari repo, tabel-tabel ini hilang. Usulan: tulis migrasi
-"snapshot" dari skema live (baca saja, tidak mengubah DB).
+✅ Dulu tabel `finance_config`, `pettycash`, `gaji_qc` (dengan `nama_produk`,
+`kode_produk`), kolom `gajian_minggu.kasbon_deductions`/`total_qc`/
+`manual_overrides`, `kasbon.tambahan`, cek `karyawan.tim` yang memuat `qc`,
+dan indeks `idx_kasbon_karyawan_status` hanya ada di produksi (sebagian di
+`supabase/_archive/`, `gaji_qc.kode_produk` tidak ada di file mana pun).
+Sekarang semuanya ada di `supabase/migrations/20261219_finance_schema_snapshot.sql`,
+ditulis dari skema produksi (dibaca 2026-12-19, tidak mengubah DB). Semua
+perintahnya `if not exists`/bersyarat, jadi tidak mengubah apa pun di
+produksi. Dites di Postgres 16 lokal: setelah `20260528_finance.sql` + file
+ini, jumlah kolom keenam tabel sama dengan produksi, dan file ini aman
+dijalankan dua kali. File ini belum diterapkan ke DB (tidak perlu).
 
 ### 2.6 Lain-lain
 
@@ -130,7 +135,7 @@ dibangun ulang dari repo, tabel-tabel ini hilang. Usulan: tulis migrasi
 4. ✅ TanStack Router (ganti `react-router-dom`), pola sama dengan Catalog:
    `src/router.tsx` + `RouterProvider`. URL dan halaman tidak berubah.
 5. Butuh persetujuan Denny: ganti `confirm()`
-   (§4), RPC atomik (§2.1–2.3, setelah backup jalan), migrasi snapshot (§2.5).
+   (§4), RPC atomik (§2.1–2.3, setelah backup jalan).
 6. Aurum (mengubah tampilan, perlu persetujuan) dan Edge Function (perlu
    deploy + tes HTTP beneran, setelah backup jalan).
 7. 🟡 Edge Function pertama: `supabase/functions/finance-config` (baca dan
