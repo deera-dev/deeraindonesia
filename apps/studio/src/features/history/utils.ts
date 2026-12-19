@@ -2,7 +2,9 @@ import type {
   Generation,
   GenerationSet,
   GenerationSetStatus,
+  LineupColorDraft,
   PublishImageIds,
+  SeriDraft,
   TransferTarget,
 } from "./schema";
 
@@ -40,6 +42,52 @@ const ROLE_ORDER = Object.keys(ROLE_LABELS);
 
 export function roleLabel(role: string): string {
   return ROLE_LABELS[role] ?? role;
+}
+
+export const LINEUP_POLL_MS = 5000;
+export const LINEUP_MIN_COLORS = 2;
+export const LINEUP_MAX_COLORS = 7;
+
+export const LINEUP_STYLE_OPTIONS = [
+  { value: "hanger", label: "Digantung di hanger" },
+  { value: "fanned", label: "Berdiri berjejer" },
+  { value: "folded", label: "Terlipat rapi" },
+  { value: "flatlay", label: "Flat lay dari atas" },
+  { value: "vertical", label: "Tumpukan tegak (potret)" },
+];
+
+export function lineupDraftFromSet(
+  set: Pick<GenerationSet, "lineup_color_refs" | "lineup_color_order">,
+): LineupColorDraft[] {
+  const refs = set.lineup_color_refs;
+  const order = set.lineup_color_order.filter((w) => refs.some((r) => r.warna === w));
+  const rest = refs.map((r) => r.warna).filter((w) => !order.includes(w));
+  return [...order, ...rest].map((warna) => {
+    const ref = refs.find((r) => r.warna === warna);
+    return { warna, image: ref?.image ?? null };
+  });
+}
+
+export function moveItem<T>(list: T[], index: number, delta: number): T[] {
+  const target = index + delta;
+  if (target < 0 || target >= list.length) return list;
+  const next = [...list];
+  [next[index], next[target]] = [next[target] as T, next[index] as T];
+  return next;
+}
+
+export function lineupProblem(colors: LineupColorDraft[]): string | null {
+  if (colors.length < LINEUP_MIN_COLORS) return `Tambahkan minimal ${LINEUP_MIN_COLORS} warna.`;
+  if (colors.length > LINEUP_MAX_COLORS) return `Maksimal ${LINEUP_MAX_COLORS} warna.`;
+  if (colors.some((c) => !c.warna.trim())) return "Isi nama setiap warna.";
+  if (colors.some((c) => !c.image)) return "Upload foto untuk setiap warna.";
+  const names = colors.map((c) => c.warna.trim().toUpperCase());
+  if (new Set(names).size !== names.length) return "Ada nama warna yang dobel.";
+  return null;
+}
+
+export function readyLineupColors(colors: LineupColorDraft[]): { warna: string; image: string }[] {
+  return colors.map((c) => ({ warna: c.warna.trim().toUpperCase(), image: c.image as string }));
 }
 
 export function generationLabel(gen: Pick<Generation, "image_role" | "variant_warna">): string {
@@ -123,4 +171,60 @@ export function transferConfirmText(
   const base = `Set ini pindah dari "${set.product_kode}" ke "${target.kode}" (${target.nama}). Foto tidak digenerate ulang, hanya kode produknya yang berubah.`;
   if (!set.published_at) return base;
   return `${base} Set ini sudah pernah dipublish, jadi setelah pindah akan otomatis dipublish ulang ke katalog "${target.kode}". Katalog "${set.product_kode}" tidak dibersihkan otomatis, cek manual kalau perlu.`;
+}
+
+export const MAX_ADD_SERI = 6;
+export const COST_PER_PHOTO = 2685;
+
+export function readySeriEntries(drafts: SeriDraft[]): { warna: string; image: string }[] {
+  return drafts
+    .filter((d): d is { warna: string; image: string } => !!d.image && d.warna.trim().length > 0)
+    .map((d) => ({ warna: d.warna.trim(), image: d.image }));
+}
+
+export function canAddSeriDraft(drafts: SeriDraft[], warna: string): boolean {
+  const name = warna.trim().toUpperCase();
+  if (!name || drafts.length >= MAX_ADD_SERI) return false;
+  return !drafts.some((d) => d.warna.trim().toUpperCase() === name);
+}
+
+export function isRunning(status: GenerationSetStatus): boolean {
+  return status === "queued" || status === "processing";
+}
+
+export const MAX_CORRECTION_NOTE = 500;
+export const MAX_CORRECTION_REFERENCES = 3;
+const REGENERATABLE_ROLES = ["utama", "angle", "seri", "seri_angle"];
+
+export function canRegenerate(
+  gen: Pick<Generation, "image_role" | "status">,
+  setStatus: GenerationSetStatus,
+): boolean {
+  if (isRunning(setStatus)) return false;
+  if (!REGENERATABLE_ROLES.includes(gen.image_role)) return false;
+  return gen.status === "completed" || gen.status === "failed";
+}
+
+export function regenerateConfirmText(
+  gen: Pick<Generation, "image_role">,
+  note: string,
+  lockGarment = false,
+): string {
+  const base =
+    lockGarment && note.trim()
+      ? "AI memperbaiki foto yang sekarang sesuai catatanmu, produknya tidak diubah."
+      : note.trim()
+        ? "AI membuat ulang foto ini mengikuti catatan perbaikanmu."
+        : "AI membuat ulang foto ini dengan hasil acak yang baru.";
+  const others = gen.image_role === "utama" ? " Foto lain di set ini tidak ikut dibuat ulang." : "";
+  return `${base}${others} Perkiraan biaya ${formatRp(COST_PER_PHOTO)}, dipotong dari saldo fal.ai.`;
+}
+
+export function collagePhotos(gens: Generation[]): Generation[] {
+  return gens.filter((g) => g.status === "completed" && !!g.output_image_url);
+}
+
+export function pickCollagePhoto(picked: string[], id: string): string[] {
+  if (picked.includes(id)) return picked.filter((p) => p !== id);
+  return picked.length >= 2 ? [picked[1] as string, id] : [...picked, id];
 }

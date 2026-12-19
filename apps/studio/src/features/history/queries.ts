@@ -1,8 +1,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  addSeriToSet,
+  createCollage,
   fetchGenerationSets,
+  finishLineup,
   publishGenerationSet,
+  regenerateGeneration,
   searchTransferTargets,
+  startLineup,
   transferGenerationSet,
 } from "./api";
 
@@ -43,5 +48,45 @@ export function useTransferTargetsQuery(search: string, excludeKode: string | nu
     queryFn: () => searchTransferTargets(search, excludeKode),
     enabled: search.trim().length > 0,
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useAddSeriMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: addSeriToSet,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: historyKeys.all }),
+  });
+}
+
+export function useRegenerateMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: regenerateGeneration,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: historyKeys.all }),
+  });
+}
+
+export function useCreateCollageMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createCollage,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: historyKeys.all }),
+  });
+}
+
+export function useStartLineupMutation() {
+  return useMutation({ mutationFn: startLineup });
+}
+
+export function useFinishLineupMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: finishLineup,
+    onSuccess: (result) => {
+      if (result.status === "completed") {
+        return queryClient.invalidateQueries({ queryKey: historyKeys.all });
+      }
+    },
   });
 }

@@ -11,6 +11,7 @@ vi.mock("@tanstack/react-router", () => ({
     <a href={search?.set ? `${to}?set=${search.set}` : to}>{children}</a>
   ),
   useRouterState: () => "/history",
+  useNavigate: () => vi.fn(),
 }));
 
 const mockUseGenerationSets = vi.fn();
@@ -21,6 +22,9 @@ vi.mock("../hooks", async (importOriginal) => {
     useGenerationSets: (...args) => mockUseGenerationSets(...args),
     usePublishSet: () => ({ publish: vi.fn(), publishing: false }),
     useTransferSet: () => ({ transfer: vi.fn(), transferring: false }),
+    useAddSeri: () => ({ addSeri: vi.fn(), adding: false }),
+    useRegenerate: () => ({ regenerate: vi.fn(), regenerating: false }),
+    useCreateCollage: () => ({ createCollage: vi.fn(), creating: false }),
     useTransferTargets: () => ({ targets: [], searching: false, error: null }),
   };
 });
@@ -108,6 +112,47 @@ describe("HistoryPage", () => {
     mockUseGenerationSets.mockReturnValue(page([set()]));
     render(<HistoryPage />);
     expect(screen.queryByText("Lihat progres")).not.toBeInTheDocument();
+  });
+
+  it("hides Tambah Warna Seri while a set is running", () => {
+    mockUseGenerationSets.mockReturnValue(page([set({ status: "processing" })]));
+    render(<HistoryPage />);
+    expect(screen.queryByText("Tambah Warna Seri")).not.toBeInTheDocument();
+  });
+
+  it("opens the add seri panel on a finished set", () => {
+    mockUseGenerationSets.mockReturnValue(page([set()]));
+    render(<HistoryPage />);
+    fireEvent.click(screen.getByText("Tambah Warna Seri"));
+    expect(screen.getByLabelText("Nama warna seri baru")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    expect(screen.queryByLabelText("Nama warna seri baru")).not.toBeInTheDocument();
+  });
+
+  it("opens the regenerate panel for a finished photo", () => {
+    mockUseGenerationSets.mockReturnValue(page([set()]));
+    render(<HistoryPage />);
+    fireEvent.click(screen.getByText("Generate ulang"));
+    expect(screen.getByText("Generate ulang: Utama")).toBeInTheDocument();
+  });
+
+  it("hides regenerate while the set is running", () => {
+    mockUseGenerationSets.mockReturnValue(page([set({ status: "processing" })]));
+    render(<HistoryPage />);
+    expect(screen.queryByText("Generate ulang")).not.toBeInTheDocument();
+  });
+
+  it("offers the collage only when a set has 2 finished photos", () => {
+    mockUseGenerationSets.mockReturnValue(page([set()]));
+    const { unmount } = render(<HistoryPage />);
+    expect(screen.queryByText("Kolase 2 Foto")).not.toBeInTheDocument();
+    unmount();
+    mockUseGenerationSets.mockReturnValue(
+      page([set({ ai_generations: [gen(), gen({ id: "g2", image_role: "angle" })] })]),
+    );
+    render(<HistoryPage />);
+    fireEvent.click(screen.getByText("Kolase 2 Foto"));
+    expect(screen.getByText("Kolase 2 foto: pilih foto kiri lalu foto kanan")).toBeInTheDocument();
   });
 
   it("switches the detail when another set is picked", () => {

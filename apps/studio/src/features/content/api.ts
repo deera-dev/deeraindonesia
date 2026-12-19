@@ -1,18 +1,51 @@
 import { supabase } from "@deera/shared/lib/supabase";
 import { invokeAction } from "../../shared/lib/edgeFunction";
 import {
+  type BottomCaptionRequest,
+  type BottomCaptionResult,
+  bottomCaptionResultSchema,
+  type CalendarProgress,
+  type CalendarResult,
   type CaptionRequest,
   type CaptionResult,
+  type ClipJob,
   type ContentPostEdit,
   type ContentPostPage,
   type ContentPostSchedule,
+  calendarProductsSchema,
   captionResultSchema,
   contentPostsResponseSchema,
+  type GroupStoryboardRequest,
+  type HeadlineRequest,
+  type HeadlineResult,
+  headlineResultSchema,
+  type InstagramPublish,
+  type InstagramStatus,
+  instagramPublishSchema,
+  instagramStatusSchema,
   type NewContentPost,
+  type PosterRequest,
+  type PosterResult,
   type ProductOption,
+  posterResultSchema,
   productOptionsResponseSchema,
+  type StoryboardRequest,
+  type StoryboardResult,
+  storyboardResultSchema,
+  type VideoStartRequest,
+  type VideoStatusResult,
+  videoStartSchema,
+  videoStatusSchema,
 } from "./schema";
-import { captionThemeFor, PAGE_SIZE, PRODUCT_SEARCH_LIMIT, sanitizeSearch } from "./utils";
+import {
+  CALENDAR_PRODUCT_LIMIT,
+  calendarDates,
+  captionThemeFor,
+  PAGE_SIZE,
+  PRODUCT_SEARCH_LIMIT,
+  planCalendar,
+  sanitizeSearch,
+} from "./utils";
 
 const POST_COLUMNS =
   "id, product_kode, image_urls, content_type, theme, caption, hashtags, scheduled_at, status, published_at, error_message, created_at";
@@ -112,8 +145,186 @@ export async function createContentPost(post: NewContentPost): Promise<void> {
     caption,
     hashtags: post.hashtags,
     extra_notes: post.extraNotes.trim() || null,
-    status: "draft",
+    scheduled_at: post.scheduledAt ?? null,
+    video_url: post.videoUrl ?? null,
+    status: post.scheduledAt ? "scheduled" : "draft",
     created_by_email: auth.user?.email ?? null,
   });
   if (error) throw error;
+}
+
+export function createPoster(req: PosterRequest): Promise<PosterResult> {
+  return invokeAction(
+    "studio-template",
+    "poster",
+    req,
+    posterResultSchema,
+    "Poster gagal dibuat. Coba lagi.",
+  );
+}
+
+export function suggestHeadline(req: HeadlineRequest): Promise<HeadlineResult> {
+  return invokeAction(
+    "studio-ai-text",
+    "headline",
+    {
+      productKode: req.productKode,
+      theme: captionThemeFor(req.theme),
+      extraNotes: req.extraNotes?.trim() || undefined,
+    },
+    headlineResultSchema,
+    "Saran judul gagal dibuat. Coba lagi.",
+  );
+}
+
+export function suggestBottomCaption(req: BottomCaptionRequest): Promise<BottomCaptionResult> {
+  return invokeAction(
+    "studio-ai-text",
+    "bottomCaption",
+    {
+      productKode: req.productKode,
+      theme: captionThemeFor(req.theme),
+      extraNotes: req.extraNotes?.trim() || undefined,
+      headlineText: req.headlineText?.trim() || undefined,
+    },
+    bottomCaptionResultSchema,
+    "Teks bawah gagal dibuat. Coba lagi.",
+  );
+}
+
+export function suggestStoryboard(req: StoryboardRequest): Promise<StoryboardResult> {
+  return invokeAction(
+    "studio-ai-text",
+    "storyboard",
+    {
+      productKode: req.productKode,
+      theme: captionThemeFor(req.theme),
+      extraNotes: req.extraNotes?.trim() || undefined,
+      sceneCount: req.sceneCount,
+    },
+    storyboardResultSchema,
+    "Alur cerita gagal dibuat. Coba lagi.",
+  );
+}
+
+export function suggestGroupStoryboard(req: GroupStoryboardRequest): Promise<StoryboardResult> {
+  return invokeAction(
+    "studio-ai-text",
+    "groupStoryboard",
+    {
+      productKodes: req.productKodes,
+      theme: captionThemeFor(req.theme),
+      extraNotes: req.extraNotes?.trim() || undefined,
+      sceneCount: req.sceneCount,
+    },
+    storyboardResultSchema,
+    "Alur cerita gagal dibuat. Coba lagi.",
+  );
+}
+
+export async function generateCalendar(
+  input: { month: string; postsPerWeek: number },
+  onProgress: (progress: CalendarProgress) => void = () => {},
+): Promise<CalendarResult> {
+  const { data, error } = await supabase
+    .from("products")
+    .select("kode, image")
+    .not("image", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(CALENDAR_PRODUCT_LIMIT);
+  if (error) throw error;
+  const products = calendarProductsSchema.parse(data ?? []);
+  if (products.length === 0) {
+    throw new Error(
+      "Belum ada produk yang punya foto di katalog, jadi belum ada yang bisa dijadwalkan.",
+    );
+  }
+  const items = planCalendar(calendarDates(input.month, input.postsPerWeek), products);
+  const result: CalendarResult = { created: 0, failed: [] };
+  onProgress({ done: 0, total: items.length });
+  for (const [i, item] of items.entries()) {
+    try {
+      const caption = await generateCaption({
+        productKode: item.productKode,
+        theme: item.theme,
+        contentType: "feed_single",
+      });
+      await createContentPost({
+        productKode: item.productKode,
+        imageUrls: [item.imageUrl],
+        contentType: "feed_single",
+        theme: item.theme,
+        caption: caption.caption,
+        hashtags: caption.hashtags,
+        extraNotes: "",
+        scheduledAt: item.scheduledAt,
+      });
+      result.created += 1;
+    } catch (err) {
+      result.failed.push({
+        productKode: item.productKode,
+        scheduledAt: item.scheduledAt,
+        error: err instanceof Error ? err.message : CAPTION_ERROR,
+      });
+    }
+    onProgress({ done: i + 1, total: items.length });
+  }
+  return result;
+}
+
+export async function startVideo(req: VideoStartRequest): Promise<ClipJob[]> {
+  const result = await invokeAction(
+    "studio-ai-video",
+    "start",
+    req,
+    videoStartSchema,
+    "Video gagal dimulai. Coba lagi.",
+  );
+  return result.clipJobs;
+}
+
+export function checkVideo(input: {
+  clipJobs: ClipJob[];
+  mergeRequestId: string | null;
+}): Promise<VideoStatusResult> {
+  return invokeAction(
+    "studio-ai-video",
+    "status",
+    input,
+    videoStatusSchema,
+    "Status video gagal dicek. Coba lagi.",
+  );
+}
+
+export function fetchInstagramStatus(): Promise<InstagramStatus> {
+  return invokeAction(
+    "studio-content-publish",
+    "status",
+    {},
+    instagramStatusSchema,
+    "Status Instagram gagal dicek.",
+  );
+}
+
+export function publishToInstagram(postId: string): Promise<InstagramPublish> {
+  return invokeAction(
+    "studio-content-publish",
+    "publish",
+    { postId },
+    instagramPublishSchema,
+    "Publish ke Instagram gagal. Coba lagi.",
+  );
+}
+
+export function checkInstagramPublish(input: {
+  postId: string;
+  containerId: string;
+}): Promise<InstagramPublish> {
+  return invokeAction(
+    "studio-content-publish",
+    "publishCheck",
+    input,
+    instagramPublishSchema,
+    "Status publish Reel gagal dicek. Coba lagi.",
+  );
 }

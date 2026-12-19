@@ -14,6 +14,9 @@ export const IDENTITY_REFERENCE_COUNT = 2;
 export const MAX_SERI_ENTRIES = 6;
 export const STUCK_SUBMIT_MS = 15 * 60 * 1000;
 export const GENERATION_TIMEOUT_MS = 60 * 60 * 1000;
+export const MAX_CORRECTION_NOTE = 500;
+export const MAX_CORRECTION_REFERENCES = 3;
+const PASS_ROLES: readonly string[] = ["utama", "angle", "seri", "seri_angle"];
 
 const PRODUCT_IMAGE_KEYS: (keyof ProductImagesShape)[] = [
   "front",
@@ -66,6 +69,38 @@ function requireUuid(value: unknown, message: string): string {
   return value;
 }
 
+function parseSeriEntries(raw: unknown): SeriEntry[] {
+  const seriRaw = Array.isArray(raw) ? raw : [];
+  if (seriRaw.length > MAX_SERI_ENTRIES) {
+    throw new Error(`Maksimal ${MAX_SERI_ENTRIES} warna seri dalam satu kali generate.`);
+  }
+  const seen = new Set<string>();
+  return seriRaw.map((entry) => {
+    const e = (entry ?? {}) as Record<string, unknown>;
+    const warna = optionalText(e.warna);
+    if (!warna) throw new Error("Setiap warna seri harus diberi nama warna.");
+    if (!isUrl(e.image)) throw new Error(`Foto untuk warna seri "${warna}" belum diupload.`);
+    const key = warna.toUpperCase();
+    if (seen.has(key))
+      throw new Error(`Warna seri "${warna}" dobel. Pakai nama warna yang berbeda.`);
+    seen.add(key);
+    return { warna, image: e.image };
+  });
+}
+
+export interface AddSeriRequest {
+  setId: string;
+  seriEntries: SeriEntry[];
+}
+
+export function parseAddSeriRequest(raw: unknown): AddSeriRequest {
+  const body = (raw ?? {}) as Record<string, unknown>;
+  const setId = requireUuid(body.setId, "Set foto tidak ditemukan.");
+  const seriEntries = parseSeriEntries(body.seriEntries);
+  if (!seriEntries.length) throw new Error("Tambahkan minimal 1 warna seri beserta fotonya.");
+  return { setId, seriEntries };
+}
+
 export function parseGenerateSetRequest(raw: unknown): GenerateSetRequest {
   const body = (raw ?? {}) as Record<string, unknown>;
   const modelId = requireUuid(body.modelId, "Pilih model dulu.");
@@ -97,17 +132,7 @@ export function parseGenerateSetRequest(raw: unknown): GenerateSetRequest {
     productImages[key] = value;
   }
 
-  const seriRaw = Array.isArray(body.seriEntries) ? body.seriEntries : [];
-  if (seriRaw.length > MAX_SERI_ENTRIES) {
-    throw new Error(`Maksimal ${MAX_SERI_ENTRIES} warna seri dalam satu kali generate.`);
-  }
-  const seriEntries = seriRaw.map((entry) => {
-    const e = (entry ?? {}) as Record<string, unknown>;
-    const warna = optionalText(e.warna);
-    if (!warna) throw new Error("Setiap warna seri harus diberi nama warna.");
-    if (!isUrl(e.image)) throw new Error(`Foto untuk warna seri "${warna}" belum diupload.`);
-    return { warna, image: e.image };
-  });
+  const seriEntries = parseSeriEntries(body.seriEntries);
 
   return {
     modelId,
@@ -120,6 +145,89 @@ export function parseGenerateSetRequest(raw: unknown): GenerateSetRequest {
     productWarna: optionalText(body.productWarna),
     seriEntries,
   };
+}
+
+export interface RegenerateRequest {
+  generationId: string;
+  note?: string;
+  referenceImageUrls: string[];
+  lockGarment: boolean;
+}
+
+export function parseRegenerateRequest(raw: unknown): RegenerateRequest {
+  const body = (raw ?? {}) as Record<string, unknown>;
+  const generationId = requireUuid(body.generationId, "Foto tidak ditemukan.");
+  const note = optionalText(body.note);
+  if (note && note.length > MAX_CORRECTION_NOTE) {
+    throw new Error(`Catatan perbaikan maksimal ${MAX_CORRECTION_NOTE} huruf.`);
+  }
+  const refsRaw = body.referenceImageUrls ?? [];
+  if (!Array.isArray(refsRaw)) throw new Error("Foto referensi tidak valid. Upload ulang fotonya.");
+  if (refsRaw.length > MAX_CORRECTION_REFERENCES) {
+    throw new Error(`Foto referensi maksimal ${MAX_CORRECTION_REFERENCES}.`);
+  }
+  if (!refsRaw.every(isUrl)) throw new Error("Foto referensi tidak valid. Upload ulang fotonya.");
+  if (refsRaw.length > 0 && !note) {
+    throw new Error("Tulis catatan perbaikan supaya foto referensinya bisa dipakai.");
+  }
+  const lockGarment = body.lockGarment === true;
+  if (lockGarment && !note) {
+    throw new Error("Tulis bagian yang perlu diperbaiki supaya produk bisa dikunci.");
+  }
+  return { generationId, note, referenceImageUrls: refsRaw, lockGarment };
+}
+
+export function refineTarget(
+  request: Pick<RegenerateRequest, "lockGarment" | "note">,
+  previousResultUrl: string | null,
+): { note: string; previousResultUrl: string } | null {
+  if (!request.lockGarment || !request.note || !previousResultUrl) return null;
+  return { note: request.note, previousResultUrl };
+}
+
+export function isPassRole(role: string): role is PassRole {
+  return PASS_ROLES.includes(role);
+}
+
+export interface Correction {
+  note?: string;
+  referenceImageUrls: string[];
+  previousResultUrl?: string;
+}
+
+export function applyCorrection(
+  input: NanoBananaGenerateInput,
+  correction: Correction,
+): NanoBananaGenerateInput {
+  if (!correction.note) return input;
+  return {
+    ...input,
+    correctionNote: correction.note,
+    correctionReferenceUrls: correction.referenceImageUrls.length
+      ? correction.referenceImageUrls
+      : undefined,
+    previousResultUrl: correction.previousResultUrl,
+  };
+}
+
+export function regenerateSeed(random: () => number = Math.random): number {
+  return Math.floor(random() * 1_000_000_000);
+}
+
+const ROLE_RANK: Record<string, number> = { utama: 0, angle: 1, seri: 2, seri_angle: 3 };
+
+export function sortForDisplay<T extends { image_role: string; variant_warna: string | null }>(
+  gens: T[],
+): T[] {
+  return [...gens].sort((a, b) => {
+    const seriA = a.variant_warna !== null;
+    const seriB = b.variant_warna !== null;
+    if (seriA !== seriB) return seriA ? 1 : -1;
+    if (seriA && seriB && a.variant_warna !== b.variant_warna) {
+      return (a.variant_warna as string).localeCompare(b.variant_warna as string);
+    }
+    return (ROLE_RANK[a.image_role] ?? 9) - (ROLE_RANK[b.image_role] ?? 9);
+  });
 }
 
 export function parseSetId(raw: unknown): string {
@@ -155,7 +263,7 @@ export function planGenerations(
   request: GenerateSetRequest,
   backPoseId: string,
 ): PlannedGeneration[] {
-  const plan: PlannedGeneration[] = [
+  return [
     {
       image_role: "utama",
       pose_id: request.poseId,
@@ -170,10 +278,14 @@ export function planGenerations(
       variant_product_images: null,
       status: "queued",
     },
+    ...planSeriGenerations(request.seriEntries, backPoseId),
   ];
-  for (const entry of request.seriEntries) {
+}
+
+export function planSeriGenerations(entries: SeriEntry[], backPoseId: string): PlannedGeneration[] {
+  return entries.flatMap((entry) => {
     const variant = { image: entry.image };
-    plan.push(
+    return [
       {
         image_role: "seri",
         pose_id: null,
@@ -188,9 +300,8 @@ export function planGenerations(
         variant_product_images: variant,
         status: "queued",
       },
-    );
-  }
-  return plan;
+    ] satisfies PlannedGeneration[];
+  });
 }
 
 export interface PassGeneration {
@@ -309,10 +420,7 @@ export function summarizeSet(gens: { status: string; cost: number | null }[]): {
   status: SetStatus;
   totalCost: number;
 } {
-  const totalCost = gens.reduce(
-    (sum, g) => sum + (g.status === "completed" ? (g.cost ?? 0) : 0),
-    0,
-  );
+  const totalCost = gens.reduce((sum, g) => sum + (g.cost ?? 0), 0);
   if (gens.length === 0 || gens.some((g) => !isTerminal(g.status)))
     return { status: "processing", totalCost };
   const completed = gens.filter((g) => g.status === "completed").length;

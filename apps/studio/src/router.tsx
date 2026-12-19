@@ -9,6 +9,7 @@ import {
 import { LoginPage } from "./features/auth";
 import { ContentPage } from "./features/content";
 import { DashboardPage } from "./features/dashboard";
+import { FreeformPage } from "./features/freeform";
 import { GeneratePage } from "./features/generate";
 import { HistoryPage } from "./features/history";
 import { ModelsPage } from "./features/models";
@@ -102,6 +103,16 @@ function GenerateRouteComponent() {
   );
 }
 
+const freeformRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/generate-bebas",
+  component: () => (
+    <ProtectedRoute>
+      <FreeformPage />
+    </ProtectedRoute>
+  ),
+});
+
 const contentRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/content",
@@ -119,6 +130,7 @@ const routeTree = rootRoute.addChildren([
   posesRoute,
   presetsRoute,
   generateRoute,
+  freeformRoute,
   historyRoute,
   contentRoute,
 ]);

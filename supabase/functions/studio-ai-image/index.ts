@@ -4,21 +4,31 @@ import { type CostLogClient, logAiCost, usdToRp } from "../_shared/ai-cost.ts";
 import { checkFalQueue, firstImageUrl, submitFalQueue } from "../_shared/fal-queue.ts";
 import { type BackgroundPreset, composeBackground } from "./background.ts";
 import {
+  applyCorrection,
   buildPassInput,
   buildSampelNomor,
+  type Correction,
   type GenState,
   IDENTITY_REFERENCE_COUNT,
+  isPassRole,
   type PassContext,
   type PassGeneration,
+  parseAddSeriRequest,
   parseGenerateSetRequest,
+  parseRegenerateRequest,
   parseSetId,
   planGenerations,
   planPoll,
+  planSeriGenerations,
+  refineTarget,
+  regenerateSeed,
   seedFromSetId,
+  sortForDisplay,
   summarizeSet,
 } from "./plan.ts";
 import {
   buildNanoBananaRequest,
+  buildRefineRequest,
   NANO_BANANA_COST_USD,
   NANO_BANANA_ENDPOINT,
   type ProductImagesShape,
@@ -46,6 +56,7 @@ interface SetRow {
   background_preset_id: string | null;
   accessory_preset_ids: string[] | null;
   status: string;
+  total_cost: number | null;
 }
 
 function getClient(req: Request): SupabaseClient {
@@ -125,9 +136,13 @@ async function submitPass(
   setId: string,
   gen: PassGeneration & { id: string },
   ctx: PassContext,
+  correction?: Correction,
 ): Promise<void> {
   try {
-    const request = buildNanoBananaRequest(buildPassInput(gen, ctx), seedFromSetId(setId));
+    const base = buildPassInput(gen, ctx);
+    const request = correction
+      ? buildNanoBananaRequest(applyCorrection(base, correction), regenerateSeed())
+      : buildNanoBananaRequest(base, seedFromSetId(setId));
     const requestId = await submitFalQueue(NANO_BANANA_ENDPOINT, request, Deno.env.get("FAL_KEY"));
     await supabase.from("ai_generations").update({ fal_request_id: requestId }).eq("id", gen.id);
   } catch (err) {
@@ -136,6 +151,40 @@ async function submitPass(
       .update({ status: "failed", error_message: (err as Error).message })
       .eq("id", gen.id);
   }
+}
+
+async function submitRefine(
+  supabase: SupabaseClient,
+  genId: string,
+  request: ReturnType<typeof buildRefineRequest>,
+): Promise<void> {
+  try {
+    const requestId = await submitFalQueue(NANO_BANANA_ENDPOINT, request, Deno.env.get("FAL_KEY"));
+    await supabase.from("ai_generations").update({ fal_request_id: requestId }).eq("id", genId);
+  } catch (err) {
+    await supabase
+      .from("ai_generations")
+      .update({ status: "failed", error_message: (err as Error).message })
+      .eq("id", genId);
+  }
+}
+
+async function requireBackPose(supabase: SupabaseClient, modelId: string) {
+  const { data } = await supabase
+    .from("ai_poses")
+    .select("id, reference_image_url")
+    .eq("model_id", modelId)
+    .eq("is_back_view", true)
+    .eq("is_active", true)
+    .order("created_at", { ascending: true })
+    .limit(1);
+  const backPose = data?.[0];
+  if (!backPose) {
+    throw new Error(
+      'Model ini belum punya pose "Pose Belakang". Tandai satu pose sebagai Pose Belakang di halaman Pose dulu, karena dipakai untuk foto tampak belakang.',
+    );
+  }
+  return backPose;
 }
 
 async function generateSet(supabase: SupabaseClient, raw: unknown) {
@@ -150,20 +199,7 @@ async function generateSet(supabase: SupabaseClient, raw: unknown) {
     .maybeSingle();
   if (!mainPose) throw new Error("Pose utama tidak ditemukan untuk model ini.");
 
-  const { data: backPoses } = await supabase
-    .from("ai_poses")
-    .select("id, reference_image_url")
-    .eq("model_id", request.modelId)
-    .eq("is_back_view", true)
-    .eq("is_active", true)
-    .order("created_at", { ascending: true })
-    .limit(1);
-  const backPose = backPoses?.[0];
-  if (!backPose) {
-    throw new Error(
-      'Model ini belum punya pose "Pose Belakang". Tandai satu pose sebagai Pose Belakang di halaman Pose dulu, karena dipakai untuk foto tampak belakang.',
-    );
-  }
+  const backPose = await requireBackPose(supabase, request.modelId);
 
   const [identityPool, accessoryPromptFragments, presetsResult] = await Promise.all([
     loadIdentityPool(supabase, request.modelId),
@@ -234,6 +270,40 @@ async function generateSet(supabase: SupabaseClient, raw: unknown) {
   return { generationSetId: set.id as string };
 }
 
+async function addSeri(supabase: SupabaseClient, raw: unknown) {
+  await requireUser(supabase);
+  const request = parseAddSeriRequest(raw);
+  const { data: set, error } = await supabase
+    .from("ai_generation_sets")
+    .select("id, model_id, product_images, status")
+    .eq("id", request.setId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!set) throw new Error("Set foto tidak ditemukan.");
+  if (set.status === "queued" || set.status === "processing") {
+    throw new Error("Set ini masih diproses. Tunggu sampai selesai, lalu tambah warna seri.");
+  }
+  const images = (set.product_images ?? {}) as ProductImagesShape;
+  if (!images.front) {
+    throw new Error(
+      "Set ini tidak punya foto produk tersimpan, jadi warna seri tidak bisa ditambah.",
+    );
+  }
+  const backPose = await requireBackPose(supabase, set.model_id as string);
+
+  const planned = planSeriGenerations(request.seriEntries, backPose.id as string).map((g) => ({
+    ...g,
+    generation_set_id: request.setId,
+  }));
+  const { error: insertError } = await supabase.from("ai_generations").insert(planned);
+  if (insertError) throw new Error(`Gagal menyiapkan warna seri: ${insertError.message}`);
+  await supabase
+    .from("ai_generation_sets")
+    .update({ status: "processing" })
+    .eq("id", request.setId);
+  return { generationSetId: request.setId };
+}
+
 async function loadGens(supabase: SupabaseClient, setId: string): Promise<GenRow[]> {
   const { data, error } = await supabase
     .from("ai_generations")
@@ -270,7 +340,7 @@ async function settleCheck(supabase: SupabaseClient, setId: string, gen: GenRow)
       status: "completed",
       output_image_url: falUrl,
       has_stage2: true,
-      cost: COST_PER_IMAGE,
+      cost: (gen.cost ?? 0) + COST_PER_IMAGE,
       generation_time_ms: Date.now() - new Date(gen.created_at).getTime(),
     })
     .eq("id", gen.id)
@@ -296,19 +366,120 @@ async function settleCheck(supabase: SupabaseClient, setId: string, gen: GenRow)
   }
 }
 
+const SET_COLUMNS =
+  "id, model_id, pose_id, product_images, product_warna, background_description, background_preset_id, accessory_preset_ids, status, total_cost";
+
+async function loadPassContext(
+  supabase: SupabaseClient,
+  set: SetRow,
+  gens: GenRow[],
+  poseIds: string[],
+): Promise<PassContext | null> {
+  const utama = gens.find((g) => g.image_role === "utama");
+  const [poseUrls, identityPool, accessoryPromptFragments, presetResult] = await Promise.all([
+    loadPoseUrls(supabase, [set.pose_id, ...poseIds]),
+    loadIdentityPool(supabase, set.model_id),
+    loadAccessoryFragments(supabase, set.accessory_preset_ids ?? []),
+    set.background_preset_id
+      ? supabase
+          .from("ai_background_presets")
+          .select("reference_image_url")
+          .eq("id", set.background_preset_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  const utamaPoseUrl = poseUrls.get(set.pose_id);
+  if (!utamaPoseUrl) return null;
+  return {
+    productImages: set.product_images,
+    productWarna: set.product_warna ?? undefined,
+    backgroundDescription: set.background_description ?? "",
+    backgroundReferenceImageUrl:
+      (presetResult.data?.reference_image_url as string | null) ?? undefined,
+    accessoryPromptFragments,
+    utamaPoseUrl,
+    posesById: poseUrls,
+    identityPool,
+    utamaResultUrl:
+      utama?.status === "completed" ? (utama.output_image_url ?? undefined) : undefined,
+  };
+}
+
+async function loadSet(supabase: SupabaseClient, setId: string): Promise<SetRow> {
+  const { data, error } = await supabase
+    .from("ai_generation_sets")
+    .select(SET_COLUMNS)
+    .eq("id", setId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("Set foto tidak ditemukan.");
+  return data as SetRow;
+}
+
+async function regenerate(supabase: SupabaseClient, raw: unknown) {
+  await requireUser(supabase);
+  const request = parseRegenerateRequest(raw);
+  const { data: genData, error: genError } = await supabase
+    .from("ai_generations")
+    .select(`${GEN_COLUMNS}, generation_set_id`)
+    .eq("id", request.generationId)
+    .maybeSingle();
+  if (genError) throw new Error(genError.message);
+  if (!genData) throw new Error("Foto tidak ditemukan.");
+  const gen = genData as GenRow & { generation_set_id: string };
+  if (!isPassRole(gen.image_role)) {
+    throw new Error("Foto jenis ini belum bisa digenerate ulang dari sini.");
+  }
+
+  const setId = gen.generation_set_id;
+  const set = await loadSet(supabase, setId);
+  if (set.status === "queued" || set.status === "processing") {
+    throw new Error("Set ini masih diproses. Tunggu sampai selesai, lalu generate ulang fotonya.");
+  }
+
+  const previousResultUrl = gen.output_image_url;
+  const refine = refineTarget(request, previousResultUrl);
+  const gens = await loadGens(supabase, setId);
+  const ctx = refine ? null : await loadPassContext(supabase, set, gens, [gen.pose_id ?? ""]);
+  if (!refine && !ctx) throw new Error("Foto pose utama sudah tidak ada.");
+
+  const { data: claimed } = await supabase
+    .from("ai_generations")
+    .update({
+      status: "processing",
+      fal_request_id: null,
+      error_message: null,
+      created_at: new Date().toISOString(),
+    })
+    .eq("id", gen.id)
+    .in("status", ["completed", "failed"])
+    .select("id");
+  if (!claimed?.length) throw new Error("Foto ini sedang diproses. Tunggu sampai selesai.");
+
+  await supabase.from("ai_generation_sets").update({ status: "processing" }).eq("id", setId);
+  if (refine) {
+    await submitRefine(
+      supabase,
+      gen.id,
+      buildRefineRequest(
+        { ...refine, referenceImageUrls: request.referenceImageUrls },
+        regenerateSeed(),
+      ),
+    );
+  } else if (ctx) {
+    await submitPass(supabase, setId, gen, ctx, {
+      note: request.note,
+      referenceImageUrls: request.referenceImageUrls,
+      previousResultUrl: previousResultUrl ?? undefined,
+    });
+  }
+  return { generationSetId: setId };
+}
+
 async function poll(supabase: SupabaseClient, raw: unknown) {
   await requireUser(supabase);
   const setId = parseSetId(raw);
-  const { data: setData, error: setError } = await supabase
-    .from("ai_generation_sets")
-    .select(
-      "id, model_id, pose_id, product_images, product_warna, background_description, background_preset_id, accessory_preset_ids, status",
-    )
-    .eq("id", setId)
-    .maybeSingle();
-  if (setError) throw new Error(setError.message);
-  if (!setData) throw new Error("Set foto tidak ditemukan.");
-  const set = setData as SetRow;
+  const set = await loadSet(supabase, setId);
 
   let gens = await loadGens(supabase, setId);
   const first = planPoll(gens);
@@ -324,35 +495,12 @@ async function poll(supabase: SupabaseClient, raw: unknown) {
   gens = await loadGens(supabase, setId);
   const toSubmit = planPoll(gens).submit as GenRow[];
   if (toSubmit.length) {
-    const utama = gens.find((g) => g.image_role === "utama");
-    const [poseUrls, identityPool, accessoryPromptFragments, presetResult] = await Promise.all([
-      loadPoseUrls(supabase, [set.pose_id, ...toSubmit.map((g) => g.pose_id ?? "")]),
-      loadIdentityPool(supabase, set.model_id),
-      loadAccessoryFragments(supabase, set.accessory_preset_ids ?? []),
-      set.background_preset_id
-        ? supabase
-            .from("ai_background_presets")
-            .select("reference_image_url")
-            .eq("id", set.background_preset_id)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
-    ]);
-    const utamaPoseUrl = poseUrls.get(set.pose_id);
-    const ctx: PassContext | null = utamaPoseUrl
-      ? {
-          productImages: set.product_images,
-          productWarna: set.product_warna ?? undefined,
-          backgroundDescription: set.background_description ?? "",
-          backgroundReferenceImageUrl:
-            (presetResult.data?.reference_image_url as string | null) ?? undefined,
-          accessoryPromptFragments,
-          utamaPoseUrl,
-          posesById: poseUrls,
-          identityPool,
-          utamaResultUrl:
-            utama?.status === "completed" ? (utama.output_image_url ?? undefined) : undefined,
-        }
-      : null;
+    const ctx = await loadPassContext(
+      supabase,
+      set,
+      gens,
+      toSubmit.map((g) => g.pose_id ?? ""),
+    );
 
     for (const gen of toSubmit) {
       const { data: claimed } = await supabase
@@ -375,7 +523,10 @@ async function poll(supabase: SupabaseClient, raw: unknown) {
   }
 
   const summary = summarizeSet(gens);
-  if (summary.status !== "processing" && set.status !== summary.status) {
+  if (
+    summary.status !== "processing" &&
+    (set.status !== summary.status || set.total_cost !== summary.totalCost)
+  ) {
     await supabase
       .from("ai_generation_sets")
       .update({ status: summary.status, total_cost: summary.totalCost })
@@ -385,7 +536,7 @@ async function poll(supabase: SupabaseClient, raw: unknown) {
   return {
     status: summary.status,
     totalCost: summary.totalCost,
-    generations: gens.map((g) => ({
+    generations: sortForDisplay(gens).map((g) => ({
       id: g.id,
       image_role: g.image_role,
       status: g.status,
@@ -402,6 +553,8 @@ Deno.serve(
     {
       generateSet: (input, { supabase }) => generateSet(supabase, input),
       poll: (input, { supabase }) => poll(supabase, input),
+      addSeri: (input, { supabase }) => addSeri(supabase, input),
+      regenerate: (input, { supabase }) => regenerate(supabase, input),
     },
     getClient,
   ),

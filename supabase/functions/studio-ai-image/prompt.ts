@@ -228,3 +228,39 @@ export function buildNanoBananaRequest(
     seed,
   };
 }
+
+export function buildRefinePrompt(note: string, hasReferenceImages: boolean): string {
+  return [
+    "You are an expert photo retoucher making a small, targeted correction to an ALREADY-APPROVED fashion catalog photograph.",
+    "",
+    "You are given a PREVIOUS GENERATED IMAGE as the base. It has ALREADY been approved for model identity, garment design, garment color, garment pattern, garment construction, and background — preserve every one of those exactly, pixel-faithful where possible.",
+    "",
+    "DO NOT redesign, recolor, reconstruct, simplify, or replace the garment. DO NOT change the model's identity, face, or body proportions. DO NOT change the background, unless the correction below specifically asks you to.",
+    "",
+    `ONLY apply this specific correction, as narrowly as possible: "${note}"`,
+    "",
+    hasReferenceImages
+      ? "Additional CORRECTION REFERENCE image(s) are also provided after the previous generated image — use them ONLY to understand what the correction should look like (e.g. a desired pose, framing, or mood), never as a new source for the garment or the model's identity."
+      : "",
+    "",
+    "If the correction is about pose or body language, change ONLY the pose while keeping the exact same garment, face, and background. If the correction is about the background, change ONLY the background while keeping the model and garment exactly the same. If the correction is about image clarity or sharpness, improve photographic quality without altering any design element. For anything else, apply the correction as narrowly as possible without altering anything the note does not mention.",
+    "",
+    "Produce ONE photorealistic, high-resolution catalog photograph: the previous generated image with only the requested correction applied.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+export function buildRefineRequest(
+  input: { previousResultUrl: string; note: string; referenceImageUrls: string[] },
+  seed: number,
+): NanoBananaRequest {
+  return {
+    prompt: buildRefinePrompt(input.note, input.referenceImageUrls.length > 0),
+    image_urls: [input.previousResultUrl, ...input.referenceImageUrls],
+    aspect_ratio: "3:4",
+    resolution: "2K",
+    output_format: "png",
+    seed,
+  };
+}

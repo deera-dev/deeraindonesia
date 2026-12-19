@@ -1,10 +1,11 @@
-import { ChevronLeft, ChevronRight, Plus, Search, Sparkles } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, Search, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../../shared/components/AppShell";
 import { Button } from "../../../shared/components/ui/Button";
 import { Card } from "../../../shared/components/ui/Card";
 import { Input } from "../../../shared/components/ui/Field";
 import { totalPages, useContentPosts } from "../hooks";
+import { CalendarPanel } from "./CalendarPanel";
 import { NewPostPanel } from "./NewPostPanel";
 import { PostCard } from "./PostCard";
 
@@ -13,6 +14,7 @@ export default function ContentPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [creating, setCreating] = useState(false);
+  const [planning, setPlanning] = useState(false);
   const { posts, total, loading, error } = useContentPosts(search, page);
 
   useEffect(() => {
@@ -36,14 +38,23 @@ export default function ContentPage() {
             Publish langsung ke Instagram belum dipindahkan ke sini.
           </p>
         </div>
-        {!creating && (
-          <Button type="button" onClick={() => setCreating(true)}>
-            <Plus className="h-4 w-4" />
-            Buat Konten Baru
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {!planning && (
+            <Button type="button" variant="outline" onClick={() => setPlanning(true)}>
+              <CalendarDays className="h-4 w-4" />
+              Jadwal Sebulan
+            </Button>
+          )}
+          {!creating && (
+            <Button type="button" onClick={() => setCreating(true)}>
+              <Plus className="h-4 w-4" />
+              Buat Konten Baru
+            </Button>
+          )}
+        </div>
       </div>
 
+      {planning && <CalendarPanel onClose={() => setPlanning(false)} />}
       {creating && <NewPostPanel onClose={() => setCreating(false)} />}
 
       <div className="relative mb-4 max-w-sm">

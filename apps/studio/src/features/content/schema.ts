@@ -80,4 +80,123 @@ export interface NewContentPost {
   caption: string;
   hashtags: string[];
   extraNotes: string;
+  scheduledAt?: string;
+  videoUrl?: string;
 }
+
+export const calendarProductSchema = z.object({ kode: z.string(), image: z.string() });
+export const calendarProductsSchema = z.array(calendarProductSchema);
+export type CalendarProduct = z.infer<typeof calendarProductSchema>;
+
+export interface CalendarItem {
+  productKode: string;
+  imageUrl: string;
+  theme: string;
+  scheduledAt: string;
+}
+
+export interface CalendarProgress {
+  done: number;
+  total: number;
+}
+
+export interface CalendarResult {
+  created: number;
+  failed: { productKode: string; scheduledAt: string; error: string }[];
+}
+
+export const posterResultSchema = z.object({ url: z.string() });
+export type PosterResult = z.infer<typeof posterResultSchema>;
+
+export interface PosterLineDraft {
+  text: string;
+  script: boolean;
+}
+
+export interface PosterRequest {
+  photoUrl: string;
+  headline: PosterLineDraft[];
+  subtitle?: string;
+  productCode?: string;
+  colors: string[];
+  bottomCaption?: string;
+}
+
+export const headlineResultSchema = z.object({
+  headline: z.array(z.object({ text: z.string(), script: z.boolean() })).min(1),
+  subtitle: z.string().optional(),
+  bottomCaption: z.string().optional(),
+});
+export type HeadlineResult = z.infer<typeof headlineResultSchema>;
+
+export const bottomCaptionResultSchema = z.object({ bottomCaption: z.string().min(1) });
+export type BottomCaptionResult = z.infer<typeof bottomCaptionResultSchema>;
+
+export interface BottomCaptionRequest {
+  productKode: string;
+  theme: string | null;
+  extraNotes?: string;
+  headlineText?: string;
+}
+
+export const storyboardResultSchema = z.object({
+  scenes: z.array(z.object({ label: z.string(), sceneIdea: z.string() })).min(1),
+});
+export type StoryboardResult = z.infer<typeof storyboardResultSchema>;
+
+export interface StoryboardRequest {
+  productKode: string;
+  theme: string | null;
+  extraNotes?: string;
+  sceneCount: number;
+}
+
+export interface GroupStoryboardRequest {
+  productKodes: string[];
+  theme: string | null;
+  extraNotes?: string;
+  sceneCount: number;
+}
+
+export interface HeadlineRequest {
+  productKode: string;
+  theme: string | null;
+  extraNotes?: string;
+}
+
+export const clipJobSchema = z.object({
+  requestId: z.string(),
+  sourceUrl: z.string(),
+  status: z.enum(["queued", "processing", "completed", "failed"]),
+  clipUrl: z.string().nullable(),
+  errorMessage: z.string().nullable().optional(),
+});
+export const videoStartSchema = z.object({ clipJobs: z.array(clipJobSchema) });
+export const videoStatusSchema = z.object({
+  videoStatus: z.enum(["processing", "completed", "failed"]),
+  videoUrl: z.string().nullable(),
+  errorMessage: z.string().nullable(),
+  clipJobs: z.array(clipJobSchema),
+  mergeRequestId: z.string().nullable(),
+});
+export type ClipJob = z.infer<typeof clipJobSchema>;
+export type VideoStatusResult = z.infer<typeof videoStatusSchema>;
+
+export interface VideoStartRequest {
+  sourceImageUrls: string[];
+  prompt: string;
+  durationPerClipSeconds: number;
+}
+
+export const instagramStatusSchema = z.object({
+  configured: z.boolean(),
+  accountMasked: z.string().nullable(),
+});
+export type InstagramStatus = z.infer<typeof instagramStatusSchema>;
+
+export const instagramPublishSchema = z.object({
+  status: z.enum(["published", "processing"]),
+  mediaId: z.string().optional(),
+  containerId: z.string().optional(),
+});
+export type InstagramPublish = z.infer<typeof instagramPublishSchema>;

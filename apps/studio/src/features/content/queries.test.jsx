@@ -9,23 +9,58 @@ vi.mock("./api", () => ({
   deleteContentPost: vi.fn(async () => {}),
   generateCaption: vi.fn(async () => ({ caption: "Halo", hashtags: [] })),
   createContentPost: vi.fn(async () => {}),
+  createPoster: vi.fn(async () => ({ url: "https://img/p.png" })),
+  generateCalendar: vi.fn(async (_input, onProgress) => {
+    onProgress({ done: 1, total: 1 });
+    return { created: 1, failed: [] };
+  }),
   searchProducts: vi.fn(async () => []),
+  suggestHeadline: vi.fn(async () => ({ headline: [{ text: "x", script: false }] })),
+  suggestBottomCaption: vi.fn(async () => ({ bottomCaption: "x" })),
+  fetchInstagramStatus: vi.fn(async () => ({ configured: true, accountMasked: "...1" })),
+  publishToInstagram: vi.fn(async () => ({ status: "published", mediaId: "m1" })),
+  checkInstagramPublish: vi.fn(async () => ({ status: "processing" })),
+  suggestStoryboard: vi.fn(async () => ({ scenes: [] })),
+  suggestGroupStoryboard: vi.fn(async () => ({ scenes: [] })),
+  startVideo: vi.fn(async () => []),
+  checkVideo: vi.fn(async () => ({ videoStatus: "processing" })),
 }));
 
 import {
+  checkInstagramPublish,
+  checkVideo,
   createContentPost,
+  createPoster,
   deleteContentPost,
   fetchContentPosts,
+  generateCalendar,
   generateCaption,
+  publishToInstagram,
   searchProducts,
+  startVideo,
+  suggestBottomCaption,
+  suggestGroupStoryboard,
+  suggestHeadline,
+  suggestStoryboard,
 } from "./api";
 import {
   contentKeys,
+  useCheckInstagramPublishMutation,
+  useCheckVideoMutation,
   useContentPostsQuery,
   useCreateContentPostMutation,
+  useCreatePosterMutation,
   useDeleteContentPostMutation,
+  useGenerateCalendarMutation,
   useGenerateCaptionMutation,
+  useInstagramStatusQuery,
   useProductSearchQuery,
+  usePublishToInstagramMutation,
+  useStartVideoMutation,
+  useSuggestBottomCaptionMutation,
+  useSuggestGroupStoryboardMutation,
+  useSuggestHeadlineMutation,
+  useSuggestStoryboardMutation,
 } from "./queries";
 
 function setup() {
@@ -74,5 +109,121 @@ describe("content queries", () => {
     await act(() => create.result.current.mutateAsync({ productKode: "D-01" }));
     expect(createContentPost).toHaveBeenCalled();
     expect(spy).toHaveBeenCalledWith({ queryKey: contentKeys.all });
+  });
+});
+
+describe("useCreatePosterMutation", () => {
+  it("renders a poster", async () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useCreatePosterMutation(), { wrapper });
+    const req = { photoUrl: "https://a", headline: [{ text: "x", script: false }], colors: [] };
+    let out;
+    await act(async () => {
+      out = await result.current.mutateAsync(req);
+    });
+    expect(createPoster.mock.calls[0][0]).toEqual(req);
+    expect(out.url).toBe("https://img/p.png");
+  });
+});
+
+describe("useSuggestHeadlineMutation", () => {
+  it("asks for a headline", async () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useSuggestHeadlineMutation(), { wrapper });
+    const req = { productKode: "D-01", theme: "promo" };
+    await act(async () => {
+      await result.current.mutateAsync(req);
+    });
+    expect(suggestHeadline.mock.calls[0][0]).toEqual(req);
+  });
+});
+
+describe("useSuggestBottomCaptionMutation", () => {
+  it("asks for a bottom caption", async () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useSuggestBottomCaptionMutation(), { wrapper });
+    const req = { productKode: "D-01", theme: "promo", headlineText: "Anggun" };
+    await act(async () => {
+      await result.current.mutateAsync(req);
+    });
+    expect(suggestBottomCaption.mock.calls[0][0]).toEqual(req);
+  });
+});
+
+describe("useSuggestGroupStoryboardMutation", () => {
+  it("asks for a group storyboard", async () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useSuggestGroupStoryboardMutation(), { wrapper });
+    const req = { productKodes: ["D-01", "D-02"], theme: "promo", sceneCount: 3 };
+    await act(async () => {
+      await result.current.mutateAsync(req);
+    });
+    expect(suggestGroupStoryboard.mock.calls[0][0]).toEqual(req);
+  });
+});
+
+describe("useSuggestStoryboardMutation", () => {
+  it("asks for a storyboard", async () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useSuggestStoryboardMutation(), { wrapper });
+    const req = { productKode: "D-01", theme: "promo", sceneCount: 2 };
+    await act(async () => {
+      await result.current.mutateAsync(req);
+    });
+    expect(suggestStoryboard.mock.calls[0][0]).toEqual(req);
+  });
+});
+
+describe("useGenerateCalendarMutation", () => {
+  it("builds the calendar and refreshes the post list", async () => {
+    const { qc, wrapper } = setup();
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    const { result } = renderHook(() => useGenerateCalendarMutation(), { wrapper });
+    const onProgress = vi.fn();
+    await act(async () => {
+      await result.current.mutateAsync({ month: "2027-02", postsPerWeek: 1, onProgress });
+    });
+    expect(generateCalendar.mock.calls[0][0]).toMatchObject({ month: "2027-02", postsPerWeek: 1 });
+    expect(onProgress).toHaveBeenCalledWith({ done: 1, total: 1 });
+    expect(spy).toHaveBeenCalledWith({ queryKey: contentKeys.all });
+  });
+});
+
+describe("video mutations", () => {
+  it("start and check call the api", async () => {
+    const { wrapper } = setup();
+    const startHook = renderHook(() => useStartVideoMutation(), { wrapper });
+    const checkHook = renderHook(() => useCheckVideoMutation(), { wrapper });
+    await act(async () => {
+      await startHook.result.current.mutateAsync({ sourceImageUrls: ["a"], prompt: "p" });
+      await checkHook.result.current.mutateAsync({ clipJobs: [], mergeRequestId: null });
+    });
+    expect(startVideo).toHaveBeenCalled();
+    expect(checkVideo).toHaveBeenCalled();
+  });
+});
+
+describe("Instagram queries", () => {
+  it("reads the status", async () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useInstagramStatusQuery(), { wrapper });
+    await waitFor(() => expect(result.current.data?.configured).toBe(true));
+  });
+
+  it("refreshes the posts after a publish, but not while a reel is still processing", async () => {
+    const { qc, wrapper } = setup();
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    const pub = renderHook(() => usePublishToInstagramMutation(), { wrapper });
+    await act(async () => {
+      await pub.result.current.mutateAsync("p1");
+    });
+    expect(publishToInstagram.mock.calls[0][0]).toBe("p1");
+    expect(spy).toHaveBeenCalledTimes(1);
+    const chk = renderHook(() => useCheckInstagramPublishMutation(), { wrapper });
+    await act(async () => {
+      await chk.result.current.mutateAsync({ postId: "p1", containerId: "c1" });
+    });
+    expect(checkInstagramPublish).toHaveBeenCalled();
+    expect(spy).toHaveBeenCalledTimes(1);
   });
 });

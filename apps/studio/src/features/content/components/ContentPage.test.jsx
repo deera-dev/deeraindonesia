@@ -22,7 +22,11 @@ vi.mock("./NewPostPanel", () => ({
 const mockUseContentPosts = vi.fn();
 vi.mock("../hooks", async (importOriginal) => {
   const actual = await importOriginal();
-  return { ...actual, useContentPosts: (...args) => mockUseContentPosts(...args) };
+  return {
+    ...actual,
+    useContentPosts: (...args) => mockUseContentPosts(...args),
+    useContentCalendar: () => ({ run: vi.fn(), running: false, progress: null }),
+  };
 });
 
 import ContentPage from "./ContentPage";
@@ -73,5 +77,14 @@ describe("ContentPage", () => {
     expect(screen.queryByRole("button", { name: /Buat Konten Baru/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "panel baru" }));
     expect(screen.getByRole("button", { name: /Buat Konten Baru/ })).toBeInTheDocument();
+  });
+  it("opens and closes the monthly schedule panel", () => {
+    mockUseContentPosts.mockReturnValue(page([]));
+    render(<ContentPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Jadwal Sebulan" }));
+    expect(screen.getByText("Jadwal Konten Sebulan")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Jadwal Sebulan" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Tutup jadwal" }));
+    expect(screen.queryByText("Jadwal Konten Sebulan")).toBeNull();
   });
 });

@@ -29,7 +29,7 @@ export const CONTENT_TYPE_LABELS: Record<ContentType, string> = {
   reel: "Reel (butuh video)",
 };
 
-const THEME_GUIDANCE: Record<ContentTheme, string> = {
+export const THEME_GUIDANCE: Record<ContentTheme, string> = {
   brand_awareness:
     "PENTING — INI TEMA UTAMA UNTUK BRAND AWARENESS, BUKAN JUALAN: jangan promosikan produk sama sekali. JANGAN sebutkan harga, JANGAN ajak DM/chat/order/beli, JANGAN sebut kata 'koleksi', 'tersedia', 'order', 'promo', atau kalimat CTA apa pun. Tujuan SATU-SATUNYA adalah bikin audiens INGAT dan MERASA sesuatu tentang brand Deera — lewat cerita, momen, suasana, nilai (ketelitian, kehangatan keluarga, keseharian perempuan muslim Indonesia) yang orang mau simpan di ingatan/relate secara emosional. Produk boleh MUNCUL secara visual di foto, tapi teksnya fokus 100% ke cerita/perasaan, bukan ke produknya. Anggap ini seperti iklan brand besar (Nike, Chanel) yang jarang sekali nyebut 'beli sekarang' — mereka jual PERASAAN & IDENTITAS, bukan barang.",
   produk_highlight:

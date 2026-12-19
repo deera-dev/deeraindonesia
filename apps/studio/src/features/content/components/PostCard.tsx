@@ -1,5 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { Copy, Pencil, Trash2 } from "lucide-react";
+import { Copy, Loader2, Pencil, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "../../../shared/components/ui/Badge";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
@@ -15,6 +15,8 @@ import {
   themeLabel,
   toDatetimeLocalValue,
   useDeleteContentPost,
+  useInstagramPublish,
+  useInstagramStatus,
   useScheduleContentPost,
 } from "../hooks";
 import { PostCardEditor } from "./PostCardEditor";
@@ -26,7 +28,10 @@ export function PostCard({ post }: { post: ContentPost }) {
   const [editing, setEditing] = useState(false);
   const schedule = useScheduleContentPost();
   const remove = useDeleteContentPost();
-  const published = post.status === "published";
+  const { connected } = useInstagramStatus();
+  const instagram = useInstagramPublish(post.id);
+  const published = post.status === "published" || instagram.state.status === "published";
+  const sending = instagram.publishing || instagram.state.status === "processing";
   const theme = themeLabel(post.theme);
 
   async function handleSchedule(value: string) {
@@ -52,6 +57,16 @@ export function PostCard({ post }: { post: ContentPost }) {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Gagal menghapus konten");
     }
+  }
+
+  async function handlePublish() {
+    const ok = await confirmDialog({
+      title: "Terbitkan ke Instagram sekarang?",
+      description:
+        "Postingan langsung tampil di akun Instagram Deera dan tidak bisa dibatalkan dari Studio.",
+      confirmLabel: "Ya, terbitkan",
+    });
+    if (ok) await instagram.publish();
   }
 
   async function handleCopy() {
@@ -98,7 +113,17 @@ export function PostCard({ post }: { post: ContentPost }) {
           </>
         )}
 
-        {post.error_message && <p className="mt-1.5 text-xs text-danger">{post.error_message}</p>}
+        {instagram.state.status === "failed" ? (
+          <p className="mt-1.5 text-xs text-danger">{instagram.state.error}</p>
+        ) : (
+          post.error_message && <p className="mt-1.5 text-xs text-danger">{post.error_message}</p>
+        )}
+        {instagram.state.status === "processing" && (
+          <p className="mt-1.5 flex items-center gap-2 text-xs text-text-faint">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            Instagram sedang memproses video Reel. Biarkan halaman ini terbuka.
+          </p>
+        )}
 
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {published ? (
@@ -128,6 +153,17 @@ export function PostCard({ post }: { post: ContentPost }) {
             title="Edit caption"
           >
             <Pencil className="h-4 w-4" />
+          </button>
+        )}
+        {connected && !published && !editing && (
+          <button
+            type="button"
+            onClick={handlePublish}
+            disabled={sending}
+            className={`${iconBtn} disabled:opacity-40`}
+            title="Terbitkan ke Instagram"
+          >
+            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           </button>
         )}
         <button type="button" onClick={handleCopy} className={iconBtn} title="Salin caption">

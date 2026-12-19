@@ -14,6 +14,7 @@ vi.mock("@deera/shared/lib/supabase", () => {
     "limit",
     "or",
     "insert",
+    "not",
   ]) {
     chain[m] = vi.fn().mockReturnValue(chain);
   }
@@ -30,12 +31,23 @@ vi.mock("@deera/shared/lib/supabase", () => {
 
 import { supabase } from "@deera/shared/lib/supabase";
 import {
+  checkInstagramPublish,
+  checkVideo,
   createContentPost,
+  createPoster,
   deleteContentPost,
   fetchContentPosts,
+  fetchInstagramStatus,
+  generateCalendar,
   generateCaption,
+  publishToInstagram,
   scheduleContentPost,
   searchProducts,
+  startVideo,
+  suggestBottomCaption,
+  suggestGroupStoryboard,
+  suggestHeadline,
+  suggestStoryboard,
   updateContentPost,
 } from "./api";
 
@@ -216,8 +228,19 @@ describe("createContentPost", () => {
       caption: "Halo",
       hashtags: ["#deera"],
       extra_notes: null,
+      scheduled_at: null,
+      video_url: null,
       status: "draft",
       created_by_email: "denny@deera.id",
+    });
+  });
+
+  it("inserts a scheduled post when a time is given", async () => {
+    respond({});
+    await createContentPost({ ...draft, scheduledAt: "2027-01-04T09:00:00+07:00" });
+    expect(chain.insert.mock.calls[0][0]).toMatchObject({
+      scheduled_at: "2027-01-04T09:00:00+07:00",
+      status: "scheduled",
     });
   });
 
@@ -226,5 +249,233 @@ describe("createContentPost", () => {
     await expect(createContentPost({ ...draft, imageUrls: [] })).rejects.toThrow(/foto/);
     respond({ error: new Error("rls") });
     await expect(createContentPost(draft)).rejects.toThrow("rls");
+  });
+});
+
+describe("createPoster", () => {
+  it("calls the poster action", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { url: "https://img/p.png" } },
+      error: null,
+    });
+    const req = {
+      photoUrl: "https://img/a.jpg",
+      headline: [{ text: "Anggun", script: false }],
+      colors: [],
+    };
+    const res = await createPoster(req);
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-template", {
+      body: { action: "poster", input: req },
+    });
+    expect(res.url).toBe("https://img/p.png");
+  });
+});
+
+describe("suggestHeadline", () => {
+  it("calls the headline action with a known theme", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { headline: [{ text: "Anggun", script: false }] } },
+      error: null,
+    });
+    const res = await suggestHeadline({ productKode: "D-01", theme: "promo", extraNotes: " " });
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-text", {
+      body: {
+        action: "headline",
+        input: { productKode: "D-01", theme: "promo", extraNotes: undefined },
+      },
+    });
+    expect(res.headline[0].text).toBe("Anggun");
+  });
+});
+
+describe("suggestBottomCaption", () => {
+  it("calls the bottomCaption action with the current headline", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { bottomCaption: "Pelan saja." } },
+      error: null,
+    });
+    const res = await suggestBottomCaption({
+      productKode: "D-01",
+      theme: "promo",
+      headlineText: " Anggun ",
+    });
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-text", {
+      body: {
+        action: "bottomCaption",
+        input: {
+          productKode: "D-01",
+          theme: "promo",
+          extraNotes: undefined,
+          headlineText: "Anggun",
+        },
+      },
+    });
+    expect(res.bottomCaption).toBe("Pelan saja.");
+  });
+
+  it("rejects an empty answer", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { bottomCaption: "" } },
+      error: null,
+    });
+    await expect(suggestBottomCaption({ productKode: "D-01", theme: "promo" })).rejects.toThrow();
+  });
+});
+
+describe("suggestGroupStoryboard", () => {
+  it("asks for scenes with every product together", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { scenes: [{ label: "A", sceneIdea: "a" }] } },
+      error: null,
+    });
+    await suggestGroupStoryboard({
+      productKodes: ["D-01", "D-02"],
+      theme: "promo",
+      extraNotes: "x",
+      sceneCount: 2,
+    });
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-text", {
+      body: {
+        action: "groupStoryboard",
+        input: { productKodes: ["D-01", "D-02"], theme: "promo", extraNotes: "x", sceneCount: 2 },
+      },
+    });
+  });
+});
+
+describe("suggestStoryboard", () => {
+  it("asks for one scene per photo", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { scenes: [{ label: "A", sceneIdea: "a" }] } },
+      error: null,
+    });
+    const res = await suggestStoryboard({ productKode: "D-01", theme: "promo", sceneCount: 3 });
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-text", {
+      body: {
+        action: "storyboard",
+        input: { productKode: "D-01", theme: "promo", extraNotes: undefined, sceneCount: 3 },
+      },
+    });
+    expect(res.scenes).toHaveLength(1);
+  });
+});
+
+describe("generateCalendar", () => {
+  it("writes a caption and a scheduled post for each date, and keeps going after a failure", async () => {
+    respond({ data: [{ kode: "D-01", image: "a.jpg" }] });
+    supabase.functions.invoke
+      .mockResolvedValueOnce({ data: { data: { caption: "Satu", hashtags: [] } }, error: null })
+      .mockResolvedValueOnce({ data: null, error: new Error("x") })
+      .mockResolvedValue({ data: { data: { caption: "Lagi", hashtags: ["#d"] } }, error: null });
+    const progress = [];
+    const res = await generateCalendar({ month: "2027-02", postsPerWeek: 1 }, (p) =>
+      progress.push(p),
+    );
+    expect(chain.not).toHaveBeenCalledWith("image", "is", null);
+    expect(res.created).toBe(3);
+    expect(res.failed).toEqual([
+      {
+        productKode: "D-01",
+        scheduledAt: "2027-02-10T09:00:00+07:00",
+        error: "Gagal membuat caption AI. Coba lagi sebentar lagi.",
+      },
+    ]);
+    expect(progress[0]).toEqual({ done: 0, total: 4 });
+    expect(progress.at(-1)).toEqual({ done: 4, total: 4 });
+    expect(chain.insert.mock.calls[0][0]).toMatchObject({
+      product_kode: "D-01",
+      image_urls: ["a.jpg"],
+      theme: "brand_awareness",
+      caption: "Satu",
+      status: "scheduled",
+      scheduled_at: "2027-02-03T09:00:00+07:00",
+    });
+  });
+
+  it("stops when no product has a photo", async () => {
+    respond({ data: [] });
+    await expect(generateCalendar({ month: "2027-02", postsPerWeek: 3 })).rejects.toThrow(
+      "Belum ada produk",
+    );
+  });
+});
+
+describe("video", () => {
+  it("starts the clips and checks their status", async () => {
+    const job = {
+      requestId: "r1",
+      sourceUrl: "https://a.jpg",
+      status: "queued",
+      clipUrl: null,
+    };
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { clipJobs: [job] } },
+      error: null,
+    });
+    const req = { sourceImageUrls: ["https://a.jpg"], prompt: "jalan", durationPerClipSeconds: 5 };
+    expect(await startVideo(req)).toEqual([job]);
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-video", {
+      body: { action: "start", input: req },
+    });
+
+    const status = {
+      videoStatus: "completed",
+      videoUrl: "https://v.mp4",
+      errorMessage: null,
+      clipJobs: [job],
+      mergeRequestId: null,
+    };
+    supabase.functions.invoke.mockResolvedValueOnce({ data: { data: status }, error: null });
+    expect(await checkVideo({ clipJobs: [job], mergeRequestId: null })).toEqual(status);
+  });
+
+  it("saves the video url with a reel", async () => {
+    respond({});
+    await createContentPost({
+      productKode: "D-01",
+      imageUrls: ["a.jpg"],
+      contentType: "reel",
+      theme: "promo",
+      caption: "Halo",
+      hashtags: [],
+      extraNotes: "",
+      videoUrl: "https://v.mp4",
+    });
+    expect(chain.insert.mock.calls[0][0].video_url).toBe("https://v.mp4");
+  });
+});
+
+describe("Instagram", () => {
+  it("reads the connection status", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { configured: false, accountMasked: null } },
+      error: null,
+    });
+    expect(await fetchInstagramStatus()).toEqual({ configured: false, accountMasked: null });
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-content-publish", {
+      body: { action: "status", input: {} },
+    });
+  });
+
+  it("publishes a post and checks a reel", async () => {
+    supabase.functions.invoke
+      .mockResolvedValueOnce({
+        data: { data: { status: "processing", containerId: "c1" } },
+        error: null,
+      })
+      .mockResolvedValueOnce({
+        data: { data: { status: "published", mediaId: "m1" } },
+        error: null,
+      });
+    expect((await publishToInstagram("p1")).containerId).toBe("c1");
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-content-publish", {
+      body: { action: "publish", input: { postId: "p1" } },
+    });
+    expect((await checkInstagramPublish({ postId: "p1", containerId: "c1" })).status).toBe(
+      "published",
+    );
+    expect(supabase.functions.invoke).toHaveBeenLastCalledWith("studio-content-publish", {
+      body: { action: "publishCheck", input: { postId: "p1", containerId: "c1" } },
+    });
   });
 });

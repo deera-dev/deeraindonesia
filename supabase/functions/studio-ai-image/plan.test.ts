@@ -1,16 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyCorrection,
   buildPassInput,
   buildSampelNomor,
   EXPIRED_SUBMIT,
   EXPIRED_WAIT,
   type GenState,
+  isPassRole,
   type PassContext,
+  parseAddSeriRequest,
   parseGenerateSetRequest,
+  parseRegenerateRequest,
   parseSetId,
   planGenerations,
   planPoll,
+  planSeriGenerations,
+  refineTarget,
+  regenerateSeed,
   seedFromSetId,
+  sortForDisplay,
   summarizeSet,
 } from "./plan.ts";
 
@@ -85,6 +93,62 @@ describe("parseGenerateSetRequest", () => {
         productImages: { front: "https://x/f.jpg", back: "file.jpg" },
       }),
     ).toThrow("alamatnya tidak valid");
+  });
+});
+
+describe("parseAddSeriRequest", () => {
+  const SET = "44444444-4444-4444-8444-444444444444";
+
+  it("accepts a set id with seri entries", () => {
+    expect(
+      parseAddSeriRequest({
+        setId: SET,
+        seriEntries: [{ warna: " navy ", image: "https://x/n.jpg" }],
+      }),
+    ).toEqual({ setId: SET, seriEntries: [{ warna: "navy", image: "https://x/n.jpg" }] });
+  });
+
+  it("requires at least one entry", () => {
+    expect(() => parseAddSeriRequest({ setId: SET, seriEntries: [] })).toThrow(
+      "Tambahkan minimal 1 warna seri beserta fotonya.",
+    );
+  });
+
+  it("rejects a bad set id and duplicate warna", () => {
+    expect(() => parseAddSeriRequest({ setId: "x", seriEntries: [] })).toThrow(
+      "Set foto tidak ditemukan.",
+    );
+    expect(() =>
+      parseAddSeriRequest({
+        setId: SET,
+        seriEntries: [
+          { warna: "Navy", image: "https://x/1.jpg" },
+          { warna: "NAVY", image: "https://x/2.jpg" },
+        ],
+      }),
+    ).toThrow('Warna seri "NAVY" dobel.');
+  });
+});
+
+describe("planSeriGenerations", () => {
+  it("plans a front and back pass per warna, all queued", () => {
+    const plan = planSeriGenerations([{ warna: "NAVY", image: "https://x/n.jpg" }], BACK);
+    expect(plan).toEqual([
+      {
+        image_role: "seri",
+        pose_id: null,
+        variant_warna: "NAVY",
+        variant_product_images: { image: "https://x/n.jpg" },
+        status: "queued",
+      },
+      {
+        image_role: "seri_angle",
+        pose_id: BACK,
+        variant_warna: "NAVY",
+        variant_product_images: { image: "https://x/n.jpg" },
+        status: "queued",
+      },
+    ]);
   });
 });
 
@@ -308,5 +372,155 @@ describe("summarizeSet", () => {
       ]).status,
     ).toBe("partial");
     expect(summarizeSet([{ status: "failed", cost: null }]).status).toBe("failed");
+  });
+});
+
+describe("parseRegenerateRequest", () => {
+  const GEN = "44444444-4444-4444-8444-444444444444";
+
+  it("accepts a plain re-roll", () => {
+    expect(parseRegenerateRequest({ generationId: GEN })).toEqual({
+      generationId: GEN,
+      note: undefined,
+      referenceImageUrls: [],
+      lockGarment: false,
+    });
+  });
+
+  it("accepts a note with references", () => {
+    expect(
+      parseRegenerateRequest({
+        generationId: GEN,
+        note: "  lengan kurang panjang ",
+        referenceImageUrls: ["https://x/1.jpg"],
+      }),
+    ).toEqual({
+      generationId: GEN,
+      note: "lengan kurang panjang",
+      referenceImageUrls: ["https://x/1.jpg"],
+      lockGarment: false,
+    });
+  });
+
+  it("locks the product only with a note", () => {
+    expect(
+      parseRegenerateRequest({
+        generationId: GEN,
+        note: "background lebih terang",
+        lockGarment: true,
+      }).lockGarment,
+    ).toBe(true);
+    expect(() => parseRegenerateRequest({ generationId: GEN, lockGarment: true })).toThrow(
+      "supaya produk bisa dikunci",
+    );
+  });
+
+  it("refines the previous photo only when locked, noted and already made", () => {
+    expect(refineTarget({ lockGarment: true, note: "x" }, "https://img/old.png")).toEqual({
+      note: "x",
+      previousResultUrl: "https://img/old.png",
+    });
+    expect(refineTarget({ lockGarment: false, note: "x" }, "https://img/old.png")).toBeNull();
+    expect(refineTarget({ lockGarment: true, note: undefined }, "https://img/old.png")).toBeNull();
+    expect(refineTarget({ lockGarment: true, note: "x" }, null)).toBeNull();
+  });
+
+  it("rejects bad input with clear messages", () => {
+    expect(() => parseRegenerateRequest({})).toThrow("Foto tidak ditemukan.");
+    expect(() => parseRegenerateRequest({ generationId: GEN, note: "a".repeat(501) })).toThrow(
+      "maksimal 500 huruf",
+    );
+    expect(() =>
+      parseRegenerateRequest({
+        generationId: GEN,
+        note: "x",
+        referenceImageUrls: ["https://a", "https://b", "https://c", "https://d"],
+      }),
+    ).toThrow("maksimal 3");
+    expect(() =>
+      parseRegenerateRequest({ generationId: GEN, note: "x", referenceImageUrls: ["bukan url"] }),
+    ).toThrow("Upload ulang");
+    expect(() =>
+      parseRegenerateRequest({ generationId: GEN, referenceImageUrls: ["https://x/1.jpg"] }),
+    ).toThrow("Tulis catatan perbaikan");
+  });
+});
+
+describe("isPassRole", () => {
+  it("allows only the four AI photo roles", () => {
+    expect(isPassRole("utama")).toBe(true);
+    expect(isPassRole("seri_angle")).toBe(true);
+    expect(isPassRole("detail")).toBe(false);
+    expect(isPassRole("kolase_pilihan")).toBe(false);
+  });
+});
+
+describe("applyCorrection", () => {
+  const input = {
+    poseImageUrl: "https://x/pose.jpg",
+    garmentReferences: [],
+    backgroundDescription: "studio",
+  };
+
+  it("leaves the input alone without a note", () => {
+    expect(
+      applyCorrection(input, { referenceImageUrls: [], previousResultUrl: "https://x/old.jpg" }),
+    ).toBe(input);
+  });
+
+  it("adds the note, references and previous result", () => {
+    expect(
+      applyCorrection(input, {
+        note: "perbaiki kerah",
+        referenceImageUrls: ["https://x/r.jpg"],
+        previousResultUrl: "https://x/old.jpg",
+      }),
+    ).toMatchObject({
+      correctionNote: "perbaiki kerah",
+      correctionReferenceUrls: ["https://x/r.jpg"],
+      previousResultUrl: "https://x/old.jpg",
+    });
+    expect(
+      applyCorrection(input, { note: "x", referenceImageUrls: [] }).correctionReferenceUrls,
+    ).toBeUndefined();
+  });
+});
+
+describe("regenerateSeed", () => {
+  it("makes a whole seed from the random source", () => {
+    expect(regenerateSeed(() => 0.5)).toBe(500_000_000);
+    expect(regenerateSeed(() => 0)).toBe(0);
+  });
+});
+
+describe("sortForDisplay", () => {
+  it("puts utama and angle first, then seri pairs by colour", () => {
+    const gens = [
+      { image_role: "seri_angle", variant_warna: "NAVY" },
+      { image_role: "utama", variant_warna: null },
+      { image_role: "seri", variant_warna: "MAROON" },
+      { image_role: "angle", variant_warna: null },
+      { image_role: "seri", variant_warna: "NAVY" },
+      { image_role: "seri_angle", variant_warna: "MAROON" },
+    ];
+    expect(sortForDisplay(gens).map((g) => `${g.image_role}:${g.variant_warna}`)).toEqual([
+      "utama:null",
+      "angle:null",
+      "seri:MAROON",
+      "seri_angle:MAROON",
+      "seri:NAVY",
+      "seri_angle:NAVY",
+    ]);
+  });
+});
+
+describe("summarizeSet with regenerated photos", () => {
+  it("keeps the cost of a photo whose regenerate failed", () => {
+    expect(
+      summarizeSet([
+        { status: "completed", cost: 10 },
+        { status: "failed", cost: 10 },
+      ]),
+    ).toEqual({ status: "partial", totalCost: 20 });
   });
 });

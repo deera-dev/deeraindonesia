@@ -16,7 +16,16 @@ vi.mock("@deera/shared/lib/supabase", () => {
 });
 
 import { supabase } from "@deera/shared/lib/supabase";
-import { publishGenerationSet, searchTransferTargets, transferGenerationSet } from "./api";
+import {
+  addSeriToSet,
+  createCollage,
+  finishLineup,
+  publishGenerationSet,
+  regenerateGeneration,
+  searchTransferTargets,
+  startLineup,
+  transferGenerationSet,
+} from "./api";
 
 const chain = supabase._chain;
 
@@ -74,5 +83,98 @@ describe("searchTransferTargets", () => {
     const res = await searchTransferTargets("D-0", "D-01");
     expect(supabase.from).toHaveBeenCalledWith("products");
     expect(res).toEqual([{ kode: "D-02", nama: "Baru" }]);
+  });
+});
+
+describe("addSeriToSet", () => {
+  it("calls the addSeri action", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { generationSetId: "s1" } },
+      error: null,
+    });
+    const seriEntries = [{ warna: "Navy", image: "https://a.jpg" }];
+    const res = await addSeriToSet({ setId: "s1", seriEntries });
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-image", {
+      body: { action: "addSeri", input: { setId: "s1", seriEntries } },
+    });
+    expect(res.generationSetId).toBe("s1");
+  });
+
+  it("shows the server message on failure", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: null,
+      error: {
+        message: "x",
+        context: { json: async () => ({ error: "Set ini masih diproses." }) },
+      },
+    });
+    await expect(addSeriToSet({ setId: "s1", seriEntries: [] })).rejects.toThrow();
+  });
+});
+
+describe("regenerateGeneration", () => {
+  it("calls the regenerate action", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { generationSetId: "s1" } },
+      error: null,
+    });
+    const input = { generationId: "g1", note: "kerah", referenceImageUrls: [] };
+    const res = await regenerateGeneration(input);
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-image", {
+      body: { action: "regenerate", input },
+    });
+    expect(res.generationSetId).toBe("s1");
+  });
+});
+
+describe("createCollage", () => {
+  it("calls the collage action", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { generationId: "k1", imageUrl: "https://img/k1.png" } },
+      error: null,
+    });
+    const input = {
+      setId: "s1",
+      leftGenerationId: "g1",
+      rightGenerationId: "g2",
+      showInfo: false,
+    };
+    const res = await createCollage(input);
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-template", {
+      body: { action: "collage", input },
+    });
+    expect(res.generationId).toBe("k1");
+  });
+});
+
+describe("lineup", () => {
+  it("starts a lineup and returns the request id", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { requestId: "r1" } },
+      error: null,
+    });
+    const colors = [
+      { warna: "HITAM", image: "https://img/h.jpg" },
+      { warna: "NAVY", image: "https://img/n.jpg" },
+    ];
+    expect(await startLineup({ setId: "s1", colors, style: "hanger", styleNote: " " })).toBe("r1");
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-template", {
+      body: {
+        action: "lineupStart",
+        input: { setId: "s1", colors, style: "hanger", styleNote: undefined },
+      },
+    });
+  });
+
+  it("checks whether the lineup is finished", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { status: "completed", generationId: "g1", imageUrl: "https://img/l.png" } },
+      error: null,
+    });
+    const res = await finishLineup({ setId: "s1", requestId: "r1", style: "vertical" });
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-template", {
+      body: { action: "lineupFinish", input: { setId: "s1", requestId: "r1", style: "vertical" } },
+    });
+    expect(res.imageUrl).toBe("https://img/l.png");
   });
 });

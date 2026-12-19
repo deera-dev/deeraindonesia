@@ -1,24 +1,29 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Button } from "../../../shared/components/ui/Button";
 import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
 import { FieldHint, Label, Select, Textarea } from "../../../shared/components/ui/Field";
 import {
+  allowsManyPhotos,
   CONTENT_TYPE_LABELS,
   type ContentType,
   DEFAULT_NEW_THEME,
+  type PhotoOption,
   type ProductOption,
   parseHashtags,
   photoOptionsForProduct,
   photosForContentType,
+  replacePhotoUrl,
   THEME_LABELS,
   togglePhotoUrl,
   useCreateContentPost,
   useGenerateCaption,
 } from "../hooks";
 import { PhotoPicker } from "./PhotoPicker";
+import { PhotoTools } from "./PhotoTools";
 import { ProductPicker } from "./ProductPicker";
+import { VideoPanel } from "./VideoPanel";
 
 export function NewPostPanel({ onClose }: { onClose: () => void }) {
   const [product, setProduct] = useState<ProductOption | null>(null);
@@ -28,12 +33,16 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
   const [notes, setNotes] = useState("");
   const [caption, setCaption] = useState("");
   const [hashtags, setHashtags] = useState("");
+  const [posters, setPosters] = useState<PhotoOption[]>([]);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const handleVideo = useCallback((url: string | null) => setVideoUrl(url), []);
   const { generate, generating } = useGenerateCaption();
   const { create, creating } = useCreateContentPost();
 
   function selectProduct(p: ProductOption) {
     setProduct(p);
     setPhotos(p.image ? [p.image] : []);
+    setPosters([]);
     setCaption("");
     setHashtags("");
   }
@@ -41,6 +50,24 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
   function changeContentType(value: ContentType) {
     setContentType(value);
     setPhotos((prev) => photosForContentType(prev, value));
+  }
+
+  function applyPoster(url: string) {
+    setPosters((prev) => [{ label: `Poster ${prev.length + 1}`, url }, ...prev]);
+    setPhotos((prev) => togglePhotoUrl(prev, url, contentType));
+    toast.success("Poster dipakai sebagai foto konten.");
+  }
+
+  function applyCombo(url: string) {
+    setPosters((prev) => [{ label: `Foto Gabungan ${prev.length + 1}`, url }, ...prev]);
+    setPhotos((prev) => (prev.includes(url) ? prev : togglePhotoUrl(prev, url, contentType)));
+    toast.success("Foto gabungan dipakai sebagai foto konten.");
+  }
+
+  function applyMarketing(sourceUrl: string, url: string) {
+    setPosters((prev) => [{ label: `Foto Marketing ${prev.length + 1}`, url }, ...prev]);
+    setPhotos((prev) => replacePhotoUrl(prev, sourceUrl, url));
+    toast.success("Foto marketing menggantikan foto aslinya.");
   }
 
   async function handleGenerate() {
@@ -70,6 +97,7 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
         caption,
         hashtags: parseHashtags(hashtags),
         extraNotes: notes,
+        videoUrl: contentType === "reel" ? (videoUrl ?? undefined) : undefined,
       });
       toast.success("Draft konten tersimpan");
       onClose();
@@ -90,10 +118,19 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
         {product && (
           <>
             <PhotoPicker
-              options={photoOptionsForProduct(product)}
+              options={[...posters, ...photoOptionsForProduct(product)]}
               selected={photos}
-              multiple={contentType === "carousel"}
+              multiple={allowsManyPhotos(contentType)}
               onToggle={(url) => setPhotos((prev) => togglePhotoUrl(prev, url, contentType))}
+            />
+            <PhotoTools
+              product={product}
+              photos={photos}
+              theme={theme}
+              notes={notes}
+              onPoster={applyPoster}
+              onMarketing={applyMarketing}
+              onCombo={applyCombo}
             />
             <div className="flex flex-wrap gap-3">
               <div className="min-w-40 flex-1">
@@ -125,6 +162,7 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
                 </Select>
               </div>
             </div>
+            {contentType === "reel" && <VideoPanel photos={photos} onVideo={handleVideo} />}
             <div>
               <Label htmlFor="new-post-notes">Catatan tambahan (opsional)</Label>
               <Textarea
@@ -174,7 +212,12 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
             <Button
               type="button"
               loading={creating}
-              disabled={busy || !caption.trim() || photos.length === 0}
+              disabled={
+                busy ||
+                !caption.trim() ||
+                photos.length === 0 ||
+                (contentType === "reel" && !videoUrl)
+              }
               onClick={handleSave}
             >
               Simpan sebagai Draft
@@ -184,6 +227,9 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
             Batal
           </Button>
         </div>
+        {product && contentType === "reel" && !videoUrl && (
+          <p className="text-xs text-text-faint">Buat video dulu sebelum menyimpan Reel.</p>
+        )}
       </CardBody>
     </Card>
   );

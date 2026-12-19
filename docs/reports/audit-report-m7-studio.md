@@ -113,3 +113,45 @@ panggilan berbayar:
 
 Langkah 6-8 butuh secret di Supabase dan deploy Edge Function, jadi baru
 bisa dites setelah backup database jalan dan Denny setuju.
+
+## 4. Status porting (19 Des 2026)
+
+"Live" artinya Edge Function sudah di-deploy ke Supabase. "Di repo" artinya
+kodenya sudah ada tapi fungsinya belum di-deploy, jadi belum bisa dipakai.
+Semua deploy butuh izin Denny.
+
+| Fitur deerastudio | Di Studio baru | Status |
+| --- | --- | --- |
+| Dashboard biaya + sisa kredit fal.ai | Dashboard, `studio-fal-account` | Live |
+| History, hapus, pindah produk, publish | History, `studio-publish` | Live |
+| Content Studio CRUD | Konten | Live (tanpa Edge Function) |
+| Caption AI | Konten, `studio-ai-text` action `caption` | Live |
+| Generate set foto (`generate-set`) | Generate, `studio-ai-image` `generateSet`/`poll` | Live |
+| Tambah warna seri, generate ulang 1 foto | History, `studio-ai-image` `addSeri`/`regenerate` | Di repo (perlu deploy ulang `studio-ai-image`) |
+| Kolase 2 foto, poster | History dan Konten, `studio-template` `collage`/`poster` | Di repo |
+| Lineup warna | History, `studio-template` `lineupStart`/`lineupFinish` | Di repo |
+| Saran judul, teks bawah, alur cerita, alur cerita grup | Konten, `studio-ai-text` `headline`/`bottomCaption`/`storyboard`/`groupStoryboard` | Di repo (perlu deploy ulang `studio-ai-text`) |
+| Generate bebas, foto marketing, foto gabungan | Generate Bebas dan Konten, `studio-ai-freeform` `start`/`marketing`/`combo`/`poll` | Di repo (perlu migrasi `20261219_freeform_generations_fal_request_id.sql`) |
+| Video Reel (Kling + gabung) | Konten, `studio-ai-video` `start`/`status` | Di repo |
+| Jadwal sebulan | Konten (browser memanggil `caption` per tanggal) | Di repo (ikut `studio-ai-text`) |
+| Publish konten ke Instagram, status Instagram | Konten (tombol kirim di kartu konten), `studio-content-publish` `status`/`publish`/`publishCheck` | Di repo. Baru bisa dipakai setelah secret `INSTAGRAM_ACCESS_TOKEN` dan `INSTAGRAM_BUSINESS_ACCOUNT_ID` diisi (butuh Meta App Review, di deerastudio juga belum aktif). Tombolnya tidak muncul selama belum terhubung. |
+| `upload-working-image`, `backfill-thumbs` | Tidak perlu | Upload sudah lewat Cloudinary, thumbnail lewat transformasi URL Cloudinary. |
+| `suggest-combo-scene` | Foto Gabungan Produk, alur cerita grup dengan jumlah foto 1 | Di repo (sama fungsinya, tidak dibuat terpisah) |
+| `generations/[id]/generate-video` | Tidak perlu | Di deerastudio sudah dimatikan (menjawab 410), diganti video Reel di Konten. |
+
+Catatan yang beda dari deerastudio:
+
+- Semua panggilan gambar AI lewat antrean fal.ai (kirim, simpan
+  `request_id`, cek lewat poll), bukan menunggu sinkron.
+- Hasil gambar disimpan ke Cloudinary, bukan R2 (kunci R2 tidak ada di
+  Supabase). Video Reel juga disalin ke Cloudinary setelah selesai.
+- Template (kolase, poster, lineup) dirender di Edge Function dengan
+  `npm:satori` + `npm:@resvg/resvg-wasm`. Sudah jalan di Deno 2.9 lokal
+  (sekitar 0,7 detik per gambar), tapi belum dites di server Supabase, jadi
+  batas CPU Edge Function masih jadi risiko. Foto dikecilkan dulu lewat
+  transformasi Cloudinary supaya render lebih ringan.
+- Status video Reel dan lineup warna dipegang browser. Kalau halaman
+  ditutup sebelum selesai, hasilnya tidak tersimpan (biaya fal.ai tetap
+  terpakai).
+- Generate ulang menambah biaya per foto (bukan menimpa), dan setiap
+  panggilan fal.ai menambah satu baris `ai_cost_log` (temuan #4).

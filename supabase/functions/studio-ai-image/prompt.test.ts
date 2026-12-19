@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildNanoBananaRequest,
   buildPrompt,
+  buildRefineRequest,
   collectGarmentReferences,
   fitImageBudget,
   MAX_IMAGE_URLS,
@@ -151,5 +152,42 @@ describe("fitImageBudget", () => {
 
   it("keeps everything when it fits", () => {
     expect(fitImageBudget(base)).toEqual(base);
+  });
+});
+
+describe("buildRefineRequest", () => {
+  it("edits only the previous photo, with the note in the prompt", () => {
+    const req = buildRefineRequest(
+      {
+        previousResultUrl: "https://img/old.png",
+        note: "lengan lebih panjang",
+        referenceImageUrls: [],
+      },
+      5,
+    );
+    expect(req.image_urls).toEqual(["https://img/old.png"]);
+    expect(req).toMatchObject({
+      aspect_ratio: "3:4",
+      resolution: "2K",
+      output_format: "png",
+      seed: 5,
+    });
+    expect(req.prompt).toContain(
+      'ONLY apply this specific correction, as narrowly as possible: "lengan lebih panjang"',
+    );
+    expect(req.prompt).not.toContain("CORRECTION REFERENCE");
+  });
+
+  it("adds reference photos after the previous photo", () => {
+    const req = buildRefineRequest(
+      {
+        previousResultUrl: "https://img/old.png",
+        note: "pose",
+        referenceImageUrls: ["https://img/r.jpg"],
+      },
+      1,
+    );
+    expect(req.image_urls).toEqual(["https://img/old.png", "https://img/r.jpg"]);
+    expect(req.prompt).toContain("CORRECTION REFERENCE");
   });
 });
