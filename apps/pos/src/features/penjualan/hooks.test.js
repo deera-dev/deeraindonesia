@@ -296,6 +296,13 @@ describe("useCreateSale", () => {
     expect(applyStokToSupabase).not.toHaveBeenCalled();
     const callArgs = db.sales.add.mock.calls[0][0];
     expect(callArgs.stok_adjustments).toEqual(given);
+    expect(callArgs.skip_stok_remote).toBe(true);
+  });
+
+  it("transaksi biasa tidak ditandai skip_stok_remote", async () => {
+    const { result } = renderHook(() => useCreateSale());
+    await result.current({ items: [], total: 0, discount: 0, buyerName: "", buyerHp: "", pelangganId: null, location: "gudang" });
+    expect(db.sales.add.mock.calls[0][0]).not.toHaveProperty("skip_stok_remote");
   });
 });
 
