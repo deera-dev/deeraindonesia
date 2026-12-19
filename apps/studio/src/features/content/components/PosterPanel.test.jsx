@@ -2,12 +2,17 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockPoster = vi.fn();
+const mockSuggest = vi.fn();
 const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
 vi.mock("../hooks", async () => {
   const utils = await vi.importActual("../utils");
-  return { ...utils, useCreatePoster: () => ({ createPoster: mockPoster, creating: false }) };
+  return {
+    ...utils,
+    useCreatePoster: () => ({ createPoster: mockPoster, creating: false }),
+    useSuggestHeadline: () => ({ suggest: mockSuggest, suggesting: false }),
+  };
 });
 
 import { PosterPanel } from "./PosterPanel";
@@ -19,6 +24,8 @@ function renderPanel(props = {}) {
       photoUrl="https://img/a.jpg"
       productKode="D-01-OSK"
       colors={["HITAM", "NAVY"]}
+      theme="promo"
+      notes="Lebaran"
       onUse={onUse}
       onClose={vi.fn()}
       {...props}
@@ -68,6 +75,36 @@ describe("PosterPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Buat Poster" }));
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith("Poster gagal disimpan. Coba lagi."),
+    );
+  });
+});
+
+describe("PosterPanel AI suggestion", () => {
+  it("fills the fields from the AI suggestion", async () => {
+    mockSuggest.mockResolvedValueOnce({
+      headline: [{ text: "Anggun di", script: false }],
+      subtitle: "Koleksi Lebaran",
+      bottomCaption: "Untuk hari yang tenang.",
+    });
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Saran Judul dari AI" }));
+    await waitFor(() => expect(screen.getByLabelText("Judul baris 1")).toHaveValue("Anggun di"));
+    expect(mockSuggest).toHaveBeenCalledWith({
+      productKode: "D-01-OSK",
+      theme: "promo",
+      extraNotes: "Lebaran",
+    });
+    expect(screen.getByLabelText("Judul baris 2")).toHaveValue("");
+    expect(screen.getByLabelText("Subjudul (opsional)")).toHaveValue("Koleksi Lebaran");
+    expect(screen.getByLabelText("Teks bawah (opsional)")).toHaveValue("Untuk hari yang tenang.");
+  });
+
+  it("shows the AI error", async () => {
+    mockSuggest.mockRejectedValueOnce(new Error("Saran judul gagal dibuat. Coba lagi."));
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Saran Judul dari AI" }));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Saran judul gagal dibuat. Coba lagi."),
     );
   });
 });

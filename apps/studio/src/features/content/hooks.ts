@@ -6,6 +6,7 @@ import {
   useGenerateCaptionMutation,
   useProductSearchQuery,
   useScheduleContentPostMutation,
+  useSuggestHeadlineMutation,
   useUpdateContentPostMutation,
 } from "./queries";
 
@@ -42,6 +43,11 @@ export function useProductSearch(search: string) {
   return { products: data ?? [], loading: isLoading, error };
 }
 
+export function useSuggestHeadline() {
+  const m = useSuggestHeadlineMutation();
+  return { suggest: m.mutateAsync, suggesting: m.isPending };
+}
+
 export function useCreatePoster() {
   const m = useCreatePosterMutation();
   return { createPoster: m.mutateAsync, creating: m.isPending };
@@ -62,6 +68,7 @@ export {
   emptyPosterLines,
   formatDateTime,
   fromDatetimeLocalValue,
+  linesFromSuggestion,
   MAX_PHOTOS,
   MAX_POSTER_LINES,
   parseHashtags,

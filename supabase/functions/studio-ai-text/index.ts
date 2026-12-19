@@ -9,6 +9,12 @@ import {
   parseCaptionRequest,
   productContextFromRow,
 } from "./caption.ts";
+import {
+  buildHeadlinePrompt,
+  HEADLINE_SYSTEM_PROMPT,
+  parseHeadlineOutput,
+  parseHeadlineRequest,
+} from "./headline.ts";
 
 function getClient(req: Request): SupabaseClient {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
@@ -68,10 +74,47 @@ async function caption(supabase: SupabaseClient, raw: unknown) {
   return parseCaptionOutput(result.output);
 }
 
+async function headline(supabase: SupabaseClient, raw: unknown) {
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) throw new Error("Sesi login sudah habis. Silakan login ulang.");
+
+  const input = parseHeadlineRequest(raw);
+  const { data: product, error } = await supabase
+    .from("products")
+    .select("kode, nama, bahan, warna")
+    .eq("kode", input.productKode)
+    .single();
+  if (error || !product) throw new Error(`Produk "${input.productKode}" tidak ditemukan.`);
+
+  const result = await falText(
+    {
+      prompt: buildHeadlinePrompt({
+        product: productContextFromRow(product),
+        theme: input.theme,
+        extraNotes: input.extraNotes,
+      }),
+      systemPrompt: HEADLINE_SYSTEM_PROMPT,
+      temperature: 1,
+      maxTokens: 400,
+    },
+    Deno.env.get("FAL_KEY"),
+  );
+
+  await logAiCost(getAdminClient() as unknown as CostLogClient, {
+    feature: "text_gen_headline",
+    model: result.model,
+    costUsd: result.costUsd,
+    note: input.productKode,
+  });
+
+  return parseHeadlineOutput(result.output);
+}
+
 Deno.serve(
   createActionHandler(
     {
       caption: (input, { supabase }) => caption(supabase, input),
+      headline: (input, { supabase }) => headline(supabase, input),
     },
     getClient,
   ),

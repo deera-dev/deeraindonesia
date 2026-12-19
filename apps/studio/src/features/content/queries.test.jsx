@@ -11,6 +11,7 @@ vi.mock("./api", () => ({
   createContentPost: vi.fn(async () => {}),
   createPoster: vi.fn(async () => ({ url: "https://img/p.png" })),
   searchProducts: vi.fn(async () => []),
+  suggestHeadline: vi.fn(async () => ({ headline: [{ text: "x", script: false }] })),
 }));
 
 import {
@@ -20,6 +21,7 @@ import {
   fetchContentPosts,
   generateCaption,
   searchProducts,
+  suggestHeadline,
 } from "./api";
 import {
   contentKeys,
@@ -29,6 +31,7 @@ import {
   useDeleteContentPostMutation,
   useGenerateCaptionMutation,
   useProductSearchQuery,
+  useSuggestHeadlineMutation,
 } from "./queries";
 
 function setup() {
@@ -91,5 +94,17 @@ describe("useCreatePosterMutation", () => {
     });
     expect(createPoster.mock.calls[0][0]).toEqual(req);
     expect(out.url).toBe("https://img/p.png");
+  });
+});
+
+describe("useSuggestHeadlineMutation", () => {
+  it("asks for a headline", async () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useSuggestHeadlineMutation(), { wrapper });
+    const req = { productKode: "D-01", theme: "promo" };
+    await act(async () => {
+      await result.current.mutateAsync(req);
+    });
+    expect(suggestHeadline.mock.calls[0][0]).toEqual(req);
   });
 });

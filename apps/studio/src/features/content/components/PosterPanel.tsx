@@ -1,25 +1,31 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { X } from "lucide-react";
+import { Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../../../shared/components/ui/Button";
 import { Input, Label } from "../../../shared/components/ui/Field";
 import {
   buildPosterRequest,
   emptyPosterLines,
+  linesFromSuggestion,
   type PosterLineDraft,
   useCreatePoster,
+  useSuggestHeadline,
 } from "../hooks";
 
 export function PosterPanel({
   photoUrl,
   productKode,
   colors,
+  theme,
+  notes,
   onUse,
   onClose,
 }: {
   photoUrl: string;
   productKode: string;
   colors: string[];
+  theme: string;
+  notes: string;
   onUse: (url: string) => void;
   onClose: () => void;
 }) {
@@ -30,10 +36,23 @@ export function PosterPanel({
   const [showColors, setShowColors] = useState(colors.length > 0);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const { createPoster, creating } = useCreatePoster();
+  const { suggest, suggesting } = useSuggestHeadline();
   const hasHeadline = lines.some((l) => l.text.trim());
 
   function updateLine(index: number, patch: Partial<PosterLineDraft>) {
     setLines((all) => all.map((l, i) => (i === index ? { ...l, ...patch } : l)));
+  }
+
+  async function handleSuggest() {
+    try {
+      const result = await suggest({ productKode, theme, extraNotes: notes });
+      setLines(linesFromSuggestion(result.headline));
+      setSubtitle(result.subtitle ?? "");
+      setBottomCaption(result.bottomCaption ?? "");
+      toast.success("Saran judul sudah diisi. Ubah kalau perlu, lalu buat poster.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Saran judul gagal dibuat. Coba lagi.");
+    }
   }
 
   async function handleRender() {
@@ -67,6 +86,18 @@ export function PosterPanel({
           <X className="h-4 w-4" />
         </button>
       </div>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="mb-3"
+        loading={suggesting}
+        disabled={creating}
+        onClick={handleSuggest}
+      >
+        {!suggesting && <Sparkles className="h-3.5 w-3.5" />}
+        Saran Judul dari AI
+      </Button>
       <div className="flex flex-col gap-2">
         {lines.map((line, i) => (
           <div key={`line-${i + 1}`} className="flex items-end gap-2">
@@ -123,7 +154,12 @@ export function PosterPanel({
         )}
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button type="button" loading={creating} disabled={!hasHeadline} onClick={handleRender}>
+        <Button
+          type="button"
+          loading={creating}
+          disabled={!hasHeadline || suggesting}
+          onClick={handleRender}
+        >
           {previewUrl ? "Buat Ulang Poster" : "Buat Poster"}
         </Button>
         {previewUrl && (

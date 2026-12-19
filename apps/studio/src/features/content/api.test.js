@@ -37,6 +37,7 @@ import {
   generateCaption,
   scheduleContentPost,
   searchProducts,
+  suggestHeadline,
   updateContentPost,
 } from "./api";
 
@@ -246,5 +247,22 @@ describe("createPoster", () => {
       body: { action: "poster", input: req },
     });
     expect(res.url).toBe("https://img/p.png");
+  });
+});
+
+describe("suggestHeadline", () => {
+  it("calls the headline action with a known theme", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { headline: [{ text: "Anggun", script: false }] } },
+      error: null,
+    });
+    const res = await suggestHeadline({ productKode: "D-01", theme: "promo", extraNotes: " " });
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-text", {
+      body: {
+        action: "headline",
+        input: { productKode: "D-01", theme: "promo", extraNotes: undefined },
+      },
+    });
+    expect(res.headline[0].text).toBe("Anggun");
   });
 });

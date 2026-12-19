@@ -122,6 +122,10 @@ export function emptyPosterLines(): PosterLineDraft[] {
   ];
 }
 
+export function linesFromSuggestion(headline: PosterLineDraft[]): PosterLineDraft[] {
+  return emptyPosterLines().map((empty, i) => headline[i] ?? { ...empty, script: false });
+}
+
 export function posterColors(product: ProductOption): string[] {
   return Object.keys(product.warna_images ?? {}).filter((w) => w.trim() && w !== "_");
 }

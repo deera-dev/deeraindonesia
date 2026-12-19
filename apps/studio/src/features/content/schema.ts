@@ -98,3 +98,16 @@ export interface PosterRequest {
   colors: string[];
   bottomCaption?: string;
 }
+
+export const headlineResultSchema = z.object({
+  headline: z.array(z.object({ text: z.string(), script: z.boolean() })).min(1),
+  subtitle: z.string().optional(),
+  bottomCaption: z.string().optional(),
+});
+export type HeadlineResult = z.infer<typeof headlineResultSchema>;
+
+export interface HeadlineRequest {
+  productKode: string;
+  theme: string | null;
+  extraNotes?: string;
+}

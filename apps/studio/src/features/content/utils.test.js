@@ -5,6 +5,7 @@ import {
   captionThemeFor,
   emptyPosterLines,
   fromDatetimeLocalValue,
+  linesFromSuggestion,
   MAX_PHOTOS,
   parseHashtags,
   photoOptionsForProduct,
@@ -117,5 +118,15 @@ describe("poster helpers", () => {
       colors: ["HITAM"],
       bottomCaption: "Adem",
     });
+  });
+});
+
+describe("linesFromSuggestion", () => {
+  it("fills 3 slots, leaving the rest empty", () => {
+    expect(linesFromSuggestion([{ text: "A", script: true }])).toEqual([
+      { text: "A", script: true },
+      { text: "", script: false },
+      { text: "", script: false },
+    ]);
   });
 });

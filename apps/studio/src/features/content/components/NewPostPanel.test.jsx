@@ -22,6 +22,7 @@ vi.mock("../hooks", async (importOriginal) => {
     useGenerateCaption: () => ({ generate: mockGenerate, generating: false }),
     useCreateContentPost: () => ({ create: mockCreate, creating: false }),
     useCreatePoster: () => ({ createPoster: mockPoster, creating: false }),
+    useSuggestHeadline: () => ({ suggest: vi.fn(), suggesting: false }),
   };
 });
 

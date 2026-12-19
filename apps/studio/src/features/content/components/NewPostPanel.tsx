@@ -114,6 +114,8 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
                 photoUrl={photos[0]}
                 productKode={product.kode}
                 colors={posterColors(product)}
+                theme={theme}
+                notes={notes}
                 onUse={applyPoster}
                 onClose={() => setPosterOpen(false)}
               />

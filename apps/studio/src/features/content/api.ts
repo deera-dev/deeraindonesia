@@ -8,6 +8,9 @@ import {
   type ContentPostSchedule,
   captionResultSchema,
   contentPostsResponseSchema,
+  type HeadlineRequest,
+  type HeadlineResult,
+  headlineResultSchema,
   type NewContentPost,
   type PosterRequest,
   type PosterResult,
@@ -128,5 +131,19 @@ export function createPoster(req: PosterRequest): Promise<PosterResult> {
     req,
     posterResultSchema,
     "Poster gagal dibuat. Coba lagi.",
+  );
+}
+
+export function suggestHeadline(req: HeadlineRequest): Promise<HeadlineResult> {
+  return invokeAction(
+    "studio-ai-text",
+    "headline",
+    {
+      productKode: req.productKode,
+      theme: captionThemeFor(req.theme),
+      extraNotes: req.extraNotes?.trim() || undefined,
+    },
+    headlineResultSchema,
+    "Saran judul gagal dibuat. Coba lagi.",
   );
 }
