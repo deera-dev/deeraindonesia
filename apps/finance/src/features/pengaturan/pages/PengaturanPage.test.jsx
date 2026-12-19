@@ -60,6 +60,22 @@ describe("PengaturanPage", () => {
     expect(screen.getByText("Memuat...")).toBeInTheDocument();
   });
 
+  it("shows the tarif error instead of the form when config fails to load", () => {
+    const retry = vi.fn();
+    hooksModule.useFinanceConfig.mockReturnValue({
+      config: mockConfig,
+      loading: false,
+      failed: true,
+      retrying: false,
+      retry,
+    });
+    render(<PengaturanPage />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Tarif gaji belum terbaca");
+    expect(screen.queryByText("Simpan Perubahan")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Coba Lagi"));
+    expect(retry).toHaveBeenCalled();
+  });
+
   it("renders config fields from FINANCE_CONFIG_META", () => {
     render(<PengaturanPage />);
     expect(screen.getByText("Tarif QC")).toBeInTheDocument();

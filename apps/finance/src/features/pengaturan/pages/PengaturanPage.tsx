@@ -4,11 +4,12 @@ import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { useConfirm } from "../../../shared/confirm/hooks";
 import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
+import FinanceConfigError from "../components/FinanceConfigError";
 import { useFinanceConfig, useSaveFinanceConfig } from "../hooks";
 import { DEFAULT_FINANCE_CONFIG, FINANCE_CONFIG_META, type FinanceConfigKey } from "../utils";
 
 export default function PengaturanPage() {
-  const { config, loading } = useFinanceConfig();
+  const { config, loading, failed } = useFinanceConfig();
   const saveConfig = useSaveFinanceConfig();
   const [values, setValues] = useState<Record<FinanceConfigKey, number | string>>({
     ...DEFAULT_FINANCE_CONFIG,
@@ -80,6 +81,8 @@ export default function PengaturanPage() {
     <FinanceLayout title="Pengaturan" subtitle="Tarif Upah">
       {loading ? (
         <p className="text-sm text-skin-text3 text-center py-8">Memuat...</p>
+      ) : failed ? (
+        <FinanceConfigError />
       ) : (
         <div className="space-y-6 md:space-y-0 md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-8 md:items-start">
           {groups.map((group) => (

@@ -42,6 +42,10 @@ describe("fetchFinanceConfig", () => {
     expect(config.tarif_pola).toBe(12000);
     expect(config.tarif_sampel).toBe(5000);
   });
+  it("throws instead of using defaults when the read fails", async () => {
+    chain.then = (resolve) => resolve({ data: null, error: { message: "network" } });
+    await expect(fetchFinanceConfig()).rejects.toEqual({ message: "network" });
+  });
   it("returns defaults when data is null", async () => {
     chain.then = (resolve) => resolve({ data: null });
     const config = await fetchFinanceConfig();

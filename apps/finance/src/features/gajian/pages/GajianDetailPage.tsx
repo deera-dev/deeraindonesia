@@ -4,6 +4,7 @@ import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { fmtTanggalPendek } from "../../../shared/lib/format";
 import { useKaryawanAktif } from "../../karyawan";
 import type { Karyawan } from "../../karyawan/schema";
+import { FinanceConfigError } from "../../pengaturan";
 import TabCmt from "../components/TabCmt";
 import TabFinishing from "../components/TabFinishing";
 import TabJahit from "../components/TabJahit";
@@ -77,6 +78,7 @@ export default function GajianDetailPage() {
       title={`Sabtu ${fmtTanggalPendek(gajian.tanggal_sabtu)}`}
       headerAction={headerAction}
     >
+      <FinanceConfigError />
       <div
         className={`md:grid md:gap-6 xl:gap-8 md:items-start ${
           showRingkasanPanel ? "md:grid-cols-[minmax(0,1fr)_320px]" : ""

@@ -6,6 +6,9 @@ vi.mock("@tanstack/react-router", () => ({
   useNavigate: vi.fn(() => vi.fn()),
   useParams: vi.fn(),
 }));
+vi.mock("../../pengaturan", () => ({
+  FinanceConfigError: () => <div data-testid="FinanceConfigError" />,
+}));
 vi.mock("../../karyawan", () => ({
   useKaryawanAktif: vi.fn(() => ({ karyawan: [], loading: false })),
 }));
@@ -72,6 +75,10 @@ function renderPage(id = "g1") {
 beforeEach(() => vi.clearAllMocks());
 
 describe("GajianDetailPage", () => {
+  it("shows the tarif error banner slot above the tabs", () => {
+    renderPage();
+    expect(screen.getByTestId("FinanceConfigError")).toBeInTheDocument();
+  });
   it("shows loading when loading=true", () => {
     useGajianDetail.mockReturnValueOnce({ gajian: null, loading: true });
     renderPage();
