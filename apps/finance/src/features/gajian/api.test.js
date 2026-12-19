@@ -110,6 +110,17 @@ describe("createGajianPeriode", () => {
     const id = await createGajianPeriode("2026-07-11");
     expect(typeof id === "string" || id).toBeTruthy();
   });
+  it("explains a duplicate when another save wins the race", async () => {
+    let callCount = 0;
+    chain.then = (resolve) => {
+      callCount++;
+      if (callCount === 1) return resolve({ data: null, error: null });
+      return resolve({ data: null, error: { code: "23505", message: "duplicate key" } });
+    };
+    await expect(createGajianPeriode("2026-07-11")).rejects.toThrow(
+      "Periode dengan tanggal Sabtu ini sudah ada.",
+    );
+  });
 });
 
 describe("deleteGajianPeriode", () => {
