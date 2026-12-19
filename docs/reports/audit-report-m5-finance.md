@@ -113,6 +113,8 @@ dibangun ulang dari repo, tabel-tabel ini hilang. Usulan: tulis migrasi
    `supabase/functions/finance-pettycash` (aksi `list`, `save`, `remove`,
    cek tanggal/jenis/kategori/jumlah di server) juga sudah ada, belum
    di-deploy, sama seperti di atas.
+   `supabase/functions/finance-karyawan` (aksi `list`, `save`, `set-aktif`)
+   juga sudah ada, belum di-deploy.
 
 ## 4. Cek 7 Prinsip UX (Finance, per 2026-12-12)
 
