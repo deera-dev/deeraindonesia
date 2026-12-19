@@ -114,7 +114,9 @@ describe("KaryawanPage", () => {
     mockToggleAktif.mockRejectedValueOnce(new Error("fail"));
     render(<KaryawanPage />);
     fireEvent.click(screen.getByText("Toggle"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal update: fail"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Status karyawan belum berubah. fail"),
+    );
   });
 });
 

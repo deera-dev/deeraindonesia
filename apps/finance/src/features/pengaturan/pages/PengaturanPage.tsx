@@ -2,6 +2,7 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import { useEffect, useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { useConfirm } from "../../../shared/confirm/hooks";
+import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import { useFinanceConfig, useSaveFinanceConfig } from "../hooks";
 import { DEFAULT_FINANCE_CONFIG, FINANCE_CONFIG_META, type FinanceConfigKey } from "../utils";
@@ -41,7 +42,7 @@ export default function PengaturanPage() {
       toast.success("Tarif upah disimpan.");
       setDirty({});
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(errorText("Tarif belum tersimpan.", err));
     } finally {
       setSaving(false);
     }
@@ -66,7 +67,7 @@ export default function PengaturanPage() {
       );
       toast.success("Tarif di-reset ke default.");
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(errorText("Tarif belum di-reset.", err));
     } finally {
       setSaving(false);
     }

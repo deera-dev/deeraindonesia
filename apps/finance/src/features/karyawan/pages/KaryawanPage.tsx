@@ -1,6 +1,7 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
+import { errorText } from "../../../shared/lib/errors";
 import KaryawanCard from "../components/KaryawanCard";
 import KaryawanForm from "../components/KaryawanForm";
 import { useKaryawanList, useToggleKaryawanAktif } from "../hooks";
@@ -22,7 +23,7 @@ export default function KaryawanPage() {
       await toggleAktif(k);
       toast.success(k.aktif ? "Karyawan dinonaktifkan." : "Karyawan diaktifkan.");
     } catch (err) {
-      toast.error("Gagal update: " + (err as Error).message);
+      toast.error(errorText("Status karyawan belum berubah.", err));
     }
   }
 

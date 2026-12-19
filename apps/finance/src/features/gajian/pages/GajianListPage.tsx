@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { type MouseEvent, useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { useConfirm } from "../../../shared/confirm/hooks";
+import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, fmtTanggalPendek } from "../../../shared/lib/format";
 import BuatPeriodeModal from "../components/BuatPeriodeModal";
 import { useDeleteGajianPeriode, useGajianList } from "../hooks";
@@ -41,7 +42,7 @@ export default function GajianListPage() {
       await deleteGajianPeriode(g.id);
       toast.success("Periode dihapus.");
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(errorText("Periode belum terhapus.", err));
     } finally {
       setDeleting(null);
     }

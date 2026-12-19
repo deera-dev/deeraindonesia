@@ -70,7 +70,9 @@ describe("CmtForm", () => {
     mockSaveCmt.mockRejectedValueOnce(new Error("DB error"));
     render(<CmtForm gajianId="g1" onSave={vi.fn()} onClose={vi.fn()} />);
     fireEvent.submit(document.querySelector("form"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: DB error"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Data gaji belum tersimpan. DB error"),
+    );
   });
 
   it("calls onClose when × clicked", () => {

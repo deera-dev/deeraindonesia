@@ -153,7 +153,11 @@ describe("RiwayatEditModal", () => {
       />,
     );
     fireEvent.submit(document.querySelector("form"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: sisa negatif"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith(
+        "Perubahan riwayat kasbon belum tersimpan. sisa negatif",
+      ),
+    );
   });
 
   it("calls onClose when Batal clicked", () => {

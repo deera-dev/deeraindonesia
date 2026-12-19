@@ -131,7 +131,7 @@ describe("PettycashPage — additional branches", () => {
       loadError: "DB error",
     });
     render(<PettycashPage />);
-    expect(screen.getByText(/Gagal memuat/)).toBeInTheDocument();
+    expect(screen.getByText(/Petty cash belum bisa dimuat/)).toBeInTheDocument();
   });
 
   it("negative saldo uses red class (renders without crash)", () => {

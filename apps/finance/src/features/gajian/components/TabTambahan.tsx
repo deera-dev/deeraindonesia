@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
+import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import { useRingkasanValues, useSaveGajianRequest } from "../hooks";
 import type { GajianMinggu, TambahanItem } from "../schema";
@@ -54,7 +55,7 @@ export default function TabTambahan({
       clearDraft();
       toast.success("Draft disimpan.");
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(errorText("Draft gajian belum tersimpan.", err));
     } finally {
       setSaving(false);
     }

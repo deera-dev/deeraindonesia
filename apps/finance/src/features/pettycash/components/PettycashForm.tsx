@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
+import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls, localDateStr } from "../../../shared/lib/format";
 import { useSavePettycash } from "../hooks";
 import type { Pettycash } from "../schema";
@@ -50,7 +51,7 @@ export default function PettycashForm({ initial, onSave, onClose }: PettycashFor
       );
       onSave();
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(errorText("Petty cash belum tersimpan.", err));
     } finally {
       setSaving(false);
     }

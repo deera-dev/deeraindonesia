@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
+import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import { useUpdateKasbonRiwayatItem } from "../hooks";
 import type { Kasbon, KasbonRiwayat } from "../schema";
@@ -47,7 +48,7 @@ export default function RiwayatEditModal({
       toast.success(`Riwayat diperbarui. Sisa sekarang ${fmtRp(newSisa)}.`);
       onSave();
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(errorText("Perubahan riwayat kasbon belum tersimpan.", err));
     } finally {
       setSaving(false);
     }

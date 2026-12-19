@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
+import { errorText } from "../../../shared/lib/errors";
 import { getSabtu, inputCls, labelCls } from "../../../shared/lib/format";
 import { useCreateGajianPeriode } from "../hooks";
 
@@ -21,7 +22,7 @@ export default function BuatPeriodeModal({
       const id = await createGajianPeriode(tanggal);
       onSave(id);
     } catch (err) {
-      toast.error((err as Error).message);
+      toast.error(errorText("Periode belum dibuat.", err));
     } finally {
       setSaving(false);
     }

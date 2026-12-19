@@ -156,7 +156,9 @@ describe("TabRingkasan (hanya melihat data)", () => {
     mockFinalize.mockRejectedValueOnce(new Error("err"));
     render(<TabRingkasan gajianId="g1" gajian={gajianDraft} />);
     fireEvent.click(screen.getByText("Finalisasi Gajian"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: err"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Gajian belum difinalisasi. err"),
+    );
   });
 
   it("does not render finalisasi button when status=final (tampil ✓ Final)", () => {

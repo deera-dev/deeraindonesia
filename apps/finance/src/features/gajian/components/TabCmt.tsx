@@ -1,6 +1,7 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { useConfirm } from "../../../shared/confirm/hooks";
+import { errorText } from "../../../shared/lib/errors";
 import { fmtRp } from "../../../shared/lib/format";
 import { useCmt, useDeleteCmt, usePendingCmtSetoran, useSyncPendingCmtIntoGajian } from "../hooks";
 import type { GajiCmt, PendingCmtGroup } from "../schema";
@@ -37,7 +38,7 @@ export default function TabCmt({ gajianId }: { gajianId: string }) {
       await syncPendingCmt({ gajianId, group });
       toast.success(`${group.namaVendor}: ditambahkan ke Gajian minggu ini.`);
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(errorText("Setoran CMT belum masuk ke gajian.", err));
     }
   }
 

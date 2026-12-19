@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
+import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import { useSaveCmt } from "../hooks";
 import type { GajiCmt } from "../schema";
@@ -59,7 +60,7 @@ export default function CmtForm({ gajianId, initial, onSave, onClose }: CmtFormP
       toast.success("Entri CMT disimpan.");
       onSave();
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(errorText("Data gaji belum tersimpan.", err));
     } finally {
       setSaving(false);
     }

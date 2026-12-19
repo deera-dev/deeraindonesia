@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
+import { errorText } from "../../../shared/lib/errors";
 import { inputCls, labelCls } from "../../../shared/lib/format";
 import { useSaveKaryawan } from "../hooks";
 import type { Karyawan } from "../schema";
@@ -50,7 +51,7 @@ export default function KaryawanForm({ initial, onSave, onClose }: KaryawanFormP
       );
       onSave();
     } catch (err) {
-      toast.error("Gagal menyimpan: " + (err as Error).message);
+      toast.error(errorText("Data karyawan belum tersimpan.", err));
     } finally {
       setSaving(false);
     }

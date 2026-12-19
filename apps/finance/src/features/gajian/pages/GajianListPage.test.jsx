@@ -148,6 +148,8 @@ describe("GajianListPage", () => {
     mockDeleteGajianPeriode.mockRejectedValueOnce(new Error("delete fail"));
     renderPage();
     fireEvent.click(screen.getAllByText("Hapus")[0]);
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: delete fail"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Periode belum terhapus. delete fail"),
+    );
   });
 });

@@ -52,7 +52,9 @@ describe("PettycashForm", () => {
     const numInput = document.querySelector('input[type="number"]');
     if (numInput) fireEvent.change(numInput, { target: { value: "50000" } });
     fireEvent.submit(document.querySelector("form"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: fail"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Petty cash belum tersimpan. fail"),
+    );
   });
 
   it("calls onClose on backdrop click", () => {
