@@ -1,6 +1,7 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { useConfirm } from "../../../shared/confirm/hooks";
+import { errorText } from "../../../shared/lib/errors";
 import type { Karyawan } from "../../karyawan/schema";
 import { useDeleteJahit, useJahit } from "../hooks";
 import type { GajiJahit } from "../schema";
@@ -38,8 +39,12 @@ export default function TabJahit({
       }))
     )
       return;
-    await deleteJahit(id);
-    toast.success("Entri dihapus.");
+    try {
+      await deleteJahit(id);
+      toast.success("Entri dihapus.");
+    } catch (err) {
+      toast.error(errorText("Entri gaji belum terhapus.", err));
+    }
   }
 
   const sistemTotal = rows.reduce((s, r) => s + (r.total_upah || 0), 0);

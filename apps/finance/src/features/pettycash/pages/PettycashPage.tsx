@@ -31,8 +31,12 @@ export default function PettycashPage() {
       }))
     )
       return;
-    await deletePettycash(id);
-    toast.success("Entri dihapus.");
+    try {
+      await deletePettycash(id);
+      toast.success("Entri dihapus.");
+    } catch (err) {
+      toast.error(errorText("Entri petty cash belum terhapus.", err));
+    }
   }
 
   const isSemua = filterJenis === "semua";

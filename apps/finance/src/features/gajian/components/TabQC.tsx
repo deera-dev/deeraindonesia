@@ -1,6 +1,7 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { useConfirm } from "../../../shared/confirm/hooks";
+import { errorText } from "../../../shared/lib/errors";
 import type { Karyawan } from "../../karyawan/schema";
 import { useDeleteQC, useQC } from "../hooks";
 import type { GajiQC } from "../schema";
@@ -32,8 +33,12 @@ export default function TabQC({
       }))
     )
       return;
-    await deleteQC(id);
-    toast.success("Entri dihapus.");
+    try {
+      await deleteQC(id);
+      toast.success("Entri dihapus.");
+    } catch (err) {
+      toast.error(errorText("Entri gaji belum terhapus.", err));
+    }
   }
 
   const sistemTotal = rows.reduce((s, r) => s + (r.total_upah || 0), 0);

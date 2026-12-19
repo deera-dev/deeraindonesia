@@ -118,6 +118,15 @@ describe("PettycashPage", () => {
     expect(mockToast.success).toHaveBeenCalled();
   });
 
+  it("shows an error when delete fails", async () => {
+    mockDelete.mockRejectedValueOnce(new Error("DB error"));
+    render(<PettycashPage />);
+    fireEvent.click(screen.getAllByText("Hapus")[0]);
+    await waitFor(() => expect(mockDelete).toHaveBeenCalledWith("pc1"));
+    expect(mockToast.error).toHaveBeenCalledWith("Entri petty cash belum terhapus. DB error");
+    expect(mockToast.success).not.toHaveBeenCalled();
+  });
+
   it("does not delete when confirm=false", async () => {
     mockAskConfirm.mockResolvedValue(false);
     render(<PettycashPage />);

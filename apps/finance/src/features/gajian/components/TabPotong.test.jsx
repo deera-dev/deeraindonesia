@@ -117,6 +117,15 @@ describe("TabPotong", () => {
     expect(mockToast.success).toHaveBeenCalled();
   });
 
+  it("shows an error when delete fails", async () => {
+    mockDeletePotong.mockRejectedValueOnce(new Error("DB error"));
+    render(<TabPotong gajianId="g1" karyawanList={[]} />);
+    fireEvent.click(screen.getByText("Del"));
+    await waitFor(() => expect(mockDeletePotong).toHaveBeenCalledWith("p1"));
+    expect(mockToast.error).toHaveBeenCalledWith("Entri gaji belum terhapus. DB error");
+    expect(mockToast.success).not.toHaveBeenCalled();
+  });
+
   it("does not delete when confirm=false", async () => {
     mockAskConfirm.mockResolvedValue(false);
     render(<TabPotong gajianId="g1" karyawanList={[]} />);

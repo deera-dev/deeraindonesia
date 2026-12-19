@@ -171,6 +171,15 @@ describe("TabFinishing", () => {
     expect(mockToast.success).toHaveBeenCalled();
   });
 
+  it("shows an error when delete fails", async () => {
+    mockDeleteFinishing.mockRejectedValueOnce(new Error("DB error"));
+    render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList} />);
+    fireEvent.click(screen.getByText("Hapus"));
+    await waitFor(() => expect(mockDeleteFinishing).toHaveBeenCalledWith("f1"));
+    expect(mockToast.error).toHaveBeenCalledWith("Data finishing belum terhapus. DB error");
+    expect(mockToast.success).not.toHaveBeenCalled();
+  });
+
   it("does not delete when confirm=false", async () => {
     mockAskConfirm.mockResolvedValue(false);
     render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList} />);

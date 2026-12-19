@@ -29,8 +29,12 @@ export default function TabCmt({ gajianId }: { gajianId: string }) {
       }))
     )
       return;
-    await deleteCmt(id);
-    toast.success("Entri dihapus.");
+    try {
+      await deleteCmt(id);
+      toast.success("Entri dihapus.");
+    } catch (err) {
+      toast.error(errorText("Entri gaji belum terhapus.", err));
+    }
   }
 
   async function handleSyncPending(group: PendingCmtGroup) {
