@@ -10,6 +10,9 @@ describe("pengaturan/index barrel", () => {
   it("exports PengaturanPage", () => {
     expect(barrel.PengaturanPage).toBeDefined();
   });
+  it("exports FinanceConfigError", () => {
+    expect(barrel.FinanceConfigError).toBeDefined();
+  });
   it("exports useFinanceConfig and useSaveFinanceConfig", () => {
     expect(barrel.useFinanceConfig).toBeDefined();
     expect(barrel.useSaveFinanceConfig).toBeDefined();

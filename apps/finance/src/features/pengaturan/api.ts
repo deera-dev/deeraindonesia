@@ -11,7 +11,8 @@ function isConfigKey(config: FinanceConfig, key: string): key is FinanceConfigKe
 }
 
 export async function fetchFinanceConfig(): Promise<FinanceConfig> {
-  const { data } = await supabase.from("finance_config").select("key, nilai");
+  const { data, error } = await supabase.from("finance_config").select("key, nilai");
+  if (error) throw error;
   const config: FinanceConfig = { ...DEFAULT_FINANCE_CONFIG };
   for (const row of (data ?? []) as FinanceConfigRow[]) {
     if (isConfigKey(config, row.key)) config[row.key] = row.nilai;

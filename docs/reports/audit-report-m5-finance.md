@@ -102,9 +102,11 @@ dibangun ulang dari repo, tabel-tabel ini hilang. Usulan: tulis migrasi
 
 ### 2.6 Lain-lain
 
-- `pengaturan/api.fetchFinanceConfig` mengabaikan error: kalau gagal baca,
-  diam-diam memakai tarif default. Untuk hitungan gaji ini lebih baik
-  ditampilkan sebagai error.
+- ✅ `pengaturan/api.fetchFinanceConfig` dulu mengabaikan error dan diam-diam
+  memakai tarif default. Sekarang (Denny setuju 2026-12-19) gagal baca tarif
+  memunculkan pesan "Tarif gaji belum terbaca" + tombol Coba Lagi di halaman
+  Detail Gajian, dan halaman Pengaturan tidak menampilkan form (supaya tarif
+  default tidak tersimpan menimpa tarif asli).
 - ✅ `createGajianPeriode` cek-dulu-baru-insert; aman karena ada `UNIQUE
   (tanggal_sabtu)`. Kalau dua orang membuat periode yang sama bersamaan,
   pesan dari constraint sekarang juga "Periode dengan tanggal Sabtu ini
