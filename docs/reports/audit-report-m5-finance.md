@@ -40,6 +40,17 @@ Usulan: satu RPC Postgres per alur (pola yang sama dengan Admin M4, mis.
 adalah tidak mengubah DB production sampai backup (PR #138) jalan. File
 migrasi bisa disiapkan dulu kalau Denny setuju.
 
+🟡 **File RPC gajian sudah ada, belum diterapkan ke DB** (Denny setuju
+2026-12-19: file di repo saja): `supabase/migrations/20261219_gajian_atomic_rpc.sql`
+berisi `create_gajian_periode`, `delete_gajian_periode`, `save_gaji_jahit`,
+`delete_gaji_jahit`, `sync_pending_cmt_into_gajian`, `finalize_gajian`
+(total dihitung di server, potong kasbon + catat petty cash dalam satu
+transaksi, ditolak kalau periode sudah final). Dites di Postgres 16 lokal:
+5 sinkron CMT bersamaan → 1 baris, 4 finalisasi bersamaan → hanya 1 yang
+lolos (kasbon tidak terpotong dobel). **Belum**: `syncJahitCardsFromGajian`
+(logika pencocokan kartu masih di JS) dan `applyFinishingStockIntake`.
+Client belum dipindah sampai file ini diterapkan.
+
 ### 2.2 Read-modify-write di sisi browser (rawan tabrakan)
 
 `kasbon/api` (tambah kasbon, bayar cicilan, edit riwayat, potong dari
