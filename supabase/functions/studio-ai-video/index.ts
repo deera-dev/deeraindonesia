@@ -2,6 +2,8 @@ import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { createActionHandler } from "../_shared/actions.ts";
 import { type CostLogClient, logAiCost } from "../_shared/ai-cost.ts";
 import { checkFalQueue, submitFalQueue } from "../_shared/fal-queue.ts";
+import type { CloudinaryConfig } from "../studio-ai-image/storage.ts";
+import { storeVideo, videoPublicId } from "./storage.ts";
 import {
   type ClipJob,
   KLING_COST_PER_SECOND_USD,
@@ -24,6 +26,13 @@ function getAdminClient(): CostLogClient {
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   ) as unknown as CostLogClient;
+}
+
+function cloudinaryConfig(): CloudinaryConfig | null {
+  const cloudName = Deno.env.get("CLOUDINARY_CLOUD_NAME");
+  const apiKey = Deno.env.get("CLOUDINARY_API_KEY");
+  const apiSecret = Deno.env.get("CLOUDINARY_API_SECRET");
+  return cloudName && apiKey && apiSecret ? { cloudName, apiKey, apiSecret } : null;
 }
 
 async function requireUser(supabase: SupabaseClient) {
@@ -56,10 +65,17 @@ async function start(supabase: SupabaseClient, raw: unknown) {
 async function status(supabase: SupabaseClient, raw: unknown) {
   await requireUser(supabase);
   const falKey = Deno.env.get("FAL_KEY");
-  return reconcileVideo(parseVideoStatusRequest(raw), {
+  const request = parseVideoStatusRequest(raw);
+  const result = await reconcileVideo(request, {
     check: (endpoint, requestId) => checkFalQueue(endpoint, requestId, falKey),
     submitMerge: (videoUrls) => submitFalQueue(MERGE_ENDPOINT, { video_urls: videoUrls }, falKey),
   });
+  if (result.videoStatus !== "completed" || !result.videoUrl) return result;
+  const publicId = videoPublicId({
+    mergeRequestId: result.mergeRequestId ?? request.mergeRequestId,
+    clipJobs: request.clipJobs,
+  });
+  return { ...result, videoUrl: await storeVideo(result.videoUrl, publicId, cloudinaryConfig()) };
 }
 
 Deno.serve(

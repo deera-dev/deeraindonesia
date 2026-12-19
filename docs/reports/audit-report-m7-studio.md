@@ -144,7 +144,7 @@ Catatan yang beda dari deerastudio:
 - Semua panggilan gambar AI lewat antrean fal.ai (kirim, simpan
   `request_id`, cek lewat poll), bukan menunggu sinkron.
 - Hasil gambar disimpan ke Cloudinary, bukan R2 (kunci R2 tidak ada di
-  Supabase). Video Reel masih alamat fal.ai seperti deerastudio.
+  Supabase). Video Reel juga disalin ke Cloudinary setelah selesai.
 - Template (kolase, poster, lineup) dirender di Edge Function dengan
   `npm:satori` + `npm:@resvg/resvg-wasm`. Sudah jalan di Deno 2.9 lokal
   (sekitar 0,7 detik per gambar), tapi belum dites di server Supabase, jadi
