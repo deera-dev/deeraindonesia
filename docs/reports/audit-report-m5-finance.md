@@ -49,6 +49,15 @@ bersamaan, salah satu perubahan hilang. `createOrAccumulateKasbon` juga
 mencari kasbon "belum" dari daftar di cache, bukan dari DB. Usulan: RPC
 `kasbon_*` yang menghitung `sisa` di SQL dengan `UPDATE … RETURNING`.
 
+🟡 **File RPC sudah ada, belum diterapkan ke DB** (Denny setuju 2026-12-19:
+file di repo saja): `supabase/migrations/20261219_kasbon_atomic_rpc.sql`
+berisi `add_kasbon`, `pay_kasbon` (dipakai juga untuk potong dari gajian),
+`update_kasbon_jumlah`, `update_kasbon_riwayat`. Tiap fungsi mengunci baris
+(atau karyawan, untuk tambah kasbon) sebelum membaca saldo. Sudah dites di
+Postgres 16 lokal, termasuk 10 tambah kasbon bersamaan (hasil 1 baris,
+total benar) dan 5 bayar bersamaan (tidak ada yang hilang). `kasbon/api.ts`
+belum dipindah ke RPC ini sampai file-nya diterapkan ke database.
+
 ### 2.3 Identitas dari browser
 
 `applyFinishingStockIntake` menulis `created_by`/`created_by_name` dari
