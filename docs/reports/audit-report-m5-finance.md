@@ -74,8 +74,11 @@ bersamaan (tidak ada yang hilang). Di produksi: 4 fungsi ada, `anon` tidak
 bisa execute, `authenticated` bisa, pesan error keluar benar.
 Edge Function `supabase/functions/finance-kasbon` (aksi `list`, `add`,
 `pay`, `update-jumlah`, `update-riwayat`, `remove`) sudah di-deploy
-(2026-12-19, `verify_jwt` aktif). `kasbon/api.ts` belum dipindah ke Edge
-Function ini; perlu dicek lewat browser sebelum halaman Kasbon dipindah.
+(2026-12-19, `verify_jwt` aktif). Halaman Kasbon (`kasbon/api.ts`: daftar,
+tambah, bayar cicilan, ubah jumlah, ubah riwayat, hapus) sekarang lewat
+Edge Function ini (helper `shared/lib/edgeFunction.ts`). Potong kasbon dari
+gajian (`applyKasbonDeductionFromGajian`, `getKasbonBelumLunasByKaryawanIds`)
+masih langsung ke tabel sampai gajian pindah ke `finalize_gajian`.
 
 ### 2.3 Identitas dari browser
 
@@ -147,7 +150,8 @@ dijalankan dua kali. File ini belum diterapkan ke DB (tidak perlu).
    cek tanggal/jenis/kategori/jumlah di server) juga sudah ada, belum
    di-deploy, sama seperti di atas.
    `supabase/functions/finance-karyawan` (aksi `list`, `save`, `set-aktif`)
-   juga sudah ada, belum di-deploy.
+   juga sudah ada. Ketiganya sudah di-deploy (2026-12-19, Denny setuju);
+   halaman Pengaturan, Petty Cash dan Karyawan belum memakainya.
 
 ## 4. Cek 7 Prinsip UX (Finance, per 2026-12-12)
 
