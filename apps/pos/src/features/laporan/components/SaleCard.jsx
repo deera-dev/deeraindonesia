@@ -2,7 +2,7 @@ import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { effectiveQty, itemProfit, formatTime, formatSaleLocationBreakdown } from "../../../shared/lib/salesUtils";
 
-export default function SaleCard({ sale, onDetail, onBuyerClick, onStruk, onRetur, onDelete, onEdit, onFotoCantik }) {
+export default function SaleCard({ sale, onDetail, onBuyerClick, onStruk, onRetur, onDelete, onEdit, onFotoCantik, onSuratJalan }) {
   const isRetur = sale.type === "retur";
   const locLabel = LOCATION_LABELS[sale.location] ?? sale.location ?? "—";
   const profit = (sale.items ?? []).reduce((s, item) => s + itemProfit(item), 0);
@@ -111,7 +111,7 @@ export default function SaleCard({ sale, onDetail, onBuyerClick, onStruk, onRetu
           })}
         </div>
 
-        <div className="border-t border-skin-bdr-lt px-4 py-2.5 flex items-center gap-3">
+        <div className="border-t border-skin-bdr-lt px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <button
             onClick={() => onStruk(sale)}
             className="text-xs text-skin-text3 hover:text-skin-accent-text transition font-medium tracking-wide uppercase flex items-center gap-1"
@@ -142,6 +142,17 @@ export default function SaleCard({ sale, onDetail, onBuyerClick, onStruk, onRetu
                     className="text-xs text-skin-text3 hover:text-skin-accent-text transition font-medium tracking-wide uppercase flex items-center gap-1"
                   >
                     Share Foto
+                  </button>
+                </>
+              )}
+              {onSuratJalan && (
+                <>
+                  <span className="text-skin-bdr">|</span>
+                  <button
+                    onClick={() => onSuratJalan(sale)}
+                    className="text-xs text-skin-text3 hover:text-skin-accent-text transition font-medium tracking-wide uppercase flex items-center gap-1"
+                  >
+                    Surat Jalan
                   </button>
                 </>
               )}

@@ -34,6 +34,20 @@ const sale = {
 };
 
 describe("SaleCard", () => {
+  it("tombol Surat Jalan memanggil onSuratJalan", () => {
+    const onSuratJalan = vi.fn();
+    render(<SaleCard sale={sale} onDetail={vi.fn()} onStruk={vi.fn()} onRetur={vi.fn()} onDelete={vi.fn()} onEdit={vi.fn()} onSuratJalan={onSuratJalan} />);
+    fireEvent.click(screen.getByText("Surat Jalan"));
+    expect(onSuratJalan).toHaveBeenCalledWith(sale);
+  });
+
+  it("tombol Surat Jalan tidak tampil untuk transaksi retur atau tanpa handler", () => {
+    const { rerender } = render(<SaleCard sale={{ ...sale, type: "retur" }} onDetail={vi.fn()} onStruk={vi.fn()} onRetur={vi.fn()} onDelete={vi.fn()} onEdit={vi.fn()} onSuratJalan={vi.fn()} />);
+    expect(screen.queryByText("Surat Jalan")).not.toBeInTheDocument();
+    rerender(<SaleCard sale={sale} onDetail={vi.fn()} onStruk={vi.fn()} onRetur={vi.fn()} onDelete={vi.fn()} onEdit={vi.fn()} />);
+    expect(screen.queryByText("Surat Jalan")).not.toBeInTheDocument();
+  });
+
   it("tombol Share Foto memanggil onFotoCantik", () => {
     const onFotoCantik = vi.fn();
     render(<SaleCard sale={sale} onDetail={vi.fn()} onStruk={vi.fn()} onRetur={vi.fn()} onDelete={vi.fn()} onEdit={vi.fn()} onFotoCantik={onFotoCantik} />);
