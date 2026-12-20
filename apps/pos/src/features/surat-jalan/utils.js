@@ -73,6 +73,7 @@ export function buildSuratJalanData(sale) {
     buyer: sale?.buyer_name ? String(sale.buyer_name).toUpperCase() : "",
     hp: sale?.buyer_hp ?? "",
     lokasi: LOCATION_LABELS[sale?.location] ?? sale?.location ?? "",
+    staff: sale?.created_by_name ? String(sale.created_by_name).toUpperCase() : "",
     rows,
     total: totalPcs(rows),
     fileName: suratJalanFileName(sale, no),

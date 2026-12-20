@@ -3,6 +3,7 @@ import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useSuratJalan, downloadSuratJalan, shareSuratJalan } from "../hooks";
 
+const GREEN = "#1A472A";
 const cell = { padding: "6px 8px", borderBottom: "1px solid #ddd" };
 
 export default function SuratJalanModal({ sale, onClose }) {
@@ -41,10 +42,13 @@ export default function SuratJalanModal({ sale, onClose }) {
             data-testid="surat-jalan-preview"
             style={{ background: "#fff", color: "#000", padding: 16, fontFamily: "Helvetica, Arial, sans-serif", fontSize: 12 }}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "2px solid #000", paddingBottom: 8, marginBottom: 10 }}>
-              <strong style={{ fontSize: 15 }}>DEERA INDONESIA</strong>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: `3px double ${GREEN}`, paddingBottom: 8, marginBottom: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <img src="/logo-sj.png" alt="" style={{ height: 34 }} />
+                <img src="/logo-deera-sj.png" alt="DEERA" style={{ height: 22 }} />
+              </div>
               <div style={{ textAlign: "right" }}>
-                <strong>SURAT JALAN</strong>
+                <strong style={{ color: GREEN, fontSize: 15 }}>SURAT JALAN</strong>
                 <div style={{ fontSize: 11 }}>{data.no}</div>
               </div>
             </div>
@@ -62,7 +66,7 @@ export default function SuratJalanModal({ sale, onClose }) {
             </div>
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
-                <tr style={{ background: "#e6e6e6", textAlign: "left" }}>
+                <tr style={{ background: GREEN, color: "#fff", textAlign: "left" }}>
                   <th style={cell}>No</th>
                   <th style={cell}>Kode</th>
                   <th style={cell}>Ukuran</th>
@@ -75,12 +79,12 @@ export default function SuratJalanModal({ sale, onClose }) {
                     <td style={cell}>{r.no}</td>
                     <td style={{ ...cell, fontWeight: 700 }}>{r.kode}</td>
                     <td style={cell}>{r.size || "-"}</td>
-                    <td style={{ ...cell, textAlign: "right", fontWeight: 700 }}>{r.qty}</td>
+                    <td style={{ ...cell, textAlign: "right", fontWeight: 700 }}>{r.qty} pcs</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, borderTop: "2px solid #000", marginTop: 4, paddingTop: 6 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, borderTop: `2px solid ${GREEN}`, color: GREEN, marginTop: 4, paddingTop: 6 }}>
               <span>TOTAL</span>
               <span>{data.total} pcs</span>
             </div>

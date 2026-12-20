@@ -15,7 +15,7 @@ vi.mock("jspdf", () => ({
 }));
 vi.mock("./pdf", () => ({ drawSuratJalan: (doc) => doc }));
 
-import { useSuratJalan, createSuratJalanPdf, downloadSuratJalan, shareSuratJalan } from "./hooks";
+import { useSuratJalan, createSuratJalanPdf, downloadSuratJalan, shareSuratJalan, loadLogos } from "./hooks";
 
 const data = { no: "SJ-1", buyer: "TOKO", total: 3, fileName: "Surat-Jalan-SJ-1.pdf", rows: [] };
 
@@ -24,6 +24,21 @@ describe("surat jalan hooks", () => {
     vi.clearAllMocks();
     delete navigator.share;
     delete navigator.canShare;
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(new Blob(["png"], { type: "image/png" })) });
+  });
+
+  it("logo dimuat sebagai data URL dengan ukuran asli", async () => {
+    const logos = await loadLogos();
+    expect(fetch).toHaveBeenCalledWith("/logo-sj.png");
+    expect(fetch).toHaveBeenCalledWith("/logo-deera-sj.png");
+    expect(logos.mark.dataUrl).toMatch(/^data:image\/png;base64,/);
+    expect(logos.mark).toMatchObject({ width: 171, height: 240 });
+    expect(logos.word).toMatchObject({ width: 720, height: 262 });
+  });
+
+  it("logo gagal dimuat tidak menggagalkan PDF", async () => {
+    fetch.mockResolvedValueOnce({ ok: false }).mockRejectedValueOnce(new Error("offline"));
+    expect(await loadLogos()).toEqual({ mark: null, word: null });
   });
 
   it("useSuratJalan menyusun data dari transaksi", () => {
@@ -35,7 +50,7 @@ describe("surat jalan hooks", () => {
 
   it("PDF dibuat ukuran A4 potret", async () => {
     await createSuratJalanPdf(data);
-    expect(ctor).toHaveBeenCalledWith({ unit: "mm", format: "a4", orientation: "portrait" });
+    expect(ctor).toHaveBeenCalledWith({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
   });
 
   it("unduh menyimpan file dengan nama yang benar", async () => {

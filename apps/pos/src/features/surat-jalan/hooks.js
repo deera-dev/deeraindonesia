@@ -2,14 +2,43 @@ import { useMemo } from "react";
 import { buildSuratJalanData } from "./utils";
 import { drawSuratJalan } from "./pdf";
 
+const LOGOS = {
+  mark: { src: "/logo-sj.png", width: 171, height: 240 },
+  word: { src: "/logo-deera-sj.png", width: 720, height: 262 },
+};
+
 export function useSuratJalan(sale) {
   return useMemo(() => buildSuratJalanData(sale), [sale]);
 }
 
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function loadLogo({ src, width, height }) {
+  try {
+    const res = await fetch(src);
+    if (!res.ok) return null;
+    return { dataUrl: await blobToDataUrl(await res.blob()), width, height };
+  } catch {
+    return null;
+  }
+}
+
+export async function loadLogos() {
+  const [mark, word] = await Promise.all([loadLogo(LOGOS.mark), loadLogo(LOGOS.word)]);
+  return { mark, word };
+}
+
 export async function createSuratJalanPdf(data) {
-  const { jsPDF } = await import("jspdf");
-  const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
-  return drawSuratJalan(doc, data);
+  const [{ jsPDF }, logos] = await Promise.all([import("jspdf"), loadLogos()]);
+  const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
+  return drawSuratJalan(doc, data, logos);
 }
 
 export async function downloadSuratJalan(data) {
