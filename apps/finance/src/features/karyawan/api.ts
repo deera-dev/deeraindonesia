@@ -1,21 +1,19 @@
-import { supabase } from "@deera/shared/lib/supabase";
+import { invokeAction } from "../../shared/lib/edgeFunction";
 import type { Karyawan, KaryawanPayload } from "./schema";
 
+const FN = "finance-karyawan";
+
 export async function fetchKaryawanAktif(): Promise<Karyawan[]> {
-  const { data, error } = await supabase
-    .from("karyawan")
-    .select("*")
-    .eq("aktif", true)
-    .order("tim")
-    .order("nama");
-  if (error) throw error;
-  return data ?? [];
+  return invokeAction<Karyawan[]>(
+    FN,
+    "list",
+    { onlyActive: true },
+    "Data karyawan belum bisa dimuat.",
+  );
 }
 
 export async function fetchKaryawanAll(): Promise<Karyawan[]> {
-  const { data, error } = await supabase.from("karyawan").select("*").order("tim").order("nama");
-  if (error) throw error;
-  return data ?? [];
+  return invokeAction<Karyawan[]>(FN, "list", {}, "Data karyawan belum bisa dimuat.");
 }
 
 export async function saveKaryawan({
@@ -25,19 +23,19 @@ export async function saveKaryawan({
   payload: KaryawanPayload;
   editing: Pick<Karyawan, "id"> | null | undefined;
 }): Promise<void> {
-  if (editing) {
-    const { error } = await supabase.from("karyawan").update(payload).eq("id", editing.id);
-    if (error) throw error;
-  } else {
-    const { error } = await supabase.from("karyawan").insert(payload);
-    if (error) throw error;
-  }
+  await invokeAction(
+    FN,
+    "save",
+    { id: editing?.id ?? null, payload },
+    "Data karyawan belum tersimpan.",
+  );
 }
 
 export async function toggleKaryawanAktif(karyawan: Pick<Karyawan, "id" | "aktif">): Promise<void> {
-  const { error } = await supabase
-    .from("karyawan")
-    .update({ aktif: !karyawan.aktif })
-    .eq("id", karyawan.id);
-  if (error) throw error;
+  await invokeAction(
+    FN,
+    "set-aktif",
+    { id: karyawan.id, aktif: !karyawan.aktif },
+    "Status karyawan belum tersimpan.",
+  );
 }
