@@ -150,8 +150,9 @@ dijalankan dua kali. File ini belum diterapkan ke DB (tidak perlu).
    cek tanggal/jenis/kategori/jumlah di server) juga sudah ada, belum
    di-deploy, sama seperti di atas.
    `supabase/functions/finance-karyawan` (aksi `list`, `save`, `set-aktif`)
-   juga sudah ada. Ketiganya sudah di-deploy (2026-12-19, Denny setuju);
-   halaman Pengaturan, Petty Cash dan Karyawan belum memakainya.
+   juga sudah ada. Ketiganya sudah di-deploy (2026-12-19, Denny setuju).
+   Halaman Petty Cash (`pettycash/api.ts`) sudah lewat `finance-pettycash`;
+   Pengaturan dan Karyawan belum.
 
 ## 4. Cek 7 Prinsip UX (Finance, per 2026-12-12)
 
