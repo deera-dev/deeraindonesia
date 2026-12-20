@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useSuratJalan, downloadSuratJalan, shareSuratJalan } from "../hooks";
+import { useSuratJalan, downloadSuratJalan, shareSuratJalan, suratJalanLogoUrls } from "../hooks";
 
 const GREEN = "#1A472A";
 const cell = { padding: "6px 8px", borderBottom: "1px solid #ddd" };
@@ -44,8 +44,8 @@ export default function SuratJalanModal({ sale, onClose }) {
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: `3px double ${GREEN}`, paddingBottom: 8, marginBottom: 10 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <img src="/logo-sj.png" alt="" style={{ height: 34 }} />
-                <img src="/logo-deera-sj.png" alt="DEERA" style={{ height: 22 }} />
+                <img src={suratJalanLogoUrls.mark} alt="" style={{ height: 34 }} />
+                <img src={suratJalanLogoUrls.word} alt="DEERA" style={{ height: 22 }} />
               </div>
               <div style={{ textAlign: "right" }}>
                 <strong style={{ color: GREEN, fontSize: 15 }}>SURAT JALAN</strong>

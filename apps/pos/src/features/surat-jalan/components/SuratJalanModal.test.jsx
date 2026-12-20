@@ -12,6 +12,7 @@ vi.mock("../hooks", async () => {
     useSuratJalan: (sale) => utils.buildSuratJalanData(sale),
     downloadSuratJalan: (...a) => download(...a),
     shareSuratJalan: (...a) => share(...a),
+    suratJalanLogoUrls: { mark: "/mark.png", word: "/word.png" },
   };
 });
 

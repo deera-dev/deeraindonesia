@@ -1,0 +1,202 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+const save = vi.fn();
+const ctor = vi.fn();
+vi.mock("jspdf", () => ({
+  jsPDF: class {
+    constructor(opts) {
+      ctor(opts);
+      Object.assign(this, fakeDoc());
+      this.save = save;
+      this.output = () => new Blob(["pdf"], { type: "application/pdf" });
+    }
+  },
+}));
+
+import {
+  drawSuratJalanDoc,
+  loadSuratJalanLogos,
+  createSuratJalanPdf,
+  downloadSuratJalanPdf,
+  shareSuratJalanPdf,
+  SURAT_JALAN_LOGOS,
+} from "./suratJalanPdf";
+
+function fakeDoc() {
+  let pages = 1;
+  const texts = [];
+  return {
+    texts,
+    setTextColor: vi.fn(),
+    setDrawColor: vi.fn(),
+    setFillColor: vi.fn(),
+    setFont: vi.fn(),
+    setFontSize: vi.fn(),
+    setLineWidth: vi.fn(),
+    line: vi.fn(),
+    rect: vi.fn(),
+    addImage: vi.fn(),
+    splitTextToSize: vi.fn((t) => [t]),
+    text: vi.fn((t) => texts.push(...[].concat(t))),
+    addPage: vi.fn(() => {
+      pages += 1;
+    }),
+    getNumberOfPages: () => pages,
+    setPage: vi.fn(),
+  };
+}
+
+const logos = {
+  mark: { dataUrl: "data:image/png;base64,AAA", width: 171, height: 240 },
+  word: { dataUrl: "data:image/png;base64,BBB", width: 720, height: 262 },
+};
+
+function spec(overrides = {}) {
+  return {
+    no: "SJ-1",
+    boxes: [
+      { title: "KEPADA", lines: ["TOKO", "0812", null] },
+      { title: "DETAIL", lines: [["Tanggal", "20 Desember 2026"]] },
+    ],
+    columns: [
+      { key: "kode", label: "KODE", w: 100, style: "bold", totalLabel: true },
+      { key: "size", label: "UKURAN", w: 40, style: "muted" },
+      { key: "qty", label: "JUMLAH", w: 26, align: "right" },
+      { key: "cek", label: "CEK", w: 14, align: "center", check: true },
+    ],
+    qtyKey: "qty",
+    rows: [
+      { group: "D-01", right: "3 pcs" },
+      { cells: { kode: "D-01", size: "MIDI", qty: "2" } },
+      { cells: { kode: "D-01", size: "GAMIS", qty: "1" } },
+    ],
+    total: { label: "TOTAL", value: "3 pcs" },
+    signatures: [{ title: "Pengirim", name: "ADI", sub: "Gudang" }, { title: "Penerima" }],
+    ...overrides,
+  };
+}
+
+describe("drawSuratJalanDoc", () => {
+  it("menggambar kop, kotak info, baris grup, isi, total, tanda tangan dan footer", () => {
+    const doc = fakeDoc();
+    drawSuratJalanDoc(doc, spec(), logos);
+    expect(doc.addImage).toHaveBeenCalledTimes(2);
+    for (const t of ["SURAT JALAN", "Delivery Order", "KEPADA", "TOKO", "Tanggal", "D-01", "3 pcs", "MIDI", "GAMIS", "TOTAL", "Pengirim", "ADI", "Gudang", "Penerima", "(..............................)"]) {
+      expect(doc.texts).toContain(t);
+    }
+    expect(doc.texts).toContain("SJ-1 · Halaman 1 dari 1");
+    expect(doc.addPage).not.toHaveBeenCalled();
+  });
+
+  it("judul, badge status, keterangan, stamp dan catatan bisa diatur", () => {
+    const doc = fakeDoc();
+    drawSuratJalanDoc(
+      doc,
+      spec({
+        title: "JUDUL",
+        subtitle: "Sub",
+        badge: { label: "DISETUJUI", tone: "approved" },
+        note: { title: "KETERANGAN", text: "Kiriman pagi" },
+        stamp: "Disetujui oleh KASIR",
+        remark: "Mohon cek",
+      }),
+      logos,
+    );
+    for (const t of ["JUDUL", "Sub", "DISETUJUI", "KETERANGAN", "Kiriman pagi", "Disetujui oleh KASIR", "Mohon cek"]) {
+      expect(doc.texts).toContain(t);
+    }
+  });
+
+  it("badge dengan tone tidak dikenal tetap digambar", () => {
+    const doc = fakeDoc();
+    drawSuratJalanDoc(doc, spec({ badge: { label: "LAIN", tone: "x" } }));
+    expect(doc.texts).toContain("LAIN");
+  });
+
+  it("tanpa logo memakai tulisan DEERA", () => {
+    const doc = fakeDoc();
+    drawSuratJalanDoc(doc, spec());
+    expect(doc.addImage).not.toHaveBeenCalled();
+    expect(doc.texts).toContain("DEERA");
+  });
+
+  it("hanya logo gambar tetap menulis DEERA", () => {
+    const doc = fakeDoc();
+    drawSuratJalanDoc(doc, spec(), { mark: logos.mark, word: null });
+    expect(doc.addImage).toHaveBeenCalledTimes(1);
+    expect(doc.texts).toContain("DEERA");
+  });
+
+  it("baris banyak pindah halaman dan mengulang judul kolom", () => {
+    const doc = fakeDoc();
+    const rows = Array.from({ length: 60 }, (_, i) =>
+      i % 10 === 0 ? { group: `G-${i}` } : { cells: { kode: `K-${i}`, size: "MIDI", qty: "1" } },
+    );
+    drawSuratJalanDoc(doc, spec({ rows, qtyKey: "tidak-ada" }), logos);
+    const pages = doc.getNumberOfPages();
+    expect(pages).toBeGreaterThan(1);
+    expect(doc.texts.filter((t) => t === "KODE").length).toBe(pages);
+    expect(doc.texts).toContain(`SJ-1 · Halaman ${pages} dari ${pages}`);
+  });
+
+  it("tanda tangan pindah halaman kalau tidak muat", () => {
+    const doc = fakeDoc();
+    const rows = Array.from({ length: 20 }, (_, i) => ({ cells: { kode: `K-${i}`, size: "M", qty: "1" } }));
+    drawSuratJalanDoc(doc, spec({ rows, stamp: "s", remark: "r" }), logos);
+    expect(doc.addPage).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("aksi PDF", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    delete navigator.share;
+    delete navigator.canShare;
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(new Blob(["png"], { type: "image/png" })) });
+  });
+
+  it("logo dimuat sebagai data URL", async () => {
+    const l = await loadSuratJalanLogos();
+    expect(fetch).toHaveBeenCalledWith(SURAT_JALAN_LOGOS.mark.src);
+    expect(fetch).toHaveBeenCalledWith(SURAT_JALAN_LOGOS.word.src);
+    expect(l.mark.dataUrl).toMatch(/^data:image\/png;base64,/);
+    expect(l.word).toMatchObject({ width: 720, height: 262 });
+  });
+
+  it("logo gagal dimuat tidak menggagalkan PDF", async () => {
+    fetch.mockResolvedValueOnce({ ok: false }).mockRejectedValueOnce(new Error("offline"));
+    expect(await loadSuratJalanLogos()).toEqual({ mark: null, word: null });
+  });
+
+  it("PDF A4 potret dan dikompres", async () => {
+    await createSuratJalanPdf(spec());
+    expect(ctor).toHaveBeenCalledWith({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
+  });
+
+  it("unduh menyimpan file", async () => {
+    expect(await downloadSuratJalanPdf(spec(), "a.pdf")).toBe("downloaded");
+    expect(save).toHaveBeenCalledWith("a.pdf");
+  });
+
+  it("bagikan lewat menu share", async () => {
+    navigator.share = vi.fn().mockResolvedValue();
+    navigator.canShare = vi.fn().mockReturnValue(true);
+    expect(await shareSuratJalanPdf(spec(), "a.pdf", "teks")).toBe("shared");
+    const arg = navigator.share.mock.calls[0][0];
+    expect(arg.files[0]).toMatchObject({ name: "a.pdf", type: "application/pdf" });
+    expect(arg).toMatchObject({ title: "Surat Jalan SJ-1", text: "teks" });
+  });
+
+  it("batal share bukan error, error lain diteruskan", async () => {
+    navigator.canShare = vi.fn().mockReturnValue(true);
+    navigator.share = vi.fn().mockRejectedValue(Object.assign(new Error("x"), { name: "AbortError" }));
+    expect(await shareSuratJalanPdf(spec(), "a.pdf", "t")).toBe("aborted");
+    navigator.share = vi.fn().mockRejectedValue(new Error("rusak"));
+    await expect(shareSuratJalanPdf(spec(), "a.pdf", "t")).rejects.toThrow("rusak");
+  });
+
+  it("tanpa menu share langsung diunduh", async () => {
+    expect(await shareSuratJalanPdf(spec(), "a.pdf", "t")).toBe("downloaded");
+    expect(save).toHaveBeenCalledWith("a.pdf");
+  });
+});
