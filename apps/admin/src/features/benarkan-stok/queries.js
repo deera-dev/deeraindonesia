@@ -17,7 +17,7 @@ export function useApplyBenarkanStokMassalMutation() {
   const queryClient = useQueryClient();
   const invalidateProducts = useInvalidateProducts();
   return useMutation({
-    mutationFn: ({ items, onProgress }) => applyBenarkanStokMassal(items, onProgress),
+    mutationFn: ({ items, onProgress, hanyaGudang }) => applyBenarkanStokMassal(items, onProgress, { hanyaGudang }),
     onSettled: () => {
       invalidateProducts();
       queryClient.invalidateQueries({ queryKey: benarkanStokKeys.all });

@@ -711,4 +711,18 @@ describe("planKoreksiStok", () => {
     expect(planKoreksiStok([], 5)).toEqual({ changes: [], sisaKurang: 5 });
     expect(planKoreksiStok(undefined, 5)).toEqual({ changes: [], sisaKurang: 5 });
   });
+
+  it("hanyaGudang: hanya potong stok gudang, lokasi lain tidak disentuh, sisanya jadi sisaKurang", () => {
+    const rows = [
+      { warna: "HITAM", gudang: 2, cideng: 5, tegalgubug: 0, ngorder: 0, updated_at: "2026-11-01" },
+      { warna: "PUTIH", gudang: 1, cideng: 0, tegalgubug: 4, ngorder: 0, updated_at: "2026-09-01" },
+    ];
+    expect(planKoreksiStok(rows, 6, { hanyaGudang: true })).toEqual({
+      changes: [
+        { warna: "PUTIH", location: "gudang", from: 1, to: 0 },
+        { warna: "HITAM", location: "gudang", from: 2, to: 0 },
+      ],
+      sisaKurang: 3,
+    });
+  });
 });

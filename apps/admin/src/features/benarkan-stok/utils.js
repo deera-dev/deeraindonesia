@@ -56,7 +56,7 @@ function buildWarnaDetail(rows, changes) {
     });
 }
 
-export function buildBenarkanStokList({ products, stokRows, producedByKode, salesByKode, dikirimByKode }) {
+export function buildBenarkanStokList({ products, stokRows, producedByKode, salesByKode, dikirimByKode }, { hanyaGudang = false } = {}) {
   const rowsByKodeSize = {};
   for (const r of stokRows ?? []) {
     (rowsByKodeSize[`${r.kode}|${r.size}`] ??= []).push(r);
@@ -99,13 +99,15 @@ export function buildBenarkanStokList({ products, stokRows, producedByKode, sale
       }
 
       const deficit = stok - target;
-      const { changes, sisaKurang } = planKoreksiStok(rows, deficit);
+      const { changes, sisaKurang } = planKoreksiStok(rows, deficit, { hanyaGudang });
       perluDibenarkan.push({
         ...base,
         deficit,
         changes,
         sisaKurang,
         hasilAkhir: stok - (deficit - sisaKurang),
+        hanyaGudang,
+        ambil: ringkasAmbil(changes),
         adaBelumDibagi: rows.some((r) => r.warna === "_" && sumStokRow(r) > 0),
         warna: buildWarnaDetail(rows, changes),
       });
@@ -116,6 +118,18 @@ export function buildBenarkanStokList({ products, stokRows, producedByKode, sale
   perluDibenarkan.sort(bySelisih);
   perluDicek.sort((a, b) => a.target - b.target || a.kode.localeCompare(b.kode));
   return { perluDibenarkan, perluDicek };
+}
+
+export function ringkasAmbil(changes) {
+  const byLoc = {};
+  for (const c of changes ?? []) {
+    const jumlah = (Number(c.from) || 0) - (Number(c.to) || 0);
+    if (jumlah <= 0) continue;
+    const l = (byLoc[c.location] ??= { loc: c.location, total: 0, warna: [] });
+    l.total += jumlah;
+    l.warna.push({ warna: c.warna === "_" ? "tanpa warna" : c.warna, jumlah });
+  }
+  return LOC_KEYS.filter((k) => byLoc[k]).map((k) => byLoc[k]);
 }
 
 export function ringkasPilihan(items) {

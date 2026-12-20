@@ -20,6 +20,7 @@ const ITEM = {
   hasilAkhir: 58,
   adaBelumDibagi: true,
   changes: [{ warna: "PUTIH", location: "gudang", from: 15, to: 1 }],
+  ambil: [{ loc: "gudang", total: 14, warna: [{ warna: "PUTIH", jumlah: 14 }] }],
   warna: [
     { warna: "PUTIH", belumDibagi: false, total: 27, totalBaru: 13, updatedAt: "2026-09-01", lokasi: [{ loc: "gudang", from: 15, to: 1, berubah: true }, { loc: "tegalgubug", from: 12, to: 12, berubah: false }] },
     { warna: "_", belumDibagi: true, total: 2, totalBaru: 2, updatedAt: null, lokasi: [{ loc: "gudang", from: 2, to: 2, berubah: false }] },
@@ -35,6 +36,22 @@ describe("BenarkanStokCard", () => {
     expect(screen.getByText("58")).toBeInTheDocument();
     expect(screen.getByText("14")).toBeInTheDocument();
     expect(screen.getByText(/belum dibagi ke warna/)).toBeInTheDocument();
+  });
+
+  it("langsung menampilkan stok diambil dari lokasi & warna mana", () => {
+    render(<BenarkanStokCard item={ITEM} dipilih onToggle={vi.fn()} />);
+    expect(screen.getByTestId("ambil-info")).toHaveTextContent("Gudang −14: PUTIH 14");
+  });
+
+  it("mode Gudang saja dgn gudang kosong -> info selisih ada di pasar, tidak bisa dipilih", () => {
+    render(
+      <BenarkanStokCard
+        item={{ ...ITEM, hanyaGudang: true, changes: [], ambil: [], sisaKurang: 14 }}
+        onToggle={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/Stok Gudang kosong, tidak ada yang dikurangi/)).toBeInTheDocument();
+    expect(screen.getByRole("checkbox")).toBeDisabled();
   });
 
   it("centang memanggil onToggle dgn id", () => {

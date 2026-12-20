@@ -5,7 +5,7 @@ vi.mock("@deera/shared/hooks/useBackButtonClose", () => ({ useBackButtonClose: (
 const { default: KonfirmasiModal } = await import("./KonfirmasiModal");
 
 const ITEMS = [
-  { id: "A|Midi", kode: "A", size: "Midi", stok: 10, hasilAkhir: 6 },
+  { id: "A|Midi", kode: "A", size: "Midi", stok: 10, hasilAkhir: 6, ambil: [{ loc: "gudang", total: 3, warna: [{ warna: "HITAM", jumlah: 3 }] }, { loc: "cideng", total: 1, warna: [{ warna: "MERAH", jumlah: 1 }] }] },
   { id: "B|Gamis", kode: "B", size: "Gamis", stok: 5, hasilAkhir: 2 },
 ];
 const RINGKASAN = { produk: 2, ukuran: 2, totalKurang: 7, sisaKurang: 0, bisaDiterapkan: 2 };
@@ -19,6 +19,20 @@ describe("KonfirmasiModal", () => {
     expect(screen.getByText("10 → 6")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Benarkan 2 Ukuran"));
     expect(onConfirm).toHaveBeenCalled();
+  });
+
+  it("tiap ukuran menampilkan diambil dari lokasi & warna mana", () => {
+    render(<KonfirmasiModal items={ITEMS} ringkasan={RINGKASAN} onConfirm={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText("Gudang −3")).toBeInTheDocument();
+    expect(screen.getByText("Cideng −1")).toBeInTheDocument();
+  });
+
+  it("mode Gudang saja: menjelaskan stok pasar tidak diubah dan sisa dicek manual", () => {
+    render(
+      <KonfirmasiModal items={ITEMS} ringkasan={{ ...RINGKASAN, sisaKurang: 4 }} hanyaGudang onConfirm={vi.fn()} onClose={vi.fn()} />,
+    );
+    expect(screen.getByText(/Hanya stok Gudang yang dikurangi/)).toBeInTheDocument();
+    expect(screen.getByText(/4 pcs tidak dikurangi karena stok Gudang tidak cukup/)).toBeInTheDocument();
   });
 
   it("menampilkan progres saat menyimpan, tombol terkunci", () => {

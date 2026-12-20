@@ -17,7 +17,8 @@ function toggleSet(set, id) {
 }
 
 export default function BenarkanStokPage() {
-  const { perluDibenarkan, perluDicek, loading, refreshing, error, reload } = useBenarkanStokList();
+  const [hanyaGudang, setHanyaGudang] = useState(true);
+  const { perluDibenarkan, perluDicek, loading, refreshing, error, reload } = useBenarkanStokList({ hanyaGudang });
   const { apply, applying } = useApplyBenarkanStokMassal();
   const [dikecualikan, setDikecualikan] = useState(() => new Set());
   const [terbuka, setTerbuka] = useState(() => new Set());
@@ -33,7 +34,7 @@ export default function BenarkanStokPage() {
   async function handleTerapkan() {
     setProgress({ done: 0, total: terpilih.length });
     try {
-      const res = await apply(terpilih, (done, total) => setProgress({ done, total }));
+      const res = await apply(terpilih, (done, total) => setProgress({ done, total }), { hanyaGudang });
       setHasil(res);
     } catch (err) {
       toast.error("Gagal benarkan stok: " + err.message);
@@ -79,6 +80,35 @@ export default function BenarkanStokPage() {
           </div>
         ) : (
           <>
+            <div className="space-y-1.5" data-testid="pilihan-potong">
+              <p className="text-xs font-bold uppercase tracking-[0.08em] text-skin-text">Potong stok dari</p>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  [true, "Gudang saja"],
+                  [false, "Gudang, lalu pasar"],
+                ].map(([val, label]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-pressed={hanyaGudang === val}
+                    onClick={() => setHanyaGudang(val)}
+                    className={`px-3 py-2 text-xs font-semibold uppercase tracking-[0.04em] border transition ${
+                      hanyaGudang === val
+                        ? "bg-skin-accent border-skin-accent text-skin-on-accent"
+                        : "border-skin-bdr text-skin-text3 hover:text-skin-text"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-skin-text3">
+                {hanyaGudang
+                  ? "Stok Cideng, Tegalgubug, dan Ngorder tidak diubah. Kalau Gudang tidak cukup, sisanya ditandai untuk dicek manual."
+                  : "Gudang dipotong dulu. Kalau kurang, sisanya diambil dari Cideng, Tegalgubug, lalu Ngorder, mulai dari warna yang paling lama tidak di-opname."}
+              </p>
+            </div>
+
             <section className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-xs font-bold uppercase tracking-[0.08em] text-skin-text">
@@ -157,6 +187,7 @@ export default function BenarkanStokPage() {
         <KonfirmasiModal
           items={terpilih}
           ringkasan={ringkasan}
+          hanyaGudang={hanyaGudang}
           applying={applying}
           progress={progress}
           hasil={hasil}

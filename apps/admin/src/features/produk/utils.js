@@ -331,7 +331,7 @@ export const KOREKSI_LOC_LABEL = {
 // transfer duluan), baru kalau gudang masih kurang, potong dari lokasi
 // lain (cideng/tegalgubug/ngorder) -- baris warna+lokasi paling lama
 // di-update duluan, karena paling mungkin menyimpan kesalahan lama.
-export function planKoreksiStok(rows, deficit) {
+export function planKoreksiStok(rows, deficit, { hanyaGudang = false } = {}) {
   let sisa = Math.max(0, Math.round(deficit || 0));
   const changes = [];
   if (sisa === 0) return { changes, sisaKurang: 0 };
@@ -349,7 +349,7 @@ export function planKoreksiStok(rows, deficit) {
     }
   }
 
-  if (sisa > 0) {
+  if (sisa > 0 && !hanyaGudang) {
     for (const r of sorted) {
       for (const loc of ["cideng", "tegalgubug", "ngorder"]) {
         if (sisa <= 0) break;

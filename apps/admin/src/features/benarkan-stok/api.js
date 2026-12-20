@@ -38,7 +38,7 @@ export async function fetchBenarkanStokData() {
   return { products, stokRows, producedByKode, salesByKode, dikirimByKode };
 }
 
-export async function applyBenarkanStokMassal(items, onProgress) {
+export async function applyBenarkanStokMassal(items, onProgress, { hanyaGudang = false } = {}) {
   const hasil = [];
   const list = items ?? [];
   for (let i = 0; i < list.length; i++) {
@@ -50,7 +50,7 @@ export async function applyBenarkanStokMassal(items, onProgress) {
       if (stokSekarang !== it.stok) {
         hasil.push({ ...dasar, status: "berubah", stokSekarang });
       } else {
-        const { changes, sisaKurang } = planKoreksiStok(rows, stokSekarang - it.target);
+        const { changes, sisaKurang } = planKoreksiStok(rows, stokSekarang - it.target, { hanyaGudang });
         if (changes.length === 0) {
           hasil.push({ ...dasar, status: "kosong" });
         } else {

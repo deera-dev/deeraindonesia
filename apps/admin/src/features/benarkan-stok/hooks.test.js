@@ -36,6 +36,18 @@ describe("useBenarkanStokList", () => {
     expect(result.current.perluDibenarkan[0]).toMatchObject({ target: 6, deficit: 4 });
     expect(result.current.refreshing).toBe(true);
   });
+
+  it("hanyaGudang diteruskan ke perhitungan", () => {
+    queryState.data = {
+      products: [{ kode: "A", variants: [{ size: "Midi" }] }],
+      stokRows: [{ kode: "A", size: "Midi", warna: "HITAM", gudang: 1, cideng: 9 }],
+      producedByKode: { A: { Midi: 10 } },
+      salesByKode: { A: { Midi: { total: 4 } } },
+      dikirimByKode: {},
+    };
+    const { result } = renderHook(() => useBenarkanStokList({ hanyaGudang: true }));
+    expect(result.current.perluDibenarkan[0]).toMatchObject({ deficit: 4, sisaKurang: 3, hanyaGudang: true });
+  });
 });
 
 describe("useApplyBenarkanStokMassal", () => {
@@ -43,8 +55,10 @@ describe("useApplyBenarkanStokMassal", () => {
     mutateAsync.mockResolvedValue([]);
     const { result } = renderHook(() => useApplyBenarkanStokMassal());
     const onProgress = vi.fn();
+    await result.current.apply([{ id: "A|Midi" }], onProgress, { hanyaGudang: true });
+    expect(mutateAsync).toHaveBeenCalledWith({ items: [{ id: "A|Midi" }], onProgress, hanyaGudang: true });
     await result.current.apply([{ id: "A|Midi" }], onProgress);
-    expect(mutateAsync).toHaveBeenCalledWith({ items: [{ id: "A|Midi" }], onProgress });
+    expect(mutateAsync).toHaveBeenLastCalledWith({ items: [{ id: "A|Midi" }], onProgress, hanyaGudang: false });
     expect(result.current.applying).toBe(false);
   });
 });

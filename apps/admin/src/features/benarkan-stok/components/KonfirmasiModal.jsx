@@ -1,4 +1,5 @@
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import AmbilInfo from "./AmbilInfo";
 
 const STATUS_LABEL = {
   berhasil: "Berhasil",
@@ -26,7 +27,7 @@ function Ringkasan({ ringkasan }) {
   );
 }
 
-export default function KonfirmasiModal({ items, ringkasan, applying, progress, hasil, onConfirm, onClose }) {
+export default function KonfirmasiModal({ items, ringkasan, hanyaGudang = false, applying, progress, hasil, onConfirm, onClose }) {
   const selesai = !!hasil;
   const tutup = applying ? () => {} : onClose;
   useBackButtonClose(true, tutup);
@@ -73,25 +74,30 @@ export default function KonfirmasiModal({ items, ringkasan, applying, progress, 
             <>
               <Ringkasan ringkasan={ringkasan} />
               <p className="text-sm text-skin-text2 leading-relaxed">
+                {hanyaGudang ? "Hanya stok Gudang yang dikurangi. " : "Gudang dikurangi dulu, lalu Cideng, Tegalgubug, dan Ngorder kalau Gudang kurang. "}
                 Stok di bawah akan dikurangi ke angka seharusnya (Produksi − Terjual − Dikirim). Sebelum
                 disimpan, stok tiap ukuran dicek ulang. Kalau sudah berubah sejak halaman ini dibuka, ukuran
                 itu dilewati.
               </p>
               {ringkasan.sisaKurang > 0 && (
                 <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 px-3 py-2">
-                  ⚠ {ringkasan.sisaKurang} pcs tidak bisa dikurangi karena stoknya tidak cukup. Sisa itu
-                  kemungkinan salah di data Terjual, Dikirim, atau Produksi.
+                  {hanyaGudang
+                    ? `⚠ ${ringkasan.sisaKurang} pcs tidak dikurangi karena stok Gudang tidak cukup. Stok pasar tidak diubah, sisa itu perlu dicek manual.`
+                    : `⚠ ${ringkasan.sisaKurang} pcs tidak bisa dikurangi karena stoknya tidak cukup. Sisa itu kemungkinan salah di data Terjual, Dikirim, atau Produksi.`}
                 </p>
               )}
               <div className="divide-y divide-skin-bdr-lt border border-skin-bdr-lt">
                 {items.map((it) => (
-                  <div key={it.id} className="px-3 py-2 text-sm flex flex-wrap justify-between gap-x-3">
-                    <span className="text-skin-text">
-                      {it.kode} · {it.size}
-                    </span>
-                    <span className="font-semibold text-skin-text">
-                      {it.stok} → {it.hasilAkhir}
-                    </span>
+                  <div key={it.id} className="px-3 py-2 space-y-1">
+                    <div className="text-sm flex flex-wrap justify-between gap-x-3">
+                      <span className="text-skin-text">
+                        {it.kode} · {it.size}
+                      </span>
+                      <span className="font-semibold text-skin-text">
+                        {it.stok} → {it.hasilAkhir}
+                      </span>
+                    </div>
+                    <AmbilInfo ambil={it.ambil} />
                   </div>
                 ))}
               </div>

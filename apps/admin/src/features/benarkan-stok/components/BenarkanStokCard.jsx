@@ -1,5 +1,6 @@
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import WarnaDetail from "./WarnaDetail";
+import AmbilInfo from "./AmbilInfo";
 
 function Angka({ label, value, tone = "" }) {
   return (
@@ -55,11 +56,23 @@ export default function BenarkanStokCard({ item, mode = "benarkan", dipilih = fa
             <Angka label="Produksi" value={item.produksi} />
           </div>
           {mode === "benarkan" ? (
-            <p className="text-sm text-skin-text2">
-              Seharusnya <strong className="text-skin-text">{item.target}</strong> · stok dikurangi{" "}
-              <strong className="text-amber-600">{item.deficit - item.sisaKurang}</strong>
-              {item.sisaKurang > 0 ? ` (butuh ${item.deficit}, stok yang ada tidak cukup)` : ""}
-            </p>
+            <div className="space-y-1">
+              <p className="text-sm text-skin-text2">
+                Seharusnya <strong className="text-skin-text">{item.target}</strong> · stok dikurangi{" "}
+                <strong className="text-amber-600">{item.deficit - item.sisaKurang}</strong>
+                {item.sisaKurang > 0 ? ` dari ${item.deficit}` : ""}
+              </p>
+              <AmbilInfo ambil={item.ambil} />
+              {item.sisaKurang > 0 && (
+                <p className="text-xs text-amber-600">
+                  {item.hanyaGudang
+                    ? item.changes.length === 0
+                      ? `Stok Gudang kosong, tidak ada yang dikurangi. Selisih ${item.sisaKurang} pcs ada di stok pasar, cek manual.`
+                      : `Stok Gudang tidak cukup. Sisa ${item.sisaKurang} pcs ada di stok pasar, cek manual.`
+                    : `Stok yang ada tidak cukup. Sisa ${item.sisaKurang} pcs kemungkinan salah di data lain.`}
+                </p>
+              )}
+            </div>
           ) : (
             <p className="text-sm text-red-600">
               Terjual + Dikirim ({item.sudahLaku}) sudah melebihi Produksi ({item.produksi}) sebanyak{" "}
