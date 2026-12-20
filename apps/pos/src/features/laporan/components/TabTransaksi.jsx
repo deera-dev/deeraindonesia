@@ -1,7 +1,7 @@
 import { effectiveQty, itemProfit } from "../../../shared/lib/salesUtils";
 import SaleCard from "./SaleCard";
 
-export default function TabTransaksi({ sales, onDetail, onBuyerClick, onStruk, onRetur, onDelete, onEdit, onFotoCantik }) {
+export default function TabTransaksi({ sales, onDetail, onBuyerClick, onStruk, onRetur, onDelete, onEdit, onFotoCantik, onSuratJalan }) {
   const realSales = sales.filter((s) => s.type !== "retur");
   const pending = sales.filter((s) => s.status === "pending").length;
 
@@ -59,6 +59,7 @@ export default function TabTransaksi({ sales, onDetail, onBuyerClick, onStruk, o
             onDelete={onDelete}
             onEdit={onEdit}
             onFotoCantik={onFotoCantik}
+            onSuratJalan={onSuratJalan}
           />
         ))}
       </div>

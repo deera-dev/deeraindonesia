@@ -31,8 +31,9 @@ vi.mock("../components/SubTabDropdown", () => ({
   ),
 }));
 vi.mock("../components/TabTransaksi", () => ({
-  default: ({ onDelete, onRetur, onEdit, onBuyerClick }) => (
+  default: ({ onDelete, onRetur, onEdit, onBuyerClick, onSuratJalan }) => (
     <div data-testid="tab-transaksi">
+      <button onClick={() => onSuratJalan({ id: "s1" })} data-testid="sj-btn">surat jalan</button>
       <button onClick={() => onDelete({ id: "s1" })} data-testid="del-btn">hapus</button>
       <button onClick={() => onRetur({ id: "s1" })} data-testid="retur-btn">retur</button>
       <button onClick={() => onEdit({ id: "s1" })} data-testid="edit-btn">edit</button>
@@ -52,6 +53,14 @@ vi.mock("../components/TabTransaksi", () => ({
   ),
 }));
 vi.mock("../components/DetailModal", () => ({ default: () => null }));
+vi.mock("../../surat-jalan", () => ({
+  SuratJalanModal: ({ sale, onClose }) => (
+    <div data-testid="surat-jalan-modal">
+      <span>{sale.id}</span>
+      <button onClick={onClose} data-testid="close-sj">Tutup</button>
+    </div>
+  ),
+}));
 vi.mock("../../pelanggan", () => ({
   PelangganRiwayatModal: ({ pelanggan, onClose }) => (
     <div data-testid="riwayat-modal">
@@ -256,5 +265,13 @@ describe("LaporanPage", () => {
     fireEvent.click(screen.getByTestId("buyer-registered-btn"));
     fireEvent.click(screen.getByTestId("close-riwayat"));
     expect(screen.queryByTestId("riwayat-modal")).not.toBeInTheDocument();
+  });
+  it("membuka dan menutup surat jalan dari kartu transaksi", () => {
+    render(<LaporanPage location="gudang" />);
+    expect(screen.queryByTestId("surat-jalan-modal")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("sj-btn"));
+    expect(screen.getByTestId("surat-jalan-modal")).toHaveTextContent("s1");
+    fireEvent.click(screen.getByTestId("close-sj"));
+    expect(screen.queryByTestId("surat-jalan-modal")).not.toBeInTheDocument();
   });
 });
