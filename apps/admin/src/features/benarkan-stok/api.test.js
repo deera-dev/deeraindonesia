@@ -40,6 +40,10 @@ describe("fetchBenarkanStokData", () => {
 
     expect(builders.stok_warna.select).toHaveBeenCalledWith(expect.stringContaining("updated_at"));
     expect(builders.stok_warna.range).toHaveBeenCalledWith(0, 999);
+    expect(builders.products.order).toHaveBeenCalledWith("kode");
+    expect(builders.products.order).not.toHaveBeenCalledWith("id");
+    expect(builders.stok_warna.order).toHaveBeenCalledWith("id");
+    expect(builders.produksi_batch.order).toHaveBeenCalledWith("id");
     expect(fetchSalesByKode).toHaveBeenCalledTimes(1);
     expect(fetchSalesByKode).toHaveBeenCalledWith("A");
     expect(data.producedByKode).toEqual({ A: { Midi: 4 } });
