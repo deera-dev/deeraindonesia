@@ -283,3 +283,55 @@ export function nextUpahDariVendor(state, vendor) {
   if (!upah && state.otomatis) return { hargaUpah: "", otomatis: false };
   return state;
 }
+
+function fmtTanggalPanjang(iso) {
+  if (!iso) return "-";
+  return new Date(iso).toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
+}
+
+export function buildSuratJalanCmtSpec(group) {
+  const kodeGroups = groupRowsByKode(group.rows);
+  const rows = [];
+  for (const kg of kodeGroups) {
+    rows.push({ group: kg.kode, right: `${kg.totalQty} pcs` });
+    for (const r of kg.rows) {
+      rows.push({
+        cells: {
+          size: `    ${String(r.size ?? "").toUpperCase()}`,
+          warna: r.warna && r.warna !== "_" ? String(r.warna).toUpperCase() : "—",
+          qty: String(Number(r.qty) || 0),
+        },
+      });
+    }
+  }
+  const totalQty = kodeGroups.reduce((s, kg) => s + kg.totalQty, 0);
+  const catatan = group.rows?.[0]?.catatan;
+  return {
+    no: group.kirimNo,
+    subtitle: `Potongan ke CMT · ${group.kirimNo}`,
+    boxes: [
+      { title: "VENDOR (PENERIMA)", lines: [group.namaVendor || "-"] },
+      {
+        title: "TANGGAL KIRIM",
+        lines: [
+          fmtTanggalPanjang(group.tanggalKirim),
+          group.estimasiSelesai ? `Estimasi selesai: ${fmtTanggalPanjang(group.estimasiSelesai)}` : null,
+        ],
+      },
+    ],
+    note: catatan ? { title: "KETERANGAN", text: catatan } : null,
+    columns: [
+      { key: "size", label: "KODE / UKURAN", w: 90, totalLabel: true },
+      { key: "warna", label: "WARNA", w: 60, style: "muted" },
+      { key: "qty", label: "JUMLAH", w: 30, align: "right", style: "bold" },
+    ],
+    qtyKey: "qty",
+    rows,
+    total: { label: "TOTAL", value: `${totalQty} pcs` },
+    signatures: [
+      { title: "Pengirim", name: "DEERA INDONESIA" },
+      { title: "Penerima", name: String(group.namaVendor ?? "").toUpperCase() },
+    ],
+    totalQty,
+  };
+}

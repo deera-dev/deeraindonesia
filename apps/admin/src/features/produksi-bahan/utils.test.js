@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
-  fmtRp, fmtDate, fmtDateShort, addFourMonths, daysUntil,
+  fmtRp, fmtDate, fmtDateShort, buildSuratJalanPinjamSpec, suratJalanPinjamNo, addFourMonths, daysUntil,
   fmtBulan, fmtTanggalLengkap, hargaSatuanEfektif, groupTagihanPerBulan, generateTagihanWA,
   filterBahanItems, sumBelumLunas, findRelatedPinjamRows,
   inputCls, labelCls, TABS,
@@ -279,4 +279,35 @@ describe("findRelatedPinjamRows", () => {
 describe("constants", () => {
   it("inputCls is a non-empty string", () => expect(typeof inputCls).toBe("string"));
   it("labelCls is a non-empty string", () => expect(typeof labelCls).toBe("string"));
+});
+
+describe("buildSuratJalanPinjamSpec", () => {
+  const items = [
+    { id: "abc123", tanggal: "2024-01-15", nama_pemberi: "Toko Kain", nama_peminjam: "Deera", nama_bahan: "Wolfis", kode_bahan: "WLF-01", jumlah: 5, harga_satuan: 15000, total_harga: 75000, catatan: "Senin" },
+    { id: "def456", nama_bahan: null, kode_bahan: null, jumlah: null, harga_satuan: 10000, total_harga: 30000 },
+  ];
+
+  it("isi sama dengan surat jalan pinjam lama, termasuk harga", () => {
+    const s = buildSuratJalanPinjamSpec(items);
+    expect(suratJalanPinjamNo(items)).toBe("SJ-20240115-C123");
+    expect(s.no).toBe("SJ-20240115-C123");
+    expect(s.fileName).toBe("SJ-20240115-C123.pdf");
+    expect(s.boxes[0].lines[0]).toBe("TOKO KAIN");
+    expect(s.boxes[0].lines[1]).toMatch(/^Tanggal: /);
+    expect(s.boxes[1].lines).toEqual(["DEERA"]);
+    expect(s.note).toEqual({ title: "CATATAN", text: "Senin" });
+    expect(s.rows[0].cells).toEqual({ no: 1, nama: "WOLFIS", kode: "WLF-01", jumlah: "5", harga: "Rp 15.000", total: "Rp 75.000" });
+    expect(s.rows[1].cells).toMatchObject({ nama: "", kode: "-", jumlah: "0" });
+    expect(s.total).toEqual({ label: "TOTAL KESELURUHAN", value: "Rp 105.000" });
+    expect(s.signatures.map((x) => x.name)).toEqual(["TOKO KAIN", "DEERA"]);
+  });
+
+  it("tanpa data memakai pengganti", () => {
+    const s = buildSuratJalanPinjamSpec([]);
+    expect(s.no).toBe("SJ--");
+    expect(s.boxes[0].lines[0]).toBe("—");
+    expect(s.note).toBeNull();
+    expect(s.total.value).toBe("Rp 0");
+    expect(buildSuratJalanPinjamSpec(undefined).rows).toEqual([]);
+  });
 });

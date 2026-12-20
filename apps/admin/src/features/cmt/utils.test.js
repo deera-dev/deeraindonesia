@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   buildInvoiceCmt,
+  buildSuratJalanCmtSpec,
   buildInvoiceCmtName,
   newSetoranFullItem,
   newBahanItem,
@@ -619,5 +620,47 @@ describe("nextUpahDariVendor", () => {
     const auto = { hargaUpah: "25000", otomatis: true };
     expect(nextUpahDariVendor(auto, null)).toEqual(kosong);
     expect(nextUpahDariVendor(kosong, null)).toBe(kosong);
+  });
+});
+
+describe("buildSuratJalanCmtSpec", () => {
+  const group = {
+    kirimNo: "CMT-1",
+    namaVendor: "Pak Gimung",
+    tanggalKirim: "2026-11-19",
+    estimasiSelesai: "2026-11-26",
+    rows: [
+      { kode_produk: "A", size: "Midi", warna: "PUTIH", qty: 3, catatan: "Cepat" },
+      { kode_produk: "A", size: "Gamis", warna: "_", qty: "2" },
+      { kode_produk: "B", size: null, warna: "", qty: null },
+    ],
+  };
+
+  it("isi sama dengan surat jalan CMT lama", () => {
+    const s = buildSuratJalanCmtSpec(group);
+    expect(s.no).toBe("CMT-1");
+    expect(s.subtitle).toBe("Potongan ke CMT · CMT-1");
+    expect(s.boxes[0]).toEqual({ title: "VENDOR (PENERIMA)", lines: ["Pak Gimung"] });
+    expect(s.boxes[1].lines[1]).toMatch(/^Estimasi selesai: /);
+    expect(s.note).toEqual({ title: "KETERANGAN", text: "Cepat" });
+    expect(s.rows[0]).toEqual({ group: "A", right: "5 pcs" });
+    expect(s.rows[1].cells).toEqual({ size: "    MIDI", warna: "PUTIH", qty: "3" });
+    expect(s.rows[2].cells.warna).toBe("—");
+    expect(s.rows[4].cells).toEqual({ size: "    ", warna: "—", qty: "0" });
+    expect(s.total.value).toBe("5 pcs");
+    expect(s.totalQty).toBe(5);
+    expect(s.signatures).toEqual([
+      { title: "Pengirim", name: "DEERA INDONESIA" },
+      { title: "Penerima", name: "PAK GIMUNG" },
+    ]);
+  });
+
+  it("tanpa estimasi, catatan dan vendor", () => {
+    const s = buildSuratJalanCmtSpec({ kirimNo: "X", namaVendor: null, tanggalKirim: null, rows: undefined });
+    expect(s.boxes[0].lines).toEqual(["-"]);
+    expect(s.boxes[1].lines).toEqual(["-", null]);
+    expect(s.note).toBeNull();
+    expect(s.rows).toEqual([]);
+    expect(s.signatures[1].name).toBe("");
   });
 });
