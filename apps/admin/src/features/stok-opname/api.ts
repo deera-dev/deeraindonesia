@@ -1,3 +1,4 @@
+import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
 import { supabase } from "@deera/shared/lib/supabase";
 import type {
   BukuPotonganData,
@@ -73,11 +74,7 @@ export async function saveStokOpname({
     };
   });
 
-  const { data, error } = await supabase.functions.invoke("stok-opname-crud", {
-    body: { action: "save", input: { rows: historyRows } },
-  });
-  if (error) throw error;
-  if (data?.error) throw new Error(data.error);
+  await invokeEdgeFunction("stok-opname-crud", "save", { rows: historyRows });
 
   await markCycleCountChecked(changed, historyRows);
 
