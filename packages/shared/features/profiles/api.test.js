@@ -25,7 +25,15 @@ describe("fetchAllProfiles", () => {
     const result = await fetchAllProfiles();
 
     expect(supabaseMock.from).toHaveBeenCalledWith("profiles");
-    expect(result).toBe(data);
+    expect(result).toEqual(data);
+  });
+
+  it("menolak baris profil yang bentuknya tidak sesuai", async () => {
+    supabaseMock.from.mockReturnValueOnce(
+      makeBuilder({ data: [{ id: 1, email: null, full_name: null }], error: null }),
+    );
+
+    await expect(fetchAllProfiles()).rejects.toThrow();
   });
 
   it("mengembalikan array kosong saat data null", async () => {

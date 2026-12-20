@@ -1,4 +1,5 @@
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
+import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
 import { uploadMedia } from "@deera/shared/lib/mediaUpload";
 import { supabase } from "@deera/shared/lib/supabase";
 import { logHistory } from "../history/api";
@@ -246,11 +247,7 @@ export async function saveProduct({
     warnaRenames,
   });
 
-  const { data, error } = await supabase.functions.invoke("produk-crud", {
-    body: { action: "save", input },
-  });
-  if (error) throw error;
-  if (data?.error) throw new Error(data.error);
+  await invokeEdgeFunction("produk-crud", "save", input);
 
   return payload;
 }
@@ -259,11 +256,7 @@ export async function saveProduct({
 // dari produksi-record/api.js (hapus batch sekaligus produknya), lihat
 // supabase/migrations/20261120_delete_product_cascade_sumber.sql.
 export async function deleteProductCascade(kode: string, sumber?: string | null): Promise<void> {
-  const { data, error } = await supabase.functions.invoke("produk-crud", {
-    body: { action: "delete", input: { kode, sumber: sumber ?? null } },
-  });
-  if (error) throw error;
-  if (data?.error) throw new Error(data.error);
+  await invokeEdgeFunction("produk-crud", "delete", { kode, sumber: sumber ?? null });
 }
 
 export async function toggleProductDiscontinued(

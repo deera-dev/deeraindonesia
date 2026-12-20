@@ -1,10 +1,7 @@
 import { supabase } from "../../lib/supabase";
+import { type Profile, profilesResponseSchema } from "./schema";
 
-export interface Profile {
-  id: string;
-  email: string | null;
-  full_name: string | null;
-}
+export type { Profile };
 
 export async function fetchAllProfiles(): Promise<Profile[]> {
   const { data, error } = await supabase
@@ -13,5 +10,5 @@ export async function fetchAllProfiles(): Promise<Profile[]> {
     .order("full_name", { ascending: true });
 
   if (error) throw error;
-  return (data ?? []) as Profile[];
+  return profilesResponseSchema.parse(data ?? []);
 }
