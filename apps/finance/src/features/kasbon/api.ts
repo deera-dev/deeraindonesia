@@ -1,4 +1,5 @@
 import { supabase } from "@deera/shared/lib/supabase";
+import { invokeAction } from "../../shared/lib/edgeFunction";
 import type {
   CreateKasbonArgs,
   CreateKasbonResult,
@@ -12,13 +13,10 @@ import type {
   UpdateRiwayatItemArgs,
 } from "./schema";
 
+const FN = "finance-kasbon";
+
 export async function fetchKasbonAll(): Promise<Kasbon[]> {
-  const { data, error } = await supabase
-    .from("kasbon")
-    .select("*, karyawan(nama, no_rekening, nama_bank)")
-    .order("tanggal", { ascending: false });
-  if (error) throw error;
-  return data ?? [];
+  return invokeAction<Kasbon[]>(FN, "list", {}, "Data kasbon belum bisa dimuat.");
 }
 
 export async function createOrAccumulateKasbon({
@@ -26,38 +24,23 @@ export async function createOrAccumulateKasbon({
   tanggal,
   jumlah,
   keterangan,
-  existingRows,
 }: CreateKasbonArgs): Promise<CreateKasbonResult> {
-  const existingBelum = (existingRows ?? []).find(
-    (r) => r.karyawan_id === karyawanId && r.status === "belum",
-  );
-  if (existingBelum) {
-    const newJumlah = existingBelum.jumlah + jumlah;
-    const newSisa = existingBelum.sisa + jumlah;
-    const newTambahan = [...(existingBelum.tambahan ?? []), { tanggal, jumlah, keterangan }];
-    const { error } = await supabase
-      .from("kasbon")
-      .update({
-        jumlah: newJumlah,
-        sisa: newSisa,
-        tambahan: newTambahan,
-      })
-      .eq("id", existingBelum.id);
-    if (error) throw error;
-    return { accumulated: true, karyawanNama: existingBelum.karyawan?.nama ?? "", newJumlah };
-  }
-  const { error } = await supabase.from("kasbon").insert({
-    karyawan_id: karyawanId,
-    tanggal,
-    jumlah,
-    sisa: jumlah,
-    keterangan,
-    status: "belum",
-    cicilan: [],
-    tambahan: [],
-  });
-  if (error) throw error;
-  return { accumulated: false };
+  const result = await invokeAction<{
+    accumulated: boolean;
+    karyawan_nama?: string;
+    new_jumlah?: number;
+  }>(FN, "add", { karyawanId, tanggal, jumlah, keterangan }, "Kasbon belum tersimpan.");
+  if (!result.accumulated) return { accumulated: false };
+  return {
+    accumulated: true,
+    karyawanNama: result.karyawan_nama ?? "",
+    newJumlah: result.new_jumlah ?? 0,
+  };
+}
+
+interface SaldoResponse {
+  new_sisa: number;
+  new_status: KasbonStatus;
 }
 
 export async function updateKasbonJumlah({
@@ -66,26 +49,17 @@ export async function updateKasbonJumlah({
   tanggal,
   keterangan,
 }: UpdateKasbonJumlahArgs): Promise<KasbonSaldoResult> {
-  const totalDibayar = initial.jumlah - initial.sisa;
-  const newSisa = jumlah - totalDibayar;
-  const newStatus: KasbonStatus = newSisa <= 0 ? "lunas" : "belum";
-  const { error } = await supabase
-    .from("kasbon")
-    .update({
-      jumlah,
-      sisa: newSisa,
-      status: newStatus,
-      keterangan: keterangan ?? initial?.keterangan ?? null,
-      tanggal,
-    })
-    .eq("id", initial.id);
-  if (error) throw error;
-  return { newSisa, newStatus };
+  const r = await invokeAction<SaldoResponse>(
+    FN,
+    "update-jumlah",
+    { id: initial.id, jumlah, tanggal, keterangan: keterangan ?? null },
+    "Kasbon belum tersimpan.",
+  );
+  return { newSisa: r.new_sisa, newStatus: r.new_status };
 }
 
 export async function deleteKasbon(id: string): Promise<void> {
-  const { error } = await supabase.from("kasbon").delete().eq("id", id);
-  if (error) throw error;
+  await invokeAction(FN, "remove", { id }, "Kasbon belum terhapus.");
 }
 
 export async function payCicilan({
@@ -94,19 +68,13 @@ export async function payCicilan({
   tanggal,
   keterangan,
 }: PayCicilanArgs): Promise<KasbonSaldoResult> {
-  const newCicilan = [...(kasbon.cicilan ?? []), { tanggal, jumlah, keterangan }];
-  const newSisa = Math.max(0, kasbon.sisa - jumlah);
-  const newStatus: KasbonStatus = newSisa <= 0 ? "lunas" : "belum";
-  const { error } = await supabase
-    .from("kasbon")
-    .update({
-      cicilan: newCicilan,
-      sisa: newSisa,
-      status: newStatus,
-    })
-    .eq("id", kasbon.id);
-  if (error) throw error;
-  return { newSisa, newStatus };
+  const r = await invokeAction<SaldoResponse>(
+    FN,
+    "pay",
+    { id: kasbon.id, tanggal, jumlah, keterangan: keterangan ?? null },
+    "Cicilan belum tersimpan.",
+  );
+  return { newSisa: r.new_sisa, newStatus: r.new_status };
 }
 
 export async function updateKasbonRiwayatItem({
@@ -117,29 +85,13 @@ export async function updateKasbonRiwayatItem({
   jumlah,
   keterangan,
 }: UpdateRiwayatItemArgs): Promise<KasbonSaldoResult & { newJumlah: number }> {
-  const key = jenis === "tambah" ? "tambahan" : "cicilan";
-  const list = [...(kasbon[key] ?? [])];
-  const old = list[index];
-  if (!old) throw new Error("Riwayat tidak ditemukan.");
-  const delta = jumlah - old.jumlah;
-  list[index] = { tanggal, jumlah, keterangan };
-
-  const newJumlah = jenis === "tambah" ? kasbon.jumlah + delta : kasbon.jumlah;
-  const newSisa = jenis === "tambah" ? kasbon.sisa + delta : kasbon.sisa - delta;
-  if (newSisa < 0) throw new Error("Perubahan ini membuat sisa kasbon jadi negatif.");
-  const newStatus: KasbonStatus = newSisa <= 0 ? "lunas" : "belum";
-
-  const { error } = await supabase
-    .from("kasbon")
-    .update({
-      [key]: list,
-      jumlah: newJumlah,
-      sisa: newSisa,
-      status: newStatus,
-    })
-    .eq("id", kasbon.id);
-  if (error) throw error;
-  return { newJumlah, newSisa, newStatus };
+  const r = await invokeAction<SaldoResponse & { new_jumlah: number }>(
+    FN,
+    "update-riwayat",
+    { id: kasbon.id, jenis, index, tanggal, jumlah, keterangan: keterangan ?? null },
+    "Riwayat belum tersimpan.",
+  );
+  return { newJumlah: r.new_jumlah, newSisa: r.new_sisa, newStatus: r.new_status };
 }
 
 export async function getKasbonBelumLunasByKaryawanIds(
