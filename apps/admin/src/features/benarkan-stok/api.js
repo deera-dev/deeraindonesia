@@ -6,13 +6,13 @@ import { buildProducedMap, kodeDenganProduksi, mapLimit, sumStokRow } from "./ut
 const PAGE = 1000;
 const PARALEL = 6;
 
-async function fetchSemua(table, columns) {
+async function fetchSemua(table, columns, orderBy) {
   const out = [];
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from(table)
       .select(columns)
-      .order("id")
+      .order(orderBy)
       .range(from, from + PAGE - 1);
     if (error) throw error;
     out.push(...(data ?? []));
@@ -23,9 +23,9 @@ async function fetchSemua(table, columns) {
 
 export async function fetchBenarkanStokData() {
   const [products, stokRows, batches] = await Promise.all([
-    fetchSemua("products", "kode, nama, image, variants"),
-    fetchSemua("stok_warna", "kode, size, warna, gudang, cideng, tegalgubug, ngorder, updated_at"),
-    fetchSemua("produksi_batch", "kode_produk, sizes"),
+    fetchSemua("products", "kode, nama, image, variants", "kode"),
+    fetchSemua("stok_warna", "kode, size, warna, gudang, cideng, tegalgubug, ngorder, updated_at", "id"),
+    fetchSemua("produksi_batch", "kode_produk, sizes", "id"),
   ]);
   const producedByKode = buildProducedMap(batches);
   const salesByKode = {};
