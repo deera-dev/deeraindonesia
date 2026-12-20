@@ -14,6 +14,7 @@ const sale = {
   buyer_name: "Toko Sinar",
   buyer_hp: "0812",
   location: "gudang",
+  created_by_name: "Dika",
   items: [
     { kode: "d-07-osk", size: "Midi", harga: 100000, qty: 2 },
     { kode: "D-07-OSK", size: "midi", harga: 100000, warna: [{ nama: "HITAM", qty: 3 }, { nama: "MERAH", qty: 1 }] },
@@ -76,6 +77,7 @@ describe("buildSuratJalanData", () => {
       buyer: "TOKO SINAR",
       hp: "0812",
       lokasi: "Gudang",
+      staff: "DIKA",
       total: 11,
       fileName: "Surat-Jalan-Toko-Sinar-SJ-20261220-AB12.pdf",
     });
@@ -87,6 +89,7 @@ describe("buildSuratJalanData", () => {
     expect(d.buyer).toBe("");
     expect(d.hp).toBe("");
     expect(d.lokasi).toBe("lain");
+    expect(d.staff).toBe("");
     expect(d.total).toBe(0);
   });
 });
