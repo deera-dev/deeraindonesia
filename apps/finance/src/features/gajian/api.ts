@@ -1,4 +1,5 @@
 import { supabase } from "@deera/shared/lib/supabase";
+import { localDateStr } from "../../shared/lib/format";
 import type {
   CmtJahitKirim,
   CmtSetoranFull,
@@ -12,7 +13,6 @@ import type {
   GajiFinishing,
   GajiJahit,
   GajiKreatif,
-  GajiPayload,
   GajiPotong,
   GajiQC,
   JahitCard,
@@ -26,12 +26,7 @@ import type {
   StockIntakeRow,
   StokMasukLog,
 } from "./schema";
-import {
-  buildJahitCardSync,
-  buildJahitContributionsByKode,
-  buildKodeReconciliation,
-  buildPendingUnits,
-} from "./utils";
+import { buildKodeReconciliation, buildPendingUnits } from "./utils";
 
 export async function fetchGajianList(): Promise<GajianMinggu[]> {
   const { data, error } = await supabase
@@ -48,40 +43,19 @@ export async function fetchGajianDetail(id: string): Promise<GajianMinggu> {
   return data;
 }
 
-export async function createGajianPeriode(tanggalSabtu: string): Promise<string> {
-  const duplicate = "Periode dengan tanggal Sabtu ini sudah ada.";
-  const { data: existing } = await supabase
-    .from("gajian_minggu")
-    .select("id")
-    .eq("tanggal_sabtu", tanggalSabtu)
-    .maybeSingle();
-  if (existing) {
-    throw new Error(duplicate);
-  }
-  const { data, error } = await supabase
-    .from("gajian_minggu")
-    .insert({ tanggal_sabtu: tanggalSabtu, status: "draft" })
-    .select()
-    .single();
-  if (error?.code === "23505") throw new Error(duplicate);
+async function callRpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.rpc(name, args);
+  if (error?.code === "P0001") throw new Error(error.message);
   if (error) throw error;
-  return data.id;
+  return data as T;
+}
+
+export async function createGajianPeriode(tanggalSabtu: string): Promise<string> {
+  return callRpc<string>("create_gajian_periode", { p_tanggal_sabtu: tanggalSabtu });
 }
 
 export async function deleteGajianPeriode(id: string): Promise<void> {
-  for (const table of [
-    "gaji_potong",
-    "gaji_jahit",
-    "gaji_finishing",
-    "gaji_qa",
-    "gaji_qc",
-    "gaji_kreatif",
-    "gaji_cmt",
-  ]) {
-    await supabase.from(table).delete().eq("gajian_id", id);
-  }
-  const { error } = await supabase.from("gajian_minggu").delete().eq("id", id);
-  if (error) throw error;
+  await callRpc("delete_gajian_periode", { p_gajian_id: id });
 }
 
 export async function saveGajianRequest(
@@ -102,26 +76,16 @@ export async function saveGajianRequest(
 
 export async function finalizeGajian(
   gajianId: string,
-  { totals, pettycash, tambahan, kasbonDeductions, totalRequest }: FinalizeGajianPayload,
+  { pettycash, tambahan, kasbonDeductions, totalRequest }: FinalizeGajianPayload,
 ): Promise<void> {
-  const { error } = await supabase
-    .from("gajian_minggu")
-    .update({
-      status: "final",
-      total_potong: totals.potong,
-      total_jahit: totals.jahit,
-      total_finishing: totals.finishing,
-      total_qa: totals.qa,
-      total_kreatif: totals.kreatif,
-      total_cmt: totals.cmt,
-      total_gaji: totals.gaji,
-      pettycash,
-      tambahan,
-      kasbon_deductions: kasbonDeductions,
-      total_request: totalRequest,
-    })
-    .eq("id", gajianId);
-  if (error) throw error;
+  await callRpc("finalize_gajian", {
+    p_gajian_id: gajianId,
+    p_pettycash: Number(pettycash) || 0,
+    p_tambahan: tambahan ?? [],
+    p_kasbon_deductions: kasbonDeductions ?? [],
+    p_total_request: Number(totalRequest) || 0,
+    p_tanggal: localDateStr(),
+  });
 }
 
 export async function fetchGajianTotals(gajianId: string): Promise<GajianTotals> {
@@ -266,89 +230,15 @@ export async function fetchJahitCardById(id: string): Promise<JahitCard | null> 
 // kartu yang dilepas dari entri (dihapus/diedit) dikembalikan ke
 // ready_finishing supaya bisa di-scan ulang. Lihat
 // supabase/migrations/20261023_jahit_kartu_full_auto.sql.
-async function syncScannedJahitCards({
-  gajianJahitId,
-  prevCardIds = [],
-  nextCardIds = [],
-}: {
-  gajianJahitId: string;
-  prevCardIds?: string[];
-  nextCardIds?: string[];
-}): Promise<void> {
-  const toRelease = prevCardIds.filter((id) => !nextCardIds.includes(id));
-  const toLink = nextCardIds.filter((id) => !prevCardIds.includes(id));
-  const now = new Date().toISOString();
-
-  if (toRelease.length) {
-    await supabase
-      .from("jahit_cards")
-      .update({ status: "ready_finishing", done_at: null, gajian_jahit_id: null, updated_at: now })
-      .in("id", toRelease);
-  }
-  if (toLink.length) {
-    await supabase
-      .from("jahit_cards")
-      .update({ status: "done", done_at: now, gajian_jahit_id: gajianJahitId, updated_at: now })
-      .in("id", toLink);
-  }
-}
-
-function cardIdsOf(kartuItems: KartuItem[] | null | undefined): string[] {
-  return (kartuItems ?? []).map((it) => it.jahit_card_id).filter((id): id is string => Boolean(id));
-}
-
 export async function saveJahit({
   payload,
   editingId,
 }: SaveGajiArgs<JahitPayload>): Promise<string> {
-  let prevCardIds: string[] = [];
-  if (editingId) {
-    const { data: prevRow } = await supabase
-      .from("gaji_jahit")
-      .select("kartu_items")
-      .eq("id", editingId)
-      .maybeSingle();
-    prevCardIds = cardIdsOf(prevRow?.kartu_items);
-  }
-
-  const { data, error } = editingId
-    ? await supabase.from("gaji_jahit").update(payload).eq("id", editingId).select("id").single()
-    : await supabase.from("gaji_jahit").insert(payload).select("id").single();
-  if (error) throw error;
-
-  try {
-    await syncScannedJahitCards({
-      gajianJahitId: data.id,
-      prevCardIds,
-      nextCardIds: cardIdsOf(payload.kartu_items),
-    });
-  } catch (err) {
-    console.warn("syncScannedJahitCards error:", err);
-  }
-
-  return data.id;
+  return callRpc<string>("save_gaji_jahit", { p_id: editingId ?? null, p_payload: payload });
 }
 
 export async function deleteJahit(id: string): Promise<void> {
-  const { data: row } = await supabase
-    .from("gaji_jahit")
-    .select("kartu_items")
-    .eq("id", id)
-    .maybeSingle();
-  const cardIds = cardIdsOf(row?.kartu_items);
-  if (cardIds.length) {
-    try {
-      await supabase
-        .from("jahit_cards")
-        .update({ status: "ready_finishing", done_at: null, gajian_jahit_id: null })
-        .in("id", cardIds);
-    } catch (err) {
-      console.warn("release jahit_cards error:", err);
-    }
-  }
-
-  const { error } = await supabase.from("gaji_jahit").delete().eq("id", id);
-  if (error) throw error;
+  await callRpc("delete_gaji_jahit", { p_id: id });
 }
 
 export async function fetchFinishing(gajianId: string): Promise<GajiFinishing | null> {
@@ -439,126 +329,20 @@ export async function fetchStokMasukLogByKode(kode: string | undefined): Promise
 export async function applyFinishingStockIntake({
   rows,
   gajianFinishingId,
-  userEmail,
-  userName,
 }: {
   rows: StockIntakeRow[] | null | undefined;
   gajianFinishingId?: string | null;
   userEmail?: string | null;
   userName?: string | null;
 }): Promise<void> {
-  for (const row of rows ?? []) {
-    if (row.qtyDitambahkan <= 0) continue;
-
-    const { error: incErr } = await supabase.rpc("increment_stok_gudang", {
-      p_kode: row.kode,
-      p_size: row.size,
-      p_warna: row.warna,
-      p_delta: row.qtyDitambahkan,
-    });
-    if (incErr) throw incErr;
-
-    if (row.cardId) {
-      const now = new Date().toISOString();
-      const { error: cardErr } = await supabase
-        .from("jahit_cards")
-        .update({ status: "done", done_at: now, updated_at: now })
-        .eq("id", row.cardId);
-      if (cardErr) throw cardErr;
-    } else if (row.cmtKirimId) {
-      const now = new Date().toISOString();
-      const { error: cmtErr } = await supabase
-        .from("cmt_jahit_kirim")
-        .update({ status: "selesai", updated_at: now })
-        .eq("id", row.cmtKirimId);
-      if (cmtErr) throw cmtErr;
-    }
-
-    const { error: logErr } = await supabase.from("stok_masuk_log").insert({
-      kode: row.kode,
-      size: row.size,
-      warna: row.warna,
-      qty_kartu: row.qtyKartu,
-      stok_sebelum: row.stokSaatIni,
-      terjual_sebelum: row.terjualSaatIni,
-      qty_ditambahkan: row.qtyDitambahkan,
-      jahit_card_id: row.cardId ?? null,
-      cmt_jahit_kirim_id: row.cmtKirimId ?? null,
-      gajian_finishing_id: gajianFinishingId ?? null,
-      created_by: userEmail ?? null,
-      created_by_name: userName ?? null,
-    });
-    if (logErr) throw logErr;
-  }
-}
-
-export async function syncJahitCardsFromGajian(
-  gajianId: string,
-): Promise<{ updatedCards: number; kodeSynced: string[] }> {
-  const [jahitRes, finishingRes] = await Promise.all([
-    supabase
-      .from("gaji_jahit")
-      .select("karyawan_id, kartu_items, karyawan(nama)")
-      .eq("gajian_id", gajianId)
-      .order("created_at"),
-    supabase.from("gaji_finishing").select("items").eq("gajian_id", gajianId).maybeSingle(),
-  ]);
-  if (jahitRes.error) throw jahitRes.error;
-  if (finishingRes.error) throw finishingRes.error;
-
-  const finishingKodes = new Set(
-    ((finishingRes.data?.items ?? []) as FinishingItem[])
-      .filter((it) => Number(it.jumlah) > 0)
-      .map((it) => it.kode_produk as string),
-  );
-  if (finishingKodes.size === 0) return { updatedCards: 0, kodeSynced: [] };
-
-  const contribByKode = buildJahitContributionsByKode(
-    (jahitRes.data ?? []) as unknown as Pick<
-      GajiJahit,
-      "karyawan_id" | "kartu_items" | "karyawan"
-    >[],
-  );
-
-  let updatedCards = 0;
-  const kodeSynced: string[] = [];
-  for (const kode of finishingKodes) {
-    const contributions = contribByKode[kode];
-    if (!contributions?.length) continue;
-
-    const { data: cards, error: cardsErr } = await supabase
-      .from("jahit_cards")
-      .select("id, qty")
-      .eq("kode_produk", kode)
-      .neq("status", "done")
-      .order("created_at", { ascending: true });
-    if (cardsErr) throw cardsErr;
-    if (!cards?.length) continue;
-
-    const updates = buildJahitCardSync({ contributions, cards });
-    if (updates.length === 0) continue;
-
-    const now = new Date().toISOString();
-    for (const u of updates) {
-      const { error } = await supabase
-        .from("jahit_cards")
-        .update({
-          status: "done",
-          karyawan_id: u.karyawanId,
-          karyawan_nama: u.karyawanNama,
-          assigned_at: now,
-          moved_to_progress_at: now,
-          moved_to_finishing_at: now,
-          done_at: now,
-          updated_at: now,
-        })
-        .eq("id", u.cardId);
-      if (error) throw error;
-      updatedCards++;
-    }
-    kodeSynced.push(kode);
-  }
-  return { updatedCards, kodeSynced };
+  const pRows = (rows ?? [])
+    .filter((row) => row.qtyDitambahkan > 0)
+    .map((row) => ({ ...row, qtyKartu: Number(row.qtyKartu) || 0 }));
+  if (pRows.length === 0) return;
+  await callRpc("apply_finishing_stock_intake", {
+    p_gajian_finishing_id: gajianFinishingId ?? null,
+    p_rows: pRows,
+  });
 }
 
 export async function fetchQC(gajianId: string): Promise<GajiQC[]> {
@@ -649,9 +433,6 @@ export async function fetchPendingCmtSetoran(): Promise<{
   return { jahitRows: jahitRes.data ?? [], fullRows: fullRes.data ?? [] };
 }
 
-// Begitu ditambahkan, baris cmt_jahit_kirim/cmt_setoran_full yang masuk
-// grup ini ditandai gaji_cmt_id (paralel ke jahit_cards.gajian_jahit_id)
-// supaya tidak ke-double-hitung di periode gajian lain.
 export async function syncPendingCmtIntoGajian({
   gajianId,
   group,
@@ -659,33 +440,10 @@ export async function syncPendingCmtIntoGajian({
   gajianId: string;
   group: PendingCmtGroup;
 }): Promise<string> {
-  const payload: GajiPayload = {
-    gajian_id: gajianId,
-    nama_vendor: group.namaVendor,
-    jumlah_kirim: group.jumlahKirim,
-    jumlah_terima: group.jumlahTerima,
-    harga_upah: group.hargaUpah,
-    total_upah: group.totalUpah,
-    catatan: "Otomatis dari setoran CMT",
-  };
-  const { data, error } = await supabase.from("gaji_cmt").insert(payload).select("id").single();
-  if (error) throw error;
-
-  if (group.jahitIds?.length) {
-    const { error: jErr } = await supabase
-      .from("cmt_jahit_kirim")
-      .update({ gaji_cmt_id: data.id })
-      .in("id", group.jahitIds);
-    if (jErr) throw jErr;
-  }
-  if (group.fullIds?.length) {
-    const { error: fErr } = await supabase
-      .from("cmt_setoran_full")
-      .update({ gaji_cmt_id: data.id })
-      .in("id", group.fullIds);
-    if (fErr) throw fErr;
-  }
-  return data.id;
+  return callRpc<string>("sync_pending_cmt_into_gajian", {
+    p_gajian_id: gajianId,
+    p_group: group,
+  });
 }
 
 export async function fetchProdukList(): Promise<ProdukOption[]> {

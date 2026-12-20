@@ -46,7 +46,6 @@ vi.mock("./api", () => ({
   fetchFinishingForRincian: vi.fn().mockResolvedValue([]),
   loadFinishingReconciliation: vi.fn().mockResolvedValue({}),
   applyFinishingStockIntake: vi.fn().mockResolvedValue(undefined),
-  syncJahitCardsFromGajian: vi.fn().mockResolvedValue({ updatedCards: 0, kodeSynced: [] }),
   syncKancingHppFromFinishing: vi.fn().mockResolvedValue({ updated: [] }),
 }));
 
@@ -89,7 +88,6 @@ import {
   useSaveKreatifMutation,
   useSavePotongMutation,
   useSaveQCMutation,
-  useSyncJahitCardsFromGajianMutation,
   useSyncKancingHppFromFinishingMutation,
   useSyncPendingCmtIntoGajianMutation,
   useUpahJahitHistoryMapQuery,
@@ -332,37 +330,6 @@ describe("Rekonsiliasi stok Finishing (permintaan Denny 2026-09)", () => {
         userEmail: "a@b.com",
         userName: "A",
       });
-    });
-    expect(invalidateSpy).not.toHaveBeenCalled();
-  });
-});
-
-describe("useSyncJahitCardsFromGajianMutation", () => {
-  it("exposes mutate/mutateAsync", () => {
-    const { result } = renderHook(() => useSyncJahitCardsFromGajianMutation(), {
-      wrapper: wrapper(),
-    });
-    expect(typeof result.current.mutate).toBe("function");
-    expect(typeof result.current.mutateAsync).toBe("function");
-  });
-  it("resolves dengan hasil dari api.syncJahitCardsFromGajian", async () => {
-    const { result } = renderHook(() => useSyncJahitCardsFromGajianMutation(), {
-      wrapper: wrapper(),
-    });
-    let resolved;
-    await waitFor(async () => {
-      resolved = await result.current.mutateAsync("g1");
-    });
-    expect(resolved).toEqual({ updatedCards: 0, kodeSynced: [] });
-  });
-  it("tidak invalidate query key gajian manapun", async () => {
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const invalidateSpy = vi.spyOn(qc, "invalidateQueries");
-    const { result } = renderHook(() => useSyncJahitCardsFromGajianMutation(), {
-      wrapper: ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>,
-    });
-    await waitFor(async () => {
-      await result.current.mutateAsync("g1");
     });
     expect(invalidateSpy).not.toHaveBeenCalled();
   });

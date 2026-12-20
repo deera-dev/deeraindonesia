@@ -60,7 +60,6 @@ import {
   saveKreatif,
   savePotong,
   saveQC,
-  syncJahitCardsFromGajian,
   syncKancingHppFromFinishing,
   syncPendingCmtIntoGajian,
 } from "./api";
@@ -95,42 +94,6 @@ describe("fetchGajianDetail", () => {
   });
 });
 
-describe("createGajianPeriode", () => {
-  it("throws if duplicate tanggal_sabtu", async () => {
-    chain.then = (resolve) => resolve({ data: { id: "g1" }, error: null });
-    await expect(createGajianPeriode("2026-07-04")).rejects.toThrow("sudah ada");
-  });
-  it("inserts new periode when no duplicate", async () => {
-    let callCount = 0;
-    chain.then = (resolve) => {
-      callCount++;
-      if (callCount === 1) return resolve({ data: null, error: null });
-      return resolve({ data: { id: "g2" }, error: null });
-    };
-    const id = await createGajianPeriode("2026-07-11");
-    expect(typeof id === "string" || id).toBeTruthy();
-  });
-  it("explains a duplicate when another save wins the race", async () => {
-    let callCount = 0;
-    chain.then = (resolve) => {
-      callCount++;
-      if (callCount === 1) return resolve({ data: null, error: null });
-      return resolve({ data: null, error: { code: "23505", message: "duplicate key" } });
-    };
-    await expect(createGajianPeriode("2026-07-11")).rejects.toThrow(
-      "Periode dengan tanggal Sabtu ini sudah ada.",
-    );
-  });
-});
-
-describe("deleteGajianPeriode", () => {
-  it("deletes all child tables then gajian_minggu", async () => {
-    chain.then = (resolve) => resolve({ error: null });
-    await deleteGajianPeriode("g1");
-    expect(supabase.from).toHaveBeenCalledWith("gajian_minggu");
-  });
-});
-
 describe("saveGajianRequest", () => {
   it("calls update on gajian_minggu", async () => {
     chain.then = (resolve) => resolve({ error: null });
@@ -142,20 +105,6 @@ describe("saveGajianRequest", () => {
     });
     expect(supabase.from).toHaveBeenCalledWith("gajian_minggu");
     expect(chain.update).toHaveBeenCalled();
-  });
-});
-
-describe("finalizeGajian", () => {
-  it("calls update with status final", async () => {
-    chain.then = (resolve) => resolve({ error: null });
-    await finalizeGajian("g1", {
-      totals: { potong: 0, jahit: 0, finishing: 0, qa: 0, kreatif: 0, cmt: 0, gaji: 0 },
-      pettycash: 0,
-      tambahan: [],
-      kasbonDeductions: [],
-      totalRequest: 0,
-    });
-    expect(chain.update).toHaveBeenCalledWith(expect.objectContaining({ status: "final" }));
   });
 });
 
@@ -236,93 +185,6 @@ describe("fetchJahitCardById", () => {
   it("throws on error", async () => {
     chain.then = (resolve) => resolve({ data: null, error: new Error("boom") });
     await expect(fetchJahitCardById("c1")).rejects.toThrow("boom");
-  });
-});
-
-describe("saveJahit — link/release kartu Jahit yang discan (jahit_card_id)", () => {
-  it("insert baru: setelah insert ke gaji_jahit, kartu yang discan ditandai done + tertaut ke entri baru", async () => {
-    let call = 0;
-    chain.then = (resolve) => {
-      call++;
-      if (call === 1) return resolve({ data: { id: "gj-1" }, error: null });
-      return resolve({ error: null });
-    };
-    const payload = {
-      gajian_id: "g1",
-      karyawan_id: "k1",
-      kartu_items: [{ kode: "D-01", jumlah: 5, upah: 20000, jahit_card_id: "card-1" }],
-    };
-    const id = await saveJahit({ payload, editingId: null });
-    expect(id).toBe("gj-1");
-    expect(supabase.from).toHaveBeenNthCalledWith(1, "gaji_jahit");
-    expect(supabase.from).toHaveBeenNthCalledWith(2, "jahit_cards");
-    expect(chain.update).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "done", gajian_jahit_id: "gj-1" }),
-    );
-    expect(chain.in).toHaveBeenCalledWith("id", ["card-1"]);
-  });
-
-  it("update: ambil kartu_items lama dulu (prevCardIds), lalu lepas kartu yang tidak lagi dipakai & tautkan kartu baru", async () => {
-    let call = 0;
-    chain.then = (resolve) => {
-      call++;
-      if (call === 1)
-        return resolve({ data: { kartu_items: [{ jahit_card_id: "card-old" }] }, error: null });
-      if (call === 2) return resolve({ data: { id: "gj-2" }, error: null });
-      return resolve({ error: null });
-    };
-    const payload = {
-      gajian_id: "g1",
-      karyawan_id: "k1",
-      kartu_items: [{ kode: "D-01", jumlah: 5, upah: 20000, jahit_card_id: "card-new" }],
-    };
-    const id = await saveJahit({ payload, editingId: "gj-2" });
-    expect(id).toBe("gj-2");
-    expect(chain.in).toHaveBeenCalledWith("id", ["card-old"]);
-    expect(chain.in).toHaveBeenCalledWith("id", ["card-new"]);
-  });
-
-  it("tidak menyentuh jahit_cards sama sekali kalau tidak ada kartu yang discan", async () => {
-    chain.then = (resolve) => resolve({ data: { id: "gj-3" }, error: null });
-    const payload = {
-      gajian_id: "g1",
-      karyawan_id: "k1",
-      kartu_items: [{ kode: "D-01", jumlah: 5, upah: 20000, jahit_card_id: null }],
-    };
-    await saveJahit({ payload, editingId: null });
-    expect(chain.in).not.toHaveBeenCalled();
-  });
-
-  it("throws kalau insert/update gaji_jahit sendiri gagal", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: new Error("boom") });
-    await expect(saveJahit({ payload: { kartu_items: [] }, editingId: null })).rejects.toThrow(
-      "boom",
-    );
-  });
-});
-
-describe("deleteJahit — melepas kartu yang tertaut sebelum entri gaji dihapus", () => {
-  it("balikin kartu yang tertaut ke ready_finishing sebelum menghapus entri", async () => {
-    let call = 0;
-    chain.then = (resolve) => {
-      call++;
-      if (call === 1)
-        return resolve({ data: { kartu_items: [{ jahit_card_id: "card-1" }] }, error: null });
-      return resolve({ error: null });
-    };
-    await deleteJahit("gj-1");
-    expect(chain.update).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "ready_finishing", gajian_jahit_id: null }),
-    );
-    expect(chain.in).toHaveBeenCalledWith("id", ["card-1"]);
-    expect(chain.delete).toHaveBeenCalled();
-  });
-
-  it("tidak melepas apapun kalau tidak ada kartu yang tertaut, tetap menghapus entri", async () => {
-    chain.then = (resolve) => resolve({ data: { kartu_items: [] }, error: null });
-    await deleteJahit("gj-2");
-    expect(chain.in).not.toHaveBeenCalled();
-    expect(chain.delete).toHaveBeenCalled();
   });
 });
 
@@ -863,137 +725,6 @@ describe("fetchStokMasukLogByKode", () => {
   });
 });
 
-describe("syncJahitCardsFromGajian", () => {
-  function makeUpdateChain() {
-    const c = {};
-    c.update = vi.fn().mockReturnValue(c);
-    c.eq = vi.fn().mockReturnValue(c);
-    c.then = (resolve) => resolve({ error: null });
-    return c;
-  }
-
-  it("tandai kartu 'done' + isi karyawan utk kode yang ada di gaji_jahit DAN gaji_finishing periode ini", async () => {
-    const jahitChain = makeChain({
-      data: [
-        {
-          karyawan_id: "k1",
-          karyawan: { nama: "Budi" },
-          kartu_items: [{ kode: "D-01", jumlah: 8 }],
-        },
-      ],
-      error: null,
-    });
-    const finishingChain = makeChain({
-      data: { items: [{ kode_produk: "D-01", jumlah: 8 }] },
-      error: null,
-    });
-    finishingChain.maybeSingle = vi.fn().mockReturnValue(finishingChain);
-    const cardsSelectChain = makeChain({
-      data: [
-        { id: "c1", qty: 5 },
-        { id: "c2", qty: 3 },
-      ],
-      error: null,
-    });
-    cardsSelectChain.neq = vi.fn().mockReturnValue(cardsSelectChain);
-    const updateChain = makeUpdateChain();
-    let cardCallCount = 0;
-    supabase.from.mockImplementation((table) => {
-      if (table === "gaji_jahit") return jahitChain;
-      if (table === "gaji_finishing") return finishingChain;
-      if (table === "jahit_cards") {
-        cardCallCount++;
-        return cardCallCount === 1 ? cardsSelectChain : updateChain;
-      }
-      throw new Error(`unexpected table ${table}`);
-    });
-
-    const result = await syncJahitCardsFromGajian("g1");
-
-    expect(jahitChain.eq).toHaveBeenCalledWith("gajian_id", "g1");
-    expect(finishingChain.eq).toHaveBeenCalledWith("gajian_id", "g1");
-    expect(cardsSelectChain.eq).toHaveBeenCalledWith("kode_produk", "D-01");
-    expect(cardsSelectChain.neq).toHaveBeenCalledWith("status", "done");
-    expect(updateChain.update).toHaveBeenCalledTimes(2);
-    expect(updateChain.update).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "done", karyawan_id: "k1", karyawan_nama: "Budi" }),
-    );
-    expect(updateChain.eq).toHaveBeenCalledWith("id", "c1");
-    expect(updateChain.eq).toHaveBeenCalledWith("id", "c2");
-    expect(result).toEqual({ updatedCards: 2, kodeSynced: ["D-01"] });
-  });
-
-  it("kode di gaji_jahit tapi TIDAK ada di gaji_finishing periode ini -> dilewati", async () => {
-    const jahitChain = makeChain({
-      data: [
-        {
-          karyawan_id: "k1",
-          karyawan: { nama: "Budi" },
-          kartu_items: [{ kode: "D-01", jumlah: 8 }],
-        },
-      ],
-      error: null,
-    });
-    const finishingChain = makeChain({ data: { items: [] }, error: null });
-    finishingChain.maybeSingle = vi.fn().mockReturnValue(finishingChain);
-    supabase.from.mockImplementation((table) =>
-      table === "gaji_jahit" ? jahitChain : finishingChain,
-    );
-
-    const result = await syncJahitCardsFromGajian("g1");
-    expect(result).toEqual({ updatedCards: 0, kodeSynced: [] });
-  });
-
-  it("gaji_finishing belum ada record (maybeSingle null) -> tidak ada yg disinkron", async () => {
-    const jahitChain = makeChain({ data: [], error: null });
-    const finishingChain = makeChain({ data: null, error: null });
-    finishingChain.maybeSingle = vi.fn().mockReturnValue(finishingChain);
-    supabase.from.mockImplementation((table) =>
-      table === "gaji_jahit" ? jahitChain : finishingChain,
-    );
-
-    expect(await syncJahitCardsFromGajian("g1")).toEqual({ updatedCards: 0, kodeSynced: [] });
-  });
-
-  it("kode ada di keduanya tapi tidak ada kartu jahit_cards tersisa (semua sudah done) -> dilewati, tidak error", async () => {
-    const jahitChain = makeChain({
-      data: [
-        {
-          karyawan_id: "k1",
-          karyawan: { nama: "Budi" },
-          kartu_items: [{ kode: "D-01", jumlah: 8 }],
-        },
-      ],
-      error: null,
-    });
-    const finishingChain = makeChain({
-      data: { items: [{ kode_produk: "D-01", jumlah: 8 }] },
-      error: null,
-    });
-    finishingChain.maybeSingle = vi.fn().mockReturnValue(finishingChain);
-    const cardsSelectChain = makeChain({ data: [], error: null });
-    cardsSelectChain.neq = vi.fn().mockReturnValue(cardsSelectChain);
-    supabase.from.mockImplementation((table) => {
-      if (table === "gaji_jahit") return jahitChain;
-      if (table === "gaji_finishing") return finishingChain;
-      return cardsSelectChain;
-    });
-
-    expect(await syncJahitCardsFromGajian("g1")).toEqual({ updatedCards: 0, kodeSynced: [] });
-  });
-
-  it("throws kalau query gaji_jahit error", async () => {
-    const jahitChain = makeChain({ data: null, error: new Error("db down") });
-    const finishingChain = makeChain({ data: { items: [] }, error: null });
-    finishingChain.maybeSingle = vi.fn().mockReturnValue(finishingChain);
-    supabase.from.mockImplementation((table) =>
-      table === "gaji_jahit" ? jahitChain : finishingChain,
-    );
-
-    await expect(syncJahitCardsFromGajian("g1")).rejects.toThrow("db down");
-  });
-});
-
 describe("syncKancingHppFromFinishing", () => {
   function makeUpdateChain() {
     const c = {};
@@ -1119,163 +850,6 @@ describe("syncKancingHppFromFinishing", () => {
   });
 });
 
-describe("applyFinishingStockIntake", () => {
-  it("panggil increment_stok_gudang, tandai kartu done, dan catat stok_masuk_log utk baris dgn qtyDitambahkan > 0", async () => {
-    const logChain = makeChain({ error: null });
-    logChain.insert = vi.fn().mockReturnValue(logChain);
-    const cardChain = makeChain({ error: null });
-    cardChain.update = vi.fn().mockReturnValue(cardChain);
-    cardChain.eq = vi.fn().mockReturnValue(cardChain);
-    supabase.from.mockImplementation((table) =>
-      table === "stok_masuk_log" ? logChain : cardChain,
-    );
-    supabase.rpc.mockResolvedValue({ error: null });
-
-    const rows = [
-      {
-        kode: "D-01-OSK",
-        size: "Midi",
-        warna: "HITAM",
-        qtyKartu: 10,
-        cardId: "c1",
-        stokSaatIni: 1,
-        terjualSaatIni: 2,
-        qtyDitambahkan: 7,
-      },
-      {
-        kode: "D-01-OSK",
-        size: "Midi",
-        warna: "PUTIH",
-        qtyKartu: 5,
-        cardId: null,
-        stokSaatIni: 5,
-        terjualSaatIni: 0,
-        qtyDitambahkan: 0,
-      },
-    ];
-    await applyFinishingStockIntake({
-      rows,
-      gajianFinishingId: "gf-1",
-      userEmail: "a@b.com",
-      userName: "A",
-    });
-
-    expect(supabase.rpc).toHaveBeenCalledTimes(1);
-    expect(supabase.rpc).toHaveBeenCalledWith("increment_stok_gudang", {
-      p_kode: "D-01-OSK",
-      p_size: "Midi",
-      p_warna: "HITAM",
-      p_delta: 7,
-    });
-    expect(cardChain.update).toHaveBeenCalledWith(expect.objectContaining({ status: "done" }));
-    expect(cardChain.eq).toHaveBeenCalledWith("id", "c1");
-    expect(logChain.insert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        kode: "D-01-OSK",
-        qty_ditambahkan: 7,
-        gajian_finishing_id: "gf-1",
-        created_by: "a@b.com",
-      }),
-    );
-  });
-
-  it("baris manual (cardId null) TIDAK memicu update jahit_cards", async () => {
-    const logChain = makeChain({ error: null });
-    logChain.insert = vi.fn().mockReturnValue(logChain);
-    const cardChain = makeChain({ error: null });
-    cardChain.update = vi.fn().mockReturnValue(cardChain);
-    supabase.from.mockImplementation((table) =>
-      table === "stok_masuk_log" ? logChain : cardChain,
-    );
-    supabase.rpc.mockResolvedValue({ error: null });
-
-    await applyFinishingStockIntake({
-      rows: [
-        {
-          kode: "D-01-OSK",
-          size: "Gamis",
-          warna: "MERAH",
-          qtyKartu: 3,
-          cardId: null,
-          stokSaatIni: 0,
-          terjualSaatIni: 0,
-          qtyDitambahkan: 3,
-        },
-      ],
-      gajianFinishingId: null,
-    });
-
-    expect(cardChain.update).not.toHaveBeenCalled();
-    expect(logChain.insert).toHaveBeenCalledWith(expect.objectContaining({ jahit_card_id: null }));
-  });
-
-  it("throws kalau increment_stok_gudang gagal", async () => {
-    supabase.rpc.mockResolvedValue({ error: new Error("rpc fail") });
-    await expect(
-      applyFinishingStockIntake({
-        rows: [
-          {
-            kode: "D-01",
-            size: "Midi",
-            warna: "HITAM",
-            qtyKartu: 1,
-            cardId: null,
-            qtyDitambahkan: 1,
-          },
-        ],
-      }),
-    ).rejects.toThrow("rpc fail");
-  });
-
-  it("array rows kosong -> tidak melakukan apa pun", async () => {
-    await applyFinishingStockIntake({ rows: [] });
-    expect(supabase.rpc).not.toHaveBeenCalled();
-  });
-
-  it("row dgn cmtKirimId (bukan cardId) -> tandai cmt_jahit_kirim 'selesai', BUKAN jahit_cards, dan stok_masuk_log.cmt_jahit_kirim_id terisi", async () => {
-    const logChain = makeChain({ error: null });
-    logChain.insert = vi.fn().mockReturnValue(logChain);
-    const cmtChain = makeChain({ error: null });
-    cmtChain.update = vi.fn().mockReturnValue(cmtChain);
-    cmtChain.eq = vi.fn().mockReturnValue(cmtChain);
-    const jahitCardsSpy = vi.fn();
-    supabase.from.mockImplementation((table) => {
-      if (table === "stok_masuk_log") return logChain;
-      if (table === "cmt_jahit_kirim") return cmtChain;
-      jahitCardsSpy(table);
-      return makeChain({ error: null });
-    });
-    supabase.rpc.mockResolvedValue({ error: null });
-
-    const rows = [
-      {
-        kode: "D-01-OSK",
-        size: "Midi",
-        warna: "HITAM",
-        qtyKartu: 10,
-        cardId: null,
-        cmtKirimId: "cmt1",
-        stokSaatIni: 1,
-        terjualSaatIni: 2,
-        qtyDitambahkan: 7,
-      },
-    ];
-    await applyFinishingStockIntake({
-      rows,
-      gajianFinishingId: "gf-1",
-      userEmail: "a@b.com",
-      userName: "A",
-    });
-
-    expect(jahitCardsSpy).not.toHaveBeenCalledWith("jahit_cards");
-    expect(cmtChain.update).toHaveBeenCalledWith(expect.objectContaining({ status: "selesai" }));
-    expect(cmtChain.eq).toHaveBeenCalledWith("id", "cmt1");
-    expect(logChain.insert).toHaveBeenCalledWith(
-      expect.objectContaining({ cmt_jahit_kirim_id: "cmt1", jahit_card_id: null }),
-    );
-  });
-});
-
 describe("fetchPendingCmtSetoran", () => {
   it("query cmt_jahit_kirim (status setor/selesai, gaji_cmt_id null) + cmt_setoran_full (gaji_cmt_id null)", async () => {
     const jahitChain = makeChain({ data: [{ id: "j1" }], error: null });
@@ -1323,95 +897,192 @@ describe("fetchPendingCmtSetoran", () => {
   });
 });
 
-describe("syncPendingCmtIntoGajian", () => {
-  it("insert gaji_cmt lalu tandai gaji_cmt_id di cmt_jahit_kirim DAN cmt_setoran_full dari group", async () => {
-    const insertChain = makeChain({ data: { id: "gc1" }, error: null });
-    insertChain.insert = vi.fn().mockReturnValue(insertChain);
-    insertChain.single = vi.fn().mockReturnValue(insertChain);
-    const jahitUpdateChain = makeChain({ error: null });
-    jahitUpdateChain.update = vi.fn().mockReturnValue(jahitUpdateChain);
-    jahitUpdateChain.in = vi.fn().mockReturnValue(jahitUpdateChain);
-    const fullUpdateChain = makeChain({ error: null });
-    fullUpdateChain.update = vi.fn().mockReturnValue(fullUpdateChain);
-    fullUpdateChain.in = vi.fn().mockReturnValue(fullUpdateChain);
-    supabase.from.mockImplementation((table) => {
-      if (table === "gaji_cmt") return insertChain;
-      if (table === "cmt_jahit_kirim") return jahitUpdateChain;
-      return fullUpdateChain;
+describe("gajian writes go through atomic RPCs", () => {
+  it("createGajianPeriode calls create_gajian_periode and returns the id", async () => {
+    supabase.rpc.mockResolvedValue({ data: "g1", error: null });
+    expect(await createGajianPeriode("2026-07-04")).toBe("g1");
+    expect(supabase.rpc).toHaveBeenCalledWith("create_gajian_periode", {
+      p_tanggal_sabtu: "2026-07-04",
     });
+  });
 
-    const group = {
-      namaVendor: "Vendor A",
-      hargaUpah: 5000,
-      jumlahKirim: 10,
-      jumlahTerima: 9,
-      totalUpah: 45000,
-      jahitIds: ["j1", "j2"],
-      fullIds: ["f1"],
-    };
-    const id = await syncPendingCmtIntoGajian({ gajianId: "g1", group });
-
-    expect(insertChain.insert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        gajian_id: "g1",
-        nama_vendor: "Vendor A",
-        jumlah_terima: 9,
-        total_upah: 45000,
-      }),
+  it("shows the server's own message for a raised exception", async () => {
+    supabase.rpc.mockResolvedValue({
+      data: null,
+      error: { code: "P0001", message: "Periode dengan tanggal Sabtu ini sudah ada." },
+    });
+    await expect(createGajianPeriode("2026-07-04")).rejects.toThrow(
+      "Periode dengan tanggal Sabtu ini sudah ada.",
     );
-    expect(jahitUpdateChain.update).toHaveBeenCalledWith({ gaji_cmt_id: "gc1" });
-    expect(jahitUpdateChain.in).toHaveBeenCalledWith("id", ["j1", "j2"]);
-    expect(fullUpdateChain.update).toHaveBeenCalledWith({ gaji_cmt_id: "gc1" });
-    expect(fullUpdateChain.in).toHaveBeenCalledWith("id", ["f1"]);
-    expect(id).toBe("gc1");
   });
 
-  it("group tanpa jahitIds/fullIds -> tidak query update tabel itu", async () => {
-    const insertChain = makeChain({ data: { id: "gc1" }, error: null });
-    insertChain.insert = vi.fn().mockReturnValue(insertChain);
-    insertChain.single = vi.fn().mockReturnValue(insertChain);
-    const updateSpy = vi.fn();
-    supabase.from.mockImplementation((table) => {
-      if (table === "gaji_cmt") return insertChain;
-      updateSpy(table);
-      return makeChain({ error: null });
-    });
-
-    await syncPendingCmtIntoGajian({
-      gajianId: "g1",
-      group: {
-        namaVendor: "V",
-        hargaUpah: 1,
-        jumlahKirim: 0,
-        jumlahTerima: 0,
-        totalUpah: 0,
-        jahitIds: [],
-        fullIds: [],
-      },
-    });
-
-    expect(updateSpy).not.toHaveBeenCalled();
+  it("passes other errors on unchanged", async () => {
+    const err = { code: "42501", message: "permission denied" };
+    supabase.rpc.mockResolvedValue({ data: null, error: err });
+    await expect(deleteGajianPeriode("g1")).rejects.toBe(err);
   });
 
-  it("throws kalau insert gaji_cmt gagal", async () => {
-    const insertChain = makeChain({ data: null, error: new Error("boom") });
-    insertChain.insert = vi.fn().mockReturnValue(insertChain);
-    insertChain.single = vi.fn().mockReturnValue(insertChain);
-    supabase.from.mockReturnValue(insertChain);
+  it("deleteGajianPeriode calls delete_gajian_periode", async () => {
+    supabase.rpc.mockResolvedValue({ data: null, error: null });
+    await deleteGajianPeriode("g1");
+    expect(supabase.rpc).toHaveBeenCalledWith("delete_gajian_periode", { p_gajian_id: "g1" });
+  });
 
-    await expect(
-      syncPendingCmtIntoGajian({
-        gajianId: "g1",
-        group: {
-          namaVendor: "V",
-          hargaUpah: 1,
-          jumlahKirim: 0,
-          jumlahTerima: 0,
-          totalUpah: 0,
-          jahitIds: [],
-          fullIds: [],
+  it("finalizeGajian sends the request with today's local date", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 6, 4, 3, 0, 0));
+    supabase.rpc.mockResolvedValue({ data: {}, error: null });
+    await finalizeGajian("g1", {
+      totals: { gaji: 100 },
+      pettycash: 5000,
+      tambahan: [{ label: "x", jumlah: 1 }],
+      kasbonDeductions: [{ kasbon_id: "kb1", jumlah: 10 }],
+      totalRequest: 105000,
+    });
+    vi.useRealTimers();
+    expect(supabase.rpc).toHaveBeenCalledWith("finalize_gajian", {
+      p_gajian_id: "g1",
+      p_pettycash: 5000,
+      p_tambahan: [{ label: "x", jumlah: 1 }],
+      p_kasbon_deductions: [{ kasbon_id: "kb1", jumlah: 10 }],
+      p_total_request: 105000,
+      p_tanggal: "2026-07-04",
+    });
+  });
+
+  it("finalizeGajian fills empty values", async () => {
+    supabase.rpc.mockResolvedValue({ data: {}, error: null });
+    await finalizeGajian("g1", {
+      totals: {},
+      pettycash: "",
+      tambahan: null,
+      kasbonDeductions: null,
+    });
+    const args = supabase.rpc.mock.calls[0][1];
+    expect(args.p_pettycash).toBe(0);
+    expect(args.p_tambahan).toEqual([]);
+    expect(args.p_kasbon_deductions).toEqual([]);
+    expect(args.p_total_request).toBe(0);
+  });
+
+  it("saveJahit calls save_gaji_jahit with the editing id", async () => {
+    supabase.rpc.mockResolvedValue({ data: "j1", error: null });
+    const payload = { gajian_id: "g1", kartu_items: [{ jahit_card_id: "c1" }] };
+    expect(await saveJahit({ payload, editingId: "j1" })).toBe("j1");
+    expect(supabase.rpc).toHaveBeenCalledWith("save_gaji_jahit", {
+      p_id: "j1",
+      p_payload: payload,
+    });
+  });
+
+  it("saveJahit sends null id for a new entry", async () => {
+    supabase.rpc.mockResolvedValue({ data: "j2", error: null });
+    await saveJahit({ payload: { gajian_id: "g1" } });
+    expect(supabase.rpc.mock.calls[0][1].p_id).toBeNull();
+  });
+
+  it("deleteJahit calls delete_gaji_jahit", async () => {
+    supabase.rpc.mockResolvedValue({ data: null, error: null });
+    await deleteJahit("j1");
+    expect(supabase.rpc).toHaveBeenCalledWith("delete_gaji_jahit", { p_id: "j1" });
+  });
+
+  it("applyFinishingStockIntake sends only rows with stock to add", async () => {
+    supabase.rpc.mockResolvedValue({ data: 1, error: null });
+    await applyFinishingStockIntake({
+      gajianFinishingId: "f1",
+      rows: [
+        {
+          kode: "D-01",
+          size: "M",
+          warna: "_",
+          qtyKartu: "5",
+          stokSaatIni: 1,
+          terjualSaatIni: 0,
+          qtyDitambahkan: 5,
+          cardId: "c1",
         },
-      }),
-    ).rejects.toThrow("boom");
+        {
+          kode: "D-02",
+          size: "M",
+          warna: "_",
+          qtyKartu: 3,
+          stokSaatIni: 0,
+          terjualSaatIni: 0,
+          qtyDitambahkan: 0,
+        },
+      ],
+    });
+    expect(supabase.rpc).toHaveBeenCalledWith("apply_finishing_stock_intake", {
+      p_gajian_finishing_id: "f1",
+      p_rows: [
+        {
+          kode: "D-01",
+          size: "M",
+          warna: "_",
+          qtyKartu: 5,
+          stokSaatIni: 1,
+          terjualSaatIni: 0,
+          qtyDitambahkan: 5,
+          cardId: "c1",
+        },
+      ],
+    });
+  });
+
+  it("applyFinishingStockIntake skips the call when nothing is added", async () => {
+    await applyFinishingStockIntake({ rows: null });
+    await applyFinishingStockIntake({
+      rows: [
+        {
+          kode: "D",
+          size: "M",
+          warna: "_",
+          qtyKartu: "",
+          stokSaatIni: 0,
+          terjualSaatIni: 0,
+          qtyDitambahkan: 0,
+        },
+      ],
+    });
+    expect(supabase.rpc).not.toHaveBeenCalled();
+  });
+
+  it("applyFinishingStockIntake sends null finishing id and 0 for an empty qtyKartu", async () => {
+    supabase.rpc.mockResolvedValue({ data: 1, error: null });
+    await applyFinishingStockIntake({
+      rows: [
+        {
+          kode: "D",
+          size: "M",
+          warna: "_",
+          qtyKartu: "",
+          stokSaatIni: 0,
+          terjualSaatIni: 0,
+          qtyDitambahkan: 2,
+        },
+      ],
+    });
+    const args = supabase.rpc.mock.calls[0][1];
+    expect(args.p_gajian_finishing_id).toBeNull();
+    expect(args.p_rows[0].qtyKartu).toBe(0);
+  });
+
+  it("syncPendingCmtIntoGajian calls sync_pending_cmt_into_gajian with the group", async () => {
+    supabase.rpc.mockResolvedValue({ data: "cmt1", error: null });
+    const group = {
+      namaVendor: "CMT A",
+      hargaUpah: 10000,
+      jahitIds: ["j1"],
+      fullIds: [],
+      jumlahKirim: 10,
+      jumlahTerima: 10,
+      totalUpah: 100000,
+    };
+    expect(await syncPendingCmtIntoGajian({ gajianId: "g1", group })).toBe("cmt1");
+    expect(supabase.rpc).toHaveBeenCalledWith("sync_pending_cmt_into_gajian", {
+      p_gajian_id: "g1",
+      p_group: group,
+    });
   });
 });
