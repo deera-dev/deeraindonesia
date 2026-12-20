@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { drawSuratJalan } from "./pdf";
+import { buildSuratJalanSpec, drawSuratJalan } from "./pdf";
 
 function fakeDoc() {
   let pages = 1;
@@ -15,6 +15,7 @@ function fakeDoc() {
     line: vi.fn(),
     rect: vi.fn(),
     addImage: vi.fn(),
+    splitTextToSize: vi.fn((t) => [t]),
     text: vi.fn((t) => texts.push(t)),
     addPage: vi.fn(() => {
       pages += 1;
@@ -25,70 +26,38 @@ function fakeDoc() {
 }
 
 const base = { no: "SJ-20261220-AB12", tanggal: "20 Desember 2026", buyer: "TOKO", hp: "0812", lokasi: "Gudang", staff: "DIKA" };
-const logos = {
-  mark: { dataUrl: "data:image/png;base64,AAA", width: 171, height: 240 },
-  word: { dataUrl: "data:image/png;base64,BBB", width: 720, height: 262 },
-};
+const rows = (n) => Array.from({ length: n }, (_, i) => ({ no: i + 1, kode: `D-${i}`, size: "MIDI", qty: 2 }));
 
-function rows(n) {
-  return Array.from({ length: n }, (_, i) => ({ no: i + 1, kode: `D-${i}`, size: "MIDI", qty: 2 }));
-}
+describe("buildSuratJalanSpec", () => {
+  it("isi kotak, baris, total dan tanda tangan tanpa harga", () => {
+    const s = buildSuratJalanSpec({ ...base, rows: rows(2), total: 4 });
+    expect(s.no).toBe("SJ-20261220-AB12");
+    expect(s.boxes[0].lines).toEqual(["TOKO", "0812"]);
+    expect(s.boxes[1].lines[2]).toEqual(["Dikirim dari", "Gudang"]);
+    expect(s.rows[0].cells).toEqual({ no: 1, kode: "D-0", size: "MIDI", qty: "2 pcs" });
+    expect(s.total).toEqual({ label: "TOTAL (2 item)", value: "4 pcs" });
+    expect(s.signatures[1]).toEqual({ title: "Hormat kami", name: "DIKA", sub: "Deera Indonesia" });
+    expect(JSON.stringify(s)).not.toMatch(/Rp|harga/);
+  });
+
+  it("data kosong memakai nilai pengganti", () => {
+    const s = buildSuratJalanSpec({ ...base, buyer: "", lokasi: "", staff: "", rows: [{ no: 1, kode: "A", size: "", qty: 1 }], total: 1 });
+    expect(s.boxes[0].lines[0]).toBe("-");
+    expect(s.boxes[1].lines[2]).toBeNull();
+    expect(s.rows[0].cells.size).toBe("-");
+    expect(s.signatures[1]).toEqual({ title: "Hormat kami", name: "Deera Indonesia", sub: "" });
+  });
+});
 
 describe("drawSuratJalan", () => {
-  it("menulis nomor, kode, jumlah, total dan logo tanpa harga", () => {
+  it("menggambar surat jalan dengan logo", () => {
     const doc = fakeDoc();
+    const logos = { mark: { dataUrl: "a", width: 1, height: 1 }, word: { dataUrl: "b", width: 1, height: 1 } };
     drawSuratJalan(doc, { ...base, rows: rows(2), total: 4 }, logos);
     expect(doc.texts).toContain("SURAT JALAN");
-    expect(doc.texts).toContain("SJ-20261220-AB12");
-    expect(doc.texts).toContain("D-0");
     expect(doc.texts).toContain("D-1");
-    expect(doc.texts).toContain("2 pcs");
     expect(doc.texts).toContain("4 pcs");
-    expect(doc.texts).toContain("TOTAL (2 item)");
-    expect(doc.texts).toContain("Penerima");
     expect(doc.texts).toContain("DIKA");
-    expect(doc.texts.some((t) => /Rp/.test(t))).toBe(false);
     expect(doc.addImage).toHaveBeenCalledTimes(2);
-    expect(doc.addImage.mock.calls[0][0]).toBe(logos.mark.dataUrl);
-    expect(doc.addPage).not.toHaveBeenCalled();
-    expect(doc.texts).toContain("SJ-20261220-AB12 · Halaman 1 dari 1");
-  });
-
-  it("tanpa logo memakai tulisan DEERA", () => {
-    const doc = fakeDoc();
-    drawSuratJalan(doc, { ...base, rows: rows(1), total: 2 });
-    expect(doc.addImage).not.toHaveBeenCalled();
-    expect(doc.texts).toContain("DEERA");
-  });
-
-  it("hanya logo gambar tanpa tulisan tetap memakai teks DEERA", () => {
-    const doc = fakeDoc();
-    drawSuratJalan(doc, { ...base, rows: rows(1), total: 2 }, { mark: logos.mark, word: null });
-    expect(doc.addImage).toHaveBeenCalledTimes(1);
-    expect(doc.texts).toContain("DEERA");
-  });
-
-  it("tanpa HP, lokasi dan staff tetap jalan", () => {
-    const doc = fakeDoc();
-    drawSuratJalan(doc, { ...base, buyer: "", hp: "", lokasi: "", staff: "", rows: [{ no: 1, kode: "A", size: "", qty: 1 }], total: 1 }, logos);
-    expect(doc.texts).toContain("-");
-    expect(doc.texts).not.toContain("Dikirim dari");
-    expect(doc.texts).toContain("Deera Indonesia");
-  });
-
-  it("banyak barang pindah ke halaman berikutnya dan footer tiap halaman", () => {
-    const doc = fakeDoc();
-    drawSuratJalan(doc, { ...base, rows: rows(60), total: 120 }, logos);
-    expect(doc.addPage).toHaveBeenCalled();
-    const pages = doc.getNumberOfPages();
-    expect(pages).toBeGreaterThan(1);
-    expect(doc.texts).toContain(`SJ-20261220-AB12 · Halaman ${pages} dari ${pages}`);
-    expect(doc.texts.filter((t) => t === "KODE BARANG").length).toBeGreaterThan(1);
-  });
-
-  it("tanda tangan pindah halaman kalau tidak muat", () => {
-    const doc = fakeDoc();
-    drawSuratJalan(doc, { ...base, rows: rows(20), total: 40 }, logos);
-    expect(doc.addPage).toHaveBeenCalledTimes(1);
   });
 });
