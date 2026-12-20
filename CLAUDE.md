@@ -866,6 +866,15 @@ warna" saat terjual.
   warna `_`, jadi edit/hapus transaksi otomatis benar. Mode gabungan 3 lokasi &
   EditSaleModal belum memakai stok efektif.
 
+**Benarkan Stok Massal** (`apps/admin/src/features/benarkan-stok/`, route `/stok-opname/benarkan-stok`,
+link di header Stok Opname): versi semua produk dari tombol "Benarkan Stok ke N" di detail produk.
+Rumus sama (stok seharusnya = Produksi − (Terjual + Dikirim), per ukuran) dan rencana potong sama
+(`planKoreksiStok`: Gudang dulu, baris paling lama di-update duluan). Ukuran yang Terjual + Dikirim
+sudah melebihi Produksi hanya ditampilkan sbg "perlu dicek manual". Saat simpan, stok tiap ukuran
+dicek ulang; kalau berubah sejak dibuka, ukuran itu dilewati. Disimpan lewat `applyKoreksiStok`
+(riwayat `koreksi-stok`, snapshot `sumber: "benarkan-stok-massal"`). Terjual/Dikirim diambil per kode
+lewat RPC yang sama dgn detail produk (paralel 6), tanpa RPC/migrasi baru.
+
 ---
 
 ## 10. File-File Kritis

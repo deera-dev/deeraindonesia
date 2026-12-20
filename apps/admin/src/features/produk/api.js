@@ -363,7 +363,7 @@ export async function fetchStokWarnaRows(kode, size) {
 // seharusnya" di ProductDetailModal (admin: Produksi/Terjual/Dikirim
 // pasti, Stok dari Stok Opname tidak pasti, jadi stok yang dianggap
 // salah dikurangi langsung ke angka yang seharusnya).
-export async function applyKoreksiStok({ kode, size, rows, changes, productMeta }) {
+export async function applyKoreksiStok({ kode, size, rows, changes, productMeta, sumber }) {
   if (!changes?.length) return;
   const now = new Date().toISOString();
   const toByWarna = {};
@@ -391,7 +391,11 @@ export async function applyKoreksiStok({ kode, size, rows, changes, productMeta 
     category: "stok",
     kode,
     nama: productMeta?.nama ?? kode,
-    snapshot: { size, changes: changes.map(({ warna, location, to }) => ({ warna, location, to })) },
+    snapshot: {
+      size,
+      changes: changes.map(({ warna, location, to }) => ({ warna, location, to })),
+      ...(sumber ? { sumber } : {}),
+    },
     before: { size, changes: changes.map(({ warna, location, from }) => ({ warna, location, from })) },
   });
 }

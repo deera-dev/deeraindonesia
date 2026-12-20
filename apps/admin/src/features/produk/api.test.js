@@ -245,6 +245,22 @@ describe("applyKoreksiStok", () => {
     expect(logHistoryMock).not.toHaveBeenCalled();
   });
 
+  it("sumber diisi -> ikut tercatat di snapshot riwayat", async () => {
+    setupFromMock({ stok_warna: makeBuilder({ data: null, error: null }) });
+    await applyKoreksiStok({
+      kode: "D-02-SFN",
+      size: "Gamis",
+      rows: [],
+      changes: [{ warna: "_", location: "cideng", from: 3, to: 1 }],
+      sumber: "benarkan-stok-massal",
+    });
+    expect(logHistoryMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        snapshot: { size: "Gamis", changes: [{ warna: "_", location: "cideng", to: 1 }], sumber: "benarkan-stok-massal" },
+      }),
+    );
+  });
+
   it("nama productMeta kosong -> fallback ke kode", async () => {
     setupFromMock({ stok_warna: makeBuilder({ data: null, error: null }) });
     await applyKoreksiStok({

@@ -7,6 +7,7 @@ import { NotifikasiPage } from "./features/notifikasi";
 import { TrafikKatalogPage } from "./features/trafik-katalog";
 import { TransferPage } from "./features/transfer";
 import { StokOpnamePage } from "./features/stok-opname";
+import { BenarkanStokPage } from "./features/benarkan-stok";
 import { BukuPotonganPage } from "./features/buku-potongan";
 import { ProduksiBahanPage } from "./features/produksi-bahan";
 import { ProduksiRecordPage } from "./features/produksi-record";
@@ -71,6 +72,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <StokOpnamePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/stok-opname/benarkan-stok"
+          element={
+            <ProtectedRoute>
+              <BenarkanStokPage />
             </ProtectedRoute>
           }
         />
