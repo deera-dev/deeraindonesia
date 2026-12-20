@@ -874,6 +874,10 @@ sudah melebihi Produksi hanya ditampilkan sbg "perlu dicek manual". Saat simpan,
 dicek ulang; kalau berubah sejak dibuka, ukuran itu dilewati. Disimpan lewat `applyKoreksiStok`
 (riwayat `koreksi-stok`, snapshot `sumber: "benarkan-stok-massal"`). Terjual/Dikirim diambil per kode
 lewat RPC yang sama dgn detail produk (paralel 6), tanpa RPC/migrasi baru.
+Pilihan "Potong stok dari": **Gudang saja** (default; `planKoreksiStok(rows, deficit, { hanyaGudang: true })`,
+stok pasar tidak disentuh, sisa jadi `sisaKurang` utk dicek manual) atau **Gudang, lalu pasar**. Tiap
+ukuran langsung menampilkan diambil dari lokasi & warna mana (`ringkasAmbil`, mis. "Gudang −3: HITAM 2, PUTIH 1"),
+di daftar maupun di layar "Periksa sebelum simpan".
 
 ---
 

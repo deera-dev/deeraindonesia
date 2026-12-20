@@ -5,6 +5,7 @@ import {
   kodeDenganProduksi,
   buildBenarkanStokList,
   ringkasPilihan,
+  ringkasAmbil,
   fmtTanggalPendek,
   mapLimit,
 } from "./utils";
@@ -113,6 +114,53 @@ describe("buildBenarkanStokList", () => {
       dikirimByKode: {},
     });
     expect(list).toEqual([]);
+  });
+});
+
+describe("buildBenarkanStokList hanyaGudang", () => {
+  const data = {
+    products: [{ kode: "K", nama: "K", variants: [{ size: "Midi" }] }, { kode: "G0", nama: "G0", variants: [{ size: "Midi" }] }],
+    stokRows: [
+      { kode: "K", size: "Midi", warna: "HITAM", gudang: 2, cideng: 6, tegalgubug: 0, ngorder: 0, updated_at: "2026-10-01" },
+      { kode: "G0", size: "Midi", warna: "HITAM", gudang: 0, cideng: 5, tegalgubug: 0, ngorder: 0, updated_at: "2026-10-01" },
+    ],
+    producedByKode: { K: { Midi: 10 }, G0: { Midi: 10 } },
+    salesByKode: { K: { Midi: { total: 5 } }, G0: { Midi: { total: 7 } } },
+    dikirimByKode: {},
+  };
+
+  it("default: gudang dulu lalu pasar, info ambil per lokasi", () => {
+    const k = buildBenarkanStokList(data).perluDibenarkan.find((it) => it.kode === "K");
+    expect(k).toMatchObject({ deficit: 3, sisaKurang: 0, hanyaGudang: false });
+    expect(k.ambil).toEqual([
+      { loc: "gudang", total: 2, warna: [{ warna: "HITAM", jumlah: 2 }] },
+      { loc: "cideng", total: 1, warna: [{ warna: "HITAM", jumlah: 1 }] },
+    ]);
+  });
+
+  it("hanyaGudang: pasar tidak dipotong, sisa jadi sisaKurang; gudang kosong -> tidak ada perubahan", () => {
+    const { perluDibenarkan } = buildBenarkanStokList(data, { hanyaGudang: true });
+    const k = perluDibenarkan.find((it) => it.kode === "K");
+    expect(k).toMatchObject({ deficit: 3, sisaKurang: 1, hasilAkhir: 6, hanyaGudang: true });
+    expect(k.ambil).toEqual([{ loc: "gudang", total: 2, warna: [{ warna: "HITAM", jumlah: 2 }] }]);
+    const g0 = perluDibenarkan.find((it) => it.kode === "G0");
+    expect(g0).toMatchObject({ changes: [], sisaKurang: 2, ambil: [] });
+  });
+});
+
+describe("ringkasAmbil", () => {
+  it("kelompokkan per lokasi (urutan Gudang, Cideng, Tegalgubug, Ngorder) dengan rincian warna", () => {
+    expect(
+      ringkasAmbil([
+        { warna: "MERAH", location: "cideng", from: 5, to: 2 },
+        { warna: "HITAM", location: "gudang", from: 3, to: 1 },
+        { warna: "_", location: "gudang", from: 1, to: 0 },
+      ]),
+    ).toEqual([
+      { loc: "gudang", total: 3, warna: [{ warna: "HITAM", jumlah: 2 }, { warna: "tanpa warna", jumlah: 1 }] },
+      { loc: "cideng", total: 3, warna: [{ warna: "MERAH", jumlah: 3 }] },
+    ]);
+    expect(ringkasAmbil(undefined)).toEqual([]);
   });
 });
 

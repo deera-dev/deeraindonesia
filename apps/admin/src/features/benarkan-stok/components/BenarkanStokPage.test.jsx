@@ -11,8 +11,12 @@ vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: toastMock }));
 
 const listState = {};
 const applyMock = vi.fn();
+const listArgs = vi.fn();
 vi.mock("../hooks", () => ({
-  useBenarkanStokList: () => listState,
+  useBenarkanStokList: (args) => {
+    listArgs(args);
+    return listState;
+  },
   useApplyBenarkanStokMassal: () => ({ apply: applyMock, applying: false }),
 }));
 
@@ -79,6 +83,16 @@ describe("BenarkanStokPage", () => {
     fireEvent.click(screen.getByText("Benarkan 1 Ukuran"));
     await waitFor(() => expect(screen.getByText("Hasil Benarkan Stok")).toBeInTheDocument());
     expect(applyMock.mock.calls[0][0].map((it) => it.id)).toEqual(["B|Midi"]);
+    expect(applyMock.mock.calls[0][2]).toEqual({ hanyaGudang: true });
+  });
+
+  it("pilihan potong: default Gudang saja, bisa diganti ke Gudang lalu pasar", () => {
+    renderPage();
+    expect(screen.getByRole("button", { name: "Gudang saja" })).toHaveAttribute("aria-pressed", "true");
+    expect(listArgs).toHaveBeenLastCalledWith({ hanyaGudang: true });
+    fireEvent.click(screen.getByRole("button", { name: "Gudang, lalu pasar" }));
+    expect(screen.getByRole("button", { name: "Gudang, lalu pasar" })).toHaveAttribute("aria-pressed", "true");
+    expect(listArgs).toHaveBeenLastCalledWith({ hanyaGudang: false });
   });
 
   it("error memuat -> pesan + coba lagi", () => {

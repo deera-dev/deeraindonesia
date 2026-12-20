@@ -93,6 +93,15 @@ describe("applyBenarkanStokMassal", () => {
     expect(onProgress).toHaveBeenCalledWith(1, 1);
   });
 
+  it("hanyaGudang: hanya potong gudang, sisa tidak diambil dari pasar", async () => {
+    fetchStokWarnaRows.mockResolvedValue([{ warna: "HITAM", gudang: 2, cideng: 8, tegalgubug: 0, ngorder: 0, updated_at: "2026-10-01" }]);
+    const hasil = await applyBenarkanStokMassal([ITEM], undefined, { hanyaGudang: true });
+    expect(applyKoreksiStok).toHaveBeenCalledWith(
+      expect.objectContaining({ changes: [{ warna: "HITAM", location: "gudang", from: 2, to: 0 }] }),
+    );
+    expect(hasil[0]).toMatchObject({ status: "berhasil", dari: 10, ke: 8 });
+  });
+
   it("stok sudah berubah sejak dicek -> dilewati, tidak disimpan", async () => {
     fetchStokWarnaRows.mockResolvedValue([{ ...ROWS[0], gudang: 8 }]);
     const hasil = await applyBenarkanStokMassal([ITEM]);

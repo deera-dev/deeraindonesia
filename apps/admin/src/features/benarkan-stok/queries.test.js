@@ -46,10 +46,10 @@ describe("useApplyBenarkanStokMassalMutation", () => {
     const onProgress = vi.fn();
 
     await act(async () => {
-      await result.current.mutateAsync({ items: [{ id: "A|Midi" }], onProgress });
+      await result.current.mutateAsync({ items: [{ id: "A|Midi" }], onProgress, hanyaGudang: true });
     });
 
-    expect(applyBenarkanStokMassal).toHaveBeenCalledWith([{ id: "A|Midi" }], onProgress);
+    expect(applyBenarkanStokMassal).toHaveBeenCalledWith([{ id: "A|Midi" }], onProgress, { hanyaGudang: true });
     expect(invalidateProductsMock).toHaveBeenCalled();
     expect(spy).toHaveBeenCalledWith({ queryKey: benarkanStokKeys.all });
     expect(spy).toHaveBeenCalledWith({ queryKey: ["produk"] });
