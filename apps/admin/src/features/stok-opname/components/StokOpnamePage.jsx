@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { Link } from "react-router-dom";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
@@ -202,6 +203,9 @@ export default function StokOpnamePage() {
         <div className="flex items-center justify-between gap-3 px-4 py-2.5 md:px-8">
           <h1 className="font-headline text-skin-accent-text text-base leading-none flex-shrink-0">Stok Opname</h1>
           <div className="flex items-center gap-2.5 flex-shrink-0 flex-wrap justify-end">
+            <Link to="/stok-opname/benarkan-stok" className="text-[11px] underline text-skin-text3 whitespace-nowrap">
+              Benarkan Stok Massal
+            </Link>
             <button
               onClick={() => setShowPindahStok(true)}
               className="text-[11px] underline text-skin-text3 whitespace-nowrap"

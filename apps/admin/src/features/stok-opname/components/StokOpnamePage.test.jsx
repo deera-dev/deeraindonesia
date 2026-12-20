@@ -68,6 +68,11 @@ beforeEach(() => {
 });
 
 describe("StokOpnamePage (hitung per produk)", () => {
+  it("punya link ke halaman Benarkan Stok Massal", () => {
+    renderPage();
+    expect(screen.getByRole("link", { name: "Benarkan Stok Massal" })).toHaveAttribute("href", "/stok-opname/benarkan-stok");
+  });
+
   it("tanpa lokasi: minta pilih lokasi dan tidak menampilkan daftar produk", () => {
     renderPage();
     expect(screen.getByText(/Pilih lokasi di atas dulu/)).toBeInTheDocument();

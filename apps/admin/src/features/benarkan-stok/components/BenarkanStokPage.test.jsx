@@ -1,0 +1,98 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+
+vi.mock("../../../shared/components/AdminBottomNav", () => ({ default: () => null }));
+vi.mock("../../../shared/components/AdminSidebar", () => ({ default: () => null }));
+vi.mock("@deera/shared/components/BackToTop", () => ({ default: () => null }));
+vi.mock("@deera/shared/hooks/useBackButtonClose", () => ({ useBackButtonClose: () => {} }));
+const toastMock = { success: vi.fn(), error: vi.fn() };
+vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: toastMock }));
+
+const listState = {};
+const applyMock = vi.fn();
+vi.mock("../hooks", () => ({
+  useBenarkanStokList: () => listState,
+  useApplyBenarkanStokMassal: () => ({ apply: applyMock, applying: false }),
+}));
+
+const { default: BenarkanStokPage } = await import("./BenarkanStokPage");
+
+function item(kode, deficit, extra = {}) {
+  return {
+    id: `${kode}|Midi`, kode, nama: kode, size: "Midi", multiSize: false, image: null,
+    stok: 10, terjual: 2, dikirim: 0, produksi: 12 - deficit, sudahLaku: 2, target: 10 - deficit,
+    deficit, sisaKurang: 0, hasilAkhir: 10 - deficit, adaBelumDibagi: false,
+    changes: [{ warna: "HITAM", location: "gudang", from: 10, to: 10 - deficit }], warna: [],
+    ...extra,
+  };
+}
+
+const renderPage = () => render(<MemoryRouter><BenarkanStokPage /></MemoryRouter>);
+
+beforeEach(() => {
+  applyMock.mockReset();
+  toastMock.error.mockReset();
+  Object.assign(listState, {
+    perluDibenarkan: [item("A", 4), item("B", 2)],
+    perluDicek: [item("C", 0, { target: -1, changes: [] })],
+    loading: false,
+    refreshing: false,
+    error: null,
+    reload: vi.fn(),
+  });
+});
+
+describe("BenarkanStokPage", () => {
+  it("loading -> pesan menghitung", () => {
+    listState.loading = true;
+    renderPage();
+    expect(screen.getByText(/Menghitung stok seharusnya/)).toBeInTheDocument();
+  });
+
+  it("semua yang bisa dibenarkan terpilih dari awal, ringkasan di bawah", () => {
+    renderPage();
+    expect(screen.getByText("Perlu dibenarkan (2)")).toBeInTheDocument();
+    expect(screen.getByText("Perlu dicek manual (1)")).toBeInTheDocument();
+    expect(screen.getByText("2 ukuran dari 2 produk · kurang 6 pcs")).toBeInTheDocument();
+  });
+
+  it("batal pilih satu produk mengubah ringkasan; Pilih semua / Kosongkan", () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Pilih B" }));
+    expect(screen.getByText("1 ukuran dari 1 produk · kurang 4 pcs")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Pilih semua"));
+    expect(screen.getByText("2 ukuran dari 2 produk · kurang 6 pcs")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Kosongkan pilihan"));
+    expect(screen.getByText("Benarkan Terpilih")).toBeDisabled();
+  });
+
+  it("Benarkan Terpilih -> modal periksa -> simpan memanggil apply dgn yang terpilih, lalu tampil hasil", async () => {
+    applyMock.mockImplementation(async (items, onProgress) => {
+      onProgress(items.length, items.length);
+      return items.map((it) => ({ id: it.id, kode: it.kode, size: it.size, status: "berhasil", dari: it.stok, ke: it.target }));
+    });
+    renderPage();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Pilih A" }));
+    fireEvent.click(screen.getByText("Benarkan Terpilih"));
+    expect(screen.getByText("Periksa Sebelum Simpan")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Benarkan 1 Ukuran"));
+    await waitFor(() => expect(screen.getByText("Hasil Benarkan Stok")).toBeInTheDocument());
+    expect(applyMock.mock.calls[0][0].map((it) => it.id)).toEqual(["B|Midi"]);
+  });
+
+  it("error memuat -> pesan + coba lagi", () => {
+    listState.error = new Error("boom");
+    renderPage();
+    expect(screen.getByText("Gagal memuat data: boom")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Coba lagi"));
+    expect(listState.reload).toHaveBeenCalled();
+  });
+
+  it("tidak ada yang perlu dibenarkan -> pesan semua sudah sesuai", () => {
+    Object.assign(listState, { perluDibenarkan: [], perluDicek: [] });
+    renderPage();
+    expect(screen.getByText(/Semua stok sudah sesuai/)).toBeInTheDocument();
+    expect(screen.queryByText("Benarkan Terpilih")).toBeNull();
+  });
+});
