@@ -310,6 +310,24 @@ describe("StrukContent — Total Pcs (cek fisik barang vs struk)", () => {
   });
 });
 
+describe("StrukContent — transaksi yang sudah diretur", () => {
+  it("menampilkan jumlah pcs retur dan catatan total sudah dipotong", () => {
+    render(
+      <StrukContent
+        sale={{ ...saleMock, total: 50000, retur_info: { count: 1, pcs: 1, total: 49000 } }}
+      />,
+    );
+    expect(screen.getByText("SUDAH RETUR: 1")).toBeInTheDocument();
+    expect(screen.getByText("Total sudah dipotong retur Rp 49000")).toBeInTheDocument();
+  });
+
+  it("tanpa retur_info tidak ada catatan retur", () => {
+    render(<StrukContent sale={saleMock} />);
+    expect(screen.queryByText(/SUDAH RETUR/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/sudah dipotong retur/)).not.toBeInTheDocument();
+  });
+});
+
 describe("StrukContent — Keep (belum dibayar)", () => {
   it("TIDAK ada cap BELUM LUNAS di struk walau sale.belum_lunas (flag hanya utk aplikasi)", () => {
     render(<StrukContent sale={{ ...saleMock, belum_lunas: true }} />);

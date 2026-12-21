@@ -34,6 +34,22 @@ const sale = {
 };
 
 describe("SaleCard", () => {
+  it("menampilkan isi setelah retur dari prop view, tapi Edit tetap memakai transaksi asli", () => {
+    const onEdit = vi.fn();
+    const view = {
+      ...sale,
+      items: [{ kode: "D-02", size: "Gamis", harga: 50000, hpp: 30000, qty: 1, warna: null }],
+      total: 50000,
+      retur_info: { count: 1, pcs: 1, total: 50000 },
+    };
+    render(<SaleCard sale={sale} view={view} onDetail={vi.fn()} onStruk={vi.fn()} onRetur={vi.fn()} onDelete={vi.fn()} onEdit={onEdit} />);
+    expect(screen.getByText(/D-02/)).toBeInTheDocument();
+    expect(screen.queryByText(/D-01/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Sudah diretur 1 pcs/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Edit"));
+    expect(onEdit).toHaveBeenCalledWith(sale);
+  });
+
   it("tombol Surat Jalan memanggil onSuratJalan", () => {
     const onSuratJalan = vi.fn();
     render(<SaleCard sale={sale} onDetail={vi.fn()} onStruk={vi.fn()} onRetur={vi.fn()} onDelete={vi.fn()} onEdit={vi.fn()} onSuratJalan={onSuratJalan} />);

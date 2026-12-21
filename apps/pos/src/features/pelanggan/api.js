@@ -2,25 +2,40 @@ import { supabase } from "@deera/shared/lib/supabase";
 import { db } from "../../lib/db";
 import { logActivity } from "../riwayat/api";
 
-export async function fetchSalesByPelanggan(pelangganId) {
+const SALE_COLUMNS =
+  "id, date, created_at, type, location, items, discount, total, buyer_name, buyer_hp, pelanggan_id, client_ref, created_by_name, stok_adjustments";
+
+function byNewest(a, b) {
+  if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+  return (a.created_at ?? "") < (b.created_at ?? "") ? 1 : -1;
+}
+
+export async function fetchSalesByPelanggan(pelangganId, nama) {
   const { data, error } = await supabase
     .from("sales")
-    .select(
-      "id, date, created_at, type, location, items, discount, total, buyer_name, buyer_hp, created_by_name, stok_adjustments",
-    )
+    .select(SALE_COLUMNS)
     .eq("pelanggan_id", pelangganId)
     .order("date", { ascending: false })
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return data ?? [];
+  const rows = data ?? [];
+  if (!nama?.trim()) return rows;
+
+  const { data: returs, error: returErr } = await supabase
+    .from("sales")
+    .select(SALE_COLUMNS)
+    .eq("type", "retur")
+    .is("pelanggan_id", null)
+    .ilike("buyer_name", nama.trim());
+  if (returErr) throw returErr;
+  if (!returs?.length) return rows;
+  return [...rows, ...returs].sort(byNewest);
 }
 
 export async function fetchSalesByBuyerName(buyerName) {
   const { data, error } = await supabase
     .from("sales")
-    .select(
-      "id, date, created_at, type, location, items, discount, total, buyer_name, buyer_hp, created_by_name, stok_adjustments",
-    )
+    .select(SALE_COLUMNS)
     .ilike("buyer_name", buyerName)
     .order("date", { ascending: false })
     .order("created_at", { ascending: false });

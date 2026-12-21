@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useSalesByPelanggan, useSalesByBuyerName } from "../hooks";
 import { fmtDate, groupSaleItems } from "../utils";
+import { buildReturView } from "../../../shared/lib/returUtils";
 import { useCreateRetur } from "../../penjualan";
 import { ReturModal } from "../../laporan";
 import Struk from "../../../shared/components/Struk";
@@ -12,10 +13,14 @@ import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 export default function PelangganRiwayatModal({ pelanggan, onClose }) {
   useBackButtonClose(true, onClose);
   const isRegistered = !!pelanggan?.id;
-  const byId = useSalesByPelanggan(isRegistered ? pelanggan.id : null);
+  const byId = useSalesByPelanggan(
+    isRegistered ? pelanggan.id : null,
+    isRegistered ? pelanggan?.nama : null,
+  );
   const byName = useSalesByBuyerName(!isRegistered ? pelanggan?.nama : null);
   const { sales, loading, error, reload } = isRegistered ? byId : byName;
   const createRetur = useCreateRetur();
+  const returView = useMemo(() => buildReturView(sales), [sales]);
 
   const [strukSale, setStrukSale] = useState(null);
   const [returSale, setReturSale] = useState(null);
@@ -92,9 +97,11 @@ export default function PelangganRiwayatModal({ pelanggan, onClose }) {
 
           {!loading &&
             !error &&
-            sales.map((s) => {
+            sales.map((raw) => {
+              const s = returView.viewOf(raw);
               const rows = groupSaleItems(s.items);
               const isRetur = s.type === "retur";
+              const origin = isRetur ? returView.originOf(raw) : null;
               return (
                 <details
                   key={s.id}
@@ -147,6 +154,17 @@ export default function PelangganRiwayatModal({ pelanggan, onClose }) {
                         </div>
                       </div>
                     ))}
+                    {s.retur_info && (
+                      <p className="text-xs text-orange-600 text-right">
+                        Sudah diretur {s.retur_info.pcs} pcs &middot; Rp{" "}
+                        {formatHarga(s.retur_info.total)} (sudah dipotong dari total)
+                      </p>
+                    )}
+                    {origin && (
+                      <p className="text-xs text-orange-600">
+                        Retur dari transaksi {fmtDate(origin.date)}
+                      </p>
+                    )}
                     {s.discount > 0 && (
                       <p className="text-xs text-skin-text4 text-right">
                         Diskon Rp {formatHarga(s.discount)}

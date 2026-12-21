@@ -2,10 +2,11 @@ import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { effectiveQty, itemProfit, formatTime, formatSaleLocationBreakdown } from "../../../shared/lib/salesUtils";
 
-export default function SaleCard({ sale, onDetail, onBuyerClick, onStruk, onRetur, onDelete, onEdit, onFotoCantik, onSuratJalan }) {
+export default function SaleCard({ sale, view, onDetail, onBuyerClick, onStruk, onRetur, onDelete, onEdit, onFotoCantik, onSuratJalan }) {
   const isRetur = sale.type === "retur";
+  const shown = view ?? sale;
   const locLabel = LOCATION_LABELS[sale.location] ?? sale.location ?? "—";
-  const profit = (sale.items ?? []).reduce((s, item) => s + itemProfit(item), 0);
+  const profit = (shown.items ?? []).reduce((s, item) => s + itemProfit(item), 0);
   const locBreakdown = formatSaleLocationBreakdown(sale);
 
   const accentColor = isRetur
@@ -79,7 +80,7 @@ export default function SaleCard({ sale, onDetail, onBuyerClick, onStruk, onRetu
             <p
               className={`font-numeric text-xl leading-tight ${isRetur ? "text-orange-500" : "text-skin-accent-text"}`}
             >
-              Rp {formatHarga(sale.total)}
+              Rp {formatHarga(shown.total)}
             </p>
             {!isRetur && profit > 0 && (
               <p className="text-xs text-green-600 mt-0.5">+{formatHarga(profit)}</p>
@@ -88,7 +89,7 @@ export default function SaleCard({ sale, onDetail, onBuyerClick, onStruk, onRetu
         </div>
 
         <div className="border-t border-skin-bdr-lt px-4 py-2.5 space-y-1.5">
-          {(sale.items ?? []).map((item, idx) => {
+          {(shown.items ?? []).map((item, idx) => {
             const qty = effectiveQty(item);
             return (
               <div key={idx}>
@@ -109,6 +110,12 @@ export default function SaleCard({ sale, onDetail, onBuyerClick, onStruk, onRetu
               </div>
             );
           })}
+          {shown.retur_info && (
+            <p className="text-xs text-orange-600 pt-0.5">
+              Sudah diretur {shown.retur_info.pcs} pcs · Rp {formatHarga(shown.retur_info.total)}
+              {" "}(sudah dipotong dari total)
+            </p>
+          )}
         </div>
 
         <div className="border-t border-skin-bdr-lt px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">

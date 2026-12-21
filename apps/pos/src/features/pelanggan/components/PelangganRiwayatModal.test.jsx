@@ -25,7 +25,7 @@ vi.mock("@deera/shared/features/toast/hooks", () => ({
 vi.mock("../../../shared/components/Struk", () => ({
   default: ({ sale, onClose }) =>
     sale ? (
-      <div data-testid="struk-modal">
+      <div data-testid="struk-modal" data-total={sale.total}>
         <button onClick={onClose} data-testid="close-struk">Tutup Struk</button>
       </div>
     ) : null,
@@ -137,13 +137,58 @@ describe("PelangganRiwayatModal", () => {
   });
 });
 
+describe("PelangganRiwayatModal — transaksi yang sudah diretur", () => {
+  const saleWarna = {
+    ...sale1,
+    id: "s9",
+    client_ref: "ref-9",
+    pelanggan_id: "p1",
+    total: 440000,
+    items: [{ kode: "D-093-ZAH", size: "Midi", harga: 220000, warna: [{ nama: "COKLAT TUA", qty: 2 }] }],
+  };
+  const retur = {
+    ...sale1,
+    id: "r9",
+    type: "retur",
+    date: "2026-08-05",
+    created_at: "2026-08-05T10:00:00Z",
+    pelanggan_id: null,
+    total: 220000,
+    items: [{ kode: "D-093-ZAH", size: "Midi", harga: 220000, warna: [{ nama: "COKLAT TUA", qty: 1 }] }],
+  };
+
+  beforeEach(() => {
+    useSalesByPelanggan.mockReturnValue({ sales: [retur, saleWarna], loading: false, error: null, reload: vi.fn() });
+  });
+
+  it("asks the hook for the name too, so returs saved without pelanggan are found", () => {
+    render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
+    expect(useSalesByPelanggan).toHaveBeenCalledWith("p1", "BUDI");
+  });
+
+  it("shows qty and total after retur, and where the retur came from", () => {
+    render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
+    expect(screen.getAllByText(/1 pcs × Rp 220\.000/)).toHaveLength(2);
+    expect(screen.queryByText(/2 pcs × Rp 220\.000/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Sudah diretur 1 pcs/)).toBeInTheDocument();
+    expect(screen.getByText(/Retur dari transaksi/)).toBeInTheDocument();
+    expect(screen.getByText(/2 transaksi/)).toHaveTextContent("Rp 220.000 bersih");
+  });
+
+  it("opens the struk with the total after retur", () => {
+    render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
+    fireEvent.click(screen.getAllByText("Lihat Struk")[1]);
+    expect(screen.getByTestId("struk-modal")).toHaveAttribute("data-total", "220000");
+  });
+});
+
 describe("PelangganRiwayatModal — buyer belum terdaftar (tanpa id)", () => {
   const buyer = { nama: "HJ MIMI TEGAL" };
 
   it("uses useSalesByBuyerName (not useSalesByPelanggan) when pelanggan has no id", () => {
     render(<PelangganRiwayatModal pelanggan={buyer} onClose={vi.fn()} />);
     expect(useSalesByBuyerName).toHaveBeenCalledWith("HJ MIMI TEGAL");
-    expect(useSalesByPelanggan).toHaveBeenCalledWith(null);
+    expect(useSalesByPelanggan).toHaveBeenCalledWith(null, null);
   });
 
   it("shows a 'belum terdaftar' badge", () => {
