@@ -1,15 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
 import React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  JAM_3_PAGI_WIB_SABTU,
-  restoreClock,
-  setWibClock,
-} from "../../../../../test/helpers/wibClock";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockFinalizeMutateAsync = vi.fn();
-const mockSyncJahitCardsMutateAsync = vi.fn();
 const mockSaveFinishingMutateAsync = vi.fn().mockResolvedValue("f1");
 const mockSyncKancingHppMutateAsync = vi.fn().mockResolvedValue({ updated: [] });
 vi.mock("./queries", () => ({
@@ -63,9 +57,6 @@ vi.mock("./queries", () => ({
   useApplyFinishingStockIntakeMutation: vi.fn(() => ({
     mutateAsync: vi.fn().mockResolvedValue(undefined),
     isPending: false,
-  })),
-  useSyncJahitCardsFromGajianMutation: vi.fn(() => ({
-    mutateAsync: mockSyncJahitCardsMutateAsync,
   })),
   useSyncKancingHppFromFinishingMutation: vi.fn(() => ({
     mutateAsync: mockSyncKancingHppMutateAsync,
@@ -310,135 +301,57 @@ describe("useFinalizeGajian", () => {
     mockFinalizeMutateAsync.mockClear();
     mockApplyKasbonDeduction.mockClear();
     mockSavePettycash.mockClear();
-    mockSyncJahitCardsMutateAsync.mockClear();
-    mockSyncJahitCardsMutateAsync.mockResolvedValue({ updatedCards: 0, kodeSynced: [] });
-  });
-
-  it("mencatat isi-ulang Petty Cash otomatis sebesar pettycash yang direimburse", async () => {
-    const { result } = renderHook(() => useFinalizeGajian(), { wrapper: w() });
-    await result.current(gajian, {
-      totals: { gaji: 100000 },
-      pettycash: 2895800,
-      tambahan: [],
-      kasbon: [],
-      kasbonDeductions: [],
-      totalRequest: 2995800,
-    });
-    expect(mockSavePettycash).toHaveBeenCalledTimes(1);
-    const [payload, editing] = mockSavePettycash.mock.calls[0];
-    expect(payload).toEqual(
-      expect.objectContaining({
-        jenis: "isi",
-        jumlah: 2895800,
-        keterangan: expect.stringContaining("2026-09-05"),
-      }),
-    );
-    expect(editing).toBeNull();
-  });
-
-  it("TIDAK mencatat apa pun ke Petty Cash kalau pettycash = 0 (switch dimatikan)", async () => {
-    const { result } = renderHook(() => useFinalizeGajian(), { wrapper: w() });
-    await result.current(gajian, {
-      totals: { gaji: 100000 },
-      pettycash: 0,
-      tambahan: [],
-      kasbon: [],
-      kasbonDeductions: [],
-      totalRequest: 100000,
-    });
-    expect(mockSavePettycash).not.toHaveBeenCalled();
-  });
-
-  it("tetap menerapkan potongan kasbon seperti sebelumnya (tidak regresi)", async () => {
-    const { result } = renderHook(() => useFinalizeGajian(), { wrapper: w() });
-    const kasbon = [{ id: "kb1" }];
-    await result.current(gajian, {
-      totals: {},
-      pettycash: 0,
-      tambahan: [],
-      kasbon,
-      kasbonDeductions: [{ kasbon_id: "kb1", jumlah: 50000 }],
-      totalRequest: 50000,
-    });
-    expect(mockApplyKasbonDeduction).toHaveBeenCalledTimes(1);
-    expect(mockApplyKasbonDeduction).toHaveBeenCalledWith(
-      kasbon[0],
-      expect.objectContaining({ jumlah: 50000, keterangan: expect.stringContaining("2026-09-05") }),
-    );
-  });
-
-  describe("tanggal mengikuti hari lokal (WIB), bukan UTC", () => {
-    let originalTz;
-    beforeEach(() => {
-      originalTz = process.env.TZ;
-      process.env.TZ = "Asia/Jakarta";
-      vi.useFakeTimers({ toFake: ["Date"] });
-      vi.setSystemTime(new Date("2026-12-11T20:00:00Z"));
-    });
-    afterEach(() => {
-      vi.useRealTimers();
-      process.env.TZ = originalTz;
-    });
-
-    it("finalize Sabtu jam 03.00 WIB mencatat tanggal Sabtu itu", async () => {
-      const { result } = renderHook(() => useFinalizeGajian(), { wrapper: w() });
-      const kasbon = [{ id: "kb1" }];
-      await result.current(gajian, {
-        totals: {},
-        pettycash: 1000,
-        tambahan: [],
-        kasbon,
-        kasbonDeductions: [{ kasbon_id: "kb1", jumlah: 50000 }],
-        totalRequest: 51000,
-      });
-      expect(mockApplyKasbonDeduction.mock.calls[0][1].tanggal).toBe("2026-12-12");
-      expect(mockSavePettycash.mock.calls[0][0].tanggal).toBe("2026-12-12");
-    });
   });
 
   it("memanggil finalize dgn payload yg benar", async () => {
     const { result } = renderHook(() => useFinalizeGajian(), { wrapper: w() });
     await result.current(gajian, {
       totals: { gaji: 100000 },
-      pettycash: 0,
+      pettycash: 2895800,
       tambahan: [],
-      kasbon: [],
-      kasbonDeductions: [],
-      totalRequest: 100000,
+      kasbon: [{ id: "kb1" }],
+      kasbonDeductions: [{ kasbon_id: "kb1", jumlah: 50000 }],
+      totalRequest: 2995800,
     });
     expect(mockFinalizeMutateAsync).toHaveBeenCalledWith({
       gajianId: "g1",
-      payload: expect.objectContaining({ totalRequest: 100000 }),
+      payload: {
+        totals: { gaji: 100000 },
+        pettycash: 2895800,
+        tambahan: [],
+        kasbonDeductions: [{ kasbon_id: "kb1", jumlah: 50000 }],
+        totalRequest: 2995800,
+      },
     });
   });
 
-  it("mensinkron kartu Jahit Kanban (ADMIN) setelah finalisasi berhasil", async () => {
+  it("potong kasbon dan isi petty cash dikerjakan server dalam satu langkah, bukan dari browser", async () => {
     const { result } = renderHook(() => useFinalizeGajian(), { wrapper: w() });
     await result.current(gajian, {
-      totals: { gaji: 100000 },
-      pettycash: 0,
+      totals: {},
+      pettycash: 1000,
       tambahan: [],
-      kasbon: [],
-      kasbonDeductions: [],
-      totalRequest: 100000,
+      kasbon: [{ id: "kb1" }],
+      kasbonDeductions: [{ kasbon_id: "kb1", jumlah: 50000 }],
+      totalRequest: 51000,
     });
-    expect(mockSyncJahitCardsMutateAsync).toHaveBeenCalledTimes(1);
-    expect(mockSyncJahitCardsMutateAsync).toHaveBeenCalledWith("g1");
+    expect(mockApplyKasbonDeduction).not.toHaveBeenCalled();
+    expect(mockSavePettycash).not.toHaveBeenCalled();
   });
 
-  it("tetap melempar error kalau sync kartu Jahit gagal (tidak ditelan diam-diam)", async () => {
-    mockSyncJahitCardsMutateAsync.mockRejectedValueOnce(new Error("sync gagal"));
+  it("melempar error kalau finalisasi gagal", async () => {
+    mockFinalizeMutateAsync.mockRejectedValueOnce(new Error("Gajian periode ini sudah final."));
     const { result } = renderHook(() => useFinalizeGajian(), { wrapper: w() });
     await expect(
       result.current(gajian, {
-        totals: { gaji: 100000 },
+        totals: {},
         pettycash: 0,
         tambahan: [],
         kasbon: [],
         kasbonDeductions: [],
-        totalRequest: 100000,
+        totalRequest: 0,
       }),
-    ).rejects.toThrow("sync gagal");
+    ).rejects.toThrow("Gajian periode ini sudah final.");
   });
 });
 
@@ -537,38 +450,5 @@ describe("useRingkasanValues (total & isian tab Tambahan/Ringkasan)", () => {
     expect(result.current.totalGaji).toBe(777);
     expect(result.current.totalRequest).toBe(999);
     expect(result.current.shareKasbonDeds).toEqual([{ nama: "A", jumlah: 1 }]);
-  });
-});
-
-describe("useFinalizeGajian — tanggal pencatatan lokal (WIB)", () => {
-  const gajian = { id: "g1", tanggal_sabtu: "2026-12-12" };
-
-  beforeEach(() => {
-    mockApplyKasbonDeduction.mockClear();
-    mockSavePettycash.mockClear();
-    mockSyncJahitCardsMutateAsync.mockResolvedValue({ updatedCards: 0, kodeSynced: [] });
-    setWibClock(JAM_3_PAGI_WIB_SABTU);
-  });
-  afterEach(() => restoreClock());
-
-  it("jam 03.00 WIB potongan kasbon & isi petty cash bertanggal hari ini", async () => {
-    const { result } = renderHook(() => useFinalizeGajian(), { wrapper: w() });
-    const kasbon = [{ id: "kb1" }];
-    await result.current(gajian, {
-      totals: {},
-      pettycash: 10000,
-      tambahan: [],
-      kasbon,
-      kasbonDeductions: [{ kasbon_id: "kb1", jumlah: 50000 }],
-      totalRequest: 60000,
-    });
-    expect(mockApplyKasbonDeduction).toHaveBeenCalledWith(
-      kasbon[0],
-      expect.objectContaining({ tanggal: "2026-12-12" }),
-    );
-    expect(mockSavePettycash).toHaveBeenCalledWith(
-      expect.objectContaining({ tanggal: "2026-12-12" }),
-      null,
-    );
   });
 });

@@ -40,8 +40,9 @@ Usulan: satu RPC Postgres per alur (pola yang sama dengan Admin M4, mis.
 adalah tidak mengubah DB production sampai backup (PR #138) jalan. File
 migrasi bisa disiapkan dulu kalau Denny setuju.
 
-🟡 **File RPC gajian sudah ada, belum diterapkan ke DB** (Denny setuju
-2026-12-19: file di repo saja): `supabase/migrations/20261219_gajian_atomic_rpc.sql`
+🟡 **RPC gajian aktif di DB produksi, client dipindah** (diterapkan
+2026-12-20 setelah Denny setuju dan backup terbaru berhasil; isi 8 fungsi di
+produksi dicek sama persis dengan file repo): `supabase/migrations/20261219_gajian_atomic_rpc.sql`
 berisi `create_gajian_periode`, `delete_gajian_periode`, `save_gaji_jahit`,
 `delete_gaji_jahit`, `sync_pending_cmt_into_gajian`, `finalize_gajian`
 (total dihitung di server, potong kasbon + catat petty cash dalam satu
@@ -52,7 +53,11 @@ lolos (kasbon tidak terpotong dobel). Tambahan: `sync_jahit_cards_from_gajian`
 ikut jalan di dalam `finalize_gajian`) dan `apply_finishing_stock_intake`
 (stok masuk + log dalam satu transaksi, identitas dari `auth.uid()` bukan
 dari browser, memakai RPC live `increment_stok_gudang` yang belum ada file
-migrasinya di repo). Client belum dipindah sampai file ini diterapkan.
+migrasinya di repo). `gajian/api.ts` sekarang memanggil RPC ini untuk buat
+dan hapus periode, simpan dan hapus gaji jahit, tambah setoran CMT, stok
+masuk finishing, dan finalisasi (yang sekaligus potong kasbon, isi petty
+cash, dan sinkron kartu Jahit). `applyKasbonDeductionFromGajian` dan
+`buildJahitCardSync`/`buildJahitContributionsByKode` sudah tidak dipanggil.
 
 ### 2.2 Read-modify-write di sisi browser (rawan tabrakan)
 

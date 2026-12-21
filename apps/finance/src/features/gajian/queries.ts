@@ -40,7 +40,6 @@ import {
   saveKreatif,
   savePotong,
   saveQC,
-  syncJahitCardsFromGajian,
   syncKancingHppFromFinishing,
   syncPendingCmtIntoGajian,
 } from "./api";
@@ -126,7 +125,11 @@ export function useFinalizeGajianMutation() {
   return useMutation({
     mutationFn: ({ gajianId, payload }: { gajianId: string; payload: FinalizeGajianPayload }) =>
       finalizeGajian(gajianId, payload),
-    onSuccess: () => invalidateGajian(queryClient),
+    onSuccess: () => {
+      invalidateGajian(queryClient);
+      queryClient.invalidateQueries({ queryKey: ["kasbon"] });
+      queryClient.invalidateQueries({ queryKey: ["pettycash"] });
+    },
   });
 }
 
@@ -265,10 +268,6 @@ export function useApplyFinishingStockIntakeMutation() {
 
 export function useSyncKancingHppFromFinishingMutation() {
   return useMutation({ mutationFn: syncKancingHppFromFinishing });
-}
-
-export function useSyncJahitCardsFromGajianMutation() {
-  return useMutation({ mutationFn: syncJahitCardsFromGajian });
 }
 
 export function useQCQuery(gajianId: GajianId) {

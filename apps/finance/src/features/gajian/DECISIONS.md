@@ -36,17 +36,24 @@ bawah.
   di-seed dari riwayat `stok_masuk_log` terakhir per size+warna, qty lama
   jadi PLACEHOLDER (bukan value) — supaya admin tidak mulai dari nol tapi
   juga tidak ke-submit ulang otomatis.
-- `applyFinishingStockIntake` jalan **berurutan** (bukan `Promise.all`) per
-  baris: increment stok (RPC atomik `increment_stok_gudang`) → tandai kartu
-  `done` (kalau dari kartu asli) → catat `stok_masuk_log`. Kalau satu baris
-  gagal di tengah, baris sebelumnya yang sudah sukses TETAP tersimpan (tidak
-  di-rollback) — aman karena RPC-nya idempotent.
+- `applyFinishingStockIntake` memanggil RPC `apply_finishing_stock_intake`
+  (2026-12-20): per baris increment stok → tandai kartu `done` / CMT
+  `selesai` → catat `stok_masuk_log`, semua dalam **satu transaksi**. Kalau
+  satu baris gagal, semuanya batal (tidak ada lagi stok setengah masuk).
+  Nama pencatat diambil dari akun yang login (`profiles`), bukan dari browser.
 
 ## 2. Sinkronisasi Otomatis Kartu Jahit Kanban dari Finalisasi Gajian
 
-**File:** `api.js` (`syncJahitCardsFromGajian`) · `utils.js`
-(`buildJahitContributionsByKode`, `buildJahitCardSync`) · `hooks.js`
-(`useFinalizeGajian`)
+**File:** RPC `sync_jahit_cards_from_gajian` (dipanggil di dalam
+`finalize_gajian`, `supabase/migrations/20261219_gajian_atomic_rpc.sql`).
+Versi JS lama di `utils.ts` (`buildJahitContributionsByKode`,
+`buildJahitCardSync`) sudah tidak dipanggil lagi.
+
+**Sejak 2026-12-20:** finalisasi, potong kasbon, isi ulang petty cash dan
+sinkron kartu Jahit berjalan dalam **satu transaksi** di server. Kalau sinkron
+kartu gagal, finalisasi juga batal (dulu finalisasi tetap tersimpan dan error
+baru muncul sesudahnya). Poin "Trigger & urutan" di bawah adalah catatan
+versi lama.
 
 **Latar:** admin sering kekurangan tangan untuk jalanin papan Jahit manual
 (assign penjahit → geser On Progress → Ready Finishing → tandai Selesai),

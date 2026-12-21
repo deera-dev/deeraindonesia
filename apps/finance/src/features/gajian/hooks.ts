@@ -1,9 +1,8 @@
-import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { useCallback, useMemo, useRef } from "react";
-import { useApplyKasbonDeduction, useKasbonBelumLunasByKaryawanIds } from "../kasbon/hooks";
+import { useKasbonBelumLunasByKaryawanIds } from "../kasbon/hooks";
 import type { KasbonBelumLunas } from "../kasbon/schema";
 import { useFinanceConfig } from "../pengaturan/hooks";
-import { usePettycashAll, useSavePettycash } from "../pettycash/hooks";
+import { usePettycashAll } from "../pettycash/hooks";
 import {
   useApplyFinishingStockIntakeMutation,
   useCmtQuery,
@@ -43,7 +42,6 @@ import {
   useSaveKreatifMutation,
   useSavePotongMutation,
   useSaveQCMutation,
-  useSyncJahitCardsFromGajianMutation,
   useSyncKancingHppFromFinishingMutation,
   useSyncPendingCmtIntoGajianMutation,
   useUpahJahitHistoryMapQuery,
@@ -129,9 +127,6 @@ export function useKasbonForGajian(gajianId: GajianId) {
 
 export function useFinalizeGajian() {
   const { mutateAsync: finalize } = useFinalizeGajianMutation();
-  const applyKasbonDeduction = useApplyKasbonDeduction();
-  const savePettycash = useSavePettycash();
-  const { mutateAsync: syncJahitCards } = useSyncJahitCardsFromGajianMutation();
 
   return async (
     gajian: Pick<GajianMinggu, "id" | "tanggal_sabtu">,
@@ -139,7 +134,6 @@ export function useFinalizeGajian() {
       totals,
       pettycash,
       tambahan,
-      kasbon,
       kasbonDeductions,
       totalRequest,
     }: {
@@ -155,28 +149,6 @@ export function useFinalizeGajian() {
       gajianId: gajian.id,
       payload: { totals, pettycash, tambahan, kasbonDeductions, totalRequest },
     });
-    for (const ded of kasbonDeductions) {
-      const kb = kasbon.find((k) => k.id === ded.kasbon_id);
-      if (!kb) continue;
-      await applyKasbonDeduction(kb, {
-        jumlah: ded.jumlah,
-        tanggal: localDateStr(),
-        keterangan: `Potongan gajian ${gajian.tanggal_sabtu}`,
-      });
-    }
-    if (Number(pettycash) > 0) {
-      await savePettycash(
-        {
-          tanggal: localDateStr(),
-          jenis: "isi",
-          kategori: "Lainnya",
-          keterangan: `Reimburse Uang Denny & Wulan - Gajian ${gajian.tanggal_sabtu}`,
-          jumlah: Number(pettycash),
-        },
-        null,
-      );
-    }
-    await syncJahitCards(gajian.id);
   };
 }
 
