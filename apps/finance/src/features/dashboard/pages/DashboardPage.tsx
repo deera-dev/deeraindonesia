@@ -25,10 +25,10 @@ export default function DashboardPage() {
   return (
     <FinanceLayout title="Dashboard" subtitle={`Minggu ${fmtTanggalPendek(sabtu)}`}>
       {loading ? (
-        <p className="text-sm text-skin-text3 text-center py-12">Memuat...</p>
+        <p className="text-sm text-aurum-text-muted text-center py-12">Memuat...</p>
       ) : (
         <div className="space-y-1">
-          <p className="font-editorial text-xs text-skin-text3 mb-4">{mingguIni}</p>
+          <p className="font-body text-xs text-aurum-text-muted mb-4">{mingguIni}</p>
 
           <div className="lg:grid lg:grid-cols-2 lg:gap-8 lg:items-start">
             <div>
@@ -37,20 +37,20 @@ export default function DashboardPage() {
                 <StatCard
                   label="Isi Ulang"
                   value={fmtRp(pettycashMasuk)}
-                  color="text-emerald-500"
+                  color="text-aurum-success"
                   onClick={() => navigate({ to: "/pettycash" })}
                 />
                 <StatCard
                   label="Pengeluaran"
                   value={fmtRp(pettycashKeluar)}
-                  color="text-red-400"
+                  color="text-aurum-danger"
                   onClick={() => navigate({ to: "/pettycash" })}
                 />
               </div>
               <StatCard
                 label="Saldo Petty Cash"
                 value={fmtRp(pettycashSaldo)}
-                color={pettycashSaldo >= 0 ? "text-skin-accent-text" : "text-red-400"}
+                color={pettycashSaldo >= 0 ? "text-aurum-accent" : "text-aurum-danger"}
                 onClick={() => navigate({ to: "/pettycash" })}
               />
             </div>
@@ -60,7 +60,7 @@ export default function DashboardPage() {
                 label="Total Sisa Kasbon"
                 value={fmtRp(totalSisaKasbon)}
                 sub={`${kasbonCount} karyawan belum lunas`}
-                color="text-amber-500"
+                color="text-aurum-warning"
                 onClick={() => navigate({ to: "/kasbon" })}
               />
             </div>
@@ -68,7 +68,7 @@ export default function DashboardPage() {
 
           <SectionHeader>Riwayat Gajian</SectionHeader>
           {gajianRecent.length === 0 ? (
-            <p className="text-sm text-skin-text3 py-4 text-center">Belum ada data gajian.</p>
+            <p className="text-sm text-aurum-text-muted py-4 text-center">Belum ada data gajian.</p>
           ) : (
             <div className="space-y-2 md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-3 md:space-y-0">
               {gajianRecent.map((g) => (
@@ -85,13 +85,13 @@ export default function DashboardPage() {
           <div className="grid grid-cols-2 gap-2 lg:max-w-xl">
             <button
               onClick={() => navigate({ to: "/gajian" })}
-              className="py-3 font-editorial text-xs tracking-[0.18em] uppercase border-2 border-skin-accent text-skin-accent-text hover:bg-skin-gold transition"
+              className="py-3 font-body text-xs tracking-[0.18em] uppercase border-2 border-aurum-accent text-aurum-accent hover:bg-aurum-accent-soft transition"
             >
               + Gajian Baru
             </button>
             <button
               onClick={() => navigate({ to: "/pettycash" })}
-              className="py-3 font-editorial text-xs tracking-[0.18em] uppercase border-2 border-skin-bdr text-skin-text2 hover:border-skin-accent hover:text-skin-accent-text transition"
+              className="py-3 font-body text-xs tracking-[0.18em] uppercase border-2 border-aurum-border text-aurum-text hover:border-aurum-accent hover:text-aurum-accent transition"
             >
               Petty Cash
             </button>

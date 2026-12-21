@@ -55,7 +55,7 @@ export default function KasbonPage() {
   const headerAction = (
     <button
       onClick={() => setShowForm(true)}
-      className="px-4 py-2 font-editorial text-xs tracking-[0.18em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition whitespace-nowrap"
+      className="px-4 py-2 font-body text-xs tracking-[0.18em] uppercase text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition whitespace-nowrap"
     >
       + Kasbon Baru
     </button>
@@ -64,19 +64,19 @@ export default function KasbonPage() {
   return (
     <FinanceLayout title="Kasbon" headerAction={headerAction}>
       <div className="grid grid-cols-2 gap-2 mb-4">
-        <div className="bg-skin-card border border-skin-bdr px-3 py-3 text-center">
-          <p className="font-editorial text-[10px] uppercase tracking-wide text-skin-text3">
+        <div className="bg-aurum-surface border border-aurum-border px-3 py-3 text-center">
+          <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
             Total Sisa
           </p>
-          <p className="font-numeric text-amber-500 text-base leading-none mt-1">
+          <p className="font-body tabular-nums text-aurum-warning text-base leading-none mt-1">
             {fmtRp(totalSisa)}
           </p>
         </div>
-        <div className="bg-skin-card border border-skin-bdr px-3 py-3 text-center">
-          <p className="font-editorial text-[10px] uppercase tracking-wide text-skin-text3">
+        <div className="bg-aurum-surface border border-aurum-border px-3 py-3 text-center">
+          <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
             Belum Lunas
           </p>
-          <p className="font-headline text-skin-text text-base leading-none mt-1">
+          <p className="font-display text-aurum-text text-base leading-none mt-1">
             {rows.filter((r) => r.status === "belum").length} orang
           </p>
         </div>
@@ -87,10 +87,10 @@ export default function KasbonPage() {
           <button
             key={s}
             onClick={() => setFilterStatus(s)}
-            className={`flex-1 py-2 font-editorial text-[11px] tracking-[0.12em] uppercase border transition ${
+            className={`flex-1 py-2 font-body text-[11px] tracking-[0.12em] uppercase border transition ${
               filterStatus === s
-                ? "border-skin-accent text-skin-accent-text bg-skin-gold"
-                : "border-skin-bdr text-skin-text3"
+                ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
+                : "border-aurum-border text-aurum-text-muted"
             }`}
           >
             {s === "belum" ? "Belum Lunas" : s === "lunas" ? "Lunas" : "Semua"}
@@ -99,9 +99,9 @@ export default function KasbonPage() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-skin-text3 text-center py-8">Memuat...</p>
+        <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
       ) : filtered.length === 0 ? (
-        <p className="text-sm text-skin-text3 text-center py-8">Tidak ada kasbon.</p>
+        <p className="text-sm text-aurum-text-muted text-center py-8">Tidak ada kasbon.</p>
       ) : (
         <div className="space-y-3 md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-3 md:space-y-0">
           {filtered.map((k) => (

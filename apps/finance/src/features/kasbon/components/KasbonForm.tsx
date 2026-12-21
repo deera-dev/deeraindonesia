@@ -92,14 +92,14 @@ export default function KasbonForm({
   return (
     <div className="fixed inset-0 z-50 flex md:items-center md:justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0 hidden md:block" onClick={onClose} />
-      <div className="relative bg-skin-card w-full h-full md:h-auto md:max-w-lg md:border-2 border-skin-bdr shadow-xl flex flex-col md:max-h-[90dvh]">
-        <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-skin-bdr">
-          <h2 className="font-editorial text-sm tracking-[0.2em] uppercase text-skin-text2">
+      <div className="relative bg-aurum-surface w-full h-full md:h-auto md:max-w-lg md:border-2 border-aurum-border shadow-xl flex flex-col md:max-h-[90dvh]">
+        <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-aurum-border">
+          <h2 className="font-body text-sm tracking-[0.2em] uppercase text-aurum-text">
             {isEdit ? "Edit Kasbon" : "Kasbon Baru"}
           </h2>
           <button
             onClick={onClose}
-            className="text-skin-text3 hover:text-red-500 text-2xl leading-none transition"
+            className="text-aurum-text-muted hover:text-aurum-danger text-2xl leading-none transition"
           >
             ×
           </button>
@@ -144,20 +144,22 @@ export default function KasbonForm({
                 className={inputCls}
               />
               {isEdit && (
-                <p className="font-editorial text-[11px] text-skin-text4">
+                <p className="font-body text-[11px] text-aurum-text-muted/70">
                   Kosongkan untuk tetap memakai jumlah lama (
-                  <span className="font-numeric">{fmtRp(initial!.jumlah)}</span>).
+                  <span className="font-body tabular-nums">{fmtRp(initial!.jumlah)}</span>).
                 </p>
               )}
               {!isEdit && jumlah && (
-                <p className="font-numeric text-xs text-skin-text3">{fmtRp(Number(jumlah) || 0)}</p>
+                <p className="font-body tabular-nums text-xs text-aurum-text-muted">
+                  {fmtRp(Number(jumlah) || 0)}
+                </p>
               )}
               {!isEdit &&
                 karyawanId &&
                 (existingRows ?? []).some(
                   (r) => r.karyawan_id === karyawanId && r.status === "belum",
                 ) && (
-                  <p className="font-editorial text-[11px] text-amber-500">
+                  <p className="font-body text-[11px] text-aurum-warning">
                     Karyawan ini sudah punya kasbon belum lunas — jumlah akan diakumulasikan ke
                     kasbon yang sama.
                   </p>
@@ -174,19 +176,19 @@ export default function KasbonForm({
               />
             </div>
           </div>
-          <div className="shrink-0 border-t border-skin-bdr px-5 pt-3 pb-4 flex gap-2">
+          <div className="shrink-0 border-t border-aurum-border px-5 pt-3 pb-4 flex gap-2">
             <button
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="flex-1 py-3 font-editorial text-sm tracking-[0.18em] uppercase border-2 border-skin-bdr text-skin-text2 disabled:opacity-50"
+              className="flex-1 py-3 font-body text-sm tracking-[0.18em] uppercase border-2 border-aurum-border text-aurum-text disabled:opacity-50"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 py-3 font-editorial text-sm tracking-[0.18em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-50"
+              className="flex-1 py-3 font-body text-sm tracking-[0.18em] uppercase text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
             >
               {saving ? "Menyimpan..." : "Simpan"}
             </button>

@@ -31,14 +31,14 @@ export default function BuatPeriodeModal({
   return (
     <div className="fixed inset-0 z-50 flex md:items-center md:justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0 hidden md:block" onClick={onClose} />
-      <div className="relative bg-skin-card w-full h-full md:h-auto md:max-w-sm md:border-2 border-skin-bdr shadow-xl">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-skin-bdr">
-          <h2 className="font-editorial text-sm tracking-[0.2em] uppercase text-skin-text2">
+      <div className="relative bg-aurum-surface w-full h-full md:h-auto md:max-w-sm md:border-2 border-aurum-border shadow-xl">
+        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border">
+          <h2 className="font-body text-sm tracking-[0.2em] uppercase text-aurum-text">
             Periode Baru
           </h2>
           <button
             onClick={onClose}
-            className="text-skin-text3 hover:text-red-500 text-2xl leading-none transition"
+            className="text-aurum-text-muted hover:text-aurum-danger text-2xl leading-none transition"
           >
             ×
           </button>
@@ -59,14 +59,14 @@ export default function BuatPeriodeModal({
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="flex-1 py-3 font-editorial text-sm tracking-[0.18em] uppercase border-2 border-skin-bdr text-skin-text2 disabled:opacity-50 transition"
+              className="flex-1 py-3 font-body text-sm tracking-[0.18em] uppercase border-2 border-aurum-border text-aurum-text disabled:opacity-50 transition"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 py-3 font-editorial text-sm tracking-[0.18em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-50"
+              className="flex-1 py-3 font-body text-sm tracking-[0.18em] uppercase text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
             >
               {saving ? "Membuat..." : "Buat"}
             </button>

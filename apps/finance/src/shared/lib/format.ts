@@ -43,6 +43,6 @@ export function getSenin(date: Date | string | number = new Date()): string {
 }
 
 export const inputCls =
-  "w-full bg-skin-input border border-skin-bdr text-skin-text px-3 py-2.5 font-editorial text-sm rounded-none outline-none focus:border-skin-accent transition placeholder:text-skin-text4";
+  "w-full bg-aurum-surface border border-aurum-border text-aurum-text px-3 py-2.5 font-body text-sm rounded-none outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70";
 
-export const labelCls = "font-editorial text-xs tracking-[0.15em] uppercase text-skin-text3";
+export const labelCls = "font-body text-xs tracking-[0.15em] uppercase text-aurum-text-muted";

@@ -18,8 +18,8 @@ export default function ConfirmDialog() {
   if (!request) return null;
 
   const confirmCls = request.danger
-    ? "text-white bg-red-600 hover:bg-red-700"
-    : "text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover";
+    ? "text-aurum-on-accent bg-aurum-danger hover:bg-aurum-danger/90"
+    : "text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover";
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 backdrop-blur-sm px-4">
@@ -29,12 +29,12 @@ export default function ConfirmDialog() {
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby={request.message ? "confirm-dialog-message" : undefined}
-        className="relative bg-skin-card w-full max-w-sm mx-auto border-2 border-skin-bdr shadow-2xl overflow-hidden"
+        className="relative bg-aurum-surface w-full max-w-sm mx-auto border-2 border-aurum-border shadow-2xl overflow-hidden"
       >
-        <div className="bg-skin-header px-4 py-3">
+        <div className="bg-aurum-surface-raised px-4 py-3">
           <h2
             id="confirm-dialog-title"
-            className="text-sm tracking-[0.1em] uppercase text-white font-medium"
+            className="text-sm tracking-[0.1em] uppercase text-aurum-text font-medium"
           >
             {request.title}
           </h2>
@@ -43,7 +43,7 @@ export default function ConfirmDialog() {
           {request.message && (
             <p
               id="confirm-dialog-message"
-              className="text-sm text-skin-text2 leading-relaxed mb-4 whitespace-pre-line"
+              className="text-sm text-aurum-text leading-relaxed mb-4 whitespace-pre-line"
             >
               {request.message}
             </p>
@@ -53,7 +53,7 @@ export default function ConfirmDialog() {
               ref={cancelRef}
               type="button"
               onClick={() => answer(false)}
-              className="py-3 text-sm tracking-[0.08em] uppercase font-semibold text-skin-text3 border border-skin-bdr hover:text-skin-text hover:border-skin-text transition"
+              className="py-3 text-sm tracking-[0.08em] uppercase font-semibold text-aurum-text-muted border border-aurum-border hover:text-aurum-text hover:border-aurum-text transition"
             >
               Batal
             </button>

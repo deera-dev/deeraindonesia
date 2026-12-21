@@ -44,7 +44,7 @@ export default function GajianDetailPage() {
   if (loading || !gajian) {
     return (
       <FinanceLayout title="Detail Gajian">
-        <p className="text-sm text-skin-text3 text-center py-8">
+        <p className="text-sm text-aurum-text-muted text-center py-8">
           {loading ? "Memuat..." : "Periode tidak ditemukan."}
         </p>
       </FinanceLayout>
@@ -55,15 +55,17 @@ export default function GajianDetailPage() {
   const headerAction = (
     <div className="flex items-center gap-2">
       <span
-        className={`text-[10px] font-editorial tracking-[0.12em] uppercase px-2 py-0.5 border rounded-full ${
-          isFinal ? "border-emerald-500 text-emerald-500" : "border-amber-500 text-amber-500"
+        className={`text-[10px] font-body tracking-[0.12em] uppercase px-2 py-0.5 border rounded-full ${
+          isFinal
+            ? "border-aurum-success text-aurum-success"
+            : "border-aurum-warning text-aurum-warning"
         }`}
       >
         {gajian.status}
       </span>
       <button
         onClick={() => navigate({ to: "/gajian" })}
-        className="font-editorial text-xs text-skin-text3 hover:text-skin-text transition whitespace-nowrap"
+        className="font-body text-xs text-aurum-text-muted hover:text-aurum-text transition whitespace-nowrap"
       >
         ← Kembali
       </button>
@@ -85,15 +87,15 @@ export default function GajianDetailPage() {
         }`}
       >
         <div className="min-w-0">
-          <div className="flex flex-wrap gap-1.5 pb-3 mb-3 border-b border-skin-bdr-lt">
+          <div className="flex flex-wrap gap-1.5 pb-3 mb-3 border-b border-aurum-border">
             {TABS.map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
-                className={`px-3 py-1.5 font-editorial text-[11px] tracking-[0.1em] uppercase border transition ${
+                className={`px-3 py-1.5 font-body text-[11px] tracking-[0.1em] uppercase border transition ${
                   activeTab === tab
-                    ? "border-skin-accent text-skin-accent-text bg-skin-gold"
-                    : "border-skin-bdr text-skin-text3 hover:border-skin-text"
+                    ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
+                    : "border-aurum-border text-aurum-text-muted hover:border-aurum-text"
                 }`}
               >
                 {tab}

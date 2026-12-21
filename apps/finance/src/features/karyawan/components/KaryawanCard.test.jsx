@@ -76,6 +76,6 @@ describe("KaryawanCard — null rekening/bank", () => {
   it("does not render rekening line when both are null", () => {
     const k = { ...kAktif, no_rekening: null, nama_bank: null };
     const { container } = render(<KaryawanCard k={k} onEdit={vi.fn()} onToggleAktif={vi.fn()} />);
-    expect(container.querySelector(".font-editorial.text-xs.text-skin-text3.mt-1")).toBeNull();
+    expect(container.querySelector(".font-body.text-xs.text-aurum-text-muted.mt-1")).toBeNull();
   });
 });

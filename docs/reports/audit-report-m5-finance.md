@@ -151,8 +151,25 @@ dijalankan dua kali. File ini belum diterapkan ke DB (tidak perlu).
    `src/router.tsx` + `RouterProvider`. URL dan halaman tidak berubah.
 5. Butuh persetujuan Denny: ganti `confirm()`
    (§4), RPC atomik (§2.1–2.3, setelah backup jalan).
-6. Aurum (mengubah tampilan, perlu persetujuan) dan Edge Function (perlu
-   deploy + tes HTTP beneran, setelah backup jalan).
+6. 🟡 Aurum (Denny setuju 2026-12-19, setelah semua halaman pindah ke Edge
+   Function/RPC). Tailwind Finance sekarang memakai warna `aurum-*` dan font
+   `font-display`/`font-body` (Fraunces/Manrope dari Google Fonts), sama
+   dengan Catalog. Kelas lama digabung ke token Aurum terdekat, tanpa token
+   baru: `skin-page`→`aurum-bg`; `skin-card`/`skin-input`→`aurum-surface`;
+   `skin-raised`/`skin-header`→`aurum-surface-raised`;
+   `skin-bdr`/`skin-bdr-lt`→`aurum-border`; `skin-text`/`skin-text2`→
+   `aurum-text`; `skin-text3`→`aurum-text-muted`; `skin-text4`→
+   `aurum-text-muted/70`; `skin-accent`/`skin-accent-text`/`skin-bdr-gold`→
+   `aurum-accent`; `skin-gold`→`aurum-accent-soft`; merah/hijau/kuning →
+   `aurum-danger`/`aurum-success`/`aurum-warning` (varian `dark:` dibuang
+   karena token sudah ikut tema). `font-editorial`→`font-body`,
+   `font-headline`→`font-display`, `font-numeric` (Hantepy Qablema) →
+   `font-body tabular-nums`. Tombol aksen/hapus memakai `aurum-on-accent`
+   (dulu `text-black`/`text-white`, kontrasnya tidak cocok dengan indigo).
+   Kartu PNG yang dibagikan (`GajianShareCard`, `PettycashShareCard`) sengaja
+   tetap warna lama karena itu dokumen gambar. Belum: memakai komponen
+   `components/aurum/*` (Button, Modal, dst.), dan tema bawaan masih ikut
+   setelan HP (`packages/shared/features/theme`), belum dipaksa terang.
 7. 🟡 Edge Function pertama: `supabase/functions/finance-config` (baca dan
    simpan tarif di halaman Pengaturan, aksi `list` dan `save`, cek isi tarif
    di server). File dan test sudah ada, **belum di-deploy**. Halaman
@@ -187,8 +204,9 @@ Dicek dari kode, belum dicoba langsung oleh kasir/staff.
   dilakukan.
 - **Navigasi (prinsip 3)**: sudah konsisten, `FinanceBottomNav` (HP) dan
   `FinanceSidebar` (desktop) memakai daftar menu yang sama.
-- **Aksesibilitas (prinsip 6)**: belum memakai token Aurum yang sudah dicek
-  kontrasnya; ikut beres saat pindah ke Aurum.
+- **Aksesibilitas (prinsip 6)**: 🟡 warna sudah memakai token Aurum yang
+  sudah dicek kontrasnya (§3 poin 6). Belum dicek dengan keyboard atau
+  pembaca layar.
 - **Kecepatan (prinsip 5)**: 🟡 halaman sekarang dimuat per halaman
   (`lazyRouteComponent`, pola sama dengan Admin). File JS awal turun dari
   928 KB (272 KB gzip) jadi 599 KB (178 KB gzip). Masih di atas batas

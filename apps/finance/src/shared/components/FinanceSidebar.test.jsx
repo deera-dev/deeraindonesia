@@ -40,12 +40,12 @@ describe("FinanceSidebar", () => {
   it("Gajian link active=true (highlight) when at /gajian/123 (startsWith match)", async () => {
     await renderSidebar("/gajian/123");
     const link = screen.getByText("Gajian").closest("a");
-    expect(link.className).toContain("skin-accent");
+    expect(link.className).toContain("aurum-accent");
   });
 
   it("Dashboard link active=true only at exact /", async () => {
     await renderSidebar("/gajian");
     const link = screen.getByText("Dashboard").closest("a");
-    expect(link.className).not.toContain("bg-skin-gold");
+    expect(link.className).not.toContain("bg-aurum-accent-soft");
   });
 });

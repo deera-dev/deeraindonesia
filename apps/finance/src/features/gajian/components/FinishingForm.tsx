@@ -152,29 +152,31 @@ export default function FinishingForm({
             </select>
           </div>
 
-          <div className="bg-skin-raised p-3 grid grid-cols-2 gap-y-1 text-xs font-editorial text-skin-text3">
+          <div className="bg-aurum-surface-raised p-3 grid grid-cols-2 gap-y-1 text-xs font-body text-aurum-text-muted">
             <span>Gosok</span>
-            <span className="font-numeric text-right">{fmtRp(cfg.tarif_gosok)}</span>
+            <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_gosok)}</span>
             <span>Lipat</span>
-            <span className="font-numeric text-right">{fmtRp(cfg.tarif_lipat)}</span>
+            <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_lipat)}</span>
             <span>Buang Benang</span>
-            <span className="font-numeric text-right">{fmtRp(cfg.tarif_buang_benang)}</span>
+            <span className="font-body tabular-nums text-right">
+              {fmtRp(cfg.tarif_buang_benang)}
+            </span>
             <span>Pasang Pin</span>
-            <span className="font-numeric text-right">{fmtRp(cfg.tarif_pasang_pin)}</span>
+            <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_pasang_pin)}</span>
             <span>Hangtag</span>
-            <span className="font-numeric text-right">{fmtRp(cfg.tarif_hangtag)}</span>
+            <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_hangtag)}</span>
             <span>Kode + Seri</span>
-            <span className="font-numeric text-right">{fmtRp(cfg.tarif_seri)}</span>
-            <span className="font-semibold text-skin-text border-t border-skin-bdr-lt mt-1 pt-1">
+            <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_seri)}</span>
+            <span className="font-semibold text-aurum-text border-t border-aurum-border mt-1 pt-1">
               Total / pcs
             </span>
-            <span className="font-numeric font-semibold text-skin-text border-t border-skin-bdr-lt mt-1 pt-1 text-right">
+            <span className="font-body tabular-nums font-semibold text-aurum-text border-t border-aurum-border mt-1 pt-1 text-right">
               {fmtRp(perPcs)}
             </span>
             <span>Harga Kancing</span>
-            <span className="font-numeric text-right">{fmtRp(cfg.tarif_kancing)}</span>
+            <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_kancing)}</span>
             <span>Harga Lubang</span>
-            <span className="font-numeric text-right">{fmtRp(cfg.tarif_lubang)}</span>
+            <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_lubang)}</span>
           </div>
 
           <div className="space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0 md:items-start">
@@ -185,7 +187,7 @@ export default function FinishingForm({
                 d.kancing_qty * cfg.tarif_kancing +
                 d.lubang_qty * (cfg.tarif_lubang || 0);
               return (
-                <div key={i} className="bg-skin-raised p-3 space-y-2">
+                <div key={i} className="bg-aurum-surface-raised p-3 space-y-2">
                   <div className="space-y-1">
                     <label className={labelCls}>Produk</label>
                     <input
@@ -213,16 +215,16 @@ export default function FinishingForm({
                       ))}
                     </datalist>
                     {d.kode_produk && (
-                      <p className="text-[11px] text-skin-text4 font-editorial">
+                      <p className="text-[11px] text-aurum-text-muted/70 font-body">
                         Acuan: Produksi{" "}
-                        <span className="font-numeric text-skin-text3">
+                        <span className="font-body tabular-nums text-aurum-text-muted">
                           {produksiTotalByKode[d.kode_produk] ?? 0} pcs
                         </span>
                         {kancingHppByKode[d.kode_produk] != null && (
                           <>
                             {" "}
                             · HPP Kancing{" "}
-                            <span className="font-numeric text-skin-text3">
+                            <span className="font-body tabular-nums text-aurum-text-muted">
                               {kancingHppByKode[d.kode_produk]}/pcs
                             </span>
                           </>
@@ -242,7 +244,7 @@ export default function FinishingForm({
                         className={inputCls}
                       />
                       {d.jumlah > 0 && (
-                        <p className="font-numeric text-[11px] text-skin-text4">
+                        <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
                           = {fmtRp(d.jumlah * perPcs)}
                         </p>
                       )}
@@ -263,7 +265,7 @@ export default function FinishingForm({
                         className={inputCls}
                       />
                       {d.kancing_qty > 0 && (
-                        <p className="font-numeric text-[11px] text-skin-text4">
+                        <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
                           = {d.jumlah} × {d.kancing_per_pcs} = {d.kancing_qty} kancing →{" "}
                           {fmtRp(d.kancing_qty * cfg.tarif_kancing)}
                         </p>
@@ -275,7 +277,7 @@ export default function FinishingForm({
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input
                         type="checkbox"
-                        className="w-4 h-4 accent-skin-accent"
+                        className="w-4 h-4 accent-aurum-accent"
                         checked={it.pakai_lubang}
                         onChange={(e) => setItem(i, "pakai_lubang", e.target.checked)}
                       />
@@ -296,7 +298,7 @@ export default function FinishingForm({
                           className={inputCls}
                         />
                         {d.lubang_qty > 0 && (
-                          <p className="font-numeric text-[11px] text-skin-text4">
+                          <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
                             = {d.jumlah} × {d.lubang_per_pcs} = {d.lubang_qty} lubang →{" "}
                             {fmtRp(d.lubang_qty * (cfg.tarif_lubang || 0))}
                           </p>
@@ -306,15 +308,15 @@ export default function FinishingForm({
                   </div>
 
                   {subtotal > 0 && (
-                    <p className="font-editorial text-xs text-skin-text3 text-right border-t border-skin-bdr-lt pt-1.5">
-                      Subtotal: <span className="font-numeric">{fmtRp(subtotal)}</span>
+                    <p className="font-body text-xs text-aurum-text-muted text-right border-t border-aurum-border pt-1.5">
+                      Subtotal: <span className="font-body tabular-nums">{fmtRp(subtotal)}</span>
                     </p>
                   )}
                   {items.length > 1 && (
                     <button
                       type="button"
                       onClick={() => setItems((p) => p.filter((_, idx) => idx !== i))}
-                      className="text-xs font-editorial text-red-400"
+                      className="text-xs font-body text-aurum-danger"
                     >
                       − Hapus produk
                     </button>
@@ -326,16 +328,16 @@ export default function FinishingForm({
           <button
             type="button"
             onClick={() => setItems((p) => [...p, newProduk()])}
-            className="font-editorial text-xs tracking-[0.12em] uppercase text-skin-accent-text hover:text-skin-accent-text transition"
+            className="font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
           >
             + Tambah Produk
           </button>
 
-          <div className="border-t border-skin-bdr-lt pt-3">
+          <div className="border-t border-aurum-border pt-3">
             <button
               type="button"
               onClick={() => setShowManual((v) => !v)}
-              className="font-editorial text-[10px] tracking-[0.2em] uppercase text-skin-accent-text hover:text-skin-accent-text transition"
+              className="font-body text-[10px] tracking-[0.2em] uppercase text-aurum-accent hover:text-aurum-accent transition"
             >
               {showManual ? "− Batalkan Tambahan Manual" : "+ Tambahan Manual"}
             </button>
@@ -366,13 +368,19 @@ export default function FinishingForm({
             )}
           </div>
 
-          <div className="bg-skin-raised p-3 grid grid-cols-2 gap-y-1 text-xs font-editorial text-skin-text3">
+          <div className="bg-aurum-surface-raised p-3 grid grid-cols-2 gap-y-1 text-xs font-body text-aurum-text-muted">
             <span>Total Finishing</span>
-            <span className="font-numeric text-right">{fmtRp(breakdown.totalFinishingBiaya)}</span>
+            <span className="font-body tabular-nums text-right">
+              {fmtRp(breakdown.totalFinishingBiaya)}
+            </span>
             <span>Total Kancing ({breakdown.totalKancingQty} buah)</span>
-            <span className="font-numeric text-right">{fmtRp(breakdown.totalKancingBiaya)}</span>
+            <span className="font-body tabular-nums text-right">
+              {fmtRp(breakdown.totalKancingBiaya)}
+            </span>
             <span>Total Lubang ({breakdown.totalLubangQty} buah)</span>
-            <span className="font-numeric text-right">{fmtRp(breakdown.totalLubangBiaya)}</span>
+            <span className="font-body tabular-nums text-right">
+              {fmtRp(breakdown.totalLubangBiaya)}
+            </span>
           </div>
 
           <TotalBar label="Total Upah" value={total} />

@@ -138,7 +138,9 @@ export default function CmtForm({ gajianId, initial, onSave, onClose }: CmtFormP
               className={inputCls}
             />
             {sistemCmt > 0 && (
-              <p className="font-numeric text-[11px] text-skin-text4">= {fmtRp(sistemCmt)}</p>
+              <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
+                = {fmtRp(sistemCmt)}
+              </p>
             )}
           </div>
 
@@ -153,11 +155,11 @@ export default function CmtForm({ gajianId, initial, onSave, onClose }: CmtFormP
             />
           </div>
 
-          <div className="border border-skin-bdr">
+          <div className="border border-aurum-border">
             <button
               type="button"
               onClick={() => setShowManual((v) => !v)}
-              className="w-full flex items-center justify-between px-3 py-2.5 font-editorial text-xs tracking-[0.12em] uppercase text-skin-text3"
+              className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs tracking-[0.12em] uppercase text-aurum-text-muted"
             >
               Tambahan Manual
               <span>{showManual ? "−" : "+"}</span>
