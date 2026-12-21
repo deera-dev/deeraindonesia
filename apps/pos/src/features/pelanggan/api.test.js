@@ -110,6 +110,29 @@ describe("deletePelanggan", () => {
 });
 
 describe("fetchSalesByPelanggan", () => {
+  it("also loads returs saved with the buyer name only and merges them newest first", async () => {
+    const order2 = vi.fn().mockResolvedValue({
+      data: [{ id: "s1", date: "2026-12-11", created_at: "2026-12-11T08:00:00Z" }],
+      error: null,
+    });
+    const order1 = vi.fn().mockReturnValue({ order: order2 });
+    const ilike = vi.fn().mockResolvedValue({
+      data: [{ id: "r1", type: "retur", date: "2026-12-21", created_at: "2026-12-21T07:50:00Z" }],
+      error: null,
+    });
+    const is = vi.fn().mockReturnValue({ ilike });
+    const eq = vi.fn((col) => (col === "type" ? { is } : { order: order1 }));
+    const select = vi.fn().mockReturnValue({ eq });
+    supabase.from.mockReturnValue({ select });
+
+    const result = await fetchSalesByPelanggan("pel-1", "DUTA SQUARE");
+
+    expect(eq).toHaveBeenCalledWith("type", "retur");
+    expect(is).toHaveBeenCalledWith("pelanggan_id", null);
+    expect(ilike).toHaveBeenCalledWith("buyer_name", "DUTA SQUARE");
+    expect(result.map((r) => r.id)).toEqual(["r1", "s1"]);
+  });
+
   it("queries sales filtered by pelanggan_id, ordered by date/created_at desc", async () => {
     const order2 = vi.fn().mockResolvedValue({ data: [{ id: "s1" }], error: null });
     const order1 = vi.fn().mockReturnValue({ order: order2 });

@@ -337,6 +337,12 @@ created_by_name  text
 supabase_id      uuid   -- untuk reconcile offline→online
 ```
 
+Retur disimpan sbg baris `sales` terpisah (`type: "retur"`). Item retur membawa `retur_dari`
+(client_ref / id transaksi asal) dan baris retur ikut `pelanggan_id` transaksi asal. Transaksi asal
+TIDAK diubah di database; tampilannya (riwayat pelanggan, Laporan, struk, surat jalan, share foto)
+dikurangi retur lewat `buildReturView` (`apps/pos/src/shared/lib/returUtils.js`). Retur lama tanpa
+`retur_dari` dicocokkan ke transaksi terakhir pembeli yang sama yang memuat barang tsb.
+
 #### `transfers`
 
 ```sql

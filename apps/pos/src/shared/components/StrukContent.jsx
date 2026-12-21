@@ -40,6 +40,7 @@ export default function StrukContent({ sale }) {
   const subtotal = (sale.items ?? []).reduce((s, item) => s + effectiveQty(item) * item.harga, 0);
   const netTotal = sale.total ?? 0;
   const isRefundToBuyer = isTukarTambah && netTotal < 0;
+  const returInfo = !isRetur && sale.retur_info?.pcs > 0 ? sale.retur_info : null;
 
   const items = sale.items ?? [];
   const pcsBeli = isTukarTambah
@@ -171,7 +172,12 @@ export default function StrukContent({ sale }) {
             <span style={{ color: "#EA580C" }}>PCS RETUR: {pcsRetur}</span>
           </>
         ) : (
-          <span>{isRetur ? `TOTAL PCS RETUR: ${pcsRetur}` : `TOTAL PCS: ${pcsBeli}`}</span>
+          <>
+            <span>{isRetur ? `TOTAL PCS RETUR: ${pcsRetur}` : `TOTAL PCS: ${pcsBeli}`}</span>
+            {returInfo && (
+              <span style={{ color: "#EA580C" }}>SUDAH RETUR: {returInfo.pcs}</span>
+            )}
+          </>
         )}
       </div>
 
@@ -247,6 +253,11 @@ export default function StrukContent({ sale }) {
         </span>
         <span>Rp {formatHarga(Math.abs(netTotal))}</span>
       </div>
+      {returInfo && (
+        <p style={{ fontSize: 13, color: "#EA580C", textAlign: "right", marginTop: -6, marginBottom: 10 }}>
+          Total sudah dipotong retur Rp {formatHarga(returInfo.total)}
+        </p>
+      )}
 
       <Divider />
 

@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo } from "react";
 import { useSalesReport, useCreateRetur, useDeleteSale, useUpdateSale } from "../../penjualan";
 import { useLaporanSubTab } from "../hooks";
 import FilterBar from "../components/FilterBar";
@@ -20,6 +20,7 @@ import LaporanBep from "../components/LaporanBep";
 import { toast } from "@deera/shared/features/toast/hooks";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { PelangganRiwayatModal } from "../../pelanggan";
+import { buildReturView } from "../../../shared/lib/returUtils";
 
 export default function Laporan({ location }) {
   const today = new Date().toISOString().split("T")[0];
@@ -36,7 +37,9 @@ export default function Laporan({ location }) {
     return filter;
   })();
 
-  const { sales, loading, reload } = useSalesReport(activeFilter);
+  const { sales, returs, loading, reload } = useSalesReport(activeFilter);
+  const returView = useMemo(() => buildReturView(sales, returs), [sales, returs]);
+  const viewOf = returView.viewOf;
 
   const createRetur = useCreateRetur();
   const deleteSale = useDeleteSale();
@@ -151,12 +154,13 @@ export default function Laporan({ location }) {
                 sales={sales}
                 onDetail={setDetailSale}
                 onBuyerClick={handleBuyerClick}
-                onStruk={setStrukSale}
-                onRetur={setReturSale}
+                viewOf={viewOf}
+                onStruk={(s) => setStrukSale(viewOf(s))}
+                onRetur={(s) => setReturSale(viewOf(s))}
                 onDelete={setDeleteSaleObj}
                 onEdit={setEditSale}
-                onFotoCantik={setFotoSale}
-                onSuratJalan={setSuratJalanSale}
+                onFotoCantik={(s) => setFotoSale(viewOf(s))}
+                onSuratJalan={(s) => setSuratJalanSale(viewOf(s))}
               />
             )}
             {subTab === "keuangan" && <LaporanKeuangan sales={sales} />}
@@ -177,8 +181,8 @@ export default function Laporan({ location }) {
         <DetailModal
           sale={detailSale}
           onClose={() => setDetailSale(null)}
-          onStruk={(s) => setStrukSale(s)}
-          onRetur={(s) => setReturSale(s)}
+          onStruk={(s) => setStrukSale(viewOf(s))}
+          onRetur={(s) => setReturSale(viewOf(s))}
           onDelete={(s) => setDeleteSaleObj(s)}
           onEdit={(s) => setEditSale(s)}
         />

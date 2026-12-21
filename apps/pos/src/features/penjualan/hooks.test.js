@@ -355,6 +355,30 @@ describe("useReverseStokAdjustments", () => {
 });
 
 describe("useCreateRetur", () => {
+  it("keeps the pelanggan and marks each item with the original sale reference", async () => {
+    const { result } = renderHook(() => useCreateRetur());
+    await result.current({
+      originalSale: { location: "gudang", buyer_name: "Budi", pelanggan_id: "p1", client_ref: "ref-9" },
+      items: [{ kode: "D-01", size: "Midi", warna: [{ nama: "HITAM", qty: 1 }], harga: 100000 }],
+      total: 100000,
+    });
+    const callArgs = db.sales.add.mock.calls[0][0];
+    expect(callArgs.pelanggan_id).toBe("p1");
+    expect(callArgs.items[0].retur_dari).toBe("ref-9");
+  });
+
+  it("leaves items without a reference when the original sale has none", async () => {
+    const { result } = renderHook(() => useCreateRetur());
+    await result.current({
+      originalSale: { id: 7, location: "gudang" },
+      items: [{ kode: "D-01", size: "Midi", qty: 1, harga: 100000 }],
+      total: 100000,
+    });
+    const callArgs = db.sales.add.mock.calls[0][0];
+    expect(callArgs.pelanggan_id).toBeNull();
+    expect(callArgs.items[0].retur_dari).toBeUndefined();
+  });
+
   it("adds retur to db with positive delta", async () => {
     const { result } = renderHook(() => useCreateRetur());
     const originalSale = { location: "gudang", buyer_name: "Budi", buyer_hp: "081" };
