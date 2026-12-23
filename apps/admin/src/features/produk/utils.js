@@ -103,6 +103,21 @@ export async function shareProductViaWA(product) {
   }
 }
 
+export async function fetchKolaseFile(kode, kolase) {
+  const urls = [kolase?.image, kolase?.thumb].filter(Boolean);
+  for (const url of [...new Set(urls)]) {
+    try {
+      const res = await fetchWithTimeout(url, 20000);
+      if (!res.ok) continue;
+      const blob = await res.blob();
+      const ext = blob.type.includes("png") ? "png" : blob.type.includes("webp") ? "webp" : "jpg";
+      return { blob, fileName: `${kode}-kolase.${ext}` };
+    } catch {
+    }
+  }
+  return null;
+}
+
 export function bulkShareCandidates(product, kolase) {
   const list = [];
   if (kolase?.thumb) list.push({ url: kolase.thumb, suffix: "-kolase", ms: 3000 });

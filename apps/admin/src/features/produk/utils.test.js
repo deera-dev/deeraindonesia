@@ -21,6 +21,7 @@ import {
   processImageFile,
   shareProductViaWA,
   shareProductsViaWA,
+  fetchKolaseFile,
   filterAndSortProducts,
   planKoreksiStok,
 } from "./utils";
@@ -779,5 +780,35 @@ describe("planKoreksiStok", () => {
       ],
       sisaKurang: 3,
     });
+  });
+});
+
+describe("fetchKolaseFile", () => {
+  let originalFetch;
+  beforeEach(() => { originalFetch = global.fetch; });
+  afterEach(() => { global.fetch = originalFetch; });
+
+  it("unduh versi penuh dulu, nama file kode-kolase.png", async () => {
+    global.fetch = vi.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(new Blob(["x"], { type: "image/png" })) });
+    const file = await fetchKolaseFile("D-01", { image: "k.png", thumb: "k.jpg" });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch).toHaveBeenCalledWith("k.png", expect.anything());
+    expect(file.fileName).toBe("D-01-kolase.png");
+  });
+
+  it("versi penuh gagal: pakai thumb", async () => {
+    global.fetch = vi.fn().mockImplementation((url) =>
+      url === "k.png"
+        ? Promise.resolve({ ok: false })
+        : Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob(["x"], { type: "image/jpeg" })) }),
+    );
+    const file = await fetchKolaseFile("D-01", { image: "k.png", thumb: "k.jpg" });
+    expect(file.fileName).toBe("D-01-kolase.jpg");
+  });
+
+  it("semua gagal atau tidak ada kolase: null", async () => {
+    global.fetch = vi.fn().mockRejectedValue(new Error("down"));
+    expect(await fetchKolaseFile("D-01", { image: "k.png", thumb: "k.jpg" })).toBeNull();
+    expect(await fetchKolaseFile("D-01", undefined)).toBeNull();
   });
 });

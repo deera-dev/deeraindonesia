@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import ProductCodeCard, { CARD_WIDTH, CARD_HEIGHT } from "./ProductCodeCard";
+import { useKolaseByKode } from "../hooks";
+import { fetchKolaseFile } from "../utils";
 
 const PREVIEW_SCALE = 0.4;
 
@@ -10,10 +12,32 @@ export default function ProductCodeImageModal({ product, onClose }) {
   const [busy, setBusy] = useState(false);
   const variants = (product.variants ?? []).filter((v) => v.harga > 0);
   const [selectedSize, setSelectedSize] = useState(variants[0]?.size ?? null);
+  const [error, setError] = useState("");
+  const { kolaseByKode } = useKolaseByKode();
+  const kolase = kolaseByKode[product.kode];
+
+  async function downloadKolase() {
+    const file = await fetchKolaseFile(product.kode, kolase);
+    if (!file) {
+      setError("Foto kolase gagal diunduh, coba lagi.");
+      return;
+    }
+    const url = URL.createObjectURL(file.blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.fileName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   async function handleDownload() {
     setBusy(true);
+    setError("");
     try {
+      if (kolase) {
+        await downloadKolase();
+        return;
+      }
       const { toPng } = await import("html-to-image");
       const dataUrl = await toPng(cardRef.current, { pixelRatio: 3 });
       const a = document.createElement("a");
@@ -41,7 +65,7 @@ export default function ProductCodeImageModal({ product, onClose }) {
           </button>
         </div>
 
-        {variants.length > 1 && (
+        {!kolase && variants.length > 1 && (
           <div className="flex items-center gap-2 flex-wrap px-4 py-3 border-b border-skin-bdr-lt flex-shrink-0">
             {variants.map((v) => (
               <button
@@ -61,6 +85,12 @@ export default function ProductCodeImageModal({ product, onClose }) {
         )}
 
         <div className="flex-1 overflow-y-auto px-4 py-4">
+          {kolase ? (
+            <div className="flex flex-col items-center gap-2">
+              <img src={kolase.thumb} alt={`Kolase ${product.kode}`} className="max-w-full max-h-[60vh] object-contain" />
+              <p className="text-xs text-skin-text3 font-editorial">Foto kolase dari Studio</p>
+            </div>
+          ) : (
           <div className="flex justify-center">
             <div
               style={{
@@ -73,9 +103,11 @@ export default function ProductCodeImageModal({ product, onClose }) {
               </div>
             </div>
           </div>
+          )}
         </div>
 
-        <div className="flex-shrink-0 border-t border-skin-bdr-lt p-3">
+        <div className="flex-shrink-0 border-t border-skin-bdr-lt p-3 space-y-2">
+          {error && <p className="text-xs text-red-500 font-editorial">{error}</p>}
           <button
             type="button"
             disabled={busy}

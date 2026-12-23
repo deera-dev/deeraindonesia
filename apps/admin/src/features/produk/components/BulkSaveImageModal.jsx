@@ -3,6 +3,8 @@ import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import ProductCodeCard from "./ProductCodeCard";
+import { useKolaseByKode } from "../hooks";
+import { fetchKolaseFile } from "../utils";
 
 function firstUkuranBerharga(product) {
   const variants = (product.variants ?? []).filter((v) => v.harga > 0);
@@ -38,6 +40,7 @@ export default function BulkSaveImageModal({ products, onClose, onSaved }) {
   const [progress, setProgress] = useState({ current: 0, total: 0 });
   const [exportProduct, setExportProduct] = useState(null);
   const cardRef = useRef(null);
+  const { kolaseByKode } = useKolaseByKode();
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -81,8 +84,16 @@ export default function BulkSaveImageModal({ products, onClose, onSaved }) {
       const zip = new JSZip();
       for (let i = 0; i < list.length; i++) {
         const p = list[i];
-        setExportProduct(p);
         setProgress({ current: i + 1, total: list.length });
+        if (kolaseByKode[p.kode]) {
+          setExportProduct(null);
+          const file = await fetchKolaseFile(p.kode, kolaseByKode[p.kode]);
+          if (file) {
+            zip.file(file.fileName, file.blob);
+            continue;
+          }
+        }
+        setExportProduct(p);
         await waitFrame();
         await waitForCardImages(cardRef.current);
         const dataUrl = await toPng(cardRef.current, { pixelRatio: 3 });
@@ -168,6 +179,7 @@ export default function BulkSaveImageModal({ products, onClose, onSaved }) {
           )}
           {filtered.map((p) => {
             const isSelected = selected.has(p.kode);
+            const kolase = kolaseByKode[p.kode];
             return (
               <button
                 key={p.kode}
@@ -188,9 +200,9 @@ export default function BulkSaveImageModal({ products, onClose, onSaved }) {
                   ✓
                 </span>
                 <span className="flex-shrink-0 w-10 h-10 bg-skin-raised overflow-hidden">
-                  {p.image ? (
+                  {kolase || p.image ? (
                     <img
-                      src={cldUrl(p.image, { width: 80 })}
+                      src={kolase ? kolase.thumb : cldUrl(p.image, { width: 80 })}
                       alt={p.kode}
                       loading="lazy"
                       className="object-cover w-full h-full"
@@ -204,6 +216,9 @@ export default function BulkSaveImageModal({ products, onClose, onSaved }) {
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-skin-text truncate">{p.kode}</span>
                   <span className="block text-xs text-skin-text3 truncate">{p.nama}</span>
+                  <span className="block text-[10px] text-skin-text4 font-editorial">
+                    {kolase ? "Foto kolase" : p.image ? "Foto utama" : "Tanpa foto"}
+                  </span>
                 </span>
               </button>
             );
