@@ -37,7 +37,8 @@ const { kolaseState, fetchKolaseFileMock } = vi.hoisted(() => ({
 vi.mock("../hooks", () => ({
   useKolaseByKode: () => ({ kolaseByKode: kolaseState.kolaseByKode, loading: false }),
 }));
-vi.mock("../utils", () => ({
+vi.mock("../utils", async (importOriginal) => ({
+  ...(await importOriginal()),
   fetchKolaseFile: (...a) => fetchKolaseFileMock(...a),
 }));
 
@@ -278,4 +279,12 @@ describe("BulkSaveImageModal", () => {
     await waitFor(() => expect(zipGenerateAsyncMock).toHaveBeenCalled());
     expect(zipFileMock).toHaveBeenCalledWith("D-01-OSK-Midi.png", "TESTDATA", { base64: true });
   });
+
+  it("urutkan nama Z-A mengubah urutan daftar", () => {
+    renderModal();
+    fireEvent.change(screen.getByLabelText("Urutkan"), { target: { value: "nama-za" } });
+    const kodes = screen.getAllByText(/^D-0\d/).map((el) => el.textContent);
+    expect(kodes).toEqual(["D-02-SFN", "D-03-KTN", "D-01-OSK"]);
+  });
 });
+

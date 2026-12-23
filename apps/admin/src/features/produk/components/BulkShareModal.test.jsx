@@ -4,7 +4,8 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 vi.mock("@deera/shared/lib/cloudinary", () => ({ cldUrl: (url) => url }));
 
 const shareProductsViaWAMock = vi.fn();
-vi.mock("../utils", () => ({
+vi.mock("../utils", async (importOriginal) => ({
+  ...(await importOriginal()),
   shareProductsViaWA: (...a) => shareProductsViaWAMock(...a),
 }));
 
@@ -236,4 +237,24 @@ describe("BulkShareModal", () => {
       { kolaseByKode: kolaseState.kolaseByKode },
     );
   });
+
+  it("urutkan stok terbanyak dan filter foto kolase dari daftar", () => {
+    kolaseState.kolaseByKode = { "D-03-KTN": { image: "k3.png", thumb: "k3.jpg" } };
+    renderModal({
+      stokMap: {
+        "D-01-OSK": { gudang: 1, cideng: 0, tegalgubug: 0 },
+        "D-02-SFN": { gudang: 9, cideng: 0, tegalgubug: 0 },
+        "D-03-KTN": { gudang: 4, cideng: 0, tegalgubug: 0 },
+      },
+    });
+    fireEvent.change(screen.getByLabelText("Urutkan"), { target: { value: "stok-terbanyak" } });
+    const kodes = screen.getAllByText(/^D-0\d/).map((el) => el.textContent);
+    expect(kodes).toEqual(["D-02-SFN", "D-03-KTN", "D-01-OSK"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+    fireEvent.change(screen.getByLabelText("Foto"), { target: { value: "kolase" } });
+    expect(screen.getByText("D-03-KTN")).toBeInTheDocument();
+    expect(screen.queryByText("D-01-OSK")).toBeNull();
+  });
 });
+

@@ -4,7 +4,8 @@ import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import ProductCodeCard from "./ProductCodeCard";
 import { useKolaseByKode } from "../hooks";
-import { fetchKolaseFile } from "../utils";
+import { fetchKolaseFile, filterAndSortBulkProducts, DEFAULT_BULK_FILTER } from "../utils";
+import BulkProductFilters from "./BulkProductFilters";
 
 function firstUkuranBerharga(product) {
   const variants = (product.variants ?? []).filter((v) => v.harga > 0);
@@ -32,7 +33,7 @@ function base64FromDataUrl(dataUrl) {
   return dataUrl.split(",")[1] ?? "";
 }
 
-export default function BulkSaveImageModal({ products, onClose, onSaved }) {
+export default function BulkSaveImageModal({ products, stokMap = {}, soldQtyMap = {}, onClose, onSaved }) {
   useBackButtonClose(true, onClose);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(() => new Set());
@@ -41,14 +42,12 @@ export default function BulkSaveImageModal({ products, onClose, onSaved }) {
   const [exportProduct, setExportProduct] = useState(null);
   const cardRef = useRef(null);
   const { kolaseByKode } = useKolaseByKode();
+  const [filter, setFilter] = useState(DEFAULT_BULK_FILTER);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return products ?? [];
-    return (products ?? []).filter(
-      (p) => p.kode.toLowerCase().includes(q) || (p.nama ?? "").toLowerCase().includes(q),
-    );
-  }, [products, search]);
+  const filtered = useMemo(
+    () => filterAndSortBulkProducts(products, filter, { kolaseByKode, stokMap, soldQtyMap, search }),
+    [products, filter, kolaseByKode, stokMap, soldQtyMap, search],
+  );
 
   function toggle(kode) {
     setSelected((prev) => {
@@ -145,6 +144,12 @@ export default function BulkSaveImageModal({ products, onClose, onSaved }) {
             placeholder="Cari kode atau nama produk..."
             disabled={exporting}
             className="w-full bg-skin-page border border-skin-bdr px-3 py-2.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition placeholder:text-skin-text4 disabled:opacity-60"
+          />
+          <BulkProductFilters
+            filter={filter}
+            onChange={(patch) => setFilter((f) => ({ ...f, ...patch }))}
+            products={products}
+            disabled={exporting}
           />
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-skin-text3 font-editorial">
