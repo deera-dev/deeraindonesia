@@ -8,6 +8,7 @@ import {
   fetchSalesDetailByKode,
   fetchSoldQtyMap,
   fetchKodeBelumKePasar,
+  fetchKolaseByKode,
   fetchProductBadges, fetchProductBadgeHistory, fetchProductBadgeReason, fetchProductAchievements, fetchProductPriceHistory,
   fetchProducedByKode,
   saveProduct,
@@ -77,6 +78,15 @@ export function useProductBadgesQuery(days = 30) {
   return useQuery({
     queryKey: ["produk", "badges", days],
     queryFn: () => fetchProductBadges(days),
+    staleTime: 60_000,
+  });
+}
+
+export function useKolaseByKodeQuery(enabled = true) {
+  return useQuery({
+    queryKey: ["produk", "kolase-by-kode"],
+    queryFn: fetchKolaseByKode,
+    enabled,
     staleTime: 60_000,
   });
 }

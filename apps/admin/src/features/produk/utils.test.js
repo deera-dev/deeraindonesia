@@ -21,6 +21,7 @@ import {
   processImageFile,
   shareProductViaWA,
   shareProductsViaWA,
+  fetchKolaseFile,
   filterAndSortProducts,
   planKoreksiStok,
 } from "./utils";
@@ -396,6 +397,61 @@ describe("shareProductsViaWA", () => {
     expect(global.fetch).toHaveBeenCalledWith("seri-a.jpg", expect.objectContaining({ signal: expect.anything() }));
   });
 
+  it("kolase didahulukan: file kolase yg dikirim, bukan foto utama", async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      blob: () => Promise.resolve(new Blob(["x"], { type: "image/jpeg" })),
+    });
+    navigator.share = vi.fn().mockResolvedValue(undefined);
+    navigator.canShare = vi.fn().mockReturnValue(true);
+
+    const result = await shareProductsViaWA([productA], {
+      kolaseByKode: { "D-01-OSK": { image: "kolase-a.png", thumb: "kolase-a.jpg" } },
+    });
+
+    expect(global.fetch).toHaveBeenCalledWith("kolase-a.jpg", expect.objectContaining({ signal: expect.anything() }));
+    expect(global.fetch).not.toHaveBeenCalledWith("kolase-a.png", expect.anything());
+    expect(result).toEqual({ method: "share-file", fileCount: 1 });
+    const files = navigator.share.mock.calls[0][0].files;
+    expect(files).toHaveLength(1);
+    expect(files[0].name).toBe("D-01-OSK-kolase.jpg");
+  });
+
+  it("kolase gagal diambil: fallback ke foto utama", async () => {
+    global.fetch = vi.fn().mockImplementation((url) => {
+      if (url === "kolase-a.jpg") return Promise.reject(new Error("timeout"));
+      return Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob(["x"], { type: "image/jpeg" })) });
+    });
+    navigator.share = vi.fn().mockResolvedValue(undefined);
+    navigator.canShare = vi.fn().mockReturnValue(true);
+
+    await shareProductsViaWA([productA], {
+      kolaseByKode: { "D-01-OSK": { image: "kolase-a.png", thumb: "kolase-a.jpg" } },
+    });
+
+    const files = navigator.share.mock.calls[0][0].files;
+    expect(files).toHaveLength(1);
+    expect(files[0].name).toBe("D-01-OSK.jpg");
+  });
+
+  it("produk tanpa kolase tetap pakai foto utama", async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      blob: () => Promise.resolve(new Blob(["x"], { type: "image/jpeg" })),
+    });
+    navigator.share = vi.fn().mockResolvedValue(undefined);
+    navigator.canShare = vi.fn().mockReturnValue(true);
+
+    const result = await shareProductsViaWA([productA, productB], {
+      kolaseByKode: { "D-01-OSK": { image: "kolase-a.png", thumb: "kolase-a.jpg" } },
+    });
+
+    expect(global.fetch).toHaveBeenCalledWith("b.jpg", expect.objectContaining({ signal: expect.anything() }));
+    const names = navigator.share.mock.calls[0][0].files.map((f) => f.name).sort();
+    expect(names).toEqual(["D-01-OSK-kolase.jpg", "D-02-SFN.jpg"]);
+    expect(result).toEqual({ method: "share-file", fileCount: 2 });
+  });
+
   it("satu produk gagal fetch fotonya: produk lain tetap ikut, share tetap jalan dgn file yg berhasil saja", async () => {
     global.fetch = vi.fn().mockImplementation((url) => {
       if (url === "a.jpg") return Promise.reject(new Error("timeout"));
@@ -724,5 +780,35 @@ describe("planKoreksiStok", () => {
       ],
       sisaKurang: 3,
     });
+  });
+});
+
+describe("fetchKolaseFile", () => {
+  let originalFetch;
+  beforeEach(() => { originalFetch = global.fetch; });
+  afterEach(() => { global.fetch = originalFetch; });
+
+  it("unduh versi penuh dulu, nama file kode-kolase.png", async () => {
+    global.fetch = vi.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(new Blob(["x"], { type: "image/png" })) });
+    const file = await fetchKolaseFile("D-01", { image: "k.png", thumb: "k.jpg" });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch).toHaveBeenCalledWith("k.png", expect.anything());
+    expect(file.fileName).toBe("D-01-kolase.png");
+  });
+
+  it("versi penuh gagal: pakai thumb", async () => {
+    global.fetch = vi.fn().mockImplementation((url) =>
+      url === "k.png"
+        ? Promise.resolve({ ok: false })
+        : Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob(["x"], { type: "image/jpeg" })) }),
+    );
+    const file = await fetchKolaseFile("D-01", { image: "k.png", thumb: "k.jpg" });
+    expect(file.fileName).toBe("D-01-kolase.jpg");
+  });
+
+  it("semua gagal atau tidak ada kolase: null", async () => {
+    global.fetch = vi.fn().mockRejectedValue(new Error("down"));
+    expect(await fetchKolaseFile("D-01", { image: "k.png", thumb: "k.jpg" })).toBeNull();
+    expect(await fetchKolaseFile("D-01", undefined)).toBeNull();
   });
 });

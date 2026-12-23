@@ -9,6 +9,7 @@ vi.mock("@deera/shared/lib/cloudinary", () => ({
 vi.mock("../../cetak-label", () => ({ CetakLabelModal: ({ kode }) => <div data-testid="cetak-label">{kode}</div> }));
 
 vi.mock("../hooks", () => ({
+  useKolaseByKode: vi.fn(() => ({ kolaseByKode: {}, loading: false })),
   useProductBadgeHistory: vi.fn(() => []),
   useProductPriceHistory: vi.fn(() => ({ history: [], loading: false })),
   useProductAchievements: vi.fn(() => []),
