@@ -1,24 +1,23 @@
 import { useMemo, useState } from "react";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
-import { shareProductsViaWA } from "../utils";
+import { shareProductsViaWA, filterAndSortBulkProducts, DEFAULT_BULK_FILTER } from "../utils";
+import BulkProductFilters from "./BulkProductFilters";
 import { useKolaseByKode } from "../hooks";
 
-export default function BulkShareModal({ products, onClose, onShared }) {
+export default function BulkShareModal({ products, stokMap = {}, soldQtyMap = {}, onClose, onShared }) {
   useBackButtonClose(true, onClose);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(() => new Set());
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const { kolaseByKode } = useKolaseByKode();
+  const [filter, setFilter] = useState(DEFAULT_BULK_FILTER);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return products ?? [];
-    return (products ?? []).filter(
-      (p) => p.kode.toLowerCase().includes(q) || (p.nama ?? "").toLowerCase().includes(q),
-    );
-  }, [products, search]);
+  const filtered = useMemo(
+    () => filterAndSortBulkProducts(products, filter, { kolaseByKode, stokMap, soldQtyMap, search }),
+    [products, filter, kolaseByKode, stokMap, soldQtyMap, search],
+  );
 
   function toggle(kode) {
     setSelected((prev) => {
@@ -88,6 +87,12 @@ export default function BulkShareModal({ products, onClose, onShared }) {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari kode atau nama produk..."
             className="w-full bg-skin-page border border-skin-bdr px-3 py-2.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition placeholder:text-skin-text4"
+          />
+          <BulkProductFilters
+            filter={filter}
+            onChange={(patch) => setFilter((f) => ({ ...f, ...patch }))}
+            products={products}
+            disabled={sending}
           />
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-skin-text3 font-editorial">

@@ -238,6 +238,57 @@ export async function processImageFile(file, { onNotice, onError } = {}) {
   }
 }
 
+function totalStok(s) {
+  if (!s) return 0;
+  return (s.gudang ?? 0) + (s.cideng ?? 0) + (s.tegalgubug ?? 0) + (s.ngorder ?? 0);
+}
+
+export const DEFAULT_BULK_FILTER = {
+  sort: "terbaru",
+  stokStatus: "semua",
+  lokasi: "semua",
+  size: "",
+  foto: "semua",
+  statusProduk: "aktif",
+};
+
+export function countActiveBulkFilters(filter) {
+  return ["stokStatus", "lokasi", "size", "foto", "statusProduk"].filter(
+    (k) => (filter?.[k] ?? DEFAULT_BULK_FILTER[k]) !== DEFAULT_BULK_FILTER[k],
+  ).length;
+}
+
+export function filterAndSortBulkProducts(
+  products,
+  filter,
+  { kolaseByKode = {}, stokMap = {}, soldQtyMap = {}, search = "" } = {},
+) {
+  const f = { ...DEFAULT_BULK_FILTER, ...filter };
+  const sorted = filterAndSortProducts(
+    products,
+    {
+      ...f,
+      warna: "",
+      hargaMin: "",
+      hargaMax: "",
+      hppMin: "",
+      hppMax: "",
+      belumKePasar: "semua",
+    },
+    { stokMap, soldQtyMap, search },
+  );
+  if (f.foto === "semua") return sorted;
+  return sorted.filter((p) => {
+    const kolase = !!kolaseByKode[p.kode];
+    const adaFoto = kolase || !!p.image || !!p.seri_warna;
+    if (f.foto === "kolase") return kolase;
+    if (f.foto === "tanpa-kolase") return !kolase;
+    if (f.foto === "ada-foto") return adaFoto;
+    if (f.foto === "tanpa-foto") return !adaFoto;
+    return true;
+  });
+}
+
 export function filterAndSortProducts(
   products,
   filter,
@@ -311,6 +362,7 @@ export function filterAndSortProducts(
     (a.nama ?? "").localeCompare(b.nama ?? "", "id", { sensitivity: "base" });
   const byTanggal = (a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? "");
   const byTerlaris = (a, b) => (soldQtyMap[a.kode] ?? 0) - (soldQtyMap[b.kode] ?? 0);
+  const byStok = (a, b) => totalStok(stokMap[a.kode]) - totalStok(stokMap[b.kode]);
   const byTerbaruThenNama = (a, b) => {
     const d = -byTanggal(a, b);
     return d !== 0 ? d : byNama(a, b);
@@ -323,6 +375,10 @@ export function filterAndSortProducts(
       return [...filtered].sort((a, b) => -byTerlaris(a, b));
     case "paling-sedikit":
       return [...filtered].sort(byTerlaris);
+    case "stok-terbanyak":
+      return [...filtered].sort((a, b) => -byStok(a, b) || byNama(a, b));
+    case "stok-sedikit":
+      return [...filtered].sort((a, b) => byStok(a, b) || byNama(a, b));
     case "nama-az":
       return [...filtered].sort(byNama);
     case "nama-za":

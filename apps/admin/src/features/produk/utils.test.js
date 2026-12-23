@@ -22,6 +22,9 @@ import {
   shareProductViaWA,
   shareProductsViaWA,
   fetchKolaseFile,
+  filterAndSortBulkProducts,
+  countActiveBulkFilters,
+  DEFAULT_BULK_FILTER,
   filterAndSortProducts,
   planKoreksiStok,
 } from "./utils";
@@ -810,5 +813,45 @@ describe("fetchKolaseFile", () => {
     global.fetch = vi.fn().mockRejectedValue(new Error("down"));
     expect(await fetchKolaseFile("D-01", { image: "k.png", thumb: "k.jpg" })).toBeNull();
     expect(await fetchKolaseFile("D-01", undefined)).toBeNull();
+  });
+});
+
+describe("filterAndSortBulkProducts", () => {
+  const P = [
+    { kode: "D-01", nama: "Bunga", image: "a.jpg", created_at: "2026-12-01", variants: [{ size: "Midi" }] },
+    { kode: "D-02", nama: "Anggrek", image: null, created_at: "2026-12-03", variants: [{ size: "Gamis" }] },
+    { kode: "D-03", nama: "Cempaka", image: "c.jpg", created_at: "2026-12-02", variants: [{ size: "Midi" }], discontinued: true },
+  ];
+  const stokMap = {
+    "D-01": { gudang: 2, cideng: 0, tegalgubug: 0 },
+    "D-02": { gudang: 5, cideng: 3, tegalgubug: 0 },
+  };
+  const kolaseByKode = { "D-02": { image: "k.png", thumb: "k.jpg" } };
+  const kodes = (list) => list.map((p) => p.kode);
+
+  it("default: produk sold out permanen disembunyikan, urut terbaru", () => {
+    expect(kodes(filterAndSortBulkProducts(P, DEFAULT_BULK_FILTER, { stokMap }))).toEqual(["D-02", "D-01"]);
+  });
+
+  it("urut nama A-Z dan stok terbanyak/paling sedikit", () => {
+    const all = { ...DEFAULT_BULK_FILTER, statusProduk: "semua" };
+    expect(kodes(filterAndSortBulkProducts(P, { ...all, sort: "nama-az" }, { stokMap }))).toEqual(["D-02", "D-01", "D-03"]);
+    expect(kodes(filterAndSortBulkProducts(P, { ...all, sort: "stok-terbanyak" }, { stokMap }))).toEqual(["D-02", "D-01", "D-03"]);
+    expect(kodes(filterAndSortBulkProducts(P, { ...all, sort: "stok-sedikit" }, { stokMap }))).toEqual(["D-03", "D-01", "D-02"]);
+  });
+
+  it("filter foto, stok, lokasi, ukuran", () => {
+    const f = (patch) => kodes(filterAndSortBulkProducts(P, { ...DEFAULT_BULK_FILTER, statusProduk: "semua", ...patch }, { stokMap, kolaseByKode }));
+    expect(f({ foto: "kolase" })).toEqual(["D-02"]);
+    expect(f({ foto: "tanpa-kolase" })).toEqual(["D-03", "D-01"]);
+    expect(f({ foto: "tanpa-foto" })).toEqual([]);
+    expect(f({ stokStatus: "habis" })).toEqual(["D-03"]);
+    expect(f({ lokasi: "cideng" })).toEqual(["D-02"]);
+    expect(f({ size: "Midi" })).toEqual(["D-03", "D-01"]);
+  });
+
+  it("countActiveBulkFilters tidak menghitung urutan", () => {
+    expect(countActiveBulkFilters(DEFAULT_BULK_FILTER)).toBe(0);
+    expect(countActiveBulkFilters({ ...DEFAULT_BULK_FILTER, sort: "nama-az", foto: "kolase", size: "Midi" })).toBe(2);
   });
 });
