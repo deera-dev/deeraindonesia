@@ -115,6 +115,13 @@ dijalankan dua kali. File ini belum diterapkan ke DB (tidak perlu).
 
 ### 2.6 Lain-lain
 
+- ✅ (2026-12-21) `tailwind.config.js` Finance hanya memindai file `.js/.jsx`.
+  Sejak komponen pindah ke `.tsx`, sebagian besar kelas Tailwind (grid,
+  jarak, tracking, dll.) tidak ikut terbuat di build `refactor`, jadi
+  tampilan Finance di branch ini berantakan (CSS 13,6 KB, seharusnya ±33 KB).
+  Sekarang memindai `.ts/.tsx` juga. `apps/pos/tailwind.config.js` punya pola
+  yang sama, tapi POS masih `.jsx` jadi belum kena.
+
 - ✅ `pengaturan/api.fetchFinanceConfig` dulu mengabaikan error dan diam-diam
   memakai tarif default. Sekarang (Denny setuju 2026-12-19) gagal baca tarif
   memunculkan pesan "Tarif gaji belum terbaca" + tombol Coba Lagi di halaman
