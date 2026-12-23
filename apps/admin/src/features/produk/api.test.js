@@ -26,6 +26,7 @@ const {
   applyKoreksiStok,
   fetchProducedByKode,
   fetchProductBadges,
+  fetchKolaseByKode,
   fetchProductBadgeHistory,
   fetchProductBadgeReason,
   fetchProductAchievements,
@@ -1227,5 +1228,58 @@ describe("fetchProductPriceHistory", () => {
     expect(supabaseMock.rpc).toHaveBeenCalledWith("get_product_price_history", { p_kode: "D-01" });
     supabaseMock.rpc.mockResolvedValueOnce({ data: null, error: new Error("x") });
     await expect(fetchProductPriceHistory("D-01")).resolves.toEqual([]);
+  });
+});
+
+describe("fetchKolaseByKode", () => {
+  it("ambil kolase terbaru per kode, kolase_pilihan didahulukan dari kolase_warna", async () => {
+    const setsBuilder = makeBuilder({
+      data: [
+        { id: "s1", product_kode: "D-01" },
+        { id: "s2", product_kode: "D-02" },
+        { id: "s3", product_kode: "D-01" },
+      ],
+      error: null,
+    });
+    const gensBuilder = makeBuilder({
+      data: [
+        { generation_set_id: "s1", image_role: "kolase_warna", output_image_url: "w1.png", output_thumb_url: "w1.jpg" },
+        { generation_set_id: "s3", image_role: "kolase_pilihan", output_image_url: "p3.png", output_thumb_url: "p3.jpg" },
+        { generation_set_id: "s1", image_role: "kolase_pilihan", output_image_url: "p1.png", output_thumb_url: null },
+        { generation_set_id: "s2", image_role: "kolase_warna", output_image_url: "w2.png", output_thumb_url: "w2.jpg" },
+        { generation_set_id: "s9", image_role: "kolase_pilihan", output_image_url: "x.png", output_thumb_url: "x.jpg" },
+      ],
+      error: null,
+    });
+    setupFromMock({ ai_generation_sets: setsBuilder, ai_generations: gensBuilder });
+
+    const result = await fetchKolaseByKode();
+
+    expect(result).toEqual({
+      "D-01": { image: "p3.png", thumb: "p3.jpg" },
+      "D-02": { image: "w2.png", thumb: "w2.jpg" },
+    });
+    expect(gensBuilder.in).toHaveBeenCalledWith("image_role", ["kolase_pilihan", "kolase_warna"]);
+    expect(gensBuilder.eq).toHaveBeenCalledWith("status", "completed");
+    expect(gensBuilder.order).toHaveBeenCalledWith("created_at", { ascending: false });
+  });
+
+  it("thumb kosong: pakai output_image_url sbg thumb", async () => {
+    setupFromMock({
+      ai_generation_sets: makeBuilder({ data: [{ id: "s1", product_kode: "D-01" }], error: null }),
+      ai_generations: makeBuilder({
+        data: [{ generation_set_id: "s1", image_role: "kolase_pilihan", output_image_url: "p1.png", output_thumb_url: null }],
+        error: null,
+      }),
+    });
+    expect(await fetchKolaseByKode()).toEqual({ "D-01": { image: "p1.png", thumb: "p1.png" } });
+  });
+
+  it("melempar error dari supabase", async () => {
+    setupFromMock({
+      ai_generation_sets: makeBuilder({ data: null, error: new Error("boom") }),
+      ai_generations: makeBuilder({ data: [], error: null }),
+    });
+    await expect(fetchKolaseByKode()).rejects.toThrow("boom");
   });
 });

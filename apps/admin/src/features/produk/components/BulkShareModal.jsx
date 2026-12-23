@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { shareProductsViaWA } from "../utils";
+import { useKolaseByKode } from "../hooks";
 
 export default function BulkShareModal({ products, onClose, onShared }) {
   useBackButtonClose(true, onClose);
@@ -9,6 +10,7 @@ export default function BulkShareModal({ products, onClose, onShared }) {
   const [selected, setSelected] = useState(() => new Set());
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const { kolaseByKode } = useKolaseByKode();
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -45,7 +47,7 @@ export default function BulkShareModal({ products, onClose, onShared }) {
     setError("");
     try {
       const selectedProducts = (products ?? []).filter((p) => selected.has(p.kode));
-      const { method } = await shareProductsViaWA(selectedProducts);
+      const { method } = await shareProductsViaWA(selectedProducts, { kolaseByKode });
       if (method === "aborted") {
         return;
       }
@@ -118,6 +120,7 @@ export default function BulkShareModal({ products, onClose, onShared }) {
           )}
           {filtered.map((p) => {
             const isSelected = selected.has(p.kode);
+            const kolase = kolaseByKode[p.kode];
             return (
               <button
                 key={p.kode}
@@ -137,9 +140,9 @@ export default function BulkShareModal({ products, onClose, onShared }) {
                   ✓
                 </span>
                 <span className="flex-shrink-0 w-10 h-10 bg-skin-raised overflow-hidden">
-                  {p.image ? (
+                  {kolase || p.image ? (
                     <img
-                      src={cldUrl(p.image, { width: 80 })}
+                      src={kolase ? kolase.thumb : cldUrl(p.image, { width: 80 })}
                       alt={p.kode}
                       loading="lazy"
                       className="object-cover w-full h-full"
@@ -153,6 +156,9 @@ export default function BulkShareModal({ products, onClose, onShared }) {
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-skin-text truncate">{p.kode}</span>
                   <span className="block text-xs text-skin-text3 truncate">{p.nama}</span>
+                  <span className="block text-[10px] text-skin-text4 font-editorial">
+                    {kolase ? "Foto kolase" : p.seri_warna ? "Foto seri warna" : p.image ? "Foto utama" : "Tanpa foto"}
+                  </span>
                 </span>
               </button>
             );

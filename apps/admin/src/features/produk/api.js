@@ -29,6 +29,35 @@ export async function fetchProductBadges(days = 30) {
   return data;
 }
 
+const KOLASE_ROLES = ["kolase_pilihan", "kolase_warna"];
+
+export async function fetchKolaseByKode() {
+  const [setsRes, gensRes] = await Promise.all([
+    supabase.from("ai_generation_sets").select("id, product_kode"),
+    supabase
+      .from("ai_generations")
+      .select("generation_set_id, image_role, output_image_url, output_thumb_url, created_at")
+      .in("image_role", KOLASE_ROLES)
+      .eq("status", "completed")
+      .order("created_at", { ascending: false }),
+  ]);
+  if (setsRes.error) throw setsRes.error;
+  if (gensRes.error) throw gensRes.error;
+
+  const setToKode = new Map((setsRes.data ?? []).map((s) => [s.id, s.product_kode]));
+  const byKode = {};
+  for (const role of KOLASE_ROLES) {
+    for (const g of gensRes.data ?? []) {
+      if (g.image_role !== role) continue;
+      const kode = setToKode.get(g.generation_set_id);
+      const image = g.output_image_url || g.output_thumb_url;
+      if (!kode || !image || byKode[kode]) continue;
+      byKode[kode] = { image, thumb: g.output_thumb_url || g.output_image_url };
+    }
+  }
+  return byKode;
+}
+
 export async function fetchProductPriceHistory(kode) {
   const { data, error } = await supabase.rpc("get_product_price_history", { p_kode: kode });
   if (error || !data) return [];

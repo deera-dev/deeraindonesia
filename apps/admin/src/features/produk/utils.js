@@ -103,7 +103,33 @@ export async function shareProductViaWA(product) {
   }
 }
 
-export async function shareProductsViaWA(products) {
+export function bulkShareCandidates(product, kolase) {
+  const list = [];
+  if (kolase?.thumb) list.push({ url: kolase.thumb, suffix: "-kolase", ms: 3000 });
+  if (product.seri_warna) {
+    list.push({ url: cldUrl(product.seri_warna, { width: 1080 }), suffix: "-seri-warna", ms: 1500 });
+  } else if (product.image) {
+    list.push({ url: cldUrl(product.image, { width: 1080 }), suffix: "", ms: 1500 });
+  }
+  return list;
+}
+
+async function fetchShareFile(kode, { url, suffix, ms }) {
+  const res = await fetchWithTimeout(url, ms);
+  if (!res.ok) throw new Error("fetch gagal");
+  const blob = await res.blob();
+  const ext = blob.type.includes("webp") ? "webp" : blob.type.includes("png") ? "png" : "jpg";
+  return new File([blob], `${kode}${suffix}.${ext}`, { type: blob.type });
+}
+
+async function fetchFirstFile(kode, candidates) {
+  const results = await Promise.allSettled(candidates.map((c) => fetchShareFile(kode, c)));
+  const hit = results.find((r) => r.status === "fulfilled");
+  if (!hit) throw new Error("fetch gagal");
+  return hit.value;
+}
+
+export async function shareProductsViaWA(products, { kolaseByKode = {} } = {}) {
   if (shareInFlight) {
     return { method: "busy" };
   }
@@ -121,24 +147,12 @@ export async function shareProductsViaWA(products) {
       return { method: "wa-link" };
     }
 
-    const candidates = list
-      .map((p) =>
-        p.seri_warna
-          ? { p, url: cldUrl(p.seri_warna, { width: 1080 }), suffix: "-seri-warna" }
-          : p.image
-            ? { p, url: cldUrl(p.image, { width: 1080 }), suffix: "" }
-            : null,
-      )
-      .filter(Boolean);
+    const jobs = list
+      .map((p) => ({ p, candidates: bulkShareCandidates(p, kolaseByKode[p.kode]) }))
+      .filter((j) => j.candidates.length > 0);
 
     const results = await Promise.allSettled(
-      candidates.map(async ({ p, url, suffix }) => {
-        const res = await fetchWithTimeout(url, 1500);
-        if (!res.ok) throw new Error("fetch gagal");
-        const blob = await res.blob();
-        const ext = blob.type.includes("webp") ? "webp" : "jpg";
-        return new File([blob], `${p.kode}${suffix}.${ext}`, { type: blob.type });
-      }),
+      jobs.map(({ p, candidates }) => fetchFirstFile(p.kode, candidates)),
     );
     const files = results
       .filter((r) => r.status === "fulfilled")

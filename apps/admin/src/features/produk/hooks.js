@@ -6,6 +6,7 @@ import {
   useDikirimByKodeQuery,
   useSalesDetailByKodeQuery,
   useSoldQtyMapQuery,
+  useKolaseByKodeQuery,
   useProductBadgesQuery, useProductBadgeHistoryQuery, useProductBadgeReasonQuery, useProductAchievementsQuery, useProductPriceHistoryQuery,
   useProducedByKodeQuery,
   useSaveProductMutation,
@@ -55,6 +56,11 @@ export function useSalesDetailByKode(kode) {
 export function useProductBadges(days = 30) {
   const { data } = useProductBadgesQuery(days);
   return data ?? {};
+}
+
+export function useKolaseByKode(enabled = true) {
+  const { data, isLoading } = useKolaseByKodeQuery(enabled);
+  return { kolaseByKode: data ?? {}, loading: isLoading };
 }
 
 export function useProductBadgeHistory(kode) {

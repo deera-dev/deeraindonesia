@@ -8,6 +8,11 @@ vi.mock("../utils", () => ({
   shareProductsViaWA: (...a) => shareProductsViaWAMock(...a),
 }));
 
+const kolaseState = { kolaseByKode: {} };
+vi.mock("../hooks", () => ({
+  useKolaseByKode: () => ({ kolaseByKode: kolaseState.kolaseByKode, loading: false }),
+}));
+
 import BulkShareModal from "./BulkShareModal";
 
 const PRODUCTS = [
@@ -17,6 +22,7 @@ const PRODUCTS = [
 ];
 
 beforeEach(() => {
+  kolaseState.kolaseByKode = {};
   shareProductsViaWAMock.mockReset().mockResolvedValue({ method: "share-file" });
 });
 
@@ -213,5 +219,21 @@ describe("BulkShareModal", () => {
     renderModal({ products: [] });
     expect(screen.getByText("Tidak ada produk cocok")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Kirim ke WhatsApp \(0\)/ })).toBeDisabled();
+  });
+
+  it("produk yang punya kolase: thumbnail & label kolase, dan kolaseByKode dikirim ke share", async () => {
+    kolaseState.kolaseByKode = { "D-01-OSK": { image: "k1.png", thumb: "k1.jpg" } };
+    renderModal();
+    expect(screen.getByAltText("D-01-OSK")).toHaveAttribute("src", "k1.jpg");
+    expect(screen.getByText("Foto kolase")).toBeInTheDocument();
+    expect(screen.getByText("Tanpa foto")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("D-01-OSK"));
+    fireEvent.click(screen.getByRole("button", { name: /Kirim ke WhatsApp \(1\)/ }));
+    await waitFor(() => expect(shareProductsViaWAMock).toHaveBeenCalled());
+    expect(shareProductsViaWAMock).toHaveBeenCalledWith(
+      [PRODUCTS[0]],
+      { kolaseByKode: kolaseState.kolaseByKode },
+    );
   });
 });
