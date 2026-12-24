@@ -90,13 +90,13 @@ describe("KaryawanForm", () => {
 
   it("calls onClose when × clicked", () => {
     const { onClose } = renderForm();
-    fireEvent.click(screen.getByText("×"));
+    fireEvent.click(screen.getByLabelText("Tutup"));
     expect(onClose).toHaveBeenCalled();
   });
 
   it("calls onClose when backdrop clicked", () => {
     const { onClose } = renderForm();
-    fireEvent.click(document.querySelector(".absolute.inset-0"));
+    fireEvent.click(document.querySelector(".aurum-modal-scrim"));
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -165,5 +165,25 @@ describe("KaryawanForm — field changes and edit mode", () => {
       expect.objectContaining({ nama: "BUDI EDIT" }),
       initial,
     );
+  });
+});
+
+describe("KaryawanForm — Aurum buttons", () => {
+  it("links the footer Simpan button to the form and shows a busy state", async () => {
+    let finish;
+    mockSaveKaryawan.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = () => resolve(undefined);
+      }),
+    );
+    const { onSave } = renderForm();
+    fireEvent.change(screen.getByPlaceholderText("NAMA LENGKAP"), { target: { value: "SITI" } });
+    expect(screen.getByText("Simpan").closest("button").getAttribute("form")).toBe("karyawan-form");
+    fireEvent.submit(document.querySelector("form#karyawan-form"));
+    const busy = await screen.findByText("Menyimpan...");
+    expect(busy.closest("button")).toBeDisabled();
+    expect(screen.getByText("Batal").closest("button")).toBeDisabled();
+    finish();
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
   });
 });
