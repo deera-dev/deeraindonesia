@@ -1,13 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@deera/shared/lib/supabase", () => {
-  const chain = {};
-  for (const m of ["select", "eq", "order", "insert", "update", "delete", "single"]) {
-    chain[m] = vi.fn().mockReturnValue(chain);
-  }
-  chain.then = (resolve) => resolve({ data: null, error: null });
-  return { supabase: { from: vi.fn().mockReturnValue(chain), _chain: chain } };
-});
+vi.mock("@deera/shared/lib/supabase", () => ({
+  supabase: { functions: { invoke: vi.fn() } },
+}));
+vi.mock("@deera/shared/lib/mediaUpload", () => ({
+  uploadMedia: vi.fn(),
+  friendlyMediaErrorMessage: () => "Upload gagal.",
+}));
 
 import { supabase } from "@deera/shared/lib/supabase";
 import {
@@ -21,16 +20,11 @@ import {
   updateBackgroundPreset,
 } from "./api";
 
-const chain = supabase._chain;
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-
-const bgRow = {
-  id: "bg1",
-  name: "Lounge Marmer",
-  prompt_fragment: "lounge butik mewah",
+const invoke = supabase.functions.invoke;
+const background = {
+  id: "b1",
+  name: "Taman",
+  prompt_fragment: "garden",
   reference_image_url: null,
   mood_tags: [],
   warna_affinity: [],
@@ -40,103 +34,112 @@ const bgRow = {
   is_active: true,
   created_at: "2026-01-01",
 };
-
-describe("background presets", () => {
-  it("fetchBackgroundPresets orders by name", async () => {
-    chain.then = (resolve) => resolve({ data: [bgRow], error: null });
-    const res = await fetchBackgroundPresets();
-    expect(chain.order).toHaveBeenCalledWith("name", { ascending: true });
-    expect(res).toHaveLength(1);
-  });
-
-  it("fetchBackgroundPresets returns [] when null", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: null });
-    expect(await fetchBackgroundPresets()).toEqual([]);
-  });
-
-  it("fetchBackgroundPresets throws on error", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: new Error("fail") });
-    await expect(fetchBackgroundPresets()).rejects.toThrow("fail");
-  });
-
-  it("createBackgroundPreset inserts payload", async () => {
-    chain.then = (resolve) => resolve({ data: bgRow, error: null });
-    const input = {
-      name: "Lounge Marmer",
-      prompt_fragment: "lounge butik mewah",
-      reference_image_url: null,
-      mood_tags: [],
-      warna_affinity: [],
-      cocok_untuk_kategori: [],
-    };
-    const res = await createBackgroundPreset(input);
-    expect(chain.insert).toHaveBeenCalledWith(input);
-    expect(res).toEqual(bgRow);
-  });
-
-  it("updateBackgroundPreset updates by id", async () => {
-    chain.then = (resolve) => resolve({ data: bgRow, error: null });
-    await updateBackgroundPreset({ id: "bg1", patch: { is_active: false } });
-    expect(chain.update).toHaveBeenCalledWith({ is_active: false });
-    expect(chain.eq).toHaveBeenCalledWith("id", "bg1");
-  });
-
-  it("deleteBackgroundPreset deletes by id", async () => {
-    chain.then = (resolve) => resolve({ error: null });
-    await deleteBackgroundPreset("bg1");
-    expect(chain.delete).toHaveBeenCalled();
-    expect(chain.eq).toHaveBeenCalledWith("id", "bg1");
-  });
-});
-
-const accRow = {
-  id: "acc1",
+const backgroundInput = {
+  name: "Taman",
+  prompt_fragment: "garden",
+  reference_image_url: null,
+  mood_tags: [],
+  warna_affinity: [],
+  cocok_untuk_kategori: [],
+};
+const accessory = {
+  id: "a1",
   category: "tas",
-  name: "Clutch Emas",
-  prompt_fragment: "clutch beludru",
+  name: "Tote",
+  prompt_fragment: "tote bag",
   reference_image_url: null,
   is_active: true,
   created_at: "2026-01-01",
 };
+const accessoryInput = {
+  category: "tas",
+  name: "Tote",
+  prompt_fragment: "tote bag",
+  reference_image_url: null,
+};
+
+function respond(data) {
+  invoke.mockResolvedValueOnce({ data: { data }, error: null });
+}
+
+function fail(message) {
+  const context = new Response(JSON.stringify({ error: message }), { status: 400 });
+  invoke.mockResolvedValueOnce({ data: null, error: { context } });
+}
+
+function expectCall(action, input) {
+  expect(invoke).toHaveBeenCalledWith("studio-presets-crud", { body: { action, input } });
+}
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("background presets", () => {
+  it("lists them", async () => {
+    respond([background]);
+    expect(await fetchBackgroundPresets()).toEqual([background]);
+    expectCall("listBackground", {});
+  });
+
+  it("rejects a malformed list", async () => {
+    respond([{ id: "b1" }]);
+    await expect(fetchBackgroundPresets()).rejects.toThrow("Gagal memuat preset background");
+  });
+
+  it("creates one", async () => {
+    respond(background);
+    expect(await createBackgroundPreset(backgroundInput)).toEqual(background);
+    expectCall("createBackground", backgroundInput);
+  });
+
+  it("updates one", async () => {
+    respond({ ...background, is_active: false });
+    const res = await updateBackgroundPreset({ id: "b1", patch: { is_active: false } });
+    expect(res.is_active).toBe(false);
+    expectCall("updateBackground", { id: "b1", patch: { is_active: false } });
+  });
+
+  it("deletes one", async () => {
+    respond({ ok: true });
+    await deleteBackgroundPreset("b1");
+    expectCall("removeBackground", { id: "b1" });
+  });
+
+  it("shows the server's message on error", async () => {
+    fail("fail");
+    await expect(deleteBackgroundPreset("b1")).rejects.toThrow("fail");
+  });
+});
 
 describe("accessory presets", () => {
-  it("fetchAccessoryPresets orders by category then name", async () => {
-    chain.then = (resolve) => resolve({ data: [accRow], error: null });
-    const res = await fetchAccessoryPresets();
-    expect(chain.order).toHaveBeenNthCalledWith(1, "category", { ascending: true });
-    expect(chain.order).toHaveBeenNthCalledWith(2, "name", { ascending: true });
-    expect(res).toHaveLength(1);
+  it("lists them", async () => {
+    respond([accessory]);
+    expect(await fetchAccessoryPresets()).toEqual([accessory]);
+    expectCall("listAccessory", {});
   });
 
-  it("fetchAccessoryPresets throws on error", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: new Error("fail") });
-    await expect(fetchAccessoryPresets()).rejects.toThrow("fail");
+  it("creates one", async () => {
+    respond(accessory);
+    expect(await createAccessoryPreset(accessoryInput)).toEqual(accessory);
+    expectCall("createAccessory", accessoryInput);
   });
 
-  it("createAccessoryPreset inserts payload", async () => {
-    chain.then = (resolve) => resolve({ data: accRow, error: null });
-    const input = {
-      category: "tas",
-      name: "Clutch Emas",
-      prompt_fragment: "clutch beludru",
-      reference_image_url: null,
-    };
-    const res = await createAccessoryPreset(input);
-    expect(chain.insert).toHaveBeenCalledWith(input);
-    expect(res).toEqual(accRow);
+  it("updates one", async () => {
+    respond({ ...accessory, name: "Clutch" });
+    const res = await updateAccessoryPreset({ id: "a1", patch: { name: "Clutch" } });
+    expect(res.name).toBe("Clutch");
+    expectCall("updateAccessory", { id: "a1", patch: { name: "Clutch" } });
   });
 
-  it("updateAccessoryPreset updates by id", async () => {
-    chain.then = (resolve) => resolve({ data: accRow, error: null });
-    await updateAccessoryPreset({ id: "acc1", patch: { is_active: false } });
-    expect(chain.update).toHaveBeenCalledWith({ is_active: false });
-    expect(chain.eq).toHaveBeenCalledWith("id", "acc1");
+  it("deletes one", async () => {
+    respond({ ok: true });
+    await deleteAccessoryPreset("a1");
+    expectCall("removeAccessory", { id: "a1" });
   });
 
-  it("deleteAccessoryPreset deletes by id", async () => {
-    chain.then = (resolve) => resolve({ error: null });
-    await deleteAccessoryPreset("acc1");
-    expect(chain.delete).toHaveBeenCalled();
-    expect(chain.eq).toHaveBeenCalledWith("id", "acc1");
+  it("falls back to a friendly message", async () => {
+    invoke.mockResolvedValueOnce({ data: null, error: new Error("network") });
+    await expect(createAccessoryPreset(accessoryInput)).rejects.toThrow(
+      "Gagal menambah preset aksesoris.",
+    );
   });
 });

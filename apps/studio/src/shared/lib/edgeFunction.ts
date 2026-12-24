@@ -1,5 +1,7 @@
 import { supabase } from "@deera/shared/lib/supabase";
-import type { z } from "zod";
+import { z } from "zod";
+
+export const okResponseSchema = z.object({ ok: z.literal(true) });
 
 async function functionErrorMessage(error: unknown): Promise<string | null> {
   const context = (error as { context?: unknown } | null)?.context;
