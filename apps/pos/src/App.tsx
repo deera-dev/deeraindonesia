@@ -2,20 +2,17 @@ import ToastContainer from "@deera/shared/components/ToastContainer";
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { useTheme } from "@deera/shared/features/theme/hooks";
 import { getMarketLocation } from "@deera/shared/lib/marketDay";
+import { RouterProvider } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
-import { KasirPage } from "./features/kasir";
-import { LaporanPage } from "./features/laporan";
-import { PelangganPage } from "./features/pelanggan";
-import { RiwayatPage } from "./features/riwayat";
 import { flushPendingSales, syncPelanggan, syncProducts, syncStok } from "./lib/sync";
+import { router } from "./router";
 import AppHeader from "./shared/components/AppHeader";
 import LoginScreen from "./shared/components/LoginScreen";
 import NotificationGate from "./shared/components/NotificationGate";
-import PosBottomNav from "./shared/components/PosBottomNav";
 import SyncErrorModal from "./shared/components/SyncErrorModal";
 import { usePasarNotification } from "./shared/hooks/usePasarNotification";
 import { usePushSubscription } from "./shared/hooks/usePushSubscription";
+import { PosShellContext } from "./shared/posShell";
 import type { PosLocation } from "./shared/types";
 
 export default function App() {
@@ -98,22 +95,16 @@ export default function App() {
           onToggleTheme={toggleTheme}
         />
 
-        <Routes>
-          <Route
-            index
-            element={
-              <KasirPage
-                location={location}
-                onLocationChange={setLocation}
-                onSaleCreated={() => setLaporanKey((k) => k + 1)}
-              />
-            }
-          />
-          <Route path="/laporan" element={<LaporanPage key={laporanKey} location={location} />} />
-          <Route path="/pelanggan" element={<PelangganPage />} />
-          <Route path="/riwayat" element={<RiwayatPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <PosShellContext.Provider
+          value={{
+            location,
+            setLocation,
+            laporanKey,
+            onSaleCreated: () => setLaporanKey((k) => k + 1),
+          }}
+        >
+          <RouterProvider router={router} />
+        </PosShellContext.Provider>
 
         {showSyncErr && (
           <SyncErrorModal
@@ -124,7 +115,6 @@ export default function App() {
           />
         )}
 
-        <PosBottomNav />
         <ToastContainer />
       </main>
     </NotificationGate>

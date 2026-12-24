@@ -2,7 +2,6 @@ import { createAppQueryClient } from "@deera/shared/lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter } from "react-router-dom";
 import "./styles/numeric-font.css";
 import "@deera/shared/styles/index.css";
 import "@deera/shared/styles/rounded.css";
@@ -19,9 +18,7 @@ if ("serviceWorker" in navigator) {
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+      <App />
     </QueryClientProvider>
   </StrictMode>,
 );

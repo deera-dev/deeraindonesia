@@ -1,14 +1,26 @@
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterContextProvider,
+} from "@tanstack/react-router";
 import { render, screen } from "@testing-library/react";
 import React from "react";
-import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import PosBottomNav from "./PosBottomNav";
 
 function renderNav(path = "/") {
+  const rootRoute = createRootRoute();
+  const splatRoute = createRoute({ getParentRoute: () => rootRoute, path: "$" });
+  const router = createRouter({
+    routeTree: rootRoute.addChildren([splatRoute]),
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
   return render(
-    <MemoryRouter initialEntries={[path]}>
+    <RouterContextProvider router={router}>
       <PosBottomNav />
-    </MemoryRouter>,
+    </RouterContextProvider>,
   );
 }
 
@@ -53,6 +65,18 @@ describe("PosBottomNav", () => {
     renderNav();
     const link = screen.getByText("Riwayat").closest("a");
     expect(link).toHaveAttribute("href", "/riwayat");
+  });
+
+  it("Kasir hanya aktif tepat di /", () => {
+    renderNav("/laporan");
+    expect(screen.getByText("Kasir").closest("a").className).toContain("text-skin-text3");
+    expect(screen.getByText("Transaksi").closest("a").className).toContain("text-skin-accent-text");
+  });
+
+  it("tab aktif di halaman Kasir", () => {
+    renderNav("/");
+    expect(screen.getByText("Kasir").closest("a").className).toContain("text-skin-accent-text");
+    expect(screen.getByText("Riwayat").closest("a").className).toContain("text-skin-text3");
   });
 
   it('memakai padding safe-area yang benar (bukan class "safe-area-inset-bottom" mati, redesign 2026-07)', () => {
