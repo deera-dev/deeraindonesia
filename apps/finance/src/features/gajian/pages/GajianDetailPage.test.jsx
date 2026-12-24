@@ -27,8 +27,16 @@ vi.mock("../../../shared/components/FinanceLayout", () => ({
 vi.mock("../../../shared/lib/format", () => ({
   fmtTanggalPendek: vi.fn((v) => v || ""),
 }));
-vi.mock("../utils", () => ({
-  TABS: ["Potong", "Jahit", "Finishing", "QC", "Kreatif", "CMT", "Tambahan", "Ringkasan"],
+vi.mock("../components/GajianLangkah", () => ({
+  default: ({ onOpen }) => (
+    <div data-testid="GajianLangkah">
+      {["Potong", "Jahit", "Tambahan", "Ringkasan"].map((k) => (
+        <button key={k} type="button" onClick={() => onOpen(k)}>
+          buka {k}
+        </button>
+      ))}
+    </div>
+  ),
 }));
 
 vi.mock("../components/TabPotong", () => ({
@@ -94,66 +102,54 @@ describe("GajianDetailPage", () => {
     expect(screen.getByText("Periode tidak ditemukan.")).toBeInTheDocument();
   });
 
-  it("renders tab buttons", () => {
+  it("shows the step list first, titled with the period", () => {
     renderPage();
-    expect(screen.getByText("Potong")).toBeInTheDocument();
-    expect(screen.getByText("Jahit")).toBeInTheDocument();
-    expect(screen.getByText("Ringkasan")).toBeInTheDocument();
+    expect(screen.getByTestId("GajianLangkah")).toBeInTheDocument();
+    expect(screen.getByText("Gajian Sabtu 2026-07-04")).toBeInTheDocument();
+    expect(screen.queryByTestId("TabPotong")).toBeNull();
   });
 
-  it("renders TabPotong by default", () => {
+  it("opens a team and shows its title, with the period under it", () => {
     renderPage();
-    expect(screen.getByTestId("TabPotong")).toBeInTheDocument();
-  });
-
-  it("switches to TabJahit when Jahit tab clicked", () => {
-    renderPage();
-    fireEvent.click(screen.getByText("Jahit"));
+    fireEvent.click(screen.getByText("buka Jahit"));
     expect(screen.getByTestId("TabJahit")).toBeInTheDocument();
+    expect(screen.getByText("Tim Jahit")).toBeInTheDocument();
+    expect(screen.getByTestId("TabRingkasan")).toBeInTheDocument();
   });
 
-  it("shows status badge", () => {
-    renderPage();
-    expect(screen.getByText("draft")).toBeInTheDocument();
-  });
-
-  it("navigates back to /gajian from the header back button", () => {
+  it("back from a team returns to the step list, back again leaves to /gajian", () => {
     const { navigate } = renderPage();
+    fireEvent.click(screen.getByText("buka Potong"));
+    fireEvent.click(screen.getByText("Kembali"));
+    expect(screen.getByTestId("GajianLangkah")).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("Kembali"));
     expect(navigate).toHaveBeenCalledWith({ to: "/gajian" });
   });
 
-  it("shows final badge when status=final", () => {
+  it("shows Draf for a draft period and Final for a final one", () => {
+    renderPage();
+    expect(screen.getByText("Draf")).toBeInTheDocument();
+  });
+
+  it("shows Final badge when status=final", () => {
     useGajianDetail.mockReturnValueOnce({
       gajian: { id: "g1", tanggal_sabtu: "2026-07-04", status: "final" },
       loading: false,
     });
     renderPage();
-    expect(screen.getByText("final")).toBeInTheDocument();
+    expect(screen.getByText("Final")).toBeInTheDocument();
   });
 
-  it("renders a persistent TabRingkasan panel alongside the active team tab (default Potong)", () => {
+  it("Ringkasan section shows only one TabRingkasan (no duplicate side panel)", () => {
     renderPage();
-    expect(screen.getByTestId("TabPotong")).toBeInTheDocument();
-    expect(screen.getByTestId("TabRingkasan")).toBeInTheDocument();
-  });
-
-  it("keeps the persistent panel visible after switching to another team tab", () => {
-    renderPage();
-    fireEvent.click(screen.getByText("Jahit"));
-    expect(screen.getByTestId("TabJahit")).toBeInTheDocument();
-    expect(screen.getByTestId("TabRingkasan")).toBeInTheDocument();
-  });
-
-  it("renders only ONE TabRingkasan instance when the Ringkasan tab itself is active (no duplicate side panel)", () => {
-    renderPage();
-    fireEvent.click(screen.getByText("Ringkasan"));
+    fireEvent.click(screen.getByText("buka Ringkasan"));
     expect(screen.getAllByTestId("TabRingkasan")).toHaveLength(1);
   });
 
-  it("tab Tambahan: render form Tambahan dan TIDAK ada panel samping dobel", () => {
-    render(<GajianDetailPage />);
-    fireEvent.click(screen.getByText("Tambahan"));
+  it("Tambahan section has no side Ringkasan panel", () => {
+    renderPage();
+    fireEvent.click(screen.getByText("buka Tambahan"));
     expect(screen.getByTestId("TabTambahan")).toBeInTheDocument();
     expect(screen.queryByTestId("TabRingkasan")).not.toBeInTheDocument();
   });

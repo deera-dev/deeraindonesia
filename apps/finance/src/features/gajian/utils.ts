@@ -39,16 +39,70 @@ type KasbonForDeduction = {
 };
 type KasbonDeds = Record<string, NumLike>;
 
-export const TABS: string[] = [
-  "Potong",
-  "Jahit",
-  "Finishing",
-  "QC",
-  "Kreatif",
-  "CMT",
-  "Tambahan",
-  "Ringkasan",
-];
+export type TimKey = "Potong" | "Jahit" | "Finishing" | "QC" | "Kreatif" | "CMT";
+export type GajianSection = TimKey | "Tambahan" | "Ringkasan";
+
+export const TIM_LIST: TimKey[] = ["Potong", "Jahit", "Finishing", "QC", "Kreatif", "CMT"];
+
+export interface TimProgress {
+  key: TimKey;
+  filled: boolean;
+  detail: string;
+  total: number;
+}
+
+type WithKaryawan = { karyawan_id?: string | null };
+
+function orang(rows: WithKaryawan[]): string {
+  const n = new Set(rows.map((r) => r.karyawan_id).filter(Boolean)).size || rows.length;
+  return `${n} orang`;
+}
+
+export function buildTimProgress(input: {
+  potong: WithKaryawan[];
+  jahit: WithKaryawan[];
+  finishing: GajiFinishing | null;
+  qc: WithKaryawan[];
+  kreatif: WithKaryawan[];
+  cmt: unknown[];
+  totals: GajianTotals | null;
+}): TimProgress[] {
+  const t = input.totals;
+  const finishingItems = (input.finishing?.items ?? []).filter((it) => Number(it.jumlah) > 0);
+  return [
+    {
+      key: "Potong",
+      filled: input.potong.length > 0,
+      detail: orang(input.potong),
+      total: t?.potong ?? 0,
+    },
+    {
+      key: "Jahit",
+      filled: input.jahit.length > 0,
+      detail: orang(input.jahit),
+      total: t?.jahit ?? 0,
+    },
+    {
+      key: "Finishing",
+      filled: input.finishing !== null,
+      detail: `${finishingItems.length} produk`,
+      total: t?.finishing ?? 0,
+    },
+    { key: "QC", filled: input.qc.length > 0, detail: orang(input.qc), total: t?.qa ?? 0 },
+    {
+      key: "Kreatif",
+      filled: input.kreatif.length > 0,
+      detail: orang(input.kreatif),
+      total: t?.kreatif ?? 0,
+    },
+    {
+      key: "CMT",
+      filled: input.cmt.length > 0,
+      detail: `${input.cmt.length} vendor`,
+      total: t?.cmt ?? 0,
+    },
+  ];
+}
 
 export const JAHIT_MARKS: number[] = [20000, 23000, 25000, 30000, 35000];
 
