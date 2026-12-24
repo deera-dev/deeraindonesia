@@ -59,7 +59,6 @@ async function resolvePelangganId({
       (await addPelanggan({
         nama: nama.toUpperCase(),
         no_hp: (buyerHp ?? "").trim() || null,
-        alamat: undefined,
       }));
     setPelangganId?.(p.id);
     return p.id;

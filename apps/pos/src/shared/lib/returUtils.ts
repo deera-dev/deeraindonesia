@@ -1,44 +1,71 @@
+import type { SaleItem } from "../types";
 import { effectiveQty } from "./salesUtils";
 
-function saleKeys(sale) {
+export interface ReturSale {
+  id?: string | number | null;
+  client_ref?: string | null;
+  supabase_id?: string | null;
+  type?: string | null;
+  date?: string | null;
+  created_at?: string | null;
+  pelanggan_id?: string | null;
+  buyer_name?: string | null;
+  items?: (SaleItem & { retur_dari?: string | null; isRetur?: boolean })[] | null;
+  total?: number | null;
+  discount?: number | null;
+}
+
+export interface ReturInfo {
+  count: number;
+  pcs: number;
+  total: number;
+}
+
+type Units = Map<string, number>;
+
+function saleKeys(sale: ReturSale | null | undefined): string[] {
   return [
     sale?.client_ref,
     sale?.supabase_id,
     typeof sale?.id === "string" ? sale.id : null,
-  ].filter(Boolean);
+  ].filter((k): k is string => Boolean(k));
 }
 
-function primaryKey(sale) {
+function primaryKey(sale: ReturSale | null | undefined): string | null {
   return saleKeys(sale)[0] ?? (sale?.id != null ? `local:${sale.id}` : null);
 }
 
-export function returRefOf(sale) {
+export function returRefOf(sale: ReturSale | null | undefined): string | null {
   return saleKeys(sale)[0] ?? null;
 }
 
-function returTarget(retur) {
+function returTarget(retur: ReturSale): string | null {
   for (const item of retur.items ?? []) {
     if (item?.retur_dari) return item.retur_dari;
   }
   return null;
 }
 
-function normName(name) {
+function normName(name: string | null | undefined): string {
   return (name ?? "").trim().toLowerCase();
 }
 
-function sameBuyer(a, b) {
+function sameBuyer(a: ReturSale, b: ReturSale): boolean {
   if (a.pelanggan_id && b.pelanggan_id) return a.pelanggan_id === b.pelanggan_id;
   const na = normName(a.buyer_name);
   return na !== "" && na === normName(b.buyer_name);
 }
 
-function unitKey(kode, size, warna) {
+function unitKey(
+  kode: string | null | undefined,
+  size: string | null | undefined,
+  warna: string | null | undefined,
+): string {
   return `${kode ?? ""}|${size ?? ""}|${warna ?? "_"}`;
 }
 
-function itemUnits(items) {
-  const units = new Map();
+function itemUnits(items: ReturSale["items"]): Units {
+  const units: Units = new Map();
   for (const item of items ?? []) {
     if (item?.isRetur) continue;
     if (Array.isArray(item.warna) && item.warna.length > 0) {
@@ -54,23 +81,26 @@ function itemUnits(items) {
   return units;
 }
 
-function covers(remaining, units) {
+function covers(remaining: Units, units: Units): boolean {
   for (const [k, q] of units) if ((remaining.get(k) ?? 0) < q) return false;
   return true;
 }
 
-function subtract(remaining, units) {
+function subtract(remaining: Units, units: Units): void {
   for (const [k, q] of units) remaining.set(k, Math.max(0, (remaining.get(k) ?? 0) - q));
 }
 
-function time(sale) {
+function time(sale: ReturSale): number {
   const t = new Date(sale.created_at ?? sale.date ?? 0).getTime();
   return Number.isNaN(t) ? 0 : t;
 }
 
-export function linkReturs(sales, extraReturs = []) {
-  const seen = new Set();
-  const all = [];
+export function linkReturs<T extends ReturSale>(
+  sales: T[] | null | undefined,
+  extraReturs: T[] | null | undefined = [],
+) {
+  const seen = new Set<string>();
+  const all: T[] = [];
   for (const s of [...(sales ?? []), ...(extraReturs ?? [])]) {
     const k = primaryKey(s);
     if (k && seen.has(k)) continue;
@@ -79,45 +109,50 @@ export function linkReturs(sales, extraReturs = []) {
   }
 
   const candidates = all.filter((s) => s.type !== "retur");
-  const remaining = new Map(candidates.map((s) => [s, itemUnits(s.items)]));
-  const byKey = new Map();
+  const remaining = new Map<T, Units>(candidates.map((s) => [s, itemUnits(s.items)]));
+  const byKey = new Map<string, T>();
   for (const s of candidates) {
     for (const k of saleKeys(s)) byKey.set(k, s);
   }
 
-  const retursBySale = new Map();
-  const originByRetur = new Map();
+  const retursBySale = new Map<string | null, T[]>();
+  const originByRetur = new Map<string | null, T>();
   const returs = all.filter((s) => s.type === "retur").sort((a, b) => time(a) - time(b));
 
   for (const r of returs) {
     const units = itemUnits(r.items);
     const target = returTarget(r);
-    let origin = target ? byKey.get(target) : null;
+    let origin: T | null | undefined = target ? byKey.get(target) : null;
     if (!origin && !target) {
       origin = candidates
-        .filter((s) => sameBuyer(s, r) && time(s) <= time(r) && covers(remaining.get(s), units))
+        .filter(
+          (s) => sameBuyer(s, r) && time(s) <= time(r) && covers(remaining.get(s) as Units, units),
+        )
         .sort((a, b) => time(b) - time(a))[0];
     }
     if (!origin) continue;
-    subtract(remaining.get(origin), units);
+    subtract(remaining.get(origin) as Units, units);
     const pk = primaryKey(origin);
     retursBySale.set(pk, [...(retursBySale.get(pk) ?? []), r]);
     originByRetur.set(primaryKey(r), origin);
   }
 
   return {
-    retursFor: (sale) => retursBySale.get(primaryKey(sale)) ?? [],
-    originOf: (retur) => originByRetur.get(primaryKey(retur)) ?? null,
+    retursFor: (sale: ReturSale): T[] => retursBySale.get(primaryKey(sale)) ?? [],
+    originOf: (retur: ReturSale): T | null => originByRetur.get(primaryKey(retur)) ?? null,
   };
 }
 
-export function applyReturs(sale, returs) {
+export function applyReturs<T extends ReturSale>(
+  sale: T,
+  returs: ReturSale[] | null | undefined,
+): T & { retur_info?: ReturInfo } {
   if (!sale || !returs?.length) return sale;
-  const left = new Map();
+  const left: Units = new Map();
   for (const r of returs) {
     for (const [k, q] of itemUnits(r.items)) left.set(k, (left.get(k) ?? 0) + q);
   }
-  const take = (k, have) => {
+  const take = (k: string, have: number) => {
     const want = left.get(k) ?? 0;
     const cut = Math.min(want, have);
     if (cut > 0) left.set(k, want - cut);
@@ -125,7 +160,7 @@ export function applyReturs(sale, returs) {
   };
 
   let pcs = 0;
-  const items = [];
+  const items: NonNullable<ReturSale["items"]> = [];
   for (const item of sale.items ?? []) {
     if (item?.isRetur) {
       items.push(item);
@@ -165,10 +200,14 @@ export function applyReturs(sale, returs) {
   };
 }
 
-export function buildReturView(sales, extraReturs = []) {
+export function buildReturView<T extends ReturSale>(
+  sales: T[] | null | undefined,
+  extraReturs: T[] | null | undefined = [],
+) {
   const links = linkReturs(sales, extraReturs);
   return {
-    viewOf: (sale) => (sale?.type === "retur" ? sale : applyReturs(sale, links.retursFor(sale))),
+    viewOf: (sale: T): T & { retur_info?: ReturInfo } =>
+      sale?.type === "retur" ? sale : applyReturs(sale, links.retursFor(sale)),
     originOf: links.originOf,
   };
 }

@@ -5,6 +5,7 @@ import {
 } from "@deera/shared/lib/suratJalanPdf";
 import { useMemo } from "react";
 import { buildSuratJalanSpec } from "./pdf";
+import type { SuratJalanData, SuratJalanSale } from "./schema";
 import { buildSuratJalanData } from "./utils";
 
 export const suratJalanLogoUrls = {
@@ -12,15 +13,15 @@ export const suratJalanLogoUrls = {
   word: SURAT_JALAN_LOGOS.word.src,
 };
 
-export function useSuratJalan(sale) {
+export function useSuratJalan(sale: SuratJalanSale | null | undefined) {
   return useMemo(() => buildSuratJalanData(sale), [sale]);
 }
 
-export function downloadSuratJalan(data) {
+export function downloadSuratJalan(data: SuratJalanData) {
   return downloadSuratJalanPdf(buildSuratJalanSpec(data), data.fileName);
 }
 
-export function shareSuratJalan(data) {
+export function shareSuratJalan(data: SuratJalanData) {
   const text = `Surat Jalan ${data.no}${data.buyer ? `\n${data.buyer}` : ""}\nTotal: ${data.total} pcs`;
   return shareSuratJalanPdf(buildSuratJalanSpec(data), data.fileName, text);
 }

@@ -1,18 +1,30 @@
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
+import type { LocalPelanggan } from "../../../lib/db";
+import type { PelangganInput } from "../hooks";
 
-export default function PelangganForm({ initial, onSave, onCancel, saving }) {
+export default function PelangganForm({
+  initial,
+  onSave,
+  onCancel,
+  saving,
+}: {
+  initial?: Partial<LocalPelanggan> | null;
+  onSave: (data: PelangganInput) => Promise<void> | void;
+  onCancel: () => void;
+  saving: boolean;
+}) {
   const [nama, setNama] = useState(initial?.nama ?? "");
   const [noHp, setNoHp] = useState(initial?.no_hp ?? "");
   const [alamat, setAlamat] = useState(initial?.alamat ?? "");
   const [err, setErr] = useState("");
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!nama.trim()) return setErr("Nama wajib diisi");
     try {
       await onSave({ nama, no_hp: noHp, alamat });
     } catch (ex) {
-      setErr("Gagal simpan: " + ex.message);
+      setErr("Gagal simpan: " + (ex as Error).message);
     }
   }
 

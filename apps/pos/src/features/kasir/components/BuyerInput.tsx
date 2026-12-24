@@ -80,8 +80,6 @@ export default function BuyerInput({
               onClick={async () => {
                 const np = await addPelanggan({
                   nama: value.trim().toUpperCase(),
-                  no_hp: undefined,
-                  alamat: undefined,
                 });
                 onSelect(np);
                 setOpen(false);
