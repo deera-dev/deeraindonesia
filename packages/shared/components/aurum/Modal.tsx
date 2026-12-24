@@ -14,9 +14,10 @@ export interface ModalProps {
   onClose: () => void;
   children?: ReactNode;
   footer?: ReactNode;
+  size?: "default" | "wide";
 }
 
-export function Modal({ open, title, onClose, children, footer }: ModalProps) {
+export function Modal({ open, title, onClose, children, footer, size = "default" }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -72,7 +73,7 @@ export function Modal({ open, title, onClose, children, footer }: ModalProps) {
       <div className="aurum-modal-scrim" onClick={onClose} />
       <div
         ref={dialogRef}
-        className="aurum-modal"
+        className={size === "wide" ? "aurum-modal aurum-modal--wide" : "aurum-modal"}
         role="dialog"
         aria-modal="true"
         aria-label={title}
