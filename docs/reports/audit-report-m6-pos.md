@@ -122,8 +122,8 @@ ada, setelah M7 selesai dites Denny.
 | 1 | Audit ini + fix Tailwind + bootstrap TypeScript (`tsconfig`, `typecheck`) + data layer `riwayat`, `foto-cantik`, `keep` ke TS + Zod | 🟡 PR ini |
 | 2 | Komponen `riwayat`, `keep`, `kasir` + komponen/hook bersama POS ke TS | 🟡 #204 merge, #207 dan berikutnya |
 | 3 | Setelah sync master: `laporan` (2.2), `pelanggan`, `surat-jalan`, struk | ✅ `pelanggan`, `surat-jalan`, `returUtils`, `laporan`, struk selesai |
-| 4 | RPC transaksi atomik (2.1) | ✅ Di `master` (#206), menunggu sync |
-| 5 | Inti offline ke TS tanpa ubah logika | 🔲 |
+| 4 | RPC transaksi atomik (2.1) | ✅ Di `master` (#206), sudah masuk `refactor` |
+| 5 | Inti offline ke TS tanpa ubah logika | ✅ `db`, `sync`, `useProducts`, `penjualan` (setelah #206 masuk refactor) |
 | 6 | `react-router-dom` → TanStack Router | 🔲 |
 | 7 | Aurum | 🔲 |
 | 8 | Verifikasi di hari pasar beneran (Cideng/Tegalgubug) | 🔲 |
