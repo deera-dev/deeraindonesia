@@ -1,16 +1,18 @@
 import { supabase } from "@deera/shared/lib/supabase";
+import type { StokAdjustment } from "../../shared/types";
+import type { CreateKeepInput, KeepFields, KeepOrder } from "./schema";
 import { localDateStr } from "./utils";
 
 const TABLE = "keep_orders";
 
-export async function fetchKeepOrders() {
+export async function fetchKeepOrders(): Promise<KeepOrder[]> {
   const { data, error } = await supabase
     .from(TABLE)
     .select("*")
     .in("status", ["aktif", "terkirim"])
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []) as KeepOrder[];
 }
 
 export async function createKeepOrder({
@@ -23,7 +25,7 @@ export async function createKeepOrder({
   location,
   catatan,
   user,
-}) {
+}: CreateKeepInput): Promise<KeepOrder> {
   if (!items?.length) throw new Error("Pesanan kosong — tidak ada yang bisa di-keep.");
   const now = new Date();
   const payload = {
@@ -44,13 +46,13 @@ export async function createKeepOrder({
   };
   const { data, error } = await supabase.from(TABLE).insert(payload).select().single();
   if (error) throw error;
-  return data;
+  return data as KeepOrder;
 }
 
 export async function updateKeepOrder(
-  id,
-  { items, total, discount = 0, buyerName, buyerHp, pelangganId, location },
-) {
+  id: string,
+  { items, total, discount = 0, buyerName, buyerHp, pelangganId, location }: KeepFields,
+): Promise<KeepOrder> {
   if (!id) throw new Error("id keep wajib diisi.");
   if (!items?.length) throw new Error("Pesanan kosong — tidak ada yang bisa di-keep.");
   const { data, error } = await supabase
@@ -70,10 +72,14 @@ export async function updateKeepOrder(
     .select()
     .single();
   if (error) throw error;
-  return data;
+  return data as KeepOrder;
 }
 
-async function setStatus(id, status, extra = {}) {
+async function setStatus(
+  id: string,
+  status: KeepOrder["status"],
+  extra: Record<string, unknown> = {},
+): Promise<KeepOrder> {
   if (!id) throw new Error("id keep wajib diisi.");
   const { data, error } = await supabase
     .from(TABLE)
@@ -82,12 +88,16 @@ async function setStatus(id, status, extra = {}) {
     .select()
     .single();
   if (error) throw error;
-  return data;
+  return data as KeepOrder;
 }
 
-export const markKeepPaid = (id) => setStatus(id, "lunas", { paid_at: new Date().toISOString() });
-export const cancelKeep = (id) => setStatus(id, "batal");
-export const markKeepTerkirim = (id, { stokAdjustments }) =>
+export const markKeepPaid = (id: string) =>
+  setStatus(id, "lunas", { paid_at: new Date().toISOString() });
+export const cancelKeep = (id: string) => setStatus(id, "batal");
+export const markKeepTerkirim = (
+  id: string,
+  { stokAdjustments }: { stokAdjustments?: StokAdjustment[] | null },
+) =>
   setStatus(id, "terkirim", {
     delivered_at: new Date().toISOString(),
     stok_adjustments: stokAdjustments ?? [],
