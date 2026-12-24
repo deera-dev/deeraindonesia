@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   parseAddInput,
   parseId,
+  parseKaryawanIds,
   parsePayInput,
   parseUpdateJumlahInput,
   parseUpdateRiwayatInput,
@@ -124,4 +125,21 @@ describe("parseId", () => {
   it.each([undefined, null, {}, { id: "" }])("rejects %j", (raw) => {
     expect(() => parseId(raw)).toThrow("Kasbon tidak ditemukan.");
   });
+});
+
+describe("parseKaryawanIds", () => {
+  it("returns unique trimmed ids", () => {
+    expect(parseKaryawanIds({ karyawanIds: ["k1", " k1 ", "k2"] })).toEqual(["k1", "k2"]);
+  });
+
+  it("returns an empty list when none are given", () => {
+    expect(parseKaryawanIds({})).toEqual([]);
+  });
+
+  it.each([{ karyawanIds: "k1" }, { karyawanIds: [""] }, { karyawanIds: [1] }])(
+    "rejects %j",
+    (raw) => {
+      expect(() => parseKaryawanIds(raw)).toThrow("Daftar karyawan tidak valid.");
+    },
+  );
 });

@@ -79,3 +79,12 @@ export function parseUpdateRiwayatInput(raw: unknown) {
     p_keterangan: note(r.keterangan),
   };
 }
+
+export function parseKaryawanIds(raw: unknown): string[] {
+  const ids = asRaw(raw).karyawanIds;
+  if (ids == null) return [];
+  if (!Array.isArray(ids) || ids.some((id) => typeof id !== "string" || !id.trim())) {
+    throw new Error("Daftar karyawan tidak valid.");
+  }
+  return [...new Set((ids as string[]).map((id) => id.trim()))];
+}
