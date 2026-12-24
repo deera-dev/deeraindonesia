@@ -1,19 +1,26 @@
 import { useCallback, useEffect, useState } from "react";
 import { db } from "../../lib/db";
 import { fetchProductHistory } from "./api";
+import type { RiwayatCategory, RiwayatItem, RiwayatPreset } from "./schema";
 import { presetToDates } from "./utils";
 
-export function useRiwayat({ preset = "week", category = "semua" } = {}) {
-  const [items, setItems] = useState([]);
+export function useRiwayat({
+  preset = "week",
+  category = "semua",
+}: {
+  preset?: RiwayatPreset;
+  category?: RiwayatCategory;
+} = {}) {
+  const [items, setItems] = useState<RiwayatItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const { dateFrom, dateTo } = presetToDates(preset);
-      const result = [];
+      const result: RiwayatItem[] = [];
 
       if (category === "semua" || category === "transaksi") {
         let q = db.sales.orderBy("date").reverse();
@@ -31,11 +38,11 @@ export function useRiwayat({ preset = "week", category = "semua" } = {}) {
             kode: String(s.id),
             nama: s.buyer_name || "Tanpa nama",
             user_name: s.created_by_name || s.created_by_email || "",
-            total: s.total,
-            discount: s.discount,
+            total: s.total as number,
+            discount: s.discount as number,
             location: s.location,
-            buyer_name: s.buyer_name,
-            buyer_hp: s.buyer_hp,
+            buyer_name: s.buyer_name ?? null,
+            buyer_hp: s.buyer_hp ?? null,
             items: s.items ?? [],
             stok_adjustments: s.stok_adjustments ?? [],
           });
@@ -49,10 +56,10 @@ export function useRiwayat({ preset = "week", category = "semua" } = {}) {
         });
       }
 
-      result.sort((a, b) => new Date(b.changed_at) - new Date(a.changed_at));
+      result.sort((a, b) => new Date(b.changed_at).getTime() - new Date(a.changed_at).getTime());
       setItems(result);
     } catch (err) {
-      setError(err.message ?? "Gagal memuat riwayat");
+      setError((err as Error).message ?? "Gagal memuat riwayat");
     }
     setLoading(false);
   }, [preset, category]);

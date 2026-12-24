@@ -1,14 +1,20 @@
-export function localDateStr(d = new Date()) {
+import type { SaleItem } from "../../shared/types";
+import type { KeepOrder, KeepStruk } from "./schema";
+
+export function localDateStr(d: Date = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-export function fmtKeepTanggal(ymd) {
+export function fmtKeepTanggal(ymd: string | null | undefined): string {
   const [y, m, d] = (ymd ?? "").split("-").map(Number);
   if (!y) return "";
-  return new Date(y, m - 1, d).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+  return new Date(y, Number(m) - 1, d).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+  });
 }
 
-export function keepPcs(items) {
+export function keepPcs(items: SaleItem[] | null | undefined): number {
   return (items ?? []).reduce((sum, item) => {
     if (Array.isArray(item.warna) && item.warna.length > 0) {
       return sum + item.warna.reduce((s, w) => s + (Number(w.qty) || 0), 0);
@@ -17,7 +23,14 @@ export function keepPcs(items) {
   }, 0);
 }
 
-export function buildKeepStruk(keep, { paid = false, now = new Date(), cashierName } = {}) {
+export function buildKeepStruk(
+  keep: KeepOrder,
+  {
+    paid = false,
+    now = new Date(),
+    cashierName,
+  }: { paid?: boolean; now?: Date; cashierName?: string | null } = {},
+): KeepStruk {
   return {
     date: paid ? localDateStr(now) : keep.date,
     created_at: paid ? now.toISOString() : keep.created_at,
@@ -29,22 +42,27 @@ export function buildKeepStruk(keep, { paid = false, now = new Date(), cashierNa
     items: keep.items ?? [],
     discount: keep.discount ?? 0,
     total: keep.total ?? 0,
-    ...(paid ? {} : { belum_lunas: true }),
+    ...(paid ? {} : { belum_lunas: true as const }),
   };
 }
 
-export function keepToCartItems(items, products = []) {
+export function keepToCartItems(
+  items: SaleItem[] | null | undefined,
+  products: { kode: string; image?: string | null }[] = [],
+) {
   return (items ?? []).map((item) => {
     const product = products.find((p) => p.kode === item.kode);
     return { ...item, key: `${item.kode}-${item.size}`, image: product?.image ?? null };
   });
 }
 
-export function keepUsesOtherLocations(keep) {
+export function keepUsesOtherLocations(
+  keep: Pick<KeepOrder, "items" | "location"> | null | undefined,
+): boolean {
   return (keep?.items ?? []).some((item) => {
     const breakdowns = Array.isArray(item.warna)
       ? item.warna.flatMap((w) => w.breakdown ?? [])
       : (item.breakdown ?? []);
-    return breakdowns.some((b) => b.location && b.location !== keep.location);
+    return breakdowns.some((b) => b.location && b.location !== keep?.location);
   });
 }

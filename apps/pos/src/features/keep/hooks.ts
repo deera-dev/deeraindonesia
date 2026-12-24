@@ -2,6 +2,7 @@ import { displayName, useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { useTransactionNotification } from "../../shared/hooks/useTransactionNotification";
+import type { PosLocation, SaleItem, StokAdjustment } from "../../shared/types";
 import { addPelanggan, searchPelanggan } from "../pelanggan";
 import { useAdjustStokOnly, useCreateSale, useReverseStokAdjustments } from "../penjualan";
 import {
@@ -11,6 +12,7 @@ import {
   useMarkKeepTerkirimMutation,
   useUpdateKeepMutation,
 } from "./queries";
+import type { KeepOrder, KeepStruk } from "./schema";
 import { buildKeepStruk } from "./utils";
 
 export { useKeepOrdersQuery } from "./queries";
@@ -22,19 +24,47 @@ export {
   keepUsesOtherLocations,
 } from "./utils";
 
-async function resolvePelangganId({ buyerName, buyerHp, pelangganId, setPelangganId }) {
+interface PelangganInput {
+  buyerName?: string | null;
+  buyerHp?: string | null;
+  pelangganId?: string | null;
+  setPelangganId?: ((id: string) => void) | null;
+}
+
+interface KeepCart {
+  cart: unknown[];
+  total: number;
+  diskon: number;
+  getPayloadItems: () => SaleItem[];
+  resetCart: () => void;
+}
+
+const errMsg = (err: unknown) => (err as Error).message;
+
+async function resolvePelangganId({
+  buyerName,
+  buyerHp,
+  pelangganId,
+  setPelangganId,
+}: PelangganInput): Promise<string | null | undefined> {
   const nama = (buyerName ?? "").trim();
   if (!nama || pelangganId) return pelangganId;
   try {
     const existing = await searchPelanggan(nama);
-    const exact = existing.find((p) => p.nama.toLowerCase() === nama.toLowerCase());
+    const exact = existing.find(
+      (p: { nama: string }) => p.nama.toLowerCase() === nama.toLowerCase(),
+    );
     const p =
       exact ??
-      (await addPelanggan({ nama: nama.toUpperCase(), no_hp: (buyerHp ?? "").trim() || null }));
+      (await addPelanggan({
+        nama: nama.toUpperCase(),
+        no_hp: (buyerHp ?? "").trim() || null,
+        alamat: undefined,
+      }));
     setPelangganId?.(p.id);
     return p.id;
   } catch (err) {
-    toast.error(`Keep tetap tersimpan, tapi gagal simpan "${nama}" sbg pelanggan: ${err.message}`);
+    toast.error(`Keep tetap tersimpan, tapi gagal simpan "${nama}" sbg pelanggan: ${errMsg(err)}`);
     return pelangganId;
   }
 }
@@ -47,6 +77,10 @@ export function useKeepCheckout({
   pelangganId,
   setPelangganId,
   editingKeep = null,
+}: PelangganInput & {
+  cart: KeepCart;
+  location: PosLocation;
+  editingKeep?: Pick<KeepOrder, "id"> | null;
 }) {
   const { user } = useAuth();
   const createMutation = useCreateKeepMutation();
@@ -61,7 +95,11 @@ export function useKeepCheckout({
   // (KeepLocationModal) supaya tidak diam-diam ikut `location` yang
   // kebetulan masih nyangkut; mode edit tetap pakai `location` biasa (sudah
   // disinkronkan saat keep dimuat ke cart).
-  async function simpanKeep({ location: locationOverride } = {}) {
+  async function simpanKeep({
+    location: locationOverride,
+  }: {
+    location?: PosLocation;
+  } = {}): Promise<KeepStruk | null> {
     if (!cart.cart.length) return null;
     setSaving(true);
     try {
@@ -94,19 +132,19 @@ export function useKeepCheckout({
       );
       return buildKeepStruk(row);
     } catch (err) {
-      toast.error("Gagal menyimpan keep: " + err.message + " (keep butuh koneksi internet).");
+      toast.error("Gagal menyimpan keep: " + errMsg(err) + " (keep butuh koneksi internet).");
       return null;
     } finally {
       setSaving(false);
     }
   }
 
-  async function tandaiKeepLunas(id) {
+  async function tandaiKeepLunas(id: string) {
     try {
       await markPaid.mutateAsync(id);
     } catch (err) {
       toast.error(
-        `Pembayaran tercatat, tapi gagal menandai keep lunas (${err.message}). Batalkan keep ini secara manual agar tidak dobel.`,
+        `Pembayaran tercatat, tapi gagal menandai keep lunas (${errMsg(err)}). Batalkan keep ini secara manual agar tidak dobel.`,
       );
     }
   }
@@ -124,9 +162,9 @@ export function usePayKeep() {
   const createSale = useCreateSale();
   const markPaid = useMarkKeepPaidMutation();
   const { notifyTransaction } = useTransactionNotification();
-  const [payingId, setPayingId] = useState(null);
+  const [payingId, setPayingId] = useState<string | null>(null);
 
-  async function payKeep(keep) {
+  async function payKeep(keep: KeepOrder): Promise<KeepStruk | null> {
     if (keep.status !== "terkirim") {
       toast.error('Keep harus ditandai "Kirim" dulu sebelum bisa dibayar.');
       return null;
@@ -145,7 +183,7 @@ export function usePayKeep() {
         stokAdjustments: keep.stok_adjustments ?? [],
       });
     } catch (err) {
-      toast.error("Gagal mencatat pembayaran: " + err.message);
+      toast.error("Gagal mencatat pembayaran: " + errMsg(err));
       setPayingId(null);
       return null;
     }
@@ -153,7 +191,7 @@ export function usePayKeep() {
       await markPaid.mutateAsync(keep.id);
     } catch (err) {
       toast.error(
-        `Pembayaran tercatat, tapi gagal menandai keep lunas (${err.message}). Batalkan keep ini secara manual agar tidak dobel.`,
+        `Pembayaran tercatat, tapi gagal menandai keep lunas (${errMsg(err)}). Batalkan keep ini secara manual agar tidak dobel.`,
       );
     }
     toast.success(
@@ -184,22 +222,26 @@ export function useKeepFulfillment() {
   const reverseStokAdjustments = useReverseStokAdjustments();
   const markTerkirim = useMarkKeepTerkirimMutation();
   const cancelMutation = useCancelKeepMutation();
-  const [processingId, setProcessingId] = useState(null);
+  const [processingId, setProcessingId] = useState<string | null>(null);
 
-  async function kirimKeep(keep) {
+  async function kirimKeep(keep: KeepOrder) {
     setProcessingId(keep.id);
     try {
-      const adjs = await adjustStokOnly({ items: keep.items, location: keep.location, sign: -1 });
+      const adjs: StokAdjustment[] = await adjustStokOnly({
+        items: keep.items,
+        location: keep.location,
+        sign: -1,
+      });
       await markTerkirim.mutateAsync({ id: keep.id, stokAdjustments: adjs });
       toast.success("Keep ditandai terkirim — stok sudah dikurangi.");
     } catch (err) {
-      toast.error("Gagal menandai terkirim: " + err.message);
+      toast.error("Gagal menandai terkirim: " + errMsg(err));
     } finally {
       setProcessingId(null);
     }
   }
 
-  async function batalkanKeep(keep) {
+  async function batalkanKeep(keep: KeepOrder) {
     setProcessingId(keep.id);
     try {
       if (keep.status === "terkirim" && keep.stok_adjustments?.length) {
@@ -210,7 +252,7 @@ export function useKeepFulfillment() {
         keep.status === "terkirim" ? "Keep dibatalkan, stok dikembalikan." : "Keep dibatalkan.",
       );
     } catch (err) {
-      toast.error("Gagal membatalkan keep: " + err.message);
+      toast.error("Gagal membatalkan keep: " + errMsg(err));
     } finally {
       setProcessingId(null);
     }
