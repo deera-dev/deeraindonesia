@@ -42,14 +42,17 @@ export default function SubTabDropdown({
   const active = SUB_TABS.find((t) => t.key === subTab) ?? (SUB_TABS[0] as SubTabMeta);
 
   return (
-    <div className="flex-shrink-0 bg-skin-card border-b border-skin-bdr px-3 py-2" ref={ref}>
+    <div
+      className="flex-shrink-0 bg-aurum-surface border-b border-aurum-border px-3 py-2"
+      ref={ref}
+    >
       <div className="relative">
         <button
           onClick={() => setOpen((v) => !v)}
           className={`w-full flex items-center justify-between gap-2 px-4 h-11 border transition text-sm font-semibold ${
             open
-              ? "bg-skin-accent text-skin-on-accent border-skin-accent"
-              : "bg-skin-raised text-skin-text border-skin-bdr hover:border-skin-accent hover:text-skin-accent-text"
+              ? "bg-aurum-accent text-aurum-on-accent border-aurum-accent"
+              : "bg-aurum-surface-raised text-aurum-text border-aurum-border hover:border-aurum-accent hover:text-aurum-accent"
           }`}
         >
           <span className="flex items-center gap-2">
@@ -64,7 +67,7 @@ export default function SubTabDropdown({
         </button>
 
         {open && (
-          <div className="absolute top-full left-0 right-0 z-20 mt-1 bg-skin-card border border-skin-bdr shadow-xl overflow-hidden">
+          <div className="absolute top-full left-0 right-0 z-20 mt-1 bg-aurum-surface border border-aurum-border shadow-xl overflow-hidden">
             {SUB_TABS.map((t) => (
               <button
                 key={t.key}
@@ -72,17 +75,15 @@ export default function SubTabDropdown({
                   setSubTab(t.key);
                   setOpen(false);
                 }}
-                className={`w-full flex items-center gap-3 px-4 py-3 text-left text-sm transition border-b border-skin-bdr-lt last:border-0 ${
+                className={`w-full flex items-center gap-3 px-4 py-3 text-left text-sm transition border-b border-aurum-border last:border-0 ${
                   subTab === t.key
-                    ? "bg-skin-gold text-skin-accent-text font-semibold"
-                    : "text-skin-text2 hover:bg-skin-raised hover:text-skin-text"
+                    ? "bg-aurum-accent-soft text-aurum-accent font-semibold"
+                    : "text-aurum-text hover:bg-aurum-surface-raised hover:text-aurum-text"
                 }`}
               >
                 <TabIcon paths={t.paths} />
                 <span className="uppercase tracking-[0.06em] text-xs">{t.label}</span>
-                {subTab === t.key && (
-                  <span className="ml-auto text-skin-accent-text font-bold">✓</span>
-                )}
+                {subTab === t.key && <span className="ml-auto text-aurum-accent font-bold">✓</span>}
               </button>
             ))}
           </div>

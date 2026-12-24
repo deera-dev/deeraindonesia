@@ -111,19 +111,19 @@ export default function ReturModal({
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="relative bg-skin-card w-full max-w-sm h-[100dvh] md:h-auto md:max-h-[90dvh] border-t-2 md:border-2 border-skin-bdr shadow-2xl flex flex-col">
-        <div className="px-5 py-4 border-b-2 border-skin-bdr flex-shrink-0 flex items-start justify-between gap-3">
+      <div className="relative bg-aurum-surface w-full max-w-sm h-[100dvh] md:h-auto md:max-h-[90dvh] border-t-2 md:border-2 border-aurum-border shadow-2xl flex flex-col">
+        <div className="px-5 py-4 border-b-2 border-aurum-border flex-shrink-0 flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-2xl text-skin-text">Retur Barang</h3>
-            <p className="text-sm text-skin-text2 mt-1">
-              Stok kembali ke <strong className="text-skin-text">{locLabel}</strong> · Pilih qty
+            <h3 className="text-2xl text-aurum-text">Retur Barang</h3>
+            <p className="text-sm text-aurum-text mt-1">
+              Stok kembali ke <strong className="text-aurum-text">{locLabel}</strong> · Pilih qty
               yang dikembalikan
             </p>
           </div>
           <button
             onClick={onClose}
             disabled={saving}
-            className="w-10 h-10 flex items-center justify-center text-skin-text3 hover:text-skin-text text-2xl flex-shrink-0 disabled:opacity-40"
+            className="w-10 h-10 flex items-center justify-center text-aurum-text-muted hover:text-aurum-text text-2xl flex-shrink-0 disabled:opacity-40"
             aria-label="Tutup"
           >
             ✕
@@ -132,19 +132,19 @@ export default function ReturModal({
 
         <div className="overflow-y-auto flex-1 px-5 py-4 space-y-4">
           {returItems.map((item, itemIdx) => (
-            <div key={itemIdx} className="border border-skin-bdr p-4">
-              <p className="text-base font-semibold text-skin-text">
+            <div key={itemIdx} className="border border-aurum-border p-4">
+              <p className="text-base font-semibold text-aurum-text">
                 {item.kode} — {item.size}
               </p>
-              <p className="text-sm text-skin-text2 mb-3">@ Rp {formatHarga(item.harga)}</p>
+              <p className="text-sm text-aurum-text mb-3">@ Rp {formatHarga(item.harga)}</p>
 
               {item.warna ? (
                 <div className="space-y-3">
                   {item.warna.map((w, warnaIdx) => (
                     <div key={warnaIdx} className="flex items-center justify-between gap-3">
                       <div className="flex-1 min-w-0">
-                        <span className="text-base text-skin-text font-medium">{w.nama}</span>
-                        <span className="text-sm text-skin-text3 ml-2">(maks {w.qty})</span>
+                        <span className="text-base text-aurum-text font-medium">{w.nama}</span>
+                        <span className="text-sm text-aurum-text-muted ml-2">(maks {w.qty})</span>
                       </div>
                       <QtyControl
                         value={w.returQty}
@@ -157,8 +157,10 @@ export default function ReturModal({
               ) : (
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <span className="text-base text-skin-text">Qty</span>
-                    <span className="text-sm text-skin-text3 ml-2">(maks {item.qty ?? 0})</span>
+                    <span className="text-base text-aurum-text">Qty</span>
+                    <span className="text-sm text-aurum-text-muted ml-2">
+                      (maks {item.qty ?? 0})
+                    </span>
                   </div>
                   <QtyControl
                     value={item.returQty ?? 0}
@@ -171,17 +173,17 @@ export default function ReturModal({
           ))}
         </div>
 
-        <div className="border-t-2 border-skin-bdr px-5 py-4 flex-shrink-0 space-y-3">
+        <div className="border-t-2 border-aurum-border px-5 py-4 flex-shrink-0 space-y-3">
           {payloadItems.length > 0 && (
             <div>
               <div className="flex justify-between items-baseline">
-                <span className="text-base text-skin-text2">Total retur</span>
+                <span className="text-base text-aurum-text">Total retur</span>
                 <span className="text-xl font-semibold text-orange-500">
                   Rp {formatHarga(returTotal)}
                 </span>
               </div>
               {discountRatio > 0 && (
-                <p className="text-xs text-skin-text3 mt-1">
+                <p className="text-xs text-aurum-text-muted mt-1">
                   Sudah dikurangi proporsi diskon transaksi asal (Rp {formatHarga(sale.discount)}) —
                   bukan harga penuh Rp{" "}
                   {formatHarga(
@@ -210,7 +212,7 @@ export default function ReturModal({
             <button
               onClick={onClose}
               disabled={saving}
-              className="px-6 py-5 border-2 border-skin-bdr text-base text-skin-text2 uppercase hover:border-skin-text transition disabled:opacity-40"
+              className="px-6 py-5 border-2 border-aurum-border text-base text-aurum-text uppercase hover:border-aurum-text transition disabled:opacity-40"
             >
               Batal
             </button>
@@ -235,16 +237,16 @@ function QtyControl({
       <button
         onClick={() => onChange(value - 1)}
         disabled={value <= 0}
-        className="w-11 h-11 border-2 border-skin-bdr text-xl text-skin-text2 hover:bg-skin-page disabled:opacity-30 flex items-center justify-center"
+        className="w-11 h-11 border-2 border-aurum-border text-xl text-aurum-text hover:bg-aurum-bg disabled:opacity-30 flex items-center justify-center"
         aria-label="Kurangi"
       >
         −
       </button>
-      <span className="w-8 text-center text-lg font-bold text-skin-text">{value}</span>
+      <span className="w-8 text-center text-lg font-bold text-aurum-text">{value}</span>
       <button
         onClick={() => onChange(value + 1)}
         disabled={value >= max}
-        className="w-11 h-11 border-2 border-skin-bdr text-xl text-skin-text2 hover:bg-skin-page disabled:opacity-30 flex items-center justify-center"
+        className="w-11 h-11 border-2 border-aurum-border text-xl text-aurum-text hover:bg-aurum-bg disabled:opacity-30 flex items-center justify-center"
         aria-label="Tambah"
       >
         +

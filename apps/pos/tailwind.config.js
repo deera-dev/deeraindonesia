@@ -10,10 +10,6 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        headline: ["Braise", "serif"],
-        script: ["Hallrack", "cursive"],
-        editorial: ["TheFabricant", "sans-serif"],
-        numeric: ['"Hantepy Qablema"', "sans-serif"],
         display: ["Fraunces", "Georgia", "serif"],
         body: ["Manrope", "ui-sans-serif", "system-ui", "sans-serif"],
       },

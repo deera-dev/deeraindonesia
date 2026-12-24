@@ -13,9 +13,9 @@ import type { SaleAction } from "../schema";
 
 const LABELS = LOCATION_LABELS as Record<string, string | undefined>;
 const STATUS_LABELS: Record<string, { text: string; cls: string } | undefined> = {
-  synced: { text: "Tersync", cls: "text-green-600" },
-  error: { text: "Gagal sync", cls: "text-red-600" },
-  pending: { text: "Belum sync", cls: "text-amber-600" },
+  synced: { text: "Tersync", cls: "text-aurum-success" },
+  error: { text: "Gagal sync", cls: "text-aurum-danger" },
+  pending: { text: "Belum sync", cls: "text-aurum-warning" },
 };
 
 export default function DetailModal({
@@ -44,27 +44,27 @@ export default function DetailModal({
 
   const statusLabel = STATUS_LABELS[sale.status as string] ?? {
     text: sale.status,
-    cls: "text-skin-text2",
+    cls: "text-aurum-text",
   };
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="relative bg-skin-card w-full border-t-2 md:border-2 border-skin-bdr shadow-2xl max-h-[92vh] flex flex-col">
-        <div className="px-5 py-4 border-b-2 border-skin-bdr flex items-start justify-between flex-shrink-0">
+      <div className="relative bg-aurum-surface w-full border-t-2 md:border-2 border-aurum-border shadow-2xl max-h-[92vh] flex flex-col">
+        <div className="px-5 py-4 border-b-2 border-aurum-border flex items-start justify-between flex-shrink-0">
           <div>
             {isRetur && (
               <span className="text-sm text-orange-700 bg-orange-50 border border-orange-200 px-2 py-0.5 inline-block mb-1.5 font-medium">
                 RETUR
               </span>
             )}
-            <h3 className="text-2xl text-skin-text">Detail Transaksi</h3>
-            <p className="text-sm text-skin-text2 mt-0.5">{formatTime(sale.created_at)}</p>
+            <h3 className="text-2xl text-aurum-text">Detail Transaksi</h3>
+            <p className="text-sm text-aurum-text mt-0.5">{formatTime(sale.created_at)}</p>
           </div>
           <button
             onClick={onClose}
-            className="w-12 h-12 flex items-center justify-center text-skin-text3 hover:text-skin-text text-3xl"
+            className="w-12 h-12 flex items-center justify-center text-aurum-text-muted hover:text-aurum-text text-3xl"
             aria-label="Tutup"
           >
             ✕
@@ -80,17 +80,13 @@ export default function DetailModal({
             <InfoRow label="Kasir" value={(sale.created_by_name ?? "—").toUpperCase()} />
             <InfoRow label="Lokasi" value={locLabel} />
             {locBreakdown && (
-              <InfoRow
-                label="Ambil dari"
-                value={locBreakdown}
-                valueClass="text-sky-600 dark:text-sky-400"
-              />
+              <InfoRow label="Ambil dari" value={locBreakdown} valueClass="text-aurum-accent" />
             )}
             <InfoRow label="Status" value={statusLabel.text} valueClass={statusLabel.cls} />
           </div>
 
           <div>
-            <p className="text-sm text-skin-text2 tracking-[0.08em] uppercase mb-2.5 font-medium">
+            <p className="text-sm text-aurum-text tracking-[0.08em] uppercase mb-2.5 font-medium">
               Item
             </p>
             <div className="space-y-2.5">
@@ -98,21 +94,21 @@ export default function DetailModal({
                 const qty = effectiveQty(item);
                 const profit = itemProfit(item);
                 return (
-                  <div key={idx} className="border border-skin-bdr p-4">
+                  <div key={idx} className="border border-aurum-border p-4">
                     <div className="flex justify-between items-baseline">
-                      <span className="text-base font-semibold text-skin-text">
+                      <span className="text-base font-semibold text-aurum-text">
                         {item.kode?.toUpperCase()} — {item.size?.toUpperCase()}
                       </span>
-                      <span className="text-base font-semibold text-skin-text">
+                      <span className="text-base font-semibold text-aurum-text">
                         Rp {formatHarga((item.harga as number) * qty)}
                       </span>
                     </div>
-                    <div className="flex justify-between text-sm text-skin-text2 mt-0.5">
+                    <div className="flex justify-between text-sm text-aurum-text mt-0.5">
                       <span>
                         ×{qty} @ Rp {formatHarga(item.harga)}
                       </span>
                       {(item.hpp ?? 0) > 0 && !isRetur && (
-                        <span className="text-green-600 font-medium">
+                        <span className="text-aurum-success font-medium">
                           untung Rp {formatHarga(profit)}
                         </span>
                       )}
@@ -120,7 +116,7 @@ export default function DetailModal({
                     {Array.isArray(item.warna) && item.warna.length > 0 && (
                       <div className="pl-3 mt-2 space-y-1">
                         {item.warna.map((w, i) => (
-                          <p key={i} className="text-sm text-skin-text2">
+                          <p key={i} className="text-sm text-aurum-text">
                             {(w.nama ?? "").toUpperCase()} ×{w.qty}
                           </p>
                         ))}
@@ -132,7 +128,7 @@ export default function DetailModal({
             </div>
           </div>
 
-          <div className="border-t-2 border-skin-text pt-4 space-y-2">
+          <div className="border-t-2 border-aurum-text pt-4 space-y-2">
             {(sale.discount ?? 0) > 0 && (
               <>
                 <InfoRow
@@ -142,16 +138,16 @@ export default function DetailModal({
                 <InfoRow
                   label="Diskon"
                   value={`− Rp ${formatHarga(sale.discount)}`}
-                  valueClass="text-red-500"
+                  valueClass="text-aurum-danger"
                 />
               </>
             )}
             <div className="flex justify-between items-baseline">
-              <span className="text-base text-skin-text2 uppercase tracking-[0.08em]">
+              <span className="text-base text-aurum-text uppercase tracking-[0.08em]">
                 {isRetur ? "Total Retur" : "Total"}
               </span>
               <span
-                className={`text-3xl font-semibold leading-none ${isRetur ? "text-orange-500" : "text-skin-accent-text"}`}
+                className={`text-3xl font-semibold leading-none ${isRetur ? "text-orange-500" : "text-aurum-accent"}`}
               >
                 Rp {formatHarga(sale.total)}
               </span>
@@ -160,22 +156,22 @@ export default function DetailModal({
               <InfoRow
                 label="Total untung"
                 value={`Rp ${formatHarga(totalProfit)}`}
-                valueClass="text-green-600 font-semibold"
+                valueClass="text-aurum-success font-semibold"
               />
             )}
           </div>
         </div>
 
         {(sale.edit_history ?? []).length > 0 && (
-          <div className="border-t border-skin-bdr-lt px-5 py-4 flex-shrink-0">
-            <p className="text-xs text-skin-text3 uppercase tracking-[0.1em] font-semibold mb-2">
+          <div className="border-t border-aurum-border px-5 py-4 flex-shrink-0">
+            <p className="text-xs text-aurum-text-muted uppercase tracking-[0.1em] font-semibold mb-2">
               Riwayat Edit
             </p>
             <div className="space-y-1.5">
               {(sale.edit_history ?? []).map((h, i) => (
                 <div
                   key={i}
-                  className="text-xs text-skin-text2 bg-skin-page border border-skin-bdr px-3 py-2"
+                  className="text-xs text-aurum-text bg-aurum-bg border border-aurum-border px-3 py-2"
                 >
                   <span className="font-semibold">
                     {new Date(h.at as string).toLocaleString("id-ID", {
@@ -197,7 +193,7 @@ export default function DetailModal({
         )}
 
         <div
-          className="border-t-2 border-skin-bdr p-4 grid gap-2 flex-shrink-0"
+          className="border-t-2 border-aurum-border p-4 grid gap-2 flex-shrink-0"
           style={{ gridTemplateColumns: isRetur ? "1fr 1fr" : "repeat(4, 1fr)" }}
         >
           <ActionBtn
@@ -237,7 +233,7 @@ export default function DetailModal({
               onClose();
               onDelete(sale);
             }}
-            hoverClass="hover:border-red-300 hover:text-red-500"
+            hoverClass="hover:border-aurum-danger hover:text-aurum-danger"
           />
         </div>
       </div>
@@ -248,7 +244,7 @@ export default function DetailModal({
 function InfoRow({
   label,
   value,
-  valueClass = "text-skin-text",
+  valueClass = "text-aurum-text",
   bold,
 }: {
   label: ReactNode;
@@ -258,7 +254,7 @@ function InfoRow({
 }) {
   return (
     <div className="flex justify-between items-baseline gap-4">
-      <span className="text-sm text-skin-text2 flex-shrink-0">{label}</span>
+      <span className="text-sm text-aurum-text flex-shrink-0">{label}</span>
       <span className={`text-base ${valueClass} ${bold ? "font-semibold" : ""} text-right`}>
         {value}
       </span>
@@ -270,7 +266,7 @@ function ActionBtn({
   icon,
   label,
   onClick,
-  hoverClass = "hover:border-skin-accent hover:text-skin-accent-text",
+  hoverClass = "hover:border-aurum-accent hover:text-aurum-accent",
 }: {
   icon: ReactNode;
   label: ReactNode;
@@ -280,7 +276,7 @@ function ActionBtn({
   return (
     <button
       onClick={onClick}
-      className={`py-4 text-sm tracking-[0.08em] uppercase border-2 border-skin-bdr text-skin-text2 transition flex flex-col items-center gap-1.5 font-medium ${hoverClass}`}
+      className={`py-4 text-sm tracking-[0.08em] uppercase border-2 border-aurum-border text-aurum-text transition flex flex-col items-center gap-1.5 font-medium ${hoverClass}`}
     >
       <span className="text-xl">{icon}</span>
       <span>{label}</span>

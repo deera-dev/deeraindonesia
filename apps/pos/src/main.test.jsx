@@ -14,7 +14,6 @@ vi.mock("@deera/shared/lib/queryClient", () => ({
 vi.mock("@deera/shared/lib/supabase", () => ({
   supabase: { functions: { invoke: mockInvoke } },
 }));
-vi.mock("./styles/numeric-font.css", () => ({}));
 vi.mock("@deera/shared/styles/index.css", () => ({}));
 vi.mock("@deera/shared/styles/aurum-tokens.css", () => ({}));
 vi.mock("@deera/shared/styles/aurum-components.css", () => ({}));

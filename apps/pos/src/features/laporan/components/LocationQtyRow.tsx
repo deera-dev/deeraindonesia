@@ -2,7 +2,7 @@ import { LOCATIONS } from "@deera/shared/lib/marketDay";
 import type { PosLocation, StokBreakdown } from "../../../shared/types";
 
 const LOC_TEXT_CLASS: Record<string, string | undefined> = {
-  gudang: "text-sky-500 dark:text-sky-400",
+  gudang: "text-aurum-accent",
   cideng: "text-violet-500 dark:text-violet-400",
   tegalgubug: "text-rose-500 dark:text-rose-400",
 };
@@ -39,17 +39,17 @@ export default function LocationQtyRow({
                 type="button"
                 onClick={() => onChange(loc, Math.max(0, qty - 1))}
                 disabled={qty <= 0}
-                className="w-7 h-7 border border-skin-bdr text-sm text-skin-text2 hover:border-red-300 hover:text-red-500 transition flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
+                className="w-7 h-7 border border-aurum-border text-sm text-aurum-text hover:border-aurum-danger hover:text-aurum-danger transition flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
                 aria-label={`Kurangi ${LOC_SHORT[loc]}`}
               >
                 −
               </button>
-              <span className="text-sm font-bold text-skin-text w-5 text-center">{qty}</span>
+              <span className="text-sm font-bold text-aurum-text w-5 text-center">{qty}</span>
               <button
                 type="button"
                 onClick={() => onChange(loc, Math.min(max, qty + 1))}
                 disabled={qty >= max}
-                className="w-7 h-7 border border-skin-bdr text-sm text-skin-text2 hover:border-skin-accent hover:text-skin-accent-text transition flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
+                className="w-7 h-7 border border-aurum-border text-sm text-aurum-text hover:border-aurum-accent hover:text-aurum-accent transition flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
                 aria-label={`Tambah ${LOC_SHORT[loc]}`}
               >
                 +

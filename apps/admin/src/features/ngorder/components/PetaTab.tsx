@@ -126,13 +126,7 @@ const hasLoc = (t: Toko): t is Toko & LatLng => t.lat != null && t.lng != null;
 
 const MAX_RENCANA_TERDEKAT = 25;
 
-export default function PetaTab({
-  tokoList,
-  onNavigate,
-}: {
-  tokoList: Toko[];
-  onNavigate: (tab: string) => void;
-}) {
+export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
   useNgorderRealtime();
   const { pins: pelangganPins } = usePelangganPins();
   const setTokoLocation = useSetTokoLocationMutation();
@@ -154,7 +148,6 @@ export default function PetaTab({
   const [showCari, setShowCari] = useState(false);
   const [showDaftar, setShowDaftar] = useState(false);
   const [showLegend, setShowLegend] = useState(false);
-  const [showMenu, setShowMenu] = useState(false);
   const [modal, setModal] = useState<NgorderModal>(null);
   const [moveTarget, setMoveTarget] = useState<Toko | null>(null);
   const [nearest, setNearest] = useState<Ranked<Toko>[]>([]);
@@ -631,46 +624,6 @@ export default function PetaTab({
 
       <div className="absolute top-3 inset-x-3 space-y-2 pointer-events-none [&>*]:pointer-events-auto">
         <div className="flex items-center gap-2">
-          <div className="relative flex-shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowMenu((v) => !v)}
-              aria-label="Menu Ngorder"
-              aria-expanded={showMenu}
-              className={fab}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-              >
-                <path d="M4 7h16M4 12h16M4 17h16" />
-              </svg>
-            </button>
-            {showMenu && (
-              <div className="absolute left-0 top-12 z-20 w-44 rounded-2xl shadow-xl bg-skin-card py-1.5 text-sm">
-                {[
-                  { key: "jadwal", label: "Jadwal Ngorder" },
-                  { key: "blast", label: "Blast WA" },
-                ].map((m) => (
-                  <button
-                    key={m.key}
-                    type="button"
-                    onClick={() => {
-                      setShowMenu(false);
-                      onNavigate(m.key);
-                    }}
-                    className="w-full text-left px-4 py-2.5 text-skin-text hover:bg-skin-page"
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
           <div className="flex-1 min-w-0">
             <PetaSearchBox
               floating

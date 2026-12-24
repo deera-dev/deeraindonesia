@@ -22,16 +22,16 @@ describe("MetricCard", () => {
 
   it("applies gold color by default", () => {
     render(<MetricCard label="X" value="Y" />);
-    expect(screen.getByText("Y").className).toContain("skin-accent");
+    expect(screen.getByText("Y").className).toContain("aurum-accent");
   });
 
   it("applies green color", () => {
     render(<MetricCard label="X" value="Y" color="green" />);
-    expect(screen.getByText("Y").className).toContain("green");
+    expect(screen.getByText("Y").className).toContain("aurum-success");
   });
 
   it("applies red color", () => {
     render(<MetricCard label="X" value="Y" color="red" />);
-    expect(screen.getByText("Y").className).toContain("red");
+    expect(screen.getByText("Y").className).toContain("aurum-danger");
   });
 });

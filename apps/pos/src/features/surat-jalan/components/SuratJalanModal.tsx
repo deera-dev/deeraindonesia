@@ -33,18 +33,22 @@ export default function SuratJalanModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-skin-card w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt flex-shrink-0">
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
           <div className="min-w-0">
-            <h2 className="text-base font-bold text-skin-text">Surat Jalan</h2>
-            <p className="text-xs text-skin-text3 truncate">{data.no} · PDF A4 tanpa harga</p>
+            <h2 className="text-base font-bold text-aurum-text">Surat Jalan</h2>
+            <p className="text-xs text-aurum-text-muted truncate">{data.no} · PDF A4 tanpa harga</p>
           </div>
-          <button onClick={onClose} aria-label="Tutup" className="text-2xl px-2 text-skin-text3">
+          <button
+            onClick={onClose}
+            aria-label="Tutup"
+            className="text-2xl px-2 text-aurum-text-muted"
+          >
             ×
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 bg-skin-raised">
+        <div className="flex-1 overflow-y-auto p-4 bg-aurum-surface-raised">
           <div
             data-testid="surat-jalan-preview"
             style={{
@@ -130,18 +134,18 @@ export default function SuratJalanModal({
           </div>
         </div>
 
-        <div className="flex-shrink-0 border-t border-skin-bdr p-4 flex gap-2">
+        <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">
           <button
             onClick={() => run(downloadSuratJalan)}
             disabled={busy || data.rows.length === 0}
-            className="flex-1 py-3 border-2 border-skin-bdr text-sm uppercase tracking-[0.1em] font-semibold text-skin-text2 disabled:opacity-40"
+            className="flex-1 py-3 border-2 border-aurum-border text-sm uppercase tracking-[0.1em] font-semibold text-aurum-text disabled:opacity-40"
           >
             {busy ? "Memproses…" : "Unduh PDF"}
           </button>
           <button
             onClick={() => run(shareSuratJalan)}
             disabled={busy || data.rows.length === 0}
-            className="flex-1 py-3 bg-skin-accent text-skin-on-accent text-sm tracking-[0.1em] uppercase font-semibold hover:bg-skin-accent-hover disabled:opacity-40"
+            className="flex-1 py-3 bg-aurum-accent text-aurum-on-accent text-sm tracking-[0.1em] uppercase font-semibold hover:bg-aurum-accent-hover disabled:opacity-40"
           >
             {busy ? "Memproses…" : "Bagikan PDF"}
           </button>

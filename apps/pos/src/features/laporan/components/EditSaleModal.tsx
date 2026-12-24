@@ -407,12 +407,12 @@ export default function EditSaleModal({
     <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="relative bg-skin-card w-full max-w-md mx-auto border-t-2 md:border-2 border-skin-bdr shadow-2xl flex flex-col max-h-[92dvh]">
-        <div className="flex items-center justify-between px-5 py-4 border-b-2 border-skin-bdr flex-shrink-0">
-          <h3 className="text-xl text-skin-text font-semibold">Edit Transaksi</h3>
+      <div className="relative bg-aurum-surface w-full max-w-md mx-auto border-t-2 md:border-2 border-aurum-border shadow-2xl flex flex-col max-h-[92dvh]">
+        <div className="flex items-center justify-between px-5 py-4 border-b-2 border-aurum-border flex-shrink-0">
+          <h3 className="text-xl text-aurum-text font-semibold">Edit Transaksi</h3>
           <button
             onClick={onClose}
-            className="text-skin-text3 hover:text-skin-text text-2xl leading-none"
+            className="text-aurum-text-muted hover:text-aurum-text text-2xl leading-none"
           >
             ✕
           </button>
@@ -420,7 +420,7 @@ export default function EditSaleModal({
 
         <div className="overflow-y-auto flex-1 p-5 space-y-5">
           <section>
-            <p className="text-sm text-skin-text3 uppercase tracking-[0.12em] font-semibold mb-3">
+            <p className="text-sm text-aurum-text-muted uppercase tracking-[0.12em] font-semibold mb-3">
               Produk
             </p>
             <div className="space-y-2">
@@ -429,16 +429,16 @@ export default function EditSaleModal({
                 const line = qty * item.harga;
                 const isWarna = Array.isArray(item.warna) && item.warna.length > 0;
                 return (
-                  <div key={idx} className="bg-skin-page border-2 border-skin-bdr p-3">
+                  <div key={idx} className="bg-aurum-bg border-2 border-aurum-border p-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-base font-bold text-skin-text">
+                        <p className="text-base font-bold text-aurum-text">
                           {item.kode} — {item.size}
                         </p>
                       </div>
                       <button
                         onClick={() => requestRemoveItem(idx)}
-                        className="text-red-500 hover:text-red-700 text-xl leading-none flex-shrink-0 p-1"
+                        className="text-aurum-danger hover:text-aurum-danger text-xl leading-none flex-shrink-0 p-1"
                         title="Hapus item"
                       >
                         ✕
@@ -458,16 +458,16 @@ export default function EditSaleModal({
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span className="flex items-baseline gap-1.5 min-w-0">
-                                  <span className="text-sm text-skin-text font-semibold truncate">
+                                  <span className="text-sm text-aurum-text font-semibold truncate">
                                     {w.nama}
                                   </span>
-                                  <span className="text-xs text-skin-text3 flex-shrink-0">
+                                  <span className="text-xs text-aurum-text-muted flex-shrink-0">
                                     {w.qty} pcs
                                   </span>
                                 </span>
                                 <button
                                   onClick={() => removeWarnaLine(idx, w.nama)}
-                                  className="w-7 h-7 flex items-center justify-center text-skin-text4 hover:text-red-500 transition flex-shrink-0"
+                                  className="w-7 h-7 flex items-center justify-center text-aurum-text-muted/70 hover:text-aurum-danger transition flex-shrink-0"
                                   title="Hapus warna ini"
                                 >
                                   <svg
@@ -501,7 +501,7 @@ export default function EditSaleModal({
                       </div>
                     ) : (
                       <div className="mt-2 space-y-1.5">
-                        <p className="text-sm text-skin-text font-semibold">{item.qty ?? 0} pcs</p>
+                        <p className="text-sm text-aurum-text font-semibold">{item.qty ?? 0} pcs</p>
                         <LocationQtyRow
                           breakdown={breakdownOf(item.breakdown, item.qty, saleLocation)}
                           maxByLoc={maxByLocFor(item.kode, item.size, "_")}
@@ -512,7 +512,7 @@ export default function EditSaleModal({
 
                     {editingHarga === idx ? (
                       <div className="flex items-center gap-2 mt-2">
-                        <span className="text-sm text-skin-text3">Rp</span>
+                        <span className="text-sm text-aurum-text-muted">Rp</span>
                         <input
                           type="text"
                           inputMode="numeric"
@@ -523,33 +523,33 @@ export default function EditSaleModal({
                             if (e.key === "Enter") saveHarga(idx);
                             if (e.key === "Escape") setEditingHarga(null);
                           }}
-                          className="flex-1 bg-skin-page border-2 border-skin-accent px-3 py-2 text-base text-skin-text focus:outline-none"
+                          className="flex-1 bg-aurum-bg border-2 border-aurum-accent px-3 py-2 text-base text-aurum-text focus:outline-none"
                         />
                         <button
                           onClick={() => saveHarga(idx)}
-                          className="bg-skin-accent text-skin-on-accent px-3 py-2 text-sm font-semibold"
+                          className="bg-aurum-accent text-aurum-on-accent px-3 py-2 text-sm font-semibold"
                         >
                           ✓
                         </button>
                         <button
                           onClick={() => setEditingHarga(null)}
-                          className="border-2 border-skin-bdr text-skin-text2 px-3 py-2 text-sm"
+                          className="border-2 border-aurum-border text-aurum-text px-3 py-2 text-sm"
                         >
                           ✕
                         </button>
                       </div>
                     ) : (
                       <div className="flex items-center justify-between mt-2">
-                        <p className="text-base text-skin-accent-text font-semibold">
+                        <p className="text-base text-aurum-accent font-semibold">
                           Rp {formatHarga(item.harga)} /pcs
                         </p>
                         <div className="flex items-center gap-2">
-                          <p className="text-sm text-skin-text font-bold">
+                          <p className="text-sm text-aurum-text font-bold">
                             = Rp {formatHarga(line)}
                           </p>
                           <button
                             onClick={() => startEditHarga(idx)}
-                            className="text-xs text-skin-accent-text border border-skin-bdr-gold bg-skin-gold px-2 py-1 hover:bg-skin-gold-deep transition"
+                            className="text-xs text-aurum-accent border border-aurum-accent/40 bg-aurum-accent-soft px-2 py-1 hover:bg-aurum-accent/20 transition"
                           >
                             Ubah harga
                           </button>
@@ -562,8 +562,8 @@ export default function EditSaleModal({
             </div>
 
             {showAddProduct ? (
-              <div className="border-2 border-skin-bdr mt-3 p-3 space-y-3 bg-skin-raised">
-                <p className="text-sm font-semibold text-skin-text2">Tambah Produk</p>
+              <div className="border-2 border-aurum-border mt-3 p-3 space-y-3 bg-aurum-surface-raised">
+                <p className="text-sm font-semibold text-aurum-text">Tambah Produk</p>
                 <input
                   type="text"
                   value={addSearch}
@@ -573,19 +573,21 @@ export default function EditSaleModal({
                     setAddSize(null);
                   }}
                   placeholder="Cari kode atau nama produk..."
-                  className="w-full bg-skin-page border-2 border-skin-bdr px-3 py-2 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition placeholder:text-skin-text4"
+                  className="w-full bg-aurum-bg border-2 border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
                 />
                 {!addKode && filteredProducts.length > 0 && (
-                  <div className="max-h-40 overflow-y-auto border border-skin-bdr divide-y divide-skin-bdr-lt">
+                  <div className="max-h-40 overflow-y-auto border border-aurum-border divide-y divide-aurum-border">
                     {filteredProducts.map((p) => (
                       <button
                         key={p.kode}
                         type="button"
                         onClick={() => selectAddKode(p.kode)}
-                        className="w-full text-left px-3 py-2 text-sm hover:bg-skin-gold transition"
+                        className="w-full text-left px-3 py-2 text-sm hover:bg-aurum-accent-soft transition"
                       >
-                        <span className="font-mono font-bold text-skin-text">{p.kode}</span>
-                        {p.nama && <span className="text-skin-text3 ml-2 text-xs">{p.nama}</span>}
+                        <span className="font-mono font-bold text-aurum-text">{p.kode}</span>
+                        {p.nama && (
+                          <span className="text-aurum-text-muted ml-2 text-xs">{p.nama}</span>
+                        )}
                       </button>
                     ))}
                   </div>
@@ -597,7 +599,7 @@ export default function EditSaleModal({
                     const isWarnaProduct = Array.isArray(p.warna) && p.warna.length > 0;
                     return (
                       <div className="space-y-2">
-                        <p className="text-sm font-bold text-skin-accent-text">{p.kode}</p>
+                        <p className="text-sm font-bold text-aurum-accent">{p.kode}</p>
                         {!addSize ? (
                           <div className="grid grid-cols-2 gap-1.5">
                             {(p.variants ?? []).map((v) => {
@@ -606,10 +608,10 @@ export default function EditSaleModal({
                                   key={v.size}
                                   type="button"
                                   onClick={() => selectAddSize(p, v)}
-                                  className="border border-skin-bdr px-3 py-2 text-sm text-left hover:border-skin-accent transition"
+                                  className="border border-aurum-border px-3 py-2 text-sm text-left hover:border-aurum-accent transition"
                                 >
                                   <span className="font-semibold">{v.size}</span>
-                                  <span className="text-xs text-skin-text3 ml-1">
+                                  <span className="text-xs text-aurum-text-muted ml-1">
                                     Rp {(v.harga ?? 0).toLocaleString("id-ID")}
                                   </span>
                                 </button>
@@ -618,14 +620,14 @@ export default function EditSaleModal({
                           </div>
                         ) : (
                           <div className="space-y-2">
-                            <p className="text-xs text-skin-text3">{addSize}</p>
+                            <p className="text-xs text-aurum-text-muted">{addSize}</p>
                             <div className="flex items-center gap-3">
                               {!isWarnaProduct && (
                                 <div className="flex items-center gap-1">
                                   <button
                                     type="button"
                                     onClick={() => setAddQty((q) => Math.max(1, q - 1))}
-                                    className="w-8 h-8 border border-skin-bdr flex items-center justify-center text-lg"
+                                    className="w-8 h-8 border border-aurum-border flex items-center justify-center text-lg"
                                   >
                                     −
                                   </button>
@@ -633,19 +635,19 @@ export default function EditSaleModal({
                                   <button
                                     type="button"
                                     onClick={() => setAddQty((q) => q + 1)}
-                                    className="w-8 h-8 border border-skin-bdr flex items-center justify-center text-lg"
+                                    className="w-8 h-8 border border-aurum-border flex items-center justify-center text-lg"
                                   >
                                     +
                                   </button>
                                 </div>
                               )}
                               <div className="flex items-center gap-1 flex-1">
-                                <span className="text-xs text-skin-text3">Rp</span>
+                                <span className="text-xs text-aurum-text-muted">Rp</span>
                                 <input
                                   type="number"
                                   value={addHarga}
                                   onChange={(e) => setAddHarga(e.target.value)}
-                                  className="flex-1 bg-skin-page border border-skin-bdr px-2 py-1.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent"
+                                  className="flex-1 bg-aurum-bg border border-aurum-border px-2 py-1.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent"
                                 />
                               </div>
                             </div>
@@ -667,7 +669,7 @@ export default function EditSaleModal({
                                 disabled={
                                   isWarnaProduct && Object.values(addWarnaQty).every((q) => !q)
                                 }
-                                className="flex-1 py-2 bg-skin-accent text-skin-on-accent text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
+                                className="flex-1 py-2 bg-aurum-accent text-aurum-on-accent text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
                               >
                                 + Tambahkan
                               </button>
@@ -678,7 +680,7 @@ export default function EditSaleModal({
                                   setAddKode(null);
                                   setAddWarnaQty({});
                                 }}
-                                className="px-3 py-2 border border-skin-bdr text-sm text-skin-text3"
+                                className="px-3 py-2 border border-aurum-border text-sm text-aurum-text-muted"
                               >
                                 Batal
                               </button>
@@ -695,7 +697,7 @@ export default function EditSaleModal({
                     setAddKode(null);
                     setAddSearch("");
                   }}
-                  className="text-xs text-skin-text3 underline"
+                  className="text-xs text-aurum-text-muted underline"
                 >
                   Tutup
                 </button>
@@ -704,7 +706,7 @@ export default function EditSaleModal({
               <button
                 type="button"
                 onClick={() => setShowAddProduct(true)}
-                className="mt-3 w-full py-2.5 border-2 border-dashed border-skin-bdr text-sm text-skin-text3 hover:border-skin-accent hover:text-skin-accent-text transition"
+                className="mt-3 w-full py-2.5 border-2 border-dashed border-aurum-border text-sm text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition"
               >
                 + Tambah Produk
               </button>
@@ -712,7 +714,7 @@ export default function EditSaleModal({
           </section>
 
           <section>
-            <p className="text-sm text-skin-text3 uppercase tracking-[0.12em] font-semibold mb-3">
+            <p className="text-sm text-aurum-text-muted uppercase tracking-[0.12em] font-semibold mb-3">
               Pembeli
             </p>
             <div className="space-y-2">
@@ -730,73 +732,73 @@ export default function EditSaleModal({
                 value={buyerHp}
                 onChange={(e) => setBuyerHp(e.target.value)}
                 placeholder="No HP (opsional)"
-                className="w-full bg-skin-page border-2 border-skin-bdr px-4 py-3 text-base text-skin-text focus:outline-none focus:border-skin-accent transition placeholder:text-skin-text4"
+                className="w-full bg-aurum-bg border-2 border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
               />
             </div>
           </section>
 
           <section>
-            <p className="text-sm text-skin-text3 uppercase tracking-[0.12em] font-semibold mb-3">
+            <p className="text-sm text-aurum-text-muted uppercase tracking-[0.12em] font-semibold mb-3">
               Diskon
             </p>
             <div className="flex items-center gap-2">
-              <span className="text-base text-skin-text2">Rp</span>
+              <span className="text-base text-aurum-text">Rp</span>
               <input
                 type="text"
                 inputMode="numeric"
                 value={discount}
                 onChange={(e) => setDiscount(e.target.value.replace(/\D/g, ""))}
                 placeholder="0"
-                className="flex-1 bg-skin-page border-2 border-skin-bdr px-4 py-3 text-base text-skin-text focus:outline-none focus:border-skin-accent transition placeholder:text-skin-text4"
+                className="flex-1 bg-aurum-bg border-2 border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
               />
             </div>
           </section>
 
-          <section className="bg-skin-page border-2 border-skin-bdr p-4 space-y-2">
-            <div className="flex justify-between text-base text-skin-text2">
+          <section className="bg-aurum-bg border-2 border-aurum-border p-4 space-y-2">
+            <div className="flex justify-between text-base text-aurum-text">
               <span>Subtotal</span>
               <span>Rp {formatHarga(subtotal)}</span>
             </div>
             {discountNum > 0 && (
-              <div className="flex justify-between text-base text-skin-text2">
+              <div className="flex justify-between text-base text-aurum-text">
                 <span>Diskon</span>
                 <span>- Rp {formatHarga(discountNum)}</span>
               </div>
             )}
-            <div className="flex justify-between text-xl font-bold text-skin-text pt-2 border-t border-skin-bdr">
+            <div className="flex justify-between text-xl font-bold text-aurum-text pt-2 border-t border-aurum-border">
               <span>Total</span>
               <span>Rp {formatHarga(total)}</span>
             </div>
           </section>
 
           <section>
-            <p className="text-sm text-skin-text3 uppercase tracking-[0.12em] font-semibold mb-2">
-              Alasan Edit <span className="text-red-500">*</span>
+            <p className="text-sm text-aurum-text-muted uppercase tracking-[0.12em] font-semibold mb-2">
+              Alasan Edit <span className="text-aurum-danger">*</span>
             </p>
             <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Contoh: salah input harga, koreksi jumlah barang..."
               rows={2}
-              className="w-full bg-skin-page border-2 border-skin-bdr px-4 py-3 text-base text-skin-text focus:outline-none focus:border-skin-accent transition resize-none placeholder:text-skin-text4"
+              className="w-full bg-aurum-bg border-2 border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition resize-none placeholder:text-aurum-text-muted/70"
             />
-            <p className="text-xs text-skin-text3 mt-1">
+            <p className="text-xs text-aurum-text-muted mt-1">
               Catatan ini disimpan sebagai riwayat audit.
             </p>
           </section>
         </div>
 
-        <div className="flex gap-3 p-4 border-t-2 border-skin-bdr flex-shrink-0">
+        <div className="flex gap-3 p-4 border-t-2 border-aurum-border flex-shrink-0">
           <button
             onClick={handleSave}
             disabled={saving}
-            className="flex-1 py-4 bg-skin-accent text-skin-on-accent text-base tracking-[0.1em] uppercase font-semibold hover:bg-skin-accent-hover transition disabled:opacity-40"
+            className="flex-1 py-4 bg-aurum-accent text-aurum-on-accent text-base tracking-[0.1em] uppercase font-semibold hover:bg-aurum-accent-hover transition disabled:opacity-40"
           >
             {saving ? "Menyimpan..." : "Simpan"}
           </button>
           <button
             onClick={onClose}
-            className="px-5 py-4 border-2 border-skin-bdr text-skin-text2 text-base uppercase hover:border-skin-text transition"
+            className="px-5 py-4 border-2 border-aurum-border text-aurum-text text-base uppercase hover:border-aurum-text transition"
           >
             Batal
           </button>
@@ -806,11 +808,11 @@ export default function EditSaleModal({
       {pendingRemove && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm px-4">
           <div className="absolute inset-0" onClick={cancelPendingRemove} />
-          <div className="relative bg-skin-card border-2 border-red-500/40 w-full max-w-sm p-6 space-y-4">
-            <p className="text-sm text-red-500 uppercase tracking-[0.12em] font-semibold">
+          <div className="relative bg-aurum-surface border-2 border-aurum-danger/40 w-full max-w-sm p-6 space-y-4">
+            <p className="text-sm text-aurum-danger uppercase tracking-[0.12em] font-semibold">
               {pendingRemove.kind === "item" ? "Hapus Produk?" : "Hapus Warna?"}
             </p>
-            <p className="text-base text-skin-text">
+            <p className="text-base text-aurum-text">
               {pendingRemove.kind === "item"
                 ? `${pendingRemove.label} akan dihapus dari transaksi ini.`
                 : `Warna ${pendingRemove.label} akan dihapus dari item ini.`}
@@ -818,13 +820,13 @@ export default function EditSaleModal({
             <div className="flex gap-3">
               <button
                 onClick={cancelPendingRemove}
-                className="flex-1 py-3 border-2 border-skin-bdr text-skin-text2 text-sm uppercase tracking-[0.1em] hover:border-skin-text transition"
+                className="flex-1 py-3 border-2 border-aurum-border text-aurum-text text-sm uppercase tracking-[0.1em] hover:border-aurum-text transition"
               >
                 Batal
               </button>
               <button
                 onClick={confirmPendingRemove}
-                className="flex-1 py-3 bg-red-500 text-white text-sm uppercase tracking-[0.1em] font-semibold hover:bg-red-600 transition"
+                className="flex-1 py-3 bg-aurum-danger text-white text-sm uppercase tracking-[0.1em] font-semibold hover:bg-aurum-danger/90 transition"
               >
                 Ya, Hapus
               </button>

@@ -17,7 +17,6 @@ import {
   type UtangRow,
 } from "@deera/shared/lib/bepUtils";
 import { getMarketLocation, LOCATIONS } from "@deera/shared/lib/marketDay";
-import { THEME } from "@deera/shared/lib/themeColors";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import {
   Bar,
@@ -31,6 +30,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { AURUM } from "../../../shared/lib/aurumColors";
 import { fetchBepSources, upsertBiayaPasar } from "../hooks";
 import ProyeksiUtangBahan from "./ProyeksiUtangBahan";
 
@@ -137,35 +137,35 @@ function BiayaPasarModal({
   }
 
   const inputCls =
-    "w-full bg-skin-input border border-skin-bdr text-skin-text px-3 py-2 font-editorial text-sm outline-none focus:border-skin-accent transition";
+    "w-full bg-aurum-surface border border-aurum-border text-aurum-text px-3 py-2 font-body text-sm outline-none focus:border-aurum-accent transition";
 
   return (
     <div className="fixed inset-0 z-50 flex md:items-center md:justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0 hidden md:block" onClick={onClose} />
-      <div className="relative bg-skin-card w-full h-full md:h-auto md:max-w-lg md:border-2 border-skin-bdr shadow-xl flex flex-col md:max-h-[90dvh]">
-        <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-skin-bdr">
-          <h2 className="font-editorial text-sm tracking-[0.2em] uppercase text-skin-text2">
+      <div className="relative bg-aurum-surface w-full h-full md:h-auto md:max-w-lg md:border-2 border-aurum-border shadow-xl flex flex-col md:max-h-[90dvh]">
+        <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-aurum-border">
+          <h2 className="font-body text-sm tracking-[0.2em] uppercase text-aurum-text">
             Atur Biaya Pasar
           </h2>
           <button
             onClick={onClose}
-            className="text-skin-text3 hover:text-red-500 text-2xl leading-none transition"
+            className="text-aurum-text-muted hover:text-aurum-danger text-2xl leading-none transition"
           >
             ×
           </button>
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
-          <p className="text-xs text-skin-text3">
+          <p className="text-xs text-aurum-text-muted">
             Ongkos transport &amp; sewa lapak dipakai untuk hitung HPP Pasar per hari. Margin per
             pcs &amp; harga jual diambil otomatis dari transaksi POS — tidak perlu diisi manual.
           </p>
           {MARKET_LOCS.map((loc) => (
             <div key={loc} className="space-y-3">
-              <p className="font-editorial text-xs tracking-[0.15em] uppercase text-skin-accent-text font-semibold">
+              <p className="font-body text-xs tracking-[0.15em] uppercase text-aurum-accent font-semibold">
                 {LOC_LABEL[loc]}
               </p>
               <div className="space-y-1.5">
-                <label className="text-xs text-skin-text3">Transport per trip (Rp)</label>
+                <label className="text-xs text-aurum-text-muted">Transport per trip (Rp)</label>
                 <input
                   type="number"
                   min="0"
@@ -178,7 +178,7 @@ function BiayaPasarModal({
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs text-skin-text3">Sewa lapak per tahun (Rp)</label>
+                <label className="text-xs text-aurum-text-muted">Sewa lapak per tahun (Rp)</label>
                 <input
                   type="number"
                   min="0"
@@ -193,18 +193,18 @@ function BiayaPasarModal({
             </div>
           ))}
         </div>
-        <div className="shrink-0 border-t border-skin-bdr px-5 pt-3 pb-4 flex gap-2">
+        <div className="shrink-0 border-t border-aurum-border px-5 pt-3 pb-4 flex gap-2">
           <button
             onClick={onClose}
             disabled={saving}
-            className="flex-1 py-3 font-editorial text-sm tracking-[0.18em] uppercase border-2 border-skin-bdr text-skin-text2 disabled:opacity-50"
+            className="flex-1 py-3 font-body text-sm tracking-[0.18em] uppercase border-2 border-aurum-border text-aurum-text disabled:opacity-50"
           >
             Batal
           </button>
           <button
             onClick={handleSave}
             disabled={saving}
-            className="flex-1 py-3 font-editorial text-sm tracking-[0.18em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-50"
+            className="flex-1 py-3 font-body text-sm tracking-[0.18em] uppercase text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
           >
             {saving ? "Menyimpan..." : "Simpan"}
           </button>
@@ -224,35 +224,35 @@ function BepChartTooltip({
   if (!active || !payload || !payload.length) return null;
   const d = payload[0]!.payload;
   return (
-    <div className="bg-skin-card border border-skin-bdr px-3 py-2 shadow-lg text-xs space-y-1 max-w-[230px]">
-      <p className="font-semibold text-skin-text">{fmtTanggalLong(d.tanggal)}</p>
-      <p className="text-skin-text3">
+    <div className="bg-aurum-surface border border-aurum-border px-3 py-2 shadow-lg text-xs space-y-1 max-w-[230px]">
+      <p className="font-semibold text-aurum-text">{fmtTanggalLong(d.tanggal)}</p>
+      <p className="text-aurum-text-muted">
         {d.isMarketDay ? LOC_LABEL[d.lokasi as string] : "Bukan hari pasar"}
       </p>
-      <div className="border-t border-skin-bdr-lt my-1" />
-      <p className="text-skin-text2">
-        Pcs laku: <span className="font-semibold text-skin-text">{fmtPcs(d.pcsLakuAktual)}</span>
+      <div className="border-t border-aurum-border my-1" />
+      <p className="text-aurum-text">
+        Pcs laku: <span className="font-semibold text-aurum-text">{fmtPcs(d.pcsLakuAktual)}</span>
       </p>
-      <p className="text-skin-text2">
+      <p className="text-aurum-text">
         Margin terkumpul:{" "}
-        <span className="font-semibold text-skin-text">{fmtRp(d.marginTerkumpul)}</span>
+        <span className="font-semibold text-aurum-text">{fmtRp(d.marginTerkumpul)}</span>
       </p>
-      <p className="text-skin-text2">
+      <p className="text-aurum-text">
         HPP Pasar hari ini:{" "}
-        <span className="font-semibold text-skin-text">{fmtRp(d.hppPasarHariIni)}</span>
+        <span className="font-semibold text-aurum-text">{fmtRp(d.hppPasarHariIni)}</span>
       </p>
-      <p className={`font-semibold ${d.dailyNet < 0 ? "text-red-400" : "text-emerald-500"}`}>
+      <p className={`font-semibold ${d.dailyNet < 0 ? "text-aurum-danger" : "text-aurum-success"}`}>
         Posisi hari ini: {fmtRp(d.dailyNet)}
       </p>
-      <div className="border-t border-skin-bdr-lt my-1" />
-      <p className={`font-bold ${d.saldoBaru < 0 ? "text-red-400" : "text-skin-accent-text"}`}>
+      <div className="border-t border-aurum-border my-1" />
+      <p className={`font-bold ${d.saldoBaru < 0 ? "text-aurum-danger" : "text-aurum-accent"}`}>
         Saldo: {fmtRp(d.saldoBaru)} · {d.status === "DEFISIT" ? "Defisit" : "Tabungan"}
       </p>
     </div>
   );
 }
 
-const CHART_MUTED = THEME.muted;
+const CHART_MUTED = AURUM.muted;
 
 function SaldoTrendChart({ ledger }: { ledger: LedgerPoint[] }) {
   const points = useMemo<ChartPoint[]>(
@@ -312,31 +312,31 @@ function SaldoTrendChart({ ledger }: { ledger: LedgerPoint[] }) {
           />
           <Bar yAxisId="net" dataKey="dailyNet" radius={[2, 2, 0, 0]} maxBarSize={18}>
             {points.map((p, i) => (
-              <Cell key={i} fill={p.dailyNet < 0 ? THEME.danger : THEME.success} />
+              <Cell key={i} fill={p.dailyNet < 0 ? AURUM.danger : AURUM.success} />
             ))}
           </Bar>
           <Line
             yAxisId="saldo"
             type="monotone"
             dataKey="saldoBaru"
-            stroke={THEME.accent}
+            stroke={AURUM.accent}
             strokeWidth={2}
-            dot={{ r: 2, fill: THEME.accent, strokeWidth: 0 }}
+            dot={{ r: 2, fill: AURUM.accent, strokeWidth: 0 }}
             activeDot={{ r: 4 }}
           />
         </ComposedChart>
       </ResponsiveContainer>
-      <div className="flex items-center flex-wrap gap-3 mt-1 text-[9px] text-skin-text4">
+      <div className="flex items-center flex-wrap gap-3 mt-1 text-[9px] text-aurum-text-muted/70">
         <span className="flex items-center gap-1">
-          <span className="w-2.5 h-2.5 inline-block bg-emerald-400 rounded-sm" /> Posisi harian
+          <span className="w-2.5 h-2.5 inline-block bg-aurum-success rounded-sm" /> Posisi harian
           (surplus)
         </span>
         <span className="flex items-center gap-1">
-          <span className="w-2.5 h-2.5 inline-block bg-red-400 rounded-sm" /> Posisi harian
+          <span className="w-2.5 h-2.5 inline-block bg-aurum-danger rounded-sm" /> Posisi harian
           (defisit)
         </span>
         <span className="flex items-center gap-1">
-          <span className="w-3 h-0.5 inline-block bg-skin-accent" /> Saldo kumulatif
+          <span className="w-3 h-0.5 inline-block bg-aurum-accent" /> Saldo kumulatif
         </span>
       </div>
     </div>
@@ -355,14 +355,12 @@ function StatCard({
   accent?: string;
 }) {
   return (
-    <div className="bg-skin-raised border border-skin-bdr px-3 py-2.5 space-y-0.5">
-      <p className="text-[10px] font-semibold text-skin-text3 uppercase tracking-[0.1em]">
+    <div className="bg-aurum-surface-raised border border-aurum-border px-3 py-2.5 space-y-0.5">
+      <p className="text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
         {label}
       </p>
-      <p className={`font-numeric text-base leading-tight ${accent ?? "text-skin-text"}`}>
-        {value}
-      </p>
-      {sub && <p className="text-[10px] text-skin-text4">{sub}</p>}
+      <p className={`font-body text-base leading-tight ${accent ?? "text-aurum-text"}`}>{value}</p>
+      {sub && <p className="text-[10px] text-aurum-text-muted/70">{sub}</p>}
     </div>
   );
 }
@@ -512,7 +510,7 @@ export default function LaporanBep() {
 
   if (loading) {
     return (
-      <p className="text-center text-base text-skin-text3 py-16 tracking-[0.1em]">
+      <p className="text-center text-base text-aurum-text-muted py-16 tracking-[0.1em]">
         Memuat data BEP...
       </p>
     );
@@ -521,61 +519,61 @@ export default function LaporanBep() {
   return (
     <div className="p-4 space-y-4">
       {loadError && (
-        <div className="px-4 py-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 text-sm font-editorial">
+        <div className="px-4 py-3 bg-aurum-danger-soft border border-aurum-danger/40 text-aurum-danger text-sm font-body">
           ⚠ Gagal memuat data BEP: {loadError}. Pastikan tabel lokasi_pasar_biaya sudah dibuat di
           Supabase (jalankan supabase-migration-bep-lokasi.sql).
         </div>
       )}
 
       <div className="flex items-center justify-between">
-        <p className="font-editorial text-xs tracking-[0.15em] uppercase text-skin-text3">
+        <p className="font-body text-xs tracking-[0.15em] uppercase text-aurum-text-muted">
           Break-Even Point Keseluruhan
         </p>
         <button
           onClick={() => setShowBiayaModal(true)}
-          className="px-3 py-1.5 font-editorial text-[11px] tracking-[0.1em] uppercase border border-skin-bdr text-skin-text3 hover:border-skin-accent hover:text-skin-accent-text transition"
+          className="px-3 py-1.5 font-body text-[11px] tracking-[0.1em] uppercase border border-aurum-border text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition"
         >
           ⚙ Atur Biaya Pasar
         </button>
       </div>
 
       {belumAdaConfig && (
-        <div className="px-4 py-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400 text-sm font-editorial">
+        <div className="px-4 py-3 bg-aurum-warning-soft border border-aurum-warning/40 text-aurum-warning text-sm font-body">
           Biaya transport &amp; sewa lapak belum diisi — tap &quot;Atur Biaya Pasar&quot; supaya
           hitungan BEP akurat.
         </div>
       )}
 
       {!startDate ? (
-        <p className="text-center text-sm text-skin-text4 py-16">
+        <p className="text-center text-sm text-aurum-text-muted/70 py-16">
           Belum ada transaksi pasar (Cideng/Tegalgubug) yang tercatat — BEP akan mulai dihitung
           begitu ada transaksi pertama.
         </p>
       ) : (
         <>
           <div
-            className={`bg-skin-card border-2 px-4 py-4 text-center ${
-              saldoAkhir < 0 ? "border-red-400" : "border-skin-accent"
+            className={`bg-aurum-surface border-2 px-4 py-4 text-center ${
+              saldoAkhir < 0 ? "border-aurum-danger" : "border-aurum-accent"
             }`}
           >
-            <p className="font-editorial text-[10px] uppercase tracking-wide text-skin-text3">
+            <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
               Saldo Untung Pasar (Gabungan)
             </p>
             <p
-              className={`font-numeric text-2xl leading-none mt-1 ${
-                saldoAkhir < 0 ? "text-red-400" : "text-skin-accent-text"
+              className={`font-body text-2xl leading-none mt-1 ${
+                saldoAkhir < 0 ? "text-aurum-danger" : "text-aurum-accent"
               }`}
             >
               {fmtRp(saldoAkhir)}
             </p>
-            <p className="text-[10px] text-skin-text4 mt-2 leading-snug">
+            <p className="text-[10px] text-aurum-text-muted/70 mt-2 leading-snug">
               Ini total untung dari semua jualan di pasar (Cideng &amp; Tegalgubug), dikurangi
               ongkos pasar (ongkos transport dan sewa lapak) — dihitung sejak hari pasar pertama
               tercatat: <span className="font-semibold">{fmtTanggalLong(startDate)}</span>.
             </p>
             <p
               className={`text-[10px] font-semibold mt-2 leading-snug ${
-                saldoAkhir < 0 ? "text-red-400" : "text-emerald-500"
+                saldoAkhir < 0 ? "text-aurum-danger" : "text-aurum-success"
               }`}
             >
               {saldoAkhir < 0
@@ -585,18 +583,18 @@ export default function LaporanBep() {
                 : "Untung jualan sudah lebih besar dari ongkos pasar — sisa di atas jadi tabungan yang mengurangi jumlah jualan yang perlu dikejar minggu-minggu depan."}
             </p>
 
-            <div className="mt-3 pt-3 border-t border-skin-bdr-lt">
-              <p className="font-editorial text-[10px] uppercase tracking-wide text-skin-text3">
+            <div className="mt-3 pt-3 border-t border-aurum-border">
+              <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
                 Saldo Bersih (Setelah Utang Bahan)
               </p>
               <p
-                className={`font-numeric text-xl leading-none mt-1 ${
-                  saldoBersih < 0 ? "text-red-400" : "text-emerald-500"
+                className={`font-body text-xl leading-none mt-1 ${
+                  saldoBersih < 0 ? "text-aurum-danger" : "text-aurum-success"
                 }`}
               >
                 {fmtRp(saldoBersih)}
               </p>
-              <p className="text-[10px] text-skin-text4 mt-1.5 leading-snug">
+              <p className="text-[10px] text-aurum-text-muted/70 mt-1.5 leading-snug">
                 Saldo di atas belum memperhitungkan utang bahan kain yang masih harus dibayar ke
                 pemasok/toko bahan, totalnya{" "}
                 <span className="font-semibold">{fmtRp(totalUtangBahan)}</span>. Setelah utang itu
@@ -605,7 +603,7 @@ export default function LaporanBep() {
               </p>
               <p
                 className={`text-[10px] font-semibold mt-1.5 leading-snug ${
-                  saldoBersih < 0 ? "text-red-400" : "text-emerald-500"
+                  saldoBersih < 0 ? "text-aurum-danger" : "text-aurum-success"
                 }`}
               >
                 {saldoBersih < 0
@@ -616,8 +614,8 @@ export default function LaporanBep() {
           </div>
 
           {ledger.length >= 2 && (
-            <div className="bg-skin-card border border-skin-bdr px-3 py-3">
-              <p className="text-[10px] font-semibold text-skin-text3 uppercase tracking-[0.1em] mb-1">
+            <div className="bg-aurum-surface border border-aurum-border px-3 py-3">
+              <p className="text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em] mb-1">
                 Tren BEP ({Math.min(ledger.length, 45)} hari terakhir) — bar = posisi hari itu,
                 garis = saldo kumulatif
               </p>
@@ -626,8 +624,8 @@ export default function LaporanBep() {
           )}
 
           {isMarketDay && todayLedger && (
-            <div className="bg-skin-gold/30 border-2 border-skin-accent/60 px-4 py-3 space-y-2">
-              <p className="text-xs font-bold text-skin-accent-text uppercase tracking-[0.1em]">
+            <div className="bg-aurum-accent-soft border-2 border-aurum-accent/60 px-4 py-3 space-y-2">
+              <p className="text-xs font-bold text-aurum-accent uppercase tracking-[0.1em]">
                 Status BEP Hari Ini · {LOC_LABEL[todayLoc]}
               </p>
               <div className="grid grid-cols-2 gap-2">
@@ -635,13 +633,13 @@ export default function LaporanBep() {
                 <StatCard
                   label="Pcs Laku"
                   value={fmtPcs(todayLedger.pcsLakuAktual)}
-                  accent="text-emerald-500"
+                  accent="text-aurum-success"
                 />
               </div>
               {todayLedger.targetPcsHariIni > 0 ? (
-                <div className="w-full h-2 bg-skin-bdr rounded-full overflow-hidden">
+                <div className="w-full h-2 bg-aurum-border rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-skin-accent transition-all"
+                    className="h-full bg-aurum-accent transition-all"
                     style={{
                       width: `${Math.min(
                         100,
@@ -651,26 +649,26 @@ export default function LaporanBep() {
                   />
                 </div>
               ) : (
-                <p className="text-[11px] text-emerald-600 font-medium">
+                <p className="text-[11px] text-aurum-success font-medium">
                   Sudah tertutup tabungan — target hari ini 0 pcs.
                 </p>
               )}
             </div>
           )}
 
-          <div className="bg-skin-card border border-skin-bdr">
-            <p className="px-4 py-2 text-[10px] font-semibold text-skin-text3 uppercase tracking-[0.1em] border-b border-skin-bdr">
+          <div className="bg-aurum-surface border border-aurum-border">
+            <p className="px-4 py-2 text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em] border-b border-aurum-border">
               BEP per Lokasi
             </p>
             {MARKET_LOCS.map((loc) => {
               const b = bepByLokasi[loc]!;
               return (
-                <div key={loc} className="px-4 py-3 border-b border-skin-bdr-lt last:border-0">
+                <div key={loc} className="px-4 py-3 border-b border-aurum-border last:border-0">
                   <div className="flex items-center justify-between mb-1.5">
-                    <p className="font-editorial text-sm font-semibold text-skin-text">
+                    <p className="font-body text-sm font-semibold text-aurum-text">
                       {LOC_LABEL[loc]}
                     </p>
-                    <p className="text-[10px] text-skin-text4">
+                    <p className="text-[10px] text-aurum-text-muted/70">
                       HPP Pasar/hari {fmtRp(b.hppPasar.perHari)}
                     </p>
                   </div>
@@ -683,9 +681,9 @@ export default function LaporanBep() {
                         ["Tahun", b.pcsPerTahun],
                       ] as [string, number | null | undefined][]
                     ).map(([label, val]) => (
-                      <div key={label} className="bg-skin-raised py-1.5">
-                        <p className="text-[9px] text-skin-text4 uppercase">{label}</p>
-                        <p className="text-xs font-semibold text-skin-text">{fmtPcs(val)}</p>
+                      <div key={label} className="bg-aurum-surface-raised py-1.5">
+                        <p className="text-[9px] text-aurum-text-muted/70 uppercase">{label}</p>
+                        <p className="text-xs font-semibold text-aurum-text">{fmtPcs(val)}</p>
                       </div>
                     ))}
                   </div>
@@ -694,8 +692,8 @@ export default function LaporanBep() {
             })}
           </div>
 
-          <div className="bg-skin-card border border-skin-bdr px-4 py-3 space-y-2">
-            <p className="text-[10px] font-semibold text-skin-text3 uppercase tracking-[0.1em]">
+          <div className="bg-aurum-surface border border-aurum-border px-4 py-3 space-y-2">
+            <p className="text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
               Target Jualan Minggu Ini
             </p>
             <div className="grid grid-cols-2 gap-2">
@@ -708,7 +706,7 @@ export default function LaporanBep() {
                 value={fmtRp(targetMingguIni.modalBahanDibutuhkan)}
               />
             </div>
-            <p className="text-[10px] text-skin-text4 leading-snug">
+            <p className="text-[10px] text-aurum-text-muted/70 leading-snug">
               Sisa hari pasar minggu kalender ini (mulai hari ini) diperkirakan ongkos pasarnya{" "}
               {fmtRp(targetMingguIni.hppPasarPeriode)} — setelah dikurangi saldo tabungan saat ini,
               kebutuhan dari ongkos pasar saja ada di {fmtPcs(targetMingguIni.pcsOngkosPasar)} pcs.
@@ -718,8 +716,8 @@ export default function LaporanBep() {
             </p>
           </div>
 
-          <div className="bg-skin-card border border-skin-bdr px-4 py-3 space-y-2">
-            <p className="text-[10px] font-semibold text-skin-text3 uppercase tracking-[0.1em]">
+          <div className="bg-aurum-surface border border-aurum-border px-4 py-3 space-y-2">
+            <p className="text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
               Target Jualan Minggu Depan
             </p>
             <div className="grid grid-cols-2 gap-2">
@@ -732,7 +730,7 @@ export default function LaporanBep() {
                 value={fmtRp(targetProduksi.modalBahanDibutuhkan)}
               />
             </div>
-            <p className="text-[10px] text-skin-text4 leading-snug">
+            <p className="text-[10px] text-aurum-text-muted/70 leading-snug">
               Minggu depan (7 hari penuh) ongkos pasar diperkirakan{" "}
               {fmtRp(targetProduksi.hppPasarPeriode)} — setelah dikurangi saldo tabungan saat ini,
               kebutuhan dari ongkos pasar saja ada di {fmtPcs(targetProduksi.pcsOngkosPasar)} pcs.
@@ -746,8 +744,8 @@ export default function LaporanBep() {
             </p>
           </div>
 
-          <div className="bg-skin-card border border-skin-bdr px-4 py-3 space-y-2">
-            <p className="text-[10px] font-semibold text-skin-text3 uppercase tracking-[0.1em]">
+          <div className="bg-aurum-surface border border-aurum-border px-4 py-3 space-y-2">
+            <p className="text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
               Estimasi Modal Bahan — Restock Rutin
             </p>
             <div className="grid grid-cols-2 gap-2">
@@ -759,10 +757,10 @@ export default function LaporanBep() {
               <StatCard
                 label="Modal Bahan Dibutuhkan"
                 value={fmtRp(kebutuhanBahan.modalBahanMingguan)}
-                accent="text-skin-accent-text"
+                accent="text-aurum-accent"
               />
             </div>
-            <p className="text-[10px] text-skin-text4 leading-snug">
+            <p className="text-[10px] text-aurum-text-muted/70 leading-snug">
               Ini BUKAN soal BEP — beda dari kartu di atas. Ini perkiraan modal bahan supaya stok
               yang terjual terus ke-restock, dihitung dari rata-rata{" "}
               {fmtPcs(kebutuhanBahan.pcsPerMinggu)} pcs/minggu (semua lokasi,{" "}
@@ -776,7 +774,7 @@ export default function LaporanBep() {
 
           <ProyeksiUtangBahan proyeksi={proyeksiUtang} />
 
-          <p className="text-center text-[10px] text-skin-text4">
+          <p className="text-center text-[10px] text-aurum-text-muted/70">
             Margin per pcs (60 hari terakhir, dari transaksi asli): {fmtRp(marginPerPcs)} · harga
             jual rata-rata {fmtRp(hargaJualRataRata)}
           </p>

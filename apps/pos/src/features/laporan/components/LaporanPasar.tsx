@@ -1,9 +1,9 @@
 import { formatHarga } from "@deera/shared/lib/constants";
 import { getTodayInfo } from "@deera/shared/lib/marketDay";
-import { THEME } from "@deera/shared/lib/themeColors";
 import { toPng } from "html-to-image";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { LocalSale } from "../../../lib/db";
+import { AURUM } from "../../../shared/lib/aurumColors";
 import { effectiveQty, itemProfit } from "../../../shared/lib/salesUtils";
 import { fetchPasarHistorySales } from "../hooks";
 
@@ -58,17 +58,17 @@ function StatCard({
 }) {
   const accent =
     color === "gold"
-      ? "text-skin-accent-text"
+      ? "text-aurum-accent"
       : color === "green"
-        ? "text-emerald-500"
-        : "text-skin-text";
+        ? "text-aurum-success"
+        : "text-aurum-text";
   return (
-    <div className="bg-skin-raised border border-skin-bdr px-3 py-2.5 space-y-0.5">
-      <p className="text-[10px] font-semibold text-skin-text3 uppercase tracking-[0.1em]">
+    <div className="bg-aurum-surface-raised border border-aurum-border px-3 py-2.5 space-y-0.5">
+      <p className="text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
         {label}
       </p>
-      <p className={"font-numeric text-base leading-tight " + accent}>{value}</p>
-      {sub && <p className="text-[10px] text-skin-text4">{sub}</p>}
+      <p className={"font-body text-base leading-tight " + accent}>{value}</p>
+      {sub && <p className="text-[10px] text-aurum-text-muted/70">{sub}</p>}
     </div>
   );
 }
@@ -131,37 +131,42 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
   const historyView = (
     <div className="space-y-3">
       {histLoading ? (
-        <p className="text-sm text-skin-text3 text-center py-10">Memuat history...</p>
+        <p className="text-sm text-aurum-text-muted text-center py-10">Memuat history...</p>
       ) : history.length === 0 ? (
-        <p className="text-sm text-skin-text4 text-center py-10">Belum ada history pasar.</p>
+        <p className="text-sm text-aurum-text-muted/70 text-center py-10">
+          Belum ada history pasar.
+        </p>
       ) : (
         history.map((g) => {
           const r = calcRingkasan(g.rows, g.location);
           const isOpen = expanded === `${g.date}|${g.location}`;
           return (
-            <div key={`${g.date}|${g.location}`} className="bg-skin-card border border-skin-bdr">
+            <div
+              key={`${g.date}|${g.location}`}
+              className="bg-aurum-surface border border-aurum-border"
+            >
               <button
                 type="button"
                 onClick={() => setExpanded(isOpen ? null : `${g.date}|${g.location}`)}
                 className="w-full flex items-center justify-between px-4 py-3 text-left"
               >
                 <div>
-                  <p className="font-editorial text-sm font-semibold text-skin-text">
+                  <p className="font-body text-sm font-semibold text-aurum-text">
                     {LOC_LABEL[g.location] ?? g.location}
                   </p>
-                  <p className="font-editorial text-xs text-skin-text3">{fmtDate(g.date)}</p>
+                  <p className="font-body text-xs text-aurum-text-muted">{fmtDate(g.date)}</p>
                 </div>
                 <div className="text-right shrink-0 ml-3">
-                  <p className="font-numeric text-skin-accent-text text-base leading-none">
+                  <p className="font-body text-aurum-accent text-base leading-none">
                     {formatHarga(r.omset)}
                   </p>
-                  <p className="font-editorial text-[10px] text-skin-text3 mt-0.5">
+                  <p className="font-body text-[10px] text-aurum-text-muted mt-0.5">
                     {r.lokasiFilt.length} transaksi
                   </p>
                 </div>
               </button>
               {isOpen && (
-                <div className="border-t border-skin-bdr px-4 pb-4 pt-3 space-y-3">
+                <div className="border-t border-aurum-border px-4 pb-4 pt-3 space-y-3">
                   <div className="grid grid-cols-2 gap-2">
                     <StatCard label="Omset" value={`Rp ${formatHarga(r.omset)}`} color="gold" />
                     <StatCard
@@ -183,22 +188,22 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
                     />
                   </div>
                   {r.topProds.length > 0 && (
-                    <div className="border border-skin-bdr">
-                      <p className="px-3 py-1.5 text-[10px] font-semibold text-skin-text3 uppercase tracking-wide border-b border-skin-bdr">
+                    <div className="border border-aurum-border">
+                      <p className="px-3 py-1.5 text-[10px] font-semibold text-aurum-text-muted uppercase tracking-wide border-b border-aurum-border">
                         Top Produk
                       </p>
                       {r.topProds.map((p, i) => (
                         <div
                           key={p.kode}
-                          className="flex items-center justify-between px-3 py-2 border-b border-skin-bdr-lt last:border-0"
+                          className="flex items-center justify-between px-3 py-2 border-b border-aurum-border last:border-0"
                         >
                           <div className="flex items-center gap-2">
-                            <span className="w-4 h-4 rounded-full bg-skin-gold/60 flex items-center justify-center text-[10px] font-bold text-skin-accent-text">
+                            <span className="w-4 h-4 rounded-full bg-aurum-accent-soft flex items-center justify-center text-[10px] font-bold text-aurum-accent">
                               {i + 1}
                             </span>
-                            <span className="text-xs text-skin-text">{p.kode}</span>
+                            <span className="text-xs text-aurum-text">{p.kode}</span>
                           </div>
-                          <span className="text-xs font-semibold text-skin-text">{p.qty} pcs</span>
+                          <span className="text-xs font-semibold text-aurum-text">{p.qty} pcs</span>
                         </div>
                       ))}
                     </div>
@@ -221,10 +226,10 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
               key={m}
               type="button"
               onClick={() => setMode(m)}
-              className={`flex-1 py-2 font-editorial text-xs tracking-[0.12em] uppercase border transition ${
+              className={`flex-1 py-2 font-body text-xs tracking-[0.12em] uppercase border transition ${
                 mode === m
-                  ? "border-skin-accent text-skin-accent-text bg-skin-gold"
-                  : "border-skin-bdr text-skin-text3"
+                  ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
+                  : "border-aurum-border text-aurum-text-muted"
               }`}
             >
               {m === "hari-ini" ? "Hari Ini" : "History"}
@@ -235,11 +240,13 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
           historyView
         ) : (
           <div className="flex flex-col items-center justify-center py-16 px-8 text-center">
-            <p className="text-sm font-semibold text-skin-text3 uppercase tracking-[0.12em]">
+            <p className="text-sm font-semibold text-aurum-text-muted uppercase tracking-[0.12em]">
               Bukan Hari Pasar
             </p>
-            <p className="text-xs text-skin-text4 mt-1">Hari ini ({day}) tidak ada jadwal pasar.</p>
-            <p className="text-xs text-skin-text4 mt-0.5">
+            <p className="text-xs text-aurum-text-muted/70 mt-1">
+              Hari ini ({day}) tidak ada jadwal pasar.
+            </p>
+            <p className="text-xs text-aurum-text-muted/70 mt-0.5">
               Pasar aktif: Senin &amp; Kamis (Cideng), Jumat (Tegalgubug)
             </p>
           </div>
@@ -343,10 +350,10 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
             key={m}
             type="button"
             onClick={() => setMode(m)}
-            className={`flex-1 py-2 font-editorial text-xs tracking-[0.12em] uppercase border transition ${
+            className={`flex-1 py-2 font-body text-xs tracking-[0.12em] uppercase border transition ${
               mode === m
-                ? "border-skin-accent text-skin-accent-text bg-skin-gold"
-                : "border-skin-bdr text-skin-text3"
+                ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
+                : "border-aurum-border text-aurum-text-muted"
             }`}
           >
             {m === "hari-ini" ? "Hari Ini" : "History"}
@@ -358,12 +365,12 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
         historyView
       ) : (
         <>
-          <div className="bg-skin-gold/40 border-2 border-skin-accent/60 px-4 py-3 flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-skin-accent/20 flex items-center justify-center flex-shrink-0">
+          <div className="bg-aurum-accent-soft border-2 border-aurum-accent/60 px-4 py-3 flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-aurum-accent/20 flex items-center justify-center flex-shrink-0">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
-                stroke={THEME.accent}
+                stroke={AURUM.accent}
                 strokeWidth="2"
                 className="w-4 h-4"
               >
@@ -375,10 +382,10 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
               </svg>
             </div>
             <div>
-              <p className="text-sm font-bold text-skin-accent-text uppercase tracking-[0.1em]">
+              <p className="text-sm font-bold text-aurum-accent uppercase tracking-[0.1em]">
                 Pasar {locLabel}
               </p>
-              <p className="text-xs text-skin-text3">{dateLabel}</p>
+              <p className="text-xs text-aurum-text-muted">{dateLabel}</p>
             </div>
           </div>
 
@@ -387,7 +394,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
               type="button"
               onClick={handleDownload}
               disabled={downloading || allLocSales.length === 0}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 border-2 border-skin-bdr text-sm font-semibold text-skin-text3 hover:border-skin-accent hover:text-skin-accent-text disabled:opacity-40 disabled:pointer-events-none transition uppercase tracking-[0.08em]"
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 border-2 border-aurum-border text-sm font-semibold text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent disabled:opacity-40 disabled:pointer-events-none transition uppercase tracking-[0.08em]"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -408,7 +415,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
               type="button"
               onClick={handleShare}
               disabled={sharing || allLocSales.length === 0}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 border-2 border-skin-bdr text-sm font-semibold text-skin-text3 hover:border-skin-accent hover:text-skin-accent-text disabled:opacity-40 disabled:pointer-events-none transition uppercase tracking-[0.08em]"
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 border-2 border-aurum-border text-sm font-semibold text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent disabled:opacity-40 disabled:pointer-events-none transition uppercase tracking-[0.08em]"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -427,17 +434,17 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
             </button>
           </div>
 
-          <div ref={reportRef} className="space-y-3 bg-skin-card p-1 rounded">
-            <div className="border-2 border-skin-accent/40 bg-skin-accent/5 px-4 py-2.5">
-              <p className="text-xs font-bold text-skin-accent-text uppercase tracking-[0.12em]">
+          <div ref={reportRef} className="space-y-3 bg-aurum-surface p-1 rounded">
+            <div className="border-2 border-aurum-accent/40 bg-aurum-accent/5 px-4 py-2.5">
+              <p className="text-xs font-bold text-aurum-accent uppercase tracking-[0.12em]">
                 Laporan Hari Pasar · {locLabel}
               </p>
-              <p className="text-xs text-skin-text3 mt-0.5">{dateLabel}</p>
+              <p className="text-xs text-aurum-text-muted mt-0.5">{dateLabel}</p>
             </div>
 
             {lokasiFilt.length === 0 ? (
               <div className="py-10 text-center">
-                <p className="text-sm text-skin-text4">
+                <p className="text-sm text-aurum-text-muted/70">
                   Belum ada transaksi di {locLabel} hari ini
                 </p>
               </div>
@@ -461,22 +468,22 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
                 </div>
 
                 {topProds.length > 0 && (
-                  <div className="bg-skin-card border-2 border-skin-bdr">
-                    <div className="px-4 py-2 border-b border-skin-bdr">
-                      <p className="text-xs font-semibold text-skin-text3 uppercase tracking-[0.1em]">
+                  <div className="bg-aurum-surface border-2 border-aurum-border">
+                    <div className="px-4 py-2 border-b border-aurum-border">
+                      <p className="text-xs font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
                         Top Produk Terjual
                       </p>
                     </div>
-                    <div className="divide-y divide-skin-bdr-lt">
+                    <div className="divide-y divide-aurum-border">
                       {topProds.map((p, i) => (
                         <div key={p.kode} className="flex items-center justify-between px-4 py-2.5">
                           <div className="flex items-center gap-3">
-                            <span className="w-5 h-5 rounded-full bg-skin-gold/60 flex items-center justify-center text-xs font-bold text-skin-accent-text">
+                            <span className="w-5 h-5 rounded-full bg-aurum-accent-soft flex items-center justify-center text-xs font-bold text-aurum-accent">
                               {i + 1}
                             </span>
-                            <span className="text-xs text-skin-text">{p.kode}</span>
+                            <span className="text-xs text-aurum-text">{p.kode}</span>
                           </div>
-                          <span className="text-xs font-semibold text-skin-text">{p.qty} pcs</span>
+                          <span className="text-xs font-semibold text-aurum-text">{p.qty} pcs</span>
                         </div>
                       ))}
                     </div>

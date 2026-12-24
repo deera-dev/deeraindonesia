@@ -41,23 +41,29 @@ export default function FotoCantikModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-skin-card w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt flex-shrink-0">
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
           <div className="min-w-0">
-            <h2 className="text-base font-bold text-skin-text">Share Foto Cantik</h2>
-            <p className="text-xs text-skin-text3 truncate">
+            <h2 className="text-base font-bold text-aurum-text">Share Foto Cantik</h2>
+            <p className="text-xs text-aurum-text-muted truncate">
               {sale.buyer_name || "Pembeli"} · pilih foto yang dikirim
             </p>
           </div>
-          <button onClick={onClose} aria-label="Tutup" className="text-2xl px-2 text-skin-text3">
+          <button
+            onClick={onClose}
+            aria-label="Tutup"
+            className="text-2xl px-2 text-aurum-text-muted"
+          >
             ×
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4">
-          {loading && <p className="text-center text-sm text-skin-text3 py-10">Menyiapkan foto…</p>}
+          {loading && (
+            <p className="text-center text-sm text-aurum-text-muted py-10">Menyiapkan foto…</p>
+          )}
           {!loading && photos.length === 0 && (
-            <p className="text-center text-sm text-skin-text3 py-10">
+            <p className="text-center text-sm text-aurum-text-muted py-10">
               Transaksi ini tidak punya produk.
             </p>
           )}
@@ -70,7 +76,7 @@ export default function FotoCantikModal({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setOff((o) => ({ ...o, [p.kode]: active }))}
-                  className={`relative border-2 text-left ${active ? "border-skin-accent" : "border-skin-bdr opacity-50"}`}
+                  className={`relative border-2 text-left ${active ? "border-aurum-accent" : "border-aurum-border opacity-50"}`}
                 >
                   {p.blob ? (
                     <img
@@ -86,11 +92,11 @@ export default function FotoCantikModal({
                       </span>
                     </div>
                   ) : (
-                    <div className="w-full aspect-[3/4] flex items-center justify-center text-xs text-skin-text4 bg-skin-raised">
+                    <div className="w-full aspect-[3/4] flex items-center justify-center text-xs text-aurum-text-muted/70 bg-aurum-surface-raised">
                       Tidak ada foto
                     </div>
                   )}
-                  <p className="px-2 py-1.5 text-xs font-mono text-skin-text truncate">{p.kode}</p>
+                  <p className="px-2 py-1.5 text-xs font-mono text-aurum-text truncate">{p.kode}</p>
                 </button>
               );
             })}
@@ -98,21 +104,21 @@ export default function FotoCantikModal({
         </div>
 
         {err && (
-          <p role="alert" className="px-4 pb-2 text-xs text-red-500">
+          <p role="alert" className="px-4 pb-2 text-xs text-aurum-danger">
             {err}
           </p>
         )}
-        <div className="flex-shrink-0 border-t border-skin-bdr p-4 flex gap-2">
+        <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">
           <button
             onClick={onClose}
-            className="px-4 py-3 border-2 border-skin-bdr text-sm uppercase tracking-[0.1em] text-skin-text2"
+            className="px-4 py-3 border-2 border-aurum-border text-sm uppercase tracking-[0.1em] text-aurum-text"
           >
             Batal
           </button>
           <button
             onClick={share}
             disabled={loading || sharing || selected.length === 0}
-            className="flex-1 py-3 bg-skin-accent text-skin-on-accent text-sm tracking-[0.1em] uppercase font-semibold hover:bg-skin-accent-hover disabled:opacity-40"
+            className="flex-1 py-3 bg-aurum-accent text-aurum-on-accent text-sm tracking-[0.1em] uppercase font-semibold hover:bg-aurum-accent-hover disabled:opacity-40"
           >
             {sharing ? "Membuka…" : `Bagikan${withPhoto ? ` (${withPhoto} foto)` : ""}`}
           </button>
