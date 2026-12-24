@@ -324,8 +324,7 @@ describe("suggestStoryboard", () => {
 describe("generateCalendar", () => {
   it("writes a caption and a scheduled post for each date, and keeps going after a failure", async () => {
     respond([{ kode: "D-01", image: "a.jpg" }]);
-    ai
-      .mockResolvedValueOnce({ data: { data: { caption: "Satu", hashtags: [] } }, error: null })
+    ai.mockResolvedValueOnce({ data: { data: { caption: "Satu", hashtags: [] } }, error: null })
       .mockResolvedValueOnce({ data: null, error: new Error("x") })
       .mockResolvedValue({ data: { data: { caption: "Lagi", hashtags: ["#d"] } }, error: null });
     const progress = [];
@@ -419,15 +418,13 @@ describe("Instagram", () => {
   });
 
   it("publishes a post and checks a reel", async () => {
-    ai
-      .mockResolvedValueOnce({
-        data: { data: { status: "processing", containerId: "c1" } },
-        error: null,
-      })
-      .mockResolvedValueOnce({
-        data: { data: { status: "published", mediaId: "m1" } },
-        error: null,
-      });
+    ai.mockResolvedValueOnce({
+      data: { data: { status: "processing", containerId: "c1" } },
+      error: null,
+    }).mockResolvedValueOnce({
+      data: { data: { status: "published", mediaId: "m1" } },
+      error: null,
+    });
     expect((await publishToInstagram("p1")).containerId).toBe("c1");
     expect(ai).toHaveBeenCalledWith("studio-content-publish", {
       body: { action: "publish", input: { postId: "p1" } },
