@@ -1,10 +1,10 @@
 import { STORE_INFO } from "@deera/shared/lib/storeInfo";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { suratJalanLogoUrls } from "../hooks";
-import { warnaLabel } from "../utils";
+import { type TransferSuratJalanView, warnaLabel } from "../utils";
 
 const GREEN = "#1A472A";
-const TONE = {
+const TONE: Record<string, { background: string; color: string }> = {
   pending: { background: "#FFF8E6", color: "#7A5C1E" },
   approved: { background: "#E8F5E9", color: "#1B5E20" },
   rejected: { background: "#FFEBEE", color: "#B71C1C" },
@@ -18,7 +18,7 @@ const label = {
 };
 const cell = { padding: "6px 8px", borderBottom: "1px solid #ddd" };
 
-function Box({ title, children }) {
+function Box({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div style={{ flex: 1, border: "1px solid #d6dcd7" }}>
       <div style={label}>{title}</div>
@@ -27,7 +27,7 @@ function Box({ title, children }) {
   );
 }
 
-export default function SuratJalanPreview({ view }) {
+export default function SuratJalanPreview({ view }: { view: TransferSuratJalanView }) {
   return (
     <div
       data-testid="surat-jalan-preview"

@@ -1,6 +1,8 @@
 import { LOCATION_LABELS, LOCATIONS } from "@deera/shared/lib/marketDay";
 import { useMemo, useState } from "react";
-import { countActiveBulkFilters, DEFAULT_BULK_FILTER } from "../utils";
+import { type BulkFilter, countActiveBulkFilters, DEFAULT_BULK_FILTER } from "../utils";
+
+const LOC_LABELS: Record<string, string | undefined> = LOCATION_LABELS;
 
 const SORT_OPTIONS = [
   { value: "terbaru", label: "Terbaru" },
@@ -38,12 +40,24 @@ const selectCls =
 const labelCls =
   "block text-[10px] font-editorial tracking-[0.08em] uppercase text-skin-text3 mb-1";
 
-export default function BulkProductFilters({ filter, onChange, products, disabled = false }) {
+export interface BulkProductFiltersProps {
+  filter: BulkFilter;
+  onChange: (patch: Partial<BulkFilter>) => void;
+  products: { variants?: { size?: string | null }[] | null }[] | null | undefined;
+  disabled?: boolean;
+}
+
+export default function BulkProductFilters({
+  filter,
+  onChange,
+  products,
+  disabled = false,
+}: BulkProductFiltersProps) {
   const [open, setOpen] = useState(false);
   const activeCount = countActiveBulkFilters(filter);
 
   const sizeOptions = useMemo(() => {
-    const sizes = new Set();
+    const sizes = new Set<string>();
     (products ?? []).forEach((p) => (p.variants ?? []).forEach((v) => v.size && sizes.add(v.size)));
     return [...sizes].sort();
   }, [products]);
@@ -118,7 +132,7 @@ export default function BulkProductFilters({ filter, onChange, products, disable
               <option value="semua">Semua lokasi</option>
               {LOCATIONS.map((loc) => (
                 <option key={loc} value={loc}>
-                  Ada di {LOCATION_LABELS[loc] ?? loc}
+                  Ada di {LOC_LABELS[loc] ?? loc}
                 </option>
               ))}
             </select>

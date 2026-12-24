@@ -1,16 +1,27 @@
 import { Fragment } from "react";
 import { STORE_INFO } from "../lib/storeInfo";
-import { SURAT_JALAN_GREEN as GREEN, SURAT_JALAN_LOGOS } from "../lib/suratJalanPdf";
+import {
+  SURAT_JALAN_GREEN as GREEN,
+  SURAT_JALAN_LOGOS,
+  type SuratJalanBox,
+  type SuratJalanSpec,
+} from "../lib/suratJalanPdf";
 
 const TINT = "#EDF3EE";
-const TONE = {
+const TONE: Record<string, { background: string; color: string }> = {
   pending: { background: "#FFF8E6", color: "#7A5C1E" },
   approved: { background: "#E8F5E9", color: "#1B5E20" },
   rejected: { background: "#FFEBEE", color: "#B71C1C" },
 };
 const cell = { padding: "6px 8px", borderBottom: "1px solid #ddd" };
 
-function Line({ line, first }) {
+function Line({
+  line,
+  first,
+}: {
+  line: Exclude<SuratJalanBox["lines"][number], null | undefined | false>;
+  first: boolean;
+}) {
   if (Array.isArray(line)) {
     return (
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
@@ -26,7 +37,7 @@ function Line({ line, first }) {
   );
 }
 
-export default function SuratJalanPreview({ spec }) {
+export default function SuratJalanPreview({ spec }: { spec: SuratJalanSpec }) {
   return (
     <div
       data-testid="surat-jalan-preview"
@@ -90,9 +101,11 @@ export default function SuratJalanPreview({ spec }) {
               {box.title}
             </div>
             <div style={{ padding: 8 }}>
-              {box.lines.filter(Boolean).map((line, i) => (
-                <Line key={i} line={line} first={i === 0} />
-              ))}
+              {box.lines
+                .filter((l): l is string | [string, string] => !!l)
+                .map((line, i) => (
+                  <Line key={i} line={line} first={i === 0} />
+                ))}
             </div>
           </div>
         ))}
@@ -124,7 +137,7 @@ export default function SuratJalanPreview({ spec }) {
         </thead>
         <tbody>
           {spec.rows.map((row, i) =>
-            row.group ? (
+            row.group !== undefined ? (
               <tr key={i} style={{ background: TINT, color: GREEN, fontWeight: 700 }}>
                 <td colSpan={spec.columns.length - 1} style={cell}>
                   {row.group}
@@ -143,7 +156,7 @@ export default function SuratJalanPreview({ spec }) {
                       color: c.style === "muted" ? "#666" : undefined,
                     }}
                   >
-                    {c.check ? "☐" : String(row.cells[c.key] ?? "").trim()}
+                    {c.check ? "☐" : String(row.cells?.[c.key] ?? "").trim()}
                   </td>
                 ))}
               </tr>
@@ -165,19 +178,21 @@ export default function SuratJalanPreview({ spec }) {
         <span>{spec.total.label}</span>
         <span>{spec.total.value}</span>
       </div>
-      {[spec.stamp, spec.remark].filter(Boolean).map((t) => (
-        <div
-          key={t}
-          style={{
-            marginTop: 8,
-            fontSize: 11,
-            color: t === spec.stamp ? GREEN : "#666",
-            fontWeight: t === spec.stamp ? 700 : 400,
-          }}
-        >
-          {t}
-        </div>
-      ))}
+      {[spec.stamp, spec.remark]
+        .filter((t): t is string => !!t)
+        .map((t) => (
+          <div
+            key={t}
+            style={{
+              marginTop: 8,
+              fontSize: 11,
+              color: t === spec.stamp ? GREEN : "#666",
+              fontWeight: t === spec.stamp ? 700 : 400,
+            }}
+          >
+            {t}
+          </div>
+        ))}
 
       <div style={{ display: "flex", marginTop: 16 }}>
         {spec.signatures.map((s) => (
