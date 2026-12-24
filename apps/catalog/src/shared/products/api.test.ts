@@ -1,10 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import { createSupabaseMock, resetSupabaseMock } from "../../../../../test/helpers/supabaseMock";
 
 const supabaseMock = createSupabaseMock();
 vi.mock("@deera/shared/lib/supabase", () => ({ supabase: supabaseMock }));
 
 const { fetchProducts } = await import("./api");
+
+const invoke = supabaseMock.functions.invoke as unknown as Mock;
 
 const validProduct = {
   kode: "D-07-OSK",
@@ -22,7 +24,7 @@ const validProduct = {
 };
 
 function respond(data: unknown) {
-  supabaseMock.functions.invoke.mockResolvedValueOnce({ data: { data }, error: null });
+  invoke.mockResolvedValueOnce({ data: { data }, error: null });
 }
 
 describe("fetchProducts (lewat Edge Function products, aksi listPublic)", () => {
@@ -35,7 +37,7 @@ describe("fetchProducts (lewat Edge Function products, aksi listPublic)", () => 
 
     const result = await fetchProducts();
 
-    expect(supabaseMock.functions.invoke).toHaveBeenCalledWith("products", {
+    expect(invoke).toHaveBeenCalledWith("products", {
       body: { action: "listPublic", input: {} },
     });
     expect(supabaseMock.from).not.toHaveBeenCalled();
@@ -58,7 +60,7 @@ describe("fetchProducts (lewat Edge Function products, aksi listPublic)", () => 
 
   it("melempar pesan error dari server", async () => {
     const context = new Response(JSON.stringify({ error: "network down" }), { status: 400 });
-    supabaseMock.functions.invoke.mockResolvedValueOnce({ data: null, error: { context } });
+    invoke.mockResolvedValueOnce({ data: null, error: { context } });
 
     await expect(fetchProducts()).rejects.toThrow("network down");
   });
