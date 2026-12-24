@@ -1,4 +1,5 @@
 import { getStokWarna } from "../../../shared/lib/salesUtils";
+import type { PosLocation, PosProduct } from "../../../shared/types";
 
 export default function EditAddItemWarnaPicker({
   product,
@@ -8,6 +9,14 @@ export default function EditAddItemWarnaPicker({
   onSetQty,
   onSelectAll,
   onReset,
+}: {
+  product: PosProduct;
+  size: string;
+  location: PosLocation;
+  selected: Record<string, number>;
+  onSetQty: (warna: string, qty: number) => void;
+  onSelectAll: () => void;
+  onReset: () => void;
 }) {
   const totalDipilih = Object.values(selected).reduce((s, q) => s + q, 0);
   return (
@@ -18,7 +27,7 @@ export default function EditAddItemWarnaPicker({
           onClick={onSelectAll}
           className="flex-1 py-2 bg-skin-gold border border-skin-bdr-gold text-xs tracking-[0.06em] uppercase text-skin-accent-text hover:bg-skin-accent hover:text-white hover:border-skin-accent transition font-semibold"
         >
-          Seri Penuh ({product.warna.length} warna)
+          Seri Penuh ({product.warna?.length} warna)
         </button>
         <button
           type="button"
@@ -29,7 +38,7 @@ export default function EditAddItemWarnaPicker({
         </button>
       </div>
       <div className="max-h-52 overflow-y-auto space-y-1.5 pr-0.5">
-        {product.warna.map((w) => {
+        {(product.warna ?? []).map((w) => {
           const stok = getStokWarna(product, size, w, location);
           const qty = selected[w] ?? 0;
           const isSelected = qty > 0;

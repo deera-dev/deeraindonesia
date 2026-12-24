@@ -1,14 +1,27 @@
 import { LOCATIONS } from "@deera/shared/lib/marketDay";
+import type { PosLocation, StokBreakdown } from "../../../shared/types";
 
-const LOC_TEXT_CLASS = {
+const LOC_TEXT_CLASS: Record<string, string | undefined> = {
   gudang: "text-sky-500 dark:text-sky-400",
   cideng: "text-violet-500 dark:text-violet-400",
   tegalgubug: "text-rose-500 dark:text-rose-400",
 };
-const LOC_SHORT = { gudang: "GD", cideng: "CD", tegalgubug: "TG" };
+const LOC_SHORT: Record<string, string | undefined> = {
+  gudang: "GD",
+  cideng: "CD",
+  tegalgubug: "TG",
+};
 
-export default function LocationQtyRow({ breakdown, maxByLoc, onChange }) {
-  const qtyAtLoc = (loc) => breakdown.find((b) => b.location === loc)?.qty ?? 0;
+export default function LocationQtyRow({
+  breakdown,
+  maxByLoc,
+  onChange,
+}: {
+  breakdown: StokBreakdown[];
+  maxByLoc: Record<string, number | undefined>;
+  onChange: (location: PosLocation, qty: number) => void;
+}) {
+  const qtyAtLoc = (loc: string) => breakdown.find((b) => b.location === loc)?.qty ?? 0;
   return (
     <div className="grid grid-cols-3 gap-2">
       {LOCATIONS.map((loc) => {

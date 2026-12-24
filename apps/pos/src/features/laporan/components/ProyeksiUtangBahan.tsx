@@ -1,18 +1,24 @@
-function fmtRp(n) {
+import type { computeProyeksiUtangVsSaldo } from "@deera/shared/lib/bepUtils";
+
+function fmtRp(n: number | null | undefined) {
   const v = Math.round(n ?? 0);
   return (v < 0 ? "-Rp " : "Rp ") + Math.abs(v).toLocaleString("id-ID");
 }
 
-function fmtPcs(n) {
+function fmtPcs(n: number | null | undefined) {
   return (Math.round((n ?? 0) * 10) / 10).toLocaleString("id-ID");
 }
 
-function fmtBulanTahun(bulanStr) {
+function fmtBulanTahun(bulanStr: string | null | undefined) {
   const d = new Date(bulanStr + "-01T00:00:00");
   return d.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
 }
 
-export default function ProyeksiUtangBahan({ proyeksi }) {
+export default function ProyeksiUtangBahan({
+  proyeksi,
+}: {
+  proyeksi: ReturnType<typeof computeProyeksiUtangVsSaldo>;
+}) {
   return (
     <div className="bg-skin-card border border-skin-bdr px-4 py-3 space-y-2">
       <p className="text-[10px] font-semibold text-skin-text3 uppercase tracking-[0.1em]">

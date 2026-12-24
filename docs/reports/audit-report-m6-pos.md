@@ -67,6 +67,8 @@ mengubah tampilan. Ditunda sampai `master` di-sync ke `refactor`, karena
   bayar juga kemarin kalau transaksi sebelum 07.00 WIB. Tanggal yang
   disimpan ke `sales` sudah benar (`localDateStr`).
 
+- `features/laporan/components/FilterBar`: batas tanggal maksimum (`max`) di pilihan tanggal memakai tanggal UTC, jadi sebelum 07.00 WIB tanggal hari ini belum bisa dipilih.
+
 Perbaikannya kecil tapi mengubah perilaku, jadi dicatat dulu.
 
 ### 2.4 🟡 Pengaturan printer di `localStorage` manual

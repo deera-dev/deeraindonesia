@@ -1,10 +1,11 @@
+import type { LocalSale } from "../../../lib/db";
 import { effectiveQty } from "../../../shared/lib/salesUtils";
 
-export default function LaporanStok({ sales }) {
+export default function LaporanStok({ sales }: { sales: LocalSale[] }) {
   const realSales = sales.filter((s) => s.type !== "retur");
   const returSales = sales.filter((s) => s.type === "retur");
 
-  const keluarMap = {};
+  const keluarMap: Record<string, number> = {};
   for (const t of realSales) {
     for (const item of t.items ?? []) {
       const key = `${item.kode}|${item.size}`;
@@ -12,7 +13,7 @@ export default function LaporanStok({ sales }) {
     }
   }
 
-  const masukMap = {};
+  const masukMap: Record<string, number> = {};
   for (const t of returSales) {
     for (const item of t.items ?? []) {
       const key = `${item.kode}|${item.size}`;

@@ -1,4 +1,6 @@
+import type { LocalSale } from "../../../lib/db";
 import { effectiveQty, itemProfit } from "../../../shared/lib/salesUtils";
+import type { SaleCardActions, SaleView } from "../schema";
 import SaleCard from "./SaleCard";
 
 export default function TabTransaksi({
@@ -12,7 +14,7 @@ export default function TabTransaksi({
   onEdit,
   onFotoCantik,
   onSuratJalan,
-}) {
+}: SaleCardActions & { sales: LocalSale[]; viewOf?: (sale: LocalSale) => SaleView }) {
   const realSales = sales.filter((s) => s.type !== "retur");
   const pending = sales.filter((s) => s.status === "pending").length;
 
