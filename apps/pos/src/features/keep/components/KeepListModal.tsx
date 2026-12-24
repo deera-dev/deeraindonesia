@@ -202,7 +202,7 @@ export default function KeepListModal({
             <p className="text-sm text-aurum-text">
               {confirm.type === "edit" ? (
                 <>
-                  Pesanan yang sedang di kasir akan diganti isi keep{" "}
+                  Isi keranjang di kasir akan diganti isi keep{" "}
                   {confirm.keep.buyer_name ? <strong>{confirm.keep.buyer_name}</strong> : "ini"}.
                   Lanjut?
                 </>

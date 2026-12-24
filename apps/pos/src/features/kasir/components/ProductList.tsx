@@ -108,14 +108,9 @@ function FotoGrid({ products, location, gabungan, onAddItem }: ListProps) {
                         {v.harga > 0 ? `Rp ${formatHarga(v.harga)}` : "—"}
                       </p>
 
-                      <div className="flex items-center justify-between mt-1.5 lg:mt-0.5">
-                        <span className="text-base lg:text-xs text-aurum-text-muted font-medium">
-                          HPP {formatHarga(product.hpp)}
-                        </span>
+                      <div className="flex items-center justify-end mt-1.5 lg:mt-0.5">
                         {stok === 0 ? (
-                          <span className="text-sm font-bold text-aurum-danger tracking-[0.05em]">
-                            HABIS
-                          </span>
+                          <span className="text-sm font-bold text-aurum-danger">Habis</span>
                         ) : (
                           <span className="text-sm font-semibold text-aurum-text">{stok} pcs</span>
                         )}
@@ -160,7 +155,7 @@ function TeksList({ products, location, gabungan, onAddItem }: ListProps) {
 
               <span className="ml-auto text-sm font-bold text-aurum-text flex-shrink-0">
                 {totalStok === 0 ? (
-                  <span className="text-aurum-danger">HABIS</span>
+                  <span className="text-aurum-danger">Habis</span>
                 ) : (
                   `${totalStok} pcs`
                 )}
@@ -187,12 +182,10 @@ function TeksList({ products, location, gabungan, onAddItem }: ListProps) {
                       {v.size}
                     </span>
 
-                    <span className="text-sm lg:text-xs text-aurum-text-muted flex-1">
-                      HPP {formatHarga(product.hpp)}
-                    </span>
+                    <span className="flex-1" />
 
                     <span className="text-xl lg:text-lg text-aurum-accent leading-none shrink-0 font-body">
-                      {v.harga > 0 ? `Rp. ${formatHarga(v.harga)}` : "—"}
+                      {v.harga > 0 ? `Rp ${formatHarga(v.harga)}` : "—"}
                     </span>
                   </button>
                 );

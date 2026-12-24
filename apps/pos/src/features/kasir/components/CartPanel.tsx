@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import { formatHarga } from "@deera/shared/lib/constants";
 import type { LocalPelanggan } from "../../../lib/db";
 import type { CartItem as CartItemData, DiskonMode, ExchangeInput } from "../schema";
@@ -71,9 +72,7 @@ export default function CartPanel({
     <div className="flex flex-col h-full bg-aurum-surface">
       <div className="px-4 py-3 border-b border-aurum-border flex items-center justify-between flex-shrink-0">
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold tracking-[0.12em] text-aurum-text uppercase">
-            Pesanan
-          </h2>
+          <h2 className="text-base font-semibold text-aurum-text">Keranjang</h2>
           {totalItems > 0 && (
             <span className="text-xs bg-aurum-accent text-aurum-on-accent font-bold px-2 py-0.5 rounded-full">
               {totalItems}
@@ -92,8 +91,10 @@ export default function CartPanel({
         {cart.length === 0 && (
           <div className="flex flex-col items-center justify-center py-16 text-center">
             <p className="text-3xl text-aurum-text-muted/70 mb-3">◻</p>
-            <p className="text-sm text-aurum-text-muted/70 tracking-wide">Belum ada pesanan</p>
-            <p className="text-xs text-aurum-text-muted/70 mt-1">Tap produk untuk menambahkan</p>
+            <p className="text-sm text-aurum-text-muted/70">Keranjang masih kosong</p>
+            <p className="text-xs text-aurum-text-muted/70 mt-1">
+              Ketuk ukuran produk untuk menambahkan
+            </p>
           </div>
         )}
         {cart.map((item) => (
@@ -122,15 +123,16 @@ export default function CartPanel({
             />
           </div>
           <button
+            type="button"
             onClick={showDiskon ? onRemoveDiskon : onToggleDiskon}
-            title={showDiskon ? "Hapus diskon" : "Tambah diskon"}
-            className={`flex-shrink-0 w-10 h-10 border-2 transition flex items-center justify-center text-sm font-bold ${
+            aria-pressed={showDiskon}
+            className={`flex-shrink-0 min-h-[44px] px-3 border-2 transition text-sm font-semibold ${
               showDiskon
                 ? "border-aurum-success text-aurum-success bg-aurum-success-soft"
-                : "border-aurum-border text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent"
+                : "border-aurum-border text-aurum-text hover:border-aurum-accent hover:text-aurum-accent"
             }`}
           >
-            %
+            Diskon
           </button>
         </div>
 
@@ -177,31 +179,37 @@ export default function CartPanel({
         {cart.length > 0 && (
           <div className="text-right -mb-1">
             <button
+              type="button"
               onClick={onReset}
-              className="text-xs text-aurum-text-muted/70 hover:text-aurum-danger transition tracking-wide uppercase"
+              className="min-h-[36px] px-2 text-sm text-aurum-danger hover:underline"
             >
-              Kosongkan pesanan
+              Kosongkan keranjang
             </button>
           </div>
         )}
 
         <div className="flex gap-2">
           {onKeep && !exchange && (
-            <button
+            <Button
+              variant="outline"
+              size="lg"
               onClick={onKeep}
-              disabled={!cart.length || saving || savingKeep}
-              className="flex-shrink-0 px-5 py-3.5 border-2 border-aurum-accent text-aurum-accent text-sm tracking-[0.15em] uppercase hover:bg-aurum-accent/10 transition disabled:opacity-40 disabled:cursor-not-allowed font-semibold"
+              disabled={!cart.length || saving}
+              loading={savingKeep}
+              className="flex-shrink-0"
             >
-              {savingKeep ? "..." : keepLabel}
-            </button>
+              {keepLabel}
+            </Button>
           )}
-          <button
+          <Button
+            size="lg"
             onClick={onBayar}
-            disabled={!cart.length || saving}
-            className="flex-1 py-3.5 bg-aurum-accent text-aurum-on-accent text-sm tracking-[0.2em] uppercase hover:bg-aurum-accent-hover active:bg-aurum-accent-hover transition disabled:opacity-40 disabled:cursor-not-allowed font-semibold"
+            disabled={!cart.length}
+            loading={saving}
+            className="flex-1"
           >
-            {saving ? "..." : exchange ? "Proses Tukar Tambah" : "Bayar"}
-          </button>
+            {exchange ? "Proses Tukar Tambah" : "Bayar"}
+          </Button>
         </div>
       </div>
     </div>
