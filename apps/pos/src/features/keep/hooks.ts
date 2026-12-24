@@ -129,7 +129,9 @@ export function useKeepCheckout({
           });
       cart.resetCart();
       toast.success(
-        editingKeep ? "Keep diperbarui (belum dibayar)." : "Pesanan di-keep (belum dibayar).",
+        editingKeep
+          ? "Keep diperbarui (belum dibayar)."
+          : "Keranjang disimpan sebagai keep (belum dibayar).",
       );
       return buildKeepStruk(row);
     } catch (err) {

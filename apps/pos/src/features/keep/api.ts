@@ -26,7 +26,7 @@ export async function createKeepOrder({
   catatan,
   user,
 }: CreateKeepInput): Promise<KeepOrder> {
-  if (!items?.length) throw new Error("Pesanan kosong — tidak ada yang bisa di-keep.");
+  if (!items?.length) throw new Error("Keranjang kosong, tidak ada yang bisa di-keep.");
   const now = new Date();
   const payload = {
     date: localDateStr(now),
@@ -54,7 +54,7 @@ export async function updateKeepOrder(
   { items, total, discount = 0, buyerName, buyerHp, pelangganId, location }: KeepFields,
 ): Promise<KeepOrder> {
   if (!id) throw new Error("id keep wajib diisi.");
-  if (!items?.length) throw new Error("Pesanan kosong — tidak ada yang bisa di-keep.");
+  if (!items?.length) throw new Error("Keranjang kosong, tidak ada yang bisa di-keep.");
   const { data, error } = await supabase
     .from(TABLE)
     .update({
