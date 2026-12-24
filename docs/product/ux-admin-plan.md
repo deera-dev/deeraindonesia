@@ -56,7 +56,7 @@ Usulan intinya (detail di §3-§5):
   tempo, stok beda buku, persiapan pasar besok) plus tombol cepat.
 - **Satu pola komponen Aurum** untuk header, tab, filter, periode tanggal,
   modal, konfirmasi, status, halaman kosong dan pesan error.
-- **Bahasa sehari-hari**, istilah HPP tetap dipakai apa adanya, plus daftar
+- **Bahasa sehari-hari**, istilah HPP, CMT dan WO tetap dipakai apa adanya, plus daftar
   istilah.
 - **Pengerjaan per kelompok menu, digabung dengan pindah ke Aurum**, mulai
   dari fondasi dan navigasi, lalu Produk & Stok (paling sering dipakai).
@@ -142,7 +142,7 @@ per orang kira-kira:
 | Jadwal dan WA massal Ngorder | Tab di Ngorder dan menu hamburger di peta | Hapus menu hamburger, cukup tab. |
 | Laporan produksi | Analytics › Produksi (batch, bahan, tagihan jatuh tempo) dan halaman Produksi/Bahan | Laporan hanya angka ringkas dengan tautan ke halaman kerja. Aksi (tandai lunas) tetap di Bahan. |
 | Persediaan menipis/tidak bergerak | Analytics › Persediaan dan Persiapan Pasar | Sama: laporan untuk melihat, Persiapan Pasar untuk bertindak. |
-| Setoran | Jahit (terima kartu) dan CMT ("Setor") | Istilah dibedakan: "Terima Jahitan" (tim sendiri) dan "Terima dari Vendor". |
+| Setoran | Jahit (terima kartu) dan CMT ("Setor") | Istilah dibedakan: "Terima Jahitan" (tim sendiri) dan "Terima dari CMT". |
 
 ### 2.5 Pola tampilan yang tidak seragam (angka dari kode)
 
@@ -170,7 +170,7 @@ per orang kira-kira:
 | --- | --- | --- |
 | **Beranda** | Hari ini | baru (§3.2) |
 | **Produk & Stok** | Produk · Hitung Stok · Cocokkan Stok · Transfer Stok · Kirim ke Ekspedisi · Persiapan Pasar | Home, Stok Opname, Buku Potongan + Benarkan Stok Massal, Transfer, Pengiriman, Restock |
-| **Produksi** | Rencana & Sampel · Batch Produksi · Jahit Tim Sendiri · Vendor Jahit · Bahan · HPP | Planning, Produksi, Jahit, CMT, Bahan, HPP |
+| **Produksi** | Rencana & Sampel · Batch Produksi · Jahit Tim Sendiri · CMT · Bahan · HPP | Planning, Produksi, Jahit, CMT, Bahan, HPP |
 | **Penjualan** | Pelanggan · Ngorder (Peta, Jadwal) · WA Massal | Pelanggan + Calon, Ngorder, Blast |
 | **Laporan** | Dasbor · Pengunjung Katalog · Riwayat Perubahan | Analytics, Trafik, Riwayat |
 
@@ -240,8 +240,9 @@ di pesan WA tidak putus. Usulan path baru per kelompok:
 
 1. Label tombol = kata kerja + benda: "Simpan Produk", "Setujui Transfer",
    bukan "OK" atau ikon saja.
-2. Pakai bahasa sehari-hari, tanpa singkatan di dalam kurung. **HPP tetap
-   ditulis "HPP"** karena sudah dipakai semua orang (keputusan Denny).
+2. Pakai bahasa sehari-hari, tanpa singkatan di dalam kurung. **HPP, CMT
+   dan WO tetap ditulis apa adanya** karena sudah dipakai semua orang
+   (keputusan Denny).
    Istilah lain yang bisa membingungkan diberi tombol "?" kecil berisi
    penjelasan satu kalimat.
 3. Tidak campur Inggris kalau ada kata Indonesia yang biasa dipakai.
@@ -266,13 +267,13 @@ di pesan WA tidak putus. Usulan path baru per kelompok:
 | Pengiriman | Kirim ke Ekspedisi |
 | Approve / approval | Setujui / persetujuan |
 | Planning | Rencana |
-| Work Order (WO) | Surat Perintah Kerja |
+| Work Order (WO) | WO (tetap) |
 | Repeat | Produksi Ulang |
 | Produksi (sub-menu) / Catatan Produksi | Batch Produksi |
 | Kanban Jahit | Papan Jahit |
 | Scan & Terima Setoran | Scan Kartu & Terima Jahitan |
-| CMT | Vendor Jahit |
-| CMT Full | Vendor Jahit + Bahan |
+| CMT | CMT (tetap) |
+| CMT Full | CMT Full (tetap) |
 | HPP | HPP (tetap) |
 | gelaran | satu gelaran kain (dijelaskan di "?") |
 | Blast / Blast WA | WA Massal |
@@ -337,7 +338,7 @@ terhadap 7 Prinsip UX dan test diperbarui.
 | **0. Fondasi** | Token Aurum ditambahkan ke Tailwind Admin **berdampingan** dengan `skin-*` (halaman lama tidak berubah), font Aurum, pola komponen §5 dibuat + test, helper pesan error ramah, daftar istilah sebagai konstanta | Semua tahap berikutnya memakai ini. Belum mengubah tampilan halaman mana pun. |
 | **1. Navigasi + Beranda** | AppShell, 5 kelompok, hub kelompok, tombol profil (Keluar, tema, notifikasi), Beranda "Hari ini", redirect path lama, hapus `/calon-customer` dan menu hamburger peta | Paling terasa bagi staff, dan halaman lama sudah bisa hidup di dalam shell baru walau warnanya belum Aurum. |
 | **2. Produk & Stok** | Produk (daftar, detail, form), Hitung Stok, Cocokkan Stok (gabungan Buku Potongan + Benarkan Massal), Transfer Stok, Kirim ke Ekspedisi, Persiapan Pasar | Dipakai paling sering setiap hari, dan paling banyak fitur dobel. |
-| **3. Produksi** | Rencana & Sampel (tombol langkah berikutnya), Batch Produksi, Jahit, Vendor Jahit (hapus `window.confirm`), Bahan, HPP | Form terbesar (WO 1011 baris, HPP 1060 baris, Batch 829 baris), perlu dipecah jadi langkah. |
+| **3. Produksi** | Rencana & Sampel (tombol langkah berikutnya), Batch Produksi, Jahit, CMT (hapus `window.confirm`), Bahan, HPP | Form terbesar (WO 1011 baris, HPP 1060 baris, Batch 829 baris), perlu dipecah jadi langkah. |
 | **4. Penjualan** | Pelanggan + Calon, Ngorder (Peta, Jadwal), WA Massal | Dipakai tim lapangan, di HP. |
 | **5. Laporan** | Dasbor (10 bagian jadi 3-4 kelompok, istilah ramah), Pengunjung Katalog, Riwayat Perubahan, Notifikasi | Hanya baca, risiko paling kecil. |
 | **6. Sapu bersih** | Hapus kelas `skin-*` dan `ProduksiLayout` dari Admin, hapus komponen modal lama, cek 7 Prinsip UX per halaman dicatat di `ux-audit-m4-admin.md` | Penutup M4. |
@@ -362,7 +363,7 @@ Catatan koordinasi:
 | 1 | Siapa yang memakai | Semua orang sering memakai Admin. Halaman paling sering: Home, Produksi, Transfer, Stok. |
 | 2 | Susunan menu | 5 kelompok per pekerjaan (§3.1). |
 | 3 | Halaman awal | Beranda "Hari ini" (§3.2). |
-| 4 | Istilah | Bahasa sehari-hari, HPP tetap "HPP" (§4). Dibaca sebagai: tanpa singkatan dalam kurung; CMT jadi "Vendor Jahit", WO jadi "Surat Perintah Kerja". Kalau Denny ingin CMT atau WO tetap seperti HPP, cukup ubah daftar §4.2. |
+| 4 | Istilah | Bahasa sehari-hari tanpa singkatan dalam kurung. HPP, CMT dan WO tetap dipakai apa adanya (§4). |
 | 5 | Tambah dan hapus produk | Tombol "+ Produk Baru" di halaman Produk membuka form batch yang sama; hapus hanya dari detail produk. |
 | 6 | Pindahkan Seluruh Stok Lokasi | Diserahkan ke kami. Dipilih: pindah ke Alat & Pengaturan, dengan konfirmasi mengetik nama lokasi asal, ringkasan jumlah pcs yang akan pindah, dan catatan di Riwayat. Alasan: aman dari salah ketuk tanpa perlu sistem peran. |
 | 7 | Kapan pindah ke Aurum | Sekalian saat tiap kelompok halaman dirapikan (§6). |
