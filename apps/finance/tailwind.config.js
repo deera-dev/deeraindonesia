@@ -1,3 +1,5 @@
+import { accentColors } from "../../packages/shared/tailwind.status.js";
+
 export default {
   darkMode: "class",
   content: [
@@ -10,6 +12,7 @@ export default {
       fontFamily: {
         display: ["Fraunces", "Georgia", "serif"],
         body: ["Manrope", "ui-sans-serif", "system-ui", "sans-serif"],
+        editorial: ["TheFabricant", "sans-serif"],
       },
       colors: {
         aurum: {
@@ -30,6 +33,15 @@ export default {
           "danger-soft": "var(--danger-soft)",
           warning: "rgb(var(--warning) / <alpha-value>)",
           "warning-soft": "var(--warning-soft)",
+        },
+        skin: {
+          card: "var(--skin-card)",
+          bdr: "var(--skin-bdr)",
+          text: "var(--skin-text)",
+          text2: "var(--skin-text2)",
+          text3: "var(--skin-text3)",
+          accent: accentColors.accent,
+          "accent-text": accentColors["accent-text"],
         },
       },
     },

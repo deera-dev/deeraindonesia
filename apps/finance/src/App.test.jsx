@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -80,5 +80,14 @@ describe("App routing", () => {
   it("redirects unknown routes to /", async () => {
     await renderApp("/unknown-route");
     expect(await screen.findByTestId("dashboard-page")).toBeInTheDocument();
+  });
+});
+
+describe("App toasts", () => {
+  it("shows toast messages pushed by any page", async () => {
+    const { toast } = await import("@deera/shared/features/toast/hooks");
+    await renderApp("/");
+    act(() => toast.error("Kasbon belum tersimpan."));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Kasbon belum tersimpan.");
   });
 });
