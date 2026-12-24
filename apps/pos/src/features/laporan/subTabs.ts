@@ -1,6 +1,21 @@
-export const DEFAULT_SUB_TAB = "transaksi";
+export type LaporanSubTab =
+  | "transaksi"
+  | "ringkasan"
+  | "keuangan"
+  | "stok"
+  | "pembeli"
+  | "pasar"
+  | "bep";
 
-export const SUB_TABS = [
+export interface SubTabMeta {
+  key: LaporanSubTab;
+  label: string;
+  paths: string;
+}
+
+export const DEFAULT_SUB_TAB: LaporanSubTab = "transaksi";
+
+export const SUB_TABS: SubTabMeta[] = [
   {
     key: "transaksi",
     label: "Transaksi",
@@ -36,4 +51,5 @@ export const SUB_TABS = [
   },
 ];
 
-export const getSubTabMeta = (key) => SUB_TABS.find((t) => t.key === key) ?? SUB_TABS[0];
+export const getSubTabMeta = (key: string): SubTabMeta =>
+  SUB_TABS.find((t) => t.key === key) ?? (SUB_TABS[0] as SubTabMeta);

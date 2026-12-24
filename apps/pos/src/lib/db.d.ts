@@ -21,6 +21,7 @@ export interface LocalSale {
   stok_adjustments?: StokAdjustment[];
   created_by_email?: string | null;
   created_by_name?: string | null;
+  edit_history?: { note?: string; by?: string; at?: string }[] | null;
   [key: string]: unknown;
 }
 

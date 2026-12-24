@@ -1,5 +1,8 @@
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { effectiveQty } from "../../shared/lib/salesUtils";
+import type { SuratJalanData, SuratJalanRowData, SuratJalanSale } from "./schema";
+
+const LABELS = LOCATION_LABELS as Record<string, string | undefined>;
 
 const BULAN = [
   "Januari",
@@ -16,13 +19,13 @@ const BULAN = [
   "Desember",
 ];
 
-function validDate(iso) {
+function validDate(iso: string | null | undefined): Date {
   const d = iso ? new Date(iso) : new Date();
   return Number.isNaN(d.getTime()) ? new Date() : d;
 }
 
-export function buildSuratJalanRows(sale) {
-  const map = new Map();
+export function buildSuratJalanRows(sale: SuratJalanSale | null | undefined): SuratJalanRowData[] {
+  const map = new Map<string, Omit<SuratJalanRowData, "no">>();
   for (const item of sale?.items ?? []) {
     if (!item?.kode || item.isRetur) continue;
     const qty = Number(effectiveQty(item)) || 0;
@@ -37,16 +40,16 @@ export function buildSuratJalanRows(sale) {
   return [...map.values()].map((r, i) => ({ no: i + 1, ...r }));
 }
 
-export function totalPcs(rows) {
+export function totalPcs(rows: SuratJalanRowData[]): number {
   return rows.reduce((s, r) => s + r.qty, 0);
 }
 
-export function formatTanggal(iso) {
+export function formatTanggal(iso: string | null | undefined): string {
   const d = validDate(iso);
   return `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-export function suratJalanNo(sale) {
+export function suratJalanNo(sale: SuratJalanSale | null | undefined): string {
   const d = validDate(sale?.created_at);
   const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
   const id = String(sale?.supabase_id ?? sale?.id ?? "")
@@ -56,7 +59,7 @@ export function suratJalanNo(sale) {
   return id ? `SJ-${ymd}-${id}` : `SJ-${ymd}`;
 }
 
-export function suratJalanFileName(sale, no) {
+export function suratJalanFileName(sale: SuratJalanSale | null | undefined, no: string): string {
   const buyer = String(sale?.buyer_name ?? "")
     .replace(/[^A-Za-z0-9 ]+/g, "")
     .trim()
@@ -64,7 +67,7 @@ export function suratJalanFileName(sale, no) {
   return `Surat-Jalan-${buyer ? `${buyer}-` : ""}${no}.pdf`;
 }
 
-export function buildSuratJalanData(sale) {
+export function buildSuratJalanData(sale: SuratJalanSale | null | undefined): SuratJalanData {
   const rows = buildSuratJalanRows(sale);
   const no = suratJalanNo(sale);
   return {
@@ -72,7 +75,7 @@ export function buildSuratJalanData(sale) {
     tanggal: formatTanggal(sale?.created_at),
     buyer: sale?.buyer_name ? String(sale.buyer_name).toUpperCase() : "",
     hp: sale?.buyer_hp ?? "",
-    lokasi: LOCATION_LABELS[sale?.location] ?? sale?.location ?? "",
+    lokasi: (sale?.location ? LABELS[sale.location] : undefined) ?? sale?.location ?? "",
     staff: sale?.created_by_name ? String(sale.created_by_name).toUpperCase() : "",
     rows,
     total: totalPcs(rows),

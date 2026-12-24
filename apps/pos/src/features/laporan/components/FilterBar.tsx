@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
-const today = new Date().toISOString().split("T")[0];
+const today = new Date().toISOString().slice(0, 10);
 
-const FILTERS = [
+const FILTERS: { key: string; label: string }[] = [
   { key: "today", label: "Hari Ini" },
   { key: "week", label: "7 Hari" },
   { key: "month", label: "Bulan Ini" },
@@ -11,7 +11,7 @@ const FILTERS = [
   { key: "range", label: "Rentang..." },
 ];
 
-function getLabel(filter, customDate, rangeFrom, rangeTo) {
+function getLabel(filter: string, customDate: string, rangeFrom: string, rangeTo: string) {
   if (filter === "custom" && customDate) {
     return new Date(customDate + "T00:00:00").toLocaleDateString("id-ID", {
       day: "numeric",
@@ -20,7 +20,7 @@ function getLabel(filter, customDate, rangeFrom, rangeTo) {
     });
   }
   if (filter === "range" && rangeFrom && rangeTo) {
-    const fmt = (d) =>
+    const fmt = (d: string) =>
       new Date(d + "T00:00:00").toLocaleDateString("id-ID", {
         day: "numeric",
         month: "short",
@@ -38,20 +38,28 @@ export default function FilterBar({
   onFilter,
   onDateChange,
   onRangeChange,
+}: {
+  filter: string;
+  customDate: string;
+  rangeFrom: string;
+  rangeTo: string;
+  onFilter: (filter: string) => void;
+  onDateChange: (date: string) => void;
+  onRangeChange: (from: string, to: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const menuRef = useRef(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    function handler(e) {
-      if (menuRef.current && !menuRef.current.contains(e.target)) setOpen(false);
+    function handler(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setOpen(false);
     }
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
 
-  function selectFilter(key) {
+  function selectFilter(key: string) {
     onFilter(key);
     setOpen(false);
   }

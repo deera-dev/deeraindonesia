@@ -439,7 +439,6 @@ export function useCheckout({
           const np = await addPelanggan({
             nama: buyerName.trim().toUpperCase(),
             no_hp: buyerHp.trim() || null,
-            alamat: undefined,
           });
           resolvedPelangganId = np.id;
           setPelangganId(np.id);

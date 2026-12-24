@@ -91,7 +91,7 @@ function SubTabIcon({ paths }: { paths: string }) {
 }
 
 export default function PosBottomNav() {
-  const { meta } = useLaporanSubTab() as { meta: { label: string; paths: string } };
+  const { meta } = useLaporanSubTab();
   const tabs: NavTab[] = [
     KASIR_TAB as NavTab,
     { to: "/laporan", end: false, label: meta.label, icon: <SubTabIcon paths={meta.paths} /> },

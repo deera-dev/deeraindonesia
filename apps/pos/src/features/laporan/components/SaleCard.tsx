@@ -1,11 +1,15 @@
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
+import type { LocalSale } from "../../../lib/db";
 import {
   effectiveQty,
   formatSaleLocationBreakdown,
   formatTime,
   itemProfit,
 } from "../../../shared/lib/salesUtils";
+import type { SaleCardActions, SaleView } from "../schema";
+
+const LABELS = LOCATION_LABELS as Record<string, string | undefined>;
 
 export default function SaleCard({
   sale,
@@ -18,10 +22,10 @@ export default function SaleCard({
   onEdit,
   onFotoCantik,
   onSuratJalan,
-}) {
+}: SaleCardActions & { sale: LocalSale; view?: SaleView | null }) {
   const isRetur = sale.type === "retur";
-  const shown = view ?? sale;
-  const locLabel = LOCATION_LABELS[sale.location] ?? sale.location ?? "—";
+  const shown: SaleView = view ?? sale;
+  const locLabel = LABELS[sale.location] ?? sale.location ?? "—";
   const profit = (shown.items ?? []).reduce((s, item) => s + itemProfit(item), 0);
   const locBreakdown = formatSaleLocationBreakdown(sale);
 
@@ -115,7 +119,7 @@ export default function SaleCard({
                     {item.size?.toUpperCase()} ×{qty}
                   </span>
                   <span className="text-sm text-skin-text font-medium flex-shrink-0">
-                    Rp {formatHarga(item.harga * qty)}
+                    Rp {formatHarga((item.harga as number) * qty)}
                   </span>
                 </div>
                 {Array.isArray(item.warna) && item.warna.length > 0 && (

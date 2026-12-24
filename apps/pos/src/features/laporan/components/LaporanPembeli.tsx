@@ -1,31 +1,43 @@
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
+import type { LocalSale } from "../../../lib/db";
 
-export default function LaporanPembeli({ sales }) {
+const LABELS = LOCATION_LABELS as Record<string, string | undefined>;
+
+interface BuyerSummary {
+  nama: string;
+  total: number;
+  count: number;
+  hp: string | null;
+}
+
+export default function LaporanPembeli({ sales }: { sales: LocalSale[] }) {
   const realSales = sales.filter((s) => s.type !== "retur");
 
-  const buyerMap = {};
+  const buyerMap: Record<string, BuyerSummary> = {};
   for (const t of realSales) {
     if (!t.buyer_name) continue;
     const key = t.buyer_name.trim().toLowerCase();
     if (!buyerMap[key])
       buyerMap[key] = { nama: t.buyer_name, total: 0, count: 0, hp: t.buyer_hp ?? null };
-    buyerMap[key].total += t.total ?? 0;
-    buyerMap[key].count += 1;
+    const entry = buyerMap[key] as BuyerSummary;
+    entry.total += t.total ?? 0;
+    entry.count += 1;
   }
   const buyerList = Object.values(buyerMap).sort((a, b) => b.total - a.total);
 
   const anonim = realSales.filter((s) => !s.buyer_name).length;
 
-  const locMap = {};
+  const locMap: Record<string, { total: number; count: number }> = {};
   for (const t of realSales) {
     const loc = t.location ?? "—";
     if (!locMap[loc]) locMap[loc] = { total: 0, count: 0 };
-    locMap[loc].total += t.total ?? 0;
-    locMap[loc].count += 1;
+    const locEntry = locMap[loc] as { total: number; count: number };
+    locEntry.total += t.total ?? 0;
+    locEntry.count += 1;
   }
   const locList = Object.entries(locMap)
-    .map(([loc, data]) => ({ loc, label: LOCATION_LABELS[loc] ?? loc, ...data }))
+    .map(([loc, data]) => ({ loc, label: LABELS[loc] ?? loc, ...data }))
     .sort((a, b) => b.count - a.count);
 
   return (

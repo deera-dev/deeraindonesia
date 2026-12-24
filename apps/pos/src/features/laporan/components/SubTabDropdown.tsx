@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { SUB_TABS } from "../subTabs";
+import { type LaporanSubTab, SUB_TABS, type SubTabMeta } from "../subTabs";
 
-function TabIcon({ paths, className = "w-4 h-4" }) {
+function TabIcon({ paths, className = "w-4 h-4" }: { paths: string; className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -20,20 +20,26 @@ function TabIcon({ paths, className = "w-4 h-4" }) {
   );
 }
 
-export default function SubTabDropdown({ subTab, setSubTab }) {
+export default function SubTabDropdown({
+  subTab,
+  setSubTab,
+}: {
+  subTab: LaporanSubTab;
+  setSubTab: (subTab: LaporanSubTab) => void;
+}) {
   const [open, setOpen] = useState(false);
-  const ref = useRef(null);
+  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    function h(e) {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    function h(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     }
     document.addEventListener("mousedown", h);
     return () => document.removeEventListener("mousedown", h);
   }, [open]);
 
-  const active = SUB_TABS.find((t) => t.key === subTab) ?? SUB_TABS[0];
+  const active = SUB_TABS.find((t) => t.key === subTab) ?? (SUB_TABS[0] as SubTabMeta);
 
   return (
     <div className="flex-shrink-0 bg-skin-card border-b border-skin-bdr px-3 py-2" ref={ref}>

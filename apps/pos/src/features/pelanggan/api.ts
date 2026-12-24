@@ -1,16 +1,25 @@
 import { supabase } from "@deera/shared/lib/supabase";
-import { db } from "../../lib/db";
+import { db, type LocalPelanggan, type LocalSale } from "../../lib/db";
 import { logActivity } from "../riwayat/api";
 
 const SALE_COLUMNS =
   "id, date, created_at, type, location, items, discount, total, buyer_name, buyer_hp, pelanggan_id, client_ref, created_by_name, stok_adjustments";
 
-function byNewest(a, b) {
+export interface PelangganInput {
+  nama: string;
+  no_hp?: string | null;
+  alamat?: string | null;
+}
+
+function byNewest(a: LocalSale, b: LocalSale) {
   if (a.date !== b.date) return a.date < b.date ? 1 : -1;
   return (a.created_at ?? "") < (b.created_at ?? "") ? 1 : -1;
 }
 
-export async function fetchSalesByPelanggan(pelangganId, nama) {
+export async function fetchSalesByPelanggan(
+  pelangganId: string,
+  nama?: string | null,
+): Promise<LocalSale[]> {
   const { data, error } = await supabase
     .from("sales")
     .select(SALE_COLUMNS)
@@ -18,7 +27,7 @@ export async function fetchSalesByPelanggan(pelangganId, nama) {
     .order("date", { ascending: false })
     .order("created_at", { ascending: false });
   if (error) throw error;
-  const rows = data ?? [];
+  const rows = (data ?? []) as LocalSale[];
   if (!nama?.trim()) return rows;
 
   const { data: returs, error: returErr } = await supabase
@@ -29,10 +38,10 @@ export async function fetchSalesByPelanggan(pelangganId, nama) {
     .ilike("buyer_name", nama.trim());
   if (returErr) throw returErr;
   if (!returs?.length) return rows;
-  return [...rows, ...returs].sort(byNewest);
+  return [...rows, ...(returs as LocalSale[])].sort(byNewest);
 }
 
-export async function fetchSalesByBuyerName(buyerName) {
+export async function fetchSalesByBuyerName(buyerName: string): Promise<LocalSale[]> {
   const { data, error } = await supabase
     .from("sales")
     .select(SALE_COLUMNS)
@@ -40,10 +49,14 @@ export async function fetchSalesByBuyerName(buyerName) {
     .order("date", { ascending: false })
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []) as LocalSale[];
 }
 
-export async function addPelanggan({ nama, no_hp, alamat }) {
+export async function addPelanggan({
+  nama,
+  no_hp,
+  alamat,
+}: PelangganInput): Promise<LocalPelanggan> {
   const now = new Date().toISOString();
   const row = {
     nama: nama.trim(),
@@ -53,7 +66,7 @@ export async function addPelanggan({ nama, no_hp, alamat }) {
     updated_at: now,
   };
 
-  let result;
+  let result: LocalPelanggan;
   if (navigator.onLine) {
     const { data, error } = await supabase.from("pelanggan").insert(row).select().single();
     if (error) throw error;
@@ -75,7 +88,10 @@ export async function addPelanggan({ nama, no_hp, alamat }) {
   return result;
 }
 
-export async function updatePelanggan(id, { nama, no_hp, alamat }) {
+export async function updatePelanggan(
+  id: string,
+  { nama, no_hp, alamat }: PelangganInput,
+): Promise<void> {
   const updated_at = new Date().toISOString();
   const before = await db.pelanggan.get(id);
   const changes = {
@@ -101,7 +117,7 @@ export async function updatePelanggan(id, { nama, no_hp, alamat }) {
   });
 }
 
-export async function deletePelanggan(id) {
+export async function deletePelanggan(id: string): Promise<void> {
   const before = await db.pelanggan.get(id);
 
   if (navigator.onLine) {

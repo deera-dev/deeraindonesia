@@ -2,19 +2,55 @@ import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { useState } from "react";
+import type { LocalSale } from "../../../lib/db";
 import { effectiveQty } from "../../../shared/lib/salesUtils";
+import type { SaleItem, WarnaQty } from "../../../shared/types";
 
-export default function ReturModal({ sale, onClose, onConfirm, saving }) {
+const LABELS = LOCATION_LABELS as Record<string, string | undefined>;
+
+type ReturWarna = WarnaQty & { returQty: number };
+
+interface ReturItem {
+  kode: string;
+  size?: string;
+  harga?: number;
+  qty?: number | null;
+  warna?: ReturWarna[] | null;
+  returQty?: number;
+  [key: string]: unknown;
+}
+
+interface PayloadItem {
+  kode: string;
+  size?: string;
+  harga: number;
+  qty?: number | null;
+  warna?: WarnaQty[] | null;
+  [key: string]: unknown;
+}
+
+export default function ReturModal({
+  sale,
+  onClose,
+  onConfirm,
+  saving,
+}: {
+  sale: Pick<LocalSale, "items" | "location" | "discount">;
+  onClose: () => void;
+  onConfirm: (items: SaleItem[], total: number) => void;
+  saving: boolean;
+}) {
   useBackButtonClose(true, saving ? undefined : onClose);
-  const [returItems, setReturItems] = useState(() =>
-    (sale.items ?? []).map((item) =>
-      item.warna?.length > 0
-        ? { ...item, warna: item.warna.map((w) => ({ ...w, returQty: 0 })) }
-        : { ...item, returQty: 0 },
+  const [returItems, setReturItems] = useState<ReturItem[]>(() =>
+    (sale.items ?? []).map(
+      (item) =>
+        ((item.warna?.length ?? 0) > 0
+          ? { ...item, warna: (item.warna as WarnaQty[]).map((w) => ({ ...w, returQty: 0 })) }
+          : { ...item, returQty: 0 }) as ReturItem,
     ),
   );
 
-  const locLabel = LOCATION_LABELS[sale.location] ?? sale.location ?? "—";
+  const locLabel = LABELS[sale.location] ?? sale.location ?? "—";
 
   const originalSubtotal = (sale.items ?? []).reduce(
     (s, item) => s + effectiveQty(item) * (item.harga ?? 0),
@@ -23,17 +59,17 @@ export default function ReturModal({ sale, onClose, onConfirm, saving }) {
   const discountRatio =
     originalSubtotal > 0 ? Math.min(1, (sale.discount ?? 0) / originalSubtotal) : 0;
 
-  function clamp(val, max) {
+  function clamp(val: number, max: number) {
     return Math.max(0, Math.min(max, Number(val) || 0));
   }
 
-  function setWarnaQty(itemIdx, warnaIdx, val) {
+  function setWarnaQty(itemIdx: number, warnaIdx: number, val: number) {
     setReturItems((prev) =>
       prev.map((item, i) => {
         if (i !== itemIdx) return item;
         return {
           ...item,
-          warna: item.warna.map((w, j) =>
+          warna: (item.warna as ReturWarna[]).map((w, j) =>
             j !== warnaIdx ? w : { ...w, returQty: clamp(val, w.qty) },
           ),
         };
@@ -41,7 +77,7 @@ export default function ReturModal({ sale, onClose, onConfirm, saving }) {
     );
   }
 
-  function setSimpleQty(itemIdx, val) {
+  function setSimpleQty(itemIdx: number, val: number) {
     setReturItems((prev) =>
       prev.map((item, i) =>
         i !== itemIdx ? item : { ...item, returQty: clamp(val, item.qty ?? 0) },
@@ -49,20 +85,22 @@ export default function ReturModal({ sale, onClose, onConfirm, saving }) {
     );
   }
 
-  const rawPayloadItems = returItems.flatMap((item) => {
+  const rawPayloadItems = returItems.flatMap((item): PayloadItem[] => {
     if (item.warna) {
       const warnaFiltered = item.warna
         .filter((w) => w.returQty > 0)
         .map((w) => ({ nama: w.nama, qty: w.returQty }));
-      return warnaFiltered.length ? [{ ...item, warna: warnaFiltered }] : [];
+      return warnaFiltered.length ? [{ ...item, warna: warnaFiltered } as PayloadItem] : [];
     }
-    return (item.returQty ?? 0) > 0 ? [{ ...item, qty: item.returQty }] : [];
+    return (item.returQty ?? 0) > 0 ? [{ ...item, qty: item.returQty } as PayloadItem] : [];
   });
 
-  const payloadItems = rawPayloadItems.map((item) => ({
-    ...item,
-    harga: Math.round((item.harga ?? 0) * (1 - discountRatio)),
-  }));
+  const payloadItems = rawPayloadItems.map(
+    (item): PayloadItem => ({
+      ...item,
+      harga: Math.round((item.harga ?? 0) * (1 - discountRatio)),
+    }),
+  );
 
   const returTotal = payloadItems.reduce((s, item) => {
     const qty = item.warna ? item.warna.reduce((ss, w) => ss + w.qty, 0) : (item.qty ?? 0);
@@ -123,7 +161,7 @@ export default function ReturModal({ sale, onClose, onConfirm, saving }) {
                     <span className="text-sm text-skin-text3 ml-2">(maks {item.qty ?? 0})</span>
                   </div>
                   <QtyControl
-                    value={item.returQty}
+                    value={item.returQty ?? 0}
                     max={item.qty ?? 0}
                     onChange={(val) => setSimpleQty(itemIdx, val)}
                   />
@@ -161,7 +199,9 @@ export default function ReturModal({ sale, onClose, onConfirm, saving }) {
           )}
           <div className="flex gap-3">
             <button
-              onClick={() => payloadItems.length > 0 && onConfirm(payloadItems, returTotal)}
+              onClick={() =>
+                payloadItems.length > 0 && onConfirm(payloadItems as SaleItem[], returTotal)
+              }
               disabled={!payloadItems.length || saving}
               className="flex-1 py-5 bg-orange-500 text-white text-base tracking-[0.12em] uppercase hover:bg-orange-600 transition disabled:opacity-40 font-semibold"
             >
@@ -181,7 +221,15 @@ export default function ReturModal({ sale, onClose, onConfirm, saving }) {
   );
 }
 
-function QtyControl({ value, max, onChange }) {
+function QtyControl({
+  value,
+  max,
+  onChange,
+}: {
+  value: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
   return (
     <div className="flex items-center gap-2">
       <button

@@ -1,17 +1,24 @@
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useState } from "react";
+import type { LocalPelanggan } from "../../../lib/db";
 import PelangganForm from "../components/PelangganForm";
 import PelangganRiwayatModal from "../components/PelangganRiwayatModal";
-import { addPelanggan, deletePelanggan, updatePelanggan, usePelanggan } from "../hooks";
+import {
+  addPelanggan,
+  deletePelanggan,
+  type PelangganInput,
+  updatePelanggan,
+  usePelanggan,
+} from "../hooks";
 
 export default function Pelanggan() {
   const { pelanggan, loading, reload } = usePelanggan();
   const [search, setSearch] = useState("");
   const [mode, setMode] = useState("list");
-  const [selected, setSelected] = useState(null);
+  const [selected, setSelected] = useState<LocalPelanggan | null>(null);
   const [saving, setSaving] = useState(false);
-  const [deleteConf, setDeleteConf] = useState(null);
-  const [riwayatPelanggan, setRiwayatPelanggan] = useState(null);
+  const [deleteConf, setDeleteConf] = useState<LocalPelanggan | null>(null);
+  const [riwayatPelanggan, setRiwayatPelanggan] = useState<LocalPelanggan | null>(null);
 
   useBackButtonClose(!!deleteConf, () => setDeleteConf(null));
 
@@ -20,7 +27,7 @@ export default function Pelanggan() {
     return !q || p.nama.toLowerCase().includes(q) || (p.no_hp ?? "").includes(q);
   });
 
-  async function handleAdd(data) {
+  async function handleAdd(data: PelangganInput) {
     setSaving(true);
     await addPelanggan(data);
     setSaving(false);
@@ -28,16 +35,16 @@ export default function Pelanggan() {
     reload();
   }
 
-  async function handleEdit(data) {
+  async function handleEdit(data: PelangganInput) {
     setSaving(true);
-    await updatePelanggan(selected.id, data);
+    await updatePelanggan((selected as LocalPelanggan).id, data);
     setSaving(false);
     setMode("list");
     setSelected(null);
     reload();
   }
 
-  async function handleDelete(id) {
+  async function handleDelete(id: string) {
     setSaving(true);
     await deletePelanggan(id);
     setSaving(false);

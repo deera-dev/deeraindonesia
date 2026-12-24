@@ -1,28 +1,51 @@
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
+import type { ReactNode } from "react";
+import type { LocalSale } from "../../../lib/db";
 import {
   effectiveQty,
   formatSaleLocationBreakdown,
   formatTime,
   itemProfit,
 } from "../../../shared/lib/salesUtils";
+import type { SaleAction } from "../schema";
 
-export default function DetailModal({ sale, onClose, onStruk, onRetur, onDelete, onEdit }) {
+const LABELS = LOCATION_LABELS as Record<string, string | undefined>;
+const STATUS_LABELS: Record<string, { text: string; cls: string } | undefined> = {
+  synced: { text: "Tersync", cls: "text-green-600" },
+  error: { text: "Gagal sync", cls: "text-red-600" },
+  pending: { text: "Belum sync", cls: "text-amber-600" },
+};
+
+export default function DetailModal({
+  sale,
+  onClose,
+  onStruk,
+  onRetur,
+  onDelete,
+  onEdit,
+}: {
+  sale: LocalSale | null;
+  onClose: () => void;
+  onStruk: SaleAction;
+  onRetur: SaleAction;
+  onDelete: SaleAction;
+  onEdit?: SaleAction;
+}) {
   useBackButtonClose(!!sale, onClose);
 
   if (!sale) return null;
 
   const isRetur = sale.type === "retur";
-  const locLabel = LOCATION_LABELS[sale.location] ?? sale.location ?? "—";
+  const locLabel = LABELS[sale.location] ?? sale.location ?? "—";
   const totalProfit = (sale.items ?? []).reduce((s, item) => s + itemProfit(item), 0);
   const locBreakdown = formatSaleLocationBreakdown(sale);
 
-  const statusLabel = {
-    synced: { text: "Tersync", cls: "text-green-600" },
-    error: { text: "Gagal sync", cls: "text-red-600" },
-    pending: { text: "Belum sync", cls: "text-amber-600" },
-  }[sale.status] ?? { text: sale.status, cls: "text-skin-text2" };
+  const statusLabel = STATUS_LABELS[sale.status as string] ?? {
+    text: sale.status,
+    cls: "text-skin-text2",
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center bg-black/60 backdrop-blur-sm">
@@ -81,7 +104,7 @@ export default function DetailModal({ sale, onClose, onStruk, onRetur, onDelete,
                         {item.kode?.toUpperCase()} — {item.size?.toUpperCase()}
                       </span>
                       <span className="text-base font-semibold text-skin-text">
-                        Rp {formatHarga(item.harga * qty)}
+                        Rp {formatHarga((item.harga as number) * qty)}
                       </span>
                     </div>
                     <div className="flex justify-between text-sm text-skin-text2 mt-0.5">
@@ -112,7 +135,10 @@ export default function DetailModal({ sale, onClose, onStruk, onRetur, onDelete,
           <div className="border-t-2 border-skin-text pt-4 space-y-2">
             {(sale.discount ?? 0) > 0 && (
               <>
-                <InfoRow label="Subtotal" value={`Rp ${formatHarga(sale.total + sale.discount)}`} />
+                <InfoRow
+                  label="Subtotal"
+                  value={`Rp ${formatHarga((sale.total as number) + (sale.discount as number))}`}
+                />
                 <InfoRow
                   label="Diskon"
                   value={`− Rp ${formatHarga(sale.discount)}`}
@@ -146,13 +172,13 @@ export default function DetailModal({ sale, onClose, onStruk, onRetur, onDelete,
               Riwayat Edit
             </p>
             <div className="space-y-1.5">
-              {sale.edit_history.map((h, i) => (
+              {(sale.edit_history ?? []).map((h, i) => (
                 <div
                   key={i}
                   className="text-xs text-skin-text2 bg-skin-page border border-skin-bdr px-3 py-2"
                 >
                   <span className="font-semibold">
-                    {new Date(h.at).toLocaleString("id-ID", {
+                    {new Date(h.at as string).toLocaleString("id-ID", {
                       day: "2-digit",
                       month: "short",
                       year: "numeric",
@@ -219,7 +245,17 @@ export default function DetailModal({ sale, onClose, onStruk, onRetur, onDelete,
   );
 }
 
-function InfoRow({ label, value, valueClass = "text-skin-text", bold }) {
+function InfoRow({
+  label,
+  value,
+  valueClass = "text-skin-text",
+  bold,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  valueClass?: string;
+  bold?: boolean;
+}) {
   return (
     <div className="flex justify-between items-baseline gap-4">
       <span className="text-sm text-skin-text2 flex-shrink-0">{label}</span>
@@ -235,6 +271,11 @@ function ActionBtn({
   label,
   onClick,
   hoverClass = "hover:border-skin-accent hover:text-skin-accent-text",
+}: {
+  icon: ReactNode;
+  label: ReactNode;
+  onClick: () => void;
+  hoverClass?: string;
 }) {
   return (
     <button

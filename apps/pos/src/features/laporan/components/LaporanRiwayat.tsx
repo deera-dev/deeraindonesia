@@ -1,6 +1,7 @@
 import { formatHarga } from "@deera/shared/lib/constants";
+import type { LocalSale } from "../../../lib/db";
 
-function formatDT(iso) {
+function formatDT(iso: string | null | undefined) {
   if (!iso) return "—";
   return new Date(iso).toLocaleString("id-ID", {
     day: "2-digit",
@@ -11,12 +12,18 @@ function formatDT(iso) {
   });
 }
 
-export default function LaporanRiwayat({ sales, onDetail }) {
+export default function LaporanRiwayat({
+  sales,
+  onDetail,
+}: {
+  sales: LocalSale[];
+  onDetail?: (sale: LocalSale) => void;
+}) {
   const edited = sales
     .filter((s) => (s.edit_history ?? []).length > 0)
     .sort((a, b) => {
-      const lastA = a.edit_history.at(-1)?.at ?? "";
-      const lastB = b.edit_history.at(-1)?.at ?? "";
+      const lastA = a.edit_history?.at(-1)?.at ?? "";
+      const lastB = b.edit_history?.at(-1)?.at ?? "";
       return lastB.localeCompare(lastA);
     });
 

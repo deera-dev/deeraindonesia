@@ -67,6 +67,8 @@ mengubah tampilan. Ditunda sampai `master` di-sync ke `refactor`, karena
   bayar juga kemarin kalau transaksi sebelum 07.00 WIB. Tanggal yang
   disimpan ke `sales` sudah benar (`localDateStr`).
 
+- `features/laporan/components/FilterBar`: batas tanggal maksimum (`max`) di pilihan tanggal memakai tanggal UTC, jadi sebelum 07.00 WIB tanggal hari ini belum bisa dipilih.
+
 Perbaikannya kecil tapi mengubah perilaku, jadi dicatat dulu.
 
 ### 2.4 🟡 Pengaturan printer di `localStorage` manual
@@ -111,7 +113,7 @@ ada, setelah M7 selesai dites Denny.
 |---|---|---|
 | 1 | Audit ini + fix Tailwind + bootstrap TypeScript (`tsconfig`, `typecheck`) + data layer `riwayat`, `foto-cantik`, `keep` ke TS + Zod | 🟡 PR ini |
 | 2 | Komponen `riwayat`, `keep`, `kasir` + komponen/hook bersama POS ke TS | 🟡 #204 merge, #207 dan berikutnya |
-| 3 | Setelah sync master: `laporan` (2.2), `pelanggan`, `surat-jalan`, struk | 🔲 |
+| 3 | Setelah sync master: `laporan` (2.2), `pelanggan`, `surat-jalan`, struk | 🟡 `pelanggan`, `surat-jalan`, `returUtils` selesai |
 | 4 | RPC transaksi atomik (2.1) | ✅ Di `master` (#206), menunggu sync |
 | 5 | Inti offline ke TS tanpa ubah logika | 🔲 |
 | 6 | `react-router-dom` → TanStack Router | 🔲 |

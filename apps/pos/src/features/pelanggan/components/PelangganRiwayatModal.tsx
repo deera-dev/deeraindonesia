@@ -3,18 +3,28 @@ import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { useMemo, useState } from "react";
+import type { LocalSale } from "../../../lib/db";
 import Struk from "../../../shared/components/Struk";
 import { buildReturView } from "../../../shared/lib/returUtils";
+import type { SaleItem } from "../../../shared/types";
 import { ReturModal } from "../../laporan";
 import { useCreateRetur } from "../../penjualan";
 import { useSalesByBuyerName, useSalesByPelanggan } from "../hooks";
 import { fmtDate, groupSaleItems } from "../utils";
 
-export default function PelangganRiwayatModal({ pelanggan, onClose }) {
+const LABELS = LOCATION_LABELS as Record<string, string | undefined>;
+
+export default function PelangganRiwayatModal({
+  pelanggan,
+  onClose,
+}: {
+  pelanggan: { id?: string | null; nama?: string | null; no_hp?: string | null } | null;
+  onClose: () => void;
+}) {
   useBackButtonClose(true, onClose);
   const isRegistered = !!pelanggan?.id;
   const byId = useSalesByPelanggan(
-    isRegistered ? pelanggan.id : null,
+    isRegistered ? pelanggan?.id : null,
     isRegistered ? pelanggan?.nama : null,
   );
   const byName = useSalesByBuyerName(!isRegistered ? pelanggan?.nama : null);
@@ -22,8 +32,8 @@ export default function PelangganRiwayatModal({ pelanggan, onClose }) {
   const createRetur = useCreateRetur();
   const returView = useMemo(() => buildReturView(sales), [sales]);
 
-  const [strukSale, setStrukSale] = useState(null);
-  const [returSale, setReturSale] = useState(null);
+  const [strukSale, setStrukSale] = useState<LocalSale | null>(null);
+  const [returSale, setReturSale] = useState<LocalSale | null>(null);
   const [returSaving, setReturSaving] = useState(false);
 
   const totalTransaksi = sales.length;
@@ -33,7 +43,7 @@ export default function PelangganRiwayatModal({ pelanggan, onClose }) {
   );
   const defaultOpen = totalTransaksi <= 3;
 
-  async function handleReturConfirm(items, total) {
+  async function handleReturConfirm(items: SaleItem[], total: number) {
     setReturSaving(true);
     try {
       await createRetur({ originalSale: returSale, items, total });
@@ -41,7 +51,7 @@ export default function PelangganRiwayatModal({ pelanggan, onClose }) {
       toast.success("Retur berhasil — stok dikembalikan.");
       reload();
     } catch (err) {
-      toast.error("Gagal retur: " + err.message);
+      toast.error("Gagal retur: " + (err as Error).message);
     }
     setReturSaving(false);
   }
@@ -116,7 +126,7 @@ export default function PelangganRiwayatModal({ pelanggan, onClose }) {
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-skin-text">{fmtDate(s.date)}</p>
                         <p className="text-xs text-skin-text4">
-                          {LOCATION_LABELS[s.location] ?? s.location}
+                          {LABELS[s.location] ?? s.location}
                           {s.created_by_name ? ` · ${s.created_by_name}` : ""}
                         </p>
                       </div>
@@ -165,7 +175,7 @@ export default function PelangganRiwayatModal({ pelanggan, onClose }) {
                         Retur dari transaksi {fmtDate(origin.date)}
                       </p>
                     )}
-                    {s.discount > 0 && (
+                    {(s.discount ?? 0) > 0 && (
                       <p className="text-xs text-skin-text4 text-right">
                         Diskon Rp {formatHarga(s.discount)}
                       </p>

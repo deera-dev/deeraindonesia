@@ -1,17 +1,24 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { downloadSuratJalan, shareSuratJalan, suratJalanLogoUrls, useSuratJalan } from "../hooks";
+import type { SuratJalanData, SuratJalanSale } from "../schema";
 
 const GREEN = "#1A472A";
-const cell = { padding: "6px 8px", borderBottom: "1px solid #ddd" };
+const cell: CSSProperties = { padding: "6px 8px", borderBottom: "1px solid #ddd" };
 
-export default function SuratJalanModal({ sale, onClose }) {
+export default function SuratJalanModal({
+  sale,
+  onClose,
+}: {
+  sale: SuratJalanSale | null;
+  onClose: () => void;
+}) {
   useBackButtonClose(true, onClose);
   const data = useSuratJalan(sale);
   const [busy, setBusy] = useState(false);
 
-  async function run(action) {
+  async function run(action: (data: SuratJalanData) => Promise<unknown>) {
     setBusy(true);
     try {
       await action(data);
