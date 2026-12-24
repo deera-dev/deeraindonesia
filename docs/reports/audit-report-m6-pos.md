@@ -36,6 +36,8 @@ transaksi (`applyStokToSupabase(reversed)` / `stockDiff`).
 
 Kode ini sama persis di `master` (aplikasi live).
 
+✅ **Diperbaiki di `master` lewat PR #206 (24 Des)**: RPC baru `create_sale_with_stok`, `update_sale_with_stok`, `delete_sale_with_stok` menyimpan transaksi + stok dalam satu transaksi database, dan kirim/batal keep sekarang wajib online. Masuk `refactor` di sync berikutnya; konversi TS inti offline harus mengikuti cara baru ini.
+
 Usulan: satu RPC Postgres yang insert `sales` + terapkan `stok_adjustments`
 dalam satu transaksi, dengan `client_ref` sebagai kunci idempoten (kalau
 `client_ref` sudah ada, tidak ada yang diubah lagi). Client cukup memanggil
@@ -108,9 +110,9 @@ ada, setelah M7 selesai dites Denny.
 | # | Isi | Status |
 |---|---|---|
 | 1 | Audit ini + fix Tailwind + bootstrap TypeScript (`tsconfig`, `typecheck`) + data layer `riwayat`, `foto-cantik`, `keep` ke TS + Zod | 🟡 PR ini |
-| 2 | Komponen `riwayat`, `keep`, `kasir` ke TSX | 🔲 |
+| 2 | Komponen `riwayat`, `keep`, `kasir` + komponen/hook bersama POS ke TS | 🟡 #204 merge, #207 dan berikutnya |
 | 3 | Setelah sync master: `laporan` (2.2), `pelanggan`, `surat-jalan`, struk | 🔲 |
-| 4 | RPC transaksi atomik (2.1) | ⏸️ Tunggu Denny |
+| 4 | RPC transaksi atomik (2.1) | ✅ Di `master` (#206), menunggu sync |
 | 5 | Inti offline ke TS tanpa ubah logika | 🔲 |
 | 6 | `react-router-dom` → TanStack Router | 🔲 |
 | 7 | Aurum | 🔲 |

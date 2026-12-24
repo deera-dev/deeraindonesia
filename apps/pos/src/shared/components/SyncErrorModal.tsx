@@ -1,6 +1,16 @@
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
-export default function SyncErrorModal({ error, onClose, onRetry, retrying }) {
+export default function SyncErrorModal({
+  error,
+  onClose,
+  onRetry,
+  retrying,
+}: {
+  error: string | null;
+  onClose: () => void;
+  onRetry: () => void;
+  retrying: boolean;
+}) {
   useBackButtonClose(true, onClose);
 
   return (

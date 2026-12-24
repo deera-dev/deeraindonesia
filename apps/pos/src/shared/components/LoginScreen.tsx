@@ -1,6 +1,6 @@
 import PasswordInput from "@deera/shared/components/PasswordInput";
 import { signIn } from "@deera/shared/features/auth/hooks";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 
 export default function LoginScreen() {
   const [username, setUsername] = useState("");
@@ -8,7 +8,7 @@ export default function LoginScreen() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
     setError("");
