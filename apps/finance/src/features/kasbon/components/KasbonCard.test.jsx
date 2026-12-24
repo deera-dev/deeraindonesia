@@ -40,12 +40,12 @@ describe("KasbonCard", () => {
 
   it("renders status badge belum", () => {
     render(<KasbonCard k={kBelum} onEdit={vi.fn()} onCicilan={vi.fn()} onDelete={vi.fn()} />);
-    expect(screen.getByText("belum")).toBeInTheDocument();
+    expect(screen.getByText("Belum Lunas")).toBeInTheDocument();
   });
 
   it("renders status badge lunas", () => {
     render(<KasbonCard k={kLunas} onEdit={vi.fn()} onCicilan={vi.fn()} onDelete={vi.fn()} />);
-    expect(screen.getByText("lunas")).toBeInTheDocument();
+    expect(screen.getByText("Lunas")).toBeInTheDocument();
   });
 
   it("shows + Bayar Cicilan button when status != lunas", () => {
@@ -148,6 +148,27 @@ describe("KasbonCard — cicilan without keterangan (falsy branch)", () => {
     render(<KasbonCard k={kNoKet} onEdit={vi.fn()} onCicilan={vi.fn()} onDelete={vi.fn()} />);
     fireEvent.click(screen.getByText(/Riwayat/));
     expect(screen.getByText(/2026-07-10/)).toBeInTheDocument();
+  });
+});
+
+describe("KasbonCard — potongan dari gajian", () => {
+  it("labels a gajian deduction and shows its gajian date", () => {
+    const kGaji = {
+      ...kBelum,
+      cicilan: [{ tanggal: "2026-12-19", jumlah: 50000, keterangan: "Potongan gajian 2026-12-19" }],
+    };
+    render(<KasbonCard k={kGaji} onEdit={vi.fn()} onCicilan={vi.fn()} onDelete={vi.fn()} />);
+    fireEvent.click(screen.getByText(/Riwayat/));
+    expect(screen.getByText("· dipotong dari gaji")).toBeInTheDocument();
+    expect(screen.getByText("Gajian Sabtu 2026-12-19")).toBeInTheDocument();
+    expect(screen.queryByText("Potongan gajian 2026-12-19")).toBeNull();
+  });
+
+  it("keeps the bayar label for a manual payment", () => {
+    render(<KasbonCard k={kBelum} onEdit={vi.fn()} onCicilan={vi.fn()} onDelete={vi.fn()} />);
+    fireEvent.click(screen.getByText(/Riwayat/));
+    expect(screen.getByText("· bayar")).toBeInTheDocument();
+    expect(screen.getByText("cicil 1")).toBeInTheDocument();
   });
 });
 
