@@ -1,18 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@deera/shared/lib/supabase", () => {
-  const chain = {};
-  for (const m of ["select", "order", "or", "range"]) {
-    chain[m] = vi.fn().mockReturnValue(chain);
-  }
-  chain.then = (resolve) => resolve({ data: null, error: null, count: null });
-  return { supabase: { from: vi.fn().mockReturnValue(chain), _chain: chain } };
-});
+vi.mock("@deera/shared/lib/supabase", () => ({
+  supabase: { functions: { invoke: vi.fn() } },
+}));
 
 import { supabase } from "@deera/shared/lib/supabase";
 import { fetchGenerationSets } from "./api";
 
-const chain = supabase._chain;
+const invoke = supabase.functions.invoke;
 
 const row = {
   id: "s1",
@@ -28,44 +23,32 @@ const row = {
   ai_generations: [],
 };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
+function respond(data) {
+  invoke.mockResolvedValueOnce({ data: { data }, error: null });
+}
+
+beforeEach(() => vi.clearAllMocks());
 
 describe("fetchGenerationSets", () => {
-  it("reads one page newest first with the total count", async () => {
-    chain.then = (resolve) => resolve({ data: [row], error: null, count: 23 });
-    const res = await fetchGenerationSets({ search: "", page: 2 });
-    expect(supabase.from).toHaveBeenCalledWith("ai_generation_sets");
-    expect(chain.select).toHaveBeenCalledWith(expect.stringContaining("ai_generations("), {
-      count: "exact",
+  it("asks the server for one page with a cleaned search", async () => {
+    respond({ sets: [row], total: 23 });
+    const res = await fetchGenerationSets({ search: " d-01, ", page: 2 });
+    expect(invoke).toHaveBeenCalledWith("studio-data", {
+      body: { action: "generationSets", input: { search: "d-01", page: 2, pageSize: 10 } },
     });
-    expect(chain.select.mock.calls[0][0]).toContain("lineup_color_refs, lineup_color_order");
-    expect(chain.order).toHaveBeenCalledWith("created_at", { ascending: false });
-    expect(chain.range).toHaveBeenCalledWith(20, 29);
-    expect(chain.or).not.toHaveBeenCalled();
     expect(res).toEqual({ sets: [row], total: 23 });
   });
 
-  it("searches both product kode and sampel nomor", async () => {
-    chain.then = (resolve) => resolve({ data: [], error: null, count: 0 });
-    await fetchGenerationSets({ search: " d-01, ", page: 0 });
-    expect(chain.or).toHaveBeenCalledWith("product_kode.ilike.%d-01%,sampel_nomor.ilike.%d-01%");
-  });
-
-  it("returns an empty page when data is null", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: null, count: null });
-    expect(await fetchGenerationSets({ search: "", page: 0 })).toEqual({ sets: [], total: 0 });
-  });
-
-  it("throws on error", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: new Error("fail"), count: null });
+  it("shows the server's message on error", async () => {
+    const context = new Response(JSON.stringify({ error: "fail" }), { status: 400 });
+    invoke.mockResolvedValueOnce({ data: null, error: { context } });
     await expect(fetchGenerationSets({ search: "", page: 0 })).rejects.toThrow("fail");
   });
 
   it("rejects rows with an unknown status", async () => {
-    chain.then = (resolve) =>
-      resolve({ data: [{ ...row, status: "aneh" }], error: null, count: 1 });
-    await expect(fetchGenerationSets({ search: "", page: 0 })).rejects.toThrow();
+    respond({ sets: [{ ...row, status: "aneh" }], total: 1 });
+    await expect(fetchGenerationSets({ search: "", page: 0 })).rejects.toThrow(
+      "Riwayat generate gagal dimuat",
+    );
   });
 });
