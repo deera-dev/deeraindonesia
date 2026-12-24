@@ -65,7 +65,7 @@ describe("PettycashForm", () => {
   it("calls onClose on backdrop click", () => {
     const onClose = vi.fn();
     render(<PettycashForm onSave={vi.fn()} onClose={onClose} />);
-    fireEvent.click(document.querySelector(".absolute.inset-0"));
+    fireEvent.click(document.querySelector(".aurum-modal-scrim"));
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -172,5 +172,30 @@ describe("PettycashForm — tanggal default lokal (WIB)", () => {
   it("jam 03.00 WIB pakai tanggal hari ini, bukan kemarin", () => {
     render(<PettycashForm onSave={vi.fn()} onClose={vi.fn()} />);
     expect(document.querySelector('input[type="date"]').value).toBe("2026-12-12");
+  });
+});
+
+describe("PettycashForm — Aurum buttons", () => {
+  it("links the footer Simpan button to the form and shows a busy state", async () => {
+    let finish;
+    mockSave.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = () => resolve(undefined);
+      }),
+    );
+    const onSave = vi.fn();
+    render(<PettycashForm onSave={onSave} onClose={vi.fn()} />);
+    fireEvent.change(document.querySelector('input[type="number"]'), {
+      target: { value: "50000" },
+    });
+    expect(screen.getByText("Simpan").closest("button").getAttribute("form")).toBe(
+      "pettycash-form",
+    );
+    fireEvent.submit(document.querySelector("form#pettycash-form"));
+    const busy = await screen.findByText("Menyimpan...");
+    expect(busy.closest("button")).toBeDisabled();
+    expect(screen.getByText("Batal").closest("button")).toBeDisabled();
+    finish();
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
   });
 });
