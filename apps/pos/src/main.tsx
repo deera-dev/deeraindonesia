@@ -11,7 +11,6 @@ import "@fontsource/manrope/latin-400.css";
 import "@fontsource/manrope/latin-500.css";
 import "@fontsource/manrope/latin-600.css";
 import "@fontsource/manrope/latin-700.css";
-import "./styles/numeric-font.css";
 import "@deera/shared/styles/index.css";
 import "@deera/shared/styles/aurum-tokens.css";
 import "@deera/shared/styles/aurum-components.css";
@@ -22,7 +21,7 @@ installErrorReporting("pos");
 
 const queryClient = createAppQueryClient();
 
-document.body.classList.add("theme-light");
+document.body.classList.add("bg-aurum-bg", "text-aurum-text", "font-body");
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});

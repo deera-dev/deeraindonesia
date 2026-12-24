@@ -25,14 +25,14 @@ export default function EditAddItemWarnaPicker({
         <button
           type="button"
           onClick={onSelectAll}
-          className="flex-1 py-2 bg-skin-gold border border-skin-bdr-gold text-xs tracking-[0.06em] uppercase text-skin-accent-text hover:bg-skin-accent hover:text-white hover:border-skin-accent transition font-semibold"
+          className="flex-1 py-2 bg-aurum-accent-soft border border-aurum-accent/40 text-xs tracking-[0.06em] uppercase text-aurum-accent hover:bg-aurum-accent hover:text-white hover:border-aurum-accent transition font-semibold"
         >
           Seri Penuh ({product.warna?.length} warna)
         </button>
         <button
           type="button"
           onClick={onReset}
-          className="px-3 py-2 border border-skin-bdr text-xs text-skin-text2 hover:border-red-300 hover:text-red-500 transition"
+          className="px-3 py-2 border border-aurum-border text-xs text-aurum-text hover:border-aurum-danger hover:text-aurum-danger transition"
         >
           Reset
         </button>
@@ -50,7 +50,7 @@ export default function EditAddItemWarnaPicker({
           return (
             <div
               key={w}
-              className={`border transition ${outOfStock ? "border-skin-bdr bg-skin-page opacity-50" : isSelected ? "border-skin-accent bg-skin-gold" : "border-skin-bdr bg-skin-card"}`}
+              className={`border transition ${outOfStock ? "border-aurum-border bg-aurum-bg opacity-50" : isSelected ? "border-aurum-accent bg-aurum-accent-soft" : "border-aurum-border bg-aurum-surface"}`}
             >
               <div className="flex items-center px-2.5 py-1.5 gap-2">
                 <button
@@ -60,7 +60,7 @@ export default function EditAddItemWarnaPicker({
                   className="flex items-center gap-2 flex-1 text-left min-w-0 disabled:cursor-not-allowed"
                 >
                   <div
-                    className={`w-5 h-5 border-2 flex items-center justify-center flex-shrink-0 transition ${isSelected ? "border-skin-accent bg-skin-accent" : "border-skin-text4"}`}
+                    className={`w-5 h-5 border-2 flex items-center justify-center flex-shrink-0 transition ${isSelected ? "border-aurum-accent bg-aurum-accent" : "border-aurum-text-muted/70"}`}
                   >
                     {isSelected && (
                       <span className="text-white text-xs font-bold leading-none">✓</span>
@@ -68,12 +68,12 @@ export default function EditAddItemWarnaPicker({
                   </div>
                   <div className="min-w-0 flex items-baseline gap-1.5">
                     <span
-                      className={`text-sm transition ${isSelected ? "text-skin-text font-semibold" : "text-skin-text2"}`}
+                      className={`text-sm transition ${isSelected ? "text-aurum-text font-semibold" : "text-aurum-text"}`}
                     >
                       {w}
                     </span>
                     <span
-                      className={`text-xs ${outOfStock ? "text-red-600 font-semibold" : "text-skin-text3"}`}
+                      className={`text-xs ${outOfStock ? "text-aurum-danger font-semibold" : "text-aurum-text-muted"}`}
                     >
                       {outOfStock ? "habis" : `${stok} pcs`}
                     </span>
@@ -84,17 +84,17 @@ export default function EditAddItemWarnaPicker({
                     <button
                       type="button"
                       onClick={() => onSetQty(w, Math.max(0, qty - 1))}
-                      className="w-7 h-7 border border-skin-bdr text-sm text-skin-text2 hover:border-red-300 hover:text-red-500 transition flex items-center justify-center"
+                      className="w-7 h-7 border border-aurum-border text-sm text-aurum-text hover:border-aurum-danger hover:text-aurum-danger transition flex items-center justify-center"
                       aria-label={`Kurangi ${w}`}
                     >
                       −
                     </button>
-                    <span className="text-sm font-bold text-skin-text w-6 text-center">{qty}</span>
+                    <span className="text-sm font-bold text-aurum-text w-6 text-center">{qty}</span>
                     <button
                       type="button"
                       onClick={() => onSetQty(w, Math.min(stok, qty + 1))}
                       disabled={qty >= stok}
-                      className="w-7 h-7 border border-skin-bdr text-sm text-skin-text2 hover:border-skin-accent hover:text-skin-accent-text transition flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="w-7 h-7 border border-aurum-border text-sm text-aurum-text hover:border-aurum-accent hover:text-aurum-accent transition flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
                       aria-label={`Tambah ${w}`}
                     >
                       +
@@ -106,7 +106,7 @@ export default function EditAddItemWarnaPicker({
           );
         })}
       </div>
-      <p className="text-xs text-skin-text3">
+      <p className="text-xs text-aurum-text-muted">
         {totalDipilih > 0 ? `${totalDipilih} pcs dipilih` : "Pilih minimal satu warna"}
       </p>
     </div>

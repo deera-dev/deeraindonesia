@@ -118,8 +118,8 @@ export default function Laporan(_props: { location?: string }) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div className="flex flex-col flex-1 overflow-hidden bg-skin-page">
-      <div className="flex items-start flex-shrink-0 bg-skin-card border-b border-skin-bdr px-1.5">
+    <div className="flex flex-col flex-1 overflow-hidden bg-aurum-bg">
+      <div className="flex items-start flex-shrink-0 bg-aurum-surface border-b border-aurum-border px-1.5">
         <div
           data-testid="laporan-filter-col"
           className="flex-1 min-w-0 [&>div]:!border-b-0 [&>div]:!px-1.5 [&>div]:!pt-3 [&>div]:!pb-3"
@@ -151,7 +151,7 @@ export default function Laporan(_props: { location?: string }) {
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto">
         {loading ? (
-          <p className="text-center text-base text-skin-text3 py-16 tracking-[0.1em]">
+          <p className="text-center text-base text-aurum-text-muted py-16 tracking-[0.1em]">
             Memuat laporan...
           </p>
         ) : (

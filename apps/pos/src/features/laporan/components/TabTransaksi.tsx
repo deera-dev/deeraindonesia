@@ -30,20 +30,20 @@ export default function TabTransaksi({
 
   return (
     <div className="flex flex-col">
-      <div className="bg-skin-card border-b border-skin-bdr grid grid-cols-2 divide-x divide-skin-bdr">
+      <div className="bg-aurum-surface border-b border-aurum-border grid grid-cols-2 divide-x divide-aurum-border">
         <div className="px-4 py-3 text-center">
-          <p className="text-xs text-skin-text4 uppercase tracking-wider">Transaksi</p>
-          <p className="font-numeric text-2xl text-skin-text mt-1">{realSales.length}</p>
+          <p className="text-xs text-aurum-text-muted/70 uppercase tracking-wider">Transaksi</p>
+          <p className="font-body text-2xl text-aurum-text mt-1">{realSales.length}</p>
           {totalPcs > 0 && (
-            <p className="text-xs text-green-600 mt-0.5 font-medium">{totalPcs} pcs keluar</p>
+            <p className="text-xs text-aurum-success mt-0.5 font-medium">{totalPcs} pcs keluar</p>
           )}
         </div>
         <div className="px-4 py-3 text-center">
-          <p className="text-xs text-skin-text4 uppercase tracking-wider">Omset</p>
-          <p className="font-numeric text-lg text-skin-accent-text mt-1 leading-tight">
+          <p className="text-xs text-aurum-text-muted/70 uppercase tracking-wider">Omset</p>
+          <p className="font-body text-lg text-aurum-accent mt-1 leading-tight">
             {omset > 0 ? omset.toLocaleString("id-ID") : "—"}
           </p>
-          <p className="text-xs text-green-600 mt-0.5 font-medium">
+          <p className="text-xs text-aurum-success mt-0.5 font-medium">
             {untung > 0 ? `+${untung.toLocaleString("id-ID")}` : "—"}
           </p>
         </div>
@@ -51,14 +51,16 @@ export default function TabTransaksi({
 
       <div className="p-4 space-y-2">
         {pending > 0 && (
-          <div className="bg-amber-50 border border-amber-200 px-4 py-2.5 flex items-center justify-between">
-            <p className="text-sm text-amber-800">⏳ {pending} belum sync</p>
-            <p className="text-xs text-amber-500">otomatis saat online</p>
+          <div className="bg-aurum-warning-soft border border-aurum-warning/40 px-4 py-2.5 flex items-center justify-between">
+            <p className="text-sm text-aurum-warning">⏳ {pending} belum sync</p>
+            <p className="text-xs text-aurum-warning">otomatis saat online</p>
           </div>
         )}
 
         {sales.length === 0 && (
-          <p className="text-center text-base text-skin-text4 py-16">Belum ada transaksi</p>
+          <p className="text-center text-base text-aurum-text-muted/70 py-16">
+            Belum ada transaksi
+          </p>
         )}
 
         {sales.map((sale) => (
