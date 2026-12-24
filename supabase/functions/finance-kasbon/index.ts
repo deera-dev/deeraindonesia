@@ -3,6 +3,7 @@ import { createActionHandler } from "../_shared/actions.ts";
 import {
   parseAddInput,
   parseId,
+  parseKaryawanIds,
   parsePayInput,
   parseUpdateJumlahInput,
   parseUpdateRiwayatInput,
@@ -36,6 +37,21 @@ async function listKasbon(supabase: SupabaseClient) {
   return data ?? [];
 }
 
+async function listBelumLunas(supabase: SupabaseClient, raw: unknown) {
+  await requireUser(supabase);
+  const ids = parseKaryawanIds(raw);
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase
+    .from("kasbon")
+    .select("id, karyawan_id, jumlah, sisa, cicilan, keterangan, karyawan(nama)")
+    .in("karyawan_id", ids)
+    .eq("status", "belum")
+    .gt("sisa", 0)
+    .order("tanggal");
+  if (error) throw error;
+  return data ?? [];
+}
+
 async function removeKasbon(supabase: SupabaseClient, raw: unknown) {
   await requireUser(supabase);
   const { error } = await supabase.from("kasbon").delete().eq("id", parseId(raw));
@@ -46,6 +62,7 @@ async function removeKasbon(supabase: SupabaseClient, raw: unknown) {
 const handler = createActionHandler(
   {
     list: (_input, { supabase }) => listKasbon(supabase),
+    "list-belum-lunas": (input, { supabase }) => listBelumLunas(supabase, input),
     add: (input, { supabase }) => rpc(supabase, "add_kasbon", parseAddInput(input)),
     pay: (input, { supabase }) => rpc(supabase, "pay_kasbon", parsePayInput(input)),
     "update-jumlah": (input, { supabase }) =>

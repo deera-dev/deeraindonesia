@@ -1,4 +1,3 @@
-import { supabase } from "@deera/shared/lib/supabase";
 import { invokeAction } from "../../shared/lib/edgeFunction";
 import type {
   CreateKasbonArgs,
@@ -97,13 +96,10 @@ export async function getKasbonBelumLunasByKaryawanIds(
   ids: string[] | null | undefined,
 ): Promise<KasbonBelumLunas[]> {
   if (!ids?.length) return [];
-  const { data, error } = await supabase
-    .from("kasbon")
-    .select("id, karyawan_id, jumlah, sisa, cicilan, keterangan, karyawan(nama)")
-    .in("karyawan_id", ids)
-    .eq("status", "belum")
-    .gt("sisa", 0)
-    .order("tanggal");
-  if (error) throw error;
-  return (data ?? []) as unknown as KasbonBelumLunas[];
+  return invokeAction<KasbonBelumLunas[]>(
+    FN,
+    "list-belum-lunas",
+    { karyawanIds: ids },
+    "Kasbon yang belum lunas belum bisa dimuat.",
+  );
 }

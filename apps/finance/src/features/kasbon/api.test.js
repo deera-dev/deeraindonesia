@@ -1,30 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@deera/shared/lib/supabase", () => {
-  const chain = {};
-  for (const m of [
-    "select",
-    "eq",
-    "order",
-    "gte",
-    "lte",
-    "update",
-    "insert",
-    "delete",
-    "in",
-    "gt",
-    "single",
-    "maybeSingle",
-  ]) {
-    chain[m] = vi.fn().mockReturnValue(chain);
-  }
-  chain.then = (resolve) => resolve({ data: null, error: null });
-  return { supabase: { from: vi.fn().mockReturnValue(chain), _chain: chain } };
-});
-
 vi.mock("../../shared/lib/edgeFunction", () => ({ invokeAction: vi.fn() }));
 
-import { supabase } from "@deera/shared/lib/supabase";
 import { invokeAction } from "../../shared/lib/edgeFunction";
 import {
   createOrAccumulateKasbon,
@@ -36,7 +13,6 @@ import {
   updateKasbonRiwayatItem,
 } from "./api";
 
-const chain = supabase._chain;
 beforeEach(() => {
   vi.clearAllMocks();
 });
@@ -199,29 +175,26 @@ describe("updateKasbonRiwayatItem", () => {
 });
 
 describe("getKasbonBelumLunasByKaryawanIds", () => {
-  it("returns empty when ids empty", async () => {
-    const res = await getKasbonBelumLunasByKaryawanIds([]);
-    expect(res).toEqual([]);
-  });
-  it("queries kasbon with ids", async () => {
-    chain.then = (resolve) => resolve({ data: [{ id: "kb1" }], error: null });
-    const res = await getKasbonBelumLunasByKaryawanIds(["k1"]);
-    expect(res).toHaveLength(1);
-  });
-});
-
-describe("kasbon/api — gajian helpers error and null branches", () => {
-  it("getKasbonBelumLunasByKaryawanIds throws on response.error", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: new Error("err") });
-    await expect(getKasbonBelumLunasByKaryawanIds(["k1"])).rejects.toThrow("err");
-  });
-
-  it("getKasbonBelumLunasByKaryawanIds returns [] when data null", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: null });
-    expect(await getKasbonBelumLunasByKaryawanIds(["k1"])).toEqual([]);
-  });
-
-  it("getKasbonBelumLunasByKaryawanIds returns [] when ids is null", async () => {
+  it("returns empty without calling the server when ids are empty or null", async () => {
+    expect(await getKasbonBelumLunasByKaryawanIds([])).toEqual([]);
     expect(await getKasbonBelumLunasByKaryawanIds(null)).toEqual([]);
+    expect(invokeAction).not.toHaveBeenCalled();
+  });
+
+  it("asks finance-kasbon for the unpaid kasbon of those karyawan", async () => {
+    invokeAction.mockResolvedValue([{ id: "kb1" }]);
+    const res = await getKasbonBelumLunasByKaryawanIds(["k1"]);
+    expect(invokeAction).toHaveBeenCalledWith(
+      "finance-kasbon",
+      "list-belum-lunas",
+      { karyawanIds: ["k1"] },
+      "Kasbon yang belum lunas belum bisa dimuat.",
+    );
+    expect(res).toEqual([{ id: "kb1" }]);
+  });
+
+  it("passes on the function's error", async () => {
+    invokeAction.mockRejectedValue(new Error("err"));
+    await expect(getKasbonBelumLunasByKaryawanIds(["k1"])).rejects.toThrow("err");
   });
 });
