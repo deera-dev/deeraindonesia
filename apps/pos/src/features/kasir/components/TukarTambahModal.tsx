@@ -2,23 +2,34 @@ import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { useMemo, useState } from "react";
+import type { LocalSale } from "../../../lib/db";
 import { formatTime } from "../../../shared/lib/salesUtils";
+import type { SaleItem } from "../../../shared/types";
 import { ReturModal } from "../../laporan";
 import { useSalesReport } from "../../penjualan";
+import type { ExchangeInput } from "../schema";
 
-const PRESETS = [
+const LABELS = LOCATION_LABELS as Record<string, string | undefined>;
+
+const PRESETS: { key: string; label: string }[] = [
   { key: "today", label: "Hari Ini" },
   { key: "week", label: "7 Hari" },
   { key: "month", label: "30 Hari" },
 ];
 
-export default function TukarTambahModal({ onClose, onConfirm }) {
+export default function TukarTambahModal({
+  onClose,
+  onConfirm,
+}: {
+  onClose: () => void;
+  onConfirm: (exchange: ExchangeInput) => void;
+}) {
   useBackButtonClose(true, onClose);
   const [preset, setPreset] = useState("week");
   const [search, setSearch] = useState("");
-  const [pickedSale, setPickedSale] = useState(null);
+  const [pickedSale, setPickedSale] = useState<LocalSale | null>(null);
 
-  const { sales, loading } = useSalesReport(preset);
+  const { sales, loading } = useSalesReport(preset) as { sales: LocalSale[]; loading: boolean };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -31,7 +42,7 @@ export default function TukarTambahModal({ onClose, onConfirm }) {
     });
   }, [sales, search]);
 
-  function handleReturConfirm(items, total) {
+  function handleReturConfirm(items: SaleItem[], total: number) {
     onConfirm({ originalSale: pickedSale, items, total });
   }
 
@@ -117,7 +128,7 @@ export default function TukarTambahModal({ onClose, onConfirm }) {
                       {s.buyer_name || "Tanpa nama"}
                     </p>
                     <p className="text-xs text-skin-text3">
-                      {formatTime(s.created_at)} · {LOCATION_LABELS[s.location] ?? s.location}
+                      {formatTime(s.created_at)} · {LABELS[s.location] ?? s.location}
                     </p>
                   </div>
                   <p className="text-sm font-semibold text-skin-text flex-shrink-0">

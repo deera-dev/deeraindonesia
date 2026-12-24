@@ -1,6 +1,14 @@
 import { useState } from "react";
 
-export default function PriceEditor({ harga, onSave, onCancel }) {
+export default function PriceEditor({
+  harga,
+  onSave,
+  onCancel,
+}: {
+  harga: number;
+  onSave: (harga: number) => void;
+  onCancel: () => void;
+}) {
   const [val, setVal] = useState(String(harga));
 
   function save() {

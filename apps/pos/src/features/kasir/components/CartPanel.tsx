@@ -1,4 +1,6 @@
 import { formatHarga } from "@deera/shared/lib/constants";
+import type { LocalPelanggan } from "../../../lib/db";
+import type { CartItem as CartItemData, DiskonMode, ExchangeInput } from "../schema";
 import BuyerInput from "./BuyerInput";
 import CartItem from "./CartItem";
 
@@ -10,8 +12,6 @@ export default function CartPanel({
   totalItems,
   editingPrice,
   buyerName,
-  buyerHp,
-  pelangganId,
   onBuyerNameChange,
   onBuyerSelect,
   showDiskon,
@@ -34,6 +34,38 @@ export default function CartPanel({
   savingKeep,
   keepLabel = "Keep",
   exchange,
+}: {
+  cart: CartItemData[];
+  subtotal: number;
+  diskon: number;
+  total: number;
+  totalItems: number;
+  editingPrice: string | null;
+  buyerName: string;
+  buyerHp?: string;
+  pelangganId?: string | null;
+  onBuyerNameChange: (value: string) => void;
+  onBuyerSelect: (pelanggan: LocalPelanggan) => void;
+  showDiskon: boolean;
+  diskonInput: string;
+  diskonMode: DiskonMode;
+  onToggleDiskon: () => void;
+  onRemoveDiskon: () => void;
+  onDiskonInputChange: (value: string) => void;
+  onDiskonModeChange: (mode: DiskonMode) => void;
+  onSetEditingPrice: (key: string | null) => void;
+  onSavePrice: (key: string, harga: number) => void;
+  onUpdateQty: (key: string, delta: number) => void;
+  onRemoveItem: (key: string) => void;
+  onEditWarnaItem: (item: CartItemData) => void;
+  onReset: () => void;
+  onClose: () => void;
+  saving: boolean;
+  onBayar: () => void;
+  onKeep?: (() => void) | null;
+  savingKeep?: boolean;
+  keepLabel?: string;
+  exchange?: ExchangeInput | null;
 }) {
   return (
     <div className="flex flex-col h-full bg-skin-card">
@@ -176,7 +208,21 @@ export default function CartPanel({
   );
 }
 
-function DiskonInput({ diskonInput, diskonMode, diskon, onInputChange, onModeChange, onRemove }) {
+function DiskonInput({
+  diskonInput,
+  diskonMode,
+  diskon,
+  onInputChange,
+  onModeChange,
+  onRemove,
+}: {
+  diskonInput: string;
+  diskonMode: DiskonMode;
+  diskon: number;
+  onInputChange: (value: string) => void;
+  onModeChange: (mode: DiskonMode) => void;
+  onRemove: () => void;
+}) {
   return (
     <div className="bg-skin-card border border-skin-bdr p-3 space-y-2.5">
       <div className="flex items-center justify-between">

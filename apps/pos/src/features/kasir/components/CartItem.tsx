@@ -1,13 +1,17 @@
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { effectiveQty } from "../../../shared/lib/salesUtils";
+import type { StokBreakdown } from "../../../shared/types";
+import type { CartItem as CartItemData } from "../schema";
 import PriceEditor from "./PriceEditor";
 
-function formatBreakdown(breakdown) {
+const LABELS = LOCATION_LABELS as Record<string, string | undefined>;
+
+function formatBreakdown(breakdown: StokBreakdown[] | null | undefined): string | null {
   if (!Array.isArray(breakdown)) return null;
   const active = breakdown.filter((b) => b.qty > 0);
   if (active.length <= 1) return null;
-  return active.map((b) => `${LOCATION_LABELS[b.location] ?? b.location} ${b.qty}`).join(" · ");
+  return active.map((b) => `${LABELS[b.location] ?? b.location} ${b.qty}`).join(" · ");
 }
 
 export default function CartItem({
@@ -19,6 +23,15 @@ export default function CartItem({
   onUpdateQty,
   onRemove,
   onEditWarna,
+}: {
+  item: CartItemData;
+  isEditingPrice: boolean;
+  onEditPrice: () => void;
+  onSavePrice: (harga: number) => void;
+  onCancelPrice: () => void;
+  onUpdateQty: (delta: number) => void;
+  onRemove: () => void;
+  onEditWarna?: () => void;
 }) {
   const qty = effectiveQty(item);
 

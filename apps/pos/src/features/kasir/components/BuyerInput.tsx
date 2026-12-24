@@ -1,10 +1,21 @@
 import { useEffect, useRef, useState } from "react";
+import type { LocalPelanggan } from "../../../lib/db";
 import { addPelanggan, searchPelanggan } from "../../pelanggan";
 
-export default function BuyerInput({ value, onChange, onSelect, disabled }) {
-  const [suggestions, setSuggestions] = useState([]);
+export default function BuyerInput({
+  value,
+  onChange,
+  onSelect,
+  disabled,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  onSelect: (pelanggan: LocalPelanggan) => void;
+  disabled?: boolean;
+}) {
+  const [suggestions, setSuggestions] = useState<LocalPelanggan[]>([]);
   const [open, setOpen] = useState(false);
-  const ref = useRef(null);
+  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!value.trim()) {
@@ -13,7 +24,7 @@ export default function BuyerInput({ value, onChange, onSelect, disabled }) {
       return;
     }
     let cancelled = false;
-    searchPelanggan(value).then((res) => {
+    searchPelanggan(value).then((res: LocalPelanggan[]) => {
       if (!cancelled) {
         setSuggestions(res);
         setOpen(res.length > 0);
@@ -25,8 +36,8 @@ export default function BuyerInput({ value, onChange, onSelect, disabled }) {
   }, [value]);
 
   useEffect(() => {
-    const h = (e) => {
-      if (!ref.current?.contains(e.target)) setOpen(false);
+    const h = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener("mousedown", h);
     return () => document.removeEventListener("mousedown", h);
@@ -67,7 +78,11 @@ export default function BuyerInput({ value, onChange, onSelect, disabled }) {
             <button
               type="button"
               onClick={async () => {
-                const np = await addPelanggan({ nama: value.trim().toUpperCase() });
+                const np = await addPelanggan({
+                  nama: value.trim().toUpperCase(),
+                  no_hp: undefined,
+                  alamat: undefined,
+                });
                 onSelect(np);
                 setOpen(false);
               }}
