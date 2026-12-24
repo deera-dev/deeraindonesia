@@ -20,17 +20,17 @@ export default function LoginScreen() {
   }
 
   return (
-    <main className="min-h-screen bg-skin-page flex items-center justify-center px-6">
+    <main className="min-h-screen bg-aurum-bg flex items-center justify-center px-6">
       <div className="w-full max-w-sm">
         <div className="mb-10 text-center">
-          <p className="text-base tracking-[0.3em] text-skin-text2 uppercase mb-3">Point of Sale</p>
-          <h1 className="text-7xl text-skin-accent-text leading-none font-headline">DEERA</h1>
-          <div className="w-14 h-0.5 mx-auto mt-5 bg-skin-accent/40" />
+          <p className="text-base tracking-[0.3em] text-aurum-text uppercase mb-3">Point of Sale</p>
+          <h1 className="text-7xl text-aurum-accent leading-none font-display">DEERA</h1>
+          <div className="w-14 h-0.5 mx-auto mt-5 bg-aurum-accent/40" />
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
-            <label className="text-base text-skin-text2 tracking-[0.15em] uppercase font-medium">
+            <label className="text-base text-aurum-text tracking-[0.15em] uppercase font-medium">
               Username
             </label>
             <input
@@ -40,12 +40,12 @@ export default function LoginScreen() {
               autoComplete="username"
               autoCapitalize="none"
               required
-              className="bg-skin-card border-2 border-skin-bdr text-skin-text px-5 py-5 text-xl focus:outline-none focus:border-skin-accent transition"
+              className="bg-aurum-surface border-2 border-aurum-border text-aurum-text px-5 py-5 text-xl focus:outline-none focus:border-aurum-accent transition"
             />
           </div>
 
           <div className="flex flex-col gap-2">
-            <label className="text-base text-skin-text2 tracking-[0.15em] uppercase font-medium">
+            <label className="text-base text-aurum-text tracking-[0.15em] uppercase font-medium">
               Password
             </label>
             <PasswordInput
@@ -53,20 +53,20 @@ export default function LoginScreen() {
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
               required
-              className="bg-skin-card border-2 border-skin-bdr text-skin-text px-5 py-5 text-xl focus:outline-none focus:border-skin-accent transition"
+              className="bg-aurum-surface border-2 border-aurum-border text-aurum-text px-5 py-5 text-xl focus:outline-none focus:border-aurum-accent transition"
             />
           </div>
 
           {error && (
-            <div className="bg-red-50 border border-red-200 px-4 py-3">
-              <p className="text-base text-red-700">{error}</p>
+            <div className="bg-aurum-danger-soft border border-aurum-danger/40 px-4 py-3">
+              <p className="text-base text-aurum-danger">{error}</p>
             </div>
           )}
 
           <button
             type="submit"
             disabled={loading}
-            className="mt-2 bg-skin-accent text-skin-on-accent py-5 text-xl tracking-[0.2em] uppercase hover:bg-skin-accent-hover transition disabled:opacity-50 font-medium"
+            className="mt-2 bg-aurum-accent text-aurum-on-accent py-5 text-xl tracking-[0.2em] uppercase hover:bg-aurum-accent-hover transition disabled:opacity-50 font-medium"
           >
             {loading ? "Masuk..." : "Masuk"}
           </button>

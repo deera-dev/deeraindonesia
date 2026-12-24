@@ -23,8 +23,8 @@ export default function KeepLocationModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onCancel} />
-      <div className="relative bg-skin-card w-full max-w-sm mx-auto border-t-2 md:border-2 border-skin-bdr shadow-2xl overflow-hidden">
-        <div className="bg-skin-header px-4 py-3 flex items-center justify-between">
+      <div className="relative bg-aurum-surface w-full max-w-sm mx-auto border-t-2 md:border-2 border-aurum-border shadow-2xl overflow-hidden">
+        <div className="bg-aurum-accent px-4 py-3 flex items-center justify-between">
           <span className="text-sm tracking-[0.1em] uppercase text-white font-medium">
             Keep untuk Pasar Mana?
           </span>
@@ -33,7 +33,7 @@ export default function KeepLocationModal({
           </button>
         </div>
         <div className="p-5">
-          <p className="text-xs text-skin-text3 leading-relaxed mb-4">
+          <p className="text-xs text-aurum-text-muted leading-relaxed mb-4">
             Pastikan lokasinya benar — stok baru berkurang di lokasi ini nanti pas keep dibayar.
           </p>
           <div className="space-y-2">
@@ -44,8 +44,8 @@ export default function KeepLocationModal({
                 onClick={() => onConfirm(loc)}
                 className={`w-full py-3 text-sm tracking-[0.08em] uppercase font-semibold border-2 transition ${
                   loc === currentLocation
-                    ? "border-skin-accent bg-skin-gold text-skin-accent-text"
-                    : "border-skin-bdr text-skin-text2 hover:border-skin-accent hover:text-skin-accent-text"
+                    ? "border-aurum-accent bg-aurum-accent-soft text-aurum-accent"
+                    : "border-aurum-border text-aurum-text hover:border-aurum-accent hover:text-aurum-accent"
                 }`}
               >
                 {getMarketLabel(loc)}
@@ -56,7 +56,7 @@ export default function KeepLocationModal({
           <button
             type="button"
             onClick={onCancel}
-            className="w-full mt-3 py-2.5 text-xs tracking-[0.08em] uppercase text-skin-text3 hover:text-skin-text transition"
+            className="w-full mt-3 py-2.5 text-xs tracking-[0.08em] uppercase text-aurum-text-muted hover:text-aurum-text transition"
           >
             Batal
           </button>
