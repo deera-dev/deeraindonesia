@@ -57,6 +57,12 @@ ke `features/laporan/api.ts` + `queries.ts` (satu query bersama), tanpa
 mengubah tampilan. Ditunda sampai `master` di-sync ke `refactor`, karena
 `LaporanPage`/`SaleCard`/`TabTransaksi` ikut berubah di `master`.
 
+✅ **Selesai (24 Des)**: semua `.from()` di tiga komponen itu pindah ke
+`features/laporan/api.ts` (`fetchBepSources`, `upsertBiayaPasar`,
+`fetchPasarHistorySales`), diekspos lewat `hooks.ts`. Query dan urutannya
+sama persis. Belum dibungkus TanStack Query (masih `useEffect` seperti
+sebelumnya) supaya perilaku tidak berubah; itu bisa jadi langkah terpisah.
+
 ### 2.3 🟡 Tanggal pakai UTC di dua tempat
 
 `toISOString()` dipakai untuk tanggal lokal (dilarang CLAUDE.md §13):
@@ -68,6 +74,8 @@ mengubah tampilan. Ditunda sampai `master` di-sync ke `refactor`, karena
   disimpan ke `sales` sudah benar (`localDateStr`).
 
 - `features/laporan/components/FilterBar`: batas tanggal maksimum (`max`) di pilihan tanggal memakai tanggal UTC, jadi sebelum 07.00 WIB tanggal hari ini belum bisa dipilih.
+- `features/laporan/components/LaporanPasar`: laporan pasar "Hari Ini" memfilter tanggal UTC, jadi sebelum 07.00 WIB yang tampil transaksi kemarin.
+- `features/laporan/pages/LaporanPage`: tanggal awal pilihan "Tanggal" dan "Rentang" juga tanggal UTC.
 
 Perbaikannya kecil tapi mengubah perilaku, jadi dicatat dulu.
 
@@ -113,7 +121,7 @@ ada, setelah M7 selesai dites Denny.
 |---|---|---|
 | 1 | Audit ini + fix Tailwind + bootstrap TypeScript (`tsconfig`, `typecheck`) + data layer `riwayat`, `foto-cantik`, `keep` ke TS + Zod | 🟡 PR ini |
 | 2 | Komponen `riwayat`, `keep`, `kasir` + komponen/hook bersama POS ke TS | 🟡 #204 merge, #207 dan berikutnya |
-| 3 | Setelah sync master: `laporan` (2.2), `pelanggan`, `surat-jalan`, struk | 🟡 `pelanggan`, `surat-jalan`, `returUtils` selesai |
+| 3 | Setelah sync master: `laporan` (2.2), `pelanggan`, `surat-jalan`, struk | 🟡 `pelanggan`, `surat-jalan`, `returUtils`, `laporan` selesai; struk belum |
 | 4 | RPC transaksi atomik (2.1) | ✅ Di `master` (#206), menunggu sync |
 | 5 | Inti offline ke TS tanpa ubah logika | 🔲 |
 | 6 | `react-router-dom` → TanStack Router | 🔲 |

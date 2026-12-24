@@ -1,8 +1,10 @@
 import BackToTop from "@deera/shared/components/BackToTop";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useMemo, useRef, useState } from "react";
+import type { LocalSale } from "../../../lib/db";
 import Struk from "../../../shared/components/Struk";
 import { buildReturView } from "../../../shared/lib/returUtils";
+import type { SaleItem } from "../../../shared/types";
 import { FotoCantikModal } from "../../foto-cantik";
 import { PelangganRiwayatModal } from "../../pelanggan";
 import { useCreateRetur, useDeleteSale, useSalesReport, useUpdateSale } from "../../penjualan";
@@ -22,8 +24,10 @@ import SubTabDropdown from "../components/SubTabDropdown";
 import TabTransaksi from "../components/TabTransaksi";
 import { useLaporanSubTab } from "../hooks";
 
-export default function Laporan({ location }) {
-  const today = new Date().toISOString().split("T")[0];
+type RiwayatBuyer = { id?: string | null; nama?: string | null; no_hp?: string | null };
+
+export default function Laporan(_props: { location?: string }) {
+  const today = new Date().toISOString().slice(0, 10);
 
   const [filter, setFilter] = useState("today");
   const [customDate, setCustomDate] = useState(today);
@@ -37,7 +41,12 @@ export default function Laporan({ location }) {
     return filter;
   })();
 
-  const { sales, returs, loading, reload } = useSalesReport(activeFilter);
+  const { sales, returs, loading, reload } = useSalesReport(activeFilter) as {
+    sales: LocalSale[];
+    returs: LocalSale[];
+    loading: boolean;
+    reload: () => void;
+  };
   const returView = useMemo(() => buildReturView(sales, returs), [sales, returs]);
   const viewOf = returView.viewOf;
 
@@ -45,22 +54,22 @@ export default function Laporan({ location }) {
   const deleteSale = useDeleteSale();
   const updateSale = useUpdateSale();
 
-  const [strukSale, setStrukSale] = useState(null);
-  const [fotoSale, setFotoSale] = useState(null);
-  const [suratJalanSale, setSuratJalanSale] = useState(null);
-  const [detailSale, setDetailSale] = useState(null);
-  const [returSale, setReturSale] = useState(null);
-  const [deleteSaleObj, setDeleteSaleObj] = useState(null);
-  const [editSale, setEditSale] = useState(null);
+  const [strukSale, setStrukSale] = useState<LocalSale | null>(null);
+  const [fotoSale, setFotoSale] = useState<LocalSale | null>(null);
+  const [suratJalanSale, setSuratJalanSale] = useState<LocalSale | null>(null);
+  const [detailSale, setDetailSale] = useState<LocalSale | null>(null);
+  const [returSale, setReturSale] = useState<LocalSale | null>(null);
+  const [deleteSaleObj, setDeleteSaleObj] = useState<LocalSale | null>(null);
+  const [editSale, setEditSale] = useState<LocalSale | null>(null);
   const [returSaving, setReturSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [riwayatBuyer, setRiwayatBuyer] = useState(null);
+  const [riwayatBuyer, setRiwayatBuyer] = useState<RiwayatBuyer | null>(null);
 
-  function showMsg(text) {
+  function showMsg(text: string) {
     toast.success(text);
   }
 
-  function handleBuyerClick(sale) {
+  function handleBuyerClick(sale: LocalSale) {
     if (!sale.buyer_name) return;
     setRiwayatBuyer(
       sale.pelanggan_id
@@ -69,7 +78,7 @@ export default function Laporan({ location }) {
     );
   }
 
-  async function handleReturConfirm(items, total) {
+  async function handleReturConfirm(items: SaleItem[], total: number) {
     setReturSaving(true);
     try {
       await createRetur({ originalSale: returSale, items, total });
@@ -77,7 +86,7 @@ export default function Laporan({ location }) {
       showMsg("Retur berhasil — stok dikembalikan.");
       reload();
     } catch (err) {
-      toast.error("Gagal retur: " + err.message);
+      toast.error("Gagal retur: " + (err as Error).message);
     }
     setReturSaving(false);
   }
@@ -90,23 +99,23 @@ export default function Laporan({ location }) {
       showMsg("Transaksi dihapus.");
       reload();
     } catch (err) {
-      toast.error("Gagal hapus: " + err.message);
+      toast.error("Gagal hapus: " + (err as Error).message);
     }
     setDeleting(false);
   }
 
-  async function handleEditSave(updatedSale) {
+  async function handleEditSave(updatedSale: LocalSale) {
     try {
       await updateSale(updatedSale);
       setEditSale(null);
       showMsg("Transaksi berhasil diperbarui.");
       reload();
     } catch (err) {
-      toast.error("Gagal update: " + err.message);
+      toast.error("Gagal update: " + (err as Error).message);
     }
   }
 
-  const scrollRef = useRef(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden bg-skin-page">

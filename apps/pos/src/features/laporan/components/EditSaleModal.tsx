@@ -3,52 +3,92 @@ import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATIONS } from "@deera/shared/lib/marketDay";
 import { useMemo, useState } from "react";
 import { useProducts } from "../../../hooks/useProducts";
+import type { LocalPelanggan, LocalSale } from "../../../lib/db";
 import { getStokAllLocations, getStokWarna } from "../../../shared/lib/salesUtils";
+import type {
+  PosLocation,
+  PosProduct,
+  ProductVariant,
+  StokBreakdown,
+  WarnaQty,
+} from "../../../shared/types";
 import BuyerInput from "../../kasir/components/BuyerInput";
 import EditAddItemWarnaPicker from "./EditAddItemWarnaPicker";
 import LocationQtyRow from "./LocationQtyRow";
 
-function effectiveQty(item) {
+interface EditItem {
+  kode: string;
+  nama?: string;
+  size: string;
+  harga: number;
+  qty?: number | null;
+  hpp?: number;
+  warna?: WarnaQty[] | null;
+  breakdown?: StokBreakdown[];
+  [key: string]: unknown;
+}
+
+type PendingRemove =
+  | { kind: "item"; idx: number; label: string }
+  | { kind: "warna"; itemIdx: number; warnaName: string; label: string };
+
+function effectiveQty(item: EditItem) {
   return Array.isArray(item.warna)
     ? item.warna.reduce((s, w) => s + (w.qty ?? 0), 0)
     : (item.qty ?? 0);
 }
 
-function breakdownOf(breakdown, qty, saleLocation) {
+function breakdownOf(
+  breakdown: StokBreakdown[] | undefined,
+  qty: number | null | undefined,
+  saleLocation: PosLocation,
+): StokBreakdown[] {
   return Array.isArray(breakdown) && breakdown.length > 0
     ? breakdown
     : [{ location: saleLocation, qty: qty ?? 0 }];
 }
 
-function setBreakdownLocQty(breakdown, loc, newQty) {
-  const map = {};
+function setBreakdownLocQty(breakdown: StokBreakdown[], loc: string, newQty: number) {
+  const map: Record<string, number> = {};
   for (const b of breakdown) map[b.location] = b.qty;
   if (newQty > 0) map[loc] = newQty;
   else delete map[loc];
   return Object.entries(map).map(([location, qty]) => ({ location, qty }));
 }
 
-export default function EditSaleModal({ sale, onClose, onSave }) {
+export default function EditSaleModal({
+  sale,
+  onClose,
+  onSave,
+}: {
+  sale: LocalSale;
+  onClose: () => void;
+  onSave: (sale: LocalSale) => void | Promise<void>;
+}) {
   useBackButtonClose(true, onClose);
-  const [items, setItems] = useState(() => (sale.items ?? []).map((i) => ({ ...i })));
-  const [buyerName, setBuyerName] = useState(sale.buyer_name ?? "");
-  const [buyerHp, setBuyerHp] = useState(sale.buyer_hp ?? "");
-  const [pelangganId, setPelangganId] = useState(sale.pelanggan_id ?? null);
+  const [items, setItems] = useState<EditItem[]>(() =>
+    ((sale.items ?? []) as EditItem[]).map((i) => ({ ...i })),
+  );
+  const [buyerName, setBuyerName] = useState<string>((sale.buyer_name as string | null) ?? "");
+  const [buyerHp, setBuyerHp] = useState<string>((sale.buyer_hp as string | null) ?? "");
+  const [pelangganId, setPelangganId] = useState<string | null>(
+    (sale.pelanggan_id as string | null) ?? null,
+  );
   const [discount, setDiscount] = useState(String(sale.discount ?? 0));
-  const [editingHarga, setEditingHarga] = useState(null);
+  const [editingHarga, setEditingHarga] = useState<number | null>(null);
   const [hargaInput, setHargaInput] = useState("");
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState("");
   const [showAddProduct, setShowAddProduct] = useState(false);
   const [addSearch, setAddSearch] = useState("");
-  const [addKode, setAddKode] = useState(null);
-  const [addSize, setAddSize] = useState(null);
+  const [addKode, setAddKode] = useState<string | null>(null);
+  const [addSize, setAddSize] = useState<string | null>(null);
   const [addQty, setAddQty] = useState(1);
   const [addHarga, setAddHarga] = useState("");
-  const [addWarnaQty, setAddWarnaQty] = useState({});
-  const saleLocation = sale.location ?? "gudang";
+  const [addWarnaQty, setAddWarnaQty] = useState<Record<string, number>>({});
+  const saleLocation: PosLocation = (sale.location as PosLocation | null) ?? "gudang";
 
-  const { products: allProducts } = useProducts();
+  const { products: allProducts } = useProducts() as { products: PosProduct[] };
   const filteredProducts = useMemo(() => {
     const q = addSearch.trim().toLowerCase();
     if (!q) return allProducts.slice(0, 30);
@@ -57,7 +97,7 @@ export default function EditSaleModal({ sale, onClose, onSave }) {
       .slice(0, 20);
   }, [allProducts, addSearch]);
 
-  function selectAddKode(kode) {
+  function selectAddKode(kode: string) {
     setAddKode(kode);
     setAddSize(null);
     setAddQty(1);
@@ -65,15 +105,15 @@ export default function EditSaleModal({ sale, onClose, onSave }) {
     setAddWarnaQty({});
   }
 
-  function selectAddSize(p, v) {
+  function selectAddSize(_p: PosProduct, v: ProductVariant) {
     setAddSize(v.size);
     setAddHarga(String(v.harga ?? ""));
     setAddQty(1);
     setAddWarnaQty({});
   }
 
-  function findOriginalBreakdown(kode, size, warnaName) {
-    const orig = (sale.items ?? []).find((i) => {
+  function findOriginalBreakdown(kode: string, size: string, warnaName: string) {
+    const orig = ((sale.items ?? []) as EditItem[]).find((i) => {
       if (i.kode !== kode || i.size !== size) return false;
       return warnaName === "_" ? !Array.isArray(i.warna) : Array.isArray(i.warna);
     });
@@ -83,16 +123,16 @@ export default function EditSaleModal({ sale, onClose, onSave }) {
     return w ? breakdownOf(w.breakdown, w.qty, saleLocation) : [];
   }
 
-  function maxByLocFor(kode, size, warnaName) {
+  function maxByLocFor(kode: string, size: string, warnaName: string) {
     const p = allProducts.find((x) => x.kode === kode);
     if (!p) {
-      const max = {};
+      const max: Record<string, number> = {};
       for (const loc of LOCATIONS) max[loc] = Infinity;
       return max;
     }
     const stokByLoc = getStokAllLocations(p, size, warnaName);
     const originalBreakdown = findOriginalBreakdown(kode, size, warnaName);
-    const max = {};
+    const max: Record<string, number> = {};
     for (const loc of LOCATIONS) {
       const already = originalBreakdown.find((b) => b.location === loc)?.qty ?? 0;
       max[loc] = already + (stokByLoc[loc] ?? 0);
@@ -100,7 +140,7 @@ export default function EditSaleModal({ sale, onClose, onSave }) {
     return max;
   }
 
-  function updateSimpleLocQty(idx, loc, newLocQty) {
+  function updateSimpleLocQty(idx: number, loc: string, newLocQty: number) {
     const item = items[idx];
     if (!item || item.warna) return;
     const breakdown = breakdownOf(item.breakdown, item.qty, saleLocation);
@@ -115,7 +155,7 @@ export default function EditSaleModal({ sale, onClose, onSave }) {
     );
   }
 
-  function updateWarnaLocQty(itemIdx, warnaName, loc, newLocQty) {
+  function updateWarnaLocQty(itemIdx: number, warnaName: string, loc: string, newLocQty: number) {
     const item = items[itemIdx];
     if (!item || !item.warna) return;
     const w = item.warna.find((x) => x.nama === warnaName);
@@ -132,7 +172,7 @@ export default function EditSaleModal({ sale, onClose, onSave }) {
         i === itemIdx
           ? {
               ...it,
-              warna: it.warna.map((x) =>
+              warna: (it.warna as WarnaQty[]).map((x) =>
                 x.nama === warnaName ? { ...x, qty: totalQty, breakdown: nextBreakdown } : x,
               ),
             }
@@ -141,7 +181,7 @@ export default function EditSaleModal({ sale, onClose, onSave }) {
     );
   }
 
-  function setAddWarnaQtyFor(warnaName, qty) {
+  function setAddWarnaQtyFor(warnaName: string, qty: number) {
     setAddWarnaQty((prev) => {
       if (qty <= 0) {
         const next = { ...prev };
@@ -152,11 +192,11 @@ export default function EditSaleModal({ sale, onClose, onSave }) {
     });
   }
 
-  function selectAllAddWarna(p) {
+  function selectAllAddWarna(p: PosProduct) {
     setAddWarnaQty((prev) => {
       const next = { ...prev };
-      for (const w of p.warna) {
-        const stok = getStokWarna(p, addSize, w, saleLocation);
+      for (const w of p.warna as string[]) {
+        const stok = getStokWarna(p, addSize as string, w, saleLocation);
         if (stok <= 0) continue;
         next[w] = Math.min(stok, (prev[w] ?? 0) + 1);
       }
@@ -192,20 +232,17 @@ export default function EditSaleModal({ sale, onClose, onSave }) {
           (i) => i.kode === p.kode && i.size === addSize && Array.isArray(i.warna),
         );
         if (idx >= 0) {
-          const existing = prev[idx];
-          const nextWarna = [...existing.warna];
+          const existing = prev[idx]!;
+          const nextWarna = [...(existing.warna as WarnaQty[])];
           for (const [nama, qty] of chosen) {
             const wIdx = nextWarna.findIndex((w) => w.nama === nama);
             if (wIdx >= 0) {
-              const prevBreakdown = breakdownOf(
-                nextWarna[wIdx].breakdown,
-                nextWarna[wIdx].qty,
-                saleLocation,
-              );
+              const prevWarna = nextWarna[wIdx]!;
+              const prevBreakdown = breakdownOf(prevWarna.breakdown, prevWarna.qty, saleLocation);
               const prevSaleQty = prevBreakdown.find((b) => b.location === saleLocation)?.qty ?? 0;
               nextWarna[wIdx] = {
-                ...nextWarna[wIdx],
-                qty: nextWarna[wIdx].qty + qty,
+                ...prevWarna,
+                qty: prevWarna.qty + qty,
                 breakdown: setBreakdownLocQty(prevBreakdown, saleLocation, prevSaleQty + qty),
               };
             } else {
@@ -236,14 +273,14 @@ export default function EditSaleModal({ sale, onClose, onSave }) {
           (i) => i.kode === p.kode && i.size === addSize && !Array.isArray(i.warna),
         );
         if (idx >= 0) {
-          const existing = prev[idx];
+          const existing = prev[idx]!;
           const prevBreakdown = breakdownOf(existing.breakdown, existing.qty, saleLocation);
           const prevSaleQty = prevBreakdown.find((b) => b.location === saleLocation)?.qty ?? 0;
           return prev.map((i, ii) =>
             ii === idx
               ? {
                   ...i,
-                  qty: existing.qty + addQty,
+                  qty: (existing.qty as number) + addQty,
                   breakdown: setBreakdownLocQty(prevBreakdown, saleLocation, prevSaleQty + addQty),
                 }
               : i,
@@ -271,17 +308,17 @@ export default function EditSaleModal({ sale, onClose, onSave }) {
   const subtotal = items.reduce((s, item) => s + effectiveQty(item) * item.harga, 0);
   const total = Math.max(0, subtotal - discountNum);
 
-  const [pendingRemove, setPendingRemove] = useState(null);
+  const [pendingRemove, setPendingRemove] = useState<PendingRemove | null>(null);
 
   useBackButtonClose(!!pendingRemove, () => setPendingRemove(null));
 
-  function requestRemoveItem(idx) {
+  function requestRemoveItem(idx: number) {
     const item = items[idx];
     if (!item) return;
     setPendingRemove({ kind: "item", idx, label: `${item.kode} — ${item.size}` });
   }
 
-  function requestRemoveWarna(itemIdx, warnaName) {
+  function requestRemoveWarna(itemIdx: number, warnaName: string) {
     const item = items[itemIdx];
     if (!item) return;
     setPendingRemove({
@@ -296,7 +333,7 @@ export default function EditSaleModal({ sale, onClose, onSave }) {
     setPendingRemove(null);
   }
 
-  function removeItemAt(prev, idx) {
+  function removeItemAt(prev: EditItem[], idx: number) {
     if (prev.length === 1) {
       alert("Minimal 1 produk harus ada dalam transaksi.");
       return prev;
@@ -304,36 +341,37 @@ export default function EditSaleModal({ sale, onClose, onSave }) {
     return prev.filter((_, i) => i !== idx);
   }
 
-  function applyWarnaChange(prev, itemIdx, newWarna) {
+  function applyWarnaChange(prev: EditItem[], itemIdx: number, newWarna: WarnaQty[]) {
     if (newWarna.length === 0) return removeItemAt(prev, itemIdx);
     return prev.map((it, i) => (i === itemIdx ? { ...it, warna: newWarna } : it));
   }
 
   function confirmPendingRemove() {
     if (!pendingRemove) return;
-    if (pendingRemove.kind === "item") {
-      setItems((prev) => removeItemAt(prev, pendingRemove.idx));
+    const pr = pendingRemove;
+    if (pr.kind === "item") {
+      setItems((prev) => removeItemAt(prev, pr.idx));
     } else {
       setItems((prev) => {
-        const item = prev[pendingRemove.itemIdx];
+        const item = prev[pr.itemIdx];
         if (!item || !item.warna) return prev;
-        const newWarna = item.warna.filter((w) => w.nama !== pendingRemove.warnaName);
-        return applyWarnaChange(prev, pendingRemove.itemIdx, newWarna);
+        const newWarna = item.warna.filter((w) => w.nama !== pr.warnaName);
+        return applyWarnaChange(prev, pr.itemIdx, newWarna);
       });
     }
     setPendingRemove(null);
   }
 
-  function removeWarnaLine(itemIdx, warnaName) {
+  function removeWarnaLine(itemIdx: number, warnaName: string) {
     requestRemoveWarna(itemIdx, warnaName);
   }
 
-  function startEditHarga(idx) {
+  function startEditHarga(idx: number) {
     setEditingHarga(idx);
-    setHargaInput(String(items[idx].harga));
+    setHargaInput(String(items[idx]!.harga));
   }
 
-  function saveHarga(idx) {
+  function saveHarga(idx: number) {
     const val = parseInt(hargaInput.replace(/\D/g, ""), 10);
     if (!isNaN(val) && val > 0) {
       setItems((prev) => prev.map((item, i) => (i === idx ? { ...item, harga: val } : item)));
@@ -341,7 +379,7 @@ export default function EditSaleModal({ sale, onClose, onSave }) {
     setEditingHarga(null);
   }
 
-  function handleBuyerSelect(p) {
+  function handleBuyerSelect(p: LocalPelanggan) {
     setBuyerName(p.nama);
     setBuyerHp(p.no_hp ?? "");
     setPelangganId(p.id);
@@ -409,7 +447,7 @@ export default function EditSaleModal({ sale, onClose, onSave }) {
 
                     {isWarna ? (
                       <div className="mt-2 space-y-2.5">
-                        {item.warna.map((w) => {
+                        {(item.warna as WarnaQty[]).map((w) => {
                           const breakdown = breakdownOf(w.breakdown, w.qty, saleLocation);
                           const maxByLoc = maxByLocFor(item.kode, item.size, w.nama);
                           return (
@@ -614,7 +652,7 @@ export default function EditSaleModal({ sale, onClose, onSave }) {
                             {isWarnaProduct && (
                               <EditAddItemWarnaPicker
                                 product={p}
-                                size={addSize}
+                                size={addSize as string}
                                 location={saleLocation}
                                 selected={addWarnaQty}
                                 onSetQty={setAddWarnaQtyFor}

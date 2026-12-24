@@ -11,28 +11,53 @@ import {
 } from "@deera/shared/lib/bepUtils";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { getMarketLocation } from "@deera/shared/lib/marketDay";
-import { supabase } from "@deera/shared/lib/supabase";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import type { LocalSale } from "../../../lib/db";
 import { effectiveQty, itemProfit } from "../../../shared/lib/salesUtils";
+import { fetchBepSources } from "../hooks";
+import type { LaporanSubTab } from "../subTabs";
+
+type BiayaMap = Parameters<typeof computeSaldoHarian>[0]["biayaMap"];
+
+type BepSummary =
+  | { loading: boolean; ada: false }
+  | {
+      loading: false;
+      ada: true;
+      saldoAkhir: number;
+      totalUtangBahan: number;
+      saldoBersih: number;
+      marginPerPcs: number;
+      todayEntry: ReturnType<typeof computeSaldoHarian>["ledger"][number] | undefined;
+      isMarketDayToday: boolean;
+      todayLocLabel: string | undefined;
+      targetMingguIni: ReturnType<typeof computeTargetProduksi>;
+      targetMingguDepan: ReturnType<typeof computeTargetProduksi>;
+      proyeksiUtang: ReturnType<typeof computeProyeksiUtangVsSaldo>;
+    };
 
 const MARKET_LOCS = ["cideng", "tegalgubug"];
-const LOC_LABEL = { cideng: "Cideng", tegalgubug: "Tegalgubug" };
+const LOC_LABEL: Record<string, string | undefined> = {
+  cideng: "Cideng",
+  tegalgubug: "Tegalgubug",
+};
+type DefaultBiaya = Record<string, BiayaMap[string]>;
 
-function fmtRp(n) {
+function fmtRp(n: number | null | undefined) {
   const v = Math.round(n ?? 0);
   return (v < 0 ? "-Rp " : "Rp ") + Math.abs(v).toLocaleString("id-ID");
 }
 
-function fmtPcs(n) {
+function fmtPcs(n: number | null | undefined) {
   return (Math.round((n ?? 0) * 10) / 10).toLocaleString("id-ID");
 }
 
-function fmtBulanTahun(bulanStr) {
+function fmtBulanTahun(bulanStr: string | null | undefined) {
   const d = new Date(bulanStr + "-01T00:00:00");
   return d.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
 }
 
-function Stat({ label, value, accent }) {
+function Stat({ label, value, accent }: { label: ReactNode; value: ReactNode; accent?: string }) {
   return (
     <div>
       <p className="text-[10px] text-skin-text4 uppercase tracking-[0.12em]">{label}</p>
@@ -43,7 +68,13 @@ function Stat({ label, value, accent }) {
   );
 }
 
-export default function LaporanRingkasan({ sales, onNavigate }) {
+export default function LaporanRingkasan({
+  sales,
+  onNavigate,
+}: {
+  sales: LocalSale[];
+  onNavigate: (subTab: LaporanSubTab) => void;
+}) {
   const realSales = sales.filter((s) => s.type !== "retur");
 
   const omset = realSales.reduce((s, t) => s + (t.total ?? 0), 0);
@@ -57,7 +88,7 @@ export default function LaporanRingkasan({ sales, onNavigate }) {
   );
   const marginPct = omset > 0 ? Math.round((untung / omset) * 100) : 0;
 
-  const keluarMap = {};
+  const keluarMap: Record<string, number> = {};
   for (const t of realSales) {
     for (const item of t.items ?? []) {
       const key = `${item.kode}|${item.size}`;
@@ -71,53 +102,38 @@ export default function LaporanRingkasan({ sales, onNavigate }) {
     })
     .sort((a, b) => b.qty - a.qty)[0];
 
-  const buyerMap = {};
+  const buyerMap: Record<string, { nama: string; total: number }> = {};
   for (const t of realSales) {
     if (!t.buyer_name) continue;
     const key = t.buyer_name.trim().toLowerCase();
     if (!buyerMap[key]) buyerMap[key] = { nama: t.buyer_name, total: 0 };
-    buyerMap[key].total += t.total ?? 0;
+    (buyerMap[key] as { nama: string; total: number }).total += t.total ?? 0;
   }
   const buyerList = Object.values(buyerMap).sort((a, b) => b.total - a.total);
   const topBuyer = buyerList[0];
 
-  const [bep, setBep] = useState({ loading: true, ada: false });
+  const [bep, setBep] = useState<BepSummary>({ loading: true, ada: false });
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const [biayaRes, salesRes, hppRes, utangPembelianRes, utangPinjamRes] = await Promise.all([
-          supabase.from("lokasi_pasar_biaya").select("*"),
-          supabase
-            .from("sales")
-            .select("date, location, type, items")
-            .order("date", { ascending: true }),
-          supabase.from("hpp_template").select("total_hpp"),
-          supabase
-            .from("bahan_pembelian")
-            .select("total_harga, jatuh_tempo")
-            .eq("status_bayar", "belum"),
-          supabase
-            .from("bahan_pinjam")
-            .select("total_harga, jatuh_tempo")
-            .eq("status_bayar", "belum")
-            .eq("arah_pinjam", "masuk"),
-        ]);
+        const [biayaRes, salesRes, hppRes, utangPembelianRes, utangPinjamRes] =
+          await fetchBepSources();
         if (cancelled) return;
         if (utangPembelianRes.error)
           console.error("[LaporanRingkasan] bahan_pembelian:", utangPembelianRes.error);
         if (utangPinjamRes.error)
           console.error("[LaporanRingkasan] bahan_pinjam:", utangPinjamRes.error);
 
-        const biayaMap = {};
+        const biayaMap: BiayaMap = {};
         for (const r of biayaRes.data ?? []) biayaMap[r.lokasi] = r;
-        const effMap = {};
+        const effMap: BiayaMap = {};
         for (const loc of MARKET_LOCS) {
           const row = biayaMap[loc];
           const sudahDiatur =
             row && ((row.transport_per_trip ?? 0) > 0 || (row.sewa_lapak_per_tahun ?? 0) > 0);
-          effMap[loc] = sudahDiatur ? row : DEFAULT_BIAYA_PASAR[loc];
+          effMap[loc] = sudahDiatur ? row : (DEFAULT_BIAYA_PASAR as DefaultBiaya)[loc];
         }
 
         const rows = salesRes.data ?? [];
@@ -135,15 +151,18 @@ export default function LaporanRingkasan({ sales, onNavigate }) {
           startDate,
         });
 
-        const validTemplates = (hppRes.data ?? []).filter((t) => (t.total_hpp ?? 0) > 0);
+        const validTemplates = (hppRes.data ?? []).filter(
+          (t: { total_hpp: number | null }) => (t.total_hpp ?? 0) > 0,
+        );
         const hppRataRata =
           validTemplates.length > 0
-            ? validTemplates.reduce((s, t) => s + t.total_hpp, 0) / validTemplates.length
+            ? validTemplates.reduce((s: number, t: { total_hpp: number }) => s + t.total_hpp, 0) /
+              validTemplates.length
             : 0;
 
         const utangRows = [...(utangPembelianRes.data ?? []), ...(utangPinjamRes.data ?? [])];
         const totalUtangBahan = utangRows.reduce(
-          (s, u) => s + (u.total_harga > 0 ? u.total_harga : 0),
+          (s: number, u: { total_harga: number }) => s + (u.total_harga > 0 ? u.total_harga : 0),
           0,
         );
 

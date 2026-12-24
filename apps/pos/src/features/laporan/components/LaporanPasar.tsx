@@ -1,12 +1,25 @@
 import { formatHarga } from "@deera/shared/lib/constants";
 import { getTodayInfo } from "@deera/shared/lib/marketDay";
-import { supabase } from "@deera/shared/lib/supabase";
 import { THEME } from "@deera/shared/lib/themeColors";
 import { toPng } from "html-to-image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import type { LocalSale } from "../../../lib/db";
 import { effectiveQty, itemProfit } from "../../../shared/lib/salesUtils";
+import { fetchPasarHistorySales } from "../hooks";
 
-function calcRingkasan(rows, loc) {
+interface ProdSummary {
+  kode: string;
+  qty: number;
+  omset: number;
+}
+
+interface HistoryGroup {
+  date: string;
+  location: string;
+  rows: LocalSale[];
+}
+
+function calcRingkasan(rows: LocalSale[], loc: string) {
   const lokasiFilt = rows.filter((s) => s.location === loc && s.type !== "retur");
   const returFilt = rows.filter((s) => s.location === loc && s.type === "retur");
   const omset = lokasiFilt.reduce((s, t) => s + (t.total ?? 0), 0);
@@ -16,13 +29,14 @@ function calcRingkasan(rows, loc) {
   );
   const totalRetur = returFilt.reduce((s, t) => s + (t.total ?? 0), 0);
   const marginPct = omset > 0 ? Math.round((keuntungan / omset) * 100) : 0;
-  const prodMap = {};
+  const prodMap: Record<string, ProdSummary> = {};
   for (const sale of lokasiFilt) {
     for (const item of sale.items ?? []) {
       const qty = effectiveQty(item);
       if (!prodMap[item.kode]) prodMap[item.kode] = { kode: item.kode, qty: 0, omset: 0 };
-      prodMap[item.kode].qty += qty;
-      prodMap[item.kode].omset += qty * item.harga;
+      const prod = prodMap[item.kode] as ProdSummary;
+      prod.qty += qty;
+      prod.omset += qty * (item.harga as number);
     }
   }
   const topProds = Object.values(prodMap)
@@ -31,7 +45,17 @@ function calcRingkasan(rows, loc) {
   return { lokasiFilt, returFilt, omset, keuntungan, totalRetur, marginPct, topProds };
 }
 
-function StatCard({ label, value, sub, color }) {
+function StatCard({
+  label,
+  value,
+  sub,
+  color,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  sub?: ReactNode;
+  color?: string;
+}) {
   const accent =
     color === "gold"
       ? "text-skin-accent-text"
@@ -49,38 +73,32 @@ function StatCard({ label, value, sub, color }) {
   );
 }
 
-export default function LaporanPasar({ sales }) {
-  const reportRef = useRef(null);
+export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
+  const reportRef = useRef<HTMLDivElement>(null);
   const [downloading, setDownloading] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const [mode, setMode] = useState("hari-ini");
-  const [history, setHistory] = useState([]);
+  const [mode, setMode] = useState<"hari-ini" | "history">("hari-ini");
+  const [history, setHistory] = useState<HistoryGroup[]>([]);
   const [histLoading, setHistLoading] = useState(false);
-  const [expanded, setExpanded] = useState(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
 
   const { loc, label: locLabel, day } = getTodayInfo();
   const isMarketDay = loc !== "gudang";
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = new Date().toISOString().slice(0, 10);
   const todaySales = sales.filter((s) => (s.date ?? s.created_at?.split("T")[0]) === today);
 
   const loadHistory = useCallback(async () => {
     setHistLoading(true);
     try {
-      const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
-      const { data } = await supabase
-        .from("sales")
-        .select("id, date, created_at, type, location, total, items, discount")
-        .in("location", ["cideng", "tegalgubug"])
-        .gte("date", since)
-        .lt("date", today)
-        .order("date", { ascending: false });
-      const grouped = {};
-      for (const s of data ?? []) {
+      const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const data = await fetchPasarHistorySales(since, today);
+      const grouped: Record<string, HistoryGroup> = {};
+      for (const s of (data ?? []) as LocalSale[]) {
         const d = s.date ?? s.created_at?.split("T")[0];
         const key = `${d}|${s.location}`;
         if (!grouped[key]) grouped[key] = { date: d, location: s.location, rows: [] };
-        grouped[key].rows.push(s);
+        (grouped[key] as HistoryGroup).rows.push(s);
       }
       const days = Object.values(grouped)
         .filter((g) => g.rows.some((r) => r.type !== "retur"))
@@ -96,9 +114,12 @@ export default function LaporanPasar({ sales }) {
     if (mode === "history") loadHistory();
   }, [mode, loadHistory]);
 
-  const LOC_LABEL = { cideng: "Cideng", tegalgubug: "Tegalgubug" };
+  const LOC_LABEL: Record<string, string | undefined> = {
+    cideng: "Cideng",
+    tegalgubug: "Tegalgubug",
+  };
 
-  function fmtDate(dateStr) {
+  function fmtDate(dateStr: string) {
     return new Date(dateStr + "T00:00:00").toLocaleDateString("id-ID", {
       weekday: "short",
       day: "numeric",
@@ -195,7 +216,7 @@ export default function LaporanPasar({ sales }) {
     return (
       <div className="p-4 space-y-4">
         <div className="flex gap-1">
-          {["hari-ini", "history"].map((m) => (
+          {(["hari-ini", "history"] as const).map((m) => (
             <button
               key={m}
               type="button"
@@ -210,7 +231,7 @@ export default function LaporanPasar({ sales }) {
             </button>
           ))}
         </div>
-        {mode === "history" ? (
+        {(mode as string) === "history" ? (
           historyView
         ) : (
           <div className="flex flex-col items-center justify-center py-16 px-8 text-center">
@@ -301,7 +322,8 @@ export default function LaporanPasar({ sales }) {
         window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
       }
     } catch (err) {
-      if (err?.name !== "AbortError") console.warn("Share failed:", err);
+      if ((err as { name?: string } | null)?.name !== "AbortError")
+        console.warn("Share failed:", err);
     }
     setSharing(false);
   }
@@ -316,7 +338,7 @@ export default function LaporanPasar({ sales }) {
   return (
     <div className="p-4 space-y-4">
       <div className="flex gap-1">
-        {["hari-ini", "history"].map((m) => (
+        {(["hari-ini", "history"] as const).map((m) => (
           <button
             key={m}
             type="button"
