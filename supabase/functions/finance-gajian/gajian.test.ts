@@ -1,14 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
   dbError,
+  listQueryFor,
+  parseGajianId,
+  parseIntakeChecks,
   parseKancingCandidates,
+  parseKodes,
+  parseOptionalKode,
   parseRemoveTeamInput,
   parseSaveRequestInput,
   parseSaveTeamInput,
   parseTeam,
   parseTeamPayload,
   pickKancingUpdates,
+  rincianQueryFor,
+  sumUpah,
   tableFor,
+  uniqueKaryawanIds,
 } from "./gajian.ts";
 
 const G = "11111111-1111-4111-8111-111111111111";
@@ -216,5 +224,72 @@ describe("dbError", () => {
     expect(dbError({ code: "23503" }).message).toBe("Data ini masih dipakai di catatan lain.");
     expect(dbError({ code: "42501" }).message).toContain("tidak punya izin");
     expect(dbError({ code: "XX000", message: "boom" }).message).toContain("boom");
+  });
+});
+
+describe("read queries", () => {
+  it("picks the list select per team, including jahit", () => {
+    expect(listQueryFor({ team: "jahit", gajianId: G })).toEqual({
+      table: "gaji_jahit",
+      select: "*, karyawan(nama)",
+      gajianId: G,
+    });
+    expect(listQueryFor({ team: "cmt", gajianId: G }).select).toBe("*");
+    expect(() => listQueryFor({ team: "finishing", gajianId: G })).toThrow(
+      "Jenis tim tidak dikenal.",
+    );
+    expect(() => listQueryFor({ team: "qc" })).toThrow("Periode gajian tidak ditemukan.");
+  });
+
+  it("picks the rincian select per team", () => {
+    const q = rincianQueryFor({ team: "potong", gajianId: G });
+    expect(q.table).toBe("gaji_potong");
+    expect(q.select).toContain("karyawan(nama, no_rekening, nama_bank, tim)");
+    expect(q.select).toContain("tarif_potongan");
+    expect(rincianQueryFor({ team: "finishing", gajianId: G }).select).toContain("items");
+    expect(() => rincianQueryFor({ team: "cmt", gajianId: G })).toThrow("Jenis tim tidak dikenal.");
+  });
+
+  it("reads ids and kodes", () => {
+    expect(parseGajianId({ gajianId: G })).toBe(G);
+    expect(() => parseGajianId({})).toThrow("Periode gajian tidak ditemukan.");
+    expect(parseKodes({ kodes: ["D-01", "D-02", "D-01"] })).toEqual(["D-01", "D-02"]);
+    expect(parseKodes({})).toEqual([]);
+    expect(() => parseKodes({ kodes: ["", 1] })).toThrow("Daftar kode produk tidak valid.");
+    expect(parseOptionalKode({ kode: "D-01" })).toBe("D-01");
+    expect(parseOptionalKode({})).toBeNull();
+    expect(() => parseOptionalKode({ kode: 5 })).toThrow("Kode produk tidak valid.");
+  });
+
+  it("reads intake checks", () => {
+    expect(
+      parseIntakeChecks({
+        gajianFinishingId: R,
+        rows: [{ cardId: K, kode: "D-01", size: "Midi", warna: "HITAM" }, { kode: "D-02" }],
+      }),
+    ).toEqual({
+      gajianFinishingId: R,
+      rows: [
+        { cardId: K, cmtKirimId: null, kode: "D-01", size: "Midi", warna: "HITAM" },
+        { cardId: null, cmtKirimId: null, kode: "D-02", size: "", warna: "" },
+      ],
+    });
+    expect(parseIntakeChecks({}).rows).toEqual([]);
+    expect(() => parseIntakeChecks({ rows: "x" })).toThrow("Daftar stok masuk tidak valid.");
+    expect(() => parseIntakeChecks({ rows: [{ cardId: "x" }] })).toThrow(
+      "Kartu jahit tidak ditemukan.",
+    );
+  });
+
+  it("sums upah and collects unique karyawan ids", () => {
+    expect(sumUpah([{ total_upah: 1000 }, { total_upah: null }, { total_upah: 500 }])).toBe(1500);
+    expect(sumUpah(null)).toBe(0);
+    expect(
+      uniqueKaryawanIds([
+        [{ karyawan_id: "k1" }, { karyawan_id: null }],
+        [{ karyawan_id: "k1" }],
+        null,
+      ]),
+    ).toEqual(["k1"]);
   });
 });
