@@ -87,7 +87,7 @@ describe("RangeSlider", () => {
       />,
     );
     const activeChip = screen.getByText("4k");
-    expect(activeChip.className).toContain("text-skin-accent-text");
+    expect(activeChip.className).toContain("text-aurum-accent");
   });
 
   it("does not render mark chip buttons when marks empty (tombol kunci tetap ada)", () => {

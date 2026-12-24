@@ -56,13 +56,13 @@ export default function PettycashPage() {
     <div className="flex gap-2">
       <button
         onClick={() => setShowShare(true)}
-        className="px-3 py-2 font-editorial text-xs tracking-[0.18em] uppercase text-skin-text3 border border-skin-bdr hover:border-skin-accent hover:text-skin-accent-text transition whitespace-nowrap"
+        className="px-3 py-2 font-body text-xs tracking-[0.18em] uppercase text-aurum-text-muted border border-aurum-border hover:border-aurum-accent hover:text-aurum-accent transition whitespace-nowrap"
       >
         ↗ Share
       </button>
       <button
         onClick={() => setShowForm(true)}
-        className="px-4 py-2 font-editorial text-xs tracking-[0.18em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition whitespace-nowrap"
+        className="px-4 py-2 font-body text-xs tracking-[0.18em] uppercase text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition whitespace-nowrap"
       >
         + Catat
       </button>
@@ -71,12 +71,12 @@ export default function PettycashPage() {
 
   return (
     <FinanceLayout title="Petty Cash" headerAction={headerAction}>
-      <div className="bg-skin-card border-2 border-skin-accent px-4 py-4 mb-4 text-center">
-        <p className="font-editorial text-[10px] uppercase tracking-wide text-skin-text3">
+      <div className="bg-aurum-surface border-2 border-aurum-accent px-4 py-4 mb-4 text-center">
+        <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
           Saldo Petty Cash Sekarang
         </p>
         <p
-          className={`font-numeric text-2xl leading-none mt-1 ${saldo >= 0 ? "text-skin-accent-text" : "text-red-400"}`}
+          className={`font-body tabular-nums text-2xl leading-none mt-1 ${saldo >= 0 ? "text-aurum-accent" : "text-aurum-danger"}`}
         >
           {fmtRp(saldo)}
         </p>
@@ -93,16 +93,16 @@ export default function PettycashPage() {
               ? 'Nonaktif saat filter "Semua" dipilih — menampilkan seluruh periode'
               : undefined
           }
-          className="bg-skin-input border border-skin-bdr text-skin-text px-3 py-2 font-editorial text-sm outline-none focus:border-skin-accent transition disabled:opacity-40"
+          className="bg-aurum-surface border border-aurum-border text-aurum-text px-3 py-2 font-body text-sm outline-none focus:border-aurum-accent transition disabled:opacity-40"
         />
         {["semua", "isi", "keluar"].map((j) => (
           <button
             key={j}
             onClick={() => setFilterJenis(j)}
-            className={`px-3 py-1.5 font-editorial text-[11px] tracking-[0.12em] uppercase border transition ${
+            className={`px-3 py-1.5 font-body text-[11px] tracking-[0.12em] uppercase border transition ${
               filterJenis === j
-                ? "border-skin-accent text-skin-accent-text bg-skin-gold"
-                : "border-skin-bdr text-skin-text3"
+                ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
+                : "border-aurum-border text-aurum-text-muted"
             }`}
           >
             {j === "semua" ? "Semua" : j === "isi" ? "↓ Isi Ulang" : "↑ Pengeluaran"}
@@ -111,59 +111,61 @@ export default function PettycashPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-2 mb-4">
-        <div className="bg-skin-card border border-skin-bdr px-3 py-3 text-center">
-          <p className="font-editorial text-[10px] uppercase tracking-wide text-skin-text3">
+        <div className="bg-aurum-surface border border-aurum-border px-3 py-3 text-center">
+          <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
             Isi Ulang ({isSemua ? "semua periode" : "periode ini"})
           </p>
-          <p className="font-numeric text-emerald-500 text-base leading-none mt-1">
+          <p className="font-body tabular-nums text-aurum-success text-base leading-none mt-1">
             {fmtRp(periodeIsi)}
           </p>
         </div>
-        <div className="bg-skin-card border border-skin-bdr px-3 py-3 text-center">
-          <p className="font-editorial text-[10px] uppercase tracking-wide text-skin-text3">
+        <div className="bg-aurum-surface border border-aurum-border px-3 py-3 text-center">
+          <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
             Pengeluaran ({isSemua ? "semua periode" : "periode ini"})
           </p>
-          <p className="font-numeric text-red-400 text-base leading-none mt-1">
+          <p className="font-body tabular-nums text-aurum-danger text-base leading-none mt-1">
             {fmtRp(periodeKeluar)}
           </p>
         </div>
       </div>
 
       {loadError && (
-        <div className="mb-4 px-4 py-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 text-sm font-editorial">
+        <div className="mb-4 px-4 py-3 bg-aurum-danger-soft border border-aurum-danger/30 text-aurum-danger text-sm font-body">
           ⚠ {errorText("Petty cash belum bisa dimuat.", { message: loadError })}
         </div>
       )}
       {loading ? (
-        <p className="text-sm text-skin-text3 text-center py-8">Memuat...</p>
+        <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
       ) : filtered.length === 0 ? (
-        <p className="text-sm text-skin-text3 text-center py-8">Tidak ada transaksi petty cash.</p>
+        <p className="text-sm text-aurum-text-muted text-center py-8">
+          Tidak ada transaksi petty cash.
+        </p>
       ) : (
         <div className="space-y-2 md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-3 md:space-y-0">
           {filtered.map((r) => (
-            <div key={r.id} className="bg-skin-card border border-skin-bdr p-4">
+            <div key={r.id} className="bg-aurum-surface border border-aurum-border p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 mb-0.5">
                     <span
-                      className={`font-editorial text-[10px] tracking-[0.1em] uppercase ${r.jenis === "isi" ? "text-emerald-500" : "text-red-400"}`}
+                      className={`font-body text-[10px] tracking-[0.1em] uppercase ${r.jenis === "isi" ? "text-aurum-success" : "text-aurum-danger"}`}
                     >
                       {r.jenis === "isi" ? "↓" : "↑"} {r.jenis === "isi" ? "isi ulang" : "keluar"}
                     </span>
-                    <span className="font-editorial text-[10px] text-skin-text4 uppercase tracking-wide">
+                    <span className="font-body text-[10px] text-aurum-text-muted/70 uppercase tracking-wide">
                       {r.kategori}
                     </span>
                   </div>
-                  <p className="font-editorial text-sm text-skin-text truncate">
+                  <p className="font-body text-sm text-aurum-text truncate">
                     {r.keterangan ?? "—"}
                   </p>
-                  <p className="font-editorial text-xs text-skin-text3 mt-0.5">
+                  <p className="font-body text-xs text-aurum-text-muted mt-0.5">
                     {fmtTanggalPendek(r.tanggal)}
                   </p>
                 </div>
                 <div className="text-right shrink-0">
                   <p
-                    className={`font-numeric text-base leading-none ${r.jenis === "isi" ? "text-emerald-500" : "text-red-400"}`}
+                    className={`font-body tabular-nums text-base leading-none ${r.jenis === "isi" ? "text-aurum-success" : "text-aurum-danger"}`}
                   >
                     {r.jenis === "isi" ? "+" : "-"}
                     {fmtRp(r.jumlah)}
@@ -171,13 +173,13 @@ export default function PettycashPage() {
                   <div className="flex gap-2 mt-1 justify-end">
                     <button
                       onClick={() => setEditTarget(r)}
-                      className="font-editorial text-[10px] uppercase tracking-wide text-skin-text3 hover:text-skin-accent-text transition"
+                      className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted hover:text-aurum-accent transition"
                     >
                       Edit
                     </button>
                     <button
                       onClick={() => handleDelete(r.id)}
-                      className="font-editorial text-[10px] uppercase tracking-wide text-red-400 hover:text-red-600 transition"
+                      className="font-body text-[10px] uppercase tracking-wide text-aurum-danger hover:text-aurum-danger transition"
                     >
                       Hapus
                     </button>

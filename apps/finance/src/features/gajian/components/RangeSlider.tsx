@@ -30,13 +30,13 @@ export default function RangeSlider({
       <div className="flex items-center justify-between mb-1.5">
         <span className={labelCls}>{label}</span>
         <div className="flex items-center gap-2">
-          <span className="font-editorial text-sm text-skin-text">
+          <span className="font-body text-sm text-aurum-text">
             Rp {Number(value).toLocaleString("id-ID")}
           </span>
           <button
             type="button"
             onClick={() => setLocked((v) => !v)}
-            className="text-[10px] font-editorial tracking-[0.1em] uppercase text-skin-text3 hover:text-skin-accent-text transition underline"
+            className="text-[10px] font-body tracking-[0.1em] uppercase text-aurum-text-muted hover:text-aurum-accent transition underline"
           >
             {locked ? "🔒 Ubah" : "🔓 Kunci"}
           </button>
@@ -53,7 +53,7 @@ export default function RangeSlider({
           if (locked) return;
           onChange(Number(e.target.value));
         }}
-        style={{ accentColor: "#CAB170" }}
+        style={{ accentColor: "rgb(var(--accent))" }}
         className={`w-full ${locked ? "opacity-50 cursor-not-allowed" : ""}`}
       />
       {marks.length > 0 && (
@@ -67,10 +67,10 @@ export default function RangeSlider({
                 if (locked) return;
                 onChange(m);
               }}
-              className={`px-2 py-1 text-xs font-editorial rounded-none border transition ${locked ? "opacity-50 cursor-not-allowed" : ""} ${
+              className={`px-2 py-1 text-xs font-body rounded-none border transition ${locked ? "opacity-50 cursor-not-allowed" : ""} ${
                 Number(value) === m
-                  ? "border-skin-accent text-skin-accent-text bg-skin-gold"
-                  : "border-skin-bdr text-skin-text3 hover:border-skin-accent"
+                  ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
+                  : "border-aurum-border text-aurum-text-muted hover:border-aurum-accent"
               }`}
             >
               {fmtK(m)}

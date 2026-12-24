@@ -36,10 +36,10 @@ describe("GajianRecentCard", () => {
     expect(screen.getByText("draft")).toBeInTheDocument();
   });
 
-  it("renders status badge final with emerald color", () => {
+  it("renders status badge final with success color", () => {
     render(<GajianRecentCard g={gFinal} onClick={vi.fn()} />);
     const badge = screen.getByText("final");
-    expect(badge.className).toContain("emerald");
+    expect(badge.className).toContain("aurum-success");
   });
 
   it("renders breakdown tim labels when values > 0", () => {
@@ -57,7 +57,7 @@ describe("GajianRecentCard", () => {
   it("calls onClick when card clicked", () => {
     const onClick = vi.fn();
     render(<GajianRecentCard g={gDraft} onClick={onClick} />);
-    fireEvent.click(screen.getByText(/2026-07-04/).closest("div.bg-skin-card"));
+    fireEvent.click(screen.getByText(/2026-07-04/).closest("div.bg-aurum-surface"));
     expect(onClick).toHaveBeenCalled();
   });
 });

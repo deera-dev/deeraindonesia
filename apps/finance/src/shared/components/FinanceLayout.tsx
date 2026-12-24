@@ -21,18 +21,18 @@ export default function FinanceLayout({
   const { isDark, toggleTheme } = useTheme();
 
   return (
-    <div className="min-h-screen bg-skin-page text-skin-text pb-20 md:pb-0 md:flex">
+    <div className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-0 md:flex">
       <FinanceSidebar />
 
       <div className="md:flex-1 md:min-w-0">
-        <header className="sticky top-0 z-30 bg-skin-card border-b-2 border-skin-bdr shadow-sm">
+        <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
           <div className="flex items-center justify-between gap-3 px-4 py-4 md:px-8">
             <div className="min-w-0">
-              <h1 className="font-headline text-skin-accent-text text-xl leading-none md:text-2xl md:hidden">
+              <h1 className="font-display text-aurum-accent text-xl leading-none md:text-2xl md:hidden">
                 FINANCE
               </h1>
               {title && (
-                <p className="mt-0.5 font-editorial text-xs tracking-[0.15em] text-skin-text3 uppercase truncate md:mt-0 md:text-sm">
+                <p className="mt-0.5 font-body text-xs tracking-[0.15em] text-aurum-text-muted uppercase truncate md:mt-0 md:text-sm">
                   {subtitle ?? title}
                 </p>
               )}

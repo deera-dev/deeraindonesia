@@ -55,43 +55,43 @@ describe("FinanceBottomNav — active icon branches per route", () => {
   it("Gajian icon active=true when at /gajian", async () => {
     await renderNav("/gajian");
     const link = screen.getByText("Gajian").closest("a");
-    expect(link.className).toContain("skin-accent");
+    expect(link.className).toContain("aurum-accent");
   });
 
   it("Kasbon icon active=true when at /kasbon", async () => {
     await renderNav("/kasbon");
     const link = screen.getByText("Kasbon").closest("a");
-    expect(link.className).toContain("skin-accent");
+    expect(link.className).toContain("aurum-accent");
   });
 
   it("Petty icon active=true when at /pettycash", async () => {
     await renderNav("/pettycash");
     const link = screen.getByText("Petty").closest("a");
-    expect(link.className).toContain("skin-accent");
+    expect(link.className).toContain("aurum-accent");
   });
 
   it("Karyawan icon active=true when at /karyawan", async () => {
     await renderNav("/karyawan");
     const link = screen.getByText("Karyawan").closest("a");
-    expect(link.className).toContain("skin-accent");
+    expect(link.className).toContain("aurum-accent");
   });
 
   it("Setelan icon active=true when at /pengaturan", async () => {
     await renderNav("/pengaturan");
     const link = screen.getByText("Setelan").closest("a");
-    expect(link.className).toContain("skin-accent");
+    expect(link.className).toContain("aurum-accent");
   });
 
   it("Gajian active=true via startsWith when at /gajian/123", async () => {
     await renderNav("/gajian/123");
     const link = screen.getByText("Gajian").closest("a");
-    expect(link.className).toContain("skin-accent");
+    expect(link.className).toContain("aurum-accent");
   });
 
   it("Dashboard active=true at / (exact match)", async () => {
     await renderNav("/");
     const link = screen.getByText("Dashboard").closest("a");
-    expect(link.className).toContain("skin-accent");
+    expect(link.className).toContain("aurum-accent");
   });
 
   it('memakai padding safe-area yang benar (bukan class "safe-area-inset-bottom" mati, redesign 2026-07)', async () => {

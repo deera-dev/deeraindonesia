@@ -108,7 +108,9 @@ export default function PotongForm({
                 placeholder={String(initial?.jumlah_pola ?? 0)}
                 className={inputCls}
               />
-              <p className="font-numeric text-[11px] text-skin-text4">×{fmtRp(cfg.tarif_pola)}</p>
+              <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
+                ×{fmtRp(cfg.tarif_pola)}
+              </p>
             </div>
             <div className="space-y-1.5">
               <label className={labelCls}>Jml Sampel</label>
@@ -120,7 +122,9 @@ export default function PotongForm({
                 placeholder={String(initial?.jumlah_sampel ?? 0)}
                 className={inputCls}
               />
-              <p className="font-numeric text-[11px] text-skin-text4">×{fmtRp(cfg.tarif_sampel)}</p>
+              <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
+                ×{fmtRp(cfg.tarif_sampel)}
+              </p>
             </div>
             <div className="space-y-1.5">
               <label className={labelCls}>Qty Potongan</label>
@@ -132,7 +136,9 @@ export default function PotongForm({
                 placeholder={String(initial?.qty_potongan ?? 0)}
                 className={inputCls}
               />
-              <p className="font-numeric text-[11px] text-skin-text4">×{fmtRp(tarif)}</p>
+              <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
+                ×{fmtRp(tarif)}
+              </p>
             </div>
           </div>
 
@@ -148,11 +154,11 @@ export default function PotongForm({
             />
           </div>
 
-          <div className="border border-skin-bdr md:col-span-2">
+          <div className="border border-aurum-border md:col-span-2">
             <button
               type="button"
               onClick={() => setShowManual((v) => !v)}
-              className="w-full flex items-center justify-between px-3 py-2.5 font-editorial text-xs tracking-[0.12em] uppercase text-skin-text3"
+              className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs tracking-[0.12em] uppercase text-aurum-text-muted"
             >
               Tambahan Manual
               <span>{showManual ? "−" : "+"}</span>

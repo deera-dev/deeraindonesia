@@ -10,6 +10,8 @@ vi.mock("@deera/shared/lib/queryClient", () => ({
   createAppQueryClient: vi.fn(() => ({})),
 }));
 vi.mock("@deera/shared/styles/index.css", () => ({}));
+vi.mock("@deera/shared/styles/aurum-tokens.css", () => ({}));
+vi.mock("@deera/shared/styles/aurum-components.css", () => ({}));
 vi.mock("./App", () => ({ default: () => null }));
 
 const capturedListeners = [];
@@ -28,8 +30,10 @@ if (!document.getElementById("root")) {
 await import("./main");
 
 describe("main.jsx side-effects", () => {
-  it("adds theme-light class to body", () => {
-    expect(document.body.classList.contains("theme-light")).toBe(true);
+  it("applies Aurum page colours and body font to body", () => {
+    expect(document.body.classList.contains("bg-aurum-bg")).toBe(true);
+    expect(document.body.classList.contains("text-aurum-text")).toBe(true);
+    expect(document.body.classList.contains("font-body")).toBe(true);
   });
 
   it("registers an input event listener in capture phase", () => {

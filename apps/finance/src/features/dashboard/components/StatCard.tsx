@@ -10,19 +10,19 @@ export default function StatCard({
   label,
   value,
   sub,
-  color = "text-skin-text",
+  color = "text-aurum-text",
   onClick,
 }: StatCardProps) {
   return (
     <div
-      className={`bg-skin-card border border-skin-bdr p-4 space-y-1 ${onClick ? "cursor-pointer hover:border-skin-accent transition" : ""}`}
+      className={`bg-aurum-surface border border-aurum-border p-4 space-y-1 ${onClick ? "cursor-pointer hover:border-aurum-accent transition" : ""}`}
       onClick={onClick}
     >
-      <p className="font-editorial text-[10px] tracking-[0.18em] uppercase text-skin-text3">
+      <p className="font-body text-[10px] tracking-[0.18em] uppercase text-aurum-text-muted">
         {label}
       </p>
-      <p className={`font-numeric text-xl leading-none ${color}`}>{value}</p>
-      {sub && <p className="font-editorial text-xs text-skin-text3">{sub}</p>}
+      <p className={`font-body tabular-nums text-xl leading-none ${color}`}>{value}</p>
+      {sub && <p className="font-body text-xs text-aurum-text-muted">{sub}</p>}
     </div>
   );
 }

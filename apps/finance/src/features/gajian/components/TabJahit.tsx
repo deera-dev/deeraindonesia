@@ -53,9 +53,9 @@ export default function TabJahit({
     <div>
       <TabHeader title="Tim Jahit" onAdd={() => setForm("new")} />
       {loading ? (
-        <p className="text-sm text-skin-text3 text-center py-8">Memuat...</p>
+        <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
       ) : rows.length === 0 ? (
-        <p className="text-sm text-skin-text3 text-center py-8">Belum ada entri.</p>
+        <p className="text-sm text-aurum-text-muted text-center py-8">Belum ada entri.</p>
       ) : (
         <div className="space-y-2 mb-3 md:grid md:grid-cols-2 2xl:grid-cols-3 md:gap-2 md:space-y-0">
           {rows.map((r) => (

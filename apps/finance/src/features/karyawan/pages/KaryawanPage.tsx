@@ -44,7 +44,7 @@ export default function KaryawanPage() {
   const headerAction = (
     <button
       onClick={() => setShowForm(true)}
-      className="px-4 py-2 font-editorial text-xs tracking-[0.18em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition whitespace-nowrap"
+      className="px-4 py-2 font-body text-xs tracking-[0.18em] uppercase text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition whitespace-nowrap"
     >
       + Tambah
     </button>
@@ -58,10 +58,10 @@ export default function KaryawanPage() {
             <button
               key={t.value}
               onClick={() => setFilterTim(t.value)}
-              className={`px-3 py-1.5 font-editorial text-[11px] tracking-[0.12em] uppercase border transition ${
+              className={`px-3 py-1.5 font-body text-[11px] tracking-[0.12em] uppercase border transition ${
                 filterTim === t.value
-                  ? "border-skin-accent text-skin-accent-text bg-skin-gold"
-                  : "border-skin-bdr text-skin-text3 hover:border-skin-text"
+                  ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
+                  : "border-aurum-border text-aurum-text-muted hover:border-aurum-text"
               }`}
             >
               {t.label}
@@ -70,10 +70,10 @@ export default function KaryawanPage() {
         </div>
         <button
           onClick={() => setShowNonAktif((v) => !v)}
-          className={`px-3 py-1.5 font-editorial text-[11px] tracking-[0.12em] uppercase border transition ${
+          className={`px-3 py-1.5 font-body text-[11px] tracking-[0.12em] uppercase border transition ${
             showNonAktif
-              ? "border-skin-accent text-skin-accent-text bg-skin-gold"
-              : "border-skin-bdr text-skin-text3"
+              ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
+              : "border-aurum-border text-aurum-text-muted"
           }`}
         >
           + Non-aktif
@@ -81,14 +81,14 @@ export default function KaryawanPage() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-skin-text3 text-center py-8">Memuat...</p>
+        <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
       ) : filtered.length === 0 ? (
-        <p className="text-sm text-skin-text3 text-center py-8">Tidak ada karyawan.</p>
+        <p className="text-sm text-aurum-text-muted text-center py-8">Tidak ada karyawan.</p>
       ) : (
         <div className="space-y-5">
           {Object.entries(byTim).map(([tim, list]) => (
             <div key={tim}>
-              <p className="font-editorial text-[10px] tracking-[0.22em] uppercase text-skin-text3 mb-2">
+              <p className="font-body text-[10px] tracking-[0.22em] uppercase text-aurum-text-muted mb-2">
                 {timLabel(tim)} · {list.length} orang
               </p>
               <div className="space-y-2 md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-2 md:space-y-0">

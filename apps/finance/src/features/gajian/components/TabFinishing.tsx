@@ -46,40 +46,40 @@ export default function TabFinishing({
     }
   }
 
-  if (loading) return <p className="text-sm text-skin-text3 text-center py-8">Memuat...</p>;
+  if (loading) return <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>;
 
   return (
     <div>
       <TabHeader title="Finishing" />
-      <p className="font-editorial text-[11px] text-skin-text4 mb-3">1 entri per periode</p>
+      <p className="font-body text-[11px] text-aurum-text-muted/70 mb-3">1 entri per periode</p>
 
       {!record ? (
         <div className="text-center py-8">
-          <p className="text-sm text-skin-text3 mb-3">Belum ada data finishing.</p>
+          <p className="text-sm text-aurum-text-muted mb-3">Belum ada data finishing.</p>
           <button
             type="button"
             onClick={() => setShowForm(true)}
-            className="font-editorial text-xs tracking-[0.12em] uppercase text-skin-accent-text hover:text-skin-accent-text transition"
+            className="font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
           >
             + Input Finishing
           </button>
         </div>
       ) : (
-        <div className="bg-skin-raised p-3 space-y-2">
+        <div className="bg-aurum-surface-raised p-3 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="font-editorial text-sm text-skin-text">
+            <span className="font-body text-sm text-aurum-text">
               {karyawanList.find((k) => k.id === record.karyawan_id)?.nama ?? "— Belum dipilih —"}
             </span>
-            <span className="font-numeric text-sm font-semibold text-skin-text">
+            <span className="font-body tabular-nums text-sm font-semibold text-aurum-text">
               {fmtRp(record.total_upah)}
             </span>
           </div>
-          <p className="font-editorial text-xs text-skin-text4">
+          <p className="font-body text-xs text-aurum-text-muted/70">
             {(record.items ?? []).length} produk
           </p>
-          <div className="space-y-1 border-t border-skin-bdr-lt pt-2">
+          <div className="space-y-1 border-t border-aurum-border pt-2">
             {(record.items ?? []).map((it, i) => (
-              <p key={i} className="font-editorial text-xs text-skin-text3">
+              <p key={i} className="font-body text-xs text-aurum-text-muted">
                 {it.nama_produk || `Produk ${i + 1}`} — {it.jumlah} pcs finishing
                 {it.kancing_qty ? ` + ${it.kancing_qty} kancing` : ""}
                 {it.pakai_lubang && it.lubang_qty ? ` + ${it.lubang_qty} lubang` : ""}
@@ -90,7 +90,7 @@ export default function TabFinishing({
             <button
               type="button"
               onClick={() => setShowForm(true)}
-              className="text-xs font-editorial text-skin-accent-text hover:text-skin-accent-text transition"
+              className="text-xs font-body text-aurum-accent hover:text-aurum-accent transition"
             >
               Edit
             </button>
@@ -101,14 +101,14 @@ export default function TabFinishing({
                 if (relevantItems.length > 0)
                   setReconcile({ items: relevantItems, gajianFinishingId: record.id });
               }}
-              className="text-xs font-editorial text-skin-accent-text hover:text-skin-accent-text transition"
+              className="text-xs font-body text-aurum-accent hover:text-aurum-accent transition"
             >
               Rekonsiliasi Stok
             </button>
             <button
               type="button"
               onClick={handleDelete}
-              className="text-xs font-editorial text-red-400"
+              className="text-xs font-body text-aurum-danger"
             >
               Hapus
             </button>
