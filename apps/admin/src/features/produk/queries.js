@@ -15,6 +15,7 @@ import {
   deleteProductCascade,
   toggleProductDiscontinued,
   fetchStokWarnaRows,
+  fetchReturRows,
   fetchPolaBukuPotongan,
   applyKoreksiStok,
 } from "./api";
@@ -27,6 +28,7 @@ export const produkKeys = {
   polaBukuPotongan: (kode) => ["produk", "pola-buku-potongan", kode],
   salesByKode: (kode) => ["produk", "sales", kode],
   dikirimByKode: (kode) => ["produk", "dikirim", kode],
+  returByKode: (kode) => ["produk", "retur", kode],
   salesDetailByKode: (kode) => ["produk", "sales-detail", kode],
   soldQtyMap: ["produk", "sold-qty-map"],
   producedByKode: (kode) => ["produk", "produced", kode],
@@ -56,6 +58,14 @@ export function useSalesByKodeQuery(kode) {
   return useQuery({
     queryKey: produkKeys.salesByKode(kode),
     queryFn: () => fetchSalesByKode(kode),
+    enabled: !!kode,
+  });
+}
+
+export function useReturByKodeQuery(kode) {
+  return useQuery({
+    queryKey: produkKeys.returByKode(kode),
+    queryFn: () => fetchReturRows(kode),
     enabled: !!kode,
   });
 }

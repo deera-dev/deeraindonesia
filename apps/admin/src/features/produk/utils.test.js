@@ -28,6 +28,7 @@ import {
   filterAndSortProducts,
   planKoreksiStok,
   buildTargetWarna,
+  sumReturBySize,
 } from "./utils";
 
 function makeFile({ name = "foto.jpg", sizeMB = 3 } = {}) {
@@ -815,6 +816,21 @@ describe("planKoreksiStok", () => {
       sisaKurang: 3,
       pakaiPola: false,
     });
+  });
+});
+
+describe("sumReturBySize", () => {
+  it("jumlah qty retur per kode + ukuran, baik item dgn daftar warna maupun qty biasa", () => {
+    const rows = [
+      { items: [{ kode: "D-01", size: "Midi", qty: null, warna: [{ nama: "HITAM", qty: 2 }, { nama: "PUTIH", qty: 1 }] }] },
+      { items: [{ kode: "D-01", size: "Midi", qty: 1 }, { kode: "D-02", size: "Gamis", qty: 2 }] },
+      { items: [{ kode: "D-03", size: null, qty: 5 }, { kode: "D-04", size: "Midi", qty: 0 }] },
+    ];
+    expect(sumReturBySize(rows)).toEqual({ "D-01": { Midi: 4 }, "D-02": { Gamis: 2 } });
+  });
+
+  it("kosong/undefined -> {}", () => {
+    expect(sumReturBySize(undefined)).toEqual({});
   });
 });
 

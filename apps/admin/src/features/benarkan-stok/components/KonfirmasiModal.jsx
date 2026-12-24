@@ -75,7 +75,7 @@ export default function KonfirmasiModal({ items, ringkasan, hanyaGudang = false,
               <Ringkasan ringkasan={ringkasan} />
               <p className="text-sm text-skin-text2 leading-relaxed">
                 {hanyaGudang ? "Hanya stok Gudang yang dikurangi. " : "Gudang dikurangi dulu, lalu Cideng, Tegalgubug, dan Ngorder kalau Gudang kurang. "}
-                Stok di bawah akan dikurangi ke angka seharusnya (Produksi − Terjual − Dikirim). Sebelum
+                Stok di bawah akan dikurangi ke angka seharusnya (Produksi − Terjual + Retur − Dikirim). Sebelum
                 disimpan, stok tiap ukuran dicek ulang. Kalau sudah berubah sejak halaman ini dibuka, ukuran
                 itu dilewati.
               </p>

@@ -37,6 +37,7 @@ vi.mock("../hooks", () => ({
     data: {},
     isLoading: false,
   })),
+  useReturBySize: vi.fn(() => ({ returBySize: {}, isLoading: false })),
   useProducedByKode: vi.fn(() => ({
     producedBySize: { Midi: 14, Gamis: 7 },
     isLoading: false,
@@ -51,7 +52,8 @@ vi.mock("../hooks", () => ({
 }));
 
 beforeEach(async () => {
-  const { useSalesByKode, useDikirimByKode, useProducedByKode, useSalesDetailByKode } = await import("../hooks");
+  const { useSalesByKode, useDikirimByKode, useReturBySize, useProducedByKode, useSalesDetailByKode } = await import("../hooks");
+  useReturBySize.mockReturnValue({ returBySize: {}, isLoading: false });
   useSalesByKode.mockReturnValue({
     data: { Midi: { gudang: 10, cideng: 5, tegalgubug: 3, total: 18 } },
     isLoading: false,
@@ -316,6 +318,23 @@ describe("ProductDetailModal", () => {
         expect(screen.getByText(/Sudah laku \(Terjual \+ Dikirim\)/)).toBeInTheDocument();
         expect(screen.getByText(/Stok\s*seharusnya tinggal 9/)).toBeInTheDocument();
         expect(screen.getByText(/\(tercatat 10\)/)).toBeInTheDocument();
+      });
+
+      it("barang retur mengurangi Terjual: Stok seharusnya = Produksi − (Terjual − Retur + Dikirim)", async () => {
+        const { useSalesByKode, useReturBySize } = await import("../hooks");
+        useSalesByKode.mockReturnValue({ data: { Midi: { total: 8 } }, isLoading: false });
+        useReturBySize.mockReturnValue({ returBySize: { Midi: 3 }, isLoading: false });
+        renderSingleSize();
+        expect(screen.getByText(/Sudah laku \(Terjual − Retur \+ Dikirim\) = 8 − 3 \+ 0 = 5/)).toBeInTheDocument();
+        expect(screen.getByText("Benarkan Stok ke 9")).toBeInTheDocument();
+      });
+
+      it("retur membuat stok pas -> info tidak tampil", async () => {
+        const { useSalesByKode, useReturBySize } = await import("../hooks");
+        useSalesByKode.mockReturnValue({ data: { Midi: { total: 7 } }, isLoading: false });
+        useReturBySize.mockReturnValue({ returBySize: { Midi: 3 }, isLoading: false });
+        renderSingleSize();
+        expect(screen.queryByText(/Sudah laku/)).toBeNull();
       });
 
       it("tidak tampil saat Produksi 0 (belum pernah tercatat sama sekali)", async () => {

@@ -9,7 +9,9 @@ const fetchDikirimByKode = vi.fn();
 const fetchStokWarnaRows = vi.fn();
 const applyKoreksiStok = vi.fn();
 const fetchPolaBukuPotongan = vi.fn();
+const fetchReturRows = vi.fn();
 vi.mock("../produk/api", () => ({
+  fetchReturRows: (...a) => fetchReturRows(...a),
   fetchPolaBukuPotongan: (...a) => fetchPolaBukuPotongan(...a),
   fetchSalesByKode: (...a) => fetchSalesByKode(...a),
   fetchDikirimByKode: (...a) => fetchDikirimByKode(...a),
@@ -27,6 +29,8 @@ beforeEach(() => {
   applyKoreksiStok.mockReset();
   fetchPolaBukuPotongan.mockReset();
   fetchPolaBukuPotongan.mockResolvedValue({ expectedRows: [], soldMap: {}, dikirimMap: {} });
+  fetchReturRows.mockReset();
+  fetchReturRows.mockResolvedValue([]);
 });
 
 describe("fetchBenarkanStokData", () => {
@@ -55,6 +59,20 @@ describe("fetchBenarkanStokData", () => {
     expect(data.dikirimByKode).toEqual({ A: {} });
     expect(fetchPolaBukuPotongan).toHaveBeenCalledWith();
     expect(data.pola).toEqual({ expectedRows: [], soldMap: {}, dikirimMap: {} });
+    expect(data.returByKode).toEqual({});
+  });
+
+  it("retur dijumlah per kode + ukuran", async () => {
+    supabaseMock.from.mockImplementation(() => makeBuilder({ data: [], error: null }));
+    fetchReturRows.mockResolvedValue([
+      { id: "r1", items: [{ kode: "A", size: "Midi", qty: null, warna: [{ nama: "HITAM", qty: 2 }, { nama: "PUTIH", qty: 1 }] }] },
+      { id: "r2", items: [{ kode: "A", size: "Midi", qty: 1 }] },
+    ]);
+
+    const data = await fetchBenarkanStokData();
+
+    expect(fetchReturRows).toHaveBeenCalledWith();
+    expect(data.returByKode).toEqual({ A: { Midi: 4 } });
   });
 
   it("mengambil halaman berikutnya kalau satu halaman penuh (lebih dari 1000 baris)", async () => {

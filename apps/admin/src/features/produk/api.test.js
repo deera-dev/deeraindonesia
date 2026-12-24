@@ -24,6 +24,7 @@ const {
   fetchStokWarnaByKode,
   fetchStokWarnaRows,
   fetchPolaBukuPotongan,
+  fetchReturRows,
   applyKoreksiStok,
   fetchProducedByKode,
   fetchProductBadges,
@@ -142,6 +143,27 @@ describe("fetchStokWarnaByKode", () => {
     expect(builder.eq).toHaveBeenCalledWith("kode", "D-01-OSK");
     expect(map.Midi.HITAM).toEqual({ gudang: 1, cideng: 2, tegalgubug: 3, ngorder: 1 });
     expect(map.Midi.MERAH).toEqual({ gudang: 4, cideng: 5, tegalgubug: 6, ngorder: 0 });
+  });
+});
+
+describe("fetchReturRows", () => {
+  it("ambil baris sales type retur yang memuat kode itu", async () => {
+    const builder = makeBuilder({ data: [{ id: "r1", items: [] }], error: null });
+    setupFromMock({ sales: builder });
+
+    const rows = await fetchReturRows("D-01");
+
+    expect(builder.eq).toHaveBeenCalledWith("type", "retur");
+    expect(builder.contains).toHaveBeenCalledWith("items", [{ kode: "D-01" }]);
+    expect(builder.range).toHaveBeenCalledWith(0, 999);
+    expect(rows).toEqual([{ id: "r1", items: [] }]);
+  });
+
+  it("tanpa kode -> semua retur, tanpa filter kode; error -> throw", async () => {
+    const builder = makeBuilder({ data: null, error: new Error("boom") });
+    setupFromMock({ sales: builder });
+    await expect(fetchReturRows()).rejects.toThrow("boom");
+    expect(builder.contains).not.toHaveBeenCalled();
   });
 });
 

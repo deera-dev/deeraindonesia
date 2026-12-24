@@ -106,6 +106,12 @@ describe("buildBenarkanStokList", () => {
     ]);
   });
 
+  it("retur mengurangi Terjual sebelum menghitung stok seharusnya", () => {
+    const { perluDibenarkan: list } = buildBenarkanStokList({ ...DATA, returByKode: { "D-116-MIL": { Midi: 4 } } });
+    const mil = list.find((it) => it.kode === "D-116-MIL");
+    expect(mil).toMatchObject({ terjual: 28, retur: 4, sudahLaku: 24, target: 62, deficit: 10 });
+  });
+
   it("ukuran yang stoknya sudah pas atau kurang tidak masuk daftar", () => {
     expect(perluDibenarkan.find((it) => it.kode === "D-03-SFN")).toBeUndefined();
     expect(perluDicek.find((it) => it.kode === "D-03-SFN")).toBeUndefined();

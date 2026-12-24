@@ -119,6 +119,20 @@ export async function fetchSalesByKode(kode) {
   return data ?? {};
 }
 
+export async function fetchReturRows(kode) {
+  const PAGE = 1000;
+  const out = [];
+  for (let from = 0; ; from += PAGE) {
+    let q = supabase.from("sales").select("id, items").eq("type", "retur");
+    if (kode) q = q.contains("items", [{ kode }]);
+    const { data, error } = await q.order("id").range(from, from + PAGE - 1);
+    if (error) throw error;
+    out.push(...(data ?? []));
+    if (!data || data.length < PAGE) break;
+  }
+  return out;
+}
+
 export async function fetchDikirimByKode(kode) {
   const { data, error } = await supabase.rpc("get_keep_terkirim_summary_by_product", {
     p_kode: kode,

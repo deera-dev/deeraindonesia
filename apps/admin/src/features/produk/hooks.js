@@ -4,6 +4,7 @@ import {
   useStokWarnaByKodeQuery,
   useSalesByKodeQuery,
   useDikirimByKodeQuery,
+  useReturByKodeQuery,
   useSalesDetailByKodeQuery,
   useSoldQtyMapQuery,
   useKolaseByKodeQuery,
@@ -17,6 +18,7 @@ import {
   useApplyKoreksiStokMutation,
 } from "./queries";
 import { useProductFilterStore, DEFAULT_PRODUCT_FILTER } from "./store";
+import { sumReturBySize } from "./utils";
 
 export { usePushNotification } from "./usePushNotification";
 
@@ -42,6 +44,11 @@ export function useStokWarnaByKode(kode, options) {
 export function useSalesByKode(kode) {
   const { data, isLoading } = useSalesByKodeQuery(kode);
   return { data: data ?? {}, isLoading };
+}
+
+export function useReturBySize(kode) {
+  const { data, isLoading } = useReturByKodeQuery(kode);
+  return { returBySize: sumReturBySize(data)[kode] ?? {}, isLoading };
 }
 
 export function useDikirimByKode(kode) {

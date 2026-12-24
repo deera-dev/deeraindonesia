@@ -56,7 +56,7 @@ function buildWarnaDetail(rows, changes) {
     });
 }
 
-export function buildBenarkanStokList({ products, stokRows, producedByKode, salesByKode, dikirimByKode, pola }, { hanyaGudang = false } = {}) {
+export function buildBenarkanStokList({ products, stokRows, producedByKode, salesByKode, dikirimByKode, returByKode, pola }, { hanyaGudang = false } = {}) {
   const rowsByKodeSize = {};
   for (const r of stokRows ?? []) {
     (rowsByKodeSize[`${r.kode}|${r.size}`] ??= []).push(r);
@@ -74,7 +74,8 @@ export function buildBenarkanStokList({ products, stokRows, producedByKode, sale
       const stok = rows.reduce((s, r) => s + sumStokRow(r), 0);
       const terjual = salesByKode?.[p.kode]?.[size]?.total ?? 0;
       const dikirim = dikirimByKode?.[p.kode]?.[size]?.total ?? 0;
-      const sudahLaku = terjual + dikirim;
+      const retur = returByKode?.[p.kode]?.[size] ?? 0;
+      const sudahLaku = terjual - retur + dikirim;
       if (stok + sudahLaku <= produksi) continue;
 
       const target = produksi - sudahLaku;
@@ -87,6 +88,7 @@ export function buildBenarkanStokList({ products, stokRows, producedByKode, sale
         multiSize: sizes.length > 1,
         stok,
         terjual,
+        retur,
         dikirim,
         produksi,
         sudahLaku,
