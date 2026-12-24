@@ -4,12 +4,13 @@ import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
+import type { BenarkanHasil } from "../api";
 import { useApplyBenarkanStokMassal, useBenarkanStokList } from "../hooks";
 import { ringkasPilihan } from "../utils";
 import BenarkanStokCard from "./BenarkanStokCard";
 import KonfirmasiModal from "./KonfirmasiModal";
 
-function toggleSet(set, id) {
+function toggleSet(set: Set<string>, id: string): Set<string> {
   const next = new Set(set);
   if (next.has(id)) next.delete(id);
   else next.add(id);
@@ -22,11 +23,11 @@ export default function BenarkanStokPage() {
     hanyaGudang,
   });
   const { apply, applying } = useApplyBenarkanStokMassal();
-  const [dikecualikan, setDikecualikan] = useState(() => new Set());
-  const [terbuka, setTerbuka] = useState(() => new Set());
+  const [dikecualikan, setDikecualikan] = useState<Set<string>>(() => new Set());
+  const [terbuka, setTerbuka] = useState<Set<string>>(() => new Set());
   const [konfirmasi, setKonfirmasi] = useState(false);
-  const [progress, setProgress] = useState(null);
-  const [hasil, setHasil] = useState(null);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [hasil, setHasil] = useState<BenarkanHasil[] | null>(null);
 
   const bisaDipilih = useMemo(
     () => perluDibenarkan.filter((it) => it.changes.length > 0),
@@ -47,7 +48,7 @@ export default function BenarkanStokPage() {
       });
       setHasil(res);
     } catch (err) {
-      toast.error("Gagal benarkan stok: " + err.message);
+      toast.error(`Gagal benarkan stok: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setProgress(null);
     }
@@ -102,10 +103,12 @@ export default function BenarkanStokPage() {
                 Potong stok dari
               </p>
               <div className="flex flex-wrap gap-2">
-                {[
-                  [true, "Gudang saja"],
-                  [false, "Gudang, lalu pasar"],
-                ].map(([val, label]) => (
+                {(
+                  [
+                    [true, "Gudang saja"],
+                    [false, "Gudang, lalu pasar"],
+                  ] as const
+                ).map(([val, label]) => (
                   <button
                     key={label}
                     type="button"

@@ -1,14 +1,18 @@
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import type { BenarkanHasil } from "../api";
+import type { BenarkanItem, ringkasPilihan } from "../utils";
 import AmbilInfo from "./AmbilInfo";
 
-const STATUS_LABEL = {
+type Ringkasan = ReturnType<typeof ringkasPilihan>;
+
+const STATUS_LABEL: Record<BenarkanHasil["status"], string> = {
   berhasil: "Berhasil",
   berubah: "Dilewati, stok sudah berubah sejak dicek",
   kosong: "Dilewati, tidak ada stok yang bisa dikurangi",
   gagal: "Gagal",
 };
 
-function Ringkasan({ ringkasan }) {
+function Ringkasan({ ringkasan }: { ringkasan: Ringkasan }) {
   return (
     <div className="flex flex-wrap gap-2 text-center">
       <div className="flex-1 min-w-[90px] border border-skin-bdr-lt px-2 py-2">
@@ -36,11 +40,20 @@ export default function KonfirmasiModal({
   hasil,
   onConfirm,
   onClose,
+}: {
+  items: BenarkanItem[];
+  ringkasan: Ringkasan;
+  hanyaGudang?: boolean;
+  applying: boolean;
+  progress: { done: number; total: number } | null;
+  hasil: BenarkanHasil[] | null;
+  onConfirm: () => void;
+  onClose: () => void;
 }) {
   const selesai = !!hasil;
   const tutup = applying ? () => {} : onClose;
   useBackButtonClose(true, tutup);
-  const hitung = (s) => (hasil ?? []).filter((h) => h.status === s).length;
+  const hitung = (s: BenarkanHasil["status"]) => (hasil ?? []).filter((h) => h.status === s).length;
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
@@ -71,7 +84,7 @@ export default function KonfirmasiModal({
                 di Riwayat sebagai Koreksi Stok.
               </p>
               <div className="divide-y divide-skin-bdr-lt border border-skin-bdr-lt">
-                {hasil.map((h) => (
+                {(hasil ?? []).map((h) => (
                   <div
                     key={h.id}
                     className="px-3 py-2 text-sm flex flex-wrap justify-between gap-x-3"

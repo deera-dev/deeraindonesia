@@ -1,14 +1,100 @@
+import type { KoreksiStokChange, PolaBukuPotongan, StokWarnaLokasiRow } from "../produk/api";
+import type { SalesByKodeMap } from "../produk/schema";
 import { buildTargetWarna, KOREKSI_LOC_LABEL, planKoreksiStok } from "../produk/utils";
 
-export const LOC_KEYS = ["gudang", "cideng", "tegalgubug", "ngorder"];
+export type LocKey = KoreksiStokChange["location"];
+
+export type StokRowFull = StokWarnaLokasiRow & { kode: string; size: string };
+
+export interface BenarkanProduct {
+  kode: string;
+  nama?: string | null;
+  image?: string | null;
+  variants?: { size?: string | null }[] | null;
+}
+
+export interface ProduksiBatchRow {
+  kode_produk: string | null;
+  sizes?: { size?: string | null; warna?: { qty?: number | string | null }[] | null }[] | null;
+}
+
+export type ProducedMap = Record<string, Record<string, number>>;
+
+export interface BenarkanStokData {
+  products: BenarkanProduct[];
+  stokRows: StokRowFull[];
+  producedByKode: ProducedMap;
+  salesByKode: Record<string, SalesByKodeMap>;
+  dikirimByKode: Record<string, SalesByKodeMap>;
+  returByKode: Record<string, Record<string, number>>;
+  pola: PolaBukuPotongan | null;
+}
+
+export interface WarnaLokasi {
+  loc: LocKey;
+  from: number;
+  to: number;
+  berubah: boolean;
+}
+
+export interface WarnaDetailRow {
+  warna: string;
+  belumDibagi: boolean;
+  total: number;
+  totalBaru: number;
+  updatedAt: string | null;
+  lokasi: WarnaLokasi[];
+}
+
+export interface AmbilLokasi {
+  loc: LocKey;
+  total: number;
+  warna: { warna: string; jumlah: number }[];
+}
+
+export interface BenarkanBase {
+  id: string;
+  kode: string;
+  nama: string;
+  image: string | null;
+  size: string;
+  multiSize: boolean;
+  stok: number;
+  terjual: number;
+  retur: number;
+  dikirim: number;
+  produksi: number;
+  sudahLaku: number;
+  target: number;
+  warna: WarnaDetailRow[];
+}
+
+export interface BenarkanItem extends BenarkanBase {
+  targetWarna: Record<string, number> | null;
+  pakaiPola: boolean;
+  deficit: number;
+  changes: KoreksiStokChange[];
+  sisaKurang: number;
+  hasilAkhir: number;
+  hanyaGudang: boolean;
+  ambil: AmbilLokasi[];
+  adaBelumDibagi: boolean;
+}
+
+export interface BenarkanStokList {
+  perluDibenarkan: BenarkanItem[];
+  perluDicek: BenarkanBase[];
+}
+
+export const LOC_KEYS: LocKey[] = ["gudang", "cideng", "tegalgubug", "ngorder"];
 export { KOREKSI_LOC_LABEL as LOC_LABEL };
 
-export function sumStokRow(r) {
+export function sumStokRow(r: Partial<Record<LocKey, unknown>> | null | undefined): number {
   return LOC_KEYS.reduce((s, k) => s + (Number(r?.[k]) || 0), 0);
 }
 
-export function buildProducedMap(batches) {
-  const map = {};
+export function buildProducedMap(batches: ProduksiBatchRow[] | null | undefined): ProducedMap {
+  const map: ProducedMap = {};
   for (const batch of batches ?? []) {
     const kode = batch.kode_produk;
     if (!kode) continue;
@@ -22,15 +108,21 @@ export function buildProducedMap(batches) {
   return map;
 }
 
-export function kodeDenganProduksi(producedByKode, products) {
+export function kodeDenganProduksi(
+  producedByKode: ProducedMap | null | undefined,
+  products: { kode: string }[] | null | undefined,
+): string[] {
   const ada = new Set((products ?? []).map((p) => p.kode));
   return Object.entries(producedByKode ?? {})
     .filter(([kode, bySize]) => ada.has(kode) && Object.values(bySize).some((q) => q > 0))
     .map(([kode]) => kode);
 }
 
-function buildWarnaDetail(rows, changes) {
-  const changeMap = {};
+function buildWarnaDetail(
+  rows: StokWarnaLokasiRow[] | null | undefined,
+  changes: KoreksiStokChange[] | null | undefined,
+): WarnaDetailRow[] {
+  const changeMap: Record<string, KoreksiStokChange> = {};
   for (const c of changes ?? []) changeMap[`${c.warna}|${c.location}`] = c;
   return [...(rows ?? [])]
     .sort((a, b) => {
@@ -39,7 +131,7 @@ function buildWarnaDetail(rows, changes) {
       return String(a.warna).localeCompare(String(b.warna));
     })
     .map((r) => {
-      const lokasi = LOC_KEYS.map((loc) => {
+      const lokasi: WarnaLokasi[] = LOC_KEYS.map((loc) => {
         const c = changeMap[`${r.warna}|${loc}`];
         return { loc, from: Number(r[loc]) || 0, to: c ? c.to : Number(r[loc]) || 0, berubah: !!c };
       }).filter((l) => l.from > 0 || l.berubah);
@@ -57,19 +149,29 @@ function buildWarnaDetail(rows, changes) {
 }
 
 export function buildBenarkanStokList(
-  { products, stokRows, producedByKode, salesByKode, dikirimByKode, returByKode, pola },
-  { hanyaGudang = false } = {},
-) {
-  const rowsByKodeSize = {};
+  {
+    products,
+    stokRows,
+    producedByKode,
+    salesByKode,
+    dikirimByKode,
+    returByKode,
+    pola,
+  }: BenarkanStokData,
+  { hanyaGudang = false }: { hanyaGudang?: boolean } = {},
+): BenarkanStokList {
+  const rowsByKodeSize: Record<string, StokRowFull[]> = {};
   for (const r of stokRows ?? []) {
     (rowsByKodeSize[`${r.kode}|${r.size}`] ??= []).push(r);
   }
 
-  const perluDibenarkan = [];
-  const perluDicek = [];
+  const perluDibenarkan: BenarkanItem[] = [];
+  const perluDicek: BenarkanBase[] = [];
 
   for (const p of products ?? []) {
-    const sizes = [...new Set((p.variants ?? []).map((v) => v.size).filter(Boolean))];
+    const sizes = [
+      ...new Set((p.variants ?? []).map((v) => v.size).filter((x): x is string => !!x)),
+    ];
     for (const size of sizes) {
       const produksi = producedByKode?.[p.kode]?.[size] ?? 0;
       if (produksi <= 0) continue;
@@ -82,7 +184,7 @@ export function buildBenarkanStokList(
       if (stok + sudahLaku <= produksi) continue;
 
       const target = produksi - sudahLaku;
-      const base = {
+      const base: Omit<BenarkanBase, "warna"> = {
         id: `${p.kode}|${size}`,
         kode: p.kode,
         nama: p.nama ?? "",
@@ -125,14 +227,15 @@ export function buildBenarkanStokList(
     }
   }
 
-  const bySelisih = (a, b) => b.deficit - a.deficit || a.kode.localeCompare(b.kode);
+  const bySelisih = (a: BenarkanItem, b: BenarkanItem) =>
+    b.deficit - a.deficit || a.kode.localeCompare(b.kode);
   perluDibenarkan.sort(bySelisih);
   perluDicek.sort((a, b) => a.target - b.target || a.kode.localeCompare(b.kode));
   return { perluDibenarkan, perluDicek };
 }
 
-export function ringkasAmbil(changes) {
-  const byLoc = {};
+export function ringkasAmbil(changes: KoreksiStokChange[] | null | undefined): AmbilLokasi[] {
+  const byLoc: Partial<Record<LocKey, AmbilLokasi>> = {};
   for (const c of changes ?? []) {
     const jumlah = (Number(c.from) || 0) - (Number(c.to) || 0);
     if (jumlah <= 0) continue;
@@ -140,10 +243,12 @@ export function ringkasAmbil(changes) {
     l.total += jumlah;
     l.warna.push({ warna: c.warna === "_" ? "tanpa warna" : c.warna, jumlah });
   }
-  return LOC_KEYS.filter((k) => byLoc[k]).map((k) => byLoc[k]);
+  return LOC_KEYS.flatMap((k) => (byLoc[k] ? [byLoc[k]] : []));
 }
 
-export function ringkasPilihan(items) {
+export function ringkasPilihan(
+  items: Pick<BenarkanItem, "kode" | "deficit" | "sisaKurang" | "changes">[] | null | undefined,
+) {
   const produk = new Set();
   let totalKurang = 0;
   let sisaKurang = 0;
@@ -163,20 +268,24 @@ export function ringkasPilihan(items) {
   };
 }
 
-export function fmtTanggalPendek(iso) {
+export function fmtTanggalPendek(iso: string | null | undefined): string {
   if (!iso) return "belum pernah";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "-";
   return d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 }
 
-export async function mapLimit(items, limit, fn) {
+export async function mapLimit<T>(
+  items: Iterable<T> | null | undefined,
+  limit: number,
+  fn: (item: T, index: number) => Promise<void>,
+): Promise<void> {
   const list = [...(items ?? [])];
   let next = 0;
   const workers = Array.from({ length: Math.min(limit, list.length) }, async () => {
     while (next < list.length) {
       const i = next++;
-      await fn(list[i], i);
+      await fn(list[i] as T, i);
     }
   });
   await Promise.all(workers);

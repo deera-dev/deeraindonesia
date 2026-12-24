@@ -1,6 +1,6 @@
 import { useInvalidateProducts } from "@deera/shared/features/products/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { applyBenarkanStokMassal, fetchBenarkanStokData } from "./api";
+import { applyBenarkanStokMassal, type BenarkanApplyItem, fetchBenarkanStokData } from "./api";
 
 export const benarkanStokKeys = { all: ["benarkan-stok"] };
 
@@ -17,8 +17,15 @@ export function useApplyBenarkanStokMassalMutation() {
   const queryClient = useQueryClient();
   const invalidateProducts = useInvalidateProducts();
   return useMutation({
-    mutationFn: ({ items, onProgress, hanyaGudang }) =>
-      applyBenarkanStokMassal(items, onProgress, { hanyaGudang }),
+    mutationFn: ({
+      items,
+      onProgress,
+      hanyaGudang,
+    }: {
+      items: BenarkanApplyItem[];
+      onProgress?: (done: number, total: number) => void;
+      hanyaGudang?: boolean;
+    }) => applyBenarkanStokMassal(items, onProgress, { hanyaGudang }),
     onSettled: () => {
       invalidateProducts();
       queryClient.invalidateQueries({ queryKey: benarkanStokKeys.all });

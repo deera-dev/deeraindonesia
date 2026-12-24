@@ -1,8 +1,9 @@
 import { cldUrl } from "@deera/shared/lib/cloudinary";
+import type { BenarkanBase, BenarkanItem } from "../utils";
 import AmbilInfo from "./AmbilInfo";
 import WarnaDetail from "./WarnaDetail";
 
-function Angka({ label, value, tone = "" }) {
+function Angka({ label, value, tone = "" }: { label: string; value: number; tone?: string }) {
   return (
     <div className="flex-1 min-w-[64px] bg-skin-page border border-skin-bdr-lt px-2 py-1.5 text-center">
       <p className="text-[10px] uppercase tracking-[0.06em] text-skin-text3">{label}</p>
@@ -18,8 +19,18 @@ export default function BenarkanStokCard({
   onToggle,
   terbuka = false,
   onToggleDetail,
+}: {
+  item: BenarkanBase & Partial<BenarkanItem>;
+  mode?: "benarkan" | "cek";
+  dipilih?: boolean;
+  onToggle?: (id: string) => void;
+  terbuka?: boolean;
+  onToggleDetail?: (id: string) => void;
 }) {
-  const bisaDipilih = mode === "benarkan" && item.changes?.length > 0;
+  const deficit = item.deficit ?? 0;
+  const sisaKurang = item.sisaKurang ?? 0;
+  const changes = item.changes ?? [];
+  const bisaDipilih = mode === "benarkan" && changes.length > 0;
   const judul = `${item.kode}${item.multiSize ? ` · ${item.size}` : ""}`;
 
   return (
@@ -66,18 +77,17 @@ export default function BenarkanStokCard({
             <div className="space-y-1">
               <p className="text-sm text-skin-text2">
                 Seharusnya <strong className="text-skin-text">{item.target}</strong> · stok
-                dikurangi{" "}
-                <strong className="text-amber-600">{item.deficit - item.sisaKurang}</strong>
-                {item.sisaKurang > 0 ? ` dari ${item.deficit}` : ""}
+                dikurangi <strong className="text-amber-600">{deficit - sisaKurang}</strong>
+                {sisaKurang > 0 ? ` dari ${deficit}` : ""}
               </p>
               <AmbilInfo ambil={item.ambil} />
-              {item.sisaKurang > 0 && (
+              {sisaKurang > 0 && (
                 <p className="text-xs text-amber-600">
                   {item.hanyaGudang
-                    ? item.changes.length === 0
-                      ? `Stok Gudang kosong, tidak ada yang dikurangi. Selisih ${item.sisaKurang} pcs ada di stok pasar, cek manual.`
-                      : `Stok Gudang tidak cukup. Sisa ${item.sisaKurang} pcs ada di stok pasar, cek manual.`
-                    : `Stok yang ada tidak cukup. Sisa ${item.sisaKurang} pcs kemungkinan salah di data lain.`}
+                    ? changes.length === 0
+                      ? `Stok Gudang kosong, tidak ada yang dikurangi. Selisih ${sisaKurang} pcs ada di stok pasar, cek manual.`
+                      : `Stok Gudang tidak cukup. Sisa ${sisaKurang} pcs ada di stok pasar, cek manual.`
+                    : `Stok yang ada tidak cukup. Sisa ${sisaKurang} pcs kemungkinan salah di data lain.`}
                 </p>
               )}
             </div>
@@ -112,7 +122,7 @@ export default function BenarkanStokCard({
             angka per warna di bawah.
           </p>
           <WarnaDetail warna={item.warna} />
-          {mode === "benarkan" && item.changes?.length > 0 && (
+          {mode === "benarkan" && changes.length > 0 && (
             <p className="text-[11px] text-skin-text4">
               {item.pakaiPola
                 ? "Dipotong rata antar warna mengikuti Buku Potongan: warna yang paling kelebihan dibanding potongan dikurangi terjual dipotong duluan."
