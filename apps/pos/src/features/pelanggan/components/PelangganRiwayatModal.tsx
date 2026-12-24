@@ -1,6 +1,7 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { useMemo, useState } from "react";
 import type { LocalSale } from "../../../lib/db";
@@ -51,7 +52,7 @@ export default function PelangganRiwayatModal({
       toast.success("Retur berhasil — stok dikembalikan.");
       reload();
     } catch (err) {
-      toast.error("Gagal retur: " + (err as Error).message);
+      toast.error(friendlyError("mencatat retur", err));
     }
     setReturSaving(false);
   }

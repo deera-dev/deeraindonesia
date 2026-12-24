@@ -2,6 +2,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@deera/shared/features/toast/hooks", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warn: vi.fn() },
+}));
+
 vi.mock("html-to-image", () => ({
   toPng: vi.fn().mockResolvedValue("data:image/png;base64,abc"),
 }));
@@ -42,6 +46,7 @@ vi.mock("./StrukContent", () => ({
   default: ({ sale }) => <div data-testid="struk-content">{sale.buyer_name}</div>,
 }));
 
+import { toast } from "@deera/shared/features/toast/hooks";
 import Struk from "./Struk";
 
 const saleMock = {
@@ -247,17 +252,17 @@ describe("Struk", () => {
     global.fetch = undefined;
   });
 
-  it("shows alert when download fails", async () => {
+  it("shows a toast when download fails", async () => {
     const { toPng } = await import("html-to-image");
     const { act } = await import("@testing-library/react");
     toPng.mockRejectedValueOnce(new Error("canvas error"));
-    const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
     render(<Struk sale={saleMock} onClose={vi.fn()} />);
     await act(async () => {
       fireEvent.click(screen.getByText("Simpan"));
     });
-    expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining("canvas error"));
-    alertSpy.mockRestore();
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringContaining("Gagal mengunduh gambar struk"),
+    );
   });
 
   describe("Lebar modal mengikuti paperWidth (preview proporsional ukuran kertas)", () => {

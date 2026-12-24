@@ -1,4 +1,5 @@
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { errorHint } from "@deera/shared/lib/friendlyError";
 
 export default function SyncErrorModal({
   error,
@@ -24,8 +25,8 @@ export default function SyncErrorModal({
         </p>
 
         {error && (
-          <p className="text-sm text-aurum-danger bg-aurum-danger-soft border border-aurum-danger/40 px-3 py-2 mt-3 mb-3 font-mono break-all">
-            {error}
+          <p className="text-sm text-aurum-danger bg-aurum-danger-soft border border-aurum-danger/40 px-3 py-2 mt-3 mb-3">
+            {errorHint(error)}
           </p>
         )}
 

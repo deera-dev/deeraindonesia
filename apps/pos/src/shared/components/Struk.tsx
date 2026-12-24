@@ -1,4 +1,6 @@
+import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { toPng } from "html-to-image";
 import { type CSSProperties, useRef, useState } from "react";
 import {
@@ -154,7 +156,7 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
       a.download = `struk-deera-${sale!.date ?? "today"}.png`;
       a.click();
     } catch (err) {
-      alert("Gagal export: " + (err as Error).message);
+      toast.error(friendlyError("mengunduh gambar struk", err));
     }
     setBusy(false);
   }
@@ -177,7 +179,7 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
       a.click();
       setTimeout(() => window.open("https://web.whatsapp.com", "_blank"), 400);
     } catch (err) {
-      if ((err as Error).name !== "AbortError") alert("Gagal share: " + (err as Error).message);
+      if ((err as Error).name !== "AbortError") toast.error(friendlyError("mengirim struk", err));
     } finally {
       setBusy(false);
     }
@@ -192,7 +194,7 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
       dataUrl = await captureImage(printPixelRatio());
     } catch (err) {
       setBtMsg("");
-      alert("Gagal menyiapkan gambar struk: " + (err as Error).message);
+      toast.error(friendlyError("menyiapkan gambar struk", err));
       return;
     } finally {
       setCapturing(false);

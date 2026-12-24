@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-
-const today = new Date().toISOString().slice(0, 10);
+import { localDateStr } from "../../../shared/lib/localDate";
 
 const FILTERS: { key: string; label: string }[] = [
   { key: "today", label: "Hari Ini" },
@@ -47,6 +46,7 @@ export default function FilterBar({
   onDateChange: (date: string) => void;
   onRangeChange: (from: string, to: string) => void;
 }) {
+  const today = localDateStr();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 

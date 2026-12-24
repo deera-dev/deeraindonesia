@@ -1,9 +1,11 @@
 import { displayName, useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { errorHint, friendlyError } from "@deera/shared/lib/friendlyError";
 import { LOCATIONS } from "@deera/shared/lib/marketDay";
 import { useMemo, useRef, useState } from "react";
 import type { LocalSale } from "../../lib/db";
 import { useTransactionNotification } from "../../shared/hooks/useTransactionNotification";
+import { localDateStr } from "../../shared/lib/localDate";
 import {
   allocateAcrossLocations,
   getCombinedStok,
@@ -29,8 +31,6 @@ import type {
   WarnaPanelState,
 } from "./schema";
 import { useKasirDraftStore } from "./store";
-
-const errMsg = (err: unknown) => (err as Error).message;
 
 function breakdownArrToMap(breakdown: StokBreakdown[] | null | undefined): LocationQtyMap {
   if (!Array.isArray(breakdown)) return {};
@@ -446,7 +446,7 @@ export function useCheckout({
         }
       } catch (err) {
         toast.error(
-          `Transaksi tetap tersimpan, tapi gagal simpan "${buyerName.trim()}" sbg pelanggan: ${errMsg(err)}`,
+          `Transaksi tetap tersimpan, tapi "${buyerName.trim()}" belum tersimpan sebagai pelanggan. ${errorHint(err)}`,
         );
       }
     }
@@ -477,7 +477,7 @@ export function useCheckout({
       const now = new Date();
       if (exchange) {
         struk = {
-          date: now.toISOString().slice(0, 10),
+          date: localDateStr(now),
           created_at: now.toISOString(),
           type: "tukar_tambah",
           location,
@@ -495,7 +495,7 @@ export function useCheckout({
         };
       } else {
         struk = {
-          date: now.toISOString().slice(0, 10),
+          date: localDateStr(now),
           created_at: now.toISOString(),
           type: "sale",
           location,
@@ -520,11 +520,11 @@ export function useCheckout({
     } catch (err) {
       if (returDone) {
         toast.error(
-          `Retur berhasil dicatat (stok sudah kembali), tapi transaksi pembelian baru gagal: ${errMsg(err)}. Buat transaksi baru untuk barang penggantinya.`,
+          `Retur sudah dicatat dan stok sudah kembali, tapi transaksi pembelian baru gagal. Buat transaksi baru untuk barang penggantinya. ${errorHint(err)}`,
         );
         onExchangeApplied?.();
       } else {
-        toast.error("Gagal mencatat transaksi: " + errMsg(err));
+        toast.error(friendlyError("mencatat transaksi", err));
       }
     }
     bayarInFlightRef.current = false;

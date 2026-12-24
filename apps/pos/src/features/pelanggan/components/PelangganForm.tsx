@@ -1,3 +1,4 @@
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { type FormEvent, useState } from "react";
 import type { LocalPelanggan } from "../../../lib/db";
 import type { PelangganInput } from "../hooks";
@@ -24,7 +25,7 @@ export default function PelangganForm({
     try {
       await onSave({ nama, no_hp: noHp, alamat });
     } catch (ex) {
-      setErr("Gagal simpan: " + (ex as Error).message);
+      setErr(friendlyError("menyimpan pelanggan", ex));
     }
   }
 

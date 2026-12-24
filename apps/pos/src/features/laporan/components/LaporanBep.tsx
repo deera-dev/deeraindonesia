@@ -16,6 +16,7 @@ import {
   localDateStr,
   type UtangRow,
 } from "@deera/shared/lib/bepUtils";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { getMarketLocation, LOCATIONS } from "@deera/shared/lib/marketDay";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -131,7 +132,7 @@ function BiayaPasarModal({
       toast.success("Biaya pasar disimpan.");
       onSaved();
     } catch (err) {
-      toast.error("Gagal simpan: " + (err as Error).message);
+      toast.error(friendlyError("menyimpan biaya pasar", err));
     }
     setSaving(false);
   }
@@ -403,7 +404,7 @@ export default function LaporanBep() {
       );
     } catch (err) {
       console.error("[LaporanBep] load error:", err);
-      setLoadError((err as Error).message);
+      setLoadError(friendlyError("memuat data BEP", err));
     }
     setLoading(false);
   }, []);
@@ -520,8 +521,7 @@ export default function LaporanBep() {
     <div className="p-4 space-y-4">
       {loadError && (
         <div className="px-4 py-3 bg-aurum-danger-soft border border-aurum-danger/40 text-aurum-danger text-sm font-body">
-          ⚠ Gagal memuat data BEP: {loadError}. Pastikan tabel lokasi_pasar_biaya sudah dibuat di
-          Supabase (jalankan supabase-migration-bep-lokasi.sql).
+          ⚠ {loadError}
         </div>
       )}
 

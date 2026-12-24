@@ -77,7 +77,7 @@ sebelumnya) supaya perilaku tidak berubah; itu bisa jadi langkah terpisah.
 - `features/laporan/components/LaporanPasar`: laporan pasar "Hari Ini" memfilter tanggal UTC, jadi sebelum 07.00 WIB yang tampil transaksi kemarin.
 - `features/laporan/pages/LaporanPage`: tanggal awal pilihan "Tanggal" dan "Rentang" juga tanggal UTC.
 
-Perbaikannya kecil tapi mengubah perilaku, jadi dicatat dulu.
+✅ Diperbaiki di `refactor` (rencana UX POS tahap 0): semua tempat di atas plus `LaporanKeuangan` (kunci minggu dan nama file) memakai `shared/lib/localDate.ts`. `usePasarNotification` sudah benar (geser jam WIB) dan tidak diubah. Untuk `master` menunggu keputusan Denny.
 
 ### 2.4 🟡 Pengaturan printer di `localStorage` manual
 

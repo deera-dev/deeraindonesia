@@ -144,7 +144,7 @@ describe("PelangganRiwayatModal", () => {
     fireEvent.click(screen.getByText("Retur"));
     fireEvent.click(screen.getByTestId("confirm-retur"));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("stok gagal")),
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Gagal mencatat retur")),
     );
   });
 
