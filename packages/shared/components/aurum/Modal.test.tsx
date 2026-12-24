@@ -111,4 +111,20 @@ describe("Modal", () => {
     );
     expect(screen.getByRole("textbox", { name: "Kata kunci" })).toHaveFocus();
   });
+
+  it("size default -> lebar biasa, size wide -> kelas lebar", () => {
+    const { rerender } = render(
+      <Modal open title="X" onClose={() => {}}>
+        Isi
+      </Modal>,
+    );
+    expect(screen.getByRole("dialog")).toHaveClass("aurum-modal");
+    expect(screen.getByRole("dialog")).not.toHaveClass("aurum-modal--wide");
+    rerender(
+      <Modal open title="X" onClose={() => {}} size="wide">
+        Isi
+      </Modal>,
+    );
+    expect(screen.getByRole("dialog")).toHaveClass("aurum-modal", "aurum-modal--wide");
+  });
 });
