@@ -70,7 +70,7 @@ export default function BenarkanStokPage() {
             Benarkan Stok Massal
           </h1>
           <Link
-            to="/stok-opname"
+            to="/stok/hitung"
             className="text-[11px] underline text-skin-text3 whitespace-nowrap"
           >
             ← Stok Opname

@@ -238,7 +238,7 @@ export default function StokOpnamePage() {
           </h1>
           <div className="flex items-center gap-2.5 flex-shrink-0 flex-wrap justify-end">
             <Link
-              to="/stok-opname/benarkan-stok"
+              to="/stok/cocokkan/massal"
               className="text-[11px] underline text-skin-text3 whitespace-nowrap"
             >
               Benarkan Stok Massal

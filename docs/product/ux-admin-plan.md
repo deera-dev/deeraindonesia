@@ -229,8 +229,11 @@ di pesan WA tidak putus. Usulan path baru per kelompok:
 `/stok/ekspedisi`, `/stok/pasar`, `/produksi/rencana`, `/produksi/batch`,
 `/produksi/jahit`, `/produksi/vendor`, `/produksi/bahan`, `/produksi/hpp`,
 `/penjualan/pelanggan`, `/penjualan/ngorder`, `/penjualan/wa-massal`,
-`/laporan`, `/laporan/katalog`, `/laporan/riwayat`, `/notifikasi`,
-`/pengaturan`.
+`/laporan/dasbor`, `/laporan/katalog`, `/laporan/riwayat`, `/notifikasi`,
+`/pengaturan`. Path kelompok (`/stok`, `/produksi`, `/penjualan`, `/laporan`)
+membuka halaman kelompok (hub), jadi Dasbor pindah ke `/laporan/dasbor`.
+Kirim ke Ekspedisi dan WA Massal sementara diarahkan ke tab di Transfer
+(`?tab=pengiriman`) dan Ngorder (`?tab=blast`) sampai halamannya dipisah.
 
 ---
 
