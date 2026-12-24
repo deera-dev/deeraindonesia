@@ -2,16 +2,16 @@
 
 > Dibuat 2026-12-24 atas permintaan Denny: Admin terasa "seperti kabel kusut",
 > tidak ramah pemula, dan banyak bagian yang UI/UX-nya tidak rapi.
-> Status: **usulan, menunggu persetujuan Denny** (lihat §7). Belum ada kode
-> aplikasi yang diubah. Pindah warna Admin ke Aurum ditahan sampai rencana
-> ini disetujui, supaya tidak kerja dua kali.
+> Status: **disetujui Denny 2026-12-24** (jawaban di §7). Belum ada kode
+> aplikasi yang diubah. Pindah warna Admin ke Aurum dikerjakan sekalian
+> per kelompok halaman (§6), tidak terpisah.
 >
 > Sumber: pembacaan kode `apps/admin/src` di branch `refactor` (router,
 > menu, 25 folder fitur), `docs/reports/ux-audit-m4-admin.md`,
 > `docs/reports/audit-report-m4-admin.md`, `docs/product/prd.md`,
 > `docs/decisions/stack-rewrite-2026.md` §4, dan 7 Prinsip UX di `CLAUDE.md`.
-> Belum dicek di browser dalam keadaan login, jadi data "seberapa sering
-> dipakai" masih tebakan dan ditanyakan ke Denny.
+> Belum dicek di browser dalam keadaan login. Data "siapa dan seberapa
+> sering" diambil dari jawaban Denny (§2.3).
 
 ---
 
@@ -56,7 +56,7 @@ Usulan intinya (detail di §3-§5):
   tempo, stok beda buku, persiapan pasar besok) plus tombol cepat.
 - **Satu pola komponen Aurum** untuk header, tab, filter, periode tanggal,
   modal, konfirmasi, status, halaman kosong dan pesan error.
-- **Bahasa sehari-hari** dengan singkatan lama di dalam kurung, plus daftar
+- **Bahasa sehari-hari**, istilah HPP tetap dipakai apa adanya, plus daftar
   istilah.
 - **Pengerjaan per kelompok menu, digabung dengan pindah ke Aurum**, mulai
   dari fondasi dan navigasi, lalu Produk & Stok (paling sering dipakai).
@@ -112,11 +112,14 @@ yatim, isinya sama dengan tab "Calon" di Pelanggan).
 | Produksi › CMT | Tab CMT Jahit dan CMT Full, kasbon vendor, invoice | ±9 | Masih `window.confirm()`. CMT tidak dijelaskan. |
 | Login | Username, Password, Masuk | - | Label Inggris. |
 
-### 2.3 Siapa yang memakai (tebakan, perlu dikonfirmasi)
+### 2.3 Siapa yang memakai
 
-Admin belum punya sistem peran: semua akun melihat semua menu
-(`prd.md` §2.1, peran berbeda masih di daftar "nanti"). Dari isi fiturnya,
-pemakainya kira-kira:
+Jawaban Denny (2026-12-24): **semua orang sering memakai Admin**, dan
+halaman yang paling sering dibuka adalah **Home, Produksi, Transfer dan
+Stok**. Admin juga belum punya sistem peran: semua akun melihat semua menu
+(`prd.md` §2.1). Jadi susunan menu dibuat sama untuk semua orang, dan empat
+halaman itu harus paling mudah dicapai (§3.1). Dari isi fiturnya, pekerjaan
+per orang kira-kira:
 
 | Peran | Pekerjaan di Admin |
 | --- | --- |
@@ -132,8 +135,8 @@ pemakainya kira-kira:
 | --- | --- | --- |
 | Benarkan stok | Detail produk ("Benarkan Stok ke N") dan halaman Benarkan Stok Massal | Satu alur "Cocokkan Stok". Tombol di detail produk membuka alur yang sama, sudah tersaring ke produk itu. |
 | Stok vs produksi | Buku Potongan, tanda "beda buku" di Stok Opname, bagian "Stok Sesuai Produksi" di detail produk | Buku Potongan dan Benarkan Stok Massal digabung jadi halaman "Cocokkan Stok". Detail produk cukup menampilkan angka + tombol ke sana. |
-| Tambah/hapus produk | Tambah hanya di Produksi › Produksi; edit dan hapus di Home; hapus juga di Produksi | Lihat pertanyaan 5 (§7). |
-| HPP | Halaman HPP dan bagian HPP di form produk | Form produk hanya menampilkan HPP (baca saja) + tautan "Ubah di Modal per Baju". |
+| Tambah/hapus produk | Tambah hanya di Produksi › Produksi; edit dan hapus di Home; hapus juga di Produksi | Lihat keputusan 5 di §7. |
+| HPP | Halaman HPP dan bagian HPP di form produk | Form produk hanya menampilkan HPP (baca saja) + tautan "Ubah di halaman HPP". |
 | Pindah stok | Transfer, Persiapan Pasar ("Buat Transfer"), "Salin & Balik", dan "Pindahkan Stok Lokasi" (memindah SELURUH stok satu lokasi, tidak bisa dibatalkan) | Transfer tetap satu tempat. Persiapan Pasar tetap boleh membuat transfer (itu tujuannya). "Pindahkan Seluruh Stok Lokasi" dipindah ke halaman Alat & Pengaturan dengan konfirmasi ketik nama lokasi. |
 | Calon pelanggan | Tab Calon di Pelanggan, halaman `/calon-customer`, form tambah calon di WA massal | Hapus halaman `/calon-customer` (alihkan ke tab Calon). |
 | Jadwal dan WA massal Ngorder | Tab di Ngorder dan menu hamburger di peta | Hapus menu hamburger, cukup tab. |
@@ -167,13 +170,18 @@ pemakainya kira-kira:
 | --- | --- | --- |
 | **Beranda** | Hari ini | baru (§3.2) |
 | **Produk & Stok** | Produk · Hitung Stok · Cocokkan Stok · Transfer Stok · Kirim ke Ekspedisi · Persiapan Pasar | Home, Stok Opname, Buku Potongan + Benarkan Stok Massal, Transfer, Pengiriman, Restock |
-| **Produksi** | Rencana & Sampel · Batch Produksi · Jahit Tim Sendiri · Vendor Jahit (CMT) · Bahan · Modal per Baju (HPP) | Planning, Produksi, Jahit, CMT, Bahan, HPP |
+| **Produksi** | Rencana & Sampel · Batch Produksi · Jahit Tim Sendiri · Vendor Jahit · Bahan · HPP | Planning, Produksi, Jahit, CMT, Bahan, HPP |
 | **Penjualan** | Pelanggan · Ngorder (Peta, Jadwal) · WA Massal | Pelanggan + Calon, Ngorder, Blast |
 | **Laporan** | Dasbor · Pengunjung Katalog · Riwayat Perubahan | Analytics, Trafik, Riwayat |
 
 Di luar menu utama, di tombol profil (pojok kanan atas): nama akun, Notifikasi,
 Mode gelap/terang, **Alat & Pengaturan** (Pindahkan Seluruh Stok Lokasi,
 jadwal hitung stok, harga dasar HPP), Keluar.
+
+Empat halaman yang paling sering dibuka (Home, Produksi, Transfer, Stok)
+tetap satu-dua ketukan: Beranda di bar bawah, Produksi di bar bawah,
+Transfer Stok dan Hitung Stok paling atas di hub Produk & Stok dan juga
+jadi tombol cepat di Beranda.
 
 Kenapa per pekerjaan: staff baru biasanya tahu "saya mau mengurus stok" atau
 "saya mau mengurus produksi", bukan nama fitur seperti "Buku" atau "Trafik".
@@ -222,7 +230,7 @@ di pesan WA tidak putus. Usulan path baru per kelompok:
 `/produksi/jahit`, `/produksi/vendor`, `/produksi/bahan`, `/produksi/hpp`,
 `/penjualan/pelanggan`, `/penjualan/ngorder`, `/penjualan/wa-massal`,
 `/laporan`, `/laporan/katalog`, `/laporan/riwayat`, `/notifikasi`,
-`/pengaturan`. Ganti path bersifat opsional (lihat pertanyaan 2).
+`/pengaturan`. 
 
 ---
 
@@ -232,9 +240,10 @@ di pesan WA tidak putus. Usulan path baru per kelompok:
 
 1. Label tombol = kata kerja + benda: "Simpan Produk", "Setujui Transfer",
    bukan "OK" atau ikon saja.
-2. Istilah usaha yang sudah dipakai tim (HPP, CMT, WO) tetap boleh, tapi
-   **pertama kali muncul di halaman ditulis lengkap**, misalnya "Modal per
-   Baju (HPP)". Ada tombol "?" kecil yang membuka penjelasan singkat.
+2. Pakai bahasa sehari-hari, tanpa singkatan di dalam kurung. **HPP tetap
+   ditulis "HPP"** karena sudah dipakai semua orang (keputusan Denny).
+   Istilah lain yang bisa membingungkan diberi tombol "?" kecil berisi
+   penjelasan satu kalimat.
 3. Tidak campur Inggris kalau ada kata Indonesia yang biasa dipakai.
 4. Nama lokasi selalu lengkap: Gudang, Cideng, Tegalgubug, Ngorder. Kalau
    tempat sempit (tabel), singkatan diberi keterangan di atas tabel.
@@ -245,7 +254,7 @@ di pesan WA tidak putus. Usulan path baru per kelompok:
 7. Aksi berbahaya (hapus, pindah seluruh stok) selalu dengan modal
    konfirmasi Aurum yang menyebut akibatnya, tidak pernah `window.confirm`.
 
-### 4.2 Daftar istilah (usulan)
+### 4.2 Daftar istilah
 
 | Sekarang | Usulan tampilan |
 | --- | --- |
@@ -257,14 +266,14 @@ di pesan WA tidak putus. Usulan path baru per kelompok:
 | Pengiriman | Kirim ke Ekspedisi |
 | Approve / approval | Setujui / persetujuan |
 | Planning | Rencana |
-| Work Order (WO) | Surat Perintah Kerja (WO) |
+| Work Order (WO) | Surat Perintah Kerja |
 | Repeat | Produksi Ulang |
 | Produksi (sub-menu) / Catatan Produksi | Batch Produksi |
 | Kanban Jahit | Papan Jahit |
 | Scan & Terima Setoran | Scan Kartu & Terima Jahitan |
-| CMT | Vendor Jahit (CMT) |
-| CMT Full | Vendor Jahit + Bahan (CMT Full) |
-| HPP | Modal per Baju (HPP) |
+| CMT | Vendor Jahit |
+| CMT Full | Vendor Jahit + Bahan |
+| HPP | HPP (tetap) |
 | gelaran | satu gelaran kain (dijelaskan di "?") |
 | Blast / Blast WA | WA Massal |
 | Calon Customer | Calon Pelanggan |
@@ -328,7 +337,7 @@ terhadap 7 Prinsip UX dan test diperbarui.
 | **0. Fondasi** | Token Aurum ditambahkan ke Tailwind Admin **berdampingan** dengan `skin-*` (halaman lama tidak berubah), font Aurum, pola komponen §5 dibuat + test, helper pesan error ramah, daftar istilah sebagai konstanta | Semua tahap berikutnya memakai ini. Belum mengubah tampilan halaman mana pun. |
 | **1. Navigasi + Beranda** | AppShell, 5 kelompok, hub kelompok, tombol profil (Keluar, tema, notifikasi), Beranda "Hari ini", redirect path lama, hapus `/calon-customer` dan menu hamburger peta | Paling terasa bagi staff, dan halaman lama sudah bisa hidup di dalam shell baru walau warnanya belum Aurum. |
 | **2. Produk & Stok** | Produk (daftar, detail, form), Hitung Stok, Cocokkan Stok (gabungan Buku Potongan + Benarkan Massal), Transfer Stok, Kirim ke Ekspedisi, Persiapan Pasar | Dipakai paling sering setiap hari, dan paling banyak fitur dobel. |
-| **3. Produksi** | Rencana & Sampel (tombol langkah berikutnya), Batch Produksi, Jahit, Vendor Jahit (hapus `window.confirm`), Bahan, Modal per Baju | Form terbesar (WO 1011 baris, HPP 1060 baris, Batch 829 baris), perlu dipecah jadi langkah. |
+| **3. Produksi** | Rencana & Sampel (tombol langkah berikutnya), Batch Produksi, Jahit, Vendor Jahit (hapus `window.confirm`), Bahan, HPP | Form terbesar (WO 1011 baris, HPP 1060 baris, Batch 829 baris), perlu dipecah jadi langkah. |
 | **4. Penjualan** | Pelanggan + Calon, Ngorder (Peta, Jadwal), WA Massal | Dipakai tim lapangan, di HP. |
 | **5. Laporan** | Dasbor (10 bagian jadi 3-4 kelompok, istilah ramah), Pengunjung Katalog, Riwayat Perubahan, Notifikasi | Hanya baca, risiko paling kecil. |
 | **6. Sapu bersih** | Hapus kelas `skin-*` dan `ProduksiLayout` dari Admin, hapus komponen modal lama, cek 7 Prinsip UX per halaman dicatat di `ux-audit-m4-admin.md` | Penutup M4. |
@@ -346,95 +355,33 @@ Catatan koordinasi:
 
 ---
 
-## 7. Keputusan untuk Denny
+## 7. Keputusan Denny (2026-12-24)
 
-Satu per satu, masing-masing dengan rekomendasi.
+| # | Topik | Keputusan |
+| --- | --- | --- |
+| 1 | Siapa yang memakai | Semua orang sering memakai Admin. Halaman paling sering: Home, Produksi, Transfer, Stok. |
+| 2 | Susunan menu | 5 kelompok per pekerjaan (§3.1). |
+| 3 | Halaman awal | Beranda "Hari ini" (§3.2). |
+| 4 | Istilah | Bahasa sehari-hari, HPP tetap "HPP" (§4). Dibaca sebagai: tanpa singkatan dalam kurung; CMT jadi "Vendor Jahit", WO jadi "Surat Perintah Kerja". Kalau Denny ingin CMT atau WO tetap seperti HPP, cukup ubah daftar §4.2. |
+| 5 | Tambah dan hapus produk | Tombol "+ Produk Baru" di halaman Produk membuka form batch yang sama; hapus hanya dari detail produk. |
+| 6 | Pindahkan Seluruh Stok Lokasi | Diserahkan ke kami. Dipilih: pindah ke Alat & Pengaturan, dengan konfirmasi mengetik nama lokasi asal, ringkasan jumlah pcs yang akan pindah, dan catatan di Riwayat. Alasan: aman dari salah ketuk tanpa perlu sistem peran. |
+| 7 | Kapan pindah ke Aurum | Sekalian saat tiap kelompok halaman dirapikan (§6). |
 
-### Pertanyaan 1 — Siapa yang paling sering memakai Admin, dan untuk apa?
+### Langkah pertama yang diusulkan
 
-Ini menentukan isi Beranda dan urutan bar bawah. Tebakan saat ini ada di
-§2.3. Cukup jawab: siapa saja (misalnya Denny, staff gudang, staff
-produksi, tim lapangan) dan 3 halaman yang paling sering mereka buka.
-
-### Pertanyaan 2 — Susunan menu
-
-- **A. 5 kelompok per pekerjaan (§3)** — paling mudah untuk staff baru,
-  tidak ada menu tersembunyi di HP. Kekurangan: staff lama perlu
-  membiasakan diri sebentar; path baru perlu redirect.
-- **B. Menu sekarang, cukup ganti nama dan dirapikan** — paling sedikit
-  perubahan. Kekurangan: tetap 11 menu sejajar, 6 tetap tersembunyi di HP.
-- **C. Menu berbeda per orang (sesuai peran)** — paling bersih untuk tiap
-  staff. Kekurangan: perlu sistem peran dan aturan akses database dulu,
-  jauh lebih lama.
-
-**Rekomendasi: A.** C bisa ditambahkan nanti di atas A tanpa ubah susunan.
-
-### Pertanyaan 3 — Halaman awal
-
-- **A. Beranda "Hari ini"** (daftar yang menunggu tindakan + tombol cepat) —
-  staff langsung tahu apa yang harus dikerjakan. Kekurangan: halaman baru
-  yang perlu dibuat dan diuji.
-- **B. Tetap daftar Produk** — sudah terbiasa. Kekurangan: tugas yang
-  menunggu (transfer, setoran, tagihan) tetap tersebar.
-- **C. Dasbor angka** — bagus untuk pemilik. Kekurangan: kurang berguna
-  untuk staff gudang dan produksi.
-
-**Rekomendasi: A.**
-
-### Pertanyaan 4 — Istilah
-
-- **A. Bahasa sehari-hari, singkatan lama di dalam kurung** ("Modal per
-  Baju (HPP)") + tombol "?" — staff baru paham, staff lama tetap mengenali.
-  Kekurangan: label sedikit lebih panjang.
-- **B. Tetap istilah sekarang** — tidak ada yang perlu belajar ulang.
-  Kekurangan: staff baru tetap bingung.
-- **C. Ganti total tanpa singkatan** — paling jelas untuk orang baru.
-  Kekurangan: tidak cocok dengan istilah yang tim pakai sehari-hari (HPP,
-  CMT, WO).
-
-**Rekomendasi: A.** Daftar usulan di §4.2, silakan coret yang tidak cocok.
-
-### Pertanyaan 5 — Tambah dan hapus produk
-
-Sekarang produk baru hanya bisa dibuat lewat Produksi › Produksi (bersama
-batch-nya), sedangkan edit dan hapus ada di Home; hapus juga ada di Produksi.
-
-- **A. Tambah tetap lewat batch, tapi halaman Produk punya tombol
-  "+ Produk Baru" yang membuka form batch yang sama; hapus hanya di detail
-  produk** — satu cara tambah, satu cara hapus, data target produksi tetap
-  terisi. Kekurangan: produk yang bukan hasil produksi sendiri tetap harus
-  lewat form batch.
-- **B. Form tambah produk sendiri di halaman Produk, batch terpisah** —
-  lebih fleksibel. Kekurangan: produk bisa tercatat tanpa target produksi,
-  Cocokkan Stok jadi tidak akurat.
-
-**Rekomendasi: A.**
-
-### Pertanyaan 6 — "Pindahkan Seluruh Stok Lokasi"
-
-Fitur ini memindahkan semua stok satu lokasi ke lokasi lain dan tidak bisa
-dibatalkan, tapi sekarang hanya link kecil di sebelah link lain.
-
-- **A. Pindah ke Alat & Pengaturan, dengan konfirmasi mengetik nama
-  lokasi** — aman dari salah ketuk. Kekurangan: satu ketukan lebih jauh.
-- **B. Biarkan di Hitung Stok, tapi jadi tombol jelas dengan konfirmasi
-  biasa** — tetap dekat. Kekurangan: masih mudah terketuk.
-- **C. Sembunyikan sama sekali (hanya Denny)** — paling aman. Kekurangan:
-  perlu sistem peran.
-
-**Rekomendasi: A.**
-
-### Pertanyaan 7 — Kapan pindah warna ke Aurum
-
-- **A. Sekaligus dengan perapian per kelompok (§6)** — sekali kerja per
-  halaman, tidak dua kali. Kekurangan: selama tahap 2-5, sebagian halaman
-  sudah Aurum dan sebagian belum.
-- **B. Ganti warna seluruh Admin dulu (seperti Finance), baru rapikan** —
-  tampilan langsung seragam warnanya. Kekurangan: tiap halaman disentuh dua
-  kali, dan halaman yang belum dirapikan tetap kusut walau warnanya baru.
-
-**Rekomendasi: A.** Halaman yang belum dikerjakan tetap berada di dalam
-shell baru (tahap 1), jadi perbedaannya hanya warna isi halaman.
+1. **Tahap 0 (fondasi), satu PR:** token Aurum ditambahkan di Tailwind
+   Admin berdampingan dengan `skin-*`, font Aurum, pola komponen §5
+   (AppShell, PageHeader, Tabs, FilterBar, PeriodPicker, ConfirmDialog,
+   StatusBadge, EmptyState/ErrorState) beserta test, helper pesan error
+   ramah, dan daftar istilah sebagai konstanta. Tampilan halaman yang ada
+   belum berubah.
+2. **Tahap 1 (navigasi + Beranda), 2-3 PR:** AppShell dengan 5 kelompok dan
+   hub, tombol profil (Keluar, tema, notifikasi, Alat & Pengaturan),
+   redirect path lama, Beranda "Hari ini". Denny mencoba di komputer
+   sebelum lanjut.
+3. **Tahap 2 (Produk & Stok):** mulai dari halaman yang paling sering
+   dibuka, yaitu Produk, Hitung Stok dan Transfer Stok, lalu Cocokkan Stok,
+   Kirim ke Ekspedisi, Persiapan Pasar.
 
 ---
 
@@ -443,6 +390,6 @@ shell baru (tahap 1), jadi perbedaannya hanya warna isi halaman.
 - Mengubah logika bisnis (rumus stok, HPP, gajian) atau database. Semua
   perubahan di atas hanya tampilan, susunan dan teks, kecuali Beranda yang
   membaca data yang sudah ada.
-- Sistem peran/akses per staff (pertanyaan 2 opsi C, pertanyaan 6 opsi C).
+- Sistem peran/akses per staff (menu atau akses berbeda per orang).
 - POS, Finance, Catalog, Studio. Pola komponen dari tahap 0 boleh dipakai
   mereka nanti.
