@@ -92,7 +92,7 @@ Kode mati: `laporan/components/LaporanRiwayat.tsx`, `MetricCard.tsx`
 | **Kasir** | Jual, Keep, Tukar Tambah |
 | **Penjualan** | Daftar transaksi + detail (struk, retur, edit, foto, surat jalan, hapus) dan daftar Keep |
 | **Pelanggan** | Daftar, tambah/edit, riwayat belanja (membuka detail transaksi yang sama) |
-| **Laporan** | Ringkasan hari/periode (omset, pcs, transaksi, terlaris), Pasar, Stok terjual, Pembeli. Isi keuangan pemilik pindah ke Admin (keputusan POS-1). |
+| **Laporan** | Ringkasan hari/periode (omset, pcs, transaksi, terlaris), Pasar, Stok terjual, Pembeli. Isi keuangan pemilik pindah ke Admin (keputusan POS-1), tetap di POS sampai versi Admin siap. |
 
 Tombol profil (pojok kanan atas, sama dengan semua app): nama kasir,
 Mode gelap/terang, **Pengaturan Printer** (dipindah dari ikon gerigi di
@@ -139,7 +139,7 @@ Keluar.
 
 - `Tabs` biasa (bukan dropdown, nama menu tidak berubah): Ringkasan ·
   Pasar · Stok · Pembeli.
-- Keuangan, BEP, untung, margin, utang bahan: pindah ke Admin › Laporan (keputusan POS-1).
+- Keuangan, BEP, untung, margin, utang bahan: pindah ke Admin › Laporan (keputusan POS-1). **Tetap di POS sampai halaman yang sama siap dan dicoba di Admin › Laporan**; baru setelah itu dihapus dari POS.
 
 ### 3.6 Sebelum masuk
 
@@ -194,7 +194,7 @@ disentuh sekali.
 | **2. Penjualan** | Halaman baru dari Laporan › Transaksi: daftar, detail sebagai satu pintu aksi, struk, retur, ubah transaksi dipecah, tab Keep. |
 | **3. Struk dan printer** | Modal struk pakai komponen bersama, Pengaturan Printer di profil. |
 | **4. Pelanggan** | Komponen bersama, form jadi modal, riwayat membuka detail transaksi. |
-| **5. Laporan** | Tab biasa (Ringkasan, Pasar, Stok, Pembeli); halaman keuangan dan BEP dibuat di Admin › Laporan, lalu dihapus dari POS. |
+| **5. Laporan** | Tab biasa (Ringkasan, Pasar, Stok, Pembeli). Keuangan dan BEP **tetap di POS** sampai versi Admin › Laporan siap dan dicoba; setelah itu baru dihapus dari POS. |
 | **6. Sapu bersih** | Hapus kelas `skin-*` dan overlay lama dari POS, cek daftar §8 pedoman per halaman, uji di hari pasar. |
 
 ---
@@ -203,7 +203,7 @@ disentuh sekali.
 
 | # | Keputusan |
 | --- | --- |
-| POS-1 | **A**: laporan untung, margin, keuangan, BEP, utang bahan pindah ke Admin › Laporan; POS hanya omset, pcs, transaksi, pasar; HPP tidak tampil di Kasir. |
+| POS-1 | **A**: laporan untung, margin, keuangan, BEP, utang bahan pindah ke Admin › Laporan; POS hanya omset, pcs, transaksi, pasar; HPP tidak tampil di Kasir. Halaman keuangan dan BEP tetap di POS sampai versi Admin siap. |
 | POS-2 | **A**: Kasir · Penjualan · Pelanggan · Laporan; Riwayat Perubahan di tombol profil. |
 | POS-3 | **A, tetap wajib**. Layar izin dibuat jelas dan ramah (§3.6). |
 | POS-4 | **Setuju** daftar §4. |
