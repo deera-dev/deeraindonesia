@@ -283,3 +283,13 @@ export function pickCollagePhoto(picked: string[], id: string): string[] {
   if (picked.includes(id)) return picked.filter((p) => p !== id);
   return picked.length >= 2 ? [picked[1] as string, id] : [...picked, id];
 }
+
+export type RegenerateBackground = { mode: "auto" } | { mode: "preset"; presetId: string };
+
+const RECOMMENDED_PRESET_NAME = "Fashion Show Runway";
+
+export function recommendedPresetId<T extends { id: string; name: string }>(
+  presets: T[],
+): string | null {
+  return (presets.find((p) => p.name === RECOMMENDED_PRESET_NAME) ?? presets[0])?.id ?? null;
+}

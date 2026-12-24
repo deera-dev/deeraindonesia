@@ -29,6 +29,7 @@ import {
   type CollagePick,
   collectProductPhotos,
   PAGE_SIZE,
+  type RegenerateBackground,
   sanitizeSearch,
   TRANSFER_SEARCH_LIMIT,
 } from "./utils";
@@ -117,11 +118,17 @@ export function regenerateGeneration(input: {
   note?: string;
   referenceImageUrls: string[];
   lockGarment?: boolean;
+  background?: RegenerateBackground;
 }): Promise<StartedSet> {
+  const { background, ...rest } = input;
   return invokeAction(
     "studio-ai-image",
     "regenerate",
-    input,
+    {
+      ...rest,
+      backgroundMode: background?.mode,
+      backgroundPresetId: background?.mode === "preset" ? background.presetId : undefined,
+    },
     startedSetSchema,
     "Foto gagal digenerate ulang. Coba lagi.",
   );

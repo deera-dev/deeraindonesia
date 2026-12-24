@@ -10,6 +10,7 @@ import {
   generationPickKey,
   pickFromKey,
   productPhotoPickKey,
+  recommendedPresetId,
   roleLabel,
   sanitizeSearch,
   sortGenerations,
@@ -137,5 +138,14 @@ describe("product photos", () => {
   it("round-trips collage pick keys", () => {
     expect(pickFromKey(generationPickKey("g1"))).toEqual({ generationId: "g1" });
     expect(pickFromKey(productPhotoPickKey(`${up}a.jpg`))).toEqual({ imageUrl: `${up}a.jpg` });
+  });
+});
+
+describe("recommendedPresetId", () => {
+  it("prefers the runway preset, then the first one", () => {
+    const runway = { id: "r", name: "Fashion Show Runway" };
+    expect(recommendedPresetId([{ id: "a", name: "Butik" }, runway])).toBe("r");
+    expect(recommendedPresetId([{ id: "a", name: "Butik" }])).toBe("a");
+    expect(recommendedPresetId([])).toBeNull();
   });
 });

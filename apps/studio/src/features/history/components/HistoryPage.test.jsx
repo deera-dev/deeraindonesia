@@ -14,6 +14,10 @@ vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => vi.fn(),
 }));
 
+vi.mock("../../presets", () => ({
+  useBackgroundPresets: () => ({ presets: [], loading: false, error: null }),
+}));
+
 const mockUseGenerationSets = vi.fn();
 const mockUngenerated = vi.fn(() => []);
 const mockProductPhotos = vi.fn(() => []);

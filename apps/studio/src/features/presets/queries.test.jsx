@@ -11,16 +11,20 @@ vi.mock("./api", () => ({
   createAccessoryPreset: vi.fn().mockResolvedValue({ id: "acc2" }),
   updateAccessoryPreset: vi.fn().mockResolvedValue({ id: "acc1" }),
   deleteAccessoryPreset: vi.fn().mockResolvedValue(undefined),
+  fetchBrandPin: vi.fn().mockResolvedValue({ url: "https://res/pin.jpg" }),
+  replaceBrandPin: vi.fn().mockResolvedValue({ url: "https://res/pin-v2.jpg" }),
 }));
 
 import {
   presetKeys,
   useAccessoryPresetsQuery,
   useBackgroundPresetsQuery,
+  useBrandPinQuery,
   useCreateAccessoryPresetMutation,
   useCreateBackgroundPresetMutation,
   useDeleteAccessoryPresetMutation,
   useDeleteBackgroundPresetMutation,
+  useReplaceBrandPinMutation,
   useUpdateAccessoryPresetMutation,
   useUpdateBackgroundPresetMutation,
 } from "./queries";
@@ -116,5 +120,21 @@ describe("accessory queries/mutations", () => {
       await result.current.mutateAsync("acc1");
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  });
+});
+
+describe("brand pin queries", () => {
+  it("reads the pin", async () => {
+    const { result } = renderHook(() => useBrandPinQuery(), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data.url).toBe("https://res/pin.jpg");
+  });
+
+  it("stores the new pin after a replace", async () => {
+    const qc = new QueryClient();
+    const w = ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+    const { result } = renderHook(() => useReplaceBrandPinMutation(), { wrapper: w });
+    await act(() => result.current.mutateAsync(new File(["x"], "pin.jpg")));
+    expect(qc.getQueryData(presetKeys.brandPin)).toEqual({ url: "https://res/pin-v2.jpg" });
   });
 });

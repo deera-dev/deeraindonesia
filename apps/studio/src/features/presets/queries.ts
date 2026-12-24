@@ -6,6 +6,8 @@ import {
   deleteBackgroundPreset,
   fetchAccessoryPresets,
   fetchBackgroundPresets,
+  fetchBrandPin,
+  replaceBrandPin,
   updateAccessoryPreset,
   updateBackgroundPreset,
 } from "./api";
@@ -13,6 +15,7 @@ import {
 export const presetKeys = {
   background: ["presets", "background"] as const,
   accessory: ["presets", "accessory"] as const,
+  brandPin: ["presets", "brand-pin"] as const,
 };
 
 function invalidate(queryClient: ReturnType<typeof useQueryClient>, key: readonly string[]) {
@@ -72,5 +75,17 @@ export function useDeleteAccessoryPresetMutation() {
   return useMutation({
     mutationFn: deleteAccessoryPreset,
     onSuccess: () => invalidate(queryClient, presetKeys.accessory),
+  });
+}
+
+export function useBrandPinQuery() {
+  return useQuery({ queryKey: presetKeys.brandPin, queryFn: fetchBrandPin });
+}
+
+export function useReplaceBrandPinMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: replaceBrandPin,
+    onSuccess: (pin) => queryClient.setQueryData(presetKeys.brandPin, pin),
   });
 }

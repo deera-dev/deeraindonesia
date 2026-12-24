@@ -1,10 +1,12 @@
 import {
   useAccessoryPresetsQuery,
   useBackgroundPresetsQuery,
+  useBrandPinQuery,
   useCreateAccessoryPresetMutation,
   useCreateBackgroundPresetMutation,
   useDeleteAccessoryPresetMutation,
   useDeleteBackgroundPresetMutation,
+  useReplaceBrandPinMutation,
   useUpdateAccessoryPresetMutation,
   useUpdateBackgroundPresetMutation,
 } from "./queries";
@@ -53,4 +55,14 @@ export function useUpdateAccessoryPreset() {
 export function useDeleteAccessoryPreset() {
   const { mutateAsync } = useDeleteAccessoryPresetMutation();
   return (id: string) => mutateAsync(id);
+}
+
+export function useBrandPin() {
+  const { data, isLoading, error } = useBrandPinQuery();
+  return { url: data?.url ?? null, loading: isLoading, error };
+}
+
+export function useReplaceBrandPin() {
+  const m = useReplaceBrandPinMutation();
+  return { replacePin: m.mutateAsync, uploading: m.isPending };
 }

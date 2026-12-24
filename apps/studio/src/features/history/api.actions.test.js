@@ -125,6 +125,24 @@ describe("regenerateGeneration", () => {
     });
     expect(res.generationSetId).toBe("s1");
   });
+
+  it("sends the background choice as mode and preset id", async () => {
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { data: { generationSetId: "s1" } },
+      error: null,
+    });
+    await regenerateGeneration({
+      generationId: "g1",
+      referenceImageUrls: [],
+      background: { mode: "preset", presetId: "p1" },
+    });
+    expect(supabase.functions.invoke.mock.calls[0][1].body.input).toEqual({
+      generationId: "g1",
+      referenceImageUrls: [],
+      backgroundMode: "preset",
+      backgroundPresetId: "p1",
+    });
+  });
 });
 
 describe("createCollage", () => {
