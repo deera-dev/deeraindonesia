@@ -55,7 +55,7 @@ export default function Pelanggan() {
 
   if (mode === "add" || mode === "edit") {
     return (
-      <div className="flex flex-col h-[calc(100dvh-108px)] overflow-y-auto bg-aurum-bg">
+      <div className="flex flex-col flex-1 min-h-0 overflow-y-auto bg-aurum-bg">
         <div className="bg-aurum-surface border-b-2 border-aurum-border px-4 py-4 flex items-center gap-3">
           <button
             onClick={() => {
@@ -86,7 +86,7 @@ export default function Pelanggan() {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-108px)] overflow-y-auto bg-aurum-bg">
+    <div className="flex flex-col flex-1 min-h-0 overflow-y-auto bg-aurum-bg">
       <div className="bg-aurum-surface border-b-2 border-aurum-border px-4 py-3 flex gap-2">
         <input
           type="text"

@@ -221,31 +221,6 @@ describe("KasirPage", () => {
     expect(screen.getByTestId("cart-panel")).toBeInTheDocument();
   });
 
-  it("renders location select with options", () => {
-    render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.getByRole("combobox")).toBeInTheDocument();
-  });
-
-  it("calls onLocationChange when select changes", () => {
-    const onLocationChange = vi.fn();
-    render(
-      <KasirPage location="gudang" onLocationChange={onLocationChange} onSaleCreated={vi.fn()} />,
-    );
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "cideng" } });
-    expect(onLocationChange).toHaveBeenCalledWith("cideng");
-  });
-
-  it("shows offline banner when navigator.onLine=false", () => {
-    Object.defineProperty(navigator, "onLine", {
-      value: false,
-      writable: true,
-      configurable: true,
-    });
-    render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.getByText(/Mode Offline/)).toBeInTheDocument();
-    Object.defineProperty(navigator, "onLine", { value: true, writable: true, configurable: true });
-  });
-
   it("search input is rendered", () => {
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
     expect(screen.getByPlaceholderText(/kode|bahan|warna/i)).toBeInTheDocument();
@@ -352,22 +327,7 @@ describe("KasirPage — additional coverage", () => {
     useProducts.mockReturnValueOnce({ products: [], loading: false, syncError: "err" });
     Object.defineProperty(navigator, "onLine", { value: true, writable: true, configurable: true });
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.getByText(/Gagal sync/)).toBeInTheDocument();
-  });
-
-  it("isCustomLoc shows Reset button and custom location banner", () => {
-    render(<KasirPage location="cideng" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.getByText("Reset")).toBeInTheDocument();
-    expect(screen.getByText(/Lokasi manual/)).toBeInTheDocument();
-  });
-
-  it("Reset button calls onLocationChange with autoLocation", () => {
-    const onLocationChange = vi.fn();
-    render(
-      <KasirPage location="cideng" onLocationChange={onLocationChange} onSaleCreated={vi.fn()} />,
-    );
-    fireEvent.click(screen.getByText("Reset"));
-    expect(onLocationChange).toHaveBeenCalledWith("gudang");
+    expect(screen.getByText(/Stok belum diperbarui dari server/)).toBeInTheDocument();
   });
 
   it("Foto toggle sets showPhotos, Teks toggle resets it", () => {

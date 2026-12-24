@@ -25,17 +25,35 @@ import ReturModal from "../components/ReturModal";
 import SubTabDropdown from "../components/SubTabDropdown";
 import TabTransaksi from "../components/TabTransaksi";
 import { useLaporanSubTab } from "../hooks";
+import type { LaporanSubTab } from "../subTabs";
 
 type RiwayatBuyer = { id?: string | null; nama?: string | null; no_hp?: string | null };
 
-export default function Laporan(_props: { location?: string }) {
+export default function Laporan({
+  mode,
+  onOpenPenjualan,
+}: {
+  location?: string;
+  mode?: "penjualan" | "laporan";
+  onOpenPenjualan?: () => void;
+}) {
   const today = localDateStr();
 
   const [filter, setFilter] = useState("today");
   const [customDate, setCustomDate] = useState(today);
   const [rangeFrom, setRangeFrom] = useState(today);
   const [rangeTo, setRangeTo] = useState(today);
-  const { subTab, setSubTab } = useLaporanSubTab();
+  const { subTab: storedTab, setSubTab: setStoredTab } = useLaporanSubTab();
+  const subTab: LaporanSubTab =
+    mode === "penjualan"
+      ? "transaksi"
+      : mode === "laporan" && storedTab === "transaksi"
+        ? "ringkasan"
+        : storedTab;
+  const setSubTab = (next: LaporanSubTab) => {
+    if (next === "transaksi" && onOpenPenjualan) onOpenPenjualan();
+    else setStoredTab(next);
+  };
 
   const activeFilter = (() => {
     if (filter === "custom") return customDate;
@@ -143,12 +161,14 @@ export default function Laporan(_props: { location?: string }) {
             }}
           />
         </div>
-        <div
-          data-testid="laporan-subtab-col"
-          className="flex-1 min-w-0 [&>div]:!border-b-0 [&>div]:!px-1.5 [&>div]:!pt-3 [&>div]:!pb-3"
-        >
-          <SubTabDropdown subTab={subTab} setSubTab={setSubTab} />
-        </div>
+        {mode !== "penjualan" && (
+          <div
+            data-testid="laporan-subtab-col"
+            className="flex-1 min-w-0 [&>div]:!border-b-0 [&>div]:!px-1.5 [&>div]:!pt-3 [&>div]:!pb-3"
+          >
+            <SubTabDropdown subTab={subTab} setSubTab={setSubTab} />
+          </div>
+        )}
       </div>
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto">

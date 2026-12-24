@@ -19,6 +19,7 @@
     "dexie": "^4.0.10",
     "html-to-image": "^1.11.11",
     "jspdf": "^4.2.1",
+    "lucide-react": "^0.454.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-thermal-printer": "^0.22.0",

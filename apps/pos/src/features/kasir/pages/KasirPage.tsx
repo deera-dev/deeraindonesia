@@ -1,11 +1,5 @@
 import BackToTop from "@deera/shared/components/BackToTop";
 import { formatHarga } from "@deera/shared/lib/constants";
-import {
-  getMarketLabel,
-  getMarketLocation,
-  LOCATION_LABELS,
-  LOCATIONS,
-} from "@deera/shared/lib/marketDay";
 import { useMemo, useRef, useState } from "react";
 import { useProducts } from "../../../hooks/useProducts";
 import type { LocalPelanggan } from "../../../lib/db";
@@ -28,8 +22,6 @@ import WarnaPanel from "../components/WarnaPanel";
 import { useCart, useCheckout } from "../hooks";
 import type { ExchangeInput, KasirStruk } from "../schema";
 
-const LABELS = LOCATION_LABELS as Record<string, string | undefined>;
-
 export default function Kasir({
   location,
   onLocationChange,
@@ -46,8 +38,6 @@ export default function Kasir({
   };
   const productListRef = useRef<HTMLDivElement>(null);
   const cart = useCart(location);
-  const autoLocation = getMarketLocation();
-  const isCustomLoc = location !== autoLocation;
 
   const [search, setSearch] = useState("");
   const [showPhotos, setShowPhotos] = useState(false);
@@ -184,57 +174,15 @@ export default function Kasir({
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden relative">
-      {!navigator.onLine && (
-        <div className="bg-aurum-warning-soft border-b-2 border-aurum-warning px-4 py-3 text-center flex-shrink-0">
-          <p className="text-base text-aurum-warning font-medium">
-            Mode Offline — transaksi tersimpan lokal
+      {syncError && navigator.onLine && (
+        <div className="bg-aurum-danger-soft border-b border-aurum-danger/40 px-4 py-2 flex-shrink-0">
+          <p className="text-sm text-aurum-danger">
+            Stok belum diperbarui dari server, jadi mungkin belum akurat.
           </p>
         </div>
       )}
-      {syncError && navigator.onLine && (
-        <div className="bg-aurum-danger-soft border-b-2 border-aurum-danger/40 px-4 py-3 flex items-center justify-between gap-3 flex-shrink-0">
-          <p className="text-sm text-aurum-danger">Gagal sync — stok mungkin tidak akurat</p>
-          <span className="text-sm text-aurum-danger flex-shrink-0 font-medium">
-            Tap ↻ di header
-          </span>
-        </div>
-      )}
 
-      <div className="bg-aurum-surface border-b border-aurum-border px-4 py-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5 flex-shrink-0">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="text-xs text-aurum-text-muted uppercase tracking-[0.12em] font-semibold flex-shrink-0">
-            Pasar
-          </span>
-          <div className="relative">
-            <select
-              value={location}
-              onChange={(e) => onLocationChange(e.target.value)}
-              className={`appearance-none pl-2 pr-6 py-1.5 text-sm border focus:outline-none focus:border-aurum-accent transition cursor-pointer font-semibold ${
-                isCustomLoc
-                  ? "border-aurum-accent/40 text-aurum-accent bg-aurum-accent-soft"
-                  : "border-aurum-border text-aurum-text bg-aurum-surface"
-              }`}
-            >
-              {LOCATIONS.map((loc) => (
-                <option key={loc} value={loc}>
-                  {LABELS[loc]}
-                </option>
-              ))}
-            </select>
-            <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-aurum-text-muted text-xs">
-              ▾
-            </span>
-          </div>
-          {isCustomLoc && (
-            <button
-              onClick={() => onLocationChange(autoLocation)}
-              className="text-xs text-aurum-accent px-2 py-1 hover:underline transition flex-shrink-0"
-            >
-              Reset
-            </button>
-          )}
-        </div>
-
+      <div className="bg-aurum-surface border-b border-aurum-border px-4 py-3 flex flex-wrap items-center justify-end gap-x-3 gap-y-2.5 flex-shrink-0">
         <div className="flex items-center gap-2 flex-shrink-0">
           <button
             type="button"
@@ -272,14 +220,6 @@ export default function Kasir({
           </div>
         </div>
       </div>
-
-      {isCustomLoc && (
-        <div className="bg-aurum-accent-soft border-b border-aurum-accent/40 px-4 py-1.5 flex-shrink-0">
-          <p className="text-xs text-aurum-accent">
-            ⚠ Lokasi manual · otomatis: {getMarketLabel(autoLocation)}
-          </p>
-        </div>
-      )}
 
       {cart.gabungan && (
         <div className="bg-aurum-accent-soft border-b border-aurum-accent/40 px-4 py-1.5 flex-shrink-0">

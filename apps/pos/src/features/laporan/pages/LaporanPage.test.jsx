@@ -143,7 +143,11 @@ vi.mock("../../../shared/components/Struk", () => ({
   ),
 }));
 vi.mock("../components/LaporanRingkasan", () => ({
-  default: () => <div data-testid="ringkasan" />,
+  default: ({ onNavigate }) => (
+    <div data-testid="ringkasan">
+      <button data-testid="ringkasan-open-transaksi" onClick={() => onNavigate("transaksi")} />
+    </div>
+  ),
 }));
 vi.mock("../components/LaporanKeuangan", () => ({
   default: () => <div data-testid="keuangan" />,
@@ -173,6 +177,31 @@ beforeEach(() => {
   useDeleteSale.mockReturnValue(vi.fn().mockResolvedValue(undefined));
   useCreateRetur.mockReturnValue(vi.fn().mockResolvedValue(1));
   useUpdateSale.mockReturnValue(vi.fn().mockResolvedValue(undefined));
+});
+
+describe("LaporanPage — Penjualan and Laporan menus", () => {
+  it("Penjualan shows only the transaction list, without the report picker", () => {
+    useLaporanSubTabStore.setState({ subTab: "stok" });
+    render(<LaporanPage location="gudang" mode="penjualan" />);
+    expect(screen.getByTestId("tab-transaksi")).toBeInTheDocument();
+    expect(screen.queryByTestId("subtab-dropdown")).not.toBeInTheDocument();
+  });
+
+  it("Laporan never opens the transaction list", () => {
+    useLaporanSubTabStore.setState({ subTab: "transaksi" });
+    render(<LaporanPage location="gudang" mode="laporan" />);
+    expect(screen.queryByTestId("tab-transaksi")).not.toBeInTheDocument();
+    expect(screen.getByTestId("ringkasan")).toBeInTheDocument();
+  });
+
+  it("Laporan sends a request for transactions to the Penjualan menu", () => {
+    useLaporanSubTabStore.setState({ subTab: "ringkasan" });
+    const onOpenPenjualan = vi.fn();
+    render(<LaporanPage location="gudang" mode="laporan" onOpenPenjualan={onOpenPenjualan} />);
+    fireEvent.click(screen.getByTestId("ringkasan-open-transaksi"));
+    expect(onOpenPenjualan).toHaveBeenCalled();
+    expect(useLaporanSubTabStore.getState().subTab).toBe("ringkasan");
+  });
 });
 
 describe("LaporanPage", () => {
