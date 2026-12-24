@@ -63,14 +63,23 @@ export function syncStok() {
 
 export async function applyStokToSupabase(adjustments) {
   if (!adjustments?.length) return;
+  const { error } = await supabase.rpc("apply_stok_adjustments", {
+    p_adjustments: adjustments,
+  });
+  if (error) throw error;
+}
+
+async function applyStokBestEffort(adjustments) {
   try {
-    const { error } = await supabase.rpc("apply_stok_adjustments", {
-      p_adjustments: adjustments,
-    });
-    if (error) throw error;
+    await applyStokToSupabase(adjustments);
   } catch (err) {
     console.warn("[sync] applyStok failed for", adjustments, err.message);
   }
+}
+
+// Fallback ke jalur lama hanya selama migrasi 20261224 belum diterapkan.
+function isMissingRpc(error) {
+  return error?.code === "PGRST202" || error?.code === "42883";
 }
 
 export async function applyStokLocal(adjustments) {
@@ -142,6 +151,42 @@ export async function insertSaleIdempotent(sale) {
   return { id: existing.id, isNew: false };
 }
 
+export async function saveSaleWithStok(sale, { applyStok = true } = {}) {
+  const payload = toSalePayload(sale);
+  const { data, error } = await supabase.rpc("create_sale_with_stok", {
+    p_sale: payload,
+    p_apply_stok: applyStok,
+  });
+  if (!error) return { id: data?.id ?? null, isNew: data?.is_new !== false };
+  if (!isMissingRpc(error)) throw error;
+
+  const result = await insertSaleIdempotent(payload);
+  if (result.isNew && applyStok) await applyStokBestEffort(payload.stok_adjustments);
+  return result;
+}
+
+export async function updateSaleWithStok(supabaseId, patch, stockDiff) {
+  const { error } = await supabase.rpc("update_sale_with_stok", {
+    p_id: supabaseId,
+    p_patch: patch,
+  });
+  if (!error) return;
+  if (!isMissingRpc(error)) throw new Error(error.message ?? "Gagal update di server");
+
+  const { data, error: updateError } = await supabase
+    .from("sales")
+    .update(patch)
+    .eq("id", supabaseId)
+    .select("id");
+  if (updateError) throw new Error(updateError.message ?? "Gagal update di server");
+  if (!data || data.length === 0) {
+    throw new Error(
+      "Server tidak mengubah baris ini (0 baris terpengaruh) — kemungkinan policy UPDATE pada tabel sales menolak.",
+    );
+  }
+  if (stockDiff?.length > 0) await applyStokBestEffort(stockDiff);
+}
+
 // "error" hanya diretry kalau punya client_ref (aman dari dobel). Baris lama
 // tanpa client_ref tidak diretry otomatis.
 export async function flushPendingSales() {
@@ -154,23 +199,9 @@ export async function flushPendingSales() {
   for (const sale of pending) {
     const insertPromise = (async () => {
       try {
-        let supabaseId, isNew;
-        if (sale.client_ref) {
-          ({ id: supabaseId, isNew } = await insertSaleIdempotent(sale));
-        } else {
-          const { data, error } = await supabase
-            .from("sales")
-            .insert(toSalePayload(sale))
-            .select("id")
-            .single();
-          if (error) throw error;
-          supabaseId = data?.id ?? null;
-          isNew = true;
-        }
-
-        if (isNew && !sale.skip_stok_remote && sale.stok_adjustments?.length > 0) {
-          await applyStokToSupabase(sale.stok_adjustments);
-        }
+        const { id: supabaseId } = await saveSaleWithStok(sale, {
+          applyStok: !sale.skip_stok_remote,
+        });
 
         await db.sales.update(sale.id, {
           status: "synced",
@@ -270,23 +301,25 @@ export async function deleteSaleFromSupabase(sale) {
       "Tidak ada koneksi internet. Pastikan online untuk menghapus transaksi yang sudah tersync.",
     );
   }
-  if (sale.supabase_id) {
-    const { data, error } = await supabase
-      .from("sales")
-      .delete()
-      .eq("id", sale.supabase_id)
-      .select("id");
-    if (error) throw new Error(error.message ?? "Gagal hapus dari server");
-    if (!data || data.length === 0) {
-      throw new Error(
-        "Server tidak menghapus baris ini (0 baris terpengaruh) — kemungkinan policy akses (RLS) di Supabase menolak. Cek policy DELETE pada tabel sales.",
-      );
-    }
+  if (!sale.supabase_id) return;
+
+  const { error } = await supabase.rpc("delete_sale_with_stok", { p_id: sale.supabase_id });
+  if (!error) return;
+  if (!isMissingRpc(error)) throw new Error(error.message ?? "Gagal hapus dari server");
+
+  const { data, error: deleteError } = await supabase
+    .from("sales")
+    .delete()
+    .eq("id", sale.supabase_id)
+    .select("id");
+  if (deleteError) throw new Error(deleteError.message ?? "Gagal hapus dari server");
+  if (!data || data.length === 0) {
+    throw new Error(
+      "Server tidak menghapus baris ini (0 baris terpengaruh) — kemungkinan policy akses (RLS) di Supabase menolak. Cek policy DELETE pada tabel sales.",
+    );
   }
   const reversed = (sale.stok_adjustments ?? []).map((a) => ({ ...a, delta: -a.delta }));
-  if (reversed.length > 0) {
-    await applyStokToSupabase(reversed);
-  }
+  if (reversed.length > 0) await applyStokBestEffort(reversed);
 }
 
 export async function syncPelanggan() {
