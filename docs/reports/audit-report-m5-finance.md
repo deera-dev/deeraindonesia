@@ -201,6 +201,10 @@ dijalankan dua kali. File ini belum diterapkan ke DB (tidak perlu).
    diam-diam jadi 0 kalau gagal dibaca, sekarang menampilkan pesan error.
    Aksi baca ini sudah di-deploy 2026-12-24 (Denny setuju); belum dites dari
    browser asli.
+   Bacaan terakhir yang masih langsung dari browser (kasbon belum lunas per
+   karyawan, dipakai tab gajian) dipindah ke `finance-kasbon` aksi
+   `list-belum-lunas`. Setelah ini app Finance hanya memanggil Edge Function
+   dan RPC atomik gajian. Sudah di-deploy 2026-12-25 (Denny setuju).
 
 ## 4. Cek 7 Prinsip UX (Finance, per 2026-12-12)
 
