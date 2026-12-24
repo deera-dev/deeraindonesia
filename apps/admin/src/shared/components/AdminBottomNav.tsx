@@ -25,7 +25,7 @@ export default function AdminBottomNav() {
               }`}
             >
               <span className="relative">
-                <group.Icon />
+                <group.Icon size={22} aria-hidden="true" />
                 <NavCount count={count} className="absolute -top-1.5 -right-2.5" />
               </span>
               <span className="font-body text-[10px] font-semibold leading-none truncate max-w-full px-0.5">

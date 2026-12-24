@@ -1,6 +1,5 @@
 import { usePendingTransferCount } from "@deera/shared/features/transfers/hooks";
-import type { ComponentType } from "react";
-import { IconBeranda, IconLaporan, IconPenjualan, IconProduksi, IconStok } from "./navIcons";
+import { ChartColumn, Factory, House, type LucideIcon, Package, Users } from "lucide-react";
 
 export type BadgeKey = "transfer";
 
@@ -15,17 +14,17 @@ export interface NavGroup {
   key: "beranda" | "stok" | "produksi" | "penjualan" | "laporan";
   to: string;
   label: string;
-  Icon: ComponentType;
+  Icon: LucideIcon;
   pages: NavPage[];
 }
 
 export const NAV_GROUPS: NavGroup[] = [
-  { key: "beranda", to: "/", label: "Beranda", Icon: IconBeranda, pages: [] },
+  { key: "beranda", to: "/", label: "Beranda", Icon: House, pages: [] },
   {
     key: "stok",
     to: "/stok",
     label: "Produk & Stok",
-    Icon: IconStok,
+    Icon: Package,
     pages: [
       { to: "/stok/produk", label: "Produk", desc: "Lihat, ubah, dan bagikan produk." },
       { to: "/stok/hitung", label: "Hitung Stok", desc: "Hitung stok fisik per lokasi." },
@@ -56,7 +55,7 @@ export const NAV_GROUPS: NavGroup[] = [
     key: "produksi",
     to: "/produksi",
     label: "Produksi",
-    Icon: IconProduksi,
+    Icon: Factory,
     pages: [
       {
         to: "/produksi/rencana",
@@ -86,7 +85,7 @@ export const NAV_GROUPS: NavGroup[] = [
     key: "penjualan",
     to: "/penjualan",
     label: "Penjualan",
-    Icon: IconPenjualan,
+    Icon: Users,
     pages: [
       {
         to: "/penjualan/pelanggan",
@@ -105,7 +104,7 @@ export const NAV_GROUPS: NavGroup[] = [
     key: "laporan",
     to: "/laporan",
     label: "Laporan",
-    Icon: IconLaporan,
+    Icon: ChartColumn,
     pages: [
       {
         to: "/laporan/dasbor",
