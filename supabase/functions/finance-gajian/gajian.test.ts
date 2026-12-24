@@ -1,0 +1,220 @@
+import { describe, expect, it } from "vitest";
+import {
+  dbError,
+  parseKancingCandidates,
+  parseRemoveTeamInput,
+  parseSaveRequestInput,
+  parseSaveTeamInput,
+  parseTeam,
+  parseTeamPayload,
+  pickKancingUpdates,
+  tableFor,
+} from "./gajian.ts";
+
+const G = "11111111-1111-4111-8111-111111111111";
+const K = "22222222-2222-4222-8222-222222222222";
+const R = "33333333-3333-4333-8333-333333333333";
+
+describe("parseTeam / tableFor", () => {
+  it("maps each team to its table", () => {
+    expect(tableFor(parseTeam("potong"))).toBe("gaji_potong");
+    expect(tableFor(parseTeam("qc"))).toBe("gaji_qc");
+    expect(tableFor(parseTeam("kreatif"))).toBe("gaji_kreatif");
+    expect(tableFor(parseTeam("cmt"))).toBe("gaji_cmt");
+    expect(tableFor(parseTeam("finishing"))).toBe("gaji_finishing");
+  });
+
+  it("rejects an unknown team, including jahit which has its own RPC", () => {
+    expect(() => parseTeam("jahit")).toThrow("Jenis tim tidak dikenal.");
+    expect(() => parseTeam(undefined)).toThrow("Jenis tim tidak dikenal.");
+  });
+});
+
+describe("parseTeamPayload", () => {
+  it("keeps the potong fields the form sends", () => {
+    const payload = {
+      gajian_id: G,
+      karyawan_id: K,
+      jumlah_pola: 2,
+      jumlah_sampel: 1,
+      qty_potongan: 40,
+      tarif_potongan: 4000,
+      total_upah: 200000,
+    };
+    expect(parseTeamPayload("potong", payload)).toEqual(payload);
+  });
+
+  it("drops columns the team does not have", () => {
+    const out = parseTeamPayload("kreatif", {
+      gajian_id: G,
+      jumlah_video: 1,
+      status: "final",
+      id: R,
+    });
+    expect(out).toEqual({ gajian_id: G, jumlah_video: 1 });
+  });
+
+  it("requires gajian_id", () => {
+    expect(() => parseTeamPayload("qc", { jumlah_pcs: 1 })).toThrow(
+      "Periode gajian tidak ditemukan.",
+    );
+  });
+
+  it("turns empty karyawan_id and dates into null", () => {
+    expect(parseTeamPayload("potong", { gajian_id: G, karyawan_id: "" }).karyawan_id).toBeNull();
+    const cmt = parseTeamPayload("cmt", { gajian_id: G, tanggal_kirim: "", tanggal_terima: null });
+    expect(cmt).toEqual({ gajian_id: G, tanggal_kirim: null, tanggal_terima: null });
+  });
+
+  it("rejects negative or decimal numbers", () => {
+    expect(() => parseTeamPayload("qc", { gajian_id: G, jumlah_pcs: -1 })).toThrow(
+      "Angka harus bulat dan tidak boleh minus.",
+    );
+    expect(() => parseTeamPayload("qc", { gajian_id: G, total_upah: 1.5 })).toThrow(
+      "Angka harus bulat dan tidak boleh minus.",
+    );
+  });
+
+  it("rejects a bad karyawan id, date or text", () => {
+    expect(() => parseTeamPayload("potong", { gajian_id: G, karyawan_id: "x" })).toThrow(
+      "Karyawan tidak ditemukan.",
+    );
+    expect(() => parseTeamPayload("cmt", { gajian_id: G, tanggal_kirim: "24/12/2026" })).toThrow(
+      "Tanggal tidak valid.",
+    );
+    expect(() => parseTeamPayload("qc", { gajian_id: G, catatan: 5 })).toThrow(
+      "Isian teks tidak valid.",
+    );
+  });
+
+  it("accepts finishing items as a list of objects", () => {
+    const items = [{ kode_produk: "D-01", jumlah: 3 }];
+    expect(parseTeamPayload("finishing", { gajian_id: G, items, total_upah: 9000 })).toEqual({
+      gajian_id: G,
+      items,
+      total_upah: 9000,
+    });
+    expect(parseTeamPayload("finishing", { gajian_id: G, items: null }).items).toEqual([]);
+    expect(() => parseTeamPayload("finishing", { gajian_id: G, items: ["x"] })).toThrow(
+      "Daftar item finishing tidak valid.",
+    );
+  });
+
+  it("treats a null number as 0", () => {
+    expect(parseTeamPayload("qc", { gajian_id: G, jumlah_pcs: null }).jumlah_pcs).toBe(0);
+  });
+});
+
+describe("parseSaveTeamInput / parseRemoveTeamInput", () => {
+  it("reads team, id and payload", () => {
+    expect(parseSaveTeamInput({ team: "qc", id: R, payload: { gajian_id: G } })).toEqual({
+      team: "qc",
+      id: R,
+      payload: { gajian_id: G },
+    });
+  });
+
+  it("treats a missing id as a new row", () => {
+    expect(parseSaveTeamInput({ team: "qc", payload: { gajian_id: G } }).id).toBeNull();
+    expect(parseSaveTeamInput({ team: "qc", id: "", payload: { gajian_id: G } }).id).toBeNull();
+  });
+
+  it("rejects a bad id", () => {
+    expect(() => parseSaveTeamInput({ team: "qc", id: "abc", payload: { gajian_id: G } })).toThrow(
+      "Data gaji tidak ditemukan.",
+    );
+    expect(() => parseRemoveTeamInput({ team: "cmt" })).toThrow("Data gaji tidak ditemukan.");
+  });
+
+  it("reads a remove request", () => {
+    expect(parseRemoveTeamInput({ team: "cmt", id: R })).toEqual({ team: "cmt", id: R });
+  });
+});
+
+describe("parseSaveRequestInput", () => {
+  it("maps the request fields to table columns", () => {
+    expect(
+      parseSaveRequestInput({
+        gajianId: G,
+        pettycash: 100000,
+        tambahan: [{ label: "Bonus", jumlah: 5000 }],
+        kasbonDeductions: [{ kasbon_id: K, jumlah: 20000 }],
+        totalRequest: 125000,
+      }),
+    ).toEqual({
+      gajianId: G,
+      update: {
+        pettycash: 100000,
+        tambahan: [{ label: "Bonus", jumlah: 5000 }],
+        kasbon_deductions: [{ kasbon_id: K, jumlah: 20000 }],
+        total_request: 125000,
+      },
+    });
+  });
+
+  it("fills missing numbers and lists", () => {
+    expect(parseSaveRequestInput({ gajianId: G }).update).toEqual({
+      pettycash: 0,
+      tambahan: [],
+      kasbon_deductions: [],
+      total_request: 0,
+    });
+  });
+
+  it("rejects bad values", () => {
+    expect(() => parseSaveRequestInput({})).toThrow("Periode gajian tidak ditemukan.");
+    expect(() => parseSaveRequestInput({ gajianId: G, pettycash: -5 })).toThrow(
+      "Petty cash harus angka bulat dan tidak boleh minus.",
+    );
+    expect(() => parseSaveRequestInput({ gajianId: G, tambahan: "x" })).toThrow(
+      "Daftar tambahan tidak valid.",
+    );
+  });
+});
+
+describe("kancing HPP sync", () => {
+  it("keeps one candidate per kode with kancing above 0", () => {
+    expect(
+      parseKancingCandidates({
+        items: [
+          { kode_produk: "D-01", kancing_per_pcs: 6 },
+          { kode_produk: "D-01", kancing_per_pcs: 8 },
+          { kode_produk: "D-02", kancing_per_pcs: 0 },
+          { kode_produk: "", kancing_per_pcs: 4 },
+          { kode_produk: "D-03", kancing_per_pcs: "5" },
+        ],
+      }),
+    ).toEqual([
+      { kode_produk: "D-01", kancing: 6 },
+      { kode_produk: "D-03", kancing: 5 },
+    ]);
+    expect(parseKancingCandidates({})).toEqual([]);
+    expect(() => parseKancingCandidates({ items: "x" })).toThrow(
+      "Daftar item finishing tidak valid.",
+    );
+  });
+
+  it("only updates templates that exist and have no kancing yet", () => {
+    const candidates = [
+      { kode_produk: "D-01", kancing: 6 },
+      { kode_produk: "D-02", kancing: 4 },
+      { kode_produk: "D-03", kancing: 2 },
+    ];
+    const templates = [
+      { kode_produk: "D-01", kancing_qty: 0 },
+      { kode_produk: "D-02", kancing_qty: 8 },
+    ];
+    expect(pickKancingUpdates(candidates, templates)).toEqual([
+      { kode_produk: "D-01", kancing: 6 },
+    ]);
+  });
+});
+
+describe("dbError", () => {
+  it("turns database codes into plain messages", () => {
+    expect(dbError({ code: "23505" }).message).toBe("Data yang sama sudah ada.");
+    expect(dbError({ code: "23503" }).message).toBe("Data ini masih dipakai di catatan lain.");
+    expect(dbError({ code: "42501" }).message).toContain("tidak punya izin");
+    expect(dbError({ code: "XX000", message: "boom" }).message).toContain("boom");
+  });
+});
