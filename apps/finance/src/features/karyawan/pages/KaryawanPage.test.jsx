@@ -35,6 +35,8 @@ vi.mock("../components/KaryawanCard", () => ({
   ),
 }));
 
+const mockAskConfirm = vi.hoisted(() => vi.fn());
+vi.mock("../../../shared/confirm/hooks", () => ({ useConfirm: () => mockAskConfirm }));
 const mockToggleAktif = vi.fn().mockResolvedValue(undefined);
 vi.mock("../hooks", () => ({
   useKaryawanList: vi.fn(() => ({
@@ -53,6 +55,7 @@ import KaryawanPage from "./KaryawanPage";
 beforeEach(() => {
   vi.clearAllMocks();
   mockToggleAktif.mockResolvedValue(undefined);
+  mockAskConfirm.mockResolvedValue(true);
 });
 
 describe("KaryawanPage", () => {
@@ -108,6 +111,25 @@ describe("KaryawanPage", () => {
     render(<KaryawanPage />);
     fireEvent.click(screen.getByText("Toggle"));
     await waitFor(() => expect(mockToast.success).toHaveBeenCalled());
+  });
+
+  it("asks first before deactivating an active employee", async () => {
+    render(<KaryawanPage />);
+    fireEvent.click(screen.getByText("Toggle"));
+    await waitFor(() =>
+      expect(mockAskConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({ title: "Nonaktifkan BUDI?", danger: true }),
+      ),
+    );
+    expect(mockToggleAktif).toHaveBeenCalled();
+  });
+
+  it("does nothing when deactivation is cancelled", async () => {
+    mockAskConfirm.mockResolvedValueOnce(false);
+    render(<KaryawanPage />);
+    fireEvent.click(screen.getByText("Toggle"));
+    await waitFor(() => expect(mockAskConfirm).toHaveBeenCalled());
+    expect(mockToggleAktif).not.toHaveBeenCalled();
   });
 
   it("shows error toast when toggleAktif throws", async () => {
