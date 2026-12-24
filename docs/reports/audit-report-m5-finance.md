@@ -189,10 +189,18 @@ dijalankan dua kali. File ini belum diterapkan ke DB (tidak perlu).
    `remove-team`, kolom dicek per tim di server), simpan tambahan/petty
    cash/potongan kasbon periode (`save-request`), dan isi jumlah kancing
    Template HPP dari Finishing (`sync-kancing-hpp`). Gaji Jahit, buat/hapus
-   periode dan finalisasi sudah lewat RPC. `gajian/api.ts` sudah tidak
-   menulis tabel langsung; yang tersisa 36 `.from()` untuk membaca saja
-   (dilindungi RLS). Sudah di-deploy 2026-12-24 (Denny setuju, backup
-   24 Des 06.36 WIB berhasil); belum dites dari browser asli.
+   periode dan finalisasi sudah lewat RPC. Sudah di-deploy 2026-12-24 (Denny
+   setuju, backup 24 Des 06.36 WIB berhasil); belum dites dari browser asli.
+   Bacaan data gajian juga dipindah ke `finance-gajian` (aksi
+   `list-periode`, `get-periode`, `team-rows`, `rincian-rows`,
+   `get-finishing`, `totals`, `karyawan-ids`, `jahit-card`,
+   `reconciliation-data`, `stok-masuk-log`, `intake-data`, `intake-logged`,
+   `pending-cmt`, `lookup`); hitungannya tetap di browser seperti sebelumnya.
+   `gajian/api.ts` sekarang tidak membaca atau menulis tabel langsung; yang
+   tersisa hanya RPC atomik. Satu perubahan perilaku: total gaji dulu
+   diam-diam jadi 0 kalau gagal dibaca, sekarang menampilkan pesan error.
+   Aksi baca ini sudah di-deploy 2026-12-24 (Denny setuju); belum dites dari
+   browser asli.
 
 ## 4. Cek 7 Prinsip UX (Finance, per 2026-12-12)
 

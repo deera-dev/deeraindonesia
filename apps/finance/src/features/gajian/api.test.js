@@ -67,32 +67,40 @@ import {
   syncPendingCmtIntoGajian,
 } from "./api";
 
-const chain = supabase._chain;
 beforeEach(() => {
   vi.clearAllMocks();
 });
 
+function serverReturns({ data, error }) {
+  if (error) invokeAction.mockRejectedValue(error);
+  else invokeAction.mockResolvedValue(data);
+}
+
+function serverFails(error) {
+  invokeAction.mockRejectedValue(error);
+}
+
 describe("fetchGajianList", () => {
   it("returns list data", async () => {
-    chain.then = (resolve) => resolve({ data: [{ id: "g1" }], error: null });
+    serverReturns({ data: [{ id: "g1" }], error: null });
     const res = await fetchGajianList();
     expect(res).toHaveLength(1);
-    expect(supabase.from).toHaveBeenCalledWith("gajian_minggu");
+    expect(invokeAction.mock.calls[0].slice(0, 2)).toEqual(["finance-gajian", "list-periode"]);
   });
-  it("returns empty array when null", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: null });
+  it("returns empty array when the server has none", async () => {
+    serverReturns({ data: [], error: null });
     expect(await fetchGajianList()).toEqual([]);
   });
 });
 
 describe("fetchGajianDetail", () => {
   it("returns single gajian data", async () => {
-    chain.then = (resolve) => resolve({ data: { id: "g1" }, error: null });
+    serverReturns({ data: { id: "g1" }, error: null });
     const res = await fetchGajianDetail("g1");
     expect(res.id).toBe("g1");
   });
   it("throws on error", async () => {
-    chain.then = (resolve, reject) => reject(new Error("not found"));
+    serverFails(new Error("not found"));
     await expect(fetchGajianDetail("xxx")).rejects.toThrow();
   });
 });
@@ -117,18 +125,35 @@ describe("saveGajianRequest", () => {
 });
 
 describe("fetchGajianTotals", () => {
-  it("aggregates total_upah per tim", async () => {
-    chain.then = (resolve) => resolve({ data: [{ total_upah: 100000 }] });
+  it("adds the per-team totals from the server into gaji", async () => {
+    serverReturns({
+      data: { potong: 100000, jahit: 50000, finishing: 0, qa: 25000, kreatif: 0, cmt: 10000 },
+      error: null,
+    });
     const totals = await fetchGajianTotals("g1");
-    expect(typeof totals.gaji).toBe("number");
+    expect(invokeAction.mock.calls[0].slice(1, 3)).toEqual(["totals", { gajianId: "g1" }]);
+    expect(totals).toEqual({
+      potong: 100000,
+      jahit: 50000,
+      finishing: 0,
+      qa: 25000,
+      kreatif: 0,
+      cmt: 10000,
+      gaji: 185000,
+    });
+  });
+
+  it("passes on a load error instead of showing zero", async () => {
+    serverFails(new Error("Total gaji belum bisa dihitung."));
+    await expect(fetchGajianTotals("g1")).rejects.toThrow("Total gaji belum bisa dihitung.");
   });
 });
 
 describe("fetchKaryawanIdsInGajian", () => {
-  it("returns unique karyawan_ids", async () => {
-    chain.then = (resolve) => resolve({ data: [{ karyawan_id: "k1" }, { karyawan_id: "k1" }] });
-    const ids = await fetchKaryawanIdsInGajian("g1");
-    expect(ids.length).toBeLessThanOrEqual(2);
+  it("returns the karyawan ids from the server", async () => {
+    serverReturns({ data: ["k1", "k2"], error: null });
+    expect(await fetchKaryawanIdsInGajian("g1")).toEqual(["k1", "k2"]);
+    expect(invokeAction.mock.calls[0].slice(1, 3)).toEqual(["karyawan-ids", { gajianId: "g1" }]);
   });
 });
 
@@ -147,10 +172,14 @@ const timTests = [
 
 for (const { fetch, save, del, table, team } of timTests) {
   describe(table, () => {
-    it("fetch returns array", async () => {
-      chain.then = (resolve) => resolve({ data: [{ id: "r1" }], error: null });
+    it("fetch returns the team rows from finance-gajian", async () => {
+      serverReturns({ data: [{ id: "r1" }], error: null });
       const res = await fetch("g1");
       expect(res).toHaveLength(1);
+      expect(invokeAction.mock.calls[0].slice(1, 3)).toEqual([
+        "team-rows",
+        { team, gajianId: "g1" },
+      ]);
     });
     it("save new row goes through finance-gajian", async () => {
       invokeAction.mockResolvedValue({ id: "r9" });
@@ -193,39 +222,38 @@ for (const { fetch, save, del, table, team } of timTests) {
 
 describe("fetchJahit", () => {
   it("returns array", async () => {
-    chain.then = (resolve) => resolve({ data: [{ id: "r1" }], error: null });
+    serverReturns({ data: [{ id: "r1" }], error: null });
     const res = await fetchJahit("g1");
     expect(res).toHaveLength(1);
-    expect(supabase.from).toHaveBeenCalledWith("gaji_jahit");
+    expect(invokeAction.mock.calls[0][2]).toEqual({ team: "jahit", gajianId: "g1" });
   });
 });
 
 describe("fetchJahitCardById", () => {
   it("returns kartu (join produksi_batch) by id", async () => {
-    chain.then = (resolve) =>
-      resolve({
-        data: { id: "c1", kode_produk: "D-01", produksi_batch: { upah_jahit: 27000 } },
-        error: null,
-      });
+    serverReturns({
+      data: { id: "c1", kode_produk: "D-01", produksi_batch: { upah_jahit: 27000 } },
+      error: null,
+    });
     const card = await fetchJahitCardById("c1");
     expect(card).toEqual({ id: "c1", kode_produk: "D-01", produksi_batch: { upah_jahit: 27000 } });
-    expect(supabase.from).toHaveBeenCalledWith("jahit_cards");
+    expect(invokeAction.mock.calls[0].slice(1, 3)).toEqual(["jahit-card", { id: "c1" }]);
   });
 
   it("returns null when not found", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: null });
+    serverReturns({ data: null, error: null });
     expect(await fetchJahitCardById("missing")).toBeNull();
   });
 
   it("throws on error", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: new Error("boom") });
+    serverReturns({ data: null, error: new Error("boom") });
     await expect(fetchJahitCardById("c1")).rejects.toThrow("boom");
   });
 });
 
 describe("fetchFinishing (maybeSingle)", () => {
   it("returns null when no record", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: null });
+    serverReturns({ data: null, error: null });
     const res = await fetchFinishing("g1");
     expect(res).toBeNull();
   });
@@ -277,24 +305,26 @@ describe("deleteFinishing", () => {
 
 describe("fetchFinishingForRincian", () => {
   it("returns array of finishing rows", async () => {
-    chain.then = (resolve) =>
-      resolve({
-        data: [{ karyawan: { nama: "OM RUDI" }, total_upah: 100000, items: [] }],
-        error: null,
-      });
+    serverReturns({
+      data: [{ karyawan: { nama: "OM RUDI" }, total_upah: 100000, items: [] }],
+      error: null,
+    });
     const res = await fetchFinishingForRincian("g1");
     expect(res).toHaveLength(1);
-    expect(supabase.from).toHaveBeenCalledWith("gaji_finishing");
+    expect(invokeAction.mock.calls[0].slice(1, 3)).toEqual([
+      "rincian-rows",
+      { team: "finishing", gajianId: "g1" },
+    ]);
   });
-  it("returns empty array when null", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: null });
+  it("returns empty array when the server has none", async () => {
+    serverReturns({ data: [], error: null });
     expect(await fetchFinishingForRincian("g1")).toEqual([]);
   });
 });
 
 describe("fetchProdukList", () => {
   it("returns products", async () => {
-    chain.then = (resolve) => resolve({ data: [{ kode: "D-01-OSK", nama: "GAMIS" }], error: null });
+    serverReturns({ data: [{ kode: "D-01-OSK", nama: "GAMIS" }], error: null });
     const res = await fetchProdukList();
     expect(res).toHaveLength(1);
   });
@@ -302,254 +332,239 @@ describe("fetchProdukList", () => {
 
 describe("fetchUpahJahitByKode", () => {
   it("builds map keyed by kode_produk, keeping first (latest) row per kode", async () => {
-    chain.then = (resolve) =>
-      resolve({
-        data: [
-          {
-            kode_produk: "D-01-OSK",
-            upah_jahit: 27000,
-            tanggal_produksi: "2026-07-01",
-            created_at: "2026-07-01T10:00:00Z",
-          },
-          {
-            kode_produk: "D-01-OSK",
-            upah_jahit: 20000,
-            tanggal_produksi: "2026-06-01",
-            created_at: "2026-06-01T10:00:00Z",
-          },
-          {
-            kode_produk: "D-02-SFN",
-            upah_jahit: 25000,
-            tanggal_produksi: "2026-07-02",
-            created_at: "2026-07-02T10:00:00Z",
-          },
-        ],
-        error: null,
-      });
+    serverReturns({
+      data: [
+        {
+          kode_produk: "D-01-OSK",
+          upah_jahit: 27000,
+          tanggal_produksi: "2026-07-01",
+          created_at: "2026-07-01T10:00:00Z",
+        },
+        {
+          kode_produk: "D-01-OSK",
+          upah_jahit: 20000,
+          tanggal_produksi: "2026-06-01",
+          created_at: "2026-06-01T10:00:00Z",
+        },
+        {
+          kode_produk: "D-02-SFN",
+          upah_jahit: 25000,
+          tanggal_produksi: "2026-07-02",
+          created_at: "2026-07-02T10:00:00Z",
+        },
+      ],
+      error: null,
+    });
     const map = await fetchUpahJahitByKode();
     expect(map).toEqual({ "D-01-OSK": 27000, "D-02-SFN": 25000 });
-    expect(supabase.from).toHaveBeenCalledWith("produksi_batch");
+    expect(invokeAction.mock.calls[0][2]).toEqual({ name: "upah-jahit-batch" });
   });
 
   it("skips rows without kode_produk and defaults missing upah_jahit to 0", async () => {
-    chain.then = (resolve) =>
-      resolve({
-        data: [
-          { kode_produk: null, upah_jahit: 10000 },
-          { kode_produk: "D-03-OSK", upah_jahit: null },
-        ],
-        error: null,
-      });
+    serverReturns({
+      data: [
+        { kode_produk: null, upah_jahit: 10000 },
+        { kode_produk: "D-03-OSK", upah_jahit: null },
+      ],
+      error: null,
+    });
     const map = await fetchUpahJahitByKode();
     expect(map).toEqual({ "D-03-OSK": 0 });
   });
 
   it("returns empty object when no data", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: null });
+    serverReturns({ data: null, error: null });
     expect(await fetchUpahJahitByKode()).toEqual({});
   });
 
   it("throws on error", async () => {
-    chain.then = (resolve, reject) => reject(new Error("db error"));
+    serverFails(new Error("db error"));
     await expect(fetchUpahJahitByKode()).rejects.toThrow();
   });
 });
 
 describe("fetchUpahJahitHistoryByKode", () => {
   it("builds map keyed by kode dari kartu_items, ambil upah TERBARU per kode (row created_at desc)", async () => {
-    chain.then = (resolve) =>
-      resolve({
-        data: [
-          {
-            created_at: "2026-08-01T10:00:00Z",
-            kartu_items: [
-              { kode: "D-01-OSK", upah: 27000 },
-              { kode: "D-02-SFN", upah: 25000 },
-            ],
-          },
-          {
-            created_at: "2026-07-01T10:00:00Z",
-            kartu_items: [{ kode: "D-01-OSK", upah: 20000 }],
-          },
-        ],
-        error: null,
-      });
+    serverReturns({
+      data: [
+        {
+          created_at: "2026-08-01T10:00:00Z",
+          kartu_items: [
+            { kode: "D-01-OSK", upah: 27000 },
+            { kode: "D-02-SFN", upah: 25000 },
+          ],
+        },
+        {
+          created_at: "2026-07-01T10:00:00Z",
+          kartu_items: [{ kode: "D-01-OSK", upah: 20000 }],
+        },
+      ],
+      error: null,
+    });
     const map = await fetchUpahJahitHistoryByKode();
     expect(map).toEqual({ "D-01-OSK": 27000, "D-02-SFN": 25000 });
-    expect(supabase.from).toHaveBeenCalledWith("gaji_jahit");
+    expect(invokeAction.mock.calls[0][2]).toEqual({ name: "upah-jahit-history" });
   });
 
   it("mengabaikan item tanpa kode & upah 0/kosong (tidak menimpa histori valid)", async () => {
-    chain.then = (resolve) =>
-      resolve({
-        data: [
-          {
-            created_at: "2026-08-01T10:00:00Z",
-            kartu_items: [
-              { kode: null, upah: 10000 },
-              { kode: "D-03-OSK", upah: 0 },
-              { kode: "D-03-OSK", upah: "" },
-            ],
-          },
-        ],
-        error: null,
-      });
+    serverReturns({
+      data: [
+        {
+          created_at: "2026-08-01T10:00:00Z",
+          kartu_items: [
+            { kode: null, upah: 10000 },
+            { kode: "D-03-OSK", upah: 0 },
+            { kode: "D-03-OSK", upah: "" },
+          ],
+        },
+      ],
+      error: null,
+    });
     const map = await fetchUpahJahitHistoryByKode();
     expect(map).toEqual({});
   });
 
   it("kartu_items null/undefined per row tidak error (dianggap kosong)", async () => {
-    chain.then = (resolve) =>
-      resolve({ data: [{ created_at: "2026-08-01T10:00:00Z", kartu_items: null }], error: null });
+    serverReturns({
+      data: [{ created_at: "2026-08-01T10:00:00Z", kartu_items: null }],
+      error: null,
+    });
     expect(await fetchUpahJahitHistoryByKode()).toEqual({});
   });
 
   it("returns empty object when no data", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: null });
+    serverReturns({ data: null, error: null });
     expect(await fetchUpahJahitHistoryByKode()).toEqual({});
   });
 
   it("throws on error", async () => {
-    chain.then = (resolve, reject) => reject(new Error("db error"));
+    serverFails(new Error("db error"));
     await expect(fetchUpahJahitHistoryByKode()).rejects.toThrow();
   });
 });
 
 describe("fetchProduksiTotalByKode", () => {
   it("menjumlahkan qty semua size+warna, semua batch, per kode", async () => {
-    chain.then = (resolve) =>
-      resolve({
-        data: [
-          {
-            kode_produk: "D-01-OSK",
-            sizes: [
-              {
-                size: "Midi",
-                warna: [
-                  { warna: "HITAM", qty: 10 },
-                  { warna: "PUTIH", qty: 5 },
-                ],
-              },
-            ],
-          },
-          {
-            kode_produk: "D-01-OSK",
-            sizes: [{ size: "Gamis", warna: [{ warna: "HITAM", qty: 7 }] }],
-          },
-          { kode_produk: "D-02-SFN", sizes: [{ size: "Midi", warna: [{ warna: "_", qty: 20 }] }] },
-        ],
-        error: null,
-      });
+    serverReturns({
+      data: [
+        {
+          kode_produk: "D-01-OSK",
+          sizes: [
+            {
+              size: "Midi",
+              warna: [
+                { warna: "HITAM", qty: 10 },
+                { warna: "PUTIH", qty: 5 },
+              ],
+            },
+          ],
+        },
+        {
+          kode_produk: "D-01-OSK",
+          sizes: [{ size: "Gamis", warna: [{ warna: "HITAM", qty: 7 }] }],
+        },
+        { kode_produk: "D-02-SFN", sizes: [{ size: "Midi", warna: [{ warna: "_", qty: 20 }] }] },
+      ],
+      error: null,
+    });
     const map = await fetchProduksiTotalByKode();
     expect(map).toEqual({ "D-01-OSK": 22, "D-02-SFN": 20 });
-    expect(supabase.from).toHaveBeenCalledWith("produksi_batch");
+    expect(invokeAction.mock.calls[0][2]).toEqual({ name: "produksi-sizes" });
   });
 
   it("mengabaikan baris tanpa kode_produk & sizes kosong/null", async () => {
-    chain.then = (resolve) =>
-      resolve({
-        data: [
-          { kode_produk: null, sizes: [{ size: "Midi", warna: [{ warna: "_", qty: 10 }] }] },
-          { kode_produk: "D-03-OSK", sizes: null },
-        ],
-        error: null,
-      });
+    serverReturns({
+      data: [
+        { kode_produk: null, sizes: [{ size: "Midi", warna: [{ warna: "_", qty: 10 }] }] },
+        { kode_produk: "D-03-OSK", sizes: null },
+      ],
+      error: null,
+    });
     const map = await fetchProduksiTotalByKode();
     expect(map).toEqual({ "D-03-OSK": 0 });
   });
 
   it("returns {} kalau tidak ada data", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: null });
+    serverReturns({ data: null, error: null });
     expect(await fetchProduksiTotalByKode()).toEqual({});
   });
 
   it("throws on error", async () => {
-    chain.then = (resolve, reject) => reject(new Error("db error"));
+    serverFails(new Error("db error"));
     await expect(fetchProduksiTotalByKode()).rejects.toThrow();
   });
 });
 
 describe("fetchKancingHppByKode", () => {
   it("membangun map kode -> kancing_qty dari hpp_template", async () => {
-    chain.then = (resolve) =>
-      resolve({
-        data: [
-          { kode_produk: "D-01-OSK", kancing_qty: 8 },
-          { kode_produk: "D-02-SFN", kancing_qty: 0 },
-        ],
-        error: null,
-      });
+    serverReturns({
+      data: [
+        { kode_produk: "D-01-OSK", kancing_qty: 8 },
+        { kode_produk: "D-02-SFN", kancing_qty: 0 },
+      ],
+      error: null,
+    });
     const map = await fetchKancingHppByKode();
     expect(map).toEqual({ "D-01-OSK": 8, "D-02-SFN": 0 });
-    expect(supabase.from).toHaveBeenCalledWith("hpp_template");
+    expect(invokeAction.mock.calls[0][2]).toEqual({ name: "kancing-hpp" });
   });
 
   it("kode tanpa Template HPP TIDAK muncul di map (beda dari kancing_qty=0)", async () => {
-    chain.then = (resolve) =>
-      resolve({ data: [{ kode_produk: "D-01-OSK", kancing_qty: 5 }], error: null });
+    serverReturns({ data: [{ kode_produk: "D-01-OSK", kancing_qty: 5 }], error: null });
     const map = await fetchKancingHppByKode();
     expect(map).not.toHaveProperty("D-99-XXX");
     expect(map).toEqual({ "D-01-OSK": 5 });
   });
 
   it("mengabaikan baris tanpa kode_produk", async () => {
-    chain.then = (resolve) =>
-      resolve({ data: [{ kode_produk: null, kancing_qty: 5 }], error: null });
+    serverReturns({ data: [{ kode_produk: null, kancing_qty: 5 }], error: null });
     expect(await fetchKancingHppByKode()).toEqual({});
   });
 
   it("returns {} kalau tidak ada data", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: null });
+    serverReturns({ data: null, error: null });
     expect(await fetchKancingHppByKode()).toEqual({});
   });
 
   it("throws on error", async () => {
-    chain.then = (resolve, reject) => reject(new Error("db error"));
+    serverFails(new Error("db error"));
     await expect(fetchKancingHppByKode()).rejects.toThrow();
   });
 });
 
-function makeChain(returnVal) {
-  const c = {};
-  for (const m of ["select", "eq", "order", "is"]) c[m] = vi.fn().mockReturnValue(c);
-  c.then = (resolve) => resolve(returnVal);
-  return c;
+function mockServer(handlers) {
+  invokeAction.mockImplementation(async (_fn, action, input) => {
+    const h = handlers[action];
+    if (h === undefined) throw new Error(`unexpected action ${action}`);
+    return typeof h === "function" ? h(input) : h;
+  });
+}
+
+const ITEM = { kode_produk: "D-01-OSK", nama_produk: "Gamis A", jumlah: 10 };
+
+function reconData({ cards = [], cmt = [], stok = [], soldMap = {} } = {}) {
+  return { soldMap, byKode: { "D-01-OSK": { cards, cmt, stok } } };
 }
 
 describe("loadFinishingReconciliation", () => {
   it("mengambil kartu yang belum masuk stok + qty terjual + stok per kode, lalu hitung breakdown", async () => {
-    const cardsChain = makeChain({
-      data: [{ id: "c1", size: "Midi", warna: "HITAM", qty: 10 }],
-      error: null,
-    });
-    const stokChain = makeChain({
-      data: [{ size: "Midi", warna: "HITAM", gudang: 1, cideng: 0, tegalgubug: 0 }],
-      error: null,
-    });
-    supabase.from.mockImplementation((table) => (table === "jahit_cards" ? cardsChain : stokChain));
-    supabase.rpc.mockResolvedValue({
-      data: { "D-01-OSK": { Midi: { HITAM: 2 } }, "D-99-XXX": { Midi: { HITAM: 50 } } },
-      error: null,
+    mockServer({
+      "reconciliation-data": reconData({
+        cards: [{ id: "c1", size: "Midi", warna: "HITAM", qty: 10 }],
+        stok: [{ size: "Midi", warna: "HITAM", gudang: 1, cideng: 0, tegalgubug: 0 }],
+        soldMap: { "D-01-OSK": { Midi: { HITAM: 2 } }, "D-99-XXX": { Midi: { HITAM: 50 } } },
+      }),
     });
 
-    const result = await loadFinishingReconciliation([
-      { kode_produk: "D-01-OSK", nama_produk: "Gamis A", jumlah: 10 },
-    ]);
+    const result = await loadFinishingReconciliation([ITEM]);
 
-    expect(cardsChain.eq).toHaveBeenCalledWith("kode_produk", "D-01-OSK");
-    expect(cardsChain.select).toHaveBeenCalledWith("*, stok_masuk_log(id)");
-    expect(cardsChain.eq).not.toHaveBeenCalledWith("status", "ready_finishing");
-    // Kartu yg sudah dikirim ke CMT (cmt_jahit_kirim_id terisi) dikecualikan
-    // dari pool "kartu internal pending" -- lihat juga task koreksi
-    // "KirimForm auto-pull dari buku potongan" (kartu itu sudah dicatat
-    // sbg cmt_jahit_kirim sendiri, jangan dobel dipakai jalur jahit_cards).
-    expect(cardsChain.is).toHaveBeenCalledWith("cmt_jahit_kirim_id", null);
-    expect(supabase.rpc).toHaveBeenCalledWith("get_sold_summary_by_variant");
-    expect(result["D-01-OSK"]).toMatchObject({
-      kode: "D-01-OSK",
-      mismatch: false,
-      cardsSum: 10,
-    });
+    expect(invokeAction).toHaveBeenCalledWith(
+      "finance-gajian",
+      "reconciliation-data",
+      { kodes: ["D-01-OSK"] },
+      expect.any(String),
+    );
+    expect(result["D-01-OSK"]).toMatchObject({ kode: "D-01-OSK", mismatch: false, cardsSum: 10 });
     expect(result["D-01-OSK"].rows[0]).toMatchObject({
       stokSaatIni: 1,
       terjualSaatIni: 2,
@@ -557,42 +572,41 @@ describe("loadFinishingReconciliation", () => {
     });
   });
 
-  it("throws kalau salah satu query error", async () => {
-    const errChain = makeChain({ data: null, error: new Error("db down") });
-    const okChain = makeChain({ data: [], error: null });
-    supabase.from.mockImplementation((table) => (table === "jahit_cards" ? errChain : okChain));
-    supabase.rpc.mockResolvedValue({ data: [], error: null });
+  it("asks once for all kodes, even when an item repeats", async () => {
+    mockServer({
+      "reconciliation-data": reconData({
+        cards: [{ id: "c1", size: "Midi", warna: "HITAM", qty: 5 }],
+      }),
+    });
+    await loadFinishingReconciliation([ITEM, { ...ITEM, jumlah: 5 }]);
+    expect(invokeAction).toHaveBeenCalledTimes(1);
+    expect(invokeAction.mock.calls[0][2]).toEqual({ kodes: ["D-01-OSK"] });
+  });
 
-    await expect(
-      loadFinishingReconciliation([
-        { kode_produk: "D-01-OSK", nama_produk: "Gamis A", jumlah: 10 },
-      ]),
-    ).rejects.toThrow("db down");
+  it("throws kalau server gagal", async () => {
+    serverFails(new Error("db down"));
+    await expect(loadFinishingReconciliation([ITEM])).rejects.toThrow("db down");
   });
 
   it("array items kosong -> object kosong, tidak query apa pun", async () => {
     expect(await loadFinishingReconciliation([])).toEqual({});
+    expect(invokeAction).not.toHaveBeenCalled();
   });
 
   it("cards kosong -> fetch stok_masuk_log & seed baris manual placeholder dari riwayat", async () => {
-    const cardsChain = makeChain({ data: [], error: null });
-    const stokChain = makeChain({ data: [], error: null });
-    const logChain = makeChain({
-      data: [{ size: "Midi", warna: "HITAM", qty_kartu: 12, created_at: "2026-09-01" }],
-      error: null,
+    mockServer({
+      "reconciliation-data": reconData(),
+      "stok-masuk-log": [{ size: "Midi", warna: "HITAM", qty_kartu: 12, created_at: "2026-09-01" }],
     });
-    supabase.from.mockImplementation((table) => {
-      if (table === "jahit_cards") return cardsChain;
-      if (table === "stok_masuk_log") return logChain;
-      return stokChain;
-    });
-    supabase.rpc.mockResolvedValue({ data: [], error: null });
 
-    const result = await loadFinishingReconciliation([
-      { kode_produk: "D-01-OSK", nama_produk: "Gamis A", jumlah: 12 },
-    ]);
+    const result = await loadFinishingReconciliation([{ ...ITEM, jumlah: 12 }]);
 
-    expect(logChain.eq).toHaveBeenCalledWith("kode", "D-01-OSK");
+    expect(invokeAction).toHaveBeenCalledWith(
+      "finance-gajian",
+      "stok-masuk-log",
+      { kode: "D-01-OSK" },
+      expect.any(String),
+    );
     expect(result["D-01-OSK"].rows).toHaveLength(1);
     expect(result["D-01-OSK"].rows[0]).toMatchObject({
       size: "Midi",
@@ -603,105 +617,75 @@ describe("loadFinishingReconciliation", () => {
   });
 
   it("kartu belum_assign/done tetap dipakai, kartu yang sudah punya stok_masuk_log dilewati", async () => {
-    const cardsChain = makeChain({
-      data: [
-        {
-          id: "c0",
-          batch_id: "b1",
-          size: "Midi",
-          warna: "HITAM",
-          qty: 10,
-          status: "done",
-          stok_masuk_log: [{ id: "l1" }],
-        },
-        {
-          id: "c1",
-          batch_id: "b2",
-          size: "Midi",
-          warna: "HITAM",
-          qty: 6,
-          status: "belum_assign",
-          stok_masuk_log: [],
-        },
-        {
-          id: "c2",
-          batch_id: "b2",
-          size: "Midi",
-          warna: "MERAH",
-          qty: 4,
-          status: "done",
-          stok_masuk_log: [],
-        },
-      ],
-      error: null,
+    mockServer({
+      "reconciliation-data": reconData({
+        cards: [
+          {
+            id: "c0",
+            batch_id: "b1",
+            size: "Midi",
+            warna: "HITAM",
+            qty: 10,
+            status: "done",
+            stok_masuk_log: [{ id: "l1" }],
+          },
+          {
+            id: "c1",
+            batch_id: "b2",
+            size: "Midi",
+            warna: "HITAM",
+            qty: 6,
+            status: "belum_assign",
+            stok_masuk_log: [],
+          },
+          {
+            id: "c2",
+            batch_id: "b2",
+            size: "Midi",
+            warna: "MERAH",
+            qty: 4,
+            status: "done",
+            stok_masuk_log: [],
+          },
+        ],
+      }),
     });
-    const stokChain = makeChain({ data: [], error: null });
-    supabase.from.mockImplementation((table) => (table === "jahit_cards" ? cardsChain : stokChain));
-    supabase.rpc.mockResolvedValue({ data: [], error: null });
 
-    const result = await loadFinishingReconciliation([
-      { kode_produk: "D-01-OSK", nama_produk: "Gamis A", jumlah: 10 },
-    ]);
+    const result = await loadFinishingReconciliation([ITEM]);
 
     expect(result["D-01-OSK"].mismatch).toBe(false);
     expect(result["D-01-OSK"].rows.map((r) => r.cardId)).toEqual(["c1", "c2"]);
   });
 
   it("cards TIDAK kosong -> tidak query stok_masuk_log sama sekali", async () => {
-    const cardsChain = makeChain({
-      data: [{ id: "c1", size: "Midi", warna: "HITAM", qty: 5 }],
-      error: null,
+    mockServer({
+      "reconciliation-data": reconData({
+        cards: [{ id: "c1", size: "Midi", warna: "HITAM", qty: 5 }],
+      }),
     });
-    const stokChain = makeChain({ data: [], error: null });
-    const logChain = makeChain({ data: [], error: null });
-    supabase.from.mockImplementation((table) => {
-      if (table === "jahit_cards") return cardsChain;
-      if (table === "stok_masuk_log") return logChain;
-      return stokChain;
-    });
-    supabase.rpc.mockResolvedValue({ data: [], error: null });
-
-    await loadFinishingReconciliation([
-      { kode_produk: "D-01-OSK", nama_produk: "Gamis A", jumlah: 5 },
-    ]);
-
-    expect(logChain.select).not.toHaveBeenCalled();
+    await loadFinishingReconciliation([{ ...ITEM, jumlah: 5 }]);
+    expect(invokeAction.mock.calls.map((c) => c[1])).not.toContain("stok-masuk-log");
   });
 
-  // Admin: CMT Jahit-saja "dihitungnya dengan cara otomatis ... karena ada
-  // otomatisnya" — setoran cmt_jahit_kirim (status='setor') jadi acuan
-  // breakdown Finishing SAMA seperti jahit_cards, begitu jahit_cards-nya
-  // kosong utk kode ini.
   it("jahit_cards kosong TAPI ada setoran CMT Jahit (status=setor) -> dipakai sbg acuan, cmtKirimId terisi & cardId null", async () => {
-    const cardsChain = makeChain({ data: [], error: null });
-    const cmtChain = makeChain({
-      data: [
-        {
-          id: "cmt1",
-          kirim_no: "CMT-20261118-123",
-          size: "Midi",
-          warna: "HITAM",
-          qty: 10,
-          qty_setor: 10,
-          created_at: "2026-11-10",
-        },
-      ],
-      error: null,
+    mockServer({
+      "reconciliation-data": reconData({
+        cmt: [
+          {
+            id: "cmt1",
+            kirim_no: "CMT-20261118-123",
+            size: "Midi",
+            warna: "HITAM",
+            qty: 10,
+            qty_setor: 10,
+            created_at: "2026-11-10",
+          },
+        ],
+      }),
     });
-    const stokChain = makeChain({ data: [], error: null });
-    supabase.from.mockImplementation((table) => {
-      if (table === "jahit_cards") return cardsChain;
-      if (table === "cmt_jahit_kirim") return cmtChain;
-      return stokChain;
-    });
-    supabase.rpc.mockResolvedValue({ data: [], error: null });
 
-    const result = await loadFinishingReconciliation([
-      { kode_produk: "D-01-OSK", nama_produk: "Gamis A", jumlah: 10 },
-    ]);
+    const result = await loadFinishingReconciliation([ITEM]);
 
-    expect(cmtChain.eq).toHaveBeenCalledWith("kode_produk", "D-01-OSK");
-    expect(cmtChain.eq).toHaveBeenCalledWith("status", "setor");
     expect(result["D-01-OSK"].mismatch).toBe(false);
     expect(result["D-01-OSK"].rows).toHaveLength(1);
     expect(result["D-01-OSK"].rows[0]).toMatchObject({
@@ -712,66 +696,53 @@ describe("loadFinishingReconciliation", () => {
   });
 
   it("jahit_cards ADA pending -> setoran CMT Jahit utk kode yg sama diabaikan (kartu internal menang)", async () => {
-    const cardsChain = makeChain({
-      data: [
-        { id: "c1", batch_id: "b1", size: "Midi", warna: "HITAM", qty: 10, stok_masuk_log: [] },
-      ],
-      error: null,
+    mockServer({
+      "reconciliation-data": reconData({
+        cards: [
+          { id: "c1", batch_id: "b1", size: "Midi", warna: "HITAM", qty: 10, stok_masuk_log: [] },
+        ],
+        cmt: [
+          {
+            id: "cmt1",
+            kirim_no: "CMT-1",
+            size: "Midi",
+            warna: "HITAM",
+            qty: 10,
+            qty_setor: 10,
+            created_at: "2026-11-10",
+          },
+        ],
+      }),
     });
-    const cmtChain = makeChain({
-      data: [
-        {
-          id: "cmt1",
-          kirim_no: "CMT-1",
-          size: "Midi",
-          warna: "HITAM",
-          qty: 10,
-          qty_setor: 10,
-          created_at: "2026-11-10",
-        },
-      ],
-      error: null,
-    });
-    const stokChain = makeChain({ data: [], error: null });
-    supabase.from.mockImplementation((table) => {
-      if (table === "jahit_cards") return cardsChain;
-      if (table === "cmt_jahit_kirim") return cmtChain;
-      return stokChain;
-    });
-    supabase.rpc.mockResolvedValue({ data: [], error: null });
 
-    const result = await loadFinishingReconciliation([
-      { kode_produk: "D-01-OSK", nama_produk: "Gamis A", jumlah: 10 },
-    ]);
+    const result = await loadFinishingReconciliation([ITEM]);
 
     expect(result["D-01-OSK"].rows[0]).toMatchObject({ cardId: "c1", cmtKirimId: null });
   });
 });
 
 describe("fetchStokMasukLogByKode", () => {
-  it("select size/warna/qty_kartu/created_at, filter kode, urut created_at desc", async () => {
-    const c = makeChain({ data: [{ size: "Midi", warna: "HITAM", qty_kartu: 10 }], error: null });
-    supabase.from.mockReturnValue(c);
-
+  it("asks finance-gajian for the kode's stok masuk log", async () => {
+    serverReturns({ data: [{ size: "Midi", warna: "HITAM", qty_kartu: 10 }], error: null });
     const result = await fetchStokMasukLogByKode("D-01-OSK");
-
-    expect(supabase.from).toHaveBeenCalledWith("stok_masuk_log");
-    expect(c.select).toHaveBeenCalledWith("size, warna, qty_kartu, created_at");
-    expect(c.eq).toHaveBeenCalledWith("kode", "D-01-OSK");
-    expect(c.order).toHaveBeenCalledWith("created_at", { ascending: false });
+    expect(invokeAction).toHaveBeenCalledWith(
+      "finance-gajian",
+      "stok-masuk-log",
+      { kode: "D-01-OSK" },
+      "Riwayat stok masuk belum bisa dimuat.",
+    );
     expect(result).toEqual([{ size: "Midi", warna: "HITAM", qty_kartu: 10 }]);
   });
 
-  it("throws kalau error", async () => {
-    const c = makeChain({ data: null, error: new Error("boom") });
-    supabase.from.mockReturnValue(c);
-    await expect(fetchStokMasukLogByKode("D-01")).rejects.toThrow("boom");
+  it("sends null when the kode is missing", async () => {
+    serverReturns({ data: [], error: null });
+    await fetchStokMasukLogByKode(undefined);
+    expect(invokeAction.mock.calls[0][2]).toEqual({ kode: null });
   });
 
-  it("data null -> array kosong", async () => {
-    const c = makeChain({ data: null, error: null });
-    supabase.from.mockReturnValue(c);
-    expect(await fetchStokMasukLogByKode("D-01")).toEqual([]);
+  it("throws kalau error", async () => {
+    serverFails(new Error("boom"));
+    await expect(fetchStokMasukLogByKode("D-01")).rejects.toThrow("boom");
   });
 });
 
@@ -810,33 +781,20 @@ describe("syncKancingHppFromFinishing", () => {
 });
 
 describe("applyFinishingStockIntake", () => {
-  function chainFor(result) {
-    const c = {};
-    for (const m of ["select", "eq", "in", "limit", "update", "insert", "order", "is"]) {
-      c[m] = vi.fn().mockReturnValue(c);
-    }
-    c.then = (resolve) => resolve(result);
-    return c;
-  }
-
-  function setup({ stok = [], sold = {}, logged = [], rpcError = null } = {}) {
-    const stokChain = chainFor({ data: stok, error: null });
-    const logChain = chainFor({ data: logged, error: null });
-    supabase.from.mockImplementation((table) => (table === "stok_warna" ? stokChain : logChain));
-    supabase.rpc.mockImplementation((name) =>
-      Promise.resolve(
-        name === "get_sold_summary_by_variant"
-          ? { data: sold, error: null }
-          : { data: 1, error: rpcError },
-      ),
-    );
-    return { stokChain, logChain };
+  function setup({ stok = [], sold = {}, logged = false, rpcError = null } = {}) {
+    mockServer({
+      "intake-data": { soldMap: sold, stok },
+      "intake-logged": (input) => input.rows.map(() => logged),
+    });
+    supabase.rpc.mockResolvedValue({ data: 1, error: rpcError });
   }
 
   const intakeRows = () =>
     supabase.rpc.mock.calls
       .filter(([name]) => name === "apply_finishing_stock_intake")
       .flatMap(([, a]) => a.p_rows);
+
+  const loggedInput = () => invokeAction.mock.calls.find((c) => c[1] === "intake-logged")?.[2];
 
   it("hitung ulang pakai stok & penjualan per warna terbaru sebelum dikirim ke RPC", async () => {
     setup({
@@ -868,6 +826,12 @@ describe("applyFinishingStockIntake", () => {
       gajianFinishingId: "gf-1",
     });
 
+    expect(invokeAction).toHaveBeenCalledWith(
+      "finance-gajian",
+      "intake-data",
+      { kodes: ["D-01-OSK"] },
+      expect.any(String),
+    );
     expect(supabase.rpc).toHaveBeenCalledWith("apply_finishing_stock_intake", {
       p_gajian_finishing_id: "gf-1",
       p_rows: [
@@ -884,33 +848,38 @@ describe("applyFinishingStockIntake", () => {
   });
 
   it("kartu yang sudah punya stok_masuk_log dilewati (tekan Konfirmasi dua kali tidak dobel)", async () => {
-    const { logChain } = setup({ logged: [{ id: "l1" }] });
+    setup({ logged: true });
 
     const hasil = await applyFinishingStockIntake({
       rows: [{ kode: "D-01-OSK", size: "Midi", warna: "HITAM", qtyKartu: 10, cardId: "c1" }],
       gajianFinishingId: "gf-1",
     });
 
-    expect(logChain.eq).toHaveBeenCalledWith("jahit_card_id", "c1");
+    expect(loggedInput()).toEqual({
+      gajianFinishingId: "gf-1",
+      rows: [{ cardId: "c1", cmtKirimId: null, kode: "D-01-OSK", size: "Midi", warna: "HITAM" }],
+    });
     expect(intakeRows()).toEqual([]);
     expect(hasil).toEqual({ ditambahkan: 0, dilewati: 1 });
   });
 
   it("baris manual dicek per gajian finishing + kode + ukuran + warna", async () => {
-    const { logChain } = setup();
+    setup();
 
     await applyFinishingStockIntake({
       rows: [{ kode: "D-01-OSK", size: "Gamis", warna: "MERAH", qtyKartu: 3, cardId: null }],
       gajianFinishingId: "gf-1",
     });
 
-    expect(logChain.eq).toHaveBeenCalledWith("gajian_finishing_id", "gf-1");
-    expect(logChain.eq).toHaveBeenCalledWith("warna", "MERAH");
+    expect(loggedInput()).toEqual({
+      gajianFinishingId: "gf-1",
+      rows: [{ cardId: null, cmtKirimId: null, kode: "D-01-OSK", size: "Gamis", warna: "MERAH" }],
+    });
     expect(intakeRows()).toEqual([expect.objectContaining({ size: "Gamis", qtyDitambahkan: 3 })]);
   });
 
   it("baris setoran CMT dicek lewat cmt_jahit_kirim_id", async () => {
-    const { logChain } = setup();
+    setup();
 
     await applyFinishingStockIntake({
       rows: [
@@ -926,7 +895,7 @@ describe("applyFinishingStockIntake", () => {
       gajianFinishingId: "gf-1",
     });
 
-    expect(logChain.eq).toHaveBeenCalledWith("cmt_jahit_kirim_id", "cmt1");
+    expect(loggedInput().rows[0].cmtKirimId).toBe("cmt1");
     expect(intakeRows()).toEqual([expect.objectContaining({ cmtKirimId: "cmt1" })]);
   });
 
@@ -952,6 +921,7 @@ describe("applyFinishingStockIntake", () => {
     });
 
     expect(intakeRows()).toEqual([]);
+    expect(loggedInput()).toBeUndefined();
     expect(hasil).toEqual({ ditambahkan: 0, dilewati: 0 });
   });
 
@@ -967,54 +937,22 @@ describe("applyFinishingStockIntake", () => {
   it("array rows kosong -> tidak melakukan apa pun", async () => {
     const hasil = await applyFinishingStockIntake({ rows: [] });
     expect(supabase.rpc).not.toHaveBeenCalled();
+    expect(invokeAction).not.toHaveBeenCalled();
     expect(hasil).toEqual({ ditambahkan: 0, dilewati: 0 });
   });
 });
 
 describe("fetchPendingCmtSetoran", () => {
-  it("query cmt_jahit_kirim (status setor/selesai, gaji_cmt_id null) + cmt_setoran_full (gaji_cmt_id null)", async () => {
-    const jahitChain = makeChain({ data: [{ id: "j1" }], error: null });
-    jahitChain.in = vi.fn().mockReturnValue(jahitChain);
-    jahitChain.is = vi.fn().mockReturnValue(jahitChain);
-    const fullChain = makeChain({ data: [{ id: "f1" }], error: null });
-    fullChain.is = vi.fn().mockReturnValue(fullChain);
-    supabase.from.mockImplementation((table) =>
-      table === "cmt_jahit_kirim" ? jahitChain : fullChain,
-    );
-
+  it("returns the pending CMT setoran from finance-gajian", async () => {
+    serverReturns({ data: { jahitRows: [{ id: "j1" }], fullRows: [{ id: "f1" }] }, error: null });
     const result = await fetchPendingCmtSetoran();
-
-    expect(jahitChain.in).toHaveBeenCalledWith("status", ["setor", "selesai"]);
-    expect(jahitChain.is).toHaveBeenCalledWith("gaji_cmt_id", null);
-    expect(jahitChain.eq).toHaveBeenCalledWith("dibayar_langsung", false);
-    expect(fullChain.is).toHaveBeenCalledWith("gaji_cmt_id", null);
+    expect(invokeAction.mock.calls[0].slice(1, 3)).toEqual(["pending-cmt", {}]);
     expect(result).toEqual({ jahitRows: [{ id: "j1" }], fullRows: [{ id: "f1" }] });
   });
 
-  it("throws kalau salah satu query error", async () => {
-    const jahitChain = makeChain({ data: null, error: new Error("db down") });
-    jahitChain.in = vi.fn().mockReturnValue(jahitChain);
-    jahitChain.is = vi.fn().mockReturnValue(jahitChain);
-    const fullChain = makeChain({ data: [], error: null });
-    fullChain.is = vi.fn().mockReturnValue(fullChain);
-    supabase.from.mockImplementation((table) =>
-      table === "cmt_jahit_kirim" ? jahitChain : fullChain,
-    );
-
+  it("throws kalau server gagal", async () => {
+    serverFails(new Error("db down"));
     await expect(fetchPendingCmtSetoran()).rejects.toThrow("db down");
-  });
-
-  it("data null -> array kosong", async () => {
-    const jahitChain = makeChain({ data: null, error: null });
-    jahitChain.in = vi.fn().mockReturnValue(jahitChain);
-    jahitChain.is = vi.fn().mockReturnValue(jahitChain);
-    const fullChain = makeChain({ data: null, error: null });
-    fullChain.is = vi.fn().mockReturnValue(fullChain);
-    supabase.from.mockImplementation((table) =>
-      table === "cmt_jahit_kirim" ? jahitChain : fullChain,
-    );
-
-    expect(await fetchPendingCmtSetoran()).toEqual({ jahitRows: [], fullRows: [] });
   });
 });
 
