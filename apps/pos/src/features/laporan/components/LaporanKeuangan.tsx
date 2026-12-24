@@ -170,7 +170,7 @@ export default function LaporanKeuangan({ sales }: { sales: LocalSale[] }) {
           type="button"
           onClick={handleDownload}
           disabled={downloading || realSales.length === 0}
-          className="flex-1 flex items-center justify-center gap-2 py-2.5 border-2 border-skin-bdr text-sm font-semibold text-skin-text3 hover:border-skin-accent hover:text-skin-accent-text disabled:opacity-40 disabled:pointer-events-none transition uppercase tracking-[0.08em]"
+          className="flex-1 flex items-center justify-center gap-2 py-2.5 border-2 border-aurum-border text-sm font-semibold text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent disabled:opacity-40 disabled:pointer-events-none transition uppercase tracking-[0.08em]"
         >
           <svg
             viewBox="0 0 24 24"
@@ -191,7 +191,7 @@ export default function LaporanKeuangan({ sales }: { sales: LocalSale[] }) {
           type="button"
           onClick={handleShare}
           disabled={sharing || realSales.length === 0}
-          className="flex-1 flex items-center justify-center gap-2 py-2.5 border-2 border-skin-bdr text-sm font-semibold text-skin-text3 hover:border-skin-accent hover:text-skin-accent-text disabled:opacity-40 disabled:pointer-events-none transition uppercase tracking-[0.08em]"
+          className="flex-1 flex items-center justify-center gap-2 py-2.5 border-2 border-aurum-border text-sm font-semibold text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent disabled:opacity-40 disabled:pointer-events-none transition uppercase tracking-[0.08em]"
         >
           <svg
             viewBox="0 0 24 24"
@@ -247,54 +247,54 @@ export default function LaporanKeuangan({ sales }: { sales: LocalSale[] }) {
         )}
 
         {showWeekly && (
-          <div className="bg-skin-card border-2 border-skin-accent/40">
-            <div className="px-4 py-3 border-b border-skin-bdr bg-skin-gold/30">
-              <p className="text-sm text-skin-accent-text uppercase tracking-[0.1em] font-semibold">
+          <div className="bg-aurum-surface border-2 border-aurum-accent/40">
+            <div className="px-4 py-3 border-b border-aurum-border bg-aurum-accent-soft">
+              <p className="text-sm text-aurum-accent uppercase tracking-[0.1em] font-semibold">
                 Ringkasan Mingguan
               </p>
             </div>
-            <div className="grid grid-cols-2 divide-x divide-skin-bdr border-b border-skin-bdr">
+            <div className="grid grid-cols-2 divide-x divide-aurum-border border-b border-aurum-border">
               <div className="px-4 py-3 text-center">
-                <p className="text-xs text-skin-text3 uppercase tracking-wider mb-1">
+                <p className="text-xs text-aurum-text-muted uppercase tracking-wider mb-1">
                   Rata-rata/Minggu
                 </p>
-                <p className="font-numeric text-lg text-skin-accent-text">
-                  {fmtSigned(rataMingguan)}
-                </p>
+                <p className="font-body text-lg text-aurum-accent">{fmtSigned(rataMingguan)}</p>
               </div>
               <div className="px-4 py-3 text-center">
-                <p className="text-xs text-skin-text3 uppercase tracking-wider mb-1">
+                <p className="text-xs text-aurum-text-muted uppercase tracking-wider mb-1">
                   Minggu Terbaik
                 </p>
                 <p
-                  className={`font-numeric text-lg ${
-                    bestWeek && bestWeek.omset < 0 ? "text-red-500" : "text-green-600"
+                  className={`font-body text-lg ${
+                    bestWeek && bestWeek.omset < 0 ? "text-aurum-danger" : "text-aurum-success"
                   }`}
                 >
                   {bestWeek ? fmtSigned(bestWeek.omset) : "—"}
                 </p>
               </div>
             </div>
-            <div className="divide-y divide-skin-bdr-lt">
+            <div className="divide-y divide-aurum-border">
               {weeks.map((w) => {
                 const omsetNeg = w.omset < 0;
                 const untungNeg = w.keuntungan < 0;
                 return (
                   <div key={w.key} className="flex items-center justify-between px-4 py-3">
                     <div>
-                      <p className="text-sm font-semibold text-skin-text">{w.label}</p>
-                      <p className="text-xs text-skin-text3">{w.count} transaksi</p>
+                      <p className="text-sm font-semibold text-aurum-text">{w.label}</p>
+                      <p className="text-xs text-aurum-text-muted">{w.count} transaksi</p>
                     </div>
                     <div className="text-right">
                       <p
-                        className={`text-base font-bold font-numeric ${
-                          omsetNeg ? "text-red-500" : "text-skin-accent-text"
+                        className={`text-base font-bold font-body ${
+                          omsetNeg ? "text-aurum-danger" : "text-aurum-accent"
                         }`}
                       >
                         {fmtSigned(w.omset)}
                       </p>
                       {w.keuntungan !== 0 && (
-                        <p className={`text-xs ${untungNeg ? "text-red-500" : "text-green-600"}`}>
+                        <p
+                          className={`text-xs ${untungNeg ? "text-aurum-danger" : "text-aurum-success"}`}
+                        >
                           {untungNeg ? "" : "+"}
                           {fmtSigned(w.keuntungan)}
                         </p>
@@ -308,13 +308,13 @@ export default function LaporanKeuangan({ sales }: { sales: LocalSale[] }) {
         )}
 
         {days.length > 0 && (
-          <div className="bg-skin-card border-2 border-skin-bdr">
-            <div className="px-4 py-3 border-b border-skin-bdr">
-              <p className="text-sm text-skin-text3 uppercase tracking-[0.1em] font-semibold">
+          <div className="bg-aurum-surface border-2 border-aurum-border">
+            <div className="px-4 py-3 border-b border-aurum-border">
+              <p className="text-sm text-aurum-text-muted uppercase tracking-[0.1em] font-semibold">
                 Omset per Hari
               </p>
             </div>
-            <div className="divide-y divide-skin-bdr-lt">
+            <div className="divide-y divide-aurum-border">
               {days.map(([date, data]) => {
                 const label = new Date(date + "T00:00:00").toLocaleDateString("id-ID", {
                   weekday: "short",
@@ -326,13 +326,13 @@ export default function LaporanKeuangan({ sales }: { sales: LocalSale[] }) {
                 return (
                   <div key={date} className="flex items-center justify-between px-4 py-3">
                     <div>
-                      <p className="text-base font-semibold text-skin-text">{label}</p>
-                      <p className="text-sm text-skin-text3">{data.count} transaksi</p>
+                      <p className="text-base font-semibold text-aurum-text">{label}</p>
+                      <p className="text-sm text-aurum-text-muted">{data.count} transaksi</p>
                     </div>
                     <div className="text-right">
                       <p
-                        className={`text-lg font-bold font-numeric ${
-                          omsetNeg ? "text-red-500" : "text-skin-accent-text"
+                        className={`text-lg font-bold font-body ${
+                          omsetNeg ? "text-aurum-danger" : "text-aurum-accent"
                         }`}
                       >
                         {fmtSigned(data.omset)}
@@ -340,7 +340,7 @@ export default function LaporanKeuangan({ sales }: { sales: LocalSale[] }) {
                       {data.keuntungan !== 0 && (
                         <p
                           className={`text-sm font-medium ${
-                            untungNeg ? "text-red-500" : "text-green-600"
+                            untungNeg ? "text-aurum-danger" : "text-aurum-success"
                           }`}
                         >
                           {untungNeg ? "" : "+"}
@@ -357,7 +357,9 @@ export default function LaporanKeuangan({ sales }: { sales: LocalSale[] }) {
       </div>
 
       {days.length === 0 && (
-        <p className="text-center text-base text-skin-text4 py-12">Belum ada data keuangan</p>
+        <p className="text-center text-base text-aurum-text-muted/70 py-12">
+          Belum ada data keuangan
+        </p>
       )}
     </div>
   );
@@ -376,18 +378,18 @@ function KeuCard({
 }) {
   const valueColor =
     color === "gold"
-      ? "text-skin-accent-text"
+      ? "text-aurum-accent"
       : color === "green"
-        ? "text-green-600"
-        : "text-skin-text";
+        ? "text-aurum-success"
+        : "text-aurum-text";
 
   return (
-    <div className="bg-skin-card border-2 border-skin-bdr px-4 py-4">
-      <p className="text-xs text-skin-text3 uppercase tracking-[0.1em] font-semibold mb-1">
+    <div className="bg-aurum-surface border-2 border-aurum-border px-4 py-4">
+      <p className="text-xs text-aurum-text-muted uppercase tracking-[0.1em] font-semibold mb-1">
         {label}
       </p>
       <p className={`text-xl font-bold leading-tight ${valueColor}`}>{value}</p>
-      {sub && <p className="text-xs text-skin-text3 mt-1">{sub}</p>}
+      {sub && <p className="text-xs text-aurum-text-muted mt-1">{sub}</p>}
     </div>
   );
 }

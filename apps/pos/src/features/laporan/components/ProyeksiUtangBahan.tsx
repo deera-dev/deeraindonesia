@@ -20,34 +20,34 @@ export default function ProyeksiUtangBahan({
   proyeksi: ReturnType<typeof computeProyeksiUtangVsSaldo>;
 }) {
   return (
-    <div className="bg-skin-card border border-skin-bdr px-4 py-3 space-y-2">
-      <p className="text-[10px] font-semibold text-skin-text3 uppercase tracking-[0.1em]">
+    <div className="bg-aurum-surface border border-aurum-border px-4 py-3 space-y-2">
+      <p className="text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
         Proyeksi Utang Bahan vs Saldo BEP
       </p>
 
       {proyeksi.skedul.length === 0 ? (
-        <p className="text-[11px] text-emerald-600 font-medium leading-snug">
+        <p className="text-[11px] text-aurum-success font-medium leading-snug">
           Tidak ada utang bahan belum lunas yang tercatat — tidak ada jatuh tempo yang perlu dikejar
           saat ini.
         </p>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-2">
-            <div className="bg-skin-raised border border-skin-bdr px-3 py-2.5 space-y-0.5">
-              <p className="text-[10px] font-semibold text-skin-text3 uppercase tracking-[0.1em]">
+            <div className="bg-aurum-surface-raised border border-aurum-border px-3 py-2.5 space-y-0.5">
+              <p className="text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
                 Total Utang Belum Lunas
               </p>
-              <p className="font-numeric text-base leading-tight text-red-400">
+              <p className="font-body text-base leading-tight text-aurum-danger">
                 {fmtRp(proyeksi.totalUtang)}
               </p>
             </div>
-            <div className="bg-skin-raised border border-skin-bdr px-3 py-2.5 space-y-0.5">
-              <p className="text-[10px] font-semibold text-skin-text3 uppercase tracking-[0.1em]">
+            <div className="bg-aurum-surface-raised border border-aurum-border px-3 py-2.5 space-y-0.5">
+              <p className="text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
                 Tren Saldo Bersih/Minggu
               </p>
               <p
-                className={`font-numeric text-base leading-tight ${
-                  proyeksi.netPerMinggu < 0 ? "text-red-400" : "text-emerald-500"
+                className={`font-body text-base leading-tight ${
+                  proyeksi.netPerMinggu < 0 ? "text-aurum-danger" : "text-aurum-success"
                 }`}
               >
                 {fmtRp(proyeksi.netPerMinggu)}
@@ -56,7 +56,7 @@ export default function ProyeksiUtangBahan({
           </div>
 
           {proyeksi.bulanKekurangan ? (
-            <div className="px-3 py-2.5 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 text-[11px] leading-snug">
+            <div className="px-3 py-2.5 bg-aurum-danger-soft border border-aurum-danger/40 text-aurum-danger text-[11px] leading-snug">
               Mulai <span className="font-bold">{fmtBulanTahun(proyeksi.bulanKekurangan)}</span>,
               proyeksi saldo BELUM CUKUP untuk bayar utang yang jatuh tempo bulan itu. Perlu jual
               tambahan ±
@@ -71,29 +71,29 @@ export default function ProyeksiUtangBahan({
               di atas tren sekarang, mulai dari sekarang sampai bulan itu.
             </div>
           ) : (
-            <div className="px-3 py-2.5 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 text-[11px] leading-snug">
+            <div className="px-3 py-2.5 bg-aurum-success-soft border border-aurum-success/40 text-aurum-success text-[11px] leading-snug">
               Aman — berdasarkan tren penjualan saat ini, proyeksi saldo diperkirakan cukup untuk
               semua utang bahan sampai jatuh tempo masing-masing.
             </div>
           )}
 
-          <div className="border border-skin-bdr divide-y divide-skin-bdr-lt">
+          <div className="border border-aurum-border divide-y divide-aurum-border">
             {proyeksi.skedul.map((s) => (
               <div key={s.bulan} className="px-3 py-2 flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-semibold text-skin-text">{fmtBulanTahun(s.bulan)}</p>
-                  <p className="text-[10px] text-skin-text4">
+                  <p className="text-xs font-semibold text-aurum-text">{fmtBulanTahun(s.bulan)}</p>
+                  <p className="text-[10px] text-aurum-text-muted/70">
                     Utang bulan ini {fmtRp(s.utangBulanIni)} · kumulatif {fmtRp(s.cumulativeUtang)}
                   </p>
-                  <p className="text-[10px] text-skin-text4">
+                  <p className="text-[10px] text-aurum-text-muted/70">
                     Proyeksi saldo {fmtRp(s.saldoProyeksi)}
                   </p>
                 </div>
                 <span
                   className={`shrink-0 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.08em] ${
                     s.aman
-                      ? "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400"
-                      : "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400"
+                      ? "bg-aurum-success-soft text-aurum-success"
+                      : "bg-aurum-danger-soft text-aurum-danger"
                   }`}
                 >
                   {s.aman ? "Aman" : `Kurang ${fmtRp(Math.abs(s.gap))}`}
@@ -102,7 +102,7 @@ export default function ProyeksiUtangBahan({
             ))}
           </div>
 
-          <p className="text-[10px] text-skin-text4 leading-snug">
+          <p className="text-[10px] text-aurum-text-muted/70 leading-snug">
             Proyeksi pakai tren mingguan saat ini (untung per pcs × pcs laku/minggu, dikurangi
             ongkos pasar) — ESTIMASI, bukan jaminan. Berubah otomatis kalau pola jualan berubah.
             Utang yang dihitung: semua pembelian bahan dan pinjaman bahan yang statusnya masih
