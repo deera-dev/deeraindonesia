@@ -1,8 +1,10 @@
 import BackToTop from "@deera/shared/components/BackToTop";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useRef, useState } from "react";
 import type { LocalSale } from "../../../lib/db";
 import Struk from "../../../shared/components/Struk";
+import { localDateStr } from "../../../shared/lib/localDate";
 import { buildReturView } from "../../../shared/lib/returUtils";
 import type { SaleItem } from "../../../shared/types";
 import { FotoCantikModal } from "../../foto-cantik";
@@ -27,7 +29,7 @@ import { useLaporanSubTab } from "../hooks";
 type RiwayatBuyer = { id?: string | null; nama?: string | null; no_hp?: string | null };
 
 export default function Laporan(_props: { location?: string }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateStr();
 
   const [filter, setFilter] = useState("today");
   const [customDate, setCustomDate] = useState(today);
@@ -86,7 +88,7 @@ export default function Laporan(_props: { location?: string }) {
       showMsg("Retur berhasil — stok dikembalikan.");
       reload();
     } catch (err) {
-      toast.error("Gagal retur: " + (err as Error).message);
+      toast.error(friendlyError("mencatat retur", err));
     }
     setReturSaving(false);
   }
@@ -99,7 +101,7 @@ export default function Laporan(_props: { location?: string }) {
       showMsg("Transaksi dihapus.");
       reload();
     } catch (err) {
-      toast.error("Gagal hapus: " + (err as Error).message);
+      toast.error(friendlyError("menghapus transaksi", err));
     }
     setDeleting(false);
   }
@@ -111,7 +113,7 @@ export default function Laporan(_props: { location?: string }) {
       showMsg("Transaksi berhasil diperbarui.");
       reload();
     } catch (err) {
-      toast.error("Gagal update: " + (err as Error).message);
+      toast.error(friendlyError("menyimpan perubahan transaksi", err));
     }
   }
 

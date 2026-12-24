@@ -2,6 +2,7 @@ import { formatHarga } from "@deera/shared/lib/constants";
 import { toPng } from "html-to-image";
 import { type ReactNode, useRef, useState } from "react";
 import type { LocalSale } from "../../../lib/db";
+import { localDateStr } from "../../../shared/lib/localDate";
 import { effectiveQty, itemProfit } from "../../../shared/lib/salesUtils";
 import type { SaleItem } from "../../../shared/types";
 
@@ -27,7 +28,7 @@ function isoWeekKey(dateStr: string) {
   const fri = new Date(d);
   fri.setDate(d.getDate() - day + 7);
   return {
-    key: monday.toISOString().slice(0, 10),
+    key: localDateStr(monday),
     label:
       monday.toLocaleDateString("id-ID", { day: "numeric", month: "short" }) +
       " – " +
@@ -120,7 +121,7 @@ export default function LaporanKeuangan({ sales }: { sales: LocalSale[] }) {
       });
       const a = document.createElement("a");
       a.href = dataUrl;
-      a.download = `laporan-keuangan-${new Date().toISOString().slice(0, 10)}.png`;
+      a.download = `laporan-keuangan-${localDateStr()}.png`;
       a.click();
     } catch (err) {
       console.warn("Download failed:", err);

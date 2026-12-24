@@ -1,3 +1,4 @@
+import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATIONS } from "@deera/shared/lib/marketDay";
@@ -335,7 +336,7 @@ export default function EditSaleModal({
 
   function removeItemAt(prev: EditItem[], idx: number) {
     if (prev.length === 1) {
-      alert("Minimal 1 produk harus ada dalam transaksi.");
+      toast.warn("Transaksi harus berisi minimal 1 barang.");
       return prev;
     }
     return prev.filter((_, i) => i !== idx);
@@ -387,7 +388,7 @@ export default function EditSaleModal({
 
   async function handleSave() {
     if (!note.trim()) {
-      alert("Isi catatan alasan edit terlebih dahulu (untuk audit trail).");
+      toast.warn("Isi alasan perubahan dulu sebelum menyimpan.");
       return;
     }
     setSaving(true);

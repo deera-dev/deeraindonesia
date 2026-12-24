@@ -18,7 +18,7 @@ describe("SyncErrorModal", () => {
         retrying={false}
       />,
     );
-    expect(screen.getByText("connection timeout")).toBeInTheDocument();
+    expect(screen.getByText("Coba lagi. Kalau masih gagal, hubungi admin.")).toBeInTheDocument();
   });
 
   it("calls onRetry when Coba Lagi clicked", () => {

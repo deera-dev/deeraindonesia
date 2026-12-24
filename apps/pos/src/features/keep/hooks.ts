@@ -24,6 +24,8 @@ export {
   keepUsesOtherLocations,
 } from "./utils";
 
+import { errorHint, friendlyError } from "@deera/shared/lib/friendlyError";
+
 interface PelangganInput {
   buyerName?: string | null;
   buyerHp?: string | null;
@@ -38,8 +40,6 @@ interface KeepCart {
   getPayloadItems: () => SaleItem[];
   resetCart: () => void;
 }
-
-const errMsg = (err: unknown) => (err as Error).message;
 
 async function resolvePelangganId({
   buyerName,
@@ -63,7 +63,9 @@ async function resolvePelangganId({
     setPelangganId?.(p.id);
     return p.id;
   } catch (err) {
-    toast.error(`Keep tetap tersimpan, tapi gagal simpan "${nama}" sbg pelanggan: ${errMsg(err)}`);
+    toast.error(
+      `Keep tetap tersimpan, tapi "${nama}" belum tersimpan sebagai pelanggan. ${errorHint(err)}`,
+    );
     return pelangganId;
   }
 }
@@ -131,7 +133,7 @@ export function useKeepCheckout({
       );
       return buildKeepStruk(row);
     } catch (err) {
-      toast.error("Gagal menyimpan keep: " + errMsg(err) + " (keep butuh koneksi internet).");
+      toast.error(friendlyError("menyimpan keep", err));
       return null;
     } finally {
       setSaving(false);
@@ -143,7 +145,7 @@ export function useKeepCheckout({
       await markPaid.mutateAsync(id);
     } catch (err) {
       toast.error(
-        `Pembayaran tercatat, tapi gagal menandai keep lunas (${errMsg(err)}). Batalkan keep ini secara manual agar tidak dobel.`,
+        `Pembayaran tercatat, tapi keep belum ditandai lunas. Batalkan keep ini secara manual supaya tidak dobel. ${errorHint(err)}`,
       );
     }
   }
@@ -182,7 +184,7 @@ export function usePayKeep() {
         stokAdjustments: keep.stok_adjustments ?? [],
       });
     } catch (err) {
-      toast.error("Gagal mencatat pembayaran: " + errMsg(err));
+      toast.error(friendlyError("mencatat pembayaran", err));
       setPayingId(null);
       return null;
     }
@@ -190,7 +192,7 @@ export function usePayKeep() {
       await markPaid.mutateAsync(keep.id);
     } catch (err) {
       toast.error(
-        `Pembayaran tercatat, tapi gagal menandai keep lunas (${errMsg(err)}). Batalkan keep ini secara manual agar tidak dobel.`,
+        `Pembayaran tercatat, tapi keep belum ditandai lunas. Batalkan keep ini secara manual supaya tidak dobel. ${errorHint(err)}`,
       );
     }
     toast.success(
@@ -234,7 +236,7 @@ export function useKeepFulfillment() {
       await markTerkirim.mutateAsync({ id: keep.id, stokAdjustments: adjs });
       toast.success("Keep ditandai terkirim — stok sudah dikurangi.");
     } catch (err) {
-      toast.error("Gagal menandai terkirim: " + errMsg(err));
+      toast.error(friendlyError("menandai keep terkirim", err));
     } finally {
       setProcessingId(null);
     }
@@ -251,7 +253,7 @@ export function useKeepFulfillment() {
         keep.status === "terkirim" ? "Keep dibatalkan, stok dikembalikan." : "Keep dibatalkan.",
       );
     } catch (err) {
-      toast.error("Gagal membatalkan keep: " + errMsg(err));
+      toast.error(friendlyError("membatalkan keep", err));
     } finally {
       setProcessingId(null);
     }

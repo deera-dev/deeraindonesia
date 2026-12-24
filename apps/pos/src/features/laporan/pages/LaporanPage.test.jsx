@@ -249,7 +249,7 @@ describe("LaporanPage", () => {
     await act(async () => {
       fireEvent.click(screen.getByTestId("confirm-del"));
     });
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Gagal hapus"));
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Gagal menghapus transaksi"));
   });
 
   it("opens retur modal when onRetur called", () => {

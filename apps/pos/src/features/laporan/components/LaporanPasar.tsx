@@ -4,6 +4,7 @@ import { toPng } from "html-to-image";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { LocalSale } from "../../../lib/db";
 import { AURUM } from "../../../shared/lib/aurumColors";
+import { localDateStr } from "../../../shared/lib/localDate";
 import { effectiveQty, itemProfit } from "../../../shared/lib/salesUtils";
 import { fetchPasarHistorySales } from "../hooks";
 
@@ -85,13 +86,13 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
   const { loc, label: locLabel, day } = getTodayInfo();
   const isMarketDay = loc !== "gudang";
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateStr();
   const todaySales = sales.filter((s) => (s.date ?? s.created_at?.split("T")[0]) === today);
 
   const loadHistory = useCallback(async () => {
     setHistLoading(true);
     try {
-      const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const since = localDateStr(new Date(Date.now() - 90 * 24 * 60 * 60 * 1000));
       const data = await fetchPasarHistorySales(since, today);
       const grouped: Record<string, HistoryGroup> = {};
       for (const s of (data ?? []) as LocalSale[]) {

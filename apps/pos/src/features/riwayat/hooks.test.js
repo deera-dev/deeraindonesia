@@ -124,7 +124,7 @@ describe("useRiwayat", () => {
     fetchProductHistory.mockRejectedValue(new Error("network fail"));
     const { result } = renderHook(() => useRiwayat({ preset: "week", category: "produk" }));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.error).toBe("network fail");
+    expect(result.current.error).toBe("Gagal memuat riwayat. Periksa internet lalu coba lagi.");
   });
 
   it("sorts combined items by changed_at descending", async () => {

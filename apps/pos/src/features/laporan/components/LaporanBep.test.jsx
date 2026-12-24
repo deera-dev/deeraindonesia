@@ -132,7 +132,7 @@ describe("LaporanBep — load error", () => {
     render(<LaporanBep />);
     await waitLoaded();
     expect(screen.getByText(/Gagal memuat data BEP/i)).toBeInTheDocument();
-    expect(screen.getByText(/DB unavailable/)).toBeInTheDocument();
+    expect(screen.getByText(/hubungi admin/)).toBeInTheDocument();
   });
 });
 

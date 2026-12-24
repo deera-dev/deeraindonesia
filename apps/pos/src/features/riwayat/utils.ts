@@ -1,3 +1,4 @@
+import { localDateStr } from "../../shared/lib/localDate";
 import type { ActionMeta, DateRange, RiwayatCategory, RiwayatItem, RiwayatPreset } from "./schema";
 
 export const ACTION_META: Record<string, ActionMeta> = {
@@ -105,17 +106,17 @@ export const DATE_PRESETS: { value: RiwayatPreset; label: string }[] = [
 
 export function presetToDates(preset: string): DateRange {
   const now = new Date();
-  const today = now.toISOString().slice(0, 10);
+  const today = localDateStr(now);
   if (preset === "today") return { dateFrom: today, dateTo: today };
   if (preset === "week") {
     const d = new Date(now);
     d.setDate(d.getDate() - 6);
-    return { dateFrom: d.toISOString().slice(0, 10), dateTo: today };
+    return { dateFrom: localDateStr(d), dateTo: today };
   }
   if (preset === "month") {
     const d = new Date(now);
     d.setDate(d.getDate() - 29);
-    return { dateFrom: d.toISOString().slice(0, 10), dateTo: today };
+    return { dateFrom: localDateStr(d), dateTo: today };
   }
   return { dateFrom: null, dateTo: null };
 }

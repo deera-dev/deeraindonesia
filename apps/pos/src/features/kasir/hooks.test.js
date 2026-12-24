@@ -868,7 +868,7 @@ describe("useCheckout", () => {
       res = await result.current.bayar();
     });
     expect(res).toBeNull();
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("network fail"));
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Gagal mencatat transaksi"));
     expect(cart.resetCart).not.toHaveBeenCalled();
   });
 
@@ -895,7 +895,9 @@ describe("useCheckout", () => {
     expect(cart.resetCart).toHaveBeenCalled();
     expect(setPelangganId).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("HJ MIMI TEGAL"));
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("network fail"));
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringContaining("belum tersimpan sebagai pelanggan"),
+    );
   });
 
   it("bayar does not add pelanggan when pelangganId already set", async () => {
@@ -1160,7 +1162,7 @@ describe("useCheckout", () => {
         res = await result.current.bayar();
       });
       expect(res).toBeNull();
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("retur gagal"));
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Gagal mencatat transaksi"));
       expect(onExchangeApplied).not.toHaveBeenCalled();
       expect(cart.resetCart).not.toHaveBeenCalled();
     });
@@ -1187,8 +1189,8 @@ describe("useCheckout", () => {
         res = await result.current.bayar();
       });
       expect(res).toBeNull();
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Retur berhasil dicatat"));
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("jaringan putus"));
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Retur sudah dicatat"));
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Buat transaksi baru"));
       expect(onExchangeApplied).toHaveBeenCalled();
       expect(cart.resetCart).not.toHaveBeenCalled();
     });

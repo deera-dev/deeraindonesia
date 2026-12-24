@@ -107,7 +107,7 @@ export default function KeepListModal({
             )}
             {isError && (
               <p className="text-sm text-aurum-danger py-10 text-center px-4">
-                Gagal memuat keep (butuh internet; pastikan migrasi keep_orders sudah dijalankan).
+                Gagal memuat keep. Daftar keep butuh internet, periksa koneksi lalu coba lagi.
               </p>
             )}
             {!isLoading && !isError && allList.length === 0 && (

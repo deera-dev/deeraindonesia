@@ -2,6 +2,10 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@deera/shared/features/toast/hooks", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warn: vi.fn() },
+}));
+
 vi.mock("@deera/shared/lib/constants", () => ({
   formatHarga: (n) => String(n),
 }));
@@ -21,6 +25,7 @@ vi.mock("../../kasir/components/BuyerInput", () => ({
   ),
 }));
 
+import { toast } from "@deera/shared/features/toast/hooks";
 import { useProducts } from "../../../hooks/useProducts";
 import EditSaleModal from "./EditSaleModal";
 
@@ -117,12 +122,10 @@ describe("EditSaleModal", () => {
     await waitFor(() => expect(onSave).toHaveBeenCalled());
   });
 
-  it("shows alert when Simpan clicked with empty note", () => {
-    const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+  it("shows a toast when Simpan clicked with empty note", () => {
     render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
-    expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining("catatan"));
-    alertSpy.mockRestore();
+    expect(toast.warn).toHaveBeenCalledWith(expect.stringContaining("alasan perubahan"));
   });
 
   it("shows saving state while onSave is pending", async () => {
@@ -193,15 +196,13 @@ describe("EditSaleModal", () => {
     expect(screen.getByText("1 pcs")).toBeInTheDocument();
   });
 
-  it("shows alert and keeps qty after confirming removal of the last unit of the only item", () => {
-    const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+  it("shows a toast and keeps qty after confirming removal of the last unit of the only item", () => {
     const sale1 = { ...simpleSale, items: [{ ...simpleSale.items[0], qty: 1 }] };
     render(<EditSaleModal sale={sale1} onClose={vi.fn()} onSave={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Kurangi GD" }));
     fireEvent.click(screen.getByText("Ya, Hapus"));
-    expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining("Minimal 1 produk"));
+    expect(toast.warn).toHaveBeenCalledWith(expect.stringContaining("minimal 1 barang"));
     expect(screen.getByText("1 pcs")).toBeInTheDocument();
-    alertSpy.mockRestore();
   });
 
   it("cancels the confirm dialog without removing anything when Batal clicked", () => {
@@ -248,13 +249,11 @@ describe("EditSaleModal", () => {
     expect(screen.getByText("D-02 — Gamis")).toBeInTheDocument();
   });
 
-  it("shows alert when confirming removal of the only item", () => {
-    const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+  it("shows a toast when confirming removal of the only item", () => {
     render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
     fireEvent.click(screen.getByTitle("Hapus item"));
     fireEvent.click(screen.getByText("Ya, Hapus"));
-    expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining("Minimal 1 produk"));
-    alertSpy.mockRestore();
+    expect(toast.warn).toHaveBeenCalledWith(expect.stringContaining("minimal 1 barang"));
   });
 
   it("shows harga input when Ubah harga clicked", () => {
