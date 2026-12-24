@@ -1,6 +1,12 @@
-import { LOC_LABEL } from "../utils";
+import { type AmbilLokasi, LOC_LABEL } from "../utils";
 
-export default function AmbilInfo({ ambil, className = "" }) {
+export default function AmbilInfo({
+  ambil,
+  className = "",
+}: {
+  ambil: AmbilLokasi[] | null | undefined;
+  className?: string;
+}) {
   if (!ambil?.length) return null;
   return (
     <div className={`space-y-0.5 ${className}`} data-testid="ambil-info">

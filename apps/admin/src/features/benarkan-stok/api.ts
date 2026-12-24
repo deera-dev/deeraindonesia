@@ -7,14 +7,36 @@ import {
   fetchSalesByKode,
   fetchStokWarnaRows,
 } from "../produk/api";
+import type { SalesByKodeMap } from "../produk/schema";
 import { planKoreksiStok, sumReturBySize } from "../produk/utils";
-import { buildProducedMap, kodeDenganProduksi, mapLimit, sumStokRow } from "./utils";
+import {
+  type BenarkanItem,
+  type BenarkanProduct,
+  type BenarkanStokData,
+  buildProducedMap,
+  kodeDenganProduksi,
+  mapLimit,
+  type ProduksiBatchRow,
+  type StokRowFull,
+  sumStokRow,
+} from "./utils";
+
+export type BenarkanHasil =
+  | { id: string; kode: string; size: string; status: "berubah"; stokSekarang: number }
+  | { id: string; kode: string; size: string; status: "kosong" }
+  | { id: string; kode: string; size: string; status: "berhasil"; dari: number; ke: number }
+  | { id: string; kode: string; size: string; status: "gagal"; pesan: string };
+
+export type BenarkanApplyItem = Pick<
+  BenarkanItem,
+  "id" | "kode" | "size" | "nama" | "stok" | "target"
+> & { targetWarna?: Record<string, number> | null };
 
 const PAGE = 1000;
 const PARALEL = 6;
 
-async function fetchSemua(table, columns, orderBy) {
-  const out = [];
+async function fetchSemua<T>(table: string, columns: string, orderBy: string): Promise<T[]> {
+  const out: T[] = [];
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from(table)
@@ -22,27 +44,27 @@ async function fetchSemua(table, columns, orderBy) {
       .order(orderBy)
       .range(from, from + PAGE - 1);
     if (error) throw error;
-    out.push(...(data ?? []));
+    out.push(...((data ?? []) as T[]));
     if (!data || data.length < PAGE) break;
   }
   return out;
 }
 
-export async function fetchBenarkanStokData() {
+export async function fetchBenarkanStokData(): Promise<BenarkanStokData> {
   const [products, stokRows, batches, pola, returRows] = await Promise.all([
-    fetchSemua("products", "kode, nama, image, variants", "kode"),
-    fetchSemua(
+    fetchSemua<BenarkanProduct>("products", "kode, nama, image, variants", "kode"),
+    fetchSemua<StokRowFull>(
       "stok_warna",
       "kode, size, warna, gudang, cideng, tegalgubug, ngorder, updated_at",
       "id",
     ),
-    fetchSemua("produksi_batch", "kode_produk, sizes", "id"),
+    fetchSemua<ProduksiBatchRow>("produksi_batch", "kode_produk, sizes", "id"),
     fetchPolaBukuPotongan(),
     fetchReturRows(),
   ]);
   const producedByKode = buildProducedMap(batches);
-  const salesByKode = {};
-  const dikirimByKode = {};
+  const salesByKode: Record<string, SalesByKodeMap> = {};
+  const dikirimByKode: Record<string, SalesByKodeMap> = {};
   await mapLimit(kodeDenganProduksi(producedByKode, products), PARALEL, async (kode) => {
     const [sales, dikirim] = await Promise.all([fetchSalesByKode(kode), fetchDikirimByKode(kode)]);
     salesByKode[kode] = sales ?? {};
@@ -59,11 +81,15 @@ export async function fetchBenarkanStokData() {
   };
 }
 
-export async function applyBenarkanStokMassal(items, onProgress, { hanyaGudang = false } = {}) {
-  const hasil = [];
+export async function applyBenarkanStokMassal(
+  items: BenarkanApplyItem[] | null | undefined,
+  onProgress?: (done: number, total: number) => void,
+  { hanyaGudang = false }: { hanyaGudang?: boolean } = {},
+): Promise<BenarkanHasil[]> {
+  const hasil: BenarkanHasil[] = [];
   const list = items ?? [];
   for (let i = 0; i < list.length; i++) {
-    const it = list[i];
+    const it = list[i]!;
     const dasar = { id: it.id, kode: it.kode, size: it.size };
     try {
       const rows = await fetchStokWarnaRows(it.kode, it.size);
@@ -95,7 +121,11 @@ export async function applyBenarkanStokMassal(items, onProgress, { hanyaGudang =
         }
       }
     } catch (err) {
-      hasil.push({ ...dasar, status: "gagal", pesan: err?.message ?? String(err) });
+      hasil.push({
+        ...dasar,
+        status: "gagal",
+        pesan: err instanceof Error ? err.message : String(err),
+      });
     }
     onProgress?.(i + 1, list.length);
   }

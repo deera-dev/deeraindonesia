@@ -1,6 +1,6 @@
-import { fmtTanggalPendek, LOC_LABEL } from "../utils";
+import { fmtTanggalPendek, LOC_LABEL, type WarnaDetailRow } from "../utils";
 
-export default function WarnaDetail({ warna }) {
+export default function WarnaDetail({ warna }: { warna: WarnaDetailRow[] | null | undefined }) {
   if (!warna?.length) {
     return (
       <p className="text-xs text-skin-text4">Belum ada data stok per warna untuk ukuran ini.</p>
