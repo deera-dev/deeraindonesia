@@ -12,6 +12,9 @@ vi.mock("@deera/shared/features/theme/hooks", () => ({
 }));
 vi.mock("@deera/shared/lib/marketDay", () => ({
   getMarketLocation: vi.fn(() => "gudang"),
+  getMarketLabel: vi.fn((l) => l),
+  LOCATIONS: ["gudang", "cideng", "tegalgubug"],
+  LOCATION_LABELS: { gudang: "Gudang", cideng: "Cideng", tegalgubug: "Tegalgubug" },
 }));
 vi.mock("./lib/sync", () => ({
   flushPendingSales: vi.fn().mockResolvedValue({ errors: 0 }),
@@ -25,26 +28,15 @@ vi.mock("./shared/hooks/usePasarNotification", () => ({
 vi.mock("./shared/hooks/usePushSubscription", () => ({
   usePushSubscription: vi.fn(),
 }));
-vi.mock("./shared/components/AppHeader", () => ({
-  default: ({ user, isOnline, onSync, location }) => (
-    <div data-testid="app-header">
-      {isOnline ? "Online" : "Offline"} | {location}
-    </div>
-  ),
+vi.mock("./shared/components/PosHeader", () => ({
+  default: () => <div data-testid="pos-header" />,
 }));
 vi.mock("./shared/components/LoginScreen", () => ({
   default: () => <div data-testid="login-screen">Login</div>,
 }));
-vi.mock("./shared/components/SyncErrorModal", () => ({
-  default: ({ onClose, onRetry }) => (
-    <div data-testid="sync-error-modal">
-      <button onClick={onClose}>Tutup</button>
-      <button onClick={onRetry}>Retry</button>
-    </div>
-  ),
-}));
-vi.mock("./shared/components/PosBottomNav", () => ({
-  default: () => <nav data-testid="bottom-nav" />,
+vi.mock("./shared/components/PosNav", () => ({
+  PosBottomNav: () => <nav data-testid="bottom-nav" />,
+  PosSidebar: () => <nav data-testid="sidebar-nav" />,
 }));
 vi.mock("./shared/components/NotificationGate", () => ({
   default: ({ children }) => <div data-testid="notif-gate">{children}</div>,
@@ -56,7 +48,7 @@ vi.mock("./features/kasir", () => ({
   KasirPage: ({ location }) => <div data-testid="kasir-page">{location}</div>,
 }));
 vi.mock("./features/laporan", () => ({
-  LaporanPage: () => <div data-testid="laporan-page" />,
+  LaporanPage: ({ mode }) => <div data-testid="laporan-page" data-mode={mode} />,
 }));
 vi.mock("./features/pelanggan", () => ({
   PelangganPage: () => <div data-testid="pelanggan-page" />,
@@ -98,14 +90,19 @@ describe("App", () => {
     expect(screen.getByTestId("login-screen")).toBeInTheDocument();
   });
 
-  it("renders AppHeader when user is logged in", async () => {
+  it("renders the POS header when user is logged in", async () => {
     await renderApp();
-    expect(screen.getByTestId("app-header")).toBeInTheDocument();
+    expect(await screen.findByTestId("pos-header")).toBeInTheDocument();
   });
 
   it("renders KasirPage at /", async () => {
     await renderApp("/");
     expect(await screen.findByTestId("kasir-page")).toBeInTheDocument();
+  });
+
+  it("renders the sales list at /penjualan", async () => {
+    await renderApp("/penjualan");
+    expect(await screen.findByTestId("laporan-page")).toHaveAttribute("data-mode", "penjualan");
   });
 
   it("renders LaporanPage at /laporan", async () => {
@@ -129,9 +126,10 @@ describe("App", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
   });
 
-  it("renders PosBottomNav", async () => {
+  it("renders the bottom menu and the sidebar", async () => {
     await renderApp();
     expect(await screen.findByTestId("bottom-nav")).toBeInTheDocument();
+    expect(screen.getByTestId("sidebar-nav")).toBeInTheDocument();
   });
 
   it("renders NotificationGate", async () => {

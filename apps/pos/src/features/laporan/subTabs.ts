@@ -13,14 +13,9 @@ export interface SubTabMeta {
   paths: string;
 }
 
-export const DEFAULT_SUB_TAB: LaporanSubTab = "transaksi";
+export const DEFAULT_SUB_TAB: LaporanSubTab = "ringkasan";
 
 export const SUB_TABS: SubTabMeta[] = [
-  {
-    key: "transaksi",
-    label: "Transaksi",
-    paths: "M4 2v20l3-2 3 2 3-2 3 2 3-2V2l-3 2-3-2-3 2-3-2-3 2z|M8 8h8|M8 12h8|M8 16h5",
-  },
   {
     key: "ringkasan",
     label: "Ringkasan",

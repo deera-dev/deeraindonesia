@@ -47,13 +47,13 @@ describe("NotificationGate — default (not yet asked)", () => {
     });
   });
 
-  it("shows Aktifkan Notifikasi button", () => {
+  it("shows the Izinkan Notifikasi button", () => {
     render(
       <NotificationGate>
         <div />
       </NotificationGate>,
     );
-    expect(screen.getByRole("button", { name: "Aktifkan Notifikasi" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Izinkan Notifikasi" })).toBeInTheDocument();
   });
 
   it("calls requestPermission on click", async () => {
@@ -62,7 +62,7 @@ describe("NotificationGate — default (not yet asked)", () => {
         <div />
       </NotificationGate>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Aktifkan Notifikasi" }));
+    fireEvent.click(screen.getByRole("button", { name: "Izinkan Notifikasi" }));
     await waitFor(() => expect(globalThis.Notification.requestPermission).toHaveBeenCalled());
   });
 
@@ -72,7 +72,7 @@ describe("NotificationGate — default (not yet asked)", () => {
         <div data-testid="inner">Inner</div>
       </NotificationGate>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Aktifkan Notifikasi" }));
+    fireEvent.click(screen.getByRole("button", { name: "Izinkan Notifikasi" }));
     await waitFor(() => expect(screen.getByTestId("inner")).toBeInTheDocument());
   });
 });
@@ -85,32 +85,36 @@ describe("NotificationGate — denied", () => {
     });
   });
 
-  it("shows Notifikasi Diblokir when denied", () => {
+  it("shows the blocked screen with both ways to allow", () => {
     render(
       <NotificationGate>
         <div />
       </NotificationGate>,
     );
-    expect(screen.getByText("Notifikasi Diblokir")).toBeInTheDocument();
+    expect(screen.getByText("Notifikasi masih ditolak")).toBeInTheDocument();
+    expect(screen.getByText("Cara 1: lewat Pengaturan HP")).toBeInTheDocument();
+    expect(screen.getByText("Cara 2: lewat Chrome")).toBeInTheDocument();
   });
 
-  it("shows Saya sudah mengizinkan button", () => {
+  it("says it is still blocked after checking again", () => {
     render(
       <NotificationGate>
         <div />
       </NotificationGate>,
     );
-    expect(screen.getByText("Saya sudah mengizinkan")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Saya sudah mengizinkan, cek lagi" }));
+    expect(screen.getByText(/Ulangi langkah di atas/)).toBeInTheDocument();
   });
 
-  it("calls handleRecheck on Saya sudah mengizinkan click", () => {
+  it("opens POS once permission was granted in settings", () => {
     render(
       <NotificationGate>
-        <div />
+        <div data-testid="inner" />
       </NotificationGate>,
     );
-    fireEvent.click(screen.getByText("Saya sudah mengizinkan"));
-    expect(screen.getByText("Notifikasi Diblokir")).toBeInTheDocument();
+    globalThis.Notification.permission = "granted";
+    fireEvent.click(screen.getByRole("button", { name: "Saya sudah mengizinkan, cek lagi" }));
+    expect(screen.getByTestId("inner")).toBeInTheDocument();
   });
 });
 

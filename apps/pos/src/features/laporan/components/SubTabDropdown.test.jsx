@@ -9,9 +9,9 @@ describe("SubTabDropdown", () => {
     expect(screen.getByText("Ringkasan")).toBeInTheDocument();
   });
 
-  it("shows active tab for transaksi", () => {
-    render(<SubTabDropdown subTab="transaksi" setSubTab={vi.fn()} />);
-    expect(screen.getByText("Transaksi")).toBeInTheDocument();
+  it("shows active tab for stok", () => {
+    render(<SubTabDropdown subTab="stok" setSubTab={vi.fn()} />);
+    expect(screen.getByText("Stok")).toBeInTheDocument();
   });
 
   it("opens dropdown on button click", () => {
@@ -28,11 +28,12 @@ describe("SubTabDropdown", () => {
     expect(setSubTab).toHaveBeenCalledWith("keuangan");
   });
 
-  it("shows all 7 sub-tabs when open", () => {
+  it("shows the 6 report sub-tabs without Transaksi, which moved to Penjualan", () => {
     render(<SubTabDropdown subTab="ringkasan" setSubTab={vi.fn()} />);
     fireEvent.click(screen.getByRole("button"));
-    ["Ringkasan", "Transaksi", "Keuangan", "Stok", "Pembeli", "Pasar", "BEP"].forEach((label) => {
+    ["Ringkasan", "Keuangan", "Stok", "Pembeli", "Pasar", "BEP"].forEach((label) => {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     });
+    expect(screen.queryByText("Transaksi")).not.toBeInTheDocument();
   });
 });

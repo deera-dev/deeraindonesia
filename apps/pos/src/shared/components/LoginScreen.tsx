@@ -14,7 +14,7 @@ export default function LoginScreen() {
     setError("");
     const { error: err } = await signIn(username, password);
     if (err) {
-      setError("Username atau password salah.");
+      setError("Nama pengguna atau kata sandi salah. Periksa lagi lalu coba masuk.");
       setLoading(false);
     }
   }
@@ -23,17 +23,18 @@ export default function LoginScreen() {
     <main className="min-h-screen bg-aurum-bg flex items-center justify-center px-6">
       <div className="w-full max-w-sm">
         <div className="mb-10 text-center">
-          <p className="text-base tracking-[0.3em] text-aurum-text uppercase mb-3">Point of Sale</p>
+          <p className="text-base text-aurum-text-muted mb-3">Kasir Deera</p>
           <h1 className="text-7xl text-aurum-accent leading-none font-display">DEERA</h1>
           <div className="w-14 h-0.5 mx-auto mt-5 bg-aurum-accent/40" />
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
-            <label className="text-base text-aurum-text tracking-[0.15em] uppercase font-medium">
-              Username
+            <label htmlFor="pos-username" className="text-base text-aurum-text font-medium">
+              Nama pengguna
             </label>
             <input
+              id="pos-username"
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
@@ -45,10 +46,11 @@ export default function LoginScreen() {
           </div>
 
           <div className="flex flex-col gap-2">
-            <label className="text-base text-aurum-text tracking-[0.15em] uppercase font-medium">
-              Password
+            <label htmlFor="pos-password" className="text-base text-aurum-text font-medium">
+              Kata sandi
             </label>
             <PasswordInput
+              id="pos-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
@@ -66,7 +68,7 @@ export default function LoginScreen() {
           <button
             type="submit"
             disabled={loading}
-            className="mt-2 bg-aurum-accent text-aurum-on-accent py-5 text-xl tracking-[0.2em] uppercase hover:bg-aurum-accent-hover transition disabled:opacity-50 font-medium"
+            className="mt-2 bg-aurum-accent text-aurum-on-accent py-5 text-xl hover:bg-aurum-accent-hover transition disabled:opacity-50 font-semibold"
           >
             {loading ? "Masuk..." : "Masuk"}
           </button>
