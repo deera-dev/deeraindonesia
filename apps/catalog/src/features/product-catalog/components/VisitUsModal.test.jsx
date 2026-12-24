@@ -18,14 +18,14 @@ describe("VisitUsModal", () => {
   it("klik backdrop memanggil onClose", () => {
     const onClose = vi.fn();
     const { container } = render(<VisitUsModal open={true} onClose={onClose} />);
-    fireEvent.click(container.querySelector(".bg-black\\/80"));
+    fireEvent.click(container.querySelector(".aurum-modal-scrim"));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("klik tombol X memanggil onClose", () => {
     const onClose = vi.fn();
     render(<VisitUsModal open={true} onClose={onClose} />);
-    fireEvent.click(screen.getByText("✕"));
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

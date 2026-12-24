@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Media } from "../utils";
 
 interface PhotoLightboxProps {
@@ -11,9 +11,38 @@ interface PhotoLightboxProps {
 export default function PhotoLightbox({ media, index, onClose, onNavigate }: PhotoLightboxProps) {
   const [zoomed, setZoomed] = useState(false);
 
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const isOpen = index !== null && index !== undefined;
+  const handlers = useRef({ onClose, onNavigate, index, count: media.length });
+  handlers.current = { onClose, onNavigate, index, count: media.length };
+
   useEffect(() => {
     setZoomed(false);
   }, [index]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeRef.current?.focus();
+    function onKeyDown(e: KeyboardEvent) {
+      const { onClose: close, onNavigate: navigate, index: i, count } = handlers.current;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        close();
+      } else if (e.key === "ArrowLeft" && i !== null && i > 0) {
+        e.preventDefault();
+        navigate(-1);
+      } else if (e.key === "ArrowRight" && i !== null && i < count - 1) {
+        e.preventDefault();
+        navigate(1);
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      if (previous?.isConnected) previous.focus();
+    };
+  }, [isOpen]);
 
   if (index === null || index === undefined) return null;
 
@@ -23,10 +52,15 @@ export default function PhotoLightbox({ media, index, onClose, onNavigate }: Pho
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Galeri foto"
       className="fixed inset-0 z-[70] bg-aurum-bg flex items-center justify-center overflow-hidden"
       onClick={onClose}
     >
       <button
+        ref={closeRef}
+        type="button"
         onClick={(e) => {
           e.stopPropagation();
           onClose();
