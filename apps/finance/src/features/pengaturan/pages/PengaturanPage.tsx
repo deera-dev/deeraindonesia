@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useEffect, useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
@@ -134,22 +135,17 @@ export default function PengaturanPage() {
           ))}
 
           <div className="flex gap-2 pt-2">
-            <button
-              type="button"
-              onClick={handleReset}
-              disabled={saving}
-              className="px-4 py-3 font-body text-xs tracking-[0.18em] uppercase border-2 border-aurum-border text-aurum-text-muted hover:border-aurum-danger hover:text-aurum-danger transition disabled:opacity-50"
-            >
+            <Button variant="outline" onClick={handleReset} disabled={saving}>
               Reset Default
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              className="flex-1"
               onClick={handleSave}
+              loading={saving}
               disabled={saving || !hasDirty}
-              className="flex-1 py-3 font-body text-sm tracking-[0.18em] uppercase text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
             >
               {saving ? "Menyimpan..." : "Simpan Perubahan"}
-            </button>
+            </Button>
           </div>
         </div>
       )}
