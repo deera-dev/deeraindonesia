@@ -1,13 +1,25 @@
 import { formatHarga } from "@deera/shared/lib/constants";
 import { toPng } from "html-to-image";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
+import type { LocalSale } from "../../../lib/db";
 import { effectiveQty, itemProfit } from "../../../shared/lib/salesUtils";
+import type { SaleItem } from "../../../shared/types";
 
-function effectiveHpp(item) {
+interface WeekRow {
+  key: string;
+  label: string;
+  omset: number;
+  keuntungan: number;
+  count: number;
+}
+
+type DayRow = { omset: number; keuntungan: number; count: number };
+
+function effectiveHpp(item: SaleItem) {
   return (item.hpp ?? 0) * effectiveQty(item);
 }
 
-function isoWeekKey(dateStr) {
+function isoWeekKey(dateStr: string) {
   const d = new Date(dateStr + "T00:00:00");
   const day = d.getDay() === 0 ? 7 : d.getDay();
   const monday = new Date(d);
@@ -15,7 +27,7 @@ function isoWeekKey(dateStr) {
   const fri = new Date(d);
   fri.setDate(d.getDate() - day + 7);
   return {
-    key: monday.toISOString().split("T")[0],
+    key: monday.toISOString().slice(0, 10),
     label:
       monday.toLocaleDateString("id-ID", { day: "numeric", month: "short" }) +
       " – " +
@@ -23,28 +35,29 @@ function isoWeekKey(dateStr) {
   };
 }
 
-function buildWeeklyData(rows) {
-  const byWeek = {};
+function buildWeeklyData(rows: LocalSale[]): WeekRow[] {
+  const byWeek: Record<string, WeekRow> = {};
   for (const t of rows) {
     const dateStr = t.date ?? t.created_at?.split("T")[0] ?? "";
     if (!dateStr) continue;
     const { key, label } = isoWeekKey(dateStr);
     if (!byWeek[key]) byWeek[key] = { key, label, omset: 0, keuntungan: 0, count: 0 };
+    const week = byWeek[key] as WeekRow;
     const sign = t.type === "retur" ? -1 : 1;
-    byWeek[key].omset += sign * (t.total ?? 0);
-    byWeek[key].keuntungan += sign * (t.items ?? []).reduce((ss, item) => ss + itemProfit(item), 0);
-    byWeek[key].count += 1;
+    week.omset += sign * (t.total ?? 0);
+    week.keuntungan += sign * (t.items ?? []).reduce((ss, item) => ss + itemProfit(item), 0);
+    week.count += 1;
   }
   return Object.values(byWeek).sort((a, b) => b.key.localeCompare(a.key));
 }
 
-function fmtSigned(n) {
+function fmtSigned(n: number | null | undefined) {
   const v = Math.round(n ?? 0);
   return (v < 0 ? "-" : "") + formatHarga(Math.abs(v));
 }
 
-export default function LaporanKeuangan({ sales }) {
-  const reportRef = useRef(null);
+export default function LaporanKeuangan({ sales }: { sales: LocalSale[] }) {
+  const reportRef = useRef<HTMLDivElement>(null);
   const [downloading, setDownloading] = useState(false);
   const [sharing, setSharing] = useState(false);
 
@@ -64,14 +77,15 @@ export default function LaporanKeuangan({ sales }) {
   const totalRetur = returSales.reduce((s, t) => s + (t.total ?? 0), 0);
   const marginPct = omset > 0 ? Math.round((keuntungan / omset) * 100) : 0;
 
-  const byDay = {};
+  const byDay: Record<string, DayRow> = {};
   for (const t of sales) {
     const d = t.date ?? t.created_at?.split("T")[0] ?? "—";
     if (!byDay[d]) byDay[d] = { omset: 0, keuntungan: 0, count: 0 };
+    const day = byDay[d] as DayRow;
     const sign = t.type === "retur" ? -1 : 1;
-    byDay[d].omset += sign * (t.total ?? 0);
-    byDay[d].keuntungan += sign * (t.items ?? []).reduce((ss, item) => ss + itemProfit(item), 0);
-    byDay[d].count += 1;
+    day.omset += sign * (t.total ?? 0);
+    day.keuntungan += sign * (t.items ?? []).reduce((ss, item) => ss + itemProfit(item), 0);
+    day.count += 1;
   }
   const days = Object.entries(byDay).sort(([a], [b]) => b.localeCompare(a));
 
@@ -106,7 +120,7 @@ export default function LaporanKeuangan({ sales }) {
       });
       const a = document.createElement("a");
       a.href = dataUrl;
-      a.download = `laporan-keuangan-${new Date().toISOString().split("T")[0]}.png`;
+      a.download = `laporan-keuangan-${new Date().toISOString().slice(0, 10)}.png`;
       a.click();
     } catch (err) {
       console.warn("Download failed:", err);
@@ -143,7 +157,8 @@ export default function LaporanKeuangan({ sales }) {
         window.open(waUrl, "_blank");
       }
     } catch (err) {
-      if (err?.name !== "AbortError") console.warn("Share failed:", err);
+      if ((err as { name?: string } | null)?.name !== "AbortError")
+        console.warn("Share failed:", err);
     }
     setSharing(false);
   }
@@ -348,7 +363,17 @@ export default function LaporanKeuangan({ sales }) {
   );
 }
 
-function KeuCard({ label, value, sub, color }) {
+function KeuCard({
+  label,
+  value,
+  sub,
+  color,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  sub?: ReactNode;
+  color?: string;
+}) {
   const valueColor =
     color === "gold"
       ? "text-skin-accent-text"

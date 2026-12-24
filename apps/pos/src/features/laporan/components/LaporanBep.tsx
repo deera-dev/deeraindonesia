@@ -1,6 +1,9 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import {
+  type BepSaleRow,
+  type BiayaMap,
+  type BiayaPasarRow,
   computeBepLokasi,
   computeKebutuhanBahanMingguan,
   computeMarginPerPcs,
@@ -11,11 +14,11 @@ import {
   findEarliestMarketDate,
   getSisaHariMingguIni,
   localDateStr,
+  type UtangRow,
 } from "@deera/shared/lib/bepUtils";
 import { getMarketLocation, LOCATIONS } from "@deera/shared/lib/marketDay";
-import { supabase } from "@deera/shared/lib/supabase";
 import { THEME } from "@deera/shared/lib/themeColors";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import {
   Bar,
   CartesianGrid,
@@ -28,21 +31,35 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { fetchBepSources, upsertBiayaPasar } from "../hooks";
 import ProyeksiUtangBahan from "./ProyeksiUtangBahan";
 
 const MARKET_LOCS = LOCATIONS.filter((l) => l !== "gudang");
-const LOC_LABEL = { cideng: "Cideng", tegalgubug: "Tegalgubug" };
+const LOC_LABEL: Record<string, string | undefined> = {
+  cideng: "Cideng",
+  tegalgubug: "Tegalgubug",
+};
+type DefaultBiaya = Record<string, { transport_per_trip: number; sewa_lapak_per_tahun: number }>;
 
-function fmtRp(n) {
+type LedgerPoint = ReturnType<typeof computeSaldoHarian>["ledger"][number];
+type BiayaRow = BiayaPasarRow & { lokasi?: string };
+type BiayaForm = Record<string, { transport_per_trip: string; sewa_lapak_per_tahun: string }>;
+type BiayaFormKey = "transport_per_trip" | "sewa_lapak_per_tahun";
+interface ChartPoint extends LedgerPoint {
+  dailyNet: number;
+  tanggalLabel: string;
+}
+
+function fmtRp(n: number | null | undefined) {
   const v = Math.round(n ?? 0);
   return (v < 0 ? "-Rp " : "Rp ") + Math.abs(v).toLocaleString("id-ID");
 }
 
-function fmtPcs(n) {
+function fmtPcs(n: number | null | undefined) {
   return (Math.round((n ?? 0) * 10) / 10).toLocaleString("id-ID");
 }
 
-function fmtRpCompact(n) {
+function fmtRpCompact(n: number | null | undefined) {
   const v = Math.round(n ?? 0);
   const abs = Math.abs(v);
   const sign = v < 0 ? "-" : "";
@@ -51,12 +68,12 @@ function fmtRpCompact(n) {
   return `${sign}${abs}`;
 }
 
-function fmtTanggalShort(tanggal) {
+function fmtTanggalShort(tanggal: string) {
   const d = new Date(tanggal + "T00:00:00");
   return d.toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit" });
 }
 
-function fmtTanggalLong(tanggal) {
+function fmtTanggalLong(tanggal: string) {
   const d = new Date(tanggal + "T00:00:00");
   return d.toLocaleDateString("id-ID", {
     weekday: "long",
@@ -66,10 +83,18 @@ function fmtTanggalLong(tanggal) {
   });
 }
 
-function BiayaPasarModal({ biayaMap, onClose, onSaved }) {
+function BiayaPasarModal({
+  biayaMap,
+  onClose,
+  onSaved,
+}: {
+  biayaMap: BiayaMap;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
   useBackButtonClose(true, onClose);
   const [form, setForm] = useState(() => {
-    const f = {};
+    const f: BiayaForm = {};
     for (const loc of MARKET_LOCS) {
       const row = biayaMap[loc];
       f[loc] = {
@@ -83,8 +108,8 @@ function BiayaPasarModal({ biayaMap, onClose, onSaved }) {
   });
   const [saving, setSaving] = useState(false);
 
-  function set(loc, key, val) {
-    setForm((f) => ({ ...f, [loc]: { ...f[loc], [key]: val } }));
+  function set(loc: string, key: BiayaFormKey, val: string) {
+    setForm((f) => ({ ...f, [loc]: { ...f[loc]!, [key]: val } }));
   }
 
   async function handleSave() {
@@ -94,20 +119,19 @@ function BiayaPasarModal({ biayaMap, onClose, onSaved }) {
         const payload = {
           lokasi: loc,
           transport_per_trip:
-            Number(form[loc].transport_per_trip) || DEFAULT_BIAYA_PASAR[loc].transport_per_trip,
+            Number(form[loc]!.transport_per_trip) ||
+            (DEFAULT_BIAYA_PASAR as DefaultBiaya)[loc]!.transport_per_trip,
           sewa_lapak_per_tahun:
-            Number(form[loc].sewa_lapak_per_tahun) || DEFAULT_BIAYA_PASAR[loc].sewa_lapak_per_tahun,
+            Number(form[loc]!.sewa_lapak_per_tahun) ||
+            (DEFAULT_BIAYA_PASAR as DefaultBiaya)[loc]!.sewa_lapak_per_tahun,
           updated_at: new Date().toISOString(),
         };
-        const { error } = await supabase
-          .from("lokasi_pasar_biaya")
-          .upsert(payload, { onConflict: "lokasi" });
-        if (error) throw error;
+        await upsertBiayaPasar(payload);
       }
       toast.success("Biaya pasar disimpan.");
       onSaved();
     } catch (err) {
-      toast.error("Gagal simpan: " + err.message);
+      toast.error("Gagal simpan: " + (err as Error).message);
     }
     setSaving(false);
   }
@@ -145,9 +169,11 @@ function BiayaPasarModal({ biayaMap, onClose, onSaved }) {
                 <input
                   type="number"
                   min="0"
-                  value={form[loc].transport_per_trip}
+                  value={form[loc]!.transport_per_trip}
                   onChange={(e) => set(loc, "transport_per_trip", e.target.value)}
-                  placeholder={String(DEFAULT_BIAYA_PASAR[loc].transport_per_trip)}
+                  placeholder={String(
+                    (DEFAULT_BIAYA_PASAR as DefaultBiaya)[loc]!.transport_per_trip,
+                  )}
                   className={inputCls}
                 />
               </div>
@@ -156,9 +182,11 @@ function BiayaPasarModal({ biayaMap, onClose, onSaved }) {
                 <input
                   type="number"
                   min="0"
-                  value={form[loc].sewa_lapak_per_tahun}
+                  value={form[loc]!.sewa_lapak_per_tahun}
                   onChange={(e) => set(loc, "sewa_lapak_per_tahun", e.target.value)}
-                  placeholder={String(DEFAULT_BIAYA_PASAR[loc].sewa_lapak_per_tahun)}
+                  placeholder={String(
+                    (DEFAULT_BIAYA_PASAR as DefaultBiaya)[loc]!.sewa_lapak_per_tahun,
+                  )}
                   className={inputCls}
                 />
               </div>
@@ -186,13 +214,21 @@ function BiayaPasarModal({ biayaMap, onClose, onSaved }) {
   );
 }
 
-function BepChartTooltip({ active, payload }) {
+function BepChartTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: { payload: ChartPoint }[];
+}) {
   if (!active || !payload || !payload.length) return null;
-  const d = payload[0].payload;
+  const d = payload[0]!.payload;
   return (
     <div className="bg-skin-card border border-skin-bdr px-3 py-2 shadow-lg text-xs space-y-1 max-w-[230px]">
       <p className="font-semibold text-skin-text">{fmtTanggalLong(d.tanggal)}</p>
-      <p className="text-skin-text3">{d.isMarketDay ? LOC_LABEL[d.lokasi] : "Bukan hari pasar"}</p>
+      <p className="text-skin-text3">
+        {d.isMarketDay ? LOC_LABEL[d.lokasi as string] : "Bukan hari pasar"}
+      </p>
       <div className="border-t border-skin-bdr-lt my-1" />
       <p className="text-skin-text2">
         Pcs laku: <span className="font-semibold text-skin-text">{fmtPcs(d.pcsLakuAktual)}</span>
@@ -218,8 +254,8 @@ function BepChartTooltip({ active, payload }) {
 
 const CHART_MUTED = THEME.muted;
 
-function SaldoTrendChart({ ledger }) {
-  const points = useMemo(
+function SaldoTrendChart({ ledger }: { ledger: LedgerPoint[] }) {
+  const points = useMemo<ChartPoint[]>(
     () =>
       ledger.slice(-45).map((p) => ({
         ...p,
@@ -307,7 +343,17 @@ function SaldoTrendChart({ ledger }) {
   );
 }
 
-function StatCard({ label, value, sub, accent }) {
+function StatCard({
+  label,
+  value,
+  sub,
+  accent,
+}: {
+  label: string;
+  value: ReactNode;
+  sub?: string;
+  accent?: string;
+}) {
   return (
     <div className="bg-skin-raised border border-skin-bdr px-3 py-2.5 space-y-0.5">
       <p className="text-[10px] font-semibold text-skin-text3 uppercase tracking-[0.1em]">
@@ -323,34 +369,19 @@ function StatCard({ label, value, sub, accent }) {
 
 export default function LaporanBep() {
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(null);
-  const [biayaMap, setBiayaMap] = useState({});
-  const [salesRows, setSalesRows] = useState([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [biayaMap, setBiayaMap] = useState<BiayaMap>({});
+  const [salesRows, setSalesRows] = useState<BepSaleRow[]>([]);
   const [hppRataRata, setHppRataRata] = useState(0);
-  const [utangRows, setUtangRows] = useState([]);
+  const [utangRows, setUtangRows] = useState<UtangRow[]>([]);
   const [showBiayaModal, setShowBiayaModal] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const [biayaRes, salesRes, hppRes, utangPembelianRes, utangPinjamRes] = await Promise.all([
-        supabase.from("lokasi_pasar_biaya").select("*"),
-        supabase
-          .from("sales")
-          .select("date, location, type, items")
-          .order("date", { ascending: true }),
-        supabase.from("hpp_template").select("total_hpp"),
-        supabase
-          .from("bahan_pembelian")
-          .select("total_harga, jatuh_tempo")
-          .eq("status_bayar", "belum"),
-        supabase
-          .from("bahan_pinjam")
-          .select("total_harga, jatuh_tempo")
-          .eq("status_bayar", "belum")
-          .eq("arah_pinjam", "masuk"),
-      ]);
+      const [biayaRes, salesRes, hppRes, utangPembelianRes, utangPinjamRes] =
+        await fetchBepSources();
       if (biayaRes.error) throw biayaRes.error;
       if (salesRes.error) throw salesRes.error;
       if (hppRes.error) throw hppRes.error;
@@ -358,13 +389,15 @@ export default function LaporanBep() {
         console.error("[LaporanBep] bahan_pembelian:", utangPembelianRes.error);
       if (utangPinjamRes.error) console.error("[LaporanBep] bahan_pinjam:", utangPinjamRes.error);
 
-      const map = {};
-      for (const r of biayaRes.data ?? []) map[r.lokasi] = r;
+      const map: BiayaMap = {};
+      for (const r of (biayaRes.data ?? []) as BiayaRow[]) map[r.lokasi as string] = r;
       setBiayaMap(map);
       setSalesRows(salesRes.data ?? []);
       setUtangRows([...(utangPembelianRes.data ?? []), ...(utangPinjamRes.data ?? [])]);
 
-      const validTemplates = (hppRes.data ?? []).filter((t) => (t.total_hpp ?? 0) > 0);
+      const validTemplates = ((hppRes.data ?? []) as { total_hpp: number }[]).filter(
+        (t) => (t.total_hpp ?? 0) > 0,
+      );
       setHppRataRata(
         validTemplates.length > 0
           ? validTemplates.reduce((s, t) => s + t.total_hpp, 0) / validTemplates.length
@@ -372,7 +405,7 @@ export default function LaporanBep() {
       );
     } catch (err) {
       console.error("[LaporanBep] load error:", err);
-      setLoadError(err.message);
+      setLoadError((err as Error).message);
     }
     setLoading(false);
   }, []);
@@ -382,12 +415,12 @@ export default function LaporanBep() {
   }, [load]);
 
   const effectiveBiayaMap = useMemo(() => {
-    const out = {};
+    const out: BiayaMap = {};
     for (const loc of MARKET_LOCS) {
       const row = biayaMap[loc];
       const sudahDiatur =
         row && ((row.transport_per_trip ?? 0) > 0 || (row.sewa_lapak_per_tahun ?? 0) > 0);
-      out[loc] = sudahDiatur ? row : DEFAULT_BIAYA_PASAR[loc];
+      out[loc] = sudahDiatur ? row : (DEFAULT_BIAYA_PASAR as DefaultBiaya)[loc];
     }
     return out;
   }, [biayaMap]);
@@ -405,7 +438,8 @@ export default function LaporanBep() {
   }, [salesRows, effectiveBiayaMap, marginPerPcs, startDate]);
 
   const totalUtangBahan = useMemo(
-    () => utangRows.reduce((s, u) => s + (u.total_harga > 0 ? u.total_harga : 0), 0),
+    () =>
+      utangRows.reduce((s, u) => s + ((u.total_harga ?? 0) > 0 ? (u.total_harga as number) : 0), 0),
     [utangRows],
   );
   const saldoBersih = saldoAkhir - totalUtangBahan;
@@ -464,7 +498,7 @@ export default function LaporanBep() {
   const todayLedger = ledger.find((l) => l.tanggal === today && l.lokasi === todayLoc);
 
   const bepByLokasi = useMemo(() => {
-    const out = {};
+    const out: Record<string, ReturnType<typeof computeBepLokasi>> = {};
     for (const loc of MARKET_LOCS)
       out[loc] = computeBepLokasi(effectiveBiayaMap[loc], loc, marginPerPcs, hargaJualRataRata);
     return out;
@@ -629,7 +663,7 @@ export default function LaporanBep() {
               BEP per Lokasi
             </p>
             {MARKET_LOCS.map((loc) => {
-              const b = bepByLokasi[loc];
+              const b = bepByLokasi[loc]!;
               return (
                 <div key={loc} className="px-4 py-3 border-b border-skin-bdr-lt last:border-0">
                   <div className="flex items-center justify-between mb-1.5">
@@ -641,12 +675,14 @@ export default function LaporanBep() {
                     </p>
                   </div>
                   <div className="grid grid-cols-4 gap-1.5 text-center">
-                    {[
-                      ["Hari", b.pcsPerHari],
-                      ["Minggu", b.pcsPerMinggu],
-                      ["Bulan", b.pcsPerBulan],
-                      ["Tahun", b.pcsPerTahun],
-                    ].map(([label, val]) => (
+                    {(
+                      [
+                        ["Hari", b.pcsPerHari],
+                        ["Minggu", b.pcsPerMinggu],
+                        ["Bulan", b.pcsPerBulan],
+                        ["Tahun", b.pcsPerTahun],
+                      ] as [string, number | null | undefined][]
+                    ).map(([label, val]) => (
                       <div key={label} className="bg-skin-raised py-1.5">
                         <p className="text-[9px] text-skin-text4 uppercase">{label}</p>
                         <p className="text-xs font-semibold text-skin-text">{fmtPcs(val)}</p>
