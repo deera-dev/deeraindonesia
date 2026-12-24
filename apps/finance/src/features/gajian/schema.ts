@@ -232,6 +232,7 @@ export interface StokRow {
   gudang?: NumLike;
   cideng?: NumLike;
   tegalgubug?: NumLike;
+  ngorder?: NumLike;
 }
 
 export interface SoldRow {

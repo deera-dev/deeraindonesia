@@ -3,12 +3,15 @@ import {
   useDeleteProductCascadeMutation,
   useDikirimByKodeQuery,
   useKodeBelumKePasarQuery,
+  useKolaseByKodeQuery,
+  usePolaBukuPotonganQuery,
   useProducedByKodeQuery,
   useProductAchievementsQuery,
   useProductBadgeHistoryQuery,
   useProductBadgeReasonQuery,
   useProductBadgesQuery,
   useProductPriceHistoryQuery,
+  useReturByKodeQuery,
   useSalesByKodeQuery,
   useSalesDetailByKodeQuery,
   useSaveProductMutation,
@@ -20,6 +23,7 @@ import {
 } from "./queries";
 import type { KodeBelumKePasarMap } from "./schema";
 import { DEFAULT_PRODUCT_FILTER, useProductFilterStore } from "./store";
+import { sumReturBySize } from "./utils";
 
 export { usePushNotification } from "./usePushNotification";
 
@@ -45,6 +49,11 @@ export function useSalesByKode(kode: string) {
   return { data: data ?? {}, isLoading };
 }
 
+export function useReturBySize(kode: string) {
+  const { data, isLoading } = useReturByKodeQuery(kode);
+  return { returBySize: sumReturBySize(data)[kode] ?? {}, isLoading };
+}
+
 export function useDikirimByKode(kode: string) {
   const { data, isLoading } = useDikirimByKodeQuery(kode);
   return { data: data ?? {}, isLoading };
@@ -58,6 +67,11 @@ export function useSalesDetailByKode(kode: string) {
 export function useProductBadges(days = 30) {
   const { data } = useProductBadgesQuery(days);
   return data ?? {};
+}
+
+export function useKolaseByKode(enabled = true) {
+  const { data, isLoading } = useKolaseByKodeQuery(enabled);
+  return { kolaseByKode: data ?? {}, loading: isLoading };
 }
 
 export function useProductBadgeHistory(kode: string) {
@@ -109,6 +123,11 @@ export function useToggleProductDiscontinued() {
 export function useStokWarnaRows(kode: string, size: string) {
   const { data, isLoading } = useStokWarnaRowsQuery(kode, size);
   return { rows: data ?? [], loading: isLoading };
+}
+
+export function usePolaBukuPotongan(kode: string) {
+  const { data, isLoading } = usePolaBukuPotonganQuery(kode);
+  return { pola: data ?? null, loading: isLoading };
 }
 
 export function useApplyKoreksiStok() {

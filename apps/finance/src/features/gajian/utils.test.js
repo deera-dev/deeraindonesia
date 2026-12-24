@@ -52,6 +52,7 @@ import {
   rincianPotong,
   rincianQC,
   soldQtyFor,
+  soldRowsForKode,
   stokTotalFor,
   sumFinishingItemsJumlah,
   sumKasbonDeduction,
@@ -606,6 +607,12 @@ describe("stokTotalFor", () => {
   it("mengembalikan 0 kalau kombinasi tidak ditemukan", () => {
     expect(stokTotalFor(stokRows, "Gamis", "HITAM")).toBe(0);
   });
+  it("ikut menghitung stok Ngorder", () => {
+    const rows = [
+      { size: "Midi", warna: "HITAM", gudang: 1, cideng: 0, tegalgubug: 0, ngorder: 4 },
+    ];
+    expect(stokTotalFor(rows, "Midi", "HITAM")).toBe(5);
+  });
   it("aman utk array kosong/undefined", () => {
     expect(stokTotalFor([], "Midi", "HITAM")).toBe(0);
     expect(stokTotalFor(undefined, "Midi", "HITAM")).toBe(0);
@@ -619,6 +626,23 @@ describe("soldQtyFor", () => {
   });
   it("mengembalikan 0 kalau tidak ditemukan", () => {
     expect(soldQtyFor(soldRows, "Midi", "PUTIH")).toBe(0);
+  });
+});
+
+describe("soldRowsForKode", () => {
+  it("ratakan {kode:{size:{warna:qty}}} jadi baris per ukuran+warna utk satu kode", () => {
+    const map = { "D-01": { Midi: { HITAM: 3, PINK: 2 } }, "D-02": { Midi: { HITAM: 9 } } };
+    expect(soldRowsForKode(map, "D-01")).toEqual([
+      { size: "Midi", warna: "HITAM", qty: 3 },
+      { size: "Midi", warna: "PINK", qty: 2 },
+    ]);
+  });
+  it("angka minus (retur lebih banyak) dianggap 0, kode tidak ada -> []", () => {
+    expect(soldRowsForKode({ "D-01": { Midi: { HITAM: -2 } } }, "D-01")).toEqual([
+      { size: "Midi", warna: "HITAM", qty: 0 },
+    ]);
+    expect(soldRowsForKode({}, "D-01")).toEqual([]);
+    expect(soldRowsForKode(null, "D-01")).toEqual([]);
   });
 });
 

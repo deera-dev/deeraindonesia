@@ -1,10 +1,12 @@
 import BackToTop from "@deera/shared/components/BackToTop";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Struk from "../../../shared/components/Struk";
+import { buildReturView } from "../../../shared/lib/returUtils";
 import { FotoCantikModal } from "../../foto-cantik";
 import { PelangganRiwayatModal } from "../../pelanggan";
 import { useCreateRetur, useDeleteSale, useSalesReport, useUpdateSale } from "../../penjualan";
+import { SuratJalanModal } from "../../surat-jalan";
 import DeleteConfirm from "../components/DeleteConfirm";
 import DetailModal from "../components/DetailModal";
 import EditSaleModal from "../components/EditSaleModal";
@@ -35,7 +37,9 @@ export default function Laporan({ location }) {
     return filter;
   })();
 
-  const { sales, loading, reload } = useSalesReport(activeFilter);
+  const { sales, returs, loading, reload } = useSalesReport(activeFilter);
+  const returView = useMemo(() => buildReturView(sales, returs), [sales, returs]);
+  const viewOf = returView.viewOf;
 
   const createRetur = useCreateRetur();
   const deleteSale = useDeleteSale();
@@ -43,6 +47,7 @@ export default function Laporan({ location }) {
 
   const [strukSale, setStrukSale] = useState(null);
   const [fotoSale, setFotoSale] = useState(null);
+  const [suratJalanSale, setSuratJalanSale] = useState(null);
   const [detailSale, setDetailSale] = useState(null);
   const [returSale, setReturSale] = useState(null);
   const [deleteSaleObj, setDeleteSaleObj] = useState(null);
@@ -148,11 +153,13 @@ export default function Laporan({ location }) {
                 sales={sales}
                 onDetail={setDetailSale}
                 onBuyerClick={handleBuyerClick}
-                onStruk={setStrukSale}
-                onRetur={setReturSale}
+                viewOf={viewOf}
+                onStruk={(s) => setStrukSale(viewOf(s))}
+                onRetur={(s) => setReturSale(viewOf(s))}
                 onDelete={setDeleteSaleObj}
                 onEdit={setEditSale}
-                onFotoCantik={setFotoSale}
+                onFotoCantik={(s) => setFotoSale(viewOf(s))}
+                onSuratJalan={(s) => setSuratJalanSale(viewOf(s))}
               />
             )}
             {subTab === "keuangan" && <LaporanKeuangan sales={sales} />}
@@ -165,13 +172,16 @@ export default function Laporan({ location }) {
       </div>
 
       {fotoSale && <FotoCantikModal sale={fotoSale} onClose={() => setFotoSale(null)} />}
+      {suratJalanSale && (
+        <SuratJalanModal sale={suratJalanSale} onClose={() => setSuratJalanSale(null)} />
+      )}
       {strukSale && <Struk sale={strukSale} onClose={() => setStrukSale(null)} />}
       {detailSale && (
         <DetailModal
           sale={detailSale}
           onClose={() => setDetailSale(null)}
-          onStruk={(s) => setStrukSale(s)}
-          onRetur={(s) => setReturSale(s)}
+          onStruk={(s) => setStrukSale(viewOf(s))}
+          onRetur={(s) => setReturSale(viewOf(s))}
           onDelete={(s) => setDeleteSaleObj(s)}
           onEdit={(s) => setEditSale(s)}
         />

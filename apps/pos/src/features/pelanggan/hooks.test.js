@@ -109,7 +109,7 @@ describe("searchPelanggan", () => {
 describe("useSalesByPelanggan", () => {
   it("maps query result to { sales, loading, error, reload }", () => {
     const { result } = renderHook(() => useSalesByPelanggan("p1"));
-    expect(useSalesByPelangganQuery).toHaveBeenCalledWith("p1");
+    expect(useSalesByPelangganQuery).toHaveBeenCalledWith("p1", undefined);
     expect(result.current.sales).toEqual([{ id: "s1" }]);
     expect(result.current.loading).toBe(false);
     expect(result.current.error).toBe(null);

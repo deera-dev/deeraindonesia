@@ -25,8 +25,15 @@ import type {
   SaveGajiArgs,
   StockIntakeRow,
   StokMasukLog,
+  StokRow,
 } from "./schema";
-import { buildKodeReconciliation, buildPendingUnits } from "./utils";
+import {
+  buildKodeReconciliation,
+  buildPendingUnits,
+  buildReconciliationRow,
+  type SoldSummaryMap,
+  soldRowsForKode,
+} from "./utils";
 
 export async function fetchGajianList(): Promise<GajianMinggu[]> {
   const { data, error } = await supabase
@@ -272,13 +279,21 @@ export async function deleteFinishing(id: string): Promise<void> {
   if (error) throw error;
 }
 
+async function fetchSoldSummaryByVariant(): Promise<SoldSummaryMap> {
+  const { data, error } = await supabase.rpc("get_sold_summary_by_variant");
+  if (error) throw error;
+  return data ?? {};
+}
+
 export async function loadFinishingReconciliation(
   items: FinishingItem[] | null | undefined,
 ): Promise<Record<string, KodeReconciliation>> {
   const results: Record<string, KodeReconciliation> = {};
+  if (!(items ?? []).length) return results;
+  const soldMap = await fetchSoldSummaryByVariant();
   for (const item of items ?? []) {
     const kode = item.kode_produk;
-    const [cardsRes, cmtRes, soldRes, stokRes] = await Promise.all([
+    const [cardsRes, cmtRes, stokRes] = await Promise.all([
       supabase
         .from("jahit_cards")
         .select("*, stok_masuk_log(id)")
@@ -291,12 +306,10 @@ export async function loadFinishingReconciliation(
         .eq("kode_produk", kode)
         .eq("status", "setor")
         .order("created_at"),
-      supabase.rpc("get_sold_qty_by_kode", { p_kode: kode }),
       supabase.from("stok_warna").select("*").eq("kode", kode),
     ]);
     if (cardsRes.error) throw cardsRes.error;
     if (cmtRes.error) throw cmtRes.error;
-    if (soldRes.error) throw soldRes.error;
     if (stokRes.error) throw stokRes.error;
 
     const cards = buildPendingUnits(cardsRes.data ?? [], cmtRes.data ?? [], item.jumlah);
@@ -308,7 +321,7 @@ export async function loadFinishingReconciliation(
     results[kode as string] = buildKodeReconciliation({
       item,
       cards,
-      soldRows: soldRes.data ?? [],
+      soldRows: soldRowsForKode(soldMap, kode),
       stokRows: stokRes.data ?? [],
       logRows,
     });
@@ -326,6 +339,38 @@ export async function fetchStokMasukLogByKode(kode: string | undefined): Promise
   return data ?? [];
 }
 
+async function isIntakeAlreadyLogged(
+  row: StockIntakeRow,
+  gajianFinishingId: string | null | undefined,
+): Promise<boolean> {
+  let q = supabase.from("stok_masuk_log").select("id");
+  if (row.cardId) q = q.eq("jahit_card_id", row.cardId);
+  else if (row.cmtKirimId) q = q.eq("cmt_jahit_kirim_id", row.cmtKirimId);
+  else if (gajianFinishingId)
+    q = q
+      .eq("gajian_finishing_id", gajianFinishingId)
+      .eq("kode", row.kode)
+      .eq("size", row.size)
+      .eq("warna", row.warna);
+  else return false;
+  const { data, error } = await q.limit(1);
+  if (error) throw error;
+  return (data ?? []).length > 0;
+}
+
+async function fetchFreshStokByKode(kodes: string[]): Promise<Record<string, StokRow[]>> {
+  if (!kodes.length) return {};
+  const { data, error } = await supabase.from("stok_warna").select("*").in("kode", kodes);
+  if (error) throw error;
+  const byKode: Record<string, StokRow[]> = {};
+  for (const r of (data ?? []) as StokRow[]) {
+    const k = r.kode as string;
+    if (!byKode[k]) byKode[k] = [];
+    byKode[k].push(r);
+  }
+  return byKode;
+}
+
 export async function applyFinishingStockIntake({
   rows,
   gajianFinishingId,
@@ -334,15 +379,37 @@ export async function applyFinishingStockIntake({
   gajianFinishingId?: string | null;
   userEmail?: string | null;
   userName?: string | null;
-}): Promise<void> {
-  const pRows = (rows ?? [])
-    .filter((row) => row.qtyDitambahkan > 0)
-    .map((row) => ({ ...row, qtyKartu: Number(row.qtyKartu) || 0 }));
-  if (pRows.length === 0) return;
+}): Promise<{ ditambahkan: number; dilewati: number }> {
+  const hasil = { ditambahkan: 0, dilewati: 0 };
+  const list = (rows ?? []).filter((r) => r?.kode && r.size && r.warna);
+  if (!list.length) return hasil;
+
+  const [soldMap, stokByKode] = await Promise.all([
+    fetchSoldSummaryByVariant(),
+    fetchFreshStokByKode([...new Set(list.map((r) => r.kode))]),
+  ]);
+
+  const pRows: StockIntakeRow[] = [];
+  for (const raw of list) {
+    const row = buildReconciliationRow({
+      ...raw,
+      soldRows: soldRowsForKode(soldMap, raw.kode),
+      stokRows: stokByKode[raw.kode] ?? [],
+    }) as StockIntakeRow;
+    if (row.qtyDitambahkan <= 0) continue;
+    if (await isIntakeAlreadyLogged(row, gajianFinishingId)) {
+      hasil.dilewati += 1;
+      continue;
+    }
+    pRows.push({ ...row, qtyKartu: Number(row.qtyKartu) || 0 });
+    hasil.ditambahkan += row.qtyDitambahkan;
+  }
+  if (pRows.length === 0) return hasil;
   await callRpc("apply_finishing_stock_intake", {
     p_gajian_finishing_id: gajianFinishingId ?? null,
     p_rows: pRows,
   });
+  return hasil;
 }
 
 export async function fetchQC(gajianId: string): Promise<GajiQC[]> {

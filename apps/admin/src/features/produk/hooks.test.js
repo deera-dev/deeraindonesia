@@ -12,6 +12,7 @@ const useSalesDetailByKodeQuery = vi.fn();
 const useSaveProductMutation = vi.fn();
 const useDeleteProductCascadeMutation = vi.fn();
 const useToggleProductDiscontinuedMutation = vi.fn();
+const useKolaseByKodeQuery = vi.fn();
 vi.mock("./queries", () => ({
   useStokMapQuery: (...args) => useStokMapQuery(...args),
   useKodeBelumKePasarQuery: (...args) => useKodeBelumKePasarQuery(...args),
@@ -24,6 +25,7 @@ vi.mock("./queries", () => ({
   useSaveProductMutation: (...args) => useSaveProductMutation(...args),
   useDeleteProductCascadeMutation: (...args) => useDeleteProductCascadeMutation(...args),
   useToggleProductDiscontinuedMutation: (...args) => useToggleProductDiscontinuedMutation(...args),
+  useKolaseByKodeQuery: (...args) => useKolaseByKodeQuery(...args),
 }));
 
 const {
@@ -39,6 +41,7 @@ const {
   useDeleteProductCascade,
   useToggleProductDiscontinued,
   usePushNotification,
+  useKolaseByKode,
 } = await import("./hooks");
 
 beforeEach(() => {
@@ -272,5 +275,21 @@ describe("useApplyKoreksiStok", () => {
 describe("re-export usePushNotification", () => {
   it("mengekspor usePushNotification", () => {
     expect(typeof usePushNotification).toBe("function");
+  });
+});
+
+describe("useKolaseByKode", () => {
+  it("mengembalikan kolaseByKode dari data, {} saat belum ada", () => {
+    useKolaseByKodeQuery.mockReturnValueOnce({ data: undefined, isLoading: true });
+    const { result, rerender } = renderHook(() => useKolaseByKode());
+    expect(result.current).toEqual({ kolaseByKode: {}, loading: true });
+
+    useKolaseByKodeQuery.mockReturnValueOnce({
+      data: { "D-01": { image: "a.png", thumb: "a.jpg" } },
+      isLoading: false,
+    });
+    rerender();
+    expect(result.current.kolaseByKode).toEqual({ "D-01": { image: "a.png", thumb: "a.jpg" } });
+    expect(useKolaseByKodeQuery).toHaveBeenLastCalledWith(true);
   });
 });

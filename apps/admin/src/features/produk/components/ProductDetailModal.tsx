@@ -10,6 +10,7 @@ import {
   useProductAchievements,
   useProductBadgeHistory,
   useProductBadgeReason,
+  useReturBySize,
   useSalesByKode,
   useSalesDetailByKode,
   useStokWarnaByKode,
@@ -332,6 +333,7 @@ export interface SizeStat {
   size: string;
   stok: number;
   terjual: number;
+  retur: number;
   dikirim: number;
   produksi: number;
 }
@@ -348,6 +350,7 @@ export function buildSizeStats(
   sales: SalesByKodeMap,
   dikirim: SalesByKodeMap,
   producedBySize: ProducedByKodeMap,
+  returBySize: Record<string, number> = {},
 ): SizeStat[] {
   const sizeList = [...new Set((p.variants ?? []).map((v) => v.size).filter(Boolean))];
   return sizeList.map((size) => {
@@ -356,6 +359,7 @@ export function buildSizeStats(
       size,
       stok: (s.gudang ?? 0) + (s.cideng ?? 0) + (s.tegalgubug ?? 0) + (s.ngorder ?? 0),
       terjual: sales[size]?.total ?? 0,
+      retur: returBySize[size] ?? 0,
       dikirim: dikirim[size]?.total ?? 0,
       produksi: producedBySize[size] ?? 0,
     };
@@ -474,9 +478,10 @@ export default function ProductDetailModal({
   const { data: dikirimRaw } = useDikirimByKode(p.kode);
   const dikirim: SalesByKodeMap = dikirimRaw ?? {};
   const { producedBySize, isLoading: producedLoading } = useProducedByKode(p.kode);
+  const { returBySize } = useReturBySize(p.kode);
   const producedSizes = Object.entries(producedBySize);
   const producedTotal = producedSizes.reduce((s, [, qty]) => s + qty, 0);
-  const sizeStats = buildSizeStats(p, stok, sales, dikirim, producedBySize);
+  const sizeStats = buildSizeStats(p, stok, sales, dikirim, producedBySize, returBySize);
 
   const bm = badge ? BADGE_META[badge] : null;
   const tierClass = bm ? bm.frame.split(" ")[1] : "";
@@ -648,8 +653,8 @@ export default function ProductDetailModal({
             sizeStats.map((st) => {
               const isHabisSize = st.stok === 0 && (hasStok || !p.image);
               const isBelumDiisiSize = st.stok === 0 && !isHabisSize;
-              const overSize = st.stok + st.dikirim + st.terjual;
-              const sudahLaku = st.terjual + st.dikirim;
+              const sudahLaku = st.terjual - st.retur + st.dikirim;
+              const overSize = st.stok + sudahLaku;
               const stokSeharusnya = st.produksi - sudahLaku;
               return (
                 <div key={st.size} data-testid={`sizestat-${st.size}`} className="space-y-1.5">
@@ -684,9 +689,12 @@ export default function ProductDetailModal({
                   {!producedLoading && st.produksi > 0 && overSize > st.produksi && (
                     <div className="text-xs text-amber-600 bg-amber-50 border border-amber-200 px-3 py-2 leading-relaxed space-y-1.5">
                       <p>
-                        ℹ {sizeStats.length > 1 ? `${st.size}: ` : ""}Sudah laku (Terjual + Dikirim)
-                        = {st.terjual} + {st.dikirim} = {sudahLaku}. Produksi tercatat {st.produksi}
-                        , jadi Stok seharusnya tinggal {Math.max(stokSeharusnya, 0)}
+                        ℹ {sizeStats.length > 1 ? `${st.size}: ` : ""}
+                        {st.retur > 0
+                          ? `Sudah laku (Terjual − Retur + Dikirim) = ${st.terjual} − ${st.retur} + ${st.dikirim} = ${sudahLaku}.`
+                          : `Sudah laku (Terjual + Dikirim) = ${st.terjual} + ${st.dikirim} = ${sudahLaku}.`}{" "}
+                        Produksi tercatat {st.produksi}, jadi Stok seharusnya tinggal{" "}
+                        {Math.max(stokSeharusnya, 0)}
                         {stokSeharusnya < 0
                           ? ` — malah Terjual + Dikirim sudah melebihi Produksi, kemungkinan ada kesalahan di data penjualan/produksi yang perlu dicek per warna.`
                           : ` (tercatat ${st.stok}) — kemungkinan ada kesalahan di data Stok Opname yang perlu dicek per warna.`}

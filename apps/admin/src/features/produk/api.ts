@@ -45,6 +45,48 @@ export async function fetchProductBadges(days = 30): Promise<ProductBadgeMap> {
   return data;
 }
 
+const KOLASE_ROLES = ["kolase_pilihan", "kolase_warna"];
+
+export type KolaseByKode = Record<string, { image: string; thumb: string }>;
+
+export async function fetchKolaseByKode(): Promise<KolaseByKode> {
+  const [setsRes, gensRes] = await Promise.all([
+    supabase.from("ai_generation_sets").select("id, product_kode"),
+    supabase
+      .from("ai_generations")
+      .select("generation_set_id, image_role, output_image_url, output_thumb_url, created_at")
+      .in("image_role", KOLASE_ROLES)
+      .eq("status", "completed")
+      .order("created_at", { ascending: false }),
+  ]);
+  if (setsRes.error) throw setsRes.error;
+  if (gensRes.error) throw gensRes.error;
+
+  const setToKode = new Map<string, string>(
+    ((setsRes.data ?? []) as { id: string; product_kode: string }[]).map((s) => [
+      s.id,
+      s.product_kode,
+    ]),
+  );
+  const gens = (gensRes.data ?? []) as {
+    generation_set_id: string;
+    image_role: string;
+    output_image_url: string | null;
+    output_thumb_url: string | null;
+  }[];
+  const byKode: KolaseByKode = {};
+  for (const role of KOLASE_ROLES) {
+    for (const g of gens) {
+      if (g.image_role !== role) continue;
+      const kode = setToKode.get(g.generation_set_id);
+      const image = g.output_image_url || g.output_thumb_url;
+      if (!kode || !image || byKode[kode]) continue;
+      byKode[kode] = { image, thumb: g.output_thumb_url || image };
+    }
+  }
+  return byKode;
+}
+
 export async function fetchProductPriceHistory(kode: string): Promise<ProductPriceHistoryRow[]> {
   const { data, error } = await supabase.rpc("get_product_price_history", { p_kode: kode });
   if (error || !data) return [];
@@ -104,6 +146,25 @@ export async function fetchSalesByKode(kode: string): Promise<SalesByKodeMap> {
   }
 
   return data ?? {};
+}
+
+export interface ReturRow {
+  id: string;
+  items: unknown;
+}
+
+export async function fetchReturRows(kode?: string | null): Promise<ReturRow[]> {
+  const PAGE = 1000;
+  const out: ReturRow[] = [];
+  for (let from = 0; ; from += PAGE) {
+    let q = supabase.from("sales").select("id, items").eq("type", "retur");
+    if (kode) q = q.contains("items", [{ kode }]);
+    const { data, error } = await q.order("id").range(from, from + PAGE - 1);
+    if (error) throw error;
+    out.push(...((data ?? []) as ReturRow[]));
+    if (!data || data.length < PAGE) break;
+  }
+  return out;
 }
 
 export async function fetchDikirimByKode(kode: string): Promise<SalesByKodeMap> {
@@ -307,18 +368,53 @@ export async function fetchStokWarnaRows(
   return data ?? [];
 }
 
+export interface ExpectedStokRow {
+  kode: string;
+  size: string;
+  warna: string;
+  expected_qty: number | null;
+}
+
+export type VariantQtyMap = Record<string, Record<string, Record<string, number>>>;
+
+export interface PolaBukuPotongan {
+  expectedRows: ExpectedStokRow[];
+  soldMap: VariantQtyMap;
+  dikirimMap: VariantQtyMap;
+}
+
+export async function fetchPolaBukuPotongan(kode?: string | null): Promise<PolaBukuPotongan> {
+  let expected = supabase.from("expected_stok").select("kode, size, warna, expected_qty");
+  if (kode) expected = expected.eq("kode", kode);
+  const [expRes, soldRes, dikirimRes] = await Promise.all([
+    expected,
+    supabase.rpc("get_sold_summary_by_variant"),
+    supabase.rpc("get_keep_terkirim_summary_by_variant"),
+  ]);
+  if (expRes.error) throw expRes.error;
+  if (soldRes.error) throw soldRes.error;
+  if (dikirimRes.error) throw dikirimRes.error;
+  return {
+    expectedRows: (expRes.data ?? []) as ExpectedStokRow[],
+    soldMap: soldRes.data ?? {},
+    dikirimMap: dikirimRes.data ?? {},
+  };
+}
+
 export async function applyKoreksiStok({
   kode,
   size,
   rows,
   changes,
   productMeta,
+  sumber,
 }: {
   kode: string;
   size: string;
   rows: StokWarnaLokasiRow[] | null | undefined;
   changes: KoreksiStokChange[];
   productMeta?: { nama?: string | null } | null;
+  sumber?: string | null;
 }): Promise<void> {
   if (!changes?.length) return;
   const now = new Date().toISOString();
@@ -352,6 +448,7 @@ export async function applyKoreksiStok({
     snapshot: {
       size,
       changes: changes.map(({ warna, location, to }) => ({ warna, location, to })),
+      ...(sumber ? { sumber } : {}),
     },
     before: {
       size,

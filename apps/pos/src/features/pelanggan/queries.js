@@ -2,14 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchSalesByBuyerName, fetchSalesByPelanggan } from "./api";
 
 export const pelangganKeys = {
-  salesByPelanggan: (id) => ["pelanggan-pos", "sales", id],
+  salesByPelanggan: (id, nama) => ["pelanggan-pos", "sales", id, nama ?? null],
   salesByBuyerName: (nama) => ["pelanggan-pos", "sales-by-name", nama],
 };
 
-export function useSalesByPelangganQuery(pelangganId) {
+export function useSalesByPelangganQuery(pelangganId, nama) {
   return useQuery({
-    queryKey: pelangganKeys.salesByPelanggan(pelangganId),
-    queryFn: () => fetchSalesByPelanggan(pelangganId),
+    queryKey: pelangganKeys.salesByPelanggan(pelangganId, nama),
+    queryFn: () => fetchSalesByPelanggan(pelangganId, nama),
     enabled: !!pelangganId,
   });
 }

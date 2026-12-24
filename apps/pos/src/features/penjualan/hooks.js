@@ -12,6 +12,7 @@ import {
   syncSalesForRange,
   waitForPendingInsert,
 } from "../../lib/sync";
+import { returRefOf } from "../../shared/lib/returUtils";
 
 function newClientRef() {
   return (
@@ -158,8 +159,37 @@ function buildReturnAdjustments(originalSale, returnItems, fallbackLocation) {
   return adjs;
 }
 
+const RETUR_COLUMNS =
+  "id, date, created_at, type, location, items, discount, total, buyer_name, buyer_hp, pelanggan_id, client_ref";
+
+async function loadRetursSince(from) {
+  let local = [];
+  try {
+    local = await db.sales
+      .where("date")
+      .aboveOrEqual(from)
+      .filter((s) => s.type === "retur")
+      .toArray();
+  } catch {
+    local = [];
+  }
+  if (!navigator.onLine) return local;
+  try {
+    const { data, error } = await supabase
+      .from("sales")
+      .select(RETUR_COLUMNS)
+      .eq("type", "retur")
+      .gte("date", from);
+    if (error) throw error;
+    return [...local, ...(data ?? [])];
+  } catch {
+    return local;
+  }
+}
+
 export function useSalesReport(dateFilter) {
   const [sales, setSales] = useState([]);
+  const [returs, setReturs] = useState([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
 
@@ -202,6 +232,7 @@ export function useSalesReport(dateFilter) {
         .sortBy("created_at");
     }
     setSales(all);
+    setReturs(await loadRetursSince(from));
   }, [dateFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const syncAndLoad = useCallback(async () => {
@@ -221,6 +252,7 @@ export function useSalesReport(dateFilter) {
         .sortBy("created_at");
     }
     setSales(all);
+    setReturs(await loadRetursSince(from));
     setLoading(false);
   }, [dateFilter, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -228,7 +260,7 @@ export function useSalesReport(dateFilter) {
     syncAndLoad();
   }, [syncAndLoad]);
 
-  return { sales, loading, reload };
+  return { sales, returs, loading, reload };
 }
 
 export function useCreateSale() {
@@ -335,6 +367,7 @@ export function useCreateRetur() {
     const location = originalSale.location ?? getMarketLocation(now);
     const adjs = buildReturnAdjustments(originalSale, items, location);
 
+    const returDari = returRefOf(originalSale);
     const retur = {
       date: localDateStr(now),
       created_at: now.toISOString(),
@@ -342,7 +375,8 @@ export function useCreateRetur() {
       location,
       buyer_name: originalSale.buyer_name ?? null,
       buyer_hp: originalSale.buyer_hp ?? null,
-      items,
+      pelanggan_id: originalSale.pelanggan_id ?? null,
+      items: returDari ? items.map((item) => ({ ...item, retur_dari: returDari })) : items,
       discount: 0,
       total,
       status: "pending",

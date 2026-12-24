@@ -564,7 +564,12 @@ export function stokTotalFor(
 ): number {
   const row = (stokRows ?? []).find((r) => r.size === size && r.warna === warna);
   if (!row) return 0;
-  return (Number(row.gudang) || 0) + (Number(row.cideng) || 0) + (Number(row.tegalgubug) || 0);
+  return (
+    (Number(row.gudang) || 0) +
+    (Number(row.cideng) || 0) +
+    (Number(row.tegalgubug) || 0) +
+    (Number(row.ngorder) || 0)
+  );
 }
 
 export function soldQtyFor(
@@ -573,6 +578,21 @@ export function soldQtyFor(
   warna: string,
 ): number {
   return (soldRows ?? []).find((r) => r.size === size && r.warna === warna)?.qty ?? 0;
+}
+
+export type SoldSummaryMap = Record<string, Record<string, Record<string, NumLike>>>;
+
+export function soldRowsForKode(
+  soldMap: SoldSummaryMap | null | undefined,
+  kode: string | null | undefined,
+): SoldRow[] {
+  const rows: SoldRow[] = [];
+  for (const [size, warnas] of Object.entries((kode && soldMap?.[kode]) || {})) {
+    for (const [warna, qty] of Object.entries(warnas ?? {})) {
+      rows.push({ size, warna, qty: Math.max(0, Number(qty) || 0) });
+    }
+  }
+  return rows;
 }
 
 export function buildReconciliationRow({

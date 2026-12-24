@@ -82,6 +82,14 @@ const stokOpnameRoute = createRoute({
   ),
 });
 
+const benarkanStokRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/stok-opname/benarkan-stok",
+  component: protectedPage(
+    lazyRouteComponent(() => import("./features/benarkan-stok"), "BenarkanStokPage"),
+  ),
+});
+
 const bukuPotonganRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/buku-potongan",
@@ -183,6 +191,7 @@ const routeTree = rootRoute.addChildren([
   historyRoute,
   transferRoute,
   stokOpnameRoute,
+  benarkanStokRoute,
   bukuPotonganRoute,
   analyticsRoute,
   pelangganRoute,

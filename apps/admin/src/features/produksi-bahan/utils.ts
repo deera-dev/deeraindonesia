@@ -1,3 +1,4 @@
+import type { SuratJalanSpec } from "@deera/shared/lib/suratJalanPdf";
 import type { BahanItemRow, StatusBayar, TagihanGroup } from "./schema";
 
 export function fmtRp(n: number | string | null | undefined): string {
@@ -159,4 +160,56 @@ export function findRelatedPinjamRows(
 ): BahanItemRow[] {
   const related = items.filter((r) => r.nama_pemberi === clicked.nama_pemberi);
   return related.length > 0 ? related : [clicked];
+}
+
+export function suratJalanPinjamNo(items: BahanItemRow[] | null | undefined): string {
+  const rep: Partial<BahanItemRow> = items?.[0] ?? {};
+  return `SJ-${(rep.tanggal ?? "").replace(/-/g, "")}-${String(rep.id ?? "")
+    .slice(-4)
+    .toUpperCase()}`;
+}
+
+export function buildSuratJalanPinjamSpec(
+  items: BahanItemRow[] | null | undefined,
+): SuratJalanSpec & { fileName: string } {
+  const rep: Partial<BahanItemRow> = items?.[0] ?? {};
+  const no = suratJalanPinjamNo(items);
+  const total = (items ?? []).reduce((s, i) => s + (Number(i.total_harga) || 0), 0);
+  const pemberi = (rep.nama_pemberi || "—").toUpperCase();
+  const penerima = (rep.nama_peminjam || "—").toUpperCase();
+  return {
+    no,
+    subtitle: `Pinjam Bahan · ${no}`,
+    boxes: [
+      { title: "PEMBERI", lines: [pemberi, `Tanggal: ${fmtDate(rep.tanggal)}`] },
+      { title: "PENERIMA", lines: [penerima] },
+    ],
+    note: rep.catatan ? { title: "CATATAN", text: rep.catatan } : null,
+    columns: [
+      { key: "no", label: "NO", w: 12, align: "center", style: "muted" },
+      { key: "nama", label: "NAMA BAHAN", w: 58, style: "bold", totalLabel: true },
+      { key: "kode", label: "KODE", w: 28, style: "muted" },
+      { key: "jumlah", label: "JUMLAH", w: 22, align: "center" },
+      { key: "harga", label: "HARGA", w: 30, align: "right" },
+      { key: "total", label: "TOTAL", w: 30, align: "right", style: "bold" },
+    ],
+    qtyKey: "total",
+    rows: (items ?? []).map((it, i) => ({
+      cells: {
+        no: i + 1,
+        nama: String(it.nama_bahan ?? "").toUpperCase(),
+        kode: it.kode_bahan || "-",
+        jumlah: String(Number(it.jumlah) || 0),
+        harga: fmtRp(it.harga_satuan),
+        total: fmtRp(it.total_harga),
+      },
+    })),
+    total: { label: "TOTAL KESELURUHAN", value: fmtRp(total) },
+    remark: "Dokumen ini sah tanpa tanda tangan basah apabila ditandatangani secara digital.",
+    signatures: [
+      { title: "Pemberi", name: pemberi },
+      { title: "Penerima", name: penerima },
+    ],
+    fileName: `${no}.pdf`,
+  };
 }

@@ -438,6 +438,8 @@ export default function AdminPage() {
       {bulkShareOpen && (
         <BulkShareModal
           products={products ?? []}
+          stokMap={stokMap}
+          soldQtyMap={soldQtyMap}
           onClose={() => setBulkShareOpen(false)}
           onShared={handleBulkShared}
         />
@@ -446,6 +448,8 @@ export default function AdminPage() {
       {bulkSaveImageOpen && (
         <BulkSaveImageModal
           products={products ?? []}
+          stokMap={stokMap}
+          soldQtyMap={soldQtyMap}
           onClose={() => setBulkSaveImageOpen(false)}
           onSaved={handleBulkImagesSaved}
         />

@@ -3,6 +3,14 @@ import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { useMemo, useRef, useState } from "react";
+import { useKolaseByKode } from "../hooks";
+import {
+  type BulkFilter,
+  DEFAULT_BULK_FILTER,
+  fetchKolaseFile,
+  filterAndSortBulkProducts,
+} from "../utils";
+import BulkProductFilters from "./BulkProductFilters";
 import ProductCodeCard from "./ProductCodeCard";
 
 type BulkProduct = Pick<Product, "kode" | "nama" | "image" | "variants">;
@@ -33,14 +41,23 @@ function base64FromDataUrl(dataUrl: string): string {
   return dataUrl.split(",")[1] ?? "";
 }
 
+type StokMap = Record<
+  string,
+  { gudang?: number; cideng?: number; tegalgubug?: number; ngorder?: number }
+>;
+
 export interface BulkSaveImageModalProps {
   products: BulkProduct[];
+  stokMap?: StokMap;
+  soldQtyMap?: Record<string, number>;
   onClose: () => void;
   onSaved?: (count: number) => void;
 }
 
 export default function BulkSaveImageModal({
   products,
+  stokMap = {},
+  soldQtyMap = {},
   onClose,
   onSaved,
 }: BulkSaveImageModalProps) {
@@ -51,14 +68,14 @@ export default function BulkSaveImageModal({
   const [progress, setProgress] = useState({ current: 0, total: 0 });
   const [exportProduct, setExportProduct] = useState<BulkProduct | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const { kolaseByKode } = useKolaseByKode();
+  const [filter, setFilter] = useState(DEFAULT_BULK_FILTER);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return products ?? [];
-    return (products ?? []).filter(
-      (p) => p.kode.toLowerCase().includes(q) || (p.nama ?? "").toLowerCase().includes(q),
-    );
-  }, [products, search]);
+  const filtered = useMemo(
+    () =>
+      filterAndSortBulkProducts(products, filter, { kolaseByKode, stokMap, soldQtyMap, search }),
+    [products, filter, kolaseByKode, stokMap, soldQtyMap, search],
+  );
 
   function toggle(kode: string) {
     setSelected((prev) => {
@@ -94,8 +111,16 @@ export default function BulkSaveImageModal({
       const zip = new JSZip();
       for (let i = 0; i < list.length; i++) {
         const p = list[i]!;
-        setExportProduct(p);
         setProgress({ current: i + 1, total: list.length });
+        if (kolaseByKode[p.kode]) {
+          setExportProduct(null);
+          const file = await fetchKolaseFile(p.kode, kolaseByKode[p.kode]);
+          if (file) {
+            zip.file(file.fileName, file.blob);
+            continue;
+          }
+        }
+        setExportProduct(p);
         await waitFrame();
         await waitForCardImages(cardRef.current);
         const dataUrl = await toPng(cardRef.current!, { pixelRatio: 3 });
@@ -149,6 +174,12 @@ export default function BulkSaveImageModal({
             disabled={exporting}
             className="w-full bg-skin-page border border-skin-bdr px-3 py-2.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition placeholder:text-skin-text4 disabled:opacity-60"
           />
+          <BulkProductFilters
+            filter={filter}
+            onChange={(patch: Partial<BulkFilter>) => setFilter((f) => ({ ...f, ...patch }))}
+            products={products}
+            disabled={exporting}
+          />
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-skin-text3 font-editorial">{selected.size} produk dipilih</p>
             <div className="flex gap-3">
@@ -180,6 +211,7 @@ export default function BulkSaveImageModal({
           )}
           {filtered.map((p) => {
             const isSelected = selected.has(p.kode);
+            const kolase = kolaseByKode[p.kode];
             return (
               <button
                 key={p.kode}
@@ -200,9 +232,9 @@ export default function BulkSaveImageModal({
                   ✓
                 </span>
                 <span className="flex-shrink-0 w-10 h-10 bg-skin-raised overflow-hidden">
-                  {p.image ? (
+                  {kolase || p.image ? (
                     <img
-                      src={cldUrl(p.image, { width: 80 })}
+                      src={kolase ? kolase.thumb : (cldUrl(p.image, { width: 80 }) ?? undefined)}
                       alt={p.kode}
                       loading="lazy"
                       className="object-cover w-full h-full"
@@ -218,6 +250,9 @@ export default function BulkSaveImageModal({
                     {p.kode}
                   </span>
                   <span className="block text-xs text-skin-text3 truncate">{p.nama}</span>
+                  <span className="block text-[10px] text-skin-text4 font-editorial">
+                    {kolase ? "Foto kolase" : p.image ? "Foto utama" : "Tanpa foto"}
+                  </span>
                 </span>
               </button>
             );

@@ -7,9 +7,14 @@ vi.mock("../../../shared/lib/salesUtils", () => ({
   itemProfit: (item) => (item.harga - (item.hpp ?? 0)) * (item.qty ?? 1),
 }));
 vi.mock("./SaleCard", () => ({
-  default: ({ sale, onBuyerClick }) => (
+  default: ({ sale, onBuyerClick, onSuratJalan }) => (
     <div data-testid={`sale-${sale.id}`}>
       {sale.id}
+      {onSuratJalan && (
+        <button onClick={() => onSuratJalan(sale)} data-testid={`sj-${sale.id}`}>
+          sj
+        </button>
+      )}
       {onBuyerClick && (
         <button onClick={() => onBuyerClick(sale)} data-testid={`buyer-${sale.id}`}>
           buyer
@@ -40,6 +45,23 @@ const sales = [
 ];
 
 describe("TabTransaksi", () => {
+  it("meneruskan onSuratJalan ke SaleCard", () => {
+    const onSuratJalan = vi.fn();
+    render(
+      <TabTransaksi
+        sales={sales}
+        onDetail={vi.fn()}
+        onStruk={vi.fn()}
+        onRetur={vi.fn()}
+        onDelete={vi.fn()}
+        onEdit={vi.fn()}
+        onSuratJalan={onSuratJalan}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("sj-s2"));
+    expect(onSuratJalan).toHaveBeenCalledWith(sales[1]);
+  });
+
   it("forwards onBuyerClick to SaleCard", () => {
     const onBuyerClick = vi.fn();
     render(

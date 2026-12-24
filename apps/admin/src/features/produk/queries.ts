@@ -5,12 +5,15 @@ import {
   deleteProductCascade,
   fetchDikirimByKode,
   fetchKodeBelumKePasar,
+  fetchKolaseByKode,
+  fetchPolaBukuPotongan,
   fetchProducedByKode,
   fetchProductAchievements,
   fetchProductBadgeHistory,
   fetchProductBadgeReason,
   fetchProductBadges,
   fetchProductPriceHistory,
+  fetchReturRows,
   fetchSalesByKode,
   fetchSalesDetailByKode,
   fetchSoldQtyMap,
@@ -27,8 +30,10 @@ export const produkKeys = {
   belumKePasar: ["produk", "belum-ke-pasar"],
   stokWarna: (kode: string) => ["produk", "stok-warna", kode],
   stokWarnaRows: (kode: string, size: string) => ["produk", "stok-warna-rows", kode, size],
+  polaBukuPotongan: (kode: string) => ["produk", "pola-buku-potongan", kode],
   salesByKode: (kode: string) => ["produk", "sales", kode],
   dikirimByKode: (kode: string) => ["produk", "dikirim", kode],
+  returByKode: (kode: string) => ["produk", "retur", kode],
   salesDetailByKode: (kode: string) => ["produk", "sales-detail", kode],
   soldQtyMap: ["produk", "sold-qty-map"],
   producedByKode: (kode: string) => ["produk", "produced", kode],
@@ -62,6 +67,14 @@ export function useSalesByKodeQuery(kode: string) {
   });
 }
 
+export function useReturByKodeQuery(kode: string) {
+  return useQuery({
+    queryKey: produkKeys.returByKode(kode),
+    queryFn: () => fetchReturRows(kode),
+    enabled: !!kode,
+  });
+}
+
 export function useDikirimByKodeQuery(kode: string) {
   return useQuery({
     queryKey: produkKeys.dikirimByKode(kode),
@@ -82,6 +95,15 @@ export function useProductBadgesQuery(days = 30) {
   return useQuery({
     queryKey: ["produk", "badges", days],
     queryFn: () => fetchProductBadges(days),
+    staleTime: 60_000,
+  });
+}
+
+export function useKolaseByKodeQuery(enabled = true) {
+  return useQuery({
+    queryKey: ["produk", "kolase-by-kode"],
+    queryFn: fetchKolaseByKode,
+    enabled,
     staleTime: 60_000,
   });
 }
@@ -186,6 +208,14 @@ export function useStokWarnaRowsQuery(
     queryKey: produkKeys.stokWarnaRows(kode, size),
     queryFn: () => fetchStokWarnaRows(kode, size),
     enabled: enabled && !!kode && !!size,
+  });
+}
+
+export function usePolaBukuPotonganQuery(kode: string, { enabled = true } = {}) {
+  return useQuery({
+    queryKey: produkKeys.polaBukuPotongan(kode),
+    queryFn: () => fetchPolaBukuPotongan(kode),
+    enabled: enabled && !!kode,
   });
 }
 

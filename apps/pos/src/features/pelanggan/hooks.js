@@ -5,8 +5,8 @@ import { useSalesByBuyerNameQuery, useSalesByPelangganQuery } from "./queries";
 
 export { addPelanggan, deletePelanggan, updatePelanggan } from "./api";
 
-export function useSalesByPelanggan(pelangganId) {
-  const { data, isLoading, error, refetch } = useSalesByPelangganQuery(pelangganId);
+export function useSalesByPelanggan(pelangganId, nama) {
+  const { data, isLoading, error, refetch } = useSalesByPelangganQuery(pelangganId, nama);
   return { sales: data ?? [], loading: isLoading, error, reload: refetch };
 }
 

@@ -433,6 +433,12 @@ created_by_name  text
 supabase_id      uuid   -- untuk reconcile offline→online
 ```
 
+Retur disimpan sbg baris `sales` terpisah (`type: "retur"`). Item retur membawa `retur_dari`
+(client_ref / id transaksi asal) dan baris retur ikut `pelanggan_id` transaksi asal. Transaksi asal
+TIDAK diubah di database; tampilannya (riwayat pelanggan, Laporan, struk, surat jalan, share foto)
+dikurangi retur lewat `buildReturView` (`apps/pos/src/shared/lib/returUtils.js`). Retur lama tanpa
+`retur_dari` dicocokkan ke transaksi terakhir pembeli yang sama yang memuat barang tsb.
+
 #### `transfers`
 
 ```sql
@@ -961,6 +967,23 @@ warna" saat terjual.
   `splitPendingAdjustments` (features/penjualan/hooks.js) → tercatat sbg `stok_adjustments`
   warna `_`, jadi edit/hapus transaksi otomatis benar. Mode gabungan 3 lokasi &
   EditSaleModal belum memakai stok efektif.
+
+**Benarkan Stok Massal** (`apps/admin/src/features/benarkan-stok/`, route `/stok-opname/benarkan-stok`,
+link di header Stok Opname): versi semua produk dari tombol "Benarkan Stok ke N" di detail produk.
+Rumus sama (stok seharusnya = Produksi − (Terjual − Retur + Dikirim), per ukuran; retur dari baris `sales`
+type `retur`, `fetchReturRows` + `sumReturBySize` di `features/produk`) dan rencana potong sama
+(`planKoreksiStok`): dipotong RATA antar warna, satu pcs demi satu pcs dari warna yang paling kelebihan
+dibanding pola Buku Potongan (`buildTargetWarna`: expected_stok − terjual − dikirim per warna). Kalau ada
+warna berstok tanpa baris buku potong, pola diabaikan dan warna yang stoknya paling banyak dipotong duluan.
+Gudang dulu, lokasi lain hanya kalau Gudang kurang. Stok `_` dipertahankan sebanyak kekurangan warna lain. Ukuran yang Terjual + Dikirim
+sudah melebihi Produksi hanya ditampilkan sbg "perlu dicek manual". Saat simpan, stok tiap ukuran
+dicek ulang; kalau berubah sejak dibuka, ukuran itu dilewati. Disimpan lewat `applyKoreksiStok`
+(riwayat `koreksi-stok`, snapshot `sumber: "benarkan-stok-massal"`). Terjual/Dikirim diambil per kode
+lewat RPC yang sama dgn detail produk (paralel 6), tanpa RPC/migrasi baru.
+Pilihan "Potong stok dari": **Gudang saja** (default; `planKoreksiStok(rows, deficit, { hanyaGudang: true })`,
+stok pasar tidak disentuh, sisa jadi `sisaKurang` utk dicek manual) atau **Gudang, lalu pasar**. Tiap
+ukuran langsung menampilkan diambil dari lokasi & warna mana (`ringkasAmbil`, mis. "Gudang −3: HITAM 2, PUTIH 1"),
+di daftar maupun di layar "Periksa sebelum simpan".
 
 ---
 

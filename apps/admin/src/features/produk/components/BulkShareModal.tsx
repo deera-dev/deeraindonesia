@@ -1,29 +1,49 @@
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { useMemo, useState } from "react";
+import { useKolaseByKode } from "../hooks";
 import type { ShareableProduct } from "../utils";
-import { shareProductsViaWA } from "../utils";
+import {
+  type BulkFilter,
+  DEFAULT_BULK_FILTER,
+  filterAndSortBulkProducts,
+  shareProductsViaWA,
+} from "../utils";
+import BulkProductFilters from "./BulkProductFilters";
+
+type StokMap = Record<
+  string,
+  { gudang?: number; cideng?: number; tegalgubug?: number; ngorder?: number }
+>;
 
 export interface BulkShareModalProps {
-  products: ShareableProduct[];
+  products: (ShareableProduct & { variants?: Array<{ size: string; harga: number }> })[];
+  stokMap?: StokMap;
+  soldQtyMap?: Record<string, number>;
   onClose: () => void;
   onShared?: (count: number) => void;
 }
 
-export default function BulkShareModal({ products, onClose, onShared }: BulkShareModalProps) {
+export default function BulkShareModal({
+  products,
+  stokMap = {},
+  soldQtyMap = {},
+  onClose,
+  onShared,
+}: BulkShareModalProps) {
   useBackButtonClose(true, onClose);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const { kolaseByKode } = useKolaseByKode();
+  const [filter, setFilter] = useState(DEFAULT_BULK_FILTER);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return products ?? [];
-    return (products ?? []).filter(
-      (p) => p.kode.toLowerCase().includes(q) || (p.nama ?? "").toLowerCase().includes(q),
-    );
-  }, [products, search]);
+  const filtered = useMemo(
+    () =>
+      filterAndSortBulkProducts(products, filter, { kolaseByKode, stokMap, soldQtyMap, search }),
+    [products, filter, kolaseByKode, stokMap, soldQtyMap, search],
+  );
 
   function toggle(kode: string) {
     setSelected((prev) => {
@@ -52,7 +72,7 @@ export default function BulkShareModal({ products, onClose, onShared }: BulkShar
     setError("");
     try {
       const selectedProducts = (products ?? []).filter((p) => selected.has(p.kode));
-      const { method } = await shareProductsViaWA(selectedProducts);
+      const { method } = await shareProductsViaWA(selectedProducts, { kolaseByKode });
       if (method === "aborted") {
         return;
       }
@@ -95,6 +115,12 @@ export default function BulkShareModal({ products, onClose, onShared }: BulkShar
             placeholder="Cari kode atau nama produk..."
             className="w-full bg-skin-page border border-skin-bdr px-3 py-2.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition placeholder:text-skin-text4"
           />
+          <BulkProductFilters
+            filter={filter}
+            onChange={(patch: Partial<BulkFilter>) => setFilter((f) => ({ ...f, ...patch }))}
+            products={products}
+            disabled={sending}
+          />
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-skin-text3 font-editorial">{selected.size} produk dipilih</p>
             <div className="flex gap-3">
@@ -124,6 +150,7 @@ export default function BulkShareModal({ products, onClose, onShared }: BulkShar
           )}
           {filtered.map((p) => {
             const isSelected = selected.has(p.kode);
+            const kolase = kolaseByKode[p.kode];
             return (
               <button
                 key={p.kode}
@@ -143,9 +170,9 @@ export default function BulkShareModal({ products, onClose, onShared }: BulkShar
                   ✓
                 </span>
                 <span className="flex-shrink-0 w-10 h-10 bg-skin-raised overflow-hidden">
-                  {p.image ? (
+                  {kolase || p.image ? (
                     <img
-                      src={cldUrl(p.image, { width: 80 })}
+                      src={kolase ? kolase.thumb : (cldUrl(p.image, { width: 80 }) ?? undefined)}
                       alt={p.kode}
                       loading="lazy"
                       className="object-cover w-full h-full"
@@ -161,6 +188,15 @@ export default function BulkShareModal({ products, onClose, onShared }: BulkShar
                     {p.kode}
                   </span>
                   <span className="block text-xs text-skin-text3 truncate">{p.nama}</span>
+                  <span className="block text-[10px] text-skin-text4 font-editorial">
+                    {kolase
+                      ? "Foto kolase"
+                      : p.seri_warna
+                        ? "Foto seri warna"
+                        : p.image
+                          ? "Foto utama"
+                          : "Tanpa foto"}
+                  </span>
                 </span>
               </button>
             );

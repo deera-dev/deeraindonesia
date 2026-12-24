@@ -11,6 +11,9 @@ vi.mock("./features/produk", () => ({ AdminPage: () => <div>AdminPage</div> }));
 vi.mock("./features/history", () => ({ HistoryPage: () => <div>HistoryPage</div> }));
 vi.mock("./features/transfer", () => ({ TransferPage: () => <div>TransferPage</div> }));
 vi.mock("./features/stok-opname", () => ({ StokOpnamePage: () => <div>StokOpnamePage</div> }));
+vi.mock("./features/benarkan-stok", () => ({
+  BenarkanStokPage: () => <div>BenarkanStokPage</div>,
+}));
 vi.mock("./features/buku-potongan", () => ({
   BukuPotonganPage: () => <div>BukuPotonganPage</div>,
 }));
@@ -71,6 +74,11 @@ describe("App routing", () => {
   it("renders StokOpnamePage at /stok-opname", async () => {
     await renderAtPath("/stok-opname");
     expect(await screen.findByText("StokOpnamePage")).toBeInTheDocument();
+  });
+
+  it("renders BenarkanStokPage at /stok-opname/benarkan-stok", async () => {
+    await renderAtPath("/stok-opname/benarkan-stok");
+    expect(await screen.findByText("BenarkanStokPage")).toBeInTheDocument();
   });
 
   it("renders BukuPotonganPage at /buku-potongan", async () => {

@@ -1,7 +1,7 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
-import { useApplyKoreksiStok, useStokWarnaRows } from "../hooks";
-import { KOREKSI_LOC_LABEL, planKoreksiStok } from "../utils";
+import { useApplyKoreksiStok, usePolaBukuPotongan, useStokWarnaRows } from "../hooks";
+import { buildTargetWarna, KOREKSI_LOC_LABEL, planKoreksiStok } from "../utils";
 
 interface KoreksiStokModalProps {
   kode: string;
@@ -21,10 +21,13 @@ export default function KoreksiStokModal({
   onClose,
 }: KoreksiStokModalProps) {
   useBackButtonClose(true, onClose);
-  const { rows, loading } = useStokWarnaRows(kode, size);
+  const { rows, loading: loadingRows } = useStokWarnaRows(kode, size);
+  const { pola, loading: loadingPola } = usePolaBukuPotongan(kode);
+  const loading = loadingRows || loadingPola;
   const { apply, applying } = useApplyKoreksiStok();
   const deficit = Math.max(0, (currentTotal ?? 0) - (target ?? 0));
-  const { changes, sisaKurang } = planKoreksiStok(rows, deficit);
+  const targetWarna = pola ? buildTargetWarna(pola, kode, size) : null;
+  const { changes, sisaKurang, pakaiPola } = planKoreksiStok(rows, deficit, { targetWarna });
 
   async function handleTerapkan() {
     try {
@@ -58,9 +61,16 @@ export default function KoreksiStokModal({
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           <p className="text-sm text-skin-text2 leading-relaxed">
             Stok tercatat <strong>{currentTotal}</strong>, seharusnya <strong>{target}</strong>.
-            Akan dikurangi <strong>{deficit}</strong>, dimulai dari stok Gudang, baru lokasi/warna
-            yang paling lama tidak di-opname/transfer kalau Gudang tidak cukup.
+            Akan dikurangi <strong>{deficit}</strong> secara rata antar warna, dimulai dari stok
+            Gudang, baru lokasi lain kalau Gudang tidak cukup.
           </p>
+          {!loading && deficit > 0 && (
+            <p className="text-xs text-skin-text3 leading-relaxed">
+              {pakaiPola
+                ? "Pembagian mengikuti Buku Potongan: warna yang paling kelebihan dibanding potongan dikurangi terjual dipotong duluan."
+                : "Buku Potongan ukuran ini belum lengkap, jadi warna yang stoknya paling banyak dipotong duluan sampai rata."}
+            </p>
+          )}
 
           {loading ? (
             <p className="text-sm text-skin-text4">Memuat data stok...</p>

@@ -2,6 +2,7 @@ import BackToTop from "@deera/shared/components/BackToTop";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
+import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
@@ -236,6 +237,12 @@ export default function StokOpnamePage() {
             Stok Opname
           </h1>
           <div className="flex items-center gap-2.5 flex-shrink-0 flex-wrap justify-end">
+            <Link
+              to="/stok-opname/benarkan-stok"
+              className="text-[11px] underline text-skin-text3 whitespace-nowrap"
+            >
+              Benarkan Stok Massal
+            </Link>
             <button
               onClick={() => setShowPindahStok(true)}
               className="text-[11px] underline text-skin-text3 whitespace-nowrap"

@@ -3,6 +3,7 @@ import SaleCard from "./SaleCard";
 
 export default function TabTransaksi({
   sales,
+  viewOf,
   onDetail,
   onBuyerClick,
   onStruk,
@@ -10,6 +11,7 @@ export default function TabTransaksi({
   onDelete,
   onEdit,
   onFotoCantik,
+  onSuratJalan,
 }) {
   const realSales = sales.filter((s) => s.type !== "retur");
   const pending = sales.filter((s) => s.status === "pending").length;
@@ -61,6 +63,7 @@ export default function TabTransaksi({
           <SaleCard
             key={sale.id}
             sale={sale}
+            view={viewOf ? viewOf(sale) : sale}
             onDetail={onDetail}
             onBuyerClick={onBuyerClick}
             onStruk={onStruk}
@@ -68,6 +71,7 @@ export default function TabTransaksi({
             onDelete={onDelete}
             onEdit={onEdit}
             onFotoCantik={onFotoCantik}
+            onSuratJalan={onSuratJalan}
           />
         ))}
       </div>
