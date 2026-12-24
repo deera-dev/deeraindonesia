@@ -1,3 +1,4 @@
+import { Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
@@ -8,7 +9,7 @@ import { useSavePotong } from "../hooks";
 import type { GajiPotong } from "../schema";
 import { calcUpahPotong } from "../utils";
 import KaryawanSelect from "./KaryawanSelect";
-import { Modal, ModalFooter } from "./Modal";
+import { ModalFooter } from "./ModalFooter";
 import RangeSlider from "./RangeSlider";
 import TotalBar from "./TotalBar";
 
@@ -81,113 +82,116 @@ export default function PotongForm({
 
   return (
     <Modal
+      open
       title={isEdit ? "Edit Potong" : "Tambah Potong"}
       onClose={onClose}
-      maxWidth="md:max-w-2xl"
+      size="wide"
+      footer={<ModalFooter formId="potong-form" onCancel={onClose} saving={saving} />}
     >
-      <form onSubmit={handleSubmit} className="flex flex-col h-full min-h-0">
-        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4 md:grid md:grid-cols-2 md:gap-x-6 md:gap-y-4 md:space-y-0 md:items-start">
-          <div className="space-y-1.5 md:col-span-2">
-            <label className={labelCls}>Karyawan *</label>
-            <KaryawanSelect
-              value={karyawanId}
-              onChange={setKaryawanId}
-              list={karyawanList}
-              timFilter="potong"
+      <form
+        onSubmit={handleSubmit}
+        id="potong-form"
+        className="space-y-4 md:grid md:grid-cols-2 md:gap-x-6 md:gap-y-4 md:space-y-0 md:items-start"
+      >
+        <div className="space-y-1.5 md:col-span-2">
+          <label className={labelCls}>Karyawan *</label>
+          <KaryawanSelect
+            value={karyawanId}
+            onChange={setKaryawanId}
+            list={karyawanList}
+            timFilter="potong"
+          />
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 md:col-span-2">
+          <div className="space-y-1.5">
+            <label className={labelCls}>Jml Pola</label>
+            <input
+              type="number"
+              min="0"
+              value={pola}
+              onChange={(e) => setPola(e.target.value)}
+              placeholder={String(initial?.jumlah_pola ?? 0)}
+              className={inputCls}
             />
+            <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
+              ×{fmtRp(cfg.tarif_pola)}
+            </p>
           </div>
-
-          <div className="grid grid-cols-3 gap-2 md:col-span-2">
-            <div className="space-y-1.5">
-              <label className={labelCls}>Jml Pola</label>
-              <input
-                type="number"
-                min="0"
-                value={pola}
-                onChange={(e) => setPola(e.target.value)}
-                placeholder={String(initial?.jumlah_pola ?? 0)}
-                className={inputCls}
-              />
-              <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
-                ×{fmtRp(cfg.tarif_pola)}
-              </p>
-            </div>
-            <div className="space-y-1.5">
-              <label className={labelCls}>Jml Sampel</label>
-              <input
-                type="number"
-                min="0"
-                value={sampel}
-                onChange={(e) => setSampel(e.target.value)}
-                placeholder={String(initial?.jumlah_sampel ?? 0)}
-                className={inputCls}
-              />
-              <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
-                ×{fmtRp(cfg.tarif_sampel)}
-              </p>
-            </div>
-            <div className="space-y-1.5">
-              <label className={labelCls}>Qty Potongan</label>
-              <input
-                type="number"
-                min="0"
-                value={qty}
-                onChange={(e) => setQty(e.target.value)}
-                placeholder={String(initial?.qty_potongan ?? 0)}
-                className={inputCls}
-              />
-              <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
-                ×{fmtRp(tarif)}
-              </p>
-            </div>
-          </div>
-
-          <div className="md:col-span-2">
-            <RangeSlider
-              label="Tarif per Pcs Potongan"
-              value={tarif}
-              min={4000}
-              max={6000}
-              step={100}
-              marks={[4000, 4500, 5000, 5500, 6000]}
-              onChange={setTarif}
+          <div className="space-y-1.5">
+            <label className={labelCls}>Jml Sampel</label>
+            <input
+              type="number"
+              min="0"
+              value={sampel}
+              onChange={(e) => setSampel(e.target.value)}
+              placeholder={String(initial?.jumlah_sampel ?? 0)}
+              className={inputCls}
             />
+            <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
+              ×{fmtRp(cfg.tarif_sampel)}
+            </p>
           </div>
-
-          <div className="border border-aurum-border md:col-span-2">
-            <button
-              type="button"
-              onClick={() => setShowManual((v) => !v)}
-              className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs tracking-[0.12em] uppercase text-aurum-text-muted"
-            >
-              Tambahan Manual
-              <span>{showManual ? "−" : "+"}</span>
-            </button>
-            {showManual && (
-              <div className="px-3 pb-3 space-y-2">
-                <input
-                  type="number"
-                  value={manualJumlah}
-                  onChange={(e) => setManualJumlah(e.target.value)}
-                  placeholder="Jumlah tambahan (Rp)"
-                  className={inputCls}
-                />
-                <input
-                  type="text"
-                  value={manualCatatan}
-                  onChange={(e) => setManualCatatan(e.target.value)}
-                  placeholder="Catatan (opsional)"
-                  className={inputCls}
-                />
-              </div>
-            )}
-          </div>
-
-          <div className="md:col-span-2">
-            <TotalBar label="Total Upah" value={total} />
+          <div className="space-y-1.5">
+            <label className={labelCls}>Qty Potongan</label>
+            <input
+              type="number"
+              min="0"
+              value={qty}
+              onChange={(e) => setQty(e.target.value)}
+              placeholder={String(initial?.qty_potongan ?? 0)}
+              className={inputCls}
+            />
+            <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
+              ×{fmtRp(tarif)}
+            </p>
           </div>
         </div>
-        <ModalFooter onCancel={onClose} saving={saving} />
+
+        <div className="md:col-span-2">
+          <RangeSlider
+            label="Tarif per Pcs Potongan"
+            value={tarif}
+            min={4000}
+            max={6000}
+            step={100}
+            marks={[4000, 4500, 5000, 5500, 6000]}
+            onChange={setTarif}
+          />
+        </div>
+
+        <div className="border border-aurum-border md:col-span-2">
+          <button
+            type="button"
+            onClick={() => setShowManual((v) => !v)}
+            className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs tracking-[0.12em] uppercase text-aurum-text-muted"
+          >
+            Tambahan Manual
+            <span>{showManual ? "−" : "+"}</span>
+          </button>
+          {showManual && (
+            <div className="px-3 pb-3 space-y-2">
+              <input
+                type="number"
+                value={manualJumlah}
+                onChange={(e) => setManualJumlah(e.target.value)}
+                placeholder="Jumlah tambahan (Rp)"
+                className={inputCls}
+              />
+              <input
+                type="text"
+                value={manualCatatan}
+                onChange={(e) => setManualCatatan(e.target.value)}
+                placeholder="Catatan (opsional)"
+                className={inputCls}
+              />
+            </div>
+          )}
+        </div>
+
+        <div className="md:col-span-2">
+          <TotalBar label="Total Upah" value={total} />
+        </div>
       </form>
     </Modal>
   );

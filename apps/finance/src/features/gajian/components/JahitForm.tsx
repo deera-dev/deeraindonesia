@@ -1,3 +1,4 @@
+import { Modal } from "@deera/shared/components/aurum";
 import ScanKartuModal from "@deera/shared/components/ScanKartuModal";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
@@ -14,7 +15,7 @@ import {
 import type { GajiJahit, KartuItem, NumLike, PermakItem } from "../schema";
 import { isBlankKartu, JAHIT_MARKS, newKartu, newPermak, parseJahitQr } from "../utils";
 import KaryawanSelect from "./KaryawanSelect";
-import { Modal, ModalFooter } from "./Modal";
+import { ModalFooter } from "./ModalFooter";
 import RangeSlider from "./RangeSlider";
 import TotalBar from "./TotalBar";
 
@@ -193,270 +194,269 @@ export default function JahitForm({
 
   return (
     <Modal
+      open
       title={isEdit ? "Edit Tim Jahit" : "Tambah Tim Jahit"}
       onClose={onClose}
-      maxWidth="md:max-w-3xl"
+      size="wide"
+      footer={<ModalFooter formId="jahit-form" onCancel={onClose} saving={saving} />}
     >
-      <form onSubmit={handleSubmit} className="flex flex-col h-full min-h-0">
-        <div className="flex-1 overflow-y-auto px-4 py-5 space-y-5">
-          <KaryawanSelect
-            value={karyawanId}
-            onChange={setKaryawanId}
-            list={karyawanList}
-            timFilter="jahit"
-          />
+      <form onSubmit={handleSubmit} id="jahit-form" className="space-y-5">
+        <KaryawanSelect
+          value={karyawanId}
+          onChange={setKaryawanId}
+          list={karyawanList}
+          timFilter="jahit"
+        />
 
-          <div>
-            <p className="font-body text-[10px] tracking-[0.2em] uppercase text-aurum-text-muted mb-3">
-              Kartu Jahit
-            </p>
-            <div className="space-y-4 md:grid md:grid-cols-2 md:gap-4 md:space-y-0 md:items-start">
-              {kartus.map((it, i) => {
-                const produk = produkList.find((p) => p.kode === (it.kode || it._o?.kode));
-                const ukuranOpts = (produk?.variants ?? [])
-                  .map((v) => v.size)
-                  .filter((s): s is string => Boolean(s));
-                const warnaOpts = (produk?.warna ?? []).filter(Boolean);
-                return (
-                  <div key={i} className="bg-aurum-surface-raised p-3 space-y-3">
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="space-y-1">
-                        <label className={labelCls}>Kode</label>
-                        <input
-                          type="text"
-                          list={`kode-produk-datalist-${i}`}
-                          data-testid={`kode-input-${i}`}
-                          value={it.kode}
-                          onChange={(e) => setKartu(i, "kode", e.target.value)}
-                          placeholder={it._o?.kode ? `↩ ${it._o.kode}` : "— Pilih/cari kode —"}
-                          className={inputCls}
-                          autoComplete="off"
-                        />
-                        <datalist id={`kode-produk-datalist-${i}`}>
-                          {produkList.map((p) => (
-                            <option
-                              key={p.kode}
-                              value={p.kode}
-                              label={p.nama ? `${p.kode} — ${p.nama}` : p.kode}
-                            />
-                          ))}
-                        </datalist>
-                      </div>
-                      <div className="space-y-1">
-                        <label className={labelCls}>Ukuran</label>
-                        <select
-                          value={it.ukuran}
-                          onChange={(e) => setKartu(i, "ukuran", e.target.value)}
-                          className={inputCls}
-                          disabled={!produk}
-                        >
-                          <option value="">
-                            {it._o?.ukuran ? `↩ ${it._o.ukuran}` : "— Pilih ukuran —"}
-                          </option>
-                          {ukuranOpts.map((s) => (
-                            <option key={s} value={s}>
-                              {s}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+        <div>
+          <p className="font-body text-[10px] tracking-[0.2em] uppercase text-aurum-text-muted mb-3">
+            Kartu Jahit
+          </p>
+          <div className="space-y-4 md:grid md:grid-cols-2 md:gap-4 md:space-y-0 md:items-start">
+            {kartus.map((it, i) => {
+              const produk = produkList.find((p) => p.kode === (it.kode || it._o?.kode));
+              const ukuranOpts = (produk?.variants ?? [])
+                .map((v) => v.size)
+                .filter((s): s is string => Boolean(s));
+              const warnaOpts = (produk?.warna ?? []).filter(Boolean);
+              return (
+                <div key={i} className="bg-aurum-surface-raised p-3 space-y-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <label className={labelCls}>Kode</label>
+                      <input
+                        type="text"
+                        list={`kode-produk-datalist-${i}`}
+                        data-testid={`kode-input-${i}`}
+                        value={it.kode}
+                        onChange={(e) => setKartu(i, "kode", e.target.value)}
+                        placeholder={it._o?.kode ? `↩ ${it._o.kode}` : "— Pilih/cari kode —"}
+                        className={inputCls}
+                        autoComplete="off"
+                      />
+                      <datalist id={`kode-produk-datalist-${i}`}>
+                        {produkList.map((p) => (
+                          <option
+                            key={p.kode}
+                            value={p.kode}
+                            label={p.nama ? `${p.kode} — ${p.nama}` : p.kode}
+                          />
+                        ))}
+                      </datalist>
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="space-y-1">
-                        <label className={labelCls}>Warna</label>
-                        <select
-                          value={it.warna}
-                          onChange={(e) => setKartu(i, "warna", e.target.value)}
-                          className={inputCls}
-                          disabled={!produk || warnaOpts.length === 0}
-                        >
-                          <option value="">
-                            {it._o?.warna
-                              ? `↩ ${it._o.warna}`
-                              : warnaOpts.length
-                                ? "— Pilih warna —"
-                                : "— Tanpa warna —"}
-                          </option>
-                          {warnaOpts.map((w) => (
-                            <option key={w} value={w}>
-                              {w}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="space-y-1">
-                        <label className={labelCls}>Jumlah (pcs)</label>
-                        <input
-                          type="number"
-                          min="0"
-                          value={it.jumlah}
-                          onChange={(e) => setKartu(i, "jumlah", e.target.value)}
-                          placeholder={it._o?.jumlah != null ? String(it._o.jumlah) : "0"}
-                          className={inputCls}
-                        />
-                      </div>
-                    </div>
-                    <RangeSlider
-                      label="Upah / pcs"
-                      value={Number(it.upah) || 20000}
-                      min={20000}
-                      max={35000}
-                      step={1000}
-                      marks={JAHIT_MARKS}
-                      onChange={(v) => setKartu(i, "upah", v)}
-                    />
-                    {it.historicalUpah != null && Number(it.upah) !== it.historicalUpah && (
-                      <p className="font-body text-[11px] text-aurum-warning">
-                        Sebelumnya upah kode ini {fmtRp(it.historicalUpah)}
-                      </p>
-                    )}
-                    {it.jahitCardId && (
-                      <p className="font-body text-[11px] text-aurum-success">
-                        ✓ Dari scan kartu Jahit
-                      </p>
-                    )}
-                    {it.jahitCardId && it.cardStatus === "done" && (
-                      <p className="font-body text-[11px] text-aurum-warning">
-                        ⚠ Kartu ini sudah pernah ditandai selesai/digajikan sebelumnya — cek dulu
-                        sebelum simpan.
-                      </p>
-                    )}
-                    {rKartuNum(it, "jumlah") > 0 && (
-                      <p className="font-body text-xs text-aurum-text-muted text-right">
-                        Subtotal:{" "}
-                        <span className="font-body tabular-nums">
-                          {fmtRp(rKartuNum(it, "jumlah") * (Number(it.upah) || 0))}
-                        </span>
-                      </p>
-                    )}
-                    {kartus.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => setKartus((p) => p.filter((_, idx) => idx !== i))}
-                        className="text-xs font-body text-aurum-danger"
+                    <div className="space-y-1">
+                      <label className={labelCls}>Ukuran</label>
+                      <select
+                        value={it.ukuran}
+                        onChange={(e) => setKartu(i, "ukuran", e.target.value)}
+                        className={inputCls}
+                        disabled={!produk}
                       >
-                        − Hapus kartu
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            <div className="mt-2 flex gap-4">
-              <button
-                type="button"
-                onClick={() => setScannerOpen(true)}
-                className="font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
-              >
-                📷 Scan kartu
-              </button>
-              <button
-                type="button"
-                onClick={() => setKartus((p) => [...p, newKartu() as KartuDraft])}
-                className="font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
-              >
-                + Tambah kartu manual
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <p className="font-body text-[10px] tracking-[0.2em] uppercase text-aurum-text-muted mb-3">
-              Permak
-            </p>
-            <div className="space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0 md:items-start">
-              {permaks.map((it, i) => (
-                <div key={i} className="bg-aurum-surface-raised p-3 space-y-2">
-                  <div className="space-y-1">
-                    <label className={labelCls}>Keterangan</label>
-                    <input
-                      type="text"
-                      value={it.keterangan}
-                      onChange={(e) => setPermak(i, "keterangan", e.target.value)}
-                      placeholder={it._o?.keterangan || "Deskripsi permak"}
-                      className={inputCls}
-                    />
+                        <option value="">
+                          {it._o?.ukuran ? `↩ ${it._o.ukuran}` : "— Pilih ukuran —"}
+                        </option>
+                        {ukuranOpts.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
-                      <label className={labelCls}>Jumlah</label>
+                      <label className={labelCls}>Warna</label>
+                      <select
+                        value={it.warna}
+                        onChange={(e) => setKartu(i, "warna", e.target.value)}
+                        className={inputCls}
+                        disabled={!produk || warnaOpts.length === 0}
+                      >
+                        <option value="">
+                          {it._o?.warna
+                            ? `↩ ${it._o.warna}`
+                            : warnaOpts.length
+                              ? "— Pilih warna —"
+                              : "— Tanpa warna —"}
+                        </option>
+                        {warnaOpts.map((w) => (
+                          <option key={w} value={w}>
+                            {w}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <label className={labelCls}>Jumlah (pcs)</label>
                       <input
                         type="number"
                         min="0"
                         value={it.jumlah}
-                        onChange={(e) => setPermak(i, "jumlah", e.target.value)}
+                        onChange={(e) => setKartu(i, "jumlah", e.target.value)}
                         placeholder={it._o?.jumlah != null ? String(it._o.jumlah) : "0"}
                         className={inputCls}
                       />
                     </div>
-                    <div className="space-y-1">
-                      <label className={labelCls}>Upah / item</label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={it.upah}
-                        onChange={(e) => setPermak(i, "upah", e.target.value)}
-                        placeholder={it._o?.upah != null ? String(it._o.upah) : "0"}
-                        className={inputCls}
-                      />
-                    </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setPermaks((p) => p.filter((_, idx) => idx !== i))}
-                    className="text-xs font-body text-aurum-danger"
-                  >
-                    − Hapus
-                  </button>
+                  <RangeSlider
+                    label="Upah / pcs"
+                    value={Number(it.upah) || 20000}
+                    min={20000}
+                    max={35000}
+                    step={1000}
+                    marks={JAHIT_MARKS}
+                    onChange={(v) => setKartu(i, "upah", v)}
+                  />
+                  {it.historicalUpah != null && Number(it.upah) !== it.historicalUpah && (
+                    <p className="font-body text-[11px] text-aurum-warning">
+                      Sebelumnya upah kode ini {fmtRp(it.historicalUpah)}
+                    </p>
+                  )}
+                  {it.jahitCardId && (
+                    <p className="font-body text-[11px] text-aurum-success">
+                      ✓ Dari scan kartu Jahit
+                    </p>
+                  )}
+                  {it.jahitCardId && it.cardStatus === "done" && (
+                    <p className="font-body text-[11px] text-aurum-warning">
+                      ⚠ Kartu ini sudah pernah ditandai selesai/digajikan sebelumnya — cek dulu
+                      sebelum simpan.
+                    </p>
+                  )}
+                  {rKartuNum(it, "jumlah") > 0 && (
+                    <p className="font-body text-xs text-aurum-text-muted text-right">
+                      Subtotal:{" "}
+                      <span className="font-body tabular-nums">
+                        {fmtRp(rKartuNum(it, "jumlah") * (Number(it.upah) || 0))}
+                      </span>
+                    </p>
+                  )}
+                  {kartus.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setKartus((p) => p.filter((_, idx) => idx !== i))}
+                      className="text-xs font-body text-aurum-danger"
+                    >
+                      − Hapus kartu
+                    </button>
+                  )}
                 </div>
-              ))}
-            </div>
+              );
+            })}
+          </div>
+          <div className="mt-2 flex gap-4">
             <button
               type="button"
-              onClick={() => setPermaks((p) => [...p, newPermak()])}
-              className="mt-2 font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
+              onClick={() => setScannerOpen(true)}
+              className="font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
             >
-              + Tambah permak
+              📷 Scan kartu
+            </button>
+            <button
+              type="button"
+              onClick={() => setKartus((p) => [...p, newKartu() as KartuDraft])}
+              className="font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
+            >
+              + Tambah kartu manual
             </button>
           </div>
+        </div>
 
-          <div className="border-t border-aurum-border pt-3">
-            <button
-              type="button"
-              onClick={() => setShowManual((v) => !v)}
-              className="font-body text-[10px] tracking-[0.2em] uppercase text-aurum-accent hover:text-aurum-accent transition"
-            >
-              {showManual ? "− Batalkan Tambahan Manual" : "+ Tambahan Manual"}
-            </button>
-            {showManual && (
-              <div className="mt-3 space-y-3">
-                <div className="space-y-1">
-                  <label className={labelCls}>Nominal (Rp)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={manualJumlah}
-                    onChange={(e) => setManualJumlah(e.target.value)}
-                    placeholder="0"
-                    className={inputCls}
-                  />
-                </div>
+        <div>
+          <p className="font-body text-[10px] tracking-[0.2em] uppercase text-aurum-text-muted mb-3">
+            Permak
+          </p>
+          <div className="space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0 md:items-start">
+            {permaks.map((it, i) => (
+              <div key={i} className="bg-aurum-surface-raised p-3 space-y-2">
                 <div className="space-y-1">
                   <label className={labelCls}>Keterangan</label>
                   <input
                     type="text"
-                    value={manualCatatan}
-                    onChange={(e) => setManualCatatan(e.target.value)}
-                    placeholder="Alasan tambahan manual"
+                    value={it.keterangan}
+                    onChange={(e) => setPermak(i, "keterangan", e.target.value)}
+                    placeholder={it._o?.keterangan || "Deskripsi permak"}
                     className={inputCls}
                   />
                 </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <label className={labelCls}>Jumlah</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={it.jumlah}
+                      onChange={(e) => setPermak(i, "jumlah", e.target.value)}
+                      placeholder={it._o?.jumlah != null ? String(it._o.jumlah) : "0"}
+                      className={inputCls}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className={labelCls}>Upah / item</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={it.upah}
+                      onChange={(e) => setPermak(i, "upah", e.target.value)}
+                      placeholder={it._o?.upah != null ? String(it._o.upah) : "0"}
+                      className={inputCls}
+                    />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPermaks((p) => p.filter((_, idx) => idx !== i))}
+                  className="text-xs font-body text-aurum-danger"
+                >
+                  − Hapus
+                </button>
               </div>
-            )}
+            ))}
           </div>
-          <TotalBar label="Total Upah" value={total} />
+          <button
+            type="button"
+            onClick={() => setPermaks((p) => [...p, newPermak()])}
+            className="mt-2 font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
+          >
+            + Tambah permak
+          </button>
         </div>
-        <ModalFooter onCancel={onClose} saving={saving} />
+
+        <div className="border-t border-aurum-border pt-3">
+          <button
+            type="button"
+            onClick={() => setShowManual((v) => !v)}
+            className="font-body text-[10px] tracking-[0.2em] uppercase text-aurum-accent hover:text-aurum-accent transition"
+          >
+            {showManual ? "− Batalkan Tambahan Manual" : "+ Tambahan Manual"}
+          </button>
+          {showManual && (
+            <div className="mt-3 space-y-3">
+              <div className="space-y-1">
+                <label className={labelCls}>Nominal (Rp)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={manualJumlah}
+                  onChange={(e) => setManualJumlah(e.target.value)}
+                  placeholder="0"
+                  className={inputCls}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className={labelCls}>Keterangan</label>
+                <input
+                  type="text"
+                  value={manualCatatan}
+                  onChange={(e) => setManualCatatan(e.target.value)}
+                  placeholder="Alasan tambahan manual"
+                  className={inputCls}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+        <TotalBar label="Total Upah" value={total} />
       </form>
       {scannerOpen && (
         <ScanKartuModal onDetect={handleScanResult} onClose={() => setScannerOpen(false)} />
