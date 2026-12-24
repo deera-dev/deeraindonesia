@@ -265,13 +265,13 @@ export default function FinishingStockModal({
   return (
     <Modal
       open
-      title="Rekonsiliasi Stok Finishing"
+      title="Masukkan ke Stok Gudang"
       onClose={onClose}
       size="wide"
       footer={
         <>
           <Button variant="outline" className="flex-1" onClick={onClose} disabled={applying}>
-            Lewati
+            Batal
           </Button>
           <Button
             className="flex-1"
@@ -279,7 +279,7 @@ export default function FinishingStockModal({
             loading={applying}
             disabled={applying || loading}
           >
-            {applying ? "Menyimpan..." : "Konfirmasi & Update Stok"}
+            {applying ? "Menyimpan..." : "Masukkan Sekarang"}
           </Button>
         </>
       }

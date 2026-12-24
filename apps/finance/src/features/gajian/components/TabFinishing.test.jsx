@@ -196,73 +196,38 @@ describe("TabFinishing", () => {
   });
 });
 
-describe("TabFinishing — buka FinishingStockModal otomatis HANYA saat create (permintaan Denny 2026-09)", () => {
-  it("CREATE (belum ada record): membuka FinishingStockModal otomatis dgn items (jumlah>0) + gajianFinishingId setelah simpan", () => {
+describe("TabFinishing — stok Gudang tidak berubah diam-diam (keputusan F3)", () => {
+  it("menyimpan Finishing baru TIDAK membuka jendela stok", () => {
     useFinishing.mockReturnValue({ record: null, loading: false });
     render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList} />);
     fireEvent.click(screen.getByText("+ Input Finishing"));
     fireEvent.click(screen.getByText("Save"));
     expect(screen.queryByTestId("finishing-form")).not.toBeInTheDocument();
-    const modal = screen.getByTestId("finishing-stock-modal");
-    expect(modal).toBeInTheDocument();
+    expect(screen.queryByTestId("finishing-stock-modal")).not.toBeInTheDocument();
+  });
+
+  it("menampilkan ringkasan dan tombol jelas untuk memasukkan ke Stok Gudang", () => {
+    render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList} />);
+    expect(screen.getByText(/bisa dimasukkan ke Stok Gudang/)).toBeInTheDocument();
+    expect(screen.getByText("Masukkan hasil Finishing ke Stok Gudang")).toBeInTheDocument();
+  });
+
+  it("tombol membuka jendela stok dengan item record (jumlah>0) dan id record", () => {
+    render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList} />);
+    fireEvent.click(screen.getByText("Masukkan hasil Finishing ke Stok Gudang"));
+    expect(screen.getByTestId("finishing-stock-modal")).toBeInTheDocument();
     expect(screen.getByText("reconcile-items:1")).toBeInTheDocument();
-    expect(screen.getByText("gajianFinishingId:gf-1")).toBeInTheDocument();
-  });
-
-  it("CREATE: TIDAK membuka FinishingStockModal kalau semua item jumlah <= 0", () => {
-    useFinishing.mockReturnValue({ record: null, loading: false });
-    render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList} />);
-    fireEvent.click(screen.getByText("+ Input Finishing"));
-    fireEvent.click(screen.getByTestId("save-zero"));
-    expect(screen.queryByTestId("finishing-stock-modal")).not.toBeInTheDocument();
-  });
-
-  it("BUGFIX: EDIT (record sudah ada sebelum simpan) — TIDAK membuka FinishingStockModal otomatis", () => {
-    render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList} />);
-    fireEvent.click(screen.getByText("Edit"));
-    fireEvent.click(screen.getByText("Save"));
-    expect(screen.queryByTestId("finishing-form")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("finishing-stock-modal")).not.toBeInTheDocument();
-  });
-
-  it("menutup FinishingStockModal ketika onClose dipanggil (jalur create)", () => {
-    useFinishing.mockReturnValue({ record: null, loading: false });
-    render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList} />);
-    fireEvent.click(screen.getByText("+ Input Finishing"));
-    fireEvent.click(screen.getByText("Save"));
+    expect(screen.getByText("gajianFinishingId:f1")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Close reconcile"));
     expect(screen.queryByTestId("finishing-stock-modal")).not.toBeInTheDocument();
   });
-});
 
-describe("TabFinishing — tombol manual 'Rekonsiliasi Stok'", () => {
-  it("muncul di kartu entri yang sudah ada", () => {
-    render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList} />);
-    expect(screen.getByText("Rekonsiliasi Stok")).toBeInTheDocument();
-  });
-
-  it("tidak muncul saat belum ada record (state kosong)", () => {
-    useFinishing.mockReturnValueOnce({ record: null, loading: false });
-    render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList} />);
-    expect(screen.queryByText("Rekonsiliasi Stok")).not.toBeInTheDocument();
-  });
-
-  it("klik membuka FinishingStockModal dgn items record saat ini (jumlah>0) + id record sbg gajianFinishingId", () => {
-    render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList} />);
-    fireEvent.click(screen.getByText("Rekonsiliasi Stok"));
-    const modal = screen.getByTestId("finishing-stock-modal");
-    expect(modal).toBeInTheDocument();
-    expect(screen.getByText("reconcile-items:1")).toBeInTheDocument();
-    expect(screen.getByText("gajianFinishingId:f1")).toBeInTheDocument();
-  });
-
-  it("tidak membuka modal kalau semua item record jumlah <= 0", () => {
+  it("tombol tidak tampil kalau belum ada record atau semua jumlah 0", () => {
     useFinishing.mockReturnValueOnce({
       record: { id: "f1", total_upah: 0, items: [{ nama_produk: "D-07-OSK", jumlah: 0 }] },
       loading: false,
     });
     render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList} />);
-    fireEvent.click(screen.getByText("Rekonsiliasi Stok"));
-    expect(screen.queryByTestId("finishing-stock-modal")).not.toBeInTheDocument();
+    expect(screen.queryByText("Masukkan hasil Finishing ke Stok Gudang")).toBeNull();
   });
 });
