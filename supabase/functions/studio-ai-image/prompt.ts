@@ -1,3 +1,12 @@
+import {
+  finalLogoCheck,
+  noExtraLogoClause,
+  PIN_CLAUSE,
+  pinIntroClause,
+  REFINE_PIN_NOTE,
+  refineNoLogoClause,
+} from "./brand-pin-clauses.ts";
+
 export const NANO_BANANA_ENDPOINT = "fal-ai/nano-banana-pro/edit";
 export const NANO_BANANA_COST_USD = 0.15;
 export const MAX_IMAGE_URLS = 14;
@@ -77,6 +86,7 @@ export interface NanoBananaGenerateInput {
   correctionNote?: string;
   correctionReferenceUrls?: string[];
   previousResultUrl?: string;
+  brandPinReferenceUrl?: string;
 }
 
 export function buildPrompt(input: NanoBananaGenerateInput): string {
@@ -100,8 +110,9 @@ export function buildPrompt(input: NanoBananaGenerateInput): string {
       input.sceneReferenceImageUrl
         ? " (3) one SCENE REFERENCE image — the already-finished photograph of a DIFFERENT shot from this exact same product photoshoot, showing the real physical location/backdrop/floor/decor and lighting that was already used for it (see clause 5)."
         : "",
+      input.brandPinReferenceUrl ? pinIntroClause(input.sceneReferenceImageUrl ? 4 : 3) : "",
       input.backgroundReferenceImageUrl
-        ? ` (${input.sceneReferenceImageUrl ? "4" : "3"}) one BACKGROUND REFERENCE image, given LAST, after every other image above — this shows the brand's mark, which must appear physically integrated into the backdrop somewhere in the scene (see clause 5), recognizable but not necessarily rendered identically to the reference.`
+        ? ` (${3 + (input.sceneReferenceImageUrl ? 1 : 0) + (input.brandPinReferenceUrl ? 1 : 0)}) one BACKGROUND REFERENCE image, given LAST, after every other image above — this shows the brand's mark, which must appear physically integrated into the backdrop somewhere in the scene (see clause 5), recognizable but not necessarily rendered identically to the reference.`
         : "",
     ].join(""),
     "",
@@ -141,6 +152,8 @@ export function buildPrompt(input: NanoBananaGenerateInput): string {
       ? "2c. BACK VIEW REFERENCE PRIORITY (critical): the PRODUCT REFERENCE MAP above marks one image as the BACK FLAT-LAY — that image has the HIGHEST priority for all rear garment construction in this shot. Reproduce its back panel, closure, seams, and any back-facing embroidery/motif exactly. Do not invent a back design by guessing from the front reference, and do not borrow rear garment details from any MODEL REFERENCE image. If no dedicated back-view flat-lay is given, infer the back construction logically from the front/side reference photos (typical construction for this garment type), keeping the same fabric, color, and trims."
       : "",
     "",
+    input.brandPinReferenceUrl ? PIN_CLAUSE : "",
+    "",
     "3. GARMENT CONSTRUCTION: the clothing must behave like a real physical garment on her body — realistic fabric weight, natural draping, folds, wrinkles, and tension appropriate to the fabric shown in the PRODUCT REFERENCE images. Do not paint the garment onto her body. Do not make it tighter than the actual product's cut.",
     "",
     input.isBackView
@@ -169,9 +182,15 @@ export function buildPrompt(input: NanoBananaGenerateInput): string {
     "",
     "9. NO HALLUCINATION, NO AESTHETIC UPGRADE: never invent product details not visible in the PRODUCT REFERENCE images — if a detail is hard to reproduce, preserve its visual structure rather than substituting a generic pattern. Do not make the garment prettier, cleaner, more luxurious, more symmetrical, or more fashionable than the real product — commercial accuracy is more important than aesthetic improvement. If the real product has an unusual, imperfect, irregular, asymmetric, or subtle detail, preserve it exactly rather than smoothing it out.",
     "",
+    noExtraLogoClause({
+      hasPin: Boolean(input.brandPinReferenceUrl),
+      hasBackdropMark: Boolean(input.backgroundReferenceImageUrl),
+    }),
+    "",
     input.isBackView
       ? "Before finalizing, verify internally: is this clearly the same model? Does the garment match the PRODUCT REFERENCE (flat-lay) images in color, pattern, embroidery, silhouette, and proportions — as if it is the same physical product, not a redesign? Does it look like a real professional photograph? Does the hijab end AT THE NECK with ZERO fabric on the shoulders or back, and is the ENTIRE back of the garment (including both shoulders) visible — if the hijab in your draft touches the shoulders or covers any garment detail even slightly, redo it shorter (neck-length only) before finalizing, even though the reference photos show a longer hijab. If any product detail conflicts with what the model is wearing in the MODEL REFERENCE images, always prioritize the PRODUCT REFERENCE images."
       : "Before finalizing, verify internally: is this clearly the same model? Does the garment match the PRODUCT REFERENCE (flat-lay) images in color, pattern, embroidery, silhouette, and proportions — as if it is the same physical product, not a redesign? Does it look like a real professional photograph? If any product detail conflicts with what the model is wearing in the MODEL REFERENCE images, always prioritize the PRODUCT REFERENCE images.",
+    finalLogoCheck(Boolean(input.brandPinReferenceUrl)),
     "",
     "Produce ONE final photorealistic image.",
   ]
@@ -194,7 +213,8 @@ export function fitImageBudget(input: NanoBananaGenerateInput): NanoBananaGenera
     (input.previousResultUrl ? 1 : 0) +
     (input.correctionReferenceUrls?.length ?? 0) +
     (input.backgroundReferenceImageUrl ? 1 : 0) +
-    (input.sceneReferenceImageUrl ? 1 : 0);
+    (input.sceneReferenceImageUrl ? 1 : 0) +
+    (input.brandPinReferenceUrl ? 1 : 0);
   const identityAll = input.identityReferenceUrls ?? [];
   let garmentBudget = Math.max(1, MAX_IMAGE_URLS - fixedCount - Math.min(identityAll.length, 1));
   garmentBudget = Math.min(garmentBudget, input.garmentReferences.length);
@@ -217,6 +237,7 @@ export function buildNanoBananaRequest(
       fitted.poseImageUrl,
       ...(fitted.identityReferenceUrls ?? []),
       ...fitted.garmentReferences.map((r) => r.url),
+      ...(fitted.brandPinReferenceUrl ? [fitted.brandPinReferenceUrl] : []),
       ...(fitted.previousResultUrl ? [fitted.previousResultUrl] : []),
       ...(fitted.correctionReferenceUrls ?? []),
       ...(fitted.sceneReferenceImageUrl ? [fitted.sceneReferenceImageUrl] : []),
@@ -229,7 +250,11 @@ export function buildNanoBananaRequest(
   };
 }
 
-export function buildRefinePrompt(note: string, hasReferenceImages: boolean): string {
+export function buildRefinePrompt(
+  note: string,
+  hasReferenceImages: boolean,
+  hasPin = false,
+): string {
   return [
     "You are an expert photo retoucher making a small, targeted correction to an ALREADY-APPROVED fashion catalog photograph.",
     "",
@@ -243,6 +268,9 @@ export function buildRefinePrompt(note: string, hasReferenceImages: boolean): st
       ? "Additional CORRECTION REFERENCE image(s) are also provided after the previous generated image — use them ONLY to understand what the correction should look like (e.g. a desired pose, framing, or mood), never as a new source for the garment or the model's identity."
       : "",
     "",
+    hasPin ? REFINE_PIN_NOTE : "",
+    refineNoLogoClause(hasPin),
+    "",
     "If the correction is about pose or body language, change ONLY the pose while keeping the exact same garment, face, and background. If the correction is about the background, change ONLY the background while keeping the model and garment exactly the same. If the correction is about image clarity or sharpness, improve photographic quality without altering any design element. For anything else, apply the correction as narrowly as possible without altering anything the note does not mention.",
     "",
     "Produce ONE photorealistic, high-resolution catalog photograph: the previous generated image with only the requested correction applied.",
@@ -252,12 +280,25 @@ export function buildRefinePrompt(note: string, hasReferenceImages: boolean): st
 }
 
 export function buildRefineRequest(
-  input: { previousResultUrl: string; note: string; referenceImageUrls: string[] },
+  input: {
+    previousResultUrl: string;
+    note: string;
+    referenceImageUrls: string[];
+    brandPinUrl?: string;
+  },
   seed: number,
 ): NanoBananaRequest {
   return {
-    prompt: buildRefinePrompt(input.note, input.referenceImageUrls.length > 0),
-    image_urls: [input.previousResultUrl, ...input.referenceImageUrls],
+    prompt: buildRefinePrompt(
+      input.note,
+      input.referenceImageUrls.length > 0,
+      Boolean(input.brandPinUrl),
+    ),
+    image_urls: [
+      input.previousResultUrl,
+      ...input.referenceImageUrls,
+      ...(input.brandPinUrl ? [input.brandPinUrl] : []),
+    ],
     aspect_ratio: "3:4",
     resolution: "2K",
     output_format: "png",

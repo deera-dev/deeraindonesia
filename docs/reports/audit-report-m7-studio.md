@@ -138,6 +138,9 @@ Semua deploy butuh izin Denny.
 | `upload-working-image`, `backfill-thumbs` | Tidak perlu | Upload sudah lewat Cloudinary, thumbnail lewat transformasi URL Cloudinary. |
 | `suggest-combo-scene` | Foto Gabungan Produk, alur cerita grup dengan jumlah foto 1 | Di repo (sama fungsinya, tidak dibuat terpisah) |
 | `generations/[id]/generate-video` | Tidak perlu | Di deerastudio sudah dimatikan (menjawab 410), diganti video Reel di Konten. |
+| Riwayat: produk yang sudah punya foto tapi belum pernah digenerate, kolase dari foto produk (deerastudio PR #36) | History, `studio-template` `collage` menerima `leftImageUrl`/`rightImageUrl` (hanya foto Cloudinary) | Di repo (fungsi `studio-template` perlu di-deploy ulang) |
+| Pin brand DEERA asli ikut dikirim ke AI, larangan logo dan tulisan tambahan, tab Pin Brand di Presets (deerastudio PR #37) | Generate, Tambah Warna Seri, Generate Ulang, Kunci Produk; Presets > Pin Brand; `studio-ai-image` `brandPin`/`setBrandPin` | Di repo (fungsi `studio-ai-image` perlu di-deploy ulang). Foto pin dibaca dari Cloudinary `deera/studio/brand/pin`, sama dengan yang dipakai deerastudio. Kalau foto pin belum ada, generate tetap jalan tanpa pin. |
+| Pilihan background Auto/Preset di Generate Ulang, default Auto (deerastudio PR #27 dan #37) | History > Generate ulang, `studio-ai-image` `regenerate` (`backgroundMode`, `backgroundPresetId`) | Di repo (ikut deploy `studio-ai-image`). Rekomendasi preset: "Fashion Show Runway". Tidak dipakai kalau Kunci Produk dicentang. |
 
 Catatan yang beda dari deerastudio:
 

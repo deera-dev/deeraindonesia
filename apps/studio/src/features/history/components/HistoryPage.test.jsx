@@ -14,7 +14,14 @@ vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => vi.fn(),
 }));
 
+vi.mock("../../presets", () => ({
+  useBackgroundPresets: () => ({ presets: [], loading: false, error: null }),
+}));
+
 const mockUseGenerationSets = vi.fn();
+const mockUngenerated = vi.fn(() => []);
+const mockProductPhotos = vi.fn(() => []);
+const mockEnsureSet = vi.fn();
 vi.mock("../hooks", async (importOriginal) => {
   const actual = await importOriginal();
   return {
@@ -26,6 +33,9 @@ vi.mock("../hooks", async (importOriginal) => {
     useRegenerate: () => ({ regenerate: vi.fn(), regenerating: false }),
     useCreateCollage: () => ({ createCollage: vi.fn(), creating: false }),
     useTransferTargets: () => ({ targets: [], searching: false, error: null }),
+    useUngeneratedProducts: () => ({ products: mockUngenerated(), error: null }),
+    useEnsureProductSet: () => ({ ensureSet: mockEnsureSet, ensuring: false, ensuringKode: null }),
+    useProductPhotos: () => ({ photos: mockProductPhotos(), loading: false }),
   };
 });
 
@@ -69,6 +79,9 @@ const page = (sets, total = sets.length) => ({
 beforeEach(() => {
   vi.useFakeTimers();
   mockUseGenerationSets.mockReset();
+  mockUngenerated.mockReturnValue([]);
+  mockProductPhotos.mockReturnValue([]);
+  mockEnsureSet.mockReset();
 });
 afterEach(() => vi.useRealTimers());
 
@@ -153,6 +166,45 @@ describe("HistoryPage", () => {
     render(<HistoryPage />);
     fireEvent.click(screen.getByText("Kolase 2 Foto"));
     expect(screen.getByText("Kolase 2 foto: pilih foto kiri lalu foto kanan")).toBeInTheDocument();
+  });
+
+  it("offers the collage from product photos even without generated photos", () => {
+    mockProductPhotos.mockReturnValue([
+      { url: "https://res/u.jpg", thumb: "https://res/u-t.jpg", label: "Foto Utama" },
+      { url: "https://res/d.jpg", thumb: "https://res/d-t.jpg", label: "Foto Detail 1" },
+    ]);
+    mockUseGenerationSets.mockReturnValue(page([set({ ai_generations: [] })]));
+    render(<HistoryPage />);
+    fireEvent.click(screen.getByText("Kolase 2 Foto"));
+    expect(screen.getByText("Foto di produk")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pilih Foto Detail 1" })).toBeInTheDocument();
+  });
+
+  it("lists products with photos that were never generated and filters them by search", () => {
+    mockUngenerated.mockReturnValue([
+      { kode: "D-90-SFN", nama: "Gamis Sifon", image: "https://res/a.jpg" },
+      { kode: "D-91-OSK", nama: null, image: "https://res/b.jpg" },
+    ]);
+    mockUseGenerationSets.mockReturnValue(page([set()]));
+    render(<HistoryPage />);
+    expect(screen.getByText("Sudah ada foto, belum pernah digenerate (2)")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Cari riwayat"), { target: { value: "sifon" } });
+    expect(screen.getByText("Sudah ada foto, belum pernah digenerate (1)")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Buka D-91-OSK" })).not.toBeInTheDocument();
+  });
+
+  it("opens a never-generated product and searches for it", async () => {
+    mockUngenerated.mockReturnValue([{ kode: "D-90-SFN", nama: null, image: "https://res/a.jpg" }]);
+    mockEnsureSet.mockResolvedValueOnce("s-new");
+    mockUseGenerationSets.mockReturnValue(page([set()]));
+    render(<HistoryPage />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Buka D-90-SFN" }));
+    });
+    expect(mockEnsureSet).toHaveBeenCalledWith("D-90-SFN");
+    expect(screen.getByLabelText("Cari riwayat")).toHaveValue("D-90-SFN");
+    act(() => vi.advanceTimersByTime(300));
+    expect(mockUseGenerationSets).toHaveBeenLastCalledWith("D-90-SFN", 0);
   });
 
   it("switches the detail when another set is picked", () => {

@@ -2,7 +2,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import {
   addSeriToSet,
   createCollage,
+  ensureProductSet,
   fetchGenerationSets,
+  fetchProductPhotos,
+  fetchUngeneratedProducts,
   finishLineup,
   publishGenerationSet,
   regenerateGeneration,
@@ -16,7 +19,33 @@ export const historyKeys = {
   list: (search: string, page: number) => ["generation-sets", "list", search, page] as const,
   transferTargets: (search: string, excludeKode: string | null) =>
     ["transfer-targets", search, excludeKode] as const,
+  productPhotos: (kode: string | null) => ["product-photos", kode] as const,
+  ungenerated: ["ungenerated-products"] as const,
 };
+
+export function useProductPhotosQuery(kode: string | null) {
+  return useQuery({
+    queryKey: historyKeys.productPhotos(kode),
+    queryFn: () => fetchProductPhotos(kode as string),
+    enabled: !!kode,
+  });
+}
+
+export function useUngeneratedProductsQuery() {
+  return useQuery({ queryKey: historyKeys.ungenerated, queryFn: fetchUngeneratedProducts });
+}
+
+export function useEnsureProductSetMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ensureProductSet,
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: historyKeys.all }),
+        queryClient.invalidateQueries({ queryKey: historyKeys.ungenerated }),
+      ]),
+  });
+}
 
 export function useGenerationSetsQuery(search: string, page: number) {
   return useQuery({

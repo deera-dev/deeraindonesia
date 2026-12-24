@@ -7,6 +7,7 @@ import { Input } from "../../../shared/components/ui/Field";
 import { totalPages, useGenerationSets } from "../hooks";
 import { GenerationSetDetail } from "./GenerationSetDetail";
 import { HistorySetRow } from "./HistorySetRow";
+import { UngeneratedStrip } from "./UngeneratedStrip";
 
 export default function HistoryPage() {
   const [searchInput, setSearchInput] = useState("");
@@ -46,6 +47,14 @@ export default function HistoryPage() {
           className="pl-9"
         />
       </div>
+
+      <UngeneratedStrip
+        query={searchInput}
+        onOpened={(setId, kode) => {
+          setSelectedId(setId);
+          setSearchInput(kode);
+        }}
+      />
 
       {error ? (
         <p className="text-sm text-danger">Gagal memuat riwayat. Coba muat ulang halaman.</p>

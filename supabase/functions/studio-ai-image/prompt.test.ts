@@ -90,6 +90,28 @@ describe("buildPrompt", () => {
     expect(prompt).toContain("(4) one BACKGROUND REFERENCE image, given LAST");
   });
 
+  it("adds the brand pin rule and its place in the image list", () => {
+    const prompt = buildPrompt({
+      ...base,
+      sceneReferenceImageUrl: "https://x/utama.png",
+      brandPinReferenceUrl: "https://x/pin.jpg",
+      backgroundReferenceImageUrl: "https://x/logo.png",
+    });
+    expect(prompt).toContain("(4) one PIN REFERENCE image");
+    expect(prompt).toContain("(5) one BACKGROUND REFERENCE image, given LAST");
+    expect(prompt).toContain("2d. BRAND PIN");
+    expect(prompt).toContain(
+      "brand pin on the garment described in clause 2d and the backdrop mark",
+    );
+  });
+
+  it("always forbids extra logos, even without a pin", () => {
+    const prompt = buildPrompt(base);
+    expect(prompt).toContain("10. NO EXTRA LOGOS OR TEXT");
+    expect(prompt).not.toContain("2d. BRAND PIN");
+    expect(prompt).not.toContain("ONLY brand marks allowed");
+  });
+
   it("adds accessories when given", () => {
     expect(buildPrompt({ ...base, accessoryPromptFragments: ["tas kecil", "bros"] })).toContain(
       "Add these accessories if appropriate: tas kecil, bros.",
@@ -122,6 +144,41 @@ describe("buildNanoBananaRequest", () => {
       output_format: "png",
       seed: 42,
     });
+  });
+});
+
+describe("buildNanoBananaRequest with the brand pin", () => {
+  it("sends the pin right after the product photos", () => {
+    const request = buildNanoBananaRequest(
+      {
+        ...base,
+        brandPinReferenceUrl: "https://x/pin.jpg",
+        backgroundReferenceImageUrl: "https://x/logo.png",
+      },
+      1,
+    );
+    expect(request.image_urls.slice(-3)).toEqual([
+      "https://x/back.jpg",
+      "https://x/pin.jpg",
+      "https://x/logo.png",
+    ]);
+  });
+
+  it("counts the pin in the 14 image limit", () => {
+    const many = collectGarmentReferences({
+      front: "https://x/1.jpg",
+      back: "https://x/2.jpg",
+      detailBack: "https://x/3.jpg",
+      detailNeck: "https://x/4.jpg",
+    });
+    const fitted = fitImageBudget({
+      ...base,
+      garmentReferences: [...many, ...many, ...many, ...many],
+      brandPinReferenceUrl: "https://x/pin.jpg",
+    });
+    const total =
+      1 + (fitted.identityReferenceUrls?.length ?? 0) + fitted.garmentReferences.length + 1;
+    expect(total).toBeLessThanOrEqual(MAX_IMAGE_URLS);
   });
 });
 
@@ -189,5 +246,35 @@ describe("buildRefineRequest", () => {
     );
     expect(req.image_urls).toEqual(["https://img/old.png", "https://img/r.jpg"]);
     expect(req.prompt).toContain("CORRECTION REFERENCE");
+  });
+});
+
+describe("buildRefineRequest with the brand pin", () => {
+  it("sends the pin last and keeps it in place", () => {
+    const req = buildRefineRequest(
+      {
+        previousResultUrl: "https://img/old.png",
+        note: "pose",
+        referenceImageUrls: ["https://img/r.jpg"],
+        brandPinUrl: "https://img/pin.jpg",
+      },
+      1,
+    );
+    expect(req.image_urls).toEqual([
+      "https://img/old.png",
+      "https://img/r.jpg",
+      "https://img/pin.jpg",
+    ]);
+    expect(req.prompt).toContain("PIN REFERENCE image is also provided last");
+    expect(req.prompt).toContain("The only brand mark allowed is the small pin");
+  });
+
+  it("forbids new logos without a pin", () => {
+    const req = buildRefineRequest(
+      { previousResultUrl: "https://img/old.png", note: "pose", referenceImageUrls: [] },
+      1,
+    );
+    expect(req.prompt).toContain("Do not add any logo");
+    expect(req.prompt).not.toContain("PIN REFERENCE");
   });
 });

@@ -4,7 +4,14 @@ import { type CostLogClient, logAiCost, usdToRp } from "../_shared/ai-cost.ts";
 import { checkFalQueue, firstImageUrl, submitFalQueue } from "../_shared/fal-queue.ts";
 import { type BackgroundPreset, composeBackground } from "./background.ts";
 import {
+  getBrandPinUrl,
+  parseSetBrandPinRequest,
+  resetBrandPinCache,
+  uploadBrandPin,
+} from "./brand-pin.ts";
+import {
   applyCorrection,
+  type BackgroundOverride,
   buildPassInput,
   buildSampelNomor,
   type Correction,
@@ -201,10 +208,11 @@ async function generateSet(supabase: SupabaseClient, raw: unknown) {
 
   const backPose = await requireBackPose(supabase, request.modelId);
 
-  const [identityPool, accessoryPromptFragments, presetsResult] = await Promise.all([
+  const [identityPool, accessoryPromptFragments, presetsResult, brandPinUrl] = await Promise.all([
     loadIdentityPool(supabase, request.modelId),
     loadAccessoryFragments(supabase, request.accessoryPresetIds),
     supabase.from("ai_background_presets").select("*").eq("is_active", true),
+    getBrandPinUrl(cloudinaryConfig()),
   ]);
   const presets = (presetsResult.data ?? []).map(toPreset);
   const background = composeBackground({
@@ -264,6 +272,7 @@ async function generateSet(supabase: SupabaseClient, raw: unknown) {
       utamaPoseUrl: mainPose.reference_image_url as string,
       posesById: new Map([[backPose.id as string, backPose.reference_image_url as string]]),
       identityPool,
+      brandPinUrl: brandPinUrl ?? undefined,
     });
   }
 
@@ -376,18 +385,20 @@ async function loadPassContext(
   poseIds: string[],
 ): Promise<PassContext | null> {
   const utama = gens.find((g) => g.image_role === "utama");
-  const [poseUrls, identityPool, accessoryPromptFragments, presetResult] = await Promise.all([
-    loadPoseUrls(supabase, [set.pose_id, ...poseIds]),
-    loadIdentityPool(supabase, set.model_id),
-    loadAccessoryFragments(supabase, set.accessory_preset_ids ?? []),
-    set.background_preset_id
-      ? supabase
-          .from("ai_background_presets")
-          .select("reference_image_url")
-          .eq("id", set.background_preset_id)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
-  ]);
+  const [poseUrls, identityPool, accessoryPromptFragments, presetResult, brandPinUrl] =
+    await Promise.all([
+      loadPoseUrls(supabase, [set.pose_id, ...poseIds]),
+      loadIdentityPool(supabase, set.model_id),
+      loadAccessoryFragments(supabase, set.accessory_preset_ids ?? []),
+      set.background_preset_id
+        ? supabase
+            .from("ai_background_presets")
+            .select("reference_image_url")
+            .eq("id", set.background_preset_id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      getBrandPinUrl(cloudinaryConfig()),
+    ]);
   const utamaPoseUrl = poseUrls.get(set.pose_id);
   if (!utamaPoseUrl) return null;
   return {
@@ -402,6 +413,35 @@ async function loadPassContext(
     identityPool,
     utamaResultUrl:
       utama?.status === "completed" ? (utama.output_image_url ?? undefined) : undefined,
+    brandPinUrl: brandPinUrl ?? undefined,
+  };
+}
+
+async function withBackgroundOverride(
+  supabase: SupabaseClient,
+  ctx: PassContext,
+  set: SetRow,
+  override: BackgroundOverride,
+): Promise<PassContext> {
+  const { data, error } = await supabase
+    .from("ai_background_presets")
+    .select("*")
+    .eq("is_active", true);
+  if (error) throw new Error(error.message);
+  const presets = (data ?? []).map(toPreset);
+  if (override.mode === "preset" && !presets.some((p) => p.id === override.presetId)) {
+    throw new Error("Preset background tidak ditemukan atau sudah tidak aktif.");
+  }
+  const background = composeBackground({
+    mode: override.mode,
+    productWarna: set.product_warna ?? undefined,
+    presets,
+    forcedPresetId: override.mode === "preset" ? override.presetId : undefined,
+  });
+  return {
+    ...ctx,
+    backgroundDescription: background.description,
+    backgroundReferenceImageUrl: background.referenceImageUrl,
   };
 }
 
@@ -440,8 +480,12 @@ async function regenerate(supabase: SupabaseClient, raw: unknown) {
   const previousResultUrl = gen.output_image_url;
   const refine = refineTarget(request, previousResultUrl);
   const gens = await loadGens(supabase, setId);
-  const ctx = refine ? null : await loadPassContext(supabase, set, gens, [gen.pose_id ?? ""]);
-  if (!refine && !ctx) throw new Error("Foto pose utama sudah tidak ada.");
+  const loaded = refine ? null : await loadPassContext(supabase, set, gens, [gen.pose_id ?? ""]);
+  if (!refine && !loaded) throw new Error("Foto pose utama sudah tidak ada.");
+  const ctx =
+    loaded && request.background
+      ? await withBackgroundOverride(supabase, loaded, set, request.background)
+      : loaded;
 
   const { data: claimed } = await supabase
     .from("ai_generations")
@@ -458,11 +502,16 @@ async function regenerate(supabase: SupabaseClient, raw: unknown) {
 
   await supabase.from("ai_generation_sets").update({ status: "processing" }).eq("id", setId);
   if (refine) {
+    const brandPinUrl = await getBrandPinUrl(cloudinaryConfig());
     await submitRefine(
       supabase,
       gen.id,
       buildRefineRequest(
-        { ...refine, referenceImageUrls: request.referenceImageUrls },
+        {
+          ...refine,
+          referenceImageUrls: request.referenceImageUrls,
+          brandPinUrl: brandPinUrl ?? undefined,
+        },
         regenerateSeed(),
       ),
     );
@@ -548,6 +597,18 @@ async function poll(supabase: SupabaseClient, raw: unknown) {
   };
 }
 
+async function brandPin(supabase: SupabaseClient) {
+  await requireUser(supabase);
+  resetBrandPinCache();
+  return { url: await getBrandPinUrl(cloudinaryConfig()) };
+}
+
+async function setBrandPin(supabase: SupabaseClient, raw: unknown) {
+  await requireUser(supabase);
+  const { imageUrl } = parseSetBrandPinRequest(raw);
+  return { url: await uploadBrandPin(imageUrl, cloudinaryConfig()) };
+}
+
 Deno.serve(
   createActionHandler(
     {
@@ -555,6 +616,8 @@ Deno.serve(
       poll: (input, { supabase }) => poll(supabase, input),
       addSeri: (input, { supabase }) => addSeri(supabase, input),
       regenerate: (input, { supabase }) => regenerate(supabase, input),
+      brandPin: (_input, { supabase }) => brandPin(supabase),
+      setBrandPin: (input, { supabase }) => setBrandPin(supabase, input),
     },
     getClient,
   ),

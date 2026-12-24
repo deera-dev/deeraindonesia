@@ -75,3 +75,6 @@ export function parseTags(value: string): string[] {
     .map((s) => s.trim())
     .filter(Boolean);
 }
+
+export const brandPinSchema = z.object({ url: z.string().nullable() });
+export type BrandPin = z.infer<typeof brandPinSchema>;

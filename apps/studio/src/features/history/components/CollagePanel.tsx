@@ -8,14 +8,39 @@ import {
   collagePhotos,
   type GenerationSet,
   generationLabel,
+  generationPickKey,
+  type ProductPhoto,
   pickCollagePhoto,
+  pickFromKey,
+  productPhotoPickKey,
   useCreateCollage,
 } from "../hooks";
 
 const SIDE = ["Kiri", "Kanan"];
 
-export function CollagePanel({ set, onClose }: { set: GenerationSet; onClose: () => void }) {
-  const photos = collagePhotos(set.ai_generations);
+interface Choice {
+  key: string;
+  label: string;
+  thumb: string;
+}
+
+interface Props {
+  set: GenerationSet;
+  productPhotos: ProductPhoto[];
+  onClose: () => void;
+}
+
+export function CollagePanel({ set, productPhotos, onClose }: Props) {
+  const generated: Choice[] = collagePhotos(set.ai_generations).map((gen) => ({
+    key: generationPickKey(gen.id),
+    label: generationLabel(gen),
+    thumb: gen.output_thumb_url ?? gen.output_image_url ?? "",
+  }));
+  const fromProduct: Choice[] = productPhotos.map((p) => ({
+    key: productPhotoPickKey(p.url),
+    label: p.label,
+    thumb: p.thumb,
+  }));
   const [picked, setPicked] = useState<string[]>([]);
   const [showInfo, setShowInfo] = useState(true);
   const [kode, setKode] = useState(set.product_kode ?? "");
@@ -23,13 +48,13 @@ export function CollagePanel({ set, onClose }: { set: GenerationSet; onClose: ()
   const { createCollage, creating } = useCreateCollage();
 
   async function handleSubmit() {
-    const [leftGenerationId, rightGenerationId] = picked;
-    if (!leftGenerationId || !rightGenerationId) return;
+    const [leftKey, rightKey] = picked;
+    if (!leftKey || !rightKey) return;
     try {
       await createCollage({
         setId: set.id,
-        leftGenerationId,
-        rightGenerationId,
+        left: pickFromKey(leftKey),
+        right: pickFromKey(rightKey),
         kode: kode.trim() || undefined,
         size: size.trim() || undefined,
         showInfo,
@@ -54,36 +79,25 @@ export function CollagePanel({ set, onClose }: { set: GenerationSet; onClose: ()
           <X className="h-4 w-4" />
         </button>
       </div>
-      <div className="mb-3 flex flex-wrap gap-2">
-        {photos.map((gen) => {
-          const index = picked.indexOf(gen.id);
-          const label = generationLabel(gen);
-          return (
-            <button
-              key={gen.id}
-              type="button"
-              aria-pressed={index !== -1}
-              aria-label={`Pilih ${label}`}
-              onClick={() => setPicked((p) => pickCollagePhoto(p, gen.id))}
-              className={cn(
-                "relative w-20 overflow-hidden rounded border-2",
-                index === -1 ? "border-transparent" : "border-gold",
-              )}
-            >
-              <img
-                src={gen.output_thumb_url ?? gen.output_image_url ?? ""}
-                alt={label}
-                className="aspect-[3/4] w-full object-cover"
-              />
-              {index !== -1 && (
-                <span className="absolute left-1 top-1 rounded bg-gold px-1 text-[10px] font-medium text-ink">
-                  {SIDE[index]}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <p className="mb-3 text-xs text-text-faint">
+        Bisa dari hasil generate set ini atau foto yang sudah ada di produk.
+      </p>
+      {fromProduct.length > 0 && (
+        <ChoiceGroup
+          title="Foto di produk"
+          choices={fromProduct}
+          picked={picked}
+          onPick={(key) => setPicked((p) => pickCollagePhoto(p, key))}
+        />
+      )}
+      {generated.length > 0 && (
+        <ChoiceGroup
+          title={fromProduct.length > 0 ? "Hasil generate" : null}
+          choices={generated}
+          picked={picked}
+          onPick={(key) => setPicked((p) => pickCollagePhoto(p, key))}
+        />
+      )}
       <label className="mb-3 flex items-center gap-2 text-sm text-text">
         <input type="checkbox" checked={showInfo} onChange={(e) => setShowInfo(e.target.checked)} />
         Tampilkan kode dan ukuran di bawah kolase
@@ -115,6 +129,50 @@ export function CollagePanel({ set, onClose }: { set: GenerationSet; onClose: ()
         Buat Kolase
       </Button>
       <p className="mt-2 text-xs text-text-faint">Gratis, tidak memakai saldo fal.ai.</p>
+    </div>
+  );
+}
+
+interface ChoiceGroupProps {
+  title: string | null;
+  choices: Choice[];
+  picked: string[];
+  onPick: (key: string) => void;
+}
+
+function ChoiceGroup({ title, choices, picked, onPick }: ChoiceGroupProps) {
+  return (
+    <div className="mb-3">
+      {title && <p className="mb-1.5 text-xs font-medium text-text-faint">{title}</p>}
+      <div className="flex flex-wrap gap-2">
+        {choices.map((choice) => {
+          const index = picked.indexOf(choice.key);
+          return (
+            <button
+              key={choice.key}
+              type="button"
+              aria-pressed={index !== -1}
+              aria-label={`Pilih ${choice.label}`}
+              onClick={() => onPick(choice.key)}
+              className={cn(
+                "relative w-20 overflow-hidden rounded border-2",
+                index === -1 ? "border-transparent" : "border-gold",
+              )}
+            >
+              <img
+                src={choice.thumb}
+                alt={choice.label}
+                className="aspect-[3/4] w-full object-cover"
+              />
+              {index !== -1 && (
+                <span className="absolute left-1 top-1 rounded bg-gold px-1 text-[10px] font-medium text-ink">
+                  {SIDE[index]}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

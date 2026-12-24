@@ -147,11 +147,23 @@ export function parseGenerateSetRequest(raw: unknown): GenerateSetRequest {
   };
 }
 
+export type BackgroundOverride = { mode: "auto" } | { mode: "preset"; presetId: string };
+
 export interface RegenerateRequest {
   generationId: string;
   note?: string;
   referenceImageUrls: string[];
   lockGarment: boolean;
+  background?: BackgroundOverride;
+}
+
+function parseBackgroundOverride(body: Record<string, unknown>): BackgroundOverride | undefined {
+  if (body.backgroundMode === "auto") return { mode: "auto" };
+  if (body.backgroundMode !== "preset") return undefined;
+  return {
+    mode: "preset",
+    presetId: requireUuid(body.backgroundPresetId, "Pilih preset background dulu."),
+  };
 }
 
 export function parseRegenerateRequest(raw: unknown): RegenerateRequest {
@@ -174,7 +186,8 @@ export function parseRegenerateRequest(raw: unknown): RegenerateRequest {
   if (lockGarment && !note) {
     throw new Error("Tulis bagian yang perlu diperbaiki supaya produk bisa dikunci.");
   }
-  return { generationId, note, referenceImageUrls: refsRaw, lockGarment };
+  const background = lockGarment ? undefined : parseBackgroundOverride(body);
+  return { generationId, note, referenceImageUrls: refsRaw, lockGarment, background };
 }
 
 export function refineTarget(
@@ -321,6 +334,7 @@ export interface PassContext {
   posesById: Map<string, string>;
   identityPool: string[];
   utamaResultUrl?: string;
+  brandPinUrl?: string;
 }
 
 export function colorTargetReference(warna: string, image: string): GarmentReference {
@@ -365,6 +379,7 @@ export function buildPassInput(gen: PassGeneration, ctx: PassContext): NanoBanan
     accessoryPromptFragments: ctx.accessoryPromptFragments,
     isColorVariant: isSeriRole,
     isBackView,
+    brandPinReferenceUrl: ctx.brandPinUrl,
   };
 }
 

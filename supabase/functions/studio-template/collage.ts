@@ -9,10 +9,12 @@ export const TOP_BADGE_WIDTH = 340;
 export const TOP_BADGE_HEIGHT = Math.round((TOP_BADGE_WIDTH * 97) / 242);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export type CollageSide = { generationId: string } | { imageUrl: string };
+
 export interface CollageRequest {
   setId: string;
-  leftGenerationId: string;
-  rightGenerationId: string;
+  left: CollageSide;
+  right: CollageSide;
   kode?: string;
   size?: string;
   showInfo: boolean;
@@ -39,22 +41,61 @@ function optionalText(value: unknown, max: number, label: string): string | unde
   return trimmed;
 }
 
+export function isCloudinaryImageUrl(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      url.hostname === "res.cloudinary.com" &&
+      url.pathname.includes("/image/upload/")
+    );
+  } catch {
+    return false;
+  }
+}
+
+function parseSide(
+  body: Record<string, unknown>,
+  side: "left" | "right",
+  message: string,
+): CollageSide {
+  const imageUrl = body[`${side}ImageUrl`];
+  if (typeof imageUrl === "string" && imageUrl.trim()) {
+    if (!isCloudinaryImageUrl(imageUrl.trim())) {
+      throw new Error("Foto produk ini tidak bisa dipakai untuk kolase. Pilih foto lain.");
+    }
+    return { imageUrl: imageUrl.trim() };
+  }
+  return { generationId: requireUuid(body[`${side}GenerationId`], message) };
+}
+
+function sideKey(side: CollageSide): string {
+  return "generationId" in side ? `gen:${side.generationId}` : `url:${side.imageUrl}`;
+}
+
 export function parseCollageRequest(raw: unknown): CollageRequest {
   const body = (raw ?? {}) as Record<string, unknown>;
   const setId = requireUuid(body.setId, "Set foto tidak ditemukan.");
-  const leftGenerationId = requireUuid(body.leftGenerationId, "Pilih foto kiri dulu.");
-  const rightGenerationId = requireUuid(body.rightGenerationId, "Pilih foto kanan dulu.");
-  if (leftGenerationId === rightGenerationId) {
+  const left = parseSide(body, "left", "Pilih foto kiri dulu.");
+  const right = parseSide(body, "right", "Pilih foto kanan dulu.");
+  if (sideKey(left) === sideKey(right)) {
     throw new Error("Pilih 2 foto yang berbeda untuk kolase.");
   }
   return {
     setId,
-    leftGenerationId,
-    rightGenerationId,
+    left,
+    right,
     kode: optionalText(body.kode, 30, "Kode"),
     size: optionalText(body.size, 40, "Keterangan ukuran"),
     showInfo: body.showInfo !== false,
   };
+}
+
+export function collageGenerationIds(request: Pick<CollageRequest, "left" | "right">): string[] {
+  return [request.left, request.right].flatMap((side) =>
+    "generationId" in side ? [side.generationId] : [],
+  );
 }
 
 export function collageHeight(input: Pick<CollageInput, "kode" | "size" | "showInfo">): number {
