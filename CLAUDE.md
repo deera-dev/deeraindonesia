@@ -739,6 +739,11 @@ import { useTransferDraftStore } from "./store";          // hanya dari hooks.js
   2. Sync dari Supabase → update IndexedDB → re-render
   3. Realtime listener (debounced 600ms) untuk perubahan `stok_warna`
   4. `visibilitychange` listener sebagai backup
+- Simpan/edit/hapus transaksi ke server lewat RPC `create_sale_with_stok`, `update_sale_with_stok`,
+  `delete_sale_with_stok` (migrasi `20261224_sales_simpan_stok_satu_langkah.sql`): baris `sales` dan
+  stok berubah dalam SATU transaksi database. Jangan insert `sales` lalu `apply_stok_adjustments`
+  terpisah — kalau langkah kedua gagal, stok server tidak berkurang (stok kelebihan). Kirim/batal keep
+  (stok saja) wajib online dan error server diteruskan ke kasir.
 - **KRITIS**: `syncStok()` di `lib/sync.js` menggunakan:
   - Shared Promise lock (cegah fetch ganda)
   - Dexie transaction atomik untuk clear+bulkPut (cegah race condition)

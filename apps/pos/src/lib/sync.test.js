@@ -29,7 +29,7 @@ import {
   syncProducts, syncStok, applyStokToSupabase, applyStokLocal,
   waitForPendingInsert, flushPendingSales, markSaleDeleted,
   syncSalesForRange, deleteSaleFromSupabase, syncPelanggan, initSync,
-  insertSaleIdempotent,
+  insertSaleIdempotent, saveSaleWithStok, updateSaleWithStok,
 } from "./sync";
 
 function makeChain(terminal, result) {
@@ -105,6 +105,74 @@ function makeFakeSalesTable() {
     return c;
   };
   return { rows, fromImpl };
+}
+
+// Meniru database produksi setelah migrasi 20261224: baris sales dan stok
+// berubah dalam satu transaksi. failNext: "before" = gagal sebelum commit,
+// "after" = server sudah commit tapi respon tidak sampai ke HP.
+function makeFakeServer(initialStok = {}) {
+  const sales = [];
+  const stok = { ...initialStok };
+  let seq = 0;
+  const state = { failNext: null };
+  const keyOf = (a) => `${a.kode}|${a.size}|${a.warna}|${a.location}`;
+  function applyAll(adjs) {
+    const next = { ...stok };
+    for (const a of adjs ?? []) {
+      if (!["gudang", "cideng", "tegalgubug"].includes(a.location)) {
+        throw { code: "P0001", message: `Lokasi tidak valid: ${a.location}` };
+      }
+      next[keyOf(a)] = Math.max(0, (next[keyOf(a)] ?? 0) + a.delta);
+    }
+    Object.assign(stok, next);
+  }
+  function exec(name, args) {
+    if (name === "create_sale_with_stok") {
+      const bad = Object.keys(args.p_sale).find((k) => !SALES_COLUMNS.has(k));
+      if (bad) throw { code: "42703", message: `kolom ${bad}` };
+      const ref = args.p_sale.client_ref;
+      const existing = ref && sales.find((r) => r.client_ref === ref);
+      if (existing) return { id: existing.id, is_new: false };
+      const row = { ...args.p_sale, id: `sup-${++seq}` };
+      if (args.p_apply_stok) applyAll(row.stok_adjustments);
+      sales.push(row);
+      return { id: row.id, is_new: true };
+    }
+    if (name === "update_sale_with_stok") {
+      const row = sales.find((r) => r.id === args.p_id);
+      if (!row) throw { code: "P0002", message: "Transaksi tidak ditemukan di server" };
+      const reversed = (row.stok_adjustments ?? []).map((a) => ({ ...a, delta: -a.delta }));
+      applyAll([...reversed, ...(args.p_patch.stok_adjustments ?? [])]);
+      Object.assign(row, args.p_patch);
+      return { id: row.id };
+    }
+    if (name === "delete_sale_with_stok") {
+      const i = sales.findIndex((r) => r.id === args.p_id);
+      if (i < 0) throw { code: "P0002", message: "Transaksi tidak ditemukan di server" };
+      const [row] = sales.splice(i, 1);
+      applyAll((row.stok_adjustments ?? []).map((a) => ({ ...a, delta: -a.delta })));
+      return { id: row.id };
+    }
+    if (name === "apply_stok_adjustments") {
+      applyAll(args.p_adjustments);
+      return { success: true };
+    }
+    throw { code: "PGRST202", message: `fungsi ${name} tidak ada` };
+  }
+  const rpcImpl = async (name, args) => {
+    const fail = state.failNext;
+    state.failNext = null;
+    if (fail === "before") throw new TypeError("Failed to fetch");
+    let data;
+    try {
+      data = exec(name, args);
+    } catch (error) {
+      return { data: null, error };
+    }
+    if (fail === "after") throw new TypeError("Failed to fetch");
+    return { data, error: null };
+  };
+  return { sales, stok, state, rpcImpl };
 }
 
 function makeSelectEqSingleChain(result) {
@@ -205,18 +273,14 @@ describe("applyStokToSupabase", () => {
     expect(supabase.rpc).toHaveBeenCalledWith("apply_stok_adjustments", { p_adjustments: adjs });
   });
 
-  it("warns but does not throw when RPC returns an error", async () => {
+  it("melempar error dari RPC supaya pemanggil tahu stok server gagal berubah", async () => {
     supabase.rpc.mockResolvedValueOnce({ data: null, error: { message: "db fail" } });
-    const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    await expect(applyStokToSupabase([{ kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: 1 }])).resolves.toBeUndefined();
-    spy.mockRestore();
+    await expect(applyStokToSupabase([{ kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: 1 }])).rejects.toEqual({ message: "db fail" });
   });
 
-  it("warns but does not throw on network/exception", async () => {
+  it("melempar error jaringan", async () => {
     supabase.rpc.mockRejectedValueOnce(new Error("net error"));
-    const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    await expect(applyStokToSupabase([{ kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: 1 }])).resolves.toBeUndefined();
-    spy.mockRestore();
+    await expect(applyStokToSupabase([{ kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: 1 }])).rejects.toThrow("net error");
   });
 
   it("does nothing for empty array", async () => {
@@ -317,65 +381,116 @@ describe("insertSaleIdempotent", () => {
   });
 });
 
+describe("saveSaleWithStok", () => {
+  const adjs = [{ kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: -1 }];
+
+  it("memanggil create_sale_with_stok sekali dgn kolom tabel sales saja", async () => {
+    supabase.rpc.mockResolvedValueOnce({ data: { id: "sup-1", is_new: true }, error: null });
+    const res = await saveSaleWithStok({ id: 5, status: "pending", error_msg: "x", supabase_id: null, skip_stok_remote: true, client_ref: "r1", total: 10, stok_adjustments: adjs });
+    expect(res).toEqual({ id: "sup-1", isNew: true });
+    expect(supabase.rpc).toHaveBeenCalledTimes(1);
+    expect(supabase.rpc).toHaveBeenCalledWith("create_sale_with_stok", {
+      p_sale: { client_ref: "r1", total: 10, stok_adjustments: adjs },
+      p_apply_stok: true,
+    });
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it("applyStok:false diteruskan ke server", async () => {
+    supabase.rpc.mockResolvedValueOnce({ data: { id: "sup-1", is_new: true }, error: null });
+    await saveSaleWithStok({ client_ref: "r1", stok_adjustments: adjs }, { applyStok: false });
+    expect(supabase.rpc.mock.calls[0][1].p_apply_stok).toBe(false);
+  });
+
+  it("is_new:false dari server -> isNew:false", async () => {
+    supabase.rpc.mockResolvedValueOnce({ data: { id: "sup-9", is_new: false }, error: null });
+    expect(await saveSaleWithStok({ client_ref: "r1" })).toEqual({ id: "sup-9", isNew: false });
+  });
+
+  it("melempar error server (misal lokasi tidak valid), tidak ada insert terpisah", async () => {
+    supabase.rpc.mockResolvedValueOnce({ data: null, error: { code: "P0001", message: "Lokasi tidak valid: mars" } });
+    await expect(saveSaleWithStok({ client_ref: "r1" })).rejects.toEqual({ code: "P0001", message: "Lokasi tidak valid: mars" });
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it("fungsi belum ada di database (PGRST202) -> pakai jalur lama insert lalu potong stok", async () => {
+    supabase.rpc
+      .mockResolvedValueOnce({ data: null, error: { code: "PGRST202", message: "not found" } })
+      .mockResolvedValueOnce({ data: { success: true }, error: null });
+    supabase.from.mockReturnValueOnce(makeInsertChain({ data: { id: "sup-old" }, error: null }));
+    expect(await saveSaleWithStok({ client_ref: "r1", stok_adjustments: adjs })).toEqual({ id: "sup-old", isNew: true });
+    expect(supabase.rpc).toHaveBeenLastCalledWith("apply_stok_adjustments", { p_adjustments: adjs });
+  });
+
+  it("jalur lama: applyStok:false -> tidak memotong stok", async () => {
+    supabase.rpc.mockResolvedValueOnce({ data: null, error: { code: "PGRST202", message: "not found" } });
+    supabase.from.mockReturnValueOnce(makeInsertChain({ data: { id: "sup-old" }, error: null }));
+    await saveSaleWithStok({ client_ref: "r1", stok_adjustments: adjs }, { applyStok: false });
+    expect(supabase.rpc).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("updateSaleWithStok", () => {
+  it("memanggil update_sale_with_stok dgn id server dan patch", async () => {
+    supabase.rpc.mockResolvedValueOnce({ data: { id: "sup-1" }, error: null });
+    const patch = { total: 5, stok_adjustments: [] };
+    await updateSaleWithStok("sup-1", patch, []);
+    expect(supabase.rpc).toHaveBeenCalledWith("update_sale_with_stok", { p_id: "sup-1", p_patch: patch });
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it("melempar error dari server", async () => {
+    supabase.rpc.mockResolvedValueOnce({ data: null, error: { code: "P0002", message: "Transaksi tidak ditemukan di server" } });
+    await expect(updateSaleWithStok("sup-1", {}, [])).rejects.toThrow("tidak ditemukan");
+  });
+
+  it("fungsi belum ada -> update biasa lalu terapkan selisih stok", async () => {
+    const diff = [{ kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: 1 }];
+    supabase.rpc
+      .mockResolvedValueOnce({ data: null, error: { code: "PGRST202", message: "not found" } })
+      .mockResolvedValueOnce({ data: { success: true }, error: null });
+    const c = makeChain("select", { data: [{ id: "sup-1" }], error: null });
+    supabase.from.mockReturnValueOnce(c);
+    await updateSaleWithStok("sup-1", { total: 5 }, diff);
+    expect(c.update).toHaveBeenCalledWith({ total: 5 });
+    expect(supabase.rpc).toHaveBeenLastCalledWith("apply_stok_adjustments", { p_adjustments: diff });
+  });
+
+  it("fungsi belum ada & 0 baris berubah -> error", async () => {
+    supabase.rpc.mockResolvedValueOnce({ data: null, error: { code: "PGRST202", message: "not found" } });
+    supabase.from.mockReturnValueOnce(makeChain("select", { data: [], error: null }));
+    await expect(updateSaleWithStok("sup-1", {}, [])).rejects.toThrow("0 baris");
+  });
+});
+
 describe("flushPendingSales", () => {
   it("returns synced:0 errors:0 when no pending", async () => {
     expect(await flushPendingSales()).toEqual({ synced: 0, errors: 0 });
   });
 
-  it("syncs a pending sale and updates local status", async () => {
-    const saleId = await db.sales.add({ status: "pending", date: "2026-07-01", created_at: new Date().toISOString(), stok_adjustments: [] });
-    const insertChain = { insert: vi.fn().mockReturnThis(), select: vi.fn().mockReturnThis(), single: vi.fn().mockResolvedValue({ data: { id: "sup-1" }, error: null }) };
-    supabase.from.mockReturnValue(insertChain);
-    const result = await flushPendingSales();
-    expect(result.synced).toBe(1);
-    expect((await db.sales.get(saleId)).status).toBe("synced");
-  });
-
-  it("applies stok adjustments when present", async () => {
+  it("syncs a pending sale lewat satu RPC dan menandai synced", async () => {
     const adjs = [{ kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: -1 }];
-    await db.sales.add({ status: "pending", date: "2026-07-01", created_at: new Date().toISOString(), stok_adjustments: adjs });
-    const insertChain = { insert: vi.fn().mockReturnThis(), select: vi.fn().mockReturnThis(), single: vi.fn().mockResolvedValue({ data: { id: "sup-2" }, error: null }) };
-    supabase.from.mockReturnValueOnce(insertChain);
-    expect((await flushPendingSales()).synced).toBe(1);
-    expect(supabase.rpc).toHaveBeenCalledWith("apply_stok_adjustments", { p_adjustments: adjs });
+    const saleId = await db.sales.add({ status: "pending", date: "2026-07-01", created_at: "2026-07-01T01:00:00.000Z", stok_adjustments: adjs, client_ref: "ref-flush-1" });
+    supabase.rpc.mockResolvedValueOnce({ data: { id: "sup-flush-1", is_new: true }, error: null });
+    expect(await flushPendingSales()).toEqual({ synced: 1, errors: 0 });
+    expect(supabase.rpc).toHaveBeenCalledTimes(1);
+    expect(supabase.rpc).toHaveBeenCalledWith("create_sale_with_stok", {
+      p_sale: { date: "2026-07-01", created_at: "2026-07-01T01:00:00.000Z", stok_adjustments: adjs, client_ref: "ref-flush-1" },
+      p_apply_stok: true,
+    });
+    const local = await db.sales.get(saleId);
+    expect(local.status).toBe("synced");
+    expect(local.supabase_id).toBe("sup-flush-1");
   });
 
-  it("records error status on insert failure", async () => {
+  it("records error status on failure", async () => {
     const saleId = await db.sales.add({ status: "pending", date: "2026-07-01", created_at: new Date().toISOString(), stok_adjustments: [] });
-    const insertChain = { insert: vi.fn().mockReturnThis(), select: vi.fn().mockReturnThis(), single: vi.fn().mockResolvedValue({ data: null, error: { message: "insert fail" } }) };
-    supabase.from.mockReturnValue(insertChain);
+    supabase.rpc.mockResolvedValueOnce({ data: null, error: { message: "insert fail" } });
     const result = await flushPendingSales();
     expect(result.errors).toBe(1);
-    expect((await db.sales.get(saleId)).status).toBe("error");
-  });
-
-  it("baris dgn client_ref baru -> insert, apply stok & mark synced", async () => {
-    const adjs = [{ kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: -1 }];
-    const saleId = await db.sales.add({
-      status: "pending", date: "2026-07-01", created_at: new Date().toISOString(),
-      stok_adjustments: adjs, client_ref: "ref-flush-1",
-    });
-    supabase.from.mockReturnValueOnce(makeInsertChain({ data: { id: "sup-flush-1" }, error: null }));
-    const result = await flushPendingSales();
-    expect(result.synced).toBe(1);
-    expect(supabase.rpc).toHaveBeenCalledWith("apply_stok_adjustments", { p_adjustments: adjs });
-    expect((await db.sales.get(saleId)).status).toBe("synced");
-    expect((await db.sales.get(saleId)).supabase_id).toBe("sup-flush-1");
-  });
-
-  it("client_ref sudah masuk lewat percobaan lain -> TIDAK apply stok lagi, tetap synced", async () => {
-    const adjs = [{ kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: -1 }];
-    const saleId = await db.sales.add({
-      status: "pending", date: "2026-07-01", created_at: new Date().toISOString(),
-      stok_adjustments: adjs, client_ref: "ref-flush-2",
-    });
-    supabase.from
-      .mockReturnValueOnce(makeInsertChain({ data: null, error: { code: "23505", message: "duplicate" } }))
-      .mockReturnValueOnce(makeSelectEqMaybeSingleChain({ data: { id: "sup-flush-existing" }, error: null }));
-    const result = await flushPendingSales();
-    expect(result.synced).toBe(1);
-    expect(supabase.rpc).not.toHaveBeenCalled();
-    expect((await db.sales.get(saleId)).supabase_id).toBe("sup-flush-existing");
+    const local = await db.sales.get(saleId);
+    expect(local.status).toBe("error");
+    expect(local.error_msg).toBe("insert fail");
   });
 
   it('baris status "error" dgn client_ref -> gagal lagi -> tetap "error", terhitung di errors', async () => {
@@ -383,62 +498,139 @@ describe("flushPendingSales", () => {
       status: "error", date: "2026-07-01", created_at: new Date().toISOString(),
       stok_adjustments: [], client_ref: "ref-retry-2",
     });
-    supabase.from.mockReturnValueOnce(makeInsertChain({ data: null, error: { code: "08006", message: "masih gagal" } }));
+    supabase.rpc.mockResolvedValueOnce({ data: null, error: { code: "08006", message: "masih gagal" } });
     const result = await flushPendingSales();
     expect(result.errors).toBe(1);
     expect((await db.sales.get(saleId)).status).toBe("error");
   });
 
-  it("pembayaran keep (stok sudah dipotong saat terkirim) -> retry TIDAK memotong stok lagi", async () => {
+  it("pembayaran keep (stok sudah dipotong saat terkirim) -> p_apply_stok false", async () => {
     const adjs = [{ kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: -1 }];
     await db.sales.add({
       status: "pending", date: "2026-07-01", created_at: new Date().toISOString(),
       stok_adjustments: adjs, client_ref: "ref-keep-1", skip_stok_remote: true,
     });
-    const chain = makeInsertChain({ data: { id: "sup-keep-1" }, error: null });
-    supabase.from.mockReturnValueOnce(chain);
+    supabase.rpc.mockResolvedValueOnce({ data: { id: "sup-keep-1", is_new: true }, error: null });
     expect((await flushPendingSales()).synced).toBe(1);
-    expect(supabase.rpc).not.toHaveBeenCalled();
-    expect(chain.insert.mock.calls[0][0]).not.toHaveProperty("skip_stok_remote");
+    const args = supabase.rpc.mock.calls[0][1];
+    expect(args.p_apply_stok).toBe(false);
+    expect(args.p_sale).not.toHaveProperty("skip_stok_remote");
   });
 
-  // Kasus nyata 19 Des 2026 (PD MULIA SENSEN, Gudang): transaksi dibuat
-  // online tapi ditolak server (42P10), lalu setiap retry ikut mengirim
-  // error_msg (PGRST204) dan edit_history setelah diedit. Pakai tabel palsu
-  // yang menolak persis seperti database produksi.
   describe("meniru database produksi", () => {
+    const adjs = [{ kode: "D-88-GEN", size: "Midi", warna: "BIRU", location: "gudang", delta: -3 }];
+    const K = "D-88-GEN|Midi|BIRU|gudang";
+    let server;
+    beforeEach(() => {
+      server = makeFakeServer({ [K]: 10 });
+      supabase.rpc.mockImplementation(server.rpcImpl);
+    });
+    afterEach(() => {
+      supabase.rpc.mockImplementation(async () => ({ data: { success: true }, error: null }));
+    });
+
+    async function addPending(extra = {}) {
+      return db.sales.add({
+        status: "pending", date: "2026-12-19", created_at: "2026-12-19T09:06:00.000Z", type: "sale",
+        location: "gudang", items: [], discount: 0, total: 690000, stok_adjustments: adjs,
+        created_by_email: "dika@deera.id", created_by_name: "DIKA", client_ref: "ref-mulia", ...extra,
+      });
+    }
+
+    it("server sudah menyimpan tapi respon hilang -> retry tidak dobel, stok dipotong tepat sekali", async () => {
+      const saleId = await addPending();
+      server.state.failNext = "after";
+      expect(await flushPendingSales()).toEqual({ synced: 0, errors: 1 });
+      expect(server.sales).toHaveLength(1);
+      expect(server.stok[K]).toBe(7);
+
+      expect(await flushPendingSales()).toEqual({ synced: 1, errors: 0 });
+      expect(server.sales).toHaveLength(1);
+      expect(server.stok[K]).toBe(7);
+      const local = await db.sales.get(saleId);
+      expect(local.status).toBe("synced");
+      expect(local.supabase_id).toBe(server.sales[0].id);
+    });
+
+    it("sinyal putus sebelum sampai server -> tidak ada yg tersimpan, retry menyimpan penjualan + stok", async () => {
+      await addPending();
+      server.state.failNext = "before";
+      expect(await flushPendingSales()).toEqual({ synced: 0, errors: 1 });
+      expect(server.sales).toHaveLength(0);
+      expect(server.stok[K]).toBe(10);
+
+      expect(await flushPendingSales()).toEqual({ synced: 1, errors: 0 });
+      expect(server.sales).toHaveLength(1);
+      expect(server.stok[K]).toBe(7);
+    });
+
+    it("potong stok ditolak server -> penjualan juga tidak tersimpan (tidak ada lagi penjualan tanpa potong stok)", async () => {
+      const saleId = await addPending({ stok_adjustments: [{ ...adjs[0], location: "mars" }] });
+      expect(await flushPendingSales()).toEqual({ synced: 0, errors: 1 });
+      expect(server.sales).toHaveLength(0);
+      expect(server.stok[K]).toBe(10);
+      expect((await db.sales.get(saleId)).error_msg).toContain("Lokasi tidak valid");
+    });
+
+    it("transaksi gagal sync yg sudah diedit (ada error_msg & edit_history) masuk sekali", async () => {
+      const saleId = await addPending({
+        status: "error", error_msg: "gagal lama",
+        edit_history: [{ at: "2026-12-19T09:17:00.000Z", by: "dika@deera.id", note: "Edit transaksi" }],
+      });
+      expect(await flushPendingSales()).toEqual({ synced: 1, errors: 0 });
+      expect(server.sales).toHaveLength(1);
+      expect(server.sales[0]).not.toHaveProperty("error_msg");
+      expect(server.stok[K]).toBe(7);
+
+      await db.sales.update(saleId, { status: "error" });
+      expect(await flushPendingSales()).toEqual({ synced: 1, errors: 0 });
+      expect(server.sales).toHaveLength(1);
+      expect(server.stok[K]).toBe(7);
+    });
+
+    it("edit lalu hapus di server mengembalikan stok sesuai yg tersimpan di server", async () => {
+      await addPending();
+      await flushPendingSales();
+      const id = server.sales[0].id;
+      await updateSaleWithStok(id, { total: 230000, stok_adjustments: [{ ...adjs[0], delta: -1 }] }, []);
+      expect(server.stok[K]).toBe(9);
+      await deleteSaleFromSupabase({ supabase_id: id, stok_adjustments: [] });
+      expect(server.sales).toHaveLength(0);
+      expect(server.stok[K]).toBe(10);
+    });
+  });
+
+  describe("meniru database produksi SEBELUM migrasi (fallback)", () => {
     let fake;
     beforeEach(() => {
       fake = makeFakeSalesTable();
       supabase.from.mockImplementation(fake.fromImpl);
+      supabase.rpc.mockImplementation(async (name) =>
+        name === "apply_stok_adjustments"
+          ? { data: { success: true }, error: null }
+          : { data: null, error: { code: "PGRST202", message: "not found" } },
+      );
     });
     afterEach(() => {
       supabase.from.mockImplementation(() => supabase._chain);
+      supabase.rpc.mockImplementation(async () => ({ data: { success: true }, error: null }));
     });
 
-    it("transaksi gagal sync yg sudah diedit akhirnya masuk sekali, stok dipotong sekali", async () => {
+    it("tetap tersimpan sekali dan stok dipotong sekali", async () => {
       const adjs = [{ kode: "D-88-GEN", size: "Midi", warna: "BIRU", location: "gudang", delta: -3 }];
       const saleId = await db.sales.add({
-        status: "error", error_msg: "there is no unique or exclusion constraint matching the ON CONFLICT specification",
-        date: "2026-12-19", created_at: "2026-12-19T09:06:00.000Z", type: "sale", location: "gudang",
-        buyer_name: "PD MULIA SENSEN", items: [{ kode: "D-88-GEN", size: "Midi", harga: 230000 }],
-        discount: 0, total: 33180000, stok_adjustments: adjs,
-        edit_history: [{ at: "2026-12-19T09:17:00.000Z", by: "dika@deera.id", note: "Edit transaksi" }],
-        created_by_email: "dika@deera.id", created_by_name: "DIKA", client_ref: "ref-mulia",
+        status: "error", error_msg: "x", date: "2026-12-19", created_at: "2026-12-19T09:06:00.000Z",
+        total: 1, stok_adjustments: adjs, client_ref: "ref-fb",
       });
-
       expect(await flushPendingSales()).toEqual({ synced: 1, errors: 0 });
       expect(fake.rows).toHaveLength(1);
-      expect(fake.rows[0]).not.toHaveProperty("error_msg");
-      expect(supabase.rpc).toHaveBeenCalledTimes(1);
-      const local = await db.sales.get(saleId);
-      expect(local.status).toBe("synced");
-      expect(local.supabase_id).toBe(fake.rows[0].id);
+      const stokCalls = () => supabase.rpc.mock.calls.filter((c) => c[0] === "apply_stok_adjustments").length;
+      expect(stokCalls()).toBe(1);
 
       await db.sales.update(saleId, { status: "error" });
       expect(await flushPendingSales()).toEqual({ synced: 1, errors: 0 });
       expect(fake.rows).toHaveLength(1);
-      expect(supabase.rpc).toHaveBeenCalledTimes(1);
+      expect(stokCalls()).toBe(1);
     });
 
     it("insertSaleIdempotent dua kali dgn client_ref sama -> satu baris saja", async () => {
@@ -457,7 +649,7 @@ describe("flushPendingSales", () => {
     });
     const result = await flushPendingSales();
     expect(result).toEqual({ synced: 0, errors: 0 });
-    expect(supabase.from).not.toHaveBeenCalled();
+    expect(supabase.rpc).not.toHaveBeenCalled();
     expect((await db.sales.get(saleId)).status).toBe("error");
   });
 });
@@ -534,39 +726,51 @@ describe("deleteSaleFromSupabase", () => {
     await expect(deleteSaleFromSupabase({ supabase_id: "sup-1" })).rejects.toThrow("koneksi");
   });
 
-  it("deletes successfully returning 1 row", async () => {
-    const c = makeChain("select", { data: [{ id: "sup-1" }], error: null });
-    c.delete = vi.fn().mockReturnThis();
-    supabase.from.mockReturnValue(c);
-    await expect(deleteSaleFromSupabase({ supabase_id: "sup-1", stok_adjustments: [] })).resolves.toBeUndefined();
+  it("menghapus + mengembalikan stok lewat satu RPC delete_sale_with_stok", async () => {
+    supabase.rpc.mockResolvedValueOnce({ data: { id: "sup-1" }, error: null });
+    await expect(deleteSaleFromSupabase({ supabase_id: "sup-1", stok_adjustments: [{ kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: -2 }] })).resolves.toBeUndefined();
+    expect(supabase.rpc).toHaveBeenCalledTimes(1);
+    expect(supabase.rpc).toHaveBeenCalledWith("delete_sale_with_stok", { p_id: "sup-1" });
+    expect(supabase.from).not.toHaveBeenCalled();
   });
 
-  it("throws when supabase returns error", async () => {
-    const c = makeChain("select", { data: null, error: { message: "rls denied" } });
-    c.delete = vi.fn().mockReturnThis();
-    supabase.from.mockReturnValue(c);
-    await expect(deleteSaleFromSupabase({ supabase_id: "sup-1", stok_adjustments: [] })).rejects.toThrow("rls denied");
-  });
-
-  it("throws when 0 rows deleted", async () => {
-    const c = makeChain("select", { data: [], error: null });
-    c.delete = vi.fn().mockReturnThis();
-    supabase.from.mockReturnValue(c);
-    await expect(deleteSaleFromSupabase({ supabase_id: "sup-1", stok_adjustments: [] })).rejects.toThrow("0 baris");
+  it("melempar error dari server", async () => {
+    supabase.rpc.mockResolvedValueOnce({ data: null, error: { code: "P0002", message: "Transaksi tidak ditemukan di server" } });
+    await expect(deleteSaleFromSupabase({ supabase_id: "sup-1", stok_adjustments: [] })).rejects.toThrow("tidak ditemukan");
   });
 
   it("skips supabase call when no supabase_id", async () => {
     await expect(deleteSaleFromSupabase({ supabase_id: null, stok_adjustments: [] })).resolves.toBeUndefined();
     expect(supabase.from).not.toHaveBeenCalled();
+    expect(supabase.rpc).not.toHaveBeenCalled();
   });
 
-  it("reverses stok after delete", async () => {
-    const c = makeChain("select", { data: [{ id: "sup-2" }], error: null });
-    c.delete = vi.fn().mockReturnThis();
-    supabase.from.mockReturnValueOnce(c);
-    await deleteSaleFromSupabase({ supabase_id: "sup-2", stok_adjustments: [{ kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: -2 }] });
-    expect(supabase.rpc).toHaveBeenCalledWith("apply_stok_adjustments", {
-      p_adjustments: [{ kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: 2 }],
+  describe("fungsi belum ada di database (fallback jalur lama)", () => {
+    beforeEach(() => {
+      supabase.rpc.mockResolvedValueOnce({ data: null, error: { code: "PGRST202", message: "not found" } });
+    });
+
+    it("deletes successfully returning 1 row", async () => {
+      supabase.from.mockReturnValue(makeChain("select", { data: [{ id: "sup-1" }], error: null }));
+      await expect(deleteSaleFromSupabase({ supabase_id: "sup-1", stok_adjustments: [] })).resolves.toBeUndefined();
+    });
+
+    it("throws when supabase returns error", async () => {
+      supabase.from.mockReturnValue(makeChain("select", { data: null, error: { message: "rls denied" } }));
+      await expect(deleteSaleFromSupabase({ supabase_id: "sup-1", stok_adjustments: [] })).rejects.toThrow("rls denied");
+    });
+
+    it("throws when 0 rows deleted", async () => {
+      supabase.from.mockReturnValue(makeChain("select", { data: [], error: null }));
+      await expect(deleteSaleFromSupabase({ supabase_id: "sup-1", stok_adjustments: [] })).rejects.toThrow("0 baris");
+    });
+
+    it("reverses stok after delete", async () => {
+      supabase.from.mockReturnValueOnce(makeChain("select", { data: [{ id: "sup-2" }], error: null }));
+      await deleteSaleFromSupabase({ supabase_id: "sup-2", stok_adjustments: [{ kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: -2 }] });
+      expect(supabase.rpc).toHaveBeenLastCalledWith("apply_stok_adjustments", {
+        p_adjustments: [{ kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: 2 }],
+      });
     });
   });
 });

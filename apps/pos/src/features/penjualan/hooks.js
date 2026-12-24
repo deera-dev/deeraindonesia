@@ -10,7 +10,8 @@ import {
   syncSalesForRange,
   markSaleDeleted,
   waitForPendingInsert,
-  insertSaleIdempotent,
+  saveSaleWithStok,
+  updateSaleWithStok,
 } from "../../lib/sync";
 import { returRefOf } from "../../shared/lib/returUtils";
 
@@ -302,8 +303,9 @@ export function useCreateSale() {
     if (navigator.onLine) {
       try {
         const { id: _lid, status, supabase_id: _sid, ...payload } = { ...sale, id: localId };
-        const { id: supaId, isNew } = await insertSaleIdempotent(payload);
-        if (isNew && !skipStockAdjustment) await applyStokToSupabase(adjs);
+        const { id: supaId, isNew } = await saveSaleWithStok(payload, {
+          applyStok: !skipStockAdjustment,
+        });
         await db.sales.update(localId, { status: "synced", supabase_id: supaId });
 
         if (isNew) {
@@ -327,17 +329,15 @@ export function useCreateSale() {
 // skipStockAdjustment agar tidak dikurangi dobel; stok_adjustments yang
 // disimpan di sales tetap persis sama dgn yang diterapkan saat terkirim,
 // supaya retur nanti tetap mengembalikan ke lokasi yang benar.
+const OFFLINE_STOK_MSG = "Tidak ada koneksi internet. Sambungkan internet lalu coba lagi.";
+
 export function useAdjustStokOnly() {
   return async function adjustStokOnly({ items, location, sign = -1 }) {
     const adjs = await splitPendingAdjustments(buildAdjustments(items, location, sign));
     if (adjs.length === 0) return adjs;
+    if (!navigator.onLine) throw new Error(OFFLINE_STOK_MSG);
+    await applyStokToSupabase(adjs);
     await applyStokLocal(adjs);
-    if (navigator.onLine) {
-      try {
-        await applyStokToSupabase(adjs);
-      } catch {
-      }
-    }
     return adjs;
   };
 }
@@ -346,13 +346,9 @@ export function useReverseStokAdjustments() {
   return async function reverseStokAdjustments(stokAdjustments) {
     const reversed = (stokAdjustments ?? []).map((a) => ({ ...a, delta: -a.delta }));
     if (reversed.length === 0) return reversed;
+    if (!navigator.onLine) throw new Error(OFFLINE_STOK_MSG);
+    await applyStokToSupabase(reversed);
     await applyStokLocal(reversed);
-    if (navigator.onLine) {
-      try {
-        await applyStokToSupabase(reversed);
-      } catch {
-      }
-    }
     return reversed;
   };
 }
@@ -390,8 +386,7 @@ export function useCreateRetur() {
     if (navigator.onLine) {
       try {
         const { id: _lid, status, supabase_id: _sid, ...payload } = { ...retur, id: localId };
-        const { id: supaId, isNew } = await insertSaleIdempotent(payload);
-        if (isNew) await applyStokToSupabase(adjs);
+        const { id: supaId } = await saveSaleWithStok(payload);
         await db.sales.update(localId, { status: "synced", supabase_id: supaId });
       } catch {
       }
@@ -465,21 +460,7 @@ export function useUpdateSale() {
         stok_adjustments: newAdjustments,
       };
 
-      const { data, error } = await supabase
-        .from("sales")
-        .update(supabasePayload)
-        .eq("id", freshSale.supabase_id)
-        .select("id");
-
-      if (error) throw new Error(error.message ?? "Gagal update di server");
-
-      if (!data || data.length === 0) {
-        throw new Error(
-          "Server tidak mengubah baris ini (0 baris terpengaruh) — kemungkinan policy UPDATE pada tabel sales menolak.",
-        );
-      }
-
-      if (stockDiff.length > 0) await applyStokToSupabase(stockDiff);
+      await updateSaleWithStok(freshSale.supabase_id, supabasePayload, stockDiff);
     }
 
     if (stockDiff.length > 0) await applyStokLocal(stockDiff);
