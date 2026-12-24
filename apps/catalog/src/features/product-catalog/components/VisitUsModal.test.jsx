@@ -25,7 +25,7 @@ describe("VisitUsModal", () => {
   it("klik tombol X memanggil onClose", () => {
     const onClose = vi.fn();
     render(<VisitUsModal open={true} onClose={onClose} />);
-    fireEvent.click(screen.getByText("✕"));
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
