@@ -15,7 +15,9 @@ export function asInput(raw: unknown): Input {
 }
 
 export function searchTerm(raw: unknown): string {
-  return typeof raw === "string" ? raw.replace(/[,()%*\\]/g, "").trim().slice(0, 100) : "";
+  if (typeof raw !== "string") return "";
+  const cleaned = raw.replace(/[,()%*\\]/g, "").trim();
+  return cleaned.slice(0, 100);
 }
 
 export function clampInt(raw: unknown, min: number, max: number, fallback: number): number {
