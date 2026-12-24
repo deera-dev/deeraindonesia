@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
@@ -42,12 +43,9 @@ export default function KaryawanPage() {
   }, {});
 
   const headerAction = (
-    <button
-      onClick={() => setShowForm(true)}
-      className="px-4 py-2 font-body text-xs tracking-[0.18em] uppercase text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition whitespace-nowrap"
-    >
+    <Button size="sm" className="whitespace-nowrap" onClick={() => setShowForm(true)}>
       + Tambah
-    </button>
+    </Button>
   );
 
   return (

@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import type { Karyawan } from "../schema";
 import { timLabel } from "../utils";
 
@@ -28,18 +29,12 @@ export default function KaryawanCard({ k, onEdit, onToggleAktif }: KaryawanCardP
               non-aktif
             </span>
           )}
-          <button
-            onClick={() => onEdit(k)}
-            className="text-aurum-text-muted hover:text-aurum-accent transition font-body text-xs tracking-[0.12em] uppercase px-2 py-1 border border-aurum-border hover:border-aurum-accent"
-          >
+          <Button variant="outline" size="sm" onClick={() => onEdit(k)}>
             Edit
-          </button>
-          <button
-            onClick={() => onToggleAktif(k)}
-            className="text-aurum-text-muted hover:text-aurum-text transition font-body text-xs tracking-[0.12em] uppercase px-2 py-1 border border-aurum-border"
-          >
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => onToggleAktif(k)}>
             {k.aktif ? "Non-aktifkan" : "Aktifkan"}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
