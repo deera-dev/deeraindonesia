@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { useConfirm } from "../../../shared/confirm/hooks";
@@ -56,13 +57,9 @@ export default function TabFinishing({
       {!record ? (
         <div className="text-center py-8">
           <p className="text-sm text-aurum-text-muted mb-3">Belum ada data finishing.</p>
-          <button
-            type="button"
-            onClick={() => setShowForm(true)}
-            className="font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
-          >
+          <Button variant="outline" size="sm" onClick={() => setShowForm(true)}>
             + Input Finishing
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="bg-aurum-surface-raised p-3 space-y-2">
@@ -87,31 +84,23 @@ export default function TabFinishing({
             ))}
           </div>
           <div className="flex gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() => setShowForm(true)}
-              className="text-xs font-body text-aurum-accent hover:text-aurum-accent transition"
-            >
+            <Button variant="ghost" size="sm" onClick={() => setShowForm(true)}>
               Edit
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => {
                 const relevantItems = (record.items ?? []).filter((it) => Number(it.jumlah) > 0);
                 if (relevantItems.length > 0)
                   setReconcile({ items: relevantItems, gajianFinishingId: record.id });
               }}
-              className="text-xs font-body text-aurum-accent hover:text-aurum-accent transition"
             >
               Rekonsiliasi Stok
-            </button>
-            <button
-              type="button"
-              onClick={handleDelete}
-              className="text-xs font-body text-aurum-danger"
-            >
+            </Button>
+            <Button variant="danger" size="sm" onClick={handleDelete}>
               Hapus
-            </button>
+            </Button>
           </div>
         </div>
       )}

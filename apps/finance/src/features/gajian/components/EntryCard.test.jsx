@@ -42,6 +42,7 @@ describe("EntryCard", () => {
     const onDelete = vi.fn();
     render(<EntryCard nama="A" amount={0} onEdit={vi.fn()} onDelete={onDelete} />);
     fireEvent.click(screen.getByText("Hapus"));
+    expect(screen.getByText("Hapus").closest("button")).toHaveClass("aurum-btn--danger");
     expect(onDelete).toHaveBeenCalled();
   });
 });
