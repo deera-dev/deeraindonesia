@@ -1,23 +1,24 @@
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { toPng } from "html-to-image";
-import { useRef, useState } from "react";
+import { type CSSProperties, useRef, useState } from "react";
 import {
   CROP_COLUMNS_DEFAULT,
   defaultPaperWidthFor,
   LABEL_TYPES,
   PRINTER_PROTOCOLS,
+  type PrintAlgorithm,
   paperWidthsFor,
   useTsplPrinter,
 } from "../hooks/useTsplPrinter";
-import StrukContent from "./StrukContent";
+import StrukContent, { type StrukSale } from "./StrukContent";
 
 const LS_LABEL_TYPE = "deera-label-type";
 const LS_PAPER_WIDTH = "deera-paper-width";
 const LS_IMG_ALGO = "deera-img-algo";
 const LS_PROTOCOL = "deera-printer-protocol";
 const LS_CROP_COLUMNS = "deera-printer-crop-columns";
-const IMG_ALGOS = { dither: "Dithering", binary: "Biner" };
-const STAGE_LABEL = {
+const IMG_ALGOS: Record<string, string | undefined> = { dither: "Dithering", binary: "Biner" };
+const STAGE_LABEL: Record<string, string> = {
   capture: "Menyiapkan gambar…",
   raster: "Mengolah gambar…",
   connect: "Menghubungkan printer…",
@@ -25,7 +26,7 @@ const STAGE_LABEL = {
 };
 const PREVIEW_PX_PER_DOT = 384 / 623;
 
-function modalWidthPx(dots) {
+function modalWidthPx(dots: number) {
   return Math.round(dots * PREVIEW_PX_PER_DOT);
 }
 
@@ -36,7 +37,7 @@ function getSavedLabelType() {
     return "continuous";
   }
 }
-function saveLabelType(v) {
+function saveLabelType(v: string) {
   try {
     localStorage.setItem(LS_LABEL_TYPE, v);
   } catch {}
@@ -45,18 +46,18 @@ function saveLabelType(v) {
 function getSavedImgAlgo() {
   try {
     const v = localStorage.getItem(LS_IMG_ALGO);
-    return v && IMG_ALGOS[v] ? v : "dither";
+    return (v && IMG_ALGOS[v] ? v : "dither") as PrintAlgorithm;
   } catch {
-    return "dither";
+    return "dither" as PrintAlgorithm;
   }
 }
-function saveImgOption(key, v) {
+function saveImgOption(key: string, v: string) {
   try {
     localStorage.setItem(key, v);
   } catch {}
 }
 
-function getSavedPaperWidth(protocol) {
+function getSavedPaperWidth(protocol: string) {
   try {
     const v = localStorage.getItem(LS_PAPER_WIDTH);
     const widths = paperWidthsFor(protocol);
@@ -65,7 +66,7 @@ function getSavedPaperWidth(protocol) {
     return defaultPaperWidthFor(protocol);
   }
 }
-function savePaperWidth(v) {
+function savePaperWidth(v: string) {
   try {
     localStorage.setItem(LS_PAPER_WIDTH, v);
   } catch {}
@@ -79,7 +80,7 @@ function getSavedProtocol() {
     return "tspl";
   }
 }
-function saveProtocol(v) {
+function saveProtocol(v: string) {
   try {
     localStorage.setItem(LS_PROTOCOL, v);
   } catch {}
@@ -98,15 +99,15 @@ function getSavedCropColumns() {
     return CROP_COLUMNS_DEFAULT;
   }
 }
-function saveCropColumns(v) {
+function saveCropColumns(v: boolean) {
   try {
     localStorage.setItem(LS_CROP_COLUMNS, v ? "1" : "0");
   } catch {}
 }
 
-export default function Struk({ sale, onClose }) {
+export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClose: () => void }) {
   useBackButtonClose(!!sale, onClose);
-  const contentRef = useRef(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [btMsg, setBtMsg] = useState("");
   const [labelType, setLabelType] = useState(getSavedLabelType);
@@ -117,7 +118,7 @@ export default function Struk({ sale, onClose }) {
   const [showSettings, setShowSettings] = useState(false);
 
   const paperWidths = paperWidthsFor(protocol);
-  const dots = paperWidths[paperWidth]?.dots ?? paperWidths[defaultPaperWidthFor(protocol)].dots;
+  const dots = paperWidths[paperWidth]?.dots ?? paperWidths[defaultPaperWidthFor(protocol)]!.dots;
 
   const {
     printImageBle,
@@ -149,11 +150,11 @@ export default function Struk({ sale, onClose }) {
     try {
       const dataUrl = await captureImage();
       const a = document.createElement("a");
-      a.href = dataUrl;
-      a.download = `struk-deera-${sale.date ?? "today"}.png`;
+      a.href = dataUrl as string;
+      a.download = `struk-deera-${sale!.date ?? "today"}.png`;
       a.click();
     } catch (err) {
-      alert("Gagal export: " + err.message);
+      alert("Gagal export: " + (err as Error).message);
     }
     setBusy(false);
   }
@@ -162,8 +163,8 @@ export default function Struk({ sale, onClose }) {
     setBusy(true);
     try {
       const dataUrl = await captureImage();
-      const blob = await fetch(dataUrl).then((r) => r.blob());
-      const fname = `struk-deera-${sale.date ?? "today"}.png`;
+      const blob = await fetch(dataUrl as string).then((r) => r.blob());
+      const fname = `struk-deera-${sale!.date ?? "today"}.png`;
       const file = new File([blob], fname, { type: "image/png" });
 
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
@@ -171,12 +172,12 @@ export default function Struk({ sale, onClose }) {
         return;
       }
       const a = document.createElement("a");
-      a.href = dataUrl;
+      a.href = dataUrl as string;
       a.download = fname;
       a.click();
       setTimeout(() => window.open("https://web.whatsapp.com", "_blank"), 400);
     } catch (err) {
-      if (err.name !== "AbortError") alert("Gagal share: " + err.message);
+      if ((err as Error).name !== "AbortError") alert("Gagal share: " + (err as Error).message);
     } finally {
       setBusy(false);
     }
@@ -191,12 +192,12 @@ export default function Struk({ sale, onClose }) {
       dataUrl = await captureImage(printPixelRatio());
     } catch (err) {
       setBtMsg("");
-      alert("Gagal menyiapkan gambar struk: " + err.message);
+      alert("Gagal menyiapkan gambar struk: " + (err as Error).message);
       return;
     } finally {
       setCapturing(false);
     }
-    const ok = await printImageBle(dataUrl, {
+    const ok = await printImageBle(dataUrl as string, {
       labelType,
       paperWidthMm: paperWidth,
       algorithm: imgAlgo,
@@ -206,17 +207,17 @@ export default function Struk({ sale, onClose }) {
     if (ok) setBtMsg("✓ Terkirim ke printer");
   }
 
-  function handleLabelTypeChange(v) {
+  function handleLabelTypeChange(v: string) {
     setLabelType(v);
     saveLabelType(v);
   }
 
-  function handleImgAlgoChange(v) {
+  function handleImgAlgoChange(v: PrintAlgorithm) {
     setImgAlgo(v);
     saveImgOption(LS_IMG_ALGO, v);
   }
 
-  function handlePaperWidthChange(v) {
+  function handlePaperWidthChange(v: string) {
     setPaperWidth(v);
     savePaperWidth(v);
   }
@@ -227,7 +228,7 @@ export default function Struk({ sale, onClose }) {
     saveCropColumns(next);
   }
 
-  function handleProtocolChange(v) {
+  function handleProtocolChange(v: string) {
     setProtocol(v);
     saveProtocol(v);
     // Preset "Lebar kertas" TSPL ("78"/"100") dan ESC/POS ("58"/"80") beda
@@ -269,7 +270,7 @@ export default function Struk({ sale, onClose }) {
 
         <div
           id="struk-wrapper"
-          style={{ "--paper-w": `${modalWidthPx(dots)}px` }}
+          style={{ "--paper-w": `${modalWidthPx(dots)}px` } as CSSProperties}
           className="relative bg-skin-card mx-auto w-full h-[100dvh] md:w-[var(--paper-w)] md:max-w-[92vw] md:h-auto md:max-h-[90dvh] md:border-2 border-skin-bdr shadow-2xl overflow-hidden flex flex-col"
         >
           <div className="flex-shrink-0 bg-skin-header px-4 py-3 flex items-center justify-between">
@@ -418,7 +419,7 @@ export default function Struk({ sale, onClose }) {
                         : "text-skin-text2 hover:text-skin-text"
                     }`}
                   >
-                    {cfg.label}
+                    {cfg!.label}
                   </button>
                 ))}
               </div>
@@ -450,7 +451,7 @@ export default function Struk({ sale, onClose }) {
                 {Object.entries(IMG_ALGOS).map(([key, label]) => (
                   <button
                     key={key}
-                    onClick={() => handleImgAlgoChange(key)}
+                    onClick={() => handleImgAlgoChange(key as PrintAlgorithm)}
                     className={`flex-1 py-2 text-[11px] uppercase tracking-[0.06em] font-semibold rounded-full transition ${
                       imgAlgo === key
                         ? "bg-skin-accent text-skin-on-accent shadow-sm"

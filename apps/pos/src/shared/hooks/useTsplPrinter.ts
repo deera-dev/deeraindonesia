@@ -8,7 +8,28 @@ import { useState } from "react";
 import { buildImageEscPos } from "../lib/escposImage";
 import { buildImageTspl, dataUrlToGray, grayToBitmap } from "../lib/tsplImage";
 
-export const PAPER_WIDTHS = {
+export type PrinterProtocol = "tspl" | "escpos";
+export type LabelType = "continuous" | "gapped";
+export type PrintAlgorithm = "dither" | "binary";
+type PaperWidthMap = Record<string, { label: string; dots: number } | undefined>;
+
+export interface PrintImageOptions {
+  labelType?: LabelType | string;
+  paperWidthMm?: string;
+  algorithm?: PrintAlgorithm;
+  invert?: boolean;
+  protocol?: PrinterProtocol | string;
+  ackEvery?: number;
+  chunkSize?: number;
+  cropColumns?: boolean;
+}
+
+export interface PrintProgress {
+  stage: "raster" | "connect" | "send";
+  pct: number;
+}
+
+export const PAPER_WIDTHS: PaperWidthMap = {
   100: { label: "100mm", dots: 800 },
   78: { label: "78mm (Bawaan)", dots: 623 },
 };
@@ -23,21 +44,21 @@ const DEFAULT_PAPER_WIDTH = "78";
 // industrinya 384 dots utk kertas 58mm dan 576 dots utk 80mm (BUKAN 623/800
 // punya printer label). Kirim dots lebih besar dari yg sanggup dicetak
 // printer ESC/POS = sisa kanannya didiamkan (bukan wrap), makanya kepotong.
-export const ESCPOS_PAPER_WIDTHS = {
+export const ESCPOS_PAPER_WIDTHS: PaperWidthMap = {
   58: { label: "58mm", dots: 384 },
   80: { label: "80mm (Bawaan)", dots: 576 },
 };
 const DEFAULT_ESCPOS_PAPER_WIDTH = "80";
 
-export function paperWidthsFor(protocol) {
+export function paperWidthsFor(protocol: string): PaperWidthMap {
   return protocol === "escpos" ? ESCPOS_PAPER_WIDTHS : PAPER_WIDTHS;
 }
 
-export function defaultPaperWidthFor(protocol) {
+export function defaultPaperWidthFor(protocol: string): string {
   return protocol === "escpos" ? DEFAULT_ESCPOS_PAPER_WIDTH : DEFAULT_PAPER_WIDTH;
 }
 
-export const LABEL_TYPES = {
+export const LABEL_TYPES: Record<string, { label: string; gapMm: number; heightMm?: number }> = {
   continuous: { label: "Kontinu (roll terus)", gapMm: 0 },
   gapped: { label: "Putus (per struk)", gapMm: 2, heightMm: 150 },
 };
@@ -47,7 +68,7 @@ export const LABEL_TYPES = {
 // bukan dieksekusi). CASHCOW dipasarkan sbg printer "label & struk", jadi
 // kemungkinan besar ESC/POS (bahasa printer struk/kasir umum). Default
 // tetap "tspl" (printer yang sudah didukung sebelumnya tidak terpengaruh).
-export const PRINTER_PROTOCOLS = {
+export const PRINTER_PROTOCOLS: Record<string, { label: string }> = {
   tspl: { label: "TSPL (printer label)" },
   escpos: { label: "ESC/POS (printer struk)" },
 };
@@ -87,11 +108,11 @@ export {
 
 export function useTsplPrinter() {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  const [progress, setProgress] = useState(null);
+  const [error, setError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<PrintProgress | null>(null);
   const [timing, setTiming] = useState("");
 
-  async function printImageBle(dataUrl, options = {}) {
+  async function printImageBle(dataUrl: string, options: PrintImageOptions = {}) {
     const {
       labelType = "continuous",
       paperWidthMm = DEFAULT_PAPER_WIDTH,
@@ -102,7 +123,7 @@ export function useTsplPrinter() {
       chunkSize,
       cropColumns = CROP_COLUMNS_DEFAULT,
     } = options;
-    if (!navigator.bluetooth) {
+    if (!(navigator as Navigator & { bluetooth?: unknown }).bluetooth) {
       setError(
         "Web Bluetooth tidak tersedia. " +
           "Pastikan: (1) Chrome/Edge, (2) HTTPS, (3) Bluetooth aktif.",
@@ -116,7 +137,7 @@ export function useTsplPrinter() {
       const t0 = performance.now();
       setProgress({ stage: "raster", pct: 0 });
       const widths = paperWidthsFor(protocol);
-      const dots = widths[paperWidthMm]?.dots ?? widths[defaultPaperWidthFor(protocol)].dots;
+      const dots = widths[paperWidthMm]?.dots ?? widths[defaultPaperWidthFor(protocol)]!.dots;
       const { gray, w, h } = await dataUrlToGray(dataUrl, dots);
       // ESC/POS "GS v 0": bit=1 = hitam — kebalikan konvensi TSPL
       // (bit=0 = hitam, lihat packBitmap di tsplImage.js) — balik polaritas
@@ -125,12 +146,12 @@ export function useTsplPrinter() {
         algorithm,
         invert: protocol === "escpos" ? !invert : invert,
       });
-      const label = LABEL_TYPES[labelType] ?? LABEL_TYPES.continuous;
+      const label = LABEL_TYPES[labelType] ?? LABEL_TYPES.continuous!;
       const bytes =
         protocol === "escpos"
           ? buildImageEscPos(bitmap, { cropColumns })
           : buildImageTspl(bitmap, {
-              paperWidthMm,
+              paperWidthMm: paperWidthMm as unknown as number,
               gapMm: label.gapMm,
               labelHeightMm: labelType === "gapped" ? label.heightMm : null,
               trim: true,
@@ -172,7 +193,7 @@ export function useTsplPrinter() {
       // utk printer tipe ini.
       if (protocol === "escpos") disconnectPrinter();
       else scheduleIdleDisconnect();
-      const sec = (ms) => (ms / 1000).toFixed(1);
+      const sec = (ms: number) => (ms / 1000).toFixed(1);
       const ackSuffix =
         protocol === "escpos"
           ? ` · ack/${effectiveAckEvery} · paket/${effectiveChunk}B${cropColumns ? " · crop" : ""}`
@@ -184,8 +205,8 @@ export function useTsplPrinter() {
       return true;
     } catch (err) {
       disconnectPrinter();
-      if (err.userCancelled) return false;
-      setError(err.message || String(err));
+      if ((err as { userCancelled?: boolean }).userCancelled) return false;
+      setError((err as Error).message || String(err));
       console.error("[PRINTER BLE] Error:", err);
       return false;
     } finally {
