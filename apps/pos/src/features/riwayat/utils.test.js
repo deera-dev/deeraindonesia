@@ -15,7 +15,7 @@ describe("getMeta", () => {
   it("returns correct meta for known action 'sale'", () => {
     const meta = getMeta("sale");
     expect(meta.label).toBe("Penjualan");
-    expect(meta.badgeCls).toContain("green");
+    expect(meta.badgeCls).toContain("aurum-success");
   });
 
   it("returns correct meta for 'retur'", () => {
@@ -25,7 +25,7 @@ describe("getMeta", () => {
   it("returns fallback for unknown action", () => {
     const meta = getMeta("unknown-action");
     expect(meta.label).toBe("unknown-action");
-    expect(meta.badgeCls).toContain("skin-accent");
+    expect(meta.badgeCls).toContain("aurum-accent");
   });
 
   it("returns meta for 'transfer-buat'", () => {

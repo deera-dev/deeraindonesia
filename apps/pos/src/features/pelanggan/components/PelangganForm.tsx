@@ -29,12 +29,12 @@ export default function PelangganForm({
   }
 
   const cls =
-    "w-full bg-skin-card border-2 border-skin-bdr px-4 py-3 text-base text-skin-text focus:outline-none focus:border-skin-accent transition placeholder:text-skin-text4 disabled:opacity-40";
+    "w-full bg-aurum-surface border-2 border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70 disabled:opacity-40";
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div>
-        <label className="block text-xs tracking-[0.15em] text-skin-text3 uppercase mb-1.5">
+        <label className="block text-xs tracking-[0.15em] text-aurum-text-muted uppercase mb-1.5">
           Nama *
         </label>
         <input
@@ -48,7 +48,7 @@ export default function PelangganForm({
         />
       </div>
       <div>
-        <label className="block text-xs tracking-[0.15em] text-skin-text3 uppercase mb-1.5">
+        <label className="block text-xs tracking-[0.15em] text-aurum-text-muted uppercase mb-1.5">
           No HP / WhatsApp
         </label>
         <input
@@ -61,7 +61,7 @@ export default function PelangganForm({
         />
       </div>
       <div>
-        <label className="block text-xs tracking-[0.15em] text-skin-text3 uppercase mb-1.5">
+        <label className="block text-xs tracking-[0.15em] text-aurum-text-muted uppercase mb-1.5">
           Alamat
         </label>
         <textarea
@@ -73,12 +73,12 @@ export default function PelangganForm({
           className={cls}
         />
       </div>
-      {err && <p className="text-sm text-red-600">{err}</p>}
+      {err && <p className="text-sm text-aurum-danger">{err}</p>}
       <div className="flex gap-3">
         <button
           type="submit"
           disabled={saving}
-          className="flex-1 py-3.5 bg-skin-accent text-skin-on-accent text-sm tracking-[0.2em] uppercase hover:bg-skin-accent-hover transition disabled:opacity-40"
+          className="flex-1 py-3.5 bg-aurum-accent text-aurum-on-accent text-sm tracking-[0.2em] uppercase hover:bg-aurum-accent-hover transition disabled:opacity-40"
         >
           {saving ? "Menyimpan..." : "Simpan"}
         </button>
@@ -86,7 +86,7 @@ export default function PelangganForm({
           type="button"
           onClick={onCancel}
           disabled={saving}
-          className="px-6 py-3.5 border-2 border-skin-bdr text-sm text-skin-text3 tracking-[0.15em] uppercase hover:border-skin-text hover:text-skin-text transition disabled:opacity-40"
+          className="px-6 py-3.5 border-2 border-aurum-border text-sm text-aurum-text-muted tracking-[0.15em] uppercase hover:border-aurum-text hover:text-aurum-text transition disabled:opacity-40"
         >
           Batal
         </button>
