@@ -54,11 +54,11 @@ export default function BuyerInput({
         onFocus={() => suggestions.length > 0 && setOpen(true)}
         disabled={disabled}
         placeholder="Nama pembeli (opsional)"
-        className="w-full bg-skin-page border-2 border-skin-bdr px-4 py-3 text-base text-skin-text focus:outline-none focus:border-skin-accent transition placeholder:text-skin-text4"
+        className="w-full bg-aurum-bg border-2 border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
       />
 
       {open && (
-        <div className="absolute bottom-full left-0 right-0 bg-skin-card border-2 border-skin-bdr border-b-0 shadow-lg z-20 max-h-48 overflow-y-auto">
+        <div className="absolute bottom-full left-0 right-0 bg-aurum-surface border-2 border-aurum-border border-b-0 shadow-lg z-20 max-h-48 overflow-y-auto">
           {suggestions.map((p) => (
             <button
               key={p.id}
@@ -67,10 +67,10 @@ export default function BuyerInput({
                 onSelect(p);
                 setOpen(false);
               }}
-              className="w-full text-left px-4 py-4 hover:bg-skin-gold border-b border-skin-bdr-lt last:border-0 transition"
+              className="w-full text-left px-4 py-4 hover:bg-aurum-accent-soft border-b border-aurum-border last:border-0 transition"
             >
-              <p className="text-base font-medium text-skin-text">{p.nama}</p>
-              {p.no_hp && <p className="text-sm text-skin-text2 mt-0.5">{p.no_hp}</p>}
+              <p className="text-base font-medium text-aurum-text">{p.nama}</p>
+              {p.no_hp && <p className="text-sm text-aurum-text mt-0.5">{p.no_hp}</p>}
             </button>
           ))}
 
@@ -84,7 +84,7 @@ export default function BuyerInput({
                 onSelect(np);
                 setOpen(false);
               }}
-              className="w-full text-left px-4 py-4 text-base text-skin-accent-text hover:bg-skin-gold transition border-t-2 border-skin-bdr"
+              className="w-full text-left px-4 py-4 text-base text-aurum-accent hover:bg-aurum-accent-soft transition border-t-2 border-aurum-border"
             >
               + Simpan <strong>"{value.trim()}"</strong> sebagai pelanggan
             </button>

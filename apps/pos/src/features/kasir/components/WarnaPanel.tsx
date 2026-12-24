@@ -6,7 +6,7 @@ import type { PosLocation } from "../../../shared/types";
 import type { LocationQtyMap, WarnaPanelState } from "../schema";
 
 const LOC_TEXT_CLASS: Record<string, string | undefined> = {
-  gudang: "text-sky-500 dark:text-sky-400",
+  gudang: "text-aurum-accent",
   cideng: "text-violet-500 dark:text-violet-400",
   tegalgubug: "text-rose-500 dark:text-rose-400",
 };
@@ -54,24 +54,22 @@ export default function WarnaPanel({
     <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center">
       <div className="absolute inset-0 bg-black/55" onClick={onClose} />
 
-      <div className="relative bg-skin-card w-full md:w-[460px] md:max-h-[90vh] overflow-y-auto border-t-2 md:border-2 border-skin-bdr shadow-2xl">
-        <div className="px-4 py-3 border-b-2 border-skin-bdr flex items-center justify-between sticky top-0 bg-skin-card z-10">
+      <div className="relative bg-aurum-surface w-full md:w-[460px] md:max-h-[90vh] overflow-y-auto border-t-2 md:border-2 border-aurum-border shadow-2xl">
+        <div className="px-4 py-3 border-b-2 border-aurum-border flex items-center justify-between sticky top-0 bg-aurum-surface z-10">
           <div className="min-w-0">
             <div className="flex items-baseline gap-2 flex-wrap">
-              <p className="text-lg text-skin-accent-text leading-none font-headline">
-                {product.kode}
-              </p>
-              <p className="text-sm text-skin-text2">
+              <p className="text-lg text-aurum-accent leading-none font-display">{product.kode}</p>
+              <p className="text-sm text-aurum-text">
                 {variant.size} · <strong>Rp {formatHarga(variant.harga)}</strong>
               </p>
             </div>
-            <p className="text-xs text-skin-text3 mt-0.5">
+            <p className="text-xs text-aurum-text-muted mt-0.5">
               HPP {formatHarga(product.hpp)} · {locLabel}
             </p>
           </div>
           <button
             onClick={onClose}
-            className="w-9 h-9 flex items-center justify-center text-skin-text3 hover:text-skin-text text-2xl leading-none flex-shrink-0 ml-2"
+            className="w-9 h-9 flex items-center justify-center text-aurum-text-muted hover:text-aurum-text text-2xl leading-none flex-shrink-0 ml-2"
             aria-label="Tutup"
           >
             ×
@@ -81,13 +79,13 @@ export default function WarnaPanel({
         <div className="px-4 pt-3 pb-2 flex gap-2">
           <button
             onClick={onSelectAll}
-            className="flex-1 py-2.5 bg-skin-gold border-2 border-skin-bdr-gold text-sm tracking-[0.08em] uppercase text-skin-accent-text hover:bg-skin-accent hover:text-white hover:border-skin-accent transition font-semibold"
+            className="flex-1 py-2.5 bg-aurum-accent-soft border-2 border-aurum-accent/40 text-sm tracking-[0.08em] uppercase text-aurum-accent hover:bg-aurum-accent hover:text-white hover:border-aurum-accent transition font-semibold"
           >
             Seri Penuh ({product.warna?.length} warna)
           </button>
           <button
             onClick={onReset}
-            className="px-4 py-2.5 border-2 border-skin-bdr text-sm text-skin-text2 hover:border-red-300 hover:text-red-500 transition"
+            className="px-4 py-2.5 border-2 border-aurum-border text-sm text-aurum-text hover:border-aurum-danger hover:text-aurum-danger transition"
           >
             Reset
           </button>
@@ -125,10 +123,10 @@ export default function WarnaPanel({
                 key={w}
                 className={`border transition ${
                   outOfStock
-                    ? "border-skin-bdr bg-skin-page opacity-50"
+                    ? "border-aurum-border bg-aurum-bg opacity-50"
                     : isSelected
-                      ? "border-skin-accent bg-skin-gold"
-                      : "border-skin-bdr bg-skin-card"
+                      ? "border-aurum-accent bg-aurum-accent-soft"
+                      : "border-aurum-border bg-aurum-surface"
                 }`}
               >
                 <div className="flex items-center px-3 py-2 gap-2">
@@ -139,7 +137,9 @@ export default function WarnaPanel({
                   >
                     <div
                       className={`w-6 h-6 border-2 flex items-center justify-center flex-shrink-0 transition ${
-                        isSelected ? "border-skin-accent bg-skin-accent" : "border-skin-text4"
+                        isSelected
+                          ? "border-aurum-accent bg-aurum-accent"
+                          : "border-aurum-text-muted/70"
                       }`}
                     >
                       {isSelected && (
@@ -148,12 +148,12 @@ export default function WarnaPanel({
                     </div>
                     <div className="min-w-0 flex items-baseline gap-2">
                       <span
-                        className={`text-sm transition ${isSelected ? "text-skin-text font-semibold" : "text-skin-text2"}`}
+                        className={`text-sm transition ${isSelected ? "text-aurum-text font-semibold" : "text-aurum-text"}`}
                       >
                         {w}
                       </span>
                       <span
-                        className={`text-xs ${outOfStock ? "text-red-600 font-semibold" : "text-skin-text3"}`}
+                        className={`text-xs ${outOfStock ? "text-aurum-danger font-semibold" : "text-aurum-text-muted"}`}
                       >
                         {outOfStock ? "habis" : `${stok} pcs`}
                       </span>
@@ -164,18 +164,18 @@ export default function WarnaPanel({
                     <div className="flex items-center gap-1.5 flex-shrink-0">
                       <button
                         onClick={() => onSetWarna(w, Math.max(0, qty - 1))}
-                        className="w-9 h-9 border border-skin-bdr text-xl text-skin-text2 hover:border-red-300 hover:text-red-500 transition flex items-center justify-center"
+                        className="w-9 h-9 border border-aurum-border text-xl text-aurum-text hover:border-aurum-danger hover:text-aurum-danger transition flex items-center justify-center"
                         aria-label="Kurangi"
                       >
                         −
                       </button>
-                      <span className="text-base font-bold text-skin-text w-7 text-center">
+                      <span className="text-base font-bold text-aurum-text w-7 text-center">
                         {qty}
                       </span>
                       <button
                         onClick={() => onSetWarna(w, Math.min(stok, qty + 1))}
                         disabled={qty >= stok}
-                        className="w-9 h-9 border border-skin-bdr text-xl text-skin-text2 hover:border-skin-accent hover:text-skin-accent-text transition flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
+                        className="w-9 h-9 border border-aurum-border text-xl text-aurum-text hover:border-aurum-accent hover:text-aurum-accent transition flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
                         aria-label="Tambah"
                       >
                         +
@@ -199,18 +199,18 @@ export default function WarnaPanel({
                           <div className="flex items-center gap-1">
                             <button
                               onClick={() => onSetWarnaLoc(w, loc, Math.max(0, locQty - 1))}
-                              className="w-7 h-7 border border-skin-bdr text-sm text-skin-text2 hover:border-red-300 hover:text-red-500 transition flex items-center justify-center"
+                              className="w-7 h-7 border border-aurum-border text-sm text-aurum-text hover:border-aurum-danger hover:text-aurum-danger transition flex items-center justify-center"
                               aria-label={`Kurangi ${LOC_SHORT[loc]}`}
                             >
                               −
                             </button>
-                            <span className="text-sm font-bold text-skin-text w-5 text-center">
+                            <span className="text-sm font-bold text-aurum-text w-5 text-center">
                               {locQty}
                             </span>
                             <button
                               onClick={() => onSetWarnaLoc(w, loc, Math.min(locStok, locQty + 1))}
                               disabled={locQty >= locStok}
-                              className="w-7 h-7 border border-skin-bdr text-sm text-skin-text2 hover:border-skin-accent hover:text-skin-accent-text transition flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
+                              className="w-7 h-7 border border-aurum-border text-sm text-aurum-text hover:border-aurum-accent hover:text-aurum-accent transition flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
                               aria-label={`Tambah ${LOC_SHORT[loc]}`}
                             >
                               +
@@ -226,10 +226,10 @@ export default function WarnaPanel({
           })}
         </div>
 
-        <div className="px-4 pb-4 pt-3 border-t-2 border-skin-bdr mt-1 sticky bottom-0 bg-skin-card">
+        <div className="px-4 pb-4 pt-3 border-t-2 border-aurum-border mt-1 sticky bottom-0 bg-aurum-surface">
           <div className="flex justify-between items-center mb-3">
-            <span className="text-sm text-skin-text2">{totalDipilih} warna dipilih</span>
-            <span className="text-xl font-bold text-skin-text leading-none">
+            <span className="text-sm text-aurum-text">{totalDipilih} warna dipilih</span>
+            <span className="text-xl font-bold text-aurum-text leading-none">
               {totalDipilih > 0 ? `Rp ${formatHarga(totalRp)}` : "—"}
             </span>
           </div>
@@ -237,14 +237,14 @@ export default function WarnaPanel({
             <button
               onClick={() => onConfirm({ lanjut: true })}
               disabled={totalDipilih === 0}
-              className="w-full py-3.5 border-2 border-skin-accent text-skin-accent-text text-sm tracking-[0.15em] uppercase hover:bg-skin-accent hover:text-skin-on-accent transition disabled:opacity-40 disabled:cursor-not-allowed font-semibold"
+              className="w-full py-3.5 border-2 border-aurum-accent text-aurum-accent text-sm tracking-[0.15em] uppercase hover:bg-aurum-accent hover:text-aurum-on-accent transition disabled:opacity-40 disabled:cursor-not-allowed font-semibold"
             >
               Lanjut Pilih Produk
             </button>
             <button
               onClick={() => onConfirm()}
               disabled={totalDipilih === 0}
-              className="w-full py-4 bg-skin-accent text-skin-on-accent text-base tracking-[0.2em] uppercase hover:bg-skin-accent-hover transition disabled:opacity-40 disabled:cursor-not-allowed font-semibold"
+              className="w-full py-4 bg-aurum-accent text-aurum-on-accent text-base tracking-[0.2em] uppercase hover:bg-aurum-accent-hover transition disabled:opacity-40 disabled:cursor-not-allowed font-semibold"
             >
               Tambah ke Pesanan
             </button>
