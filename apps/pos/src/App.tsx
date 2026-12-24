@@ -16,6 +16,7 @@ import PosBottomNav from "./shared/components/PosBottomNav";
 import SyncErrorModal from "./shared/components/SyncErrorModal";
 import { usePasarNotification } from "./shared/hooks/usePasarNotification";
 import { usePushSubscription } from "./shared/hooks/usePushSubscription";
+import type { PosLocation } from "./shared/types";
 
 export default function App() {
   const { user, loading: authLoading } = useAuth();
@@ -23,13 +24,13 @@ export default function App() {
   usePasarNotification();
   usePushSubscription();
 
-  const [location, setLocation] = useState(() => getMarketLocation());
+  const [location, setLocation] = useState<PosLocation>(() => getMarketLocation());
   const [laporanKey, setLaporanKey] = useState(0);
 
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [syncing, setSyncing] = useState(false);
-  const [syncError, setSyncError] = useState(null);
-  const [lastSyncAt, setLastSyncAt] = useState(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [lastSyncAt, setLastSyncAt] = useState<Date | null>(null);
   const [showSyncErr, setShowSyncErr] = useState(false);
   const [failedCount, setFailedCount] = useState(0);
 
@@ -44,7 +45,7 @@ export default function App() {
       setFailedCount(errors ?? 0);
       setSyncError(null);
     } catch (err) {
-      const msg = err?.message ?? "Terjadi kesalahan saat sync";
+      const msg = (err as Error | null)?.message ?? "Terjadi kesalahan saat sync";
       setSyncError(msg);
       if (!silent) setShowSyncErr(true);
     }

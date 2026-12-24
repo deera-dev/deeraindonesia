@@ -1,7 +1,26 @@
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { STORE_INFO } from "@deera/shared/lib/storeInfo";
+import type { ReactNode } from "react";
+import type { ReturInfo } from "../lib/returUtils";
 import { effectiveQty, formatStrukDateTime } from "../lib/salesUtils";
+import type { SaleItem } from "../types";
+
+export interface StrukSale {
+  type?: string | null;
+  date?: string | null;
+  created_at?: string | null;
+  location?: string | null;
+  buyer_name?: string | null;
+  buyer_hp?: string | null;
+  created_by_name?: string | null;
+  items?: SaleItem[] | null;
+  discount?: number | null;
+  total?: number | null;
+  saleSubtotal?: number;
+  returTotal?: number;
+  retur_info?: ReturInfo;
+}
 
 function LogoStruk() {
   return (
@@ -16,13 +35,23 @@ function LogoStruk() {
   );
 }
 
-function Divider({ dashed = false }) {
+function Divider({ dashed = false }: { dashed?: boolean }) {
   return (
     <div style={{ borderTop: dashed ? "1px dashed #000" : "2px solid #000", margin: "8px 0" }} />
   );
 }
 
-function MetaRow({ label, value, bold = false, valueFontSize }) {
+function MetaRow({
+  label,
+  value,
+  bold = false,
+  valueFontSize,
+}: {
+  label: string;
+  value: ReactNode;
+  bold?: boolean;
+  valueFontSize?: number;
+}) {
   return (
     <div style={{ display: "flex", gap: 4, fontSize: 15, marginBottom: 4, lineHeight: 1.4 }}>
       <span style={{ width: 68, flexShrink: 0, color: "#555" }}>{label}</span>
@@ -32,15 +61,21 @@ function MetaRow({ label, value, bold = false, valueFontSize }) {
   );
 }
 
-export default function StrukContent({ sale }) {
+export default function StrukContent({ sale }: { sale: StrukSale }) {
   const isRetur = sale.type === "retur";
   const isTukarTambah = sale.type === "tukar_tambah";
-  const locLabel = LOCATION_LABELS[sale.location] ?? sale.location ?? "—";
+  const locLabel =
+    (LOCATION_LABELS as Record<string, string | undefined>)[sale.location as string] ??
+    sale.location ??
+    "—";
   const discount = sale.discount ?? 0;
-  const subtotal = (sale.items ?? []).reduce((s, item) => s + effectiveQty(item) * item.harga, 0);
+  const subtotal = (sale.items ?? []).reduce(
+    (s, item) => s + effectiveQty(item) * (item.harga as number),
+    0,
+  );
   const netTotal = sale.total ?? 0;
   const isRefundToBuyer = isTukarTambah && netTotal < 0;
-  const returInfo = !isRetur && sale.retur_info?.pcs > 0 ? sale.retur_info : null;
+  const returInfo = !isRetur && (sale.retur_info?.pcs ?? 0) > 0 ? sale.retur_info : null;
 
   const items = sale.items ?? [];
   const pcsBeli = isTukarTambah
@@ -146,7 +181,7 @@ export default function StrukContent({ sale }) {
                     color: item.isRetur ? "#EA580C" : undefined,
                   }}
                 >
-                  {item.isRetur ? "− " : ""}Rp {formatHarga(qty * item.harga)}
+                  {item.isRetur ? "− " : ""}Rp {formatHarga(qty * (item.harga as number))}
                 </span>
               </div>
             </div>

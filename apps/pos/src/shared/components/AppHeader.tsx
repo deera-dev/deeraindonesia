@@ -3,6 +3,7 @@ import ThemeToggle from "@deera/shared/components/ThemeToggle";
 import { displayName, signOut } from "@deera/shared/features/auth/hooks";
 import type { User } from "@supabase/supabase-js";
 import { useState } from "react";
+import type { PosLocation } from "../types";
 
 export default function AppHeader({
   user,
@@ -25,6 +26,8 @@ export default function AppHeader({
   onSync: () => void;
   onShowSyncError: () => void;
   isDark: boolean;
+  location?: PosLocation;
+  onLocationChange?: (location: PosLocation) => void;
   onToggleTheme: () => void;
 }) {
   // Saran admin (November 2026): "Tambahkan popup konfirmasi logout ketika

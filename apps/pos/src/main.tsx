@@ -6,7 +6,7 @@ import { BrowserRouter } from "react-router-dom";
 import "./styles/numeric-font.css";
 import "@deera/shared/styles/index.css";
 import "@deera/shared/styles/rounded.css";
-import App from "./App.jsx";
+import App from "./App";
 
 const queryClient = createAppQueryClient();
 
@@ -16,7 +16,7 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
 }
 
-createRoot(document.getElementById("root")).render(
+createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
