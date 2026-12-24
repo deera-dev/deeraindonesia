@@ -124,6 +124,6 @@ ada, setelah M7 selesai dites Denny.
 | 3 | Setelah sync master: `laporan` (2.2), `pelanggan`, `surat-jalan`, struk | ✅ `pelanggan`, `surat-jalan`, `returUtils`, `laporan`, struk selesai |
 | 4 | RPC transaksi atomik (2.1) | ✅ Di `master` (#206), sudah masuk `refactor` |
 | 5 | Inti offline ke TS tanpa ubah logika | ✅ `db`, `sync`, `useProducts`, `penjualan` (setelah #206 masuk refactor) |
-| 6 | `react-router-dom` → TanStack Router | 🔲 |
+| 6 | `react-router-dom` → TanStack Router | ✅ `src/router.tsx`, tanpa lazy load (POS harus jalan offline) |
 | 7 | Aurum | 🔲 |
 | 8 | Verifikasi di hari pasar beneran (Cideng/Tegalgubug) | 🔲 |
