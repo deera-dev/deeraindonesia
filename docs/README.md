@@ -64,6 +64,7 @@ Dokumen level produk — requirement, roadmap, dan rencana eksekusi PR.
 | [prd.md](product/prd.md) | Product Requirements Document — Sistem Manajemen Bisnis Fashion. |
 | [roadmap.md](product/roadmap.md) | Implementation Roadmap — hasil sequencing temuan `audit-report.md` jadi PR. |
 | [pr-plan.md](product/pr-plan.md) | Production-Ready Pull Request Plan — 82 PR terurut dari Phase 0–4. |
+| [ux-admin-plan.md](product/ux-admin-plan.md) | Rencana UX Admin — peta halaman sekarang, susunan menu 5 kelompok, pola komponen Aurum, urutan pengerjaan, keputusan Denny (disetujui 24 Des). |
 
 ## reports/
 
