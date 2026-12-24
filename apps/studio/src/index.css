@@ -1,70 +1,34 @@
 @import "tailwindcss";
 
-/* Deera Studio — dark glassmorphism, revisi Agustus 2026 v2.
-   MASALAH versi sebelumnya (laporan admin: "flat, kurang glass, kurang
-   mewah/futuristik, warna ga cocok"): --color-surface/-2 dipakai sebagai
-   abu HANGAT TERANG (L~58-65%) di atas page HAMPIR HITAM (L~9%) — hasilnya
-   kartu tampil sebagai blok abu-coklat pekat/opaque, BUKAN kaca gelap
-   tembus pandang. Efek sampingnya lebih parah: --color-text-faint
-   (#a79e8f) nyaris SAMA PERSIS terangnya dengan --color-surface-2
-   (#a39d93) — ikon & hint text jadi nyaris tidak terlihat di atasnya
-   (lihat ImageUploadField kotak kosong yang terlihat blank).
+@source "../../../packages/shared/components/aurum";
 
-   PERBAIKAN di revisi ini:
-   1. --color-surface/-2/-3 diturunkan jadi charcoal GELAP (L~14-22%),
-      dipakai dengan opacity+blur (lihat Card.tsx) supaya benar-benar
-      terasa "kaca gelap tembus pandang", bukan blok solid terang.
-   2. Kontras text-faint vs surface-2 diperbaiki total (sekarang jelas
-      lebih terang dari kartunya).
-   3. Background halaman diberi kedalaman NYATA — beberapa "glow" warna
-      besar & blur (amber + violet redup, terinspirasi lampu kota malam)
-      + grain halus — supaya backdrop-blur kartu benar-benar punya
-      sesuatu untuk di-blur (sebelumnya nyaris flat hitam, jadi blur-nya
-      tidak kelihatan efeknya sama sekali).
-   4. Emas (gold) dibikin sedikit lebih jenuh/vivid, ditambah aksen kedua
-      violet redup (dipakai TERBATAS di glow dekoratif background &
-      indikator "AI/proses", BUKAN menggantikan gold sebagai warna utama
-      brand) untuk kesan "premium tech" tanpa mengorbankan identitas
-      brand gold Deera. */
 :root {
-  --color-ink: #0a0a0d; /* page background — hitam nyaris pekat, undertone dingin netral (bukan coklat) */
-  --color-ink-2: #131318; /* dasar solid rail ikon/topbar/drawer sebelum opacity+blur */
+  --color-ink: rgb(var(--bg));
+  --color-ink-2: rgb(var(--surface));
+  --color-surface: rgb(var(--surface));
+  --color-surface-2: rgb(var(--surface-raised));
+  --color-surface-3: rgb(var(--border-strong));
+  --color-border: rgb(var(--border));
+  --color-border-strong: rgb(var(--border-strong));
+  --color-glass-edge: rgb(var(--border));
 
-  /* Charcoal gelap — dasar SOLID kartu kaca, dipakai via bg-surface/55
-     backdrop-blur di Card.tsx supaya efeknya benar2 "kaca gelap", bukan
-     blok terang. JANGAN dipakai 100% opaque di komponen manapun. */
-  --color-surface: #1a1b21;
-  --color-surface-2: #22232b; /* dasar elemen bersarang (input, dropzone, nested card) — 1 tingkat lebih terang dari surface */
-  --color-surface-3: #2c2d38; /* hover/active state elemen bersarang */
+  --color-gold: rgb(var(--accent));
+  --color-gold-soft: rgb(var(--accent-hover));
+  --color-gold-dark: rgb(var(--accent-hover));
+  --color-violet: rgb(var(--accent));
+  --color-champagne: rgb(var(--accent-hover));
 
-  --color-border: #2a2b34;
-  --color-border-strong: #40414e;
-  /* Highlight tepi kaca (dipakai border-t / box-shadow inset di Card.tsx
-     utk simulasi cahaya menangkap tepi atas panel kaca). */
-  --color-glass-edge: rgba(255, 255, 255, 0.09);
+  --color-text: rgb(var(--text));
+  --color-text-muted: rgb(var(--text-muted));
+  --color-text-faint: rgb(var(--text-muted));
 
-  --color-gold: #d9a24e; /* amber lebih jenuh dari revisi sebelumnya — aksen utama brand */
-  --color-gold-soft: #e8bb78;
-  --color-gold-dark: #f6d69c;
-
-  /* Aksen kedua, TERBATAS pakai (glow dekoratif background, indikator AI
-     processing) — kontras dingin vs gold yang hangat, kesan "premium
-     tech" tanpa menggantikan identitas brand. */
-  --color-violet: #8b7cf0;
-
-  --color-text: #f7f5f2;
-  --color-text-muted: #c3c0c9;
-  --color-text-faint: #918e9c; /* REVISI: jelas lebih terang dari surface-2 (#22232b) sekarang, bukan nyaris sama lagi */
-
-  --color-success: #4ade80;
-  --color-success-soft: #4ade8022;
-  --color-danger: #ff6b6b;
-  --color-danger-soft: #ff6b6b22;
+  --color-success: rgb(var(--success));
+  --color-success-soft: var(--success-soft);
+  --color-danger: rgb(var(--danger));
+  --color-danger-soft: var(--danger-soft);
 
   --color-background: var(--color-ink);
   --color-foreground: var(--color-text);
-
-  --color-champagne: #f6d69c;
 }
 
 @theme inline {
@@ -95,8 +59,27 @@
   --color-background: var(--color-background);
   --color-foreground: var(--color-foreground);
 
-  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-aurum-bg: rgb(var(--bg));
+  --color-aurum-surface: rgb(var(--surface));
+  --color-aurum-surface-raised: rgb(var(--surface-raised));
+  --color-aurum-border: rgb(var(--border));
+  --color-aurum-border-strong: rgb(var(--border-strong));
+  --color-aurum-text: rgb(var(--text));
+  --color-aurum-text-muted: rgb(var(--text-muted));
+  --color-aurum-accent: rgb(var(--accent));
+  --color-aurum-accent-hover: rgb(var(--accent-hover));
+  --color-aurum-accent-soft: var(--accent-soft);
+  --color-aurum-on-accent: rgb(var(--on-accent));
+  --color-aurum-success: rgb(var(--success));
+  --color-aurum-success-soft: var(--success-soft);
+  --color-aurum-danger: rgb(var(--danger));
+  --color-aurum-danger-soft: var(--danger-soft);
+  --color-aurum-warning: rgb(var(--warning));
+  --color-aurum-warning-soft: var(--warning-soft);
+
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 * {
@@ -107,29 +90,15 @@ html {
   color-scheme: dark;
 }
 
-/* Kedalaman background NYATA — beberapa glow besar+blur (amber & violet
-   redup, posisi meniru lampu kota/studio malam) + grain halus lewat SVG
-   feTurbulence inline (opacity sangat rendah, cuma nambah tekstur "film
-   grain" premium, bukan noise yang mengganggu). Fixed (bukan scroll)
-   supaya konsisten di semua halaman & tidak "geser" saat scroll panjang.
-   INI kunci supaya backdrop-blur di Card.tsx kelihatan efeknya — tanpa
-   ini, blur tidak ada apa-apa untuk di-blur. */
 body {
   background-color: var(--color-background);
-  background-image:
-    radial-gradient(ellipse 900px 600px at 12% -8%, rgba(217, 162, 78, 0.16), transparent 60%),
-    radial-gradient(ellipse 800px 700px at 100% 8%, rgba(139, 124, 240, 0.12), transparent 60%),
-    radial-gradient(ellipse 700px 500px at 85% 95%, rgba(217, 162, 78, 0.08), transparent 60%),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/></svg>");
-  background-attachment: fixed, fixed, fixed, fixed;
-  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
   color: var(--color-foreground);
   font-family: var(--font-sans);
   min-height: 100vh;
 }
 
 ::selection {
-  background: rgba(217, 162, 78, 0.35);
+  background: var(--accent-soft);
   color: var(--color-text);
 }
 
