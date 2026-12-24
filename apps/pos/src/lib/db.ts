@@ -1,5 +1,4 @@
-import type Dexie from "dexie";
-import type { Table } from "dexie";
+import Dexie, { type Table } from "dexie";
 import type { PosLocation, SaleItem, StokAdjustment } from "../shared/types";
 
 export interface LocalSale {
@@ -51,4 +50,29 @@ export type PosDb = Dexie & {
   pelanggan: Table<LocalPelanggan, string>;
 };
 
-export declare const db: PosDb;
+export const db = new Dexie("deera_pos") as PosDb;
+
+db.version(1).stores({
+  products: "kode, nama, created_at",
+  sales: "++id, status, created_at, date",
+});
+
+db.version(2).stores({
+  products: "kode, nama, created_at",
+  sales: "++id, status, created_at, date",
+  stok_warna: "[kode+size+warna], kode",
+});
+
+db.version(3).stores({
+  products: "kode, nama, created_at",
+  sales: "++id, status, created_at, date",
+  stok_warna: "[kode+size+warna], kode",
+  pelanggan: "id, nama, no_hp, updated_at",
+});
+
+db.version(4).stores({
+  products: "kode, nama, created_at",
+  sales: "++id, status, created_at, date, supabase_id",
+  stok_warna: "[kode+size+warna], kode",
+  pelanggan: "id, nama, no_hp, updated_at",
+});

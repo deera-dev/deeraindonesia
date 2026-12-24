@@ -171,8 +171,8 @@ export function usePayKeep() {
     setPayingId(keep.id);
     try {
       await createSale({
-        items: keep.items,
-        total: keep.total,
+        items: keep.items as SaleItem[],
+        total: keep.total as number,
         discount: keep.discount ?? 0,
         buyerName: keep.buyer_name,
         buyerHp: keep.buyer_hp,
@@ -227,8 +227,8 @@ export function useKeepFulfillment() {
     setProcessingId(keep.id);
     try {
       const adjs: StokAdjustment[] = await adjustStokOnly({
-        items: keep.items,
-        location: keep.location,
+        items: keep.items as SaleItem[],
+        location: keep.location as PosLocation,
         sign: -1,
       });
       await markTerkirim.mutateAsync({ id: keep.id, stokAdjustments: adjs });

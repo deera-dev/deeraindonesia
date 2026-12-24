@@ -81,7 +81,7 @@ export default function Laporan(_props: { location?: string }) {
   async function handleReturConfirm(items: SaleItem[], total: number) {
     setReturSaving(true);
     try {
-      await createRetur({ originalSale: returSale, items, total });
+      await createRetur({ originalSale: returSale as LocalSale, items, total });
       setReturSale(null);
       showMsg("Retur berhasil — stok dikembalikan.");
       reload();
@@ -94,7 +94,7 @@ export default function Laporan(_props: { location?: string }) {
   async function handleDeleteConfirm() {
     setDeleting(true);
     try {
-      await deleteSale(deleteSaleObj);
+      await deleteSale(deleteSaleObj as LocalSale);
       setDeleteSaleObj(null);
       showMsg("Transaksi dihapus.");
       reload();

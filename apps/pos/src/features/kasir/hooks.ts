@@ -2,6 +2,7 @@ import { displayName, useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { LOCATIONS } from "@deera/shared/lib/marketDay";
 import { useMemo, useRef, useState } from "react";
+import type { LocalSale } from "../../lib/db";
 import { useTransactionNotification } from "../../shared/hooks/useTransactionNotification";
 import {
   allocateAcrossLocations,
@@ -455,7 +456,7 @@ export function useCheckout({
     try {
       if (exchange) {
         await createRetur({
-          originalSale: exchange.originalSale,
+          originalSale: exchange.originalSale as LocalSale,
           items: exchange.items,
           total: exchange.total,
         });

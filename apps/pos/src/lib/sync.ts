@@ -1,7 +1,11 @@
 import { supabase } from "@deera/shared/lib/supabase";
-import { db } from "./db";
+import type { StokAdjustment } from "../shared/types";
+import { db, type LocalPelanggan, type LocalSale, type LocalStokWarna } from "./db";
 
-let _syncProductsPromise = null;
+type SalePayload = Partial<LocalSale>;
+type SupabaseErrorLike = { code?: string; message?: string } | null | undefined;
+
+let _syncProductsPromise: Promise<Record<string, unknown>[]> | null = null;
 
 export function syncProducts() {
   if (_syncProductsPromise) return _syncProductsPromise;
@@ -13,7 +17,7 @@ export function syncProducts() {
       .order("created_at", { ascending: false })
       .order("nama", { ascending: true });
     if (error) throw error;
-    const rows = data ?? [];
+    const rows = (data ?? []) as (Record<string, unknown> & { kode: string })[];
 
     await db.transaction("rw", db.products, async () => {
       await db.products.clear();
@@ -33,7 +37,7 @@ export function syncProducts() {
   return _syncProductsPromise;
 }
 
-let _syncStokPromise = null;
+let _syncStokPromise: Promise<LocalStokWarna[]> | null = null;
 
 export function syncStok() {
   if (_syncStokPromise) return _syncStokPromise;
@@ -41,7 +45,7 @@ export function syncStok() {
   _syncStokPromise = (async () => {
     const { data, error } = await supabase.from("stok_warna").select("*");
     if (error) throw error;
-    const rows = data ?? [];
+    const rows = (data ?? []) as LocalStokWarna[];
 
     await db.transaction("rw", db.stok_warna, async () => {
       await db.stok_warna.clear();
@@ -61,7 +65,7 @@ export function syncStok() {
   return _syncStokPromise;
 }
 
-export async function applyStokToSupabase(adjustments) {
+export async function applyStokToSupabase(adjustments: StokAdjustment[] | null | undefined) {
   if (!adjustments?.length) return;
   const { error } = await supabase.rpc("apply_stok_adjustments", {
     p_adjustments: adjustments,
@@ -69,42 +73,42 @@ export async function applyStokToSupabase(adjustments) {
   if (error) throw error;
 }
 
-async function applyStokBestEffort(adjustments) {
+async function applyStokBestEffort(adjustments: StokAdjustment[] | null | undefined) {
   try {
     await applyStokToSupabase(adjustments);
   } catch (err) {
-    console.warn("[sync] applyStok failed for", adjustments, err.message);
+    console.warn("[sync] applyStok failed for", adjustments, (err as Error).message);
   }
 }
 
 // Fallback ke jalur lama hanya selama migrasi 20261224 belum diterapkan.
-function isMissingRpc(error) {
+function isMissingRpc(error: SupabaseErrorLike) {
   return error?.code === "PGRST202" || error?.code === "42883";
 }
 
-export async function applyStokLocal(adjustments) {
+export async function applyStokLocal(adjustments: StokAdjustment[]) {
   for (const adj of adjustments) {
     try {
       const row = await db.stok_warna.get([adj.kode, adj.size, adj.warna]);
       if (row) {
-        const newVal = Math.max(0, (row[adj.location] ?? 0) + adj.delta);
+        const newVal = Math.max(0, ((row[adj.location] as number | undefined) ?? 0) + adj.delta);
         await db.stok_warna.update([adj.kode, adj.size, adj.warna], {
           [adj.location]: newVal,
         });
       }
     } catch (err) {
-      console.warn("[sync] applyStokLocal failed for", adj, err.message);
+      console.warn("[sync] applyStokLocal failed for", adj, (err as Error).message);
     }
   }
 }
 
-const _inFlightInserts = new Map();
+const _inFlightInserts = new Map<number | undefined, Promise<void>>();
 
-export function waitForPendingInsert(localSaleId) {
+export function waitForPendingInsert(localSaleId: number | undefined) {
   return _inFlightInserts.get(localSaleId) ?? Promise.resolve();
 }
 
-const SALE_COLUMNS = [
+const SALE_COLUMNS: (keyof LocalSale & string)[] = [
   "date",
   "created_at",
   "type",
@@ -124,8 +128,8 @@ const SALE_COLUMNS = [
 
 // Baris lokal punya kolom yang tidak ada di tabel sales (status, error_msg,
 // supabase_id, dst). Mengirimnya bikin PostgREST menolak (PGRST204).
-export function toSalePayload(sale) {
-  const payload = {};
+export function toSalePayload(sale: SalePayload): SalePayload {
+  const payload: SalePayload = {};
   for (const col of SALE_COLUMNS) {
     if (sale[col] !== undefined) payload[col] = sale[col];
   }
@@ -135,7 +139,9 @@ export function toSalePayload(sale) {
 // Index unik client_ref bersifat parsial (WHERE client_ref IS NOT NULL), jadi
 // upsert onConflict ditolak Postgres (42P10). Pakai insert biasa: duplikat
 // client_ref ditolak dgn 23505, lalu ambil id baris yang sudah ada.
-export async function insertSaleIdempotent(sale) {
+export async function insertSaleIdempotent(
+  sale: SalePayload,
+): Promise<{ id: string | null; isNew: boolean }> {
   const payload = toSalePayload(sale);
   const { data, error } = await supabase.from("sales").insert(payload).select("id").single();
   if (!error) return { id: data?.id ?? null, isNew: true };
@@ -151,7 +157,10 @@ export async function insertSaleIdempotent(sale) {
   return { id: existing.id, isNew: false };
 }
 
-export async function saveSaleWithStok(sale, { applyStok = true } = {}) {
+export async function saveSaleWithStok(
+  sale: SalePayload,
+  { applyStok = true }: { applyStok?: boolean } = {},
+): Promise<{ id: string | null; isNew: boolean }> {
   const payload = toSalePayload(sale);
   const { data, error } = await supabase.rpc("create_sale_with_stok", {
     p_sale: payload,
@@ -165,7 +174,11 @@ export async function saveSaleWithStok(sale, { applyStok = true } = {}) {
   return result;
 }
 
-export async function updateSaleWithStok(supabaseId, patch, stockDiff) {
+export async function updateSaleWithStok(
+  supabaseId: string,
+  patch: SalePayload,
+  stockDiff?: StokAdjustment[] | null,
+) {
   const { error } = await supabase.rpc("update_sale_with_stok", {
     p_id: supabaseId,
     p_patch: patch,
@@ -184,7 +197,7 @@ export async function updateSaleWithStok(supabaseId, patch, stockDiff) {
       "Server tidak mengubah baris ini (0 baris terpengaruh) — kemungkinan policy UPDATE pada tabel sales menolak.",
     );
   }
-  if (stockDiff?.length > 0) await applyStokBestEffort(stockDiff);
+  if ((stockDiff?.length ?? 0) > 0) await applyStokBestEffort(stockDiff);
 }
 
 // "error" hanya diretry kalau punya client_ref (aman dari dobel). Baris lama
@@ -203,14 +216,17 @@ export async function flushPendingSales() {
           applyStok: !sale.skip_stok_remote,
         });
 
-        await db.sales.update(sale.id, {
+        await db.sales.update(sale.id as number, {
           status: "synced",
           supabase_id: supabaseId,
           error_msg: null,
         });
         synced++;
       } catch (err) {
-        await db.sales.update(sale.id, { status: "error", error_msg: err.message });
+        await db.sales.update(sale.id as number, {
+          status: "error",
+          error_msg: (err as Error).message,
+        });
         errors++;
       }
     })();
@@ -229,12 +245,12 @@ const LS_DELETED = "deera_deleted_sale_ids";
 function _loadDeletedIds() {
   try {
     const raw = localStorage.getItem(LS_DELETED);
-    return new Set(raw ? JSON.parse(raw) : []);
+    return new Set<string>(raw ? JSON.parse(raw) : []);
   } catch {
-    return new Set();
+    return new Set<string>();
   }
 }
-function _saveDeletedIds(set) {
+function _saveDeletedIds(set: Set<string>) {
   try {
     localStorage.setItem(LS_DELETED, JSON.stringify([...set]));
   } catch {}
@@ -242,13 +258,17 @@ function _saveDeletedIds(set) {
 
 const _deletedIds = _loadDeletedIds();
 
-export function markSaleDeleted(supabaseId) {
+export function markSaleDeleted(supabaseId: string | number | null | undefined) {
   if (!supabaseId) return;
   _deletedIds.add(String(supabaseId));
   _saveDeletedIds(_deletedIds);
 }
 
-export async function syncSalesForRange(from, to, currentUserEmail) {
+export async function syncSalesForRange(
+  from: string,
+  to: string,
+  _currentUserEmail?: string | null,
+) {
   if (!navigator.onLine) return;
   try {
     let query = supabase.from("sales").select("*");
@@ -270,7 +290,7 @@ export async function syncSalesForRange(from, to, currentUserEmail) {
     }
     for (const local of localForRange) {
       if (local.supabase_id && !remoteIds.has(String(local.supabase_id))) {
-        await db.sales.delete(local.id);
+        await db.sales.delete(local.id as number);
         markSaleDeleted(local.supabase_id);
       }
     }
@@ -291,11 +311,11 @@ export async function syncSalesForRange(from, to, currentUserEmail) {
       });
     }
   } catch (err) {
-    console.warn("[sync] syncSalesForRange failed:", err.message);
+    console.warn("[sync] syncSalesForRange failed:", (err as Error).message);
   }
 }
 
-export async function deleteSaleFromSupabase(sale) {
+export async function deleteSaleFromSupabase(sale: LocalSale) {
   if (!navigator.onLine) {
     throw new Error(
       "Tidak ada koneksi internet. Pastikan online untuk menghapus transaksi yang sudah tersync.",
@@ -330,10 +350,10 @@ export async function syncPelanggan() {
       .order("nama", { ascending: true });
     if (error) throw error;
     await db.pelanggan.clear();
-    await db.pelanggan.bulkPut(data ?? []);
+    await db.pelanggan.bulkPut((data ?? []) as LocalPelanggan[]);
     return data ?? [];
   } catch (err) {
-    console.warn("[sync] syncPelanggan failed:", err.message);
+    console.warn("[sync] syncPelanggan failed:", (err as Error).message);
     return [];
   }
 }

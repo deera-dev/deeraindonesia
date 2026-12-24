@@ -46,7 +46,7 @@ export default function PelangganRiwayatModal({
   async function handleReturConfirm(items: SaleItem[], total: number) {
     setReturSaving(true);
     try {
-      await createRetur({ originalSale: returSale, items, total });
+      await createRetur({ originalSale: returSale as LocalSale, items, total });
       setReturSale(null);
       toast.success("Retur berhasil — stok dikembalikan.");
       reload();

@@ -2,7 +2,7 @@ import { displayName, useAuth } from "@deera/shared/features/auth/hooks";
 import { getMarketLocation } from "@deera/shared/lib/marketDay";
 import { supabase } from "@deera/shared/lib/supabase";
 import { useCallback, useEffect, useState } from "react";
-import { db } from "../../lib/db";
+import { db, type LocalSale } from "../../lib/db";
 import {
   applyStokLocal,
   applyStokToSupabase,
@@ -14,6 +14,33 @@ import {
   waitForPendingInsert,
 } from "../../lib/sync";
 import { returRefOf } from "../../shared/lib/returUtils";
+import type {
+  PosLocation,
+  SaleItem,
+  StokAdjustment,
+  StokBreakdown,
+  WarnaQty,
+} from "../../shared/types";
+
+export interface CreateSaleInput {
+  items: SaleItem[];
+  total: number;
+  discount?: number;
+  buyerName?: string | null;
+  buyerHp?: string | null;
+  pelangganId?: string | null;
+  location?: PosLocation | null;
+  skipStockAdjustment?: boolean;
+  stokAdjustments?: StokAdjustment[] | null;
+}
+
+export interface CreateReturInput {
+  originalSale: LocalSale;
+  items: SaleItem[];
+  total: number;
+}
+
+export type UpdateSaleInput = LocalSale & { _editNote?: string };
 
 function newClientRef() {
   return (
@@ -21,7 +48,7 @@ function newClientRef() {
   );
 }
 
-function localDateStr(d = new Date()) {
+function localDateStr(d: Date = new Date()) {
   return (
     d.getFullYear() +
     "-" +
@@ -31,9 +58,15 @@ function localDateStr(d = new Date()) {
   );
 }
 
-function buildAdjustments(items, fallbackLocation, sign) {
-  const adjs = [];
-  function pushBreakdown(kode, size, warna, qty, breakdown) {
+function buildAdjustments(items: SaleItem[], fallbackLocation: PosLocation, sign: number) {
+  const adjs: StokAdjustment[] = [];
+  function pushBreakdown(
+    kode: string,
+    size: string,
+    warna: string,
+    qty: number,
+    breakdown: StokBreakdown[] | undefined,
+  ) {
     const bd =
       Array.isArray(breakdown) && breakdown.length > 0
         ? breakdown
@@ -47,37 +80,42 @@ function buildAdjustments(items, fallbackLocation, sign) {
   for (const item of items) {
     if (Array.isArray(item.warna) && item.warna.length > 0) {
       for (const w of item.warna) {
-        if ((w.qty ?? 0) > 0) pushBreakdown(item.kode, item.size, w.nama, w.qty, w.breakdown);
+        if ((w.qty ?? 0) > 0)
+          pushBreakdown(item.kode, item.size as string, w.nama, w.qty, w.breakdown);
       }
     } else if ((item.qty ?? 0) > 0) {
-      pushBreakdown(item.kode, item.size, "_", item.qty, item.breakdown);
+      pushBreakdown(item.kode, item.size as string, "_", item.qty as number, item.breakdown);
     }
   }
   return adjs;
 }
 
-export async function splitPendingAdjustments(adjs, reversed = []) {
-  const cache = new Map();
-  const keyOf = (kode, size, warna, loc) => `${kode}|${size}|${warna}|${loc}`;
-  async function get(kode, size, warna, loc) {
+export async function splitPendingAdjustments(
+  adjs: StokAdjustment[],
+  reversed: StokAdjustment[] = [],
+): Promise<StokAdjustment[]> {
+  const cache = new Map<string, number>();
+  const keyOf = (kode: string, size: string, warna: string, loc: string) =>
+    `${kode}|${size}|${warna}|${loc}`;
+  async function get(kode: string, size: string, warna: string, loc: string): Promise<number> {
     const k = keyOf(kode, size, warna, loc);
     if (!cache.has(k)) {
       let v = 0;
       try {
         const row = await db.stok_warna.get([kode, size, warna]);
-        v = row?.[loc] ?? 0;
+        v = (row?.[loc] as number | undefined) ?? 0;
       } catch {
         v = 0;
       }
       cache.set(k, v);
     }
-    return cache.get(k);
+    return cache.get(k) as number;
   }
   for (const r of reversed) {
     const cur = await get(r.kode, r.size, r.warna, r.location);
     cache.set(keyOf(r.kode, r.size, r.warna, r.location), Math.max(0, cur + r.delta));
   }
-  const out = [];
+  const out: StokAdjustment[] = [];
   for (const adj of adjs) {
     if (adj.delta >= 0 || adj.warna === "_") {
       out.push(adj);
@@ -107,11 +145,15 @@ export async function splitPendingAdjustments(adjs, reversed = []) {
   return out;
 }
 
-function buildReturnAdjustments(originalSale, returnItems, fallbackLocation) {
+function buildReturnAdjustments(
+  originalSale: LocalSale,
+  returnItems: SaleItem[],
+  fallbackLocation: PosLocation,
+) {
   const origAdjs = originalSale.stok_adjustments ?? [];
-  const adjs = [];
+  const adjs: StokAdjustment[] = [];
 
-  function distribute(kode, size, warna, qtyToReturn) {
+  function distribute(kode: string, size: string, warna: string, qtyToReturn: number) {
     const matches = origAdjs.filter(
       (a) => a.kode === kode && a.size === size && a.warna === warna && a.delta < 0,
     );
@@ -151,10 +193,10 @@ function buildReturnAdjustments(originalSale, returnItems, fallbackLocation) {
   for (const item of returnItems) {
     if (Array.isArray(item.warna) && item.warna.length > 0) {
       for (const w of item.warna) {
-        if ((w.qty ?? 0) > 0) distribute(item.kode, item.size, w.nama, w.qty);
+        if ((w.qty ?? 0) > 0) distribute(item.kode, item.size as string, w.nama, w.qty);
       }
     } else if ((item.qty ?? 0) > 0) {
-      distribute(item.kode, item.size, "_", item.qty);
+      distribute(item.kode, item.size as string, "_", item.qty as number);
     }
   }
   return adjs;
@@ -163,8 +205,8 @@ function buildReturnAdjustments(originalSale, returnItems, fallbackLocation) {
 const RETUR_COLUMNS =
   "id, date, created_at, type, location, items, discount, total, buyer_name, buyer_hp, pelanggan_id, client_ref";
 
-async function loadRetursSince(from) {
-  let local = [];
+async function loadRetursSince(from: string): Promise<LocalSale[]> {
+  let local: LocalSale[] = [];
   try {
     local = await db.sales
       .where("date")
@@ -182,22 +224,22 @@ async function loadRetursSince(from) {
       .eq("type", "retur")
       .gte("date", from);
     if (error) throw error;
-    return [...local, ...(data ?? [])];
+    return [...local, ...((data ?? []) as LocalSale[])];
   } catch {
     return local;
   }
 }
 
-export function useSalesReport(dateFilter) {
-  const [sales, setSales] = useState([]);
-  const [returs, setReturs] = useState([]);
+export function useSalesReport(dateFilter: string) {
+  const [sales, setSales] = useState<LocalSale[]>([]);
+  const [returs, setReturs] = useState<LocalSale[]>([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
 
   function resolveDates() {
     const now = new Date();
     const todayStr = localDateStr(now);
-    let from, to;
+    let from: string, to: string;
     if (dateFilter === "today") {
       from = to = todayStr;
     } else if (dateFilter === "week") {
@@ -213,7 +255,7 @@ export function useSalesReport(dateFilter) {
       from = `${now.getFullYear()}-01-01`;
       to = todayStr;
     } else if (dateFilter.includes(":")) {
-      [from, to] = dateFilter.split(":");
+      [from, to] = dateFilter.split(":") as [string, string];
     } else {
       from = to = dateFilter;
     }
@@ -222,7 +264,7 @@ export function useSalesReport(dateFilter) {
 
   const reload = useCallback(async () => {
     const { from, to } = resolveDates();
-    let all;
+    let all: LocalSale[];
     if (from === to) {
       all = await db.sales.where("date").equals(from).reverse().sortBy("created_at");
     } else {
@@ -242,7 +284,7 @@ export function useSalesReport(dateFilter) {
     if (navigator.onLine) {
       await syncSalesForRange(from, to, user?.email ?? null);
     }
-    let all;
+    let all: LocalSale[];
     if (from === to) {
       all = await db.sales.where("date").equals(from).reverse().sortBy("created_at");
     } else {
@@ -277,14 +319,14 @@ export function useCreateSale() {
     location,
     skipStockAdjustment = false,
     stokAdjustments,
-  }) {
+  }: CreateSaleInput): Promise<number> {
     const now = new Date();
     const loc = location ?? getMarketLocation(now);
     const adjs = skipStockAdjustment
       ? (stokAdjustments ?? [])
       : await splitPendingAdjustments(buildAdjustments(items, loc, -1));
 
-    const sale = {
+    const sale: LocalSale = {
       date: localDateStr(now),
       created_at: now.toISOString(),
       type: "sale",
@@ -336,7 +378,15 @@ export function useCreateSale() {
 const OFFLINE_STOK_MSG = "Tidak ada koneksi internet. Sambungkan internet lalu coba lagi.";
 
 export function useAdjustStokOnly() {
-  return async function adjustStokOnly({ items, location, sign = -1 }) {
+  return async function adjustStokOnly({
+    items,
+    location,
+    sign = -1,
+  }: {
+    items: SaleItem[];
+    location: PosLocation;
+    sign?: number;
+  }) {
     const adjs = await splitPendingAdjustments(buildAdjustments(items, location, sign));
     if (adjs.length === 0) return adjs;
     if (!navigator.onLine) throw new Error(OFFLINE_STOK_MSG);
@@ -347,7 +397,9 @@ export function useAdjustStokOnly() {
 }
 
 export function useReverseStokAdjustments() {
-  return async function reverseStokAdjustments(stokAdjustments) {
+  return async function reverseStokAdjustments(
+    stokAdjustments: StokAdjustment[] | null | undefined,
+  ) {
     const reversed = (stokAdjustments ?? []).map((a) => ({ ...a, delta: -a.delta }));
     if (reversed.length === 0) return reversed;
     if (!navigator.onLine) throw new Error(OFFLINE_STOK_MSG);
@@ -360,13 +412,17 @@ export function useReverseStokAdjustments() {
 export function useCreateRetur() {
   const { user } = useAuth();
 
-  return async function createRetur({ originalSale, items, total }) {
+  return async function createRetur({
+    originalSale,
+    items,
+    total,
+  }: CreateReturInput): Promise<number> {
     const now = new Date();
     const location = originalSale.location ?? getMarketLocation(now);
     const adjs = buildReturnAdjustments(originalSale, items, location);
 
     const returDari = returRefOf(originalSale);
-    const retur = {
+    const retur: LocalSale = {
       date: localDateStr(now),
       created_at: now.toISOString(),
       type: "retur",
@@ -402,18 +458,18 @@ export function useCreateRetur() {
 export function useUpdateSale() {
   const { user } = useAuth();
 
-  return async function updateSale(updatedSale) {
+  return async function updateSale(updatedSale: UpdateSaleInput) {
     await waitForPendingInsert(updatedSale.id);
 
-    const freshSale = (await db.sales.get(updatedSale.id)) ?? updatedSale;
+    const freshSale = (await db.sales.get(updatedSale.id as number)) ?? updatedSale;
 
     const items = updatedSale.items ?? [];
     const subtotal = items.reduce((s, item) => {
       const qty = Array.isArray(item.warna)
-        ? item.warna.reduce((ss, w) => ss + (w.qty ?? 0), 0)
+        ? (item.warna as WarnaQty[]).reduce((ss, w) => ss + (w.qty ?? 0), 0)
         : (item.qty ?? 0);
 
-      return s + qty * item.harga;
+      return s + qty * (item.harga as number);
     }, 0);
 
     const discount = updatedSale.discount ?? 0;
@@ -468,15 +524,15 @@ export function useUpdateSale() {
 
     if (stockDiff.length > 0) await applyStokLocal(stockDiff);
 
-    await db.sales.update(freshSale.id, patch);
+    await db.sales.update(freshSale.id as number, patch);
   };
 }
 
 export function useDeleteSale() {
-  return async function deleteSale(sale) {
+  return async function deleteSale(sale: LocalSale) {
     await waitForPendingInsert(sale.id);
 
-    const freshSale = (await db.sales.get(sale.id)) ?? sale;
+    const freshSale = (await db.sales.get(sale.id as number)) ?? sale;
 
     const reversed = (freshSale.stok_adjustments ?? []).map((a) => ({ ...a, delta: -a.delta }));
 
@@ -487,7 +543,7 @@ export function useDeleteSale() {
       await deleteSaleFromSupabase(freshSale);
     }
 
-    await db.sales.delete(freshSale.id);
+    await db.sales.delete(freshSale.id as number);
 
     markSaleDeleted(freshSale.supabase_id);
 

@@ -2,9 +2,12 @@ import { supabase } from "@deera/shared/lib/supabase";
 import { useEffect, useRef, useState } from "react";
 import { db } from "../lib/db";
 import { syncProducts, syncStok } from "../lib/sync";
+import type { PosProduct, StokByWarna } from "../shared/types";
 
-async function loadEnriched() {
-  const products = (await db.products.toArray()).filter((p) => !p.discontinued);
+export type EnrichedProduct = PosProduct & { _stokRowCount: number };
+
+async function loadEnriched(): Promise<EnrichedProduct[]> {
+  const products = ((await db.products.toArray()) as PosProduct[]).filter((p) => !p.discontinued);
   let stokRows = await db.stok_warna.toArray();
 
   if (products.length > 0 && stokRows.length === 0) {
@@ -12,37 +15,39 @@ async function loadEnriched() {
     stokRows = await db.stok_warna.toArray();
   }
 
-  const stokMap = {};
+  const stokMap: Record<string, StokByWarna> = {};
   for (const row of stokRows) {
     if (!stokMap[row.kode]) stokMap[row.kode] = {};
-    if (!stokMap[row.kode][row.size]) stokMap[row.kode][row.size] = {};
-    stokMap[row.kode][row.size][row.warna] = {
+    if (!stokMap[row.kode]![row.size]) stokMap[row.kode]![row.size] = {};
+    stokMap[row.kode]![row.size]![row.warna] = {
       gudang: row.gudang ?? 0,
       cideng: row.cideng ?? 0,
       tegalgubug: row.tegalgubug ?? 0,
     };
   }
 
-  const enriched = products.map((p) => ({
+  const enriched: EnrichedProduct[] = products.map((p) => ({
     ...p,
     stokByWarna: stokMap[p.kode] ?? {},
     _stokRowCount: stokRows.filter((r) => r.kode === p.kode).length,
   }));
 
   return enriched.sort((a, b) => {
-    const d = (b.created_at ?? "").localeCompare(a.created_at ?? "");
+    const d = ((b.created_at as string | undefined) ?? "").localeCompare(
+      (a.created_at as string | undefined) ?? "",
+    );
     if (d !== 0) return d;
     return (a.nama ?? "").localeCompare(b.nama ?? "", "id", { sensitivity: "base" });
   });
 }
 
 export function useProducts() {
-  const [products, setProducts] = useState([]);
+  const [products, setProducts] = useState<EnrichedProduct[]>([]);
   const [loading, setLoading] = useState(true);
-  const [syncError, setSyncError] = useState(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [fromCache, setFromCache] = useState(false);
 
-  const realtimeTimer = useRef(null);
+  const realtimeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   async function refreshStok() {
     if (!navigator.onLine) return;
@@ -75,7 +80,7 @@ export function useProducts() {
             setSyncError(null);
           }
         } catch (err) {
-          if (!cancelled) setSyncError(err?.message ?? "Gagal sync produk/stok");
+          if (!cancelled) setSyncError((err as Error | null)?.message ?? "Gagal sync produk/stok");
         }
       }
 
