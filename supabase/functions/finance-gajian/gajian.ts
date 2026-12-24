@@ -224,3 +224,120 @@ export function dbError(error: { code?: string; message?: string }): Error {
     `Coba lagi. Kalau masih gagal, kirim pesan ini ke admin: ${error.message ?? "galat database"}`,
   );
 }
+
+export type ListTeam = "potong" | "jahit" | "qc" | "kreatif" | "cmt";
+export type RincianTeam = "potong" | "jahit" | "qc" | "kreatif" | "finishing";
+
+const KARYAWAN_RINCIAN = "karyawan(nama, no_rekening, nama_bank, tim), total_upah";
+
+const LIST_SELECT: Record<ListTeam, { table: string; select: string }> = {
+  potong: { table: "gaji_potong", select: "*, karyawan(nama)" },
+  jahit: { table: "gaji_jahit", select: "*, karyawan(nama)" },
+  qc: { table: "gaji_qc", select: "*, karyawan(nama)" },
+  kreatif: { table: "gaji_kreatif", select: "*, karyawan(nama)" },
+  cmt: { table: "gaji_cmt", select: "*" },
+};
+
+const RINCIAN_SELECT: Record<RincianTeam, { table: string; select: string }> = {
+  potong: {
+    table: "gaji_potong",
+    select: `${KARYAWAN_RINCIAN}, jumlah_pola, jumlah_sampel, qty_potongan, tarif_potongan`,
+  },
+  jahit: { table: "gaji_jahit", select: `${KARYAWAN_RINCIAN}, kartu_items, permak_items` },
+  qc: { table: "gaji_qc", select: `${KARYAWAN_RINCIAN}, jumlah_pcs` },
+  kreatif: {
+    table: "gaji_kreatif",
+    select: `${KARYAWAN_RINCIAN}, jumlah_video, jumlah_foto, jumlah_logo`,
+  },
+  finishing: { table: "gaji_finishing", select: `${KARYAWAN_RINCIAN}, items` },
+};
+
+export function listQueryFor(raw: unknown): { table: string; select: string; gajianId: string } {
+  const input = (raw ?? {}) as { team?: unknown; gajianId?: unknown };
+  const team = input.team;
+  if (typeof team !== "string" || !(team in LIST_SELECT))
+    throw new Error("Jenis tim tidak dikenal.");
+  return {
+    ...LIST_SELECT[team as ListTeam],
+    gajianId: parseId(input.gajianId, "Periode gajian tidak ditemukan."),
+  };
+}
+
+export function rincianQueryFor(raw: unknown): { table: string; select: string; gajianId: string } {
+  const input = (raw ?? {}) as { team?: unknown; gajianId?: unknown };
+  const team = input.team;
+  if (typeof team !== "string" || !(team in RINCIAN_SELECT)) {
+    throw new Error("Jenis tim tidak dikenal.");
+  }
+  return {
+    ...RINCIAN_SELECT[team as RincianTeam],
+    gajianId: parseId(input.gajianId, "Periode gajian tidak ditemukan."),
+  };
+}
+
+export function parseGajianId(raw: unknown): string {
+  return parseId(
+    (raw as { gajianId?: unknown } | null)?.gajianId,
+    "Periode gajian tidak ditemukan.",
+  );
+}
+
+export function parseOptionalKode(raw: unknown): string | null {
+  const kode = (raw as { kode?: unknown } | null)?.kode;
+  if (kode == null || kode === "") return null;
+  if (typeof kode !== "string") throw new Error("Kode produk tidak valid.");
+  return kode;
+}
+
+export function parseKodes(raw: unknown): string[] {
+  const kodes = (raw as { kodes?: unknown } | null)?.kodes;
+  if (kodes == null) return [];
+  if (!Array.isArray(kodes) || kodes.some((k) => typeof k !== "string" || !k.trim())) {
+    throw new Error("Daftar kode produk tidak valid.");
+  }
+  return [...new Set(kodes as string[])];
+}
+
+export interface IntakeCheck {
+  cardId: string | null;
+  cmtKirimId: string | null;
+  kode: string;
+  size: string;
+  warna: string;
+}
+
+export function parseIntakeChecks(raw: unknown): {
+  gajianFinishingId: string | null;
+  rows: IntakeCheck[];
+} {
+  const input = (raw ?? {}) as { gajianFinishingId?: unknown; rows?: unknown };
+  const gajianFinishingId =
+    input.gajianFinishingId == null || input.gajianFinishingId === ""
+      ? null
+      : parseId(input.gajianFinishingId);
+  if (input.rows != null && !Array.isArray(input.rows)) {
+    throw new Error("Daftar stok masuk tidak valid.");
+  }
+  const rows = ((input.rows ?? []) as Record<string, unknown>[]).map((r) => {
+    const text = (v: unknown) => (typeof v === "string" ? v : "");
+    return {
+      cardId: r?.cardId ? parseId(r.cardId, "Kartu jahit tidak ditemukan.") : null,
+      cmtKirimId: r?.cmtKirimId ? parseId(r.cmtKirimId, "Kiriman CMT tidak ditemukan.") : null,
+      kode: text(r?.kode),
+      size: text(r?.size),
+      warna: text(r?.warna),
+    };
+  });
+  return { gajianFinishingId, rows };
+}
+
+export function sumUpah(rows: { total_upah?: number | null }[] | null | undefined): number {
+  return (rows ?? []).reduce((s, r) => s + (Number(r.total_upah) || 0), 0);
+}
+
+export function uniqueKaryawanIds(
+  lists: ({ karyawan_id?: string | null }[] | null | undefined)[],
+): string[] {
+  const ids = lists.flatMap((rows) => (rows ?? []).map((r) => r.karyawan_id));
+  return [...new Set(ids.filter((id): id is string => Boolean(id)))];
+}
