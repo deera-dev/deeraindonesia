@@ -136,9 +136,8 @@ export default function GajianListPage() {
                 })()}
                 <div className="flex justify-end mt-1.5">
                   <Button
-                    variant="ghost"
+                    variant="danger"
                     size="sm"
-                    className="text-aurum-danger"
                     onClick={(e) => handleDelete(g, e)}
                     loading={deleting === g.id}
                   >

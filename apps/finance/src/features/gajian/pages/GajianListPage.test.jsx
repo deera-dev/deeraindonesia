@@ -132,6 +132,7 @@ describe("GajianListPage", () => {
   it("calls deleteGajianPeriode on Hapus with confirm", async () => {
     renderPage();
     fireEvent.click(screen.getAllByText("Hapus")[0]);
+    expect(screen.getAllByText("Hapus")[0].closest("button")).toHaveClass("aurum-btn--danger");
     await waitFor(() => expect(mockDeleteGajianPeriode).toHaveBeenCalledWith("g1"));
     expect(mockToast.success).toHaveBeenCalled();
   });
