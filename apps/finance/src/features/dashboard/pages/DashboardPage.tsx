@@ -24,7 +24,7 @@ export default function DashboardPage() {
   const mingguIni = `${fmtTanggalPendek(senin)} – ${fmtTanggalPendek(sabtu)}`;
 
   return (
-    <FinanceLayout title="Dashboard" subtitle={`Minggu ${fmtTanggalPendek(sabtu)}`}>
+    <FinanceLayout title="Beranda" subtitle={`Minggu ${fmtTanggalPendek(sabtu)}`}>
       {loading ? (
         <p className="text-sm text-aurum-text-muted text-center py-12">Memuat...</p>
       ) : (

@@ -1,5 +1,6 @@
 import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { useConfirm } from "../../../shared/confirm/hooks";
@@ -10,6 +11,7 @@ import { useFinanceConfig, useSaveFinanceConfig } from "../hooks";
 import { DEFAULT_FINANCE_CONFIG, FINANCE_CONFIG_META, type FinanceConfigKey } from "../utils";
 
 export default function PengaturanPage() {
+  const navigate = useNavigate();
   const { config, loading, failed } = useFinanceConfig();
   const saveConfig = useSaveFinanceConfig();
   const [values, setValues] = useState<Record<FinanceConfigKey, number | string>>({
@@ -79,7 +81,7 @@ export default function PengaturanPage() {
   const hasDirty = Object.values(dirty).some(Boolean);
 
   return (
-    <FinanceLayout title="Pengaturan" subtitle="Tarif Upah">
+    <FinanceLayout title="Pengaturan Tarif" onBack={() => navigate({ to: "/" })}>
       {loading ? (
         <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
       ) : failed ? (
