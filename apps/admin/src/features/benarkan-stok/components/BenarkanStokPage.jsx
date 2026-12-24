@@ -64,8 +64,8 @@ export default function BenarkanStokPage() {
 
       <div className="px-4 py-4 md:px-8 xl:px-10 space-y-4 max-w-3xl">
         <p className="text-sm text-skin-text2 leading-relaxed">
-          Produksi, Terjual, dan Dikirim adalah angka pasti. Jadi stok seharusnya = Produksi − (Terjual +
-          Dikirim). Daftar ini berisi semua produk yang stok tercatatnya lebih besar dari itu. Cara mengurangi
+          Produksi, Terjual, dan Dikirim adalah angka pasti. Jadi stok seharusnya = Produksi − (Terjual −
+          Retur + Dikirim). Daftar ini berisi semua produk yang stok tercatatnya lebih besar dari itu. Cara mengurangi
           sama seperti tombol Benarkan Stok di detail produk.
         </p>
 

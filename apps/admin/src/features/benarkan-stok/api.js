@@ -5,8 +5,9 @@ import {
   fetchStokWarnaRows,
   applyKoreksiStok,
   fetchPolaBukuPotongan,
+  fetchReturRows,
 } from "../produk/api";
-import { planKoreksiStok } from "../produk/utils";
+import { planKoreksiStok, sumReturBySize } from "../produk/utils";
 import { buildProducedMap, kodeDenganProduksi, mapLimit, sumStokRow } from "./utils";
 
 const PAGE = 1000;
@@ -28,11 +29,12 @@ async function fetchSemua(table, columns, orderBy) {
 }
 
 export async function fetchBenarkanStokData() {
-  const [products, stokRows, batches, pola] = await Promise.all([
+  const [products, stokRows, batches, pola, returRows] = await Promise.all([
     fetchSemua("products", "kode, nama, image, variants", "kode"),
     fetchSemua("stok_warna", "kode, size, warna, gudang, cideng, tegalgubug, ngorder, updated_at", "id"),
     fetchSemua("produksi_batch", "kode_produk, sizes", "id"),
     fetchPolaBukuPotongan(),
+    fetchReturRows(),
   ]);
   const producedByKode = buildProducedMap(batches);
   const salesByKode = {};
@@ -42,7 +44,15 @@ export async function fetchBenarkanStokData() {
     salesByKode[kode] = sales ?? {};
     dikirimByKode[kode] = dikirim ?? {};
   });
-  return { products, stokRows, producedByKode, salesByKode, dikirimByKode, pola };
+  return {
+    products,
+    stokRows,
+    producedByKode,
+    salesByKode,
+    dikirimByKode,
+    returByKode: sumReturBySize(returRows),
+    pola,
+  };
 }
 
 export async function applyBenarkanStokMassal(items, onProgress, { hanyaGudang = false } = {}) {

@@ -408,6 +408,22 @@ export const KOREKSI_LOC_LABEL = {
   ngorder: "Ngorder",
 };
 
+export function sumReturBySize(returRows) {
+  const out = {};
+  for (const row of returRows ?? []) {
+    for (const it of row.items ?? []) {
+      if (!it?.kode || !it.size) continue;
+      const qty = Array.isArray(it.warna)
+        ? it.warna.reduce((s, w) => s + (Number(w?.qty) || 0), 0)
+        : Number(it.qty) || 0;
+      if (qty <= 0) continue;
+      out[it.kode] ??= {};
+      out[it.kode][it.size] = (out[it.kode][it.size] ?? 0) + qty;
+    }
+  }
+  return out;
+}
+
 const KOREKSI_GRUP_LOKASI = [["gudang"], ["cideng", "tegalgubug", "ngorder"]];
 
 function totalStokBaris(r) {

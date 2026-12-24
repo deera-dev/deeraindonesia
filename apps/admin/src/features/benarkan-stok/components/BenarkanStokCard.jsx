@@ -75,7 +75,7 @@ export default function BenarkanStokCard({ item, mode = "benarkan", dipilih = fa
             </div>
           ) : (
             <p className="text-sm text-red-600">
-              Terjual + Dikirim ({item.sudahLaku}) sudah melebihi Produksi ({item.produksi}) sebanyak{" "}
+              {item.retur > 0 ? "Terjual − Retur + Dikirim" : "Terjual + Dikirim"} ({item.sudahLaku}) sudah melebihi Produksi ({item.produksi}) sebanyak{" "}
               {-item.target}. Kemungkinan data penjualan atau produksi yang salah, bukan stok. Tidak
               diubah otomatis.
             </p>
@@ -96,7 +96,10 @@ export default function BenarkanStokCard({ item, mode = "benarkan", dipilih = fa
       {terbuka && (
         <div className="border-t border-skin-bdr-lt p-3 space-y-2">
           <p className="text-xs text-skin-text3 leading-relaxed">
-            Sudah laku (Terjual + Dikirim) = {item.terjual} + {item.dikirim} = {item.sudahLaku}. Produksi{" "}
+            {item.retur > 0
+              ? `Sudah laku (Terjual − Retur + Dikirim) = ${item.terjual} − ${item.retur} + ${item.dikirim} = ${item.sudahLaku}.`
+              : `Sudah laku (Terjual + Dikirim) = ${item.terjual} + ${item.dikirim} = ${item.sudahLaku}.`}{" "}
+            Produksi{" "}
             {item.produksi}, jadi stok seharusnya {Math.max(item.target, 0)} (tercatat {item.stok}). Selisih
             biasanya dari data Stok Opname per warna yang salah. Cek dulu angka per warna di bawah.
           </p>
