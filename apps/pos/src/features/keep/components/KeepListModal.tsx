@@ -75,46 +75,48 @@ export default function KeepListModal({
     <>
       <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
         <div className="absolute inset-0" onClick={onClose} />
-        <div className="relative bg-skin-card w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl">
-          <div className="flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt flex-shrink-0">
-            <h2 className="text-sm font-semibold tracking-[0.15em] text-skin-text2 uppercase">
+        <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+          <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
+            <h2 className="text-sm font-semibold tracking-[0.15em] text-aurum-text uppercase">
               Keep — Belum Dibayar{allList.length ? ` (${allList.length})` : ""}
             </h2>
             <button
               type="button"
               onClick={onClose}
-              className="text-skin-text3 hover:text-skin-text text-2xl w-8 h-8"
+              className="text-aurum-text-muted hover:text-aurum-text text-2xl w-8 h-8"
             >
               ×
             </button>
           </div>
 
           {allList.length > 0 && (
-            <div className="px-4 py-2.5 border-b border-skin-bdr-lt flex-shrink-0">
+            <div className="px-4 py-2.5 border-b border-aurum-border flex-shrink-0">
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari nama pembeli atau kode produk..."
-                className="w-full bg-skin-page border border-skin-bdr px-3 py-2 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition placeholder:text-skin-text4"
+                className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
               />
             </div>
           )}
 
-          <div className="flex-1 overflow-y-auto divide-y divide-skin-bdr-lt">
-            {isLoading && <p className="text-sm text-skin-text4 py-10 text-center">Memuat...</p>}
+          <div className="flex-1 overflow-y-auto divide-y divide-aurum-border">
+            {isLoading && (
+              <p className="text-sm text-aurum-text-muted/70 py-10 text-center">Memuat...</p>
+            )}
             {isError && (
-              <p className="text-sm text-red-500 py-10 text-center px-4">
+              <p className="text-sm text-aurum-danger py-10 text-center px-4">
                 Gagal memuat keep (butuh internet; pastikan migrasi keep_orders sudah dijalankan).
               </p>
             )}
             {!isLoading && !isError && allList.length === 0 && (
-              <p className="text-sm text-skin-text4 py-10 text-center">
+              <p className="text-sm text-aurum-text-muted/70 py-10 text-center">
                 Tidak ada keep yang belum dibayar.
               </p>
             )}
             {!isLoading && !isError && allList.length > 0 && list.length === 0 && (
-              <p className="text-sm text-skin-text4 py-10 text-center">
+              <p className="text-sm text-aurum-text-muted/70 py-10 text-center">
                 Tidak ada keep yang cocok dengan "{search}".
               </p>
             )}
@@ -122,24 +124,24 @@ export default function KeepListModal({
               <div key={k.id} className="px-4 py-3 space-y-2">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-skin-text truncate">
+                    <p className="text-sm font-semibold text-aurum-text truncate">
                       {k.buyer_name || "Tanpa nama"}
                       {k.status === "terkirim" ? (
-                        <span className="ml-2 align-middle text-[10px] font-semibold tracking-[0.05em] uppercase px-1.5 py-0.5 bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-400">
+                        <span className="ml-2 align-middle text-[10px] font-semibold tracking-[0.05em] uppercase px-1.5 py-0.5 bg-aurum-accent-soft text-aurum-accent">
                           Terkirim
                         </span>
                       ) : (
-                        <span className="ml-2 align-middle text-[10px] font-semibold tracking-[0.05em] uppercase px-1.5 py-0.5 bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
+                        <span className="ml-2 align-middle text-[10px] font-semibold tracking-[0.05em] uppercase px-1.5 py-0.5 bg-aurum-warning-soft text-aurum-warning">
                           Belum Dikirim
                         </span>
                       )}
                     </p>
-                    <p className="text-xs text-skin-text3">
+                    <p className="text-xs text-aurum-text-muted">
                       {fmtKeepTanggal(k.date)} · {keepPcs(k.items)} pcs
                       {k.location ? ` · ${getMarketLabel(k.location)}` : ""}
                     </p>
                   </div>
-                  <p className="text-base text-skin-text font-numeric flex-shrink-0">
+                  <p className="text-base text-aurum-text font-body flex-shrink-0">
                     Rp {formatHarga(k.total)}
                   </p>
                 </div>
@@ -149,7 +151,7 @@ export default function KeepListModal({
                       type="button"
                       onClick={() => setConfirm({ type: "bayar", keep: k })}
                       disabled={payingId === k.id}
-                      className="px-3 py-1.5 bg-skin-accent text-skin-on-accent hover:bg-skin-accent-hover transition disabled:opacity-40"
+                      className="px-3 py-1.5 bg-aurum-accent text-aurum-on-accent hover:bg-aurum-accent-hover transition disabled:opacity-40"
                     >
                       {payingId === k.id ? "..." : "Bayar"}
                     </button>
@@ -158,7 +160,7 @@ export default function KeepListModal({
                       type="button"
                       onClick={() => setConfirm({ type: "kirim", keep: k })}
                       disabled={processingId === k.id}
-                      className="px-3 py-1.5 border-2 border-skin-accent text-skin-accent-text hover:bg-skin-accent hover:text-skin-on-accent transition disabled:opacity-40"
+                      className="px-3 py-1.5 border-2 border-aurum-accent text-aurum-accent hover:bg-aurum-accent hover:text-aurum-on-accent transition disabled:opacity-40"
                     >
                       {processingId === k.id ? "..." : "Kirim"}
                     </button>
@@ -167,7 +169,7 @@ export default function KeepListModal({
                     <button
                       type="button"
                       onClick={() => handleEdit(k)}
-                      className="text-skin-accent-text underline"
+                      className="text-aurum-accent underline"
                     >
                       Edit
                     </button>
@@ -175,7 +177,7 @@ export default function KeepListModal({
                   <button
                     type="button"
                     onClick={() => setStruk(buildKeepStruk(k))}
-                    className="text-skin-accent-text underline"
+                    className="text-aurum-accent underline"
                   >
                     Struk
                   </button>
@@ -183,7 +185,7 @@ export default function KeepListModal({
                     type="button"
                     onClick={() => setConfirm({ type: "batal", keep: k })}
                     disabled={processingId === k.id}
-                    className="text-skin-text3 hover:text-red-500 underline ml-auto disabled:opacity-40"
+                    className="text-aurum-text-muted hover:text-aurum-danger underline ml-auto disabled:opacity-40"
                   >
                     Batalkan
                   </button>
@@ -196,8 +198,8 @@ export default function KeepListModal({
 
       {confirm && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
-          <div className="bg-skin-card border-2 border-skin-bdr max-w-sm w-full p-5">
-            <p className="text-sm text-skin-text">
+          <div className="bg-aurum-surface border-2 border-aurum-border max-w-sm w-full p-5">
+            <p className="text-sm text-aurum-text">
               {confirm.type === "edit" ? (
                 <>
                   Pesanan yang sedang di kasir akan diganti isi keep{" "}
@@ -240,14 +242,14 @@ export default function KeepListModal({
               <button
                 type="button"
                 onClick={() => setConfirm(null)}
-                className="flex-1 py-2.5 text-xs tracking-[0.15em] uppercase border-2 border-skin-bdr text-skin-text2"
+                className="flex-1 py-2.5 text-xs tracking-[0.15em] uppercase border-2 border-aurum-border text-aurum-text"
               >
                 Kembali
               </button>
               <button
                 type="button"
                 onClick={handleConfirm}
-                className={`flex-1 py-2.5 text-xs tracking-[0.15em] uppercase text-skin-on-accent ${confirm.type === "batal" ? "bg-red-500 hover:bg-red-600" : "bg-skin-accent hover:bg-skin-accent-hover"}`}
+                className={`flex-1 py-2.5 text-xs tracking-[0.15em] uppercase text-aurum-on-accent ${confirm.type === "batal" ? "bg-aurum-danger hover:bg-aurum-danger/90" : "bg-aurum-accent hover:bg-aurum-accent-hover"}`}
               >
                 {
                   {

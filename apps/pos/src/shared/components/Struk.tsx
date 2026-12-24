@@ -271,9 +271,9 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
         <div
           id="struk-wrapper"
           style={{ "--paper-w": `${modalWidthPx(dots)}px` } as CSSProperties}
-          className="relative bg-skin-card mx-auto w-full h-[100dvh] md:w-[var(--paper-w)] md:max-w-[92vw] md:h-auto md:max-h-[90dvh] md:border-2 border-skin-bdr shadow-2xl overflow-hidden flex flex-col"
+          className="relative bg-aurum-surface mx-auto w-full h-[100dvh] md:w-[var(--paper-w)] md:max-w-[92vw] md:h-auto md:max-h-[90dvh] md:border-2 border-aurum-border shadow-2xl overflow-hidden flex flex-col"
         >
-          <div className="flex-shrink-0 bg-skin-header px-4 py-3 flex items-center justify-between">
+          <div className="flex-shrink-0 bg-aurum-accent px-4 py-3 flex items-center justify-between">
             <span className="text-sm tracking-[0.15em] uppercase text-white font-medium">
               {isTukarTambah ? "Struk Tukar Tambah" : isRetur ? "Struk Retur" : "Struk Pembelian"}
             </span>
@@ -325,7 +325,7 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
                 {btProgress?.stage === "send" && (
                   <div className="w-2/3 h-1.5 bg-white/25">
                     <div
-                      className="h-full bg-skin-accent"
+                      className="h-full bg-aurum-accent"
                       style={{ width: `${btProgress.pct}%` }}
                     />
                   </div>
@@ -350,8 +350,8 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
             <div
               className={`flex-shrink-0 px-4 py-2 text-xs text-center leading-relaxed ${
                 btError
-                  ? "bg-red-50 text-red-700 border-t border-red-200"
-                  : "bg-green-50 text-green-700 border-t border-green-200"
+                  ? "bg-aurum-danger-soft text-aurum-danger border-t border-aurum-danger/40"
+                  : "bg-aurum-success-soft text-aurum-success border-t border-aurum-success/40"
               }`}
             >
               {btError || btMsg}
@@ -362,10 +362,10 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
           {showSettings && (
             <div
               data-testid="struk-settings"
-              className="flex-shrink-0 border-t border-skin-bdr-lt px-3 pt-3 pb-2 space-y-2"
+              className="flex-shrink-0 border-t border-aurum-border px-3 pt-3 pb-2 space-y-2"
             >
               <div
-                className="flex gap-1 bg-skin-page p-1 rounded-full"
+                className="flex gap-1 bg-aurum-bg p-1 rounded-full"
                 role="group"
                 aria-label="Protokol printer"
               >
@@ -375,8 +375,8 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
                     onClick={() => handleProtocolChange(key)}
                     className={`flex-1 py-2 text-[11px] uppercase tracking-[0.06em] font-semibold rounded-full transition ${
                       protocol === key
-                        ? "bg-skin-accent text-skin-on-accent shadow-sm"
-                        : "text-skin-text2 hover:text-skin-text"
+                        ? "bg-aurum-accent text-aurum-on-accent shadow-sm"
+                        : "text-aurum-text hover:text-aurum-text"
                     }`}
                   >
                     {cfg.label}
@@ -385,7 +385,7 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
               </div>
               {protocol === "tspl" && (
                 <div
-                  className="flex gap-1 bg-skin-page p-1 rounded-full"
+                  className="flex gap-1 bg-aurum-bg p-1 rounded-full"
                   role="group"
                   aria-label="Jenis label"
                 >
@@ -395,8 +395,8 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
                       onClick={() => handleLabelTypeChange(key)}
                       className={`flex-1 py-2 text-[11px] uppercase tracking-[0.06em] font-semibold rounded-full transition ${
                         labelType === key
-                          ? "bg-skin-accent text-skin-on-accent shadow-sm"
-                          : "text-skin-text2 hover:text-skin-text"
+                          ? "bg-aurum-accent text-aurum-on-accent shadow-sm"
+                          : "text-aurum-text hover:text-aurum-text"
                       }`}
                     >
                       {cfg.label}
@@ -405,7 +405,7 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
                 </div>
               )}
               <div
-                className="flex gap-1 bg-skin-page p-1 rounded-full"
+                className="flex gap-1 bg-aurum-bg p-1 rounded-full"
                 role="group"
                 aria-label="Lebar kertas"
               >
@@ -415,8 +415,8 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
                     onClick={() => handlePaperWidthChange(key)}
                     className={`flex-1 py-2 text-[11px] uppercase tracking-[0.06em] font-semibold rounded-full transition ${
                       paperWidth === key
-                        ? "bg-skin-accent text-skin-on-accent shadow-sm"
-                        : "text-skin-text2 hover:text-skin-text"
+                        ? "bg-aurum-accent text-aurum-on-accent shadow-sm"
+                        : "text-aurum-text hover:text-aurum-text"
                     }`}
                   >
                     {cfg!.label}
@@ -425,7 +425,7 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
               </div>
               {protocol === "escpos" && (
                 <div className="space-y-1">
-                  <p className="text-[10px] tracking-[0.06em] uppercase text-skin-text4 px-1">
+                  <p className="text-[10px] tracking-[0.06em] uppercase text-aurum-text-muted/70 px-1">
                     Eksperimen pangkas kolom kosong kiri-kanan — WAJIB cek fisik lurus/tidak geser,
                     jangan cuma lihat pesan "Terkirim"
                   </p>
@@ -435,8 +435,8 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
                     aria-pressed={cropColumns}
                     className={`w-full py-2 text-[11px] uppercase tracking-[0.06em] font-semibold rounded-full transition ${
                       cropColumns
-                        ? "bg-skin-accent text-skin-on-accent shadow-sm"
-                        : "bg-skin-page text-skin-text2 hover:text-skin-text"
+                        ? "bg-aurum-accent text-aurum-on-accent shadow-sm"
+                        : "bg-aurum-bg text-aurum-text hover:text-aurum-text"
                     }`}
                   >
                     Pangkas kolom kosong: {cropColumns ? "Aktif" : "Nonaktif"}
@@ -444,7 +444,7 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
                 </div>
               )}
               <div
-                className="flex gap-1 bg-skin-page p-1 rounded-full"
+                className="flex gap-1 bg-aurum-bg p-1 rounded-full"
                 role="group"
                 aria-label="Opsi cetak gambar"
               >
@@ -454,8 +454,8 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
                     onClick={() => handleImgAlgoChange(key as PrintAlgorithm)}
                     className={`flex-1 py-2 text-[11px] uppercase tracking-[0.06em] font-semibold rounded-full transition ${
                       imgAlgo === key
-                        ? "bg-skin-accent text-skin-on-accent shadow-sm"
-                        : "text-skin-text2 hover:text-skin-text"
+                        ? "bg-aurum-accent text-aurum-on-accent shadow-sm"
+                        : "text-aurum-text hover:text-aurum-text"
                     }`}
                   >
                     {label}
@@ -467,7 +467,7 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
 
           <div
             id="struk-actions"
-            className="flex-shrink-0 border-t border-skin-bdr p-3 grid grid-cols-3 gap-2"
+            className="flex-shrink-0 border-t border-aurum-border p-3 grid grid-cols-3 gap-2"
           >
             <button
               onClick={handleBtPrint}
@@ -479,14 +479,14 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
             <button
               onClick={handleDownload}
               disabled={busy}
-              className="py-3.5 rounded-xl text-xs tracking-[0.06em] uppercase font-semibold text-white bg-skin-neutral hover:bg-skin-neutral-hover transition disabled:opacity-40 flex flex-col items-center gap-1"
+              className="py-3.5 rounded-xl text-xs tracking-[0.06em] uppercase font-semibold text-white bg-aurum-surface-raised hover:bg-aurum-border transition disabled:opacity-40 flex flex-col items-center gap-1"
             >
               <span>{busy ? "..." : "Simpan"}</span>
             </button>
             <button
               onClick={handleShare}
               disabled={busy}
-              className="py-3.5 rounded-xl text-xs tracking-[0.06em] uppercase font-semibold text-white bg-green-700 hover:bg-green-800 transition disabled:opacity-40 flex flex-col items-center gap-1"
+              className="py-3.5 rounded-xl text-xs tracking-[0.06em] uppercase font-semibold text-white bg-aurum-success hover:bg-aurum-success-soft transition disabled:opacity-40 flex flex-col items-center gap-1"
             >
               <span>Share</span>
             </button>

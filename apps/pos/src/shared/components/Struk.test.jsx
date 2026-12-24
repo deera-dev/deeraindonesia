@@ -152,7 +152,7 @@ describe("Struk", () => {
     render(<Struk sale={saleMock} onClose={vi.fn()} />);
     fireEvent.click(screen.getByLabelText("Pengaturan cetak"));
     fireEvent.click(screen.getByText("Label"));
-    expect(screen.getByText("Label").className).toContain("skin-accent");
+    expect(screen.getByText("Label").className).toContain("aurum-accent");
   });
 
   it("renders paper width buttons with 78mm selected by default", () => {
@@ -160,7 +160,7 @@ describe("Struk", () => {
     fireEvent.click(screen.getByLabelText("Pengaturan cetak"));
     expect(screen.getByText("78mm (Bawaan)")).toBeInTheDocument();
     expect(screen.getByText("100mm")).toBeInTheDocument();
-    expect(screen.getByText("78mm (Bawaan)").className).toContain("skin-accent");
+    expect(screen.getByText("78mm (Bawaan)").className).toContain("aurum-accent");
   });
 
   it("switches paper width when 100mm button clicked and passes it to printImageBle", async () => {
@@ -175,7 +175,7 @@ describe("Struk", () => {
     render(<Struk sale={saleMock} onClose={vi.fn()} />);
     fireEvent.click(screen.getByLabelText("Pengaturan cetak"));
     fireEvent.click(screen.getByText("100mm"));
-    expect(screen.getByText("100mm").className).toContain("skin-accent");
+    expect(screen.getByText("100mm").className).toContain("aurum-accent");
     fireEvent.click(screen.getByText("Print"));
     await waitFor(() =>
       expect(printImageBle).toHaveBeenCalledWith(
@@ -376,7 +376,7 @@ describe("Struk — Print = cetak gambar langsung (permintaan Denny 2026-10-08, 
     expect(screen.queryByText("100mm")).not.toBeInTheDocument();
     expect(screen.getByText("58mm")).toBeInTheDocument();
     expect(screen.getByText("80mm (Bawaan)")).toBeInTheDocument();
-    expect(screen.getByText("80mm (Bawaan)").className).toContain("skin-accent");
+    expect(screen.getByText("80mm (Bawaan)").className).toContain("aurum-accent");
   });
 
   it("pilih ESC/POS lalu Print -> paperWidthMm defaultnya '80' (bukan ketinggalan '78' punya TSPL)", async () => {
