@@ -55,7 +55,7 @@ export default function TokoPage() {
 
       {petaMounted && (
         <div className={tab === "peta" ? "" : "hidden"}>
-          <PetaTab tokoList={list} onNavigate={setTab} />
+          <PetaTab tokoList={list} />
         </div>
       )}
 

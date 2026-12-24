@@ -71,7 +71,7 @@ const produkRoute = createRoute({
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  component: protectedPage(lazyRouteComponent(() => import("./features/produk"), "AdminPage")),
+  component: protectedPage(lazyRouteComponent(() => import("./features/beranda"), "BerandaPage")),
 });
 
 const trafikRoute = createRoute({
