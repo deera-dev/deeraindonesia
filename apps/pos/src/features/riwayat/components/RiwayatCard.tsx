@@ -9,11 +9,11 @@ export default function RiwayatCard({ item }: { item: RiwayatItem }) {
   const locBreakdown = item._type === "sale" ? formatSaleLocationBreakdown(item) : null;
 
   return (
-    <div className="border border-skin-bdr bg-skin-card">
+    <div className="border border-aurum-border bg-aurum-surface">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-skin-gold/10 transition"
+        className="w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-aurum-accent-soft transition"
       >
         <span
           className={`flex-shrink-0 mt-0.5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide border ${meta.badgeCls}`}
@@ -22,31 +22,31 @@ export default function RiwayatCard({ item }: { item: RiwayatItem }) {
         </span>
 
         <div className="flex-1 min-w-0">
-          <p className="text-sm text-skin-text leading-snug truncate">
+          <p className="text-sm text-aurum-text leading-snug truncate">
             {item._type === "sale" ? (
               <>
                 {item.buyer_name || "Tanpa nama"}
-                {item.buyer_hp && <span className="text-skin-text3 ml-1">· {item.buyer_hp}</span>}
+                {item.buyer_hp && (
+                  <span className="text-aurum-text-muted ml-1">· {item.buyer_hp}</span>
+                )}
               </>
             ) : (
               item.nama || item.kode || "–"
             )}
           </p>
-          <p className="text-xs text-skin-text3 mt-0.5">
+          <p className="text-xs text-aurum-text-muted mt-0.5">
             {item.user_name && <span className="mr-2">{item.user_name}</span>}
             {formatTime(item.changed_at)}
             {item._type === "sale" && item.location && (
               <span className="ml-2 capitalize">{item.location}</span>
             )}
-            {locBreakdown && (
-              <span className="ml-2 text-sky-600 dark:text-sky-400">{locBreakdown}</span>
-            )}
+            {locBreakdown && <span className="ml-2 text-aurum-accent">{locBreakdown}</span>}
           </p>
         </div>
 
         {item._type === "sale" && (
           <span
-            className={`flex-shrink-0 text-sm font-medium ${item.action === "retur" ? "text-red-500" : "text-skin-accent-text"}`}
+            className={`flex-shrink-0 text-sm font-medium ${item.action === "retur" ? "text-aurum-danger" : "text-aurum-accent"}`}
           >
             {item.action === "retur" ? "–" : "+"}
             {formatRp(item.total)}
@@ -60,14 +60,14 @@ export default function RiwayatCard({ item }: { item: RiwayatItem }) {
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className={`flex-shrink-0 w-4 h-4 text-skin-text4 transition-transform mt-0.5 ${open ? "rotate-180" : ""}`}
+          className={`flex-shrink-0 w-4 h-4 text-aurum-text-muted/70 transition-transform mt-0.5 ${open ? "rotate-180" : ""}`}
         >
           <polyline points="6 9 12 15 18 9" />
         </svg>
       </button>
 
       {open && (
-        <div className="px-4 pb-4 pt-1 border-t border-skin-bdr text-sm text-skin-text2 space-y-2">
+        <div className="px-4 pb-4 pt-1 border-t border-aurum-border text-sm text-aurum-text space-y-2">
           {item._type === "sale" ? <SaleDetail item={item} /> : <HistoryDetail item={item} />}
         </div>
       )}
@@ -81,25 +81,25 @@ function SaleDetail({ item }: { item: SaleRiwayatItem }) {
       {(item.items ?? []).length > 0 && (
         <table className="w-full text-xs">
           <thead>
-            <tr className="text-skin-text3 uppercase tracking-wider">
+            <tr className="text-aurum-text-muted uppercase tracking-wider">
               <th className="text-left pb-1 font-medium">Produk</th>
               <th className="text-center pb-1 font-medium">Uk</th>
               <th className="text-center pb-1 font-medium">Qty</th>
               <th className="text-right pb-1 font-medium">Harga</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-skin-bdr">
+          <tbody className="divide-y divide-aurum-border">
             {item.items.map((it, i) => (
               <tr key={i}>
                 <td className="py-1 pr-2 leading-snug">
-                  <span className="text-skin-text3">{it.kode}</span>
+                  <span className="text-aurum-text-muted">{it.kode}</span>
                   {it.warna && it.warna !== "_" && (
-                    <span className="ml-1 text-skin-text3">
+                    <span className="ml-1 text-aurum-text-muted">
                       · {Array.isArray(it.warna) ? it.warna.map((w) => w.nama).join("/") : it.warna}
                     </span>
                   )}
                 </td>
-                <td className="py-1 text-center text-skin-text3">{it.size}</td>
+                <td className="py-1 text-center text-aurum-text-muted">{it.size}</td>
                 <td className="py-1 text-center">{it.qty}</td>
                 <td className="py-1 text-right">{formatRp(it.harga)}</td>
               </tr>
@@ -107,11 +107,11 @@ function SaleDetail({ item }: { item: SaleRiwayatItem }) {
           </tbody>
         </table>
       )}
-      <div className="flex justify-between pt-1 border-t border-skin-bdr text-sm">
+      <div className="flex justify-between pt-1 border-t border-aurum-border text-sm">
         {item.discount > 0 && (
-          <span className="text-skin-text3">Diskon: {formatRp(item.discount)}</span>
+          <span className="text-aurum-text-muted">Diskon: {formatRp(item.discount)}</span>
         )}
-        <span className="ml-auto font-medium text-skin-text">Total: {formatRp(item.total)}</span>
+        <span className="ml-auto font-medium text-aurum-text">Total: {formatRp(item.total)}</span>
       </div>
     </>
   );
@@ -120,7 +120,7 @@ function SaleDetail({ item }: { item: SaleRiwayatItem }) {
 function HistoryDetail({ item }: { item: HistoryRiwayatItem }) {
   const hasChanges = item.before_snapshot && item.snapshot;
   if (!hasChanges && !item.snapshot && !item.before_snapshot) {
-    return <p className="text-skin-text3 text-xs italic">Tidak ada detail tersimpan.</p>;
+    return <p className="text-aurum-text-muted text-xs italic">Tidak ada detail tersimpan.</p>;
   }
 
   if (item.category === "pelanggan") {
@@ -133,9 +133,11 @@ function HistoryDetail({ item }: { item: HistoryRiwayatItem }) {
             if (before[field] === after[field]) return null;
             return (
               <div key={field} className="flex gap-2">
-                <span className="text-skin-text3 capitalize w-14 flex-shrink-0">{field}:</span>
-                <span className="line-through text-red-500/70">{before[field] || "–"}</span>
-                <span className="text-green-600">→ {after[field] || "–"}</span>
+                <span className="text-aurum-text-muted capitalize w-14 flex-shrink-0">
+                  {field}:
+                </span>
+                <span className="line-through text-aurum-danger/70">{before[field] || "–"}</span>
+                <span className="text-aurum-success">→ {after[field] || "–"}</span>
               </div>
             );
           })}
@@ -147,19 +149,19 @@ function HistoryDetail({ item }: { item: HistoryRiwayatItem }) {
       <div className="text-xs space-y-0.5">
         {info?.nama && (
           <p>
-            <span className="text-skin-text3">Nama: </span>
+            <span className="text-aurum-text-muted">Nama: </span>
             {info.nama}
           </p>
         )}
         {info?.no_hp && (
           <p>
-            <span className="text-skin-text3">No HP: </span>
+            <span className="text-aurum-text-muted">No HP: </span>
             {info.no_hp}
           </p>
         )}
         {info?.alamat && (
           <p>
-            <span className="text-skin-text3">Alamat: </span>
+            <span className="text-aurum-text-muted">Alamat: </span>
             {info.alamat}
           </p>
         )}
@@ -201,19 +203,19 @@ function HistoryDetail({ item }: { item: HistoryRiwayatItem }) {
 
       return (
         <div className="text-xs space-y-2">
-          <p className="text-skin-text3 uppercase tracking-wide font-semibold">Perubahan</p>
+          <p className="text-aurum-text-muted uppercase tracking-wide font-semibold">Perubahan</p>
           {!hasAnyChange && (
-            <p className="text-skin-text4 italic">Tidak ada perubahan terdeteksi.</p>
+            <p className="text-aurum-text-muted/70 italic">Tidak ada perubahan terdeteksi.</p>
           )}
           {changedFields.map(({ key, label, fmt }) => (
             <div key={key}>
-              <p className="text-skin-text3 mb-0.5">{label}</p>
+              <p className="text-aurum-text-muted mb-0.5">{label}</p>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="line-through text-red-400">
+                <span className="line-through text-aurum-danger">
                   {fmt ? fmt(before[key]) : before[key] || "–"}
                 </span>
-                <span className="text-skin-text4">→</span>
-                <span className="text-green-500 font-medium">
+                <span className="text-aurum-text-muted/70">→</span>
+                <span className="text-aurum-success font-medium">
                   {fmt ? fmt(after[key]) : after[key] || "–"}
                 </span>
               </div>
@@ -221,18 +223,18 @@ function HistoryDetail({ item }: { item: HistoryRiwayatItem }) {
           ))}
           {variantChanged && (
             <div>
-              <p className="text-skin-text3 mb-0.5">Harga per Ukuran</p>
-              <p className="line-through text-red-400">{variantsBefore}</p>
-              <p className="text-green-500 font-medium">{variantsAfter}</p>
+              <p className="text-aurum-text-muted mb-0.5">Harga per Ukuran</p>
+              <p className="line-through text-aurum-danger">{variantsBefore}</p>
+              <p className="text-aurum-success font-medium">{variantsAfter}</p>
             </div>
           )}
           {warnaChanged && (
             <div>
-              <p className="text-skin-text3 mb-0.5">Warna</p>
+              <p className="text-aurum-text-muted mb-0.5">Warna</p>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="line-through text-red-400">{warnaBefore}</span>
-                <span className="text-skin-text4">→</span>
-                <span className="text-green-500 font-medium">{warnaAfter}</span>
+                <span className="line-through text-aurum-danger">{warnaBefore}</span>
+                <span className="text-aurum-text-muted/70">→</span>
+                <span className="text-aurum-success font-medium">{warnaAfter}</span>
               </div>
             </div>
           )}
@@ -245,31 +247,31 @@ function HistoryDetail({ item }: { item: HistoryRiwayatItem }) {
       <div className="text-xs space-y-0.5">
         {item.kode && (
           <p>
-            <span className="text-skin-text3">Kode: </span>
+            <span className="text-aurum-text-muted">Kode: </span>
             {item.kode}
           </p>
         )}
         {snap?.nama && (
           <p>
-            <span className="text-skin-text3">Nama: </span>
+            <span className="text-aurum-text-muted">Nama: </span>
             {snap.nama}
           </p>
         )}
         {snap?.bahan && (
           <p>
-            <span className="text-skin-text3">Bahan: </span>
+            <span className="text-aurum-text-muted">Bahan: </span>
             {snap.bahan}
           </p>
         )}
         {snap?.hpp != null && (
           <p>
-            <span className="text-skin-text3">HPP: </span>
+            <span className="text-aurum-text-muted">HPP: </span>
             {formatRp(snap.hpp)}
           </p>
         )}
         {(snap?.variants?.length ?? 0) > 0 && (
           <p>
-            <span className="text-skin-text3">Ukuran: </span>
+            <span className="text-aurum-text-muted">Ukuran: </span>
             {snap?.variants?.map((v) => `${v.size} ${formatRp(v.harga)}`).join(" · ")}
           </p>
         )}
@@ -283,13 +285,13 @@ function HistoryDetail({ item }: { item: HistoryRiwayatItem }) {
       <div className="text-xs space-y-0.5">
         {item.kode && (
           <p>
-            <span className="text-skin-text3">Kode/No: </span>
+            <span className="text-aurum-text-muted">Kode/No: </span>
             {item.kode}
           </p>
         )}
         {snap?.from_location && (
           <p>
-            <span className="text-skin-text3">Dari: </span>
+            <span className="text-aurum-text-muted">Dari: </span>
             {snap.from_location} → {snap.to_location}
           </p>
         )}
@@ -298,7 +300,7 @@ function HistoryDetail({ item }: { item: HistoryRiwayatItem }) {
   }
 
   return (
-    <p className="text-xs text-skin-text3">
+    <p className="text-xs text-aurum-text-muted">
       {item.kode} {item.nama}
     </p>
   );

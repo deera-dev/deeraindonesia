@@ -3,43 +3,35 @@ import type { ActionMeta, DateRange, RiwayatCategory, RiwayatItem, RiwayatPreset
 export const ACTION_META: Record<string, ActionMeta> = {
   sale: {
     label: "Penjualan",
-    badgeCls:
-      "text-green-700  bg-green-50  border-green-200  dark:text-green-400  dark:bg-green-900/20  dark:border-green-800",
+    badgeCls: "text-aurum-success bg-aurum-success-soft border-aurum-success/40",
   },
   retur: {
     label: "Retur",
-    badgeCls:
-      "text-red-700    bg-red-50    border-red-200    dark:text-red-400    dark:bg-red-900/20    dark:border-red-800",
+    badgeCls: "text-aurum-danger bg-aurum-danger-soft border-aurum-danger/40",
   },
   "pelanggan-tambah": {
     label: "Tambah Pelanggan",
-    badgeCls:
-      "text-green-700  bg-green-50  border-green-200  dark:text-green-400  dark:bg-green-900/20  dark:border-green-800",
+    badgeCls: "text-aurum-success bg-aurum-success-soft border-aurum-success/40",
   },
   "pelanggan-edit": {
     label: "Edit Pelanggan",
-    badgeCls:
-      "text-amber-700  bg-amber-50  border-amber-200  dark:text-amber-400  dark:bg-amber-900/20  dark:border-amber-800",
+    badgeCls: "text-aurum-warning bg-aurum-warning-soft border-aurum-warning/40",
   },
   "pelanggan-hapus": {
     label: "Hapus Pelanggan",
-    badgeCls:
-      "text-red-700    bg-red-50    border-red-200    dark:text-red-400    dark:bg-red-900/20    dark:border-red-800",
+    badgeCls: "text-aurum-danger bg-aurum-danger-soft border-aurum-danger/40",
   },
   tambah: {
     label: "Tambah Produk",
-    badgeCls:
-      "text-green-700  bg-green-50  border-green-200  dark:text-green-400  dark:bg-green-900/20  dark:border-green-800",
+    badgeCls: "text-aurum-success bg-aurum-success-soft border-aurum-success/40",
   },
   edit: {
     label: "Edit Produk",
-    badgeCls:
-      "text-amber-700  bg-amber-50  border-amber-200  dark:text-amber-400  dark:bg-amber-900/20  dark:border-amber-800",
+    badgeCls: "text-aurum-warning bg-aurum-warning-soft border-aurum-warning/40",
   },
   hapus: {
     label: "Hapus Produk",
-    badgeCls:
-      "text-red-700    bg-red-50    border-red-200    dark:text-red-400    dark:bg-red-900/20    dark:border-red-800",
+    badgeCls: "text-aurum-danger bg-aurum-danger-soft border-aurum-danger/40",
   },
   "stok-opname": {
     label: "Stok Opname",
@@ -53,33 +45,27 @@ export const ACTION_META: Record<string, ActionMeta> = {
   },
   "transfer-approve": {
     label: "Transfer Disetujui",
-    badgeCls:
-      "text-green-700  bg-green-50  border-green-200  dark:text-green-400  dark:bg-green-900/20  dark:border-green-800",
+    badgeCls: "text-aurum-success bg-aurum-success-soft border-aurum-success/40",
   },
   "transfer-reject": {
     label: "Transfer Ditolak",
-    badgeCls:
-      "text-red-700    bg-red-50    border-red-200    dark:text-red-400    dark:bg-red-900/20    dark:border-red-800",
+    badgeCls: "text-aurum-danger bg-aurum-danger-soft border-aurum-danger/40",
   },
   "batch-produksi": {
     label: "Batch Produksi",
-    badgeCls:
-      "text-sky-700    bg-sky-50    border-sky-200    dark:text-sky-400    dark:bg-sky-900/20    dark:border-sky-800",
+    badgeCls: "text-aurum-accent bg-aurum-accent-soft border-aurum-accent/40",
   },
   "hpp-simpan": {
     label: "Simpan HPP",
-    badgeCls:
-      "text-amber-700  bg-amber-50  border-amber-200  dark:text-amber-400  dark:bg-amber-900/20  dark:border-amber-800",
+    badgeCls: "text-aurum-warning bg-aurum-warning-soft border-aurum-warning/40",
   },
   "hpp-hapus": {
     label: "Hapus HPP",
-    badgeCls:
-      "text-red-700    bg-red-50    border-red-200    dark:text-red-400    dark:bg-red-900/20    dark:border-red-800",
+    badgeCls: "text-aurum-danger bg-aurum-danger-soft border-aurum-danger/40",
   },
   "bahan-beli": {
     label: "Pembelian Bahan",
-    badgeCls:
-      "text-emerald-700 bg-emerald-50 border-emerald-200 dark:text-emerald-400 dark:bg-emerald-900/20 dark:border-emerald-800",
+    badgeCls: "text-aurum-success bg-aurum-success-soft border-aurum-success/40",
   },
   "bahan-pinjam": {
     label: "Pinjam Bahan",
@@ -88,8 +74,7 @@ export const ACTION_META: Record<string, ActionMeta> = {
   },
   "bahan-hapus": {
     label: "Hapus Bahan",
-    badgeCls:
-      "text-red-700    bg-red-50    border-red-200    dark:text-red-400    dark:bg-red-900/20    dark:border-red-800",
+    badgeCls: "text-aurum-danger bg-aurum-danger-soft border-aurum-danger/40",
   },
 };
 
@@ -97,7 +82,7 @@ export function getMeta(action: string): ActionMeta {
   return (
     ACTION_META[action] ?? {
       label: action,
-      badgeCls: "text-skin-accent-text bg-skin-gold border-skin-bdr-gold",
+      badgeCls: "text-aurum-accent bg-aurum-accent-soft border-aurum-accent/40",
     }
   );
 }
