@@ -1,5 +1,5 @@
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { NavLink } from "react-router-dom";
 import { useLaporanSubTab } from "../../features/laporan";
 
 interface NavTab {
@@ -100,15 +100,13 @@ export default function PosBottomNav() {
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-40 bg-skin-card border-t-2 border-skin-bdr pb-[env(safe-area-inset-bottom)] flex">
       {tabs.map((t) => (
-        <NavLink
+        <Link
           key={t.to}
           to={t.to}
-          end={t.end}
-          className={({ isActive }) =>
-            `relative flex-1 flex flex-col items-center justify-center gap-1 py-2.5 transition ${
-              isActive ? "text-skin-accent-text" : "text-skin-text3 hover:text-skin-text2"
-            }`
-          }
+          activeOptions={{ exact: t.end }}
+          className="relative flex-1 flex flex-col items-center justify-center gap-1 py-2.5 transition"
+          activeProps={{ className: "text-skin-accent-text" }}
+          inactiveProps={{ className: "text-skin-text3 hover:text-skin-text2" }}
         >
           {({ isActive }) => (
             <>
@@ -119,7 +117,7 @@ export default function PosBottomNav() {
               {isActive && <span className="absolute bottom-0 w-8 h-0.5 bg-skin-accent" />}
             </>
           )}
-        </NavLink>
+        </Link>
       ))}
     </nav>
   );

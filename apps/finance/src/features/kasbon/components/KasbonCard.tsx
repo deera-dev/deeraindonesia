@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import { useState } from "react";
 import { fmtRp, fmtTanggalPendek } from "../../../shared/lib/format";
 import type { Kasbon, KasbonRiwayat } from "../schema";
@@ -77,31 +78,24 @@ export default function KasbonCard({
 
       <div className="flex items-center gap-2 mt-3 flex-wrap">
         {k.status !== "lunas" && (
-          <button
-            onClick={() => onCicilan(k)}
-            className="font-body text-[11px] tracking-[0.1em] uppercase px-3 py-1.5 border border-aurum-accent text-aurum-accent hover:bg-aurum-accent-soft transition"
-          >
+          <Button variant="outline" size="sm" onClick={() => onCicilan(k)}>
             + Bayar Cicilan
-          </button>
+          </Button>
         )}
-        <button
-          onClick={() => setExpanded((v) => !v)}
-          className="font-body text-[11px] tracking-[0.1em] uppercase px-3 py-1.5 border border-aurum-border text-aurum-text-muted hover:border-aurum-text transition"
-        >
+        <Button variant="ghost" size="sm" onClick={() => setExpanded((v) => !v)}>
           {expanded ? "Tutup" : `Riwayat (${riwayat.length})`}
-        </button>
-        <button
-          onClick={() => onEdit(k)}
-          className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted hover:text-aurum-accent transition"
-        >
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => onEdit(k)}>
           Edit
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-aurum-danger"
           onClick={() => onDelete(k.id)}
-          className="font-body text-[10px] uppercase tracking-wide text-aurum-danger hover:text-aurum-danger transition"
         >
           Hapus
-        </button>
+        </Button>
       </div>
 
       {expanded && riwayat.length > 0 && (
