@@ -40,12 +40,12 @@ describe("SearchModal", () => {
 
   it("menampilkan pesan KETIK KODE ATAU NAMA saat query kosong", () => {
     renderModal({ query: "" });
-    expect(screen.getByText("KETIK KODE ATAU NAMA PRODUK")).toBeInTheDocument();
+    expect(screen.getByText("Ketik kode atau nama produk.")).toBeInTheDocument();
   });
 
   it("menampilkan TIDAK DITEMUKAN saat query tidak cocok", () => {
     renderModal({ query: "zzz" });
-    expect(screen.getByText("TIDAK DITEMUKAN")).toBeInTheDocument();
+    expect(screen.getByText("Produk tidak ditemukan.")).toBeInTheDocument();
   });
 
   it("menampilkan hasil filter by kode", () => {
@@ -83,7 +83,7 @@ describe("SearchModal", () => {
   it("klik tombol tutup / overlay memanggil onClose", () => {
     const onClose = vi.fn();
     renderModal({ onClose });
-    fireEvent.click(screen.getByRole("button", { name: "Tutup pencarian" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

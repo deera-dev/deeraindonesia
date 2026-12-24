@@ -64,6 +64,11 @@ describe("FilterModal", () => {
     expect(onSetUkuran).toHaveBeenCalledWith("Midi");
   });
 
+  it("chip yang aktif ditandai aria-pressed", () => {
+    renderModal({ ukuran: "Midi" });
+    expect(screen.getByRole("button", { name: "Midi" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("menampilkan jumlah hasil", () => {
     renderModal({ resultCount: 5 });
     expect(screen.getByText("5 produk cocok")).toBeInTheDocument();
@@ -102,12 +107,12 @@ describe("FilterModal", () => {
     fireEvent.click(screen.getByText("Terapkan"));
     expect(onClose).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Tutup filter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
   it("menampilkan pesan saat belum ada data filter (bahan & ukuran kosong)", () => {
     renderModal({ products: [] });
-    expect(screen.getByText("BELUM ADA DATA FILTER")).toBeInTheDocument();
+    expect(screen.getByText("Belum ada pilihan filter.")).toBeInTheDocument();
   });
 });
