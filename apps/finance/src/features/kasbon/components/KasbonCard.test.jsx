@@ -76,6 +76,7 @@ describe("KasbonCard", () => {
     const onDelete = vi.fn();
     render(<KasbonCard k={kBelum} onEdit={vi.fn()} onCicilan={vi.fn()} onDelete={onDelete} />);
     fireEvent.click(screen.getByText("Hapus"));
+    expect(screen.getByText("Hapus").closest("button")).toHaveClass("aurum-btn--danger");
     expect(onDelete).toHaveBeenCalledWith("kb1");
   });
 

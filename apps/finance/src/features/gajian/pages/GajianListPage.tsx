@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useNavigate } from "@tanstack/react-router";
 import { type MouseEvent, useState } from "react";
@@ -49,12 +50,9 @@ export default function GajianListPage() {
   }
 
   const headerAction = (
-    <button
-      onClick={() => setShowBuat(true)}
-      className="px-4 py-2 font-body text-xs tracking-[0.18em] uppercase text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition whitespace-nowrap"
-    >
+    <Button size="sm" className="whitespace-nowrap" onClick={() => setShowBuat(true)}>
       + Periode Baru
-    </button>
+    </Button>
   );
 
   return (
@@ -64,12 +62,9 @@ export default function GajianListPage() {
       ) : gajianList.length === 0 ? (
         <div className="text-center py-12">
           <p className="text-sm text-aurum-text-muted mb-4">Belum ada periode gajian.</p>
-          <button
-            onClick={() => setShowBuat(true)}
-            className="px-4 py-2 font-body text-xs tracking-[0.18em] uppercase text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition"
-          >
+          <Button size="sm" onClick={() => setShowBuat(true)}>
             Buat Periode Pertama
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="space-y-2 md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-3 md:space-y-0 md:items-start">
@@ -140,13 +135,14 @@ export default function GajianListPage() {
                   );
                 })()}
                 <div className="flex justify-end mt-1.5">
-                  <button
+                  <Button
+                    variant="danger"
+                    size="sm"
                     onClick={(e) => handleDelete(g, e)}
-                    disabled={deleting === g.id}
-                    className="text-xs font-body text-aurum-danger hover:text-aurum-danger transition disabled:opacity-50"
+                    loading={deleting === g.id}
                   >
                     {deleting === g.id ? "Menghapus..." : "Hapus"}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>

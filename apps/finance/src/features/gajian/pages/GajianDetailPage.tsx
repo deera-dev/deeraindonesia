@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { type ComponentType, useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
@@ -63,12 +64,14 @@ export default function GajianDetailPage() {
       >
         {gajian.status}
       </span>
-      <button
+      <Button
+        variant="ghost"
+        size="sm"
+        className="whitespace-nowrap"
         onClick={() => navigate({ to: "/gajian" })}
-        className="font-body text-xs text-aurum-text-muted hover:text-aurum-text transition whitespace-nowrap"
       >
         ← Kembali
-      </button>
+      </Button>
     </div>
   );
 

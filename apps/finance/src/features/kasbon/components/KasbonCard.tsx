@@ -88,12 +88,7 @@ export default function KasbonCard({
         <Button variant="ghost" size="sm" onClick={() => onEdit(k)}>
           Edit
         </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-aurum-danger"
-          onClick={() => onDelete(k.id)}
-        >
+        <Button variant="danger" size="sm" onClick={() => onDelete(k.id)}>
           Hapus
         </Button>
       </div>
