@@ -8,7 +8,7 @@ import type { LocalSale } from "../../../lib/db";
 import Struk from "../../../shared/components/Struk";
 import { buildReturView } from "../../../shared/lib/returUtils";
 import type { SaleItem } from "../../../shared/types";
-import { ReturModal } from "../../laporan";
+import { ReturModal } from "../../daftar-penjualan";
 import { useCreateRetur } from "../../penjualan";
 import { useSalesByBuyerName, useSalesByPelanggan } from "../hooks";
 import { fmtDate, groupSaleItems } from "../utils";

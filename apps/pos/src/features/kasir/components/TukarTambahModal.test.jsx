@@ -9,7 +9,7 @@ vi.mock("../../penjualan", () => ({
 }));
 
 let lastReturModalProps = null;
-vi.mock("../../laporan", () => ({
+vi.mock("../../daftar-penjualan", () => ({
   ReturModal: (props) => {
     lastReturModalProps = props;
     return (

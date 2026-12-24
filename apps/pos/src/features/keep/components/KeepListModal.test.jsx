@@ -10,7 +10,11 @@ const { useKeepOrdersQueryMock, kirimKeepMock, batalkanKeepMock, payKeepMock } =
 
 vi.mock("@deera/shared/lib/marketDay", () => {
   const LOCATION_LABELS = { cideng: "Cideng", gudang: "Gudang" };
-  return { LOCATION_LABELS, getMarketLabel: (loc) => LOCATION_LABELS[loc] ?? loc };
+  return {
+    LOCATIONS: ["gudang", "cideng", "tegalgubug"],
+    LOCATION_LABELS,
+    getMarketLabel: (loc) => LOCATION_LABELS[loc] ?? loc,
+  };
 });
 vi.mock("../../../shared/components/Struk", () => ({
   default: ({ onClose }) => (
@@ -88,7 +92,7 @@ describe("KeepListModal — status aktif vs terkirim", () => {
   it("klik Kirim -> konfirmasi -> Ya, Kirim -> panggil kirimKeep dgn keep itu", async () => {
     render(<KeepListModal onClose={vi.fn()} onEdit={vi.fn()} />);
     fireEvent.click(within(rowOf("BUDI")).getByText("Kirim"));
-    expect(await screen.findByText(/sudah dikirim\/diambil pembeli/)).toBeInTheDocument();
+    expect(await screen.findByText(/sudah dikirim atau diambil pembeli/)).toBeInTheDocument();
     fireEvent.click(screen.getByText("Ya, Kirim"));
     await waitFor(() => expect(kirimKeepMock).toHaveBeenCalledWith(aktifKeep));
   });
