@@ -230,7 +230,7 @@ di pesan WA tidak putus. Usulan path baru per kelompok:
 `/produksi/jahit`, `/produksi/vendor`, `/produksi/bahan`, `/produksi/hpp`,
 `/penjualan/pelanggan`, `/penjualan/ngorder`, `/penjualan/wa-massal`,
 `/laporan`, `/laporan/katalog`, `/laporan/riwayat`, `/notifikasi`,
-`/pengaturan`. 
+`/pengaturan`.
 
 ---
 
