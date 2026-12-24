@@ -388,6 +388,19 @@ describe("draft isian Ringkasan (tahan pindah tab / refresh)", () => {
     expect(m.result.current.hasDraft).toBe(false);
     expect(f.result.current[0]).toBe(false);
   });
+
+  it("clearDraftIfUnchanged hanya menghapus draft kalau belum diubah lagi sejak disimpan", () => {
+    const f = renderHook(() => useRingkasanDraftField("g1", "beliGasEnabled", false));
+    const m = renderHook(() => useRingkasanDraftMeta("g1"));
+    act(() => f.result.current[1](true));
+    const snap = m.result.current.draftSnapshot();
+    act(() => f.result.current[1](false));
+    act(() => m.result.current.clearDraftIfUnchanged(snap));
+    expect(m.result.current.hasDraft).toBe(true);
+    const snap2 = m.result.current.draftSnapshot();
+    act(() => m.result.current.clearDraftIfUnchanged(snap2));
+    expect(m.result.current.hasDraft).toBe(false);
+  });
 });
 
 describe("useRingkasanValues (total & isian tab Tambahan/Ringkasan)", () => {

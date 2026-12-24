@@ -360,7 +360,18 @@ export function useRingkasanDraftMeta(gajianId: string) {
     () => useRingkasanDraftStore.getState().clear(gajianId),
     [gajianId],
   );
-  return { hasDraft, clearDraft };
+  const draftSnapshot = useCallback(
+    () => useRingkasanDraftStore.getState().drafts[gajianId],
+    [gajianId],
+  );
+  const clearDraftIfUnchanged = useCallback(
+    (snapshot: unknown) => {
+      const st = useRingkasanDraftStore.getState();
+      if (st.drafts[gajianId] === snapshot) st.clear(gajianId);
+    },
+    [gajianId],
+  );
+  return { hasDraft, clearDraft, draftSnapshot, clearDraftIfUnchanged };
 }
 
 export function useRingkasanValues(gajianId: string, gajian: GajianMinggu) {
@@ -393,7 +404,8 @@ export function useRingkasanValues(gajianId: string, gajian: GajianMinggu) {
       (gajian.kasbon_deductions ?? []).map((d) => [d.kasbon_id, String(d.jumlah)]),
     ),
   );
-  const { hasDraft, clearDraft } = useRingkasanDraftMeta(gajianId);
+  const { hasDraft, clearDraft, draftSnapshot, clearDraftIfUnchanged } =
+    useRingkasanDraftMeta(gajianId);
 
   const pettycash = pettycashEnabled ? pettycashTerpakai : 0;
   const atkPrevJumlah = findTambahanByLabel(tersimpan, PERSIAPAN_ATK_LABEL)?.jumlah ?? 0;
@@ -438,6 +450,8 @@ export function useRingkasanValues(gajianId: string, gajian: GajianMinggu) {
     shareKasbonDeds,
     hasDraft,
     clearDraft,
+    draftSnapshot,
+    clearDraftIfUnchanged,
   };
 }
 
