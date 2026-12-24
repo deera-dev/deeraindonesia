@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./supabase", () => ({
   supabase: { functions: { invoke: vi.fn(() => Promise.resolve({ data: null, error: null })) } },
@@ -6,13 +6,21 @@ vi.mock("./supabase", () => ({
 
 let mod;
 let supabase;
+let listeners;
+let addListenerSpy;
 
 beforeEach(async () => {
+  listeners = {};
+  addListenerSpy = vi.spyOn(window, "addEventListener").mockImplementation((type, handler) => {
+    listeners[type] = handler;
+  });
   vi.resetModules();
   mod = await import("./errorReporting");
   ({ supabase } = await import("./supabase"));
   supabase.functions.invoke.mockClear();
 });
+
+afterEach(() => addListenerSpy.mockRestore());
 
 function sentInputs() {
   return supabase.functions.invoke.mock.calls.map(([, opts]) => opts.body.input);
@@ -81,10 +89,8 @@ describe("reportError", () => {
 describe("installErrorReporting", () => {
   it("reports uncaught errors and rejected promises from the window", () => {
     mod.installErrorReporting("pos");
-    window.dispatchEvent(new ErrorEvent("error", { error: new Error("kacau"), message: "kacau" }));
-    const rejection = new Event("unhandledrejection");
-    rejection.reason = new Error("janji gagal");
-    window.dispatchEvent(rejection);
+    listeners.error({ error: new Error("kacau"), message: "kacau" });
+    listeners.unhandledrejection({ reason: new Error("janji gagal") });
     expect(sentInputs().map((i) => [i.source, i.message])).toEqual([
       ["error", "kacau"],
       ["unhandledrejection", "janji gagal"],
