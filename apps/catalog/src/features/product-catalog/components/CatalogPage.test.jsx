@@ -167,8 +167,9 @@ describe("CatalogPage", () => {
   it("menampilkan pesan error & tombol Coba Lagi saat error tersedia", async () => {
     productsState.error = { message: "Network down" };
     await renderPage();
-    expect(screen.getByText("GAGAL MEMUAT KATALOG")).toBeInTheDocument();
-    expect(screen.getByText("Network down")).toBeInTheDocument();
+    expect(screen.getByText("Katalog belum bisa dimuat")).toBeInTheDocument();
+    expect(screen.getByText("Periksa internet lalu coba lagi.")).toBeInTheDocument();
+    expect(screen.queryByText("Network down")).toBeNull();
     expect(screen.getByText("Coba Lagi")).toBeInTheDocument();
   });
 
@@ -222,7 +223,7 @@ describe("CatalogPage", () => {
     ];
     soldOutSetValue = new Set(["A"]);
     await renderPage();
-    expect(screen.getAllByText("SOLD OUT").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Habis").length).toBeGreaterThan(0);
   });
 
   it("meneruskan baru/terlaris/stok-terbatas dari hooks ke CatalogSlide", async () => {

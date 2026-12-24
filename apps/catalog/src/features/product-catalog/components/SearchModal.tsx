@@ -89,7 +89,7 @@ export default function SearchModal({
               </span>
               {soldOutSet?.has(p.kode) && (
                 <span className="flex-shrink-0 font-body text-[10px] tracking-[0.15em] text-aurum-danger/80 uppercase">
-                  Sold out
+                  Habis
                 </span>
               )}
             </button>

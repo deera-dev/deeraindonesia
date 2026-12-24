@@ -61,7 +61,7 @@ describe("SearchModal", () => {
 
   it("menandai SOLD OUT pada hasil yang ada di soldOutSet", () => {
     renderModal({ query: "gamis", soldOutSet: new Set(["D-07-OSK"]) });
-    expect(screen.getByText("Sold out")).toBeInTheDocument();
+    expect(screen.getByText("Habis")).toBeInTheDocument();
   });
 
   it("mengetik di input memanggil onSetQuery", () => {

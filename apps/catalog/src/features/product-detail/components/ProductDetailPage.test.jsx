@@ -105,14 +105,16 @@ describe("ProductDetailPage", () => {
   it("menampilkan LOADING saat loading=true", async () => {
     productState.loading = true;
     await renderAt();
-    expect(screen.getByText("LOADING...")).toBeInTheDocument();
+    expect(screen.getByText("Memuat...")).toBeInTheDocument();
   });
 
   it("menampilkan pesan error saat error tersedia", async () => {
     productState.error = { message: "Network down" };
     await renderAt();
-    expect(screen.getByText("GAGAL MEMUAT PRODUK")).toBeInTheDocument();
-    expect(screen.getByText("Network down")).toBeInTheDocument();
+    expect(screen.getByText("Produk belum bisa dimuat")).toBeInTheDocument();
+    expect(screen.getByText("Periksa internet lalu coba lagi.")).toBeInTheDocument();
+    expect(screen.queryByText("Network down")).toBeNull();
+    expect(screen.getByRole("button", { name: "Coba Lagi" })).toBeInTheDocument();
   });
 
   it("redirect ke /catalog saat product null", async () => {
@@ -359,7 +361,7 @@ describe("ProductDetailPage — tombol Share Produk", () => {
   it("render tombol SHARE PRODUK", async () => {
     productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
     await renderAt();
-    expect(screen.getByText("SHARE PRODUK")).toBeInTheDocument();
+    expect(screen.getByText("Bagikan")).toBeInTheDocument();
   });
 
   it("klik SHARE PRODUK memanggil shareProductViaWA(product)", async () => {
@@ -367,13 +369,13 @@ describe("ProductDetailPage — tombol Share Produk", () => {
     productState.product = product;
     await renderAt();
 
-    fireEvent.click(screen.getByText("SHARE PRODUK"));
+    fireEvent.click(screen.getByText("Bagikan"));
     expect(shareProductViaWA).toHaveBeenCalledWith(product);
 
-    await waitFor(() => expect(screen.getByText("SHARE PRODUK")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Bagikan")).toBeInTheDocument());
   });
 
-  it("menampilkan MEMBAGIKAN... & menonaktifkan tombol selama proses share", async () => {
+  it("menampilkan Membagikan... & menonaktifkan tombol selama proses share", async () => {
     let resolveShare;
     shareProductViaWA.mockReset().mockImplementation(
       () =>
@@ -384,13 +386,13 @@ describe("ProductDetailPage — tombol Share Produk", () => {
     productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
     await renderAt();
 
-    fireEvent.click(screen.getByText("SHARE PRODUK"));
+    fireEvent.click(screen.getByText("Bagikan"));
 
-    expect(await screen.findByText("MEMBAGIKAN...")).toBeInTheDocument();
-    expect(screen.getByText("MEMBAGIKAN...").closest("button")).toBeDisabled();
+    expect(await screen.findByText("Membagikan...")).toBeInTheDocument();
+    expect(screen.getByText("Membagikan...").closest("button")).toBeDisabled();
 
     resolveShare({ method: "share-file" });
-    await waitFor(() => expect(screen.getByText("SHARE PRODUK")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Bagikan")).toBeInTheDocument());
   });
 });
 
@@ -634,7 +636,7 @@ describe("ProductDetailPage — tombol WA & Share tetap aksesibel meski ikon-saj
     productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
     await renderAt();
     expect(screen.getAllByLabelText("Tanya via WhatsApp").length).toBe(2);
-    expect(screen.getAllByLabelText("Share Produk").length).toBe(2);
+    expect(screen.getAllByLabelText("Bagikan Produk").length).toBe(2);
   });
 });
 
@@ -657,7 +659,7 @@ describe("ProductDetailPage — tombol WA/Share mobile digeser ke sebelah favori
 
     const favoriteBtn = screen.getByRole("button", { name: "Tambah ke favorit" });
     const headerGroup = favoriteBtn.parentElement;
-    const shareButtons = screen.getAllByLabelText("Share Produk");
+    const shareButtons = screen.getAllByLabelText("Bagikan Produk");
     const shareInHeader = shareButtons.find((el) => el.parentElement === headerGroup);
 
     fireEvent.click(shareInHeader);
@@ -772,7 +774,7 @@ describe("ProductDetailPage — event analytics", () => {
   });
   it("klik Share Produk kirim share_product", async () => {
     await renderAt();
-    fireEvent.click(screen.getAllByLabelText("Share Produk")[0]);
+    fireEvent.click(screen.getAllByLabelText("Bagikan Produk")[0]);
     expect(trackEvent).toHaveBeenCalledWith("share_product", { kode: "D-07-OSK" });
   });
 });

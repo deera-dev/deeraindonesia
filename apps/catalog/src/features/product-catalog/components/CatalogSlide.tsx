@@ -21,7 +21,7 @@ function SoldOutStamp({ className = "" }: { className?: string }) {
         className="font-body tracking-[0.12em] text-aurum-danger/85 text-sm uppercase leading-none select-none"
         style={{ textShadow: "0 0 12px rgba(217,112,95,0.3)" }}
       >
-        SOLD OUT
+        Habis
       </p>
     </div>
   );

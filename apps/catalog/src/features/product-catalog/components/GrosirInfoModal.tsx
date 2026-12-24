@@ -1,4 +1,5 @@
 import { WhatsApp } from "../../../shared/components/WhatsApp";
+import { storeWaUrl } from "../../../shared/whatsapp";
 import { trackEvent } from "../../analytics";
 import { GROSIR_POINTS, GROSIR_STEPS } from "../utils";
 
@@ -32,10 +33,7 @@ export default function GrosirInfoModal({ open, onClose }: GrosirInfoModalProps)
           &#x2715;
         </button>
 
-        <p className="font-body text-[10px] tracking-[0.3em] text-aurum-text/40 uppercase">
-          Info Pembelian
-        </p>
-        <h2 className="mt-2 font-display text-aurum-accent text-4xl leading-none mb-2">
+        <h2 className="font-display text-aurum-accent text-4xl leading-none mb-2">
           Cara Order Grosir
         </h2>
         <div className="w-10 h-px bg-aurum-accent/35 mb-6" />
@@ -75,7 +73,7 @@ export default function GrosirInfoModal({ open, onClose }: GrosirInfoModalProps)
         </p>
 
         <a
-          href={`https://wa.me/62811947254?text=${encodeURIComponent(WA_TEXT)}`}
+          href={storeWaUrl(WA_TEXT)}
           onClick={() => trackEvent("click_wa", { place: "grosir_info" })}
           target="_blank"
           rel="noopener noreferrer"

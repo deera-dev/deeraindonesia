@@ -247,13 +247,13 @@ export default function MenuButton({
                 <span className="text-aurum-text/40 group-hover:text-aurum-accent transition-colors">
                   <InfoIcon />
                 </span>
-                Cara Order
+                Cara Order Grosir
               </button>
               <button onClick={handleVisitUs} className={itemCls}>
                 <span className="text-aurum-text/40 group-hover:text-aurum-accent transition-colors">
                   <PinIcon />
                 </span>
-                Visit Us
+                Kunjungi Toko
               </button>
             </nav>
 

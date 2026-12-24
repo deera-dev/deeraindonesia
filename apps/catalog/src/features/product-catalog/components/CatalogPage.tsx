@@ -1,3 +1,4 @@
+import { reportError } from "@deera/shared/lib/errorReporting";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useHeroPreload } from "../../../shared/hooks/useHeroPreload";
 import { useProducts } from "../../../shared/products/hooks";
@@ -24,6 +25,9 @@ import VisitUsModal from "./VisitUsModal";
 
 export default function CatalogPage() {
   const { products, loading, error } = useProducts();
+  useEffect(() => {
+    if (error) reportError(error);
+  }, [error]);
   const soldOutSet = useSoldOutSet();
   const limitedStokSet = useLimitedStokSet();
   const baruSet = useBaruSet();
@@ -125,10 +129,10 @@ export default function CatalogPage() {
         {error && !loading && (
           <div className="flex flex-col items-center justify-center w-full h-screen text-center px-7">
             <p className="font-body text-aurum-text/80 text-sm tracking-[0.25em]">
-              GAGAL MEMUAT KATALOG
+              Katalog belum bisa dimuat
             </p>
             <p className="mt-3 font-body text-aurum-text/40 text-xs tracking-[0.15em]">
-              {error.message}
+              Periksa internet lalu coba lagi.
             </p>
             <button
               onClick={() => window.location.reload()}
