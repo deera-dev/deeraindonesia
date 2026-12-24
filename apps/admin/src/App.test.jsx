@@ -8,6 +8,7 @@ vi.mock("./shared/components/ProtectedRoute", () => ({
 }));
 vi.mock("./features/auth", () => ({ LoginPage: () => <div>LoginPage</div> }));
 vi.mock("./features/produk", () => ({ AdminPage: () => <div>AdminPage</div> }));
+vi.mock("./features/beranda", () => ({ BerandaPage: () => <div>BerandaPage</div> }));
 vi.mock("./features/history", () => ({ HistoryPage: () => <div>HistoryPage</div> }));
 vi.mock("./features/transfer", () => ({ TransferPage: () => <div>TransferPage</div> }));
 vi.mock("./features/stok-opname", () => ({ StokOpnamePage: () => <div>StokOpnamePage</div> }));
@@ -60,7 +61,7 @@ beforeEach(() => {
 });
 
 const PAGES = [
-  ["/", "AdminPage"],
+  ["/", "BerandaPage"],
   ["/login", "LoginPage"],
   ["/stok/produk", "AdminPage"],
   ["/stok/hitung", "StokOpnamePage"],
@@ -145,6 +146,6 @@ describe("App routing", () => {
 
   it("path yang tidak dikenal kembali ke /", async () => {
     await renderAtPath("/produksi/laporan");
-    expect(await screen.findByText("AdminPage")).toBeInTheDocument();
+    expect(await screen.findByText("BerandaPage")).toBeInTheDocument();
   });
 });
