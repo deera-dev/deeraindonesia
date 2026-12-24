@@ -1,7 +1,7 @@
 # Rencana UX POS — kasir yang lebih rapi
 
 > Dibuat 2026-12-24 atas permintaan Denny: cek "kabel kusut" di semua app.
-> Status: **usulan, menunggu persetujuan Denny** (pertanyaan di §7).
+> Status: **disetujui Denny 2026-12-25** (jawaban di §7).
 > Ikut [pedoman bersama](ux-pedoman-bersama.md). Belum ada kode yang diubah.
 >
 > Sumber: kode `apps/pos/src` di branch `refactor` (setelah PR #227: layar
@@ -40,13 +40,13 @@ Alur jual dasarnya cepat (±5 ketukan), tapi di sekitarnya kusut:
    supabase-migration-bep-lokasi.sql"), plus 5 `alert()`.
 8. **Tanggal "hari ini" salah sebelum jam 07.00 WIB** di 12 tempat (pakai
    jam UTC).
-9. **Aplikasi terkunci total** sampai izin notifikasi diberikan.
+9. **Layar izin notifikasi** mengunci app (tetap wajib, keputusan Denny), tapi penjelasannya belum jelas untuk kasir.
 10. **Status sinkron di dua tempat** (header dan spanduk Kasir), detailnya
     tidak terlihat di HP.
 
 Usulan inti: menu 4 (Kasir, Penjualan, Pelanggan, Laporan), satu halaman
 Penjualan dengan detail transaksi sebagai satu-satunya pintu aksi, laporan
-keuangan pemilik dipindah dari POS (pertanyaan 1), Keep dan Tukar Tambah
+keuangan pemilik dipindah dari POS ke Admin (keputusan POS-1), Keep dan Tukar Tambah
 jadi tombol jelas, semua modal pakai komponen Aurum bersama.
 
 ---
@@ -92,7 +92,7 @@ Kode mati: `laporan/components/LaporanRiwayat.tsx`, `MetricCard.tsx`
 | **Kasir** | Jual, Keep, Tukar Tambah |
 | **Penjualan** | Daftar transaksi + detail (struk, retur, edit, foto, surat jalan, hapus) dan daftar Keep |
 | **Pelanggan** | Daftar, tambah/edit, riwayat belanja (membuka detail transaksi yang sama) |
-| **Laporan** | Ringkasan hari/periode (omset, pcs, transaksi, terlaris), Pasar, Stok terjual, Pembeli. Isi keuangan pemilik tergantung pertanyaan 1. |
+| **Laporan** | Ringkasan hari/periode (omset, pcs, transaksi, terlaris), Pasar, Stok terjual, Pembeli. Isi keuangan pemilik pindah ke Admin (keputusan POS-1). |
 
 Tombol profil (pojok kanan atas, sama dengan semua app): nama kasir,
 Mode gelap/terang, **Pengaturan Printer** (dipindah dari ikon gerigi di
@@ -115,7 +115,7 @@ Keluar.
 - Baris tombol di atas daftar produk: **[Keep (2)] [Tukar Tambah] [Stok
   Semua Lokasi]** sebagai tombol bertulisan, bukan link kecil.
 - Daftar produk: harga satu format (`Rp 150.000`), "Habis" untuk stok
-  kosong, HPP tidak tampil (pertanyaan 1).
+  kosong, HPP tidak tampil (keputusan POS-1).
 - Pilih warna: tetap lembar dari bawah (sudah bagus), singkatan lokasi dari
   satu sumber.
 - Keranjang: tombol **"Diskon"** bertulisan, "Kosongkan" bertulisan dengan
@@ -139,12 +139,12 @@ Keluar.
 
 - `Tabs` biasa (bukan dropdown, nama menu tidak berubah): Ringkasan ·
   Pasar · Stok · Pembeli.
-- Keuangan, BEP, untung, margin, utang bahan: tergantung pertanyaan 1.
+- Keuangan, BEP, untung, margin, utang bahan: pindah ke Admin › Laporan (keputusan POS-1).
 
 ### 3.6 Sebelum masuk
 
 - Login: "Nama pengguna", "Kata sandi", "Masuk".
-- Izin notifikasi: tergantung pertanyaan 3.
+- Izin notifikasi: **tetap wajib** (keputusan Denny). Layarnya dibuat jelas dan ramah: kenapa perlu (pemberitahuan penjualan dan keep), satu tombol besar "Izinkan Notifikasi", dan kalau terblokir, langkah bergambar untuk membukanya di pengaturan HP, plus tombol "Saya sudah mengizinkan, cek lagi".
 
 ---
 
@@ -163,7 +163,7 @@ Mengikuti [pedoman bersama §6](ux-pedoman-bersama.md#6-bahasa-sama-di-semua-app
 | History (Laporan Pasar) | Sebelumnya |
 | TSPL / ESC/POS, Dithering / Biner | Printer label / Printer struk, Halus / Tajam (di Pengaturan Printer) |
 | Riwayat (menu) | Riwayat Perubahan (pindah ke profil) |
-| Keep, Retur, Tukar Tambah, Struk, Seri Penuh, Omset, HPP, BEP | tetap (pertanyaan 4) |
+| Keep, Retur, Tukar Tambah, Struk, Seri Penuh, Omset, HPP, BEP | tetap (keputusan POS-4) |
 
 ---
 
@@ -194,12 +194,21 @@ disentuh sekali.
 | **2. Penjualan** | Halaman baru dari Laporan › Transaksi: daftar, detail sebagai satu pintu aksi, struk, retur, ubah transaksi dipecah, tab Keep. |
 | **3. Struk dan printer** | Modal struk pakai komponen bersama, Pengaturan Printer di profil. |
 | **4. Pelanggan** | Komponen bersama, form jadi modal, riwayat membuka detail transaksi. |
-| **5. Laporan** | Tab biasa, sesuai jawaban pertanyaan 1. |
+| **5. Laporan** | Tab biasa (Ringkasan, Pasar, Stok, Pembeli); halaman keuangan dan BEP dibuat di Admin › Laporan, lalu dihapus dari POS. |
 | **6. Sapu bersih** | Hapus kelas `skin-*` dan overlay lama dari POS, cek daftar §8 pedoman per halaman, uji di hari pasar. |
 
 ---
 
-## 7. Pertanyaan untuk Denny (POS)
+## 7. Keputusan Denny (POS, 2026-12-25)
+
+| # | Keputusan |
+| --- | --- |
+| POS-1 | **A**: laporan untung, margin, keuangan, BEP, utang bahan pindah ke Admin › Laporan; POS hanya omset, pcs, transaksi, pasar; HPP tidak tampil di Kasir. |
+| POS-2 | **A**: Kasir · Penjualan · Pelanggan · Laporan; Riwayat Perubahan di tombol profil. |
+| POS-3 | **A, tetap wajib**. Layar izin dibuat jelas dan ramah (§3.6). |
+| POS-4 | **Setuju** daftar §4. |
+
+Pilihan yang ditimbang:
 
 ### Pertanyaan POS-1 — Data pemilik di HP kasir
 

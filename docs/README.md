@@ -66,10 +66,10 @@ Dokumen level produk — requirement, roadmap, dan rencana eksekusi PR.
 | [pr-plan.md](product/pr-plan.md) | Production-Ready Pull Request Plan — 82 PR terurut dari Phase 0–4. |
 | [ux-admin-plan.md](product/ux-admin-plan.md) | Rencana UX Admin — peta halaman sekarang, susunan menu 5 kelompok, pola komponen Aurum, urutan pengerjaan, keputusan Denny (disetujui 24 Des). |
 | [ux-pedoman-bersama.md](product/ux-pedoman-bersama.md) | Pedoman UX bersama semua app — kerangka layar, tata letak, komponen Aurum, format angka/tanggal/lokasi, istilah lintas app, keterhubungan data antar app. |
-| [ux-pos-plan.md](product/ux-pos-plan.md) | Rencana UX POS — peta, masalah, menu baru, halaman Penjualan, urutan kerja, pertanyaan untuk Denny. |
-| [ux-finance-plan.md](product/ux-finance-plan.md) | Rencana UX Finance — gajian sebagai daftar langkah, menu 5, keterhubungan CMT dan stok, pertanyaan untuk Denny. |
-| [ux-studio-plan.md](product/ux-studio-plan.md) | Rencana UX Studio — menu 5, alur buat foto bertahap, detail hasil bertab, pertanyaan untuk Denny. |
-| [ux-catalog-plan.md](product/ux-catalog-plan.md) | Rencana UX Catalog — tombol tanya per produk, istilah Indonesia, modal Aurum, pertanyaan untuk Denny. |
+| [ux-pos-plan.md](product/ux-pos-plan.md) | Rencana UX POS — peta, masalah, menu baru, halaman Penjualan, urutan kerja, keputusan Denny (disetujui 25 Des). |
+| [ux-finance-plan.md](product/ux-finance-plan.md) | Rencana UX Finance — gajian sebagai daftar langkah, menu 5, keterhubungan CMT dan stok, keputusan Denny (disetujui 25 Des). |
+| [ux-studio-plan.md](product/ux-studio-plan.md) | Rencana UX Studio — menu 5, alur buat foto bertahap, detail hasil bertab, keputusan Denny (disetujui 25 Des). |
+| [ux-catalog-plan.md](product/ux-catalog-plan.md) | Rencana UX Catalog — tombol tanya per produk, istilah Indonesia, modal Aurum, keputusan Denny (disetujui 25 Des). |
 
 ## reports/
 

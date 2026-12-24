@@ -1,7 +1,7 @@
 # Rencana UX Finance — gajian dan kas yang lebih rapi
 
 > Dibuat 2026-12-24 atas permintaan Denny: cek "kabel kusut" di semua app.
-> Status: **usulan, menunggu persetujuan Denny** (pertanyaan di §7).
+> Status: **disetujui Denny 2026-12-25** (jawaban di §7). Belum ada kode yang diubah.
 > Ikut [pedoman bersama](ux-pedoman-bersama.md). Belum ada kode yang diubah.
 >
 > Sumber: kode `apps/finance/src` di branch `refactor` (semua sudah warna
@@ -86,7 +86,7 @@ pindah ke tombol profil (nama akun, Mode gelap/terang, Pengaturan Tarif,
 
 ### 3.3 Halaman satu periode gajian
 
-Ganti 8 tab dengan **daftar langkah** (pertanyaan F1):
+Ganti 8 tab dengan **daftar langkah** (keputusan F1):
 
 ```
 Gajian Sabtu, 27 Des 2026                    [Draf]
@@ -113,7 +113,7 @@ Gajian Sabtu, 27 Des 2026                    [Draf]
 Rekonsiliasi stok tidak lagi muncul sendiri. Di halaman tim Finishing ada
 tombol jelas **"Masukkan hasil Finishing ke Stok Gudang"** dengan ringkasan
 ("12 produk, 340 pcs akan ditambahkan ke Gudang"), konfirmasi, dan catatan
-di Riwayat Perubahan (pertanyaan F3).
+di Riwayat Perubahan (keputusan F3).
 
 ### 3.5 Kasbon, Petty Cash, Karyawan
 
@@ -130,7 +130,7 @@ di Riwayat Perubahan (pertanyaan F3).
 | Sekarang | Usulan |
 | --- | --- |
 | Dashboard | Beranda |
-| Petty, Pettycash, Uang Denny & Wulan Terpakai | Petty Cash (pertanyaan F4) |
+| Petty, Pettycash, Uang Denny & Wulan Terpakai | Petty Cash (Denny: uangnya sama) |
 | Request, Total Mingguan, `total_request` | Total Mingguan |
 | Setelan, Tarif Upah | Pengaturan Tarif |
 | Kasbon | Kasbon Karyawan |
@@ -167,12 +167,21 @@ Sama dengan pedoman bersama. Khusus Finance:
 | **2. Gajian** | Halaman periode jadi daftar langkah, halaman per tim, semua form pakai `Modal` Aurum, Tambahan tersimpan langsung, tombol stok Finishing yang jelas, istilah §4. |
 | **3. Kasbon, Petty Cash, Karyawan, Pengaturan** | Komponen bersama, `PeriodPicker`, filter Petty Cash diperbaiki, konfirmasi nonaktif karyawan. |
 | **4. Beranda** | Perlu tindakan + tombol cepat. |
-| **5. Keterhubungan** | Sesuai jawaban F2 (vendor CMT) dan F3 (stok Finishing). |
+| **5. Keterhubungan** | Vendor CMT dari daftar Admin (F2), tombol stok Finishing (F3). |
 | **6. Sapu bersih** | Hapus modal dan dialog lama, cek daftar §8 pedoman. |
 
 ---
 
-## 7. Pertanyaan untuk Denny (Finance)
+## 7. Keputusan Denny (Finance, 2026-12-25)
+
+| # | Keputusan |
+| --- | --- |
+| F1 | **A**: halaman periode jadi daftar 6 tim + Tambahan + Ringkasan. |
+| F2 | **A sekarang** (vendor CMT dipilih dari daftar Admin), B nanti sebagai pekerjaan terpisah. |
+| F3 | **A**: tombol jelas "Masukkan hasil Finishing ke Stok Gudang", tercatat di Riwayat. |
+| F4 | **A**: "Petty Cash" di semua tempat; "Uang Denny & Wulan Terpakai" adalah uang yang sama. |
+
+Pilihan yang ditimbang:
 
 ### Pertanyaan F1 — Halaman satu periode gajian
 

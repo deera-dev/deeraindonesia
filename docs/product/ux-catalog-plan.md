@@ -1,7 +1,7 @@
 # Rencana UX Catalog — katalog pembeli yang lebih ringkas
 
 > Dibuat 2026-12-24 atas permintaan Denny: cek "kabel kusut" di semua app.
-> Status: **usulan, menunggu persetujuan Denny** (pertanyaan di §7).
+> Status: **disetujui Denny 2026-12-25** (jawaban di §7). Belum ada kode yang diubah.
 > Ikut [pedoman bersama](ux-pedoman-bersama.md). Belum ada kode yang diubah.
 >
 > Sumber: kode `apps/catalog/src` di branch `refactor`. Catalog dipakai
@@ -56,7 +56,7 @@ dialihkan diam-diam ke katalog; `/q/:kode` (QR) ke detail.
 ### 3.1 Halaman geser
 
 - Di tiap produk: tombol kecil **"Tanya"** (WhatsApp, pesan sudah berisi
-  kode produk) di samping bintang favorit (pertanyaan C2).
+  kode produk) di samping bintang favorit (keputusan C2).
 - Bar tipis di atas: **[Cari] [Filter]** terlihat langsung; menu ☰ tetap
   untuk Favorit, Cara Order, Kunjungi Toko.
 - Hasil cari: pilihan "Lihat di katalog" (gulir) dan "Buka detail".
@@ -71,7 +71,7 @@ dialihkan diam-diam ke katalog; `/q/:kode` (QR) ke detail.
 
 ### 3.3 Jendela dan pesan
 
-- "Kunjungi Toko" (dulu Visit Us) muncul sendiri hanya sekali (pertanyaan C1).
+- "Kunjungi Toko" (dulu Visit Us) muncul sendiri hanya sekali (keputusan C1).
 - Error: "Katalog belum bisa dimuat. Periksa internet lalu coba lagi."
   dengan tombol "Coba Lagi"; detail teknis hanya ke log.
 - "Hapus Semua" favorit minta konfirmasi.
@@ -92,7 +92,7 @@ dialihkan diam-diam ke katalog; `/q/:kode` (QR) ke detail.
 | LOADING... | Memuat... (dengan kerangka gambar) |
 | Filter | Filter (sudah umum) |
 
-(pertanyaan C3)
+(keputusan C3: semua bahasa Indonesia)
 
 ---
 
@@ -119,7 +119,11 @@ dialihkan diam-diam ke katalog; `/q/:kode` (QR) ke detail.
 
 ---
 
-## 7. Pertanyaan untuk Denny (Catalog)
+## 7. Keputusan Denny (Catalog, 2026-12-25)
+
+C1: **A** (Kunjungi Toko muncul sekali untuk pengunjung baru). C2: **A** (tombol "Tanya" di tiap produk). C3: **A** (semua bahasa Indonesia).
+
+Pilihan yang ditimbang:
 
 ### Pertanyaan C1 — Jendela "Kunjungi Toko" yang muncul sendiri
 

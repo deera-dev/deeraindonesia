@@ -1,7 +1,7 @@
 # Rencana UX Studio — buat foto yang lebih runtut
 
 > Dibuat 2026-12-24 atas permintaan Denny: cek "kabel kusut" di semua app.
-> Status: **usulan, menunggu persetujuan Denny** (pertanyaan di §7).
+> Status: **disetujui Denny 2026-12-25** (jawaban di §7). Belum ada kode yang diubah.
 > Ikut [pedoman bersama](ux-pedoman-bersama.md). Belum ada kode yang diubah.
 >
 > Sumber: kode `apps/studio/src` di branch `refactor`,
@@ -71,8 +71,8 @@ bagikan/unduh kolase di Admin (PR #197).
 
 | Menu | Isi |
 | --- | --- |
-| **Beranda** | Angka bulan ini, saldo fal.ai, **perlu tindakan** (produk yang belum punya foto, set yang gagal, konten terjadwal hari ini), tombol cepat "Buat Foto Produk" |
-| **Buat Foto** | Foto Produk (dari Generate) · Foto Bebas (dari Generate Bebas) |
+| **Beranda** | Angka bulan ini, saldo fal.ai, **perlu tindakan** (produk yang belum punya foto, set yang gagal, konten terjadwal hari ini), tombol cepat "Generate Foto Produk" |
+| **Generate** | Generate Produk · Generate Bebas |
 | **Hasil Foto** | Semua hasil (set produk dan foto bebas) dengan cari dan filter |
 | **Konten** | Jadwal, konten baru, draf |
 | **Bahan Foto** | Model & Pose (satu halaman, pose di bawah modelnya) · Gaya (Background, Aksesoris, Pin Brand) |
@@ -87,7 +87,7 @@ Tombol profil: nama akun, mode gelap/terang, Keluar.
 2. **Foto flat-lay** — Depan wajib, sisanya pilihan.
 3. **Model & pose**.
 4. **Gaya** — Otomatis / Pilih gaya / Biarkan AI memilih; seri warna.
-5. **Periksa & buat** — ringkasan + biaya perkiraan → "Buat Foto".
+5. **Periksa & generate** — ringkasan + biaya perkiraan → "Generate".
 
 Setelah selesai: **langsung membuka halaman hasil set itu**, dengan tombol
 "Pasang di Katalog".
@@ -96,7 +96,7 @@ Setelah selesai: **langsung membuka halaman hasil set itu**, dengan tombol
 
 Halaman sendiri (bukan di bawah daftar) dengan tab: **Foto · Warna Seri ·
 Kolase · Jejer Warna**. Satu tombol utama "Pasang di Katalog", aksi lain
-(Pindah Produk, Buat Ulang) di menu "⋯". Hanya satu panel terbuka pada satu
+(Pindah Produk, Generate Ulang) di menu "⋯". Hanya satu panel terbuka pada satu
 waktu. Ada tombol "Unduh" per foto.
 
 ### 3.4 Konten
@@ -113,8 +113,8 @@ sudah tersambung), hapus di "⋯".
 | Sekarang | Usulan |
 | --- | --- |
 | Dashboard | Beranda |
-| Generate / Generate ulang | Buat Foto / Buat Ulang |
-| Generate Bebas | Foto Bebas |
+| Generate / Generate ulang | Generate / Generate Ulang (tetap, keputusan Denny) |
+| Generate Bebas | Generate Bebas (tetap) |
 | History | Hasil Foto |
 | Models, Poses | Model & Pose |
 | Presets, Perpustakaan Gaya | Gaya |
@@ -127,7 +127,7 @@ sudah tersambung), hapus di "⋯".
 | Dipublish | Terpasang |
 | flat-lay, SKU, fal.ai | tetap, dengan "?" penjelasan |
 
-(pertanyaan S1)
+Hanya keluarga kata "Generate" yang tetap (keputusan Denny); istilah lain mengikuti bahasa sehari-hari.
 
 ---
 
@@ -151,14 +151,18 @@ sudah tersambung), hapus di "⋯".
 | --- | --- |
 | **1. Kerangka** | `AppShell` Studio (5 menu, bar bawah HP), token dan font Aurum gelap, tombol profil. |
 | **2. Hasil Foto** | Daftar + halaman detail bertab, satu tombol utama, unduh. (Paling sering dibuka setelah membuat foto.) |
-| **3. Buat Foto** | Alur 5 langkah, langsung ke hasil, Foto Bebas di menu yang sama. |
+| **3. Generate** | Alur 5 langkah, langsung ke hasil, Generate Bebas di menu yang sama. |
 | **4. Konten** | Alur bertahap, tombol bertulisan. |
 | **5. Bahan Foto + Beranda** | Model & Pose satu halaman, Gaya, Beranda dengan perlu tindakan. |
 | **6. Sapu bersih** | Hapus kit lama dan warna lama, `friendlyError` di 59 tempat, cek daftar §8 pedoman. |
 
 ---
 
-## 7. Pertanyaan untuk Denny (Studio)
+## 7. Keputusan Denny (Studio, 2026-12-25)
+
+S1: tim memakai **"Generate"**, jadi Generate, Generate Ulang dan Generate Bebas tetap; istilah lain (Hasil Foto, Gaya, Pasang di Katalog, Deskripsi) tetap bahasa sehari-hari. S2: **A** (5 menu, alur 5 langkah mulai dari produk, langsung ke hasil).
+
+Pilihan yang ditimbang:
 
 ### Pertanyaan S1 — Istilah Studio
 

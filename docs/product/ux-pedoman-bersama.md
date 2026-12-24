@@ -3,7 +3,7 @@
 > Dibuat 2026-12-24 atas permintaan Denny: "semua kabel harus rapih dan
 > tertata, tersusun dengan baik, enak dilihat, apalagi untuk orang OCD,
 > semua harus connect", untuk **semua app**, bukan Admin saja.
-> Status: **usulan, menunggu persetujuan Denny** (pertanyaan di §9).
+> Status: **disetujui Denny 2026-12-25** (jawaban di §9). Belum ada kode yang diubah.
 >
 > Dokumen ini adalah aturan yang sama untuk Admin, POS, Finance, Studio dan
 > Catalog. Rencana per app menyusul aturan ini:
@@ -162,7 +162,7 @@ Status baru ditambahkan ke `StatusBadge`, tidak dibuat per app.
 
 ## 6. Bahasa (sama di semua app)
 
-1. Bahasa sehari-hari. HPP, CMT dan WO tetap ditulis apa adanya.
+1. Bahasa sehari-hari. HPP, CMT, WO, BEP dan Generate tetap ditulis apa adanya.
 2. Tombol = kata kerja + benda: "Simpan Kasbon", "Setujui Transfer".
 3. Istilah yang bisa membingungkan diberi tombol "?" kecil (penjelasan
    satu kalimat).
@@ -183,10 +183,10 @@ Status baru ditambahkan ke `StatusBadge`, tidak dibuat per app.
 | Hitung Stok | Stok Opname | Admin, Finance (Rekonsiliasi Stok) |
 | Kirim, Bagikan | Share, ↗ Share, Share Foto | semua |
 | Unduh Gambar | Simpan PNG, Unduh PNG, Simpan Gambar | Admin, POS, Finance |
-| Petty Cash | Petty, Pettycash, Uang Denny & Wulan Terpakai | Finance |
+| Petty Cash | Petty, Pettycash, Uang Denny & Wulan Terpakai (sama, kata Denny) | Finance |
 | Kasbon Karyawan / Kasbon Vendor | Kasbon (dua hal berbeda dengan nama sama) | Finance / Admin |
 | Pengaturan | Setelan, Tarif Upah | Finance |
-| Buat Foto | Generate | Studio |
+| Generate (tetap) | Generate, Buat Foto | Studio |
 | Pasang di Katalog / Posting ke Instagram | Publish ke Katalog / Terbitkan ke Instagram | Studio |
 | Terlaris | Best Seller, Terlaris Minggu Ini | Catalog |
 | Kunjungi Toko | Visit Us | Catalog |
@@ -206,17 +206,17 @@ Tabel ini memetakan data bersama dan masalah yang ditemukan.
 | Data | Diubah di | Dibaca di | Masalah sekarang | Usulan |
 | --- | --- | --- | --- | --- |
 | Produk | Admin (Produk, Batch Produksi), Studio (foto lewat "Publish ke Katalog") | POS, Catalog, Finance (Finishing, QC) | Sudah tercatat di Riwayat Admin sebagai "Publish dari Studio", tapi detail produk Admin tidak menunjukkan foto mana yang dari Studio | Label riwayat jadi "Foto dari Studio dipasang di katalog"; detail produk Admin menandai foto dari Studio |
-| Stok | Admin (Hitung, Transfer, Cocokkan), POS (penjualan, retur, keep), Finance (Rekonsiliasi Stok Finishing) | semua | **3 app menulis stok**. Finance mengubah stok Gudang dari form gajian, langkahnya tersembunyi | Tetap boleh, tapi tiap perubahan stok tercatat di Riwayat Perubahan dengan sumbernya, dan langkah di Finance jadi tombol jelas "Masukkan hasil Finishing ke Stok Gudang" (rencana Finance) |
+| Stok | Admin (Hitung, Transfer, Cocokkan), POS (penjualan, retur, keep), Finance (Rekonsiliasi Stok Finishing) | semua | **3 app menulis stok**. Finance mengubah stok Gudang dari form gajian, langkahnya tersembunyi | Tetap boleh, tapi tiap perubahan stok tercatat di Riwayat Perubahan dengan sumbernya, dan langkah di Finance jadi tombol jelas "Masukkan hasil Finishing ke Stok Gudang" (keputusan F3) |
 | Lokasi | `LOCATION_LABELS` | semua | Singkatan GD/CD/TG, ejaan beda, peta singkatan dobel di POS | Semua dari `LOCATION_LABELS`; singkatan resmi satu tempat |
 | Transfer | Admin (Transfer, Persiapan Pasar) | POS (stok bertambah) | POS tidak menampilkan barang yang sedang dikirim ke pasar | Ide: POS menampilkan "N transfer menuju lokasi ini" (bukan bagian rencana ini) |
-| Penjualan | POS | Admin (Dasbor), Finance (tidak) | Laporan keuangan penjualan (BEP, untung, utang bahan) ada di POS, bukan di Admin/Finance | Lihat rencana POS, pertanyaan 1 |
+| Penjualan | POS | Admin (Dasbor), Finance (tidak) | Laporan keuangan penjualan (BEP, untung, utang bahan) ada di POS, bukan di Admin/Finance | Pindah ke Admin › Laporan; POS hanya omset, pcs, transaksi, pasar (keputusan POS-1) |
 | Pelanggan | POS dan Admin (tabel yang sama) | — | Dua halaman pelanggan dengan isi dan label beda | Kolom dan label sama di dua app, komponen kartu pelanggan bersama |
 | Riwayat Perubahan | semua (`product_history`) | Admin, POS | POS menampilkan semua catatan termasuk HPP dan bahan; Admin menyebut "Riwayat & Audit" | Satu nama; POS hanya menampilkan catatan penjualan, pelanggan dan stok |
 | Karyawan | Finance | Admin (kartu jahit) | — | Tetap; Admin hanya membaca |
-| CMT | Admin (Kirim, Setor, Invoice, Tandai Dibayar) | Finance (tab CMT gajian, nama vendor diketik bebas) | **Dicatat dua kali** | Rencana Finance, pertanyaan 3 |
+| CMT | Admin (Kirim, Setor, Invoice, Tandai Dibayar) | Finance (tab CMT gajian, nama vendor diketik bebas) | **Dicatat dua kali** | Vendor CMT di gajian dipilih dari daftar Admin; ambil setoran otomatis nanti (keputusan F2) |
 | Kasbon | Finance (karyawan), Admin (vendor CMT) | — | Nama sama untuk dua hal | Nama "Kasbon Karyawan" dan "Kasbon Vendor" |
 | Jahit | Admin (Papan Jahit, scan kartu) | Finance (gajian Jahit, scan kartu lagi) | Kartu discan di dua app | Ide: gajian Jahit menawarkan kartu yang sudah diterima di Admin minggu itu (bukan bagian rencana ini) |
-| HPP | Admin | POS (ditampilkan ke kasir), Finance | Kasir melihat HPP di setiap produk | Rencana POS, pertanyaan 1 |
+| HPP | Admin | POS (ditampilkan ke kasir), Finance | Kasir melihat HPP di setiap produk | HPP tidak tampil di Kasir (keputusan POS-1) |
 | Surat jalan | Admin, POS | — | Sudah satu desain (PR #184-#187) | Pertahankan, pindah ke komponen bersama |
 | Nomor WA, alamat toko | `storeInfo` | Catalog, POS, Admin | Catalog menulis ulang nomor | Semua dari `storeInfo` |
 | Login | Supabase Auth (akun sama) | semua | Keluar tidak seragam | §2.3 |
@@ -238,7 +238,11 @@ Daftar cek per halaman (ditambahkan ke tiap PR halaman):
 
 ---
 
-## 9. Pertanyaan untuk Denny (pedoman bersama)
+## 9. Keputusan Denny (pedoman bersama, 2026-12-25)
+
+P1: **A** (huruf biasa, kapital hanya label kecil). P2: **A** (satu set ikon garis, tanpa emoji).
+
+Pilihan yang ditimbang:
 
 ### Pertanyaan P1 — Gaya huruf
 
