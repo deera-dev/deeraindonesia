@@ -169,9 +169,10 @@ Status baru ditambahkan ke `StatusBadge`, tidak dibuat per app.
 4. Pesan error: apa yang gagal + apa yang bisa dilakukan. Lewat
    `friendlyError` bersama. Tidak pernah pesan developer atau pesan server
    mentah.
-5. Satu hal = satu nama di semua app (daftar §6.1). Daftar istilah Admin
-   (`apps/admin/src/shared/istilah.ts`) dipindah ke
-   `packages/shared/lib/istilah.ts` supaya semua app memakai kata yang sama.
+5. Satu hal = satu nama di semua app (daftar §6.1). Daftar istilah saat ini
+   masih di `apps/admin/src/shared/istilah.ts` (dicek 2026-12-25). Rencananya
+   dipindah ke `packages/shared/lib/istilah.ts` supaya semua app memakai kata
+   yang sama; setelah pindah, semua app mengimpor dari sana.
 
 ### 6.1 Daftar istilah lintas app
 
@@ -209,7 +210,7 @@ Tabel ini memetakan data bersama dan masalah yang ditemukan.
 | Stok | Admin (Hitung, Transfer, Cocokkan), POS (penjualan, retur, keep), Finance (Rekonsiliasi Stok Finishing) | semua | **3 app menulis stok**. Finance mengubah stok Gudang dari form gajian, langkahnya tersembunyi | Tetap boleh, tapi tiap perubahan stok tercatat di Riwayat Perubahan dengan sumbernya, dan langkah di Finance jadi tombol jelas "Masukkan hasil Finishing ke Stok Gudang" (keputusan F3) |
 | Lokasi | `LOCATION_LABELS` | semua | Singkatan GD/CD/TG, ejaan beda, peta singkatan dobel di POS | Semua dari `LOCATION_LABELS`; singkatan resmi satu tempat |
 | Transfer | Admin (Transfer, Persiapan Pasar) | POS (stok bertambah) | POS tidak menampilkan barang yang sedang dikirim ke pasar | Ide: POS menampilkan "N transfer menuju lokasi ini" (bukan bagian rencana ini) |
-| Penjualan | POS | Admin (Dasbor), Finance (tidak) | Laporan keuangan penjualan (BEP, untung, utang bahan) ada di POS, bukan di Admin/Finance | Pindah ke Admin › Laporan; POS hanya omset, pcs, transaksi, pasar (keputusan POS-1) |
+| Penjualan | POS | Admin (Laporan › Dasbor, `/laporan/dasbor`), Finance (tidak) | Laporan keuangan penjualan (BEP, untung, utang bahan) ada di POS, bukan di Admin/Finance | Pindah ke Admin › Laporan; POS hanya omset, pcs, transaksi, pasar (keputusan POS-1). Halaman keuangan dan BEP tetap di POS sampai versi Admin siap. |
 | Pelanggan | POS dan Admin (tabel yang sama) | — | Dua halaman pelanggan dengan isi dan label beda | Kolom dan label sama di dua app, komponen kartu pelanggan bersama |
 | Riwayat Perubahan | semua (`product_history`) | Admin, POS | POS menampilkan semua catatan termasuk HPP dan bahan; Admin menyebut "Riwayat & Audit" | Satu nama; POS hanya menampilkan catatan penjualan, pelanggan dan stok |
 | Karyawan | Finance | Admin (kartu jahit) | — | Tetap; Admin hanya membaca |
