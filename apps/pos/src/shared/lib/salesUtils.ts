@@ -1,18 +1,30 @@
 import { LOCATION_LABELS, LOCATIONS } from "@deera/shared/lib/marketDay";
+import type { PosProduct, StokAdjustment, StokBreakdown, WarnaQty } from "../types";
 
-export function effectiveQty(item) {
+type QtyItem = {
+  warna?: WarnaQty[] | string | null;
+  qty?: number | null;
+  harga?: number | null;
+  hpp?: number | null;
+};
+type StokProduct = Pick<PosProduct, "warna" | "stokByWarna">;
+type LocQty = Record<string, number>;
+
+const labelOf = (loc: string) => (LOCATION_LABELS as Record<string, string | undefined>)[loc];
+
+export function effectiveQty(item: QtyItem): number {
   if (Array.isArray(item.warna) && item.warna.length > 0) {
     return item.warna.reduce((s, w) => s + (w.qty ?? 0), 0);
   }
   return item.qty ?? 0;
 }
 
-export function itemProfit(item) {
+export function itemProfit(item: QtyItem): number {
   const qty = effectiveQty(item);
   return ((item.harga ?? 0) - (item.hpp ?? 0)) * qty;
 }
 
-export function formatTime(iso) {
+export function formatTime(iso: string | null | undefined): string {
   if (!iso) return "—";
   return new Date(iso).toLocaleString("id-ID", {
     day: "2-digit",
@@ -38,7 +50,7 @@ const BULAN_ID = [
   "Desember",
 ];
 
-export function formatStrukDateTime(iso) {
+export function formatStrukDateTime(iso: string | null | undefined): string {
   if (!iso) return "-";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "-";
@@ -50,16 +62,27 @@ export function formatStrukDateTime(iso) {
   return `${day} ${month} ${year}, ${hh}:${mm} WIB`;
 }
 
-export function getStokWarna(product, size, warnaName, loc) {
+export function getStokWarna(
+  product: StokProduct,
+  size: string,
+  warnaName: string,
+  loc: string,
+): number {
   return product.stokByWarna?.[size]?.[warnaName]?.[loc] ?? 0;
 }
 
-export function getPendingStok(product, size, loc) {
+export function getPendingStok(product: StokProduct, size: string, loc: string): number {
   if (!product.warna?.length) return 0;
   return product.stokByWarna?.[size]?.["_"]?.[loc] ?? 0;
 }
 
-export function getEffectiveStokWarna(product, size, warnaName, loc, selected = {}) {
+export function getEffectiveStokWarna(
+  product: StokProduct,
+  size: string,
+  warnaName: string,
+  loc: string,
+  selected: Record<string, number> = {},
+): number {
   const own = getStokWarna(product, size, warnaName, loc);
   const pending = getPendingStok(product, size, loc);
   if (pending <= 0) return own;
@@ -71,19 +94,19 @@ export function getEffectiveStokWarna(product, size, warnaName, loc, selected = 
   return own + Math.max(0, pending - used);
 }
 
-export function getTotalStokVariant(product, size, loc) {
+export function getTotalStokVariant(product: StokProduct, size: string, loc: string): number {
   return Object.values(product.stokByWarna?.[size] ?? {}).reduce((s, v) => s + (v[loc] ?? 0), 0);
 }
-export function getStokAllLocations(product, size, warnaName) {
+export function getStokAllLocations(product: StokProduct, size: string, warnaName: string): LocQty {
   return product.stokByWarna?.[size]?.[warnaName] ?? { gudang: 0, cideng: 0, tegalgubug: 0 };
 }
 
-export function getCombinedStok(product, size, warnaName) {
+export function getCombinedStok(product: StokProduct, size: string, warnaName: string): number {
   const s = getStokAllLocations(product, size, warnaName);
   return LOCATIONS.reduce((sum, loc) => sum + (s[loc] ?? 0), 0);
 }
 
-export function getCombinedStokVariant(product, size) {
+export function getCombinedStokVariant(product: StokProduct, size: string): number {
   return Object.keys(product.stokByWarna?.[size] ?? {}).reduce(
     (sum, w) => sum + getCombinedStok(product, size, w),
     0,
@@ -95,9 +118,14 @@ export function allocateAcrossLocations({
   primaryLocation,
   currentBreakdown = [],
   want,
-}) {
+}: {
+  stokByLoc: Record<string, number | undefined>;
+  primaryLocation: string;
+  currentBreakdown?: StokBreakdown[];
+  want: number;
+}): StokBreakdown[] {
   const order = [primaryLocation, ...LOCATIONS.filter((l) => l !== primaryLocation)];
-  const used = {};
+  const used: LocQty = {};
   for (const b of currentBreakdown) used[b.location] = (used[b.location] ?? 0) + b.qty;
   const result = order.map((loc) => ({
     location: loc,
@@ -129,16 +157,20 @@ export function allocateAcrossLocations({
   return result.filter((r) => r.qty > 0);
 }
 
-export function getSaleLocationBreakdown(sale) {
+export function getSaleLocationBreakdown(
+  sale: { stok_adjustments?: StokAdjustment[] | null } | null | undefined,
+): LocQty {
   const adjs = (sale?.stok_adjustments ?? []).filter((a) => a.delta < 0);
-  const byLoc = {};
+  const byLoc: LocQty = {};
   for (const a of adjs) byLoc[a.location] = (byLoc[a.location] ?? 0) + Math.abs(a.delta);
   return byLoc;
 }
 
-export function formatSaleLocationBreakdown(sale) {
+export function formatSaleLocationBreakdown(
+  sale: { stok_adjustments?: StokAdjustment[] | null } | null | undefined,
+): string | null {
   const byLoc = getSaleLocationBreakdown(sale);
   const entries = LOCATIONS.filter((loc) => (byLoc[loc] ?? 0) > 0);
   if (entries.length <= 1) return null;
-  return entries.map((loc) => `${LOCATION_LABELS[loc] ?? loc} ${byLoc[loc]}`).join(" · ");
+  return entries.map((loc) => `${labelOf(loc) ?? loc} ${byLoc[loc]}`).join(" · ");
 }

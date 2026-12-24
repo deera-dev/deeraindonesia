@@ -95,10 +95,7 @@ function SaleDetail({ item }: { item: SaleRiwayatItem }) {
                   <span className="text-skin-text3">{it.kode}</span>
                   {it.warna && it.warna !== "_" && (
                     <span className="ml-1 text-skin-text3">
-                      ·{" "}
-                      {Array.isArray(it.warna)
-                        ? it.warna.map((w) => (w as { nama?: string }).nama).join("/")
-                        : it.warna}
+                      · {Array.isArray(it.warna) ? it.warna.map((w) => w.nama).join("/") : it.warna}
                     </span>
                   )}
                 </td>
