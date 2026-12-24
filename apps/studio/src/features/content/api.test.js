@@ -1,32 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@deera/shared/lib/supabase", () => {
-  const chain = {};
-  for (const m of [
-    "select",
-    "order",
-    "ilike",
-    "range",
-    "update",
-    "delete",
-    "eq",
-    "neq",
-    "limit",
-    "or",
-    "insert",
-    "not",
-  ]) {
-    chain[m] = vi.fn().mockReturnValue(chain);
-  }
-  chain.then = (resolve) => resolve({ data: null, error: null, count: null });
-  return {
-    supabase: {
-      from: vi.fn().mockReturnValue(chain),
-      functions: { invoke: vi.fn() },
-      auth: { getUser: vi.fn(async () => ({ data: { user: { email: "denny@deera.id" } } })) },
-      _chain: chain,
-    },
-  };
+  const ai = vi.fn();
+  const data = vi.fn();
+  const invoke = vi.fn((name, opts) =>
+    name === "studio-data" ? data(opts.body.action, opts.body.input) : ai(name, opts),
+  );
+  return { supabase: { functions: { invoke }, _ai: ai, _data: data } };
 });
 
 import { supabase } from "@deera/shared/lib/supabase";
@@ -51,10 +31,14 @@ import {
   updateContentPost,
 } from "./api";
 
-const chain = supabase._chain;
-const respond = (res) => {
-  chain.then = (resolve) => resolve({ data: null, error: null, count: null, ...res });
-};
+const ai = supabase._ai;
+const data = supabase._data;
+const respond = (value) => data.mockResolvedValueOnce({ data: { data: value }, error: null });
+const fail = (message) =>
+  data.mockResolvedValueOnce({
+    data: null,
+    error: { context: new Response(JSON.stringify({ error: message }), { status: 400 }) },
+  });
 
 const post = {
   id: "p1",
@@ -71,82 +55,71 @@ const post = {
   created_at: "2026-12-01T00:00:00Z",
 };
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  ai.mockReset();
+  data.mockReset();
+  data.mockResolvedValue({ data: { data: { ok: true } }, error: null });
+});
 
 describe("fetchContentPosts", () => {
-  it("reads one page newest first and filters by kode", async () => {
-    respond({ data: [post], count: 12 });
+  it("asks the server for one page with a cleaned search", async () => {
+    respond({ posts: [post], total: 12 });
     const res = await fetchContentPosts({ search: " d-01 ", page: 1 });
-    expect(supabase.from).toHaveBeenCalledWith("content_posts");
-    expect(chain.ilike).toHaveBeenCalledWith("product_kode", "%d-01%");
-    expect(chain.range).toHaveBeenCalledWith(10, 19);
+    expect(data).toHaveBeenCalledWith("contentPosts", { search: "d-01", page: 1, pageSize: 10 });
     expect(res).toEqual({ posts: [post], total: 12 });
   });
 
-  it("skips the filter without a search term and throws on error", async () => {
-    respond({ data: [], count: 0 });
-    await fetchContentPosts({ search: "", page: 0 });
-    expect(chain.ilike).not.toHaveBeenCalled();
-    respond({ error: new Error("fail") });
+  it("shows the server's message on error", async () => {
+    fail("fail");
     await expect(fetchContentPosts({ search: "", page: 0 })).rejects.toThrow("fail");
   });
 });
 
 describe("updates", () => {
-  it("saves caption and hashtags only on posts that are not published", async () => {
-    respond({ data: [{ id: "p1" }] });
+  it("sends the new caption and hashtags", async () => {
     await updateContentPost({ id: "p1", caption: "Baru", hashtags: ["#a"] });
-    expect(chain.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        caption: "Baru",
-        hashtags: ["#a"],
-        updated_at: expect.any(String),
-      }),
-    );
-    expect(chain.neq).toHaveBeenCalledWith("status", "published");
+    expect(data).toHaveBeenCalledWith("updatePost", {
+      id: "p1",
+      caption: "Baru",
+      hashtags: ["#a"],
+    });
   });
 
-  it("refuses an empty caption without calling the database", async () => {
+  it("refuses an empty caption without calling the server", async () => {
     await expect(updateContentPost({ id: "p1", caption: "  ", hashtags: [] })).rejects.toThrow(
       "Caption tidak boleh kosong.",
     );
-    expect(chain.update).not.toHaveBeenCalled();
+    expect(data).not.toHaveBeenCalled();
   });
 
-  it("reports when the post is already published", async () => {
-    respond({ data: [] });
+  it("shows when the post is already published", async () => {
+    fail("Konten yang sudah diterbitkan tidak bisa diubah atau dihapus.");
     await expect(updateContentPost({ id: "p1", caption: "x", hashtags: [] })).rejects.toThrow(
       /sudah diterbitkan/,
     );
   });
 
-  it("sets status from the schedule", async () => {
-    respond({ data: [{ id: "p1" }] });
+  it("sends the schedule", async () => {
     await scheduleContentPost({ id: "p1", scheduledAt: "2026-12-20T02:30:00.000Z" });
-    expect(chain.update).toHaveBeenLastCalledWith(
-      expect.objectContaining({ scheduled_at: "2026-12-20T02:30:00.000Z", status: "scheduled" }),
-    );
+    expect(data).toHaveBeenLastCalledWith("updatePost", {
+      id: "p1",
+      scheduledAt: "2026-12-20T02:30:00.000Z",
+    });
     await scheduleContentPost({ id: "p1", scheduledAt: null });
-    expect(chain.update).toHaveBeenLastCalledWith(
-      expect.objectContaining({ scheduled_at: null, status: "draft" }),
-    );
+    expect(data).toHaveBeenLastCalledWith("updatePost", { id: "p1", scheduledAt: null });
   });
 });
 
 describe("deleteContentPost", () => {
-  it("deletes only unpublished posts", async () => {
-    respond({ data: [{ id: "p1" }] });
+  it("asks the server to delete by id", async () => {
     await deleteContentPost("p1");
-    expect(chain.delete).toHaveBeenCalled();
-    expect(chain.eq).toHaveBeenCalledWith("id", "p1");
-    expect(chain.neq).toHaveBeenCalledWith("status", "published");
+    expect(data).toHaveBeenCalledWith("deletePost", { id: "p1" });
   });
 
-  it("reports when nothing was deleted and throws on error", async () => {
-    respond({ data: [] });
+  it("shows the server's message on error", async () => {
+    fail("Konten yang sudah diterbitkan tidak bisa diubah atau dihapus.");
     await expect(deleteContentPost("p1")).rejects.toThrow(/sudah diterbitkan/);
-    respond({ error: new Error("rls") });
-    await expect(deleteContentPost("p1")).rejects.toThrow("rls");
   });
 });
 
@@ -154,12 +127,12 @@ describe("generateCaption", () => {
   const req = { productKode: "D-01-OSK", theme: null, contentType: "reel" };
 
   it("calls the caption action with a default theme", async () => {
-    supabase.functions.invoke.mockResolvedValueOnce({
+    ai.mockResolvedValueOnce({
       data: { data: { caption: "Halo", hashtags: ["#deera"] } },
       error: null,
     });
     await expect(generateCaption(req)).resolves.toEqual({ caption: "Halo", hashtags: ["#deera"] });
-    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-text", {
+    expect(ai).toHaveBeenCalledWith("studio-ai-text", {
       body: {
         action: "caption",
         input: { productKode: "D-01-OSK", theme: "produk_highlight", contentType: "reel" },
@@ -171,14 +144,14 @@ describe("generateCaption", () => {
     const context = new Response(JSON.stringify({ error: "Produk tidak ditemukan." }), {
       status: 400,
     });
-    supabase.functions.invoke.mockResolvedValueOnce({ data: null, error: { context } });
+    ai.mockResolvedValueOnce({ data: null, error: { context } });
     await expect(generateCaption(req)).rejects.toThrow("Produk tidak ditemukan.");
   });
 
   it("falls back to a plain message for network errors and bad output", async () => {
-    supabase.functions.invoke.mockResolvedValueOnce({ data: null, error: new Error("fetch") });
+    ai.mockResolvedValueOnce({ data: null, error: new Error("fetch") });
     await expect(generateCaption(req)).rejects.toThrow(/Gagal membuat caption AI/);
-    supabase.functions.invoke.mockResolvedValueOnce({
+    ai.mockResolvedValueOnce({
       data: { data: { caption: "" } },
       error: null,
     });
@@ -187,21 +160,15 @@ describe("generateCaption", () => {
 });
 
 describe("searchProducts", () => {
-  it("searches by code or name and parses photos", async () => {
-    respond({
-      data: [{ kode: "D-01", nama: "Gamis", image: null, detail: "bad", warna_images: null }],
-    });
+  it("searches with a cleaned term and parses photos", async () => {
+    respond([{ kode: "D-01", nama: "Gamis", image: null, detail: "bad", warna_images: null }]);
     const products = await searchProducts(" gam(is) ");
-    expect(supabase.from).toHaveBeenCalledWith("products");
-    expect(chain.or).toHaveBeenCalledWith("kode.ilike.%gamis%,nama.ilike.%gamis%");
+    expect(data).toHaveBeenCalledWith("contentProducts", { search: "gamis", limit: 30 });
     expect(products[0].detail).toBeNull();
   });
 
-  it("lists latest products without a search and throws on error", async () => {
-    respond({ data: [] });
-    await searchProducts("");
-    expect(chain.or).not.toHaveBeenCalled();
-    respond({ error: new Error("rls") });
+  it("shows the server's message on error", async () => {
+    fail("rls");
     await expect(searchProducts("")).rejects.toThrow("rls");
   });
 });
@@ -217,44 +184,38 @@ describe("createContentPost", () => {
     extraNotes: " ",
   };
 
-  it("inserts a draft with the user's email", async () => {
-    respond({});
+  it("sends a trimmed draft to the server", async () => {
     await createContentPost(draft);
-    expect(chain.insert).toHaveBeenCalledWith({
-      product_kode: "D-01",
-      image_urls: ["a.jpg"],
-      content_type: "feed_single",
+    expect(data).toHaveBeenCalledWith("createPost", {
+      productKode: "D-01",
+      imageUrls: ["a.jpg"],
+      contentType: "feed_single",
       theme: "promo",
       caption: "Halo",
       hashtags: ["#deera"],
-      extra_notes: null,
-      scheduled_at: null,
-      video_url: null,
-      status: "draft",
-      created_by_email: "denny@deera.id",
+      extraNotes: " ",
+      scheduledAt: null,
+      videoUrl: null,
     });
   });
 
-  it("inserts a scheduled post when a time is given", async () => {
-    respond({});
+  it("sends the schedule when a time is given", async () => {
     await createContentPost({ ...draft, scheduledAt: "2027-01-04T09:00:00+07:00" });
-    expect(chain.insert.mock.calls[0][0]).toMatchObject({
-      scheduled_at: "2027-01-04T09:00:00+07:00",
-      status: "scheduled",
-    });
+    expect(data.mock.calls[0][1]).toMatchObject({ scheduledAt: "2027-01-04T09:00:00+07:00" });
   });
 
-  it("refuses an empty caption or no photo and throws on error", async () => {
+  it("refuses an empty caption or no photo and shows server errors", async () => {
     await expect(createContentPost({ ...draft, caption: " " })).rejects.toThrow(/Caption/);
     await expect(createContentPost({ ...draft, imageUrls: [] })).rejects.toThrow(/foto/);
-    respond({ error: new Error("rls") });
+    expect(data).not.toHaveBeenCalled();
+    fail("rls");
     await expect(createContentPost(draft)).rejects.toThrow("rls");
   });
 });
 
 describe("createPoster", () => {
   it("calls the poster action", async () => {
-    supabase.functions.invoke.mockResolvedValueOnce({
+    ai.mockResolvedValueOnce({
       data: { data: { url: "https://img/p.png" } },
       error: null,
     });
@@ -264,7 +225,7 @@ describe("createPoster", () => {
       colors: [],
     };
     const res = await createPoster(req);
-    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-template", {
+    expect(ai).toHaveBeenCalledWith("studio-template", {
       body: { action: "poster", input: req },
     });
     expect(res.url).toBe("https://img/p.png");
@@ -273,12 +234,12 @@ describe("createPoster", () => {
 
 describe("suggestHeadline", () => {
   it("calls the headline action with a known theme", async () => {
-    supabase.functions.invoke.mockResolvedValueOnce({
+    ai.mockResolvedValueOnce({
       data: { data: { headline: [{ text: "Anggun", script: false }] } },
       error: null,
     });
     const res = await suggestHeadline({ productKode: "D-01", theme: "promo", extraNotes: " " });
-    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-text", {
+    expect(ai).toHaveBeenCalledWith("studio-ai-text", {
       body: {
         action: "headline",
         input: { productKode: "D-01", theme: "promo", extraNotes: undefined },
@@ -290,7 +251,7 @@ describe("suggestHeadline", () => {
 
 describe("suggestBottomCaption", () => {
   it("calls the bottomCaption action with the current headline", async () => {
-    supabase.functions.invoke.mockResolvedValueOnce({
+    ai.mockResolvedValueOnce({
       data: { data: { bottomCaption: "Pelan saja." } },
       error: null,
     });
@@ -299,7 +260,7 @@ describe("suggestBottomCaption", () => {
       theme: "promo",
       headlineText: " Anggun ",
     });
-    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-text", {
+    expect(ai).toHaveBeenCalledWith("studio-ai-text", {
       body: {
         action: "bottomCaption",
         input: {
@@ -314,7 +275,7 @@ describe("suggestBottomCaption", () => {
   });
 
   it("rejects an empty answer", async () => {
-    supabase.functions.invoke.mockResolvedValueOnce({
+    ai.mockResolvedValueOnce({
       data: { data: { bottomCaption: "" } },
       error: null,
     });
@@ -324,7 +285,7 @@ describe("suggestBottomCaption", () => {
 
 describe("suggestGroupStoryboard", () => {
   it("asks for scenes with every product together", async () => {
-    supabase.functions.invoke.mockResolvedValueOnce({
+    ai.mockResolvedValueOnce({
       data: { data: { scenes: [{ label: "A", sceneIdea: "a" }] } },
       error: null,
     });
@@ -334,7 +295,7 @@ describe("suggestGroupStoryboard", () => {
       extraNotes: "x",
       sceneCount: 2,
     });
-    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-text", {
+    expect(ai).toHaveBeenCalledWith("studio-ai-text", {
       body: {
         action: "groupStoryboard",
         input: { productKodes: ["D-01", "D-02"], theme: "promo", extraNotes: "x", sceneCount: 2 },
@@ -345,12 +306,12 @@ describe("suggestGroupStoryboard", () => {
 
 describe("suggestStoryboard", () => {
   it("asks for one scene per photo", async () => {
-    supabase.functions.invoke.mockResolvedValueOnce({
+    ai.mockResolvedValueOnce({
       data: { data: { scenes: [{ label: "A", sceneIdea: "a" }] } },
       error: null,
     });
     const res = await suggestStoryboard({ productKode: "D-01", theme: "promo", sceneCount: 3 });
-    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-text", {
+    expect(ai).toHaveBeenCalledWith("studio-ai-text", {
       body: {
         action: "storyboard",
         input: { productKode: "D-01", theme: "promo", extraNotes: undefined, sceneCount: 3 },
@@ -362,16 +323,15 @@ describe("suggestStoryboard", () => {
 
 describe("generateCalendar", () => {
   it("writes a caption and a scheduled post for each date, and keeps going after a failure", async () => {
-    respond({ data: [{ kode: "D-01", image: "a.jpg" }] });
-    supabase.functions.invoke
-      .mockResolvedValueOnce({ data: { data: { caption: "Satu", hashtags: [] } }, error: null })
+    respond([{ kode: "D-01", image: "a.jpg" }]);
+    ai.mockResolvedValueOnce({ data: { data: { caption: "Satu", hashtags: [] } }, error: null })
       .mockResolvedValueOnce({ data: null, error: new Error("x") })
       .mockResolvedValue({ data: { data: { caption: "Lagi", hashtags: ["#d"] } }, error: null });
     const progress = [];
     const res = await generateCalendar({ month: "2027-02", postsPerWeek: 1 }, (p) =>
       progress.push(p),
     );
-    expect(chain.not).toHaveBeenCalledWith("image", "is", null);
+    expect(data).toHaveBeenCalledWith("calendarProducts", { limit: 30 });
     expect(res.created).toBe(3);
     expect(res.failed).toEqual([
       {
@@ -382,18 +342,19 @@ describe("generateCalendar", () => {
     ]);
     expect(progress[0]).toEqual({ done: 0, total: 4 });
     expect(progress.at(-1)).toEqual({ done: 4, total: 4 });
-    expect(chain.insert.mock.calls[0][0]).toMatchObject({
-      product_kode: "D-01",
-      image_urls: ["a.jpg"],
+    const posts = data.mock.calls.filter(([action]) => action === "createPost");
+    expect(posts).toHaveLength(3);
+    expect(posts[0][1]).toMatchObject({
+      productKode: "D-01",
+      imageUrls: ["a.jpg"],
       theme: "brand_awareness",
       caption: "Satu",
-      status: "scheduled",
-      scheduled_at: "2027-02-03T09:00:00+07:00",
+      scheduledAt: "2027-02-03T09:00:00+07:00",
     });
   });
 
   it("stops when no product has a photo", async () => {
-    respond({ data: [] });
+    respond([]);
     await expect(generateCalendar({ month: "2027-02", postsPerWeek: 3 })).rejects.toThrow(
       "Belum ada produk",
     );
@@ -408,13 +369,13 @@ describe("video", () => {
       status: "queued",
       clipUrl: null,
     };
-    supabase.functions.invoke.mockResolvedValueOnce({
+    ai.mockResolvedValueOnce({
       data: { data: { clipJobs: [job] } },
       error: null,
     });
     const req = { sourceImageUrls: ["https://a.jpg"], prompt: "jalan", durationPerClipSeconds: 5 };
     expect(await startVideo(req)).toEqual([job]);
-    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-ai-video", {
+    expect(ai).toHaveBeenCalledWith("studio-ai-video", {
       body: { action: "start", input: req },
     });
 
@@ -425,12 +386,11 @@ describe("video", () => {
       clipJobs: [job],
       mergeRequestId: null,
     };
-    supabase.functions.invoke.mockResolvedValueOnce({ data: { data: status }, error: null });
+    ai.mockResolvedValueOnce({ data: { data: status }, error: null });
     expect(await checkVideo({ clipJobs: [job], mergeRequestId: null })).toEqual(status);
   });
 
   it("saves the video url with a reel", async () => {
-    respond({});
     await createContentPost({
       productKode: "D-01",
       imageUrls: ["a.jpg"],
@@ -441,40 +401,38 @@ describe("video", () => {
       extraNotes: "",
       videoUrl: "https://v.mp4",
     });
-    expect(chain.insert.mock.calls[0][0].video_url).toBe("https://v.mp4");
+    expect(data.mock.calls[0][1].videoUrl).toBe("https://v.mp4");
   });
 });
 
 describe("Instagram", () => {
   it("reads the connection status", async () => {
-    supabase.functions.invoke.mockResolvedValueOnce({
+    ai.mockResolvedValueOnce({
       data: { data: { configured: false, accountMasked: null } },
       error: null,
     });
     expect(await fetchInstagramStatus()).toEqual({ configured: false, accountMasked: null });
-    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-content-publish", {
+    expect(ai).toHaveBeenCalledWith("studio-content-publish", {
       body: { action: "status", input: {} },
     });
   });
 
   it("publishes a post and checks a reel", async () => {
-    supabase.functions.invoke
-      .mockResolvedValueOnce({
-        data: { data: { status: "processing", containerId: "c1" } },
-        error: null,
-      })
-      .mockResolvedValueOnce({
-        data: { data: { status: "published", mediaId: "m1" } },
-        error: null,
-      });
+    ai.mockResolvedValueOnce({
+      data: { data: { status: "processing", containerId: "c1" } },
+      error: null,
+    }).mockResolvedValueOnce({
+      data: { data: { status: "published", mediaId: "m1" } },
+      error: null,
+    });
     expect((await publishToInstagram("p1")).containerId).toBe("c1");
-    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-content-publish", {
+    expect(ai).toHaveBeenCalledWith("studio-content-publish", {
       body: { action: "publish", input: { postId: "p1" } },
     });
     expect((await checkInstagramPublish({ postId: "p1", containerId: "c1" })).status).toBe(
       "published",
     );
-    expect(supabase.functions.invoke).toHaveBeenLastCalledWith("studio-content-publish", {
+    expect(ai).toHaveBeenLastCalledWith("studio-content-publish", {
       body: { action: "publishCheck", input: { postId: "p1", containerId: "c1" } },
     });
   });

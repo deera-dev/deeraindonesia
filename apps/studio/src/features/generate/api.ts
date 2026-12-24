@@ -1,4 +1,3 @@
-import { supabase } from "@deera/shared/lib/supabase";
 import { invokeAction } from "../../shared/lib/edgeFunction";
 import {
   type GenerateSetPayload,
@@ -31,13 +30,12 @@ export function pollGenerateSet(setId: string): Promise<PollResult> {
   );
 }
 
-export async function searchProducts(search: string): Promise<ProductOption[]> {
-  const term = sanitizeSearch(search);
-  const base = supabase.from("products").select("kode, nama, warna, image");
-  const query = term
-    ? base.or(`kode.ilike.%${term}%,nama.ilike.%${term}%`).order("kode")
-    : base.order("position", { ascending: true });
-  const { data, error } = await query.limit(PRODUCT_SEARCH_LIMIT);
-  if (error) throw error;
-  return productOptionsResponseSchema.parse(data ?? []);
+export function searchProducts(search: string): Promise<ProductOption[]> {
+  return invokeAction(
+    "studio-data",
+    "generateProducts",
+    { search: sanitizeSearch(search), limit: PRODUCT_SEARCH_LIMIT },
+    productOptionsResponseSchema,
+    "Daftar produk gagal dimuat. Coba lagi.",
+  );
 }

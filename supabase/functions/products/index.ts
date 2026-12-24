@@ -1,23 +1,17 @@
 /**
  * products — Supabase Edge Function
  *
- * Fronts packages/shared/features/products/api.ts's fetchProducts() - the
- * single "read all products" source shared by all 4 apps. One action
- * ("list") for now; kept action-dispatched (not a bare handler) so every
- * Edge Function in this repo follows the same {action,input} shape, per
- * ../_shared/actions.ts.
+ * "list" fronts packages/shared/features/products/api.ts's fetchProducts().
+ * Catalog (anon) uses "listPublic" (products_public view, no hpp) and the
+ * four badge RPCs ("soldOut", "limitedStok", "baru", "terlaris").
  *
- * Uses the anon key (same as the direct-Supabase call it replaces) - no
- * privilege escalation here, this is purely the HTTP seam. Still returns
- * `select("*")`, i.e. including `hpp` (internal cost price); that column
- * stays in the response until catalog's actual anon-facing read is
- * narrowed to a products_public view (tracked separately, see
- * docs/product/pr-plan.md PR-007/008/009) - this function is consumed by
- * all 4 apps for now, not just the public catalog, so this is not the
- * place to drop columns.
+ * Uses the anon key (same as the direct calls it replaces), so access is
+ * exactly what anon already has. "list" still returns `hpp`; Catalog never
+ * calls it (PR-009 in docs/product/pr-plan.md tracks closing that).
  */
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { createActionHandler } from "../_shared/actions.ts";
+import { CATALOG_RPCS, catalogRpc, listPublicProducts } from "./catalog.ts";
 
 function getClient(_req: Request): SupabaseClient {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!);
@@ -37,6 +31,11 @@ async function listProducts(supabase: SupabaseClient) {
 const handler = createActionHandler(
   {
     list: (_input, { supabase }) => listProducts(supabase),
+    listPublic: (_input, { supabase }) => listPublicProducts(supabase),
+    soldOut: (_input, { supabase }) => catalogRpc(supabase, CATALOG_RPCS.soldOut),
+    limitedStok: (_input, { supabase }) => catalogRpc(supabase, CATALOG_RPCS.limitedStok),
+    baru: (_input, { supabase }) => catalogRpc(supabase, CATALOG_RPCS.baru),
+    terlaris: (_input, { supabase }) => catalogRpc(supabase, CATALOG_RPCS.terlaris),
   },
   getClient,
 );

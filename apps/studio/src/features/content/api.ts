@@ -1,5 +1,5 @@
-import { supabase } from "@deera/shared/lib/supabase";
-import { invokeAction } from "../../shared/lib/edgeFunction";
+import { z } from "zod";
+import { invokeAction, okResponseSchema } from "../../shared/lib/edgeFunction";
 import {
   type BottomCaptionRequest,
   type BottomCaptionResult,
@@ -47,59 +47,48 @@ import {
   sanitizeSearch,
 } from "./utils";
 
-const POST_COLUMNS =
-  "id, product_kode, image_urls, content_type, theme, caption, hashtags, scheduled_at, status, published_at, error_message, created_at";
+const contentPostPageSchema = z.object({ posts: contentPostsResponseSchema, total: z.number() });
 
-const PUBLISHED_ERROR = "Konten yang sudah diterbitkan tidak bisa diubah atau dihapus.";
-
-export async function fetchContentPosts(params: {
+export function fetchContentPosts(params: {
   search: string;
   page: number;
 }): Promise<ContentPostPage> {
-  let query = supabase
-    .from("content_posts")
-    .select(POST_COLUMNS, { count: "exact" })
-    .order("created_at", { ascending: false });
-  const term = sanitizeSearch(params.search);
-  if (term) query = query.ilike("product_kode", `%${term}%`);
-  const from = params.page * PAGE_SIZE;
-  const { data, error, count } = await query.range(from, from + PAGE_SIZE - 1);
-  if (error) throw error;
-  return { posts: contentPostsResponseSchema.parse(data ?? []), total: count ?? 0 };
+  return invokeAction(
+    "studio-data",
+    "contentPosts",
+    { search: sanitizeSearch(params.search), page: params.page, pageSize: PAGE_SIZE },
+    contentPostPageSchema,
+    "Daftar konten gagal dimuat. Coba muat ulang halaman.",
+  );
 }
 
-async function updateUnpublished(id: string, patch: Record<string, unknown>): Promise<void> {
-  const { data, error } = await supabase
-    .from("content_posts")
-    .update({ ...patch, updated_at: new Date().toISOString() })
-    .eq("id", id)
-    .neq("status", "published")
-    .select("id");
-  if (error) throw error;
-  if (!data || data.length === 0) throw new Error(PUBLISHED_ERROR);
+async function updateUnpublished(input: Record<string, unknown>): Promise<void> {
+  await invokeAction(
+    "studio-data",
+    "updatePost",
+    input,
+    okResponseSchema,
+    "Konten gagal disimpan. Coba lagi.",
+  );
 }
 
 export async function updateContentPost({ id, caption, hashtags }: ContentPostEdit) {
   if (!caption.trim()) throw new Error("Caption tidak boleh kosong.");
-  await updateUnpublished(id, { caption, hashtags });
+  await updateUnpublished({ id, caption, hashtags });
 }
 
 export async function scheduleContentPost({ id, scheduledAt }: ContentPostSchedule) {
-  await updateUnpublished(id, {
-    scheduled_at: scheduledAt,
-    status: scheduledAt ? "scheduled" : "draft",
-  });
+  await updateUnpublished({ id, scheduledAt });
 }
 
 export async function deleteContentPost(id: string): Promise<void> {
-  const { data, error } = await supabase
-    .from("content_posts")
-    .delete()
-    .eq("id", id)
-    .neq("status", "published")
-    .select("id");
-  if (error) throw error;
-  if (!data || data.length === 0) throw new Error(PUBLISHED_ERROR);
+  await invokeAction(
+    "studio-data",
+    "deletePost",
+    { id },
+    okResponseSchema,
+    "Konten gagal dihapus. Coba lagi.",
+  );
 }
 
 const CAPTION_ERROR = "Gagal membuat caption AI. Coba lagi sebentar lagi.";
@@ -119,38 +108,37 @@ export async function generateCaption(req: CaptionRequest): Promise<CaptionResul
   );
 }
 
-export async function searchProducts(search: string): Promise<ProductOption[]> {
-  let query = supabase
-    .from("products")
-    .select("kode, nama, image, detail, warna_images")
-    .order("created_at", { ascending: false })
-    .limit(PRODUCT_SEARCH_LIMIT);
-  const term = sanitizeSearch(search);
-  if (term) query = query.or(`kode.ilike.%${term}%,nama.ilike.%${term}%`);
-  const { data, error } = await query;
-  if (error) throw error;
-  return productOptionsResponseSchema.parse(data ?? []);
+export function searchProducts(search: string): Promise<ProductOption[]> {
+  return invokeAction(
+    "studio-data",
+    "contentProducts",
+    { search: sanitizeSearch(search), limit: PRODUCT_SEARCH_LIMIT },
+    productOptionsResponseSchema,
+    "Daftar produk gagal dimuat. Coba lagi.",
+  );
 }
 
 export async function createContentPost(post: NewContentPost): Promise<void> {
   const caption = post.caption.trim();
   if (!caption) throw new Error("Caption tidak boleh kosong.");
   if (post.imageUrls.length === 0) throw new Error("Pilih minimal satu foto.");
-  const { data: auth } = await supabase.auth.getUser();
-  const { error } = await supabase.from("content_posts").insert({
-    product_kode: post.productKode,
-    image_urls: post.imageUrls,
-    content_type: post.contentType,
-    theme: post.theme,
-    caption,
-    hashtags: post.hashtags,
-    extra_notes: post.extraNotes.trim() || null,
-    scheduled_at: post.scheduledAt ?? null,
-    video_url: post.videoUrl ?? null,
-    status: post.scheduledAt ? "scheduled" : "draft",
-    created_by_email: auth.user?.email ?? null,
-  });
-  if (error) throw error;
+  await invokeAction(
+    "studio-data",
+    "createPost",
+    {
+      productKode: post.productKode,
+      imageUrls: post.imageUrls,
+      contentType: post.contentType,
+      theme: post.theme,
+      caption,
+      hashtags: post.hashtags,
+      extraNotes: post.extraNotes,
+      scheduledAt: post.scheduledAt ?? null,
+      videoUrl: post.videoUrl ?? null,
+    },
+    okResponseSchema,
+    "Konten gagal disimpan. Coba lagi.",
+  );
 }
 
 export function createPoster(req: PosterRequest): Promise<PosterResult> {
@@ -226,14 +214,13 @@ export async function generateCalendar(
   input: { month: string; postsPerWeek: number },
   onProgress: (progress: CalendarProgress) => void = () => {},
 ): Promise<CalendarResult> {
-  const { data, error } = await supabase
-    .from("products")
-    .select("kode, image")
-    .not("image", "is", null)
-    .order("created_at", { ascending: false })
-    .limit(CALENDAR_PRODUCT_LIMIT);
-  if (error) throw error;
-  const products = calendarProductsSchema.parse(data ?? []);
+  const products = await invokeAction(
+    "studio-data",
+    "calendarProducts",
+    { limit: CALENDAR_PRODUCT_LIMIT },
+    calendarProductsSchema,
+    "Daftar produk gagal dimuat. Coba lagi.",
+  );
   if (products.length === 0) {
     throw new Error(
       "Belum ada produk yang punya foto di katalog, jadi belum ada yang bisa dijadwalkan.",

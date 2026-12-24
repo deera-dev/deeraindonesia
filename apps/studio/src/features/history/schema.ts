@@ -124,5 +124,4 @@ export const ungeneratedProductSchema = z.object({
 export type UngeneratedProduct = z.infer<typeof ungeneratedProductSchema>;
 export const ungeneratedProductsResponseSchema = z.array(ungeneratedProductSchema);
 
-export const setProductKodesSchema = z.array(z.object({ product_kode: z.string().nullable() }));
 export const ensuredSetSchema = z.object({ id: z.string() });

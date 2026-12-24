@@ -1,17 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@deera/shared/lib/supabase", () => {
-  const chain = {};
-  for (const m of ["select", "order", "limit"]) chain[m] = vi.fn().mockReturnValue(chain);
-  chain.then = (resolve) => resolve({ data: [], error: null });
-  return {
-    supabase: {
-      from: vi.fn().mockReturnValue(chain),
-      functions: { invoke: vi.fn() },
-      _chain: chain,
-    },
-  };
-});
+vi.mock("@deera/shared/lib/supabase", () => ({
+  supabase: { functions: { invoke: vi.fn() } },
+}));
 
 import { supabase } from "@deera/shared/lib/supabase";
 import {
@@ -21,8 +12,6 @@ import {
   startFreeform,
   startMarketingPhoto,
 } from "./api";
-
-const chain = supabase._chain;
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -37,16 +26,17 @@ describe("fetchFreeformHistory", () => {
       error_message: null,
       created_at: "2026-12-19T00:00:00Z",
     };
-    chain.then = (resolve) => resolve({ data: [row], error: null });
+    supabase.functions.invoke.mockResolvedValueOnce({ data: { data: [row] }, error: null });
     const items = await fetchFreeformHistory();
-    expect(supabase.from).toHaveBeenCalledWith("freeform_generations");
-    expect(chain.order).toHaveBeenCalledWith("created_at", { ascending: false });
-    expect(chain.limit).toHaveBeenCalledWith(24);
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-data", {
+      body: { action: "freeformHistory", input: { limit: 24 } },
+    });
     expect(items).toEqual([row]);
   });
 
-  it("throws the database error", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: new Error("boom") });
+  it("shows the server's message on error", async () => {
+    const context = new Response(JSON.stringify({ error: "boom" }), { status: 400 });
+    supabase.functions.invoke.mockResolvedValueOnce({ data: null, error: { context } });
     await expect(fetchFreeformHistory()).rejects.toThrow("boom");
   });
 });
