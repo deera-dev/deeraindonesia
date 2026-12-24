@@ -1,4 +1,5 @@
 import { reportError } from "@deera/shared/lib/errorReporting";
+import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useHeroPreload } from "../../../shared/hooks/useHeroPreload";
 import { useProducts } from "../../../shared/products/hooks";
@@ -17,6 +18,7 @@ import {
 import { filterByAttributes, sortCatalogProducts } from "../utils";
 import CatalogSkeleton from "./CatalogSkeleton";
 import CatalogSlide from "./CatalogSlide";
+import CatalogTopBar from "./CatalogTopBar";
 import FilterModal from "./FilterModal";
 import GrosirInfoModal from "./GrosirInfoModal";
 import MenuButton from "./MenuButton";
@@ -53,6 +55,7 @@ export default function CatalogPage() {
   const { open: grosirOpen, show: showGrosir, close: closeGrosir } = useGrosirInfo();
   const { count: favoriteCount } = useFavorites();
   const { lastActiveKode, setLastActiveKode } = useCatalogScrollPosition();
+  const navigate = useNavigate();
   const mainRef = useRef<HTMLElement | null>(null);
   const slideNodesRef = useRef<Record<string, HTMLElement | null>>({});
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -111,6 +114,11 @@ export default function CatalogPage() {
       delete slideNodesRef.current[kode];
     }
   }, []);
+
+  function handleOpenDetail(kode: string) {
+    closeSearch();
+    navigate({ to: "/code/$kode", params: { kode } });
+  }
 
   function handleSelectSearchResult(kode: string) {
     const node = slideNodesRef.current[kode];
@@ -182,19 +190,18 @@ export default function CatalogPage() {
       </main>
 
       {!loading && !error && filtered.length > 0 && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-40 px-3 py-1 font-body text-[11px] tracking-[0.25em] text-aurum-text/50 pointer-events-none">
+        <div className="fixed top-6 right-[72px] z-40 h-11 flex items-center px-2 font-body text-[11px] tracking-[0.25em] text-aurum-text/50 pointer-events-none">
           {activePosition > 0 ? activePosition : 1} / {filtered.length}
         </div>
       )}
 
-      <MenuButton
+      <CatalogTopBar
         hasActiveFilter={hasActiveFilter}
-        favoriteCount={favoriteCount}
-        onFilter={showFilter}
         onSearch={showSearch}
-        onVisitUs={showModal}
-        onGrosirInfo={showGrosir}
+        onFilter={showFilter}
       />
+
+      <MenuButton favoriteCount={favoriteCount} onVisitUs={showModal} onGrosirInfo={showGrosir} />
 
       {showScrollTop && (
         <button
@@ -217,6 +224,7 @@ export default function CatalogPage() {
         soldOutSet={soldOutSet}
         onSetQuery={setSearchQuery}
         onSelect={handleSelectSearchResult}
+        onOpenDetail={handleOpenDetail}
         onClose={closeSearch}
       />
 

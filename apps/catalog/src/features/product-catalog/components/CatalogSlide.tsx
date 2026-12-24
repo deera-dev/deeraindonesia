@@ -5,6 +5,7 @@ import type { Product } from "../../../shared/products/schema";
 import FavoriteButton from "../../favorites/components/FavoriteButton";
 import { useFavorites } from "../../favorites/hooks";
 import { countSeriWarna, TERLARIS_LABELS } from "../utils";
+import AskButton from "./AskButton";
 
 type CatalogModel = Product;
 
@@ -164,11 +165,14 @@ export default function CatalogSlide({
             hasVideo={!!model.video}
             detailCount={detailCount}
           />
-          <FavoriteButton
-            active={isFavorite}
-            onToggle={() => toggle(model.kode)}
-            className="ml-auto flex-shrink-0 pointer-events-auto border border-aurum-border/15 bg-black/30"
-          />
+          <div className="ml-auto flex flex-shrink-0 items-center gap-2">
+            <AskButton kode={model.kode} nama={model.nama} />
+            <FavoriteButton
+              active={isFavorite}
+              onToggle={() => toggle(model.kode)}
+              className="pointer-events-auto border border-aurum-border/15 bg-black/30"
+            />
+          </div>
         </div>
         <div className="relative w-fit">
           {soldOut && <SoldOutStamp className="-top-4 right-2" />}
@@ -233,11 +237,14 @@ export default function CatalogSlide({
               hasVideo={!!model.video}
               detailCount={detailCount}
             />
-            <FavoriteButton
-              active={isFavorite}
-              onToggle={() => toggle(model.kode)}
-              className="ml-auto flex-shrink-0 pointer-events-auto border border-aurum-border/15 bg-black/30"
-            />
+            <div className="ml-auto flex flex-shrink-0 items-center gap-2">
+              <AskButton kode={model.kode} nama={model.nama} />
+              <FavoriteButton
+                active={isFavorite}
+                onToggle={() => toggle(model.kode)}
+                className="pointer-events-auto border border-aurum-border/15 bg-black/30"
+              />
+            </div>
           </div>
           <div className="flex items-end justify-between gap-4">
             <div className="min-w-0">

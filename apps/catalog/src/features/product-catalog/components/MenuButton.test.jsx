@@ -8,15 +8,7 @@ async function renderMenu(props = {}) {
     initialPath: "/",
     routes: {
       "/": () => (
-        <MenuButton
-          hasActiveFilter={false}
-          favoriteCount={0}
-          onFilter={vi.fn()}
-          onSearch={vi.fn()}
-          onVisitUs={vi.fn()}
-          onGrosirInfo={vi.fn()}
-          {...props}
-        />
+        <MenuButton favoriteCount={0} onVisitUs={vi.fn()} onGrosirInfo={vi.fn()} {...props} />
       ),
     },
   });
@@ -27,34 +19,31 @@ beforeEach(() => {
 });
 
 describe("MenuButton", () => {
-  it("dropdown tertutup secara default (Filter/Cari/Favorit/Kunjungi Toko tidak terlihat)", async () => {
+  it("dropdown tertutup secara default (Favorit/Cara Order Grosir/Kunjungi Toko tidak terlihat)", async () => {
     await renderMenu();
-    expect(screen.queryByText("Filter")).toBeNull();
-    expect(screen.queryByText("Cari")).toBeNull();
     expect(screen.queryByText("Favorit")).toBeNull();
+    expect(screen.queryByText("Cara Order Grosir")).toBeNull();
     expect(screen.queryByText("Kunjungi Toko")).toBeNull();
   });
 
   it("klik tombol hamburger membuka dropdown", async () => {
     await renderMenu();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    expect(screen.getByText("Filter")).toBeInTheDocument();
-    expect(screen.getByText("Cari")).toBeInTheDocument();
     expect(screen.getByText("Favorit")).toBeInTheDocument();
+    expect(screen.getByText("Cara Order Grosir")).toBeInTheDocument();
     expect(screen.getByText("Kunjungi Toko")).toBeInTheDocument();
   });
 
-  it("tidak menampilkan titik indikator saat tidak ada filter aktif & favorit kosong", async () => {
-    const { container } = await renderMenu({ hasActiveFilter: false, favoriteCount: 0 });
-    expect(container.querySelector(".bg-aurum-accent.rounded-full")).toBeNull();
+  it("Filter dan Cari tidak ada di menu (sudah di bar atas)", async () => {
+    await renderMenu();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    expect(screen.queryByText("Filter")).toBeNull();
+    expect(screen.queryByText("Cari")).toBeNull();
   });
 
-  it("menampilkan titik indikator saat filter aktif", async () => {
-    await renderMenu({ hasActiveFilter: true });
-    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    expect(
-      screen.getByRole("button", { name: "Menu" }).querySelector("span.bg-aurum-accent"),
-    ).toBeTruthy();
+  it("tidak menampilkan titik indikator saat favorit kosong", async () => {
+    const { container } = await renderMenu({ favoriteCount: 0 });
+    expect(container.querySelector(".bg-aurum-accent.rounded-full")).toBeNull();
   });
 
   it("menampilkan titik indikator saat ada favorit", async () => {
@@ -64,31 +53,13 @@ describe("MenuButton", () => {
     ).toBeTruthy();
   });
 
-  it("klik Filter memanggil onFilter & menutup dropdown", async () => {
-    const onFilter = vi.fn();
-    await renderMenu({ onFilter });
-    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(screen.getByText("Filter"));
-    expect(onFilter).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("Cari")).toBeNull();
-  });
-
-  it("klik Cari memanggil onSearch & menutup dropdown", async () => {
-    const onSearch = vi.fn();
-    await renderMenu({ onSearch });
-    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(screen.getByText("Cari"));
-    expect(onSearch).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("Filter")).toBeNull();
-  });
-
   it("klik Kunjungi Toko memanggil onVisitUs & menutup dropdown", async () => {
     const onVisitUs = vi.fn();
     await renderMenu({ onVisitUs });
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(screen.getByText("Kunjungi Toko"));
     expect(onVisitUs).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("Filter")).toBeNull();
+    expect(screen.queryByText("Kunjungi Toko")).toBeNull();
   });
 
   it("link Favorit mengarah ke /favorit & menampilkan jumlah saat count > 0", async () => {
@@ -103,24 +74,24 @@ describe("MenuButton", () => {
     await renderMenu({ favoriteCount: 1 });
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(screen.getByRole("link", { name: /Favorit/ }));
-    expect(screen.queryByText("Cari")).toBeNull();
+    expect(screen.queryByText("Kunjungi Toko")).toBeNull();
   });
 
   it("klik backdrop menutup dropdown", async () => {
     const { container } = await renderMenu();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    expect(screen.getByText("Filter")).toBeInTheDocument();
+    expect(screen.getByText("Kunjungi Toko")).toBeInTheDocument();
     const backdrop = container.querySelector(".fixed.inset-0.z-40");
     fireEvent.click(backdrop);
-    expect(screen.queryByText("Filter")).toBeNull();
+    expect(screen.queryByText("Kunjungi Toko")).toBeNull();
   });
 
   it("klik tombol Tutup (X) di header panel menutup dropdown", async () => {
     await renderMenu();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    expect(screen.getByText("Filter")).toBeInTheDocument();
+    expect(screen.getByText("Kunjungi Toko")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Tutup menu" }));
-    expect(screen.queryByText("Filter")).toBeNull();
+    expect(screen.queryByText("Kunjungi Toko")).toBeNull();
   });
 
   it("aria-expanded mencerminkan status buka/tutup", async () => {
@@ -134,16 +105,16 @@ describe("MenuButton", () => {
   it("tombol Escape menutup dropdown/panel", async () => {
     await renderMenu();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    expect(screen.getByText("Filter")).toBeInTheDocument();
+    expect(screen.getByText("Kunjungi Toko")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.queryByText("Filter")).toBeNull();
+    expect(screen.queryByText("Kunjungi Toko")).toBeNull();
   });
 
   it("tidak bereaksi ke tombol selain Escape", async () => {
     await renderMenu();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.keyDown(window, { key: "Enter" });
-    expect(screen.getByText("Filter")).toBeInTheDocument();
+    expect(screen.getByText("Kunjungi Toko")).toBeInTheDocument();
   });
 
   it("render tepi bawah bergelombang (SVG wave) untuk panel mobile saat terbuka", async () => {
@@ -168,6 +139,6 @@ describe("MenuButton — Cara Order", () => {
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(screen.getByText("Cara Order Grosir"));
     expect(onGrosirInfo).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("Filter")).toBeNull();
+    expect(screen.queryByText("Kunjungi Toko")).toBeNull();
   });
 });
