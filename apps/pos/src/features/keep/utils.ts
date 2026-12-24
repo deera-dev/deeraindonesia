@@ -1,4 +1,5 @@
 import type { SaleItem } from "../../shared/types";
+import type { CartItem } from "../kasir/schema";
 import type { KeepOrder, KeepStruk } from "./schema";
 
 export function localDateStr(d: Date = new Date()): string {
@@ -49,10 +50,14 @@ export function buildKeepStruk(
 export function keepToCartItems(
   items: SaleItem[] | null | undefined,
   products: { kode: string; image?: string | null }[] = [],
-) {
+): CartItem[] {
   return (items ?? []).map((item) => {
     const product = products.find((p) => p.kode === item.kode);
-    return { ...item, key: `${item.kode}-${item.size}`, image: product?.image ?? null };
+    return {
+      ...item,
+      key: `${item.kode}-${item.size}`,
+      image: product?.image ?? null,
+    } as CartItem;
   });
 }
 

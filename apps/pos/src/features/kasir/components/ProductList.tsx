@@ -1,6 +1,22 @@
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { getCombinedStokVariant, getTotalStokVariant } from "../../../shared/lib/salesUtils";
+import type { PosLocation, PosProduct, ProductVariant } from "../../../shared/types";
+
+interface ListProps {
+  products: PosProduct[];
+  location: PosLocation;
+  gabungan: boolean;
+  onAddItem: (product: PosProduct, variant: ProductVariant) => void;
+}
+
+function availableVariants(product: PosProduct): ProductVariant[] {
+  const variantMap: Record<string, ProductVariant> = {};
+  for (const v of product.variants ?? []) variantMap[v.size] = v;
+  const stokSizes = Object.keys(product.stokByWarna ?? {});
+  const allSizes = [...new Set([...(product.variants ?? []).map((v) => v.size), ...stokSizes])];
+  return allSizes.map((s) => variantMap[s] ?? { size: s, harga: 0 });
+}
 
 export default function ProductList({
   products,
@@ -9,7 +25,7 @@ export default function ProductList({
   loading,
   gabungan,
   onAddItem,
-}) {
+}: ListProps & { showPhotos: boolean; loading: boolean }) {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -33,17 +49,11 @@ export default function ProductList({
   );
 }
 
-function FotoGrid({ products, location, gabungan, onAddItem }) {
+function FotoGrid({ products, location, gabungan, onAddItem }: ListProps) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-3 lg:gap-2 xl:grid-cols-4 2xl:grid-cols-6 p-3 lg:p-2">
       {products.map((product) => {
-        const variantMap = {};
-        for (const v of product.variants ?? []) variantMap[v.size] = v;
-        const stokSizes = Object.keys(product.stokByWarna ?? {});
-        const allSizes = [
-          ...new Set([...(product.variants ?? []).map((v) => v.size), ...stokSizes]),
-        ];
-        const avail = allSizes.map((s) => variantMap[s] ?? { size: s, harga: 0 });
+        const avail = availableVariants(product);
         return (
           <div key={product.kode} className="bg-skin-card border-2 border-skin-bdr flex flex-col">
             <div className="aspect-[3/4] overflow-hidden bg-skin-raised relative">
@@ -55,10 +65,10 @@ function FotoGrid({ products, location, gabungan, onAddItem }) {
                   className="object-cover w-full h-full"
                 />
               )}
-              {product.warna?.length > 0 && (
+              {(product.warna?.length ?? 0) > 0 && (
                 <div className="absolute bottom-0 left-0 right-0 bg-black/55 px-2 py-1.5 lg:py-1 text-center">
                   <p className="text-sm lg:text-xs text-white font-medium">
-                    {product.warna.length} warna
+                    {product.warna?.length} warna
                   </p>
                 </div>
               )}
@@ -119,17 +129,11 @@ function FotoGrid({ products, location, gabungan, onAddItem }) {
   );
 }
 
-function TeksList({ products, location, gabungan, onAddItem }) {
+function TeksList({ products, location, gabungan, onAddItem }: ListProps) {
   return (
     <div className="grid grid-cols-1 gap-2 p-3 lg:gap-1.5 lg:p-2 xl:grid-cols-2 2xl:grid-cols-3 items-start">
       {products.map((product) => {
-        const variantMap2 = {};
-        for (const v of product.variants ?? []) variantMap2[v.size] = v;
-        const stokSizes2 = Object.keys(product.stokByWarna ?? {});
-        const allSizes2 = [
-          ...new Set([...(product.variants ?? []).map((v) => v.size), ...stokSizes2]),
-        ];
-        const avail = allSizes2.map((s) => variantMap2[s] ?? { size: s, harga: 0 });
+        const avail = availableVariants(product);
         const totalStok = avail.reduce(
           (sum, v) =>
             sum +
@@ -145,9 +149,9 @@ function TeksList({ products, location, gabungan, onAddItem }) {
                 {product.kode}
               </span>
 
-              {product.warna?.length > 0 && (
+              {(product.warna?.length ?? 0) > 0 && (
                 <span className="text-sm lg:text-xs text-skin-text2 bg-skin-page border border-skin-bdr px-2 py-1 lg:py-0.5 flex-shrink-0">
-                  {product.warna.length} warna
+                  {product.warna?.length} warna
                 </span>
               )}
 

@@ -2,13 +2,19 @@ import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { getMarketLabel, LOCATIONS } from "@deera/shared/lib/marketDay";
 import { getEffectiveStokWarna, getStokAllLocations } from "../../../shared/lib/salesUtils";
+import type { PosLocation } from "../../../shared/types";
+import type { LocationQtyMap, WarnaPanelState } from "../schema";
 
-const LOC_TEXT_CLASS = {
+const LOC_TEXT_CLASS: Record<string, string | undefined> = {
   gudang: "text-sky-500 dark:text-sky-400",
   cideng: "text-violet-500 dark:text-violet-400",
   tegalgubug: "text-rose-500 dark:text-rose-400",
 };
-const LOC_SHORT = { gudang: "GD", cideng: "CD", tegalgubug: "TG" };
+const LOC_SHORT: Record<string, string | undefined> = {
+  gudang: "GD",
+  cideng: "CD",
+  tegalgubug: "TG",
+};
 
 export default function WarnaPanel({
   warnaPanel,
@@ -22,6 +28,18 @@ export default function WarnaPanel({
   onReset,
   onSetWarna,
   onSetWarnaLoc,
+}: {
+  warnaPanel: WarnaPanelState | null;
+  selectedWarna: Record<string, number>;
+  location: PosLocation;
+  gabungan?: boolean;
+  selectedBreakdown?: Record<string, LocationQtyMap>;
+  onClose: () => void;
+  onConfirm: (opts?: { lanjut?: boolean }) => void;
+  onSelectAll: () => void;
+  onReset: () => void;
+  onSetWarna: (warna: string, qty: number) => void;
+  onSetWarnaLoc: (warna: string, location: PosLocation, qty: number) => void;
 }) {
   useBackButtonClose(!!warnaPanel, onClose);
 
@@ -65,7 +83,7 @@ export default function WarnaPanel({
             onClick={onSelectAll}
             className="flex-1 py-2.5 bg-skin-gold border-2 border-skin-bdr-gold text-sm tracking-[0.08em] uppercase text-skin-accent-text hover:bg-skin-accent hover:text-white hover:border-skin-accent transition font-semibold"
           >
-            Seri Penuh ({product.warna.length} warna)
+            Seri Penuh ({product.warna?.length} warna)
           </button>
           <button
             onClick={onReset}
@@ -76,15 +94,15 @@ export default function WarnaPanel({
         </div>
 
         <div className="px-4 pb-2 space-y-1.5">
-          {product.warna.map((w) => {
+          {(product.warna ?? []).map((w) => {
             const qty = selectedWarna[w] ?? 0;
             const isSelected = qty > 0;
             const stokByLoc = gabungan ? getStokAllLocations(product, variant.size, w) : null;
             const stok = gabungan
-              ? LOCATIONS.reduce((s, l) => s + (stokByLoc[l] ?? 0), 0)
+              ? LOCATIONS.reduce((s, l) => s + (stokByLoc?.[l] ?? 0), 0)
               : getEffectiveStokWarna(product, variant.size, w, location, selectedWarna);
             const outOfStock = stok === 0;
-            const bd = selectedBreakdown[w] ?? {};
+            const bd: LocationQtyMap = selectedBreakdown[w] ?? {};
 
             function toggleWarna() {
               if (outOfStock) return;
@@ -96,9 +114,9 @@ export default function WarnaPanel({
                 LOCATIONS.forEach((l) => onSetWarnaLoc(w, l, 0));
                 return;
               }
-              const primaryStok = stokByLoc[location] ?? 0;
+              const primaryStok = stokByLoc?.[location] ?? 0;
               const targetLoc =
-                primaryStok > 0 ? location : LOCATIONS.find((l) => (stokByLoc[l] ?? 0) > 0);
+                primaryStok > 0 ? location : LOCATIONS.find((l) => (stokByLoc?.[l] ?? 0) > 0);
               if (targetLoc) onSetWarnaLoc(w, targetLoc, 1);
             }
 
@@ -169,7 +187,7 @@ export default function WarnaPanel({
                 {gabungan && isSelected && !outOfStock && (
                   <div className="grid grid-cols-3 gap-2 px-3 pb-2.5">
                     {LOCATIONS.map((loc) => {
-                      const locStok = stokByLoc[loc] ?? 0;
+                      const locStok = stokByLoc?.[loc] ?? 0;
                       const locQty = bd[loc] ?? 0;
                       return (
                         <div key={loc} className="flex flex-col items-center gap-1">

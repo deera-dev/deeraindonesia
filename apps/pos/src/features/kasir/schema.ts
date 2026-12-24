@@ -1,3 +1,4 @@
+import type { LocalSale } from "../../lib/db";
 import type {
   PosLocation,
   PosProduct,
@@ -37,7 +38,7 @@ export interface WarnaPanelState {
 export type LocationQtyMap = Partial<Record<PosLocation, number>>;
 
 export interface ExchangeInput {
-  originalSale: unknown;
+  originalSale: LocalSale | null;
   items: SaleItem[];
   total: number;
 }

@@ -1,6 +1,14 @@
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
-export default function ClearCartConfirm({ itemCount, onClose, onConfirm }) {
+export default function ClearCartConfirm({
+  itemCount,
+  onClose,
+  onConfirm,
+}: {
+  itemCount: number;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
   useBackButtonClose(true, onClose);
 
   return (

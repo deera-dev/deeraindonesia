@@ -8,7 +8,9 @@ import {
 } from "@deera/shared/lib/marketDay";
 import { useMemo, useRef, useState } from "react";
 import { useProducts } from "../../../hooks/useProducts";
+import type { LocalPelanggan } from "../../../lib/db";
 import Struk from "../../../shared/components/Struk";
+import type { PosLocation, PosProduct } from "../../../shared/types";
 import {
   KeepListModal,
   KeepLocationModal,
@@ -17,29 +19,46 @@ import {
   useKeepCheckout,
   useKeepOrdersQuery,
 } from "../../keep";
+import type { KeepOrder, KeepStruk } from "../../keep/schema";
 import CartPanel from "../components/CartPanel";
 import ClearCartConfirm from "../components/ClearCartConfirm";
 import ProductList from "../components/ProductList";
 import TukarTambahModal from "../components/TukarTambahModal";
 import WarnaPanel from "../components/WarnaPanel";
 import { useCart, useCheckout } from "../hooks";
+import type { ExchangeInput, KasirStruk } from "../schema";
 
-export default function Kasir({ location, onLocationChange, onSaleCreated }) {
-  const { products, loading, syncError } = useProducts();
-  const productListRef = useRef(null);
+const LABELS = LOCATION_LABELS as Record<string, string | undefined>;
+
+export default function Kasir({
+  location,
+  onLocationChange,
+  onSaleCreated,
+}: {
+  location: PosLocation;
+  onLocationChange: (location: PosLocation) => void;
+  onSaleCreated?: () => void;
+}) {
+  const { products, loading, syncError } = useProducts() as {
+    products: (PosProduct & { created_at?: string | null })[];
+    loading: boolean;
+    syncError: string | null;
+  };
+  const productListRef = useRef<HTMLDivElement>(null);
   const cart = useCart(location);
   const autoLocation = getMarketLocation();
   const isCustomLoc = location !== autoLocation;
-  const locLabel = getMarketLabel(location);
 
   const [search, setSearch] = useState("");
   const [showPhotos, setShowPhotos] = useState(false);
   const [buyerName, setBuyerName] = useState(() => cart.editingKeep?.buyer_name ?? "");
   const [buyerHp, setBuyerHp] = useState(() => cart.editingKeep?.buyer_hp ?? "");
-  const [pelangganId, setPelangganId] = useState(() => cart.editingKeep?.pelanggan_id ?? null);
-  const [struk, setStruk] = useState(null);
+  const [pelangganId, setPelangganId] = useState<string | null>(
+    () => cart.editingKeep?.pelanggan_id ?? null,
+  );
+  const [struk, setStruk] = useState<KasirStruk | KeepStruk | null>(null);
 
-  const [exchange, setExchange] = useState(null);
+  const [exchange, setExchange] = useState<ExchangeInput | null>(null);
   const [showTukarTambah, setShowTukarTambah] = useState(false);
 
   const [confirmClear, setConfirmClear] = useState(false);
@@ -123,7 +142,7 @@ export default function Kasir({ location, onLocationChange, onSaleCreated }) {
     await doSimpanKeep();
   }
 
-  async function doSimpanKeep(locationOverride) {
+  async function doSimpanKeep(locationOverride?: PosLocation) {
     const result = await simpanKeep(locationOverride ? { location: locationOverride } : undefined);
     if (result) {
       setStruk(result);
@@ -133,12 +152,12 @@ export default function Kasir({ location, onLocationChange, onSaleCreated }) {
     }
   }
 
-  async function handleConfirmKeepLocation(loc) {
+  async function handleConfirmKeepLocation(loc: PosLocation) {
     setConfirmKeepLocation(false);
     await doSimpanKeep(loc);
   }
 
-  function handleEditKeep(k) {
+  function handleEditKeep(k: KeepOrder) {
     cart.loadKeep({
       keep: k,
       items: keepToCartItems(k.items, products),
@@ -157,7 +176,7 @@ export default function Kasir({ location, onLocationChange, onSaleCreated }) {
     clearBuyer();
   }
 
-  function handleBuyerSelect(p) {
+  function handleBuyerSelect(p: LocalPelanggan) {
     setBuyerName(p.nama);
     setBuyerHp(p.no_hp ?? "");
     setPelangganId(p.id);
@@ -196,7 +215,7 @@ export default function Kasir({ location, onLocationChange, onSaleCreated }) {
             >
               {LOCATIONS.map((loc) => (
                 <option key={loc} value={loc}>
-                  {LOCATION_LABELS[loc]}
+                  {LABELS[loc]}
                 </option>
               ))}
             </select>
