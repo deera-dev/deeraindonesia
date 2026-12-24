@@ -390,7 +390,7 @@ export default function AdminPage() {
                   Belum ada produk
                 </p>
                 <Link
-                  to="/produksi/record"
+                  to="/produksi/batch"
                   className="mt-6 inline-block px-8 py-4 bg-skin-accent text-skin-on-accent font-editorial text-base tracking-[0.2em] uppercase hover:bg-skin-accent-hover transition"
                 >
                   Tambah Produk Pertama
@@ -480,7 +480,7 @@ export default function AdminPage() {
           </div>
           <div className="px-4 pb-4">
             <Link
-              to="/transfer"
+              to="/stok/transfer"
               onClick={() => setTransferNotif(null)}
               className="block text-center py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold uppercase tracking-[0.1em] transition"
             >

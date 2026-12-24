@@ -7,6 +7,9 @@ vi.mock("@deera/shared/components/BackToTop", () => ({ default: () => null }));
 vi.mock("../../../shared/components/AdminBottomNav", () => ({ default: () => <nav>Nav</nav> }));
 vi.mock("../../../shared/components/AdminSidebar", () => ({ default: () => null }));
 
+const searchState = { value: {} };
+vi.mock("@tanstack/react-router", () => ({ useSearch: () => searchState.value }));
+
 const toastSuccessMock = vi.fn();
 const toastErrorMock = vi.fn();
 vi.mock("@deera/shared/features/toast/hooks", () => ({
@@ -105,6 +108,7 @@ function makeTransfer(overrides = {}) {
 }
 
 beforeEach(() => {
+  searchState.value = {};
   transfersState.transfers = [];
   transfersState.loading = false;
   transfersState.reload.mockReset();
@@ -301,6 +305,12 @@ describe("TransferPage", () => {
   });
 
   describe("kategori Transfer Stok vs Pengiriman", () => {
+    it("?tab=pengiriman langsung membuka PengirimanTab", () => {
+      searchState.value = { tab: "pengiriman" };
+      render(<TransferPage />);
+      expect(screen.getByTestId("pengiriman-tab")).toBeInTheDocument();
+    });
+
     it("default kategori 'stok': header & daftar Transfer Stok tampil, PengirimanTab tidak", () => {
       render(<TransferPage />);
       expect(screen.getByRole("heading", { name: "Transfer Stok" })).toBeInTheDocument();

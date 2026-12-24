@@ -90,7 +90,7 @@ describe("StokOpnamePage (hitung per produk)", () => {
     renderPage();
     expect(screen.getByRole("link", { name: "Benarkan Stok Massal" })).toHaveAttribute(
       "href",
-      "/stok-opname/benarkan-stok",
+      "/stok/cocokkan/massal",
     );
   });
 

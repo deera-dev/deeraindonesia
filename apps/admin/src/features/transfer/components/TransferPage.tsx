@@ -9,6 +9,7 @@ import {
   useTransfers,
 } from "@deera/shared/features/transfers/hooks";
 import type { Transfer, TransferStatus } from "@deera/shared/features/transfers/schema";
+import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
@@ -59,7 +60,10 @@ function resolveDateRange(
 
 export default function TransferPage() {
   const { user } = useAuth();
-  const [category, setCategory] = useState("stok");
+  const routeSearch: { tab?: unknown } = useSearch({ strict: false });
+  const [category, setCategory] = useState(
+    routeSearch.tab === "pengiriman" ? "pengiriman" : "stok",
+  );
   const [statusTab, setStatusTab] = useState<TransferStatus>("pending");
   const [datePreset, setDatePreset] = useState("month");
   const [customFrom, setCustomFrom] = useState("");

@@ -276,12 +276,12 @@ describe("AdminPage", () => {
     expect(screen.getByText("Belum ada produk")).toBeInTheDocument();
   });
 
-  it("menampilkan link ke /produksi/record pada empty state", () => {
+  it("menampilkan link ke /produksi/batch pada empty state", () => {
     useProductsMock.mockReturnValue({ products: [], loading: false, error: null });
     renderPage();
     expect(screen.getByText("Tambah Produk Pertama").closest("a")).toHaveAttribute(
       "href",
-      "/produksi/record",
+      "/produksi/batch",
     );
   });
 

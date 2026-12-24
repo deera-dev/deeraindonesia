@@ -36,6 +36,15 @@ vi.mock("./features/pasar-restock", () => ({
   PasarRestockPage: () => <div>PasarRestockPage</div>,
 }));
 
+vi.mock("./features/pelanggan", () => ({ PelangganPage: () => <div>PelangganPage</div> }));
+vi.mock("./features/ngorder", () => ({ TokoPage: () => <div>TokoPage</div> }));
+vi.mock("./features/trafik-katalog", () => ({
+  TrafikKatalogPage: () => <div>TrafikKatalogPage</div>,
+}));
+vi.mock("./shared/components/GroupHubPage", () => ({
+  default: ({ group }) => <div>Hub {group}</div>,
+}));
+
 import App from "./App";
 import { router } from "./router";
 
@@ -50,94 +59,92 @@ beforeEach(() => {
   window.history.pushState({}, "", "/");
 });
 
+const PAGES = [
+  ["/", "AdminPage"],
+  ["/login", "LoginPage"],
+  ["/stok/produk", "AdminPage"],
+  ["/stok/hitung", "StokOpnamePage"],
+  ["/stok/cocokkan", "BukuPotonganPage"],
+  ["/stok/cocokkan/massal", "BenarkanStokPage"],
+  ["/stok/transfer", "TransferPage"],
+  ["/stok/pasar", "PasarRestockPage"],
+  ["/produksi/rencana", "ProduksiSampelPage"],
+  ["/produksi/batch", "ProduksiRecordPage"],
+  ["/produksi/jahit", "ProduksiJahitPage"],
+  ["/produksi/vendor", "CmtPage"],
+  ["/produksi/bahan", "ProduksiBahanPage"],
+  ["/produksi/hpp", "ProduksiHPPPage"],
+  ["/penjualan/pelanggan", "PelangganPage"],
+  ["/penjualan/ngorder", "TokoPage"],
+  ["/laporan/dasbor", "AnalyticsPage"],
+  ["/laporan/katalog", "TrafikKatalogPage"],
+  ["/laporan/riwayat", "HistoryPage"],
+];
+
+const OLD = [
+  ["/stok-opname", "/stok/hitung", "StokOpnamePage"],
+  ["/stok-opname/benarkan-stok", "/stok/cocokkan/massal", "BenarkanStokPage"],
+  ["/buku-potongan", "/stok/cocokkan", "BukuPotonganPage"],
+  ["/transfer", "/stok/transfer", "TransferPage"],
+  ["/pasar-restock", "/stok/pasar", "PasarRestockPage"],
+  ["/produksi/sampel", "/produksi/rencana", "ProduksiSampelPage"],
+  ["/produksi/record", "/produksi/batch", "ProduksiRecordPage"],
+  ["/produksi/cmt", "/produksi/vendor", "CmtPage"],
+  ["/pelanggan", "/penjualan/pelanggan", "PelangganPage"],
+  ["/ngorder", "/penjualan/ngorder", "TokoPage"],
+  ["/analytics", "/laporan/dasbor", "AnalyticsPage"],
+  ["/trafik", "/laporan/katalog", "TrafikKatalogPage"],
+  ["/history", "/laporan/riwayat", "HistoryPage"],
+];
+
 describe("App routing", () => {
-  it("renders AdminPage at /", async () => {
-    await renderAtPath("/");
-    expect(await screen.findByText("AdminPage")).toBeInTheDocument();
+  it.each(PAGES)("%s menampilkan %s", async (path, page) => {
+    await renderAtPath(path);
+    expect(await screen.findByText(page)).toBeInTheDocument();
   });
 
-  it("renders LoginPage at /login", async () => {
-    await renderAtPath("/login");
-    expect(await screen.findByText("LoginPage")).toBeInTheDocument();
+  it.each([
+    ["/stok", "stok"],
+    ["/produksi", "produksi"],
+    ["/penjualan", "penjualan"],
+    ["/laporan", "laporan"],
+  ])("%s membuka halaman kelompok", async (path, group) => {
+    await renderAtPath(path);
+    expect(await screen.findByText(`Hub ${group}`)).toBeInTheDocument();
   });
 
-  it("renders HistoryPage at /history", async () => {
-    await renderAtPath("/history");
-    expect(await screen.findByText("HistoryPage")).toBeInTheDocument();
+  it.each(OLD)("path lama %s diarahkan ke %s", async (from, to, page) => {
+    await renderAtPath(from);
+    expect(await screen.findByText(page)).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(to);
   });
 
-  it("renders TransferPage at /transfer", async () => {
-    await renderAtPath("/transfer");
+  it("redirect path lama tetap membawa query", async () => {
+    await renderAtPath("/pelanggan?tab=calon");
+    expect(await screen.findByText("PelangganPage")).toBeInTheDocument();
+    expect(router.state.location.href).toBe("/penjualan/pelanggan?tab=calon");
+  });
+
+  it("/calon-customer diarahkan ke tab Calon di Pelanggan", async () => {
+    await renderAtPath("/calon-customer");
+    expect(await screen.findByText("PelangganPage")).toBeInTheDocument();
+    expect(router.state.location.href).toBe("/penjualan/pelanggan?tab=calon");
+  });
+
+  it("Kirim ke Ekspedisi membuka tab Pengiriman di Transfer", async () => {
+    await renderAtPath("/stok/ekspedisi");
     expect(await screen.findByText("TransferPage")).toBeInTheDocument();
+    expect(router.state.location.href).toBe("/stok/transfer?tab=pengiriman");
   });
 
-  it("renders StokOpnamePage at /stok-opname", async () => {
-    await renderAtPath("/stok-opname");
-    expect(await screen.findByText("StokOpnamePage")).toBeInTheDocument();
+  it("WA Massal membuka tab Blast di Ngorder", async () => {
+    await renderAtPath("/penjualan/wa-massal");
+    expect(await screen.findByText("TokoPage")).toBeInTheDocument();
+    expect(router.state.location.href).toBe("/penjualan/ngorder?tab=blast");
   });
 
-  it("renders BenarkanStokPage at /stok-opname/benarkan-stok", async () => {
-    await renderAtPath("/stok-opname/benarkan-stok");
-    expect(await screen.findByText("BenarkanStokPage")).toBeInTheDocument();
-  });
-
-  it("renders BukuPotonganPage at /buku-potongan", async () => {
-    await renderAtPath("/buku-potongan");
-    expect(await screen.findByText("BukuPotonganPage")).toBeInTheDocument();
-  });
-
-  it("renders AnalyticsPage at /analytics", async () => {
-    await renderAtPath("/analytics");
-    expect(await screen.findByText("AnalyticsPage")).toBeInTheDocument();
-  });
-
-  it("renders PasarRestockPage at /pasar-restock", async () => {
-    await renderAtPath("/pasar-restock");
-    expect(await screen.findByText("PasarRestockPage")).toBeInTheDocument();
-  });
-
-  it("redirects /produksi to /produksi/sampel (Planning, tab utama baru — permintaan Denny 2026-08)", async () => {
-    await renderAtPath("/produksi");
-    expect(await screen.findByText("ProduksiSampelPage")).toBeInTheDocument();
-  });
-
-  it("renders ProduksiBahanPage at /produksi/bahan", async () => {
-    await renderAtPath("/produksi/bahan");
-    expect(await screen.findByText("ProduksiBahanPage")).toBeInTheDocument();
-  });
-
-  it("renders ProduksiRecordPage at /produksi/record", async () => {
-    await renderAtPath("/produksi/record");
-    expect(await screen.findByText("ProduksiRecordPage")).toBeInTheDocument();
-  });
-
-  it("renders ProduksiHPPPage at /produksi/hpp", async () => {
-    await renderAtPath("/produksi/hpp");
-    expect(await screen.findByText("ProduksiHPPPage")).toBeInTheDocument();
-  });
-
-  it("redirects unknown /produksi sub-routes (mis. bekas /produksi/laporan, dihapus 2026-07-19) ke /", async () => {
+  it("path yang tidak dikenal kembali ke /", async () => {
     await renderAtPath("/produksi/laporan");
-    expect(await screen.findByText("AdminPage")).toBeInTheDocument();
-  });
-
-  it("renders ProduksiSampelPage at /produksi/sampel", async () => {
-    await renderAtPath("/produksi/sampel");
-    expect(await screen.findByText("ProduksiSampelPage")).toBeInTheDocument();
-  });
-
-  it("renders ProduksiJahitPage at /produksi/jahit", async () => {
-    await renderAtPath("/produksi/jahit");
-    expect(await screen.findByText("ProduksiJahitPage")).toBeInTheDocument();
-  });
-
-  it("renders CmtPage at /produksi/cmt", async () => {
-    await renderAtPath("/produksi/cmt");
-    expect(await screen.findByText("CmtPage")).toBeInTheDocument();
-  });
-
-  it("redirects unknown routes to /", async () => {
-    await renderAtPath("/unknown-page");
     expect(await screen.findByText("AdminPage")).toBeInTheDocument();
   });
 });

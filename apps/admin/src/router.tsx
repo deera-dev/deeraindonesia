@@ -9,7 +9,9 @@ import {
 } from "@tanstack/react-router";
 import type { ComponentType } from "react";
 import { LoginPage } from "./features/auth";
+import GroupHubPage from "./shared/components/GroupHubPage";
 import ProtectedRoute from "./shared/components/ProtectedRoute";
+import { type NavGroup, OLD_PATHS } from "./shared/nav";
 
 const rootRoute = createRootRoute({
   component: Outlet,
@@ -32,12 +34,38 @@ const loginRoute = createRoute({
   component: LoginPage,
 });
 
-const produksiRoute = createRoute({
+function hubRoute(group: NavGroup["key"], path: string) {
+  return createRoute({
+    getParentRoute: () => rootRoute,
+    path,
+    component: protectedPage(() => <GroupHubPage group={group} />),
+  });
+}
+
+const hubRoutes = [
+  hubRoute("stok", "/stok"),
+  hubRoute("produksi", "/produksi"),
+  hubRoute("penjualan", "/penjualan"),
+  hubRoute("laporan", "/laporan"),
+];
+
+const movedRoutes = Object.entries(OLD_PATHS).map(([path, target]) =>
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path,
+    beforeLoad: ({ location }) => {
+      throw redirect({
+        href: target.includes("?") ? target : `${target}${location.searchStr}`,
+        replace: true,
+      });
+    },
+  }),
+);
+
+const produkRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/produksi",
-  beforeLoad: () => {
-    throw redirect({ to: "/produksi/sampel", replace: true });
-  },
+  path: "/stok/produk",
+  component: protectedPage(lazyRouteComponent(() => import("./features/produk"), "AdminPage")),
 });
 
 const indexRoute = createRoute({
@@ -48,7 +76,7 @@ const indexRoute = createRoute({
 
 const trafikRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/trafik",
+  path: "/laporan/katalog",
   component: protectedPage(
     lazyRouteComponent(() => import("./features/trafik-katalog"), "TrafikKatalogPage"),
   ),
@@ -64,19 +92,19 @@ const notifikasiRoute = createRoute({
 
 const historyRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/history",
+  path: "/laporan/riwayat",
   component: protectedPage(lazyRouteComponent(() => import("./features/history"), "HistoryPage")),
 });
 
 const transferRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/transfer",
+  path: "/stok/transfer",
   component: protectedPage(lazyRouteComponent(() => import("./features/transfer"), "TransferPage")),
 });
 
 const stokOpnameRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/stok-opname",
+  path: "/stok/hitung",
   component: protectedPage(
     lazyRouteComponent(() => import("./features/stok-opname"), "StokOpnamePage"),
   ),
@@ -84,7 +112,7 @@ const stokOpnameRoute = createRoute({
 
 const benarkanStokRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/stok-opname/benarkan-stok",
+  path: "/stok/cocokkan/massal",
   component: protectedPage(
     lazyRouteComponent(() => import("./features/benarkan-stok"), "BenarkanStokPage"),
   ),
@@ -92,7 +120,7 @@ const benarkanStokRoute = createRoute({
 
 const bukuPotonganRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/buku-potongan",
+  path: "/stok/cocokkan",
   component: protectedPage(
     lazyRouteComponent(() => import("./features/buku-potongan"), "BukuPotonganPage"),
   ),
@@ -100,7 +128,7 @@ const bukuPotonganRoute = createRoute({
 
 const analyticsRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/analytics",
+  path: "/laporan/dasbor",
   component: protectedPage(
     lazyRouteComponent(() => import("./features/analytics"), "AnalyticsPage"),
   ),
@@ -108,7 +136,7 @@ const analyticsRoute = createRoute({
 
 const pelangganRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/pelanggan",
+  path: "/penjualan/pelanggan",
   component: protectedPage(
     lazyRouteComponent(() => import("./features/pelanggan"), "PelangganPage"),
   ),
@@ -116,23 +144,15 @@ const pelangganRoute = createRoute({
 
 const pasarRestockRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/pasar-restock",
+  path: "/stok/pasar",
   component: protectedPage(
     lazyRouteComponent(() => import("./features/pasar-restock"), "PasarRestockPage"),
   ),
 });
 
-const calonCustomerRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/calon-customer",
-  component: protectedPage(
-    lazyRouteComponent(() => import("./features/calon-customer"), "CalonCustomerPage"),
-  ),
-});
-
 const ngorderRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/ngorder",
+  path: "/penjualan/ngorder",
   component: protectedPage(lazyRouteComponent(() => import("./features/ngorder"), "TokoPage")),
 });
 
@@ -146,7 +166,7 @@ const produksiBahanRoute = createRoute({
 
 const produksiRecordRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/produksi/record",
+  path: "/produksi/batch",
   component: protectedPage(
     lazyRouteComponent(() => import("./features/produksi-record"), "ProduksiRecordPage"),
   ),
@@ -162,7 +182,7 @@ const produksiHppRoute = createRoute({
 
 const produksiSampelRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/produksi/sampel",
+  path: "/produksi/rencana",
   component: protectedPage(
     lazyRouteComponent(() => import("./features/produksi-sampel"), "ProduksiSampelPage"),
   ),
@@ -178,13 +198,15 @@ const produksiJahitRoute = createRoute({
 
 const produksiCmtRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/produksi/cmt",
+  path: "/produksi/vendor",
   component: protectedPage(lazyRouteComponent(() => import("./features/cmt"), "CmtPage")),
 });
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  produksiRoute,
+  ...hubRoutes,
+  ...movedRoutes,
+  produkRoute,
   indexRoute,
   trafikRoute,
   notifikasiRoute,
@@ -196,7 +218,6 @@ const routeTree = rootRoute.addChildren([
   analyticsRoute,
   pelangganRoute,
   pasarRestockRoute,
-  calonCustomerRoute,
   ngorderRoute,
   produksiBahanRoute,
   produksiRecordRoute,

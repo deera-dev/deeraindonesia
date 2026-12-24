@@ -1,3 +1,4 @@
+import { useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
@@ -14,7 +15,10 @@ const TABS = [
 
 export default function TokoPage() {
   const { data: list = [] } = useTokoListQuery();
-  const [tab, setTab] = useState("peta");
+  const routeSearch: { tab?: unknown } = useSearch({ strict: false });
+  const [tab, setTab] = useState(
+    routeSearch.tab === "jadwal" || routeSearch.tab === "blast" ? routeSearch.tab : "peta",
+  );
   const [petaMounted, setPetaMounted] = useState(tab === "peta");
   useEffect(() => {
     if (tab === "peta") setPetaMounted(true);
