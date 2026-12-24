@@ -97,11 +97,11 @@ export default function GajianLangkah({
           detail="Petty cash, gas, ATK, lain-lain, potongan kasbon"
         />
       </Step>
-      <Step no={3} title="Ringkasan & finalisasi">
+      <Step no={3} title="Ringkasan & kunci gajian">
         <Row
           onClick={() => onOpen("Ringkasan")}
-          label="Ringkasan & finalisasi"
-          detail="Cek total, finalisasi, lalu bagikan"
+          label="Ringkasan & kunci gajian"
+          detail="Cek total, kunci, lalu bagikan"
         />
       </Step>
     </div>

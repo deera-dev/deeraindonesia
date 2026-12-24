@@ -32,7 +32,7 @@ beforeEach(() => {
 describe("PettycashShareModal", () => {
   it("shows the title and only this month's transactions by default", () => {
     render(<PettycashShareModal rows={rows} saldo={0} onClose={vi.fn()} />);
-    expect(screen.getByText("Share Petty Cash")).toBeInTheDocument();
+    expect(screen.getByText("Bagikan Petty Cash")).toBeInTheDocument();
     expect(screen.getByText("1 transaksi ditemukan")).toBeInTheDocument();
   });
 
@@ -51,11 +51,11 @@ describe("PettycashShareModal", () => {
       }),
     );
     render(<PettycashShareModal rows={rows} saldo={0} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByText("Unduh PNG"));
+    fireEvent.click(screen.getByText("Unduh Gambar"));
     const busy = await screen.findByText("Memproses...");
     expect(busy.closest("button")).toBeDisabled();
     expect(screen.getByText("Bagikan").closest("button")).toBeDisabled();
     finish();
-    await waitFor(() => expect(screen.getByText("Unduh PNG")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Unduh Gambar")).toBeInTheDocument());
   });
 });

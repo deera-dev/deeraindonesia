@@ -51,7 +51,7 @@ export default function TabCmt({ gajianId }: { gajianId: string }) {
 
   return (
     <div>
-      <TabHeader title="CMT Luar" onAdd={() => setForm("new")} />
+      <TabHeader title="CMT" onAdd={() => setForm("new")} />
 
       {/* Setoran CMT (kirim-potongan-ke-vendor atau terima-barang-jadi dari
           fitur CMT di Admin) yang belum ditautkan ke gaji_cmt manapun —
@@ -102,7 +102,7 @@ export default function TabCmt({ gajianId }: { gajianId: string }) {
           ))}
         </div>
       )}
-      {sistemTotal > 0 && <TotalBar label="Total CMT Luar" value={sistemTotal} />}
+      {sistemTotal > 0 && <TotalBar label="Total CMT" value={sistemTotal} />}
 
       {form && (
         <CmtForm

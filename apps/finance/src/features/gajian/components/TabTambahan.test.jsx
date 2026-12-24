@@ -111,7 +111,7 @@ describe("TabTambahan", () => {
   it("menampilkan switch Pettycash (ON), Beli Gas Rp100.000 dan input Persiapan ATK kosong", () => {
     render(<TabTambahan gajianId="g1" gajian={gajianDraft} />);
     expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
-    expect(screen.getAllByText(/Uang Denny & Wulan Terpakai/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Petty Cash/).length).toBeGreaterThan(0);
     expect(screen.getByText("Rp100000")).toBeInTheDocument();
     expect(screen.getByLabelText("Persiapan ATK")).toHaveValue(null);
   });

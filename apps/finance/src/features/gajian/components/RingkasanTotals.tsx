@@ -8,7 +8,7 @@ const TIM_LABELS = [
   ["finishing", "Tim Finishing"],
   ["qa", "Tim QC"],
   ["kreatif", "Tim Kreatif"],
-  ["cmt", "CMT Luar"],
+  ["cmt", "CMT"],
 ] as const;
 
 export default function RingkasanTotals({
@@ -61,7 +61,7 @@ export default function RingkasanTotals({
       <div className="bg-aurum-accent-soft border border-aurum-accent p-3 space-y-1 rounded-xl">
         {pettyNominal > 0 && (
           <div className="flex justify-between text-sm">
-            <span className="text-aurum-text-muted">+ Uang Denny &amp; Wulan Terpakai</span>
+            <span className="text-aurum-text-muted">+ Petty Cash</span>
             <span className="font-body tabular-nums text-aurum-text">{fmtRp(pettyNominal)}</span>
           </div>
         )}

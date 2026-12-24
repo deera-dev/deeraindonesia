@@ -73,12 +73,12 @@ export default function PettycashShareModal({ rows, saldo, onClose }: PettycashS
   return (
     <Modal
       open
-      title="Share Petty Cash"
+      title="Bagikan Petty Cash"
       onClose={onClose}
       footer={
         <>
           <Button variant="outline" className="flex-1" onClick={downloadImage} loading={generating}>
-            {generating ? "Memproses..." : "Unduh PNG"}
+            {generating ? "Memproses..." : "Unduh Gambar"}
           </Button>
           <Button className="flex-1" onClick={shareImage} disabled={generating}>
             Bagikan

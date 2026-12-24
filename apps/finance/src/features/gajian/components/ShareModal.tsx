@@ -121,7 +121,7 @@ export default function ShareModal({
       <div className="absolute inset-0 hidden md:block" onClick={onClose} />
       <div className="relative bg-aurum-surface w-full h-full md:h-auto md:max-w-lg md:max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-4 py-3 border-b border-aurum-border">
-          <h3 className="font-display text-lg text-aurum-text">Bagikan Ringkasan</h3>
+          <h3 className="font-display text-lg text-aurum-text">Bagikan</h3>
           <button
             type="button"
             onClick={onClose}
@@ -192,7 +192,7 @@ export default function ShareModal({
                   onClick={downloadImage}
                   className="flex-1 py-2 text-xs font-body tracking-[0.1em] uppercase border border-aurum-border text-aurum-text-muted hover:border-aurum-accent transition disabled:opacity-50"
                 >
-                  {generating ? "Memproses..." : "Unduh PNG"}
+                  {generating ? "Memproses..." : "Unduh Gambar"}
                 </button>
                 <button
                   type="button"

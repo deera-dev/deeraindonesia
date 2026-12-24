@@ -50,7 +50,7 @@ describe("ShareModal", () => {
         onClose={vi.fn()}
       />,
     );
-    expect(screen.getByText("Bagikan Ringkasan")).toBeInTheDocument();
+    expect(screen.getByText("Bagikan")).toBeInTheDocument();
   });
 
   it("renders wa text in default teks tab", () => {
@@ -173,7 +173,7 @@ describe("ShareModal", () => {
       />,
     );
     fireEvent.click(screen.getByText(/Gambar/));
-    expect(screen.getByText("Unduh PNG")).toBeInTheDocument();
+    expect(screen.getByText("Unduh Gambar")).toBeInTheDocument();
   });
 
   it("attaches Beli Gas/Persiapan ATK to perKaryawan via attachGasAtkToPerKaryawan", async () => {
@@ -246,7 +246,7 @@ describe("ShareModal — downloadImage", () => {
     fireEvent.click(screen.getByText(/🖼 Gambar/));
     const fakeLink = { href: "", download: "", click: vi.fn() };
     const createSpy = vi.spyOn(document, "createElement").mockReturnValueOnce(fakeLink);
-    fireEvent.click(screen.getByText("Unduh PNG"));
+    fireEvent.click(screen.getByText("Unduh Gambar"));
     await waitFor(() => expect(toPng).toHaveBeenCalled());
     createSpy.mockRestore();
   });
@@ -272,7 +272,7 @@ describe("ShareModal — downloadImage", () => {
       />,
     );
     fireEvent.click(screen.getByText(/🖼 Gambar/));
-    fireEvent.click(screen.getByText("Unduh PNG"));
+    fireEvent.click(screen.getByText("Unduh Gambar"));
     await waitFor(() => expect(screen.getByText("Memproses...")).toBeInTheDocument());
     resolveCapture("data:image/png;base64,ABC");
   });

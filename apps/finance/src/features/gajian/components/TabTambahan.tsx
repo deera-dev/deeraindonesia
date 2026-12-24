@@ -108,9 +108,7 @@ export default function TabTambahan({
           </div>
           {pettycashEnabled && (
             <div className="flex items-center justify-between bg-aurum-surface-raised border border-aurum-border px-3 py-2.5">
-              <span className="font-body text-xs text-aurum-text-muted">
-                Uang Denny &amp; Wulan Terpakai
-              </span>
+              <span className="font-body text-xs text-aurum-text-muted">Petty Cash</span>
               <span className="font-body tabular-nums text-sm font-semibold text-aurum-accent">
                 {loadingPettycashTerpakai ? "..." : fmtRp(pettycashTerpakai)}
               </span>

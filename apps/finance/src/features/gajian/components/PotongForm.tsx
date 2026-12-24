@@ -105,7 +105,7 @@ export default function PotongForm({
 
         <div className="grid grid-cols-3 gap-2 md:col-span-2">
           <div className="space-y-1.5">
-            <label className={labelCls}>Jml Pola</label>
+            <label className={labelCls}>Jumlah Pola</label>
             <input
               type="number"
               min="0"
@@ -119,7 +119,7 @@ export default function PotongForm({
             </p>
           </div>
           <div className="space-y-1.5">
-            <label className={labelCls}>Jml Sampel</label>
+            <label className={labelCls}>Jumlah Sampel</label>
             <input
               type="number"
               min="0"

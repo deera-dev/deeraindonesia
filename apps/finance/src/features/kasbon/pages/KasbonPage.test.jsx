@@ -82,7 +82,7 @@ beforeEach(() => {
 describe("KasbonPage", () => {
   it("renders title", () => {
     render(<KasbonPage />);
-    expect(screen.getByText("Kasbon")).toBeInTheDocument();
+    expect(screen.getByText("Kasbon Karyawan")).toBeInTheDocument();
   });
 
   it("shows loading state", () => {

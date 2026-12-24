@@ -34,7 +34,7 @@ describe("GajianLangkah", () => {
     render(<GajianLangkah gajianId="g1" onOpen={onOpen} />);
     fireEvent.click(screen.getByText("Jahit"));
     fireEvent.click(screen.getByText("Tambahan & potongan kasbon"));
-    fireEvent.click(screen.getByText("Ringkasan & finalisasi"));
+    fireEvent.click(screen.getByText("Ringkasan & kunci gajian"));
     expect(onOpen.mock.calls.map((c) => c[0])).toEqual(["Jahit", "Tambahan", "Ringkasan"]);
   });
 

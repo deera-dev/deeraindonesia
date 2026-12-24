@@ -128,7 +128,7 @@ export default function GajianListPage() {
                         </div>
                       ))}
                       <div className="flex justify-between text-sm font-body font-semibold text-aurum-text pt-1">
-                        <span>= Request</span>
+                        <span>= Total Mingguan</span>
                         <span className="font-body tabular-nums">{fmtRp(bd.request)}</span>
                       </div>
                     </div>

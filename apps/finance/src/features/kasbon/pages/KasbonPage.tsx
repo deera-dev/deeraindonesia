@@ -60,7 +60,7 @@ export default function KasbonPage() {
   );
 
   return (
-    <FinanceLayout title="Kasbon" headerAction={headerAction}>
+    <FinanceLayout title="Kasbon Karyawan" headerAction={headerAction}>
       <div className="grid grid-cols-2 gap-2 mb-4">
         <div className="bg-aurum-surface border border-aurum-border px-3 py-3 text-center">
           <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
