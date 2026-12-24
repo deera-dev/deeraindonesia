@@ -1,3 +1,4 @@
+import { ConfirmDialog } from "@deera/shared/components/aurum";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -10,6 +11,7 @@ export default function FavoritesPage() {
   const { products, loading } = useProducts();
   const { favoriteKodes, toggle, clear, count } = useFavorites();
   const [sharing, setSharing] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const favoriteProducts = (products ?? []).filter((p) => favoriteKodes.has(p.kode));
 
@@ -85,10 +87,11 @@ export default function FavoritesPage() {
               disabled={sharing}
               className="flex-1 py-4 font-body text-sm tracking-[0.2em] uppercase border border-aurum-accent/60 text-aurum-accent hover:bg-aurum-accent hover:text-aurum-on-accent transition disabled:opacity-40"
             >
-              {sharing ? "MEMBAGIKAN..." : `Share ${favoriteProducts.length} Produk`}
+              {sharing ? "Membagikan..." : `Bagikan ${favoriteProducts.length} Produk`}
             </button>
             <button
-              onClick={clear}
+              type="button"
+              onClick={() => setConfirmClear(true)}
               className="py-4 px-6 font-body text-sm tracking-[0.2em] uppercase border border-aurum-border/20 text-aurum-text/40 hover:text-aurum-text/80 hover:border-aurum-border/40 transition"
             >
               Hapus Semua
@@ -96,6 +99,19 @@ export default function FavoritesPage() {
           </div>
         </>
       )}
+
+      <ConfirmDialog
+        open={confirmClear}
+        title="Hapus semua favorit?"
+        message={`${favoriteProducts.length} produk akan dihapus dari daftar favorit di HP ini.`}
+        confirmLabel="Hapus Semua"
+        danger
+        onConfirm={() => {
+          clear();
+          setConfirmClear(false);
+        }}
+        onCancel={() => setConfirmClear(false)}
+      />
     </main>
   );
 }

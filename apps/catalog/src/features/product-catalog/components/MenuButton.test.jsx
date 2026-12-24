@@ -27,12 +27,12 @@ beforeEach(() => {
 });
 
 describe("MenuButton", () => {
-  it("dropdown tertutup secara default (Filter/Cari/Favorit/Visit Us tidak terlihat)", async () => {
+  it("dropdown tertutup secara default (Filter/Cari/Favorit/Kunjungi Toko tidak terlihat)", async () => {
     await renderMenu();
     expect(screen.queryByText("Filter")).toBeNull();
     expect(screen.queryByText("Cari")).toBeNull();
     expect(screen.queryByText("Favorit")).toBeNull();
-    expect(screen.queryByText("Visit Us")).toBeNull();
+    expect(screen.queryByText("Kunjungi Toko")).toBeNull();
   });
 
   it("klik tombol hamburger membuka dropdown", async () => {
@@ -41,7 +41,7 @@ describe("MenuButton", () => {
     expect(screen.getByText("Filter")).toBeInTheDocument();
     expect(screen.getByText("Cari")).toBeInTheDocument();
     expect(screen.getByText("Favorit")).toBeInTheDocument();
-    expect(screen.getByText("Visit Us")).toBeInTheDocument();
+    expect(screen.getByText("Kunjungi Toko")).toBeInTheDocument();
   });
 
   it("tidak menampilkan titik indikator saat tidak ada filter aktif & favorit kosong", async () => {
@@ -82,11 +82,11 @@ describe("MenuButton", () => {
     expect(screen.queryByText("Filter")).toBeNull();
   });
 
-  it("klik Visit Us memanggil onVisitUs & menutup dropdown", async () => {
+  it("klik Kunjungi Toko memanggil onVisitUs & menutup dropdown", async () => {
     const onVisitUs = vi.fn();
     await renderMenu({ onVisitUs });
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(screen.getByText("Visit Us"));
+    fireEvent.click(screen.getByText("Kunjungi Toko"));
     expect(onVisitUs).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Filter")).toBeNull();
   });
@@ -166,7 +166,7 @@ describe("MenuButton — Cara Order", () => {
     const onGrosirInfo = vi.fn();
     await renderMenu({ onGrosirInfo });
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(screen.getByText("Cara Order"));
+    fireEvent.click(screen.getByText("Cara Order Grosir"));
     expect(onGrosirInfo).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Filter")).toBeNull();
   });

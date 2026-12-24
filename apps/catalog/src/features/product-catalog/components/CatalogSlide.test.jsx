@@ -54,14 +54,14 @@ describe("CatalogSlide", () => {
     expect(img).toHaveAttribute("fetchpriority", "high");
   });
 
-  it("tidak render badge SOLD OUT saat soldOut=false", async () => {
+  it("tidak render badge Habis saat soldOut=false", async () => {
     await renderSlide({ model: baseModel, isLast: false, soldOut: false });
-    expect(screen.queryByText("SOLD OUT")).toBeNull();
+    expect(screen.queryByText("Habis")).toBeNull();
   });
 
-  it("render badge SOLD OUT (desktop+mobile) saat soldOut=true", async () => {
+  it("render badge Habis (desktop+mobile) saat soldOut=true", async () => {
     await renderSlide({ model: baseModel, isLast: false, soldOut: true });
-    expect(screen.getAllByText("SOLD OUT").length).toBe(2);
+    expect(screen.getAllByText("Habis").length).toBe(2);
   });
 
   it("tidak render badge ukuran saat model.variants kosong/tidak ada", async () => {
