@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import ToastContainer from "@deera/shared/components/ToastContainer";
 import ProtectedRoute from "./shared/components/ProtectedRoute";
 import { LoginPage } from "./features/auth";
 import { DashboardPage } from "./features/dashboard";
@@ -73,6 +74,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <ToastContainer />
     </BrowserRouter>
   );
 }
