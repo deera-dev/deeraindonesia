@@ -10,12 +10,20 @@ import PettycashShareModal from "../components/PettycashShareModal";
 import { useDeletePettycash, usePettycashAll } from "../hooks";
 import type { Pettycash } from "../schema";
 
+const chipCls = (active: boolean) =>
+  `px-3 py-1.5 font-body text-[11px] tracking-[0.12em] uppercase border transition ${
+    active
+      ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
+      : "border-aurum-border text-aurum-text-muted"
+  }`;
+
 export default function PettycashPage() {
   const [showForm, setShowForm] = useState(false);
   const [editTarget, setEditTarget] = useState<Pettycash | null>(null);
   const [showShare, setShowShare] = useState(false);
   const [filterJenis, setFilterJenis] = useState("semua");
   const [filterBulan, setFilterBulan] = useState(() => localDateStr().slice(0, 7));
+  const [semuaBulan, setSemuaBulan] = useState(true);
 
   const { rows, saldo, loading, loadError } = usePettycashAll();
   const deletePettycash = useDeletePettycash();
@@ -40,9 +48,8 @@ export default function PettycashPage() {
     }
   }
 
-  const isSemua = filterJenis === "semua";
   const filtered = rows.filter((r) => {
-    if (!isSemua && filterBulan && !r.tanggal?.startsWith(filterBulan)) return false;
+    if (!semuaBulan && filterBulan && !r.tanggal?.startsWith(filterBulan)) return false;
     if (filterJenis !== "semua" && r.jenis !== filterJenis) return false;
     return true;
   });
@@ -82,28 +89,42 @@ export default function PettycashPage() {
         </p>
       </div>
 
-      <div className="flex items-center gap-2 mb-3 flex-wrap">
-        <input
-          type="month"
-          value={filterBulan}
-          onChange={(e) => setFilterBulan(e.target.value)}
-          disabled={isSemua}
-          title={
-            isSemua
-              ? 'Nonaktif saat filter "Semua" dipilih — menampilkan seluruh periode'
-              : undefined
-          }
-          className="bg-aurum-surface border border-aurum-border text-aurum-text px-3 py-2 font-body text-sm outline-none focus:border-aurum-accent transition disabled:opacity-40"
-        />
+      <div className="flex items-center gap-2 mb-2 flex-wrap" role="group" aria-label="Bulan">
+        <button
+          type="button"
+          aria-pressed={semuaBulan}
+          onClick={() => setSemuaBulan(true)}
+          className={chipCls(semuaBulan)}
+        >
+          Semua bulan
+        </button>
+        <button
+          type="button"
+          aria-pressed={!semuaBulan}
+          onClick={() => setSemuaBulan(false)}
+          className={chipCls(!semuaBulan)}
+        >
+          Pilih bulan
+        </button>
+        {!semuaBulan && (
+          <input
+            type="month"
+            aria-label="Bulan"
+            value={filterBulan}
+            onChange={(e) => setFilterBulan(e.target.value)}
+            className="bg-aurum-surface border border-aurum-border text-aurum-text px-3 py-2 font-body text-sm outline-none focus:border-aurum-accent transition"
+          />
+        )}
+      </div>
+
+      <div className="flex items-center gap-2 mb-3 flex-wrap" role="group" aria-label="Jenis">
         {["semua", "isi", "keluar"].map((j) => (
           <button
             key={j}
+            type="button"
+            aria-pressed={filterJenis === j}
             onClick={() => setFilterJenis(j)}
-            className={`px-3 py-1.5 font-body text-[11px] tracking-[0.12em] uppercase border transition ${
-              filterJenis === j
-                ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
-                : "border-aurum-border text-aurum-text-muted"
-            }`}
+            className={chipCls(filterJenis === j)}
           >
             {j === "semua" ? "Semua" : j === "isi" ? "↓ Isi Ulang" : "↑ Pengeluaran"}
           </button>
@@ -113,7 +134,7 @@ export default function PettycashPage() {
       <div className="grid grid-cols-2 gap-2 mb-4">
         <div className="bg-aurum-surface border border-aurum-border px-3 py-3 text-center">
           <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
-            Isi Ulang ({isSemua ? "semua periode" : "periode ini"})
+            Isi Ulang ({semuaBulan ? "semua periode" : "periode ini"})
           </p>
           <p className="font-body tabular-nums text-aurum-success text-base leading-none mt-1">
             {fmtRp(periodeIsi)}
@@ -121,7 +142,7 @@ export default function PettycashPage() {
         </div>
         <div className="bg-aurum-surface border border-aurum-border px-3 py-3 text-center">
           <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
-            Pengeluaran ({isSemua ? "semua periode" : "periode ini"})
+            Pengeluaran ({semuaBulan ? "semua periode" : "periode ini"})
           </p>
           <p className="font-body tabular-nums text-aurum-danger text-base leading-none mt-1">
             {fmtRp(periodeKeluar)}
