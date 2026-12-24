@@ -1,5 +1,13 @@
 export function useTransactionNotification() {
-  function notifyTransaction({ total, itemCount, buyerName }) {
+  function notifyTransaction({
+    total,
+    itemCount,
+    buyerName,
+  }: {
+    total: number;
+    itemCount: number;
+    buyerName?: string | null;
+  }) {
     if (!("Notification" in window)) return;
     if (Notification.permission !== "granted") return;
 

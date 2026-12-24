@@ -2,6 +2,7 @@ import { formatHarga } from "@deera/shared/lib/constants";
 import { getMarketLabel, getMarketLocation } from "@deera/shared/lib/marketDay";
 import { useEffect, useRef } from "react";
 import { db } from "../../lib/db";
+import type { WarnaQty } from "../types";
 
 const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 
@@ -10,7 +11,7 @@ function getNowWIB() {
 }
 
 function getTodayStrWIB() {
-  return getNowWIB().toISOString().split("T")[0];
+  return getNowWIB().toISOString().slice(0, 10);
 }
 
 function msUntil1pmWIB() {
@@ -20,11 +21,11 @@ function msUntil1pmWIB() {
   return target1pmUtcMs - nowUtcMs;
 }
 
-function notifSentKey(dateStr) {
+function notifSentKey(dateStr: string) {
   return `deera_pasar_notif_${dateStr}`;
 }
 
-async function buildSummary(todayStr, loc) {
+async function buildSummary(todayStr: string, loc: string) {
   const sales = await db.sales
     .where("date")
     .equals(todayStr)
@@ -34,10 +35,12 @@ async function buildSummary(todayStr, loc) {
   const omset = sales.reduce((s, t) => s + (t.total ?? 0), 0);
   const count = sales.length;
 
-  const prodQty = {};
+  const prodQty: Record<string, number> = {};
   for (const sale of sales) {
     for (const item of sale.items ?? []) {
-      const qty = item.warna ? item.warna.reduce((s, w) => s + w.qty, 0) : (item.qty ?? 0);
+      const qty = item.warna
+        ? (item.warna as WarnaQty[]).reduce((s, w) => s + w.qty, 0)
+        : (item.qty ?? 0);
       prodQty[item.kode] = (prodQty[item.kode] ?? 0) + qty;
     }
   }
@@ -51,7 +54,7 @@ async function buildSummary(todayStr, loc) {
 }
 
 export function usePasarNotification() {
-  const timerRef = useRef(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   async function scheduleIfNeeded() {
     const today = getTodayStrWIB();

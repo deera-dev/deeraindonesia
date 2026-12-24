@@ -1,6 +1,7 @@
 import LogoutConfirmModal from "@deera/shared/components/LogoutConfirmModal";
 import ThemeToggle from "@deera/shared/components/ThemeToggle";
 import { displayName, signOut } from "@deera/shared/features/auth/hooks";
+import type { User } from "@supabase/supabase-js";
 import { useState } from "react";
 
 export default function AppHeader({
@@ -14,6 +15,17 @@ export default function AppHeader({
   onShowSyncError,
   isDark,
   onToggleTheme,
+}: {
+  user: User | null | undefined;
+  isOnline: boolean;
+  syncing: boolean;
+  syncError: string | null;
+  failedCount: number;
+  lastSyncAt: Date | null;
+  onSync: () => void;
+  onShowSyncError: () => void;
+  isDark: boolean;
+  onToggleTheme: () => void;
 }) {
   // Saran admin (November 2026): "Tambahkan popup konfirmasi logout ketika
   // button keluar dipencet" — sebelumnya langsung signOut() tanpa konfirmasi.
@@ -25,7 +37,7 @@ export default function AppHeader({
     await signOut();
   }
 
-  function formatLastSync(d) {
+  function formatLastSync(d: Date | null) {
     if (!d) return null;
     return d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
   }

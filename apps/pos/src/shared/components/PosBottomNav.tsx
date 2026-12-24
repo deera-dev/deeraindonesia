@@ -1,7 +1,15 @@
+import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import { useLaporanSubTab } from "../../features/laporan";
 
-const TABS = [
+interface NavTab {
+  to: string;
+  end: boolean;
+  label: string;
+  icon: ReactNode;
+}
+
+const [KASIR_TAB, ...OTHER_TABS]: NavTab[] = [
   {
     to: "/",
     end: true,
@@ -64,7 +72,7 @@ const TABS = [
   },
 ];
 
-function SubTabIcon({ paths }) {
+function SubTabIcon({ paths }: { paths: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -83,11 +91,11 @@ function SubTabIcon({ paths }) {
 }
 
 export default function PosBottomNav() {
-  const { meta } = useLaporanSubTab();
-  const tabs = [
-    TABS[0],
+  const { meta } = useLaporanSubTab() as { meta: { label: string; paths: string } };
+  const tabs: NavTab[] = [
+    KASIR_TAB as NavTab,
     { to: "/laporan", end: false, label: meta.label, icon: <SubTabIcon paths={meta.paths} /> },
-    ...TABS.slice(1),
+    ...OTHER_TABS,
   ];
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-40 bg-skin-card border-t-2 border-skin-bdr pb-[env(safe-area-inset-bottom)] flex">

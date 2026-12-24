@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 const SUPPORTED = "Notification" in window;
 
-export default function NotificationGate({ children }) {
+export default function NotificationGate({ children }: { children: ReactNode }) {
   const [permission, setPermission] = useState(SUPPORTED ? Notification.permission : "granted");
   const [requesting, setRequesting] = useState(false);
 
