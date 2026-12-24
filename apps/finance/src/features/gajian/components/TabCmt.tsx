@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { useConfirm } from "../../../shared/confirm/hooks";
@@ -71,14 +72,14 @@ export default function TabCmt({ gajianId }: { gajianId: string }) {
                   Terima {g.jumlahTerima} pcs · {fmtRp(g.hargaUpah)}/pcs = {fmtRp(g.totalUpah)}
                 </p>
               </div>
-              <button
-                type="button"
-                disabled={syncing}
+              <Button
+                size="sm"
+                className="shrink-0"
                 onClick={() => handleSyncPending(g)}
-                className="shrink-0 px-2.5 py-1.5 text-[11px] font-body tracking-[0.08em] uppercase text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
+                disabled={syncing}
               >
                 Tambahkan
-              </button>
+              </Button>
             </div>
           ))}
         </div>

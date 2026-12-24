@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
@@ -140,13 +141,13 @@ export default function TabTambahan({
         <div>
           <div className="flex items-center justify-between mb-2">
             <label className={labelCls}>Tambahan Lain</label>
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => setTambahan((p) => [...p, { label: "", jumlah: "" }])}
-              className="font-body text-xs text-aurum-accent hover:text-aurum-accent transition"
             >
               + Tambah
-            </button>
+            </Button>
           </div>
           <div className="space-y-2">
             {tambahan.map((it, i) => (
@@ -210,14 +211,9 @@ export default function TabTambahan({
             Simpan.
           </p>
         )}
-        <button
-          type="button"
-          onClick={handleSaveRequest}
-          disabled={saving}
-          className="w-full py-2.5 text-xs font-body tracking-[0.12em] uppercase border border-aurum-accent text-aurum-accent hover:bg-aurum-accent-soft transition disabled:opacity-50"
-        >
+        <Button variant="outline" className="w-full" onClick={handleSaveRequest} loading={saving}>
           {saving ? "Menyimpan..." : "Simpan sebagai Draft"}
-        </button>
+        </Button>
       </div>
 
       <div className="lg:col-span-2 xl:col-span-1 xl:sticky xl:top-20">

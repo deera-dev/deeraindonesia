@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { useConfirm } from "../../../shared/confirm/hooks";
@@ -76,22 +77,13 @@ export default function TabRingkasan({
               ✓ Final
             </span>
           ) : (
-            <button
-              type="button"
-              onClick={handleFinalize}
-              disabled={finalizing}
-              className="flex-1 py-2.5 text-xs font-body tracking-[0.12em] uppercase bg-aurum-accent text-aurum-on-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
-            >
+            <Button className="flex-1" onClick={handleFinalize} loading={finalizing}>
               {finalizing ? "Memproses..." : "Finalisasi Gajian"}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            onClick={() => setShowShare(true)}
-            className="flex-1 py-2.5 text-xs font-body tracking-[0.12em] uppercase border border-aurum-border text-aurum-text-muted hover:border-aurum-accent transition"
-          >
+          <Button variant="outline" className="flex-1" onClick={() => setShowShare(true)}>
             📤 Bagikan Ringkasan
-          </button>
+          </Button>
         </div>
       </div>
 

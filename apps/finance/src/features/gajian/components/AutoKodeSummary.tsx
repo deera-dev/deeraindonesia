@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import type { KodeReconciliation } from "../schema";
 
 export function AutoKodeSummary({
@@ -14,13 +15,9 @@ export function AutoKodeSummary({
         <p className="font-semibold text-sm text-aurum-text min-w-0 truncate">
           <span className="text-aurum-success">✓</span> {state.kode} — {state.nama}
         </p>
-        <button
-          type="button"
-          onClick={onEdit}
-          className="text-[11px] font-body uppercase tracking-[0.12em] text-aurum-accent shrink-0"
-        >
+        <Button variant="ghost" size="sm" className="shrink-0" onClick={onEdit}>
           Ubah
-        </button>
+        </Button>
       </div>
       <div className="px-3 py-2 space-y-0.5">
         {state.rows.map((r, i) => (
