@@ -76,7 +76,7 @@ describe("CicilanModal", () => {
   it("calls onClose when backdrop clicked", () => {
     const onClose = vi.fn();
     render(<CicilanModal kasbon={kasbon} onClose={onClose} onSave={vi.fn()} />);
-    fireEvent.click(document.querySelector(".absolute.inset-0"));
+    fireEvent.click(document.querySelector(".aurum-modal-scrim"));
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -126,7 +126,7 @@ describe("CicilanModal — field interactions", () => {
   it("calls onClose when × button clicked", () => {
     const onClose = vi.fn();
     render(<CicilanModal kasbon={kasbon} onClose={onClose} onSave={vi.fn()} />);
-    fireEvent.click(screen.getByText("×"));
+    fireEvent.click(screen.getByLabelText("Tutup"));
     expect(onClose).toHaveBeenCalled();
   });
 

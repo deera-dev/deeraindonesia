@@ -194,7 +194,7 @@ describe("KasbonForm — field interactions", () => {
         onClose={onClose}
       />,
     );
-    fireEvent.click(document.querySelector(".absolute.inset-0"));
+    fireEvent.click(document.querySelector(".aurum-modal-scrim"));
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -335,5 +335,40 @@ describe("KasbonForm — tanggal default lokal (WIB)", () => {
       />,
     );
     expect(document.querySelector('input[type="date"]').value).toBe("2026-12-12");
+  });
+});
+
+describe("KasbonForm — Aurum buttons", () => {
+  it("submits through the footer button and shows a busy state while saving", async () => {
+    let finish;
+    mockCreate.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = () => resolve({ accumulated: false, karyawanNama: "BUDI", newJumlah: 1000 });
+      }),
+    );
+    const onSave = vi.fn();
+    render(
+      <KasbonForm
+        karyawanList={kList}
+        existingRows={existingRows}
+        onSave={onSave}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.change(document.querySelector("select"), { target: { value: "k1" } });
+    fireEvent.change(document.querySelector('input[type="number"]'), {
+      target: { value: "1000" },
+    });
+    const simpan = screen.getByText("Simpan").closest("button");
+    expect(simpan.getAttribute("form")).toBe("kasbon-form");
+    fireEvent.submit(document.querySelector("form#kasbon-form"));
+
+    const busy = await screen.findByText("Menyimpan...");
+    expect(busy.closest("button")).toBeDisabled();
+    expect(busy.closest("button").querySelector(".aurum-spinner")).not.toBeNull();
+    expect(screen.getByText("Batal").closest("button")).toBeDisabled();
+
+    finish();
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
   });
 });

@@ -188,7 +188,7 @@ describe("RiwayatEditModal", () => {
         onSave={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText("×"));
+    fireEvent.click(screen.getByLabelText("Tutup"));
     expect(onClose).toHaveBeenCalled();
   });
 });
