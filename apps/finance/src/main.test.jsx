@@ -9,6 +9,12 @@ vi.mock("@tanstack/react-query", () => ({
 vi.mock("@deera/shared/lib/queryClient", () => ({
   createAppQueryClient: vi.fn(() => ({})),
 }));
+const mockInstall = vi.fn();
+const mockRootOptions = { onUncaughtError: vi.fn() };
+vi.mock("@deera/shared/lib/errorReporting", () => ({
+  installErrorReporting: mockInstall,
+  reactRootErrorOptions: mockRootOptions,
+}));
 vi.mock("@deera/shared/styles/index.css", () => ({}));
 vi.mock("@deera/shared/styles/aurum-tokens.css", () => ({}));
 vi.mock("@deera/shared/styles/aurum-components.css", () => ({}));
@@ -66,8 +72,12 @@ describe("main.jsx side-effects", () => {
     expect(() => entry.handler({ target: input })).not.toThrow();
   });
 
-  it("calls createRoot and renders the app", () => {
-    expect(mockCreateRoot).toHaveBeenCalled();
+  it("installs error reporting for finance", () => {
+    expect(mockInstall).toHaveBeenCalledWith("finance");
+  });
+
+  it("calls createRoot with the error options and renders the app", () => {
+    expect(mockCreateRoot).toHaveBeenCalledWith(document.getElementById("root"), mockRootOptions);
     expect(mockRender).toHaveBeenCalled();
   });
 });
