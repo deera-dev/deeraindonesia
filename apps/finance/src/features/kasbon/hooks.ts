@@ -1,5 +1,4 @@
 import {
-  useApplyKasbonDeductionMutation,
   useCreateOrAccumulateKasbonMutation,
   useDeleteKasbonMutation,
   useKasbonAllQuery,
@@ -12,7 +11,6 @@ import type {
   CreateKasbonArgs,
   Kasbon,
   KasbonBelumLunas,
-  KasbonDeductionArgs,
   PayCicilanArgs,
   UpdateKasbonJumlahArgs,
   UpdateRiwayatItemArgs,
@@ -54,12 +52,4 @@ export function usePayCicilan() {
 export function useUpdateKasbonRiwayatItem() {
   const { mutateAsync } = useUpdateKasbonRiwayatItemMutation();
   return (args: UpdateRiwayatItemArgs) => mutateAsync(args);
-}
-
-export function useApplyKasbonDeduction() {
-  const { mutateAsync } = useApplyKasbonDeductionMutation();
-  return (
-    kasbonRow: Pick<Kasbon, "id" | "sisa" | "cicilan">,
-    { jumlah, tanggal, keterangan }: KasbonDeductionArgs,
-  ) => mutateAsync({ kasbonRow, jumlah, tanggal, keterangan });
 }

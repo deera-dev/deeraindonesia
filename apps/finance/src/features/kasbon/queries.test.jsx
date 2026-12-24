@@ -10,13 +10,11 @@ vi.mock("./api", () => ({
   updateKasbonJumlah: vi.fn().mockResolvedValue({ newSisa: 0, newStatus: "lunas" }),
   deleteKasbon: vi.fn().mockResolvedValue(undefined),
   payCicilan: vi.fn().mockResolvedValue({ newSisa: 0, newStatus: "lunas" }),
-  applyKasbonDeductionFromGajian: vi.fn().mockResolvedValue(undefined),
   updateKasbonRiwayatItem: vi.fn().mockResolvedValue({ newSisa: 700000, newStatus: "belum" }),
 }));
 
 import {
   kasbonKeys,
-  useApplyKasbonDeductionMutation,
   useCreateOrAccumulateKasbonMutation,
   useDeleteKasbonMutation,
   useKasbonAllQuery,
@@ -88,10 +86,6 @@ describe("mutation hooks — expose mutate", () => {
     const { result } = renderHook(() => usePayCicilanMutation(), { wrapper: wrapper() });
     expect(typeof result.current.mutate).toBe("function");
   });
-  it("useApplyKasbonDeductionMutation exposes mutate", () => {
-    const { result } = renderHook(() => useApplyKasbonDeductionMutation(), { wrapper: wrapper() });
-    expect(typeof result.current.mutate).toBe("function");
-  });
   it("useUpdateKasbonRiwayatItemMutation exposes mutate", () => {
     const { result } = renderHook(() => useUpdateKasbonRiwayatItemMutation(), {
       wrapper: wrapper(),
@@ -137,19 +131,6 @@ describe("mutation mutateAsync — mutationFn and onSuccess lambdas", () => {
         kasbon: { id: "kb1", sisa: 100, cicilan: [] },
         jumlah: 50,
         tanggal: "2026-07-01",
-      });
-    });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-  });
-
-  it("useApplyKasbonDeductionMutation runs mutationFn and onSuccess", async () => {
-    const { result } = renderHook(() => useApplyKasbonDeductionMutation(), { wrapper: wrapper() });
-    await act(async () => {
-      await result.current.mutateAsync({
-        kasbonRow: { id: "kb1", sisa: 100, cicilan: [] },
-        jumlah: 50,
-        tanggal: "2026-07-01",
-        keterangan: "",
       });
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));

@@ -5,7 +5,6 @@ import type {
   CreateKasbonResult,
   Kasbon,
   KasbonBelumLunas,
-  KasbonDeductionArgs,
   KasbonSaldoResult,
   KasbonStatus,
   PayCicilanArgs,
@@ -107,21 +106,4 @@ export async function getKasbonBelumLunasByKaryawanIds(
     .order("tanggal");
   if (error) throw error;
   return (data ?? []) as unknown as KasbonBelumLunas[];
-}
-
-export async function applyKasbonDeductionFromGajian(
-  kasbonRow: Pick<Kasbon, "id" | "sisa" | "cicilan">,
-  { jumlah, tanggal, keterangan }: KasbonDeductionArgs,
-): Promise<void> {
-  const newSisa = Math.max(0, kasbonRow.sisa - jumlah);
-  const newCicilan = [...(kasbonRow.cicilan ?? []), { tanggal, jumlah, keterangan }];
-  const { error } = await supabase
-    .from("kasbon")
-    .update({
-      sisa: newSisa,
-      status: newSisa === 0 ? "lunas" : "belum",
-      cicilan: newCicilan,
-    })
-    .eq("id", kasbonRow.id);
-  if (error) throw error;
 }

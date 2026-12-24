@@ -61,7 +61,8 @@ bawah.
 **File:** RPC `sync_jahit_cards_from_gajian` (dipanggil di dalam
 `finalize_gajian`, `supabase/migrations/20261219_gajian_atomic_rpc.sql`).
 Versi JS lama di `utils.ts` (`buildJahitContributionsByKode`,
-`buildJahitCardSync`) sudah tidak dipanggil lagi.
+`buildJahitCardSync`) sudah dihapus, begitu juga potong kasbon dari browser
+(`applyKasbonDeductionFromGajian` dan hook-nya).
 
 **Sejak 2026-12-20:** finalisasi, potong kasbon, isi ulang petty cash dan
 sinkron kartu Jahit berjalan dalam **satu transaksi** di server. Kalau sinkron
