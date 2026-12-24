@@ -8,7 +8,9 @@ const fetchSalesByKode = vi.fn();
 const fetchDikirimByKode = vi.fn();
 const fetchStokWarnaRows = vi.fn();
 const applyKoreksiStok = vi.fn();
+const fetchPolaBukuPotongan = vi.fn();
 vi.mock("../produk/api", () => ({
+  fetchPolaBukuPotongan: (...a) => fetchPolaBukuPotongan(...a),
   fetchSalesByKode: (...a) => fetchSalesByKode(...a),
   fetchDikirimByKode: (...a) => fetchDikirimByKode(...a),
   fetchStokWarnaRows: (...a) => fetchStokWarnaRows(...a),
@@ -23,6 +25,8 @@ beforeEach(() => {
   fetchDikirimByKode.mockReset();
   fetchStokWarnaRows.mockReset();
   applyKoreksiStok.mockReset();
+  fetchPolaBukuPotongan.mockReset();
+  fetchPolaBukuPotongan.mockResolvedValue({ expectedRows: [], soldMap: {}, dikirimMap: {} });
 });
 
 describe("fetchBenarkanStokData", () => {
@@ -49,6 +53,8 @@ describe("fetchBenarkanStokData", () => {
     expect(data.producedByKode).toEqual({ A: { Midi: 4 } });
     expect(data.salesByKode).toEqual({ A: { Midi: { total: 2 } } });
     expect(data.dikirimByKode).toEqual({ A: {} });
+    expect(fetchPolaBukuPotongan).toHaveBeenCalledWith();
+    expect(data.pola).toEqual({ expectedRows: [], soldMap: {}, dikirimMap: {} });
   });
 
   it("mengambil halaman berikutnya kalau satu halaman penuh (lebih dari 1000 baris)", async () => {
@@ -91,6 +97,20 @@ describe("applyBenarkanStokMassal", () => {
     });
     expect(hasil).toEqual([{ id: "A|Midi", kode: "A", size: "Midi", status: "berhasil", dari: 10, ke: 6 }]);
     expect(onProgress).toHaveBeenCalledWith(1, 1);
+  });
+
+  it("memakai pola Buku Potongan dari item (targetWarna) saat menghitung ulang rencana", async () => {
+    const rows = [
+      { warna: "HITAM", gudang: 5, cideng: 0, tegalgubug: 0, ngorder: 0, updated_at: "2026-10-01" },
+      { warna: "PUTIH", gudang: 5, cideng: 0, tegalgubug: 0, ngorder: 0, updated_at: "2026-10-01" },
+    ];
+    fetchStokWarnaRows.mockResolvedValue(rows);
+
+    await applyBenarkanStokMassal([{ ...ITEM, targetWarna: { HITAM: 5, PUTIH: 1 } }]);
+
+    expect(applyKoreksiStok).toHaveBeenCalledWith(
+      expect.objectContaining({ changes: [{ warna: "PUTIH", location: "gudang", from: 5, to: 1 }] }),
+    );
   });
 
   it("hanyaGudang: hanya potong gudang, sisa tidak diambil dari pasar", async () => {

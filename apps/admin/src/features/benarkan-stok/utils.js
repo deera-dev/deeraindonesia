@@ -1,4 +1,4 @@
-import { planKoreksiStok, KOREKSI_LOC_LABEL } from "../produk/utils";
+import { planKoreksiStok, buildTargetWarna, KOREKSI_LOC_LABEL } from "../produk/utils";
 
 export const LOC_KEYS = ["gudang", "cideng", "tegalgubug", "ngorder"];
 export { KOREKSI_LOC_LABEL as LOC_LABEL };
@@ -56,7 +56,7 @@ function buildWarnaDetail(rows, changes) {
     });
 }
 
-export function buildBenarkanStokList({ products, stokRows, producedByKode, salesByKode, dikirimByKode }, { hanyaGudang = false } = {}) {
+export function buildBenarkanStokList({ products, stokRows, producedByKode, salesByKode, dikirimByKode, pola }, { hanyaGudang = false } = {}) {
   const rowsByKodeSize = {};
   for (const r of stokRows ?? []) {
     (rowsByKodeSize[`${r.kode}|${r.size}`] ??= []).push(r);
@@ -99,9 +99,12 @@ export function buildBenarkanStokList({ products, stokRows, producedByKode, sale
       }
 
       const deficit = stok - target;
-      const { changes, sisaKurang } = planKoreksiStok(rows, deficit, { hanyaGudang });
+      const targetWarna = pola ? buildTargetWarna(pola, p.kode, size) : null;
+      const { changes, sisaKurang, pakaiPola } = planKoreksiStok(rows, deficit, { hanyaGudang, targetWarna });
       perluDibenarkan.push({
         ...base,
+        targetWarna,
+        pakaiPola,
         deficit,
         changes,
         sisaKurang,

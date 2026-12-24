@@ -408,47 +408,107 @@ export const KOREKSI_LOC_LABEL = {
   ngorder: "Ngorder",
 };
 
-// Rencana Koreksi Stok (admin: Produksi/Terjual/Dikirim pasti, Stok dari
-// Stok Opname tidak pasti -- lihat info "Stok seharusnya" di
-// ProductDetailModal). `deficit` = selisih yang harus dipotong dari total
-// stok tercatat 1 ukuran supaya jadi "stok seharusnya". Urutan potong:
-// stok GUDANG dulu (baris warna paling lama di-update/stok-opname/
-// transfer duluan), baru kalau gudang masih kurang, potong dari lokasi
-// lain (cideng/tegalgubug/ngorder) -- baris warna+lokasi paling lama
-// di-update duluan, karena paling mungkin menyimpan kesalahan lama.
-export function planKoreksiStok(rows, deficit, { hanyaGudang = false } = {}) {
-  let sisa = Math.max(0, Math.round(deficit || 0));
-  const changes = [];
-  if (sisa === 0) return { changes, sisaKurang: 0 };
+const KOREKSI_GRUP_LOKASI = [["gudang"], ["cideng", "tegalgubug", "ngorder"]];
 
-  const sorted = [...(rows ?? [])].sort(
-    (a, b) => new Date(a.updated_at ?? 0) - new Date(b.updated_at ?? 0),
-  );
+function totalStokBaris(r) {
+  return (r.gudang ?? 0) + (r.cideng ?? 0) + (r.tegalgubug ?? 0) + (r.ngorder ?? 0);
+}
 
-  for (const r of sorted) {
-    if (sisa <= 0) break;
-    const cut = Math.min(r.gudang ?? 0, sisa);
-    if (cut > 0) {
-      changes.push({ warna: r.warna, location: "gudang", from: r.gudang, to: r.gudang - cut });
-      sisa -= cut;
-    }
+// Pola sisa per warna dari Buku Potongan: potongan (expected_stok) dikurangi
+// terjual & dikirim warna itu. Hanya warna yang punya baris buku potong.
+export function buildTargetWarna({ expectedRows, soldMap, dikirimMap } = {}, kode, size) {
+  const target = {};
+  for (const e of expectedRows ?? []) {
+    if (e.kode !== kode || e.size !== size) continue;
+    const terjual = Number(soldMap?.[kode]?.[size]?.[e.warna]) || 0;
+    const dikirim = Number(dikirimMap?.[kode]?.[size]?.[e.warna]) || 0;
+    target[e.warna] = (Number(e.expected_qty) || 0) - terjual - dikirim;
   }
+  return target;
+}
 
-  if (sisa > 0 && !hanyaGudang) {
-    for (const r of sorted) {
-      for (const loc of ["cideng", "tegalgubug", "ngorder"]) {
-        if (sisa <= 0) break;
-        const cut = Math.min(r[loc] ?? 0, sisa);
-        if (cut > 0) {
-          changes.push({ warna: r.warna, location: loc, from: r[loc], to: r[loc] - cut });
-          sisa -= cut;
+function targetPerBaris(rows, targetWarna) {
+  const berwarna = rows.filter((r) => r.warna !== "_");
+  const lengkap =
+    berwarna.length > 0 &&
+    berwarna.every((r) => totalStokBaris(r) === 0 || Number.isFinite(targetWarna?.[r.warna]));
+  if (!lengkap) return { pakaiPola: false, target: rows.map(() => 0) };
+  const kurangWarna = berwarna.reduce(
+    (s, r) => s + Math.max(0, (targetWarna[r.warna] ?? 0) - totalStokBaris(r)),
+    0,
+  );
+  return {
+    pakaiPola: true,
+    target: rows.map((r) => (r.warna === "_" ? kurangWarna : (targetWarna[r.warna] ?? 0))),
+  };
+}
+
+// Potong `deficit` pcs dari stok 1 ukuran secara rata antar warna: tiap pcs
+// diambil dari warna yang paling kelebihan dibanding pola Buku Potongan
+// (targetWarna), atau dari warna yang stoknya paling banyak kalau polanya
+// tidak lengkap. Gudang dulu, lokasi lain hanya kalau Gudang tidak cukup
+// (dan tidak hanyaGudang). Dengan pola: warna yang tidak kelebihan baru
+// disentuh kalau kelebihan semua warna sudah habis dipotong.
+export function planKoreksiStok(rows, deficit, { hanyaGudang = false, targetWarna = null } = {}) {
+  let sisa = Math.max(0, Math.round(deficit || 0));
+  if (sisa === 0) return { changes: [], sisaKurang: 0, pakaiPola: false };
+
+  const list = rows ?? [];
+  const sisaStok = list.map((r) => ({
+    gudang: r.gudang ?? 0,
+    cideng: r.cideng ?? 0,
+    tegalgubug: r.tegalgubug ?? 0,
+    ngorder: r.ngorder ?? 0,
+  }));
+  const { pakaiPola, target } = targetPerBaris(list, targetWarna);
+  const lama = (r) => new Date(r.updated_at ?? 0).getTime();
+  const grup = hanyaGudang ? KOREKSI_GRUP_LOKASI.slice(0, 1) : KOREKSI_GRUP_LOKASI;
+  const tahap = [
+    ...(pakaiPola ? grup.map((lokasi) => ({ lokasi, hanyaLebih: true })) : []),
+    ...grup.map((lokasi) => ({ lokasi, hanyaLebih: false })),
+  ];
+
+  for (const { lokasi, hanyaLebih } of tahap) {
+    while (sisa > 0) {
+      let pilih = -1;
+      for (let i = 0; i < list.length; i++) {
+        if (!lokasi.some((l) => sisaStok[i][l] > 0)) continue;
+        const total = totalStokBaris(sisaStok[i]);
+        const skor = total - target[i];
+        if (hanyaLebih && skor <= 0) continue;
+        if (pilih < 0) {
+          pilih = i;
+          continue;
+        }
+        const totalPilih = totalStokBaris(sisaStok[pilih]);
+        const skorPilih = totalPilih - target[pilih];
+        if (
+          skor > skorPilih ||
+          (skor === skorPilih &&
+            (total > totalPilih || (total === totalPilih && lama(list[i]) < lama(list[pilih]))))
+        ) {
+          pilih = i;
         }
       }
-      if (sisa <= 0) break;
+      if (pilih < 0) break;
+      const loc = lokasi.reduce((a, b) => (sisaStok[pilih][b] > sisaStok[pilih][a] ? b : a));
+      sisaStok[pilih][loc] -= 1;
+      sisa -= 1;
     }
   }
 
-  return { changes, sisaKurang: sisa };
+  const changes = [];
+  for (const lokasi of KOREKSI_GRUP_LOKASI) {
+    for (const loc of lokasi) {
+      list.forEach((r, i) => {
+        const from = r[loc] ?? 0;
+        if (sisaStok[i][loc] < from) {
+          changes.push({ warna: r.warna, location: loc, from, to: sisaStok[i][loc] });
+        }
+      });
+    }
+  }
+  return { changes, sisaKurang: sisa, pakaiPola };
 }
 
 export function describeBadgeHistory(history, currentBadge) {

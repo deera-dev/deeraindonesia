@@ -601,7 +601,7 @@ describe("loadFinishingReconciliation", () => {
     });
     supabase.from.mockImplementation((table) => (table === "jahit_cards" ? cardsChain : stokChain));
     supabase.rpc.mockResolvedValue({
-      data: [{ size: "Midi", warna: "HITAM", qty: 2 }],
+      data: { "D-01-OSK": { Midi: { HITAM: 2 } }, "D-99-XXX": { Midi: { HITAM: 50 } } },
       error: null,
     });
 
@@ -617,7 +617,7 @@ describe("loadFinishingReconciliation", () => {
     // "KirimForm auto-pull dari buku potongan" (kartu itu sudah dicatat
     // sbg cmt_jahit_kirim sendiri, jangan dobel dipakai jalur jahit_cards).
     expect(cardsChain.is).toHaveBeenCalledWith("cmt_jahit_kirim_id", null);
-    expect(supabase.rpc).toHaveBeenCalledWith("get_sold_qty_by_kode", { p_kode: "D-01-OSK" });
+    expect(supabase.rpc).toHaveBeenCalledWith("get_sold_summary_by_variant");
     expect(result["D-01-OSK"]).toMatchObject({
       kode: "D-01-OSK",
       mismatch: false,
@@ -1105,159 +1105,143 @@ describe("syncKancingHppFromFinishing", () => {
 });
 
 describe("applyFinishingStockIntake", () => {
-  it("panggil increment_stok_gudang, tandai kartu done, dan catat stok_masuk_log utk baris dgn qtyDitambahkan > 0", async () => {
-    const logChain = makeChain({ error: null });
-    logChain.insert = vi.fn().mockReturnValue(logChain);
-    const cardChain = makeChain({ error: null });
-    cardChain.update = vi.fn().mockReturnValue(cardChain);
-    cardChain.eq = vi.fn().mockReturnValue(cardChain);
-    supabase.from.mockImplementation((table) =>
-      table === "stok_masuk_log" ? logChain : cardChain,
-    );
-    supabase.rpc.mockResolvedValue({ error: null });
+  function chainFor(result) {
+    const c = {};
+    for (const m of ["select", "eq", "in", "limit", "update", "insert", "order", "is"]) {
+      c[m] = vi.fn().mockReturnValue(c);
+    }
+    c.then = (resolve) => resolve(result);
+    return c;
+  }
 
-    const rows = [
-      {
-        kode: "D-01-OSK",
-        size: "Midi",
-        warna: "HITAM",
-        qtyKartu: 10,
-        cardId: "c1",
-        stokSaatIni: 1,
-        terjualSaatIni: 2,
-        qtyDitambahkan: 7,
-      },
-      {
-        kode: "D-01-OSK",
-        size: "Midi",
-        warna: "PUTIH",
-        qtyKartu: 5,
-        cardId: null,
-        stokSaatIni: 5,
-        terjualSaatIni: 0,
-        qtyDitambahkan: 0,
-      },
-    ];
-    await applyFinishingStockIntake({
-      rows,
+  function setup({ stok = [], sold = {}, logged = [], incError = null } = {}) {
+    const stokChain = chainFor({ data: stok, error: null });
+    const logChain = chainFor({ data: logged, error: null });
+    const cardChain = chainFor({ error: null });
+    const cmtChain = chainFor({ error: null });
+    supabase.from.mockImplementation((table) => {
+      if (table === "stok_warna") return stokChain;
+      if (table === "stok_masuk_log") return logChain;
+      if (table === "cmt_jahit_kirim") return cmtChain;
+      return cardChain;
+    });
+    supabase.rpc.mockImplementation((name) =>
+      Promise.resolve(
+        name === "get_sold_summary_by_variant"
+          ? { data: sold, error: null }
+          : { error: incError },
+      ),
+    );
+    return { stokChain, logChain, cardChain, cmtChain };
+  }
+
+  const incCalls = () =>
+    supabase.rpc.mock.calls.filter(([name]) => name === "increment_stok_gudang").map(([, a]) => a);
+
+  it("hitung ulang pakai stok & penjualan per warna terbaru, lalu increment, tandai kartu done, catat log", async () => {
+    const { cardChain, logChain } = setup({
+      stok: [{ kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 1, cideng: 0, tegalgubug: 0, ngorder: 1 }],
+      sold: { "D-01-OSK": { Midi: { HITAM: 3, PUTIH: 1 } } },
+    });
+
+    const hasil = await applyFinishingStockIntake({
+      rows: [
+        { kode: "D-01-OSK", size: "Midi", warna: "HITAM", qtyKartu: 10, cardId: "c1", qtyDitambahkan: 10 },
+      ],
       gajianFinishingId: "gf-1",
       userEmail: "a@b.com",
       userName: "A",
     });
 
-    expect(supabase.rpc).toHaveBeenCalledTimes(1);
-    expect(supabase.rpc).toHaveBeenCalledWith("increment_stok_gudang", {
-      p_kode: "D-01-OSK",
-      p_size: "Midi",
-      p_warna: "HITAM",
-      p_delta: 7,
-    });
+    expect(incCalls()).toEqual([{ p_kode: "D-01-OSK", p_size: "Midi", p_warna: "HITAM", p_delta: 5 }]);
     expect(cardChain.update).toHaveBeenCalledWith(expect.objectContaining({ status: "done" }));
     expect(cardChain.eq).toHaveBeenCalledWith("id", "c1");
     expect(logChain.insert).toHaveBeenCalledWith(
       expect.objectContaining({
         kode: "D-01-OSK",
-        qty_ditambahkan: 7,
+        stok_sebelum: 2,
+        terjual_sebelum: 3,
+        qty_ditambahkan: 5,
+        jahit_card_id: "c1",
         gajian_finishing_id: "gf-1",
         created_by: "a@b.com",
       }),
     );
+    expect(hasil).toEqual({ ditambahkan: 5, dilewati: 0 });
   });
 
-  it("baris manual (cardId null) TIDAK memicu update jahit_cards", async () => {
-    const logChain = makeChain({ error: null });
-    logChain.insert = vi.fn().mockReturnValue(logChain);
-    const cardChain = makeChain({ error: null });
-    cardChain.update = vi.fn().mockReturnValue(cardChain);
-    supabase.from.mockImplementation((table) =>
-      table === "stok_masuk_log" ? logChain : cardChain,
-    );
-    supabase.rpc.mockResolvedValue({ error: null });
+  it("kartu yang sudah punya stok_masuk_log dilewati (tekan Konfirmasi dua kali tidak dobel)", async () => {
+    const { logChain } = setup({ logged: [{ id: "l1" }] });
 
-    await applyFinishingStockIntake({
-      rows: [
-        {
-          kode: "D-01-OSK",
-          size: "Gamis",
-          warna: "MERAH",
-          qtyKartu: 3,
-          cardId: null,
-          stokSaatIni: 0,
-          terjualSaatIni: 0,
-          qtyDitambahkan: 3,
-        },
-      ],
-      gajianFinishingId: null,
+    const hasil = await applyFinishingStockIntake({
+      rows: [{ kode: "D-01-OSK", size: "Midi", warna: "HITAM", qtyKartu: 10, cardId: "c1" }],
+      gajianFinishingId: "gf-1",
     });
 
+    expect(logChain.eq).toHaveBeenCalledWith("jahit_card_id", "c1");
+    expect(incCalls()).toEqual([]);
+    expect(logChain.insert).not.toHaveBeenCalled();
+    expect(hasil).toEqual({ ditambahkan: 0, dilewati: 1 });
+  });
+
+  it("baris manual dicek per gajian finishing + kode + ukuran + warna, dan TIDAK update jahit_cards", async () => {
+    const { logChain, cardChain } = setup();
+
+    await applyFinishingStockIntake({
+      rows: [{ kode: "D-01-OSK", size: "Gamis", warna: "MERAH", qtyKartu: 3, cardId: null }],
+      gajianFinishingId: "gf-1",
+    });
+
+    expect(logChain.eq).toHaveBeenCalledWith("gajian_finishing_id", "gf-1");
+    expect(logChain.eq).toHaveBeenCalledWith("warna", "MERAH");
+    expect(incCalls()).toEqual([{ p_kode: "D-01-OSK", p_size: "Gamis", p_warna: "MERAH", p_delta: 3 }]);
     expect(cardChain.update).not.toHaveBeenCalled();
     expect(logChain.insert).toHaveBeenCalledWith(expect.objectContaining({ jahit_card_id: null }));
   });
 
-  it("throws kalau increment_stok_gudang gagal", async () => {
-    supabase.rpc.mockResolvedValue({ error: new Error("rpc fail") });
-    await expect(
-      applyFinishingStockIntake({
-        rows: [
-          {
-            kode: "D-01",
-            size: "Midi",
-            warna: "HITAM",
-            qtyKartu: 1,
-            cardId: null,
-            qtyDitambahkan: 1,
-          },
-        ],
-      }),
-    ).rejects.toThrow("rpc fail");
-  });
+  it("row dgn cmtKirimId -> tandai cmt_jahit_kirim 'selesai' dan log cmt_jahit_kirim_id terisi", async () => {
+    const { cmtChain, logChain } = setup();
 
-  it("array rows kosong -> tidak melakukan apa pun", async () => {
-    await applyFinishingStockIntake({ rows: [] });
-    expect(supabase.rpc).not.toHaveBeenCalled();
-  });
-
-  it("row dgn cmtKirimId (bukan cardId) -> tandai cmt_jahit_kirim 'selesai', BUKAN jahit_cards, dan stok_masuk_log.cmt_jahit_kirim_id terisi", async () => {
-    const logChain = makeChain({ error: null });
-    logChain.insert = vi.fn().mockReturnValue(logChain);
-    const cmtChain = makeChain({ error: null });
-    cmtChain.update = vi.fn().mockReturnValue(cmtChain);
-    cmtChain.eq = vi.fn().mockReturnValue(cmtChain);
-    const jahitCardsSpy = vi.fn();
-    supabase.from.mockImplementation((table) => {
-      if (table === "stok_masuk_log") return logChain;
-      if (table === "cmt_jahit_kirim") return cmtChain;
-      jahitCardsSpy(table);
-      return makeChain({ error: null });
-    });
-    supabase.rpc.mockResolvedValue({ error: null });
-
-    const rows = [
-      {
-        kode: "D-01-OSK",
-        size: "Midi",
-        warna: "HITAM",
-        qtyKartu: 10,
-        cardId: null,
-        cmtKirimId: "cmt1",
-        stokSaatIni: 1,
-        terjualSaatIni: 2,
-        qtyDitambahkan: 7,
-      },
-    ];
     await applyFinishingStockIntake({
-      rows,
+      rows: [{ kode: "D-01-OSK", size: "Midi", warna: "HITAM", qtyKartu: 10, cardId: null, cmtKirimId: "cmt1" }],
       gajianFinishingId: "gf-1",
-      userEmail: "a@b.com",
-      userName: "A",
     });
 
-    expect(jahitCardsSpy).not.toHaveBeenCalledWith("jahit_cards");
+    expect(logChain.eq).toHaveBeenCalledWith("cmt_jahit_kirim_id", "cmt1");
     expect(cmtChain.update).toHaveBeenCalledWith(expect.objectContaining({ status: "selesai" }));
     expect(cmtChain.eq).toHaveBeenCalledWith("id", "cmt1");
     expect(logChain.insert).toHaveBeenCalledWith(
       expect.objectContaining({ cmt_jahit_kirim_id: "cmt1", jahit_card_id: null }),
     );
+  });
+
+  it("stok + terjual sudah menutup qty kartu -> tidak menambah apa pun", async () => {
+    setup({
+      stok: [{ kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 4, cideng: 0, tegalgubug: 0 }],
+      sold: { "D-01-OSK": { Midi: { HITAM: 6 } } },
+    });
+
+    const hasil = await applyFinishingStockIntake({
+      rows: [{ kode: "D-01-OSK", size: "Midi", warna: "HITAM", qtyKartu: 10, cardId: "c1", qtyDitambahkan: 10 }],
+    });
+
+    expect(incCalls()).toEqual([]);
+    expect(hasil).toEqual({ ditambahkan: 0, dilewati: 0 });
+  });
+
+  it("throws kalau increment_stok_gudang gagal", async () => {
+    setup({ incError: new Error("rpc fail") });
+    await expect(
+      applyFinishingStockIntake({
+        rows: [{ kode: "D-01", size: "Midi", warna: "HITAM", qtyKartu: 1, cardId: null }],
+      }),
+    ).rejects.toThrow("rpc fail");
+  });
+
+  it("array rows kosong -> tidak melakukan apa pun", async () => {
+    const hasil = await applyFinishingStockIntake({ rows: [] });
+    expect(supabase.rpc).not.toHaveBeenCalled();
+    expect(hasil).toEqual({ ditambahkan: 0, dilewati: 0 });
   });
 });
 

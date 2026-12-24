@@ -1,5 +1,11 @@
 import { supabase } from "@deera/shared/lib/supabase";
-import { fetchSalesByKode, fetchDikirimByKode, fetchStokWarnaRows, applyKoreksiStok } from "../produk/api";
+import {
+  fetchSalesByKode,
+  fetchDikirimByKode,
+  fetchStokWarnaRows,
+  applyKoreksiStok,
+  fetchPolaBukuPotongan,
+} from "../produk/api";
 import { planKoreksiStok } from "../produk/utils";
 import { buildProducedMap, kodeDenganProduksi, mapLimit, sumStokRow } from "./utils";
 
@@ -22,10 +28,11 @@ async function fetchSemua(table, columns, orderBy) {
 }
 
 export async function fetchBenarkanStokData() {
-  const [products, stokRows, batches] = await Promise.all([
+  const [products, stokRows, batches, pola] = await Promise.all([
     fetchSemua("products", "kode, nama, image, variants", "kode"),
     fetchSemua("stok_warna", "kode, size, warna, gudang, cideng, tegalgubug, ngorder, updated_at", "id"),
     fetchSemua("produksi_batch", "kode_produk, sizes", "id"),
+    fetchPolaBukuPotongan(),
   ]);
   const producedByKode = buildProducedMap(batches);
   const salesByKode = {};
@@ -35,7 +42,7 @@ export async function fetchBenarkanStokData() {
     salesByKode[kode] = sales ?? {};
     dikirimByKode[kode] = dikirim ?? {};
   });
-  return { products, stokRows, producedByKode, salesByKode, dikirimByKode };
+  return { products, stokRows, producedByKode, salesByKode, dikirimByKode, pola };
 }
 
 export async function applyBenarkanStokMassal(items, onProgress, { hanyaGudang = false } = {}) {
@@ -50,7 +57,10 @@ export async function applyBenarkanStokMassal(items, onProgress, { hanyaGudang =
       if (stokSekarang !== it.stok) {
         hasil.push({ ...dasar, status: "berubah", stokSekarang });
       } else {
-        const { changes, sisaKurang } = planKoreksiStok(rows, stokSekarang - it.target, { hanyaGudang });
+        const { changes, sisaKurang } = planKoreksiStok(rows, stokSekarang - it.target, {
+          hanyaGudang,
+          targetWarna: it.targetWarna ?? null,
+        });
         if (changes.length === 0) {
           hasil.push({ ...dasar, status: "kosong" });
         } else {

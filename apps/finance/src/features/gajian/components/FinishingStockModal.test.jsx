@@ -188,6 +188,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
   });
 
   it("Konfirmasi & Update Stok calls apply with flattened rows + user info, then closes", async () => {
+    mockApply.mockResolvedValueOnce({ ditambahkan: 7, dilewati: 0 });
     const onClose = vi.fn();
     render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={onClose} />);
     await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
@@ -198,8 +199,20 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
     expect(arg.userEmail).toBe("finance@deera.id");
     expect(arg.userName).toBe("Finance Admin");
     expect(arg.rows).toHaveLength(2);
-    expect(mockToast.success).toHaveBeenCalledWith("Stok Gudang berhasil disinkronkan.");
+    expect(mockToast.success).toHaveBeenCalledWith("Stok Gudang disinkronkan (+7 pcs).");
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("toast menyebut baris yang dilewati karena sudah pernah masuk stok", async () => {
+    mockApply.mockResolvedValueOnce({ ditambahkan: 0, dilewati: 2 });
+    render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+    fireEvent.click(screen.getByText("Konfirmasi & Update Stok"));
+    await waitFor(() =>
+      expect(mockToast.success).toHaveBeenCalledWith(
+        "Stok Gudang disinkronkan (+0 pcs). 2 baris sudah pernah masuk stok, dilewati.",
+      ),
+    );
   });
 
   it("excludes incomplete manual rows (no size/warna) from apply payload", async () => {
