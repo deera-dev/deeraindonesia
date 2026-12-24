@@ -1,9 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  createSupabaseMock,
-  makeBuilder,
-  resetSupabaseMock,
-} from "../../../../../test/helpers/supabaseMock";
+import { createSupabaseMock, resetSupabaseMock } from "../../../../../test/helpers/supabaseMock";
 
 const supabaseMock = createSupabaseMock();
 vi.mock("@deera/shared/lib/supabase", () => ({ supabase: supabaseMock }));
@@ -25,24 +21,29 @@ const validProduct = {
   created_at: "2026-01-01T00:00:00",
 };
 
-describe("fetchProducts (catalog-local, reads products_public)", () => {
+function respond(data: unknown) {
+  supabaseMock.functions.invoke.mockResolvedValueOnce({ data: { data }, error: null });
+}
+
+describe("fetchProducts (lewat Edge Function products, aksi listPublic)", () => {
   beforeEach(() => {
     resetSupabaseMock(supabaseMock);
   });
 
-  it("memanggil supabase.from('products_public') dengan select+order yang benar", async () => {
-    const data = [validProduct];
-    supabaseMock.from.mockReturnValueOnce(makeBuilder({ data, error: null }));
+  it("memanggil Edge Function products dengan aksi listPublic", async () => {
+    respond([validProduct]);
 
     const result = await fetchProducts();
 
-    expect(supabaseMock.from).toHaveBeenCalledWith("products_public");
-    expect(result).toEqual(data);
+    expect(supabaseMock.functions.invoke).toHaveBeenCalledWith("products", {
+      body: { action: "listPublic", input: {} },
+    });
+    expect(supabaseMock.from).not.toHaveBeenCalled();
+    expect(result).toEqual([validProduct]);
   });
 
-  it("hpp tidak ada di tipe/hasil - produk_public gak pernah kirim kolom itu", async () => {
-    const data = [validProduct];
-    supabaseMock.from.mockReturnValueOnce(makeBuilder({ data, error: null }));
+  it("hpp tidak ada di hasil walau server ikut mengirimnya", async () => {
+    respond([{ ...validProduct, hpp: 90000 }]);
 
     const result = await fetchProducts();
 
@@ -50,23 +51,14 @@ describe("fetchProducts (catalog-local, reads products_public)", () => {
   });
 
   it("melempar error saat data tidak sesuai schema (kolom wajib hilang)", async () => {
-    const data = [{ kode: "D-07-OSK" }];
-    supabaseMock.from.mockReturnValueOnce(makeBuilder({ data, error: null }));
+    respond([{ kode: "D-07-OSK" }]);
 
     await expect(fetchProducts()).rejects.toThrow();
   });
 
-  it("mengembalikan array kosong saat data null", async () => {
-    supabaseMock.from.mockReturnValueOnce(makeBuilder({ data: null, error: null }));
-
-    const result = await fetchProducts();
-
-    expect(result).toEqual([]);
-  });
-
-  it("melempar error saat supabase mengembalikan error", async () => {
-    const error = new Error("network down");
-    supabaseMock.from.mockReturnValueOnce(makeBuilder({ data: null, error }));
+  it("melempar pesan error dari server", async () => {
+    const context = new Response(JSON.stringify({ error: "network down" }), { status: 400 });
+    supabaseMock.functions.invoke.mockResolvedValueOnce({ data: null, error: { context } });
 
     await expect(fetchProducts()).rejects.toThrow("network down");
   });
