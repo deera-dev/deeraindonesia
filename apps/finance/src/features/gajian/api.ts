@@ -1,4 +1,5 @@
 import { supabase } from "@deera/shared/lib/supabase";
+import { invokeAction } from "../../shared/lib/edgeFunction";
 import { localDateStr } from "../../shared/lib/format";
 import type {
   CmtJahitKirim,
@@ -43,6 +44,29 @@ export async function fetchGajianDetail(id: string): Promise<GajianMinggu> {
   return data;
 }
 
+const FN = "finance-gajian";
+
+type Team = "potong" | "qc" | "kreatif" | "cmt" | "finishing";
+
+async function saveTeam(
+  team: Team,
+  payload: unknown,
+  editingId: string | null | undefined,
+  fallbackError: string,
+): Promise<string | null> {
+  const { id } = await invokeAction<{ id: string | null }>(
+    FN,
+    "save-team",
+    { team, id: editingId ?? null, payload },
+    fallbackError,
+  );
+  return id ?? editingId ?? null;
+}
+
+async function removeTeam(team: Team, id: string, fallbackError: string): Promise<void> {
+  await invokeAction(FN, "remove-team", { team, id }, fallbackError);
+}
+
 async function callRpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(name, args);
   if (error?.code === "P0001") throw new Error(error.message);
@@ -62,16 +86,12 @@ export async function saveGajianRequest(
   gajianId: string,
   { pettycash, tambahan, kasbonDeductions, totalRequest }: GajianRequestPayload,
 ): Promise<void> {
-  const { error } = await supabase
-    .from("gajian_minggu")
-    .update({
-      pettycash,
-      tambahan,
-      kasbon_deductions: kasbonDeductions,
-      total_request: totalRequest,
-    })
-    .eq("id", gajianId);
-  if (error) throw error;
+  await invokeAction(
+    FN,
+    "save-request",
+    { gajianId, pettycash, tambahan, kasbonDeductions, totalRequest },
+    "Tambahan dan petty cash belum tersimpan.",
+  );
 }
 
 export async function finalizeGajian(
@@ -194,15 +214,11 @@ export async function fetchPotong(gajianId: string): Promise<GajiPotong[]> {
 }
 
 export async function savePotong({ payload, editingId }: SaveGajiArgs): Promise<void> {
-  const { error } = editingId
-    ? await supabase.from("gaji_potong").update(payload).eq("id", editingId)
-    : await supabase.from("gaji_potong").insert(payload);
-  if (error) throw error;
+  await saveTeam("potong", payload, editingId, "Data gaji potong belum tersimpan.");
 }
 
 export async function deletePotong(id: string): Promise<void> {
-  const { error } = await supabase.from("gaji_potong").delete().eq("id", id);
-  if (error) throw error;
+  await removeTeam("potong", id, "Data gaji potong belum terhapus.");
 }
 
 export async function fetchJahit(gajianId: string): Promise<GajiJahit[]> {
@@ -255,21 +271,11 @@ export async function saveFinishing({
   payload,
   editingId,
 }: SaveGajiArgs<FinishingPayload>): Promise<string | null> {
-  const { data, error } = editingId
-    ? await supabase
-        .from("gaji_finishing")
-        .update(payload)
-        .eq("id", editingId)
-        .select("id")
-        .single()
-    : await supabase.from("gaji_finishing").insert(payload).select("id").single();
-  if (error) throw error;
-  return data?.id ?? editingId ?? null;
+  return saveTeam("finishing", payload, editingId, "Data gaji finishing belum tersimpan.");
 }
 
 export async function deleteFinishing(id: string): Promise<void> {
-  const { error } = await supabase.from("gaji_finishing").delete().eq("id", id);
-  if (error) throw error;
+  await removeTeam("finishing", id, "Data gaji finishing belum terhapus.");
 }
 
 export async function loadFinishingReconciliation(
@@ -356,15 +362,11 @@ export async function fetchQC(gajianId: string): Promise<GajiQC[]> {
 }
 
 export async function saveQC({ payload, editingId }: SaveGajiArgs): Promise<void> {
-  const { error } = editingId
-    ? await supabase.from("gaji_qc").update(payload).eq("id", editingId)
-    : await supabase.from("gaji_qc").insert(payload);
-  if (error) throw error;
+  await saveTeam("qc", payload, editingId, "Data gaji QC belum tersimpan.");
 }
 
 export async function deleteQC(id: string): Promise<void> {
-  const { error } = await supabase.from("gaji_qc").delete().eq("id", id);
-  if (error) throw error;
+  await removeTeam("qc", id, "Data gaji QC belum terhapus.");
 }
 
 export async function fetchKreatif(gajianId: string): Promise<GajiKreatif[]> {
@@ -378,15 +380,11 @@ export async function fetchKreatif(gajianId: string): Promise<GajiKreatif[]> {
 }
 
 export async function saveKreatif({ payload, editingId }: SaveGajiArgs): Promise<void> {
-  const { error } = editingId
-    ? await supabase.from("gaji_kreatif").update(payload).eq("id", editingId)
-    : await supabase.from("gaji_kreatif").insert(payload);
-  if (error) throw error;
+  await saveTeam("kreatif", payload, editingId, "Data gaji kreatif belum tersimpan.");
 }
 
 export async function deleteKreatif(id: string): Promise<void> {
-  const { error } = await supabase.from("gaji_kreatif").delete().eq("id", id);
-  if (error) throw error;
+  await removeTeam("kreatif", id, "Data gaji kreatif belum terhapus.");
 }
 
 export async function fetchCmt(gajianId: string): Promise<GajiCmt[]> {
@@ -400,15 +398,11 @@ export async function fetchCmt(gajianId: string): Promise<GajiCmt[]> {
 }
 
 export async function saveCmt({ payload, editingId }: SaveGajiArgs): Promise<void> {
-  const { error } = editingId
-    ? await supabase.from("gaji_cmt").update(payload).eq("id", editingId)
-    : await supabase.from("gaji_cmt").insert(payload);
-  if (error) throw error;
+  await saveTeam("cmt", payload, editingId, "Data gaji CMT belum tersimpan.");
 }
 
 export async function deleteCmt(id: string): Promise<void> {
-  const { error } = await supabase.from("gaji_cmt").delete().eq("id", id);
-  if (error) throw error;
+  await removeTeam("cmt", id, "Data gaji CMT belum terhapus.");
 }
 
 // Admin: setoran CMT (Jahit-saja sudah disetor/diserap Finishing, atau
@@ -523,28 +517,15 @@ export async function syncKancingHppFromFinishing(
 ): Promise<{ updated: string[] }> {
   const candidates = (items ?? []).filter((it) => it.kode_produk && Number(it.kancing_per_pcs) > 0);
   if (candidates.length === 0) return { updated: [] };
-
-  const kodes = [...new Set(candidates.map((it) => it.kode_produk as string))];
-  const { data: templates, error } = await supabase
-    .from("hpp_template")
-    .select("kode_produk, kancing_qty")
-    .in("kode_produk", kodes);
-  if (error) throw error;
-
-  const updated: string[] = [];
-  for (const it of candidates) {
-    const kodeProduk = it.kode_produk as string;
-    if (updated.includes(kodeProduk)) continue;
-    const tpl = (templates ?? []).find((t) => t.kode_produk === it.kode_produk);
-    if (!tpl) continue;
-    if (Number(tpl.kancing_qty) > 0) continue;
-
-    const { error: updErr } = await supabase
-      .from("hpp_template")
-      .update({ kancing_qty: Number(it.kancing_per_pcs) })
-      .eq("kode_produk", kodeProduk);
-    if (updErr) throw updErr;
-    updated.push(kodeProduk);
-  }
-  return { updated };
+  return invokeAction<{ updated: string[] }>(
+    FN,
+    "sync-kancing-hpp",
+    {
+      items: candidates.map((it) => ({
+        kode_produk: it.kode_produk,
+        kancing_per_pcs: it.kancing_per_pcs,
+      })),
+    },
+    "Jumlah kancing di Template HPP belum diperbarui.",
+  );
 }

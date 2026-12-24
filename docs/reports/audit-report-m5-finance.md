@@ -184,6 +184,15 @@ dijalankan dua kali. File ini belum diterapkan ke DB (tidak perlu).
    data karyawan (`karyawan/api.ts`, juga dipakai form gajian) lewat
    `finance-karyawan`, dan tarif (`pengaturan/api.ts`, juga dibaca hitungan
    gajian) lewat `finance-config`.
+   `supabase/functions/finance-gajian` (Denny pilih 2026-12-24): simpan dan
+   hapus gaji tim Potong, QC, Kreatif, CMT dan Finishing (aksi `save-team`,
+   `remove-team`, kolom dicek per tim di server), simpan tambahan/petty
+   cash/potongan kasbon periode (`save-request`), dan isi jumlah kancing
+   Template HPP dari Finishing (`sync-kancing-hpp`). Gaji Jahit, buat/hapus
+   periode dan finalisasi sudah lewat RPC. `gajian/api.ts` sudah tidak
+   menulis tabel langsung; yang tersisa 36 `.from()` untuk membaca saja
+   (dilindungi RLS). Sudah di-deploy 2026-12-24 (Denny setuju, backup
+   24 Des 06.36 WIB berhasil); belum dites dari browser asli.
 
 ## 4. Cek 7 Prinsip UX (Finance, per 2026-12-12)
 

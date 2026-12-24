@@ -21,7 +21,10 @@ vi.mock("@deera/shared/lib/supabase", () => {
   return { supabase: { from: vi.fn().mockReturnValue(chain), rpc: vi.fn(), _chain: chain } };
 });
 
+vi.mock("../../shared/lib/edgeFunction", () => ({ invokeAction: vi.fn() }));
+
 import { supabase } from "@deera/shared/lib/supabase";
+import { invokeAction } from "../../shared/lib/edgeFunction";
 import {
   applyFinishingStockIntake,
   createGajianPeriode,
@@ -95,16 +98,21 @@ describe("fetchGajianDetail", () => {
 });
 
 describe("saveGajianRequest", () => {
-  it("calls update on gajian_minggu", async () => {
-    chain.then = (resolve) => resolve({ error: null });
+  it("sends the request to finance-gajian", async () => {
+    invokeAction.mockResolvedValue({ ok: true });
     await saveGajianRequest("g1", {
       pettycash: 10000,
       tambahan: [],
       kasbonDeductions: [],
       totalRequest: 10000,
     });
-    expect(supabase.from).toHaveBeenCalledWith("gajian_minggu");
-    expect(chain.update).toHaveBeenCalled();
+    expect(invokeAction).toHaveBeenCalledWith(
+      "finance-gajian",
+      "save-request",
+      { gajianId: "g1", pettycash: 10000, tambahan: [], kasbonDeductions: [], totalRequest: 10000 },
+      "Tambahan dan petty cash belum tersimpan.",
+    );
+    expect(supabase.from).not.toHaveBeenCalled();
   });
 });
 
@@ -125,33 +133,60 @@ describe("fetchKaryawanIdsInGajian", () => {
 });
 
 const timTests = [
-  { fetch: fetchPotong, save: savePotong, del: deletePotong, table: "gaji_potong" },
-  { fetch: fetchQC, save: saveQC, del: deleteQC, table: "gaji_qc" },
-  { fetch: fetchKreatif, save: saveKreatif, del: deleteKreatif, table: "gaji_kreatif" },
-  { fetch: fetchCmt, save: saveCmt, del: deleteCmt, table: "gaji_cmt" },
+  { fetch: fetchPotong, save: savePotong, del: deletePotong, table: "gaji_potong", team: "potong" },
+  { fetch: fetchQC, save: saveQC, del: deleteQC, table: "gaji_qc", team: "qc" },
+  {
+    fetch: fetchKreatif,
+    save: saveKreatif,
+    del: deleteKreatif,
+    table: "gaji_kreatif",
+    team: "kreatif",
+  },
+  { fetch: fetchCmt, save: saveCmt, del: deleteCmt, table: "gaji_cmt", team: "cmt" },
 ];
 
-for (const { fetch, save, del, table } of timTests) {
+for (const { fetch, save, del, table, team } of timTests) {
   describe(table, () => {
     it("fetch returns array", async () => {
       chain.then = (resolve) => resolve({ data: [{ id: "r1" }], error: null });
       const res = await fetch("g1");
       expect(res).toHaveLength(1);
     });
-    it("save insert calls insert", async () => {
-      chain.then = (resolve) => resolve({ error: null });
+    it("save new row goes through finance-gajian", async () => {
+      invokeAction.mockResolvedValue({ id: "r9" });
       await save({ payload: { gajian_id: "g1" }, editingId: null });
-      expect(chain.insert).toHaveBeenCalled();
+      expect(invokeAction).toHaveBeenCalledWith(
+        "finance-gajian",
+        "save-team",
+        { team, id: null, payload: { gajian_id: "g1" } },
+        expect.any(String),
+      );
+      expect(supabase.from).not.toHaveBeenCalled();
     });
-    it("save update calls update", async () => {
-      chain.then = (resolve) => resolve({ error: null });
+    it("save edit sends the row id", async () => {
+      invokeAction.mockResolvedValue({ id: "r1" });
       await save({ payload: { gajian_id: "g1" }, editingId: "r1" });
-      expect(chain.update).toHaveBeenCalled();
+      expect(invokeAction.mock.calls[0][2]).toEqual({
+        team,
+        id: "r1",
+        payload: { gajian_id: "g1" },
+      });
     });
-    it("delete calls delete with id", async () => {
-      chain.then = (resolve) => resolve({ error: null });
+    it("delete goes through finance-gajian", async () => {
+      invokeAction.mockResolvedValue({ ok: true });
       await del("r1");
-      expect(chain.delete).toHaveBeenCalled();
+      expect(invokeAction).toHaveBeenCalledWith(
+        "finance-gajian",
+        "remove-team",
+        { team, id: "r1" },
+        expect.any(String),
+      );
+    });
+    it("save passes on the function's error", async () => {
+      invokeAction.mockRejectedValue(new Error("Angka harus bulat dan tidak boleh minus."));
+      await expect(save({ payload: { gajian_id: "g1" }, editingId: null })).rejects.toThrow(
+        "Angka harus bulat dan tidak boleh minus.",
+      );
     });
   });
 }
@@ -198,30 +233,45 @@ describe("fetchFinishing (maybeSingle)", () => {
 
 describe("saveFinishing", () => {
   it("insert path, returns id record baru", async () => {
-    chain.then = (resolve) => resolve({ data: { id: "gf-1" }, error: null });
-    const id = await saveFinishing({ payload: {}, editingId: null });
-    expect(chain.insert).toHaveBeenCalled();
+    invokeAction.mockResolvedValue({ id: "gf-1" });
+    const id = await saveFinishing({ payload: { gajian_id: "g1" }, editingId: null });
+    expect(invokeAction).toHaveBeenCalledWith(
+      "finance-gajian",
+      "save-team",
+      { team: "finishing", id: null, payload: { gajian_id: "g1" } },
+      "Data gaji finishing belum tersimpan.",
+    );
     expect(id).toBe("gf-1");
   });
 
   it("update path, returns id record yang diedit", async () => {
-    chain.then = (resolve) => resolve({ data: { id: "gf-2" }, error: null });
+    invokeAction.mockResolvedValue({ id: "gf-2" });
     const id = await saveFinishing({ payload: {}, editingId: "gf-2" });
-    expect(chain.update).toHaveBeenCalled();
+    expect(invokeAction.mock.calls[0][2].id).toBe("gf-2");
     expect(id).toBe("gf-2");
   });
 
+  it("falls back to the edited id when the function returns none", async () => {
+    invokeAction.mockResolvedValue({ id: null });
+    expect(await saveFinishing({ payload: {}, editingId: "gf-3" })).toBe("gf-3");
+  });
+
   it("throws saat error", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: new Error("fail") });
+    invokeAction.mockRejectedValue(new Error("fail"));
     await expect(saveFinishing({ payload: {}, editingId: null })).rejects.toThrow("fail");
   });
 });
 
 describe("deleteFinishing", () => {
-  it("calls delete", async () => {
-    chain.then = (resolve) => resolve({ error: null });
+  it("goes through finance-gajian", async () => {
+    invokeAction.mockResolvedValue({ ok: true });
     await deleteFinishing("r1");
-    expect(chain.delete).toHaveBeenCalled();
+    expect(invokeAction).toHaveBeenCalledWith(
+      "finance-gajian",
+      "remove-team",
+      { team: "finishing", id: "r1" },
+      "Data gaji finishing belum terhapus.",
+    );
   });
 });
 
@@ -726,127 +776,36 @@ describe("fetchStokMasukLogByKode", () => {
 });
 
 describe("syncKancingHppFromFinishing", () => {
-  function makeUpdateChain() {
-    const c = {};
-    c.update = vi.fn().mockReturnValue(c);
-    c.eq = vi.fn().mockReturnValue(c);
-    c.then = (resolve) => resolve({ error: null });
-    return c;
-  }
-
-  it("update hpp_template.kancing_qty utk kode yang kancing_qty-nya masih 0", async () => {
-    const templateChain = makeChain({
-      data: [{ kode_produk: "D-01", kancing_qty: 0 }],
-      error: null,
-    });
-    templateChain.in = vi.fn().mockReturnValue(templateChain);
-    const updateChain = makeUpdateChain();
-    let callCount = 0;
-    supabase.from.mockImplementation((table) => {
-      expect(table).toBe("hpp_template");
-      callCount++;
-      return callCount === 1 ? templateChain : updateChain;
-    });
-
-    const result = await syncKancingHppFromFinishing([{ kode_produk: "D-01", kancing_per_pcs: 8 }]);
-
-    expect(templateChain.in).toHaveBeenCalledWith("kode_produk", ["D-01"]);
-    expect(updateChain.update).toHaveBeenCalledWith({ kancing_qty: 8 });
-    expect(updateChain.eq).toHaveBeenCalledWith("kode_produk", "D-01");
+  it("sends only items with kode and kancing to finance-gajian", async () => {
+    invokeAction.mockResolvedValue({ updated: ["D-01"] });
+    const result = await syncKancingHppFromFinishing([
+      { kode_produk: "D-01", kancing_per_pcs: 8, jumlah: 3 },
+      { kode_produk: "", kancing_per_pcs: 8 },
+      { kode_produk: "D-02", kancing_per_pcs: 0 },
+    ]);
+    expect(invokeAction).toHaveBeenCalledWith(
+      "finance-gajian",
+      "sync-kancing-hpp",
+      { items: [{ kode_produk: "D-01", kancing_per_pcs: 8 }] },
+      "Jumlah kancing di Template HPP belum diperbarui.",
+    );
     expect(result).toEqual({ updated: ["D-01"] });
   });
 
-  it("TIDAK menimpa kalau hpp_template.kancing_qty sudah > 0", async () => {
-    const templateChain = makeChain({
-      data: [{ kode_produk: "D-01", kancing_qty: 5 }],
-      error: null,
-    });
-    templateChain.in = vi.fn().mockReturnValue(templateChain);
-    supabase.from.mockReturnValue(templateChain);
-
-    const result = await syncKancingHppFromFinishing([{ kode_produk: "D-01", kancing_per_pcs: 8 }]);
-
-    expect(result).toEqual({ updated: [] });
-  });
-
-  it("TIDAK auto-create kalau Template HPP kode itu belum ada sama sekali", async () => {
-    const templateChain = makeChain({ data: [], error: null });
-    templateChain.in = vi.fn().mockReturnValue(templateChain);
-    supabase.from.mockReturnValue(templateChain);
-
-    const result = await syncKancingHppFromFinishing([
-      { kode_produk: "D-99-BARU", kancing_per_pcs: 6 },
-    ]);
-
-    expect(result).toEqual({ updated: [] });
-  });
-
-  it("mengabaikan item tanpa kode_produk atau kancing_per_pcs <= 0, tidak query sama sekali", async () => {
-    const result = await syncKancingHppFromFinishing([
-      { kode_produk: "", kancing_per_pcs: 8 },
-      { kode_produk: "D-01", kancing_per_pcs: 0 },
-    ]);
-    expect(result).toEqual({ updated: [] });
-    expect(supabase.from).not.toHaveBeenCalled();
-  });
-
-  it("array items kosong / undefined -> tidak query, hasil kosong", async () => {
+  it("does not call the server when no item qualifies", async () => {
     expect(await syncKancingHppFromFinishing([])).toEqual({ updated: [] });
     expect(await syncKancingHppFromFinishing(undefined)).toEqual({ updated: [] });
-    expect(supabase.from).not.toHaveBeenCalled();
+    expect(
+      await syncKancingHppFromFinishing([{ kode_produk: "D-01", kancing_per_pcs: 0 }]),
+    ).toEqual({ updated: [] });
+    expect(invokeAction).not.toHaveBeenCalled();
   });
 
-  it("throws kalau query SELECT hpp_template error", async () => {
-    const templateChain = makeChain({ data: null, error: new Error("db down") });
-    templateChain.in = vi.fn().mockReturnValue(templateChain);
-    supabase.from.mockReturnValue(templateChain);
-
+  it("passes on the function's error", async () => {
+    invokeAction.mockRejectedValue(new Error("db down"));
     await expect(
       syncKancingHppFromFinishing([{ kode_produk: "D-01", kancing_per_pcs: 8 }]),
     ).rejects.toThrow("db down");
-  });
-
-  it("throws kalau UPDATE gagal", async () => {
-    const templateChain = makeChain({
-      data: [{ kode_produk: "D-01", kancing_qty: 0 }],
-      error: null,
-    });
-    templateChain.in = vi.fn().mockReturnValue(templateChain);
-    const failChain = {};
-    failChain.update = vi.fn().mockReturnValue(failChain);
-    failChain.eq = vi.fn().mockReturnValue(failChain);
-    failChain.then = (resolve) => resolve({ error: new Error("update gagal") });
-    let callCount = 0;
-    supabase.from.mockImplementation(() => {
-      callCount++;
-      return callCount === 1 ? templateChain : failChain;
-    });
-
-    await expect(
-      syncKancingHppFromFinishing([{ kode_produk: "D-01", kancing_per_pcs: 8 }]),
-    ).rejects.toThrow("update gagal");
-  });
-
-  it("dedupe kode duplikat dalam satu array items -> hanya di-update sekali", async () => {
-    const templateChain = makeChain({
-      data: [{ kode_produk: "D-01", kancing_qty: 0 }],
-      error: null,
-    });
-    templateChain.in = vi.fn().mockReturnValue(templateChain);
-    const updateChain = makeUpdateChain();
-    let callCount = 0;
-    supabase.from.mockImplementation(() => {
-      callCount++;
-      return callCount === 1 ? templateChain : updateChain;
-    });
-
-    const result = await syncKancingHppFromFinishing([
-      { kode_produk: "D-01", kancing_per_pcs: 8 },
-      { kode_produk: "D-01", kancing_per_pcs: 8 },
-    ]);
-
-    expect(updateChain.update).toHaveBeenCalledTimes(1);
-    expect(result).toEqual({ updated: ["D-01"] });
   });
 });
 
