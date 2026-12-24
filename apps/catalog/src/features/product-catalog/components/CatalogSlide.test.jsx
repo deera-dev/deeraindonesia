@@ -47,6 +47,13 @@ describe("CatalogSlide", () => {
     expect(img).toHaveAttribute("fetchpriority", "auto");
   });
 
+  it("ada tombol Tanya WhatsApp untuk produk ini (versi HP dan komputer)", async () => {
+    await renderSlide({ model: baseModel, isLast: false });
+    const links = screen.getAllByRole("link", { name: "Tanya D-07-OSK via WhatsApp" });
+    expect(links.length).toBe(2);
+    expect(decodeURIComponent(links[0].getAttribute("href"))).toContain("D-07-OSK - Gamis Dewi");
+  });
+
   it("img loading eager saat isFirst (slide pertama)", async () => {
     await renderSlide({ model: baseModel, isLast: false, isFirst: true });
     const img = screen.getByAltText("Gamis Dewi");

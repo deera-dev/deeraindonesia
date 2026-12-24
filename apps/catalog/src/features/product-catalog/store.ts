@@ -1,11 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-function todayStr(): string {
-  return new Date().toISOString().split("T")[0]!;
-}
-
 interface VisitUsModalState {
+  seen: boolean;
   lastShownDate: string | null;
   open: boolean;
   initOpen: () => void;
@@ -16,17 +13,19 @@ interface VisitUsModalState {
 export const useVisitUsModalStore = create<VisitUsModalState>()(
   persist(
     (set, get) => ({
+      seen: false,
       lastShownDate: null,
       open: false,
       initOpen: () => {
-        set({ open: get().lastShownDate !== todayStr() });
+        const { seen, lastShownDate } = get();
+        set({ open: !seen && !lastShownDate });
       },
       show: () => set({ open: true }),
-      close: () => set({ open: false, lastShownDate: todayStr() }),
+      close: () => set({ open: false, seen: true }),
     }),
     {
       name: "deera-catalog-visit-us",
-      partialize: (state) => ({ lastShownDate: state.lastShownDate }),
+      partialize: (state) => ({ seen: state.seen, lastShownDate: state.lastShownDate }),
     },
   ),
 );

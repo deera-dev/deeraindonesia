@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { WhatsApp } from "../../../shared/components/WhatsApp";
 import useDocumentMeta from "../../../shared/hooks/useDocumentMeta";
 import { useProduct, useProducts } from "../../../shared/products/hooks";
-import { storeWaUrl } from "../../../shared/whatsapp";
+import { productWaText, storeWaUrl } from "../../../shared/whatsapp";
 import { trackEvent } from "../../analytics";
 import FavoriteButton from "../../favorites/components/FavoriteButton";
 import { useFavorites } from "../../favorites/hooks";
@@ -191,8 +191,7 @@ export default function ProductDetail() {
 
   const variants = product.variants ?? [];
   const seriWarnaCount = countSeriWarna(product);
-  const waText = `Assalamu'alaikum, saya tertarik ambil grosir per seri produk ${product.kode} - ${product.nama}`;
-  const waUrl = storeWaUrl(waText);
+  const waUrl = storeWaUrl(productWaText(product.kode, product.nama));
   const { prevKode, nextKode } = getAdjacentKodes(products, kode);
   const isSoldOut = soldOutSet.has(product.kode);
   const isLimitedStok = !isSoldOut && limitedStokSet.has(product.kode);

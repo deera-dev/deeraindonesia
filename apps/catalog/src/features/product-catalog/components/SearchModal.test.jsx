@@ -16,6 +16,7 @@ function renderModal(props) {
       soldOutSet={new Set()}
       onSetQuery={vi.fn()}
       onSelect={vi.fn()}
+      onOpenDetail={vi.fn()}
       onClose={vi.fn()}
       {...props}
     />,
@@ -32,6 +33,7 @@ describe("SearchModal", () => {
         soldOutSet={new Set()}
         onSetQuery={vi.fn()}
         onSelect={vi.fn()}
+        onOpenDetail={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -73,11 +75,18 @@ describe("SearchModal", () => {
     expect(onSetQuery).toHaveBeenCalledWith("gamis");
   });
 
-  it("klik hasil memanggil onSelect dengan kode produk", () => {
+  it("Lihat di katalog memanggil onSelect dengan kode produk", () => {
     const onSelect = vi.fn();
     renderModal({ query: "D-07", onSelect });
-    fireEvent.click(screen.getByText("D-07-OSK"));
+    fireEvent.click(screen.getByRole("button", { name: "Lihat D-07-OSK di katalog" }));
     expect(onSelect).toHaveBeenCalledWith("D-07-OSK");
+  });
+
+  it("Buka detail memanggil onOpenDetail dengan kode produk", () => {
+    const onOpenDetail = vi.fn();
+    renderModal({ query: "D-07", onOpenDetail });
+    fireEvent.click(screen.getByRole("button", { name: "Buka detail D-07-OSK" }));
+    expect(onOpenDetail).toHaveBeenCalledWith("D-07-OSK");
   });
 
   it("klik tombol tutup / overlay memanggil onClose", () => {

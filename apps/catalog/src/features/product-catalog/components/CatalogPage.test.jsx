@@ -75,6 +75,7 @@ vi.mock("./SearchModal", () => ({
     return (
       <div data-testid="search-modal">
         <button onClick={() => props.onSelect("C")}>pilih-C</button>
+        <button onClick={() => props.onOpenDetail("C")}>detail-C</button>
         <button onClick={props.onClose}>tutup-search</button>
       </div>
     );
@@ -97,17 +98,30 @@ vi.mock("./MenuButton", () => ({
     lastMenuButtonProps = props;
     return (
       <div data-testid="menu-button">
-        <button onClick={props.onFilter}>menu-filter</button>
-        <button onClick={props.onSearch}>menu-cari</button>
         <button onClick={props.onVisitUs}>menu-visit</button>
         <button onClick={props.onGrosirInfo}>menu-grosir</button>
-        {props.hasActiveFilter && <span data-testid="menu-filter-active" />}
         {props.favoriteCount > 0 && (
           <span data-testid="menu-favorite-count">{props.favoriteCount}</span>
         )}
       </div>
     );
   },
+}));
+
+vi.mock("./CatalogTopBar", () => ({
+  default: (props) => (
+    <div data-testid="top-bar">
+      <button onClick={props.onFilter}>bar-filter</button>
+      <button onClick={props.onSearch}>bar-cari</button>
+      {props.hasActiveFilter && <span data-testid="bar-filter-active" />}
+    </div>
+  ),
+}));
+
+const navigateMock = vi.fn();
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+  ...(await importOriginal()),
+  useNavigate: () => navigateMock,
 }));
 
 const { default: CatalogPage } = await import("./CatalogPage");
@@ -120,6 +134,7 @@ async function renderPage() {
 }
 
 beforeEach(() => {
+  navigateMock.mockReset();
   productsState.products = undefined;
   productsState.loading = false;
   productsState.error = null;
@@ -306,7 +321,7 @@ describe("CatalogPage", () => {
   it("klik Cari (via MenuButton) memanggil show() dari useCatalogSearch", async () => {
     productsState.products = [];
     await renderPage();
-    fireEvent.click(screen.getByText("menu-cari"));
+    fireEvent.click(screen.getByText("bar-cari"));
     expect(searchState.show).toHaveBeenCalledTimes(1);
   });
 
@@ -332,6 +347,15 @@ describe("CatalogPage", () => {
 
     expect(scrollIntoViewSpy).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
     expect(searchState.close).toHaveBeenCalledTimes(1);
+  });
+
+  it("Buka detail dari hasil pencarian menutup pencarian dan membuka halaman detail", async () => {
+    productsState.products = [];
+    searchState.open = true;
+    await renderPage();
+    fireEvent.click(screen.getByText("detail-C"));
+    expect(searchState.close).toHaveBeenCalledTimes(1);
+    expect(navigateMock).toHaveBeenCalledWith({ to: "/code/$kode", params: { kode: "C" } });
   });
 
   it("tidak error saat memilih hasil pencarian untuk kode yang tidak terdaftar", async () => {
@@ -363,7 +387,7 @@ describe("CatalogPage — filter bahan/ukuran", () => {
   it("klik Filter (via MenuButton) memanggil show() dari useCatalogFilter", async () => {
     productsState.products = [];
     await renderPage();
-    fireEvent.click(screen.getByText("menu-filter"));
+    fireEvent.click(screen.getByText("bar-filter"));
     expect(filterState.show).toHaveBeenCalledTimes(1);
   });
 
@@ -374,15 +398,15 @@ describe("CatalogPage — filter bahan/ukuran", () => {
     expect(screen.getByTestId("filter-modal")).toBeInTheDocument();
   });
 
-  it("MenuButton menerima hasActiveFilter sesuai filter yang aktif", async () => {
+  it("bar atas menerima hasActiveFilter sesuai filter yang aktif", async () => {
     productsState.products = [];
     const { unmount } = await renderPage();
-    expect(screen.queryByTestId("menu-filter-active")).toBeNull();
+    expect(screen.queryByTestId("bar-filter-active")).toBeNull();
     unmount();
 
     filterState.bahan = "Ceruti";
     await renderPage();
-    expect(screen.getByTestId("menu-filter-active")).toBeInTheDocument();
+    expect(screen.getByTestId("bar-filter-active")).toBeInTheDocument();
   });
 
   it("hanya menampilkan produk yang cocok dengan filter aktif", async () => {
