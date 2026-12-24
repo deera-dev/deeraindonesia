@@ -121,13 +121,14 @@ describe("Struk", () => {
   it("downloads the receipt image", async () => {
     const { toPng } = await import("html-to-image");
     render(<Struk sale={saleMock} onClose={vi.fn()} />);
-    const createEl = vi.spyOn(document, "createElement").mockReturnValueOnce({
-      href: "",
-      download: "",
-      click: vi.fn(),
-    });
+    const realCreate = document.createElement.bind(document);
+    const link = { href: "", download: "", click: vi.fn() };
+    const createEl = vi
+      .spyOn(document, "createElement")
+      .mockImplementation((tag, opts) => (tag === "a" ? link : realCreate(tag, opts)));
     fireEvent.click(screen.getByRole("button", { name: "Unduh Gambar" }));
-    await waitFor(() => expect(toPng).toHaveBeenCalled());
+    await waitFor(() => expect(link.click).toHaveBeenCalled());
+    expect(toPng).toHaveBeenCalled();
     createEl.mockRestore();
   });
 
