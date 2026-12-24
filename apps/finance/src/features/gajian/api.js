@@ -4,6 +4,8 @@ import {
   buildJahitContributionsByKode,
   buildKodeReconciliation,
   buildPendingUnits,
+  buildReconciliationRow,
+  soldRowsForKode,
 } from "./utils";
 
 export async function fetchGajianList() {
@@ -336,11 +338,19 @@ export async function deleteFinishing(id) {
   if (error) throw error;
 }
 
+async function fetchSoldSummaryByVariant() {
+  const { data, error } = await supabase.rpc("get_sold_summary_by_variant");
+  if (error) throw error;
+  return data ?? {};
+}
+
 export async function loadFinishingReconciliation(items) {
   const results = {};
-  for (const item of items ?? []) {
+  if (!(items ?? []).length) return results;
+  const soldMap = await fetchSoldSummaryByVariant();
+  for (const item of items) {
     const kode = item.kode_produk;
-    const [cardsRes, cmtRes, soldRes, stokRes] = await Promise.all([
+    const [cardsRes, cmtRes, stokRes] = await Promise.all([
       supabase
         .from("jahit_cards")
         .select("*, stok_masuk_log(id)")
@@ -353,12 +363,10 @@ export async function loadFinishingReconciliation(items) {
         .eq("kode_produk", kode)
         .eq("status", "setor")
         .order("created_at"),
-      supabase.rpc("get_sold_qty_by_kode", { p_kode: kode }),
       supabase.from("stok_warna").select("*").eq("kode", kode),
     ]);
     if (cardsRes.error) throw cardsRes.error;
     if (cmtRes.error) throw cmtRes.error;
-    if (soldRes.error) throw soldRes.error;
     if (stokRes.error) throw stokRes.error;
 
     const cards = buildPendingUnits(cardsRes.data ?? [], cmtRes.data ?? [], item.jumlah);
@@ -370,7 +378,7 @@ export async function loadFinishingReconciliation(items) {
     results[kode] = buildKodeReconciliation({
       item,
       cards,
-      soldRows: soldRes.data ?? [],
+      soldRows: soldRowsForKode(soldMap, kode),
       stokRows: stokRes.data ?? [],
       logRows,
     });
@@ -388,9 +396,53 @@ export async function fetchStokMasukLogByKode(kode) {
   return data ?? [];
 }
 
+async function isIntakeAlreadyLogged(row, gajianFinishingId) {
+  let q = supabase.from("stok_masuk_log").select("id");
+  if (row.cardId) q = q.eq("jahit_card_id", row.cardId);
+  else if (row.cmtKirimId) q = q.eq("cmt_jahit_kirim_id", row.cmtKirimId);
+  else if (gajianFinishingId)
+    q = q
+      .eq("gajian_finishing_id", gajianFinishingId)
+      .eq("kode", row.kode)
+      .eq("size", row.size)
+      .eq("warna", row.warna);
+  else return false;
+  const { data, error } = await q.limit(1);
+  if (error) throw error;
+  return (data ?? []).length > 0;
+}
+
+async function fetchFreshStokByKode(kodes) {
+  if (!kodes.length) return {};
+  const { data, error } = await supabase.from("stok_warna").select("*").in("kode", kodes);
+  if (error) throw error;
+  const byKode = {};
+  for (const r of data ?? []) (byKode[r.kode] ??= []).push(r);
+  return byKode;
+}
+
 export async function applyFinishingStockIntake({ rows, gajianFinishingId, userEmail, userName }) {
-  for (const row of rows ?? []) {
+  const hasil = { ditambahkan: 0, dilewati: 0 };
+  const list = (rows ?? []).filter((r) => r?.kode && r.size && r.warna);
+  if (!list.length) return hasil;
+
+  const [soldMap, stokByKode] = await Promise.all([
+    fetchSoldSummaryByVariant(),
+    fetchFreshStokByKode([...new Set(list.map((r) => r.kode))]),
+  ]);
+
+  for (const raw of list) {
+    const row = buildReconciliationRow({
+      ...raw,
+      soldRows: soldRowsForKode(soldMap, raw.kode),
+      stokRows: stokByKode[raw.kode] ?? [],
+    });
     if (row.qtyDitambahkan <= 0) continue;
+
+    if (await isIntakeAlreadyLogged(row, gajianFinishingId)) {
+      hasil.dilewati += 1;
+      continue;
+    }
 
     const { error: incErr } = await supabase.rpc("increment_stok_gudang", {
       p_kode: row.kode,
@@ -431,7 +483,9 @@ export async function applyFinishingStockIntake({ rows, gajianFinishingId, userE
       created_by_name: userName ?? null,
     });
     if (logErr) throw logErr;
+    hasil.ditambahkan += row.qtyDitambahkan;
   }
+  return hasil;
 }
 
 export async function syncJahitCardsFromGajian(gajianId) {

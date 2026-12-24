@@ -40,7 +40,20 @@ bawah.
   baris: increment stok (RPC atomik `increment_stok_gudang`) → tandai kartu
   `done` (kalau dari kartu asli) → catat `stok_masuk_log`. Kalau satu baris
   gagal di tengah, baris sebelumnya yang sudah sukses TETAP tersimpan (tidak
-  di-rollback) — aman karena RPC-nya idempotent.
+  di-rollback).
+- **Terjual per warna** diambil dari RPC `get_sold_summary_by_variant` (sama
+  dgn Buku Potongan; baca `warna[].nama` dari item POS, sudah dikurangi
+  retur). Dulu pakai `get_sold_qty_by_kode` yang membaca `warna[].warna`,
+  padahal POS menyimpan nama warna di `nama` — semua penjualan jatuh ke warna
+  `_`, terjual per warna selalu 0, jadi barang yang sudah laku sebelum
+  rekonsiliasi ikut ditambahkan lagi ke Gudang (Des 2026: ±500 pcs lebih di
+  ±40 kode baru). Stok saat ini juga ikut menghitung kolom `ngorder`.
+- **Anti dobel:** saat Konfirmasi, stok & terjual diambil ULANG dari server
+  (bukan angka saat modal dibuka), dan tiap baris dicek dulu di
+  `stok_masuk_log` (per kartu / setoran CMT / baris manual per gajian
+  finishing + kode + ukuran + warna). Baris yang sudah pernah masuk dilewati.
+  Kasus 5 Des 2026: Konfirmasi gagal di tengah, modal tetap terbuka, ditekan
+  lagi 17 menit kemudian → semua baris masuk dua kali (+183 pcs).
 
 ## 2. Sinkronisasi Otomatis Kartu Jahit Kanban dari Finalisasi Gajian
 

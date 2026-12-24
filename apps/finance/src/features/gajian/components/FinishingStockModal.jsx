@@ -190,13 +190,18 @@ export default function FinishingStockModal({ items, gajianFinishingId, onClose 
     }
     const rows = Object.values(kodeStates).flatMap((s) => s.rows.filter((r) => r.size && r.warna));
     try {
-      await apply({
+      const hasil = await apply({
         rows,
         gajianFinishingId,
         userEmail: user?.email,
         userName: user?.user_metadata?.full_name ?? user?.email,
       });
-      toast.success("Stok Gudang berhasil disinkronkan.");
+      const dilewati = hasil?.dilewati ?? 0;
+      toast.success(
+        dilewati > 0
+          ? `Stok Gudang disinkronkan (+${hasil.ditambahkan} pcs). ${dilewati} baris sudah pernah masuk stok, dilewati.`
+          : `Stok Gudang disinkronkan (+${hasil?.ditambahkan ?? 0} pcs).`,
+      );
       onClose();
     } catch (err) {
       toast.error("Gagal update stok: " + err.message);

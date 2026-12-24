@@ -435,11 +435,26 @@ export function generateWAText({
 export function stokTotalFor(stokRows, size, warna) {
   const row = (stokRows ?? []).find((r) => r.size === size && r.warna === warna);
   if (!row) return 0;
-  return (Number(row.gudang) || 0) + (Number(row.cideng) || 0) + (Number(row.tegalgubug) || 0);
+  return (
+    (Number(row.gudang) || 0) +
+    (Number(row.cideng) || 0) +
+    (Number(row.tegalgubug) || 0) +
+    (Number(row.ngorder) || 0)
+  );
 }
 
 export function soldQtyFor(soldRows, size, warna) {
   return (soldRows ?? []).find((r) => r.size === size && r.warna === warna)?.qty ?? 0;
+}
+
+export function soldRowsForKode(soldMap, kode) {
+  const rows = [];
+  for (const [size, warnas] of Object.entries(soldMap?.[kode] ?? {})) {
+    for (const [warna, qty] of Object.entries(warnas ?? {})) {
+      rows.push({ size, warna, qty: Math.max(0, Number(qty) || 0) });
+    }
+  }
+  return rows;
 }
 
 export function buildReconciliationRow({
