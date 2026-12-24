@@ -4,14 +4,28 @@ export type RiwayatCategory = "semua" | "transaksi" | "pelanggan" | "produk" | "
 
 export type RiwayatPreset = "today" | "week" | "month" | "all";
 
+export interface HistorySnapshot {
+  kode?: string | null;
+  nama?: string | null;
+  no_hp?: string | null;
+  alamat?: string | null;
+  bahan?: string | null;
+  hpp?: number | null;
+  variants?: { size: string; harga?: number | null }[] | null;
+  warna?: string[] | null;
+  from_location?: string | null;
+  to_location?: string | null;
+  [key: string]: unknown;
+}
+
 export interface ProductHistoryRow {
   id: string;
   action: string;
   category: string;
   kode: string | null;
   nama: string | null;
-  snapshot: unknown;
-  before_snapshot: unknown;
+  snapshot: HistorySnapshot | null;
+  before_snapshot: HistorySnapshot | null;
   user_email: string | null;
   user_name: string | null;
   changed_at: string;

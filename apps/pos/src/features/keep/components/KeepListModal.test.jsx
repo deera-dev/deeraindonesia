@@ -8,9 +8,10 @@ const { useKeepOrdersQueryMock, kirimKeepMock, batalkanKeepMock, payKeepMock } =
   payKeepMock: vi.fn(),
 }));
 
-vi.mock("@deera/shared/lib/marketDay", () => ({
-  LOCATION_LABELS: { cideng: "Cideng", gudang: "Gudang" },
-}));
+vi.mock("@deera/shared/lib/marketDay", () => {
+  const LOCATION_LABELS = { cideng: "Cideng", gudang: "Gudang" };
+  return { LOCATION_LABELS, getMarketLabel: (loc) => LOCATION_LABELS[loc] ?? loc };
+});
 vi.mock("../../../shared/components/Struk", () => ({
   default: ({ onClose }) => (
     <div data-testid="struk">
