@@ -69,8 +69,8 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-skin-page flex items-center justify-center">
-        <p className="text-skin-text3 text-xl tracking-[0.2em]">Memuat...</p>
+      <div className="min-h-screen bg-aurum-bg flex items-center justify-center">
+        <p className="text-aurum-text-muted text-xl tracking-[0.2em]">Memuat...</p>
       </div>
     );
   }
@@ -79,7 +79,7 @@ export default function App() {
 
   return (
     <NotificationGate>
-      <main className="h-[100dvh] bg-skin-page text-skin-text flex flex-col overflow-hidden pb-16">
+      <main className="h-[100dvh] bg-aurum-bg text-aurum-text flex flex-col overflow-hidden pb-16">
         <AppHeader
           user={user}
           isOnline={isOnline}
