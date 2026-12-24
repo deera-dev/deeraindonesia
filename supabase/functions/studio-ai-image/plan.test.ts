@@ -219,6 +219,15 @@ describe("buildPassInput", () => {
     expect(input.sceneReferenceImageUrl).toBeUndefined();
     expect(input.isBackView).toBe(false);
     expect(input.productWarna).toBe("HITAM");
+    expect(input.brandPinReferenceUrl).toBeUndefined();
+  });
+
+  it("passes the brand pin through to the photo", () => {
+    const input = buildPassInput(
+      { image_role: "utama", pose_id: POSE, variant_warna: null, variant_product_images: null },
+      { ...ctx, brandPinUrl: "https://x/pin.jpg" },
+    );
+    expect(input.brandPinReferenceUrl).toBe("https://x/pin.jpg");
   });
 
   it("puts the back photos first for the angle photo", () => {
@@ -413,6 +422,31 @@ describe("parseRegenerateRequest", () => {
     expect(() => parseRegenerateRequest({ generationId: GEN, lockGarment: true })).toThrow(
       "supaya produk bisa dikunci",
     );
+  });
+
+  it("reads the background choice and ignores it when the product is locked", () => {
+    const PRESET = "55555555-5555-4555-8555-555555555555";
+    const auto = parseRegenerateRequest({ generationId: GEN, backgroundMode: "auto" });
+    expect(auto.background).toEqual({ mode: "auto" });
+    expect(
+      parseRegenerateRequest({
+        generationId: GEN,
+        backgroundMode: "preset",
+        backgroundPresetId: PRESET,
+      }).background,
+    ).toEqual({ mode: "preset", presetId: PRESET });
+    expect(() => parseRegenerateRequest({ generationId: GEN, backgroundMode: "preset" })).toThrow(
+      "Pilih preset background dulu.",
+    );
+    expect(
+      parseRegenerateRequest({
+        generationId: GEN,
+        note: "pose",
+        lockGarment: true,
+        backgroundMode: "auto",
+      }).background,
+    ).toBeUndefined();
+    expect(parseRegenerateRequest({ generationId: GEN }).background).toBeUndefined();
   });
 
   it("refines the previous photo only when locked, noted and already made", () => {

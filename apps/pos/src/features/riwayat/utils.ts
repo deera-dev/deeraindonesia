@@ -1,4 +1,4 @@
-import type { ActionMeta, DateRange, RiwayatItem } from "./schema";
+import type { ActionMeta, DateRange, RiwayatCategory, RiwayatItem, RiwayatPreset } from "./schema";
 
 export const ACTION_META: Record<string, ActionMeta> = {
   sale: {
@@ -102,7 +102,7 @@ export function getMeta(action: string): ActionMeta {
   );
 }
 
-export const CATEGORY_FILTERS = [
+export const CATEGORY_FILTERS: { value: RiwayatCategory; label: string }[] = [
   { value: "semua", label: "Semua" },
   { value: "transaksi", label: "Transaksi" },
   { value: "pelanggan", label: "Pelanggan" },
@@ -111,7 +111,7 @@ export const CATEGORY_FILTERS = [
   { value: "produksi", label: "Produksi" },
 ];
 
-export const DATE_PRESETS = [
+export const DATE_PRESETS: { value: RiwayatPreset; label: string }[] = [
   { value: "today", label: "Hari Ini" },
   { value: "week", label: "7 Hari" },
   { value: "month", label: "30 Hari" },

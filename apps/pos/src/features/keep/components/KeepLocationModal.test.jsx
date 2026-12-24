@@ -2,10 +2,14 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@deera/shared/lib/marketDay", () => ({
-  LOCATIONS: ["gudang", "cideng", "tegalgubug"],
-  LOCATION_LABELS: { gudang: "Gudang", cideng: "Cideng", tegalgubug: "Tegalgubug" },
-}));
+vi.mock("@deera/shared/lib/marketDay", () => {
+  const LOCATION_LABELS = { gudang: "Gudang", cideng: "Cideng", tegalgubug: "Tegalgubug" };
+  return {
+    LOCATIONS: ["gudang", "cideng", "tegalgubug"],
+    LOCATION_LABELS,
+    getMarketLabel: (loc) => LOCATION_LABELS[loc] ?? loc,
+  };
+});
 
 import KeepLocationModal from "./KeepLocationModal";
 

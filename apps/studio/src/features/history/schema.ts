@@ -99,3 +99,30 @@ export const lineupFinishSchema = z.object({
   error: z.string().optional(),
 });
 export type LineupFinish = z.infer<typeof lineupFinishSchema>;
+
+export const productPhotoRowSchema = z.object({
+  image: z.string().nullable().catch(null),
+  detail: z
+    .array(z.unknown())
+    .catch([])
+    .transform((list) => list.filter((u): u is string => typeof u === "string" && u.length > 0)),
+  seri_warna: z.string().nullable().catch(null),
+});
+export type ProductPhotoRow = z.infer<typeof productPhotoRowSchema>;
+
+export interface ProductPhoto {
+  url: string;
+  thumb: string;
+  label: string;
+}
+
+export const ungeneratedProductSchema = z.object({
+  kode: z.string(),
+  nama: z.string().nullable(),
+  image: z.string(),
+});
+export type UngeneratedProduct = z.infer<typeof ungeneratedProductSchema>;
+export const ungeneratedProductsResponseSchema = z.array(ungeneratedProductSchema);
+
+export const setProductKodesSchema = z.array(z.object({ product_kode: z.string().nullable() }));
+export const ensuredSetSchema = z.object({ id: z.string() });

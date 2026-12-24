@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  cloudinaryThumb,
+  collectProductPhotos,
   coverImage,
   displayLabel,
+  filterUngenerated,
   formatRp,
   generationLabel,
+  generationPickKey,
+  pickFromKey,
+  productPhotoPickKey,
+  recommendedPresetId,
   roleLabel,
   sanitizeSearch,
   sortGenerations,
@@ -79,5 +86,66 @@ describe("helpers", () => {
   it("formats rupiah and shows a dash for null", () => {
     expect(formatRp(null)).toBe("—");
     expect(formatRp(15000)).toMatch(/15\.000/);
+  });
+});
+
+describe("coverImage fallback", () => {
+  it("uses the newest finished photo when there is no utama", () => {
+    const set = {
+      ai_generations: [
+        gen({ id: "a", image_role: "kolase_pilihan", output_image_url: "old" }),
+        gen({
+          id: "b",
+          image_role: "kolase_pilihan",
+          output_image_url: "new",
+          created_at: "2026-02-01T00:00:00Z",
+        }),
+        gen({ id: "c", image_role: "seri", status: "failed", output_image_url: "x" }),
+      ],
+    };
+    expect(coverImage(set)).toBe("new");
+  });
+});
+
+describe("product photos", () => {
+  const up = "https://res.cloudinary.com/x/image/upload/";
+
+  it("adds a Cloudinary thumbnail transform", () => {
+    expect(cloudinaryThumb(`${up}a.jpg`, 160)).toBe(`${up}w_160,c_limit,f_auto,q_auto/a.jpg`);
+    expect(cloudinaryThumb("https://other/a.jpg")).toBe("https://other/a.jpg");
+  });
+
+  it("labels and dedupes the product photos", () => {
+    const photos = collectProductPhotos({
+      image: `${up}a.jpg`,
+      detail: [`${up}b.jpg`, `${up}a.jpg`, "https://other/c.jpg"],
+      seri_warna: `${up}s.jpg`,
+    });
+    expect(photos.map((p) => p.label)).toEqual(["Foto Utama", "Foto Detail 1", "Foto Seri Warna"]);
+    expect(collectProductPhotos(null)).toEqual([]);
+  });
+
+  it("filters never-generated products by kode or nama", () => {
+    const list = [
+      { kode: "D-01", nama: "Gamis Sifon", image: "x" },
+      { kode: "D-02", nama: null, image: "y" },
+    ];
+    expect(filterUngenerated(list, " sifon ")).toHaveLength(1);
+    expect(filterUngenerated(list, "d-02")[0].kode).toBe("D-02");
+    expect(filterUngenerated(list, "")).toHaveLength(2);
+  });
+
+  it("round-trips collage pick keys", () => {
+    expect(pickFromKey(generationPickKey("g1"))).toEqual({ generationId: "g1" });
+    expect(pickFromKey(productPhotoPickKey(`${up}a.jpg`))).toEqual({ imageUrl: `${up}a.jpg` });
+  });
+});
+
+describe("recommendedPresetId", () => {
+  it("prefers the runway preset, then the first one", () => {
+    const runway = { id: "r", name: "Fashion Show Runway" };
+    expect(recommendedPresetId([{ id: "a", name: "Butik" }, runway])).toBe("r");
+    expect(recommendedPresetId([{ id: "a", name: "Butik" }])).toBe("a");
+    expect(recommendedPresetId([])).toBeNull();
   });
 });

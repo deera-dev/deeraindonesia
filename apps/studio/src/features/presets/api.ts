@@ -1,9 +1,13 @@
+import { friendlyMediaErrorMessage, uploadMedia } from "@deera/shared/lib/mediaUpload";
 import { supabase } from "@deera/shared/lib/supabase";
+import { invokeAction } from "../../shared/lib/edgeFunction";
 import {
   type AccessoryPreset,
   accessoryPresetsResponseSchema,
   type BackgroundPreset,
+  type BrandPin,
   backgroundPresetsResponseSchema,
+  brandPinSchema,
   type CreateAccessoryPresetInput,
   type CreateBackgroundPresetInput,
   type UpdateAccessoryPresetInput,
@@ -92,4 +96,30 @@ export async function updateAccessoryPreset(
 export async function deleteAccessoryPreset(id: string): Promise<void> {
   const { error } = await supabase.from("ai_accessory_presets").delete().eq("id", id);
   if (error) throw error;
+}
+
+export function fetchBrandPin(): Promise<BrandPin> {
+  return invokeAction(
+    "studio-ai-image",
+    "brandPin",
+    {},
+    brandPinSchema,
+    "Gagal memuat foto pin. Coba muat ulang halaman.",
+  );
+}
+
+export async function replaceBrandPin(file: File): Promise<BrandPin> {
+  let imageUrl: string;
+  try {
+    imageUrl = (await uploadMedia(file, { kind: "image" })).url;
+  } catch (err) {
+    throw new Error(friendlyMediaErrorMessage(err));
+  }
+  return invokeAction(
+    "studio-ai-image",
+    "setBrandPin",
+    { imageUrl },
+    brandPinSchema,
+    "Upload foto pin gagal. Coba lagi.",
+  );
 }

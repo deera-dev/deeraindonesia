@@ -1,6 +1,6 @@
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
-import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
+import { getMarketLabel } from "@deera/shared/lib/marketDay";
 import { useState } from "react";
 import Struk from "../../../shared/components/Struk";
 import {
@@ -11,6 +11,9 @@ import {
   useKeepOrdersQuery,
   usePayKeep,
 } from "../hooks";
+import type { KeepOrder, KeepStruk } from "../schema";
+
+type ConfirmType = "edit" | "kirim" | "bayar" | "batal";
 
 export default function KeepListModal({
   onClose,
@@ -18,12 +21,18 @@ export default function KeepListModal({
   onEdit,
   cartHasItems = false,
   editingKeepId = null,
+}: {
+  onClose: () => void;
+  onPaid?: () => void;
+  onEdit?: (keep: KeepOrder) => void;
+  cartHasItems?: boolean;
+  editingKeepId?: string | null;
 }) {
   const { data: allList = [], isLoading, isError } = useKeepOrdersQuery();
   const { kirimKeep, batalkanKeep, processingId } = useKeepFulfillment();
   const { payKeep, payingId } = usePayKeep();
-  const [confirm, setConfirm] = useState(null);
-  const [struk, setStruk] = useState(null);
+  const [confirm, setConfirm] = useState<{ type: ConfirmType; keep: KeepOrder } | null>(null);
+  const [struk, setStruk] = useState<KeepStruk | null>(null);
   const [search, setSearch] = useState("");
 
   useBackButtonClose(true, onClose);
@@ -38,16 +47,17 @@ export default function KeepListModal({
       )
     : allList;
 
-  function handleEdit(keep) {
+  function handleEdit(keep: KeepOrder) {
     if (cartHasItems && keep.id !== editingKeepId) setConfirm({ type: "edit", keep });
-    else onEdit(keep);
+    else onEdit?.(keep);
   }
 
   async function handleConfirm() {
+    if (!confirm) return;
     const { type, keep } = confirm;
     setConfirm(null);
     if (type === "edit") {
-      onEdit(keep);
+      onEdit?.(keep);
     } else if (type === "kirim") {
       await kirimKeep(keep);
     } else if (type === "bayar") {
@@ -126,7 +136,7 @@ export default function KeepListModal({
                     </p>
                     <p className="text-xs text-skin-text3">
                       {fmtKeepTanggal(k.date)} · {keepPcs(k.items)} pcs
-                      {k.location ? ` · ${LOCATION_LABELS[k.location] ?? k.location}` : ""}
+                      {k.location ? ` · ${getMarketLabel(k.location)}` : ""}
                     </p>
                   </div>
                   <p className="text-base text-skin-text font-numeric flex-shrink-0">

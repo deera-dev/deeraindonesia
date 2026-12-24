@@ -18,6 +18,10 @@ vi.mock("../../../shared/components/ui/ImageUploadField", () => ({
     </button>
   ),
 }));
+const mockPresets = vi.fn(() => []);
+vi.mock("../../presets", () => ({
+  useBackgroundPresets: () => ({ presets: mockPresets(), loading: false, error: null }),
+}));
 vi.mock("../hooks", async () => {
   const utils = await vi.importActual("../utils");
   return {
@@ -36,6 +40,7 @@ function submit() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockPresets.mockReturnValue([]);
 });
 
 describe("RegeneratePanel", () => {
@@ -54,6 +59,7 @@ describe("RegeneratePanel", () => {
       note: undefined,
       referenceImageUrls: [],
       lockGarment: false,
+      background: { mode: "auto" },
     });
     expect(mockNavigate).toHaveBeenCalledWith({ to: "/generate", search: { set: "s1" } });
     expect(mockToast.success).toHaveBeenCalled();
@@ -75,6 +81,7 @@ describe("RegeneratePanel", () => {
       note: "kerah terlalu tinggi",
       referenceImageUrls: ["https://img/ref.jpg"],
       lockGarment: false,
+      background: { mode: "auto" },
     });
   });
 
@@ -98,6 +105,32 @@ describe("RegeneratePanel", () => {
     await waitFor(() => expect(mockRegenerate).toHaveBeenCalled());
     expect(mockConfirm.mock.calls[0][0].description).toContain("produknya tidak diubah");
     expect(mockRegenerate.mock.calls[0][0].lockGarment).toBe(true);
+    expect(mockRegenerate.mock.calls[0][0].background).toBeUndefined();
+  });
+
+  it("starts on Auto and recommends the runway preset", async () => {
+    mockPresets.mockReturnValue([
+      { id: "p1", name: "Butik", is_active: true },
+      { id: "p2", name: "Fashion Show Runway", is_active: true },
+      { id: "p3", name: "Lama", is_active: false },
+    ]);
+    mockConfirm.mockResolvedValueOnce(true);
+    mockRegenerate.mockResolvedValueOnce({ generationSetId: "s1" });
+    render(<RegeneratePanel gen={gen} setId="s1" onClose={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Auto" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Preset" }));
+    const select = screen.getByLabelText("Preset background");
+    expect(select).toHaveValue("p2");
+    expect(screen.queryByRole("option", { name: "Lama" })).not.toBeInTheDocument();
+    fireEvent.change(select, { target: { value: "p1" } });
+    submit();
+    await waitFor(() => expect(mockRegenerate).toHaveBeenCalled());
+    expect(mockRegenerate.mock.calls[0][0].background).toEqual({ mode: "preset", presetId: "p1" });
+  });
+
+  it("hides the background choice when there are no active presets", () => {
+    render(<RegeneratePanel gen={gen} setId="s1" onClose={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Preset" })).not.toBeInTheDocument();
   });
 
   it("asks for a note when only references are given", () => {

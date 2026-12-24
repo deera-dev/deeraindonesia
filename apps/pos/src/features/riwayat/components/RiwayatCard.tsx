@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { formatSaleLocationBreakdown } from "../../../shared/lib/salesUtils";
+import type { HistoryRiwayatItem, HistorySnapshot, RiwayatItem, SaleRiwayatItem } from "../schema";
 import { formatRp, formatTime, getMeta } from "../utils";
 
-export default function RiwayatCard({ item }) {
+export default function RiwayatCard({ item }: { item: RiwayatItem }) {
   const [open, setOpen] = useState(false);
   const meta = getMeta(item.action);
   const locBreakdown = item._type === "sale" ? formatSaleLocationBreakdown(item) : null;
@@ -74,7 +75,7 @@ export default function RiwayatCard({ item }) {
   );
 }
 
-function SaleDetail({ item }) {
+function SaleDetail({ item }: { item: SaleRiwayatItem }) {
   return (
     <>
       {(item.items ?? []).length > 0 && (
@@ -94,7 +95,10 @@ function SaleDetail({ item }) {
                   <span className="text-skin-text3">{it.kode}</span>
                   {it.warna && it.warna !== "_" && (
                     <span className="ml-1 text-skin-text3">
-                      · {Array.isArray(it.warna) ? it.warna.map((w) => w.nama).join("/") : it.warna}
+                      ·{" "}
+                      {Array.isArray(it.warna)
+                        ? it.warna.map((w) => (w as { nama?: string }).nama).join("/")
+                        : it.warna}
                     </span>
                   )}
                 </td>
@@ -116,7 +120,7 @@ function SaleDetail({ item }) {
   );
 }
 
-function HistoryDetail({ item }) {
+function HistoryDetail({ item }: { item: HistoryRiwayatItem }) {
   const hasChanges = item.before_snapshot && item.snapshot;
   if (!hasChanges && !item.snapshot && !item.before_snapshot) {
     return <p className="text-skin-text3 text-xs italic">Tidak ada detail tersimpan.</p>;
@@ -128,7 +132,7 @@ function HistoryDetail({ item }) {
     if (before && after) {
       return (
         <div className="space-y-1 text-xs">
-          {["nama", "no_hp", "alamat"].map((field) => {
+          {(["nama", "no_hp", "alamat"] as const).map((field) => {
             if (before[field] === after[field]) return null;
             return (
               <div key={field} className="flex gap-2">
@@ -172,7 +176,11 @@ function HistoryDetail({ item }) {
     const isEditAction = item.action === "edit" && before && after;
 
     if (isEditAction) {
-      const FIELDS = [
+      const FIELDS: {
+        key: "kode" | "nama" | "bahan" | "hpp";
+        label: string;
+        fmt?: (v: HistorySnapshot["hpp"] | string) => string;
+      }[] = [
         { key: "kode", label: "Kode" },
         { key: "nama", label: "Nama" },
         { key: "bahan", label: "Bahan" },
@@ -262,10 +270,10 @@ function HistoryDetail({ item }) {
             {formatRp(snap.hpp)}
           </p>
         )}
-        {snap?.variants?.length > 0 && (
+        {(snap?.variants?.length ?? 0) > 0 && (
           <p>
             <span className="text-skin-text3">Ukuran: </span>
-            {snap.variants.map((v) => `${v.size} ${formatRp(v.harga)}`).join(" · ")}
+            {snap?.variants?.map((v) => `${v.size} ${formatRp(v.harga)}`).join(" · ")}
           </p>
         )}
       </div>

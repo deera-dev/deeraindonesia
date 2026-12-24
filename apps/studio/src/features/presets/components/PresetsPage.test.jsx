@@ -16,6 +16,9 @@ vi.mock("./BackgroundPresetsSection", () => ({
 vi.mock("./AccessoryPresetsSection", () => ({
   AccessoryPresetsSection: () => <div data-testid="accessory-section" />,
 }));
+vi.mock("./BrandPinPanel", () => ({
+  BrandPinPanel: () => <div data-testid="pin-section" />,
+}));
 
 import PresetsPage from "./PresetsPage";
 
@@ -30,6 +33,13 @@ describe("PresetsPage", () => {
     render(<PresetsPage />);
     fireEvent.click(screen.getByText("Aksesoris"));
     expect(screen.getByTestId("accessory-section")).toBeInTheDocument();
+    expect(screen.queryByTestId("background-section")).not.toBeInTheDocument();
+  });
+
+  it("shows the brand pin tab", () => {
+    render(<PresetsPage />);
+    fireEvent.click(screen.getByText("Pin Brand"));
+    expect(screen.getByTestId("pin-section")).toBeInTheDocument();
     expect(screen.queryByTestId("background-section")).not.toBeInTheDocument();
   });
 

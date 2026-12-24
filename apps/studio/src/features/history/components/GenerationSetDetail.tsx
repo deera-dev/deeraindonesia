@@ -15,6 +15,7 @@ import {
   STATUS_LABELS,
   STATUS_TONE,
   sortGenerations,
+  useProductPhotos,
 } from "../hooks";
 import { AddSeriPanel } from "./AddSeriPanel";
 import { CollagePanel } from "./CollagePanel";
@@ -32,7 +33,8 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
   const [collageOpen, setCollageOpen] = useState(false);
   const [lineupOpen, setLineupOpen] = useState(false);
   const running = isRunning(set.status);
-  const canCollage = !running && collagePhotos(gens).length >= 2;
+  const { photos: productPhotos } = useProductPhotos(set.product_kode);
+  const canCollage = !running && collagePhotos(gens).length + productPhotos.length >= 2;
   const regenGen = running ? undefined : gens.find((g) => g.id === regenId);
   return (
     <Card>
@@ -99,7 +101,11 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
         )}
         {seriOpen && !running && <AddSeriPanel set={set} onClose={() => setSeriOpen(false)} />}
         {collageOpen && canCollage && (
-          <CollagePanel set={set} onClose={() => setCollageOpen(false)} />
+          <CollagePanel
+            set={set}
+            productPhotos={productPhotos}
+            onClose={() => setCollageOpen(false)}
+          />
         )}
         {lineupOpen && !running && <LineupPanel set={set} onClose={() => setLineupOpen(false)} />}
         {regenGen && (

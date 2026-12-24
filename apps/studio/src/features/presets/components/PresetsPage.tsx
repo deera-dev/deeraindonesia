@@ -1,17 +1,19 @@
-import { ImageIcon, Palette } from "lucide-react";
+import { BadgeCheck, ImageIcon, Palette } from "lucide-react";
 import { useState } from "react";
 import { AppShell } from "../../../shared/components/AppShell";
 import { cn } from "../../../shared/lib/utils";
 import { AccessoryPresetsSection } from "./AccessoryPresetsSection";
 import { BackgroundPresetsSection } from "./BackgroundPresetsSection";
+import { BrandPinPanel } from "./BrandPinPanel";
 
 const TABS = [
   { key: "background", label: "Background", icon: Palette },
   { key: "accessory", label: "Aksesoris", icon: ImageIcon },
+  { key: "pin", label: "Pin Brand", icon: BadgeCheck },
 ] as const;
 
 export default function PresetsPage() {
-  const [tab, setTab] = useState<"background" | "accessory">("background");
+  const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("background");
 
   return (
     <AppShell>
@@ -41,7 +43,9 @@ export default function PresetsPage() {
         ))}
       </div>
 
-      {tab === "background" ? <BackgroundPresetsSection /> : <AccessoryPresetsSection />}
+      {tab === "background" && <BackgroundPresetsSection />}
+      {tab === "accessory" && <AccessoryPresetsSection />}
+      {tab === "pin" && <BrandPinPanel />}
     </AppShell>
   );
 }

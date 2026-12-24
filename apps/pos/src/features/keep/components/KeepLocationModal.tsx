@@ -1,5 +1,6 @@
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
-import { LOCATION_LABELS, LOCATIONS } from "@deera/shared/lib/marketDay";
+import { getMarketLabel, LOCATIONS } from "@deera/shared/lib/marketDay";
+import type { PosLocation } from "../../../shared/types";
 
 // Saran admin (November 2026): keep yang disimpan sambil lupa ganti dropdown
 // "Pasar" di atas (mis. abis edit keep lokasi lain, lupa balikin) bikin stok
@@ -8,7 +9,15 @@ import { LOCATION_LABELS, LOCATIONS } from "@deera/shared/lib/marketDay";
 // lokasi mana", padahal dua hal beda. Keep BARU (bukan edit) wajib konfirmasi
 // lokasi tujuannya di sini dulu — satu kali tap, bukan modal bertingkat,
 // supaya tetap cocok dgn ritme pasar yang serba cepat.
-export default function KeepLocationModal({ currentLocation, onConfirm, onCancel }) {
+export default function KeepLocationModal({
+  currentLocation,
+  onConfirm,
+  onCancel,
+}: {
+  currentLocation: PosLocation;
+  onConfirm: (location: PosLocation) => void;
+  onCancel: () => void;
+}) {
   useBackButtonClose(true, onCancel);
 
   return (
@@ -39,7 +48,7 @@ export default function KeepLocationModal({ currentLocation, onConfirm, onCancel
                     : "border-skin-bdr text-skin-text2 hover:border-skin-accent hover:text-skin-accent-text"
                 }`}
               >
-                {LOCATION_LABELS[loc] ?? loc}
+                {getMarketLabel(loc)}
                 {loc === currentLocation ? " (saat ini)" : ""}
               </button>
             ))}
