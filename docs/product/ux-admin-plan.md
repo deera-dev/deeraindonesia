@@ -1,5 +1,7 @@
 # Rencana UX Admin — susunan baru yang lebih sederhana
 
+> Aturan yang sama untuk semua app: [pedoman bersama](ux-pedoman-bersama.md).
+
 > Dibuat 2026-12-24 atas permintaan Denny: Admin terasa "seperti kabel kusut",
 > tidak ramah pemula, dan banyak bagian yang UI/UX-nya tidak rapi.
 > Status: **disetujui Denny 2026-12-24** (jawaban di §7). Belum ada kode
