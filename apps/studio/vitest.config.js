@@ -18,6 +18,7 @@ export default mergeConfig(
         "src/**/*.{test,spec}.{js,jsx,ts,tsx}",
         "../../supabase/functions/_shared/{ai-cost,fal,fal-billing,fal-queue}.test.ts",
         "../../supabase/functions/studio-*/**/*.test.ts",
+        "../../supabase/functions/app-errors/**/*.test.ts",
       ],
       coverage: {
         provider: "v8",
