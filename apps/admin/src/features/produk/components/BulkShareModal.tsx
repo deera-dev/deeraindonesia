@@ -3,12 +3,7 @@ import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { useMemo, useState } from "react";
 import { useKolaseByKode } from "../hooks";
 import type { ShareableProduct } from "../utils";
-import {
-  type BulkFilter,
-  DEFAULT_BULK_FILTER,
-  filterAndSortBulkProducts,
-  shareProductsViaWA,
-} from "../utils";
+import { DEFAULT_BULK_FILTER, filterAndSortBulkProducts, shareProductsViaWA } from "../utils";
 import BulkProductFilters from "./BulkProductFilters";
 
 type StokMap = Record<
@@ -117,7 +112,7 @@ export default function BulkShareModal({
           />
           <BulkProductFilters
             filter={filter}
-            onChange={(patch: Partial<BulkFilter>) => setFilter((f) => ({ ...f, ...patch }))}
+            onChange={(patch) => setFilter((f) => ({ ...f, ...patch }))}
             products={products}
             disabled={sending}
           />

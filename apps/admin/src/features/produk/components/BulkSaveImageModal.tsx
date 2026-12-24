@@ -4,12 +4,7 @@ import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { useMemo, useRef, useState } from "react";
 import { useKolaseByKode } from "../hooks";
-import {
-  type BulkFilter,
-  DEFAULT_BULK_FILTER,
-  fetchKolaseFile,
-  filterAndSortBulkProducts,
-} from "../utils";
+import { DEFAULT_BULK_FILTER, fetchKolaseFile, filterAndSortBulkProducts } from "../utils";
 import BulkProductFilters from "./BulkProductFilters";
 import ProductCodeCard from "./ProductCodeCard";
 
@@ -176,7 +171,7 @@ export default function BulkSaveImageModal({
           />
           <BulkProductFilters
             filter={filter}
-            onChange={(patch: Partial<BulkFilter>) => setFilter((f) => ({ ...f, ...patch }))}
+            onChange={(patch) => setFilter((f) => ({ ...f, ...patch }))}
             products={products}
             disabled={exporting}
           />
