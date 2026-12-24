@@ -1,11 +1,12 @@
 import { useState } from "react";
 import RiwayatCard from "../components/RiwayatCard";
 import { useRiwayat } from "../hooks";
+import type { RiwayatCategory, RiwayatPreset } from "../schema";
 import { CATEGORY_FILTERS, DATE_PRESETS, groupByDate } from "../utils";
 
 export default function Riwayat() {
-  const [preset, setPreset] = useState("week");
-  const [category, setCategory] = useState("semua");
+  const [preset, setPreset] = useState<RiwayatPreset>("week");
+  const [category, setCategory] = useState<RiwayatCategory>("semua");
 
   const { items, loading, error, reload } = useRiwayat({ preset, category });
   const groups = groupByDate(items);
