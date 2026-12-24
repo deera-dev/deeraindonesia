@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
@@ -53,12 +54,9 @@ export default function KasbonPage() {
   const totalSisa = rows.filter((r) => r.status === "belum").reduce((s, r) => s + (r.sisa || 0), 0);
 
   const headerAction = (
-    <button
-      onClick={() => setShowForm(true)}
-      className="px-4 py-2 font-body text-xs tracking-[0.18em] uppercase text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition whitespace-nowrap"
-    >
+    <Button size="sm" className="whitespace-nowrap" onClick={() => setShowForm(true)}>
       + Kasbon Baru
-    </button>
+    </Button>
   );
 
   return (
