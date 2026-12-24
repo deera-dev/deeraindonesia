@@ -21,15 +21,6 @@ vi.mock("@deera/shared/features/auth/hooks", () => ({
     user: { email: "finance@deera.id", user_metadata: { full_name: "Finance Admin" } },
   })),
 }));
-vi.mock("./Modal", () => ({
-  Modal: ({ title, onClose, children }) => (
-    <div data-testid="modal">
-      <span>{title}</span>
-      <button onClick={onClose}>×</button>
-      {children}
-    </div>
-  ),
-}));
 
 const mockLoadReconciliation = vi.fn();
 const mockApply = vi.fn();
@@ -108,6 +99,15 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
     mockLoadReconciliation.mockReturnValue(new Promise((r) => (resolveFn = r)));
     render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
     expect(screen.getByText("Memuat rekonsiliasi...")).toBeInTheDocument();
+    resolveFn(clone(baseState));
+  });
+
+  it("opens wide and keeps Konfirmasi disabled while loading", () => {
+    let resolveFn;
+    mockLoadReconciliation.mockReturnValue(new Promise((r) => (resolveFn = r)));
+    render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
+    expect(screen.getByRole("dialog")).toHaveClass("aurum-modal--wide");
+    expect(screen.getByText("Konfirmasi & Update Stok").closest("button")).toBeDisabled();
     resolveFn(clone(baseState));
   });
 

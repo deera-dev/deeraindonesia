@@ -2,26 +2,6 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./Modal", () => ({
-  Modal: ({ title, onClose, children }) => (
-    <div>
-      <h2>{title}</h2>
-      <button onClick={onClose}>×</button>
-      {children}
-    </div>
-  ),
-  ModalFooter: ({ onCancel, saving }) => (
-    <div>
-      <button type="button" onClick={onCancel} disabled={saving}>
-        Batal
-      </button>
-      <button type="submit" disabled={saving}>
-        {saving ? "Menyimpan..." : "Simpan"}
-      </button>
-    </div>
-  ),
-}));
-
 vi.mock("./KaryawanSelect", () => ({
   default: ({ value, onChange }) => (
     <select data-testid="kar-sel" value={value} onChange={(e) => onChange(e.target.value)}>
@@ -349,7 +329,7 @@ describe("JahitForm — close/cancel", () => {
   it("calls onClose when × clicked", () => {
     const onClose = vi.fn();
     renderForm({ onClose });
-    fireEvent.click(screen.getByText("×"));
+    fireEvent.click(screen.getByLabelText("Tutup"));
     expect(onClose).toHaveBeenCalled();
   });
 

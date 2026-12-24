@@ -9,25 +9,6 @@ vi.mock("../../../shared/lib/format", () => ({
   inputCls: "",
   labelCls: "",
 }));
-vi.mock("./Modal", () => ({
-  Modal: ({ title, onClose, children }) => (
-    <div data-testid="modal">
-      <span>{title}</span>
-      <button onClick={onClose}>×</button>
-      {children}
-    </div>
-  ),
-  ModalFooter: ({ onCancel, saving, saveLabel = "Simpan" }) => (
-    <div>
-      <button type="button" onClick={onCancel} disabled={saving}>
-        Batal
-      </button>
-      <button type="submit" disabled={saving}>
-        {saving ? "Menyimpan..." : saveLabel}
-      </button>
-    </div>
-  ),
-}));
 vi.mock("./TotalBar", () => ({
   default: ({ label, value }) => <div data-testid="total-bar">{value}</div>,
 }));

@@ -1,3 +1,4 @@
+import { Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useEffect, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
@@ -7,7 +8,7 @@ import { useFinanceConfig } from "../../pengaturan/hooks";
 import { useFinishing, useProdukList, useSaveQC } from "../hooks";
 import type { GajiQC } from "../schema";
 import { sumFinishingItemsJumlah } from "../utils";
-import { Modal, ModalFooter } from "./Modal";
+import { ModalFooter } from "./ModalFooter";
 import TotalBar from "./TotalBar";
 
 interface QCFormProps {
@@ -76,127 +77,134 @@ export default function QCForm({ gajianId, initial, karyawanList, onSave, onClos
   }
 
   return (
-    <Modal title={isEdit ? "Edit QC" : "Tambah QC"} onClose={onClose} maxWidth="md:max-w-2xl">
-      <form onSubmit={handleSubmit} className="flex flex-col h-full min-h-0">
-        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4 md:grid md:grid-cols-2 md:gap-x-6 md:gap-y-4 md:space-y-0 md:items-start">
-          <div className="space-y-1.5">
-            <label className={labelCls}>Produk</label>
-            <select
-              value={kodeProduk}
-              onChange={(e) => setKodeProduk(e.target.value)}
-              className={inputCls}
-            >
-              <option value="">
-                {initial?.kode_produk || initial?.nama_produk
-                  ? `↩ ${initial?.kode_produk ?? initial?.nama_produk}`
-                  : "— Pilih produk —"}
+    <Modal
+      open
+      title={isEdit ? "Edit QC" : "Tambah QC"}
+      onClose={onClose}
+      size="wide"
+      footer={<ModalFooter formId="qc-form" onCancel={onClose} saving={saving} />}
+    >
+      <form
+        onSubmit={handleSubmit}
+        id="qc-form"
+        className="space-y-4 md:grid md:grid-cols-2 md:gap-x-6 md:gap-y-4 md:space-y-0 md:items-start"
+      >
+        <div className="space-y-1.5">
+          <label className={labelCls}>Produk</label>
+          <select
+            value={kodeProduk}
+            onChange={(e) => setKodeProduk(e.target.value)}
+            className={inputCls}
+          >
+            <option value="">
+              {initial?.kode_produk || initial?.nama_produk
+                ? `↩ ${initial?.kode_produk ?? initial?.nama_produk}`
+                : "— Pilih produk —"}
+            </option>
+            {produkList.map((p) => (
+              <option key={p.kode} value={p.kode}>
+                {p.kode} — {p.nama}
               </option>
-              {produkList.map((p) => (
-                <option key={p.kode} value={p.kode}>
-                  {p.kode} — {p.nama}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className={labelCls}>Karyawan *</label>
-            <select
-              value={karyawanId}
-              onChange={(e) => setKaryawanId(e.target.value)}
-              className={inputCls}
-              required
-            >
-              <option value="">Pilih karyawan...</option>
-              {qcKaryawan.length === 0 ? (
-                <option disabled>Belum ada karyawan Tim QC</option>
-              ) : (
-                qcKaryawan.map((k) => (
-                  <option key={k.id} value={k.id}>
-                    {k.nama}
-                  </option>
-                ))
-              )}
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="qc-jumlah-pcs-input" className={labelCls}>
-              Jumlah QC (pcs)
-            </label>
-            <input
-              id="qc-jumlah-pcs-input"
-              type="number"
-              min="0"
-              value={jumlahPcs}
-              onChange={(e) => {
-                setJumlahPcsTouched(true);
-                setJumlahPcs(e.target.value);
-              }}
-              placeholder={String(initial?.jumlah_pcs ?? 0)}
-              className={inputCls}
-            />
-            {!isEdit && totalFinishingPcs > 0 && (
-              <p className="text-[11px] text-aurum-text-muted/70 font-body">
-                Otomatis dari total Finishing periode ini:{" "}
-                <span className="font-body tabular-nums text-aurum-text-muted">
-                  {totalFinishingPcs} pcs
-                </span>{" "}
-                — bisa diedit.
-              </p>
-            )}
-            {rPcs > 0 && (
-              <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
-                = {fmtRp(sistemQC)} ({rPcs} × {fmtRp(cfg.tarif_qc)})
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-1.5">
-            <label className={labelCls}>Catatan</label>
-            <input
-              type="text"
-              value={catatan}
-              onChange={(e) => setCatatan(e.target.value)}
-              placeholder={initial?.catatan || "Opsional"}
-              className={inputCls}
-            />
-          </div>
-
-          <div className="border border-aurum-border md:col-span-2">
-            <button
-              type="button"
-              onClick={() => setShowManual((v) => !v)}
-              className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs tracking-[0.12em] uppercase text-aurum-text-muted"
-            >
-              Tambahan Manual
-              <span>{showManual ? "−" : "+"}</span>
-            </button>
-            {showManual && (
-              <div className="px-3 pb-3 space-y-2">
-                <input
-                  type="number"
-                  value={manualJumlah}
-                  onChange={(e) => setManualJumlah(e.target.value)}
-                  placeholder="Jumlah tambahan (Rp)"
-                  className={inputCls}
-                />
-                <input
-                  type="text"
-                  value={manualCatatan}
-                  onChange={(e) => setManualCatatan(e.target.value)}
-                  placeholder="Catatan (opsional)"
-                  className={inputCls}
-                />
-              </div>
-            )}
-          </div>
-
-          <div className="md:col-span-2">
-            <TotalBar label="Total Upah" value={total} />
-          </div>
+            ))}
+          </select>
         </div>
-        <ModalFooter onCancel={onClose} saving={saving} />
+
+        <div className="space-y-1.5">
+          <label className={labelCls}>Karyawan *</label>
+          <select
+            value={karyawanId}
+            onChange={(e) => setKaryawanId(e.target.value)}
+            className={inputCls}
+            required
+          >
+            <option value="">Pilih karyawan...</option>
+            {qcKaryawan.length === 0 ? (
+              <option disabled>Belum ada karyawan Tim QC</option>
+            ) : (
+              qcKaryawan.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.nama}
+                </option>
+              ))
+            )}
+          </select>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="qc-jumlah-pcs-input" className={labelCls}>
+            Jumlah QC (pcs)
+          </label>
+          <input
+            id="qc-jumlah-pcs-input"
+            type="number"
+            min="0"
+            value={jumlahPcs}
+            onChange={(e) => {
+              setJumlahPcsTouched(true);
+              setJumlahPcs(e.target.value);
+            }}
+            placeholder={String(initial?.jumlah_pcs ?? 0)}
+            className={inputCls}
+          />
+          {!isEdit && totalFinishingPcs > 0 && (
+            <p className="text-[11px] text-aurum-text-muted/70 font-body">
+              Otomatis dari total Finishing periode ini:{" "}
+              <span className="font-body tabular-nums text-aurum-text-muted">
+                {totalFinishingPcs} pcs
+              </span>{" "}
+              — bisa diedit.
+            </p>
+          )}
+          {rPcs > 0 && (
+            <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
+              = {fmtRp(sistemQC)} ({rPcs} × {fmtRp(cfg.tarif_qc)})
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <label className={labelCls}>Catatan</label>
+          <input
+            type="text"
+            value={catatan}
+            onChange={(e) => setCatatan(e.target.value)}
+            placeholder={initial?.catatan || "Opsional"}
+            className={inputCls}
+          />
+        </div>
+
+        <div className="border border-aurum-border md:col-span-2">
+          <button
+            type="button"
+            onClick={() => setShowManual((v) => !v)}
+            className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs tracking-[0.12em] uppercase text-aurum-text-muted"
+          >
+            Tambahan Manual
+            <span>{showManual ? "−" : "+"}</span>
+          </button>
+          {showManual && (
+            <div className="px-3 pb-3 space-y-2">
+              <input
+                type="number"
+                value={manualJumlah}
+                onChange={(e) => setManualJumlah(e.target.value)}
+                placeholder="Jumlah tambahan (Rp)"
+                className={inputCls}
+              />
+              <input
+                type="text"
+                value={manualCatatan}
+                onChange={(e) => setManualCatatan(e.target.value)}
+                placeholder="Catatan (opsional)"
+                className={inputCls}
+              />
+            </div>
+          )}
+        </div>
+
+        <div className="md:col-span-2">
+          <TotalBar label="Total Upah" value={total} />
+        </div>
       </form>
     </Modal>
   );
