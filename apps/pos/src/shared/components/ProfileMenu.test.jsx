@@ -48,6 +48,13 @@ describe("ProfileMenu", () => {
     );
   });
 
+  it("opens Pengaturan Printer", () => {
+    renderMenu();
+    fireEvent.click(screen.getByRole("button", { name: "Akun rina" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Pengaturan Printer" }));
+    expect(screen.getByRole("dialog", { name: "Pengaturan Printer" })).toBeInTheDocument();
+  });
+
   it("switches the theme", () => {
     renderMenu();
     fireEvent.click(screen.getByRole("button", { name: "Akun rina" }));

@@ -125,8 +125,7 @@ export function useTsplPrinter() {
     } = options;
     if (!(navigator as Navigator & { bluetooth?: unknown }).bluetooth) {
       setError(
-        "Web Bluetooth tidak tersedia. " +
-          "Pastikan: (1) Chrome/Edge, (2) HTTPS, (3) Bluetooth aktif.",
+        "Printer Bluetooth belum bisa dipakai di browser ini. Buka POS di Chrome, lalu nyalakan Bluetooth HP.",
       );
       return false;
     }
@@ -206,7 +205,11 @@ export function useTsplPrinter() {
     } catch (err) {
       disconnectPrinter();
       if ((err as { userCancelled?: boolean }).userCancelled) return false;
-      setError((err as Error).message || String(err));
+      setError(
+        /service Bluetooth/.test((err as Error).message ?? "")
+          ? "Printer ini belum dikenali aplikasi. Hubungi admin supaya printernya bisa ditambahkan."
+          : "Struk belum tercetak. Pastikan printer menyala dan dekat HP, lalu coba lagi.",
+      );
       console.error("[PRINTER BLE] Error:", err);
       return false;
     } finally {

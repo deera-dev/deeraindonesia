@@ -3,6 +3,7 @@ import { signOut, useAuth } from "@deera/shared/features/auth/hooks";
 import { useTheme } from "@deera/shared/features/theme/hooks";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import PrinterSettingsModal from "./PrinterSettingsModal";
 
 const itemCls =
   "w-full flex items-center justify-between gap-3 min-h-[44px] px-4 text-left font-body text-sm text-aurum-text hover:bg-aurum-surface-raised";
@@ -13,6 +14,7 @@ export default function ProfileMenu() {
   const [open, setOpen] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [showPrinter, setShowPrinter] = useState(false);
 
   const name = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Kasir";
 
@@ -60,6 +62,17 @@ export default function ProfileMenu() {
                 Sekarang: {isDark ? "gelap" : "terang"}
               </span>
             </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                setShowPrinter(true);
+              }}
+              className={itemCls}
+            >
+              Pengaturan Printer
+            </button>
             <Link to="/riwayat" role="menuitem" onClick={() => setOpen(false)} className={itemCls}>
               Riwayat Perubahan
             </Link>
@@ -77,6 +90,8 @@ export default function ProfileMenu() {
           </div>
         </>
       )}
+
+      {showPrinter && <PrinterSettingsModal open onClose={() => setShowPrinter(false)} />}
 
       <ConfirmDialog
         open={confirmLogout}
