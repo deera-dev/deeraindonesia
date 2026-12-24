@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
@@ -54,18 +55,17 @@ export default function PettycashPage() {
 
   const headerAction = (
     <div className="flex gap-2">
-      <button
+      <Button
+        variant="outline"
+        size="sm"
+        className="whitespace-nowrap"
         onClick={() => setShowShare(true)}
-        className="px-3 py-2 font-body text-xs tracking-[0.18em] uppercase text-aurum-text-muted border border-aurum-border hover:border-aurum-accent hover:text-aurum-accent transition whitespace-nowrap"
       >
         ↗ Share
-      </button>
-      <button
-        onClick={() => setShowForm(true)}
-        className="px-4 py-2 font-body text-xs tracking-[0.18em] uppercase text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition whitespace-nowrap"
-      >
+      </Button>
+      <Button size="sm" className="whitespace-nowrap" onClick={() => setShowForm(true)}>
         + Catat
-      </button>
+      </Button>
     </div>
   );
 
@@ -171,18 +171,12 @@ export default function PettycashPage() {
                     {fmtRp(r.jumlah)}
                   </p>
                   <div className="flex gap-2 mt-1 justify-end">
-                    <button
-                      onClick={() => setEditTarget(r)}
-                      className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted hover:text-aurum-accent transition"
-                    >
+                    <Button variant="ghost" size="sm" onClick={() => setEditTarget(r)}>
                       Edit
-                    </button>
-                    <button
-                      onClick={() => handleDelete(r.id)}
-                      className="font-body text-[10px] uppercase tracking-wide text-aurum-danger hover:text-aurum-danger transition"
-                    >
+                    </Button>
+                    <Button variant="danger" size="sm" onClick={() => handleDelete(r.id)}>
                       Hapus
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>

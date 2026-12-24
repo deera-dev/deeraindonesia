@@ -114,6 +114,7 @@ describe("PettycashPage", () => {
   it("calls delete and shows success on Hapus confirmed", async () => {
     render(<PettycashPage />);
     fireEvent.click(screen.getAllByText("Hapus")[0]);
+    expect(screen.getAllByText("Hapus")[0].closest("button")).toHaveClass("aurum-btn--danger");
     await waitFor(() => expect(mockDelete).toHaveBeenCalledWith("pc1"));
     expect(mockToast.success).toHaveBeenCalled();
   });
