@@ -479,15 +479,15 @@ describe("ProductDetailPage — status ketersediaan", () => {
   it("tidak menampilkan badge apa pun saat produk tersedia normal", async () => {
     productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
     await renderAt();
-    expect(screen.queryByText("Sold Out")).toBeNull();
+    expect(screen.queryByText("Habis")).toBeNull();
     expect(screen.queryByText("Stok Terbatas")).toBeNull();
   });
 
-  it("menampilkan badge Sold Out saat kode ada di soldOutSet", async () => {
+  it("menampilkan badge Habis saat kode ada di soldOutSet", async () => {
     productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
     soldOutSetValue = new Set(["D-07-OSK"]);
     await renderAt();
-    expect(screen.getByText("Sold Out")).toBeInTheDocument();
+    expect(screen.getByText("Habis")).toBeInTheDocument();
   });
 
   it("menampilkan badge Stok Terbatas saat kode ada di limitedStokSet", async () => {
@@ -497,12 +497,12 @@ describe("ProductDetailPage — status ketersediaan", () => {
     expect(screen.getByText("Stok Terbatas")).toBeInTheDocument();
   });
 
-  it("badge Sold Out diprioritaskan, Stok Terbatas disembunyikan kalau keduanya true", async () => {
+  it("badge Habis diprioritaskan, Stok Terbatas disembunyikan kalau keduanya true", async () => {
     productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
     soldOutSetValue = new Set(["D-07-OSK"]);
     limitedStokSetValue = new Set(["D-07-OSK"]);
     await renderAt();
-    expect(screen.getByText("Sold Out")).toBeInTheDocument();
+    expect(screen.getByText("Habis")).toBeInTheDocument();
     expect(screen.queryByText("Stok Terbatas")).toBeNull();
   });
 
@@ -631,41 +631,19 @@ describe("ProductDetailPage — Foto Seri Warna ikut galeri & section sidebar de
   });
 });
 
-describe("ProductDetailPage — tombol WA & Share tetap aksesibel meski ikon-saja di mobile (redesign putaran 2)", () => {
-  it("tombol Tanya via WhatsApp & Share Produk punya aria-label eksplisit", async () => {
+describe("ProductDetailPage — satu tombol Tanya dan satu tombol Bagikan", () => {
+  it("hanya ada satu tombol Tanya via WhatsApp dan satu tombol Bagikan", async () => {
     productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
     await renderAt();
-    expect(screen.getAllByLabelText("Tanya via WhatsApp").length).toBe(2);
-    expect(screen.getAllByLabelText("Bagikan Produk").length).toBe(2);
+    expect(screen.getAllByRole("link", { name: /Tanya via WhatsApp/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Bagikan Produk" })).toHaveLength(1);
   });
-});
 
-describe("ProductDetailPage — tombol WA/Share mobile digeser ke sebelah favorit (redesign putaran 3)", () => {
-  it("tombol WA & Share ikon-saja (mobile) muncul di header, sejajar tombol favorit", async () => {
+  it("tombol di samping favorit hanya favorit (ikon dobel di atas sudah dihapus)", async () => {
     productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
     await renderAt();
-
     const favoriteBtn = screen.getByRole("button", { name: "Tambah ke favorit" });
-    const headerGroup = favoriteBtn.parentElement;
-    const waLinks = screen.getAllByLabelText("Tanya via WhatsApp");
-    const waInHeader = waLinks.find((el) => el.parentElement === headerGroup);
-    expect(waInHeader).toBeInTheDocument();
-  });
-
-  it("klik tombol Share versi mobile (di header) tetap memanggil shareProductViaWA", async () => {
-    const product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
-    productState.product = product;
-    await renderAt();
-
-    const favoriteBtn = screen.getByRole("button", { name: "Tambah ke favorit" });
-    const headerGroup = favoriteBtn.parentElement;
-    const shareButtons = screen.getAllByLabelText("Bagikan Produk");
-    const shareInHeader = shareButtons.find((el) => el.parentElement === headerGroup);
-
-    fireEvent.click(shareInHeader);
-    expect(shareProductViaWA).toHaveBeenCalledWith(product);
-
-    await waitFor(() => expect(shareInHeader).not.toBeDisabled());
+    expect(favoriteBtn.parentElement.children).toHaveLength(1);
   });
 });
 

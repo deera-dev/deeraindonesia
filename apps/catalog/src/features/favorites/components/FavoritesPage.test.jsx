@@ -40,12 +40,12 @@ describe("FavoritesPage", () => {
   it("menampilkan MEMUAT saat loading", async () => {
     productsState.loading = true;
     await renderPage();
-    expect(screen.getByText("MEMUAT...")).toBeInTheDocument();
+    expect(screen.getByText("Memuat...")).toBeInTheDocument();
   });
 
   it("menampilkan pesan kosong & link Jelajahi Katalog saat belum ada favorit", async () => {
     await renderPage();
-    expect(screen.getByText("BELUM ADA PRODUK FAVORIT")).toBeInTheDocument();
+    expect(screen.getByText(/Belum ada produk favorit/)).toBeInTheDocument();
     expect(screen.getByText("Jelajahi Katalog")).toHaveAttribute("href", "/catalog");
   });
 
