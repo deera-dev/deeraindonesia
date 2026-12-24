@@ -170,6 +170,10 @@
   color: rgb(var(--accent));
   background: var(--accent-soft);
 }
+.aurum-badge--neutral {
+  color: rgb(var(--text-muted));
+  background: rgb(var(--surface-raised));
+}
 .aurum-badge--info .aurum-badge-pulse {
   animation: aurum-badge-pulse 1.6s ease-in-out infinite;
 }
