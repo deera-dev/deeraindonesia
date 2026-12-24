@@ -375,7 +375,7 @@ describe("ProductDetailPage — tombol Share Produk", () => {
     await waitFor(() => expect(screen.getByText("Bagikan")).toBeInTheDocument());
   });
 
-  it("menampilkan MEMBAGIKAN... & menonaktifkan tombol selama proses share", async () => {
+  it("menampilkan Membagikan... & menonaktifkan tombol selama proses share", async () => {
     let resolveShare;
     shareProductViaWA.mockReset().mockImplementation(
       () =>
@@ -388,8 +388,8 @@ describe("ProductDetailPage — tombol Share Produk", () => {
 
     fireEvent.click(screen.getByText("Bagikan"));
 
-    expect(await screen.findByText("MEMBAGIKAN...")).toBeInTheDocument();
-    expect(screen.getByText("MEMBAGIKAN...").closest("button")).toBeDisabled();
+    expect(await screen.findByText("Membagikan...")).toBeInTheDocument();
+    expect(screen.getByText("Membagikan...").closest("button")).toBeDisabled();
 
     resolveShare({ method: "share-file" });
     await waitFor(() => expect(screen.getByText("Bagikan")).toBeInTheDocument());
