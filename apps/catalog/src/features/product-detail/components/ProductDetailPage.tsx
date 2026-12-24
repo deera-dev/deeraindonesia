@@ -245,34 +245,6 @@ export default function ProductDetail() {
               </p>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
-              <a
-                href={waUrl}
-                onClick={() => trackEvent("click_wa", { kode: product.kode, place: "detail" })}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Tanya via WhatsApp"
-                title="Tanya via WhatsApp"
-                className="lg:hidden flex items-center justify-center w-9 h-9 border border-aurum-border/20 text-aurum-text/60 hover:border-aurum-accent/60 transition"
-              >
-                <WhatsApp className="w-4 h-4 text-[#25D366]" />
-              </a>
-              <button
-                type="button"
-                disabled={sharing}
-                onClick={handleShare}
-                aria-label={sharing ? "Membagikan produk" : "Bagikan Produk"}
-                title="Bagikan Produk"
-                className="lg:hidden flex items-center justify-center w-9 h-9 border border-aurum-border/20 text-aurum-text/40 hover:border-aurum-accent/60 transition disabled:opacity-40"
-              >
-                {sharing ? (
-                  <span
-                    aria-hidden="true"
-                    className="w-4 h-4 border-2 border-aurum-border/30 border-t-white/80 rounded-full animate-spin"
-                  />
-                ) : (
-                  <ShareIcon className="w-4 h-4" />
-                )}
-              </button>
               <FavoriteButton
                 size="lg"
                 active={favoriteKodes.has(product.kode)}
@@ -296,7 +268,7 @@ export default function ProductDetail() {
               )}
               {isSoldOut && (
                 <span className="animate-chip-in px-3 py-1 font-body text-xs tracking-[0.2em] text-aurum-danger/85 border border-aurum-danger/40 uppercase">
-                  Sold Out
+                  Habis
                 </span>
               )}
               {isLimitedStok && (
@@ -443,17 +415,15 @@ export default function ProductDetail() {
           </div>
 
           <div className="mt-auto flex flex-col gap-3">
-            <div className="hidden lg:flex lg:flex-col lg:gap-3">
+            <div className="flex gap-2 lg:flex-col lg:gap-3">
               <a
                 href={waUrl}
                 onClick={() => trackEvent("click_wa", { kode: product.kode, place: "detail" })}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Tanya via WhatsApp"
-                title="Tanya via WhatsApp"
-                className="flex items-center justify-center gap-3 w-full py-4 font-body text-base tracking-[0.2em] uppercase border border-aurum-border/20 text-aurum-text/60 hover:border-aurum-accent/60 hover:text-aurum-accent transition"
+                className="flex flex-1 items-center justify-center gap-2 lg:gap-3 w-full py-3 lg:py-4 font-body text-sm lg:text-base bg-aurum-accent text-aurum-on-accent hover:bg-aurum-accent-hover transition"
               >
-                <WhatsApp className="w-5 h-5 text-[#25D366] shrink-0" />
+                <WhatsApp className="w-5 h-5 shrink-0" />
                 <span>Tanya via WhatsApp</span>
               </a>
               <button
@@ -461,9 +431,9 @@ export default function ProductDetail() {
                 disabled={sharing}
                 onClick={handleShare}
                 aria-label={sharing ? "Membagikan produk" : "Bagikan Produk"}
-                title="Bagikan Produk"
-                className="flex items-center justify-center gap-3 w-full py-4 font-body text-base tracking-[0.2em] uppercase border border-aurum-border/20 text-aurum-text/40 hover:border-aurum-accent/60 hover:text-aurum-accent transition disabled:opacity-40"
+                className="flex items-center justify-center gap-2 lg:gap-3 px-4 lg:w-full py-3 lg:py-4 font-body text-sm lg:text-base border border-aurum-border/40 text-aurum-text/70 hover:border-aurum-accent/60 hover:text-aurum-accent transition disabled:opacity-40"
               >
+                <ShareIcon className="w-4 h-4" />
                 <span>{sharing ? "Membagikan..." : "Bagikan"}</span>
               </button>
             </div>
