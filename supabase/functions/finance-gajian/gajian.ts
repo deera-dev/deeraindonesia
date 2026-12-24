@@ -1,0 +1,226 @@
+export type Team = "potong" | "qc" | "kreatif" | "cmt" | "finishing";
+
+type FieldKind = "uuid" | "uuid?" | "int" | "text?" | "date?" | "items";
+
+const TEAM_FIELDS: Record<Team, { table: string; fields: Record<string, FieldKind> }> = {
+  potong: {
+    table: "gaji_potong",
+    fields: {
+      gajian_id: "uuid",
+      karyawan_id: "uuid?",
+      jumlah_pola: "int",
+      jumlah_sampel: "int",
+      qty_potongan: "int",
+      tarif_potongan: "int",
+      total_upah: "int",
+      catatan: "text?",
+    },
+  },
+  qc: {
+    table: "gaji_qc",
+    fields: {
+      gajian_id: "uuid",
+      karyawan_id: "uuid?",
+      kode_produk: "text?",
+      nama_produk: "text?",
+      jumlah_pcs: "int",
+      total_upah: "int",
+      catatan: "text?",
+    },
+  },
+  kreatif: {
+    table: "gaji_kreatif",
+    fields: {
+      gajian_id: "uuid",
+      karyawan_id: "uuid?",
+      jumlah_video: "int",
+      jumlah_foto: "int",
+      jumlah_logo: "int",
+      total_upah: "int",
+      catatan: "text?",
+    },
+  },
+  cmt: {
+    table: "gaji_cmt",
+    fields: {
+      gajian_id: "uuid",
+      nama_vendor: "text?",
+      no_rekening: "text?",
+      nama_bank: "text?",
+      tanggal_kirim: "date?",
+      tanggal_terima: "date?",
+      jumlah_kirim: "int",
+      jumlah_terima: "int",
+      harga_upah: "int",
+      total_upah: "int",
+      catatan: "text?",
+    },
+  },
+  finishing: {
+    table: "gaji_finishing",
+    fields: {
+      gajian_id: "uuid",
+      karyawan_id: "uuid?",
+      items: "items",
+      total_upah: "int",
+      catatan: "text?",
+    },
+  },
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function tableFor(team: Team): string {
+  return TEAM_FIELDS[team].table;
+}
+
+export function parseTeam(raw: unknown): Team {
+  if (typeof raw === "string" && raw in TEAM_FIELDS) return raw as Team;
+  throw new Error("Jenis tim tidak dikenal.");
+}
+
+export function parseId(raw: unknown, label = "Data gaji tidak ditemukan."): string {
+  if (typeof raw !== "string" || !UUID.test(raw.trim())) throw new Error(label);
+  return raw.trim();
+}
+
+function parseField(key: string, kind: FieldKind, value: unknown): unknown {
+  switch (kind) {
+    case "uuid":
+      if (key === "gajian_id") return parseId(value, "Periode gajian tidak ditemukan.");
+      return parseId(value);
+    case "uuid?":
+      if (value == null || value === "") return null;
+      return parseId(value, "Karyawan tidak ditemukan.");
+    case "int":
+      if (value == null) return 0;
+      if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+        throw new Error("Angka harus bulat dan tidak boleh minus.");
+      }
+      return value;
+    case "text?":
+      if (value == null) return null;
+      if (typeof value !== "string") throw new Error("Isian teks tidak valid.");
+      return value;
+    case "date?":
+      if (value == null || value === "") return null;
+      if (typeof value !== "string" || !DATE.test(value)) throw new Error("Tanggal tidak valid.");
+      return value;
+    case "items":
+      if (value == null) return [];
+      if (!Array.isArray(value) || value.some((it) => typeof it !== "object" || it === null)) {
+        throw new Error("Daftar item finishing tidak valid.");
+      }
+      return value;
+  }
+}
+
+export function parseTeamPayload(team: Team, raw: unknown): Record<string, unknown> {
+  const p = (raw ?? {}) as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const [key, kind] of Object.entries(TEAM_FIELDS[team].fields)) {
+    if (!(key in p) && kind !== "uuid") continue;
+    out[key] = parseField(key, kind, p[key]);
+  }
+  return out;
+}
+
+export interface SaveTeamInput {
+  team: Team;
+  id: string | null;
+  payload: Record<string, unknown>;
+}
+
+export function parseSaveTeamInput(raw: unknown): SaveTeamInput {
+  const input = (raw ?? {}) as { team?: unknown; id?: unknown; payload?: unknown };
+  const team = parseTeam(input.team);
+  const id = input.id == null || input.id === "" ? null : parseId(input.id);
+  return { team, id, payload: parseTeamPayload(team, input.payload) };
+}
+
+export function parseRemoveTeamInput(raw: unknown): { team: Team; id: string } {
+  const input = (raw ?? {}) as { team?: unknown; id?: unknown };
+  return { team: parseTeam(input.team), id: parseId(input.id) };
+}
+
+export interface SaveRequestInput {
+  gajianId: string;
+  update: {
+    pettycash: number;
+    tambahan: unknown[];
+    kasbon_deductions: unknown[];
+    total_request: number;
+  };
+}
+
+function nonNegativeInt(value: unknown, label: string): number {
+  if (value == null) return 0;
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+    throw new Error(`${label} harus angka bulat dan tidak boleh minus.`);
+  }
+  return value;
+}
+
+function objectList(value: unknown, label: string): unknown[] {
+  if (value == null) return [];
+  if (!Array.isArray(value) || value.some((it) => typeof it !== "object" || it === null)) {
+    throw new Error(`${label} tidak valid.`);
+  }
+  return value;
+}
+
+export function parseSaveRequestInput(raw: unknown): SaveRequestInput {
+  const input = (raw ?? {}) as Record<string, unknown>;
+  return {
+    gajianId: parseId(input.gajianId, "Periode gajian tidak ditemukan."),
+    update: {
+      pettycash: nonNegativeInt(input.pettycash, "Petty cash"),
+      tambahan: objectList(input.tambahan, "Daftar tambahan"),
+      kasbon_deductions: objectList(input.kasbonDeductions, "Daftar potongan kasbon"),
+      total_request: nonNegativeInt(input.totalRequest, "Total request"),
+    },
+  };
+}
+
+export interface KancingCandidate {
+  kode_produk: string;
+  kancing: number;
+}
+
+export function parseKancingCandidates(raw: unknown): KancingCandidate[] {
+  const items = (raw as { items?: unknown } | null)?.items;
+  if (items == null) return [];
+  if (!Array.isArray(items)) throw new Error("Daftar item finishing tidak valid.");
+  const out: KancingCandidate[] = [];
+  for (const it of items) {
+    const row = (it ?? {}) as { kode_produk?: unknown; kancing_per_pcs?: unknown };
+    const kode = typeof row.kode_produk === "string" ? row.kode_produk.trim() : "";
+    const kancing = Number(row.kancing_per_pcs);
+    if (!kode || !(kancing > 0)) continue;
+    if (out.some((c) => c.kode_produk === kode)) continue;
+    out.push({ kode_produk: kode, kancing });
+  }
+  return out;
+}
+
+export function pickKancingUpdates(
+  candidates: KancingCandidate[],
+  templates: { kode_produk: string; kancing_qty: number | null }[],
+): KancingCandidate[] {
+  return candidates.filter((c) => {
+    const tpl = templates.find((t) => t.kode_produk === c.kode_produk);
+    return tpl != null && !(Number(tpl.kancing_qty) > 0);
+  });
+}
+
+export function dbError(error: { code?: string; message?: string }): Error {
+  if (error.code === "23505") return new Error("Data yang sama sudah ada.");
+  if (error.code === "23503") return new Error("Data ini masih dipakai di catatan lain.");
+  if (error.code === "42501") {
+    return new Error("Akun ini tidak punya izin untuk melakukannya. Hubungi admin.");
+  }
+  return new Error(
+    `Coba lagi. Kalau masih gagal, kirim pesan ini ke admin: ${error.message ?? "galat database"}`,
+  );
+}
