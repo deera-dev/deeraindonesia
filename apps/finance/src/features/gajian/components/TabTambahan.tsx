@@ -64,7 +64,7 @@ export default function TabTambahan({
   if (isFinal) {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-skin-text3">
+        <p className="text-sm text-aurum-text-muted">
           Gajian sudah final — tambahan tidak bisa diubah lagi.
         </p>
         <RingkasanTotals gajian={gajian} v={v} />
@@ -79,13 +79,13 @@ export default function TabTambahan({
           <div className="flex items-center justify-between">
             <label className={labelCls}>Pettycash</label>
             <div className="flex items-center gap-2">
-              <span className="font-editorial text-xs text-skin-text3">Tambahkan?</span>
+              <span className="font-body text-xs text-aurum-text-muted">Tambahkan?</span>
               <button
                 type="button"
                 role="switch"
                 aria-checked={pettycashEnabled}
                 onClick={() => setPettycashEnabled((p) => !p)}
-                className={`w-10 h-6 rounded-full flex items-center transition-colors ${pettycashEnabled ? "bg-skin-accent" : "bg-skin-bdr"}`}
+                className={`w-10 h-6 rounded-full flex items-center transition-colors ${pettycashEnabled ? "bg-aurum-accent" : "bg-aurum-border"}`}
               >
                 <span
                   className={`w-5 h-5 rounded-full bg-white shadow transition-transform ${pettycashEnabled ? "translate-x-[18px]" : "translate-x-0.5"}`}
@@ -94,28 +94,28 @@ export default function TabTambahan({
             </div>
           </div>
           {pettycashEnabled && (
-            <div className="flex items-center justify-between bg-skin-raised border border-skin-bdr px-3 py-2.5">
-              <span className="font-editorial text-xs text-skin-text3">
+            <div className="flex items-center justify-between bg-aurum-surface-raised border border-aurum-border px-3 py-2.5">
+              <span className="font-body text-xs text-aurum-text-muted">
                 Uang Denny &amp; Wulan Terpakai
               </span>
-              <span className="font-numeric text-sm font-semibold text-skin-accent-text">
+              <span className="font-body tabular-nums text-sm font-semibold text-aurum-accent">
                 {loadingPettycashTerpakai ? "..." : fmtRp(pettycashTerpakai)}
               </span>
             </div>
           )}
         </div>
 
-        <label className="flex items-center justify-between bg-skin-raised border border-skin-bdr px-3 py-2.5 cursor-pointer">
+        <label className="flex items-center justify-between bg-aurum-surface-raised border border-aurum-border px-3 py-2.5 cursor-pointer">
           <span className="flex items-center gap-2">
             <input
               type="checkbox"
               checked={beliGasEnabled}
               onChange={(e) => setBeliGasEnabled(e.target.checked)}
-              className="w-4 h-4 accent-skin-accent"
+              className="w-4 h-4 accent-aurum-accent"
             />
             <span className={labelCls + " mb-0"}>Beli Gas</span>
           </span>
-          <span className="font-numeric text-sm font-semibold text-skin-accent-text">
+          <span className="font-body tabular-nums text-sm font-semibold text-aurum-accent">
             {fmtRp(BELI_GAS_AMOUNT)}
           </span>
         </label>
@@ -143,7 +143,7 @@ export default function TabTambahan({
             <button
               type="button"
               onClick={() => setTambahan((p) => [...p, { label: "", jumlah: "" }])}
-              className="font-editorial text-xs text-skin-accent-text hover:text-skin-accent-text transition"
+              className="font-body text-xs text-aurum-accent hover:text-aurum-accent transition"
             >
               + Tambah
             </button>
@@ -168,7 +168,7 @@ export default function TabTambahan({
                 <button
                   type="button"
                   onClick={() => setTambahan((p) => p.filter((_, idx) => idx !== i))}
-                  className="text-red-400 text-sm px-1"
+                  className="text-aurum-danger text-sm px-1"
                 >
                   ×
                 </button>
@@ -184,11 +184,9 @@ export default function TabTambahan({
               {kasbon.map((kb) => (
                 <div key={kb.id} className="flex items-center gap-2">
                   <div className="flex-1">
-                    <p className="font-editorial text-sm text-skin-text">
-                      {kb.karyawan?.nama ?? "—"}
-                    </p>
-                    <p className="font-editorial text-[11px] text-skin-text4">
-                      Sisa: <span className="font-numeric">{fmtRp(kb.sisa)}</span>
+                    <p className="font-body text-sm text-aurum-text">{kb.karyawan?.nama ?? "—"}</p>
+                    <p className="font-body text-[11px] text-aurum-text-muted/70">
+                      Sisa: <span className="font-body tabular-nums">{fmtRp(kb.sisa)}</span>
                     </p>
                   </div>
                   <input
@@ -207,7 +205,7 @@ export default function TabTambahan({
         )}
 
         {hasDraft && (
-          <p data-testid="draft-belum-disimpan" className="text-[11px] text-amber-600">
+          <p data-testid="draft-belum-disimpan" className="text-[11px] text-aurum-warning">
             Ada perubahan yang belum disimpan — isian ditahan di perangkat ini sampai Anda menekan
             Simpan.
           </p>
@@ -216,7 +214,7 @@ export default function TabTambahan({
           type="button"
           onClick={handleSaveRequest}
           disabled={saving}
-          className="w-full py-2.5 text-xs font-editorial tracking-[0.12em] uppercase border border-skin-accent text-skin-accent-text hover:bg-skin-gold transition disabled:opacity-50"
+          className="w-full py-2.5 text-xs font-body tracking-[0.12em] uppercase border border-aurum-accent text-aurum-accent hover:bg-aurum-accent-soft transition disabled:opacity-50"
         >
           {saving ? "Menyimpan..." : "Simpan sebagai Draft"}
         </button>

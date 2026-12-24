@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { StokAdjustment } from "../../shared/types";
 import {
   cancelKeep,
   createKeepOrder,
@@ -7,14 +8,15 @@ import {
   markKeepTerkirim,
   updateKeepOrder,
 } from "./api";
+import type { CreateKeepInput, KeepFields, KeepOrder } from "./schema";
 
-export const keepKeys = { aktif: ["keep", "aktif"] };
+export const keepKeys = { aktif: ["keep", "aktif"] as const };
 
 export function useKeepOrdersQuery() {
   return useQuery({ queryKey: keepKeys.aktif, queryFn: fetchKeepOrders });
 }
 
-function useInvalidating(mutationFn) {
+function useInvalidating<TVars>(mutationFn: (vars: TVars) => Promise<KeepOrder>) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn,
@@ -22,10 +24,13 @@ function useInvalidating(mutationFn) {
   });
 }
 
-export const useCreateKeepMutation = () => useInvalidating(createKeepOrder);
+export const useCreateKeepMutation = () => useInvalidating<CreateKeepInput>(createKeepOrder);
 export const useUpdateKeepMutation = () =>
-  useInvalidating(({ id, ...fields }) => updateKeepOrder(id, fields));
+  useInvalidating(({ id, ...fields }: KeepFields & { id: string }) => updateKeepOrder(id, fields));
 export const useMarkKeepPaidMutation = () => useInvalidating(markKeepPaid);
 export const useCancelKeepMutation = () => useInvalidating(cancelKeep);
 export const useMarkKeepTerkirimMutation = () =>
-  useInvalidating(({ id, stokAdjustments }) => markKeepTerkirim(id, { stokAdjustments }));
+  useInvalidating(
+    ({ id, stokAdjustments }: { id: string; stokAdjustments?: StokAdjustment[] | null }) =>
+      markKeepTerkirim(id, { stokAdjustments }),
+  );

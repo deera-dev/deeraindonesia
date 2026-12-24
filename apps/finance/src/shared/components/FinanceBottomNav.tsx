@@ -6,14 +6,14 @@ interface IconProps {
 }
 
 function IconDashboard({ active }: IconProps) {
-  const c = active ? "#CAB170" : "currentColor";
+  const c = active ? "rgb(var(--accent))" : "currentColor";
   return (
     <svg
       width="20"
       height="20"
       viewBox="0 0 24 24"
       fill="none"
-      stroke={c}
+      style={{ stroke: c }}
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -27,14 +27,14 @@ function IconDashboard({ active }: IconProps) {
 }
 
 function IconGajian({ active }: IconProps) {
-  const c = active ? "#CAB170" : "currentColor";
+  const c = active ? "rgb(var(--accent))" : "currentColor";
   return (
     <svg
       width="20"
       height="20"
       viewBox="0 0 24 24"
       fill="none"
-      stroke={c}
+      style={{ stroke: c }}
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -47,14 +47,14 @@ function IconGajian({ active }: IconProps) {
 }
 
 function IconKasbon({ active }: IconProps) {
-  const c = active ? "#CAB170" : "currentColor";
+  const c = active ? "rgb(var(--accent))" : "currentColor";
   return (
     <svg
       width="20"
       height="20"
       viewBox="0 0 24 24"
       fill="none"
-      stroke={c}
+      style={{ stroke: c }}
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -68,14 +68,14 @@ function IconKasbon({ active }: IconProps) {
 }
 
 function IconPettycash({ active }: IconProps) {
-  const c = active ? "#CAB170" : "currentColor";
+  const c = active ? "rgb(var(--accent))" : "currentColor";
   return (
     <svg
       width="20"
       height="20"
       viewBox="0 0 24 24"
       fill="none"
-      stroke={c}
+      style={{ stroke: c }}
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -88,14 +88,14 @@ function IconPettycash({ active }: IconProps) {
 }
 
 function IconKaryawan({ active }: IconProps) {
-  const c = active ? "#CAB170" : "currentColor";
+  const c = active ? "rgb(var(--accent))" : "currentColor";
   return (
     <svg
       width="20"
       height="20"
       viewBox="0 0 24 24"
       fill="none"
-      stroke={c}
+      style={{ stroke: c }}
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -109,14 +109,14 @@ function IconKaryawan({ active }: IconProps) {
 }
 
 function IconPengaturan({ active }: IconProps) {
-  const c = active ? "#CAB170" : "currentColor";
+  const c = active ? "rgb(var(--accent))" : "currentColor";
   return (
     <svg
       width="20"
       height="20"
       viewBox="0 0 24 24"
       fill="none"
-      stroke={c}
+      style={{ stroke: c }}
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -150,7 +150,7 @@ export default function FinanceBottomNav() {
   }
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-skin-card border-t-2 border-skin-bdr pb-[env(safe-area-inset-bottom)]">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-aurum-surface border-t-2 border-aurum-border pb-[env(safe-area-inset-bottom)]">
       <div className="flex h-14">
         {NAV_ITEMS.map(({ to, exact, label, Icon }) => {
           const active = isActive(to, exact);
@@ -159,13 +159,13 @@ export default function FinanceBottomNav() {
               key={to}
               to={to}
               className={`flex-1 flex flex-col items-center justify-center gap-0.5 transition-colors ${
-                active ? "text-skin-accent-text" : "text-skin-text3 hover:text-skin-text"
+                active ? "text-aurum-accent" : "text-aurum-text-muted hover:text-aurum-text"
               }`}
             >
               <Icon active={active} />
               <span
-                className={`text-[8px] font-editorial tracking-[0.06em] uppercase leading-none ${
-                  active ? "text-skin-accent-text" : "text-skin-text4"
+                className={`text-[8px] font-body tracking-[0.06em] uppercase leading-none ${
+                  active ? "text-aurum-accent" : "text-aurum-text-muted/70"
                 }`}
               >
                 {label}

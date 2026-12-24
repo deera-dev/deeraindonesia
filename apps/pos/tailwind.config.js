@@ -2,7 +2,11 @@ import { accentColors, statusColors } from "../../packages/shared/tailwind.statu
 
 export default {
   darkMode: "class",
-  content: ["./index.html", "./src/**/*.{js,jsx}", "../../packages/shared/**/*.{js,jsx}"],
+  content: [
+    "./index.html",
+    "./src/**/*.{js,jsx,ts,tsx}",
+    "../../packages/shared/**/*.{js,jsx,ts,tsx}",
+  ],
   theme: {
     extend: {
       fontFamily: {

@@ -119,30 +119,30 @@ export default function ShareModal({
   return (
     <div className="fixed inset-0 z-50 flex md:items-center md:justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0 hidden md:block" onClick={onClose} />
-      <div className="relative bg-skin-card w-full h-full md:h-auto md:max-w-lg md:max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-skin-bdr-lt">
-          <h3 className="font-headline text-lg text-skin-text">Bagikan Ringkasan</h3>
+      <div className="relative bg-aurum-surface w-full h-full md:h-auto md:max-w-lg md:max-h-[90vh] flex flex-col">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-aurum-border">
+          <h3 className="font-display text-lg text-aurum-text">Bagikan Ringkasan</h3>
           <button
             type="button"
             onClick={onClose}
-            className="text-skin-text3 hover:text-skin-text text-xl leading-none"
+            className="text-aurum-text-muted hover:text-aurum-text text-xl leading-none"
           >
             ×
           </button>
         </div>
 
-        <div className="flex gap-2 px-4 py-3 border-b border-skin-bdr-lt">
+        <div className="flex gap-2 px-4 py-3 border-b border-aurum-border">
           <button
             type="button"
             onClick={() => setTab("teks")}
-            className={`px-3 py-1.5 text-xs font-editorial rounded-full border transition ${tab === "teks" ? "border-skin-accent text-skin-accent-text bg-skin-gold" : "border-skin-bdr text-skin-text3"}`}
+            className={`px-3 py-1.5 text-xs font-body rounded-full border transition ${tab === "teks" ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft" : "border-aurum-border text-aurum-text-muted"}`}
           >
             📝 Teks WA
           </button>
           <button
             type="button"
             onClick={() => setTab("gambar")}
-            className={`px-3 py-1.5 text-xs font-editorial rounded-full border transition ${tab === "gambar" ? "border-skin-accent text-skin-accent-text bg-skin-gold" : "border-skin-bdr text-skin-text3"}`}
+            className={`px-3 py-1.5 text-xs font-body rounded-full border transition ${tab === "gambar" ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft" : "border-aurum-border text-aurum-text-muted"}`}
           >
             🖼 Gambar
           </button>
@@ -151,21 +151,21 @@ export default function ShareModal({
         <div className="flex-1 overflow-y-auto px-4 py-4">
           {tab === "teks" ? (
             <>
-              <pre className="whitespace-pre-wrap font-mono text-xs bg-skin-raised p-3 text-skin-text">
+              <pre className="whitespace-pre-wrap font-mono text-xs bg-aurum-surface-raised p-3 text-aurum-text">
                 {waTextReal}
               </pre>
               <div className="flex gap-2 mt-3">
                 <button
                   type="button"
                   onClick={copyText}
-                  className="flex-1 py-2 text-xs font-editorial tracking-[0.1em] uppercase border border-skin-bdr text-skin-text3 hover:border-skin-accent transition"
+                  className="flex-1 py-2 text-xs font-body tracking-[0.1em] uppercase border border-aurum-border text-aurum-text-muted hover:border-aurum-accent transition"
                 >
                   {copied ? "✓ Tersalin" : "Salin Teks"}
                 </button>
                 <button
                   type="button"
                   onClick={shareViaWA}
-                  className="flex-1 py-2 text-xs font-editorial tracking-[0.1em] uppercase bg-skin-accent text-black hover:bg-skin-accent-hover transition"
+                  className="flex-1 py-2 text-xs font-body tracking-[0.1em] uppercase bg-aurum-accent text-aurum-on-accent hover:bg-aurum-accent-hover transition"
                 >
                   Buka di WA
                 </button>
@@ -190,7 +190,7 @@ export default function ShareModal({
                   type="button"
                   disabled={generating}
                   onClick={downloadImage}
-                  className="flex-1 py-2 text-xs font-editorial tracking-[0.1em] uppercase border border-skin-bdr text-skin-text3 hover:border-skin-accent transition disabled:opacity-50"
+                  className="flex-1 py-2 text-xs font-body tracking-[0.1em] uppercase border border-aurum-border text-aurum-text-muted hover:border-aurum-accent transition disabled:opacity-50"
                 >
                   {generating ? "Memproses..." : "Unduh PNG"}
                 </button>
@@ -198,7 +198,7 @@ export default function ShareModal({
                   type="button"
                   disabled={generating}
                   onClick={shareImage}
-                  className="flex-1 py-2 text-xs font-editorial tracking-[0.1em] uppercase bg-skin-accent text-black hover:bg-skin-accent-hover transition disabled:opacity-50"
+                  className="flex-1 py-2 text-xs font-body tracking-[0.1em] uppercase bg-aurum-accent text-aurum-on-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
                 >
                   Bagikan Gambar
                 </button>

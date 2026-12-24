@@ -137,14 +137,16 @@ export default function QCForm({ gajianId, initial, karyawanList, onSave, onClos
               className={inputCls}
             />
             {!isEdit && totalFinishingPcs > 0 && (
-              <p className="text-[11px] text-skin-text4 font-editorial">
+              <p className="text-[11px] text-aurum-text-muted/70 font-body">
                 Otomatis dari total Finishing periode ini:{" "}
-                <span className="font-numeric text-skin-text3">{totalFinishingPcs} pcs</span> — bisa
-                diedit.
+                <span className="font-body tabular-nums text-aurum-text-muted">
+                  {totalFinishingPcs} pcs
+                </span>{" "}
+                — bisa diedit.
               </p>
             )}
             {rPcs > 0 && (
-              <p className="font-numeric text-[11px] text-skin-text4">
+              <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
                 = {fmtRp(sistemQC)} ({rPcs} × {fmtRp(cfg.tarif_qc)})
               </p>
             )}
@@ -161,11 +163,11 @@ export default function QCForm({ gajianId, initial, karyawanList, onSave, onClos
             />
           </div>
 
-          <div className="border border-skin-bdr md:col-span-2">
+          <div className="border border-aurum-border md:col-span-2">
             <button
               type="button"
               onClick={() => setShowManual((v) => !v)}
-              className="w-full flex items-center justify-between px-3 py-2.5 font-editorial text-xs tracking-[0.12em] uppercase text-skin-text3"
+              className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs tracking-[0.12em] uppercase text-aurum-text-muted"
             >
               Tambahan Manual
               <span>{showManual ? "−" : "+"}</span>

@@ -1,4 +1,6 @@
-export const ACTION_META = {
+import type { ActionMeta, DateRange, RiwayatItem } from "./schema";
+
+export const ACTION_META: Record<string, ActionMeta> = {
   sale: {
     label: "Penjualan",
     badgeCls:
@@ -91,7 +93,7 @@ export const ACTION_META = {
   },
 };
 
-export function getMeta(action) {
+export function getMeta(action: string): ActionMeta {
   return (
     ACTION_META[action] ?? {
       label: action,
@@ -116,35 +118,35 @@ export const DATE_PRESETS = [
   { value: "all", label: "Semua" },
 ];
 
-export function presetToDates(preset) {
+export function presetToDates(preset: string): DateRange {
   const now = new Date();
-  const today = now.toISOString().split("T")[0];
+  const today = now.toISOString().slice(0, 10);
   if (preset === "today") return { dateFrom: today, dateTo: today };
   if (preset === "week") {
     const d = new Date(now);
     d.setDate(d.getDate() - 6);
-    return { dateFrom: d.toISOString().split("T")[0], dateTo: today };
+    return { dateFrom: d.toISOString().slice(0, 10), dateTo: today };
   }
   if (preset === "month") {
     const d = new Date(now);
     d.setDate(d.getDate() - 29);
-    return { dateFrom: d.toISOString().split("T")[0], dateTo: today };
+    return { dateFrom: d.toISOString().slice(0, 10), dateTo: today };
   }
   return { dateFrom: null, dateTo: null };
 }
 
-export function formatTime(iso) {
+export function formatTime(iso: string | null | undefined): string {
   if (!iso) return "";
   return new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
 }
 
-export function formatGroupDate(iso) {
+export function formatGroupDate(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const itemDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const diff = (today - itemDay) / 86400000;
+  const diff = (today.getTime() - itemDay.getTime()) / 86400000;
   if (diff === 0) return "Hari Ini";
   if (diff === 1) return "Kemarin";
   return d.toLocaleDateString("id-ID", {
@@ -155,21 +157,27 @@ export function formatGroupDate(iso) {
   });
 }
 
-export function groupByDate(items) {
-  const groups = [];
-  let lastKey = null;
+export interface RiwayatGroup {
+  key: string;
+  label: string;
+  items: RiwayatItem[];
+}
+
+export function groupByDate(items: RiwayatItem[]): RiwayatGroup[] {
+  const groups: RiwayatGroup[] = [];
+  let lastKey: string | null = null;
   for (const item of items) {
     const key = new Date(item.changed_at).toLocaleDateString("id-ID");
     if (key !== lastKey) {
       groups.push({ key, label: formatGroupDate(item.changed_at), items: [] });
       lastKey = key;
     }
-    groups[groups.length - 1].items.push(item);
+    groups[groups.length - 1]?.items.push(item);
   }
   return groups;
 }
 
-export function formatRp(n) {
+export function formatRp(n: number | string | null | undefined): string {
   if (!n && n !== 0) return "–";
   return "Rp " + Number(n).toLocaleString("id-ID");
 }

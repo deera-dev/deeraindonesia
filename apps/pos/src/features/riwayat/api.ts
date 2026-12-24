@@ -1,7 +1,8 @@
 import { displayName, getCurrentUser } from "@deera/shared/features/auth/hooks";
 import { supabase } from "@deera/shared/lib/supabase";
+import type { LogActivityInput, ProductHistoryRow, RiwayatCategory } from "./schema";
 
-const CATEGORY_MAP = {
+const CATEGORY_MAP: Partial<Record<RiwayatCategory, string[]>> = {
   pelanggan: ["pelanggan"],
   produk: ["produk"],
   stok: ["stok", "transfer"],
@@ -15,7 +16,7 @@ export async function logActivity({
   nama = "",
   snapshot = null,
   before = null,
-}) {
+}: LogActivityInput): Promise<void> {
   try {
     const user = await getCurrentUser();
     await supabase.from("product_history").insert({
@@ -33,7 +34,15 @@ export async function logActivity({
   }
 }
 
-export async function fetchProductHistory({ dateFrom, dateTo, category }) {
+export async function fetchProductHistory({
+  dateFrom,
+  dateTo,
+  category,
+}: {
+  dateFrom: string | null;
+  dateTo: string | null;
+  category: RiwayatCategory;
+}): Promise<ProductHistoryRow[]> {
   let q = supabase
     .from("product_history")
     .select("*")
@@ -42,11 +51,12 @@ export async function fetchProductHistory({ dateFrom, dateTo, category }) {
 
   if (dateFrom) q = q.gte("changed_at", dateFrom + "T00:00:00.000Z");
   if (dateTo) q = q.lte("changed_at", dateTo + "T23:59:59.999Z");
-  if (category !== "semua" && CATEGORY_MAP[category]) {
-    q = q.in("category", CATEGORY_MAP[category]);
+  const categories = category !== "semua" ? CATEGORY_MAP[category] : undefined;
+  if (categories) {
+    q = q.in("category", categories);
   }
 
   const { data, error } = await q;
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []) as ProductHistoryRow[];
 }

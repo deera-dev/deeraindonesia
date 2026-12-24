@@ -59,6 +59,6 @@ describe("ConfirmDialog", () => {
   it("danger uses red confirm button", () => {
     render(<ConfirmDialog />);
     ask({ title: "Hapus?", confirmLabel: "Ya, Hapus", danger: true });
-    expect(screen.getByText("Ya, Hapus").className).toContain("bg-red-600");
+    expect(screen.getByText("Ya, Hapus").className).toContain("bg-aurum-danger");
   });
 });

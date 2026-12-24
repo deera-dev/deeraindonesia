@@ -207,7 +207,7 @@ export default function JahitForm({
           />
 
           <div>
-            <p className="font-editorial text-[10px] tracking-[0.2em] uppercase text-skin-text3 mb-3">
+            <p className="font-body text-[10px] tracking-[0.2em] uppercase text-aurum-text-muted mb-3">
               Kartu Jahit
             </p>
             <div className="space-y-4 md:grid md:grid-cols-2 md:gap-4 md:space-y-0 md:items-start">
@@ -218,7 +218,7 @@ export default function JahitForm({
                   .filter((s): s is string => Boolean(s));
                 const warnaOpts = (produk?.warna ?? []).filter(Boolean);
                 return (
-                  <div key={i} className="bg-skin-raised p-3 space-y-3">
+                  <div key={i} className="bg-aurum-surface-raised p-3 space-y-3">
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-1">
                         <label className={labelCls}>Kode</label>
@@ -306,25 +306,25 @@ export default function JahitForm({
                       onChange={(v) => setKartu(i, "upah", v)}
                     />
                     {it.historicalUpah != null && Number(it.upah) !== it.historicalUpah && (
-                      <p className="font-editorial text-[11px] text-amber-500">
+                      <p className="font-body text-[11px] text-aurum-warning">
                         Sebelumnya upah kode ini {fmtRp(it.historicalUpah)}
                       </p>
                     )}
                     {it.jahitCardId && (
-                      <p className="font-editorial text-[11px] text-emerald-500">
+                      <p className="font-body text-[11px] text-aurum-success">
                         ✓ Dari scan kartu Jahit
                       </p>
                     )}
                     {it.jahitCardId && it.cardStatus === "done" && (
-                      <p className="font-editorial text-[11px] text-amber-500">
+                      <p className="font-body text-[11px] text-aurum-warning">
                         ⚠ Kartu ini sudah pernah ditandai selesai/digajikan sebelumnya — cek dulu
                         sebelum simpan.
                       </p>
                     )}
                     {rKartuNum(it, "jumlah") > 0 && (
-                      <p className="font-editorial text-xs text-skin-text3 text-right">
+                      <p className="font-body text-xs text-aurum-text-muted text-right">
                         Subtotal:{" "}
-                        <span className="font-numeric">
+                        <span className="font-body tabular-nums">
                           {fmtRp(rKartuNum(it, "jumlah") * (Number(it.upah) || 0))}
                         </span>
                       </p>
@@ -333,7 +333,7 @@ export default function JahitForm({
                       <button
                         type="button"
                         onClick={() => setKartus((p) => p.filter((_, idx) => idx !== i))}
-                        className="text-xs font-editorial text-red-400"
+                        className="text-xs font-body text-aurum-danger"
                       >
                         − Hapus kartu
                       </button>
@@ -346,14 +346,14 @@ export default function JahitForm({
               <button
                 type="button"
                 onClick={() => setScannerOpen(true)}
-                className="font-editorial text-xs tracking-[0.12em] uppercase text-skin-accent-text hover:text-skin-accent-text transition"
+                className="font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
               >
                 📷 Scan kartu
               </button>
               <button
                 type="button"
                 onClick={() => setKartus((p) => [...p, newKartu() as KartuDraft])}
-                className="font-editorial text-xs tracking-[0.12em] uppercase text-skin-accent-text hover:text-skin-accent-text transition"
+                className="font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
               >
                 + Tambah kartu manual
               </button>
@@ -361,12 +361,12 @@ export default function JahitForm({
           </div>
 
           <div>
-            <p className="font-editorial text-[10px] tracking-[0.2em] uppercase text-skin-text3 mb-3">
+            <p className="font-body text-[10px] tracking-[0.2em] uppercase text-aurum-text-muted mb-3">
               Permak
             </p>
             <div className="space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0 md:items-start">
               {permaks.map((it, i) => (
-                <div key={i} className="bg-skin-raised p-3 space-y-2">
+                <div key={i} className="bg-aurum-surface-raised p-3 space-y-2">
                   <div className="space-y-1">
                     <label className={labelCls}>Keterangan</label>
                     <input
@@ -404,7 +404,7 @@ export default function JahitForm({
                   <button
                     type="button"
                     onClick={() => setPermaks((p) => p.filter((_, idx) => idx !== i))}
-                    className="text-xs font-editorial text-red-400"
+                    className="text-xs font-body text-aurum-danger"
                   >
                     − Hapus
                   </button>
@@ -414,17 +414,17 @@ export default function JahitForm({
             <button
               type="button"
               onClick={() => setPermaks((p) => [...p, newPermak()])}
-              className="mt-2 font-editorial text-xs tracking-[0.12em] uppercase text-skin-accent-text hover:text-skin-accent-text transition"
+              className="mt-2 font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
             >
               + Tambah permak
             </button>
           </div>
 
-          <div className="border-t border-skin-bdr-lt pt-3">
+          <div className="border-t border-aurum-border pt-3">
             <button
               type="button"
               onClick={() => setShowManual((v) => !v)}
-              className="font-editorial text-[10px] tracking-[0.2em] uppercase text-skin-accent-text hover:text-skin-accent-text transition"
+              className="font-body text-[10px] tracking-[0.2em] uppercase text-aurum-accent hover:text-aurum-accent transition"
             >
               {showManual ? "− Batalkan Tambahan Manual" : "+ Tambahan Manual"}
             </button>

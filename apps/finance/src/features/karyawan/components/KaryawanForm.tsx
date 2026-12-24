@@ -60,14 +60,14 @@ export default function KaryawanForm({ initial, onSave, onClose }: KaryawanFormP
   return (
     <div className="fixed inset-0 z-50 flex md:items-center md:justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0 hidden md:block" onClick={onClose} />
-      <div className="relative bg-skin-card w-full h-full md:h-auto md:max-w-lg md:border-2 border-skin-bdr shadow-xl flex flex-col md:max-h-[90dvh]">
-        <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-skin-bdr">
-          <h2 className="font-editorial text-sm tracking-[0.2em] uppercase text-skin-text2">
+      <div className="relative bg-aurum-surface w-full h-full md:h-auto md:max-w-lg md:border-2 border-aurum-border shadow-xl flex flex-col md:max-h-[90dvh]">
+        <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-aurum-border">
+          <h2 className="font-body text-sm tracking-[0.2em] uppercase text-aurum-text">
             {isEdit ? "Edit Karyawan" : "Tambah Karyawan"}
           </h2>
           <button
             onClick={onClose}
-            className="text-skin-text3 hover:text-red-500 transition text-2xl leading-none"
+            className="text-aurum-text-muted hover:text-aurum-danger transition text-2xl leading-none"
           >
             ×
           </button>
@@ -127,31 +127,31 @@ export default function KaryawanForm({ initial, onSave, onClose }: KaryawanFormP
             <label className="flex items-center gap-3 cursor-pointer">
               <div
                 onClick={() => set("aktif", !form.aktif)}
-                className={`w-10 h-6 rounded-full flex items-center transition-colors ${form.aktif ? "bg-skin-accent" : "bg-skin-bdr"}`}
+                className={`w-10 h-6 rounded-full flex items-center transition-colors ${form.aktif ? "bg-aurum-accent" : "bg-aurum-border"}`}
               >
                 <div
                   className={`w-5 h-5 rounded-full bg-white shadow transition-transform ${form.aktif ? "translate-x-[18px]" : "translate-x-0.5"}`}
                 />
               </div>
-              <span className="font-editorial text-sm text-skin-text2">
+              <span className="font-body text-sm text-aurum-text">
                 {form.aktif ? "Aktif" : "Tidak Aktif"}
               </span>
             </label>
           </div>
 
-          <div className="shrink-0 border-t border-skin-bdr px-5 pt-3 pb-4 flex gap-2">
+          <div className="shrink-0 border-t border-aurum-border px-5 pt-3 pb-4 flex gap-2">
             <button
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="flex-1 py-3 font-editorial text-sm tracking-[0.18em] uppercase border-2 border-skin-bdr text-skin-text2 hover:border-skin-text transition disabled:opacity-50"
+              className="flex-1 py-3 font-body text-sm tracking-[0.18em] uppercase border-2 border-aurum-border text-aurum-text hover:border-aurum-text transition disabled:opacity-50"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 py-3 font-editorial text-sm tracking-[0.18em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-50"
+              className="flex-1 py-3 font-body text-sm tracking-[0.18em] uppercase text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
             >
               {saving ? "Menyimpan..." : "Simpan"}
             </button>

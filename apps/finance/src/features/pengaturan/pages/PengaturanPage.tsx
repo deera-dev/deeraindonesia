@@ -80,14 +80,14 @@ export default function PengaturanPage() {
   return (
     <FinanceLayout title="Pengaturan" subtitle="Tarif Upah">
       {loading ? (
-        <p className="text-sm text-skin-text3 text-center py-8">Memuat...</p>
+        <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
       ) : failed ? (
         <FinanceConfigError />
       ) : (
         <div className="space-y-6 md:space-y-0 md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-8 md:items-start">
           {groups.map((group) => (
             <div key={group}>
-              <p className="font-editorial text-[10px] tracking-[0.22em] uppercase text-skin-text3 mb-3">
+              <p className="font-body text-[10px] tracking-[0.22em] uppercase text-aurum-text-muted mb-3">
                 {group}
               </p>
               <div className="space-y-3">
@@ -95,13 +95,13 @@ export default function PengaturanPage() {
                   const val = values[key] ?? DEFAULT_FINANCE_CONFIG[key];
                   const isDirty = !!dirty[key];
                   return (
-                    <div key={key} className="bg-skin-card border border-skin-bdr p-4">
+                    <div key={key} className="bg-aurum-surface border border-aurum-border p-4">
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex-1 space-y-1.5">
                           <label className={`${labelCls} flex items-center gap-2`}>
                             {label}
                             {isDirty && (
-                              <span className="text-[9px] px-1.5 py-0.5 border border-amber-400/50 text-amber-400 tracking-wide">
+                              <span className="text-[9px] px-1.5 py-0.5 border border-aurum-warning/50 text-aurum-warning tracking-wide">
                                 UBAH
                               </span>
                             )}
@@ -115,12 +115,12 @@ export default function PengaturanPage() {
                           />
                         </div>
                         <div className="shrink-0 text-right pt-6">
-                          <p className="font-numeric text-skin-accent-text text-base leading-none">
+                          <p className="font-body tabular-nums text-aurum-accent text-base leading-none">
                             {fmtRp(Number(val) || 0)}
                           </p>
-                          <p className="font-editorial text-[10px] text-skin-text4 mt-0.5">
+                          <p className="font-body text-[10px] text-aurum-text-muted/70 mt-0.5">
                             default:{" "}
-                            <span className="font-numeric">
+                            <span className="font-body tabular-nums">
                               {fmtRp(DEFAULT_FINANCE_CONFIG[key])}
                             </span>
                           </p>
@@ -138,7 +138,7 @@ export default function PengaturanPage() {
               type="button"
               onClick={handleReset}
               disabled={saving}
-              className="px-4 py-3 font-editorial text-xs tracking-[0.18em] uppercase border-2 border-skin-bdr text-skin-text3 hover:border-red-400 hover:text-red-400 transition disabled:opacity-50"
+              className="px-4 py-3 font-body text-xs tracking-[0.18em] uppercase border-2 border-aurum-border text-aurum-text-muted hover:border-aurum-danger hover:text-aurum-danger transition disabled:opacity-50"
             >
               Reset Default
             </button>
@@ -146,7 +146,7 @@ export default function PengaturanPage() {
               type="button"
               onClick={handleSave}
               disabled={saving || !hasDirty}
-              className="flex-1 py-3 font-editorial text-sm tracking-[0.18em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-50"
+              className="flex-1 py-3 font-body text-sm tracking-[0.18em] uppercase text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
             >
               {saving ? "Menyimpan..." : "Simpan Perubahan"}
             </button>

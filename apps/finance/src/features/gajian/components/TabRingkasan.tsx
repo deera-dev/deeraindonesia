@@ -72,7 +72,7 @@ export default function TabRingkasan({
         <RingkasanTotals gajian={gajian} v={v} />
         <div className="flex gap-2">
           {isFinal ? (
-            <span className="flex-1 text-center py-2.5 text-xs font-editorial tracking-[0.12em] uppercase border border-emerald-500 text-emerald-500">
+            <span className="flex-1 text-center py-2.5 text-xs font-body tracking-[0.12em] uppercase border border-aurum-success text-aurum-success">
               ✓ Final
             </span>
           ) : (
@@ -80,7 +80,7 @@ export default function TabRingkasan({
               type="button"
               onClick={handleFinalize}
               disabled={finalizing}
-              className="flex-1 py-2.5 text-xs font-editorial tracking-[0.12em] uppercase bg-skin-accent text-black hover:bg-skin-accent-hover transition disabled:opacity-50"
+              className="flex-1 py-2.5 text-xs font-body tracking-[0.12em] uppercase bg-aurum-accent text-aurum-on-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
             >
               {finalizing ? "Memproses..." : "Finalisasi Gajian"}
             </button>
@@ -88,7 +88,7 @@ export default function TabRingkasan({
           <button
             type="button"
             onClick={() => setShowShare(true)}
-            className="flex-1 py-2.5 text-xs font-editorial tracking-[0.12em] uppercase border border-skin-bdr text-skin-text3 hover:border-skin-accent transition"
+            className="flex-1 py-2.5 text-xs font-body tracking-[0.12em] uppercase border border-aurum-border text-aurum-text-muted hover:border-aurum-accent transition"
           >
             📤 Bagikan Ringkasan
           </button>

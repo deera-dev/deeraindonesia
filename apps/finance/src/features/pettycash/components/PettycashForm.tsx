@@ -60,14 +60,14 @@ export default function PettycashForm({ initial, onSave, onClose }: PettycashFor
   return (
     <div className="fixed inset-0 z-50 flex md:items-center md:justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0 hidden md:block" onClick={onClose} />
-      <div className="relative bg-skin-card w-full h-full md:h-auto md:max-w-lg md:border-2 border-skin-bdr shadow-xl flex flex-col md:max-h-[90dvh]">
-        <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-skin-bdr">
-          <h2 className="font-editorial text-sm tracking-[0.2em] uppercase text-skin-text2">
+      <div className="relative bg-aurum-surface w-full h-full md:h-auto md:max-w-lg md:border-2 border-aurum-border shadow-xl flex flex-col md:max-h-[90dvh]">
+        <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-aurum-border">
+          <h2 className="font-body text-sm tracking-[0.2em] uppercase text-aurum-text">
             {isEdit ? "Edit Petty Cash" : "Catat Petty Cash"}
           </h2>
           <button
             onClick={onClose}
-            className="text-skin-text3 hover:text-red-500 text-2xl leading-none transition"
+            className="text-aurum-text-muted hover:text-aurum-danger text-2xl leading-none transition"
           >
             ×
           </button>
@@ -85,12 +85,12 @@ export default function PettycashForm({ initial, onSave, onClose }: PettycashFor
                     key={v}
                     type="button"
                     onClick={() => set("jenis", v)}
-                    className={`flex-1 py-2.5 font-editorial text-sm tracking-[0.15em] uppercase border-2 transition ${
+                    className={`flex-1 py-2.5 font-body text-sm tracking-[0.15em] uppercase border-2 transition ${
                       form.jenis === v
                         ? v === "isi"
-                          ? "border-emerald-500 text-emerald-500 bg-emerald-500/5"
-                          : "border-red-400 text-red-400 bg-red-400/5"
-                        : "border-skin-bdr text-skin-text3"
+                          ? "border-aurum-success text-aurum-success bg-aurum-success/5"
+                          : "border-aurum-danger text-aurum-danger bg-aurum-danger/5"
+                        : "border-aurum-border text-aurum-text-muted"
                     }`}
                   >
                     {label}
@@ -148,24 +148,26 @@ export default function PettycashForm({ initial, onSave, onClose }: PettycashFor
                 className={inputCls}
               />
               {rJumlah > 0 && (
-                <p className="font-numeric text-xs text-skin-text3">{fmtRp(rJumlah)}</p>
+                <p className="font-body tabular-nums text-xs text-aurum-text-muted">
+                  {fmtRp(rJumlah)}
+                </p>
               )}
             </div>
           </div>
 
-          <div className="shrink-0 border-t border-skin-bdr px-5 pt-3 pb-4 flex gap-2">
+          <div className="shrink-0 border-t border-aurum-border px-5 pt-3 pb-4 flex gap-2">
             <button
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="flex-1 py-3 font-editorial text-sm tracking-[0.18em] uppercase border-2 border-skin-bdr text-skin-text2 disabled:opacity-50"
+              className="flex-1 py-3 font-body text-sm tracking-[0.18em] uppercase border-2 border-aurum-border text-aurum-text disabled:opacity-50"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 py-3 font-editorial text-sm tracking-[0.18em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-50"
+              className="flex-1 py-3 font-body text-sm tracking-[0.18em] uppercase text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
             >
               {saving ? "Menyimpan..." : "Simpan"}
             </button>

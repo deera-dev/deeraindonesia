@@ -52,9 +52,11 @@ function RowEditor({
   }
 
   return (
-    <div className={`bg-skin-raised p-2.5 space-y-2 ${invalid ? "border border-red-500/50" : ""}`}>
+    <div
+      className={`bg-aurum-surface-raised p-2.5 space-y-2 ${invalid ? "border border-aurum-danger/50" : ""}`}
+    >
       {invalid && (
-        <p className="text-[11px] text-red-500 leading-snug">
+        <p className="text-[11px] text-aurum-danger leading-snug">
           ⚠ Ukuran/warna kartu ini sudah tidak ada di daftar produk sekarang (kemungkinan sudah
           diedit). Pilih yang benar sebelum konfirmasi.
         </p>
@@ -76,7 +78,7 @@ function RowEditor({
               ))}
             </select>
           ) : (
-            <p className="text-sm text-skin-text py-2">{row.size}</p>
+            <p className="text-sm text-aurum-text py-2">{row.size}</p>
           )}
         </div>
         <div className="space-y-1">
@@ -95,7 +97,7 @@ function RowEditor({
               ))}
             </select>
           ) : (
-            <p className="text-sm text-skin-text py-2">
+            <p className="text-sm text-aurum-text py-2">
               {row.warna === "_" ? "(tanpa warna)" : row.warna}
             </p>
           )}
@@ -112,22 +114,22 @@ function RowEditor({
           className={inputCls}
         />
       </div>
-      <div className="grid grid-cols-3 gap-1 text-[11px] text-skin-text3 border-t border-skin-bdr-lt pt-1.5">
+      <div className="grid grid-cols-3 gap-1 text-[11px] text-aurum-text-muted border-t border-aurum-border pt-1.5">
         <span>
-          Stok saat ini: <b className="text-skin-text2">{row.stokSaatIni}</b>
+          Stok saat ini: <b className="text-aurum-text">{row.stokSaatIni}</b>
         </span>
         <span>
-          Sudah terjual: <b className="text-skin-text2">{row.terjualSaatIni}</b>
+          Sudah terjual: <b className="text-aurum-text">{row.terjualSaatIni}</b>
         </span>
         <span>
-          → Tambah Gudang: <b className="text-skin-accent-text">{row.qtyDitambahkan}</b>
+          → Tambah Gudang: <b className="text-aurum-accent">{row.qtyDitambahkan}</b>
         </span>
       </div>
       {onRemove && (
         <button
           type="button"
           onClick={onRemove}
-          className="text-[11px] font-editorial text-red-400 hover:text-red-500 transition"
+          className="text-[11px] font-body text-aurum-danger hover:text-aurum-danger transition"
         >
           − Hapus baris
         </button>
@@ -263,21 +265,21 @@ export default function FinishingStockModal({
   return (
     <Modal title="Rekonsiliasi Stok Finishing" onClose={onClose} maxWidth="md:max-w-2xl">
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5">
-        <p className="text-xs text-skin-text3">
+        <p className="text-xs text-aurum-text-muted">
           Breakdown size/warna diambil otomatis dari kartu Jahit. Kode yang totalnya cocok dengan
           Finance langsung siap; cukup cek kode yang ditandai ⚠.
         </p>
 
         {loading ? (
-          <p className="text-sm text-skin-text3 text-center py-8">Memuat rekonsiliasi...</p>
+          <p className="text-sm text-aurum-text-muted text-center py-8">Memuat rekonsiliasi...</p>
         ) : (
           <>
             <div className="flex flex-wrap gap-2 text-[11px]">
-              <span className="px-2 py-1 bg-emerald-500/10 text-emerald-600 border border-emerald-500/30">
+              <span className="px-2 py-1 bg-aurum-success/10 text-aurum-success border border-aurum-success/30">
                 ✓ {cocokCount} kode cocok otomatis
               </span>
               {perluCekCount > 0 && (
-                <span className="px-2 py-1 bg-amber-500/10 text-amber-600 border border-amber-500/30">
+                <span className="px-2 py-1 bg-aurum-warning/10 text-aurum-warning border border-aurum-warning/30">
                   ⚠ {perluCekCount} kode perlu dicek
                 </span>
               )}
@@ -303,14 +305,16 @@ export default function FinishingStockModal({
               return (
                 <div key={state.kode} className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <p className="font-semibold text-sm text-skin-text">
+                    <p className="font-semibold text-sm text-aurum-text">
                       {state.kode} — {state.nama}
                     </p>
-                    <p className="text-xs text-skin-text3">Finance: {state.jumlahFinance} pcs</p>
+                    <p className="text-xs text-aurum-text-muted">
+                      Finance: {state.jumlahFinance} pcs
+                    </p>
                   </div>
                   {state.mismatch && (
-                    <div className="bg-amber-500/10 border border-amber-500/30 px-2.5 py-2">
-                      <p className="text-[11px] text-amber-600 leading-snug">
+                    <div className="bg-aurum-warning/10 border border-aurum-warning/30 px-2.5 py-2">
+                      <p className="text-[11px] text-aurum-warning leading-snug">
                         {state.cardsSum > 0
                           ? `⚠ Kartu Jahit utk kode ini totalnya ${state.cardsSum} pcs, beda dengan catatan Finance (${state.jumlahFinance} pcs). Cek/koreksi baris di bawah.`
                           : `⚠ Tidak ada kartu Jahit utk kode ini. Isi baris di bawah secara manual (${state.jumlahFinance} pcs menurut Finance).`}
@@ -318,8 +322,8 @@ export default function FinishingStockModal({
                     </div>
                   )}
                   {kodeInvalid && (
-                    <div className="bg-red-500/10 border border-red-500/30 px-2.5 py-2">
-                      <p className="text-[11px] text-red-500 leading-snug">
+                    <div className="bg-aurum-danger/10 border border-aurum-danger/30 px-2.5 py-2">
+                      <p className="text-[11px] text-aurum-danger leading-snug">
                         ⚠ Ada baris yang ukuran/warnanya sudah tidak ada di daftar produk kode ini
                         (kemungkinan produknya sudah diedit sejak kartu dibuat). Koreksi dulu di
                         baris yang ditandai sebelum bisa konfirmasi.
@@ -343,7 +347,7 @@ export default function FinishingStockModal({
                   <button
                     type="button"
                     onClick={() => addManualRow(state.kode as string)}
-                    className="font-editorial text-xs tracking-[0.12em] uppercase text-skin-accent-text hover:text-skin-accent-text transition"
+                    className="font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
                   >
                     + Tambah baris manual
                   </button>
@@ -354,17 +358,17 @@ export default function FinishingStockModal({
         )}
 
         {!loading && (
-          <p className="text-sm font-semibold text-skin-text text-right border-t border-skin-bdr-lt pt-3">
-            Total tambah ke Gudang: <span className="text-skin-accent-text">{totalTambah} pcs</span>
+          <p className="text-sm font-semibold text-aurum-text text-right border-t border-aurum-border pt-3">
+            Total tambah ke Gudang: <span className="text-aurum-accent">{totalTambah} pcs</span>
           </p>
         )}
       </div>
-      <div className="shrink-0 border-t border-skin-bdr px-4 pt-3 pb-4 flex gap-2">
+      <div className="shrink-0 border-t border-aurum-border px-4 pt-3 pb-4 flex gap-2">
         <button
           type="button"
           onClick={onClose}
           disabled={applying}
-          className="flex-1 py-3 font-editorial text-sm tracking-[0.18em] uppercase border-2 border-skin-bdr text-skin-text2 disabled:opacity-50 transition"
+          className="flex-1 py-3 font-body text-sm tracking-[0.18em] uppercase border-2 border-aurum-border text-aurum-text disabled:opacity-50 transition"
         >
           Lewati
         </button>
@@ -372,7 +376,7 @@ export default function FinishingStockModal({
           type="button"
           onClick={handleConfirm}
           disabled={applying || loading}
-          className="flex-1 py-3 font-editorial text-sm tracking-[0.18em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-50"
+          className="flex-1 py-3 font-body text-sm tracking-[0.18em] uppercase text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
         >
           {applying ? "Menyimpan..." : "Konfirmasi & Update Stok"}
         </button>
