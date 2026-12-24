@@ -1,0 +1,204 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../../penjualan", () => ({
+  useSalesReport: vi.fn(),
+  useCreateRetur: vi.fn(),
+  useDeleteSale: vi.fn(),
+  useUpdateSale: vi.fn(),
+}));
+vi.mock("@deera/shared/features/toast/hooks", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
+vi.mock("@deera/shared/components/BackToTop", () => ({ default: () => null }));
+vi.mock("../../keep", () => ({
+  KeepList: ({ onPaid }) => (
+    <div data-testid="keep-list">
+      <button onClick={onPaid} data-testid="keep-paid" />
+    </div>
+  ),
+}));
+vi.mock("../../surat-jalan", () => ({
+  SuratJalanModal: ({ sale }) => <div data-testid="surat-jalan-modal">{sale.id}</div>,
+}));
+vi.mock("../../foto-cantik", () => ({
+  FotoCantikModal: ({ sale }) => <div data-testid="foto-modal">{sale.id}</div>,
+}));
+vi.mock("../../pelanggan", () => ({
+  PelangganRiwayatModal: ({ pelanggan }) => (
+    <div data-testid="riwayat-modal">
+      <span data-testid="riwayat-id">{pelanggan?.id ?? "none"}</span>
+      <span data-testid="riwayat-nama">{pelanggan?.nama}</span>
+    </div>
+  ),
+}));
+vi.mock("../../../shared/components/Struk", () => ({
+  default: ({ sale }) => <div data-testid="struk">{sale.id}</div>,
+}));
+vi.mock("./ReturModal", () => ({
+  default: ({ onConfirm }) => (
+    <div data-testid="retur-modal">
+      <button onClick={() => onConfirm([], 0)} data-testid="confirm-retur" />
+    </div>
+  ),
+}));
+vi.mock("./EditSaleModal", () => ({
+  default: ({ onSave }) => (
+    <div data-testid="edit-modal">
+      <button onClick={() => onSave({ id: "s1" })} data-testid="save-edit" />
+    </div>
+  ),
+}));
+
+import { toast } from "@deera/shared/features/toast/hooks";
+import { useCreateRetur, useDeleteSale, useSalesReport, useUpdateSale } from "../../penjualan";
+import PenjualanPage from "./PenjualanPage";
+
+const sale = {
+  id: "s1",
+  type: "sale",
+  date: "2026-12-25",
+  created_at: "2026-12-25T03:15:00.000Z",
+  location: "cideng",
+  buyer_name: "BUDI",
+  buyer_hp: "081",
+  pelanggan_id: "p1",
+  total: 150000,
+  items: [{ kode: "D-07-OSK", size: "Midi", harga: 150000, hpp: 90000, qty: 1 }],
+  status: "pending",
+};
+
+let reload;
+beforeEach(() => {
+  vi.clearAllMocks();
+  reload = vi.fn();
+  useSalesReport.mockReturnValue({ sales: [sale], returs: [], loading: false, reload });
+  useCreateRetur.mockReturnValue(vi.fn().mockResolvedValue(1));
+  useDeleteSale.mockReturnValue(vi.fn().mockResolvedValue(undefined));
+  useUpdateSale.mockReturnValue(vi.fn().mockResolvedValue(undefined));
+});
+
+function openDetail() {
+  render(<PenjualanPage />);
+  fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
+}
+
+describe("PenjualanPage", () => {
+  it("shows the title, period and summary without profit", () => {
+    render(<PenjualanPage />);
+    expect(screen.getByRole("heading", { name: "Penjualan" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hari ini" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByText("1 pcs")).toBeInTheDocument();
+    expect(screen.queryByText(/untung/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/90\.000/)).not.toBeInTheDocument();
+  });
+
+  it("asks the sales report for today's range", () => {
+    render(<PenjualanPage />);
+    const arg = useSalesReport.mock.calls[0][0];
+    const [from, to] = arg.split(":");
+    expect(from).toBe(to);
+  });
+
+  it("shows the sale with only Struk and more actions", () => {
+    render(<PenjualanPage />);
+    expect(screen.getByText("BUDI")).toBeInTheDocument();
+    expect(screen.getAllByText("Belum terkirim").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Struk" }));
+    expect(screen.getByTestId("struk")).toHaveTextContent("s1");
+  });
+
+  it("shows an empty message", () => {
+    useSalesReport.mockReturnValue({ sales: [], returs: [], loading: false, reload });
+    render(<PenjualanPage />);
+    expect(screen.getByText("Belum ada transaksi di periode ini.")).toBeInTheDocument();
+  });
+
+  it("opens the detail with every action in one place", () => {
+    openDetail();
+    for (const label of [
+      "Kirim Foto",
+      "Surat Jalan",
+      "Retur",
+      "Ubah",
+      "Hapus",
+      "Riwayat Pembeli",
+    ]) {
+      expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
+    }
+  });
+
+  it("deletes after confirming", async () => {
+    const del = vi.fn().mockResolvedValue(undefined);
+    useDeleteSale.mockReturnValue(del);
+    openDetail();
+    fireEvent.click(screen.getByRole("button", { name: "Hapus" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Ya, Hapus" }));
+    });
+    expect(del).toHaveBeenCalledWith(sale);
+    expect(reload).toHaveBeenCalled();
+    expect(toast.success).toHaveBeenCalledWith("Transaksi dihapus.");
+  });
+
+  it("shows a friendly error when delete fails", async () => {
+    useDeleteSale.mockReturnValue(vi.fn().mockRejectedValue(new Error("Failed to fetch")));
+    openDetail();
+    fireEvent.click(screen.getByRole("button", { name: "Hapus" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Ya, Hapus" }));
+    });
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Gagal menghapus transaksi"));
+  });
+
+  it("records a return", async () => {
+    const retur = vi.fn().mockResolvedValue(1);
+    useCreateRetur.mockReturnValue(retur);
+    openDetail();
+    fireEvent.click(screen.getByRole("button", { name: "Retur" }));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("confirm-retur"));
+    });
+    expect(retur).toHaveBeenCalled();
+    expect(reload).toHaveBeenCalled();
+  });
+
+  it("saves an edit", async () => {
+    const update = vi.fn().mockResolvedValue(undefined);
+    useUpdateSale.mockReturnValue(update);
+    openDetail();
+    fireEvent.click(screen.getByRole("button", { name: "Ubah" }));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("save-edit"));
+    });
+    expect(update).toHaveBeenCalledWith({ id: "s1" });
+  });
+
+  it("opens surat jalan and foto", () => {
+    openDetail();
+    fireEvent.click(screen.getByRole("button", { name: "Surat Jalan" }));
+    expect(screen.getByTestId("surat-jalan-modal")).toHaveTextContent("s1");
+    fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
+    fireEvent.click(screen.getByRole("button", { name: "Kirim Foto" }));
+    expect(screen.getByTestId("foto-modal")).toHaveTextContent("s1");
+  });
+
+  it("opens the buyer history with the registered customer", () => {
+    openDetail();
+    fireEvent.click(screen.getByRole("button", { name: "Riwayat Pembeli" }));
+    expect(screen.getByTestId("riwayat-id")).toHaveTextContent("p1");
+    expect(screen.getByTestId("riwayat-nama")).toHaveTextContent("BUDI");
+  });
+
+  it("shows keeps in their own tab and reloads after a keep is paid", () => {
+    render(<PenjualanPage />);
+    fireEvent.click(screen.getByRole("tab", { name: "Keep" }));
+    expect(screen.getByTestId("keep-list")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("keep-paid"));
+    expect(reload).toHaveBeenCalled();
+  });
+});

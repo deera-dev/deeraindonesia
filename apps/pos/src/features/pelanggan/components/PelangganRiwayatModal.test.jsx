@@ -9,7 +9,7 @@ vi.mock("../hooks", () => ({
 vi.mock("../../penjualan", () => ({
   useCreateRetur: vi.fn(() => vi.fn().mockResolvedValue(1)),
 }));
-vi.mock("../../laporan", () => ({
+vi.mock("../../daftar-penjualan", () => ({
   ReturModal: ({ onConfirm, onClose }) => (
     <div data-testid="retur-modal">
       <button

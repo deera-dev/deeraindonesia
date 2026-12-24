@@ -7,6 +7,7 @@ import {
   Outlet,
   useNavigate,
 } from "@tanstack/react-router";
+import { PenjualanPage } from "./features/daftar-penjualan";
 import { KasirPage } from "./features/kasir";
 import { LaporanPage } from "./features/laporan";
 import { PelangganPage } from "./features/pelanggan";
@@ -34,8 +35,8 @@ function KasirRoute() {
 }
 
 function PenjualanRoute() {
-  const { location, laporanKey } = usePosShell();
-  return <LaporanPage key={laporanKey} location={location} mode="penjualan" />;
+  const { laporanKey } = usePosShell();
+  return <PenjualanPage key={laporanKey} />;
 }
 
 function LaporanRoute() {
@@ -45,7 +46,6 @@ function LaporanRoute() {
     <LaporanPage
       key={laporanKey}
       location={location}
-      mode="laporan"
       onOpenPenjualan={() => navigate({ to: "/penjualan" })}
     />
   );

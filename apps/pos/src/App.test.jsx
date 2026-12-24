@@ -48,10 +48,13 @@ vi.mock("./features/kasir", () => ({
   KasirPage: ({ location }) => <div data-testid="kasir-page">{location}</div>,
 }));
 vi.mock("./features/laporan", () => ({
-  LaporanPage: ({ mode }) => <div data-testid="laporan-page" data-mode={mode} />,
+  LaporanPage: () => <div data-testid="laporan-page" />,
 }));
 vi.mock("./features/pelanggan", () => ({
   PelangganPage: () => <div data-testid="pelanggan-page" />,
+}));
+vi.mock("./features/daftar-penjualan", () => ({
+  PenjualanPage: () => <div data-testid="penjualan-page" />,
 }));
 vi.mock("./features/riwayat", () => ({
   RiwayatPage: () => <div data-testid="riwayat-page" />,
@@ -102,7 +105,7 @@ describe("App", () => {
 
   it("renders the sales list at /penjualan", async () => {
     await renderApp("/penjualan");
-    expect(await screen.findByTestId("laporan-page")).toHaveAttribute("data-mode", "penjualan");
+    expect(await screen.findByTestId("penjualan-page")).toBeInTheDocument();
   });
 
   it("renders LaporanPage at /laporan", async () => {
