@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 vi.mock("react-router-dom", async () => {
@@ -83,5 +83,14 @@ describe("App routing", () => {
   it("redirects unknown routes to /", () => {
     renderApp("/unknown-route");
     expect(screen.getByTestId("dashboard-page")).toBeInTheDocument();
+  });
+});
+
+describe("App toasts", () => {
+  it("shows toast messages pushed by any page", async () => {
+    const { toast } = await import("@deera/shared/features/toast/hooks");
+    renderApp("/");
+    act(() => toast.error("Kasbon belum tersimpan."));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Kasbon belum tersimpan.");
   });
 });
