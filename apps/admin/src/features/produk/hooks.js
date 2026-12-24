@@ -13,6 +13,7 @@ import {
   useDeleteProductCascadeMutation,
   useToggleProductDiscontinuedMutation,
   useStokWarnaRowsQuery,
+  usePolaBukuPotonganQuery,
   useApplyKoreksiStokMutation,
 } from "./queries";
 import { useProductFilterStore, DEFAULT_PRODUCT_FILTER } from "./store";
@@ -111,6 +112,11 @@ export function useToggleProductDiscontinued() {
 export function useStokWarnaRows(kode, size) {
   const { data, isLoading } = useStokWarnaRowsQuery(kode, size);
   return { rows: data ?? [], loading: isLoading };
+}
+
+export function usePolaBukuPotongan(kode) {
+  const { data, isLoading } = usePolaBukuPotonganQuery(kode);
+  return { pola: data ?? null, loading: isLoading };
 }
 
 export function useApplyKoreksiStok() {

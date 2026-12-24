@@ -27,6 +27,7 @@ import {
   DEFAULT_BULK_FILTER,
   filterAndSortProducts,
   planKoreksiStok,
+  buildTargetWarna,
 } from "./utils";
 
 function makeFile({ name = "foto.jpg", sizeMB = 3 } = {}) {
@@ -703,52 +704,88 @@ describe("describeBadgeHistory", () => {
 // benar/seharusnya, tapi kurangi stok gudang dulu, kalau masih kurang
 // baru ambil dari stok yang sudah lama tidak di stok opname/transfer".
 describe("planKoreksiStok", () => {
+  const baris = (warna, gudang, extra = {}) => ({
+    warna,
+    gudang,
+    cideng: 0,
+    tegalgubug: 0,
+    ngorder: 0,
+    updated_at: "2026-11-01",
+    ...extra,
+  });
+
   it("deficit 0 atau negatif -> tidak ada perubahan", () => {
-    const rows = [{ warna: "HITAM", gudang: 10, cideng: 0, tegalgubug: 0, ngorder: 0, updated_at: "2026-01-01" }];
-    expect(planKoreksiStok(rows, 0)).toEqual({ changes: [], sisaKurang: 0 });
-    expect(planKoreksiStok(rows, -5)).toEqual({ changes: [], sisaKurang: 0 });
+    const rows = [baris("HITAM", 10)];
+    expect(planKoreksiStok(rows, 0)).toEqual({ changes: [], sisaKurang: 0, pakaiPola: false });
+    expect(planKoreksiStok(rows, -5)).toEqual({ changes: [], sisaKurang: 0, pakaiPola: false });
   });
 
-  it("potong dari gudang dulu, warna paling lama di-update duluan, sampai deficit terpenuhi", () => {
+  it("tanpa Buku Potongan: 3 warna x 10, potong 20 -> rata, bukan menghabiskan 2 warna", () => {
     const rows = [
-      { warna: "HITAM", gudang: 20, cideng: 0, tegalgubug: 0, ngorder: 0, updated_at: "2026-11-01" },
-      { warna: "PUTIH", gudang: 15, cideng: 0, tegalgubug: 0, ngorder: 0, updated_at: "2026-10-01" },
+      baris("HITAM", 10, { updated_at: "2026-10-01" }),
+      baris("PUTIH", 10, { updated_at: "2026-11-01" }),
+      baris("MERAH", 10, { updated_at: "2026-12-01" }),
     ];
-    const { changes, sisaKurang } = planKoreksiStok(rows, 15);
+    const { changes, sisaKurang, pakaiPola } = planKoreksiStok(rows, 20);
     expect(sisaKurang).toBe(0);
-    expect(changes).toEqual([{ warna: "PUTIH", location: "gudang", from: 15, to: 0 }]);
-  });
-
-  it("gudang 1 warna tidak cukup, lanjut ke warna gudang lain yang lebih baru sebelum pindah lokasi lain", () => {
-    const rows = [
-      { warna: "HITAM", gudang: 5, cideng: 0, tegalgubug: 0, ngorder: 0, updated_at: "2026-11-01" },
-      { warna: "PUTIH", gudang: 3, cideng: 0, tegalgubug: 0, ngorder: 0, updated_at: "2026-10-01" },
-    ];
-    const { changes, sisaKurang } = planKoreksiStok(rows, 6);
-    expect(sisaKurang).toBe(0);
+    expect(pakaiPola).toBe(false);
     expect(changes).toEqual([
-      { warna: "PUTIH", location: "gudang", from: 3, to: 0 },
-      { warna: "HITAM", location: "gudang", from: 5, to: 2 },
+      { warna: "HITAM", location: "gudang", from: 10, to: 3 },
+      { warna: "PUTIH", location: "gudang", from: 10, to: 3 },
+      { warna: "MERAH", location: "gudang", from: 10, to: 4 },
     ]);
   });
 
-  it("gudang semua warna tidak cukup -> sisanya diambil dari lokasi lain, baris paling lama di-update duluan", () => {
-    const rows = [
-      { warna: "HITAM", gudang: 2, cideng: 5, tegalgubug: 0, ngorder: 0, updated_at: "2026-11-01" },
-      { warna: "PUTIH", gudang: 2, cideng: 0, tegalgubug: 4, ngorder: 0, updated_at: "2026-09-01" },
-    ];
-    const { changes, sisaKurang } = planKoreksiStok(rows, 10);
+  it("tanpa Buku Potongan: warna yang stoknya paling banyak dipotong duluan sampai rata", () => {
+    const rows = [baris("HITAM", 20), baris("PUTIH", 2), baris("MERAH", 2)];
+    const { changes } = planKoreksiStok(rows, 6);
+    expect(changes).toEqual([{ warna: "HITAM", location: "gudang", from: 20, to: 14 }]);
+  });
+
+  it("dengan Buku Potongan: tiap warna dipotong sesuai kelebihannya terhadap pola", () => {
+    const rows = [baris("HITAM", 12), baris("PUTIH", 10), baris("MERAH", 4)];
+    const targetWarna = { HITAM: 4, PUTIH: 8, MERAH: 4 };
+    const { changes, sisaKurang, pakaiPola } = planKoreksiStok(rows, 10, { targetWarna });
+    expect(pakaiPola).toBe(true);
     expect(sisaKurang).toBe(0);
     expect(changes).toEqual([
-      { warna: "PUTIH", location: "gudang", from: 2, to: 0 },
+      { warna: "HITAM", location: "gudang", from: 12, to: 4 },
+      { warna: "PUTIH", location: "gudang", from: 10, to: 8 },
+    ]);
+  });
+
+  it("pola tidak lengkap (ada warna berstok tanpa baris buku potong) -> kembali rata biasa", () => {
+    const rows = [baris("HITAM", 10), baris("PUTIH", 10)];
+    const { changes, pakaiPola } = planKoreksiStok(rows, 4, { targetWarna: { HITAM: 0 } });
+    expect(pakaiPola).toBe(false);
+    expect(changes).toEqual([
+      { warna: "HITAM", location: "gudang", from: 10, to: 8 },
+      { warna: "PUTIH", location: "gudang", from: 10, to: 8 },
+    ]);
+  });
+
+  it("stok tanpa warna (_) hanya dipertahankan sebanyak kekurangan warna lain menurut pola", () => {
+    const rows = [baris("HITAM", 2), baris("_", 6)];
+    const { changes } = planKoreksiStok(rows, 4, { targetWarna: { HITAM: 4 } });
+    expect(changes).toEqual([{ warna: "_", location: "gudang", from: 6, to: 2 }]);
+  });
+
+  it("Gudang tidak cukup -> sisanya dari lokasi lain, lokasi dgn stok warna terbanyak duluan", () => {
+    const rows = [
+      baris("HITAM", 2, { cideng: 1, tegalgubug: 5 }),
+      baris("PUTIH", 2, { cideng: 3 }),
+    ];
+    const { changes, sisaKurang } = planKoreksiStok(rows, 8);
+    expect(sisaKurang).toBe(0);
+    expect(changes).toEqual([
       { warna: "HITAM", location: "gudang", from: 2, to: 0 },
-      { warna: "PUTIH", location: "tegalgubug", from: 4, to: 0 },
-      { warna: "HITAM", location: "cideng", from: 5, to: 3 },
+      { warna: "PUTIH", location: "gudang", from: 2, to: 0 },
+      { warna: "HITAM", location: "tegalgubug", from: 5, to: 1 },
     ]);
   });
 
   it("stok yang ada tidak cukup sama sekali -> dikurangi maksimal ke 0, sisaKurang > 0", () => {
-    const rows = [{ warna: "HITAM", gudang: 2, cideng: 1, tegalgubug: 0, ngorder: 0, updated_at: "2026-01-01" }];
+    const rows = [baris("HITAM", 2, { cideng: 1 })];
     const { changes, sisaKurang } = planKoreksiStok(rows, 10);
     expect(sisaKurang).toBe(7);
     expect(changes).toEqual([
@@ -757,32 +794,47 @@ describe("planKoreksiStok", () => {
     ]);
   });
 
-  it("baris tanpa updated_at dianggap paling lama (diprioritaskan duluan)", () => {
-    const rows = [
-      { warna: "HITAM", gudang: 10, cideng: 0, tegalgubug: 0, ngorder: 0, updated_at: "2026-11-01" },
-      { warna: "PUTIH", gudang: 10, cideng: 0, tegalgubug: 0, ngorder: 0, updated_at: null },
-    ];
-    const { changes } = planKoreksiStok(rows, 5);
-    expect(changes).toEqual([{ warna: "PUTIH", location: "gudang", from: 10, to: 5 }]);
+  it("stok sama persis -> warna yang paling lama di-update dipotong duluan", () => {
+    const rows = [baris("HITAM", 10), baris("PUTIH", 10, { updated_at: null })];
+    const { changes } = planKoreksiStok(rows, 1);
+    expect(changes).toEqual([{ warna: "PUTIH", location: "gudang", from: 10, to: 9 }]);
   });
 
   it("rows kosong/undefined -> tidak crash, sisaKurang = deficit", () => {
-    expect(planKoreksiStok([], 5)).toEqual({ changes: [], sisaKurang: 5 });
-    expect(planKoreksiStok(undefined, 5)).toEqual({ changes: [], sisaKurang: 5 });
+    expect(planKoreksiStok([], 5)).toEqual({ changes: [], sisaKurang: 5, pakaiPola: false });
+    expect(planKoreksiStok(undefined, 5)).toEqual({ changes: [], sisaKurang: 5, pakaiPola: false });
   });
 
   it("hanyaGudang: hanya potong stok gudang, lokasi lain tidak disentuh, sisanya jadi sisaKurang", () => {
-    const rows = [
-      { warna: "HITAM", gudang: 2, cideng: 5, tegalgubug: 0, ngorder: 0, updated_at: "2026-11-01" },
-      { warna: "PUTIH", gudang: 1, cideng: 0, tegalgubug: 4, ngorder: 0, updated_at: "2026-09-01" },
-    ];
+    const rows = [baris("HITAM", 2, { cideng: 5 }), baris("PUTIH", 1, { tegalgubug: 4 })];
     expect(planKoreksiStok(rows, 6, { hanyaGudang: true })).toEqual({
       changes: [
-        { warna: "PUTIH", location: "gudang", from: 1, to: 0 },
         { warna: "HITAM", location: "gudang", from: 2, to: 0 },
+        { warna: "PUTIH", location: "gudang", from: 1, to: 0 },
       ],
       sisaKurang: 3,
+      pakaiPola: false,
     });
+  });
+});
+
+describe("buildTargetWarna", () => {
+  it("potongan dikurangi terjual dan dikirim per warna, hanya kode+ukuran yang diminta", () => {
+    const pola = {
+      expectedRows: [
+        { kode: "D-01", size: "Midi", warna: "HITAM", expected_qty: 20 },
+        { kode: "D-01", size: "Midi", warna: "PUTIH", expected_qty: 15 },
+        { kode: "D-01", size: "Gamis", warna: "HITAM", expected_qty: 9 },
+        { kode: "D-02", size: "Midi", warna: "HITAM", expected_qty: 9 },
+      ],
+      soldMap: { "D-01": { Midi: { HITAM: 12, PUTIH: 3 } } },
+      dikirimMap: { "D-01": { Midi: { PUTIH: 2 } } },
+    };
+    expect(buildTargetWarna(pola, "D-01", "Midi")).toEqual({ HITAM: 8, PUTIH: 10 });
+  });
+
+  it("tanpa data -> objek kosong", () => {
+    expect(buildTargetWarna(undefined, "D-01", "Midi")).toEqual({});
   });
 });
 

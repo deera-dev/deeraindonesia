@@ -5,9 +5,11 @@ const toastMock = { success: vi.fn(), error: vi.fn() };
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: toastMock }));
 
 const useStokWarnaRows = vi.fn();
+const usePolaBukuPotongan = vi.fn();
 const applyMock = vi.fn();
 vi.mock("../hooks", () => ({
   useStokWarnaRows: (...args) => useStokWarnaRows(...args),
+  usePolaBukuPotongan: (...args) => usePolaBukuPotongan(...args),
   useApplyKoreksiStok: () => ({ apply: (...args) => applyMock(...args), applying: false }),
 }));
 
@@ -37,6 +39,7 @@ beforeEach(() => {
   toastMock.error.mockReset();
   applyMock.mockReset();
   useStokWarnaRows.mockReturnValue({ rows: ROWS, loading: false });
+  usePolaBukuPotongan.mockReturnValue({ pola: null, loading: false });
 });
 
 describe("KoreksiStokModal", () => {
@@ -48,16 +51,35 @@ describe("KoreksiStokModal", () => {
     expect(screen.getByText("10")).toBeInTheDocument(); // deficit = 19-9
   });
 
-  it("menampilkan rencana perubahan per warna+lokasi sesuai planKoreksiStok (gudang dulu, paling lama di-update duluan)", () => {
+  it("menampilkan rencana potong rata antar warna (gudang dulu, lalu lokasi lain)", () => {
     renderModal();
-    // deficit 10: tahap1 gudang PUTIH(2->0) lalu HITAM(2->0) -> sisa 6;
-    // tahap2 baris PUTIH (paling lama): tegalgubug 4->0 -> sisa 2;
-    // lanjut HITAM: cideng 5->3
     expect(screen.getByText("PUTIH · Gudang")).toBeInTheDocument();
     expect(screen.getByText("HITAM · Gudang")).toBeInTheDocument();
-    expect(screen.getByText("PUTIH · Tegalgubug")).toBeInTheDocument();
     expect(screen.getByText("HITAM · Cideng")).toBeInTheDocument();
-    expect(screen.getByText("5 → 3")).toBeInTheDocument();
+    expect(screen.getByText("PUTIH · Tegalgubug")).toBeInTheDocument();
+    expect(screen.getByText("5 → 2")).toBeInTheDocument();
+    expect(screen.getByText("4 → 1")).toBeInTheDocument();
+    expect(screen.getByText(/Buku Potongan ukuran ini belum lengkap/)).toBeInTheDocument();
+  });
+
+  it("memakai pola Buku Potongan kalau lengkap", () => {
+    usePolaBukuPotongan.mockReturnValue({
+      pola: {
+        expectedRows: [
+          { kode: "D-07-OSK", size: "Midi", warna: "HITAM", expected_qty: 7 },
+          { kode: "D-07-OSK", size: "Midi", warna: "PUTIH", expected_qty: 0 },
+        ],
+        soldMap: {},
+        dikirimMap: {},
+      },
+      loading: false,
+    });
+    renderModal({ currentTotal: 13, target: 7 });
+    expect(usePolaBukuPotongan).toHaveBeenCalledWith("D-07-OSK");
+    expect(screen.getByText(/Pembagian mengikuti Buku Potongan/)).toBeInTheDocument();
+    expect(screen.queryByText("HITAM · Gudang")).not.toBeInTheDocument();
+    expect(screen.getByText("PUTIH · Gudang")).toBeInTheDocument();
+    expect(screen.getByText("PUTIH · Tegalgubug")).toBeInTheDocument();
   });
 
   it("memuat data stok -> tampil pesan loading, tombol Terapkan nonaktif", () => {

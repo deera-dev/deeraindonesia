@@ -103,8 +103,10 @@ export default function BenarkanStokCard({ item, mode = "benarkan", dipilih = fa
           <WarnaDetail warna={item.warna} />
           {mode === "benarkan" && item.changes?.length > 0 && (
             <p className="text-[11px] text-skin-text4">
-              Urutan potong sama seperti Benarkan Stok di detail produk: Gudang dulu, lalu lokasi/warna
-              yang paling lama tidak di-opname atau transfer. Angka berwarna adalah yang akan diubah.
+              {item.pakaiPola
+                ? "Dipotong rata antar warna mengikuti Buku Potongan: warna yang paling kelebihan dibanding potongan dikurangi terjual dipotong duluan."
+                : "Buku Potongan belum lengkap, jadi warna yang stoknya paling banyak dipotong duluan sampai rata."}{" "}
+              Gudang dulu, baru lokasi lain. Angka berwarna adalah yang akan diubah.
             </p>
           )}
         </div>

@@ -23,6 +23,7 @@ const {
   fetchKodeBelumKePasar,
   fetchStokWarnaByKode,
   fetchStokWarnaRows,
+  fetchPolaBukuPotongan,
   applyKoreksiStok,
   fetchProducedByKode,
   fetchProductBadges,
@@ -141,6 +142,38 @@ describe("fetchStokWarnaByKode", () => {
     expect(builder.eq).toHaveBeenCalledWith("kode", "D-01-OSK");
     expect(map.Midi.HITAM).toEqual({ gudang: 1, cideng: 2, tegalgubug: 3, ngorder: 1 });
     expect(map.Midi.MERAH).toEqual({ gudang: 4, cideng: 5, tegalgubug: 6, ngorder: 0 });
+  });
+});
+
+describe("fetchPolaBukuPotongan", () => {
+  it("ambil expected_stok kode itu + terjual & dikirim per warna", async () => {
+    const builder = makeBuilder({ data: [{ kode: "D-01", size: "Midi", warna: "HITAM", expected_qty: 10 }], error: null });
+    setupFromMock({ expected_stok: builder });
+    supabaseMock.rpc.mockImplementation((name) =>
+      Promise.resolve({
+        data: name === "get_sold_summary_by_variant" ? { "D-01": { Midi: { HITAM: 3 } } } : {},
+        error: null,
+      }),
+    );
+
+    const pola = await fetchPolaBukuPotongan("D-01");
+
+    expect(builder.eq).toHaveBeenCalledWith("kode", "D-01");
+    expect(supabaseMock.rpc).toHaveBeenCalledWith("get_sold_summary_by_variant");
+    expect(supabaseMock.rpc).toHaveBeenCalledWith("get_keep_terkirim_summary_by_variant");
+    expect(pola).toEqual({
+      expectedRows: [{ kode: "D-01", size: "Midi", warna: "HITAM", expected_qty: 10 }],
+      soldMap: { "D-01": { Midi: { HITAM: 3 } } },
+      dikirimMap: {},
+    });
+  });
+
+  it("tanpa kode -> semua baris expected_stok; error rpc -> throw", async () => {
+    const builder = makeBuilder({ data: [], error: null });
+    setupFromMock({ expected_stok: builder });
+    supabaseMock.rpc.mockImplementation(() => Promise.resolve({ data: null, error: new Error("boom") }));
+    await expect(fetchPolaBukuPotongan()).rejects.toThrow("boom");
+    expect(builder.eq).not.toHaveBeenCalled();
   });
 });
 

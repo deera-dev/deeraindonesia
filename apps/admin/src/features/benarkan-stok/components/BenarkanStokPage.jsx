@@ -105,7 +105,7 @@ export default function BenarkanStokPage() {
               <p className="text-xs text-skin-text3">
                 {hanyaGudang
                   ? "Stok Cideng, Tegalgubug, dan Ngorder tidak diubah. Kalau Gudang tidak cukup, sisanya ditandai untuk dicek manual."
-                  : "Gudang dipotong dulu. Kalau kurang, sisanya diambil dari Cideng, Tegalgubug, lalu Ngorder, mulai dari warna yang paling lama tidak di-opname."}
+                  : "Gudang dipotong dulu, rata antar warna. Kalau kurang, sisanya diambil dari Cideng, Tegalgubug, atau Ngorder."}
               </p>
             </div>
 

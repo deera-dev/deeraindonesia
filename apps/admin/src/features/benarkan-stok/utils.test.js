@@ -74,14 +74,35 @@ describe("buildBenarkanStokList", () => {
     expect(mil).toMatchObject({ stok: 72, terjual: 28, dikirim: 0, produksi: 86, target: 58, deficit: 14, sisaKurang: 0, hasilAkhir: 58 });
   });
 
-  it("rencana potong sama dgn planKoreksiStok: gudang dulu, baris paling lama di-update duluan", () => {
+  it("tanpa Buku Potongan: warna yang stoknya paling banyak dipotong duluan (rata), Gudang dulu", () => {
     const mil = perluDibenarkan.find((it) => it.kode === "D-116-MIL");
-    expect(mil.changes).toEqual([{ warna: "PUTIH", location: "gudang", from: 15, to: 1 }]);
+    expect(mil.pakaiPola).toBe(false);
+    expect(mil.changes).toEqual([{ warna: "HITAM", location: "gudang", from: 40, to: 26 }]);
+    const hitam = mil.warna.find((w) => w.warna === "HITAM");
+    expect(hitam).toMatchObject({ total: 45, totalBaru: 31 });
     const putih = mil.warna.find((w) => w.warna === "PUTIH");
-    expect(putih).toMatchObject({ total: 27, totalBaru: 13, updatedAt: "2026-09-01" });
     expect(putih.lokasi).toEqual([
-      { loc: "gudang", from: 15, to: 1, berubah: true },
+      { loc: "gudang", from: 15, to: 15, berubah: false },
       { loc: "tegalgubug", from: 12, to: 12, berubah: false },
+    ]);
+  });
+
+  it("dengan Buku Potongan: potongan per warna mengikuti kelebihan tiap warna", () => {
+    const pola = {
+      expectedRows: [
+        { kode: "D-116-MIL", size: "Midi", warna: "HITAM", expected_qty: 46 },
+        { kode: "D-116-MIL", size: "Midi", warna: "PUTIH", expected_qty: 40 },
+      ],
+      soldMap: { "D-116-MIL": { Midi: { HITAM: 10, PUTIH: 18 } } },
+      dikirimMap: {},
+    };
+    const { perluDibenarkan: list } = buildBenarkanStokList({ ...DATA, pola });
+    const mil = list.find((it) => it.kode === "D-116-MIL");
+    expect(mil.pakaiPola).toBe(true);
+    expect(mil.targetWarna).toEqual({ HITAM: 36, PUTIH: 22 });
+    expect(mil.changes).toEqual([
+      { warna: "HITAM", location: "gudang", from: 40, to: 31 },
+      { warna: "PUTIH", location: "gudang", from: 15, to: 10 },
     ]);
   });
 

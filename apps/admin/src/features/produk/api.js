@@ -388,6 +388,24 @@ export async function fetchStokWarnaRows(kode, size) {
   return data ?? [];
 }
 
+export async function fetchPolaBukuPotongan(kode) {
+  let expected = supabase.from("expected_stok").select("kode, size, warna, expected_qty");
+  if (kode) expected = expected.eq("kode", kode);
+  const [expRes, soldRes, dikirimRes] = await Promise.all([
+    expected,
+    supabase.rpc("get_sold_summary_by_variant"),
+    supabase.rpc("get_keep_terkirim_summary_by_variant"),
+  ]);
+  if (expRes.error) throw expRes.error;
+  if (soldRes.error) throw soldRes.error;
+  if (dikirimRes.error) throw dikirimRes.error;
+  return {
+    expectedRows: expRes.data ?? [],
+    soldMap: soldRes.data ?? {},
+    dikirimMap: dikirimRes.data ?? {},
+  };
+}
+
 // Terapkan hasil planKoreksiStok ke stok_warna -- koreksi "Stok
 // seharusnya" di ProductDetailModal (admin: Produksi/Terjual/Dikirim
 // pasti, Stok dari Stok Opname tidak pasti, jadi stok yang dianggap
