@@ -3,6 +3,7 @@ import {
   addSeriToSet,
   createCollage,
   ensureProductSet,
+  fetchGenerationSet,
   fetchGenerationSets,
   fetchProductPhotos,
   fetchUngeneratedProducts,
@@ -13,10 +14,12 @@ import {
   startLineup,
   transferGenerationSet,
 } from "./api";
+import { isRunning, SET_POLL_MS } from "./utils";
 
 export const historyKeys = {
   all: ["generation-sets"] as const,
   list: (search: string, page: number) => ["generation-sets", "list", search, page] as const,
+  detail: (id: string) => ["generation-sets", "detail", id] as const,
   transferTargets: (search: string, excludeKode: string | null) =>
     ["transfer-targets", search, excludeKode] as const,
   productPhotos: (kode: string | null) => ["product-photos", kode] as const,
@@ -52,6 +55,15 @@ export function useGenerationSetsQuery(search: string, page: number) {
     queryKey: historyKeys.list(search, page),
     queryFn: () => fetchGenerationSets({ search, page }),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useGenerationSetQuery(id: string) {
+  return useQuery({
+    queryKey: historyKeys.detail(id),
+    queryFn: () => fetchGenerationSet(id),
+    refetchInterval: (query) =>
+      query.state.data && isRunning(query.state.data.status) ? SET_POLL_MS : false,
   });
 }
 

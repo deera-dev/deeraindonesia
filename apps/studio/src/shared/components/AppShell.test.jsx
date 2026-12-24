@@ -28,7 +28,7 @@ beforeEach(() => signOut.mockReset());
 
 describe("AppShell Studio", () => {
   it("shows the 5 menus in the sidebar and marks the current one", async () => {
-    await renderAt("/history");
+    await renderAt("/hasil-foto");
     const nav = screen.getByRole("navigation", { name: "Menu utama" });
     const links = within(nav).getAllByRole("link");
     expect(links.map((l) => l.textContent)).toEqual([

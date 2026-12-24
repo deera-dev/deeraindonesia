@@ -41,7 +41,7 @@ export function RegeneratePanel({
 
   async function handleSubmit() {
     const ok = await confirmDialog({
-      title: `Generate ulang ${label}?`,
+      title: `Generate Ulang ${label}?`,
       description: regenerateConfirmText(gen, note, canLock && lock),
       confirmLabel: "Ya, generate ulang",
     });
@@ -64,7 +64,7 @@ export function RegeneratePanel({
   return (
     <div className="mb-4 rounded-lg border border-border p-3">
       <div className="mb-3 flex items-center justify-between">
-        <p className="text-sm text-text">Generate ulang: {label}</p>
+        <p className="text-sm text-text">Generate Ulang: {label}</p>
         <button
           type="button"
           aria-label="Tutup"

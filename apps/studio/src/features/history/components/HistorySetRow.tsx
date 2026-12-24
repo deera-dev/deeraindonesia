@@ -1,6 +1,6 @@
-import { CheckCircle2 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { CheckCircle2, ChevronRight } from "lucide-react";
 import { Badge } from "../../../shared/components/ui/Badge";
-import { cn } from "../../../shared/lib/utils";
 import {
   coverImage,
   displayLabel,
@@ -10,26 +10,14 @@ import {
   STATUS_TONE,
 } from "../hooks";
 
-interface Props {
-  set: GenerationSet;
-  selected: boolean;
-  onSelect: (id: string) => void;
-}
-
-export function HistorySetRow({ set, selected, onSelect }: Props) {
+export function HistorySetRow({ set }: { set: GenerationSet }) {
   const cover = coverImage(set);
   const label = displayLabel(set);
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(set.id)}
-      aria-pressed={selected}
-      className={cn(
-        "flex items-center gap-3 rounded-lg border p-2.5 text-left transition-colors",
-        selected
-          ? "border-gold/60 bg-gold/5"
-          : "border-border bg-surface hover:border-border-strong",
-      )}
+    <Link
+      to="/hasil-foto/$setId"
+      params={{ setId: set.id }}
+      className="flex items-center gap-3 rounded-lg border border-border bg-surface p-2.5 text-left transition-colors hover:border-border-strong"
     >
       <div className="h-14 w-11 shrink-0 overflow-hidden rounded bg-surface-2">
         {cover && (
@@ -49,9 +37,13 @@ export function HistorySetRow({ set, selected, onSelect }: Props) {
       <div className="flex flex-col items-end gap-1">
         <Badge tone={STATUS_TONE[set.status]}>{STATUS_LABELS[set.status]}</Badge>
         {set.published_at && (
-          <CheckCircle2 aria-label="Sudah dipublish" className="h-3.5 w-3.5 text-success" />
+          <CheckCircle2
+            aria-label="Sudah terpasang di katalog"
+            className="h-3.5 w-3.5 text-success"
+          />
         )}
       </div>
-    </button>
+      <ChevronRight className="h-4 w-4 shrink-0 text-text-faint" aria-hidden="true" />
+    </Link>
   );
 }

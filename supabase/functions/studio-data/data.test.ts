@@ -8,6 +8,7 @@ import {
   deletePost,
   ensureProductSet,
   generateProducts,
+  generationSet,
   generationSets,
   newPostRow,
   postPatch,
@@ -172,6 +173,24 @@ describe("generationSets", () => {
     expect(res).toEqual({ sets: [{ id: "s1" }], total: 12 });
     expect(op(calls[0], "range")).toEqual([[10, 19]]);
     expect(op(calls[0], "or")).toEqual([["product_kode.ilike.%D-7%,sampel_nomor.ilike.%D-7%"]]);
+  });
+});
+
+describe("generationSet", () => {
+  it("reads one set by id", async () => {
+    const { db, calls } = fakeDb([{ data: { id: "s1" } }]);
+    expect(await generationSet(db, { id: "s1" })).toEqual({ set: { id: "s1" } });
+    expect(op(calls[0], "eq")).toEqual([["id", "s1"]]);
+  });
+
+  it("returns null when the set does not exist", async () => {
+    const { db } = fakeDb([{ data: null }]);
+    expect(await generationSet(db, { id: "x" })).toEqual({ set: null });
+  });
+
+  it("requires an id", async () => {
+    const { db } = fakeDb([]);
+    await expect(generationSet(db, {})).rejects.toThrow("Id set wajib diisi.");
   });
 });
 

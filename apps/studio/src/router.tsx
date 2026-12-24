@@ -11,7 +11,7 @@ import { ContentPage } from "./features/content";
 import { DashboardPage } from "./features/dashboard";
 import { FreeformPage } from "./features/freeform";
 import { GeneratePage } from "./features/generate";
-import { HistoryPage } from "./features/history";
+import { GenerationSetPage, HistoryPage } from "./features/history";
 import { ModelsPage } from "./features/models";
 import { PosesPage } from "./features/poses";
 import { PresetsPage } from "./features/presets";
@@ -74,12 +74,33 @@ const presetsRoute = createRoute({
 
 const historyRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/history",
+  path: "/hasil-foto",
   component: () => (
     <ProtectedRoute>
       <HistoryPage />
     </ProtectedRoute>
   ),
+});
+
+const generationSetRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/hasil-foto/$setId",
+  component: GenerationSetRouteComponent,
+});
+
+function GenerationSetRouteComponent() {
+  const { setId } = generationSetRoute.useParams();
+  return (
+    <ProtectedRoute>
+      <GenerationSetPage setId={setId} />
+    </ProtectedRoute>
+  );
+}
+
+const oldHistoryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/history",
+  component: () => <Navigate to="/hasil-foto" replace />,
 });
 
 const generateRoute = createRoute({
@@ -132,6 +153,8 @@ const routeTree = rootRoute.addChildren([
   generateRoute,
   freeformRoute,
   historyRoute,
+  generationSetRoute,
+  oldHistoryRoute,
   contentRoute,
 ]);
 

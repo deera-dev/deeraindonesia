@@ -4,6 +4,7 @@ import {
   collectProductPhotos,
   coverImage,
   displayLabel,
+  downloadFileName,
   filterUngenerated,
   formatRp,
   generationLabel,
@@ -147,5 +148,25 @@ describe("recommendedPresetId", () => {
     expect(recommendedPresetId([{ id: "a", name: "Butik" }, runway])).toBe("r");
     expect(recommendedPresetId([{ id: "a", name: "Butik" }])).toBe("a");
     expect(recommendedPresetId([])).toBeNull();
+  });
+});
+
+describe("downloadFileName", () => {
+  it("uses the product code and photo role", () => {
+    expect(
+      downloadFileName(
+        { product_kode: "D-07-OSK", sampel_nomor: null },
+        { image_role: "utama", variant_warna: null },
+      ),
+    ).toBe("d-07-osk-utama.jpg");
+  });
+
+  it("adds the colour for seri photos and falls back to the sample number", () => {
+    expect(
+      downloadFileName(
+        { product_kode: null, sampel_nomor: "12" },
+        { image_role: "seri", variant_warna: "Hijau Botol" },
+      ),
+    ).toBe("sampel-12-seri-hijau-botol.jpg");
   });
 });
