@@ -12,7 +12,7 @@ import {
 } from "../utils";
 
 const inputCls =
-  "w-16 text-center py-2.5 px-1 text-base border focus:outline-none focus:border-skin-accent transition bg-skin-card text-skin-text placeholder:text-skin-text3";
+  "w-16 text-center py-2.5 px-1 text-base border focus:outline-none focus:border-aurum-accent transition bg-aurum-surface text-aurum-text placeholder:text-aurum-text-muted";
 
 function CountStepper({
   value,
@@ -30,7 +30,7 @@ function CountStepper({
   const cur = parseCount(value);
   const step = (d: number) => onChange(String(Math.max(0, (cur ?? base) + d)));
   const btn =
-    "w-10 h-10 flex-shrink-0 border border-skin-bdr text-lg text-skin-text2 hover:border-skin-accent hover:text-skin-accent-text transition flex items-center justify-center";
+    "w-10 h-10 flex-shrink-0 border border-aurum-border text-lg text-aurum-text hover:border-aurum-accent hover:text-aurum-accent transition flex items-center justify-center";
   return (
     <div className="flex items-center gap-1.5 flex-shrink-0">
       <button
@@ -86,13 +86,13 @@ export default function SizeCountSection({
   return (
     <section className="px-4 py-3" data-testid={`size-${size}`}>
       <div className="flex items-center gap-2 flex-wrap mb-2">
-        <h3 className={`text-sm font-black uppercase ${SIZE_COLORS[size] ?? "text-skin-text"}`}>
+        <h3 className={`text-sm font-black uppercase ${SIZE_COLORS[size] ?? "text-aurum-text"}`}>
           {size}
         </h3>
-        <span className="text-xs text-skin-text3">stok sekarang {c.systemTotal} pcs</span>
+        <span className="text-xs text-aurum-text-muted">stok sekarang {c.systemTotal} pcs</span>
         {dikerjakan > 0 && (
           <span
-            className="text-xs text-skin-text3"
+            className="text-xs text-aurum-text-muted"
             title="Sudah dikerjakan Tim Jahit (info pembanding)"
           >
             ✂ {dikerjakan} dikerjakan
@@ -101,7 +101,7 @@ export default function SizeCountSection({
       </div>
 
       {bukuSummary(buku, kode, size) && (
-        <p data-testid={`buku-${size}`} className="text-xs text-skin-text2 mb-2">
+        <p data-testid={`buku-${size}`} className="text-xs text-aurum-text mb-2">
           📒 Buku potongan: dipotong {bukuSummary(buku, kode, size)!.expected}, terjual{" "}
           {bukuSummary(buku, kode, size)!.sold}, dikirim{" "}
           {bukuSummary(buku, kode, size)!.dikirim ?? 0} → seharusnya{" "}
@@ -112,22 +112,25 @@ export default function SizeCountSection({
       )}
 
       {c.hasColors && (
-        <div className="flex items-center justify-between gap-3 mb-2 px-3 py-2 bg-skin-gold border border-skin-bdr-gold">
-          <label className="text-sm font-medium text-skin-text">
+        <div className="flex items-center justify-between gap-3 mb-2 px-3 py-2 bg-aurum-accent-soft border border-aurum-accent">
+          <label className="text-sm font-medium text-aurum-text">
             Total dihitung{" "}
-            <span className="text-xs text-skin-text3">(boleh dulu, warna menyusul)</span>
+            <span className="text-xs text-aurum-text-muted">(boleh dulu, warna menyusul)</span>
           </label>
           <CountStepper
             label={`Total dihitung ${size}`}
             value={totalRaw}
             base={c.systemTotal}
             onChange={(v) => onTotal(size, v)}
-            className={{ placeholder: String(c.systemTotal), input: `${inputCls} border-skin-bdr` }}
+            className={{
+              placeholder: String(c.systemTotal),
+              input: `${inputCls} border-aurum-border`,
+            }}
           />
         </div>
       )}
 
-      <div className="divide-y divide-skin-bdr-lt">
+      <div className="divide-y divide-aurum-border">
         {c.items.map(({ row, old, entered }) => {
           const warnaLabel = row.warna && row.warna !== NO_WARNA ? row.warna : "Stok";
           const val = parseCount((entries ?? {})[String(row.id)]);
@@ -135,8 +138,8 @@ export default function SizeCountSection({
           return (
             <div key={row.id} className="flex items-center justify-between gap-3 py-2">
               <div className="min-w-0">
-                <p className="text-sm text-skin-text truncate">{warnaLabel}</p>
-                <p className="text-xs text-skin-text3">
+                <p className="text-sm text-aurum-text truncate">{warnaLabel}</p>
+                <p className="text-xs text-aurum-text-muted">
                   stok sekarang {old}
                   {bukuRow(buku, row.kode, row.size, row.warna) && (
                     <span
@@ -152,7 +155,7 @@ export default function SizeCountSection({
                   {entered && diff !== 0 && (
                     <span
                       className={
-                        diff < 0 ? " text-red-500 font-bold" : " text-emerald-600 font-bold"
+                        diff < 0 ? " text-aurum-danger font-bold" : " text-aurum-success font-bold"
                       }
                     >
                       {" "}
@@ -169,7 +172,7 @@ export default function SizeCountSection({
                 onChange={(v) => onEntry(row.id, v)}
                 className={{
                   placeholder: String(old ?? 0),
-                  input: `${inputCls} ${entered ? "border-skin-accent" : "border-skin-bdr"}`,
+                  input: `${inputCls} ${entered ? "border-aurum-accent" : "border-aurum-border"}`,
                 }}
               />
             </div>
@@ -182,8 +185,8 @@ export default function SizeCountSection({
           data-testid={`pending-${size}`}
           className={`flex items-center justify-between mt-2 px-3 py-2 text-sm ${
             c.pending.next > 0
-              ? "bg-red-500/10 border border-red-500/40 text-red-600 dark:text-red-400"
-              : "text-skin-text3"
+              ? "bg-aurum-danger/10 border border-aurum-danger/40 text-aurum-danger"
+              : "text-aurum-text-muted"
           }`}
         >
           <span>{c.pending.next > 0 ? "⚠ Belum masukin warna" : "✓ Semua sudah berwarna"}</span>
@@ -191,7 +194,7 @@ export default function SizeCountSection({
         </div>
       )}
       {c.over && (
-        <p className="text-xs text-red-500 mt-1">
+        <p className="text-xs text-aurum-danger mt-1">
           Jumlah warna ({c.colorSum}) lebih besar dari total — naikkan total atau kurangi warna.
         </p>
       )}
@@ -200,7 +203,7 @@ export default function SizeCountSection({
         <button
           type="button"
           onClick={plusOneAll}
-          className="mt-2 text-xs px-3 py-1.5 border border-skin-accent text-skin-accent-text hover:bg-skin-accent hover:text-white transition font-bold uppercase tracking-wide"
+          className="mt-2 text-xs px-3 py-1.5 border border-aurum-accent text-aurum-accent hover:bg-aurum-accent hover:text-aurum-on-accent transition font-bold uppercase tracking-wide"
         >
           + Seri lengkap (tambah 1 tiap warna)
         </button>

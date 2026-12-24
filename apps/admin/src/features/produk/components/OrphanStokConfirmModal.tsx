@@ -21,8 +21,8 @@ export default function OrphanStokConfirmModal({
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 backdrop-blur-sm px-4">
       <div className="absolute inset-0" onClick={onCancel} />
 
-      <div className="relative bg-skin-card w-full max-w-sm mx-auto border-2 border-skin-bdr shadow-2xl overflow-hidden">
-        <div className="bg-red-700 px-4 py-3 flex items-center justify-between">
+      <div className="relative bg-aurum-surface w-full max-w-sm mx-auto border-2 border-aurum-border shadow-2xl overflow-hidden">
+        <div className="bg-aurum-danger px-4 py-3 flex items-center justify-between">
           <span className="text-sm tracking-[0.1em] uppercase text-white font-medium">
             Stok Akan Hilang
           </span>
@@ -36,20 +36,20 @@ export default function OrphanStokConfirmModal({
         </div>
 
         <div className="p-5">
-          <p className="text-sm text-skin-text2 leading-relaxed mb-3">
+          <p className="text-sm text-aurum-text leading-relaxed mb-3">
             Warna berikut dihapus dari daftar tapi <strong>masih punya stok</strong>. Kalau
             dilanjutkan, data stok warna ini akan <strong>dihapus permanen</strong> (bukan cuma
             disembunyikan) — total <strong>{totalQty} pcs</strong>:
           </p>
-          <ul className="mb-4 text-sm text-skin-text bg-skin-raised border border-skin-bdr px-3 py-2 space-y-1">
+          <ul className="mb-4 text-sm text-aurum-text bg-aurum-surface-raised border border-aurum-border px-3 py-2 space-y-1">
             {entries.map(([warna, qty]) => (
               <li key={warna} className="flex items-center justify-between">
                 <span className="font-medium">{warna}</span>
-                <span className="text-skin-text3">{qty} pcs</span>
+                <span className="text-aurum-text-muted">{qty} pcs</span>
               </li>
             ))}
           </ul>
-          <p className="text-sm text-skin-text2 leading-relaxed mb-4">
+          <p className="text-sm text-aurum-text leading-relaxed mb-4">
             Kalau ini cuma salah ketik nama warna, <strong>batalkan dulu</strong> dan pakai tombol
             ganti nama warna (bukan hapus+tambah baru) supaya stoknya ikut pindah.
           </p>
@@ -58,14 +58,14 @@ export default function OrphanStokConfirmModal({
             <button
               onClick={onCancel}
               disabled={loading}
-              className="py-3 text-sm tracking-[0.08em] uppercase font-semibold text-skin-text3 border border-skin-bdr hover:text-skin-text hover:border-skin-text transition disabled:opacity-40"
+              className="py-3 text-sm tracking-[0.08em] uppercase font-semibold text-aurum-text-muted border border-aurum-border hover:text-aurum-text hover:border-aurum-text transition disabled:opacity-40"
             >
               Batal
             </button>
             <button
               onClick={onConfirm}
               disabled={loading}
-              className="py-3 text-sm tracking-[0.08em] uppercase font-semibold text-white bg-red-600 hover:bg-red-700 transition disabled:opacity-40"
+              className="py-3 text-sm tracking-[0.08em] uppercase font-semibold text-aurum-on-accent bg-aurum-danger hover:bg-aurum-danger/90 transition disabled:opacity-40"
             >
               {loading ? "Menyimpan..." : "Ya, Hapus & Simpan"}
             </button>

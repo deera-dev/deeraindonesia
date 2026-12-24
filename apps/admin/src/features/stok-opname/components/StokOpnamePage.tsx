@@ -52,7 +52,7 @@ const FILTERS: Array<[string, string]> = [
 
 const STATUS_UI: Record<"belum" | "sudah", [string, string]> = {
   belum: ["Belum dihitung", "bg-slate-600 text-white"],
-  sudah: ["✓ Sudah dihitung", "bg-emerald-600 text-white"],
+  sudah: ["✓ Sudah dihitung", "bg-aurum-success text-aurum-on-accent"],
 };
 
 interface ConfirmAsk {
@@ -230,29 +230,29 @@ export default function StokOpnamePage() {
   }
 
   return (
-    <main className="min-h-screen bg-skin-page text-skin-text pb-20 md:pb-6 md:pl-64">
-      <header className="sticky top-0 z-30 bg-skin-card border-b-2 border-skin-bdr shadow-sm">
+    <main className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">
+      <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
         <div className="flex items-center justify-between gap-3 px-4 py-2.5 md:px-8">
-          <h1 className="font-headline text-skin-accent-text text-base leading-none flex-shrink-0">
+          <h1 className="font-display text-aurum-accent text-base leading-none flex-shrink-0">
             Stok Opname
           </h1>
           <div className="flex items-center gap-2.5 flex-shrink-0 flex-wrap justify-end">
             <Link
               to="/stok-opname/benarkan-stok"
-              className="text-[11px] underline text-skin-text3 whitespace-nowrap"
+              className="text-[11px] underline text-aurum-text-muted whitespace-nowrap"
             >
               Benarkan Stok Massal
             </Link>
             <button
               onClick={() => setShowPindahStok(true)}
-              className="text-[11px] underline text-skin-text3 whitespace-nowrap"
+              className="text-[11px] underline text-aurum-text-muted whitespace-nowrap"
             >
               Pindahkan Stok Lokasi
             </button>
             {loc && loc !== "semua" && (
               <button
                 onClick={() => setView(view === "hitung" ? "jadwal" : "hitung")}
-                className="text-[11px] underline text-skin-text3 whitespace-nowrap"
+                className="text-[11px] underline text-aurum-text-muted whitespace-nowrap"
               >
                 {view === "hitung" ? "Jadwal Cycle Count" : "← Kembali hitung"}
               </button>
@@ -260,12 +260,12 @@ export default function StokOpnamePage() {
           </div>
         </div>
 
-        <div className="border-t border-skin-bdr-lt px-4 py-2">
+        <div className="border-t border-aurum-border px-4 py-2">
           <select
             aria-label="Lokasi"
             value={loc ?? ""}
             onChange={(e) => setLoc(e.target.value)}
-            className="w-full bg-skin-card border-2 border-skin-bdr px-3 py-2 text-sm font-bold uppercase tracking-[0.04em] text-skin-text focus:outline-none focus:border-skin-accent"
+            className="w-full bg-aurum-surface border-2 border-aurum-border px-3 py-2 text-sm font-bold uppercase tracking-[0.04em] text-aurum-text focus:outline-none focus:border-aurum-accent"
           >
             <option value="" disabled>
               Pilih lokasi
@@ -280,17 +280,17 @@ export default function StokOpnamePage() {
         </div>
 
         {loc && (
-          <div className="border-t border-skin-bdr-lt px-4 py-1.5 space-y-1.5">
-            <div className="h-1 bg-skin-bdr-lt" aria-hidden>
+          <div className="border-t border-aurum-border px-4 py-1.5 space-y-1.5">
+            <div className="h-1 bg-aurum-border" aria-hidden>
               <div
-                className="h-full bg-skin-accent transition-all"
+                className="h-full bg-aurum-accent transition-all"
                 style={{ width: `${sorted.length ? (doneCount / sorted.length) * 100 : 0}%` }}
               />
             </div>
             {riskyCount > 0 && filter !== "beresiko" && (
               <button
                 onClick={() => setFilter("beresiko")}
-                className="w-full text-left px-2.5 py-1.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20 transition"
+                className="w-full text-left px-2.5 py-1.5 text-[11px] font-semibold text-aurum-warning bg-aurum-warning/10 border border-aurum-warning/30 hover:bg-aurum-warning/20 transition"
               >
                 ⚠ {riskyCount} produk tercatat masih ada stok di {locLabelOf(loc)} tapi belum
                 dihitung sesi ini — kemungkinan fisiknya sudah tidak ada. Tap untuk cek.
@@ -301,7 +301,7 @@ export default function StokOpnamePage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari kode atau nama produk..."
-              className="w-full md:max-w-md bg-skin-page border border-skin-bdr px-3 py-1.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent placeholder:text-skin-text4"
+              className="w-full md:max-w-md bg-aurum-bg border border-aurum-border px-3 py-1.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent placeholder:text-aurum-text-muted/70"
             />
             <div className="flex items-center gap-2">
               <div className="flex gap-1.5 overflow-x-auto flex-1 min-w-0">
@@ -311,8 +311,8 @@ export default function StokOpnamePage() {
                     onClick={() => setFilter(key)}
                     className={`flex-shrink-0 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.04em] border whitespace-nowrap transition ${
                       filter === key
-                        ? "bg-skin-accent border-skin-accent text-skin-on-accent"
-                        : "border-skin-bdr text-skin-text3"
+                        ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
+                        : "border-aurum-border text-aurum-text-muted"
                     }`}
                   >
                     {label}
@@ -322,10 +322,10 @@ export default function StokOpnamePage() {
               </div>
               {doneCount > 0 &&
                 (confirmReset ? (
-                  <span className="text-[11px] text-skin-text2 flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap">
+                  <span className="text-[11px] text-aurum-text flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap">
                     Reset penanda {locLabelOf(loc)}?
                     <button
-                      className="underline font-bold text-red-500"
+                      className="underline font-bold text-aurum-danger"
                       onClick={async () => {
                         setConfirmReset(false);
                         try {
@@ -346,7 +346,7 @@ export default function StokOpnamePage() {
                 ) : (
                   <button
                     onClick={() => setConfirmReset(true)}
-                    className="flex-shrink-0 text-[11px] underline text-skin-text3 whitespace-nowrap"
+                    className="flex-shrink-0 text-[11px] underline text-aurum-text-muted whitespace-nowrap"
                   >
                     Mulai sesi baru
                   </button>
@@ -360,7 +360,7 @@ export default function StokOpnamePage() {
         {!guideDismissed && <GuideCard onDismiss={dismissGuide} />}
 
         {!loc && (
-          <p className="text-center text-sm text-skin-text3 py-12">
+          <p className="text-center text-sm text-aurum-text-muted py-12">
             Pilih lokasi di atas dulu. Semua hitungan berlaku untuk satu lokasi saja, jadi tidak ada
             risiko salah kolom.
           </p>
@@ -378,10 +378,10 @@ export default function StokOpnamePage() {
         )}
 
         {loc && showHitung && loading && (
-          <p className="text-center text-sm text-skin-text3 py-12">Memuat data...</p>
+          <p className="text-center text-sm text-aurum-text-muted py-12">Memuat data...</p>
         )}
         {loc && showHitung && !loading && visible.length === 0 && (
-          <p className="text-center text-sm text-skin-text4 py-12">
+          <p className="text-center text-sm text-aurum-text-muted/70 py-12">
             {q ? `Tidak ada produk "${search}"` : "Tidak ada produk di filter ini"}
           </p>
         )}
@@ -399,13 +399,13 @@ export default function StokOpnamePage() {
                 <li key={p.kode}>
                   <button
                     onClick={() => setOpenKode(p.kode)}
-                    className={`w-full h-full flex flex-col overflow-hidden bg-skin-card border-2 text-left transition ${
+                    className={`w-full h-full flex flex-col overflow-hidden bg-aurum-surface border-2 text-left transition ${
                       berisiko
-                        ? "border-amber-500/60 hover:border-amber-500"
-                        : "border-skin-bdr hover:border-skin-accent"
+                        ? "border-aurum-warning/60 hover:border-aurum-warning"
+                        : "border-aurum-border hover:border-aurum-accent"
                     }`}
                   >
-                    <div className="relative aspect-square bg-skin-raised overflow-hidden">
+                    <div className="relative aspect-square bg-aurum-surface-raised overflow-hidden">
                       {p.image ? (
                         <img
                           src={cldUrl(p.image, { width: 320 })}
@@ -414,7 +414,7 @@ export default function StokOpnamePage() {
                           className="object-cover w-full h-full"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-skin-text4 text-3xl">
+                        <div className="w-full h-full flex items-center justify-center text-aurum-text-muted/70 text-3xl">
                           —
                         </div>
                       )}
@@ -424,28 +424,28 @@ export default function StokOpnamePage() {
                         {STATUS_UI[st][0]}
                       </span>
                       {berisiko && (
-                        <span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-amber-500 text-white flex items-center justify-center text-sm font-bold shadow">
+                        <span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-aurum-warning text-aurum-on-accent flex items-center justify-center text-sm font-bold shadow">
                           ⚠
                         </span>
                       )}
                     </div>
                     <div className="p-2.5 flex-1 flex flex-col gap-1">
-                      <p className="font-mono text-base font-bold text-skin-text leading-tight">
+                      <p className="font-mono text-base font-bold text-aurum-text leading-tight">
                         {p.kode}
                       </p>
-                      <p className="text-xs text-skin-text3 truncate">{p.nama}</p>
-                      <p className="text-sm font-bold tabular-nums text-skin-text">
+                      <p className="text-xs text-aurum-text-muted truncate">{p.nama}</p>
+                      <p className="text-sm font-bold tabular-nums text-aurum-text">
                         stok {productLocTotal(rows, loc)} pcs
                       </p>
                       {bukuSummary(buku, p.kode) && (
-                        <p className="text-[11px] text-skin-text3">
+                        <p className="text-[11px] text-aurum-text-muted">
                           📒 Buku potongan: seharusnya {bukuSummary(buku, p.kode)?.seharusnya} pcs
                         </p>
                       )}
                       {buk && (
                         <p
                           className={`text-[11px] font-semibold ${
-                            buk.selisih === 0 ? "text-emerald-600" : "text-amber-600"
+                            buk.selisih === 0 ? "text-aurum-success" : "text-aurum-warning"
                           }`}
                         >
                           {buk.selisih === 0
@@ -454,7 +454,7 @@ export default function StokOpnamePage() {
                         </p>
                       )}
                       {pend > 0 && (
-                        <p className="text-[11px] text-red-500 font-bold">
+                        <p className="text-[11px] text-aurum-danger font-bold">
                           ⚠ {pend} pcs belum masukin warna
                         </p>
                       )}

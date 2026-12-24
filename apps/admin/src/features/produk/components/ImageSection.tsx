@@ -28,7 +28,7 @@ function StatusBadge({ status }: { status?: string }) {
   if (status !== "compressing") return null;
   return (
     <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-      <span className="text-[10px] text-white font-editorial tracking-[0.1em] uppercase animate-pulse px-2 text-center">
+      <span className="text-[10px] text-white font-body tracking-[0.1em] uppercase animate-pulse px-2 text-center">
         Compressing...
       </span>
     </div>
@@ -46,12 +46,14 @@ function SizeInfo({
 }) {
   if (!originalSizeMB) return null;
   if (!compressed) {
-    return <p className="mt-1 text-[10px] text-skin-text4">{originalSizeMB.toFixed(2)} MB</p>;
+    return (
+      <p className="mt-1 text-[10px] text-aurum-text-muted/70">{originalSizeMB.toFixed(2)} MB</p>
+    );
   }
   return (
-    <p className="mt-1 text-[10px] text-skin-text4">
+    <p className="mt-1 text-[10px] text-aurum-text-muted/70">
       {originalSizeMB.toFixed(2)} MB →{" "}
-      <span className="text-emerald-600">{compressedSizeMB?.toFixed(2)} MB</span>
+      <span className="text-aurum-success">{compressedSizeMB?.toFixed(2)} MB</span>
     </p>
   );
 }
@@ -186,13 +188,13 @@ export default function ImageSection({
   }
 
   const btnSmall =
-    "px-2 py-1 font-editorial text-xs bg-skin-card border-2 border-skin-bdr disabled:opacity-30 text-skin-text2 hover:text-skin-accent-text hover:border-skin-accent transition";
+    "px-2 py-1 font-body text-xs bg-aurum-surface border-2 border-aurum-border disabled:opacity-30 text-aurum-text hover:text-aurum-accent hover:border-aurum-accent transition";
 
   return (
     <>
       <div className="mb-8">
-        <label className="block font-editorial text-sm tracking-[0.2em] text-skin-text2 mb-3 uppercase">
-          Foto Utama <span className="normal-case text-skin-text3">(tampil di katalog)</span>
+        <label className="block font-body text-sm tracking-[0.2em] text-aurum-text mb-3 uppercase">
+          Foto Utama <span className="normal-case text-aurum-text-muted">(tampil di katalog)</span>
         </label>
         {mainImage ? (
           <div className="relative w-36 aspect-[3/4]">
@@ -203,20 +205,20 @@ export default function ImageSection({
                   : cldUrl(mainImage.url, { width: 400 })
               }
               alt="Preview"
-              className="object-cover w-full h-full border-2 border-skin-bdr"
+              className="object-cover w-full h-full border-2 border-aurum-border"
             />
             <StatusBadge status={mainImage.type === "file" ? mainImage.status : undefined} />
             <button
               type="button"
               onClick={() => setMainImage(null)}
               disabled={saving || (mainImage.type === "file" && mainImage.status === "compressing")}
-              className="absolute w-7 h-7 text-sm text-white bg-red-500 border-none -top-2 -right-2 hover:bg-red-600 transition flex items-center justify-center disabled:opacity-40"
+              className="absolute w-7 h-7 text-sm text-aurum-on-accent bg-aurum-danger border-none -top-2 -right-2 hover:bg-aurum-danger/90 transition flex items-center justify-center disabled:opacity-40"
             >
               ×
             </button>
           </div>
         ) : (
-          <label className="flex w-36 aspect-[3/4] items-center justify-center border-2 border-dashed border-skin-text4 hover:border-skin-accent cursor-pointer font-editorial text-sm tracking-[0.15em] text-skin-text3 hover:text-skin-accent-text transition uppercase flex-col gap-2">
+          <label className="flex w-36 aspect-[3/4] items-center justify-center border-2 border-dashed border-aurum-text-muted/70 hover:border-aurum-accent cursor-pointer font-body text-sm tracking-[0.15em] text-aurum-text-muted hover:text-aurum-accent transition uppercase flex-col gap-2">
             <span className="text-2xl">+</span>
             <span>Upload</span>
             <input type="file" accept="image/*" onChange={handleMainChange} className="hidden" />
@@ -231,14 +233,14 @@ export default function ImageSection({
             compressed={"compressed" in mainImage ? mainImage.compressed : undefined}
           />
         )}
-        {mainNotice && <p className="mt-1 text-xs text-amber-600 max-w-xs">{mainNotice}</p>}
-        {mainErr && <p className="mt-1 text-xs text-red-600 max-w-xs">{mainErr}</p>}
+        {mainNotice && <p className="mt-1 text-xs text-aurum-warning max-w-xs">{mainNotice}</p>}
+        {mainErr && <p className="mt-1 text-xs text-aurum-danger max-w-xs">{mainErr}</p>}
       </div>
 
       <div className="mb-8">
-        <label className="block font-editorial text-sm tracking-[0.2em] text-skin-text2 mb-3 uppercase">
+        <label className="block font-body text-sm tracking-[0.2em] text-aurum-text mb-3 uppercase">
           Foto Seri Warna{" "}
-          <span className="normal-case text-skin-text3">
+          <span className="normal-case text-aurum-text-muted">
             (opsional — 1 foto menampilkan semua warna)
           </span>
         </label>
@@ -251,7 +253,7 @@ export default function ImageSection({
                   : cldUrl(seriWarnaImage.url, { width: 400 })
               }
               alt="Preview"
-              className="object-cover w-full h-full border-2 border-skin-bdr"
+              className="object-cover w-full h-full border-2 border-aurum-border"
             />
             <StatusBadge
               status={seriWarnaImage.type === "file" ? seriWarnaImage.status : undefined}
@@ -263,13 +265,13 @@ export default function ImageSection({
                 saving ||
                 (seriWarnaImage.type === "file" && seriWarnaImage.status === "compressing")
               }
-              className="absolute w-7 h-7 text-sm text-white bg-red-500 border-none -top-2 -right-2 hover:bg-red-600 transition flex items-center justify-center disabled:opacity-40"
+              className="absolute w-7 h-7 text-sm text-aurum-on-accent bg-aurum-danger border-none -top-2 -right-2 hover:bg-aurum-danger/90 transition flex items-center justify-center disabled:opacity-40"
             >
               ×
             </button>
           </div>
         ) : (
-          <label className="flex w-36 aspect-[3/4] items-center justify-center border-2 border-dashed border-skin-text4 hover:border-skin-accent cursor-pointer font-editorial text-sm tracking-[0.15em] text-skin-text3 hover:text-skin-accent-text transition uppercase flex-col gap-2">
+          <label className="flex w-36 aspect-[3/4] items-center justify-center border-2 border-dashed border-aurum-text-muted/70 hover:border-aurum-accent cursor-pointer font-body text-sm tracking-[0.15em] text-aurum-text-muted hover:text-aurum-accent transition uppercase flex-col gap-2">
             <span className="text-2xl">+</span>
             <span>Upload</span>
             <input
@@ -290,15 +292,15 @@ export default function ImageSection({
           />
         )}
         {seriWarnaNotice && (
-          <p className="mt-1 text-xs text-amber-600 max-w-xs">{seriWarnaNotice}</p>
+          <p className="mt-1 text-xs text-aurum-warning max-w-xs">{seriWarnaNotice}</p>
         )}
-        {seriWarnaErr && <p className="mt-1 text-xs text-red-600 max-w-xs">{seriWarnaErr}</p>}
+        {seriWarnaErr && <p className="mt-1 text-xs text-aurum-danger max-w-xs">{seriWarnaErr}</p>}
       </div>
 
       <div className="mb-8">
-        <label className="block font-editorial text-sm tracking-[0.2em] text-skin-text2 mb-3 uppercase">
+        <label className="block font-body text-sm tracking-[0.2em] text-aurum-text mb-3 uppercase">
           Foto Detail{" "}
-          <span className="normal-case text-skin-text3">({detailImages.length} foto)</span>
+          <span className="normal-case text-aurum-text-muted">({detailImages.length} foto)</span>
         </label>
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
           {detailImages.map((img, idx) => (
@@ -306,17 +308,17 @@ export default function ImageSection({
               <img
                 src={img.type === "file" ? img.preview : cldUrl(img.url, { width: 300 })}
                 alt={`Detail ${idx + 1}`}
-                className="object-cover w-full h-full border-2 border-skin-bdr"
+                className="object-cover w-full h-full border-2 border-aurum-border"
               />
               <StatusBadge status={img.type === "file" ? img.status : undefined} />
-              <div className="absolute top-1 left-1 px-1.5 py-0.5 font-editorial text-xs bg-skin-card border border-skin-bdr text-skin-text2">
+              <div className="absolute top-1 left-1 px-1.5 py-0.5 font-body text-xs bg-aurum-surface border border-aurum-border text-aurum-text">
                 {idx + 1}
               </div>
               <button
                 type="button"
                 onClick={() => removeDetail(idx)}
                 disabled={saving || (img.type === "file" && img.status === "compressing")}
-                className="absolute w-7 h-7 text-sm text-white bg-red-500 -top-2 -right-2 hover:bg-red-600 transition flex items-center justify-center disabled:opacity-40"
+                className="absolute w-7 h-7 text-sm text-aurum-on-accent bg-aurum-danger -top-2 -right-2 hover:bg-aurum-danger/90 transition flex items-center justify-center disabled:opacity-40"
               >
                 ×
               </button>
@@ -340,7 +342,7 @@ export default function ImageSection({
               </div>
             </div>
           ))}
-          <label className="flex aspect-[3/4] items-center justify-center border-2 border-dashed border-skin-text4 hover:border-skin-accent cursor-pointer font-editorial text-sm text-skin-text3 hover:text-skin-accent-text transition uppercase flex-col gap-2">
+          <label className="flex aspect-[3/4] items-center justify-center border-2 border-dashed border-aurum-text-muted/70 hover:border-aurum-accent cursor-pointer font-body text-sm text-aurum-text-muted hover:text-aurum-accent transition uppercase flex-col gap-2">
             <span className="text-2xl">+</span>
             <span>Tambah</span>
             <input
@@ -352,7 +354,7 @@ export default function ImageSection({
             />
           </label>
         </div>
-        {detailErr && <p className="mt-2 text-xs text-red-600">{detailErr}</p>}
+        {detailErr && <p className="mt-2 text-xs text-aurum-danger">{detailErr}</p>}
       </div>
     </>
   );
