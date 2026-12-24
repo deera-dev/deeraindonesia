@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Modal } from "./Modal";
 
@@ -32,5 +33,82 @@ describe("Modal", () => {
     );
     screen.getByRole("button", { name: "Tutup" }).click();
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("Escape memanggil onClose", () => {
+    const onClose = vi.fn();
+    render(
+      <Modal open title="X" onClose={onClose}>
+        Isi
+      </Modal>,
+    );
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("Escape hanya menutup jendela paling atas", () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    render(
+      <>
+        <Modal open title="Luar" onClose={outer}>
+          Isi luar
+        </Modal>
+        <Modal open title="Dalam" onClose={inner}>
+          Isi dalam
+        </Modal>
+      </>,
+    );
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(inner).toHaveBeenCalledTimes(1);
+    expect(outer).not.toHaveBeenCalled();
+  });
+
+  it("fokus masuk ke jendela saat dibuka dan kembali ke tombol asal saat ditutup", () => {
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Buka
+          </button>
+          <Modal open={open} title="Jendela" onClose={() => setOpen(false)}>
+            Isi
+          </Modal>
+        </>
+      );
+    }
+    render(<Harness />);
+    const opener = screen.getByRole("button", { name: "Buka" });
+    opener.focus();
+    fireEvent.click(opener);
+    expect(screen.getByRole("dialog", { name: "Jendela" })).toHaveFocus();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(opener).toHaveFocus();
+  });
+
+  it("Tab berputar di dalam jendela", () => {
+    render(
+      <Modal open title="X" onClose={() => {}} footer={<button type="button">Simpan</button>}>
+        Isi
+      </Modal>,
+    );
+    const tutup = screen.getByRole("button", { name: "Tutup" });
+    const simpan = screen.getByRole("button", { name: "Simpan" });
+    simpan.focus();
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(tutup).toHaveFocus();
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(simpan).toHaveFocus();
+  });
+
+  it("tidak merebut fokus dari isian yang autoFocus", () => {
+    render(
+      <Modal open title="Cari" onClose={() => {}}>
+        <input aria-label="Kata kunci" autoFocus />
+      </Modal>,
+    );
+    expect(screen.getByRole("textbox", { name: "Kata kunci" })).toHaveFocus();
   });
 });
