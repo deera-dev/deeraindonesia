@@ -128,20 +128,29 @@ describe("regenerateGeneration", () => {
 });
 
 describe("createCollage", () => {
-  it("calls the collage action", async () => {
+  it("sends generated photos as ids and product photos as urls", async () => {
     supabase.functions.invoke.mockResolvedValueOnce({
       data: { data: { generationId: "k1", imageUrl: "https://img/k1.png" } },
       error: null,
     });
-    const input = {
+    const res = await createCollage({
       setId: "s1",
-      leftGenerationId: "g1",
-      rightGenerationId: "g2",
+      left: { generationId: "g1" },
+      right: { imageUrl: "https://res/p.jpg" },
       showInfo: false,
-    };
-    const res = await createCollage(input);
+    });
     expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-template", {
-      body: { action: "collage", input },
+      body: {
+        action: "collage",
+        input: {
+          setId: "s1",
+          leftGenerationId: "g1",
+          rightImageUrl: "https://res/p.jpg",
+          kode: undefined,
+          size: undefined,
+          showInfo: false,
+        },
+      },
     });
     expect(res.generationId).toBe("k1");
   });

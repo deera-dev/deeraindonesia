@@ -9,12 +9,17 @@ vi.mock("./api", () => ({
   createCollage: vi.fn(async () => ({ generationId: "k1", imageUrl: "https://img/k1.png" })),
   startLineup: vi.fn(async () => "r1"),
   finishLineup: vi.fn(async () => ({ status: "completed", imageUrl: "https://img/l.png" })),
+  fetchProductPhotos: vi.fn(async () => [{ url: "u", thumb: "t", label: "Foto Utama" }]),
+  fetchUngeneratedProducts: vi.fn(async () => [{ kode: "D-09", nama: null, image: "i" }]),
+  ensureProductSet: vi.fn(async () => "s-new"),
 }));
 
 import {
   addSeriToSet,
   createCollage,
+  ensureProductSet,
   fetchGenerationSets,
+  fetchProductPhotos,
   finishLineup,
   regenerateGeneration,
   startLineup,
@@ -23,10 +28,13 @@ import {
   historyKeys,
   useAddSeriMutation,
   useCreateCollageMutation,
+  useEnsureProductSetMutation,
   useFinishLineupMutation,
   useGenerationSetsQuery,
+  useProductPhotosQuery,
   useRegenerateMutation,
   useStartLineupMutation,
+  useUngeneratedProductsQuery,
 } from "./queries";
 
 function wrapper() {
@@ -81,7 +89,12 @@ describe("useCreateCollageMutation", () => {
     const spy = vi.spyOn(qc, "invalidateQueries");
     const w = ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
     const { result } = renderHook(() => useCreateCollageMutation(), { wrapper: w });
-    const input = { setId: "s1", leftGenerationId: "g1", rightGenerationId: "g2", showInfo: true };
+    const input = {
+      setId: "s1",
+      left: { generationId: "g1" },
+      right: { imageUrl: "https://res/p.jpg" },
+      showInfo: true,
+    };
     await act(() => result.current.mutateAsync(input));
     expect(createCollage.mock.calls[0][0]).toEqual(input);
     expect(spy).toHaveBeenCalledWith({ queryKey: historyKeys.all });
@@ -117,5 +130,36 @@ describe("lineup mutations", () => {
       await result.current.mutateAsync({ setId: "s1", requestId: "r1", style: "hanger" });
     });
     expect(spy).toHaveBeenCalledWith({ queryKey: historyKeys.all });
+  });
+});
+
+describe("product photo queries", () => {
+  it("waits for a kode before fetching product photos", async () => {
+    const idle = renderHook(() => useProductPhotosQuery(null), { wrapper: wrapper() });
+    expect(idle.result.current.fetchStatus).toBe("idle");
+    const { result } = renderHook(() => useProductPhotosQuery("D-01"), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(fetchProductPhotos).toHaveBeenCalledWith("D-01");
+  });
+
+  it("lists never-generated products", async () => {
+    const { result } = renderHook(() => useUngeneratedProductsQuery(), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data[0].kode).toBe("D-09");
+  });
+
+  it("opens a product set and refreshes both lists", async () => {
+    const qc = new QueryClient();
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    const w = ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+    const { result } = renderHook(() => useEnsureProductSetMutation(), { wrapper: w });
+    let id;
+    await act(async () => {
+      id = await result.current.mutateAsync("D-09");
+    });
+    expect(id).toBe("s-new");
+    expect(ensureProductSet.mock.calls[0][0]).toBe("D-09");
+    expect(spy).toHaveBeenCalledWith({ queryKey: historyKeys.all });
+    expect(spy).toHaveBeenCalledWith({ queryKey: historyKeys.ungenerated });
   });
 });

@@ -2,13 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import {
   useAddSeriMutation,
   useCreateCollageMutation,
+  useEnsureProductSetMutation,
   useFinishLineupMutation,
   useGenerationSetsQuery,
+  useProductPhotosQuery,
   usePublishSetMutation,
   useRegenerateMutation,
   useStartLineupMutation,
   useTransferSetMutation,
   useTransferTargetsQuery,
+  useUngeneratedProductsQuery,
 } from "./queries";
 import type { LineupStartInput } from "./schema";
 import { LINEUP_POLL_MS } from "./utils";
@@ -47,6 +50,21 @@ export function useRegenerate() {
 export function useCreateCollage() {
   const m = useCreateCollageMutation();
   return { createCollage: m.mutateAsync, creating: m.isPending };
+}
+
+export function useProductPhotos(kode: string | null) {
+  const { data, isLoading } = useProductPhotosQuery(kode);
+  return { photos: kode ? (data ?? []) : [], loading: isLoading };
+}
+
+export function useUngeneratedProducts() {
+  const { data, error } = useUngeneratedProductsQuery();
+  return { products: data ?? [], error };
+}
+
+export function useEnsureProductSet() {
+  const m = useEnsureProductSetMutation();
+  return { ensureSet: m.mutateAsync, ensuring: m.isPending, ensuringKode: m.variables ?? null };
 }
 
 export type LineupState =
@@ -106,20 +124,26 @@ export type {
   GenerationSet,
   GenerationSetStatus,
   LineupColorDraft,
+  ProductPhoto,
   SeriDraft,
   TransferResult,
   TransferTarget,
+  UngeneratedProduct,
 } from "./schema";
 export {
   COST_PER_PHOTO,
+  type CollagePick,
   canAddSeriDraft,
   canRegenerate,
+  cloudinaryThumb,
   collagePhotos,
   coverImage,
   displayLabel,
+  filterUngenerated,
   formatDate,
   formatRp,
   generationLabel,
+  generationPickKey,
   isRunning,
   LINEUP_MAX_COLORS,
   LINEUP_STYLE_OPTIONS,
@@ -130,6 +154,8 @@ export {
   MAX_CORRECTION_REFERENCES,
   moveItem,
   pickCollagePhoto,
+  pickFromKey,
+  productPhotoPickKey,
   publishPlan,
   readyLineupColors,
   readySeriEntries,
@@ -139,4 +165,5 @@ export {
   sortGenerations,
   totalPages,
   transferConfirmText,
+  UNGENERATED_SHOWN,
 } from "./utils";

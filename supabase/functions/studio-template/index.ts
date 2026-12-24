@@ -4,7 +4,14 @@ import { type CostLogClient, logAiCost, usdToRp } from "../_shared/ai-cost.ts";
 import { checkFalQueue, firstImageUrl, submitFalQueue } from "../_shared/fal-queue.ts";
 import { type CloudinaryConfig, storeGeneratedImage } from "../studio-ai-image/storage.ts";
 import { fetchAsset, loadTemplateAssets, type TemplateAssets, toBase64 } from "./assets.ts";
-import { buildCollage, COLLAGE_WIDTH, collageHeight, parseCollageRequest } from "./collage.ts";
+import {
+  buildCollage,
+  COLLAGE_WIDTH,
+  type CollageSide,
+  collageGenerationIds,
+  collageHeight,
+  parseCollageRequest,
+} from "./collage.ts";
 import { sizedForTemplate } from "./images.ts";
 import {
   buildLineupCaption,
@@ -71,22 +78,28 @@ async function collage(supabase: SupabaseClient, raw: unknown) {
   if (setError) throw new Error(setError.message);
   if (!set) throw new Error("Set foto tidak ditemukan.");
 
-  const { data: gens, error: gensError } = await supabase
-    .from("ai_generations")
-    .select("id, status, output_image_url")
-    .eq("generation_set_id", request.setId)
-    .in("id", [request.leftGenerationId, request.rightGenerationId]);
-  if (gensError) throw new Error(gensError.message);
-  const urlOf = (id: string) => {
-    const gen = (gens ?? []).find((g) => g.id === id);
+  const ids = collageGenerationIds(request);
+  let gens: { id: string; status: string; output_image_url: string | null }[] = [];
+  if (ids.length > 0) {
+    const { data, error: gensError } = await supabase
+      .from("ai_generations")
+      .select("id, status, output_image_url")
+      .eq("generation_set_id", request.setId)
+      .in("id", ids);
+    if (gensError) throw new Error(gensError.message);
+    gens = data ?? [];
+  }
+  const urlOf = (side: CollageSide) => {
+    if ("imageUrl" in side) return side.imageUrl;
+    const gen = gens.find((g) => g.id === side.generationId);
     if (!gen || gen.status !== "completed" || !gen.output_image_url) {
       throw new Error("Foto yang dipilih belum selesai dibuat. Pilih foto lain.");
     }
-    return gen.output_image_url as string;
+    return gen.output_image_url;
   };
   const input = {
-    leftUrl: sizedForTemplate(urlOf(request.leftGenerationId), 800),
-    rightUrl: sizedForTemplate(urlOf(request.rightGenerationId), 800),
+    leftUrl: sizedForTemplate(urlOf(request.left), 800),
+    rightUrl: sizedForTemplate(urlOf(request.right), 800),
     kode: request.kode,
     size: request.size,
     showInfo: request.showInfo,

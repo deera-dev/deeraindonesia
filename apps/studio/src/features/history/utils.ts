@@ -3,9 +3,12 @@ import type {
   GenerationSet,
   GenerationSetStatus,
   LineupColorDraft,
+  ProductPhoto,
+  ProductPhotoRow,
   PublishImageIds,
   SeriDraft,
   TransferTarget,
+  UngeneratedProduct,
 } from "./schema";
 
 export const PAGE_SIZE = 10;
@@ -110,9 +113,15 @@ export function sortGenerations(gens: Generation[]): Generation[] {
   );
 }
 
-export function coverImage(set: GenerationSet): string | null {
-  const utama = set.ai_generations.find((g) => g.image_role === "utama");
-  return utama ? (utama.output_thumb_url ?? utama.output_image_url) : null;
+export function coverImage(set: Pick<GenerationSet, "ai_generations">): string | null {
+  const hasImage = (g: Generation) => !!(g.output_thumb_url ?? g.output_image_url);
+  const utama = set.ai_generations.find((g) => g.image_role === "utama" && hasImage(g));
+  const cover =
+    utama ??
+    [...set.ai_generations]
+      .filter((g) => g.status === "completed" && hasImage(g))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  return cover ? (cover.output_thumb_url ?? cover.output_image_url) : null;
 }
 
 export function sanitizeSearch(raw: string): string {
@@ -222,6 +231,52 @@ export function regenerateConfirmText(
 
 export function collagePhotos(gens: Generation[]): Generation[] {
   return gens.filter((g) => g.status === "completed" && !!g.output_image_url);
+}
+
+export const UNGENERATED_SHOWN = 30;
+const UPLOAD_MARKER = "/image/upload/";
+
+export function cloudinaryThumb(url: string, width = 240): string {
+  return url.includes(UPLOAD_MARKER)
+    ? url.replace(UPLOAD_MARKER, `${UPLOAD_MARKER}w_${width},c_limit,f_auto,q_auto/`)
+    : url;
+}
+
+export function collectProductPhotos(row: ProductPhotoRow | null): ProductPhoto[] {
+  if (!row) return [];
+  const sources: { url: string; label: string }[] = [];
+  if (row.image) sources.push({ url: row.image, label: "Foto Utama" });
+  row.detail.forEach((url, i) => sources.push({ url, label: `Foto Detail ${i + 1}` }));
+  if (row.seri_warna) sources.push({ url: row.seri_warna, label: "Foto Seri Warna" });
+  const seen = new Set<string>();
+  return sources
+    .filter((p) => p.url.includes(UPLOAD_MARKER) && !seen.has(p.url) && !!seen.add(p.url))
+    .map((p) => ({ ...p, thumb: cloudinaryThumb(p.url) }));
+}
+
+export function filterUngenerated(
+  products: UngeneratedProduct[],
+  query: string,
+): UngeneratedProduct[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return products;
+  return products.filter(
+    (p) => p.kode.toLowerCase().includes(q) || (p.nama ?? "").toLowerCase().includes(q),
+  );
+}
+
+export type CollagePick = { generationId: string } | { imageUrl: string };
+
+export function generationPickKey(id: string): string {
+  return `gen:${id}`;
+}
+
+export function productPhotoPickKey(url: string): string {
+  return `url:${url}`;
+}
+
+export function pickFromKey(key: string): CollagePick {
+  return key.startsWith("gen:") ? { generationId: key.slice(4) } : { imageUrl: key.slice(4) };
 }
 
 export function pickCollagePhoto(picked: string[], id: string): string[] {

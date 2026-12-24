@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildCollage,
   COLLAGE_HEIGHT,
+  collageGenerationIds,
   collageHeight,
   INFO_BAR_HEIGHT,
   parseCollageRequest,
@@ -40,8 +41,8 @@ describe("parseCollageRequest", () => {
       }),
     ).toEqual({
       setId: SET,
-      leftGenerationId: LEFT,
-      rightGenerationId: RIGHT,
+      left: { generationId: LEFT },
+      right: { generationId: RIGHT },
       kode: "D-07-OSK",
       size: undefined,
       showInfo: true,
@@ -64,6 +65,32 @@ describe("parseCollageRequest", () => {
         kode: "x".repeat(31),
       }),
     ).toThrow("Kode maksimal 30 huruf.");
+  });
+
+  it("accepts a product photo from Cloudinary on either side", () => {
+    const photo = "https://res.cloudinary.com/demo/image/upload/v1/deera/a.jpg";
+    const request = parseCollageRequest({
+      setId: SET,
+      leftImageUrl: ` ${photo} `,
+      rightGenerationId: RIGHT,
+    });
+    expect(request.left).toEqual({ imageUrl: photo });
+    expect(request.right).toEqual({ generationId: RIGHT });
+    expect(collageGenerationIds(request)).toEqual([RIGHT]);
+  });
+
+  it("rejects product photos outside Cloudinary and the same photo twice", () => {
+    expect(() =>
+      parseCollageRequest({
+        setId: SET,
+        leftImageUrl: "https://evil.example/a.jpg",
+        rightGenerationId: RIGHT,
+      }),
+    ).toThrow("tidak bisa dipakai untuk kolase");
+    const photo = "https://res.cloudinary.com/demo/image/upload/v1/a.jpg";
+    expect(() =>
+      parseCollageRequest({ setId: SET, leftImageUrl: photo, rightImageUrl: photo }),
+    ).toThrow("2 foto yang berbeda");
   });
 
   it("can turn the info bar off", () => {
