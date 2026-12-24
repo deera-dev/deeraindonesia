@@ -54,10 +54,10 @@ export default function AppHeader({
         : "";
 
   return (
-    <header className="bg-skin-card border-b border-skin-bdr shadow-sm z-30 flex-shrink-0 overflow-x-hidden">
+    <header className="bg-aurum-surface border-b border-aurum-border shadow-sm z-30 flex-shrink-0 overflow-x-hidden">
       <div className="flex items-center justify-between px-4 py-3 md:px-6">
         <div className="flex items-center gap-3 min-w-0">
-          <h1 className="text-3xl text-skin-accent-text leading-none flex-shrink-0 font-headline">
+          <h1 className="text-3xl text-aurum-accent leading-none flex-shrink-0 font-display">
             DEERA
           </h1>
 
@@ -67,17 +67,17 @@ export default function AppHeader({
             title={lastSyncAt ? `Terakhir sync: ${formatLastSync(lastSyncAt)}` : "Sync data"}
             className={`flex items-center gap-1.5 pl-2.5 pr-2 py-1 text-sm border rounded-full transition flex-shrink-0 disabled:opacity-60 ${
               syncError
-                ? "border-red-200 text-red-600 bg-red-50 hover:bg-red-100"
+                ? "border-aurum-danger/40 text-aurum-danger bg-aurum-danger-soft hover:bg-aurum-danger/20"
                 : failedCount > 0
-                  ? "border-amber-200 text-amber-700 bg-amber-50 hover:bg-amber-100"
+                  ? "border-aurum-warning/40 text-aurum-warning bg-aurum-warning-soft hover:bg-aurum-warning/20"
                   : isOnline
-                    ? "border-green-200 text-green-700 bg-green-50 hover:bg-green-100"
-                    : "border-amber-200 text-amber-700 bg-amber-50"
+                    ? "border-aurum-success/40 text-aurum-success bg-aurum-success-soft hover:bg-aurum-success/20"
+                    : "border-aurum-warning/40 text-aurum-warning bg-aurum-warning-soft"
             }`}
           >
             <span
               className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
-                isOnline ? "bg-green-500" : "bg-amber-500"
+                isOnline ? "bg-aurum-success" : "bg-aurum-warning"
               }`}
             />
             <span className="font-medium">{isOnline ? "Online" : "Offline"}</span>
@@ -96,7 +96,7 @@ export default function AppHeader({
           {syncError && (
             <button
               onClick={onShowSyncError}
-              className="hidden sm:block text-xs text-red-500 underline flex-shrink-0"
+              className="hidden sm:block text-xs text-aurum-danger underline flex-shrink-0"
             >
               Detail
             </button>
@@ -107,18 +107,21 @@ export default function AppHeader({
           <ThemeToggle isDark={isDark} onToggle={onToggleTheme} />
           <button
             onClick={() => setShowLogoutConfirm(true)}
-            className="text-sm tracking-[0.06em] uppercase text-skin-text3 hover:text-red-500 transition font-medium px-3 py-1.5 border border-skin-bdr hover:border-red-200 flex-shrink-0"
+            className="text-sm tracking-[0.06em] uppercase text-aurum-text-muted hover:text-aurum-danger transition font-medium px-3 py-1.5 border border-aurum-border hover:border-aurum-danger/40 flex-shrink-0"
           >
-            <span className="hidden md:inline text-skin-text2 mr-1">{displayName(user)} ·</span>
+            <span className="hidden md:inline text-aurum-text mr-1">{displayName(user)} ·</span>
             Keluar
           </button>
         </div>
       </div>
 
       {failedCount > 0 && !syncError && (
-        <div className="bg-amber-50 border-t border-amber-100 px-4 py-2 flex items-center justify-between">
-          <p className="text-sm text-amber-800">⏳ {failedCount} transaksi belum tersync</p>
-          <button onClick={onSync} className="text-sm text-amber-700 hover:underline font-semibold">
+        <div className="bg-aurum-warning-soft border-t border-aurum-warning/40 px-4 py-2 flex items-center justify-between">
+          <p className="text-sm text-aurum-warning">⏳ {failedCount} transaksi belum tersync</p>
+          <button
+            onClick={onSync}
+            className="text-sm text-aurum-warning hover:underline font-semibold"
+          >
             Coba ulang
           </button>
         </div>

@@ -185,32 +185,34 @@ export default function Kasir({
   return (
     <div className="flex flex-col flex-1 overflow-hidden relative">
       {!navigator.onLine && (
-        <div className="bg-amber-50 border-b-2 border-amber-300 px-4 py-3 text-center flex-shrink-0">
-          <p className="text-base text-amber-800 font-medium">
+        <div className="bg-aurum-warning-soft border-b-2 border-aurum-warning px-4 py-3 text-center flex-shrink-0">
+          <p className="text-base text-aurum-warning font-medium">
             Mode Offline — transaksi tersimpan lokal
           </p>
         </div>
       )}
       {syncError && navigator.onLine && (
-        <div className="bg-red-50 border-b-2 border-red-200 px-4 py-3 flex items-center justify-between gap-3 flex-shrink-0">
-          <p className="text-sm text-red-700">Gagal sync — stok mungkin tidak akurat</p>
-          <span className="text-sm text-red-500 flex-shrink-0 font-medium">Tap ↻ di header</span>
+        <div className="bg-aurum-danger-soft border-b-2 border-aurum-danger/40 px-4 py-3 flex items-center justify-between gap-3 flex-shrink-0">
+          <p className="text-sm text-aurum-danger">Gagal sync — stok mungkin tidak akurat</p>
+          <span className="text-sm text-aurum-danger flex-shrink-0 font-medium">
+            Tap ↻ di header
+          </span>
         </div>
       )}
 
-      <div className="bg-skin-card border-b border-skin-bdr px-4 py-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5 flex-shrink-0">
+      <div className="bg-aurum-surface border-b border-aurum-border px-4 py-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5 flex-shrink-0">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="text-xs text-skin-text3 uppercase tracking-[0.12em] font-semibold flex-shrink-0">
+          <span className="text-xs text-aurum-text-muted uppercase tracking-[0.12em] font-semibold flex-shrink-0">
             Pasar
           </span>
           <div className="relative">
             <select
               value={location}
               onChange={(e) => onLocationChange(e.target.value)}
-              className={`appearance-none pl-2 pr-6 py-1.5 text-sm border focus:outline-none focus:border-skin-accent transition cursor-pointer font-semibold ${
+              className={`appearance-none pl-2 pr-6 py-1.5 text-sm border focus:outline-none focus:border-aurum-accent transition cursor-pointer font-semibold ${
                 isCustomLoc
-                  ? "border-skin-bdr-gold text-skin-accent-text bg-skin-gold"
-                  : "border-skin-bdr text-skin-text bg-skin-card"
+                  ? "border-aurum-accent/40 text-aurum-accent bg-aurum-accent-soft"
+                  : "border-aurum-border text-aurum-text bg-aurum-surface"
               }`}
             >
               {LOCATIONS.map((loc) => (
@@ -219,14 +221,14 @@ export default function Kasir({
                 </option>
               ))}
             </select>
-            <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-skin-text3 text-xs">
+            <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-aurum-text-muted text-xs">
               ▾
             </span>
           </div>
           {isCustomLoc && (
             <button
               onClick={() => onLocationChange(autoLocation)}
-              className="text-xs text-skin-accent-text px-2 py-1 hover:underline transition flex-shrink-0"
+              className="text-xs text-aurum-accent px-2 py-1 hover:underline transition flex-shrink-0"
             >
               Reset
             </button>
@@ -240,19 +242,19 @@ export default function Kasir({
             title="Gabungan: ambil kekurangan stok dari lokasi lain dalam satu transaksi"
             className={`px-3 py-1.5 text-xs tracking-[0.08em] uppercase font-semibold transition border rounded-full ${
               cart.gabungan
-                ? "bg-skin-accent text-skin-on-accent border-skin-accent"
-                : "text-skin-text3 border-skin-bdr hover:text-skin-text2"
+                ? "bg-aurum-accent text-aurum-on-accent border-aurum-accent"
+                : "text-aurum-text-muted border-aurum-border hover:text-aurum-text"
             }`}
           >
             Gabungan
           </button>
-          <div className="flex gap-0.5 border border-skin-bdr p-0.5 rounded-full">
+          <div className="flex gap-0.5 border border-aurum-border p-0.5 rounded-full">
             <button
               onClick={() => setShowPhotos(false)}
               className={`px-3 py-1.5 text-xs tracking-[0.08em] uppercase font-semibold rounded-full transition ${
                 !showPhotos
-                  ? "bg-skin-accent text-skin-on-accent"
-                  : "text-skin-text3 hover:text-skin-text2"
+                  ? "bg-aurum-accent text-aurum-on-accent"
+                  : "text-aurum-text-muted hover:text-aurum-text"
               }`}
             >
               Teks
@@ -261,8 +263,8 @@ export default function Kasir({
               onClick={() => setShowPhotos(true)}
               className={`px-3 py-1.5 text-xs tracking-[0.08em] uppercase font-semibold rounded-full transition ${
                 showPhotos
-                  ? "bg-skin-accent text-skin-on-accent"
-                  : "text-skin-text3 hover:text-skin-text2"
+                  ? "bg-aurum-accent text-aurum-on-accent"
+                  : "text-aurum-text-muted hover:text-aurum-text"
               }`}
             >
               Foto
@@ -272,42 +274,42 @@ export default function Kasir({
       </div>
 
       {isCustomLoc && (
-        <div className="bg-skin-gold border-b border-skin-bdr-gold px-4 py-1.5 flex-shrink-0">
-          <p className="text-xs text-skin-accent-text">
+        <div className="bg-aurum-accent-soft border-b border-aurum-accent/40 px-4 py-1.5 flex-shrink-0">
+          <p className="text-xs text-aurum-accent">
             ⚠ Lokasi manual · otomatis: {getMarketLabel(autoLocation)}
           </p>
         </div>
       )}
 
       {cart.gabungan && (
-        <div className="bg-sky-50 dark:bg-sky-950/30 border-b border-sky-200 dark:border-sky-800 px-4 py-1.5 flex-shrink-0">
-          <p className="text-xs text-sky-700 dark:text-sky-400">
+        <div className="bg-aurum-accent-soft border-b border-aurum-accent/40 px-4 py-1.5 flex-shrink-0">
+          <p className="text-xs text-aurum-accent">
             Mode Gabungan aktif — stok bisa diambil dari beberapa lokasi sekaligus
           </p>
         </div>
       )}
 
       {cart.editingKeep ? (
-        <div className="bg-sky-50 dark:bg-sky-950/30 border-b border-sky-200 dark:border-sky-800 px-3 py-2 flex-shrink-0 flex items-center justify-between gap-2">
-          <span className="text-xs text-sky-700 dark:text-sky-400 min-w-0 truncate">
+        <div className="bg-aurum-accent-soft border-b border-aurum-accent/40 px-3 py-2 flex-shrink-0 flex items-center justify-between gap-2">
+          <span className="text-xs text-aurum-accent min-w-0 truncate">
             Edit keep {cart.editingKeep.buyer_name || "(tanpa nama)"} — tekan Simpan Keep atau Bayar
           </span>
           <button
             type="button"
             data-testid="cancel-edit-keep-btn"
             onClick={handleCancelEditKeep}
-            className="flex-shrink-0 text-xs text-sky-700 dark:text-sky-400 underline hover:text-sky-900 dark:hover:text-sky-300"
+            className="flex-shrink-0 text-xs text-aurum-accent underline hover:text-aurum-accent-hover"
           >
             Batal Edit
           </button>
         </div>
       ) : !exchange ? (
-        <div className="bg-skin-card border-b border-skin-bdr px-4 py-2.5 flex-shrink-0 flex items-center justify-between gap-3">
+        <div className="bg-aurum-surface border-b border-aurum-border px-4 py-2.5 flex-shrink-0 flex items-center justify-between gap-3">
           <button
             type="button"
             data-testid="start-tukar-tambah-btn"
             onClick={() => setShowTukarTambah(true)}
-            className="text-xs text-skin-text3 hover:text-skin-accent-text transition tracking-wide uppercase underline"
+            className="text-xs text-aurum-text-muted hover:text-aurum-accent transition tracking-wide uppercase underline"
           >
             ⇄ Tukar Tambah
           </button>
@@ -315,7 +317,7 @@ export default function Kasir({
             type="button"
             data-testid="open-keep-btn"
             onClick={() => setShowKeepList(true)}
-            className="text-xs text-skin-text3 hover:text-skin-accent-text transition tracking-wide uppercase underline"
+            className="text-xs text-aurum-text-muted hover:text-aurum-accent transition tracking-wide uppercase underline"
           >
             Keep{keepList?.length ? ` (${keepList.length})` : ""}
           </button>
@@ -341,13 +343,13 @@ export default function Kasir({
         <div
           className={`flex flex-col flex-1 min-w-0 ${cart.showCart ? "hidden md:flex" : "flex"}`}
         >
-          <div className="px-3 py-2.5 border-b border-skin-bdr bg-skin-card flex-shrink-0">
+          <div className="px-3 py-2.5 border-b border-aurum-border bg-aurum-surface flex-shrink-0">
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari kode, bahan, warna..."
-              className="w-full bg-skin-page border border-skin-bdr px-4 py-3 text-base text-skin-text focus:outline-none focus:border-skin-accent transition placeholder:text-skin-text4"
+              className="w-full bg-aurum-bg border border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
             />
           </div>
           <div ref={productListRef} className="flex-1 overflow-y-auto">
@@ -363,7 +365,7 @@ export default function Kasir({
         </div>
 
         <div
-          className={`flex flex-col w-full md:w-80 lg:w-96 border-l-2 border-skin-bdr flex-shrink-0 ${
+          className={`flex flex-col w-full md:w-80 lg:w-96 border-l-2 border-aurum-border flex-shrink-0 ${
             cart.showCart ? "flex" : "hidden md:flex"
           }`}
         >
@@ -412,7 +414,7 @@ export default function Kasir({
             onClick={() => setConfirmClear(true)}
             title="Kosongkan pesanan"
             aria-label="Kosongkan pesanan"
-            className="bg-skin-card text-red-500 border-2 border-red-400 w-12 h-12 rounded-full shadow-xl flex items-center justify-center flex-shrink-0"
+            className="bg-aurum-surface text-aurum-danger border-2 border-aurum-danger w-12 h-12 rounded-full shadow-xl flex items-center justify-center flex-shrink-0"
           >
             <svg
               viewBox="0 0 24 24"
@@ -432,10 +434,10 @@ export default function Kasir({
           </button>
           <button
             onClick={() => cart.setShowCart(true)}
-            className="bg-skin-accent text-skin-on-accent px-5 py-4 shadow-xl flex items-center gap-3 text-base"
+            className="bg-aurum-accent text-aurum-on-accent px-5 py-4 shadow-xl flex items-center gap-3 text-base"
           >
             <span className="font-medium tracking-wide">Pesanan</span>
-            <span className="bg-skin-card text-skin-accent-text font-bold px-2.5 py-0.5 rounded-full text-base font-numeric">
+            <span className="bg-aurum-surface text-aurum-accent font-bold px-2.5 py-0.5 rounded-full text-base font-body">
               {cart.totalItems}
             </span>
             <span className="text-xl leading-none">Rp {formatHarga(netTotal)}</span>

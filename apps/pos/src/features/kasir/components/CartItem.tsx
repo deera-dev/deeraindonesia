@@ -36,11 +36,11 @@ export default function CartItem({
   const qty = effectiveQty(item);
 
   return (
-    <div className="p-4 bg-skin-page border border-skin-bdr">
+    <div className="p-4 bg-aurum-bg border border-aurum-border">
       <div className="flex items-start justify-between gap-2 mb-3">
         <div className="min-w-0 flex-1">
-          <p className="text-base font-semibold text-skin-text leading-tight">
-            {item.kode} <span className="text-skin-text2">— {item.size}</span>
+          <p className="text-base font-semibold text-aurum-text leading-tight">
+            {item.kode} <span className="text-aurum-text">— {item.size}</span>
           </p>
 
           {!isEditingPrice ? (
@@ -49,10 +49,10 @@ export default function CartItem({
               className="flex items-center gap-1.5 mt-1 group"
               title="Tap untuk ubah harga"
             >
-              <span className="text-base text-skin-accent-text font-semibold border-b border-dashed border-skin-accent/50 group-hover:border-skin-accent transition">
+              <span className="text-base text-aurum-accent font-semibold border-b border-dashed border-aurum-accent/50 group-hover:border-aurum-accent transition">
                 Rp {formatHarga(item.harga)}
               </span>
-              <span className="text-xs text-skin-text4 group-hover:text-skin-accent-text transition">
+              <span className="text-xs text-aurum-text-muted/70 group-hover:text-aurum-accent transition">
                 ✎ ubah
               </span>
             </button>
@@ -63,7 +63,7 @@ export default function CartItem({
 
         <button
           onClick={onRemove}
-          className="w-11 h-11 border-2 border-skin-bdr flex items-center justify-center text-skin-text4 hover:border-red-300 hover:text-red-500 transition text-2xl leading-none flex-shrink-0"
+          className="w-11 h-11 border-2 border-aurum-border flex items-center justify-center text-aurum-text-muted/70 hover:border-aurum-danger hover:text-aurum-danger transition text-2xl leading-none flex-shrink-0"
           aria-label="Hapus item"
         >
           ×
@@ -77,14 +77,14 @@ export default function CartItem({
             return (
               <div key={i}>
                 <div className="flex justify-between text-sm">
-                  <span className="text-skin-text2">
+                  <span className="text-aurum-text">
                     {w.nama} ×{w.qty}
                   </span>
-                  <span className="text-skin-text font-medium">
+                  <span className="text-aurum-text font-medium">
                     Rp {formatHarga(w.qty * item.harga)}
                   </span>
                 </div>
-                {bdLabel && <p className="text-xs text-skin-text4 mt-0.5">{bdLabel}</p>}
+                {bdLabel && <p className="text-xs text-aurum-text-muted/70 mt-0.5">{bdLabel}</p>}
               </div>
             );
           })}
@@ -94,34 +94,37 @@ export default function CartItem({
           <div className="flex items-center gap-3">
             <button
               onClick={() => onUpdateQty(-1)}
-              className="w-12 h-12 border-2 border-skin-bdr text-2xl text-skin-text2 hover:border-red-300 hover:text-red-500 transition flex items-center justify-center"
+              className="w-12 h-12 border-2 border-aurum-border text-2xl text-aurum-text hover:border-aurum-danger hover:text-aurum-danger transition flex items-center justify-center"
               aria-label="Kurangi"
             >
               −
             </button>
-            <span className="text-xl font-bold text-skin-text w-8 text-center">{item.qty}</span>
+            <span className="text-xl font-bold text-aurum-text w-8 text-center">{item.qty}</span>
             <button
               onClick={() => onUpdateQty(+1)}
-              className="w-12 h-12 border-2 border-skin-bdr text-2xl text-skin-text2 hover:border-skin-accent hover:text-skin-accent-text transition flex items-center justify-center"
+              className="w-12 h-12 border-2 border-aurum-border text-2xl text-aurum-text hover:border-aurum-accent hover:text-aurum-accent transition flex items-center justify-center"
               aria-label="Tambah"
             >
               +
             </button>
           </div>
           {formatBreakdown(item.breakdown) && (
-            <p className="text-xs text-skin-text4 mt-1.5">{formatBreakdown(item.breakdown)}</p>
+            <p className="text-xs text-aurum-text-muted/70 mt-1.5">
+              {formatBreakdown(item.breakdown)}
+            </p>
           )}
         </div>
       )}
 
-      <div className="flex items-center justify-between pt-2.5 border-t border-skin-bdr">
-        <span className="text-sm text-skin-text2">
-          {qty} pcs · <strong className="text-skin-text">Rp {formatHarga(qty * item.harga)}</strong>
+      <div className="flex items-center justify-between pt-2.5 border-t border-aurum-border">
+        <span className="text-sm text-aurum-text">
+          {qty} pcs ·{" "}
+          <strong className="text-aurum-text">Rp {formatHarga(qty * item.harga)}</strong>
         </span>
         {item.warna && (
           <button
             onClick={onEditWarna}
-            className="text-sm text-skin-accent-text hover:text-skin-accent-text transition uppercase tracking-[0.08em] py-1 px-2"
+            className="text-sm text-aurum-accent hover:text-aurum-accent transition uppercase tracking-[0.08em] py-1 px-2"
           >
             Ubah Warna
           </button>

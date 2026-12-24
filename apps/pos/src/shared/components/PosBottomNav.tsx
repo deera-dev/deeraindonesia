@@ -98,15 +98,15 @@ export default function PosBottomNav() {
     ...OTHER_TABS,
   ];
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-skin-card border-t-2 border-skin-bdr pb-[env(safe-area-inset-bottom)] flex">
+    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-aurum-surface border-t-2 border-aurum-border pb-[env(safe-area-inset-bottom)] flex">
       {tabs.map((t) => (
         <Link
           key={t.to}
           to={t.to}
           activeOptions={{ exact: t.end }}
           className="relative flex-1 flex flex-col items-center justify-center gap-1 py-2.5 transition"
-          activeProps={{ className: "text-skin-accent-text" }}
-          inactiveProps={{ className: "text-skin-text3 hover:text-skin-text2" }}
+          activeProps={{ className: "text-aurum-accent" }}
+          inactiveProps={{ className: "text-aurum-text-muted hover:text-aurum-text" }}
         >
           {({ isActive }) => (
             <>
@@ -114,7 +114,7 @@ export default function PosBottomNav() {
               <span className="text-[10px] tracking-[0.1em] uppercase font-semibold leading-none">
                 {t.label}
               </span>
-              {isActive && <span className="absolute bottom-0 w-8 h-0.5 bg-skin-accent" />}
+              {isActive && <span className="absolute bottom-0 w-8 h-0.5 bg-aurum-accent" />}
             </>
           )}
         </Link>

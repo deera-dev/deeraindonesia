@@ -18,7 +18,7 @@ export default function PriceEditor({
 
   return (
     <div className="flex items-center gap-2 mt-1">
-      <span className="text-sm text-skin-text2 flex-shrink-0">Rp</span>
+      <span className="text-sm text-aurum-text flex-shrink-0">Rp</span>
       <input
         type="text"
         inputMode="numeric"
@@ -29,18 +29,18 @@ export default function PriceEditor({
           if (e.key === "Enter") save();
           if (e.key === "Escape") onCancel();
         }}
-        className="flex-1 min-w-0 border-2 border-skin-accent bg-skin-card px-3 py-2 text-base text-skin-text text-right focus:outline-none"
+        className="flex-1 min-w-0 border-2 border-aurum-accent bg-aurum-surface px-3 py-2 text-base text-aurum-text text-right focus:outline-none"
       />
       <button
         onClick={save}
-        className="h-11 w-11 bg-skin-accent text-skin-on-accent text-xl font-bold flex-shrink-0 flex items-center justify-center"
+        className="h-11 w-11 bg-aurum-accent text-aurum-on-accent text-xl font-bold flex-shrink-0 flex items-center justify-center"
         aria-label="Simpan harga"
       >
         ✓
       </button>
       <button
         onClick={onCancel}
-        className="h-11 w-11 border-2 border-skin-bdr text-xl text-skin-text2 flex-shrink-0 flex items-center justify-center"
+        className="h-11 w-11 border-2 border-aurum-border text-xl text-aurum-text flex-shrink-0 flex items-center justify-center"
         aria-label="Batal"
       >
         ✕

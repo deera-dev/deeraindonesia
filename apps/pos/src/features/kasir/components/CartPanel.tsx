@@ -68,21 +68,21 @@ export default function CartPanel({
   exchange?: ExchangeInput | null;
 }) {
   return (
-    <div className="flex flex-col h-full bg-skin-card">
-      <div className="px-4 py-3 border-b border-skin-bdr flex items-center justify-between flex-shrink-0">
+    <div className="flex flex-col h-full bg-aurum-surface">
+      <div className="px-4 py-3 border-b border-aurum-border flex items-center justify-between flex-shrink-0">
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold tracking-[0.12em] text-skin-text2 uppercase">
+          <h2 className="text-sm font-semibold tracking-[0.12em] text-aurum-text uppercase">
             Pesanan
           </h2>
           {totalItems > 0 && (
-            <span className="text-xs bg-skin-accent text-skin-on-accent font-bold px-2 py-0.5 rounded-full">
+            <span className="text-xs bg-aurum-accent text-aurum-on-accent font-bold px-2 py-0.5 rounded-full">
               {totalItems}
             </span>
           )}
         </div>
         <button
           onClick={onClose}
-          className="md:hidden text-sm text-skin-text3 hover:text-skin-accent-text transition px-2 py-1"
+          className="md:hidden text-sm text-aurum-text-muted hover:text-aurum-accent transition px-2 py-1"
         >
           ← Produk
         </button>
@@ -91,9 +91,9 @@ export default function CartPanel({
       <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2">
         {cart.length === 0 && (
           <div className="flex flex-col items-center justify-center py-16 text-center">
-            <p className="text-3xl text-skin-text4 mb-3">◻</p>
-            <p className="text-sm text-skin-text4 tracking-wide">Belum ada pesanan</p>
-            <p className="text-xs text-skin-text4 mt-1">Tap produk untuk menambahkan</p>
+            <p className="text-3xl text-aurum-text-muted/70 mb-3">◻</p>
+            <p className="text-sm text-aurum-text-muted/70 tracking-wide">Belum ada pesanan</p>
+            <p className="text-xs text-aurum-text-muted/70 mt-1">Tap produk untuk menambahkan</p>
           </div>
         )}
         {cart.map((item) => (
@@ -111,7 +111,7 @@ export default function CartPanel({
         ))}
       </div>
 
-      <div className="border-t border-skin-bdr px-3 pt-2.5 pb-3 space-y-2 flex-shrink-0">
+      <div className="border-t border-aurum-border px-3 pt-2.5 pb-3 space-y-2 flex-shrink-0">
         <div className="flex items-center gap-1.5">
           <div className="flex-1 min-w-0">
             <BuyerInput
@@ -126,8 +126,8 @@ export default function CartPanel({
             title={showDiskon ? "Hapus diskon" : "Tambah diskon"}
             className={`flex-shrink-0 w-10 h-10 border-2 transition flex items-center justify-center text-sm font-bold ${
               showDiskon
-                ? "border-green-500 text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950/50"
-                : "border-skin-bdr text-skin-text3 hover:border-skin-accent hover:text-skin-accent-text"
+                ? "border-aurum-success text-aurum-success bg-aurum-success-soft"
+                : "border-aurum-border text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent"
             }`}
           >
             %
@@ -147,11 +147,11 @@ export default function CartPanel({
 
         {diskon > 0 && (
           <div className="space-y-0.5 text-sm">
-            <div className="flex justify-between text-skin-text3">
+            <div className="flex justify-between text-aurum-text-muted">
               <span>Subtotal</span>
               <span>Rp {formatHarga(subtotal)}</span>
             </div>
-            <div className="flex justify-between text-green-600">
+            <div className="flex justify-between text-aurum-success">
               <span>Diskon</span>
               <span>− Rp {formatHarga(diskon)}</span>
             </div>
@@ -165,11 +165,11 @@ export default function CartPanel({
           </div>
         )}
 
-        <div className="pt-1 border-t border-skin-bdr-lt text-right">
-          <p className="text-[10px] text-skin-text3 uppercase tracking-[0.15em] font-semibold leading-none mb-0.5">
+        <div className="pt-1 border-t border-aurum-border text-right">
+          <p className="text-[10px] text-aurum-text-muted uppercase tracking-[0.15em] font-semibold leading-none mb-0.5">
             Total
           </p>
-          <p className="text-2xl text-skin-text leading-none font-numeric">
+          <p className="text-2xl text-aurum-text leading-none font-body">
             {formatHarga(total) || "0"}
           </p>
         </div>
@@ -178,7 +178,7 @@ export default function CartPanel({
           <div className="text-right -mb-1">
             <button
               onClick={onReset}
-              className="text-xs text-skin-text4 hover:text-red-400 transition tracking-wide uppercase"
+              className="text-xs text-aurum-text-muted/70 hover:text-aurum-danger transition tracking-wide uppercase"
             >
               Kosongkan pesanan
             </button>
@@ -190,7 +190,7 @@ export default function CartPanel({
             <button
               onClick={onKeep}
               disabled={!cart.length || saving || savingKeep}
-              className="flex-shrink-0 px-5 py-3.5 border-2 border-skin-accent text-skin-accent-text text-sm tracking-[0.15em] uppercase hover:bg-skin-accent/10 transition disabled:opacity-40 disabled:cursor-not-allowed font-semibold"
+              className="flex-shrink-0 px-5 py-3.5 border-2 border-aurum-accent text-aurum-accent text-sm tracking-[0.15em] uppercase hover:bg-aurum-accent/10 transition disabled:opacity-40 disabled:cursor-not-allowed font-semibold"
             >
               {savingKeep ? "..." : keepLabel}
             </button>
@@ -198,7 +198,7 @@ export default function CartPanel({
           <button
             onClick={onBayar}
             disabled={!cart.length || saving}
-            className="flex-1 py-3.5 bg-skin-accent text-skin-on-accent text-sm tracking-[0.2em] uppercase hover:bg-skin-accent-hover active:bg-skin-accent-hover transition disabled:opacity-40 disabled:cursor-not-allowed font-semibold"
+            className="flex-1 py-3.5 bg-aurum-accent text-aurum-on-accent text-sm tracking-[0.2em] uppercase hover:bg-aurum-accent-hover active:bg-aurum-accent-hover transition disabled:opacity-40 disabled:cursor-not-allowed font-semibold"
           >
             {saving ? "..." : exchange ? "Proses Tukar Tambah" : "Bayar"}
           </button>
@@ -224,29 +224,29 @@ function DiskonInput({
   onRemove: () => void;
 }) {
   return (
-    <div className="bg-skin-card border border-skin-bdr p-3 space-y-2.5">
+    <div className="bg-aurum-surface border border-aurum-border p-3 space-y-2.5">
       <div className="flex items-center justify-between">
-        <span className="text-xs text-skin-text3 uppercase tracking-[0.12em] font-semibold">
+        <span className="text-xs text-aurum-text-muted uppercase tracking-[0.12em] font-semibold">
           Diskon
         </span>
         <button
           onClick={onRemove}
-          className="text-xs text-skin-text4 hover:text-red-400 transition"
+          className="text-xs text-aurum-text-muted/70 hover:text-aurum-danger transition"
         >
           Hapus
         </button>
       </div>
       <div className="flex gap-2">
-        <div className="flex border border-skin-bdr overflow-hidden flex-shrink-0">
+        <div className="flex border border-aurum-border overflow-hidden flex-shrink-0">
           <button
             onClick={() => onModeChange("rp")}
-            className={`px-3 py-2.5 text-sm font-medium transition ${diskonMode === "rp" ? "bg-skin-accent text-skin-on-accent" : "bg-skin-card text-skin-text2"}`}
+            className={`px-3 py-2.5 text-sm font-medium transition ${diskonMode === "rp" ? "bg-aurum-accent text-aurum-on-accent" : "bg-aurum-surface text-aurum-text"}`}
           >
             Rp
           </button>
           <button
             onClick={() => onModeChange("persen")}
-            className={`px-3 py-2.5 text-sm font-medium transition border-l border-skin-bdr ${diskonMode === "persen" ? "bg-skin-accent text-skin-on-accent" : "bg-skin-card text-skin-text2"}`}
+            className={`px-3 py-2.5 text-sm font-medium transition border-l border-aurum-border ${diskonMode === "persen" ? "bg-aurum-accent text-aurum-on-accent" : "bg-aurum-surface text-aurum-text"}`}
           >
             %
           </button>
@@ -257,11 +257,11 @@ function DiskonInput({
           value={diskonInput}
           onChange={(e) => onInputChange(e.target.value.replace(/\D/g, ""))}
           placeholder={diskonMode === "rp" ? "Jumlah diskon" : "Persentase"}
-          className="flex-1 bg-skin-card border border-skin-bdr px-3 py-2.5 text-base text-skin-text text-right focus:outline-none focus:border-skin-accent transition"
+          className="flex-1 bg-aurum-surface border border-aurum-border px-3 py-2.5 text-base text-aurum-text text-right focus:outline-none focus:border-aurum-accent transition"
         />
       </div>
       {diskon > 0 && (
-        <p className="text-sm text-green-600 font-medium">Hemat Rp {formatHarga(diskon)}</p>
+        <p className="text-sm text-aurum-success font-medium">Hemat Rp {formatHarga(diskon)}</p>
       )}
     </div>
   );

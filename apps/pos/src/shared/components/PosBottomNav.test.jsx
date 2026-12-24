@@ -69,14 +69,14 @@ describe("PosBottomNav", () => {
 
   it("Kasir hanya aktif tepat di /", () => {
     renderNav("/laporan");
-    expect(screen.getByText("Kasir").closest("a").className).toContain("text-skin-text3");
-    expect(screen.getByText("Transaksi").closest("a").className).toContain("text-skin-accent-text");
+    expect(screen.getByText("Kasir").closest("a").className).toContain("text-aurum-text-muted");
+    expect(screen.getByText("Transaksi").closest("a").className).toContain("text-aurum-accent");
   });
 
   it("tab aktif di halaman Kasir", () => {
     renderNav("/");
-    expect(screen.getByText("Kasir").closest("a").className).toContain("text-skin-accent-text");
-    expect(screen.getByText("Riwayat").closest("a").className).toContain("text-skin-text3");
+    expect(screen.getByText("Kasir").closest("a").className).toContain("text-aurum-accent");
+    expect(screen.getByText("Riwayat").closest("a").className).toContain("text-aurum-text-muted");
   });
 
   it('memakai padding safe-area yang benar (bukan class "safe-area-inset-bottom" mati, redesign 2026-07)', () => {
