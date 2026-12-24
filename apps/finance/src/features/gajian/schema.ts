@@ -298,15 +298,3 @@ export interface ProdukOption {
   variants?: { size?: string | null }[] | null;
   warna?: string[] | null;
 }
-
-export interface JahitContribution {
-  karyawanId: string | null;
-  karyawanNama: string;
-  qty: number;
-}
-
-export interface JahitCardUpdate {
-  cardId: string;
-  karyawanId: string | null;
-  karyawanNama: string;
-}

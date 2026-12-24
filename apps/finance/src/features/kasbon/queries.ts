@@ -1,6 +1,5 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  applyKasbonDeductionFromGajian,
   createOrAccumulateKasbon,
   deleteKasbon,
   fetchKasbonAll,
@@ -11,8 +10,6 @@ import {
 } from "./api";
 import type {
   CreateKasbonArgs,
-  Kasbon,
-  KasbonDeductionArgs,
   PayCicilanArgs,
   UpdateKasbonJumlahArgs,
   UpdateRiwayatItemArgs,
@@ -82,20 +79,6 @@ export function useUpdateKasbonRiwayatItemMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (args: UpdateRiwayatItemArgs) => updateKasbonRiwayatItem(args),
-    onSuccess: () => invalidateKasbon(queryClient),
-  });
-}
-
-export function useApplyKasbonDeductionMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      kasbonRow,
-      jumlah,
-      tanggal,
-      keterangan,
-    }: KasbonDeductionArgs & { kasbonRow: Pick<Kasbon, "id" | "sisa" | "cicilan"> }) =>
-      applyKasbonDeductionFromGajian(kasbonRow, { jumlah, tanggal, keterangan }),
     onSuccess: () => invalidateKasbon(queryClient),
   });
 }

@@ -10,8 +10,6 @@ import {
   autoSelectIfSingle,
   BELI_GAS_AMOUNT,
   BELI_GAS_LABEL,
-  buildJahitCardSync,
-  buildJahitContributionsByKode,
   buildKasbonDeductionsPayload,
   buildKodeReconciliation,
   buildManualRowsFromLog,
@@ -912,123 +910,6 @@ describe("buildTambahanPayload", () => {
 
   it("default params -> array kosong", () => {
     expect(buildTambahanPayload({})).toEqual([]);
-  });
-});
-
-describe("buildJahitContributionsByKode", () => {
-  it("gabungkan qty per kode per karyawan, semua warna/ukuran digabung", () => {
-    const jahitRows = [
-      {
-        karyawan_id: "k1",
-        karyawan: { nama: "Budi" },
-        kartu_items: [
-          { kode: "D-01", warna: "HITAM", jumlah: 5 },
-          { kode: "D-01", warna: "MERAH", jumlah: 3 },
-          { kode: "D-02", warna: "_", jumlah: 2 },
-        ],
-      },
-    ];
-    const result = buildJahitContributionsByKode(jahitRows);
-    expect(result["D-01"]).toEqual([{ karyawanId: "k1", karyawanNama: "Budi", qty: 8 }]);
-    expect(result["D-02"]).toEqual([{ karyawanId: "k1", karyawanNama: "Budi", qty: 2 }]);
-  });
-
-  it("kode yang sama dikerjakan >1 karyawan -> kontribusi terpisah berurutan", () => {
-    const jahitRows = [
-      {
-        karyawan_id: "k1",
-        karyawan: { nama: "Budi" },
-        kartu_items: [{ kode: "D-01", jumlah: 10 }],
-      },
-      { karyawan_id: "k2", karyawan: { nama: "Ani" }, kartu_items: [{ kode: "D-01", jumlah: 15 }] },
-    ];
-    const result = buildJahitContributionsByKode(jahitRows);
-    expect(result["D-01"]).toEqual([
-      { karyawanId: "k1", karyawanNama: "Budi", qty: 10 },
-      { karyawanId: "k2", karyawanNama: "Ani", qty: 15 },
-    ]);
-  });
-
-  it("abaikan item tanpa kode atau qty <= 0", () => {
-    const jahitRows = [
-      {
-        karyawan_id: "k1",
-        karyawan: { nama: "Budi" },
-        kartu_items: [
-          { kode: "", jumlah: 5 },
-          { kode: "D-01", jumlah: 0 },
-        ],
-      },
-    ];
-    expect(buildJahitContributionsByKode(jahitRows)).toEqual({});
-  });
-
-  it("karyawan tanpa nama (join gagal) -> fallback em dash", () => {
-    const jahitRows = [{ karyawan_id: "k1", kartu_items: [{ kode: "D-01", jumlah: 5 }] }];
-    expect(buildJahitContributionsByKode(jahitRows)["D-01"][0].karyawanNama).toBe("—");
-  });
-
-  it("input kosong -> object kosong", () => {
-    expect(buildJahitContributionsByKode([])).toEqual({});
-  });
-});
-
-describe("buildJahitCardSync", () => {
-  it("tandai kartu selesai sejumlah angka Jahit (satu karyawan), urut kartu paling lama dulu", () => {
-    const contributions = [{ karyawanId: "k1", karyawanNama: "Budi", qty: 8 }];
-    const cards = [
-      { id: "c1", qty: 5 },
-      { id: "c2", qty: 3 },
-      { id: "c3", qty: 4 },
-    ];
-    const updates = buildJahitCardSync({ contributions, cards });
-    expect(updates).toEqual([
-      { cardId: "c1", karyawanId: "k1", karyawanNama: "Budi" },
-      { cardId: "c2", karyawanId: "k1", karyawanNama: "Budi" },
-    ]);
-  });
-
-  it("reject/selisih: total qty kartu > angka Jahit -> sisa kartu TIDAK disentuh (bukan error)", () => {
-    const contributions = [{ karyawanId: "k1", karyawanNama: "Budi", qty: 5 }];
-    const cards = [
-      { id: "c1", qty: 5 },
-      { id: "c2", qty: 2 },
-    ];
-    const updates = buildJahitCardSync({ contributions, cards });
-    expect(updates.map((u) => u.cardId)).toEqual(["c1"]);
-  });
-
-  it("multi-penjahit: kartu diisi sesuai urutan qty tiap penjahit, satu kartu tidak dipecah", () => {
-    const contributions = [
-      { karyawanId: "k1", karyawanNama: "Budi", qty: 10 },
-      { karyawanId: "k2", karyawanNama: "Ani", qty: 15 },
-    ];
-    const cards = [
-      { id: "c1", qty: 6 },
-      { id: "c2", qty: 6 },
-      { id: "c3", qty: 9 },
-      { id: "c4", qty: 6 },
-    ];
-    const updates = buildJahitCardSync({ contributions, cards });
-    expect(updates).toEqual([
-      { cardId: "c1", karyawanId: "k1", karyawanNama: "Budi" },
-      { cardId: "c2", karyawanId: "k1", karyawanNama: "Budi" },
-      { cardId: "c3", karyawanId: "k2", karyawanNama: "Ani" },
-      { cardId: "c4", karyawanId: "k2", karyawanNama: "Ani" },
-    ]);
-  });
-
-  it("cards kosong -> tidak ada update", () => {
-    expect(
-      buildJahitCardSync({
-        contributions: [{ karyawanId: "k1", karyawanNama: "Budi", qty: 5 }],
-        cards: [],
-      }),
-    ).toEqual([]);
-  });
-
-  it("contributions kosong -> tidak ada update (tidak menyentuh kartu apapun)", () => {
-    expect(buildJahitCardSync({ contributions: [], cards: [{ id: "c1", qty: 5 }] })).toEqual([]);
   });
 });
 

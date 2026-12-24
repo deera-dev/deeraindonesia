@@ -13,8 +13,6 @@ import type {
   GajiPotong,
   GajiQC,
   JahitCard,
-  JahitCardUpdate,
-  JahitContribution,
   KartuItem,
   KasbonDeduction,
   KodeReconciliation,
@@ -869,51 +867,4 @@ export function buildKodeReconciliation({
     soldRows: soldRows ?? [],
     stokRows: stokRows ?? [],
   };
-}
-
-export function buildJahitContributionsByKode(
-  jahitRows: Pick<GajiJahit, "karyawan_id" | "kartu_items" | "karyawan">[] = [],
-): Record<string, JahitContribution[]> {
-  const byKode: Record<string, JahitContribution[]> = {};
-  for (const row of jahitRows) {
-    const karyawanId = row.karyawan_id;
-    const karyawanNama = row.karyawan?.nama ?? "—";
-    const perKode: Record<string, number> = {};
-    for (const item of row.kartu_items ?? []) {
-      const kode = item.kode;
-      const qty = Number(item.jumlah) || 0;
-      if (!kode || qty <= 0) continue;
-      perKode[kode] = (perKode[kode] ?? 0) + qty;
-    }
-    for (const [kode, qty] of Object.entries(perKode)) {
-      const list = byKode[kode] ?? [];
-      byKode[kode] = list;
-      list.push({ karyawanId, karyawanNama, qty });
-    }
-  }
-  return byKode;
-}
-
-export function buildJahitCardSync({
-  contributions = [],
-  cards = [],
-}: {
-  contributions?: JahitContribution[];
-  cards?: { id: string; qty?: NumLike }[];
-}): JahitCardUpdate[] {
-  const updates: JahitCardUpdate[] = [];
-  let ci = 0;
-  let remaining = contributions[0]?.qty ?? 0;
-  for (const card of cards) {
-    while (ci < contributions.length && remaining <= 0) {
-      ci++;
-      remaining = contributions[ci]?.qty ?? 0;
-    }
-    if (ci >= contributions.length) break;
-    const k = contributions[ci];
-    if (!k) break;
-    updates.push({ cardId: card.id, karyawanId: k.karyawanId, karyawanNama: k.karyawanNama });
-    remaining -= Number(card.qty) || 0;
-  }
-  return updates;
 }

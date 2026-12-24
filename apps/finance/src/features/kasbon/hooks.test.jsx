@@ -14,12 +14,10 @@ vi.mock("./queries", () => ({
   useUpdateKasbonJumlahMutation: vi.fn(() => ({ mutateAsync: vi.fn() })),
   useDeleteKasbonMutation: vi.fn(() => ({ mutateAsync: vi.fn() })),
   usePayCicilanMutation: vi.fn(() => ({ mutateAsync: vi.fn() })),
-  useApplyKasbonDeductionMutation: vi.fn(() => ({ mutateAsync: vi.fn() })),
   useUpdateKasbonRiwayatItemMutation: vi.fn(() => ({ mutateAsync: vi.fn() })),
 }));
 
 import {
-  useApplyKasbonDeduction,
   useCreateOrAccumulateKasbon,
   useDeleteKasbon,
   useKasbonBelumLunasByKaryawanIds,
@@ -65,10 +63,6 @@ describe("function hooks", () => {
   });
   it("usePayCicilan returns function", () => {
     const { result } = renderHook(() => usePayCicilan(), { wrapper: w() });
-    expect(typeof result.current).toBe("function");
-  });
-  it("useApplyKasbonDeduction returns function", () => {
-    const { result } = renderHook(() => useApplyKasbonDeduction(), { wrapper: w() });
     expect(typeof result.current).toBe("function");
   });
   it("useUpdateKasbonRiwayatItem returns function", () => {
@@ -127,11 +121,6 @@ describe("returned lambda calls — cover inner lambda bodies", () => {
   it("usePayCicilan lambda calls mutateAsync", () => {
     const { result } = renderHook(() => usePayCicilan(), { wrapper: w() });
     result.current({ kasbon: { id: "kb1" }, jumlah: 50 });
-  });
-
-  it("useApplyKasbonDeduction lambda calls mutateAsync with correct shape", () => {
-    const { result } = renderHook(() => useApplyKasbonDeduction(), { wrapper: w() });
-    result.current({ id: "kb1", sisa: 100 }, { jumlah: 50, tanggal: "2026-07-01", keterangan: "" });
   });
 
   it("useUpdateKasbonRiwayatItem lambda calls mutateAsync", () => {
