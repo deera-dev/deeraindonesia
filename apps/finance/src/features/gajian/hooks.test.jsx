@@ -62,10 +62,8 @@ vi.mock("./queries", () => ({
     mutateAsync: mockSyncKancingHppMutateAsync,
   })),
 }));
-const mockApplyKasbonDeduction = vi.fn();
 vi.mock("../kasbon/hooks", () => ({
   useKasbonBelumLunasByKaryawanIds: vi.fn(() => ({ kasbon: [], loading: false })),
-  useApplyKasbonDeduction: vi.fn(() => mockApplyKasbonDeduction),
 }));
 vi.mock("../pengaturan/hooks", () => ({
   useFinanceConfig: vi.fn(() => ({ config: { tarif_pola: 10000 }, loading: false })),
@@ -299,7 +297,6 @@ describe("useFinalizeGajian", () => {
 
   beforeEach(() => {
     mockFinalizeMutateAsync.mockClear();
-    mockApplyKasbonDeduction.mockClear();
     mockSavePettycash.mockClear();
   });
 
@@ -335,7 +332,6 @@ describe("useFinalizeGajian", () => {
       kasbonDeductions: [{ kasbon_id: "kb1", jumlah: 50000 }],
       totalRequest: 51000,
     });
-    expect(mockApplyKasbonDeduction).not.toHaveBeenCalled();
     expect(mockSavePettycash).not.toHaveBeenCalled();
   });
 

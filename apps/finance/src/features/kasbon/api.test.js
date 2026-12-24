@@ -27,7 +27,6 @@ vi.mock("../../shared/lib/edgeFunction", () => ({ invokeAction: vi.fn() }));
 import { supabase } from "@deera/shared/lib/supabase";
 import { invokeAction } from "../../shared/lib/edgeFunction";
 import {
-  applyKasbonDeductionFromGajian,
   createOrAccumulateKasbon,
   deleteKasbon,
   fetchKasbonAll,
@@ -211,19 +210,6 @@ describe("getKasbonBelumLunasByKaryawanIds", () => {
   });
 });
 
-describe("applyKasbonDeductionFromGajian", () => {
-  it("applies deduction and updates record", async () => {
-    chain.then = (resolve) => resolve({ error: null });
-    const kasbonRow = { id: "kb1", sisa: 100000, cicilan: [] };
-    await applyKasbonDeductionFromGajian(kasbonRow, {
-      jumlah: 50000,
-      tanggal: "2026-07-01",
-      keterangan: "gajian",
-    });
-    expect(chain.update).toHaveBeenCalled();
-  });
-});
-
 describe("kasbon/api — gajian helpers error and null branches", () => {
   it("getKasbonBelumLunasByKaryawanIds throws on response.error", async () => {
     chain.then = (resolve) => resolve({ data: null, error: new Error("err") });
@@ -237,24 +223,5 @@ describe("kasbon/api — gajian helpers error and null branches", () => {
 
   it("getKasbonBelumLunasByKaryawanIds returns [] when ids is null", async () => {
     expect(await getKasbonBelumLunasByKaryawanIds(null)).toEqual([]);
-  });
-
-  it("applyKasbonDeductionFromGajian throws on response.error", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: new Error("apply fail") });
-    await expect(
-      applyKasbonDeductionFromGajian(
-        { id: "kb1", sisa: 100, cicilan: [] },
-        { jumlah: 50, tanggal: "2026-07-01", keterangan: "" },
-      ),
-    ).rejects.toThrow("apply fail");
-  });
-
-  it("applyKasbonDeductionFromGajian covers cicilan ?? [] and newSisa===0", async () => {
-    chain.then = (resolve) => resolve({ error: null });
-    await applyKasbonDeductionFromGajian(
-      { id: "kb1", sisa: 100, cicilan: undefined },
-      { jumlah: 100, tanggal: "2026-07-01", keterangan: "" },
-    );
-    expect(chain.update).toHaveBeenCalled();
   });
 });

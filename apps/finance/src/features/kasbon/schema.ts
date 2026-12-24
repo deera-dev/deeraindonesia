@@ -67,12 +67,6 @@ export interface UpdateRiwayatItemArgs {
   keterangan?: string | null;
 }
 
-export interface KasbonDeductionArgs {
-  jumlah: number;
-  tanggal: string;
-  keterangan?: string | null;
-}
-
 export interface KasbonSaldoResult {
   newSisa: number;
   newStatus: KasbonStatus;

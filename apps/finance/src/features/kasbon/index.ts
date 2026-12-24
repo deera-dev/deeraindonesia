@@ -1,5 +1,4 @@
 export {
-  useApplyKasbonDeduction,
   useCreateOrAccumulateKasbon,
   useDeleteKasbon,
   useKasbonBelumLunasByKaryawanIds,
