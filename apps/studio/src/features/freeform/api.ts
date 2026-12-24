@@ -1,4 +1,3 @@
-import { supabase } from "@deera/shared/lib/supabase";
 import { invokeAction } from "../../shared/lib/edgeFunction";
 import {
   type ComboPhotoRequest,
@@ -12,14 +11,14 @@ import {
 } from "./schema";
 import { HISTORY_LIMIT } from "./utils";
 
-export async function fetchFreeformHistory(): Promise<FreeformItem[]> {
-  const { data, error } = await supabase
-    .from("freeform_generations")
-    .select("id, prompt, status, output_image_url, output_thumb_url, error_message, created_at")
-    .order("created_at", { ascending: false })
-    .limit(HISTORY_LIMIT);
-  if (error) throw error;
-  return freeformListSchema.parse(data ?? []);
+export function fetchFreeformHistory(): Promise<FreeformItem[]> {
+  return invokeAction(
+    "studio-data",
+    "freeformHistory",
+    { limit: HISTORY_LIMIT },
+    freeformListSchema,
+    "Riwayat foto bebas gagal dimuat. Coba muat ulang halaman.",
+  );
 }
 
 export async function startFreeform(req: FreeformRequest): Promise<string> {

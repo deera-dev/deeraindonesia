@@ -1,29 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@deera/shared/lib/supabase", () => {
-  const chain = {};
-  for (const m of ["select", "or", "order", "limit"]) {
-    chain[m] = vi.fn().mockReturnValue(chain);
-  }
-  chain.then = (resolve) => resolve({ data: [], error: null });
-  return {
-    supabase: {
-      from: vi.fn().mockReturnValue(chain),
-      functions: { invoke: vi.fn() },
-      _chain: chain,
-    },
-  };
-});
+vi.mock("@deera/shared/lib/supabase", () => ({
+  supabase: { functions: { invoke: vi.fn() } },
+}));
 
 import { supabase } from "@deera/shared/lib/supabase";
 import { pollGenerateSet, searchProducts, startGenerateSet } from "./api";
 
-const chain = supabase._chain;
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  chain.then = (resolve) => resolve({ data: [], error: null });
-});
+beforeEach(() => vi.clearAllMocks());
 
 describe("startGenerateSet", () => {
   it("calls the generateSet action and returns the set id", async () => {
@@ -71,35 +55,28 @@ describe("pollGenerateSet", () => {
 });
 
 describe("searchProducts", () => {
-  it("orders by position when the search is empty", async () => {
-    chain.then = (resolve) =>
-      resolve({
-        data: [{ kode: "D-01-OSK", nama: "Gamis", warna: ["HITAM"], image: null }],
-        error: null,
-      });
-    const res = await searchProducts("  ");
-    expect(supabase.from).toHaveBeenCalledWith("products");
-    expect(chain.or).not.toHaveBeenCalled();
-    expect(chain.order).toHaveBeenCalledWith("position", { ascending: true });
-    expect(chain.limit).toHaveBeenCalledWith(30);
+  function respond(data) {
+    supabase.functions.invoke.mockResolvedValueOnce({ data: { data }, error: null });
+  }
+
+  it("asks the server with a cleaned term and the page limit", async () => {
+    respond([{ kode: "D-01-OSK", nama: "Gamis", warna: ["HITAM"], image: null }]);
+    const res = await searchProducts("D-07,(x)");
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-data", {
+      body: { action: "generateProducts", input: { search: "D-07  x", limit: 30 } },
+    });
     expect(res[0].kode).toBe("D-01-OSK");
   });
 
-  it("searches kode and nama with a cleaned term", async () => {
-    await searchProducts("D-07,(x)");
-    expect(chain.or).toHaveBeenCalledWith("kode.ilike.%D-07  x%,nama.ilike.%D-07  x%");
-    expect(chain.order).toHaveBeenCalledWith("kode");
-  });
-
   it("treats invalid warna as null", async () => {
-    chain.then = (resolve) =>
-      resolve({ data: [{ kode: "A", nama: "B", warna: "bukan-array", image: null }], error: null });
+    respond([{ kode: "A", nama: "B", warna: "bukan-array", image: null }]);
     const res = await searchProducts("");
     expect(res[0].warna).toBeNull();
   });
 
-  it("throws the supabase error", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: new Error("boom") });
+  it("shows the server's message on error", async () => {
+    const context = new Response(JSON.stringify({ error: "boom" }), { status: 400 });
+    supabase.functions.invoke.mockResolvedValueOnce({ data: null, error: { context } });
     await expect(searchProducts("")).rejects.toThrow("boom");
   });
 });
