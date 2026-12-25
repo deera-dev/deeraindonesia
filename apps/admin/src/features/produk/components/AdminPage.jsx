@@ -523,6 +523,7 @@ export default function AdminPage() {
         onConfirm={handleLogout}
         onCancel={() => setShowLogoutConfirm(false)}
         loading={loggingOut}
+        app="admin"
       />
       <BackToTop />
       <AdminSidebar />

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { AppVersionInfo } from "@deera/shared/components/AppVersion";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import { useFinanceConfig, useSaveFinanceConfig } from "../hooks";
@@ -134,6 +135,7 @@ export default function PengaturanPage() {
           </div>
         </div>
       )}
+      <AppVersionInfo app="finance" className="mt-6" />
      </FinanceLayout>
   );
 }

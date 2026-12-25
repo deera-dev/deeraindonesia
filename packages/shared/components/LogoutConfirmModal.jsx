@@ -3,8 +3,9 @@
 // signOut() tanpa konfirmasi, rawan ke-klik tidak sengaja. Dipakai bareng
 // oleh apps/admin & apps/pos (bukan window.confirm, lihat CLAUDE.md §13).
 import { useBackButtonClose } from "../hooks/useBackButtonClose";
+import { AppVersionInfo } from "./AppVersion";
 
-export default function LogoutConfirmModal({ open, onConfirm, onCancel, loading }) {
+export default function LogoutConfirmModal({ open, onConfirm, onCancel, loading, app }) {
   useBackButtonClose(!!open, onCancel);
 
   if (!open) return null;
@@ -44,6 +45,7 @@ export default function LogoutConfirmModal({ open, onConfirm, onCancel, loading 
               {loading ? "Keluar..." : "Ya, Keluar"}
             </button>
           </div>
+          {app && <AppVersionInfo app={app} className="mt-4 pt-3 border-t border-skin-bdr" />}
         </div>
       </div>
     </div>
