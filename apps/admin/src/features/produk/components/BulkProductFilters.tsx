@@ -36,9 +36,8 @@ const STATUS_OPTIONS = [
 ];
 
 const selectCls =
-  "w-full bg-skin-page border border-skin-bdr px-2 py-2 text-xs text-skin-text focus:outline-none focus:border-skin-accent disabled:opacity-60";
-const labelCls =
-  "block text-[10px] font-editorial tracking-[0.08em] uppercase text-skin-text3 mb-1";
+  "w-full bg-aurum-bg border border-aurum-border px-2 py-2 text-xs text-aurum-text focus:outline-none focus:border-aurum-accent disabled:opacity-60";
+const labelCls = "block text-[10px] font-body text-aurum-text-muted mb-1";
 
 export interface BulkProductFiltersProps {
   filter: BulkFilter;
@@ -88,10 +87,10 @@ export default function BulkProductFilters({
           onClick={() => setOpen((v) => !v)}
           disabled={disabled}
           aria-expanded={open}
-          className={`px-3 py-2 text-xs font-editorial tracking-[0.08em] uppercase border transition disabled:opacity-40 ${
+          className={`px-3 py-2 text-xs font-body border transition disabled:opacity-40 ${
             activeCount > 0
-              ? "border-skin-accent text-skin-accent-text"
-              : "border-skin-bdr text-skin-text2"
+              ? "border-aurum-accent text-aurum-accent"
+              : "border-aurum-border text-aurum-text"
           }`}
         >
           {activeCount > 0 ? `Filter (${activeCount})` : "Filter"}
@@ -197,7 +196,7 @@ export default function BulkProductFilters({
               type="button"
               onClick={() => onChange({ ...DEFAULT_BULK_FILTER, sort: filter.sort })}
               disabled={disabled}
-              className="self-end text-xs font-editorial tracking-[0.08em] uppercase text-skin-text3 hover:text-red-500 underline py-2"
+              className="self-end text-xs font-body text-aurum-text-muted hover:text-aurum-danger underline py-2"
             >
               Reset filter
             </button>
