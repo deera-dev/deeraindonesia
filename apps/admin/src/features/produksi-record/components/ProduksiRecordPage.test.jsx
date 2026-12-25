@@ -125,7 +125,7 @@ describe("ProduksiRecordPage", () => {
   it("opens form modal on + Tambah Produk click", async () => {
     const user = userEvent.setup();
     render(<ProduksiRecordPage />);
-    await user.click(screen.getByText("+ Produk Baru"));
+    await user.click(screen.getByRole("button", { name: "Produk Baru" }));
     expect(screen.getByText("BatchForm")).toBeInTheDocument();
   });
 
@@ -138,7 +138,7 @@ describe("ProduksiRecordPage", () => {
   it("closes form modal on CancelBatch", async () => {
     const user = userEvent.setup();
     render(<ProduksiRecordPage />);
-    await user.click(screen.getByText("+ Produk Baru"));
+    await user.click(screen.getByRole("button", { name: "Produk Baru" }));
     await user.click(screen.getByText("CancelBatch"));
     expect(screen.queryByText("BatchForm")).not.toBeInTheDocument();
   });
@@ -206,7 +206,7 @@ describe("ProduksiRecordPage", () => {
   it("invalidates Stok Bahan cache after add-batch save", async () => {
     const user = userEvent.setup();
     render(<ProduksiRecordPage />);
-    await user.click(screen.getByText("+ Produk Baru"));
+    await user.click(screen.getByRole("button", { name: "Produk Baru" }));
     await user.click(screen.getByText("SaveBatch"));
     await waitFor(() => expect(mockInvalidateStokBahan).toHaveBeenCalled());
   });
