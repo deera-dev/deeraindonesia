@@ -1,3 +1,4 @@
+import { Button, Modal } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { getMarketLabel, LOCATIONS } from "@deera/shared/lib/marketDay";
@@ -51,45 +52,54 @@ export default function WarnaPanel({
   const totalRp = totalDipilih * variant.harga;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center">
-      <div className="absolute inset-0 bg-black/55" onClick={onClose} />
-
-      <div className="relative bg-aurum-surface w-full md:w-[460px] md:max-h-[90vh] overflow-y-auto border-t-2 md:border-2 border-aurum-border shadow-2xl">
-        <div className="px-4 py-3 border-b-2 border-aurum-border flex items-center justify-between sticky top-0 bg-aurum-surface z-10">
-          <div className="min-w-0">
-            <div className="flex items-baseline gap-2 flex-wrap">
-              <p className="text-lg text-aurum-accent leading-none font-display">{product.kode}</p>
-              <p className="text-sm text-aurum-text">
-                {variant.size} · <strong>Rp {formatHarga(variant.harga)}</strong>
-              </p>
-            </div>
-            <p className="text-xs text-aurum-text-muted mt-0.5">{locLabel}</p>
+    <Modal
+      open
+      title={`${product.kode} · ${variant.size}`}
+      onClose={onClose}
+      footer={
+        <div className="w-full space-y-3">
+          <div className="flex justify-between items-center">
+            <span className="text-sm text-aurum-text">{totalDipilih} pcs dipilih</span>
+            <span className="text-xl font-bold text-aurum-text leading-none">
+              {totalDipilih > 0 ? `Rp ${formatHarga(totalRp)}` : "—"}
+            </span>
           </div>
-          <button
-            onClick={onClose}
-            className="w-9 h-9 flex items-center justify-center text-aurum-text-muted hover:text-aurum-text text-2xl leading-none flex-shrink-0 ml-2"
-            aria-label="Tutup"
-          >
-            ×
-          </button>
+          <div className="flex flex-col gap-2">
+            <Button
+              variant="outline"
+              size="lg"
+              className="w-full"
+              onClick={() => onConfirm({ lanjut: true })}
+              disabled={totalDipilih === 0}
+            >
+              Lanjut Pilih Produk
+            </Button>
+            <Button
+              size="lg"
+              className="w-full"
+              onClick={() => onConfirm()}
+              disabled={totalDipilih === 0}
+            >
+              Tambah ke Keranjang
+            </Button>
+          </div>
         </div>
-
-        <div className="px-4 pt-3 pb-2 flex gap-2">
-          <button
-            onClick={onSelectAll}
-            className="flex-1 py-2.5 bg-aurum-accent-soft border-2 border-aurum-accent/40 text-sm tracking-[0.08em] uppercase text-aurum-accent hover:bg-aurum-accent hover:text-white hover:border-aurum-accent transition font-semibold"
-          >
+      }
+    >
+      <div className="space-y-3 font-body">
+        <p className="text-sm text-aurum-text-muted">
+          <strong className="text-aurum-text">Rp {formatHarga(variant.harga)}</strong> · {locLabel}
+        </p>
+        <div className="flex gap-2">
+          <Button variant="outline" className="flex-1" onClick={onSelectAll}>
             Seri Penuh ({product.warna?.length} warna)
-          </button>
-          <button
-            onClick={onReset}
-            className="px-4 py-2.5 border-2 border-aurum-border text-sm text-aurum-text hover:border-aurum-danger hover:text-aurum-danger transition"
-          >
+          </Button>
+          <Button variant="ghost" onClick={onReset}>
             Reset
-          </button>
+          </Button>
         </div>
 
-        <div className="px-4 pb-2 space-y-1.5">
+        <div className="space-y-2">
           {(product.warna ?? []).map((w) => {
             const qty = selectedWarna[w] ?? 0;
             const isSelected = qty > 0;
@@ -119,7 +129,7 @@ export default function WarnaPanel({
             return (
               <div
                 key={w}
-                className={`border transition ${
+                className={`rounded-xl border transition ${
                   outOfStock
                     ? "border-aurum-border bg-aurum-bg opacity-50"
                     : isSelected
@@ -223,32 +233,7 @@ export default function WarnaPanel({
             );
           })}
         </div>
-
-        <div className="px-4 pb-4 pt-3 border-t-2 border-aurum-border mt-1 sticky bottom-0 bg-aurum-surface">
-          <div className="flex justify-between items-center mb-3">
-            <span className="text-sm text-aurum-text">{totalDipilih} warna dipilih</span>
-            <span className="text-xl font-bold text-aurum-text leading-none">
-              {totalDipilih > 0 ? `Rp ${formatHarga(totalRp)}` : "—"}
-            </span>
-          </div>
-          <div className="flex flex-col gap-2">
-            <button
-              onClick={() => onConfirm({ lanjut: true })}
-              disabled={totalDipilih === 0}
-              className="w-full py-3.5 border-2 border-aurum-accent text-aurum-accent text-sm tracking-[0.15em] uppercase hover:bg-aurum-accent hover:text-aurum-on-accent transition disabled:opacity-40 disabled:cursor-not-allowed font-semibold"
-            >
-              Lanjut Pilih Produk
-            </button>
-            <button
-              onClick={() => onConfirm()}
-              disabled={totalDipilih === 0}
-              className="w-full py-4 bg-aurum-accent text-aurum-on-accent text-base tracking-[0.2em] uppercase hover:bg-aurum-accent-hover transition disabled:opacity-40 disabled:cursor-not-allowed font-semibold"
-            >
-              Tambah ke Keranjang
-            </button>
-          </div>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 }
