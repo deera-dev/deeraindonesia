@@ -45,7 +45,7 @@ const GajianShareCard = forwardRef<HTMLDivElement, GajianShareCardProps>(functio
       ["Tim Finishing", isFinal ? gajian.total_finishing : totals?.finishing, totals?.finishing],
       ["Tim QC", isFinal ? gajian.total_qa : totals?.qa, totals?.qa],
       ["Tim Kreatif", isFinal ? gajian.total_kreatif : totals?.kreatif, totals?.kreatif],
-      ["CMT Luar", isFinal ? gajian.total_cmt : totals?.cmt, totals?.cmt],
+      ["CMT", isFinal ? gajian.total_cmt : totals?.cmt, totals?.cmt],
     ] as [string, number | null | undefined, number | undefined][]
   ).filter(([, v]) => (v ?? 0) > 0);
 
@@ -168,7 +168,7 @@ const GajianShareCard = forwardRef<HTMLDivElement, GajianShareCardProps>(functio
                 padding: "3px 0",
               }}
             >
-              <span style={{ color: "#a89a82" }}>+ Uang Denny &amp; Wulan Terpakai</span>
+              <span style={{ color: "#a89a82" }}>+ Petty Cash</span>
               <span>{fmtRp(pc)}</span>
             </div>
           )}

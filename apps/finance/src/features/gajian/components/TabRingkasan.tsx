@@ -40,9 +40,9 @@ export default function TabRingkasan({
   async function handleFinalize() {
     if (
       !(await askConfirm({
-        title: "Finalisasi gajian periode ini?",
+        title: "Kunci gajian periode ini?",
         message: "Setelah final, data gaji periode ini tidak bisa diubah lagi.",
-        confirmLabel: "Ya, Finalisasi",
+        confirmLabel: "Ya, Kunci",
       }))
     )
       return;
@@ -57,9 +57,9 @@ export default function TabRingkasan({
         totalRequest,
       });
       clearDraft();
-      toast.success("Gajian difinalisasi.");
+      toast.success("Gajian dikunci.");
     } catch (err) {
-      toast.error(errorText("Gajian belum difinalisasi.", err));
+      toast.error(errorText("Gajian belum dikunci.", err));
     } finally {
       setFinalizing(false);
     }
@@ -78,11 +78,11 @@ export default function TabRingkasan({
             </span>
           ) : (
             <Button className="flex-1" onClick={handleFinalize} loading={finalizing}>
-              {finalizing ? "Memproses..." : "Finalisasi Gajian"}
+              {finalizing ? "Memproses..." : "Kunci Gajian"}
             </Button>
           )}
           <Button variant="outline" className="flex-1" onClick={() => setShowShare(true)}>
-            📤 Bagikan Ringkasan
+            Bagikan
           </Button>
         </div>
       </div>

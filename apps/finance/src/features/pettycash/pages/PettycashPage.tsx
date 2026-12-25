@@ -61,7 +61,7 @@ export default function PettycashPage() {
         className="whitespace-nowrap"
         onClick={() => setShowShare(true)}
       >
-        ↗ Share
+        Bagikan
       </Button>
       <Button size="sm" className="whitespace-nowrap" onClick={() => setShowForm(true)}>
         + Catat

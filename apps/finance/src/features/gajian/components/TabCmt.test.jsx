@@ -79,7 +79,7 @@ beforeEach(() => {
 describe("TabCmt", () => {
   it("renders CMT Luar title", () => {
     render(<TabCmt gajianId="g1" />);
-    expect(screen.getByText("CMT Luar")).toBeInTheDocument();
+    expect(screen.getByText("CMT")).toBeInTheDocument();
   });
 
   it("shows loading state", () => {

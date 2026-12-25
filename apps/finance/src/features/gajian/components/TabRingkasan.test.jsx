@@ -136,12 +136,12 @@ describe("TabRingkasan (hanya melihat data)", () => {
     render(<TabRingkasan gajianId="g1" gajian={gajianDraft} compact />);
     expect(screen.getByText("Total Mingguan")).toBeInTheDocument();
     expect(screen.queryByTestId("per-karyawan")).toBeNull();
-    expect(screen.queryByText("Finalisasi Gajian")).toBeNull();
+    expect(screen.queryByText("Kunci Gajian")).toBeNull();
   });
 
   it("calls finalizeGajian on Finalisasi lalu bersihkan draft lokal", async () => {
     render(<TabRingkasan gajianId="g1" gajian={gajianDraft} />);
-    fireEvent.click(screen.getByText("Finalisasi Gajian"));
+    fireEvent.click(screen.getByText("Kunci Gajian"));
     await waitFor(() =>
       expect(mockFinalize).toHaveBeenCalledWith(
         expect.objectContaining({ id: "g1" }),
@@ -160,7 +160,7 @@ describe("TabRingkasan (hanya melihat data)", () => {
       }),
     );
     render(<TabRingkasan gajianId="g1" gajian={gajianDraft} />);
-    fireEvent.click(screen.getByText("Finalisasi Gajian"));
+    fireEvent.click(screen.getByText("Kunci Gajian"));
     const busy = await screen.findByText("Memproses...");
     expect(busy.closest("button")).toBeDisabled();
     expect(busy.closest("button").querySelector(".aurum-spinner")).not.toBeNull();
@@ -171,22 +171,20 @@ describe("TabRingkasan (hanya melihat data)", () => {
   it("shows error toast when finalize throws", async () => {
     mockFinalize.mockRejectedValueOnce(new Error("err"));
     render(<TabRingkasan gajianId="g1" gajian={gajianDraft} />);
-    fireEvent.click(screen.getByText("Finalisasi Gajian"));
-    await waitFor(() =>
-      expect(mockToast.error).toHaveBeenCalledWith("Gajian belum difinalisasi. err"),
-    );
+    fireEvent.click(screen.getByText("Kunci Gajian"));
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gajian belum dikunci. err"));
   });
 
   it("does not render finalisasi button when status=final (tampil ✓ Final)", () => {
     values = baseValues({ isFinal: true, totalGaji: 5000000, totalRequest: 4800000 });
     render(<TabRingkasan gajianId="g1" gajian={gajianFinal} />);
-    expect(screen.queryByText("Finalisasi Gajian")).toBeNull();
+    expect(screen.queryByText("Kunci Gajian")).toBeNull();
     expect(screen.getByText("✓ Final")).toBeInTheDocument();
   });
 
   it("opens & closes ShareModal", () => {
     render(<TabRingkasan gajianId="g1" gajian={gajianDraft} />);
-    fireEvent.click(screen.getByText("📤 Bagikan Ringkasan"));
+    fireEvent.click(screen.getByText("Bagikan"));
     expect(screen.getByTestId("share-modal")).toBeInTheDocument();
     fireEvent.click(screen.getByText("CloseShare"));
     expect(screen.queryByTestId("share-modal")).toBeNull();

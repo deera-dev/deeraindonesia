@@ -89,7 +89,7 @@ export default function CmtForm({ gajianId, initial, onSave, onClose }: CmtFormP
 
         <div className="grid grid-cols-2 md:gap-4 gap-2">
           <div className="space-y-1.5">
-            <label className={labelCls}>Tgl Kirim</label>
+            <label className={labelCls}>Tanggal Kirim</label>
             <input
               type="date"
               value={f.tanggal_kirim}
@@ -98,7 +98,7 @@ export default function CmtForm({ gajianId, initial, onSave, onClose }: CmtFormP
             />
           </div>
           <div className="space-y-1.5">
-            <label className={labelCls}>Tgl Terima</label>
+            <label className={labelCls}>Tanggal Terima</label>
             <input
               type="date"
               value={f.tanggal_terima}
@@ -110,7 +110,7 @@ export default function CmtForm({ gajianId, initial, onSave, onClose }: CmtFormP
 
         <div className="grid grid-cols-2 md:gap-4 gap-2">
           <div className="space-y-1.5">
-            <label className={labelCls}>Jml Kirim</label>
+            <label className={labelCls}>Jumlah Kirim</label>
             <input
               type="number"
               min="0"
@@ -121,7 +121,7 @@ export default function CmtForm({ gajianId, initial, onSave, onClose }: CmtFormP
             />
           </div>
           <div className="space-y-1.5">
-            <label className={labelCls}>Jml Terima</label>
+            <label className={labelCls}>Jumlah Terima</label>
             <input
               type="number"
               min="0"
