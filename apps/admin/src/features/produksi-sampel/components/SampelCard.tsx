@@ -68,11 +68,12 @@ const ICON_PATHS = {
 
 const TONES: Record<string, string> = {
   default:
-    "border border-skin-bdr text-skin-text3 hover:border-skin-accent hover:text-skin-accent-text",
-  active: "border border-skin-accent text-skin-accent-text bg-skin-gold",
-  danger: "border border-skin-bdr text-red-400 hover:text-red-600 hover:border-red-300",
-  primary: "bg-emerald-600 text-white border border-emerald-600 hover:bg-emerald-700",
-  "ok-outline": "border border-emerald-500/50 text-emerald-600 hover:bg-emerald-500/10",
+    "border border-aurum-border text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent",
+  active: "border border-aurum-accent text-aurum-accent bg-aurum-accent-soft",
+  danger:
+    "border border-aurum-border text-aurum-danger hover:text-aurum-danger hover:border-aurum-danger/30",
+  primary: "bg-aurum-success text-white border border-aurum-success hover:bg-aurum-success/90",
+  "ok-outline": "border border-aurum-success/50 text-aurum-success hover:bg-aurum-success/10",
 };
 
 function IconBtn({
@@ -179,14 +180,14 @@ export default function SampelCard({
   const bahanOffset = bahanFotos.length;
 
   return (
-    <div className="bg-skin-card border border-skin-bdr">
+    <div className="bg-aurum-surface border border-aurum-border">
       <div className="p-4 space-y-2">
         <div className="flex items-start gap-3">
           {thumbUrl && (
             <button
               type="button"
               onClick={() => setLightboxIndex(0)}
-              className="relative shrink-0 w-12 h-16 border border-skin-bdr overflow-hidden"
+              className="relative shrink-0 w-12 h-16 border border-aurum-border overflow-hidden"
             >
               <img
                 src={cldUrl(thumbUrl, { width: 96, height: 128, crop: "fill" })}
@@ -198,47 +199,43 @@ export default function SampelCard({
           )}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <p className="font-semibold text-sm text-skin-text">{sampel.nama}</p>
-              <span
-                className={`text-[9px] font-editorial tracking-[0.1em] uppercase px-2 py-0.5 ${meta.cls}`}
-              >
-                {meta.label}
-              </span>
+              <p className="font-semibold text-sm text-aurum-text">{sampel.nama}</p>
+              <span className={`text-[9px] font-body px-2 py-0.5 ${meta.cls}`}>{meta.label}</span>
               {selesai && (
-                <span className="text-[9px] font-editorial tracking-[0.1em] uppercase px-2 py-0.5 bg-emerald-600 text-white">
+                <span className="text-[9px] font-body px-2 py-0.5 bg-aurum-success text-white">
                   ✓ WO Selesai
                 </span>
               )}
               {sampel.is_repeat && (
-                <span className="text-[9px] font-editorial uppercase px-1.5 py-0.5 border border-sky-500/40 text-sky-600">
-                  ↻ Repeat
+                <span className="text-[9px] font-body px-1.5 py-0.5 border border-aurum-accent/40 text-aurum-accent">
+                  ↻ Produksi Ulang
                 </span>
               )}
               {sampel.pinned && (
                 <span
                   title="Ditandai penting"
-                  className="text-[9px] font-editorial uppercase px-1.5 py-0.5 border border-skin-accent/50 text-skin-accent-text bg-skin-gold"
+                  className="text-[9px] font-body px-1.5 py-0.5 border border-aurum-accent/50 text-aurum-accent bg-aurum-accent-soft"
                 >
                   📌 Penting
                 </span>
               )}
             </div>
-            <p className="text-[10px] text-skin-text3 mt-0.5">
+            <p className="text-[10px] text-aurum-text-muted mt-0.5">
               {sampel.nomor} · {fmtDate(sampel.tanggal)}
             </p>
             {sampel.status === "approved" && (
-              <p className="text-[10px] text-emerald-600 mt-0.5">
+              <p className="text-[10px] text-aurum-success mt-0.5">
                 {sampel.perubahan ? "Ada perubahan · " : "Sesuai sampel · "}
                 disetujui oleh {sampel.approved_by ?? "-"}
               </p>
             )}
             {sampel.status === "rejected" && sampel.rejection_note && (
-              <p className="text-[10px] text-red-400 mt-0.5 truncate">
+              <p className="text-[10px] text-aurum-danger mt-0.5 truncate">
                 Ditolak: {sampel.rejection_note}
               </p>
             )}
             {sampel.status === "ditahan" && (
-              <p className="text-[10px] text-amber-500 mt-0.5 truncate">
+              <p className="text-[10px] text-aurum-warning mt-0.5 truncate">
                 {sampel.ditahan_note
                   ? `Catatan: ${sampel.ditahan_note}`
                   : "Ditahan untuk ditinjau lagi"}
@@ -252,7 +249,7 @@ export default function SampelCard({
             {bahanItems.map((b, i) => (
               <span
                 key={`${b.nama_bahan}-${i}`}
-                className="text-[10px] font-editorial px-1.5 py-0.5 bg-skin-raised text-skin-text2 border border-skin-bdr"
+                className="text-[10px] font-body px-1.5 py-0.5 bg-aurum-surface-raised text-aurum-text border border-aurum-border"
               >
                 {b.nama_bahan}
               </span>
@@ -267,14 +264,14 @@ export default function SampelCard({
                 type="button"
                 key={`bahan-${url}-${i}`}
                 onClick={() => setLightboxIndex(i)}
-                className="relative w-16 h-20 border border-sky-500/40 overflow-hidden"
+                className="relative w-16 h-20 border border-aurum-accent/40 overflow-hidden"
               >
                 <img
                   src={cldUrl(url, { width: 128, height: 160, crop: "fill" })}
                   className="w-full h-full object-cover"
                   alt={`bahan ${i + 1}`}
                 />
-                <span className="absolute bottom-0 inset-x-0 text-center text-[7px] text-white bg-sky-600/80 font-editorial uppercase truncate px-0.5">
+                <span className="absolute bottom-0 inset-x-0 text-center text-[7px] text-white bg-aurum-accent/80 font-body truncate px-0.5">
                   {bahanItems[i]?.nama_bahan || "Bahan"}
                 </span>
                 <ZoomHint />
@@ -285,14 +282,14 @@ export default function SampelCard({
                 type="button"
                 key={i}
                 onClick={() => setLightboxIndex(bahanOffset + i)}
-                className="relative w-16 h-20 border border-skin-bdr overflow-hidden"
+                className="relative w-16 h-20 border border-aurum-border overflow-hidden"
               >
                 <img
                   src={cldUrl(url, { width: 128, height: 160, crop: "fill" })}
                   className="w-full h-full object-cover"
                   alt={`model ${i + 1}`}
                 />
-                <span className="absolute bottom-0 inset-x-0 text-center text-[7px] text-white bg-black/50 font-editorial uppercase">
+                <span className="absolute bottom-0 inset-x-0 text-center text-[7px] text-white bg-black/50 font-body">
                   Model {i + 1}
                 </span>
                 <ZoomHint />
@@ -336,7 +333,7 @@ export default function SampelCard({
           )}
           {isPlanning && sampel.is_repeat && !sedangDibuat && onApproveRepeat && (
             <IconBtn
-              label="Approve Repeat"
+              label="Setujui Produksi Ulang"
               onClick={() => onApproveRepeat?.(sampel)}
               icon="repeat"
               tone="ok-outline"
@@ -396,7 +393,7 @@ export default function SampelCard({
       </div>
 
       {expanded && totalFoto > 0 && (
-        <div className="border-t border-skin-bdr px-4 pb-4 pt-3 space-y-2">
+        <div className="border-t border-aurum-border px-4 pb-4 pt-3 space-y-2">
           {fotos.length > 0 && (
             <button
               type="button"
@@ -405,7 +402,7 @@ export default function SampelCard({
             >
               <img
                 src={cldUrl(fotos[fotoIdx], { width: 700 })}
-                className="w-full max-h-72 object-contain bg-skin-raised border border-skin-bdr"
+                className="w-full max-h-72 object-contain bg-aurum-surface-raised border border-aurum-border"
                 alt={`foto ${fotoIdx + 1}`}
               />
               <ZoomHint />
@@ -418,7 +415,7 @@ export default function SampelCard({
                   key={i}
                   onClick={() => setFotoIdx(i)}
                   className={`w-16 h-20 border-2 overflow-hidden transition ${
-                    i === fotoIdx ? "border-skin-accent" : "border-skin-bdr opacity-50"
+                    i === fotoIdx ? "border-aurum-accent" : "border-aurum-border opacity-50"
                   }`}
                 >
                   <img
@@ -432,7 +429,7 @@ export default function SampelCard({
           )}
           {refCount > 0 && (
             <div className="space-y-1 pt-1">
-              <p className="font-editorial text-[10px] tracking-[0.15em] uppercase text-skin-text3">
+              <p className="font-body text-[10px] text-aurum-text-muted">
                 Foto Acuan (bahan & model)
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -441,14 +438,14 @@ export default function SampelCard({
                     type="button"
                     key={`ref-${url}-${i}`}
                     onClick={() => setLightboxIndex(fotos.length + i)}
-                    className="relative w-16 h-20 border border-skin-bdr overflow-hidden"
+                    className="relative w-16 h-20 border border-aurum-border overflow-hidden"
                   >
                     <img
                       src={cldUrl(url, { width: 128, height: 160, crop: "fill" })}
                       className="w-full h-full object-cover"
                       alt=""
                     />
-                    <span className="absolute bottom-0 inset-x-0 text-center text-[7px] text-white bg-black/50 font-editorial uppercase">
+                    <span className="absolute bottom-0 inset-x-0 text-center text-[7px] text-white bg-black/50 font-body">
                       {i < bahanFotos.length ? "Bahan" : "Model"}
                     </span>
                     <ZoomHint />
@@ -459,10 +456,8 @@ export default function SampelCard({
           )}
           {sampel.status === "approved" && sampel.perubahan && (
             <div className="mt-2 space-y-1">
-              <p className="font-editorial text-[10px] tracking-[0.15em] uppercase text-skin-text3">
-                Catatan Perubahan
-              </p>
-              <p className="text-xs text-skin-text bg-amber-500/5 border border-amber-500/20 px-3 py-2 whitespace-pre-wrap">
+              <p className="font-body text-[10px] text-aurum-text-muted">Catatan Perubahan</p>
+              <p className="text-xs text-aurum-text bg-aurum-warning/5 border border-aurum-warning/20 px-3 py-2 whitespace-pre-wrap">
                 {sampel.perubahan}
               </p>
             </div>
@@ -470,15 +465,13 @@ export default function SampelCard({
           {sampel.status === "approved" &&
             ((sampel.wo_sizes?.length ?? 0) > 0 || sampel.wo_catatan) && (
               <div className="mt-2 space-y-1">
-                <p className="font-editorial text-[10px] tracking-[0.15em] uppercase text-skin-text3">
-                  Work Order Terakhir
-                </p>
+                <p className="font-body text-[10px] text-aurum-text-muted">Work Order Terakhir</p>
                 {(sampel.wo_sizes?.length ?? 0) > 0 && (
                   <div className="flex flex-wrap gap-1">
                     {sampel.wo_sizes?.map((sz) => (
                       <span
                         key={sz}
-                        className="text-[10px] font-editorial px-1.5 py-0.5 border border-skin-accent/50 text-skin-accent-text"
+                        className="text-[10px] font-body px-1.5 py-0.5 border border-aurum-accent/50 text-aurum-accent"
                       >
                         {sz}
                       </span>
@@ -486,7 +479,7 @@ export default function SampelCard({
                   </div>
                 )}
                 {sampel.wo_catatan && (
-                  <p className="text-xs text-skin-text bg-skin-raised border border-skin-bdr px-3 py-2 whitespace-pre-wrap">
+                  <p className="text-xs text-aurum-text bg-aurum-surface-raised border border-aurum-border px-3 py-2 whitespace-pre-wrap">
                     {sampel.wo_catatan}
                   </p>
                 )}
@@ -494,10 +487,8 @@ export default function SampelCard({
             )}
           {sampel.status === "rejected" && sampel.rejection_note && (
             <div className="mt-2 space-y-1">
-              <p className="font-editorial text-[10px] tracking-[0.15em] uppercase text-skin-text3">
-                Alasan Penolakan
-              </p>
-              <p className="text-xs text-red-400 bg-red-500/5 border border-red-500/20 px-3 py-2 whitespace-pre-wrap">
+              <p className="font-body text-[10px] text-aurum-text-muted">Alasan Penolakan</p>
+              <p className="text-xs text-aurum-danger bg-aurum-danger/5 border border-aurum-danger/20 px-3 py-2 whitespace-pre-wrap">
                 {sampel.rejection_note}
               </p>
             </div>

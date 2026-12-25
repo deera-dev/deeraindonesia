@@ -8,10 +8,10 @@ export default function Timeline({ sampel }: { sampel: Sampel }) {
   const items = buildTimeline(history);
 
   if (loading) {
-    return <p className="text-xs text-skin-text3 text-center py-8">Memuat riwayat...</p>;
+    return <p className="text-xs text-aurum-text-muted text-center py-8">Memuat riwayat...</p>;
   }
   if (items.length === 0) {
-    return <p className="text-xs text-skin-text3 text-center py-8">Belum ada riwayat.</p>;
+    return <p className="text-xs text-aurum-text-muted text-center py-8">Belum ada riwayat.</p>;
   }
 
   return (
@@ -26,11 +26,11 @@ export default function Timeline({ sampel }: { sampel: Sampel }) {
               style={{ backgroundColor: meta.color }}
             />
             <div className="flex-1 min-w-0">
-              <p className="text-xs text-skin-text">
+              <p className="text-xs text-aurum-text">
                 <span className="font-semibold">{h.user_name || h.user_email || "Sistem"}</span> —{" "}
                 {meta.label}
               </p>
-              <p className="text-[10px] text-skin-text4">
+              <p className="text-[10px] text-aurum-text-muted/70">
                 {formatGroupDate(item.at)} · {formatTime(item.at)}
               </p>
             </div>

@@ -507,8 +507,8 @@ describe("SampelCard — Repeat (permintaan Denny 2026-10-08)", () => {
         onApproveRepeat={onApproveRepeat}
       />,
     );
-    expect(screen.getByText("↻ Repeat")).toBeInTheDocument();
-    await userEvent.click(screen.getByLabelText("Approve Repeat"));
+    expect(screen.getByText("↻ Produksi Ulang")).toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText("Setujui Produksi Ulang"));
     expect(onApproveRepeat).toHaveBeenCalledWith(repeatPlanning);
   });
 
@@ -524,7 +524,7 @@ describe("SampelCard — Repeat (permintaan Denny 2026-10-08)", () => {
         onApproveRepeat={vi.fn()}
       />,
     );
-    expect(screen.queryByLabelText(/Approve Repeat/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Setujui Produksi Ulang/)).not.toBeInTheDocument();
   });
 });
 

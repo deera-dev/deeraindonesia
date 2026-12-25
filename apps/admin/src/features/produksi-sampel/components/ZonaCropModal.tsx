@@ -84,15 +84,15 @@ export default function ZonaCropModal({
   return (
     <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onCancel} />
-      <div className="relative bg-skin-card w-full max-w-lg mx-auto border-t-2 md:border-2 border-skin-bdr shadow-2xl flex flex-col h-[100dvh] md:h-auto md:max-h-[90dvh]">
-        <div className="flex-shrink-0 flex items-center justify-between px-4 py-3 border-b-2 border-skin-bdr">
-          <h3 className="text-skin-accent-text text-lg font-headline leading-none">
+      <div className="relative bg-aurum-surface w-full max-w-lg mx-auto border-t-2 md:border-2 border-aurum-border shadow-2xl flex flex-col h-[100dvh] md:h-auto md:max-h-[90dvh]">
+        <div className="flex-shrink-0 flex items-center justify-between px-4 py-3 border-b-2 border-aurum-border">
+          <h3 className="text-aurum-accent text-lg font-display leading-none">
             Potongan Foto — {zonaLabel}
           </h3>
           <button
             aria-label="Tutup"
             onClick={onCancel}
-            className="text-skin-text3 hover:text-red-500 transition text-xl leading-none"
+            className="text-aurum-text-muted hover:text-aurum-danger transition text-xl leading-none"
           >
             ×
           </button>
@@ -101,14 +101,14 @@ export default function ZonaCropModal({
         <div className="flex-1 overflow-y-auto min-h-0 px-4 py-4">
           {!url ? (
             <>
-              <p className="text-xs text-skin-text3 mb-2">Pilih foto untuk dipotong:</p>
+              <p className="text-xs text-aurum-text-muted mb-2">Pilih foto untuk dipotong:</p>
               <div className="flex flex-wrap gap-2" data-testid="zona-crop-foto-picker">
                 {photos.map((p, i) => (
                   <button
                     key={p}
                     type="button"
                     onClick={() => setUrl(p)}
-                    className="w-16 h-20 border-2 border-skin-bdr hover:border-skin-accent overflow-hidden"
+                    className="w-16 h-20 border-2 border-aurum-border hover:border-aurum-accent overflow-hidden"
                   >
                     <img
                       src={cldUrl(p, { width: 128, height: 160, crop: "fill" })}
@@ -121,7 +121,7 @@ export default function ZonaCropModal({
             </>
           ) : (
             <>
-              <p className="text-xs text-skin-text3 mb-2">
+              <p className="text-xs text-aurum-text-muted mb-2">
                 Tahan &amp; geser di atas foto untuk menandai bagian {zonaLabel.toLowerCase()}.
               </p>
               <div
@@ -141,7 +141,7 @@ export default function ZonaCropModal({
                 {rect && (
                   <div
                     data-testid="zona-crop-rect"
-                    className="absolute border-2 border-skin-accent bg-skin-accent/25"
+                    className="absolute border-2 border-aurum-accent bg-aurum-accent/25"
                     style={{
                       left: `${rect.x * 100}%`,
                       top: `${rect.y * 100}%`,
@@ -158,7 +158,7 @@ export default function ZonaCropModal({
                     setUrl(null);
                     setRect(null);
                   }}
-                  className="mt-2 text-xs text-skin-accent-text underline"
+                  className="mt-2 text-xs text-aurum-accent underline"
                 >
                   Ganti foto
                 </button>
@@ -167,11 +167,11 @@ export default function ZonaCropModal({
           )}
         </div>
 
-        <div className="flex-shrink-0 border-t-2 border-skin-bdr p-3 flex gap-2">
+        <div className="flex-shrink-0 border-t-2 border-aurum-border p-3 flex gap-2">
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 py-3 text-sm tracking-[0.1em] uppercase font-semibold text-skin-text3 border border-skin-bdr hover:text-skin-text transition"
+            className="flex-1 py-3 text-sm font-semibold text-aurum-text-muted border border-aurum-border hover:text-aurum-text transition"
           >
             Batal
           </button>
@@ -179,7 +179,7 @@ export default function ZonaCropModal({
             type="button"
             onClick={handleConfirm}
             disabled={!url || !rect}
-            className="flex-1 py-3 text-sm tracking-[0.1em] uppercase font-semibold bg-skin-accent text-skin-on-accent hover:bg-skin-accent-hover transition disabled:opacity-40"
+            className="flex-1 py-3 text-sm font-semibold bg-aurum-accent text-aurum-on-accent hover:bg-aurum-accent-hover transition disabled:opacity-40"
           >
             Pakai Potongan Ini
           </button>

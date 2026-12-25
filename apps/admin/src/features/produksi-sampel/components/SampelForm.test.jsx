@@ -160,10 +160,10 @@ describe("SampelForm — foto removal in edit mode", () => {
     const { container } = render(
       <SampelForm initial={editSampel} onSave={vi.fn()} onCancel={vi.fn()} />,
     );
-    const removeButtons = container.querySelectorAll("button.bg-red-500");
+    const removeButtons = container.querySelectorAll("button.bg-aurum-danger");
     expect(removeButtons.length).toBe(1);
     await user.click(removeButtons[0]);
-    const afterButtons = container.querySelectorAll("button.bg-red-500");
+    const afterButtons = container.querySelectorAll("button.bg-aurum-danger");
     expect(afterButtons.length).toBe(0);
   });
 });
