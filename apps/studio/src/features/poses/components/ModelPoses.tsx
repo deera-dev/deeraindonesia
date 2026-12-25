@@ -13,8 +13,7 @@ export function ModelPoses({ modelId, modelName }: { modelId: string; modelName:
     <section aria-label={`Pose ${modelName}`} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-medium text-text">
-          Pose {modelName}
-          {!loading && <span className="ml-1 text-text-faint">({poses.length})</span>}
+          {loading ? `Pose ${modelName}` : `Pose ${modelName} (${poses.length})`}
         </h2>
         <Button variant="outline" size="sm" onClick={() => setAdding((v) => !v)}>
           {adding ? (

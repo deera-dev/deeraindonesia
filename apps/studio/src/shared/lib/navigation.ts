@@ -1,5 +1,11 @@
 export type NavPath =
-  "/" | "/generate" | "/generate-bebas" | "/hasil-foto" | "/content" | "/models" | "/presets";
+  | "/"
+  | "/generate"
+  | "/generate-bebas"
+  | "/hasil-foto"
+  | "/content"
+  | "/models"
+  | "/presets";
 
 export type NavIcon = "home" | "generate" | "photos" | "content" | "library";
 
