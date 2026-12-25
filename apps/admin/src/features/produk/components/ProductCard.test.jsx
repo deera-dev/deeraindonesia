@@ -117,28 +117,28 @@ describe("ProductCard", () => {
   it("stok val < 3 & val === 0 menggunakan warna berbeda (class check)", () => {
     const { container } = renderCard({ stok: { gudang: 0, cideng: 2, tegalgubug: 5 } });
     const spans = container.querySelectorAll(".grid.grid-cols-3 span.text-2xl");
-    expect(spans[0]).toHaveClass("text-red-500");
-    expect(spans[1]).toHaveClass("text-amber-400");
-    expect(spans[2]).toHaveClass("text-emerald-500");
+    expect(spans[0]).toHaveClass("text-aurum-danger");
+    expect(spans[1]).toHaveClass("text-aurum-warning");
+    expect(spans[2]).toHaveClass("text-aurum-success");
   });
 });
 
 describe("ProductCard — belumKePasar (info kode belum pernah dibawa ke lokasi)", () => {
   it("label CD jadi amber + title saat stok cideng=0 & belumKePasar berisi 'cideng'", () => {
     renderCard({ stok: { gudang: 4, cideng: 0, tegalgubug: 2 }, belumKePasar: ["cideng"] });
-    expect(screen.getByText("CD")).toHaveClass("text-amber-500");
+    expect(screen.getByText("CD")).toHaveClass("text-aurum-warning");
     expect(screen.getByTitle("D-01-OSK belum pernah dibawa ke Cideng")).toBeInTheDocument();
   });
 
   it("tidak amber kalau stok lokasi itu > 0 walau ada di belumKePasar (data stale)", () => {
     renderCard({ stok: { gudang: 4, cideng: 1, tegalgubug: 2 }, belumKePasar: ["cideng"] });
-    expect(screen.getByText("CD")).not.toHaveClass("text-amber-500");
+    expect(screen.getByText("CD")).not.toHaveClass("text-aurum-warning");
     expect(screen.queryByTitle(/belum pernah dibawa/)).toBeNull();
   });
 
   it("tidak amber kalau stok=0 tapi lokasi tidak ada di belumKePasar", () => {
     renderCard({ stok: { gudang: 4, cideng: 0, tegalgubug: 2 }, belumKePasar: [] });
-    expect(screen.getByText("CD")).not.toHaveClass("text-amber-500");
+    expect(screen.getByText("CD")).not.toHaveClass("text-aurum-warning");
   });
 
   it("default belumKePasar=[] tidak menampilkan tooltip apapun", () => {

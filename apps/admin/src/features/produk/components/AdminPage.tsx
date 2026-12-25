@@ -1,6 +1,6 @@
+import { Button, PageHeader } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
-import LogoutConfirmModal from "@deera/shared/components/LogoutConfirmModal";
-import { signOut, useAuth } from "@deera/shared/features/auth/hooks";
+import { useAuth } from "@deera/shared/features/auth/hooks";
 import { useKeepQtyByKode } from "@deera/shared/features/keep/hooks";
 import { useInvalidateProducts, useProducts } from "@deera/shared/features/products/hooks";
 import type { Product } from "@deera/shared/features/products/schema";
@@ -9,11 +9,12 @@ import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { supabase } from "@deera/shared/lib/supabase";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { Download, Filter, Plus, Share2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
+import ProfileMenu from "../../../shared/components/ProfileMenu";
 import { logHistory } from "../../history/hooks";
-import { NotifBell } from "../../notifikasi";
 import {
   useDeleteProductCascade,
   useKodeBelumKePasar,
@@ -78,8 +79,6 @@ export default function AdminPage() {
   const [transferNotif, setTransferNotif] = useState<TransferNotif | null>(null);
   const [bulkShareOpen, setBulkShareOpen] = useState(false);
   const [bulkSaveImageOpen, setBulkSaveImageOpen] = useState(false);
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
 
   useBackButtonClose(!!deleteTarget, () => !deleting && setDeleteTarget(null));
 
@@ -102,12 +101,6 @@ export default function AdminPage() {
       supabase.removeChannel(channel);
     };
   }, [user?.email]);
-
-  async function handleLogout() {
-    setLoggingOut(true);
-    await signOut();
-    navigate({ to: "/login", replace: true });
-  }
 
   async function confirmDelete() {
     if (!deleteTarget) return;
@@ -163,8 +156,6 @@ export default function AdminPage() {
     toast.success(`${count} gambar berhasil diunduh.`);
   }
 
-  const displayName = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Admin";
-
   const allWarna = useMemo(() => {
     const set = new Set<string>();
     (products ?? []).forEach((p) => (p.warna ?? []).forEach((w) => set.add(w)));
@@ -203,34 +194,36 @@ export default function AdminPage() {
   );
 
   return (
-    <main className="min-h-screen bg-skin-page text-skin-text pb-20 md:pb-6 md:pl-64">
-      <header className="sticky top-0 z-30 bg-skin-card border-b-2 border-skin-bdr shadow-sm">
-        <div className="flex items-center justify-between gap-3 px-4 py-4 md:px-8">
-          <div className="min-w-0">
-            <h1 className="font-headline text-skin-accent-text text-2xl leading-none">DEERA</h1>
-            <p className="mt-1 font-editorial text-xs tracking-[0.15em] text-skin-text3 uppercase truncate">
-              {displayName} &middot; {products?.length ?? 0} Produk
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <NotifBell />
-            <button
-              onClick={() => setShowLogoutConfirm(true)}
-              className="px-4 py-2.5 font-editorial text-sm tracking-[0.15em] uppercase text-skin-text3 border-2 border-skin-bdr hover:text-red-600 hover:border-red-200 transition"
-            >
-              Keluar
-            </button>
-          </div>
-        </div>
+    <main className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">
+      <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
+        <PageHeader
+          title="Produk"
+          description={`${products?.length ?? 0} produk`}
+          action={
+            <Button onClick={() => navigate({ to: "/produksi/batch", search: { baru: 1 } })}>
+              <Plus size={18} aria-hidden />
+              Produk Baru
+            </Button>
+          }
+          menu={
+            <div className="md:hidden">
+              <ProfileMenu />
+            </div>
+          }
+        />
       </header>
 
       <div className="px-3 py-4 md:px-8 md:py-6">
         {loading && (
-          <p className="font-editorial text-base text-skin-text3 tracking-[0.2em] text-center py-20">
+          <p className="font-body text-base text-aurum-text-muted text-center py-20">
             Memuat produk...
           </p>
         )}
-        {error && <p className="font-editorial text-base text-red-600 py-10">{error.message}</p>}
+        {error && (
+          <p className="font-body text-base text-aurum-danger py-10">
+            Gagal memuat produk. Periksa internet, lalu muat ulang halaman.
+          </p>
+        )}
 
         {!loading && !error && (
           <>
@@ -245,24 +238,13 @@ export default function AdminPage() {
                       title="Filter"
                       className={`relative flex-shrink-0 w-11 h-11 flex items-center justify-center border-2 transition ${
                         hasActiveFilter
-                          ? "bg-skin-accent border-skin-accent text-skin-on-accent"
-                          : "bg-skin-card border-skin-bdr text-skin-text3 hover:border-skin-accent hover:text-skin-accent-text"
+                          ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
+                          : "bg-aurum-surface border-aurum-border text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent"
                       }`}
                     >
-                      <svg
-                        viewBox="0 0 24 24"
-                        className="w-5 h-5"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M3 5h18l-7 8v5l-4 2v-7L3 5z" />
-                      </svg>
+                      <Filter size={20} aria-hidden />
                       {hasActiveFilter && (
-                        <span className="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-skin-card border-2 border-skin-accent text-skin-accent-text text-[10px] font-bold flex items-center justify-center">
+                        <span className="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-aurum-surface border-2 border-aurum-accent text-aurum-accent text-[10px] font-bold flex items-center justify-center">
                           {sorted.length}
                         </span>
                       )}
@@ -271,7 +253,7 @@ export default function AdminPage() {
                       <button
                         type="button"
                         onClick={resetFilters}
-                        className="text-xs font-editorial tracking-[0.1em] uppercase text-skin-text3 hover:text-red-500 underline"
+                        className="text-xs font-body text-aurum-text-muted hover:text-aurum-danger underline"
                       >
                         Hapus Filter
                       </button>
@@ -283,7 +265,7 @@ export default function AdminPage() {
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Cari kode, nama, bahan..."
-                    className="flex-1 min-w-0 h-11 bg-skin-card border-2 border-skin-bdr px-4 text-base text-skin-text focus:outline-none focus:border-skin-accent transition font-editorial placeholder:text-skin-text4"
+                    className="flex-1 min-w-0 h-11 bg-aurum-surface border-2 border-aurum-border px-4 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition font-body placeholder:text-aurum-text-muted/70"
                   />
                   <div className="flex items-center gap-2">
                     <button
@@ -291,48 +273,23 @@ export default function AdminPage() {
                       onClick={() => setBulkShareOpen(true)}
                       aria-label="Bagikan"
                       title="Bagikan"
-                      className="flex-shrink-0 w-11 h-11 flex items-center justify-center bg-skin-card border-2 border-skin-bdr text-skin-text3 hover:border-skin-accent hover:text-skin-accent-text transition"
+                      className="flex-shrink-0 w-11 h-11 flex items-center justify-center bg-aurum-surface border-2 border-aurum-border text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition"
                     >
-                      <svg
-                        viewBox="0 0 24 24"
-                        className="w-5 h-5"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <circle cx="18" cy="5" r="3" />
-                        <circle cx="6" cy="12" r="3" />
-                        <circle cx="18" cy="19" r="3" />
-                        <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
-                      </svg>
+                      <Share2 size={20} aria-hidden />
                     </button>
                     <button
                       type="button"
                       onClick={() => setBulkSaveImageOpen(true)}
                       aria-label="Unduh"
                       title="Unduh"
-                      className="flex-shrink-0 w-11 h-11 flex items-center justify-center bg-skin-card border-2 border-skin-bdr text-skin-text3 hover:border-skin-accent hover:text-skin-accent-text transition"
+                      className="flex-shrink-0 w-11 h-11 flex items-center justify-center bg-aurum-surface border-2 border-aurum-border text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition"
                     >
-                      <svg
-                        viewBox="0 0 24 24"
-                        className="w-5 h-5"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M12 3v12M7 10l5 5 5-5M4 21h16" />
-                      </svg>
+                      <Download size={20} aria-hidden />
                     </button>
                   </div>
                 </div>
                 {search.trim() && (
-                  <p className="mt-2 text-sm text-skin-text3 font-editorial">
+                  <p className="mt-2 text-sm text-aurum-text-muted font-body">
                     {sorted.length} produk &middot; &ldquo;{search}&rdquo;
                   </p>
                 )}
@@ -344,10 +301,10 @@ export default function AdminPage() {
                     type="button"
                     onClick={() => setBadgeFilter((v) => (v === "any" ? null : "any"))}
                     aria-pressed={badgeFilter === "any"}
-                    className={`flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-editorial tracking-[0.05em] transition ${
+                    className={`flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-body transition ${
                       badgeFilter === "any"
-                        ? "bg-skin-accent border-skin-accent text-skin-on-accent"
-                        : "bg-skin-card border-skin-bdr text-skin-text2 hover:border-skin-text3"
+                        ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
+                        : "bg-aurum-surface border-aurum-border text-aurum-text hover:border-aurum-text-muted"
                     }`}
                   >
                     <span aria-hidden="true">*</span> Istimewa
@@ -359,15 +316,15 @@ export default function AdminPage() {
                       onClick={() => setBadgeFilter((v) => (v === k ? null : k))}
                       aria-pressed={badgeFilter === k}
                       title={BADGE_META[k]!.hint}
-                      className={`flex-shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full border text-[11px] font-editorial transition ${
+                      className={`flex-shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full border text-[11px] font-body transition ${
                         badgeFilter === k
                           ? `text-white ${BADGE_META[k]!.bg} border-transparent`
-                          : "bg-skin-card border-skin-bdr text-skin-text2 hover:border-skin-text3"
+                          : "bg-aurum-surface border-aurum-border text-aurum-text hover:border-aurum-text-muted"
                       }`}
                     >
                       <svg
                         viewBox="0 0 24 24"
-                        className={`w-3.5 h-3.5 ${badgeFilter === k ? "" : "text-skin-text2"}`}
+                        className={`w-3.5 h-3.5 ${badgeFilter === k ? "" : "text-aurum-text"}`}
                         fill="none"
                         stroke="currentColor"
                         strokeWidth="2.2"
@@ -386,19 +343,17 @@ export default function AdminPage() {
 
             {products?.length === 0 && (
               <div className="text-center py-20">
-                <p className="font-editorial text-lg text-skin-text3 tracking-[0.2em]">
-                  Belum ada produk
-                </p>
+                <p className="font-body text-lg text-aurum-text-muted">Belum ada produk</p>
                 <Link
                   to="/produksi/batch"
-                  className="mt-6 inline-block px-8 py-4 bg-skin-accent text-skin-on-accent font-editorial text-base tracking-[0.2em] uppercase hover:bg-skin-accent-hover transition"
+                  className="mt-6 inline-block px-8 py-4 bg-aurum-accent text-aurum-on-accent font-body text-base hover:bg-aurum-accent-hover transition"
                 >
                   Tambah Produk Pertama
                 </Link>
               </div>
             )}
             {sorted.length === 0 && (products?.length ?? 0) > 0 && (
-              <p className="text-center text-base text-skin-text4 py-16 font-editorial">
+              <p className="text-center text-base text-aurum-text-muted/70 py-16 font-body">
                 Tidak ada produk yang cocok
               </p>
             )}
@@ -456,16 +411,14 @@ export default function AdminPage() {
       )}
 
       {transferNotif && (
-        <div className="fixed top-4 right-4 z-50 bg-skin-card border-2 border-amber-500 shadow-2xl w-80 max-w-[calc(100vw-2rem)]">
+        <div className="fixed top-4 right-4 z-50 bg-aurum-surface border-2 border-aurum-warning shadow-2xl w-80 max-w-[calc(100vw-2rem)]">
           <div className="flex items-start justify-between gap-3 px-4 pt-4 pb-2">
             <div className="min-w-0">
-              <p className="text-xs font-bold text-amber-600 uppercase tracking-[0.1em]">
-                Transfer Baru
-              </p>
-              <p className="text-sm text-skin-text font-semibold mt-0.5 truncate">
+              <p className="text-xs font-bold text-aurum-warning">Transfer Baru</p>
+              <p className="text-sm text-aurum-text font-semibold mt-0.5 truncate">
                 {transferNotif.created_by_name}
               </p>
-              <p className="text-xs text-skin-text3 mt-0.5">
+              <p className="text-xs text-aurum-text-muted mt-0.5">
                 {(LOCATION_LABELS as Record<string, string>)[transferNotif.from_location]} &rarr;{" "}
                 {(LOCATION_LABELS as Record<string, string>)[transferNotif.to_location]} &middot;{" "}
                 {(transferNotif.items ?? []).reduce((s, i) => s + i.qty, 0)} pcs
@@ -473,7 +426,7 @@ export default function AdminPage() {
             </div>
             <button
               onClick={() => setTransferNotif(null)}
-              className="flex-shrink-0 text-skin-text3 hover:text-skin-text text-xl w-8 h-8 flex items-center justify-center"
+              className="flex-shrink-0 text-aurum-text-muted hover:text-aurum-text text-xl w-8 h-8 flex items-center justify-center"
             >
               X
             </button>
@@ -482,7 +435,7 @@ export default function AdminPage() {
             <Link
               to="/stok/transfer"
               onClick={() => setTransferNotif(null)}
-              className="block text-center py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold uppercase tracking-[0.1em] transition"
+              className="block text-center py-2 bg-aurum-warning hover:bg-aurum-warning text-white text-xs font-semibold transition"
             >
               Lihat Transfer
             </Link>
@@ -530,36 +483,34 @@ export default function AdminPage() {
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
           <div className="absolute inset-0" onClick={() => !deleting && setDeleteTarget(null)} />
-          <div className="relative bg-skin-card border-2 border-red-500/40 p-6 w-full max-w-sm space-y-4">
-            <p className="font-editorial text-sm tracking-[0.15em] uppercase text-red-400">
-              Hapus Produk
-            </p>
+          <div className="relative bg-aurum-surface border-2 border-aurum-danger/40 p-6 w-full max-w-sm space-y-4">
+            <p className="font-body text-sm text-aurum-danger">Hapus Produk</p>
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-skin-text">
+              <p className="text-sm font-semibold text-aurum-text">
                 {deleteTarget.kode} &mdash; {deleteTarget.nama}
               </p>
-              <p className="text-xs text-skin-text3">Tindakan ini akan menghapus permanen:</p>
-              <ul className="text-xs text-skin-text3 space-y-0.5 pl-3 list-disc">
+              <p className="text-xs text-aurum-text-muted">Tindakan ini akan menghapus permanen:</p>
+              <ul className="text-xs text-aurum-text-muted space-y-0.5 pl-3 list-disc">
                 <li>Data produk</li>
                 <li>Stok (semua lokasi)</li>
                 <li>Template HPP</li>
                 <li>Expected stok / buku potongan</li>
                 <li>Semua catatan batch produksi</li>
               </ul>
-              <p className="text-xs text-red-400 pt-1 font-semibold">Tidak bisa dibatalkan.</p>
+              <p className="text-xs text-aurum-danger pt-1 font-semibold">Tidak bisa dibatalkan.</p>
             </div>
             <div className="flex gap-2">
               <button
                 onClick={() => setDeleteTarget(null)}
                 disabled={deleting}
-                className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase border-2 border-skin-bdr text-skin-text2 transition disabled:opacity-60"
+                className="flex-1 py-3 font-body text-sm border-2 border-aurum-border text-aurum-text transition disabled:opacity-60"
               >
                 Batal
               </button>
               <button
                 onClick={confirmDelete}
                 disabled={deleting}
-                className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase text-white bg-red-500 hover:bg-red-600 transition disabled:opacity-60"
+                className="flex-1 py-3 font-body text-sm text-white bg-aurum-danger hover:bg-aurum-danger transition disabled:opacity-60"
               >
                 {deleting ? "Menghapus..." : "Hapus Semua"}
               </button>
@@ -567,12 +518,6 @@ export default function AdminPage() {
           </div>
         </div>
       )}
-      <LogoutConfirmModal
-        open={showLogoutConfirm}
-        onConfirm={handleLogout}
-        onCancel={() => setShowLogoutConfirm(false)}
-        loading={loggingOut}
-      />
       <BackToTop />
       <AdminSidebar />
       <AdminBottomNav />
