@@ -47,7 +47,7 @@ vi.mock("../hooks", () => ({
         tanggal: `${CUR_MONTH}-01`,
         jenis: "isi",
         kategori: "ATK",
-        keterangan: "isi ulang",
+        keterangan: "isi kas",
         jumlah: 300000,
       },
       {
@@ -94,7 +94,7 @@ describe("PettycashPage", () => {
 
   it("renders keterangan rows", () => {
     render(<PettycashPage />);
-    expect(screen.getByText("isi ulang")).toBeInTheDocument();
+    expect(screen.getByText("isi kas")).toBeInTheDocument();
     expect(screen.getByText("beli kertas")).toBeInTheDocument();
   });
 
@@ -162,25 +162,25 @@ describe("PettycashPage — additional branches", () => {
 
   it("filterBulan onChange updates filter", () => {
     render(<PettycashPage />);
-    fireEvent.click(screen.getByText("↓ Isi Ulang"));
+    fireEvent.click(screen.getByText("Isi Ulang"));
     fireEvent.click(screen.getByText("Pilih bulan"));
     const monthInput = document.querySelector('input[type="month"]');
     fireEvent.change(monthInput, { target: { value: "2020-01" } });
-    expect(screen.queryByText("isi ulang")).toBeNull();
+    expect(screen.queryByText("isi kas")).toBeNull();
   });
 
   it("filterJenis click filters by isi", () => {
     render(<PettycashPage />);
-    fireEvent.click(screen.getByText("↓ Isi Ulang"));
-    expect(screen.getByText("isi ulang")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Isi Ulang"));
+    expect(screen.getByText("isi kas")).toBeInTheDocument();
     expect(screen.queryByText("beli kertas")).toBeNull();
   });
 
   it("filterJenis click filters by keluar", () => {
     render(<PettycashPage />);
-    fireEvent.click(screen.getByText("↑ Pengeluaran"));
+    fireEvent.click(screen.getByText("Pengeluaran"));
     expect(screen.getByText("beli kertas")).toBeInTheDocument();
-    expect(screen.queryByText("isi ulang")).toBeNull();
+    expect(screen.queryByText("isi kas")).toBeNull();
   });
 
   it("keterangan=null shows dash", () => {
@@ -265,11 +265,11 @@ describe("PettycashPage — periodeIsi/keluar || 0 branch", () => {
 describe("PettycashPage — Semua filter reset", () => {
   it("clicking Semua resets filterJenis and shows all rows", () => {
     render(<PettycashPage />);
-    fireEvent.click(screen.getByText("↓ Isi Ulang"));
+    fireEvent.click(screen.getByText("Isi Ulang"));
     expect(screen.queryByText("beli kertas")).toBeNull();
     fireEvent.click(screen.getByText("Semua"));
     expect(screen.getByText("beli kertas")).toBeInTheDocument();
-    expect(screen.getByText("isi ulang")).toBeInTheDocument();
+    expect(screen.getByText("isi kas")).toBeInTheDocument();
   });
 });
 
@@ -278,7 +278,7 @@ describe("PettycashPage — filter bulan dan jenis saling bebas", () => {
     render(<PettycashPage />);
     expect(screen.getByText("Semua bulan")).toHaveAttribute("aria-pressed", "true");
     expect(document.querySelector('input[type="month"]')).toBeNull();
-    expect(screen.getByText("isi ulang")).toBeInTheDocument();
+    expect(screen.getByText("isi kas")).toBeInTheDocument();
     expect(screen.getByText("beli kertas")).toBeInTheDocument();
   });
 
@@ -288,7 +288,7 @@ describe("PettycashPage — filter bulan dan jenis saling bebas", () => {
     fireEvent.change(document.querySelector('input[type="month"]'), {
       target: { value: "2020-01" },
     });
-    expect(screen.queryByText("isi ulang")).toBeNull();
+    expect(screen.queryByText("isi kas")).toBeNull();
     expect(screen.queryByText("beli kertas")).toBeNull();
   });
 
@@ -298,7 +298,7 @@ describe("PettycashPage — filter bulan dan jenis saling bebas", () => {
     fireEvent.change(document.querySelector('input[type="month"]'), {
       target: { value: "2020-01" },
     });
-    fireEvent.click(screen.getByText("↓ Isi Ulang"));
+    fireEvent.click(screen.getByText("Isi Ulang"));
     fireEvent.click(screen.getByText("Semua"));
     expect(document.querySelector('input[type="month"]').value).toBe("2020-01");
     expect(screen.getByText("Pilih bulan")).toHaveAttribute("aria-pressed", "true");

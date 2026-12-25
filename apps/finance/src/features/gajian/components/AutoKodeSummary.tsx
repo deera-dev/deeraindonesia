@@ -1,4 +1,5 @@
 import { Button } from "@deera/shared/components/aurum";
+import { Check } from "lucide-react";
 import type { KodeReconciliation } from "../schema";
 
 export function AutoKodeSummary({
@@ -13,7 +14,8 @@ export function AutoKodeSummary({
     <div className="border border-aurum-border">
       <div className="flex items-center justify-between gap-2 px-3 py-2 bg-aurum-surface-raised">
         <p className="font-semibold text-sm text-aurum-text min-w-0 truncate">
-          <span className="text-aurum-success">✓</span> {state.kode} — {state.nama}
+          <Check className="inline w-4 h-4 mr-1 -mt-0.5 text-aurum-success" aria-hidden="true" />
+          {state.kode} — {state.nama}
         </p>
         <Button variant="ghost" size="sm" className="shrink-0" onClick={onEdit}>
           Ubah

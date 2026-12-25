@@ -1,7 +1,7 @@
 import { Modal } from "@deera/shared/components/aurum";
 import ScanKartuModal from "@deera/shared/components/ScanKartuModal";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { ScanLine } from "lucide-react";
+import { Check, ScanLine, TriangleAlert } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
@@ -315,12 +315,20 @@ export default function JahitForm({
                   )}
                   {it.jahitCardId && (
                     <p className="font-body text-[11px] text-aurum-success">
-                      ✓ Dari scan kartu Jahit
+                      <Check
+                        className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
+                        aria-hidden="true"
+                      />
+                      Dari scan kartu Jahit
                     </p>
                   )}
                   {it.jahitCardId && it.cardStatus === "done" && (
                     <p className="font-body text-[11px] text-aurum-warning">
-                      ⚠ Kartu ini sudah pernah ditandai selesai/digajikan sebelumnya — cek dulu
+                      <TriangleAlert
+                        className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
+                        aria-hidden="true"
+                      />
+                      Kartu ini sudah pernah ditandai selesai/digajikan sebelumnya — cek dulu
                       sebelum simpan.
                     </p>
                   )}
