@@ -1,4 +1,6 @@
+import { ConfirmDialog } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
 import { useCmtFullKirim, useCmtSetoranFull, useDeleteCmtFullKirim } from "../hooks";
 import KirimBahanForm from "./KirimBahanForm";
@@ -11,55 +13,67 @@ export default function CmtFullTab() {
   const [showKirimForm, setShowKirimForm] = useState(false);
   const [showSetoranForm, setShowSetoranForm] = useState(false);
 
-  async function handleDeleteKirim(id: string) {
-    if (!confirm("Hapus catatan pengiriman bahan ini?")) return;
+  const [hapusId, setHapusId] = useState<string | null>(null);
+  const [menghapus, setMenghapus] = useState(false);
+
+  async function handleDeleteKirim() {
+    if (!hapusId) return;
+    setMenghapus(true);
     try {
-      await deleteKirimBahan(id);
-      toast.success("Dihapus.");
+      await deleteKirimBahan(hapusId);
+      toast.success("Catatan pengiriman bahan dihapus.");
+      setHapusId(null);
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(friendlyError("menghapus catatan pengiriman bahan", err));
+    } finally {
+      setMenghapus(false);
     }
   }
 
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-editorial text-[10px] tracking-[0.2em] uppercase text-skin-text3 mb-2">
-          Bahan Dikirim ke Vendor
-        </p>
+        <p className="font-body text-[10px] text-aurum-text-muted mb-2">Bahan Dikirim ke Vendor</p>
         <button
           type="button"
           onClick={() => setShowKirimForm(true)}
-          className="w-full mb-3 py-3 text-sm font-editorial tracking-[0.15em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition"
+          className="w-full mb-3 py-3 text-sm font-body text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition"
         >
           + Kirim Bahan ke Vendor
         </button>
 
         {loadingKirim ? (
-          <p className="text-sm text-skin-text3 text-center py-8">Memuat...</p>
+          <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
         ) : kirimRows.length === 0 ? (
-          <p className="text-sm text-skin-text3 text-center py-4">Belum ada bahan yang dikirim.</p>
+          <p className="text-sm text-aurum-text-muted text-center py-4">
+            Belum ada bahan yang dikirim.
+          </p>
         ) : (
           <div className="space-y-3">
             {kirimRows.map((r) => (
-              <div key={r.id} className="bg-skin-card border border-skin-bdr p-3 space-y-1.5">
+              <div
+                key={r.id}
+                className="bg-aurum-surface border border-aurum-border p-3 space-y-1.5"
+              >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-semibold text-sm text-skin-text truncate">{r.nama_vendor}</p>
-                    <p className="text-[11px] text-skin-text4">
+                    <p className="font-semibold text-sm text-aurum-text truncate">
+                      {r.nama_vendor}
+                    </p>
+                    <p className="text-[11px] text-aurum-text-muted/70">
                       {r.tanggal_kirim}
                       {r.estimasi_selesai ? ` · estimasi ${r.estimasi_selesai}` : ""}
                     </p>
                   </div>
                   <button
                     type="button"
-                    onClick={() => handleDeleteKirim(r.id)}
-                    className="shrink-0 text-xs font-editorial text-red-400"
+                    onClick={() => setHapusId(r.id)}
+                    className="shrink-0 text-xs font-body text-aurum-danger"
                   >
                     Hapus
                   </button>
                 </div>
-                <div className="text-[11px] text-skin-text3 space-y-0.5">
+                <div className="text-[11px] text-aurum-text-muted space-y-0.5">
                   {(r.bahan ?? []).map((b, i) => (
                     <p key={i}>
                       {b.nama_bahan} — {b.jumlah} {b.satuan}
@@ -73,37 +87,42 @@ export default function CmtFullTab() {
       </div>
 
       <div>
-        <p className="font-editorial text-[10px] tracking-[0.2em] uppercase text-skin-text3 mb-2">
-          Barang Jadi Diterima
-        </p>
+        <p className="font-body text-[10px] text-aurum-text-muted mb-2">Barang Jadi Diterima</p>
         <button
           type="button"
           onClick={() => setShowSetoranForm(true)}
-          className="w-full mb-3 py-3 text-sm font-editorial tracking-[0.15em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition"
+          className="w-full mb-3 py-3 text-sm font-body text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition"
         >
-          + Terima Setoran CMT Full
+          + Terima dari CMT Full
         </button>
 
         {loadingSetoran ? (
-          <p className="text-sm text-skin-text3 text-center py-8">Memuat...</p>
+          <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
         ) : setoranRows.length === 0 ? (
-          <p className="text-sm text-skin-text3 text-center py-4">Belum ada setoran CMT Full.</p>
+          <p className="text-sm text-aurum-text-muted text-center py-4">
+            Belum ada setoran CMT Full.
+          </p>
         ) : (
           <div className="space-y-3">
             {setoranRows.map((r) => (
-              <div key={r.id} className="bg-skin-card border border-skin-bdr p-3 space-y-1.5">
+              <div
+                key={r.id}
+                className="bg-aurum-surface border border-aurum-border p-3 space-y-1.5"
+              >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-semibold text-sm text-skin-text truncate">{r.nama_vendor}</p>
-                    <p className="text-[11px] text-skin-text4">
+                    <p className="font-semibold text-sm text-aurum-text truncate">
+                      {r.nama_vendor}
+                    </p>
+                    <p className="text-[11px] text-aurum-text-muted/70">
                       {r.kode_produk} · {r.tanggal_setor}
                     </p>
                   </div>
-                  <span className="shrink-0 text-xs font-numeric text-skin-accent-text">
+                  <span className="shrink-0 text-xs font-body tabular-nums text-aurum-accent">
                     {Number(r.total_upah || 0).toLocaleString("id-ID")}
                   </span>
                 </div>
-                <div className="text-[11px] text-skin-text3 space-y-0.5">
+                <div className="text-[11px] text-aurum-text-muted space-y-0.5">
                   {(r.items ?? []).map((it, i) => (
                     <p key={i}>
                       {it.size} · {it.warna === "_" ? "(tanpa warna)" : it.warna} — {it.qty} pcs
@@ -118,6 +137,16 @@ export default function CmtFullTab() {
 
       {showKirimForm && <KirimBahanForm onClose={() => setShowKirimForm(false)} />}
       {showSetoranForm && <SetoranFullForm onClose={() => setShowSetoranForm(false)} />}
+      <ConfirmDialog
+        open={hapusId !== null}
+        title="Hapus catatan pengiriman bahan?"
+        message="Catatan ini akan dihapus dari daftar bahan yang dikirim ke vendor."
+        confirmLabel="Ya, Hapus"
+        danger
+        loading={menghapus}
+        onConfirm={handleDeleteKirim}
+        onCancel={() => setHapusId(null)}
+      />
     </div>
   );
 }

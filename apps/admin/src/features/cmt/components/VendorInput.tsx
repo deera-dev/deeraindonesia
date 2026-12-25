@@ -2,7 +2,8 @@ import { useId } from "react";
 import type { CmtVendor } from "../schema";
 import { findCmtVendor } from "../utils";
 
-const inputCls = "w-full border border-skin-bdr bg-skin-card px-3 py-2 text-sm text-skin-text";
+const inputCls =
+  "w-full border border-aurum-border bg-aurum-surface px-3 py-2 text-sm text-aurum-text";
 
 export default function VendorInput({
   vendors,
@@ -32,7 +33,7 @@ export default function VendorInput({
   return (
     <div className="space-y-3">
       <div className="space-y-1">
-        <label htmlFor={`${listId}-nama`} className="text-xs text-skin-text3">
+        <label htmlFor={`${listId}-nama`} className="text-xs text-aurum-text-muted">
           Nama Vendor *
         </label>
         <input
@@ -56,14 +57,14 @@ export default function VendorInput({
           ))}
         </datalist>
         {nama.trim() && (
-          <p className="text-[11px] text-skin-text4">
+          <p className="text-[11px] text-aurum-text-muted/70">
             {known ? "Vendor tersimpan" : "Vendor baru, otomatis tersimpan setelah disimpan"}
           </p>
         )}
       </div>
       {onLokasiChange && (
         <div className="space-y-1">
-          <label htmlFor={`${listId}-lokasi`} className="text-xs text-skin-text3">
+          <label htmlFor={`${listId}-lokasi`} className="text-xs text-aurum-text-muted">
             Lokasi Vendor (info internal, tidak dicetak)
           </label>
           <input

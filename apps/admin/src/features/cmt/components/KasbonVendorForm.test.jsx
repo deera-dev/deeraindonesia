@@ -60,7 +60,11 @@ describe("KasbonVendorForm", () => {
     fireEvent.change(screen.getByLabelText("Jumlah kasbon"), { target: { value: "75000" } });
     fireEvent.click(screen.getByText("Simpan Kasbon"));
 
-    await vi.waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: gagal jaringan"));
+    await vi.waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal menyimpan kasbon vendor"),
+      ),
+    );
     expect(onDone).not.toHaveBeenCalled();
   });
 

@@ -99,6 +99,10 @@ describe("KasbonVendorSection", () => {
     fireEvent.click(screen.getByText(/Kasbon Vendor Belum Lunas/));
     fireEvent.click(screen.getByText("Hapus"));
 
-    await vi.waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: gagal jaringan"));
+    await vi.waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal menghapus kasbon vendor"),
+      ),
+    );
   });
 });

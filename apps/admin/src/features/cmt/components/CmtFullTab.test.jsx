@@ -54,10 +54,6 @@ beforeEach(() => {
   mockUseCmtFullKirim.mockReturnValue({ rows: [KIRIM_ROW({})], loading: false });
   mockUseCmtSetoranFull.mockReturnValue({ rows: [SETORAN_ROW({})], loading: false });
   mockDeleteKirimBahan.mockResolvedValue(undefined);
-  vi.stubGlobal(
-    "confirm",
-    vi.fn(() => true),
-  );
 });
 
 describe("CmtFullTab", () => {
@@ -93,26 +89,24 @@ describe("CmtFullTab", () => {
     expect(screen.getByTestId("kirim-bahan-form")).toBeInTheDocument();
   });
 
-  it("klik + Terima Setoran CMT Full membuka SetoranFullForm", () => {
+  it("klik + Terima dari CMT Full membuka SetoranFullForm", () => {
     render(<CmtFullTab />);
-    fireEvent.click(screen.getByText("+ Terima Setoran CMT Full"));
+    fireEvent.click(screen.getByText("+ Terima dari CMT Full"));
     expect(screen.getByTestId("setoran-full-form")).toBeInTheDocument();
   });
 
-  it("Hapus pada baris bahan dikirim (confirm true) memanggil deleteKirimBahan", async () => {
+  it("Hapus pada baris bahan dikirim (konfirmasi Ya) memanggil deleteKirimBahan", async () => {
     render(<CmtFullTab />);
     fireEvent.click(screen.getByText("Hapus"));
+    fireEvent.click(screen.getByRole("button", { name: "Ya, Hapus" }));
     await waitFor(() => expect(mockDeleteKirimBahan).toHaveBeenCalledWith("b1"));
     expect(mockToast.success).toHaveBeenCalled();
   });
 
-  it("Hapus (confirm false) tidak memanggil deleteKirimBahan", () => {
-    vi.stubGlobal(
-      "confirm",
-      vi.fn(() => false),
-    );
+  it("Hapus (konfirmasi dibatalkan) tidak memanggil deleteKirimBahan", () => {
     render(<CmtFullTab />);
     fireEvent.click(screen.getByText("Hapus"));
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
     expect(mockDeleteKirimBahan).not.toHaveBeenCalled();
   });
 
@@ -120,8 +114,11 @@ describe("CmtFullTab", () => {
     mockDeleteKirimBahan.mockRejectedValueOnce(new Error("gagal jaringan"));
     render(<CmtFullTab />);
     fireEvent.click(screen.getByText("Hapus"));
+    fireEvent.click(screen.getByRole("button", { name: "Ya, Hapus" }));
     await waitFor(() =>
-      expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining("gagal jaringan")),
+      expect(mockToast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal menghapus catatan pengiriman bahan"),
+      ),
     );
   });
 });

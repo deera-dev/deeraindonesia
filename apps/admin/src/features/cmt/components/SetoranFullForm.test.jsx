@@ -90,7 +90,9 @@ describe("SetoranFullForm", () => {
     fillRequiredFields();
     fireEvent.click(screen.getByText("Simpan & Tambah Stok"));
     await vi.waitFor(() =>
-      expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining("gagal jaringan")),
+      expect(mockToast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal menyimpan setoran CMT Full"),
+      ),
     );
     expect(onClose).not.toHaveBeenCalled();
   });

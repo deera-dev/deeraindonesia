@@ -13,16 +13,16 @@ export default function CmtPage() {
 
   return (
     <ProduksiLayout headerAction={null}>
-      <div className="flex border-b border-skin-bdr-lt mb-4">
+      <div className="flex border-b border-aurum-border mb-4">
         {TABS.map(({ key, label }) => (
           <button
             key={key}
             type="button"
             onClick={() => setTab(key)}
-            className={`flex-1 py-2.5 text-center font-editorial text-xs tracking-[0.12em] uppercase transition border-b-2 ${
+            className={`flex-1 py-2.5 text-center font-body text-xs transition border-b-2 ${
               tab === key
-                ? "border-skin-accent text-skin-accent-text"
-                : "border-transparent text-skin-text3 hover:text-skin-text"
+                ? "border-aurum-accent text-aurum-accent"
+                : "border-transparent text-aurum-text-muted hover:text-aurum-text"
             }`}
           >
             {label}
