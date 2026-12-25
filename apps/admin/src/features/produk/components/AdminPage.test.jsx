@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TestRouter as MemoryRouter } from "../../../shared/testing/TestRouter";
 
 const navigateMock = vi.fn();
-vi.mock("../../notifikasi", () => ({ NotifBell: () => null }));
+vi.mock("../../../shared/components/ProfileMenu", () => ({ default: () => null }));
 vi.mock("@tanstack/react-router", async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, useNavigate: () => navigateMock };
@@ -64,7 +64,8 @@ vi.mock("../utils", async (importOriginal) => {
   };
 });
 
-vi.mock("@deera/shared/lib/marketDay", () => ({
+vi.mock("@deera/shared/lib/marketDay", async (importOriginal) => ({
+  ...(await importOriginal()),
   LOCATION_LABELS: { gudang: "Gudang", cideng: "Cideng", tegalgubug: "Tegalgubug" },
 }));
 
@@ -267,7 +268,7 @@ describe("AdminPage", () => {
       error: new Error("fetch gagal"),
     });
     renderPage();
-    expect(screen.getByText("fetch gagal")).toBeInTheDocument();
+    expect(screen.getByText(/Gagal memuat produk/)).toBeInTheDocument();
   });
 
   it("menampilkan empty state saat products kosong", () => {
@@ -288,7 +289,7 @@ describe("AdminPage", () => {
   it("menampilkan produk terurut desc berdasarkan created_at & jumlah produk di header", () => {
     useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
     renderPage();
-    expect(screen.getByText(/3 Produk/)).toBeInTheDocument();
+    expect(screen.getByText("3 produk")).toBeInTheDocument();
     const cards = screen.getAllByTestId(/^card-/).map((el) => el.getAttribute("data-testid"));
     expect(cards).toEqual(["card-D-02-OSK", "card-D-03-OSK", "card-D-01-OSK"]);
   });
@@ -352,51 +353,20 @@ describe("AdminPage", () => {
     expect(screen.getAllByTestId(/^card-/).length).toBe(4);
   });
 
-  describe("displayName", () => {
-    it("pakai full_name saat user.user_metadata.full_name tersedia", () => {
-      authState.user = { email: "a@deera.id", user_metadata: { full_name: "Budi Santoso" } };
-      useProductsMock.mockReturnValue({ products: [], loading: false, error: null });
-      renderPage();
-      expect(screen.getByText(/Budi Santoso/)).toBeInTheDocument();
-    });
-
-    it("fallback ke bagian email sebelum '@' saat tanpa full_name", () => {
-      authState.user = { email: "kasir1@deera.id" };
-      useProductsMock.mockReturnValue({ products: [], loading: false, error: null });
-      renderPage();
-      expect(screen.getByText(/kasir1/)).toBeInTheDocument();
-    });
-
-    it("fallback ke 'Admin' saat user null", () => {
-      authState.user = null;
-      useProductsMock.mockReturnValue({ products: [], loading: false, error: null });
-      renderPage();
-      expect(screen.getByText(/Admin/)).toBeInTheDocument();
-    });
+  it("header Produk menampilkan jumlah produk dan tombol Produk Baru ke form batch", () => {
+    useProductsMock.mockReturnValue({ products: [], loading: false, error: null });
+    renderPage();
+    expect(screen.getByRole("heading", { name: "Produk" })).toBeInTheDocument();
+    expect(screen.getByText("0 produk")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Produk Baru/ }));
+    expect(navigateMock).toHaveBeenCalledWith({ to: "/produksi/batch", search: { baru: 1 } });
   });
 
-  it("klik Keluar membuka dialog konfirmasi, belum langsung signOut", () => {
+  it("gagal memuat produk menampilkan pesan yang bisa dipahami, bukan pesan server", () => {
+    useProductsMock.mockReturnValue({ products: [], loading: false, error: new Error("boom") });
     renderPage();
-    fireEvent.click(screen.getByText("Keluar"));
-    expect(screen.getByText("Keluar dari Akun?")).toBeInTheDocument();
-    expect(signOutMock).not.toHaveBeenCalled();
-  });
-
-  it("klik Keluar lalu konfirmasi 'Ya, Keluar' memanggil signOut & navigate ke /login", async () => {
-    signOutMock.mockResolvedValue(undefined);
-    renderPage();
-    fireEvent.click(screen.getByText("Keluar"));
-    fireEvent.click(screen.getByText("Ya, Keluar"));
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith({ to: "/login", replace: true }));
-    expect(signOutMock).toHaveBeenCalled();
-  });
-
-  it("klik Keluar lalu Batal tidak memanggil signOut", () => {
-    renderPage();
-    fireEvent.click(screen.getByText("Keluar"));
-    fireEvent.click(screen.getByText("Batal"));
-    expect(screen.queryByText("Keluar dari Akun?")).not.toBeInTheDocument();
-    expect(signOutMock).not.toHaveBeenCalled();
+    expect(screen.getByText(/Gagal memuat produk/)).toBeInTheDocument();
+    expect(screen.queryByText("boom")).not.toBeInTheDocument();
   });
 
   it("subscribe ke channel realtime 'admin-transfer-notif' saat mount", () => {

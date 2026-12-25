@@ -99,24 +99,24 @@ describe("SuratJalanPengiriman", () => {
     });
   });
 
-  it("chrome modal (bukan dokumen kertas) pakai bg-skin-card, BUKAN bg-white hardcode — kontras dark mode (permintaan Denny 2026-08)", () => {
+  it("chrome modal (bukan dokumen kertas) pakai bg-aurum-surface, BUKAN bg-white hardcode — kontras dark mode (permintaan Denny 2026-08)", () => {
     const { container } = setup();
     const outer = container.querySelector(".shadow-2xl");
-    expect(outer.className).toMatch(/\bbg-skin-card\b/);
+    expect(outer.className).toMatch(/\bbg-aurum-surface\b/);
     expect(outer.className).not.toMatch(/\bbg-white\b/);
   });
 
   it("default toggle lebar kertas 78mm aktif", () => {
     setup();
     const btn78 = screen.getByText("78mm");
-    expect(btn78.className).toMatch(/text-skin-accent-text/);
+    expect(btn78.className).toMatch(/text-aurum-accent/);
   });
 
   it("bisa ganti ke 100mm", async () => {
     const user = userEvent.setup();
     setup();
     await user.click(screen.getByText("100mm"));
-    expect(screen.getByText("100mm").className).toMatch(/text-skin-accent-text/);
+    expect(screen.getByText("100mm").className).toMatch(/text-aurum-accent/);
   });
 
   it("memanggil onClose saat ✕/Tutup/backdrop diklik", async () => {

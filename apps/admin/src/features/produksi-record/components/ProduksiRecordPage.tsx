@@ -1,6 +1,7 @@
 import { useInvalidateProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { useSearch } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import ProduksiLayout from "../../../shared/components/ProduksiLayout";
 import { useInvalidateStokBahan } from "../../produksi-bahan/hooks";
@@ -54,7 +55,8 @@ export default function ProduksiRecordPage() {
   const { batches, loading } = useBatches();
   const deleteBatch = useDeleteBatch();
   const resyncBahanDipakai = useResyncBahanDipakai();
-  const [showForm, setShowForm] = useState(false);
+  const routeSearch: { baru?: unknown } = useSearch({ strict: false });
+  const [showForm, setShowForm] = useState(() => String(routeSearch.baru ?? "") === "1");
   const [editTarget, setEditTarget] = useState<ProduksiBatch | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ProduksiBatch | null>(null);
   const [deleting, setDeleting] = useState(false);

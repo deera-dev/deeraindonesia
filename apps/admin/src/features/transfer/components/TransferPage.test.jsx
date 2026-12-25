@@ -7,9 +7,6 @@ vi.mock("@deera/shared/components/BackToTop", () => ({ default: () => null }));
 vi.mock("../../../shared/components/AdminBottomNav", () => ({ default: () => <nav>Nav</nav> }));
 vi.mock("../../../shared/components/AdminSidebar", () => ({ default: () => null }));
 
-const searchState = { value: {} };
-vi.mock("@tanstack/react-router", () => ({ useSearch: () => searchState.value }));
-
 const toastSuccessMock = vi.fn();
 const toastErrorMock = vi.fn();
 vi.mock("@deera/shared/features/toast/hooks", () => ({
@@ -88,10 +85,6 @@ vi.mock("./ConfirmModal", () => ({
   },
 }));
 
-vi.mock("../../pengiriman", () => ({
-  PengirimanTab: () => <div data-testid="pengiriman-tab">PengirimanTab</div>,
-}));
-
 const { default: TransferPage } = await import("./TransferPage");
 
 function makeTransfer(overrides = {}) {
@@ -108,7 +101,6 @@ function makeTransfer(overrides = {}) {
 }
 
 beforeEach(() => {
-  searchState.value = {};
   transfersState.transfers = [];
   transfersState.loading = false;
   transfersState.reload.mockReset();
@@ -150,20 +142,20 @@ describe("TransferPage", () => {
 
   it("klik Transfer membuka TransferForm", async () => {
     render(<TransferPage />);
-    await userEvent.click(screen.getByText("Transfer"));
+    await userEvent.click(screen.getByRole("button", { name: "Transfer Baru" }));
     expect(screen.getByTestId("transfer-form")).toBeInTheDocument();
   });
 
   it("FormClose menutup TransferForm", async () => {
     render(<TransferPage />);
-    await userEvent.click(screen.getByText("Transfer"));
+    await userEvent.click(screen.getByRole("button", { name: "Transfer Baru" }));
     await userEvent.click(screen.getByText("FormClose"));
     expect(screen.queryByTestId("transfer-form")).not.toBeInTheDocument();
   });
 
   it("FormSave → membuka ConfirmModal type=surat_jalan", async () => {
     render(<TransferPage />);
-    await userEvent.click(screen.getByText("Transfer"));
+    await userEvent.click(screen.getByRole("button", { name: "Transfer Baru" }));
     await userEvent.click(screen.getByText("FormSave"));
     await waitFor(() => expect(screen.getByTestId("confirm-modal")).toBeInTheDocument());
     expect(screen.getByTestId("confirm-modal").dataset.type).toBe("surat_jalan");
@@ -171,7 +163,7 @@ describe("TransferPage", () => {
 
   it("handleConfirm surat_jalan: membuka SuratJalan dan memanggil reload", async () => {
     render(<TransferPage />);
-    await userEvent.click(screen.getByText("Transfer"));
+    await userEvent.click(screen.getByRole("button", { name: "Transfer Baru" }));
     await userEvent.click(screen.getByText("FormSave"));
     await userEvent.click(screen.getByText("ConfirmOK"));
     await waitFor(() => expect(screen.getByTestId("surat-jalan")).toBeInTheDocument());
@@ -180,7 +172,7 @@ describe("TransferPage", () => {
 
   it("SuratClose menutup SuratJalan", async () => {
     render(<TransferPage />);
-    await userEvent.click(screen.getByText("Transfer"));
+    await userEvent.click(screen.getByRole("button", { name: "Transfer Baru" }));
     await userEvent.click(screen.getByText("FormSave"));
     await userEvent.click(screen.getByText("ConfirmOK"));
     await userEvent.click(screen.getByText("SuratClose"));
@@ -304,45 +296,10 @@ describe("TransferPage", () => {
     expect(screen.getAllByDisplayValue("")[0]).toHaveAttribute("type", "date");
   });
 
-  describe("kategori Transfer Stok vs Pengiriman", () => {
-    it("?tab=pengiriman langsung membuka PengirimanTab", () => {
-      searchState.value = { tab: "pengiriman" };
-      render(<TransferPage />);
-      expect(screen.getByTestId("pengiriman-tab")).toBeInTheDocument();
-    });
-
-    it("default kategori 'stok': header & daftar Transfer Stok tampil, PengirimanTab tidak", () => {
-      render(<TransferPage />);
-      expect(screen.getByRole("heading", { name: "Transfer Stok" })).toBeInTheDocument();
-      expect(screen.getByText("Belum ada transfer")).toBeInTheDocument();
-      expect(screen.queryByTestId("pengiriman-tab")).not.toBeInTheDocument();
-    });
-
-    it("klik tab kategori 'Pengiriman' menyembunyikan konten Transfer Stok & merender PengirimanTab", async () => {
-      transfersState.transfers = [makeTransfer()];
-      render(<TransferPage />);
-
-      await userEvent.click(screen.getByRole("button", { name: "Pengiriman" }));
-
-      expect(screen.getByTestId("pengiriman-tab")).toBeInTheDocument();
-      expect(screen.getByRole("heading", { name: "Pengiriman" })).toBeInTheDocument();
-      expect(screen.queryByRole("heading", { name: "Transfer Stok" })).not.toBeInTheDocument();
-      expect(screen.queryByTestId("transfer-card")).not.toBeInTheDocument();
-      expect(screen.queryByText("Cara kerja:")).not.toBeInTheDocument();
-    });
-
-    it("kembali klik 'Transfer Stok' memulihkan tampilan semula", async () => {
-      transfersState.transfers = [makeTransfer()];
-      render(<TransferPage />);
-
-      await userEvent.click(screen.getByRole("button", { name: "Pengiriman" }));
-      expect(screen.getByTestId("pengiriman-tab")).toBeInTheDocument();
-
-      await userEvent.click(screen.getByRole("button", { name: "Transfer Stok" }));
-
-      expect(screen.queryByTestId("pengiriman-tab")).not.toBeInTheDocument();
-      expect(screen.getByRole("heading", { name: "Transfer Stok" })).toBeInTheDocument();
-      expect(screen.getAllByTestId("transfer-card")).toHaveLength(1);
-    });
+  it("judul Transfer Stok tanpa tab Pengiriman (sudah jadi halaman Kirim ke Ekspedisi)", () => {
+    render(<TransferPage />);
+    expect(screen.getByRole("heading", { name: "Transfer Stok" })).toBeInTheDocument();
+    expect(screen.getByText("Belum ada transfer")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Pengiriman" })).not.toBeInTheDocument();
   });
 });

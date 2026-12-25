@@ -48,7 +48,7 @@ describe("OverflowMenu", () => {
     const user = userEvent.setup();
     render(<OverflowMenu items={makeItems(vi.fn(), vi.fn())} />);
     await user.click(screen.getByLabelText("Menu lainnya"));
-    expect(screen.getByText("Hapus")).toHaveClass("text-red-400");
+    expect(screen.getByText("Hapus")).toHaveClass("text-aurum-danger");
   });
 
   it("does not bubble click to parent when trigger clicked", async () => {
