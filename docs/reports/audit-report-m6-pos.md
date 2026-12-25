@@ -87,6 +87,8 @@ langsung ke `localStorage` (dilarang CLAUDE.md §13). Usulan: Zustand
 `lib/sync.js` juga memakai `localStorage` untuk daftar transaksi terhapus,
 tapi itu bagian inti sync yang sengaja tidak disentuh.
 
+✅ Sebagian (rencana UX POS tahap 3): pengaturan pindah ke jendela "Pengaturan Printer" di tombol profil; baca/tulis `localStorage` sekarang di `shared/lib/printerSettings.ts` (bukan di komponen), dengan kunci yang sama supaya pengaturan kasir tidak hilang. Belum Zustand `persist`, karena `persist` menyimpan satu kunci JSON dan butuh migrasi dari 5 kunci lama.
+
 ### 2.5 🟡 Fitur `foto-cantik` baca tabel Studio
 
 `features/foto-cantik/api.js` baca `ai_generation_sets`/`ai_generations`
