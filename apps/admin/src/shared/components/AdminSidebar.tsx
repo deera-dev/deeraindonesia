@@ -35,7 +35,7 @@ export default function AdminSidebar() {
                     : "text-aurum-text hover:bg-aurum-surface-raised"
                 }`}
               >
-                <group.Icon />
+                <group.Icon size={22} aria-hidden="true" />
                 {group.label}
               </Link>
             );
@@ -51,7 +51,7 @@ export default function AdminSidebar() {
                   active ? "text-aurum-accent" : "text-aurum-text"
                 }`}
               >
-                <group.Icon />
+                <group.Icon size={22} aria-hidden="true" />
                 <span className="flex-1 text-left">{group.label}</span>
                 {!isOpen && <NavCount count={groupBadgeCount(group, badges)} />}
                 <svg
