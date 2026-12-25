@@ -69,7 +69,9 @@ export interface ActivityItem {
 }
 
 export type AttentionItem = { key: string; label: string; sub: string } & (
-  { to: "/hasil-foto/$setId"; setId: string } | { to: "/content" } | { to: "/generate" }
+  | { to: "/hasil-foto/$setId"; setId: string }
+  | { to: "/content" }
+  | { to: "/generate" }
 );
 
 export interface DashboardStats {
