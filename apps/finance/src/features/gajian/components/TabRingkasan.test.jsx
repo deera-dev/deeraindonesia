@@ -152,6 +152,22 @@ describe("TabRingkasan (hanya melihat data)", () => {
     expect(mockClearDraft).toHaveBeenCalled();
   });
 
+  it("shows a busy Finalisasi button while finalizing", async () => {
+    let finish;
+    mockFinalize.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = () => resolve(undefined);
+      }),
+    );
+    render(<TabRingkasan gajianId="g1" gajian={gajianDraft} />);
+    fireEvent.click(screen.getByText("Finalisasi Gajian"));
+    const busy = await screen.findByText("Memproses...");
+    expect(busy.closest("button")).toBeDisabled();
+    expect(busy.closest("button").querySelector(".aurum-spinner")).not.toBeNull();
+    finish();
+    await waitFor(() => expect(mockToast.success).toHaveBeenCalled());
+  });
+
   it("shows error toast when finalize throws", async () => {
     mockFinalize.mockRejectedValueOnce(new Error("err"));
     render(<TabRingkasan gajianId="g1" gajian={gajianDraft} />);

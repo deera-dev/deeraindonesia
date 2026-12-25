@@ -56,7 +56,7 @@ const emptyCartProps = {
 describe("CartPanel", () => {
   it("shows empty cart message when cart is empty", () => {
     render(<CartPanel {...emptyCartProps} />);
-    expect(screen.getByText("Belum ada pesanan")).toBeInTheDocument();
+    expect(screen.getByText("Keranjang masih kosong")).toBeInTheDocument();
   });
 
   it("shows Bayar button", () => {
@@ -105,7 +105,7 @@ describe("CartPanel", () => {
     expect(onBayar).toHaveBeenCalled();
   });
 
-  it("shows ... when saving=true", () => {
+  it("disables Bayar with a loading sign when saving=true", () => {
     const item = {
       key: "D-01-Midi",
       kode: "D-01",
@@ -115,7 +115,7 @@ describe("CartPanel", () => {
       warna: null,
     };
     render(<CartPanel {...emptyCartProps} cart={[item]} saving={true} total={100000} />);
-    expect(screen.getByText("...")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Bayar" })).toBeDisabled();
   });
 
   it("renders cart items", () => {
@@ -136,9 +136,9 @@ describe("CartPanel", () => {
     expect(screen.getByText("150000")).toBeInTheDocument();
   });
 
-  it("shows Pesanan header", () => {
+  it("shows Keranjang header", () => {
     render(<CartPanel {...emptyCartProps} />);
-    expect(screen.getByText("Pesanan")).toBeInTheDocument();
+    expect(screen.getByText("Keranjang")).toBeInTheDocument();
   });
 
   it("shows totalItems badge when > 0", () => {
@@ -156,7 +156,7 @@ describe("CartPanel", () => {
 
   it("shows diskon section when showDiskon=true", () => {
     render(<CartPanel {...emptyCartProps} showDiskon={true} />);
-    expect(screen.getByText("Diskon")).toBeInTheDocument();
+    expect(screen.getAllByText("Diskon").length).toBe(2);
   });
 
   it("shows subtotal and diskon breakdown when diskon>0", () => {
@@ -181,10 +181,10 @@ describe("CartPanel", () => {
     expect(screen.getByText("Subtotal")).toBeInTheDocument();
   });
 
-  it("calls onToggleDiskon when % button clicked (not showing diskon)", () => {
+  it("calls onToggleDiskon when the Diskon button is clicked (not showing diskon)", () => {
     const onToggleDiskon = vi.fn();
     render(<CartPanel {...emptyCartProps} onToggleDiskon={onToggleDiskon} />);
-    fireEvent.click(screen.getByTitle("Tambah diskon"));
+    fireEvent.click(screen.getByRole("button", { name: "Diskon" }));
     expect(onToggleDiskon).toHaveBeenCalled();
   });
 
@@ -198,7 +198,7 @@ describe("CartPanel", () => {
       warna: null,
     };
     render(<CartPanel {...emptyCartProps} cart={[item]} />);
-    expect(screen.getByText("Kosongkan pesanan")).toBeInTheDocument();
+    expect(screen.getByText("Kosongkan keranjang")).toBeInTheDocument();
   });
 
   it("calls onReset when Kosongkan clicked", () => {
@@ -212,7 +212,7 @@ describe("CartPanel", () => {
       warna: null,
     };
     render(<CartPanel {...emptyCartProps} cart={[item]} onReset={onReset} />);
-    fireEvent.click(screen.getByText("Kosongkan pesanan"));
+    fireEvent.click(screen.getByText("Kosongkan keranjang"));
     expect(onReset).toHaveBeenCalled();
   });
 

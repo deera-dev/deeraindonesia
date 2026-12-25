@@ -63,9 +63,7 @@ export default function WarnaPanel({
                 {variant.size} · <strong>Rp {formatHarga(variant.harga)}</strong>
               </p>
             </div>
-            <p className="text-xs text-aurum-text-muted mt-0.5">
-              HPP {formatHarga(product.hpp)} · {locLabel}
-            </p>
+            <p className="text-xs text-aurum-text-muted mt-0.5">{locLabel}</p>
           </div>
           <button
             onClick={onClose}
@@ -246,7 +244,7 @@ export default function WarnaPanel({
               disabled={totalDipilih === 0}
               className="w-full py-4 bg-aurum-accent text-aurum-on-accent text-base tracking-[0.2em] uppercase hover:bg-aurum-accent-hover transition disabled:opacity-40 disabled:cursor-not-allowed font-semibold"
             >
-              Tambah ke Pesanan
+              Tambah ke Keranjang
             </button>
           </div>
         </div>

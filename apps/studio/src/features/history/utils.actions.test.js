@@ -68,12 +68,12 @@ describe("transferConfirmText", () => {
   it("describes the move", () => {
     const text = transferConfirmText({ product_kode: "D-01", published_at: null }, target);
     expect(text).toContain('"D-01" ke "D-02" (Gamis Baru)');
-    expect(text).not.toContain("dipublish ulang");
+    expect(text).not.toContain("dipasang ulang");
   });
 
   it("mentions auto republish for a published set", () => {
     const text = transferConfirmText({ product_kode: "D-01", published_at: "2026-01-01" }, target);
-    expect(text).toContain("otomatis dipublish ulang");
+    expect(text).toContain("otomatis dipasang ulang");
   });
 });
 

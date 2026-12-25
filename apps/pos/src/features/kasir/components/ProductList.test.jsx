@@ -131,7 +131,7 @@ describe("ProductList", () => {
     expect(onAddItem).not.toHaveBeenCalled();
   });
 
-  it("shows HABIS when stok=0 (teks mode)", () => {
+  it("shows Habis when stok=0 (teks mode)", () => {
     render(
       <ProductList
         products={[p1NoStok]}
@@ -141,7 +141,7 @@ describe("ProductList", () => {
         onAddItem={vi.fn()}
       />,
     );
-    expect(screen.getByText("HABIS")).toBeInTheDocument();
+    expect(screen.getByText("Habis")).toBeInTheDocument();
   });
 
   it("shows warna count badge when product has warna", () => {
@@ -170,7 +170,7 @@ describe("ProductList", () => {
     expect(screen.getByRole("img")).toBeInTheDocument();
   });
 
-  it("hpp is shown in teks mode", () => {
+  it("never shows HPP to the cashier in teks mode", () => {
     render(
       <ProductList
         products={[p1]}
@@ -180,7 +180,8 @@ describe("ProductList", () => {
         onAddItem={vi.fn()}
       />,
     );
-    expect(screen.getByText(/80000/)).toBeInTheDocument();
+    expect(screen.queryByText(/HPP/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/80000/)).not.toBeInTheDocument();
   });
 
   it("uses combined stok (3 lokasi) instead of stok lokasi aktif when gabungan=true (teks mode)", () => {
@@ -194,7 +195,7 @@ describe("ProductList", () => {
         onAddItem={vi.fn()}
       />,
     );
-    expect(screen.queryByText("HABIS")).not.toBeInTheDocument();
+    expect(screen.queryByText("Habis")).not.toBeInTheDocument();
     expect(screen.getByText("6 pcs")).toBeInTheDocument();
   });
 
@@ -226,6 +227,6 @@ describe("ProductList", () => {
         onAddItem={vi.fn()}
       />,
     );
-    expect(screen.getByText("HABIS")).toBeInTheDocument();
+    expect(screen.getByText("Habis")).toBeInTheDocument();
   });
 });

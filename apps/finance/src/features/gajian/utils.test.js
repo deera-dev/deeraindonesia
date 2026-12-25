@@ -18,6 +18,7 @@ import {
   buildReconciliationRow,
   buildRequestBreakdown,
   buildTambahanPayload,
+  buildTimProgress,
   calcFinishingPerPcs,
   calcKancingQty,
   calcLubangQty,
@@ -56,7 +57,7 @@ import {
   sumKasbonDeduction,
   summarizeFinishingItems,
   sumTambahan,
-  TABS,
+  TIM_LIST,
 } from "./utils";
 
 const cfg = {
@@ -77,10 +78,9 @@ const cfg = {
   tarif_qc: 500,
 };
 
-describe("TABS and constants", () => {
-  it("TABS has 8 items (Tambahan sebelum Ringkasan)", () => {
-    expect(TABS).toHaveLength(8);
-    expect(TABS.slice(-2)).toEqual(["Tambahan", "Ringkasan"]);
+describe("TIM_LIST and constants", () => {
+  it("TIM_LIST has the 6 teams in order", () => {
+    expect(TIM_LIST).toEqual(["Potong", "Jahit", "Finishing", "QC", "Kreatif", "CMT"]);
   });
   it("JAHIT_MARKS is array with values", () => {
     expect(JAHIT_MARKS.length).toBeGreaterThan(0);
@@ -1142,5 +1142,40 @@ describe("groupPendingCmtByVendor", () => {
     ];
     const groups = groupPendingCmtByVendor(jahitRows, []);
     expect(groups[0].jumlahTerima).toBe(10);
+  });
+});
+
+describe("buildTimProgress", () => {
+  const empty = {
+    potong: [],
+    jahit: [],
+    finishing: null,
+    qc: [],
+    kreatif: [],
+    cmt: [],
+    totals: null,
+  };
+
+  it("marks every team as not filled when nothing is entered", () => {
+    const res = buildTimProgress(empty);
+    expect(res.map((t) => t.key)).toEqual(TIM_LIST);
+    expect(res.every((t) => !t.filled && t.total === 0)).toBe(true);
+  });
+
+  it("counts people once per karyawan and takes totals per team (QC from qa)", () => {
+    const res = buildTimProgress({
+      ...empty,
+      potong: [{ karyawan_id: "a" }, { karyawan_id: "a" }, { karyawan_id: "b" }],
+      qc: [{ karyawan_id: "c" }],
+      cmt: [{}, {}],
+      finishing: { items: [{ jumlah: 5 }, { jumlah: 0 }, { jumlah: "3" }] },
+      totals: { potong: 100, jahit: 0, finishing: 40, qa: 25, kreatif: 0, cmt: 70, gaji: 235 },
+    });
+    const byKey = Object.fromEntries(res.map((t) => [t.key, t]));
+    expect(byKey.Potong).toMatchObject({ filled: true, detail: "2 orang", total: 100 });
+    expect(byKey.QC).toMatchObject({ filled: true, detail: "1 orang", total: 25 });
+    expect(byKey.CMT).toMatchObject({ filled: true, detail: "2 vendor", total: 70 });
+    expect(byKey.Finishing).toMatchObject({ filled: true, detail: "2 produk", total: 40 });
+    expect(byKey.Jahit.filled).toBe(false);
   });
 });

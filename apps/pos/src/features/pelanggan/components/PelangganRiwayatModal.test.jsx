@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,8 +9,13 @@ vi.mock("../hooks", () => ({
 vi.mock("../../penjualan", () => ({
   useCreateRetur: vi.fn(() => vi.fn().mockResolvedValue(1)),
 }));
-vi.mock("../../laporan", () => ({
-  ReturModal: ({ onConfirm, onClose }) => (
+vi.mock("@deera/shared/lib/marketDay", () => ({
+  LOCATIONS: ["gudang", "cideng", "tegalgubug"],
+  LOCATION_LABELS: { gudang: "Gudang" },
+  getMarketLabel: (l) => (l === "gudang" ? "Gudang" : l),
+}));
+vi.mock("../../daftar-penjualan/components/ReturModal", () => ({
+  default: ({ onConfirm, onClose }) => (
     <div data-testid="retur-modal">
       <button
         onClick={() => onConfirm([{ kode: "D-01", qty: 1 }], 50000)}
@@ -23,6 +28,12 @@ vi.mock("../../laporan", () => ({
       </button>
     </div>
   ),
+}));
+vi.mock("../../foto-cantik", () => ({
+  FotoCantikModal: () => <div data-testid="foto-modal" />,
+}));
+vi.mock("../../surat-jalan", () => ({
+  SuratJalanModal: () => <div data-testid="surat-jalan-modal" />,
 }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -60,6 +71,10 @@ const sale1 = {
   stok_adjustments: [],
 };
 
+function detailDialog() {
+  return screen.getByRole("dialog", { name: /Detail/ });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   useSalesByPelanggan.mockReturnValue({
@@ -77,15 +92,18 @@ describe("PelangganRiwayatModal", () => {
     expect(screen.getByText("Memuat riwayat...")).toBeInTheDocument();
   });
 
-  it("shows error state", () => {
+  it("shows error state with a retry button", () => {
+    const reload = vi.fn();
     useSalesByPelanggan.mockReturnValue({
       sales: [],
       loading: false,
       error: new Error("fail"),
-      reload: vi.fn(),
+      reload,
     });
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
-    expect(screen.getByText(/Gagal memuat riwayat/)).toBeInTheDocument();
+    expect(screen.getByText(/Riwayat belum bisa dimuat/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Coba lagi/i }));
+    expect(reload).toHaveBeenCalled();
   });
 
   it("shows empty state when no sales", () => {
@@ -96,16 +114,40 @@ describe("PelangganRiwayatModal", () => {
       reload: vi.fn(),
     });
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
-    expect(screen.getByText(/Belum ada riwayat pembelian/)).toBeInTheDocument();
+    expect(screen.getByText(/Belum ada belanja yang tercatat/)).toBeInTheDocument();
   });
 
-  it("renders customer name and sale rows", () => {
+  it("shows the customer, a call link and one row per sale with its date", () => {
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
-    expect(screen.getByText("BUDI")).toBeInTheDocument();
-    expect(screen.getByText("D-07-OSK · Midi")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "BUDI" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "081234" })).toHaveAttribute("href", "tel:081234");
+    expect(screen.getByText(/1 transaksi · total belanja Rp 150\.000/)).toBeInTheDocument();
+    expect(screen.getByText(/Agu 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Gudang · 1 pcs/)).toBeInTheDocument();
   });
 
-  it("does not show Retur button for a retur-type sale", () => {
+  it("opens the struk straight from the row", () => {
+    render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Struk" }));
+    expect(screen.getByTestId("struk-modal")).toBeInTheDocument();
+  });
+
+  it("opens the same transaction detail as the Penjualan page, without Ubah and Hapus", () => {
+    render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
+    const dialog = detailDialog();
+    expect(within(dialog).getByText("D-07-OSK · Midi")).toBeInTheDocument();
+    for (const name of ["Struk", "Kirim Foto", "Surat Jalan", "Retur"]) {
+      expect(within(dialog).getByRole("button", { name })).toBeInTheDocument();
+    }
+    expect(within(dialog).queryByRole("button", { name: "Ubah" })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Hapus" })).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("button", { name: "Riwayat Pembeli" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("only offers Struk for a retur", () => {
     useSalesByPelanggan.mockReturnValue({
       sales: [{ ...sale1, type: "retur" }],
       loading: false,
@@ -113,26 +155,32 @@ describe("PelangganRiwayatModal", () => {
       reload: vi.fn(),
     });
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
-    expect(screen.queryByRole("button", { name: "Retur" })).not.toBeInTheDocument();
-    expect(screen.getByText("Lihat Struk")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
+    const dialog = detailDialog();
+    expect(within(dialog).getByRole("button", { name: "Struk" })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Retur" })).not.toBeInTheDocument();
   });
 
-  it("opens Struk modal on 'Lihat Struk' click", () => {
+  it("opens Kirim Foto and Surat Jalan from the detail", () => {
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByText("Lihat Struk"));
-    expect(screen.getByTestId("struk-modal")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
+    fireEvent.click(within(detailDialog()).getByRole("button", { name: "Kirim Foto" }));
+    expect(screen.getByTestId("foto-modal")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
+    fireEvent.click(within(detailDialog()).getByRole("button", { name: "Surat Jalan" }));
+    expect(screen.getByTestId("surat-jalan-modal")).toBeInTheDocument();
   });
 
-  it("opens ReturModal on 'Retur' click and confirms successfully", async () => {
+  it("records a retur from the detail and reloads", async () => {
     const reload = vi.fn();
     useSalesByPelanggan.mockReturnValue({ sales: [sale1], loading: false, error: null, reload });
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
-
-    fireEvent.click(screen.getByText("Retur"));
-    expect(screen.getByTestId("retur-modal")).toBeInTheDocument();
-
+    fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
+    fireEvent.click(within(detailDialog()).getByRole("button", { name: "Retur" }));
     fireEvent.click(screen.getByTestId("confirm-retur"));
-    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Retur dicatat, stok sudah dikembalikan."),
+    );
     expect(reload).toHaveBeenCalled();
     expect(screen.queryByTestId("retur-modal")).not.toBeInTheDocument();
   });
@@ -140,18 +188,18 @@ describe("PelangganRiwayatModal", () => {
   it("shows error toast when retur confirm fails", async () => {
     useCreateRetur.mockReturnValue(vi.fn().mockRejectedValue(new Error("stok gagal")));
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
-
-    fireEvent.click(screen.getByText("Retur"));
+    fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
+    fireEvent.click(within(detailDialog()).getByRole("button", { name: "Retur" }));
     fireEvent.click(screen.getByTestId("confirm-retur"));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("stok gagal")),
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Gagal mencatat retur")),
     );
   });
 
-  it("calls onClose when close button clicked", () => {
+  it("calls onClose when the close button is clicked", () => {
     const onClose = vi.fn();
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={onClose} />);
-    fireEvent.click(screen.getByText("✕"));
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalled();
   });
 });
@@ -194,18 +242,24 @@ describe("PelangganRiwayatModal — transaksi yang sudah diretur", () => {
     expect(useSalesByPelanggan).toHaveBeenCalledWith("p1", "BUDI");
   });
 
-  it("shows qty and total after retur, and where the retur came from", () => {
+  it("shows totals after retur, and where the retur came from", () => {
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
-    expect(screen.getAllByText(/1 pcs × Rp 220\.000/)).toHaveLength(2);
-    expect(screen.queryByText(/2 pcs × Rp 220\.000/)).not.toBeInTheDocument();
     expect(screen.getByText(/Sudah diretur 1 pcs/)).toBeInTheDocument();
-    expect(screen.getByText(/Retur dari transaksi/)).toBeInTheDocument();
-    expect(screen.getByText(/2 transaksi/)).toHaveTextContent("Rp 220.000 bersih");
+    expect(screen.getByText(/Retur dari transaksi 01 Agustus 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/2 transaksi · total belanja Rp 220\.000/)).toBeInTheDocument();
+  });
+
+  it("shows the quantity after retur in the detail", () => {
+    render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Aksi lain" })[1]);
+    const dialog = detailDialog();
+    expect(within(dialog).getByText(/1 pcs × Rp 220\.000/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/2 pcs × Rp 220\.000/)).not.toBeInTheDocument();
   });
 
   it("opens the struk with the total after retur", () => {
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
-    fireEvent.click(screen.getAllByText("Lihat Struk")[1]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Struk" })[1]);
     expect(screen.getByTestId("struk-modal")).toHaveAttribute("data-total", "220000");
   });
 });
@@ -219,12 +273,12 @@ describe("PelangganRiwayatModal — buyer belum terdaftar (tanpa id)", () => {
     expect(useSalesByPelanggan).toHaveBeenCalledWith(null, null);
   });
 
-  it("shows a 'belum terdaftar' badge", () => {
+  it("says the customer is not registered yet", () => {
     render(<PelangganRiwayatModal pelanggan={buyer} onClose={vi.fn()} />);
     expect(screen.getByText(/Belum terdaftar sebagai pelanggan/)).toBeInTheDocument();
   });
 
-  it("does not show the badge for a registered pelanggan", () => {
+  it("does not say so for a registered pelanggan", () => {
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
     expect(screen.queryByText(/Belum terdaftar sebagai pelanggan/)).not.toBeInTheDocument();
   });
@@ -237,7 +291,7 @@ describe("PelangganRiwayatModal — buyer belum terdaftar (tanpa id)", () => {
       reload: vi.fn(),
     });
     render(<PelangganRiwayatModal pelanggan={buyer} onClose={vi.fn()} />);
-    expect(screen.getByText("HJ MIMI TEGAL")).toBeInTheDocument();
-    expect(screen.getByText("D-07-OSK · Midi")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "HJ MIMI TEGAL" })).toBeInTheDocument();
+    expect(screen.getByText(/Gudang · 1 pcs/)).toBeInTheDocument();
   });
 });

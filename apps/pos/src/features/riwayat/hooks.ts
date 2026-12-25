@@ -1,3 +1,4 @@
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useCallback, useEffect, useState } from "react";
 import { db } from "../../lib/db";
 import { fetchProductHistory } from "./api";
@@ -59,7 +60,7 @@ export function useRiwayat({
       result.sort((a, b) => new Date(b.changed_at).getTime() - new Date(a.changed_at).getTime());
       setItems(result);
     } catch (err) {
-      setError((err as Error).message ?? "Gagal memuat riwayat");
+      setError(friendlyError("memuat riwayat", err));
     }
     setLoading(false);
   }, [preset, category]);

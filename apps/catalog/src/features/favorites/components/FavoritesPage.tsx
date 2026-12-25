@@ -1,3 +1,4 @@
+import { Button, ConfirmDialog } from "@deera/shared/components/aurum";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -10,6 +11,7 @@ export default function FavoritesPage() {
   const { products, loading } = useProducts();
   const { favoriteKodes, toggle, clear, count } = useFavorites();
   const [sharing, setSharing] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const favoriteProducts = (products ?? []).filter((p) => favoriteKodes.has(p.kode));
 
@@ -38,14 +40,12 @@ export default function FavoritesPage() {
 
       <p className="font-display text-aurum-accent text-4xl mb-8">Favorit Saya</p>
 
-      {loading && (
-        <p className="font-body text-aurum-text/30 text-xs tracking-[0.2em]">MEMUAT...</p>
-      )}
+      {loading && <p className="font-body text-aurum-text-muted text-sm">Memuat...</p>}
 
       {!loading && favoriteProducts.length === 0 && (
         <div className="py-16 text-center">
-          <p className="font-body text-aurum-text/30 text-xs tracking-[0.25em] mb-6">
-            BELUM ADA PRODUK FAVORIT
+          <p className="font-body text-aurum-text-muted text-sm mb-6">
+            Belum ada produk favorit. Tekan bintang di produk untuk menyimpannya di sini.
           </p>
           <Link
             to="/catalog"
@@ -79,23 +79,29 @@ export default function FavoritesPage() {
             ))}
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-3">
-            <button
-              onClick={handleShareAll}
-              disabled={sharing}
-              className="flex-1 py-4 font-body text-sm tracking-[0.2em] uppercase border border-aurum-accent/60 text-aurum-accent hover:bg-aurum-accent hover:text-aurum-on-accent transition disabled:opacity-40"
-            >
-              {sharing ? "MEMBAGIKAN..." : `Share ${favoriteProducts.length} Produk`}
-            </button>
-            <button
-              onClick={clear}
-              className="py-4 px-6 font-body text-sm tracking-[0.2em] uppercase border border-aurum-border/20 text-aurum-text/40 hover:text-aurum-text/80 hover:border-aurum-border/40 transition"
-            >
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+            <Button variant="outline" onClick={() => setConfirmClear(true)}>
               Hapus Semua
-            </button>
+            </Button>
+            <Button loading={sharing} onClick={handleShareAll}>
+              {sharing ? "Membagikan..." : `Bagikan ${favoriteProducts.length} Produk`}
+            </Button>
           </div>
         </>
       )}
+
+      <ConfirmDialog
+        open={confirmClear}
+        title="Hapus semua favorit?"
+        message={`${favoriteProducts.length} produk akan dihapus dari daftar favorit di HP ini.`}
+        confirmLabel="Hapus Semua"
+        danger
+        onConfirm={() => {
+          clear();
+          setConfirmClear(false);
+        }}
+        onCancel={() => setConfirmClear(false)}
+      />
     </main>
   );
 }

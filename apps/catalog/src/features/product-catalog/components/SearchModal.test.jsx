@@ -16,6 +16,7 @@ function renderModal(props) {
       soldOutSet={new Set()}
       onSetQuery={vi.fn()}
       onSelect={vi.fn()}
+      onOpenDetail={vi.fn()}
       onClose={vi.fn()}
       {...props}
     />,
@@ -32,6 +33,7 @@ describe("SearchModal", () => {
         soldOutSet={new Set()}
         onSetQuery={vi.fn()}
         onSelect={vi.fn()}
+        onOpenDetail={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -40,12 +42,12 @@ describe("SearchModal", () => {
 
   it("menampilkan pesan KETIK KODE ATAU NAMA saat query kosong", () => {
     renderModal({ query: "" });
-    expect(screen.getByText("KETIK KODE ATAU NAMA PRODUK")).toBeInTheDocument();
+    expect(screen.getByText("Ketik kode atau nama produk.")).toBeInTheDocument();
   });
 
   it("menampilkan TIDAK DITEMUKAN saat query tidak cocok", () => {
     renderModal({ query: "zzz" });
-    expect(screen.getByText("TIDAK DITEMUKAN")).toBeInTheDocument();
+    expect(screen.getByText("Produk tidak ditemukan.")).toBeInTheDocument();
   });
 
   it("menampilkan hasil filter by kode", () => {
@@ -61,7 +63,7 @@ describe("SearchModal", () => {
 
   it("menandai SOLD OUT pada hasil yang ada di soldOutSet", () => {
     renderModal({ query: "gamis", soldOutSet: new Set(["D-07-OSK"]) });
-    expect(screen.getByText("Sold out")).toBeInTheDocument();
+    expect(screen.getByText("Habis")).toBeInTheDocument();
   });
 
   it("mengetik di input memanggil onSetQuery", () => {
@@ -73,17 +75,24 @@ describe("SearchModal", () => {
     expect(onSetQuery).toHaveBeenCalledWith("gamis");
   });
 
-  it("klik hasil memanggil onSelect dengan kode produk", () => {
+  it("Lihat di katalog memanggil onSelect dengan kode produk", () => {
     const onSelect = vi.fn();
     renderModal({ query: "D-07", onSelect });
-    fireEvent.click(screen.getByText("D-07-OSK"));
+    fireEvent.click(screen.getByRole("button", { name: "Lihat D-07-OSK di katalog" }));
     expect(onSelect).toHaveBeenCalledWith("D-07-OSK");
+  });
+
+  it("Buka detail memanggil onOpenDetail dengan kode produk", () => {
+    const onOpenDetail = vi.fn();
+    renderModal({ query: "D-07", onOpenDetail });
+    fireEvent.click(screen.getByRole("button", { name: "Buka detail D-07-OSK" }));
+    expect(onOpenDetail).toHaveBeenCalledWith("D-07-OSK");
   });
 
   it("klik tombol tutup / overlay memanggil onClose", () => {
     const onClose = vi.fn();
     renderModal({ onClose });
-    fireEvent.click(screen.getByRole("button", { name: "Tutup pencarian" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

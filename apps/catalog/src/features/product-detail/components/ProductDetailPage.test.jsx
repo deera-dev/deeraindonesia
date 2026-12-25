@@ -105,14 +105,16 @@ describe("ProductDetailPage", () => {
   it("menampilkan LOADING saat loading=true", async () => {
     productState.loading = true;
     await renderAt();
-    expect(screen.getByText("LOADING...")).toBeInTheDocument();
+    expect(screen.getByText("Memuat...")).toBeInTheDocument();
   });
 
   it("menampilkan pesan error saat error tersedia", async () => {
     productState.error = { message: "Network down" };
     await renderAt();
-    expect(screen.getByText("GAGAL MEMUAT PRODUK")).toBeInTheDocument();
-    expect(screen.getByText("Network down")).toBeInTheDocument();
+    expect(screen.getByText("Produk belum bisa dimuat")).toBeInTheDocument();
+    expect(screen.getByText("Periksa internet lalu coba lagi.")).toBeInTheDocument();
+    expect(screen.queryByText("Network down")).toBeNull();
+    expect(screen.getByRole("button", { name: "Coba Lagi" })).toBeInTheDocument();
   });
 
   it("redirect ke /catalog saat product null", async () => {
@@ -359,7 +361,7 @@ describe("ProductDetailPage — tombol Share Produk", () => {
   it("render tombol SHARE PRODUK", async () => {
     productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
     await renderAt();
-    expect(screen.getByText("SHARE PRODUK")).toBeInTheDocument();
+    expect(screen.getByText("Bagikan")).toBeInTheDocument();
   });
 
   it("klik SHARE PRODUK memanggil shareProductViaWA(product)", async () => {
@@ -367,13 +369,13 @@ describe("ProductDetailPage — tombol Share Produk", () => {
     productState.product = product;
     await renderAt();
 
-    fireEvent.click(screen.getByText("SHARE PRODUK"));
+    fireEvent.click(screen.getByText("Bagikan"));
     expect(shareProductViaWA).toHaveBeenCalledWith(product);
 
-    await waitFor(() => expect(screen.getByText("SHARE PRODUK")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Bagikan")).toBeInTheDocument());
   });
 
-  it("menampilkan MEMBAGIKAN... & menonaktifkan tombol selama proses share", async () => {
+  it("menampilkan Membagikan... & menonaktifkan tombol selama proses share", async () => {
     let resolveShare;
     shareProductViaWA.mockReset().mockImplementation(
       () =>
@@ -384,13 +386,13 @@ describe("ProductDetailPage — tombol Share Produk", () => {
     productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
     await renderAt();
 
-    fireEvent.click(screen.getByText("SHARE PRODUK"));
+    fireEvent.click(screen.getByText("Bagikan"));
 
-    expect(await screen.findByText("MEMBAGIKAN...")).toBeInTheDocument();
-    expect(screen.getByText("MEMBAGIKAN...").closest("button")).toBeDisabled();
+    expect(await screen.findByText("Membagikan...")).toBeInTheDocument();
+    expect(screen.getByText("Membagikan...").closest("button")).toBeDisabled();
 
     resolveShare({ method: "share-file" });
-    await waitFor(() => expect(screen.getByText("SHARE PRODUK")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Bagikan")).toBeInTheDocument());
   });
 });
 
@@ -477,15 +479,15 @@ describe("ProductDetailPage — status ketersediaan", () => {
   it("tidak menampilkan badge apa pun saat produk tersedia normal", async () => {
     productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
     await renderAt();
-    expect(screen.queryByText("Sold Out")).toBeNull();
+    expect(screen.queryByText("Habis")).toBeNull();
     expect(screen.queryByText("Stok Terbatas")).toBeNull();
   });
 
-  it("menampilkan badge Sold Out saat kode ada di soldOutSet", async () => {
+  it("menampilkan badge Habis saat kode ada di soldOutSet", async () => {
     productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
     soldOutSetValue = new Set(["D-07-OSK"]);
     await renderAt();
-    expect(screen.getByText("Sold Out")).toBeInTheDocument();
+    expect(screen.getByText("Habis")).toBeInTheDocument();
   });
 
   it("menampilkan badge Stok Terbatas saat kode ada di limitedStokSet", async () => {
@@ -495,12 +497,12 @@ describe("ProductDetailPage — status ketersediaan", () => {
     expect(screen.getByText("Stok Terbatas")).toBeInTheDocument();
   });
 
-  it("badge Sold Out diprioritaskan, Stok Terbatas disembunyikan kalau keduanya true", async () => {
+  it("badge Habis diprioritaskan, Stok Terbatas disembunyikan kalau keduanya true", async () => {
     productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
     soldOutSetValue = new Set(["D-07-OSK"]);
     limitedStokSetValue = new Set(["D-07-OSK"]);
     await renderAt();
-    expect(screen.getByText("Sold Out")).toBeInTheDocument();
+    expect(screen.getByText("Habis")).toBeInTheDocument();
     expect(screen.queryByText("Stok Terbatas")).toBeNull();
   });
 
@@ -629,41 +631,19 @@ describe("ProductDetailPage — Foto Seri Warna ikut galeri & section sidebar de
   });
 });
 
-describe("ProductDetailPage — tombol WA & Share tetap aksesibel meski ikon-saja di mobile (redesign putaran 2)", () => {
-  it("tombol Tanya via WhatsApp & Share Produk punya aria-label eksplisit", async () => {
+describe("ProductDetailPage — satu tombol Tanya dan satu tombol Bagikan", () => {
+  it("hanya ada satu tombol Tanya via WhatsApp dan satu tombol Bagikan", async () => {
     productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
     await renderAt();
-    expect(screen.getAllByLabelText("Tanya via WhatsApp").length).toBe(2);
-    expect(screen.getAllByLabelText("Share Produk").length).toBe(2);
+    expect(screen.getAllByRole("link", { name: /Tanya via WhatsApp/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Bagikan Produk" })).toHaveLength(1);
   });
-});
 
-describe("ProductDetailPage — tombol WA/Share mobile digeser ke sebelah favorit (redesign putaran 3)", () => {
-  it("tombol WA & Share ikon-saja (mobile) muncul di header, sejajar tombol favorit", async () => {
+  it("tombol di samping favorit hanya favorit (ikon dobel di atas sudah dihapus)", async () => {
     productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
     await renderAt();
-
     const favoriteBtn = screen.getByRole("button", { name: "Tambah ke favorit" });
-    const headerGroup = favoriteBtn.parentElement;
-    const waLinks = screen.getAllByLabelText("Tanya via WhatsApp");
-    const waInHeader = waLinks.find((el) => el.parentElement === headerGroup);
-    expect(waInHeader).toBeInTheDocument();
-  });
-
-  it("klik tombol Share versi mobile (di header) tetap memanggil shareProductViaWA", async () => {
-    const product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
-    productState.product = product;
-    await renderAt();
-
-    const favoriteBtn = screen.getByRole("button", { name: "Tambah ke favorit" });
-    const headerGroup = favoriteBtn.parentElement;
-    const shareButtons = screen.getAllByLabelText("Share Produk");
-    const shareInHeader = shareButtons.find((el) => el.parentElement === headerGroup);
-
-    fireEvent.click(shareInHeader);
-    expect(shareProductViaWA).toHaveBeenCalledWith(product);
-
-    await waitFor(() => expect(shareInHeader).not.toBeDisabled());
+    expect(favoriteBtn.parentElement.children).toHaveLength(1);
   });
 });
 
@@ -772,7 +752,7 @@ describe("ProductDetailPage — event analytics", () => {
   });
   it("klik Share Produk kirim share_product", async () => {
     await renderAt();
-    fireEvent.click(screen.getAllByLabelText("Share Produk")[0]);
+    fireEvent.click(screen.getAllByLabelText("Bagikan Produk")[0]);
     expect(trackEvent).toHaveBeenCalledWith("share_product", { kode: "D-07-OSK" });
   });
 });

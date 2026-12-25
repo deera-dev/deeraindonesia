@@ -15,7 +15,6 @@ export function ModelPoseSection({ api }: { api: GenerateFormApi }) {
 
   return (
     <Section
-      step={1}
       title="Model & Pose"
       hint="Pose utama untuk foto tampak depan. Tampak belakang memakai Pose Belakang model."
     >
@@ -48,14 +47,14 @@ export function ModelPoseSection({ api }: { api: GenerateFormApi }) {
           <p className="text-sm text-text-faint">Memuat pose...</p>
         ) : activePoses.length === 0 ? (
           <p className="text-sm text-text-faint">
-            Model ini belum punya pose aktif. Tambah di halaman Poses.
+            Model ini belum punya pose aktif. Tambah di Bahan Foto &gt; Pose.
           </p>
         ) : (
           <>
             {!hasBackPose && (
               <p className="mb-3 text-sm text-danger">
-                Model ini belum punya Pose Belakang. Tandai satu pose sebagai Pose Belakang di
-                halaman Poses.
+                Model ini belum punya Pose Belakang. Tandai satu pose sebagai Pose Belakang di Bahan
+                Foto &gt; Pose.
               </p>
             )}
             <div className="flex flex-wrap gap-3">

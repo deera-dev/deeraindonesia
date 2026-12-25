@@ -5,7 +5,7 @@ vi.mock("@deera/shared/lib/supabase", () => ({
 }));
 
 import { supabase } from "@deera/shared/lib/supabase";
-import { fetchGenerationSets } from "./api";
+import { fetchGenerationSet, fetchGenerationSets } from "./api";
 
 const invoke = supabase.functions.invoke;
 
@@ -28,6 +28,21 @@ function respond(data) {
 }
 
 beforeEach(() => vi.clearAllMocks());
+
+describe("fetchGenerationSet", () => {
+  it("reads one set by id", async () => {
+    respond({ set: row });
+    expect(await fetchGenerationSet("s1")).toEqual(row);
+    expect(invoke).toHaveBeenCalledWith("studio-data", {
+      body: { action: "generationSet", input: { id: "s1" } },
+    });
+  });
+
+  it("returns null when the set is gone", async () => {
+    respond({ set: null });
+    expect(await fetchGenerationSet("x")).toBeNull();
+  });
+});
 
 describe("fetchGenerationSets", () => {
   it("asks the server for one page with a cleaned search", async () => {

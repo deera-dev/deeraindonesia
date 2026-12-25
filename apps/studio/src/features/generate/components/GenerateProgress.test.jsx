@@ -27,14 +27,14 @@ beforeEach(() => {
 describe("GenerateProgress", () => {
   it("shows loading", () => {
     state.loading = true;
-    render(<GenerateProgress setId="s1" onNew={vi.fn()} />);
+    render(<GenerateProgress setId="s1" onNew={vi.fn()} onFinished={vi.fn()} />);
     expect(screen.getByText("Memuat status generate...")).toBeInTheDocument();
   });
 
   it("shows the error and lets the user go back", () => {
     state.error = new Error("Set tidak ditemukan.");
     const onNew = vi.fn();
-    render(<GenerateProgress setId="s1" onNew={onNew} />);
+    render(<GenerateProgress setId="s1" onNew={onNew} onFinished={vi.fn()} />);
     expect(screen.getByText("Set tidak ditemukan.")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Kembali ke form"));
     expect(onNew).toHaveBeenCalled();
@@ -54,25 +54,33 @@ describe("GenerateProgress", () => {
         gen({ id: "g2", image_role: "seri", variant_warna: "MERAH", status: "queued" }),
       ],
     };
-    render(<GenerateProgress setId="s1" onNew={vi.fn()} />);
+    render(<GenerateProgress setId="s1" onNew={vi.fn()} onFinished={vi.fn()} />);
     expect(screen.getByText("Sedang membuat foto: 1 dari 2 selesai.")).toBeInTheDocument();
     expect(screen.getByAltText("Utama")).toHaveAttribute("src", "thumb.jpg");
     expect(screen.getByText("Menunggu giliran")).toBeInTheDocument();
-    expect(screen.queryByText("Buat set baru")).not.toBeInTheDocument();
   });
 
-  it("shows the finish message, errors and the new-set button", () => {
+  it("opens the result page once when the set is finished", () => {
     state.progress = {
       status: "partial",
       totalCost: 2685,
       generations: [gen({ id: "g1", status: "failed", error_message: "Waktu habis." })],
     };
-    const onNew = vi.fn();
-    render(<GenerateProgress setId="s1" onNew={onNew} />);
+    const onFinished = vi.fn();
+    const { rerender } = render(
+      <GenerateProgress setId="s1" onNew={vi.fn()} onFinished={onFinished} />,
+    );
     expect(screen.getByText(/Sebagian foto gagal/)).toBeInTheDocument();
     expect(screen.getByText("Waktu habis.")).toBeInTheDocument();
     expect(screen.getByText("Biaya tercatat Rp 2.685.")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Buat set baru"));
-    expect(onNew).toHaveBeenCalled();
+    rerender(<GenerateProgress setId="s1" onNew={vi.fn()} onFinished={onFinished} />);
+    expect(onFinished).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not open the result page while photos are still being made", () => {
+    state.progress = { status: "processing", totalCost: 0, generations: [gen({ id: "g1" })] };
+    const onFinished = vi.fn();
+    render(<GenerateProgress setId="s1" onNew={vi.fn()} onFinished={onFinished} />);
+    expect(onFinished).not.toHaveBeenCalled();
   });
 });

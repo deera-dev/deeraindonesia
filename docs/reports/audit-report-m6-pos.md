@@ -77,7 +77,7 @@ sebelumnya) supaya perilaku tidak berubah; itu bisa jadi langkah terpisah.
 - `features/laporan/components/LaporanPasar`: laporan pasar "Hari Ini" memfilter tanggal UTC, jadi sebelum 07.00 WIB yang tampil transaksi kemarin.
 - `features/laporan/pages/LaporanPage`: tanggal awal pilihan "Tanggal" dan "Rentang" juga tanggal UTC.
 
-Perbaikannya kecil tapi mengubah perilaku, jadi dicatat dulu.
+✅ Diperbaiki di `refactor` (rencana UX POS tahap 0): semua tempat di atas plus `LaporanKeuangan` (kunci minggu dan nama file) memakai `shared/lib/localDate.ts`. `usePasarNotification` sudah benar (geser jam WIB) dan tidak diubah. Untuk `master` menunggu keputusan Denny.
 
 ### 2.4 🟡 Pengaturan printer di `localStorage` manual
 
@@ -86,6 +86,8 @@ langsung ke `localStorage` (dilarang CLAUDE.md §13). Usulan: Zustand
 `persist` dengan nama kunci yang sama supaya pengaturan kasir tidak hilang.
 `lib/sync.js` juga memakai `localStorage` untuk daftar transaksi terhapus,
 tapi itu bagian inti sync yang sengaja tidak disentuh.
+
+✅ Sebagian (rencana UX POS tahap 3): pengaturan pindah ke jendela "Pengaturan Printer" di tombol profil; baca/tulis `localStorage` sekarang di `shared/lib/printerSettings.ts` (bukan di komponen), dengan kunci yang sama supaya pengaturan kasir tidak hilang. Belum Zustand `persist`, karena `persist` menyimpan satu kunci JSON dan butuh migrasi dari 5 kunci lama.
 
 ### 2.5 🟡 Fitur `foto-cantik` baca tabel Studio
 

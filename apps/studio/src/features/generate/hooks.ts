@@ -76,10 +76,12 @@ export {
   estimate,
   finishMessage,
   formatRp,
+  GENERATE_STEPS,
   IMAGE_SLOTS,
   isFinished,
   MAX_SERI,
   missingSteps,
   progressCount,
   roleLabel,
+  stepProblems,
 } from "./utils";

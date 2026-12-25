@@ -19,7 +19,6 @@ export function SeriSection({ api }: { api: GenerateFormApi }) {
 
   return (
     <Section
-      step={4}
       title="Seri Warna (opsional)"
       hint={`Tiap warna jadi 2 foto tambahan (depan & belakang). Maksimal ${MAX_SERI} warna. Upload foto flat-lay warna itu.`}
     >

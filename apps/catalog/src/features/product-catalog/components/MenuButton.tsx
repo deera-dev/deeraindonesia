@@ -1,35 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
-function FilterIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.4"
-      strokeLinecap="round"
-      className="w-[18px] h-[18px]"
-    >
-      <path d="M4 6h16M8 12h8M11 18h2" />
-    </svg>
-  );
-}
-function SearchIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.4"
-      strokeLinecap="round"
-      className="w-[18px] h-[18px]"
-    >
-      <circle cx="10.5" cy="10.5" r="6" />
-      <path d="M19.5 19.5l-4.3-4.3" />
-    </svg>
-  );
-}
 function StarIcon() {
   return (
     <svg
@@ -89,22 +60,12 @@ function CloseIcon() {
 }
 
 interface MenuButtonProps {
-  hasActiveFilter: boolean;
   favoriteCount: number;
-  onFilter: () => void;
-  onSearch: () => void;
   onVisitUs: () => void;
   onGrosirInfo: () => void;
 }
 
-export default function MenuButton({
-  hasActiveFilter,
-  favoriteCount,
-  onFilter,
-  onSearch,
-  onVisitUs,
-  onGrosirInfo,
-}: MenuButtonProps) {
+export default function MenuButton({ favoriteCount, onVisitUs, onGrosirInfo }: MenuButtonProps) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -116,16 +77,6 @@ export default function MenuButton({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  function handleFilter() {
-    setOpen(false);
-    onFilter();
-  }
-
-  function handleSearch() {
-    setOpen(false);
-    onSearch();
-  }
-
   function handleGrosirInfo() {
     setOpen(false);
     onGrosirInfo();
@@ -136,7 +87,7 @@ export default function MenuButton({
     onVisitUs();
   }
 
-  const hasIndicator = hasActiveFilter || favoriteCount > 0;
+  const hasIndicator = favoriteCount > 0;
 
   const itemCls =
     "animate-menu-item group relative flex items-center gap-4 py-4 pl-1 pr-2 font-body text-sm tracking-[0.22em] text-aurum-text/75 hover:text-aurum-accent uppercase transition-colors " +
@@ -204,27 +155,6 @@ export default function MenuButton({
             </div>
 
             <nav className="relative z-10 flex flex-col px-7 lg:px-2 lg:py-1">
-              <button
-                onClick={handleFilter}
-                className={itemCls + " border-b border-aurum-border/5"}
-              >
-                <span className="text-aurum-text/40 group-hover:text-aurum-accent transition-colors">
-                  <FilterIcon />
-                </span>
-                Filter
-                {hasActiveFilter && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-aurum-accent ml-auto" />
-                )}
-              </button>
-              <button
-                onClick={handleSearch}
-                className={itemCls + " border-b border-aurum-border/5"}
-              >
-                <span className="text-aurum-text/40 group-hover:text-aurum-accent transition-colors">
-                  <SearchIcon />
-                </span>
-                Cari
-              </button>
               <Link
                 to="/favorit"
                 onClick={() => setOpen(false)}
@@ -247,13 +177,13 @@ export default function MenuButton({
                 <span className="text-aurum-text/40 group-hover:text-aurum-accent transition-colors">
                   <InfoIcon />
                 </span>
-                Cara Order
+                Cara Order Grosir
               </button>
               <button onClick={handleVisitUs} className={itemCls}>
                 <span className="text-aurum-text/40 group-hover:text-aurum-accent transition-colors">
                   <PinIcon />
                 </span>
-                Visit Us
+                Kunjungi Toko
               </button>
             </nav>
 

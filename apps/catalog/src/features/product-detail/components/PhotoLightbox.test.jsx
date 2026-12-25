@@ -135,4 +135,29 @@ describe("PhotoLightbox — slide video", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sebelumnya" }));
     expect(onNavigate).toHaveBeenCalledWith(-1);
   });
+
+  it("bisa dipakai dengan keyboard: Escape menutup, panah pindah foto", () => {
+    const onClose = vi.fn();
+    const onNavigate = vi.fn();
+    render(<PhotoLightbox media={media} index={1} onClose={onClose} onNavigate={onNavigate} />);
+    expect(screen.getByRole("dialog", { name: "Galeri foto" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tutup galeri" })).toHaveFocus();
+    fireEvent.keyDown(document, { key: "ArrowRight" });
+    expect(onNavigate).toHaveBeenCalledWith(1);
+    fireEvent.keyDown(document, { key: "ArrowLeft" });
+    expect(onNavigate).toHaveBeenCalledWith(-1);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("panah tidak pindah melewati foto pertama atau terakhir", () => {
+    const onNavigate = vi.fn();
+    const { rerender } = render(
+      <PhotoLightbox media={media} index={0} onClose={vi.fn()} onNavigate={onNavigate} />,
+    );
+    fireEvent.keyDown(document, { key: "ArrowLeft" });
+    rerender(<PhotoLightbox media={media} index={2} onClose={vi.fn()} onNavigate={onNavigate} />);
+    fireEvent.keyDown(document, { key: "ArrowRight" });
+    expect(onNavigate).not.toHaveBeenCalled();
+  });
 });

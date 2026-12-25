@@ -48,7 +48,9 @@ describe("LoginScreen", () => {
     render(<LoginScreen />);
     fireEvent.submit(screen.getByRole("button", { name: /Masuk/i }).closest("form"));
     await waitFor(() =>
-      expect(screen.getByText("Username atau password salah.")).toBeInTheDocument(),
+      expect(
+        screen.getByText("Nama pengguna atau kata sandi salah. Periksa lagi lalu coba masuk."),
+      ).toBeInTheDocument(),
     );
   });
 

@@ -1,11 +1,6 @@
+import { Button } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { formatHarga } from "@deera/shared/lib/constants";
-import {
-  getMarketLabel,
-  getMarketLocation,
-  LOCATION_LABELS,
-  LOCATIONS,
-} from "@deera/shared/lib/marketDay";
 import { useMemo, useRef, useState } from "react";
 import { useProducts } from "../../../hooks/useProducts";
 import type { LocalPelanggan } from "../../../lib/db";
@@ -28,8 +23,6 @@ import WarnaPanel from "../components/WarnaPanel";
 import { useCart, useCheckout } from "../hooks";
 import type { ExchangeInput, KasirStruk } from "../schema";
 
-const LABELS = LOCATION_LABELS as Record<string, string | undefined>;
-
 export default function Kasir({
   location,
   onLocationChange,
@@ -46,8 +39,6 @@ export default function Kasir({
   };
   const productListRef = useRef<HTMLDivElement>(null);
   const cart = useCart(location);
-  const autoLocation = getMarketLocation();
-  const isCustomLoc = location !== autoLocation;
 
   const [search, setSearch] = useState("");
   const [showPhotos, setShowPhotos] = useState(false);
@@ -184,159 +175,113 @@ export default function Kasir({
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden relative">
-      {!navigator.onLine && (
-        <div className="bg-aurum-warning-soft border-b-2 border-aurum-warning px-4 py-3 text-center flex-shrink-0">
-          <p className="text-base text-aurum-warning font-medium">
-            Mode Offline — transaksi tersimpan lokal
+      {syncError && navigator.onLine && (
+        <div className="bg-aurum-danger-soft border-b border-aurum-danger/40 px-4 py-2 flex-shrink-0">
+          <p className="text-sm text-aurum-danger">
+            Stok belum diperbarui dari server, jadi mungkin belum akurat.
           </p>
         </div>
       )}
-      {syncError && navigator.onLine && (
-        <div className="bg-aurum-danger-soft border-b-2 border-aurum-danger/40 px-4 py-3 flex items-center justify-between gap-3 flex-shrink-0">
-          <p className="text-sm text-aurum-danger">Gagal sync — stok mungkin tidak akurat</p>
-          <span className="text-sm text-aurum-danger flex-shrink-0 font-medium">
-            Tap ↻ di header
-          </span>
-        </div>
-      )}
 
-      <div className="bg-aurum-surface border-b border-aurum-border px-4 py-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5 flex-shrink-0">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="text-xs text-aurum-text-muted uppercase tracking-[0.12em] font-semibold flex-shrink-0">
-            Pasar
-          </span>
-          <div className="relative">
-            <select
-              value={location}
-              onChange={(e) => onLocationChange(e.target.value)}
-              className={`appearance-none pl-2 pr-6 py-1.5 text-sm border focus:outline-none focus:border-aurum-accent transition cursor-pointer font-semibold ${
-                isCustomLoc
-                  ? "border-aurum-accent/40 text-aurum-accent bg-aurum-accent-soft"
-                  : "border-aurum-border text-aurum-text bg-aurum-surface"
-              }`}
+      <div className="bg-aurum-surface border-b border-aurum-border px-3 py-2.5 flex flex-wrap items-center gap-2 flex-shrink-0">
+        {!cart.editingKeep && !exchange && (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="open-keep-btn"
+              onClick={() => setShowKeepList(true)}
             >
-              {LOCATIONS.map((loc) => (
-                <option key={loc} value={loc}>
-                  {LABELS[loc]}
-                </option>
-              ))}
-            </select>
-            <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-aurum-text-muted text-xs">
-              ▾
-            </span>
-          </div>
-          {isCustomLoc && (
-            <button
-              onClick={() => onLocationChange(autoLocation)}
-              className="text-xs text-aurum-accent px-2 py-1 hover:underline transition flex-shrink-0"
+              Keep{keepList?.length ? ` (${keepList.length})` : ""}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="start-tukar-tambah-btn"
+              onClick={() => setShowTukarTambah(true)}
             >
-              Reset
-            </button>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2 flex-shrink-0">
+              Tukar Tambah
+            </Button>
+          </>
+        )}
+        <Button
+          variant={cart.gabungan ? "primary" : "outline"}
+          size="sm"
+          aria-pressed={cart.gabungan}
+          onClick={cart.toggleGabungan}
+        >
+          Stok Semua Lokasi
+        </Button>
+        <div
+          className="ml-auto flex gap-0.5 border border-aurum-border p-0.5 rounded-full"
+          role="group"
+          aria-label="Tampilan produk"
+        >
           <button
             type="button"
-            onClick={cart.toggleGabungan}
-            title="Gabungan: ambil kekurangan stok dari lokasi lain dalam satu transaksi"
-            className={`px-3 py-1.5 text-xs tracking-[0.08em] uppercase font-semibold transition border rounded-full ${
-              cart.gabungan
-                ? "bg-aurum-accent text-aurum-on-accent border-aurum-accent"
-                : "text-aurum-text-muted border-aurum-border hover:text-aurum-text"
+            aria-pressed={!showPhotos}
+            onClick={() => setShowPhotos(false)}
+            className={`min-h-[36px] px-3 text-sm font-semibold rounded-full transition ${
+              !showPhotos
+                ? "bg-aurum-accent text-aurum-on-accent"
+                : "text-aurum-text-muted hover:text-aurum-text"
             }`}
           >
-            Gabungan
+            Teks
           </button>
-          <div className="flex gap-0.5 border border-aurum-border p-0.5 rounded-full">
-            <button
-              onClick={() => setShowPhotos(false)}
-              className={`px-3 py-1.5 text-xs tracking-[0.08em] uppercase font-semibold rounded-full transition ${
-                !showPhotos
-                  ? "bg-aurum-accent text-aurum-on-accent"
-                  : "text-aurum-text-muted hover:text-aurum-text"
-              }`}
-            >
-              Teks
-            </button>
-            <button
-              onClick={() => setShowPhotos(true)}
-              className={`px-3 py-1.5 text-xs tracking-[0.08em] uppercase font-semibold rounded-full transition ${
-                showPhotos
-                  ? "bg-aurum-accent text-aurum-on-accent"
-                  : "text-aurum-text-muted hover:text-aurum-text"
-              }`}
-            >
-              Foto
-            </button>
-          </div>
+          <button
+            type="button"
+            aria-pressed={showPhotos}
+            onClick={() => setShowPhotos(true)}
+            className={`min-h-[36px] px-3 text-sm font-semibold rounded-full transition ${
+              showPhotos
+                ? "bg-aurum-accent text-aurum-on-accent"
+                : "text-aurum-text-muted hover:text-aurum-text"
+            }`}
+          >
+            Foto
+          </button>
         </div>
       </div>
 
-      {isCustomLoc && (
-        <div className="bg-aurum-accent-soft border-b border-aurum-accent/40 px-4 py-1.5 flex-shrink-0">
-          <p className="text-xs text-aurum-accent">
-            ⚠ Lokasi manual · otomatis: {getMarketLabel(autoLocation)}
-          </p>
-        </div>
-      )}
-
-      {cart.gabungan && (
-        <div className="bg-aurum-accent-soft border-b border-aurum-accent/40 px-4 py-1.5 flex-shrink-0">
-          <p className="text-xs text-aurum-accent">
-            Mode Gabungan aktif — stok bisa diambil dari beberapa lokasi sekaligus
-          </p>
-        </div>
-      )}
-
       {cart.editingKeep ? (
         <div className="bg-aurum-accent-soft border-b border-aurum-accent/40 px-3 py-2 flex-shrink-0 flex items-center justify-between gap-2">
-          <span className="text-xs text-aurum-accent min-w-0 truncate">
-            Edit keep {cart.editingKeep.buyer_name || "(tanpa nama)"} — tekan Simpan Keep atau Bayar
+          <span className="text-sm text-aurum-accent min-w-0 truncate">
+            Mengubah keep {cart.editingKeep.buyer_name || "(tanpa nama)"}. Ketuk Simpan Keep atau
+            Bayar.
           </span>
           <button
             type="button"
             data-testid="cancel-edit-keep-btn"
             onClick={handleCancelEditKeep}
-            className="flex-shrink-0 text-xs text-aurum-accent underline hover:text-aurum-accent-hover"
+            className="flex-shrink-0 min-h-[36px] px-2 text-sm font-semibold text-aurum-accent hover:underline"
           >
-            Batal Edit
+            Batal Ubah
           </button>
         </div>
-      ) : !exchange ? (
-        <div className="bg-aurum-surface border-b border-aurum-border px-4 py-2.5 flex-shrink-0 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            data-testid="start-tukar-tambah-btn"
-            onClick={() => setShowTukarTambah(true)}
-            className="text-xs text-aurum-text-muted hover:text-aurum-accent transition tracking-wide uppercase underline"
-          >
-            ⇄ Tukar Tambah
-          </button>
-          <button
-            type="button"
-            data-testid="open-keep-btn"
-            onClick={() => setShowKeepList(true)}
-            className="text-xs text-aurum-text-muted hover:text-aurum-accent transition tracking-wide uppercase underline"
-          >
-            Keep{keepList?.length ? ` (${keepList.length})` : ""}
-          </button>
-        </div>
-      ) : (
-        <div className="bg-orange-50 dark:bg-orange-950/30 border-b border-orange-200 dark:border-orange-800 px-3 py-2 flex-shrink-0 flex items-center justify-between gap-2">
-          <span className="text-xs text-orange-700 dark:text-orange-400 min-w-0 truncate">
-            Tukar Tambah aktif — retur {exchange.originalSale?.buyer_name || "(tanpa nama)"} · Rp{" "}
+      ) : exchange ? (
+        <div className="bg-aurum-warning-soft border-b border-aurum-warning/40 px-3 py-2 flex-shrink-0 flex items-center justify-between gap-2">
+          <span className="text-sm text-aurum-warning min-w-0 truncate">
+            Tukar Tambah: retur {exchange.originalSale?.buyer_name || "(tanpa nama)"} · Rp{" "}
             {formatHarga(exchange.total)}
           </span>
           <button
             type="button"
             data-testid="cancel-exchange-btn"
             onClick={() => setExchange(null)}
-            className="flex-shrink-0 text-xs text-orange-700 dark:text-orange-400 underline hover:text-orange-900 dark:hover:text-orange-300"
+            className="flex-shrink-0 min-h-[36px] px-2 text-sm font-semibold text-aurum-warning hover:underline"
           >
             Batal
           </button>
         </div>
+      ) : (
+        cart.gabungan && (
+          <div className="bg-aurum-accent-soft border-b border-aurum-accent/40 px-4 py-2 flex-shrink-0">
+            <p className="text-sm text-aurum-accent">
+              Stok Semua Lokasi aktif: kekurangan stok bisa diambil dari lokasi lain.
+            </p>
+          </div>
+        )
       )}
 
       <div className="flex flex-1 overflow-hidden">
@@ -412,8 +357,8 @@ export default function Kasir({
         <div className="md:hidden fixed bottom-20 right-4 z-40 flex items-center gap-2">
           <button
             onClick={() => setConfirmClear(true)}
-            title="Kosongkan pesanan"
-            aria-label="Kosongkan pesanan"
+            title="Kosongkan keranjang"
+            aria-label="Kosongkan keranjang"
             className="bg-aurum-surface text-aurum-danger border-2 border-aurum-danger w-12 h-12 rounded-full shadow-xl flex items-center justify-center flex-shrink-0"
           >
             <svg
@@ -436,7 +381,7 @@ export default function Kasir({
             onClick={() => cart.setShowCart(true)}
             className="bg-aurum-accent text-aurum-on-accent px-5 py-4 shadow-xl flex items-center gap-3 text-base"
           >
-            <span className="font-medium tracking-wide">Pesanan</span>
+            <span className="font-medium">Keranjang</span>
             <span className="bg-aurum-surface text-aurum-accent font-bold px-2.5 py-0.5 rounded-full text-base font-body">
               {cart.totalItems}
             </span>

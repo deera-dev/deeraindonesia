@@ -47,6 +47,13 @@ describe("CatalogSlide", () => {
     expect(img).toHaveAttribute("fetchpriority", "auto");
   });
 
+  it("ada tombol Tanya WhatsApp untuk produk ini (versi HP dan komputer)", async () => {
+    await renderSlide({ model: baseModel, isLast: false });
+    const links = screen.getAllByRole("link", { name: "Tanya D-07-OSK via WhatsApp" });
+    expect(links.length).toBe(2);
+    expect(decodeURIComponent(links[0].getAttribute("href"))).toContain("D-07-OSK - Gamis Dewi");
+  });
+
   it("img loading eager saat isFirst (slide pertama)", async () => {
     await renderSlide({ model: baseModel, isLast: false, isFirst: true });
     const img = screen.getByAltText("Gamis Dewi");
@@ -54,14 +61,14 @@ describe("CatalogSlide", () => {
     expect(img).toHaveAttribute("fetchpriority", "high");
   });
 
-  it("tidak render badge SOLD OUT saat soldOut=false", async () => {
+  it("tidak render badge Habis saat soldOut=false", async () => {
     await renderSlide({ model: baseModel, isLast: false, soldOut: false });
-    expect(screen.queryByText("SOLD OUT")).toBeNull();
+    expect(screen.queryByText("Habis")).toBeNull();
   });
 
-  it("render badge SOLD OUT (desktop+mobile) saat soldOut=true", async () => {
+  it("render badge Habis (desktop+mobile) saat soldOut=true", async () => {
     await renderSlide({ model: baseModel, isLast: false, soldOut: true });
-    expect(screen.getAllByText("SOLD OUT").length).toBe(2);
+    expect(screen.getAllByText("Habis").length).toBe(2);
   });
 
   it("tidak render badge ukuran saat model.variants kosong/tidak ada", async () => {

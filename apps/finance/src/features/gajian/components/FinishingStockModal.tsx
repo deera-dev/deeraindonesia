@@ -1,3 +1,4 @@
+import { Button, Modal } from "@deera/shared/components/aurum";
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useEffect, useState } from "react";
@@ -23,7 +24,6 @@ import {
   resolveWarnaOptions,
 } from "../utils";
 import { AutoKodeSummary } from "./AutoKodeSummary";
-import { Modal } from "./Modal";
 
 interface RowEditorProps {
   row: ReconciliationRow;
@@ -263,8 +263,28 @@ export default function FinishingStockModal({
   const cocokCount = sortedStates.length - perluCekCount;
 
   return (
-    <Modal title="Rekonsiliasi Stok Finishing" onClose={onClose} maxWidth="md:max-w-2xl">
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5">
+    <Modal
+      open
+      title="Masukkan ke Stok Gudang"
+      onClose={onClose}
+      size="wide"
+      footer={
+        <>
+          <Button variant="outline" className="flex-1" onClick={onClose} disabled={applying}>
+            Batal
+          </Button>
+          <Button
+            className="flex-1"
+            onClick={handleConfirm}
+            loading={applying}
+            disabled={applying || loading}
+          >
+            {applying ? "Menyimpan..." : "Masukkan Sekarang"}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-5">
         <p className="text-xs text-aurum-text-muted">
           Breakdown size/warna diambil otomatis dari kartu Jahit. Kode yang totalnya cocok dengan
           Finance langsung siap; cukup cek kode yang ditandai ⚠.
@@ -362,24 +382,6 @@ export default function FinishingStockModal({
             Total tambah ke Gudang: <span className="text-aurum-accent">{totalTambah} pcs</span>
           </p>
         )}
-      </div>
-      <div className="shrink-0 border-t border-aurum-border px-4 pt-3 pb-4 flex gap-2">
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={applying}
-          className="flex-1 py-3 font-body text-sm tracking-[0.18em] uppercase border-2 border-aurum-border text-aurum-text disabled:opacity-50 transition"
-        >
-          Lewati
-        </button>
-        <button
-          type="button"
-          onClick={handleConfirm}
-          disabled={applying || loading}
-          className="flex-1 py-3 font-body text-sm tracking-[0.18em] uppercase text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
-        >
-          {applying ? "Menyimpan..." : "Konfirmasi & Update Stok"}
-        </button>
       </div>
     </Modal>
   );

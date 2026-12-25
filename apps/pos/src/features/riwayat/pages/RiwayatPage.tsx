@@ -1,4 +1,4 @@
-import { EmptyState, ErrorState, Tabs } from "@deera/shared/components/aurum";
+import { EmptyState, ErrorState, PageHeader, Tabs } from "@deera/shared/components/aurum";
 import { useState } from "react";
 import RiwayatCard from "../components/RiwayatCard";
 import { useRiwayat } from "../hooks";
@@ -13,7 +13,8 @@ export default function Riwayat() {
   const groups = groupByDate(items);
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
+      <PageHeader title="Riwayat Perubahan" onBack={() => window.history.back()} />
       <div className="flex-shrink-0 px-4 pt-4 pb-3 space-y-3 border-b border-aurum-border bg-aurum-surface">
         <Tabs
           tabs={DATE_PRESETS.map((p) => ({ value: p.value, label: p.label }))}

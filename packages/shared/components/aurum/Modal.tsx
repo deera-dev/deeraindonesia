@@ -1,4 +1,12 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function isTopmost(el: HTMLElement): boolean {
+  const dialogs = document.querySelectorAll(".aurum-modal");
+  return dialogs[dialogs.length - 1] === el;
+}
 
 export interface ModalProps {
   open: boolean;
@@ -6,15 +14,71 @@ export interface ModalProps {
   onClose: () => void;
   children?: ReactNode;
   footer?: ReactNode;
+  size?: "default" | "wide";
 }
 
-export function Modal({ open, title, onClose, children, footer }: ModalProps) {
+export function Modal({ open, title, onClose, children, footer, size = "default" }: ModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const openerRef = useRef<HTMLElement | null>(null);
+  if (!open) openerRef.current = null;
+  else if (!openerRef.current && document.activeElement instanceof HTMLElement) {
+    openerRef.current = document.activeElement;
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const previous = openerRef.current;
+    if (!dialog.contains(document.activeElement)) dialog.focus();
+
+    function onKeyDown(e: KeyboardEvent) {
+      if (!dialog || !isTopmost(dialog)) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const items = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first || !last) {
+        e.preventDefault();
+        return;
+      }
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || active === dialog)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !dialog.contains(active))) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      if (previous?.isConnected) previous.focus();
+    };
+  }, [open]);
+
   if (!open) return null;
 
   return (
     <div className="aurum-modal-overlay" role="presentation">
       <div className="aurum-modal-scrim" onClick={onClose} />
-      <div className="aurum-modal" role="dialog" aria-modal="true" aria-label={title}>
+      <div
+        ref={dialogRef}
+        className={size === "wide" ? "aurum-modal aurum-modal--wide" : "aurum-modal"}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        tabIndex={-1}
+      >
         <div className="aurum-modal__header">
           <h2 className="aurum-modal__title">{title}</h2>
           <button type="button" className="aurum-modal__close" onClick={onClose} aria-label="Tutup">

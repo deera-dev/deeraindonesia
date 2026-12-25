@@ -1,9 +1,11 @@
 import { cldUrl, cldVideoPoster, cldVideoUrl } from "@deera/shared/lib/cloudinary";
+import { reportError } from "@deera/shared/lib/errorReporting";
 import { Link, Navigate, useParams } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { WhatsApp } from "../../../shared/components/WhatsApp";
 import useDocumentMeta from "../../../shared/hooks/useDocumentMeta";
 import { useProduct, useProducts } from "../../../shared/products/hooks";
+import { productWaText, storeWaUrl } from "../../../shared/whatsapp";
 import { trackEvent } from "../../analytics";
 import FavoriteButton from "../../favorites/components/FavoriteButton";
 import { useFavorites } from "../../favorites/hooks";
@@ -86,6 +88,9 @@ function HeroImage({ src, blurSrc, alt, priority, onClick, fit = "cover" }: Hero
 export default function ProductDetail() {
   const { kode } = useParams({ from: "/code/$kode" });
   const { product, loading, error } = useProduct(kode);
+  useEffect(() => {
+    if (error) reportError(error);
+  }, [error]);
   const { products } = useProducts();
   const soldOutSet = useSoldOutSet();
   const limitedStokSet = useLimitedStokSet();
@@ -113,15 +118,26 @@ export default function ProductDetail() {
   if (loading)
     return (
       <main className="flex items-center justify-center w-full min-h-screen bg-aurum-bg">
-        <p className="font-body text-aurum-text/40 text-base tracking-[0.3em]">LOADING...</p>
+        <p className="font-body text-aurum-text/40 text-base tracking-[0.3em]">Memuat...</p>
       </main>
     );
 
   if (error)
     return (
       <main className="flex flex-col items-center justify-center w-full min-h-screen bg-aurum-bg px-7 text-center">
-        <p className="font-body text-aurum-text/60 text-lg tracking-[0.2em]">GAGAL MEMUAT PRODUK</p>
-        <p className="mt-3 font-body text-aurum-text/30 text-base">{error.message}</p>
+        <p className="font-body text-aurum-text/60 text-lg tracking-[0.2em]">
+          Produk belum bisa dimuat
+        </p>
+        <p className="mt-3 font-body text-aurum-text/30 text-base">
+          Periksa internet lalu coba lagi.
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-8 px-6 py-3 font-body text-xs tracking-[0.3em] uppercase border border-aurum-border/25 text-aurum-text/70 hover:border-aurum-border hover:text-aurum-text transition"
+        >
+          Coba Lagi
+        </button>
       </main>
     );
 
@@ -175,8 +191,7 @@ export default function ProductDetail() {
 
   const variants = product.variants ?? [];
   const seriWarnaCount = countSeriWarna(product);
-  const waText = `Assalamu'alaikum, saya tertarik ambil grosir per seri produk ${product.kode} - ${product.nama}`;
-  const waUrl = `https://wa.me/62811947254?text=${encodeURIComponent(waText)}`;
+  const waUrl = storeWaUrl(productWaText(product.kode, product.nama));
   const { prevKode, nextKode } = getAdjacentKodes(products, kode);
   const isSoldOut = soldOutSet.has(product.kode);
   const isLimitedStok = !isSoldOut && limitedStokSet.has(product.kode);
@@ -230,34 +245,6 @@ export default function ProductDetail() {
               </p>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
-              <a
-                href={waUrl}
-                onClick={() => trackEvent("click_wa", { kode: product.kode, place: "detail" })}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Tanya via WhatsApp"
-                title="Tanya via WhatsApp"
-                className="lg:hidden flex items-center justify-center w-9 h-9 border border-aurum-border/20 text-aurum-text/60 hover:border-aurum-accent/60 transition"
-              >
-                <WhatsApp className="w-4 h-4 text-[#25D366]" />
-              </a>
-              <button
-                type="button"
-                disabled={sharing}
-                onClick={handleShare}
-                aria-label={sharing ? "Membagikan produk" : "Share Produk"}
-                title="Share Produk"
-                className="lg:hidden flex items-center justify-center w-9 h-9 border border-aurum-border/20 text-aurum-text/40 hover:border-aurum-accent/60 transition disabled:opacity-40"
-              >
-                {sharing ? (
-                  <span
-                    aria-hidden="true"
-                    className="w-4 h-4 border-2 border-aurum-border/30 border-t-white/80 rounded-full animate-spin"
-                  />
-                ) : (
-                  <ShareIcon className="w-4 h-4" />
-                )}
-              </button>
               <FavoriteButton
                 size="lg"
                 active={favoriteKodes.has(product.kode)}
@@ -281,7 +268,7 @@ export default function ProductDetail() {
               )}
               {isSoldOut && (
                 <span className="animate-chip-in px-3 py-1 font-body text-xs tracking-[0.2em] text-aurum-danger/85 border border-aurum-danger/40 uppercase">
-                  Sold Out
+                  Habis
                 </span>
               )}
               {isLimitedStok && (
@@ -428,28 +415,26 @@ export default function ProductDetail() {
           </div>
 
           <div className="mt-auto flex flex-col gap-3">
-            <div className="hidden lg:flex lg:flex-col lg:gap-3">
+            <div className="flex gap-2 lg:flex-col lg:gap-3">
               <a
                 href={waUrl}
                 onClick={() => trackEvent("click_wa", { kode: product.kode, place: "detail" })}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Tanya via WhatsApp"
-                title="Tanya via WhatsApp"
-                className="flex items-center justify-center gap-3 w-full py-4 font-body text-base tracking-[0.2em] uppercase border border-aurum-border/20 text-aurum-text/60 hover:border-aurum-accent/60 hover:text-aurum-accent transition"
+                className="flex flex-1 items-center justify-center gap-2 lg:gap-3 w-full py-3 lg:py-4 font-body text-sm lg:text-base bg-aurum-accent text-aurum-on-accent hover:bg-aurum-accent-hover transition"
               >
-                <WhatsApp className="w-5 h-5 text-[#25D366] shrink-0" />
+                <WhatsApp className="w-5 h-5 shrink-0" />
                 <span>Tanya via WhatsApp</span>
               </a>
               <button
                 type="button"
                 disabled={sharing}
                 onClick={handleShare}
-                aria-label={sharing ? "Membagikan produk" : "Share Produk"}
-                title="Share Produk"
-                className="flex items-center justify-center gap-3 w-full py-4 font-body text-base tracking-[0.2em] uppercase border border-aurum-border/20 text-aurum-text/40 hover:border-aurum-accent/60 hover:text-aurum-accent transition disabled:opacity-40"
+                aria-label={sharing ? "Membagikan produk" : "Bagikan Produk"}
+                className="flex items-center justify-center gap-2 lg:gap-3 px-4 lg:w-full py-3 lg:py-4 font-body text-sm lg:text-base border border-aurum-border/40 text-aurum-text/70 hover:border-aurum-accent/60 hover:text-aurum-accent transition disabled:opacity-40"
               >
-                <span>{sharing ? "MEMBAGIKAN..." : "SHARE PRODUK"}</span>
+                <ShareIcon className="w-4 h-4" />
+                <span>{sharing ? "Membagikan..." : "Bagikan"}</span>
               </button>
             </div>
 

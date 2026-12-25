@@ -1,4 +1,6 @@
+import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { useConfirm } from "../../../shared/confirm/hooks";
@@ -9,6 +11,7 @@ import { useFinanceConfig, useSaveFinanceConfig } from "../hooks";
 import { DEFAULT_FINANCE_CONFIG, FINANCE_CONFIG_META, type FinanceConfigKey } from "../utils";
 
 export default function PengaturanPage() {
+  const navigate = useNavigate();
   const { config, loading, failed } = useFinanceConfig();
   const saveConfig = useSaveFinanceConfig();
   const [values, setValues] = useState<Record<FinanceConfigKey, number | string>>({
@@ -78,7 +81,7 @@ export default function PengaturanPage() {
   const hasDirty = Object.values(dirty).some(Boolean);
 
   return (
-    <FinanceLayout title="Pengaturan" subtitle="Tarif Upah">
+    <FinanceLayout title="Pengaturan Tarif" onBack={() => navigate({ to: "/" })}>
       {loading ? (
         <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
       ) : failed ? (
@@ -134,22 +137,17 @@ export default function PengaturanPage() {
           ))}
 
           <div className="flex gap-2 pt-2">
-            <button
-              type="button"
-              onClick={handleReset}
-              disabled={saving}
-              className="px-4 py-3 font-body text-xs tracking-[0.18em] uppercase border-2 border-aurum-border text-aurum-text-muted hover:border-aurum-danger hover:text-aurum-danger transition disabled:opacity-50"
-            >
+            <Button variant="outline" onClick={handleReset} disabled={saving}>
               Reset Default
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              className="flex-1"
               onClick={handleSave}
+              loading={saving}
               disabled={saving || !hasDirty}
-              className="flex-1 py-3 font-body text-sm tracking-[0.18em] uppercase text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
             >
               {saving ? "Menyimpan..." : "Simpan Perubahan"}
-            </button>
+            </Button>
           </div>
         </div>
       )}

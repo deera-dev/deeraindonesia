@@ -171,6 +171,17 @@ export async function generationSets(db: SupabaseClient, raw: unknown) {
   return { sets: data ?? [], total: count ?? 0 };
 }
 
+export async function generationSet(db: SupabaseClient, raw: unknown) {
+  const id = requiredText(asInput(raw).id, "Id set");
+  const { data, error } = await db
+    .from("ai_generation_sets")
+    .select(SET_COLUMNS)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  return { set: data ?? null };
+}
+
 export async function ensureProductSet(db: SupabaseClient, raw: unknown) {
   const kode = requiredText(asInput(raw).kode, "Kode produk");
   const { data: existing, error: findError } = await db

@@ -1,3 +1,4 @@
+import { Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
@@ -8,7 +9,7 @@ import { useSaveKreatif } from "../hooks";
 import type { GajiKreatif } from "../schema";
 import { calcUpahKreatif } from "../utils";
 import KaryawanSelect from "./KaryawanSelect";
-import { Modal, ModalFooter } from "./Modal";
+import { ModalFooter } from "./ModalFooter";
 import TotalBar from "./TotalBar";
 
 interface KreatifFormProps {
@@ -83,73 +84,70 @@ export default function KreatifForm({
 
   return (
     <Modal
+      open
       title={isEdit ? "Edit Kreatif" : "Tambah Kreatif"}
       onClose={onClose}
-      maxWidth="md:max-w-2xl"
+      size="wide"
+      footer={<ModalFooter formId="kreatif-form" onCancel={onClose} saving={saving} />}
     >
-      <form onSubmit={handleSubmit} className="flex flex-col h-full min-h-0">
-        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
-          <div className="space-y-1.5">
-            <label className={labelCls}>Karyawan *</label>
-            <KaryawanSelect
-              value={karyawanId}
-              onChange={setKaryawanId}
-              list={karyawanList}
-              timFilter="kreatif"
-            />
-          </div>
-
-          <div className="grid grid-cols-3 md:gap-4 gap-2">
-            {fields.map(([label, val, setVal, hint, placeholder]) => (
-              <div key={label} className="space-y-1.5">
-                <label className={labelCls}>{label}</label>
-                <input
-                  type="number"
-                  min="0"
-                  value={val}
-                  onChange={(e) => setVal(e.target.value)}
-                  placeholder={placeholder}
-                  className={inputCls}
-                />
-                <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
-                  {hint}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div className="border border-aurum-border">
-            <button
-              type="button"
-              onClick={() => setShowManual((v) => !v)}
-              className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs tracking-[0.12em] uppercase text-aurum-text-muted"
-            >
-              Tambahan Manual
-              <span>{showManual ? "−" : "+"}</span>
-            </button>
-            {showManual && (
-              <div className="px-3 pb-3 space-y-2">
-                <input
-                  type="number"
-                  value={manualJumlah}
-                  onChange={(e) => setManualJumlah(e.target.value)}
-                  placeholder="Jumlah tambahan (Rp)"
-                  className={inputCls}
-                />
-                <input
-                  type="text"
-                  value={manualCatatan}
-                  onChange={(e) => setManualCatatan(e.target.value)}
-                  placeholder="Catatan (opsional)"
-                  className={inputCls}
-                />
-              </div>
-            )}
-          </div>
-
-          <TotalBar label="Total Upah" value={total} />
+      <form onSubmit={handleSubmit} id="kreatif-form" className="space-y-4">
+        <div className="space-y-1.5">
+          <label className={labelCls}>Karyawan *</label>
+          <KaryawanSelect
+            value={karyawanId}
+            onChange={setKaryawanId}
+            list={karyawanList}
+            timFilter="kreatif"
+          />
         </div>
-        <ModalFooter onCancel={onClose} saving={saving} />
+
+        <div className="grid grid-cols-3 md:gap-4 gap-2">
+          {fields.map(([label, val, setVal, hint, placeholder]) => (
+            <div key={label} className="space-y-1.5">
+              <label className={labelCls}>{label}</label>
+              <input
+                type="number"
+                min="0"
+                value={val}
+                onChange={(e) => setVal(e.target.value)}
+                placeholder={placeholder}
+                className={inputCls}
+              />
+              <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">{hint}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="border border-aurum-border">
+          <button
+            type="button"
+            onClick={() => setShowManual((v) => !v)}
+            className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs tracking-[0.12em] uppercase text-aurum-text-muted"
+          >
+            Tambahan Manual
+            <span>{showManual ? "−" : "+"}</span>
+          </button>
+          {showManual && (
+            <div className="px-3 pb-3 space-y-2">
+              <input
+                type="number"
+                value={manualJumlah}
+                onChange={(e) => setManualJumlah(e.target.value)}
+                placeholder="Jumlah tambahan (Rp)"
+                className={inputCls}
+              />
+              <input
+                type="text"
+                value={manualCatatan}
+                onChange={(e) => setManualCatatan(e.target.value)}
+                placeholder="Catatan (opsional)"
+                className={inputCls}
+              />
+            </div>
+          )}
+        </div>
+
+        <TotalBar label="Total Upah" value={total} />
       </form>
     </Modal>
   );

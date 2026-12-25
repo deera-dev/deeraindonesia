@@ -66,6 +66,7 @@ import {
   buildKasbonDeductionsPayload,
   buildPerKaryawanMap,
   buildTambahanPayload,
+  buildTimProgress,
   calcTotalRequest,
   findTambahanByLabel,
   groupPendingCmtByVendor,
@@ -441,3 +442,35 @@ export function useRingkasanValues(gajianId: string, gajian: GajianMinggu) {
 }
 
 export type RingkasanValues = ReturnType<typeof useRingkasanValues>;
+
+export function useGajianTimProgress(gajianId: GajianId) {
+  const potong = usePotong(gajianId);
+  const jahit = useJahit(gajianId);
+  const finishing = useFinishing(gajianId);
+  const qc = useQC(gajianId);
+  const kreatif = useKreatif(gajianId);
+  const cmt = useCmt(gajianId);
+  const { totals, loading: totalsLoading } = useGajianTotals(gajianId);
+  const loading =
+    potong.loading ||
+    jahit.loading ||
+    finishing.loading ||
+    qc.loading ||
+    kreatif.loading ||
+    cmt.loading ||
+    totalsLoading;
+  const tim = useMemo(
+    () =>
+      buildTimProgress({
+        potong: potong.rows,
+        jahit: jahit.rows,
+        finishing: finishing.record,
+        qc: qc.rows,
+        kreatif: kreatif.rows,
+        cmt: cmt.rows,
+        totals,
+      }),
+    [potong.rows, jahit.rows, finishing.record, qc.rows, kreatif.rows, cmt.rows, totals],
+  );
+  return { tim, loading };
+}

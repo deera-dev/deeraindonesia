@@ -12,6 +12,7 @@ import type {
 } from "./schema";
 
 export const PAGE_SIZE = 10;
+export const SET_POLL_MS = 5000;
 
 export const ROLE_LABELS: Record<string, string> = {
   utama: "Utama",
@@ -159,7 +160,10 @@ export function publishPlan(
   const detail = gens.filter((g) => g.image_role !== "utama" && g.image_role !== "seri");
   const seri = gens.filter((g) => g.image_role === "seri");
   if (!utama || utama.status !== "completed") {
-    return { ok: false, error: "Foto utama belum ada atau gagal, jadi belum bisa dipublish." };
+    return {
+      ok: false,
+      error: "Foto utama belum ada atau gagal, jadi belum bisa dipasang di katalog.",
+    };
   }
   if (detail.some((g) => g.status !== "completed")) {
     return { ok: false, error: "Ada foto angle atau kolase yang belum selesai atau gagal." };
@@ -179,7 +183,7 @@ export function transferConfirmText(
 ): string {
   const base = `Set ini pindah dari "${set.product_kode}" ke "${target.kode}" (${target.nama}). Foto tidak digenerate ulang, hanya kode produknya yang berubah.`;
   if (!set.published_at) return base;
-  return `${base} Set ini sudah pernah dipublish, jadi setelah pindah akan otomatis dipublish ulang ke katalog "${target.kode}". Katalog "${set.product_kode}" tidak dibersihkan otomatis, cek manual kalau perlu.`;
+  return `${base} Set ini sudah pernah dipasang di katalog, jadi setelah pindah akan otomatis dipasang ulang ke katalog "${target.kode}". Katalog "${set.product_kode}" tidak dibersihkan otomatis, cek manual kalau perlu.`;
 }
 
 export const MAX_ADD_SERI = 6;
@@ -292,4 +296,13 @@ export function recommendedPresetId<T extends { id: string; name: string }>(
   presets: T[],
 ): string | null {
   return (presets.find((p) => p.name === RECOMMENDED_PRESET_NAME) ?? presets[0])?.id ?? null;
+}
+
+export function downloadFileName(
+  set: Pick<GenerationSet, "product_kode" | "sampel_nomor">,
+  gen: Pick<Generation, "image_role" | "variant_warna">,
+): string {
+  const base = set.product_kode ?? (set.sampel_nomor ? `sampel-${set.sampel_nomor}` : "foto");
+  const label = gen.variant_warna ? `${gen.image_role}-${gen.variant_warna}` : gen.image_role;
+  return `${base}-${label}`.replace(/[^\w-]+/g, "-").toLowerCase() + ".jpg";
 }

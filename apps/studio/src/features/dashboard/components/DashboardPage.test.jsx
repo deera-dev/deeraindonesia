@@ -48,7 +48,7 @@ const stats = {
 const render = () =>
   renderWithRouter({
     initialPath: "/",
-    routes: { "/": DashboardPage, "/history": () => null, "/content": () => null },
+    routes: { "/": DashboardPage, "/hasil-foto": () => null, "/content": () => null },
   });
 
 beforeEach(() => mockUseDashboard.mockReset());
@@ -81,7 +81,7 @@ describe("DashboardPage", () => {
     expect(screen.getAllByText("Rp 25.000")).toHaveLength(2);
     expect(screen.getByText("kartu kredit fal")).toBeInTheDocument();
     expect(screen.getByText("Generate foto gagal")).toBeInTheDocument();
-    expect(screen.getByText("Set foto D-01").closest("a")).toHaveAttribute("href", "/history");
+    expect(screen.getByText("Set foto D-01").closest("a")).toHaveAttribute("href", "/hasil-foto");
     expect(screen.getByText("Konten D-02").closest("a")).toHaveAttribute("href", "/content");
     expect(screen.getByText("3")).toBeInTheDocument();
   });

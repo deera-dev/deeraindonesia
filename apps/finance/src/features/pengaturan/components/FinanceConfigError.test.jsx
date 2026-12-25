@@ -29,5 +29,8 @@ describe("FinanceConfigError", () => {
     useFinanceConfig.mockReturnValue({ failed: true, retrying: true, retry: vi.fn() });
     render(<FinanceConfigError />);
     expect(screen.getByText("Mencoba...").closest("button")).toBeDisabled();
+    expect(
+      screen.getByText("Mencoba...").closest("button").querySelector(".aurum-spinner"),
+    ).not.toBeNull();
   });
 });

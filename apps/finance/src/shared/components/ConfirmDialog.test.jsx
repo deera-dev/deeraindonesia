@@ -28,7 +28,7 @@ describe("ConfirmDialog", () => {
       message: "Tidak bisa dikembalikan.",
       confirmLabel: "Ya, Hapus",
     });
-    expect(screen.getByRole("alertdialog")).toHaveAccessibleName("Hapus kasbon ini?");
+    expect(screen.getByRole("dialog")).toHaveAccessibleName("Hapus kasbon ini?");
     expect(screen.getByText("Tidak bisa dikembalikan.")).toBeInTheDocument();
     expect(screen.getByText("Ya, Hapus")).toBeInTheDocument();
     expect(screen.getByText("Batal")).toHaveFocus();
@@ -39,7 +39,7 @@ describe("ConfirmDialog", () => {
     const promise = ask({ title: "Hapus?" });
     fireEvent.click(screen.getByText("Ya, Lanjutkan"));
     await expect(promise).resolves.toBe(true);
-    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("Batal resolves false", async () => {
@@ -52,13 +52,13 @@ describe("ConfirmDialog", () => {
   it("Escape resolves false", async () => {
     render(<ConfirmDialog />);
     const promise = ask({ title: "Hapus?" });
-    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyDown(document, { key: "Escape" });
     await expect(promise).resolves.toBe(false);
   });
 
   it("danger uses red confirm button", () => {
     render(<ConfirmDialog />);
     ask({ title: "Hapus?", confirmLabel: "Ya, Hapus", danger: true });
-    expect(screen.getByText("Ya, Hapus").className).toContain("bg-aurum-danger");
+    expect(screen.getByText("Ya, Hapus").closest("button")).toHaveClass("aurum-btn--danger");
   });
 });

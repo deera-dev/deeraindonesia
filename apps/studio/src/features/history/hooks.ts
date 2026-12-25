@@ -4,6 +4,7 @@ import {
   useCreateCollageMutation,
   useEnsureProductSetMutation,
   useFinishLineupMutation,
+  useGenerationSetQuery,
   useGenerationSetsQuery,
   useProductPhotosQuery,
   usePublishSetMutation,
@@ -25,6 +26,11 @@ export function useGenerationSets(search: string, page: number) {
     fetching: isFetching,
     error,
   };
+}
+
+export function useGenerationSet(id: string) {
+  const { data, isLoading, error } = useGenerationSetQuery(id);
+  return { set: data ?? null, loading: isLoading, error };
 }
 
 export function usePublishSet() {
@@ -139,6 +145,7 @@ export {
   collagePhotos,
   coverImage,
   displayLabel,
+  downloadFileName,
   filterUngenerated,
   formatDate,
   formatRp,

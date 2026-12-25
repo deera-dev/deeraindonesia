@@ -221,31 +221,6 @@ describe("KasirPage", () => {
     expect(screen.getByTestId("cart-panel")).toBeInTheDocument();
   });
 
-  it("renders location select with options", () => {
-    render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.getByRole("combobox")).toBeInTheDocument();
-  });
-
-  it("calls onLocationChange when select changes", () => {
-    const onLocationChange = vi.fn();
-    render(
-      <KasirPage location="gudang" onLocationChange={onLocationChange} onSaleCreated={vi.fn()} />,
-    );
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "cideng" } });
-    expect(onLocationChange).toHaveBeenCalledWith("cideng");
-  });
-
-  it("shows offline banner when navigator.onLine=false", () => {
-    Object.defineProperty(navigator, "onLine", {
-      value: false,
-      writable: true,
-      configurable: true,
-    });
-    render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.getByText(/Mode Offline/)).toBeInTheDocument();
-    Object.defineProperty(navigator, "onLine", { value: true, writable: true, configurable: true });
-  });
-
   it("search input is rendered", () => {
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
     expect(screen.getByPlaceholderText(/kode|bahan|warna/i)).toBeInTheDocument();
@@ -352,22 +327,7 @@ describe("KasirPage — additional coverage", () => {
     useProducts.mockReturnValueOnce({ products: [], loading: false, syncError: "err" });
     Object.defineProperty(navigator, "onLine", { value: true, writable: true, configurable: true });
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.getByText(/Gagal sync/)).toBeInTheDocument();
-  });
-
-  it("isCustomLoc shows Reset button and custom location banner", () => {
-    render(<KasirPage location="cideng" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.getByText("Reset")).toBeInTheDocument();
-    expect(screen.getByText(/Lokasi manual/)).toBeInTheDocument();
-  });
-
-  it("Reset button calls onLocationChange with autoLocation", () => {
-    const onLocationChange = vi.fn();
-    render(
-      <KasirPage location="cideng" onLocationChange={onLocationChange} onSaleCreated={vi.fn()} />,
-    );
-    fireEvent.click(screen.getByText("Reset"));
-    expect(onLocationChange).toHaveBeenCalledWith("gudang");
+    expect(screen.getByText(/Stok belum diperbarui dari server/)).toBeInTheDocument();
   });
 
   it("Foto toggle sets showPhotos, Teks toggle resets it", () => {
@@ -429,7 +389,7 @@ describe("KasirPage — additional coverage", () => {
       lastCartPanelProps.onReset();
     });
     expect(resetCart).not.toHaveBeenCalled();
-    expect(screen.getByText("Kosongkan Pesanan?")).toBeInTheDocument();
+    expect(screen.getByText("Kosongkan keranjang?")).toBeInTheDocument();
   });
 
   it("konfirmasi 'Ya, Kosongkan' memanggil resetCart dan menutup dialog", () => {
@@ -441,7 +401,7 @@ describe("KasirPage — additional coverage", () => {
     });
     fireEvent.click(screen.getByText("Ya, Kosongkan"));
     expect(resetCart).toHaveBeenCalled();
-    expect(screen.queryByText("Kosongkan Pesanan?")).toBeNull();
+    expect(screen.queryByText("Kosongkan keranjang?")).toBeNull();
   });
 
   it("'Batal' menutup dialog tanpa memanggil resetCart", () => {
@@ -453,7 +413,7 @@ describe("KasirPage — additional coverage", () => {
     });
     fireEvent.click(screen.getByText("Batal"));
     expect(resetCart).not.toHaveBeenCalled();
-    expect(screen.queryByText("Kosongkan Pesanan?")).toBeNull();
+    expect(screen.queryByText("Kosongkan keranjang?")).toBeNull();
   });
 
   it("search filter covers products matching kode query", () => {
@@ -487,20 +447,20 @@ describe("KasirPage — additional coverage", () => {
   it("floating cart button shows when totalItems>0 and showCart=false", () => {
     useCart.mockReturnValueOnce({ ...baseCart, totalItems: 2, total: 200000, showCart: false });
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.getByText("Pesanan")).toBeInTheDocument();
+    expect(screen.getByText("Keranjang")).toBeInTheDocument();
     expect(screen.getByText(/200000/)).toBeInTheDocument();
   });
 
   it("floating cart button tidak tampil saat cart masih kosong", () => {
     useCart.mockReturnValueOnce({ ...baseCart, totalItems: 0, total: 0, showCart: false });
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.queryByText("Pesanan")).not.toBeInTheDocument();
+    expect(screen.queryByText("Keranjang")).not.toBeInTheDocument();
   });
 
   it("floating cart button tidak tampil saat panel Pesanan sudah terbuka (showCart=true)", () => {
     useCart.mockReturnValueOnce({ ...baseCart, totalItems: 2, total: 200000, showCart: true });
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.queryByText("Pesanan")).not.toBeInTheDocument();
+    expect(screen.queryByText("Keranjang")).not.toBeInTheDocument();
   });
 
   it("clicking floating cart button calls setShowCart(true)", () => {
@@ -513,28 +473,28 @@ describe("KasirPage — additional coverage", () => {
       setShowCart,
     });
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    fireEvent.click(screen.getByText("Pesanan"));
+    fireEvent.click(screen.getByText("Keranjang"));
     expect(setShowCart).toHaveBeenCalledWith(true);
   });
 
-  it("Gabungan button calls cart.toggleGabungan on click", () => {
+  it("Stok Semua Lokasi button calls cart.toggleGabungan on click", () => {
     const toggleGabungan = vi.fn();
     useCart.mockReturnValueOnce({ ...baseCart, toggleGabungan });
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    fireEvent.click(screen.getByText("Gabungan"));
+    fireEvent.click(screen.getByRole("button", { name: "Stok Semua Lokasi" }));
     expect(toggleGabungan).toHaveBeenCalled();
   });
 
   it("does not show gabungan banner when cart.gabungan=false (regression)", () => {
     useCart.mockReturnValueOnce({ ...baseCart, gabungan: false });
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.queryByText(/Mode Gabungan aktif/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Stok Semua Lokasi aktif/)).not.toBeInTheDocument();
   });
 
   it("shows gabungan banner when cart.gabungan=true", () => {
     useCart.mockReturnValueOnce({ ...baseCart, gabungan: true });
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.getByText(/Mode Gabungan aktif/)).toBeInTheDocument();
+    expect(screen.getByText(/Stok Semua Lokasi aktif/)).toBeInTheDocument();
   });
 
   it("onUpdateQty forwards products array to cart.updateQty", () => {
@@ -566,7 +526,7 @@ describe("KasirPage — additional coverage", () => {
       fireEvent.click(screen.getByTestId("start-tukar-tambah-btn"));
       fireEvent.click(screen.getByTestId("tukar-tambah-confirm-btn"));
       expect(screen.queryByTestId("start-tukar-tambah-btn")).not.toBeInTheDocument();
-      expect(screen.getByText(/Tukar Tambah aktif — retur SITI/i)).toBeInTheDocument();
+      expect(screen.getByText(/Tukar Tambah: retur SITI/i)).toBeInTheDocument();
       expect(screen.getByTestId("cancel-exchange-btn")).toBeInTheDocument();
     });
 
@@ -575,14 +535,14 @@ describe("KasirPage — additional coverage", () => {
       render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
       fireEvent.click(screen.getByTestId("start-tukar-tambah-btn"));
       fireEvent.click(screen.getByTestId("tukar-tambah-confirm-btn"));
-      expect(screen.getByText(/Tukar Tambah aktif — retur SITI/i)).toBeInTheDocument();
+      expect(screen.getByText(/Tukar Tambah: retur SITI/i)).toBeInTheDocument();
     });
 
     it("transaksi tanpa nama pembeli asal ditampilkan sbg '(tanpa nama)' di banner status", () => {
       render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
       fireEvent.click(screen.getByTestId("start-tukar-tambah-btn"));
       fireEvent.click(screen.getByTestId("tukar-tambah-confirm-btn"));
-      expect(screen.getByText(/Tukar Tambah aktif — retur/i)).toBeInTheDocument();
+      expect(screen.getByText(/Tukar Tambah: retur/i)).toBeInTheDocument();
     });
   });
 
@@ -775,7 +735,7 @@ describe("KasirPage — Edit Keep", () => {
       editingKeep: { id: "k1", buyer_name: "BUDI" },
     });
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.getByText(/Edit keep BUDI/)).toBeInTheDocument();
+    expect(screen.getByText(/Mengubah keep BUDI/)).toBeInTheDocument();
     expect(screen.getByTestId("keep-btn")).toHaveTextContent("Simpan Keep");
     expect(screen.queryByTestId("open-keep-btn")).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId("cancel-edit-keep-btn"));

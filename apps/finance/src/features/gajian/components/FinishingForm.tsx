@@ -1,3 +1,4 @@
+import { Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
@@ -15,7 +16,7 @@ import {
   newProduk,
   summarizeFinishingItems,
 } from "../utils";
-import { Modal, ModalFooter } from "./Modal";
+import { ModalFooter } from "./ModalFooter";
 import TotalBar from "./TotalBar";
 
 interface FinishingDraft {
@@ -129,263 +130,258 @@ export default function FinishingForm({
 
   return (
     <Modal
+      open
       title={initial ? "Edit Finishing" : "Input Finishing"}
       onClose={onClose}
-      maxWidth="md:max-w-3xl"
+      size="wide"
+      footer={<ModalFooter formId="finishing-form" onCancel={onClose} saving={saving} />}
     >
-      <form onSubmit={handleSubmit} className="flex flex-col h-full min-h-0">
-        <div className="flex-1 overflow-y-auto px-4 py-5 space-y-4">
-          <div className="space-y-1">
-            <label className={labelCls}>Karyawan *</label>
-            <select
-              value={karyawanId}
-              onChange={(e) => setKaryawanId(e.target.value)}
-              className={inputCls}
-              required
-            >
-              <option value="">— Pilih karyawan —</option>
-              {finishingKaryawan.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.nama}
-                </option>
-              ))}
-            </select>
-          </div>
+      <form onSubmit={handleSubmit} id="finishing-form" className="space-y-4">
+        <div className="space-y-1">
+          <label className={labelCls}>Karyawan *</label>
+          <select
+            value={karyawanId}
+            onChange={(e) => setKaryawanId(e.target.value)}
+            className={inputCls}
+            required
+          >
+            <option value="">— Pilih karyawan —</option>
+            {finishingKaryawan.map((k) => (
+              <option key={k.id} value={k.id}>
+                {k.nama}
+              </option>
+            ))}
+          </select>
+        </div>
 
-          <div className="bg-aurum-surface-raised p-3 grid grid-cols-2 gap-y-1 text-xs font-body text-aurum-text-muted">
-            <span>Gosok</span>
-            <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_gosok)}</span>
-            <span>Lipat</span>
-            <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_lipat)}</span>
-            <span>Buang Benang</span>
-            <span className="font-body tabular-nums text-right">
-              {fmtRp(cfg.tarif_buang_benang)}
-            </span>
-            <span>Pasang Pin</span>
-            <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_pasang_pin)}</span>
-            <span>Hangtag</span>
-            <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_hangtag)}</span>
-            <span>Kode + Seri</span>
-            <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_seri)}</span>
-            <span className="font-semibold text-aurum-text border-t border-aurum-border mt-1 pt-1">
-              Total / pcs
-            </span>
-            <span className="font-body tabular-nums font-semibold text-aurum-text border-t border-aurum-border mt-1 pt-1 text-right">
-              {fmtRp(perPcs)}
-            </span>
-            <span>Harga Kancing</span>
-            <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_kancing)}</span>
-            <span>Harga Lubang</span>
-            <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_lubang)}</span>
-          </div>
+        <div className="bg-aurum-surface-raised p-3 grid grid-cols-2 gap-y-1 text-xs font-body text-aurum-text-muted">
+          <span>Gosok</span>
+          <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_gosok)}</span>
+          <span>Lipat</span>
+          <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_lipat)}</span>
+          <span>Buang Benang</span>
+          <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_buang_benang)}</span>
+          <span>Pasang Pin</span>
+          <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_pasang_pin)}</span>
+          <span>Hangtag</span>
+          <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_hangtag)}</span>
+          <span>Kode + Seri</span>
+          <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_seri)}</span>
+          <span className="font-semibold text-aurum-text border-t border-aurum-border mt-1 pt-1">
+            Total / pcs
+          </span>
+          <span className="font-body tabular-nums font-semibold text-aurum-text border-t border-aurum-border mt-1 pt-1 text-right">
+            {fmtRp(perPcs)}
+          </span>
+          <span>Harga Kancing</span>
+          <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_kancing)}</span>
+          <span>Harga Lubang</span>
+          <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_lubang)}</span>
+        </div>
 
-          <div className="space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0 md:items-start">
-            {items.map((it, i) => {
-              const d = derivedItems[i]!;
-              const subtotal =
-                d.jumlah * perPcs +
-                d.kancing_qty * cfg.tarif_kancing +
-                d.lubang_qty * (cfg.tarif_lubang || 0);
-              return (
-                <div key={i} className="bg-aurum-surface-raised p-3 space-y-2">
+        <div className="space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0 md:items-start">
+          {items.map((it, i) => {
+            const d = derivedItems[i]!;
+            const subtotal =
+              d.jumlah * perPcs +
+              d.kancing_qty * cfg.tarif_kancing +
+              d.lubang_qty * (cfg.tarif_lubang || 0);
+            return (
+              <div key={i} className="bg-aurum-surface-raised p-3 space-y-2">
+                <div className="space-y-1">
+                  <label className={labelCls}>Produk</label>
+                  <input
+                    type="text"
+                    list={`produk-datalist-${i}`}
+                    data-testid={`produk-input-${i}`}
+                    value={it.kode_produk}
+                    onChange={(e) => {
+                      const kode = e.target.value;
+                      const p = produkList.find((x) => x.kode === kode);
+                      setItem(i, "kode_produk", kode);
+                      setItem(i, "nama_produk", p?.nama ?? "");
+                    }}
+                    placeholder={
+                      it._o?.kode_produk || it._o?.nama_produk
+                        ? `↩ ${it._o?.kode_produk ?? it._o?.nama_produk}`
+                        : "— Pilih/cari produk —"
+                    }
+                    className={inputCls}
+                    autoComplete="off"
+                  />
+                  <datalist id={`produk-datalist-${i}`}>
+                    {produkList.map((p) => (
+                      <option key={p.kode} value={p.kode} label={`${p.kode} — ${p.nama}`} />
+                    ))}
+                  </datalist>
+                  {d.kode_produk && (
+                    <p className="text-[11px] text-aurum-text-muted/70 font-body">
+                      Acuan: Produksi{" "}
+                      <span className="font-body tabular-nums text-aurum-text-muted">
+                        {produksiTotalByKode[d.kode_produk] ?? 0} pcs
+                      </span>
+                      {kancingHppByKode[d.kode_produk] != null && (
+                        <>
+                          {" "}
+                          · HPP Kancing{" "}
+                          <span className="font-body tabular-nums text-aurum-text-muted">
+                            {kancingHppByKode[d.kode_produk]}/pcs
+                          </span>
+                        </>
+                      )}
+                    </p>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
-                    <label className={labelCls}>Produk</label>
+                    <label className={labelCls}>Jumlah (pcs)</label>
                     <input
-                      type="text"
-                      list={`produk-datalist-${i}`}
-                      data-testid={`produk-input-${i}`}
-                      value={it.kode_produk}
-                      onChange={(e) => {
-                        const kode = e.target.value;
-                        const p = produkList.find((x) => x.kode === kode);
-                        setItem(i, "kode_produk", kode);
-                        setItem(i, "nama_produk", p?.nama ?? "");
-                      }}
-                      placeholder={
-                        it._o?.kode_produk || it._o?.nama_produk
-                          ? `↩ ${it._o?.kode_produk ?? it._o?.nama_produk}`
-                          : "— Pilih/cari produk —"
-                      }
+                      type="number"
+                      min="0"
+                      value={it.jumlah}
+                      onChange={(e) => setItem(i, "jumlah", e.target.value)}
+                      placeholder={it._o?.jumlah != null ? String(it._o.jumlah) : "0"}
                       className={inputCls}
-                      autoComplete="off"
                     />
-                    <datalist id={`produk-datalist-${i}`}>
-                      {produkList.map((p) => (
-                        <option key={p.kode} value={p.kode} label={`${p.kode} — ${p.nama}`} />
-                      ))}
-                    </datalist>
-                    {d.kode_produk && (
-                      <p className="text-[11px] text-aurum-text-muted/70 font-body">
-                        Acuan: Produksi{" "}
-                        <span className="font-body tabular-nums text-aurum-text-muted">
-                          {produksiTotalByKode[d.kode_produk] ?? 0} pcs
-                        </span>
-                        {kancingHppByKode[d.kode_produk] != null && (
-                          <>
-                            {" "}
-                            · HPP Kancing{" "}
-                            <span className="font-body tabular-nums text-aurum-text-muted">
-                              {kancingHppByKode[d.kode_produk]}/pcs
-                            </span>
-                          </>
-                        )}
+                    {d.jumlah > 0 && (
+                      <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
+                        = {fmtRp(d.jumlah * perPcs)}
                       </p>
                     )}
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="space-y-1">
-                      <label className={labelCls}>Jumlah (pcs)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={it.jumlah}
-                        onChange={(e) => setItem(i, "jumlah", e.target.value)}
-                        placeholder={it._o?.jumlah != null ? String(it._o.jumlah) : "0"}
-                        className={inputCls}
-                      />
-                      {d.jumlah > 0 && (
-                        <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
-                          = {fmtRp(d.jumlah * perPcs)}
-                        </p>
+                  <div className="space-y-1">
+                    <label className={labelCls}>Kancing / pcs</label>
+                    <input
+                      type="number"
+                      min="0"
+                      data-testid={`kancing-per-pcs-${i}`}
+                      value={it.kancing_per_pcs}
+                      onChange={(e) => setItem(i, "kancing_per_pcs", e.target.value)}
+                      placeholder={String(
+                        deriveKancingPerPcs(it._o) || Number(kancingHppByKode[d.kode_produk]) || 0,
                       )}
-                    </div>
-                    <div className="space-y-1">
-                      <label className={labelCls}>Kancing / pcs</label>
-                      <input
-                        type="number"
-                        min="0"
-                        data-testid={`kancing-per-pcs-${i}`}
-                        value={it.kancing_per_pcs}
-                        onChange={(e) => setItem(i, "kancing_per_pcs", e.target.value)}
-                        placeholder={String(
-                          deriveKancingPerPcs(it._o) ||
-                            Number(kancingHppByKode[d.kode_produk]) ||
-                            0,
-                        )}
-                        className={inputCls}
-                      />
-                      {d.kancing_qty > 0 && (
-                        <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
-                          = {d.jumlah} × {d.kancing_per_pcs} = {d.kancing_qty} kancing →{" "}
-                          {fmtRp(d.kancing_qty * cfg.tarif_kancing)}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5 pt-1">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        className="w-4 h-4 accent-aurum-accent"
-                        checked={it.pakai_lubang}
-                        onChange={(e) => setItem(i, "pakai_lubang", e.target.checked)}
-                      />
-                      <span className={labelCls + " mb-0"}>Pakai Lubang?</span>
-                    </label>
-                    {it.pakai_lubang && (
-                      <div className="space-y-1">
-                        <label className={labelCls}>Lubang / pcs</label>
-                        <input
-                          type="number"
-                          min="0"
-                          data-testid={`lubang-per-pcs-${i}`}
-                          value={it.lubang_per_pcs}
-                          onChange={(e) => setItem(i, "lubang_per_pcs", e.target.value)}
-                          placeholder={
-                            it._o?.lubang_per_pcs != null ? String(it._o.lubang_per_pcs) : "0"
-                          }
-                          className={inputCls}
-                        />
-                        {d.lubang_qty > 0 && (
-                          <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
-                            = {d.jumlah} × {d.lubang_per_pcs} = {d.lubang_qty} lubang →{" "}
-                            {fmtRp(d.lubang_qty * (cfg.tarif_lubang || 0))}
-                          </p>
-                        )}
-                      </div>
+                      className={inputCls}
+                    />
+                    {d.kancing_qty > 0 && (
+                      <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
+                        = {d.jumlah} × {d.kancing_per_pcs} = {d.kancing_qty} kancing →{" "}
+                        {fmtRp(d.kancing_qty * cfg.tarif_kancing)}
+                      </p>
                     )}
                   </div>
+                </div>
 
-                  {subtotal > 0 && (
-                    <p className="font-body text-xs text-aurum-text-muted text-right border-t border-aurum-border pt-1.5">
-                      Subtotal: <span className="font-body tabular-nums">{fmtRp(subtotal)}</span>
-                    </p>
-                  )}
-                  {items.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => setItems((p) => p.filter((_, idx) => idx !== i))}
-                      className="text-xs font-body text-aurum-danger"
-                    >
-                      − Hapus produk
-                    </button>
+                <div className="space-y-1.5 pt-1">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="w-4 h-4 accent-aurum-accent"
+                      checked={it.pakai_lubang}
+                      onChange={(e) => setItem(i, "pakai_lubang", e.target.checked)}
+                    />
+                    <span className={labelCls + " mb-0"}>Pakai Lubang?</span>
+                  </label>
+                  {it.pakai_lubang && (
+                    <div className="space-y-1">
+                      <label className={labelCls}>Lubang / pcs</label>
+                      <input
+                        type="number"
+                        min="0"
+                        data-testid={`lubang-per-pcs-${i}`}
+                        value={it.lubang_per_pcs}
+                        onChange={(e) => setItem(i, "lubang_per_pcs", e.target.value)}
+                        placeholder={
+                          it._o?.lubang_per_pcs != null ? String(it._o.lubang_per_pcs) : "0"
+                        }
+                        className={inputCls}
+                      />
+                      {d.lubang_qty > 0 && (
+                        <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
+                          = {d.jumlah} × {d.lubang_per_pcs} = {d.lubang_qty} lubang →{" "}
+                          {fmtRp(d.lubang_qty * (cfg.tarif_lubang || 0))}
+                        </p>
+                      )}
+                    </div>
                   )}
                 </div>
-              );
-            })}
-          </div>
+
+                {subtotal > 0 && (
+                  <p className="font-body text-xs text-aurum-text-muted text-right border-t border-aurum-border pt-1.5">
+                    Subtotal: <span className="font-body tabular-nums">{fmtRp(subtotal)}</span>
+                  </p>
+                )}
+                {items.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setItems((p) => p.filter((_, idx) => idx !== i))}
+                    className="text-xs font-body text-aurum-danger"
+                  >
+                    − Hapus produk
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          onClick={() => setItems((p) => [...p, newProduk()])}
+          className="font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
+        >
+          + Tambah Produk
+        </button>
+
+        <div className="border-t border-aurum-border pt-3">
           <button
             type="button"
-            onClick={() => setItems((p) => [...p, newProduk()])}
-            className="font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
+            onClick={() => setShowManual((v) => !v)}
+            className="font-body text-[10px] tracking-[0.2em] uppercase text-aurum-accent hover:text-aurum-accent transition"
           >
-            + Tambah Produk
+            {showManual ? "− Batalkan Tambahan Manual" : "+ Tambahan Manual"}
           </button>
-
-          <div className="border-t border-aurum-border pt-3">
-            <button
-              type="button"
-              onClick={() => setShowManual((v) => !v)}
-              className="font-body text-[10px] tracking-[0.2em] uppercase text-aurum-accent hover:text-aurum-accent transition"
-            >
-              {showManual ? "− Batalkan Tambahan Manual" : "+ Tambahan Manual"}
-            </button>
-            {showManual && (
-              <div className="mt-3 space-y-3">
-                <div className="space-y-1">
-                  <label className={labelCls}>Nominal (Rp)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={manualJumlah}
-                    onChange={(e) => setManualJumlah(e.target.value)}
-                    placeholder="0"
-                    className={inputCls}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className={labelCls}>Keterangan</label>
-                  <input
-                    type="text"
-                    value={manualCatatan}
-                    onChange={(e) => setManualCatatan(e.target.value)}
-                    placeholder="Alasan tambahan manual"
-                    className={inputCls}
-                  />
-                </div>
+          {showManual && (
+            <div className="mt-3 space-y-3">
+              <div className="space-y-1">
+                <label className={labelCls}>Nominal (Rp)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={manualJumlah}
+                  onChange={(e) => setManualJumlah(e.target.value)}
+                  placeholder="0"
+                  className={inputCls}
+                />
               </div>
-            )}
-          </div>
-
-          <div className="bg-aurum-surface-raised p-3 grid grid-cols-2 gap-y-1 text-xs font-body text-aurum-text-muted">
-            <span>Total Finishing</span>
-            <span className="font-body tabular-nums text-right">
-              {fmtRp(breakdown.totalFinishingBiaya)}
-            </span>
-            <span>Total Kancing ({breakdown.totalKancingQty} buah)</span>
-            <span className="font-body tabular-nums text-right">
-              {fmtRp(breakdown.totalKancingBiaya)}
-            </span>
-            <span>Total Lubang ({breakdown.totalLubangQty} buah)</span>
-            <span className="font-body tabular-nums text-right">
-              {fmtRp(breakdown.totalLubangBiaya)}
-            </span>
-          </div>
-
-          <TotalBar label="Total Upah" value={total} />
+              <div className="space-y-1">
+                <label className={labelCls}>Keterangan</label>
+                <input
+                  type="text"
+                  value={manualCatatan}
+                  onChange={(e) => setManualCatatan(e.target.value)}
+                  placeholder="Alasan tambahan manual"
+                  className={inputCls}
+                />
+              </div>
+            </div>
+          )}
         </div>
-        <ModalFooter onCancel={onClose} saving={saving} />
+
+        <div className="bg-aurum-surface-raised p-3 grid grid-cols-2 gap-y-1 text-xs font-body text-aurum-text-muted">
+          <span>Total Finishing</span>
+          <span className="font-body tabular-nums text-right">
+            {fmtRp(breakdown.totalFinishingBiaya)}
+          </span>
+          <span>Total Kancing ({breakdown.totalKancingQty} buah)</span>
+          <span className="font-body tabular-nums text-right">
+            {fmtRp(breakdown.totalKancingBiaya)}
+          </span>
+          <span>Total Lubang ({breakdown.totalLubangQty} buah)</span>
+          <span className="font-body tabular-nums text-right">
+            {fmtRp(breakdown.totalLubangBiaya)}
+          </span>
+        </div>
+
+        <TotalBar label="Total Upah" value={total} />
       </form>
     </Modal>
   );

@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import type { LocalSale } from "../../../lib/db";
 import { formatTime } from "../../../shared/lib/salesUtils";
 import type { SaleItem } from "../../../shared/types";
-import { ReturModal } from "../../laporan";
+import { ReturModal } from "../../daftar-penjualan";
 import { useSalesReport } from "../../penjualan";
 import type { ExchangeInput } from "../schema";
 

@@ -1,16 +1,11 @@
+import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { ArrowLeftRight, UploadCloud } from "lucide-react";
-import { Button } from "../../../shared/components/ui/Button";
+import { UploadCloud } from "lucide-react";
+import { MoreMenu } from "../../../shared/components/MoreMenu";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { type GenerationSet, publishPlan, usePublishSet } from "../hooks";
 
-export function SetActions({
-  set,
-  onToggleTransfer,
-}: {
-  set: GenerationSet;
-  onToggleTransfer: () => void;
-}) {
+export function SetActions({ set, onTransfer }: { set: GenerationSet; onTransfer: () => void }) {
   const { publish, publishing } = usePublishSet();
 
   async function handlePublish() {
@@ -20,33 +15,30 @@ export function SetActions({
       return;
     }
     const ok = await confirmDialog({
-      title: "Publish ke katalog Deera?",
-      description: `Foto produk "${set.product_kode}" yang tampil publik di katalog akan diganti dengan hasil set ini. Pastikan hasilnya sudah dicek.`,
-      confirmLabel: "Ya, publish",
+      title: "Pasang di katalog Deera?",
+      description: `Foto produk "${set.product_kode}" yang tampil di katalog akan diganti dengan hasil set ini. Pastikan hasilnya sudah dicek.`,
+      confirmLabel: "Ya, pasang",
       danger: true,
     });
     if (!ok) return;
     try {
       await publish({ generationSetId: set.id, imageIds: plan.imageIds });
-      toast.success(`"${set.product_kode}" berhasil dipublish ke katalog`);
+      toast.success(`"${set.product_kode}" sudah terpasang di katalog`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Publish ke katalog gagal");
+      toast.error(err instanceof Error ? err.message : "Gagal memasang di katalog");
     }
   }
 
   if (!set.product_kode) return null;
   return (
-    <>
-      <Button type="button" size="sm" variant="outline" onClick={onToggleTransfer}>
-        <ArrowLeftRight className="h-4 w-4" />
-        Pindah Produk
-      </Button>
+    <div className="flex items-center gap-2">
       {!set.published_at && (
-        <Button type="button" size="sm" loading={publishing} onClick={handlePublish}>
-          <UploadCloud className="h-4 w-4" />
-          Publish ke Katalog
+        <Button size="sm" loading={publishing} onClick={handlePublish}>
+          <UploadCloud className="h-4 w-4" aria-hidden="true" />
+          Pasang di Katalog
         </Button>
       )}
-    </>
+      <MoreMenu items={[{ label: "Pindah Produk", onSelect: onTransfer }]} />
+    </div>
   );
 }

@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import { useNavigate } from "@tanstack/react-router";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { fmtRp, fmtTanggalPendek, getSabtu, getSenin } from "../../../shared/lib/format";
@@ -23,7 +24,7 @@ export default function DashboardPage() {
   const mingguIni = `${fmtTanggalPendek(senin)} – ${fmtTanggalPendek(sabtu)}`;
 
   return (
-    <FinanceLayout title="Dashboard" subtitle={`Minggu ${fmtTanggalPendek(sabtu)}`}>
+    <FinanceLayout title="Beranda" subtitle={`Minggu ${fmtTanggalPendek(sabtu)}`}>
       {loading ? (
         <p className="text-sm text-aurum-text-muted text-center py-12">Memuat...</p>
       ) : (
@@ -83,18 +84,10 @@ export default function DashboardPage() {
 
           <SectionHeader>Aksi Cepat</SectionHeader>
           <div className="grid grid-cols-2 gap-2 lg:max-w-xl">
-            <button
-              onClick={() => navigate({ to: "/gajian" })}
-              className="py-3 font-body text-xs tracking-[0.18em] uppercase border-2 border-aurum-accent text-aurum-accent hover:bg-aurum-accent-soft transition"
-            >
-              + Gajian Baru
-            </button>
-            <button
-              onClick={() => navigate({ to: "/pettycash" })}
-              className="py-3 font-body text-xs tracking-[0.18em] uppercase border-2 border-aurum-border text-aurum-text hover:border-aurum-accent hover:text-aurum-accent transition"
-            >
+            <Button onClick={() => navigate({ to: "/gajian" })}>+ Gajian Baru</Button>
+            <Button variant="outline" onClick={() => navigate({ to: "/pettycash" })}>
               Petty Cash
-            </button>
+            </Button>
           </div>
         </div>
       )}

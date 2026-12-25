@@ -10,7 +10,7 @@ describe("VisitUsModal", () => {
 
   it("render judul & info lokasi saat open=true", () => {
     render(<VisitUsModal open={true} onClose={() => {}} />);
-    expect(screen.getByText("Visit Us")).toBeInTheDocument();
+    expect(screen.getByText("Kunjungi Toko")).toBeInTheDocument();
     expect(screen.getByText("Pasar Tasik Cideng")).toBeInTheDocument();
     expect(screen.getByText("Pasar Sandang Tegalgubug")).toBeInTheDocument();
   });
@@ -18,20 +18,20 @@ describe("VisitUsModal", () => {
   it("klik backdrop memanggil onClose", () => {
     const onClose = vi.fn();
     const { container } = render(<VisitUsModal open={true} onClose={onClose} />);
-    fireEvent.click(container.querySelector(".bg-black\\/80"));
+    fireEvent.click(container.querySelector(".aurum-modal-scrim"));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("klik tombol X memanggil onClose", () => {
     const onClose = vi.fn();
     render(<VisitUsModal open={true} onClose={onClose} />);
-    fireEvent.click(screen.getByText("✕"));
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("link WhatsApp mengarah ke wa.me", () => {
     render(<VisitUsModal open={true} onClose={() => {}} />);
-    const link = screen.getByText("Hubungi via WhatsApp").closest("a");
+    const link = screen.getByText("Tanya via WhatsApp").closest("a");
     expect(link).toHaveAttribute("href", "https://wa.me/62811947254");
   });
 
@@ -44,7 +44,7 @@ describe("VisitUsModal", () => {
     });
 
     render(<VisitUsModal open={true} onClose={onClose} />);
-    fireEvent.click(screen.getByText("DEERA © 2025"));
+    fireEvent.click(screen.getByText(`DEERA © ${new Date().getFullYear()}`));
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(window.location.href).toBe("https://admin.deera.id");

@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 export default function TabHeader({ title, onAdd }: { title: string; onAdd?: () => void }) {
   return (
     <div className="flex items-center justify-between mb-3">
@@ -5,12 +6,9 @@ export default function TabHeader({ title, onAdd }: { title: string; onAdd?: () 
         {title}
       </h3>
       {onAdd && (
-        <button
-          onClick={onAdd}
-          className="font-body text-xs tracking-[0.15em] uppercase text-aurum-accent hover:text-aurum-accent transition"
-        >
+        <Button variant="outline" size="sm" onClick={onAdd}>
           + Tambah
-        </button>
+        </Button>
       )}
     </div>
   );

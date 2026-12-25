@@ -1,4 +1,4 @@
-import { RefreshCw } from "lucide-react";
+import { Download, RefreshCw } from "lucide-react";
 import { cn } from "../../../shared/lib/utils";
 import { type Generation, generationLabel } from "../hooks";
 
@@ -12,9 +12,11 @@ const STATUS_TEXT: Record<string, string> = {
 export function GenerationTile({
   gen,
   onRegenerate,
+  onDownload,
 }: {
   gen: Generation;
   onRegenerate?: () => void;
+  onDownload?: () => void;
 }) {
   const label = generationLabel(gen);
   const failed = gen.status === "failed";
@@ -70,16 +72,29 @@ export function GenerationTile({
             </a>
           )}
         </div>
-        {onRegenerate && (
-          <button
-            type="button"
-            onClick={onRegenerate}
-            className="mt-1 inline-flex items-center gap-1 text-xs text-gold hover:underline"
-          >
-            <RefreshCw className="h-3 w-3" />
-            Generate ulang
-          </button>
-        )}
+        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+          {onDownload && gen.output_image_url && (
+            <button
+              type="button"
+              onClick={onDownload}
+              aria-label={`Unduh ${label}`}
+              className="inline-flex items-center gap-1 text-xs text-gold hover:underline"
+            >
+              <Download className="h-3 w-3" aria-hidden="true" />
+              Unduh
+            </button>
+          )}
+          {onRegenerate && (
+            <button
+              type="button"
+              onClick={onRegenerate}
+              className="inline-flex items-center gap-1 text-xs text-gold hover:underline"
+            >
+              <RefreshCw className="h-3 w-3" aria-hidden="true" />
+              Generate Ulang
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

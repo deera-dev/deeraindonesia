@@ -155,7 +155,7 @@ describe("useTsplPrinter.printImageBle", () => {
       ok = await result.current.printImageBle("data:image/png;base64,abc");
     });
     expect(ok).toBe(false);
-    expect(result.current.error).toMatch(/Web Bluetooth/);
+    expect(result.current.error).toMatch(/Bluetooth belum bisa dipakai/);
   });
 
   it("alur lengkap: connect, kirim stream TSPL BITMAP, koneksi disimpan lalu diputus saat idle", async () => {
@@ -264,7 +264,7 @@ describe("useTsplPrinter.printImageBle", () => {
       ok = await result.current.printImageBle("x");
     });
     expect(ok).toBe(false);
-    expect(result.current.error).toMatch(/tidak punya service Bluetooth yang dikenali/);
+    expect(result.current.error).toMatch(/Printer ini belum dikenali aplikasi/);
     expect(getPrimaryService).toHaveBeenCalledTimes(3); // dicoba FF00, FFE0, lalu ISSC UART
   });
 

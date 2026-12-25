@@ -1,3 +1,5 @@
+import { Button, Input } from "@deera/shared/components/aurum";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { type FormEvent, useState } from "react";
 import type { LocalPelanggan } from "../../../lib/db";
 import type { PelangganInput } from "../hooks";
@@ -20,76 +22,56 @@ export default function PelangganForm({
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!nama.trim()) return setErr("Nama wajib diisi");
+    if (!nama.trim()) return setErr("Nama pelanggan belum diisi.");
     try {
       await onSave({ nama, no_hp: noHp, alamat });
     } catch (ex) {
-      setErr("Gagal simpan: " + (ex as Error).message);
+      setErr(friendlyError("menyimpan pelanggan", ex));
     }
   }
 
-  const cls =
-    "w-full bg-aurum-surface border-2 border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70 disabled:opacity-40";
-
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <div>
-        <label className="block text-xs tracking-[0.15em] text-aurum-text-muted uppercase mb-1.5">
-          Nama *
-        </label>
-        <input
-          type="text"
-          value={nama}
-          onChange={(e) => setNama(e.target.value.toUpperCase())}
-          required
-          disabled={saving}
-          placeholder="IBU SARI"
-          className={cls}
-        />
-      </div>
-      <div>
-        <label className="block text-xs tracking-[0.15em] text-aurum-text-muted uppercase mb-1.5">
-          No HP / WhatsApp
-        </label>
-        <input
-          type="tel"
-          value={noHp}
-          onChange={(e) => setNoHp(e.target.value)}
-          disabled={saving}
-          placeholder="0812 3456 7890"
-          className={cls}
-        />
-      </div>
-      <div>
-        <label className="block text-xs tracking-[0.15em] text-aurum-text-muted uppercase mb-1.5">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4 font-body">
+      <Input
+        label="Nama"
+        value={nama}
+        onChange={(e) => setNama(e.target.value.toUpperCase())}
+        required
+        disabled={saving}
+        placeholder="IBU SARI"
+        autoFocus
+      />
+      <Input
+        label="No HP / WhatsApp"
+        type="tel"
+        value={noHp}
+        onChange={(e) => setNoHp(e.target.value)}
+        disabled={saving}
+        placeholder="0812 3456 7890"
+        hint="Boleh dikosongkan."
+      />
+      <div className="aurum-field">
+        <label className="aurum-field__label" htmlFor="pelanggan-alamat">
           Alamat
         </label>
         <textarea
+          id="pelanggan-alamat"
           value={alamat}
           onChange={(e) => setAlamat(e.target.value)}
           rows={2}
           disabled={saving}
-          placeholder="Jl. Contoh No. 1, Jakarta"
-          className={cls}
+          placeholder="Jl. Contoh No. 1, Cirebon"
+          className="aurum-field__input"
         />
       </div>
       {err && <p className="text-sm text-aurum-danger">{err}</p>}
-      <div className="flex gap-3">
-        <button
-          type="submit"
-          disabled={saving}
-          className="flex-1 py-3.5 bg-aurum-accent text-aurum-on-accent text-sm tracking-[0.2em] uppercase hover:bg-aurum-accent-hover transition disabled:opacity-40"
-        >
-          {saving ? "Menyimpan..." : "Simpan"}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={saving}
-          className="px-6 py-3.5 border-2 border-aurum-border text-sm text-aurum-text-muted tracking-[0.15em] uppercase hover:border-aurum-text hover:text-aurum-text transition disabled:opacity-40"
-        >
+      <div className="flex gap-2 justify-end">
+        <Button variant="outline" onClick={onCancel} disabled={saving}>
           Batal
-        </button>
+        </Button>
+        <Button type="submit" loading={saving}>
+          Simpan Pelanggan
+        </Button>
       </div>
     </form>
   );

@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { useConfirm } from "../../../shared/confirm/hooks";
@@ -24,7 +25,8 @@ export default function TabFinishing({
     items: FinishingItem[];
     gajianFinishingId: string | null;
   } | null>(null);
-  const isCreate = !record;
+  const stokItems = (record?.items ?? []).filter((it) => Number(it.jumlah) > 0);
+  const stokPcs = stokItems.reduce((n, it) => n + (Number(it.jumlah) || 0), 0);
 
   const askConfirm = useConfirm();
 
@@ -56,13 +58,9 @@ export default function TabFinishing({
       {!record ? (
         <div className="text-center py-8">
           <p className="text-sm text-aurum-text-muted mb-3">Belum ada data finishing.</p>
-          <button
-            type="button"
-            onClick={() => setShowForm(true)}
-            className="font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
-          >
+          <Button variant="outline" size="sm" onClick={() => setShowForm(true)}>
             + Input Finishing
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="bg-aurum-surface-raised p-3 space-y-2">
@@ -87,32 +85,29 @@ export default function TabFinishing({
             ))}
           </div>
           <div className="flex gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() => setShowForm(true)}
-              className="text-xs font-body text-aurum-accent hover:text-aurum-accent transition"
-            >
+            <Button variant="ghost" size="sm" onClick={() => setShowForm(true)}>
               Edit
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const relevantItems = (record.items ?? []).filter((it) => Number(it.jumlah) > 0);
-                if (relevantItems.length > 0)
-                  setReconcile({ items: relevantItems, gajianFinishingId: record.id });
-              }}
-              className="text-xs font-body text-aurum-accent hover:text-aurum-accent transition"
-            >
-              Rekonsiliasi Stok
-            </button>
-            <button
-              type="button"
-              onClick={handleDelete}
-              className="text-xs font-body text-aurum-danger"
-            >
+            </Button>
+            <Button variant="danger" size="sm" onClick={handleDelete}>
               Hapus
-            </button>
+            </Button>
           </div>
+        </div>
+      )}
+
+      {record && stokItems.length > 0 && (
+        <div className="mt-4 rounded-lg border border-aurum-border bg-aurum-surface p-4 space-y-3">
+          <p className="font-body text-sm font-semibold text-aurum-text">Stok Gudang</p>
+          <p className="font-body text-sm text-aurum-text-muted">
+            {stokItems.length} produk, {stokPcs} pcs hasil finishing bisa dimasukkan ke Stok Gudang.
+            Yang sudah pernah dimasukkan dilewati otomatis.
+          </p>
+          <Button
+            className="w-full"
+            onClick={() => setReconcile({ items: stokItems, gajianFinishingId: record.id })}
+          >
+            Masukkan hasil Finishing ke Stok Gudang
+          </Button>
         </div>
       )}
 
@@ -122,12 +117,7 @@ export default function TabFinishing({
           initial={record}
           karyawanList={karyawanList}
           onClose={() => setShowForm(false)}
-          onSave={({ items, gajianFinishingId }) => {
-            setShowForm(false);
-            if (!isCreate) return;
-            const relevantItems = (items ?? []).filter((it) => Number(it.jumlah) > 0);
-            if (relevantItems.length > 0) setReconcile({ items: relevantItems, gajianFinishingId });
-          }}
+          onSave={() => setShowForm(false)}
         />
       )}
 

@@ -4,12 +4,11 @@ import { useLaporanSubTab } from "./hooks";
 import { useLaporanSubTabStore } from "./store";
 
 describe("useLaporanSubTab", () => {
-  it("default transaksi lalu bisa diganti dan meta ikut berubah", () => {
-    useLaporanSubTabStore.setState({ subTab: "transaksi" });
+  it("remembers the chosen tab", () => {
+    useLaporanSubTabStore.setState({ subTab: "ringkasan" });
     const { result } = renderHook(() => useLaporanSubTab());
-    expect(result.current.subTab).toBe("transaksi");
-    expect(result.current.meta.label).toBe("Transaksi");
+    expect(result.current.subTab).toBe("ringkasan");
     act(() => result.current.setSubTab("stok"));
-    expect(result.current.meta.label).toBe("Stok");
+    expect(result.current.subTab).toBe("stok");
   });
 });

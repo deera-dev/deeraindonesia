@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import { fmtRp } from "../../../shared/lib/format";
 
 interface EntryCardProps {
@@ -17,18 +18,12 @@ export default function EntryCard({ nama, sub, amount, onEdit, onDelete }: Entry
       </div>
       <div className="shrink-0 flex items-center gap-3">
         <span className="font-body tabular-nums text-sm text-aurum-text">{fmtRp(amount)}</span>
-        <button
-          onClick={onEdit}
-          className="font-body text-xs tracking-[0.1em] uppercase text-aurum-text-muted hover:text-aurum-accent transition"
-        >
+        <Button variant="ghost" size="sm" onClick={onEdit}>
           Edit
-        </button>
-        <button
-          onClick={onDelete}
-          className="font-body text-xs tracking-[0.1em] uppercase text-aurum-text-muted hover:text-aurum-danger transition"
-        >
+        </Button>
+        <Button variant="danger" size="sm" onClick={onDelete}>
           Hapus
-        </button>
+        </Button>
       </div>
     </div>
   );
