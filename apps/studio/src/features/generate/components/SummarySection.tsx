@@ -28,9 +28,9 @@ export function SummarySection({
 
   async function handleGenerate() {
     const ok = await confirmDialog({
-      title: `Buat ${photos} foto sekarang?`,
+      title: `Generate ${photos} foto sekarang?`,
       description: `Perkiraan biaya ${formatRp(cost)}, dipotong dari saldo fal.ai. Proses berjalan beberapa menit.`,
-      confirmLabel: "Ya, buat foto",
+      confirmLabel: "Ya, generate",
     });
     if (!ok) return;
     try {
@@ -43,7 +43,7 @@ export function SummarySection({
   }
 
   return (
-    <Section step={6} title="Ringkasan Set Foto">
+    <Section title="Ringkasan Set Foto">
       <p className="text-sm text-text">
         Akan dibuat <span className="text-gold-soft">{photos} foto</span> (perkiraan biaya{" "}
         <span className="text-gold-soft">{formatRp(cost)}</span>).
@@ -66,8 +66,8 @@ export function SummarySection({
         disabled={missing.length > 0}
         onClick={handleGenerate}
       >
-        <Sparkles className="h-4 w-4" />
-        Buat Foto
+        <Sparkles className="h-4 w-4" aria-hidden="true" />
+        Generate
       </Button>
     </Section>
   );

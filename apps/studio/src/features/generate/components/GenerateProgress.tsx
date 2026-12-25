@@ -1,4 +1,5 @@
-import { ImageOff, Loader2, Plus } from "lucide-react";
+import { ImageOff, Loader2 } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Badge } from "../../../shared/components/ui/Badge";
 import { Button } from "../../../shared/components/ui/Button";
 import { Card } from "../../../shared/components/ui/Card";
@@ -41,8 +42,24 @@ function GenerationTile({ gen }: { gen: PolledGeneration }) {
   );
 }
 
-export function GenerateProgress({ setId, onNew }: { setId: string; onNew: () => void }) {
+export function GenerateProgress({
+  setId,
+  onNew,
+  onFinished,
+}: {
+  setId: string;
+  onNew: () => void;
+  onFinished: () => void;
+}) {
   const { progress, loading, error } = useGenerateProgress(setId);
+  const finished = progress ? isFinished(progress.status) : false;
+
+  const onFinishedRef = useRef(onFinished);
+  onFinishedRef.current = onFinished;
+
+  useEffect(() => {
+    if (finished) onFinishedRef.current();
+  }, [finished]);
 
   if (loading) return <p className="text-sm text-text-faint">Memuat status generate...</p>;
   if (!progress) {
@@ -58,7 +75,6 @@ export function GenerateProgress({ setId, onNew }: { setId: string; onNew: () =>
     );
   }
 
-  const finished = isFinished(progress.status);
   const { done, total } = progressCount(progress.generations);
 
   return (
@@ -81,12 +97,6 @@ export function GenerateProgress({ setId, onNew }: { setId: string; onNew: () =>
             </p>
           )}
         </div>
-        {finished && (
-          <Button type="button" variant="outline" onClick={onNew}>
-            <Plus className="h-4 w-4" />
-            Buat set baru
-          </Button>
-        )}
       </div>
       {error && !finished && (
         <p className="text-xs text-danger">

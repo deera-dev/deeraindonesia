@@ -100,19 +100,35 @@ export function estimate(form: GenerateForm): { photos: number; cost: number } {
   return { photos, cost: photos * COST_PER_PHOTO };
 }
 
-export function missingSteps(form: GenerateForm, hasBackPose: boolean): string[] {
-  const missing: string[] = [];
-  if (!form.modelId) missing.push("Pilih model.");
-  if (!form.poseId) missing.push("Pilih pose.");
-  if (form.modelId && !hasBackPose) {
-    missing.push('Model ini belum punya "Pose Belakang". Tandai satu pose di halaman Poses.');
+export const GENERATE_STEPS = [
+  "Produk",
+  "Foto flat-lay",
+  "Model & pose",
+  "Gaya",
+  "Periksa & generate",
+] as const;
+
+export function stepProblems(form: GenerateForm, hasBackPose: boolean, step: number): string[] {
+  const problems: string[] = [];
+  if (step === 0 && form.pickerMode === "produk" && !form.productKode)
+    problems.push("Pilih produk, atau ganti ke mode Sampel.");
+  if (step === 1 && !form.productImages.front) problems.push("Upload foto produk tampak depan.");
+  if (step === 2) {
+    if (!form.modelId) problems.push("Pilih model.");
+    if (!form.poseId) problems.push("Pilih pose.");
+    if (form.modelId && !hasBackPose) {
+      problems.push(
+        'Model ini belum punya "Pose Belakang". Tandai satu pose di Bahan Foto > Pose.',
+      );
+    }
   }
-  if (form.pickerMode === "produk" && !form.productKode)
-    missing.push("Pilih produk, atau ganti ke mode Sampel.");
-  if (!form.productImages.front) missing.push("Upload foto produk tampak depan.");
-  if (form.backgroundMode === "preset" && !form.backgroundPresetId)
-    missing.push("Pilih preset background.");
-  return missing;
+  if (step === 3 && form.backgroundMode === "preset" && !form.backgroundPresetId)
+    problems.push("Pilih gaya background.");
+  return problems;
+}
+
+export function missingSteps(form: GenerateForm, hasBackPose: boolean): string[] {
+  return [0, 1, 2, 3].flatMap((step) => stepProblems(form, hasBackPose, step));
 }
 
 export function buildPayload(form: GenerateForm): GenerateSetPayload {

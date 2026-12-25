@@ -154,7 +154,7 @@ describe("StyleSection", () => {
     const api = fakeApi({ backgroundMode: "preset" });
     render(<StyleSection api={api} />);
     expect(screen.queryByText("Nonaktif")).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Preset"), { target: { value: "bg1" } });
+    fireEvent.change(screen.getByLabelText("Gaya"), { target: { value: "bg1" } });
     expect(api.setBackgroundPreset).toHaveBeenCalledWith("bg1");
     fireEvent.change(screen.getByLabelText("Background"), { target: { value: "auto" } });
     expect(api.setBackgroundMode).toHaveBeenCalledWith("auto");

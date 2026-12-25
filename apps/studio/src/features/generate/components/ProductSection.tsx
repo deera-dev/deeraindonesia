@@ -20,7 +20,6 @@ export function ProductSection({ api }: { api: GenerateFormApi }) {
 
   return (
     <Section
-      step={2}
       title="Produk"
       hint="Produk jadi dicatat dengan kodenya. Sampel akan diberi nomor GEN otomatis."
     >
