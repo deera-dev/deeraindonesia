@@ -85,7 +85,7 @@ export default function ProduksiBahanPage() {
         : `Edit ${activeTab === "pinjam" ? "Bahan Pinjam" : "Pembelian Bahan"}`;
 
   return (
-    <ProduksiLayout title="Bahan Baku">
+    <ProduksiLayout>
       <div className="flex border border-skin-bdr mb-5">
         {TABS.map(({ key, label }) => (
           <button

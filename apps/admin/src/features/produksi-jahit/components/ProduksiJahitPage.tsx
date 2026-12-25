@@ -126,7 +126,7 @@ export default function ProduksiJahitPage() {
   };
 
   return (
-    <ProduksiLayout title="Kanban Jahit" headerAction={null}>
+    <ProduksiLayout headerAction={null}>
       <div className="">
         <button
           type="button"

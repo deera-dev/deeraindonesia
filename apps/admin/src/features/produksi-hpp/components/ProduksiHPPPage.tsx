@@ -146,7 +146,7 @@ export default function ProduksiHPPPage() {
   );
 
   return (
-    <ProduksiLayout title="HPP Produk" headerAction={headerAction}>
+    <ProduksiLayout headerAction={headerAction}>
       <div className="flex border border-skin-bdr mb-5">
         {HPP_TABS.map(({ key, label }) => (
           <button

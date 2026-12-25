@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TestRouter as MemoryRouter } from "../testing/TestRouter";
@@ -20,7 +20,7 @@ beforeEach(() => {
 function renderLayout(props = {}, pathname = "/produksi/bahan") {
   return render(
     <MemoryRouter initialEntries={[pathname]}>
-      <ProduksiLayout title="Test Title" {...props}>
+      <ProduksiLayout {...props}>
         <div>page content</div>
       </ProduksiLayout>
     </MemoryRouter>,
@@ -28,19 +28,15 @@ function renderLayout(props = {}, pathname = "/produksi/bahan") {
 }
 
 describe("ProduksiLayout", () => {
-  it("renders PRODUKSI header", () => {
-    renderLayout();
-    expect(screen.getByText("PRODUKSI")).toBeInTheDocument();
+  it("judul dan penjelasan halaman diambil dari menu (Bahan)", () => {
+    renderLayout({}, "/produksi/bahan");
+    expect(screen.getByRole("heading", { name: "Bahan" })).toBeInTheDocument();
+    expect(screen.getByText("Catat pembelian, pinjaman, dan sisa bahan.")).toBeInTheDocument();
   });
 
-  it("renders title subtitle when provided", () => {
-    renderLayout({ title: "Laporan Produksi" });
-    expect(screen.getByText("Laporan Produksi")).toBeInTheDocument();
-  });
-
-  it("does not render subtitle when title not provided", () => {
-    renderLayout({ title: undefined });
-    expect(screen.getByText("PRODUKSI")).toBeInTheDocument();
+  it("judul memakai istilah baru: Rencana & Sampel dan Batch Produksi", () => {
+    renderLayout({}, "/produksi/rencana");
+    expect(screen.getByRole("heading", { name: "Rencana & Sampel" })).toBeInTheDocument();
   });
 
   it("renders all sub-nav links (TANPA 'Laporan' — dipindah ke Analytics 2026-07-19)", () => {
@@ -58,18 +54,16 @@ describe("ProduksiLayout", () => {
 
   it("highlights active sub-nav at /produksi/bahan", () => {
     renderLayout({}, "/produksi/bahan");
-    const bahanLink = screen
-      .getAllByRole("link", { name: "Bahan" })
-      .find((l) => l.className.includes("border-b-2"));
-    expect(bahanLink).toHaveClass("border-skin-accent");
+    const nav = screen.getByRole("navigation", { name: "Halaman Produksi" });
+    const bahanLink = within(nav).getByRole("link", { name: "Bahan" });
+    expect(bahanLink).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "HPP" })).not.toHaveAttribute("aria-current");
   });
 
   it("highlights active sub-nav at /produksi/hpp", () => {
     renderLayout({}, "/produksi/hpp");
-    const hppLink = screen
-      .getAllByRole("link", { name: "HPP" })
-      .find((l) => l.className.includes("border-b-2"));
-    expect(hppLink).toHaveClass("border-skin-accent");
+    const nav = screen.getByRole("navigation", { name: "Halaman Produksi" });
+    expect(within(nav).getByRole("link", { name: "HPP" })).toHaveAttribute("aria-current", "page");
   });
 
   it("renders children", () => {
