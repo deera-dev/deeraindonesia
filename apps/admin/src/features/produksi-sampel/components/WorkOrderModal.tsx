@@ -4,6 +4,7 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { STORE_INFO } from "@deera/shared/lib/storeInfo";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { useLogWorkOrder, useSaveWoDraft, useWoDraft } from "../hooks";
@@ -697,7 +698,7 @@ export default function WorkOrderModal({
       await saveWoDraft({ sampel: current, sizes, zonaCatatan });
       toast.success("Draft tersimpan ✓");
     } catch (err) {
-      toast.error("Gagal menyimpan draft: " + (err as Error).message);
+      toast.error(friendlyError("menyimpan draft", err));
     } finally {
       setSavingDraft(false);
     }
@@ -716,7 +717,7 @@ export default function WorkOrderModal({
       await afterGenerate();
       toast.success("Work Order diunduh ✓");
     } catch (err) {
-      toast.error("Gagal membuat Work Order: " + (err as Error).message);
+      toast.error(friendlyError("membuat Work Order", err));
     } finally {
       setBusy(false);
     }
@@ -728,7 +729,7 @@ export default function WorkOrderModal({
       await printImageA4(await capturePages());
       await afterGenerate();
     } catch (err) {
-      toast.error("Gagal mencetak: " + (err as Error).message);
+      toast.error(friendlyError("mencetak", err));
     } finally {
       setBusy(false);
     }
@@ -760,28 +761,28 @@ export default function WorkOrderModal({
       await afterGenerate();
     } catch (err) {
       if ((err as Error | undefined)?.name !== "AbortError")
-        toast.error("Gagal berbagi: " + (err as Error).message);
+        toast.error(friendlyError("membagikan", err));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="fixed inset-0 z-[60] bg-skin-card">
+    <div className="fixed inset-0 z-[60] bg-aurum-surface">
       <div className="relative w-full h-[100dvh] flex flex-col overflow-hidden">
-        <div className="flex-shrink-0 bg-skin-header px-4 py-3 flex items-center justify-between">
+        <div className="flex-shrink-0 bg-aurum-surface-raised px-4 py-3 flex items-center justify-between">
           <div>
-            <span className="text-sm tracking-[0.15em] uppercase text-white font-medium">
+            <span className="text-sm text-white font-medium">
               {isSampelWo ? "Work Order Sampel" : "Work Order"}
             </span>
-            <span className="ml-2 text-xs text-skin-accent-text font-mono">{sampel.nomor}</span>
+            <span className="ml-2 text-xs text-aurum-accent font-mono">{sampel.nomor}</span>
           </div>
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={handleSaveDraft}
               disabled={savingDraft}
-              className="text-[10px] tracking-[0.1em] uppercase text-skin-accent-text border border-skin-accent-text/50 hover:border-skin-accent-text px-2.5 py-1.5 transition disabled:opacity-40"
+              className="text-[10px] text-aurum-accent border border-aurum-accent/50 hover:border-aurum-accent px-2.5 py-1.5 transition disabled:opacity-40"
             >
               {savingDraft ? "Menyimpan..." : "Simpan Draft"}
             </button>
@@ -796,9 +797,9 @@ export default function WorkOrderModal({
         </div>
 
         <div className="flex-1 overflow-y-auto min-h-0 lg:overflow-hidden lg:grid lg:grid-cols-[minmax(420px,42%)_1fr]">
-          <div className="bg-skin-card border-b border-skin-bdr px-4 py-3 space-y-3 lg:border-b-0 lg:border-r lg:overflow-y-auto lg:px-6 lg:py-5">
+          <div className="bg-aurum-surface border-b border-aurum-border px-4 py-3 space-y-3 lg:border-b-0 lg:border-r lg:overflow-y-auto lg:px-6 lg:py-5">
             <div>
-              <p className="font-editorial text-[10px] tracking-[0.15em] uppercase text-skin-text3 mb-1.5">
+              <p className="font-body text-[10px] text-aurum-text-muted mb-1.5">
                 {isSampelWo ? "Size Sampel" : "Size yang Dipotong"}
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -807,10 +808,10 @@ export default function WorkOrderModal({
                     key={size}
                     type="button"
                     onClick={() => toggleSize(size)}
-                    className={`px-2.5 py-1 text-xs font-editorial uppercase border transition ${
+                    className={`px-2.5 py-1 text-xs font-body border transition ${
                       sizes.includes(size)
-                        ? "border-skin-accent bg-skin-gold text-skin-accent-text"
-                        : "border-skin-bdr text-skin-text3 hover:border-skin-accent"
+                        ? "border-aurum-accent bg-aurum-accent-soft text-aurum-accent"
+                        : "border-aurum-border text-aurum-text-muted hover:border-aurum-accent"
                     }`}
                   >
                     {size}
@@ -821,10 +822,8 @@ export default function WorkOrderModal({
             {fotos.length > 0 && (
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <p className="font-editorial text-[10px] tracking-[0.15em] uppercase text-skin-text3">
-                    Foto yang Dicetak
-                  </p>
-                  <span className="text-[10px] font-editorial text-skin-text4">
+                  <p className="font-body text-[10px] text-aurum-text-muted">Foto yang Dicetak</p>
+                  <span className="text-[10px] font-body text-aurum-text-muted/70">
                     {selectedFotos.length}/{MAX_WO_FOTOS} dipilih
                   </span>
                 </div>
@@ -839,10 +838,10 @@ export default function WorkOrderModal({
                         onClick={() => toggleFoto(url)}
                         className={`relative w-14 h-20 border-2 overflow-hidden transition ${
                           checked
-                            ? "border-skin-accent"
+                            ? "border-aurum-accent"
                             : atMax
-                              ? "border-skin-bdr opacity-25 cursor-not-allowed"
-                              : "border-skin-bdr opacity-40"
+                              ? "border-aurum-border opacity-25 cursor-not-allowed"
+                              : "border-aurum-border opacity-40"
                         }`}
                       >
                         <img
@@ -853,8 +852,8 @@ export default function WorkOrderModal({
                         <span
                           className={`absolute top-0.5 right-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[9px] leading-none ${
                             checked
-                              ? "bg-skin-accent text-skin-on-accent"
-                              : "bg-black/50 text-skin-on-accent/70"
+                              ? "bg-aurum-accent text-aurum-on-accent"
+                              : "bg-black/50 text-aurum-on-accent/70"
                           }`}
                         >
                           {checked ? "✓" : ""}
@@ -868,10 +867,8 @@ export default function WorkOrderModal({
             {refCandidates.length > 0 && (
               <div data-testid="ref-picker">
                 <div className="flex items-center justify-between mb-1.5">
-                  <p className="font-editorial text-[10px] tracking-[0.15em] uppercase text-skin-text3">
-                    Foto Referensi
-                  </p>
-                  <span className="text-[10px] font-editorial text-skin-text4">
+                  <p className="font-body text-[10px] text-aurum-text-muted">Foto Referensi</p>
+                  <span className="text-[10px] font-body text-aurum-text-muted/70">
                     {selectedRefs.length}/{MAX_WO_REF_FOTOS} dipilih
                   </span>
                 </div>
@@ -887,10 +884,10 @@ export default function WorkOrderModal({
                         onClick={() => toggleRef(url)}
                         className={`relative w-14 h-20 border-2 overflow-hidden transition ${
                           checked
-                            ? "border-skin-accent"
+                            ? "border-aurum-accent"
                             : atMax
-                              ? "border-skin-bdr opacity-25 cursor-not-allowed"
-                              : "border-skin-bdr opacity-40"
+                              ? "border-aurum-border opacity-25 cursor-not-allowed"
+                              : "border-aurum-border opacity-40"
                         }`}
                       >
                         <img
@@ -901,8 +898,8 @@ export default function WorkOrderModal({
                         <span
                           className={`absolute top-0.5 right-0.5 min-w-4 h-4 px-0.5 rounded-full flex items-center justify-center text-[9px] font-bold leading-none ${
                             checked
-                              ? "bg-skin-accent text-skin-on-accent"
-                              : "bg-black/50 text-skin-on-accent/70"
+                              ? "bg-aurum-accent text-aurum-on-accent"
+                              : "bg-black/50 text-aurum-on-accent/70"
                           }`}
                         >
                           {checked ? (label ?? "✓") : ""}
@@ -916,18 +913,16 @@ export default function WorkOrderModal({
             {notesText && (
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <p className="font-editorial text-[10px] tracking-[0.15em] uppercase text-skin-text3">
-                    Catatan Approve
-                  </p>
+                  <p className="font-body text-[10px] text-aurum-text-muted">Catatan Approve</p>
                   <button
                     type="button"
                     onClick={copyNotes}
-                    className="text-[10px] font-editorial uppercase tracking-[0.1em] text-skin-accent-text hover:underline"
+                    className="text-[10px] font-body text-aurum-accent hover:underline"
                   >
                     {copiedNotes ? "✓ Tersalin" : "Salin"}
                   </button>
                 </div>
-                <pre className="whitespace-pre-wrap font-editorial text-xs text-skin-text2 bg-skin-raised border border-skin-bdr px-3 py-2 max-h-56 overflow-y-auto lg:max-h-[38vh] lg:text-sm">
+                <pre className="whitespace-pre-wrap font-body text-xs text-aurum-text bg-aurum-surface-raised border border-aurum-border px-3 py-2 max-h-56 overflow-y-auto lg:max-h-[38vh] lg:text-sm">
                   {notesText}
                 </pre>
               </div>
@@ -940,7 +935,7 @@ export default function WorkOrderModal({
             />
           </div>
 
-          <div className="bg-skin-raised lg:overflow-y-auto lg:h-full lg:px-6 lg:py-5">
+          <div className="bg-aurum-surface-raised lg:overflow-y-auto lg:h-full lg:px-6 lg:py-5">
             <ScaleToFitPreview contentWidth={700}>
               <div ref={contentRef}>
                 <WorkOrderContent
@@ -956,7 +951,7 @@ export default function WorkOrderModal({
             </ScaleToFitPreview>
             {hasFotos && (
               <>
-                <p className="px-4 pt-3 font-editorial text-[10px] tracking-[0.15em] uppercase text-skin-text3">
+                <p className="px-4 pt-3 font-body text-[10px] text-aurum-text-muted">
                   Halaman 2 — foto
                 </p>
                 <ScaleToFitPreview contentWidth={700}>
@@ -969,37 +964,37 @@ export default function WorkOrderModal({
           </div>
         </div>
 
-        <div className="flex-shrink-0 border-t-2 border-skin-bdr flex flex-col">
+        <div className="flex-shrink-0 border-t-2 border-aurum-border flex flex-col">
           {sizes.length === 0 && (
-            <p className="text-[10px] text-amber-600 text-center py-1.5 bg-amber-500/10">
+            <p className="text-[10px] text-aurum-warning text-center py-1.5 bg-aurum-warning/10">
               Pilih minimal 1 size sebelum membuat Work Order{isSampelWo ? " Sampel" : ""}
             </p>
           )}
           <div className="flex">
             <button
               onClick={onClose}
-              className="py-4 px-5 text-sm tracking-[0.1em] uppercase font-semibold text-skin-text3 hover:text-skin-text transition border-r border-skin-bdr"
+              className="py-4 px-5 text-sm font-semibold text-aurum-text-muted hover:text-aurum-text transition border-r border-aurum-border"
             >
               Tutup
             </button>
             <button
               onClick={handlePrint}
               disabled={busy || sizes.length === 0}
-              className="flex-1 py-4 text-sm tracking-[0.1em] uppercase font-semibold bg-skin-accent text-skin-on-accent border-r border-skin-bdr hover:bg-skin-accent-hover transition disabled:opacity-40"
+              className="flex-1 py-4 text-sm font-semibold bg-aurum-accent text-aurum-on-accent border-r border-aurum-border hover:bg-aurum-accent-hover transition disabled:opacity-40"
             >
               {busy ? "Memproses..." : "Cetak A4"}
             </button>
             <button
               onClick={handleDownload}
               disabled={busy || sizes.length === 0}
-              className="flex-1 py-4 text-sm tracking-[0.1em] uppercase font-semibold text-skin-accent-text border-r border-skin-bdr hover:bg-skin-accent/10 transition disabled:opacity-40"
+              className="flex-1 py-4 text-sm font-semibold text-aurum-accent border-r border-aurum-border hover:bg-aurum-accent/10 transition disabled:opacity-40"
             >
               {busy ? "Memproses..." : "Unduh PNG"}
             </button>
             <button
               onClick={handleShare}
               disabled={busy || sizes.length === 0}
-              className="flex-1 py-4 text-sm tracking-[0.1em] uppercase font-semibold text-skin-accent-text hover:bg-skin-accent/10 transition disabled:opacity-40"
+              className="flex-1 py-4 text-sm font-semibold text-aurum-accent hover:bg-aurum-accent/10 transition disabled:opacity-40"
             >
               {busy ? "Memproses..." : "Bagikan"}
             </button>
