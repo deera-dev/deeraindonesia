@@ -100,9 +100,9 @@ describe("WorkOrderModal (permintaan Denny 2026-09: Work Order untuk tukang poto
 
   it("prefills size dari wo_sizes sampel (WO sebelumnya), bukan reset ke kosong (Denny 2026-10-20: size WO hilang kalau dibuka lagi)", () => {
     setup({ wo_sizes: ["Midi", "Gamis Jumbo"] });
-    expect(screen.getByRole("button", { name: "Midi" })).toHaveClass("border-skin-accent");
-    expect(screen.getByRole("button", { name: "Gamis Jumbo" })).toHaveClass("border-skin-accent");
-    expect(screen.getByRole("button", { name: "Gamis" })).not.toHaveClass("border-skin-accent");
+    expect(screen.getByRole("button", { name: "Midi" })).toHaveClass("border-aurum-accent");
+    expect(screen.getByRole("button", { name: "Gamis Jumbo" })).toHaveClass("border-aurum-accent");
+    expect(screen.getByRole("button", { name: "Gamis" })).not.toHaveClass("border-aurum-accent");
     expect(screen.getByText("Cetak A4")).not.toBeDisabled();
   });
 
@@ -391,9 +391,9 @@ describe("WorkOrderModal — Foto dibatasi maks 2 (permintaan Denny 2026-09: 'bi
 
   it("default hanya 2 foto pertama tercentang walau sampel punya 3 foto", () => {
     const { container } = setup({ foto: tigaFoto });
-    expect(screen.getByAltText("foto 1").closest("button")).toHaveClass("border-skin-accent");
-    expect(screen.getByAltText("foto 2").closest("button")).toHaveClass("border-skin-accent");
-    expect(screen.getByAltText("foto 3").closest("button")).not.toHaveClass("border-skin-accent");
+    expect(screen.getByAltText("foto 1").closest("button")).toHaveClass("border-aurum-accent");
+    expect(screen.getByAltText("foto 2").closest("button")).toHaveClass("border-aurum-accent");
+    expect(screen.getByAltText("foto 3").closest("button")).not.toHaveClass("border-aurum-accent");
     const docImgs = container.querySelectorAll('img[alt^="sampel final"]');
     expect(docImgs).toHaveLength(2);
   });
@@ -414,7 +414,7 @@ describe("WorkOrderModal — Foto dibatasi maks 2 (permintaan Denny 2026-09: 'bi
     expect(toast.error).toHaveBeenCalledWith(
       expect.stringContaining(`Maksimal ${MAX_WO_FOTOS} foto`),
     );
-    expect(screen.getByAltText("foto 3").closest("button")).not.toHaveClass("border-skin-accent");
+    expect(screen.getByAltText("foto 3").closest("button")).not.toHaveClass("border-aurum-accent");
     const docImgs = container.querySelectorAll('img[alt^="sampel final"]');
     expect(docImgs).toHaveLength(2);
   });
@@ -425,8 +425,8 @@ describe("WorkOrderModal — Foto dibatasi maks 2 (permintaan Denny 2026-09: 'bi
     await user.click(screen.getByAltText("foto 1").closest("button"));
     await user.click(screen.getByAltText("foto 3").closest("button"));
 
-    expect(screen.getByAltText("foto 1").closest("button")).not.toHaveClass("border-skin-accent");
-    expect(screen.getByAltText("foto 3").closest("button")).toHaveClass("border-skin-accent");
+    expect(screen.getByAltText("foto 1").closest("button")).not.toHaveClass("border-aurum-accent");
+    expect(screen.getByAltText("foto 3").closest("button")).toHaveClass("border-aurum-accent");
     const docImgs = container.querySelectorAll('img[alt^="sampel final"]');
     expect(docImgs).toHaveLength(2);
   });
@@ -465,7 +465,7 @@ describe("WorkOrderModal — Cetak A4 langsung (permintaan Denny 2026-10-08)", (
     await user.click(screen.getByRole("button", { name: "Midi" }));
     await user.click(screen.getByText("Cetak A4"));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("printer off")),
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Gagal mencetak")),
     );
     expect(screen.getByText("Cetak A4")).not.toBeDisabled();
   });
@@ -639,7 +639,7 @@ describe("WorkOrderModal — draft tersimpan otomatis (Denny 2026-11-01: 'kalau 
     unmount();
 
     setup();
-    expect(screen.getByRole("button", { name: "Gamis" })).toHaveClass("border-skin-accent");
+    expect(screen.getByRole("button", { name: "Gamis" })).toHaveClass("border-aurum-accent");
     expect(screen.getByTestId("zona-row-dada").querySelector("textarea")).toHaveValue(
       "motif besar",
     );
@@ -655,7 +655,7 @@ describe("WorkOrderModal — draft tersimpan otomatis (Denny 2026-11-01: 'kalau 
     unmount();
 
     setup();
-    expect(screen.getByRole("button", { name: "Midi" })).not.toHaveClass("border-skin-accent");
+    expect(screen.getByRole("button", { name: "Midi" })).not.toHaveClass("border-aurum-accent");
     clickSpy.mockRestore();
   });
 
@@ -666,7 +666,7 @@ describe("WorkOrderModal — draft tersimpan otomatis (Denny 2026-11-01: 'kalau 
     unmount();
 
     setup({ id: "s9" });
-    expect(screen.getByRole("button", { name: "Midi" })).not.toHaveClass("border-skin-accent");
+    expect(screen.getByRole("button", { name: "Midi" })).not.toHaveClass("border-aurum-accent");
   });
 });
 
@@ -713,7 +713,7 @@ describe("WorkOrderModal — Simpan Draft (Denny 2026-11-02: 'ada simpan sebagai
     unmount();
 
     setup();
-    expect(screen.getByRole("button", { name: "Midi" })).toHaveClass("border-skin-accent");
+    expect(screen.getByRole("button", { name: "Midi" })).toHaveClass("border-aurum-accent");
   });
 
   it("toast.error kalau saveWoDraft gagal", async () => {
@@ -722,7 +722,7 @@ describe("WorkOrderModal — Simpan Draft (Denny 2026-11-02: 'ada simpan sebagai
     setup();
     await user.click(screen.getByText("Simpan Draft"));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("network fail")),
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Gagal menyimpan draft")),
     );
   });
 });
