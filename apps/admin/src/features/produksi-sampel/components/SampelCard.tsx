@@ -1,5 +1,6 @@
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { useState } from "react";
+import OverflowMenu, { type OverflowMenuItem } from "../../../shared/components/OverflowMenu";
 import PhotoLightbox from "../../../shared/components/PhotoLightbox";
 import type { Sampel } from "../schema";
 import { fmtDate, isSedangDibuat, isWoSelesai, STATUS_META } from "../utils";
@@ -78,14 +79,12 @@ const TONES: Record<string, string> = {
 
 function IconBtn({
   label,
-  shortLabel,
   onClick,
   icon,
   tone = "default",
   active = false,
 }: {
   label: string;
-  shortLabel?: string;
   onClick: () => void;
   icon: keyof typeof ICON_PATHS;
   tone?: string;
@@ -111,7 +110,7 @@ function IconBtn({
       >
         {ICON_PATHS[icon]}
       </svg>
-      <span>{shortLabel ?? label}</span>
+      <span>{label}</span>
     </button>
   );
 }
@@ -178,6 +177,29 @@ export default function SampelCard({
   const selesai = isWoSelesai(sampel);
   const lightboxImages = galleryUrls.map((url) => cldUrl(url, { width: 1400 }));
   const bahanOffset = bahanFotos.length;
+
+  const menuItems: OverflowMenuItem[] = [
+    { key: "riwayat", label: "Riwayat", onClick: () => onOpenRiwayat?.(sampel) },
+    ...(onEditPlan && isPlanning
+      ? [
+          {
+            key: "edit-plan",
+            label: "Edit judul, bahan & foto acuan",
+            onClick: () => onEditPlan(sampel),
+          },
+        ]
+      : []),
+    ...(sampel.status === "draft"
+      ? [{ key: "edit", label: "Edit foto sampel", onClick: () => onEdit?.(sampel) }]
+      : []),
+    ...(isPlanning && sedangDibuat
+      ? [{ key: "wo-sampel", label: "Lihat WO Sampel", onClick: () => onWoSampel?.(sampel) }]
+      : []),
+    ...(onMundur && mundurLabel
+      ? [{ key: "mundur", label: mundurLabel, onClick: () => onMundur(sampel) }]
+      : []),
+    { key: "hapus", label: "Hapus", onClick: () => onDelete?.(sampel), destructive: true },
+  ];
 
   return (
     <div className="bg-aurum-surface border border-aurum-border">
@@ -307,30 +329,8 @@ export default function SampelCard({
               icon="image"
             />
           )}
-          <IconBtn label="Riwayat" onClick={() => onOpenRiwayat?.(sampel)} icon="doc" />
-          {onEditPlan && isPlanning && (
-            <IconBtn
-              label="Edit judul, bahan & foto acuan"
-              shortLabel="Edit"
-              onClick={() => onEditPlan?.(sampel)}
-              icon="edit"
-            />
-          )}
-          {sampel.status === "draft" && (
-            <IconBtn
-              label="Edit foto sampel"
-              shortLabel="Edit"
-              onClick={() => onEdit?.(sampel)}
-              icon="edit"
-            />
-          )}
-          <IconBtn label="Hapus" onClick={() => onDelete?.(sampel)} icon="trash" tone="danger" />
-
           <span className="flex-1" />
 
-          {onMundur && mundurLabel && (
-            <IconBtn label={mundurLabel} onClick={() => onMundur?.(sampel)} icon="back" />
-          )}
           {isPlanning && sampel.is_repeat && !sedangDibuat && onApproveRepeat && (
             <IconBtn
               label="Setujui Produksi Ulang"
@@ -338,9 +338,6 @@ export default function SampelCard({
               icon="repeat"
               tone="ok-outline"
             />
-          )}
-          {isPlanning && sedangDibuat && (
-            <IconBtn label="WO Sampel" onClick={() => onWoSampel?.(sampel)} icon="doc" />
           )}
           {sampel.status === "approved" && (
             <IconBtn
@@ -389,6 +386,7 @@ export default function SampelCard({
               tone="primary"
             />
           )}
+          <OverflowMenu label={`Aksi lain untuk ${sampel.nama}`} items={menuItems} />
         </div>
       </div>
 
