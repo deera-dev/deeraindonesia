@@ -4,9 +4,9 @@ import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../shared/components/ProduksiLayout", () => ({
-  default: ({ children, title }) => (
+  default: ({ children, headerAction }) => (
     <div>
-      <h1>{title}</h1>
+      {headerAction}
       {children}
     </div>
   ),
@@ -218,11 +218,11 @@ describe("ProduksiJahitPage", () => {
     expect(screen.getByTestId("column-Siap Finishing")).toHaveTextContent("Siap Finishing: 1");
   });
 
-  it("tombol Scan & Terima Setoran membuka ScanKartuModal", async () => {
+  it("tombol Scan Kartu & Terima Jahitan membuka ScanKartuModal", async () => {
     const user = userEvent.setup();
     render(<ProduksiJahitPage />);
     expect(screen.queryByTestId("scan-modal")).not.toBeInTheDocument();
-    await user.click(screen.getByText(/Scan & Terima Setoran/));
+    await user.click(screen.getByText(/Scan Kartu & Terima Jahitan/));
     expect(screen.getByTestId("scan-modal")).toBeInTheDocument();
   });
 
@@ -230,7 +230,7 @@ describe("ProduksiJahitPage", () => {
     mockLookup.mockResolvedValue({ id: "c1", kode_produk: "D-038-KBR", qty: 10 });
     const user = userEvent.setup();
     render(<ProduksiJahitPage />);
-    await user.click(screen.getByText(/Scan & Terima Setoran/));
+    await user.click(screen.getByText(/Scan Kartu & Terima Jahitan/));
     await user.click(screen.getByText("SimulateScan"));
 
     expect(await screen.findByTestId("receive-modal")).toHaveTextContent("Receiving D-038-KBR");
@@ -241,7 +241,7 @@ describe("ProduksiJahitPage", () => {
     mockLookup.mockResolvedValue(null);
     const user = userEvent.setup();
     render(<ProduksiJahitPage />);
-    await user.click(screen.getByText(/Scan & Terima Setoran/));
+    await user.click(screen.getByText(/Scan Kartu & Terima Jahitan/));
     await user.click(screen.getByText("SimulateScan"));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Kartu tidak ditemukan."));
   });
@@ -255,7 +255,7 @@ describe("ProduksiJahitPage", () => {
     });
     const user = userEvent.setup();
     render(<ProduksiJahitPage />);
-    await user.click(screen.getByText(/Scan & Terima Setoran/));
+    await user.click(screen.getByText(/Scan Kartu & Terima Jahitan/));
     await user.click(screen.getByText("SimulateScan"));
     await screen.findByTestId("receive-modal");
 
@@ -277,11 +277,11 @@ describe("ProduksiJahitPage", () => {
     mockReceive.mockRejectedValueOnce(new Error("network fail"));
     const user = userEvent.setup();
     render(<ProduksiJahitPage />);
-    await user.click(screen.getByText(/Scan & Terima Setoran/));
+    await user.click(screen.getByText(/Scan Kartu & Terima Jahitan/));
     await user.click(screen.getByText("SimulateScan"));
     await screen.findByTestId("receive-modal");
     await user.click(screen.getByText("ConfirmReceive"));
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("network fail"));
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Gagal menerima jahitan"));
   });
 
   it("tombol batalkan terima memanggil hook terkait", async () => {
@@ -312,7 +312,7 @@ describe("ProduksiJahitPage", () => {
     const user = userEvent.setup();
     render(<ProduksiJahitPage />);
     await user.click(screen.getByText("MarkDone-c2"));
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("gagal update"));
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Gagal menandai selesai"));
   });
 
   it("klik Print membuka PrintKartuModal, tutup modal mengembalikan ke kondisi semula", async () => {

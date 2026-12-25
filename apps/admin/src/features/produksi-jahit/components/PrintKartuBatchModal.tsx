@@ -112,17 +112,15 @@ export default function PrintKartuBatchModal({
         <div id="kartu-jahit-batch-backdrop" className="absolute inset-0" onClick={onClose} />
         <div
           id="kartu-jahit-batch-wrapper"
-          className="relative bg-skin-card w-full max-w-sm h-[100dvh] md:h-auto md:max-h-[90dvh] md:border-2 border-skin-bdr shadow-2xl overflow-hidden flex flex-col"
+          className="relative bg-aurum-surface w-full max-w-sm h-[100dvh] md:h-auto md:max-h-[90dvh] md:border-2 border-aurum-border shadow-2xl overflow-hidden flex flex-col"
         >
           <div
             id="kartu-jahit-batch-header"
-            className="flex-shrink-0 bg-skin-header px-4 py-3 flex items-center justify-between"
+            className="flex-shrink-0 bg-aurum-surface-raised px-4 py-3 flex items-center justify-between"
           >
             <div className="min-w-0">
-              <span className="text-sm tracking-[0.15em] uppercase text-white font-medium">
-                Cetak {cards.length} Kartu
-              </span>
-              <span className="ml-2 text-xs text-skin-accent-text font-mono">
+              <span className="text-sm text-white font-medium">Cetak {cards.length} Kartu</span>
+              <span className="ml-2 text-xs text-aurum-accent font-mono">
                 {cards[0]?.kode_produk}
               </span>
             </div>
@@ -138,7 +136,7 @@ export default function PrintKartuBatchModal({
           <div
             ref={outerRef}
             id="kartu-jahit-batch-preview-outer"
-            className="overflow-y-auto overflow-x-hidden flex-1 bg-skin-raised flex flex-col items-center py-8 gap-6"
+            className="overflow-y-auto overflow-x-hidden flex-1 bg-aurum-surface-raised flex flex-col items-center py-8 gap-6"
           >
             {cards.map((card) => (
               <div
@@ -162,7 +160,7 @@ export default function PrintKartuBatchModal({
 
           <p
             id="kartu-jahit-batch-hint"
-            className="flex-shrink-0 text-center text-[11px] text-skin-text3 px-4 py-2"
+            className="flex-shrink-0 text-center text-[11px] text-aurum-text-muted px-4 py-2"
           >
             {cards.length} kartu akan dicetak sekaligus, masing-masing 1 halaman. Printer: Epson
             L1250, kertas custom {CARD_W_MM}×{CARD_H_MM} mm, skala 100% (bukan &ldquo;Fit to
@@ -171,17 +169,17 @@ export default function PrintKartuBatchModal({
 
           <div
             id="kartu-jahit-batch-actions"
-            className="flex-shrink-0 border-t-2 border-skin-bdr flex"
+            className="flex-shrink-0 border-t-2 border-aurum-border flex"
           >
             <button
               onClick={onClose}
-              className="py-4 px-5 text-sm tracking-[0.1em] uppercase font-semibold text-skin-text3 hover:text-skin-text transition border-r border-skin-bdr"
+              className="py-4 px-5 text-sm font-semibold text-aurum-text-muted hover:text-aurum-text transition border-r border-aurum-border"
             >
               Tutup
             </button>
             <button
               onClick={() => window.print()}
-              className="flex-1 py-4 text-sm tracking-[0.1em] uppercase font-semibold text-skin-accent-text hover:bg-skin-accent/10 transition"
+              className="flex-1 py-4 text-sm font-semibold text-aurum-accent hover:bg-aurum-accent/10 transition"
             >
               Print {cards.length} Kartu
             </button>

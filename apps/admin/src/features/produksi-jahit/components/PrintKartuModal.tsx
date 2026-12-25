@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useKaryawanPotong } from "../../produksi-record/hooks";
@@ -83,7 +84,7 @@ export default function PrintKartuModal({
     try {
       await setTukangPotong({ batchId: card.batch_id, tukangPotongId: id, tukangPotongNama: nama });
     } catch (err) {
-      toast.error("Gagal simpan tukang potong: " + (err as Error).message);
+      toast.error(friendlyError("menyimpan tukang potong", err));
     }
   }
 
@@ -130,19 +131,15 @@ export default function PrintKartuModal({
         <div className="absolute inset-0" onClick={onClose} />
         <div
           id="kartu-jahit-wrapper"
-          className="relative bg-skin-card w-full max-w-sm h-[100dvh] md:h-auto md:max-h-[90dvh] md:border-2 border-skin-bdr shadow-2xl overflow-hidden flex flex-col"
+          className="relative bg-aurum-surface w-full max-w-sm h-[100dvh] md:h-auto md:max-h-[90dvh] md:border-2 border-aurum-border shadow-2xl overflow-hidden flex flex-col"
         >
           <div
             id="kartu-jahit-header"
-            className="flex-shrink-0 bg-skin-header px-4 py-3 flex items-center justify-between"
+            className="flex-shrink-0 bg-aurum-surface-raised px-4 py-3 flex items-center justify-between"
           >
             <div className="min-w-0">
-              <span className="text-sm tracking-[0.15em] uppercase text-white font-medium">
-                Cetak Kartu Jahit
-              </span>
-              <span className="ml-2 text-xs text-skin-accent-text font-mono">
-                {card.kode_produk}
-              </span>
+              <span className="text-sm text-white font-medium">Cetak Kartu Jahit</span>
+              <span className="ml-2 text-xs text-aurum-accent font-mono">{card.kode_produk}</span>
             </div>
             <button
               aria-label="Tutup"
@@ -156,13 +153,13 @@ export default function PrintKartuModal({
           {!existingTukangPotongId && (
             <div
               id="kartu-jahit-potong-picker"
-              className="flex-shrink-0 px-4 pt-3 pb-1 bg-skin-raised border-b border-skin-bdr-lt"
+              className="flex-shrink-0 px-4 pt-3 pb-1 bg-aurum-surface-raised border-b border-aurum-border"
             >
-              <label className="block text-[10px] font-editorial tracking-[0.15em] uppercase text-skin-text3 mb-1">
+              <label className="block text-[10px] font-body text-aurum-text-muted mb-1">
                 Tukang Potong belum di-set — pilih dulu
               </label>
               {tukangPotongList.length === 0 ? (
-                <p className="text-xs text-skin-text3 pb-2">
+                <p className="text-xs text-aurum-text-muted pb-2">
                   Belum ada karyawan tim Potong aktif. Tambahkan dulu di Finance &rarr; Karyawan.
                 </p>
               ) : (
@@ -170,7 +167,7 @@ export default function PrintKartuModal({
                   value={tukangPotongId}
                   onChange={(e) => handleChangeTukangPotong(e.target.value)}
                   disabled={setting}
-                  className="w-full mb-2 px-3 py-2 bg-skin-input border border-skin-bdr text-skin-text text-sm focus:outline-none focus:border-skin-accent transition"
+                  className="w-full mb-2 px-3 py-2 bg-aurum-surface border border-aurum-border text-aurum-text text-sm focus:outline-none focus:border-aurum-accent transition"
                 >
                   <option value="">— Pilih tukang potong —</option>
                   {tukangPotongList.map((k) => (
@@ -186,7 +183,7 @@ export default function PrintKartuModal({
           <div
             ref={outerRef}
             id="kartu-jahit-preview-outer"
-            className="overflow-y-auto overflow-x-hidden flex-1 bg-skin-raised flex justify-center py-8"
+            className="overflow-y-auto overflow-x-hidden flex-1 bg-aurum-surface-raised flex justify-center py-8"
           >
             <div
               id="kartu-jahit-preview-sizer"
@@ -207,23 +204,26 @@ export default function PrintKartuModal({
 
           <p
             id="kartu-jahit-hint"
-            className="flex-shrink-0 text-center text-[11px] text-skin-text3 px-4 py-2"
+            className="flex-shrink-0 text-center text-[11px] text-aurum-text-muted px-4 py-2"
           >
             Nama penjahit sengaja dikosongkan — isi tangan saat kartu diserahkan. Printer: Epson
             L1250, kertas custom {CARD_W_MM}×{CARD_H_MM} mm, skala 100% (bukan &ldquo;Fit to
             page&rdquo;).
           </p>
 
-          <div id="kartu-jahit-actions" className="flex-shrink-0 border-t-2 border-skin-bdr flex">
+          <div
+            id="kartu-jahit-actions"
+            className="flex-shrink-0 border-t-2 border-aurum-border flex"
+          >
             <button
               onClick={onClose}
-              className="py-4 px-5 text-sm tracking-[0.1em] uppercase font-semibold text-skin-text3 hover:text-skin-text transition border-r border-skin-bdr"
+              className="py-4 px-5 text-sm font-semibold text-aurum-text-muted hover:text-aurum-text transition border-r border-aurum-border"
             >
               Tutup
             </button>
             <button
               onClick={() => window.print()}
-              className="flex-1 py-4 text-sm tracking-[0.1em] uppercase font-semibold text-skin-accent-text hover:bg-skin-accent/10 transition"
+              className="flex-1 py-4 text-sm font-semibold text-aurum-accent hover:bg-aurum-accent/10 transition"
             >
               Print Kartu
             </button>

@@ -139,7 +139,9 @@ describe("PrintKartuModal", () => {
       render(<PrintKartuModal card={card} onClose={onClose} />);
       await user.selectOptions(screen.getByRole("combobox"), "p2");
       await waitFor(() =>
-        expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("network fail")),
+        expect(toast.error).toHaveBeenCalledWith(
+          expect.stringContaining("Gagal menyimpan tukang potong"),
+        ),
       );
     });
 
