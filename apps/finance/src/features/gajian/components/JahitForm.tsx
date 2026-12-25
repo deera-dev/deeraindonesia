@@ -1,6 +1,7 @@
 import { Modal } from "@deera/shared/components/aurum";
 import ScanKartuModal from "@deera/shared/components/ScanKartuModal";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { ScanLine } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
@@ -348,9 +349,10 @@ export default function JahitForm({
             <button
               type="button"
               onClick={() => setScannerOpen(true)}
-              className="font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
+              className="inline-flex items-center gap-1.5 font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
             >
-              📷 Scan kartu
+              <ScanLine className="w-4 h-4" aria-hidden="true" />
+              Scan kartu
             </button>
             <button
               type="button"

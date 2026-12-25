@@ -106,8 +106,8 @@ describe("GajianListPage", () => {
 
   it("renders status badges", () => {
     renderPage();
-    expect(screen.getByText("draft")).toBeInTheDocument();
-    expect(screen.getByText("final")).toBeInTheDocument();
+    expect(screen.getByText("Draf")).toBeInTheDocument();
+    expect(screen.getByText("Final")).toBeInTheDocument();
   });
 
   it("navigates to detail on row click", () => {

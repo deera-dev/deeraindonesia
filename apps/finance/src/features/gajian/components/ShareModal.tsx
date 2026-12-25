@@ -1,4 +1,5 @@
 import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
+import { Image, MessageSquareText } from "lucide-react";
 import { useRef, useState } from "react";
 import { usePerKaryawanRincian } from "../hooks";
 import type { GajianMinggu, GajianTotals, KasbonDeduction, NumLike, TambahanItem } from "../schema";
@@ -135,16 +136,18 @@ export default function ShareModal({
           <button
             type="button"
             onClick={() => setTab("teks")}
-            className={`px-3 py-1.5 text-xs font-body rounded-full border transition ${tab === "teks" ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft" : "border-aurum-border text-aurum-text-muted"}`}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-body rounded-full border transition ${tab === "teks" ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft" : "border-aurum-border text-aurum-text-muted"}`}
           >
-            📝 Teks WA
+            <MessageSquareText className="w-3.5 h-3.5" aria-hidden="true" />
+            Teks WA
           </button>
           <button
             type="button"
             onClick={() => setTab("gambar")}
-            className={`px-3 py-1.5 text-xs font-body rounded-full border transition ${tab === "gambar" ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft" : "border-aurum-border text-aurum-text-muted"}`}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-body rounded-full border transition ${tab === "gambar" ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft" : "border-aurum-border text-aurum-text-muted"}`}
           >
-            🖼 Gambar
+            <Image className="w-3.5 h-3.5" aria-hidden="true" />
+            Gambar
           </button>
         </div>
 

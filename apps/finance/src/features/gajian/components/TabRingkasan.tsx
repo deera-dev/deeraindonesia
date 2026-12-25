@@ -1,5 +1,6 @@
 import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { CircleCheck } from "lucide-react";
 import { useState } from "react";
 import { useConfirm } from "../../../shared/confirm/hooks";
 import { errorText } from "../../../shared/lib/errors";
@@ -73,9 +74,10 @@ export default function TabRingkasan({
         <RingkasanTotals gajian={gajian} v={v} />
         <div className="flex gap-2">
           {isFinal ? (
-            <span className="flex-1 text-center py-2.5 text-xs font-body tracking-[0.12em] uppercase border border-aurum-success text-aurum-success">
-              ✓ Final
-            </span>
+            <p className="flex-1 flex items-center justify-center gap-2 py-2.5 font-body text-sm text-aurum-success">
+              <CircleCheck className="w-4 h-4" aria-hidden="true" />
+              Gajian sudah dikunci
+            </p>
           ) : (
             <Button className="flex-1" onClick={handleFinalize} loading={finalizing}>
               {finalizing ? "Memproses..." : "Kunci Gajian"}

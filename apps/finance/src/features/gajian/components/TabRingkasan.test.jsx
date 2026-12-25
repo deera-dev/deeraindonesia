@@ -175,11 +175,11 @@ describe("TabRingkasan (hanya melihat data)", () => {
     await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gajian belum dikunci. err"));
   });
 
-  it("does not render finalisasi button when status=final (tampil ✓ Final)", () => {
+  it("does not render finalisasi button when status=final (tampil sudah dikunci)", () => {
     values = baseValues({ isFinal: true, totalGaji: 5000000, totalRequest: 4800000 });
     render(<TabRingkasan gajianId="g1" gajian={gajianFinal} />);
     expect(screen.queryByText("Kunci Gajian")).toBeNull();
-    expect(screen.getByText("✓ Final")).toBeInTheDocument();
+    expect(screen.getByText("Gajian sudah dikunci")).toBeInTheDocument();
   });
 
   it("opens & closes ShareModal", () => {

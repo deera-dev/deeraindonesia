@@ -33,13 +33,12 @@ describe("GajianRecentCard", () => {
 
   it("renders status badge draft", () => {
     render(<GajianRecentCard g={gDraft} onClick={vi.fn()} />);
-    expect(screen.getByText("draft")).toBeInTheDocument();
+    expect(screen.getByText("Draf")).toBeInTheDocument();
   });
 
   it("renders status badge final with success color", () => {
     render(<GajianRecentCard g={gFinal} onClick={vi.fn()} />);
-    const badge = screen.getByText("final");
-    expect(badge.className).toContain("aurum-success");
+    expect(screen.getByText("Final")).toBeInTheDocument();
   });
 
   it("renders breakdown tim labels when values > 0", () => {

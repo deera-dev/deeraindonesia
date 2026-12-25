@@ -1,3 +1,4 @@
+import { StatusBadge } from "@deera/shared/components/aurum";
 import { fmtRp, fmtTanggalPendek } from "../../../shared/lib/format";
 import type { GajianMinggu } from "../../gajian/schema";
 
@@ -19,15 +20,11 @@ export default function GajianRecentCard({ g, onClick }: { g: GajianMinggu; onCl
         <p className="font-body text-sm font-semibold text-aurum-text">
           Sabtu, {fmtTanggalPendek(g.tanggal_sabtu)}
         </p>
-        <span
-          className={`font-body text-[10px] tracking-[0.12em] uppercase px-2 py-0.5 border ${
-            g.status === "final"
-              ? "border-aurum-success/40 text-aurum-success"
-              : "border-aurum-warning/40 text-aurum-warning"
-          }`}
-        >
-          {g.status}
-        </span>
+        {g.status === "final" ? (
+          <StatusBadge status="selesai" label="Final" />
+        ) : (
+          <StatusBadge status="draf" />
+        )}
       </div>
       <p className="font-body tabular-nums text-aurum-accent text-lg leading-none">
         {fmtRp(g.total_gaji)}

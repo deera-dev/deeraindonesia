@@ -505,13 +505,13 @@ describe("JahitForm — scan kartu jahit (barcode)", () => {
   it("tombol Scan kartu membuka ScanKartuModal", () => {
     renderForm();
     expect(screen.queryByTestId("scan-modal")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText("📷 Scan kartu"));
+    fireEvent.click(screen.getByText("Scan kartu"));
     expect(screen.getByTestId("scan-modal")).toBeInTheDocument();
   });
 
   it("CloseScan menutup ScanKartuModal tanpa mengubah kartu", () => {
     renderForm();
-    fireEvent.click(screen.getByText("📷 Scan kartu"));
+    fireEvent.click(screen.getByText("Scan kartu"));
     fireEvent.click(screen.getByText("CloseScan"));
     expect(screen.queryByTestId("scan-modal")).not.toBeInTheDocument();
   });
@@ -529,7 +529,7 @@ describe("JahitForm — scan kartu jahit (barcode)", () => {
     renderForm();
     expect(screen.getAllByTestId("slider-Upah / pcs")).toHaveLength(1);
 
-    fireEvent.click(screen.getByText("📷 Scan kartu"));
+    fireEvent.click(screen.getByText("Scan kartu"));
     fireEvent.click(screen.getByText("SimulateScan"));
 
     await waitFor(() =>
@@ -553,7 +553,7 @@ describe("JahitForm — scan kartu jahit (barcode)", () => {
     renderForm();
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-02-SATU" } });
 
-    fireEvent.click(screen.getByText("📷 Scan kartu"));
+    fireEvent.click(screen.getByText("Scan kartu"));
     fireEvent.click(screen.getByText("SimulateScan"));
 
     await waitFor(() => expect(screen.getAllByTestId("slider-Upah / pcs")).toHaveLength(2));
@@ -570,7 +570,7 @@ describe("JahitForm — scan kartu jahit (barcode)", () => {
       produksi_batch: { upah_jahit: 27000 },
     });
     renderForm();
-    fireEvent.click(screen.getByText("📷 Scan kartu"));
+    fireEvent.click(screen.getByText("Scan kartu"));
     fireEvent.click(screen.getByText("SimulateScan"));
 
     await waitFor(() =>
@@ -581,7 +581,7 @@ describe("JahitForm — scan kartu jahit (barcode)", () => {
   it("menampilkan toast error kalau kartu tidak ditemukan", async () => {
     mockLookupJahitCard.mockResolvedValue(null);
     renderForm();
-    fireEvent.click(screen.getByText("📷 Scan kartu"));
+    fireEvent.click(screen.getByText("Scan kartu"));
     fireEvent.click(screen.getByText("SimulateScan"));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Kartu tidak ditemukan."));
@@ -598,7 +598,7 @@ describe("JahitForm — scan kartu jahit (barcode)", () => {
       produksi_batch: { upah_jahit: 27000 },
     });
     renderForm();
-    fireEvent.click(screen.getByText("📷 Scan kartu"));
+    fireEvent.click(screen.getByText("Scan kartu"));
     fireEvent.click(screen.getByText("SimulateScan"));
     await waitFor(() => expect(screen.getByDisplayValue("D-01-OSK")).toBeInTheDocument());
 
