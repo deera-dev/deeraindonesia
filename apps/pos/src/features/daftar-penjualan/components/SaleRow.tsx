@@ -4,18 +4,22 @@ import { getMarketLabel } from "@deera/shared/lib/marketDay";
 import { MoreHorizontal } from "lucide-react";
 import type { LocalSale } from "../../../lib/db";
 import type { SaleAction, SaleView } from "../schema";
-import { saleJam, salePcs } from "../utils";
+import { saleJam, salePcs, saleTanggal } from "../utils";
 
 export default function SaleRow({
   sale,
   view,
   onOpen,
   onStruk,
+  byDate,
+  note,
 }: {
   sale: LocalSale;
   view?: SaleView;
   onOpen: SaleAction;
   onStruk: SaleAction;
+  byDate?: boolean;
+  note?: string | null;
 }) {
   const shown: SaleView = view ?? sale;
   const isRetur = sale.type === "retur";
@@ -29,7 +33,7 @@ export default function SaleRow({
       >
         <div className="min-w-0">
           <p className="text-base font-semibold text-aurum-text truncate">
-            {sale.buyer_name || "Tanpa nama"}
+            {byDate ? saleTanggal(sale.date) : sale.buyer_name || "Tanpa nama"}
           </p>
           <p className="text-sm text-aurum-text-muted">
             {saleJam(sale.created_at)} · {getMarketLabel(sale.location)} · {salePcs(shown)} pcs
@@ -39,6 +43,7 @@ export default function SaleRow({
               Sudah diretur {shown.retur_info.pcs} pcs, total sudah dipotong
             </p>
           )}
+          {note && <p className="text-sm text-aurum-warning">{note}</p>}
         </div>
         <p
           className={`font-body text-lg font-semibold shrink-0 ${isRetur ? "text-aurum-warning" : "text-aurum-text"}`}
