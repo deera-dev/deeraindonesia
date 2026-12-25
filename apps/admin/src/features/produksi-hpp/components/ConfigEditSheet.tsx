@@ -41,7 +41,7 @@ export default function ConfigEditSheet({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 py-3 font-editorial text-xs tracking-[0.15em] uppercase border-2 border-skin-bdr text-skin-text2 transition"
+            className="flex-1 py-3 font-body text-xs border-2 border-aurum-border text-aurum-text transition"
           >
             Batal
           </button>
@@ -49,7 +49,7 @@ export default function ConfigEditSheet({
             type="button"
             disabled={!isDirty || saving}
             onClick={() => onSave(row, Number(val))}
-            className="flex-1 py-3 font-editorial text-xs tracking-[0.15em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover disabled:opacity-50 transition"
+            className="flex-1 py-3 font-body text-xs text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover disabled:opacity-50 transition"
           >
             {saving ? "..." : "Simpan"}
           </button>
@@ -57,12 +57,10 @@ export default function ConfigEditSheet({
       }
     >
       <div className="space-y-4">
-        {row.keterangan && <p className="text-xs text-skin-text3">{row.keterangan}</p>}
+        {row.keterangan && <p className="text-xs text-aurum-text-muted">{row.keterangan}</p>}
 
         <div>
-          <label className="block text-xs font-editorial tracking-[0.15em] uppercase text-skin-text3 mb-1">
-            Nilai (Rp)
-          </label>
+          <label className="block text-xs font-body text-aurum-text-muted mb-1">Nilai (Rp)</label>
           <input
             type="number"
             min="0"
@@ -73,7 +71,7 @@ export default function ConfigEditSheet({
           />
         </div>
 
-        <p className="text-xs text-skin-text3 flex gap-1.5">
+        <p className="text-xs text-aurum-text-muted flex gap-1.5">
           <span aria-hidden="true">ⓘ</span>
           <span>
             Nilai ini cuma default untuk Template HPP baru. Tidak mengubah Template yang sudah
@@ -82,7 +80,7 @@ export default function ConfigEditSheet({
         </p>
 
         {tanggal && (
-          <p className="text-xs text-skin-text4">
+          <p className="text-xs text-aurum-text-muted/70">
             Diubah terakhir {tanggal}
             {row.updated_by ? ` oleh ${row.updated_by}` : ""}
           </p>

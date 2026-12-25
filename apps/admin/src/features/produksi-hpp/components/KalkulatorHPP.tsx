@@ -24,16 +24,16 @@ function Toggle<T extends string>({
   options: { value: T; label: string }[];
 }) {
   return (
-    <div className="flex border border-skin-bdr">
+    <div className="flex border border-aurum-border">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
-          className={`flex-1 py-2 text-xs font-editorial tracking-[0.1em] uppercase transition ${
+          className={`flex-1 py-2 text-xs font-body transition ${
             value === o.value
-              ? "bg-skin-accent text-skin-on-accent"
-              : "text-skin-text3 hover:text-skin-text"
+              ? "bg-aurum-accent text-aurum-on-accent"
+              : "text-aurum-text-muted hover:text-aurum-text"
           }`}
         >
           {o.label}
@@ -95,7 +95,7 @@ export default function KalkulatorHPP({
 
   return (
     <div className="space-y-5">
-      <p className="text-xs text-skin-text3">
+      <p className="text-xs text-aurum-text-muted">
         Berapa harga bahan per yard paling mahal yang masih masuk target? Tandai bahan yang dicari,
         isi harga bahan lainnya. Biaya tetap otomatis dari Harga Dasar. Tidak disimpan.
       </p>
@@ -166,7 +166,7 @@ export default function KalkulatorHPP({
           <button
             type="button"
             onClick={() => setRows((p) => [...p, mkRow("polos", false)])}
-            className="text-[10px] tracking-[0.12em] uppercase font-editorial text-skin-accent-text hover:text-skin-accent-text transition"
+            className="text-[10px] font-body text-aurum-accent hover:text-aurum-accent transition"
           >
             + Tambah Bahan
           </button>
@@ -184,7 +184,7 @@ export default function KalkulatorHPP({
             onRemove={() => setRows((p) => p.filter((x) => x.id !== r.id))}
           />
         ))}
-        <p className="text-[10px] text-skin-text4">
+        <p className="text-[10px] text-aurum-text-muted/70">
           Rata-rata dihitung langsung dari semua template HPP, jadi otomatis ikut berubah saat
           template ditambah atau diubah.
         </p>
@@ -192,21 +192,19 @@ export default function KalkulatorHPP({
 
       {hasil && (
         <div
-          className="border-2 border-skin-accent bg-skin-gold p-4 space-y-3"
+          className="border-2 border-aurum-accent bg-aurum-accent-soft p-4 space-y-3"
           data-testid="kalkulator-hasil"
         >
           {hasil.tipe === "cari" ? (
             <>
-              <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-accent-text">
-                {cariLabel}: Harga Maksimal
-              </p>
+              <p className="text-xs font-body text-aurum-accent">{cariLabel}: Harga Maksimal</p>
               {hasil.over ? (
-                <p className="text-sm text-red-500">
+                <p className="text-sm text-aurum-danger">
                   Biaya tetap dan bahan lain sudah melebihi target. Naikkan harga jual, turunkan
                   margin, atau cari bahan lain yang lebih murah.
                 </p>
               ) : (
-                <p className="text-3xl font-bold text-skin-accent-text">
+                <p className="text-3xl font-bold text-aurum-accent">
                   {fmtRp(hasil.hargaMaksPerYard)}{" "}
                   <span className="text-sm font-normal">/ yard</span>
                 </p>
@@ -214,11 +212,9 @@ export default function KalkulatorHPP({
             </>
           ) : (
             <>
-              <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-accent-text">
-                Cek Target
-              </p>
+              <p className="text-xs font-body text-aurum-accent">Cek Target</p>
               <p
-                className={`text-2xl font-bold ${hasil.over ? "text-red-500" : "text-skin-accent-text"}`}
+                className={`text-2xl font-bold ${hasil.over ? "text-aurum-danger" : "text-aurum-accent"}`}
               >
                 {hasil.over ? "Lebih " : "Sisa "}
                 {fmtRp(Math.abs(hasil.selisih))} / baju
@@ -227,32 +223,32 @@ export default function KalkulatorHPP({
           )}
           <div className="space-y-1 text-xs">
             <div className="flex justify-between">
-              <span className="text-skin-text3">Target HPP</span>
-              <span className="font-semibold text-skin-text2">{fmtRp(hasil.hppMaks)}</span>
+              <span className="text-aurum-text-muted">Target HPP</span>
+              <span className="font-semibold text-aurum-text">{fmtRp(hasil.hppMaks)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-skin-text3">Biaya tetap</span>
-              <span className="font-semibold text-skin-text2">− {fmtRp(tetap.total)}</span>
+              <span className="text-aurum-text-muted">Biaya tetap</span>
+              <span className="font-semibold text-aurum-text">− {fmtRp(tetap.total)}</span>
             </div>
             {hasil.bahanDiketahui > 0 && (
               <div className="flex justify-between">
-                <span className="text-skin-text3">Bahan lain (harga diketahui)</span>
-                <span className="font-semibold text-skin-text2">
+                <span className="text-aurum-text-muted">Bahan lain (harga diketahui)</span>
+                <span className="font-semibold text-aurum-text">
                   − {fmtRp(hasil.bahanDiketahui)}
                 </span>
               </div>
             )}
             {hasil.tipe === "cari" && (
-              <div className="flex justify-between border-t border-skin-accent/40 pt-1">
-                <span className="text-skin-text3">Sisa untuk bahan dicari</span>
-                <span className="font-semibold text-skin-text2">
+              <div className="flex justify-between border-t border-aurum-accent/40 pt-1">
+                <span className="text-aurum-text-muted">Sisa untuk bahan dicari</span>
+                <span className="font-semibold text-aurum-text">
                   {fmtRp(Math.max(hasil.budgetCari, 0))}
                 </span>
               </div>
             )}
           </div>
           {refHarga && hasil.tipe === "cari" && !hasil.over && (
-            <p className="text-[11px] text-skin-text3">
+            <p className="text-[11px] text-aurum-text-muted">
               Harga bahan {cariJenis[0]} di template saat ini rata-rata {fmtRp(refHarga)} / yard
               {refHarga <= hasil.hargaMaksPerYard
                 ? " — masih di bawah batas."
@@ -260,14 +256,14 @@ export default function KalkulatorHPP({
             </p>
           )}
           <details className="text-xs">
-            <summary className="cursor-pointer text-skin-text3 hover:text-skin-text">
+            <summary className="cursor-pointer text-aurum-text-muted hover:text-aurum-text">
               Rincian biaya tetap
             </summary>
             <div className="mt-2 space-y-1">
               {tetap.rows.map((r) => (
                 <div key={r.label} className="flex justify-between">
-                  <span className="text-skin-text3">{r.label}</span>
-                  <span className="text-skin-text2">{fmtRp(r.val)}</span>
+                  <span className="text-aurum-text-muted">{r.label}</span>
+                  <span className="text-aurum-text">{fmtRp(r.val)}</span>
                 </div>
               ))}
             </div>
@@ -278,7 +274,7 @@ export default function KalkulatorHPP({
       <button
         type="button"
         onClick={reset}
-        className="w-full py-2.5 font-editorial text-xs tracking-[0.18em] uppercase text-skin-text3 border border-skin-bdr hover:text-skin-text transition"
+        className="w-full py-2.5 font-body text-xs text-aurum-text-muted border border-aurum-border hover:text-aurum-text transition"
       >
         Reset
       </button>

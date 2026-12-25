@@ -36,18 +36,18 @@ export default function HargaDasarPanel({
   }
 
   if (loading) {
-    return <p className="text-sm text-skin-text3 text-center py-8">Memuat...</p>;
+    return <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>;
   }
 
   if (error) {
     return (
       <div className="text-center py-10 space-y-3">
-        <p className="text-sm text-skin-text3">Gagal memuat Harga Dasar.</p>
+        <p className="text-sm text-aurum-text-muted">Gagal memuat Harga Dasar.</p>
         {onRetry && (
           <button
             type="button"
             onClick={onRetry}
-            className="px-4 py-2 font-editorial text-xs tracking-[0.15em] uppercase border border-skin-bdr text-skin-text2 hover:border-skin-accent hover:text-skin-accent-text transition"
+            className="px-4 py-2 font-body text-xs border border-aurum-border text-aurum-text hover:border-aurum-accent hover:text-aurum-accent transition"
           >
             Coba Lagi
           </button>
@@ -60,7 +60,7 @@ export default function HargaDasarPanel({
 
   if (groups.length === 0) {
     return (
-      <p className="text-sm text-skin-text3 text-center py-8">
+      <p className="text-sm text-aurum-text-muted text-center py-8">
         Konfigurasi belum tersedia. Hubungi tim teknis untuk menyiapkan Harga Dasar.
       </p>
     );
@@ -68,7 +68,7 @@ export default function HargaDasarPanel({
 
   return (
     <div>
-      <p className="text-xs text-skin-text3 mb-4">
+      <p className="text-xs text-aurum-text-muted mb-4">
         Harga Dasar adalah acuan biaya per potong yang otomatis mengisi Template HPP baru. Bukan
         harga final — tetap bisa disesuaikan per Template.
       </p>
@@ -76,7 +76,7 @@ export default function HargaDasarPanel({
       {groups.map((group) => (
         <div key={group.label}>
           <ConfigGroupHeader label={group.label} />
-          <div className="border border-skin-bdr divide-y divide-skin-bdr-lt">
+          <div className="border border-aurum-border divide-y divide-aurum-border">
             {group.rows.map((row) => (
               <ConfigRow key={row.key} row={row} onOpenEdit={setEditingRow} />
             ))}
