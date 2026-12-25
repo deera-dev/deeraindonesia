@@ -158,14 +158,14 @@ describe("JahitColumn — cetak semua kartu per grup kode", () => {
 describe("JahitColumn — visibility (mobile tab switcher)", () => {
   it("active=true (default): tidak ada class 'hidden' di container", () => {
     render(<JahitColumn label="Belum Assign" cards={cards} onAssign={vi.fn()} />);
-    const container = screen.getByText("Belum Assign").closest("div.bg-skin-raised");
+    const container = screen.getByText("Belum Assign").closest("div.bg-aurum-surface-raised");
     expect(container.className).toContain("block");
     expect(container.className).not.toMatch(/(^|\s)hidden(\s|$)/);
   });
 
   it("active=false: container dapat class 'hidden' (disembunyikan di mobile) tapi tetap 'md:block'", () => {
     render(<JahitColumn label="On Progress" cards={cards} active={false} onAssign={vi.fn()} />);
-    const container = screen.getByText("On Progress").closest("div.bg-skin-raised");
+    const container = screen.getByText("On Progress").closest("div.bg-aurum-surface-raised");
     expect(container.className).toMatch(/(^|\s)hidden(\s|$)/);
     expect(container.className).toContain("md:block");
   });
