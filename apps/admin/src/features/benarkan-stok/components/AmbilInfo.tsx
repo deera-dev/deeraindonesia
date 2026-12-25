@@ -11,8 +11,8 @@ export default function AmbilInfo({
   return (
     <div className={`space-y-0.5 ${className}`} data-testid="ambil-info">
       {ambil.map((a) => (
-        <p key={a.loc} className="text-xs text-skin-text2">
-          <span className="font-semibold text-amber-600">
+        <p key={a.loc} className="text-xs text-aurum-text">
+          <span className="font-semibold text-aurum-warning">
             {LOC_LABEL[a.loc]} −{a.total}
           </span>
           {": "}
