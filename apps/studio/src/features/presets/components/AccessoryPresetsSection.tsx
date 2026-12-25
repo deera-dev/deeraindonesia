@@ -44,9 +44,9 @@ function AccessoryPresetCard({ preset }: { preset: AccessoryPreset }) {
     if (!ok) return;
     try {
       await deletePreset(preset.id);
-      toast.success("Preset dihapus");
+      toast.success("Gaya dihapus");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal menghapus preset");
+      toast.error(err instanceof Error ? err.message : "Gagal menghapus gaya");
     }
   }
 
@@ -71,10 +71,10 @@ function AccessoryPresetCard({ preset }: { preset: AccessoryPreset }) {
           reference_image_url: editReferenceUrl,
         },
       });
-      toast.success("Preset diperbarui");
+      toast.success("Gaya diperbarui");
       setEditing(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal memperbarui preset");
+      toast.error(err instanceof Error ? err.message : "Gagal memperbarui gaya");
     } finally {
       setSaving(false);
     }
@@ -211,7 +211,7 @@ export function AccessoryPresetsSection() {
       setPromptFragment("");
       setReferenceUrl(null);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal menambah preset");
+      toast.error(err instanceof Error ? err.message : "Gagal menambah gaya");
     } finally {
       setSaving(false);
     }
@@ -221,7 +221,7 @@ export function AccessoryPresetsSection() {
     <div className="flex flex-col gap-6">
       <Card className="h-fit">
         <CardHeader>
-          <CardTitle>Tambah Preset Aksesoris</CardTitle>
+          <CardTitle>Tambah Aksesoris</CardTitle>
         </CardHeader>
         <CardBody>
           <form onSubmit={handleAdd} className="flex flex-col gap-4">
@@ -277,7 +277,7 @@ export function AccessoryPresetsSection() {
               disabled={!name.trim() || !promptFragment.trim()}
             >
               <Plus className="h-4 w-4" />
-              Tambah Preset
+              Simpan Aksesoris
             </Button>
           </form>
         </CardBody>
@@ -289,7 +289,7 @@ export function AccessoryPresetsSection() {
         ) : presets.length === 0 ? (
           <Card className="flex flex-col items-center justify-center gap-3 py-16 text-center">
             <ImageIcon className="h-8 w-8 text-text-faint" />
-            <p className="text-sm text-text-muted">Belum ada preset aksesoris.</p>
+            <p className="text-sm text-text-muted">Belum ada aksesoris.</p>
           </Card>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">

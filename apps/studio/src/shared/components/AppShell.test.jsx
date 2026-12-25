@@ -45,12 +45,12 @@ describe("AppShell Studio", () => {
     expect(screen.getByText("Isi halaman")).toBeInTheDocument();
   });
 
-  it("shows Model, Pose and Gaya tabs inside Bahan Foto", async () => {
-    await renderAt("/poses");
+  it("shows Model & Pose and Gaya tabs inside Bahan Foto", async () => {
+    await renderAt("/models");
     const tabs = screen.getByRole("navigation", { name: "Bahan Foto" });
     const links = within(tabs).getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual(["Model", "Pose", "Gaya"]);
-    expect(within(tabs).getByRole("link", { name: "Pose" })).toHaveAttribute(
+    expect(links.map((l) => l.textContent)).toEqual(["Model & Pose", "Gaya"]);
+    expect(within(tabs).getByRole("link", { name: "Model & Pose" })).toHaveAttribute(
       "aria-current",
       "page",
     );

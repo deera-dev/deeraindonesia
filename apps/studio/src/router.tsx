@@ -13,7 +13,6 @@ import { FreeformPage } from "./features/freeform";
 import { GeneratePage } from "./features/generate";
 import { GenerationSetPage, HistoryPage } from "./features/history";
 import { ModelsPage } from "./features/models";
-import { PosesPage } from "./features/poses";
 import { PresetsPage } from "./features/presets";
 import ProtectedRoute from "./shared/components/ProtectedRoute";
 
@@ -52,14 +51,10 @@ const modelsRoute = createRoute({
   ),
 });
 
-const posesRoute = createRoute({
+const oldPosesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/poses",
-  component: () => (
-    <ProtectedRoute>
-      <PosesPage />
-    </ProtectedRoute>
-  ),
+  component: () => <Navigate to="/models" replace />,
 });
 
 const presetsRoute = createRoute({
@@ -148,7 +143,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   loginRoute,
   modelsRoute,
-  posesRoute,
+  oldPosesRoute,
   presetsRoute,
   generateRoute,
   freeformRoute,

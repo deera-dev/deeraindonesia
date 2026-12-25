@@ -24,7 +24,7 @@ export function ModelPoseSection({ api }: { api: GenerateFormApi }) {
           <p className="text-sm text-text-faint">Memuat model...</p>
         ) : models.length === 0 ? (
           <p className="text-sm text-text-faint">
-            Belum ada model aktif. Tambah dulu di halaman Models.
+            Belum ada model aktif. Tambah dulu di Bahan Foto &gt; Model &amp; Pose.
           </p>
         ) : (
           <Select
@@ -47,14 +47,14 @@ export function ModelPoseSection({ api }: { api: GenerateFormApi }) {
           <p className="text-sm text-text-faint">Memuat pose...</p>
         ) : activePoses.length === 0 ? (
           <p className="text-sm text-text-faint">
-            Model ini belum punya pose aktif. Tambah di Bahan Foto &gt; Pose.
+            Model ini belum punya pose aktif. Tambah di Bahan Foto &gt; Model &amp; Pose.
           </p>
         ) : (
           <>
             {!hasBackPose && (
               <p className="mb-3 text-sm text-danger">
                 Model ini belum punya Pose Belakang. Tandai satu pose sebagai Pose Belakang di Bahan
-                Foto &gt; Pose.
+                Foto &gt; Model &amp; Pose.
               </p>
             )}
             <div className="flex flex-wrap gap-3">

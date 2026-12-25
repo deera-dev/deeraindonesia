@@ -1,2 +1,2 @@
-export { default as PosesPage } from "./components/PosesPage";
+export { ModelPoses } from "./components/ModelPoses";
 export { useCreatePose, useDeletePose, usePoses, useSetBackView, useUpdatePose } from "./hooks";

@@ -1,12 +1,5 @@
 export type NavPath =
-  | "/"
-  | "/generate"
-  | "/generate-bebas"
-  | "/hasil-foto"
-  | "/content"
-  | "/models"
-  | "/poses"
-  | "/presets";
+  "/" | "/generate" | "/generate-bebas" | "/hasil-foto" | "/content" | "/models" | "/presets";
 
 export type NavIcon = "home" | "generate" | "photos" | "content" | "library";
 
@@ -38,8 +31,7 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "Bahan Foto",
     icon: "library",
     pages: [
-      { to: "/models", label: "Model" },
-      { to: "/poses", label: "Pose" },
+      { to: "/models", label: "Model & Pose" },
       { to: "/presets", label: "Gaya" },
     ],
   },
