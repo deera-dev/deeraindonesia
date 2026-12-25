@@ -1,4 +1,3 @@
-import { Button } from "@deera/shared/components/aurum";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { type ComponentType, useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
@@ -44,7 +43,7 @@ export default function GajianDetailPage() {
 
   if (loading || !gajian) {
     return (
-      <FinanceLayout title="Detail Gajian">
+      <FinanceLayout title="Detail Gajian" onBack={() => navigate({ to: "/gajian" })}>
         <p className="text-sm text-aurum-text-muted text-center py-8">
           {loading ? "Memuat..." : "Periode tidak ditemukan."}
         </p>
@@ -54,25 +53,15 @@ export default function GajianDetailPage() {
 
   const isFinal = gajian.status === "final";
   const headerAction = (
-    <div className="flex items-center gap-2">
-      <span
-        className={`text-[10px] font-body tracking-[0.12em] uppercase px-2 py-0.5 border rounded-full ${
-          isFinal
-            ? "border-aurum-success text-aurum-success"
-            : "border-aurum-warning text-aurum-warning"
-        }`}
-      >
-        {gajian.status}
-      </span>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="whitespace-nowrap"
-        onClick={() => navigate({ to: "/gajian" })}
-      >
-        ← Kembali
-      </Button>
-    </div>
+    <span
+      className={`text-[10px] font-body tracking-[0.12em] uppercase px-2 py-0.5 border rounded-full ${
+        isFinal
+          ? "border-aurum-success text-aurum-success"
+          : "border-aurum-warning text-aurum-warning"
+      }`}
+    >
+      {gajian.status}
+    </span>
   );
 
   const TabComponent = TAB_COMPONENTS[activeTab]!;
@@ -80,6 +69,7 @@ export default function GajianDetailPage() {
 
   return (
     <FinanceLayout
+      onBack={() => navigate({ to: "/gajian" })}
       title={`Sabtu ${fmtTanggalPendek(gajian.tanggal_sabtu)}`}
       headerAction={headerAction}
     >

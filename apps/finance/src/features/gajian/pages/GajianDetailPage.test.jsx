@@ -13,9 +13,12 @@ vi.mock("../../karyawan", () => ({
   useKaryawanAktif: vi.fn(() => ({ karyawan: [], loading: false })),
 }));
 vi.mock("../../../shared/components/FinanceLayout", () => ({
-  default: ({ children, title, headerAction }) => (
+  default: ({ children, title, headerAction, onBack }) => (
     <div>
       <h1>{title || "Detail Gajian"}</h1>
+      <button type="button" onClick={onBack}>
+        Kembali
+      </button>
       {headerAction}
       {children}
     </div>
@@ -114,9 +117,9 @@ describe("GajianDetailPage", () => {
     expect(screen.getByText("draft")).toBeInTheDocument();
   });
 
-  it("navigates back to /gajian on ← Kembali click", () => {
+  it("navigates back to /gajian from the header back button", () => {
     const { navigate } = renderPage();
-    fireEvent.click(screen.getByText("← Kembali"));
+    fireEvent.click(screen.getByText("Kembali"));
     expect(navigate).toHaveBeenCalledWith({ to: "/gajian" });
   });
 

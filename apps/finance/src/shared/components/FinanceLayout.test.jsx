@@ -1,96 +1,64 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@deera/shared/features/theme/hooks", () => ({
-  useTheme: vi.fn(() => ({ isDark: false, toggleTheme: vi.fn() })),
-}));
-vi.mock("@deera/shared/components/ThemeToggle", () => ({
-  default: ({ onToggle }) => <button onClick={onToggle} data-testid="theme-toggle" />,
-}));
-vi.mock("./FinanceBottomNav", () => ({
-  default: () => <nav data-testid="bottom-nav" />,
-}));
-vi.mock("./FinanceSidebar", () => ({
-  default: () => <aside data-testid="sidebar" />,
-}));
+vi.mock("./FinanceBottomNav", () => ({ default: () => <div data-testid="bottom-nav" /> }));
+vi.mock("./FinanceSidebar", () => ({ default: () => <div data-testid="sidebar" /> }));
+vi.mock("./ProfileMenu", () => ({ default: () => <button type="button">Akun</button> }));
+vi.mock("@deera/shared/components/BackToTop", () => ({ default: () => null }));
 
 import FinanceLayout from "./FinanceLayout";
 
 describe("FinanceLayout", () => {
-  it("renders FINANCE heading", () => {
+  it("shows the page title as the heading, on HP too", () => {
     render(
-      <FinanceLayout>
-        <p>content</p>
+      <FinanceLayout title="Kasbon">
+        <p>isi</p>
       </FinanceLayout>,
     );
-    expect(screen.getByText("FINANCE")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Kasbon" })).toBeInTheDocument();
+    expect(screen.getByText("isi")).toBeInTheDocument();
   });
 
-  it("renders children", () => {
+  it("shows subtitle, header action and the profile button", () => {
     render(
-      <FinanceLayout>
-        <p data-testid="child">hello</p>
-      </FinanceLayout>,
-    );
-    expect(screen.getByTestId("child")).toBeInTheDocument();
-  });
-
-  it("renders title when provided", () => {
-    render(
-      <FinanceLayout title="Kas">
+      <FinanceLayout
+        title="Beranda"
+        subtitle="Minggu 27 Des"
+        headerAction={<button>+ Tambah</button>}
+      >
         <p />
       </FinanceLayout>,
     );
-    expect(screen.getByText("Kas")).toBeInTheDocument();
+    expect(screen.getByText("Minggu 27 Des")).toBeInTheDocument();
+    expect(screen.getByText("+ Tambah")).toBeInTheDocument();
+    expect(screen.getByText("Akun")).toBeInTheDocument();
   });
 
-  it("renders subtitle instead of title when both provided", () => {
+  it("renders the sidebar and bottom bar inside the shared AppShell", () => {
     render(
-      <FinanceLayout title="Kas" subtitle="Juli 2026">
-        <p />
-      </FinanceLayout>,
-    );
-    expect(screen.getByText("Juli 2026")).toBeInTheDocument();
-  });
-
-  it("renders headerAction when provided", () => {
-    render(
-      <FinanceLayout headerAction={<button>+ Catat</button>}>
-        <p />
-      </FinanceLayout>,
-    );
-    expect(screen.getByText("+ Catat")).toBeInTheDocument();
-  });
-
-  it("renders ThemeToggle and BottomNav", () => {
-    render(
-      <FinanceLayout>
-        <p />
-      </FinanceLayout>,
-    );
-    expect(screen.getByTestId("theme-toggle")).toBeInTheDocument();
-    expect(screen.getByTestId("bottom-nav")).toBeInTheDocument();
-  });
-
-  it("renders Sidebar (tablet/desktop nav — redesign 2026-07)", () => {
-    render(
-      <FinanceLayout>
+      <FinanceLayout title="Gajian">
         <p />
       </FinanceLayout>,
     );
     expect(screen.getByTestId("sidebar")).toBeInTheDocument();
+    expect(screen.getByTestId("bottom-nav")).toBeInTheDocument();
   });
 
-  it("renders BackToTop (redesign 2026-07 — app Finance sebelumnya tidak punya BackToTop sama sekali)", () => {
-    render(
-      <FinanceLayout>
+  it("shows a back button only when onBack is given", () => {
+    const onBack = vi.fn();
+    const { rerender } = render(
+      <FinanceLayout title="Gajian">
         <p />
       </FinanceLayout>,
     );
-    const btns = screen
-      .getAllByRole("button", { hidden: true })
-      .filter((b) => b.getAttribute("aria-label") === "Kembali ke atas");
-    expect(btns).toHaveLength(1);
+    expect(screen.queryByLabelText("Kembali")).toBeNull();
+    rerender(
+      <FinanceLayout title="Gajian" onBack={onBack}>
+        <p />
+      </FinanceLayout>,
+    );
+    fireEvent.click(screen.getByLabelText("Kembali"));
+    expect(onBack).toHaveBeenCalled();
   });
 });

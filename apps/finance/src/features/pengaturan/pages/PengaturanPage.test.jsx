@@ -11,11 +11,16 @@ const { mockToast, mockConfig, mockSaveConfig } = vi.hoisted(() => ({
   mockSaveConfig: vi.fn().mockResolvedValue(undefined),
 }));
 
+const mockNavigate = vi.hoisted(() => vi.fn());
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => mockNavigate }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
 vi.mock("../../../shared/components/FinanceLayout", () => ({
-  default: ({ children, title }) => (
+  default: ({ children, title, onBack }) => (
     <div>
       <h1>{title}</h1>
+      <button type="button" onClick={onBack}>
+        Kembali
+      </button>
       {children}
     </div>
   ),
@@ -51,7 +56,13 @@ beforeEach(() => {
 describe("PengaturanPage", () => {
   it("renders title", () => {
     render(<PengaturanPage />);
-    expect(screen.getByText("Pengaturan")).toBeInTheDocument();
+    expect(screen.getByText("Pengaturan Tarif")).toBeInTheDocument();
+  });
+
+  it("goes back to Beranda from the back button", () => {
+    render(<PengaturanPage />);
+    fireEvent.click(screen.getByText("Kembali"));
+    expect(mockNavigate).toHaveBeenCalledWith({ to: "/" });
   });
 
   it("shows loading state while config loads", () => {
