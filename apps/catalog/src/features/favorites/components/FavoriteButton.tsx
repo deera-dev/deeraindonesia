@@ -1,3 +1,4 @@
+import { Star } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 interface FavoriteButtonProps {
@@ -51,7 +52,11 @@ export default function FavoriteButton({
           (pop ? " animate-favorite-pop" : "")
         }
       >
-        {active ? "★" : "☆"}
+        <Star
+          className={size === "lg" ? "w-6 h-6" : "w-5 h-5"}
+          fill={active ? "currentColor" : "none"}
+          aria-hidden="true"
+        />
       </span>
     </button>
   );

@@ -30,7 +30,7 @@ export default function VisitUsModal({ open, onClose, onGrosirInfo }: VisitUsMod
               onClose();
               onGrosirInfo();
             }}
-            className="mt-3 font-body text-xs tracking-[0.2em] text-aurum-accent/90 uppercase hover:text-aurum-accent transition"
+            className="mt-3 font-body text-sm tracking-wide text-aurum-accent/90 hover:text-aurum-accent transition"
           >
             Lihat cara order &rarr;
           </button>
@@ -72,7 +72,7 @@ export default function VisitUsModal({ open, onClose, onGrosirInfo }: VisitUsMod
         onClick={() => trackEvent("click_wa", { place: "visit_us" })}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex items-center justify-center w-full gap-3 py-4 font-body text-sm tracking-[0.25em] uppercase border border-aurum-border/20 hover:border-aurum-accent/60 text-aurum-text/70 hover:text-aurum-accent transition"
+        className="flex items-center justify-center w-full gap-3 py-4 font-body text-sm tracking-wide border border-aurum-border/20 hover:border-aurum-accent/60 text-aurum-text/70 hover:text-aurum-accent transition"
       >
         <WhatsApp className="w-5 h-5 text-[#25D366]" />
         Tanya via WhatsApp

@@ -53,7 +53,7 @@ export default function GrosirInfoModal({ open, onClose }: GrosirInfoModalProps)
         onClick={() => trackEvent("click_wa", { place: "grosir_info" })}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-6 flex items-center justify-center w-full gap-3 py-4 font-body text-sm tracking-[0.25em] uppercase border border-aurum-border/20 hover:border-aurum-accent/60 text-aurum-text/70 hover:text-aurum-accent transition"
+        className="mt-6 flex items-center justify-center w-full gap-3 py-4 font-body text-sm tracking-wide border border-aurum-border/20 hover:border-aurum-accent/60 text-aurum-text/70 hover:text-aurum-accent transition"
       >
         <WhatsApp className="w-5 h-5 text-[#25D366]" />
         Tanya via WhatsApp

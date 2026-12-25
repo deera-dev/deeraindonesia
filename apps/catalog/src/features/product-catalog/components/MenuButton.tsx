@@ -91,8 +91,8 @@ export default function MenuButton({ favoriteCount, onVisitUs, onGrosirInfo }: M
   const hasIndicator = favoriteCount > 0;
 
   const itemCls =
-    "animate-menu-item group relative flex items-center gap-4 py-4 pl-1 pr-2 font-body text-sm tracking-[0.22em] text-aurum-text/75 hover:text-aurum-accent uppercase transition-colors " +
-    "lg:gap-3 lg:py-3 lg:pl-3 lg:pr-3 lg:text-[11px] lg:tracking-[0.18em]";
+    "animate-menu-item group relative flex items-center gap-4 py-4 pl-1 pr-2 font-body text-base tracking-wide text-aurum-text/75 hover:text-aurum-accent transition-colors " +
+    "lg:gap-3 lg:py-3 lg:pl-3 lg:pr-3 lg:text-sm lg:tracking-wide";
 
   return (
     <div className="fixed top-6 right-6 z-50">
@@ -136,7 +136,7 @@ export default function MenuButton({ favoriteCount, onVisitUs, onGrosirInfo }: M
 
           <div
             className={
-              "fixed top-0 left-0 z-50 w-full h-[60dvh] max-h-[500px] overflow-hidden bg-gradient-to-b from-[#0c0a06] via-black to-black animate-sheet-down " +
+              "fixed top-0 left-0 z-50 w-full h-[60dvh] max-h-[500px] overflow-hidden bg-aurum-bg animate-sheet-down " +
               "lg:absolute lg:top-full lg:left-auto lg:right-0 lg:mt-2 lg:w-64 lg:h-auto lg:max-h-none " +
               "lg:overflow-visible lg:border lg:border-aurum-accent/20 lg:bg-aurum-bg lg:animate-dropdown-in"
             }
