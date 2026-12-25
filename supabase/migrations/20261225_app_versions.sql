@@ -84,7 +84,8 @@ as $$
 $$;
 
 revoke execute on function public.get_app_version(text) from public;
-grant execute on function public.get_app_version(text) to anon, authenticated, service_role;
+revoke execute on function public.get_app_version(text) from anon, authenticated;
+grant execute on function public.get_app_version(text) to service_role;
 
 select cron.unschedule(jobid) from cron.job where jobname = 'refresh-app-versions';
 select cron.schedule('refresh-app-versions', '*/2 * * * *', 'select public.refresh_app_versions()');
