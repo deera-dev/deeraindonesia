@@ -1,5 +1,5 @@
+import { Button, Modal, Tabs } from "@deera/shared/components/aurum";
 import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
-import { Image, MessageSquareText } from "lucide-react";
 import { useRef, useState } from "react";
 import { usePerKaryawanRincian } from "../hooks";
 import type { GajianMinggu, GajianTotals, KasbonDeduction, NumLike, TambahanItem } from "../schema";
@@ -118,98 +118,61 @@ export default function ShareModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex md:items-center md:justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0 hidden md:block" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full h-full md:h-auto md:max-w-lg md:max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-aurum-border">
-          <h3 className="font-display text-lg text-aurum-text">Bagikan</h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-aurum-text-muted hover:text-aurum-text text-xl leading-none"
-          >
-            ×
-          </button>
-        </div>
-
-        <div className="flex gap-2 px-4 py-3 border-b border-aurum-border">
-          <button
-            type="button"
-            onClick={() => setTab("teks")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-body rounded-full border transition ${tab === "teks" ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft" : "border-aurum-border text-aurum-text-muted"}`}
-          >
-            <MessageSquareText className="w-3.5 h-3.5" aria-hidden="true" />
-            Teks WA
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("gambar")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-body rounded-full border transition ${tab === "gambar" ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft" : "border-aurum-border text-aurum-text-muted"}`}
-          >
-            <Image className="w-3.5 h-3.5" aria-hidden="true" />
-            Gambar
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-4 py-4">
-          {tab === "teks" ? (
-            <>
-              <pre className="whitespace-pre-wrap font-mono text-xs bg-aurum-surface-raised p-3 text-aurum-text">
-                {waTextReal}
-              </pre>
-              <div className="flex gap-2 mt-3">
-                <button
-                  type="button"
-                  onClick={copyText}
-                  className="flex-1 py-2 text-xs font-body tracking-[0.1em] uppercase border border-aurum-border text-aurum-text-muted hover:border-aurum-accent transition"
-                >
-                  {copied ? "✓ Tersalin" : "Salin Teks"}
-                </button>
-                <button
-                  type="button"
-                  onClick={shareViaWA}
-                  className="flex-1 py-2 text-xs font-body tracking-[0.1em] uppercase bg-aurum-accent text-aurum-on-accent hover:bg-aurum-accent-hover transition"
-                >
-                  Buka di WA
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <ScaleToFitPreview contentWidth={420}>
-                <GajianShareCard
-                  ref={cardRef}
-                  gajian={gajian}
-                  totals={totals}
-                  perKaryawan={perKaryawan}
-                  tambahan={tambahan}
-                  pettycash={pettycash}
-                  kasbonDeds={kasbonDeds}
-                  totalRequest={totalRequest}
-                />
-              </ScaleToFitPreview>
-              <div className="flex gap-2 mt-3">
-                <button
-                  type="button"
-                  disabled={generating}
-                  onClick={downloadImage}
-                  className="flex-1 py-2 text-xs font-body tracking-[0.1em] uppercase border border-aurum-border text-aurum-text-muted hover:border-aurum-accent transition disabled:opacity-50"
-                >
-                  {generating ? "Memproses..." : "Unduh Gambar"}
-                </button>
-                <button
-                  type="button"
-                  disabled={generating}
-                  onClick={shareImage}
-                  className="flex-1 py-2 text-xs font-body tracking-[0.1em] uppercase bg-aurum-accent text-aurum-on-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
-                >
-                  Bagikan Gambar
-                </button>
-              </div>
-            </>
-          )}
-        </div>
+    <Modal open title="Bagikan" onClose={onClose}>
+      <Tabs
+        label="Cara membagikan"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: "teks", label: "Teks WA" },
+          { value: "gambar", label: "Gambar" },
+        ]}
+      />
+      <div className="pt-4">
+        {tab === "teks" ? (
+          <>
+            <pre className="whitespace-pre-wrap font-mono text-xs bg-aurum-surface-raised p-3 text-aurum-text">
+              {waTextReal}
+            </pre>
+            <div className="flex gap-2 mt-3">
+              <Button variant="outline" className="flex-1" onClick={copyText}>
+                {copied ? "Tersalin" : "Salin Teks"}
+              </Button>
+              <Button className="flex-1" onClick={shareViaWA}>
+                Buka di WA
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            <ScaleToFitPreview contentWidth={420}>
+              <GajianShareCard
+                ref={cardRef}
+                gajian={gajian}
+                totals={totals}
+                perKaryawan={perKaryawan}
+                tambahan={tambahan}
+                pettycash={pettycash}
+                kasbonDeds={kasbonDeds}
+                totalRequest={totalRequest}
+              />
+            </ScaleToFitPreview>
+            <div className="flex gap-2 mt-3">
+              <Button
+                variant="outline"
+                className="flex-1"
+                disabled={generating}
+                onClick={downloadImage}
+              >
+                {generating ? "Memproses..." : "Unduh Gambar"}
+              </Button>
+              <Button className="flex-1" disabled={generating} onClick={shareImage}>
+                Bagikan Gambar
+              </Button>
+            </div>
+          </>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 }

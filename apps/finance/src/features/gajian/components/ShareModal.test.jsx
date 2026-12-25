@@ -69,7 +69,7 @@ describe("ShareModal", () => {
     expect(screen.getByText("WA_TEXT")).toBeInTheDocument();
   });
 
-  it("calls onClose when × clicked", () => {
+  it("calls onClose when Tutup clicked", () => {
     const onClose = vi.fn();
     render(
       <ShareModal
@@ -83,7 +83,7 @@ describe("ShareModal", () => {
         onClose={onClose}
       />,
     );
-    fireEvent.click(screen.getByText("×"));
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -101,7 +101,7 @@ describe("ShareModal", () => {
         onClose={onClose}
       />,
     );
-    fireEvent.click(document.querySelector(".absolute.inset-0"));
+    fireEvent.click(document.querySelector(".aurum-modal-scrim"));
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -120,7 +120,7 @@ describe("ShareModal", () => {
     );
     fireEvent.click(screen.getByText("Salin Teks"));
     await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalled());
-    expect(screen.getByText("✓ Tersalin")).toBeInTheDocument();
+    expect(screen.getByText("Tersalin")).toBeInTheDocument();
   });
 
   it("opens WA link when Buka di WA clicked", () => {
@@ -155,7 +155,7 @@ describe("ShareModal", () => {
         onClose={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText(/Gambar/));
+    fireEvent.click(screen.getByRole("tab", { name: "Gambar" }));
     expect(screen.getByTestId("share-card")).toBeInTheDocument();
   });
 
@@ -172,7 +172,7 @@ describe("ShareModal", () => {
         onClose={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText(/Gambar/));
+    fireEvent.click(screen.getByRole("tab", { name: "Gambar" }));
     expect(screen.getByText("Unduh Gambar")).toBeInTheDocument();
   });
 
@@ -220,9 +220,9 @@ describe("ShareModal — tab switching back to teks", () => {
         onClose={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText(/^Gambar$/));
+    fireEvent.click(screen.getByRole("tab", { name: "Gambar" }));
     expect(screen.getByTestId("share-card")).toBeInTheDocument();
-    fireEvent.click(screen.getByText(/Teks WA/));
+    fireEvent.click(screen.getByRole("tab", { name: "Teks WA" }));
     expect(screen.getByText("WA_TEXT")).toBeInTheDocument();
     expect(screen.queryByTestId("share-card")).not.toBeInTheDocument();
   });
@@ -243,7 +243,7 @@ describe("ShareModal — downloadImage", () => {
         onClose={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText(/^Gambar$/));
+    fireEvent.click(screen.getByRole("tab", { name: "Gambar" }));
     const fakeLink = { href: "", download: "", click: vi.fn() };
     const createSpy = vi.spyOn(document, "createElement").mockReturnValueOnce(fakeLink);
     fireEvent.click(screen.getByText("Unduh Gambar"));
@@ -271,7 +271,7 @@ describe("ShareModal — downloadImage", () => {
         onClose={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText(/^Gambar$/));
+    fireEvent.click(screen.getByRole("tab", { name: "Gambar" }));
     fireEvent.click(screen.getByText("Unduh Gambar"));
     await waitFor(() => expect(screen.getByText("Memproses...")).toBeInTheDocument());
     resolveCapture("data:image/png;base64,ABC");
@@ -306,7 +306,7 @@ describe("ShareModal — shareImage", () => {
         onClose={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText(/^Gambar$/));
+    fireEvent.click(screen.getByRole("tab", { name: "Gambar" }));
     fireEvent.click(screen.getByText("Bagikan Gambar"));
     await waitFor(() => expect(toPng).toHaveBeenCalled());
     await waitFor(() => expect(navigator.share).toHaveBeenCalled());
@@ -328,7 +328,7 @@ describe("ShareModal — shareImage", () => {
         onClose={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText(/^Gambar$/));
+    fireEvent.click(screen.getByRole("tab", { name: "Gambar" }));
     const fakeLink = { href: "", download: "", click: vi.fn() };
     const createSpy = vi.spyOn(document, "createElement").mockReturnValueOnce(fakeLink);
     fireEvent.click(screen.getByText("Bagikan Gambar"));
@@ -356,7 +356,7 @@ describe("ShareModal — shareImage", () => {
         onClose={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText(/Gambar/));
+    fireEvent.click(screen.getByRole("tab", { name: "Gambar" }));
     expect(() => fireEvent.click(screen.getByText("Bagikan Gambar"))).not.toThrow();
     await waitFor(() => expect(toPng).toHaveBeenCalled());
     Object.assign(navigator, { canShare: undefined, share: undefined });
