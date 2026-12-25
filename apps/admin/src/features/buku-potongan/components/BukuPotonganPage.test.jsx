@@ -93,6 +93,19 @@ describe("BukuPotonganPage", () => {
     expect(screen.getByText("Memuat data...")).toBeInTheDocument();
   });
 
+  it("judul Cocokkan Stok dengan tab Target produksi aktif dan link ke Stok kelebihan", () => {
+    renderPage();
+    expect(screen.getByRole("heading", { name: "Cocokkan Stok" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Target produksi" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Stok kelebihan" })).toHaveAttribute(
+      "href",
+      "/stok/cocokkan/massal",
+    );
+  });
+
   it("menampilkan pesan error tableError saat tabel belum ada", () => {
     useBukuPotonganDataMock.mockReturnValue({
       stokRows: [],
@@ -103,12 +116,14 @@ describe("BukuPotonganPage", () => {
       reload: vi.fn(),
     });
     renderPage();
-    expect(screen.getByText(/expected_stok/)).toBeInTheDocument();
+    expect(screen.getByText("Data target produksi belum bisa dimuat.")).toBeInTheDocument();
   });
 
-  it("menampilkan legenda formula selisih yang benar (Sisa Stok + Dikirim + Terjual - Expected)", () => {
+  it("menampilkan legenda formula selisih yang benar (Sisa Stok + Dikirim + Terjual - Target Produksi)", () => {
     renderPage();
-    expect(screen.getByText(/Sisa Stok \+ Dikirim \+ Terjual.*Expected/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Sisa Stok \+ Dikirim \+ Terjual.*Target Produksi/),
+    ).toBeInTheDocument();
   });
 
   it("menampilkan daftar produk sesuai urutan dari useProducts() (terbaru dulu, lalu nama A-Z), tidak di-override lagi (permintaan Denny 2026-08)", () => {
@@ -176,7 +191,9 @@ describe("BukuPotonganPage", () => {
     fireEvent.click(screen.getByText("change-D-01-OSK"));
     fireEvent.click(screen.getByRole("button", { name: /Simpan/ }));
     await waitFor(() =>
-      expect(toastMock.error).toHaveBeenCalledWith("Gagal simpan: network error"),
+      expect(toastMock.error).toHaveBeenCalledWith(
+        "Gagal menyimpan target produksi. Periksa internet lalu coba lagi.",
+      ),
     );
   });
 

@@ -1,9 +1,10 @@
 import BackToTop from "@deera/shared/components/BackToTop";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { Link } from "@tanstack/react-router";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
+import CocokkanStokHeader from "../../../shared/components/CocokkanStokHeader";
 import type { BenarkanHasil } from "../api";
 import { useApplyBenarkanStokMassal, useBenarkanStokList } from "../hooks";
 import { ringkasPilihan } from "../utils";
@@ -48,7 +49,7 @@ export default function BenarkanStokPage() {
       });
       setHasil(res);
     } catch (err) {
-      toast.error(`Gagal benarkan stok: ${err instanceof Error ? err.message : String(err)}`);
+      toast.error(friendlyError("mengurangi stok kelebihan", err));
     } finally {
       setProgress(null);
     }
@@ -63,35 +64,25 @@ export default function BenarkanStokPage() {
   }
 
   return (
-    <main className="min-h-screen bg-skin-page text-skin-text pb-40 md:pb-28 md:pl-64">
-      <header className="sticky top-0 z-30 bg-skin-card border-b-2 border-skin-bdr shadow-sm">
-        <div className="flex items-center justify-between gap-3 px-4 py-2.5 md:px-8">
-          <h1 className="font-headline text-skin-accent-text text-base leading-none">
-            Benarkan Stok Massal
-          </h1>
-          <Link
-            to="/stok/hitung"
-            className="text-[11px] underline text-skin-text3 whitespace-nowrap"
-          >
-            ← Stok Opname
-          </Link>
-        </div>
+    <main className="min-h-screen bg-aurum-bg text-aurum-text pb-40 md:pb-28 md:pl-64">
+      <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
+        <CocokkanStokHeader active="kelebihan" />
       </header>
 
       <div className="px-4 py-4 md:px-8 xl:px-10 space-y-4 max-w-3xl">
-        <p className="text-sm text-skin-text2 leading-relaxed">
+        <p className="text-sm text-aurum-text leading-relaxed">
           Produksi, Terjual, dan Dikirim adalah angka pasti. Jadi stok seharusnya = Produksi −
           (Terjual − Retur + Dikirim). Daftar ini berisi semua produk yang stok tercatatnya lebih
           besar dari itu. Cara mengurangi sama seperti tombol Benarkan Stok di detail produk.
         </p>
 
         {loading ? (
-          <p className="text-sm text-skin-text3 py-10 text-center">
+          <p className="text-sm text-aurum-text-muted py-10 text-center">
             Menghitung stok seharusnya semua produk...
           </p>
         ) : error ? (
-          <div className="text-sm text-red-600 space-y-2">
-            <p>Gagal memuat data: {error.message}</p>
+          <div className="text-sm text-aurum-danger space-y-2">
+            <p>Gagal memuat data. Periksa internet, lalu coba lagi.</p>
             <button onClick={() => reload()} className="underline font-semibold">
               Coba lagi
             </button>
@@ -99,9 +90,7 @@ export default function BenarkanStokPage() {
         ) : (
           <>
             <div className="space-y-1.5" data-testid="pilihan-potong">
-              <p className="text-xs font-bold uppercase tracking-[0.08em] text-skin-text">
-                Potong stok dari
-              </p>
+              <p className="text-xs font-bold text-aurum-text">Potong stok dari</p>
               <div className="flex flex-wrap gap-2">
                 {(
                   [
@@ -114,17 +103,17 @@ export default function BenarkanStokPage() {
                     type="button"
                     aria-pressed={hanyaGudang === val}
                     onClick={() => setHanyaGudang(val)}
-                    className={`px-3 py-2 text-xs font-semibold uppercase tracking-[0.04em] border transition ${
+                    className={`px-3 py-2 text-xs font-semibold border transition ${
                       hanyaGudang === val
-                        ? "bg-skin-accent border-skin-accent text-skin-on-accent"
-                        : "border-skin-bdr text-skin-text3 hover:text-skin-text"
+                        ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
+                        : "border-aurum-border text-aurum-text-muted hover:text-aurum-text"
                     }`}
                   >
                     {label}
                   </button>
                 ))}
               </div>
-              <p className="text-xs text-skin-text3">
+              <p className="text-xs text-aurum-text-muted">
                 {hanyaGudang
                   ? "Stok Cideng, Tegalgubug, dan Ngorder tidak diubah. Kalau Gudang tidak cukup, sisanya ditandai untuk dicek manual."
                   : "Gudang dipotong dulu, rata antar warna. Kalau kurang, sisanya diambil dari Cideng, Tegalgubug, atau Ngorder."}
@@ -133,11 +122,11 @@ export default function BenarkanStokPage() {
 
             <section className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-xs font-bold uppercase tracking-[0.08em] text-skin-text">
+                <h2 className="text-xs font-bold text-aurum-text">
                   Perlu dibenarkan ({perluDibenarkan.length})
                 </h2>
                 <div className="flex items-center gap-3 text-[11px]">
-                  {refreshing && <span className="text-skin-text4">Memuat ulang...</span>}
+                  {refreshing && <span className="text-aurum-text-muted/70">Memuat ulang...</span>}
                   {bisaDipilih.length > 0 && (
                     <button
                       onClick={() =>
@@ -145,7 +134,7 @@ export default function BenarkanStokPage() {
                           semuaTerpilih ? new Set(bisaDipilih.map((it) => it.id)) : new Set(),
                         )
                       }
-                      className="underline text-skin-text3"
+                      className="underline text-aurum-text-muted"
                     >
                       {semuaTerpilih ? "Kosongkan pilihan" : "Pilih semua"}
                     </button>
@@ -153,7 +142,7 @@ export default function BenarkanStokPage() {
                 </div>
               </div>
               {perluDibenarkan.length === 0 ? (
-                <p className="text-sm text-skin-text3 py-6 text-center">
+                <p className="text-sm text-aurum-text-muted py-6 text-center">
                   Semua stok sudah sesuai dengan produksi. Tidak ada yang perlu dibenarkan.
                 </p>
               ) : (
@@ -172,10 +161,10 @@ export default function BenarkanStokPage() {
 
             {perluDicek.length > 0 && (
               <section className="space-y-2">
-                <h2 className="text-xs font-bold uppercase tracking-[0.08em] text-skin-text">
+                <h2 className="text-xs font-bold text-aurum-text">
                   Perlu dicek manual ({perluDicek.length})
                 </h2>
-                <p className="text-xs text-skin-text3">
+                <p className="text-xs text-aurum-text-muted">
                   Untuk ukuran ini Terjual + Dikirim sudah melebihi Produksi, jadi kesalahannya
                   bukan di stok. Tidak ikut dibenarkan.
                 </p>
@@ -195,15 +184,15 @@ export default function BenarkanStokPage() {
       </div>
 
       {!loading && bisaDipilih.length > 0 && (
-        <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-0 left-0 right-0 md:left-64 z-30 bg-skin-card border-t-2 border-skin-bdr px-4 py-3 flex items-center gap-3">
-          <p className="flex-1 text-xs text-skin-text2">
+        <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-0 left-0 right-0 md:left-64 z-30 bg-aurum-surface border-t-2 border-aurum-border px-4 py-3 flex items-center gap-3">
+          <p className="flex-1 text-xs text-aurum-text">
             {ringkasan.ukuran} ukuran dari {ringkasan.produk} produk · kurang{" "}
             {ringkasan.totalKurang} pcs
           </p>
           <button
             onClick={() => setKonfirmasi(true)}
             disabled={terpilih.length === 0}
-            className="px-4 py-3 text-xs tracking-[0.08em] uppercase font-semibold text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-40"
+            className="px-4 py-3 text-xs font-semibold text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-40"
           >
             Benarkan Terpilih
           </button>

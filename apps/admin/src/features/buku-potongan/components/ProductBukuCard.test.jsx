@@ -41,7 +41,7 @@ describe("ProductBukuCard", () => {
 
   it("menampilkan ringkasan E (expected) · T (terjual) · D (dikirim) · S (sisa) di header — tanpa soldMap/dikirimMap, T=0 D=0", () => {
     renderCard();
-    expect(screen.getByText(/E:15 · T:0 · D:0 · S:14/)).toBeInTheDocument();
+    expect(screen.getByText(/Target 15 · Terjual 0 · Dikirim 0 · Stok 14/)).toBeInTheDocument();
   });
 
   it("badge selisih (merah) memakai (sisa + dikirim + terjual) - expected, BUKAN sisa saja", () => {
@@ -52,14 +52,14 @@ describe("ProductBukuCard", () => {
   it("terjual (soldMap) mengurangi selisih negatif — kasus bugfix rekonsiliasi utama", () => {
     const soldMap = { "D-01-OSK__Midi__HITAM": 1 };
     renderCard({ soldMap });
-    expect(screen.getByText(/E:15 · T:1 · D:0 · S:14/)).toBeInTheDocument();
+    expect(screen.getByText(/Target 15 · Terjual 1 · Dikirim 0 · Stok 14/)).toBeInTheDocument();
     expect(screen.queryByText("-1")).toBeNull();
   });
 
   it("dikirim (keep terkirim, dikirimMap) juga mengurangi selisih negatif — terpisah dari terjual", () => {
     const dikirimMap = { "D-01-OSK__Midi__HITAM": 1 };
     renderCard({ dikirimMap });
-    expect(screen.getByText(/E:15 · T:0 · D:1 · S:14/)).toBeInTheDocument();
+    expect(screen.getByText(/Target 15 · Terjual 0 · Dikirim 1 · Stok 14/)).toBeInTheDocument();
     expect(screen.queryByText("-1")).toBeNull();
   });
 
@@ -158,7 +158,7 @@ describe("ProductBukuCard", () => {
   it("rows kosong: header tetap tampil tanpa crash", () => {
     renderCard({ rows: [] });
     expect(screen.getByText("D-01-OSK")).toBeInTheDocument();
-    expect(screen.getByText(/E:0 · T:0 · D:0 · S:0/)).toBeInTheDocument();
+    expect(screen.getByText(/Target 0 · Terjual 0 · Dikirim 0 · Stok 0/)).toBeInTheDocument();
   });
 
   it("soldMap/dikirimMap tidak diberikan sama sekali: default ke {} tanpa crash", () => {

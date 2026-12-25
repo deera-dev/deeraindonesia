@@ -130,7 +130,9 @@ describe("BenarkanStokPage", () => {
   it("error memuat -> pesan + coba lagi", () => {
     listState.error = new Error("boom");
     renderPage();
-    expect(screen.getByText("Gagal memuat data: boom")).toBeInTheDocument();
+    expect(
+      screen.getByText("Gagal memuat data. Periksa internet, lalu coba lagi."),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByText("Coba lagi"));
     expect(listState.reload).toHaveBeenCalled();
   });

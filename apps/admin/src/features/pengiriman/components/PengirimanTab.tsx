@@ -1,4 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
 import type { Pelanggan } from "../../pelanggan/schema";
 import { useDeletePengiriman, usePengiriman } from "../hooks";
@@ -70,7 +71,7 @@ export default function PengirimanTab() {
       toast.success("Pengiriman dihapus.");
       reload();
     } catch (err: unknown) {
-      toast.error((err as Error).message);
+      toast.error(friendlyError("menghapus pengiriman", err));
     } finally {
       setDeleteLoading(false);
     }
@@ -80,17 +81,19 @@ export default function PengirimanTab() {
     <>
       <div className="px-4 pt-4 md:px-8 xl:px-10 2xl:px-12">
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <p className="text-xs text-skin-text3">Surat jalan untuk pengiriman ke ekspedisi.</p>
+          <p className="text-xs text-aurum-text-muted">
+            Surat jalan untuk pengiriman ke ekspedisi.
+          </p>
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowDaftarPenerima(true)}
-              className="px-4 py-2.5 font-editorial text-sm tracking-[0.15em] uppercase text-skin-accent-text border border-skin-accent hover:bg-skin-accent/10 transition"
+              className="px-4 py-2.5 font-body text-sm text-aurum-accent border border-aurum-accent hover:bg-aurum-accent/10 transition"
             >
               Daftar Penerima
             </button>
             <button
               onClick={() => setShowForm(true)}
-              className="px-4 py-2.5 font-editorial text-sm tracking-[0.15em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition"
+              className="px-4 py-2.5 font-body text-sm text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition"
             >
               + Pengiriman
             </button>
@@ -107,10 +110,10 @@ export default function PengirimanTab() {
             <button
               key={p.key}
               onClick={() => setDatePreset(p.key)}
-              className={`px-3 py-1 text-xs font-semibold tracking-[0.06em] uppercase transition border ${
+              className={`px-3 py-1 text-xs font-semibold transition border ${
                 datePreset === p.key
-                  ? "bg-skin-accent text-skin-on-accent border-skin-accent"
-                  : "border-skin-bdr text-skin-text3 hover:text-skin-text2 hover:border-skin-accent"
+                  ? "bg-aurum-accent text-aurum-on-accent border-aurum-accent"
+                  : "border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-accent"
               }`}
             >
               {p.label}
@@ -122,14 +125,14 @@ export default function PengirimanTab() {
                 type="date"
                 value={customFrom}
                 onChange={(e) => setCustomFrom(e.target.value)}
-                className="border border-skin-bdr bg-skin-card text-skin-text text-xs px-2 py-1 focus:outline-none focus:border-skin-accent"
+                className="border border-aurum-border bg-aurum-surface text-aurum-text text-xs px-2 py-1 focus:outline-none focus:border-aurum-accent"
               />
-              <span className="text-xs text-skin-text3">—</span>
+              <span className="text-xs text-aurum-text-muted">—</span>
               <input
                 type="date"
                 value={customTo}
                 onChange={(e) => setCustomTo(e.target.value)}
-                className="border border-skin-bdr bg-skin-card text-skin-text text-xs px-2 py-1 focus:outline-none focus:border-skin-accent"
+                className="border border-aurum-border bg-aurum-surface text-aurum-text text-xs px-2 py-1 focus:outline-none focus:border-aurum-accent"
               />
             </div>
           )}
@@ -137,14 +140,16 @@ export default function PengirimanTab() {
       </div>
 
       <div className="px-4 py-4 md:px-8 xl:px-10 2xl:px-12 space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-3 xl:grid-cols-3 2xl:grid-cols-4">
-        {loading && <p className="text-center text-sm text-skin-text3 py-12">Memuat data...</p>}
+        {loading && (
+          <p className="text-center text-sm text-aurum-text-muted py-12">Memuat data...</p>
+        )}
 
         {!loading && pengirimanList.length === 0 && (
           <div className="text-center py-16 md:col-span-full">
-            <p className="text-sm text-skin-text4">Belum ada pengiriman</p>
+            <p className="text-sm text-aurum-text-muted/70">Belum ada pengiriman</p>
             <button
               onClick={() => setShowForm(true)}
-              className="mt-4 px-6 py-3 bg-skin-accent text-skin-on-accent text-sm tracking-[0.1em] uppercase font-semibold hover:bg-skin-accent-hover transition"
+              className="mt-4 px-6 py-3 bg-aurum-accent text-aurum-on-accent text-sm font-semibold hover:bg-aurum-accent-hover transition"
             >
               + Buat Pengiriman Pertama
             </button>
