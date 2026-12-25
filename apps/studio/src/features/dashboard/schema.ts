@@ -57,7 +57,7 @@ export interface DashboardData {
   activeModels: number;
 }
 
-export type Tone = "success" | "gold" | "danger" | "muted";
+export type Tone = "success" | "warning" | "danger" | "info" | "neutral";
 
 export interface ActivityItem {
   key: string;

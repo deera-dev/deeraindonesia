@@ -1,6 +1,6 @@
+import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { Sparkles } from "lucide-react";
-import { Button } from "../../../shared/components/ui/Button";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import {
   buildPayload,

@@ -34,11 +34,13 @@ export const STATUS_LABELS: Record<GenerationSetStatus, string> = {
   failed: "Gagal",
 };
 
-export const STATUS_TONE: Record<GenerationSetStatus, "success" | "gold" | "danger" | "muted"> = {
+type StatusTone = "success" | "warning" | "danger" | "info" | "neutral";
+
+export const STATUS_TONE: Record<GenerationSetStatus, StatusTone> = {
   completed: "success",
-  partial: "gold",
-  processing: "gold",
-  queued: "muted",
+  partial: "warning",
+  processing: "info",
+  queued: "neutral",
   failed: "danger",
 };
 

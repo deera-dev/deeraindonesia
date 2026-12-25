@@ -1,3 +1,4 @@
+import { Badge } from "@deera/shared/components/aurum";
 import { Link } from "@tanstack/react-router";
 import {
   AlertTriangle,
@@ -9,7 +10,6 @@ import {
   Wallet,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { Badge } from "../../../shared/components/ui/Badge";
 import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
 import {
   type ActivityItem,
@@ -128,7 +128,7 @@ function ActivityRow({ item, now }: { item: ActivityItem; now: Date }) {
           <Sparkles className="h-3.5 w-3.5 shrink-0 text-text-faint" />
         )}
         <span className="truncate text-text">{item.label}</span>
-        <Badge tone={item.tone}>{item.sub}</Badge>
+        <Badge status={item.tone}>{item.sub}</Badge>
       </div>
       <span className="shrink-0 text-xs text-text-faint">{timeAgo(item.createdAt, now)}</span>
     </>

@@ -1,6 +1,6 @@
+import { Button } from "@deera/shared/components/aurum";
 import { ImagePlus, Users, Wand2 } from "lucide-react";
 import { useState } from "react";
-import { Button } from "../../../shared/components/ui/Button";
 import { type ProductOption, posterColors } from "../hooks";
 import { GroupComboPanel } from "./GroupComboPanel";
 import { MarketingPhotoPanel } from "./MarketingPhotoPanel";

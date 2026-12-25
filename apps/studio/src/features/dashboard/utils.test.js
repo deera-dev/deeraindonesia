@@ -172,7 +172,7 @@ describe("computeStats", () => {
       key: "post-p1",
       kind: "content",
       sub: "Draft",
-      tone: "muted",
+      tone: "neutral",
     });
     expect(recent[1]).toMatchObject({
       kind: "generate",

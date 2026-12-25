@@ -33,9 +33,11 @@ export const STATUS_LABELS: Record<ContentStatus, string> = {
   failed: "Gagal",
 };
 
-export const STATUS_TONE: Record<ContentStatus, "success" | "gold" | "danger" | "muted"> = {
-  draft: "muted",
-  scheduled: "gold",
+type StatusTone = "success" | "warning" | "danger" | "info" | "neutral";
+
+export const STATUS_TONE: Record<ContentStatus, StatusTone> = {
+  draft: "neutral",
+  scheduled: "info",
   published: "success",
   failed: "danger",
 };

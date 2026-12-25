@@ -1,7 +1,6 @@
+import { Badge, Button } from "@deera/shared/components/aurum";
 import { ImageOff, Loader2 } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { Badge } from "../../../shared/components/ui/Badge";
-import { Button } from "../../../shared/components/ui/Button";
 import { Card } from "../../../shared/components/ui/Card";
 import {
   finishMessage,
@@ -30,10 +29,10 @@ function GenerationTile({ gen }: { gen: PolledGeneration }) {
       </div>
       <div className="p-2">
         <p className="truncate text-xs text-text">{roleLabel(gen)}</p>
-        {gen.status === "completed" && <Badge tone="success">Selesai</Badge>}
-        {gen.status === "failed" && <Badge tone="danger">Gagal</Badge>}
-        {gen.status === "processing" && <Badge tone="gold">Sedang dibuat</Badge>}
-        {gen.status === "queued" && <Badge>Menunggu giliran</Badge>}
+        {gen.status === "completed" && <Badge status="success">Selesai</Badge>}
+        {gen.status === "failed" && <Badge status="danger">Gagal</Badge>}
+        {gen.status === "processing" && <Badge status="info">Sedang dibuat</Badge>}
+        {gen.status === "queued" && <Badge status="neutral">Menunggu giliran</Badge>}
         {gen.status === "failed" && gen.error_message && (
           <p className="mt-1 text-[11px] text-danger">{gen.error_message}</p>
         )}

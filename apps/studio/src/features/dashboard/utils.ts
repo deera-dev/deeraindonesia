@@ -38,9 +38,9 @@ const SET_STATUS_LABEL: Record<SetStatus, string> = {
 
 const SET_STATUS_TONE: Record<SetStatus, Tone> = {
   completed: "success",
-  partial: "gold",
-  processing: "gold",
-  queued: "muted",
+  partial: "warning",
+  processing: "info",
+  queued: "neutral",
   failed: "danger",
 };
 
@@ -53,8 +53,8 @@ const POST_STATUS_LABEL: Record<PostStatus, string> = {
 
 const POST_STATUS_TONE: Record<PostStatus, Tone> = {
   published: "success",
-  scheduled: "gold",
-  draft: "muted",
+  scheduled: "info",
+  draft: "neutral",
   failed: "danger",
 };
 

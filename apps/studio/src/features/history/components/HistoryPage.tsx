@@ -1,8 +1,8 @@
+import { Button } from "@deera/shared/components/aurum";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Clock, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../../shared/components/AppShell";
-import { Button } from "../../../shared/components/ui/Button";
 import { Card } from "../../../shared/components/ui/Card";
 import { Input } from "../../../shared/components/ui/Field";
 import { totalPages, useGenerationSets } from "../hooks";
