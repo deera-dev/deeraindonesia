@@ -6,6 +6,7 @@ import { usePettycashAll } from "../pettycash/hooks";
 import {
   useApplyFinishingStockIntakeMutation,
   useCmtQuery,
+  useCmtVendorQuery,
   useCreateGajianPeriodeMutation,
   useDeleteCmtMutation,
   useDeleteFinishingMutation,
@@ -305,6 +306,11 @@ export function useSyncPendingCmtIntoGajian() {
 export function useProdukList() {
   const { data, isLoading } = useProdukListQuery();
   return { produkList: data ?? [], loading: isLoading };
+}
+
+export function useCmtVendorList() {
+  const { data, isLoading } = useCmtVendorQuery();
+  return { vendorList: data ?? [], loading: isLoading };
 }
 
 export function useUpahJahitMap() {

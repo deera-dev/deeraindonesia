@@ -3,7 +3,7 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
-import { useSaveCmt } from "../hooks";
+import { useCmtVendorList, useSaveCmt } from "../hooks";
 import type { GajiCmt } from "../schema";
 import { ModalFooter } from "./ModalFooter";
 import TotalBar from "./TotalBar";
@@ -18,6 +18,7 @@ interface CmtFormProps {
 export default function CmtForm({ gajianId, initial, onSave, onClose }: CmtFormProps) {
   const isEdit = !!initial?.id;
   const saveCmt = useSaveCmt();
+  const { vendorList } = useCmtVendorList();
 
   const [f, setF] = useState({
     nama_vendor: "",
@@ -77,14 +78,24 @@ export default function CmtForm({ gajianId, initial, onSave, onClose }: CmtFormP
     >
       <form onSubmit={handleSubmit} id="cmt-form" className="space-y-4">
         <div className="space-y-1.5">
-          <label className={labelCls}>Nama Vendor</label>
+          <label htmlFor="cmt-nama-vendor" className={labelCls}>
+            Nama Vendor
+          </label>
           <input
+            id="cmt-nama-vendor"
             type="text"
             value={f.nama_vendor}
             onChange={(e) => set("nama_vendor", e.target.value)}
-            placeholder={initial?.nama_vendor || "Nama vendor CMT"}
+            placeholder={initial?.nama_vendor || "Pilih atau ketik nama vendor"}
             className={inputCls}
+            list="cmt-vendor-list"
+            autoComplete="off"
           />
+          <datalist id="cmt-vendor-list">
+            {vendorList.map((nama) => (
+              <option key={nama} value={nama} />
+            ))}
+          </datalist>
         </div>
 
         <div className="grid grid-cols-2 md:gap-4 gap-2">

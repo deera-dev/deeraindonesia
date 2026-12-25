@@ -314,6 +314,8 @@ async function lookups(supabase: SupabaseClient, raw: unknown) {
       );
     case "produksi-sizes":
       return rowsOrThrow(await supabase.from("produksi_batch").select("kode_produk, sizes"));
+    case "cmt-vendor":
+      return rowsOrThrow(await supabase.from("cmt_vendor").select("nama").order("nama"));
     case "kancing-hpp":
       return rowsOrThrow(await supabase.from("hpp_template").select("kode_produk, kancing_qty"));
     default:

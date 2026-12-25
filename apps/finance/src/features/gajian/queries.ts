@@ -10,6 +10,7 @@ import {
   deletePotong,
   deleteQC,
   fetchCmt,
+  fetchCmtVendorNames,
   fetchFinishing,
   fetchFinishingForRincian,
   fetchGajianDetail,
@@ -68,6 +69,7 @@ export const gajianKeys = {
   cmt: (id: GajianId) => ["gajian", "cmt", id] as const,
   pendingCmtSetoran: () => ["gajian", "pending-cmt-setoran"] as const,
   produk: () => ["gajian", "produk"] as const,
+  cmtVendor: () => ["gajian", "cmt-vendor"] as const,
   upahJahitByKode: () => ["gajian", "upah-jahit-by-kode"] as const,
   upahJahitHistoryByKode: () => ["gajian", "upah-jahit-history-by-kode"] as const,
   produksiTotalByKode: () => ["gajian", "produksi-total-by-kode"] as const,
@@ -353,6 +355,10 @@ export function useSyncPendingCmtIntoGajianMutation() {
 
 export function useProdukListQuery() {
   return useQuery({ queryKey: gajianKeys.produk(), queryFn: fetchProdukList });
+}
+
+export function useCmtVendorQuery() {
+  return useQuery({ queryKey: gajianKeys.cmtVendor(), queryFn: fetchCmtVendorNames });
 }
 
 export function useUpahJahitMapQuery() {

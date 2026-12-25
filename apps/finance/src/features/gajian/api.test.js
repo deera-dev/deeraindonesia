@@ -36,6 +36,7 @@ import {
   deletePotong,
   deleteQC,
   fetchCmt,
+  fetchCmtVendorNames,
   fetchFinishing,
   fetchFinishingForRincian,
   fetchGajianDetail,
@@ -327,6 +328,13 @@ describe("fetchProdukList", () => {
     serverReturns({ data: [{ kode: "D-01-OSK", nama: "GAMIS" }], error: null });
     const res = await fetchProdukList();
     expect(res).toHaveLength(1);
+  });
+});
+
+describe("fetchCmtVendorNames", () => {
+  it("returns trimmed vendor names and drops empty ones", async () => {
+    serverReturns({ data: [{ nama: " CMT BUDI " }, { nama: "" }, { nama: null }], error: null });
+    expect(await fetchCmtVendorNames()).toEqual(["CMT BUDI"]);
   });
 });
 

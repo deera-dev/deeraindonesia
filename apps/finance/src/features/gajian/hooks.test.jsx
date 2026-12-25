@@ -22,6 +22,7 @@ vi.mock("./queries", () => ({
   useKreatifQuery: vi.fn(() => ({ data: [], isLoading: false })),
   useCmtQuery: vi.fn(() => ({ data: [], isLoading: false })),
   useProdukListQuery: vi.fn(() => ({ data: [], isLoading: false })),
+  useCmtVendorQuery: vi.fn(() => ({ data: ["CMT BUDI"], isLoading: false })),
   useUpahJahitMapQuery: vi.fn(() => ({ data: { "D-01-OSK": 27000 }, isLoading: false })),
   useUpahJahitHistoryMapQuery: vi.fn(() => ({ data: { "D-01-OSK": 25000 }, isLoading: false })),
   useProduksiTotalMapQuery: vi.fn(() => ({ data: { "D-01-OSK": 42 } })),
@@ -78,6 +79,7 @@ import { act } from "@testing-library/react";
 import {
   useApplyFinishingStockIntake,
   useCmt,
+  useCmtVendorList,
   useCreateGajianPeriode,
   useDeleteCmt,
   useDeleteFinishing,
@@ -244,6 +246,10 @@ describe("query hooks", () => {
   it("useProdukList returns produkList", () => {
     const { result } = renderHook(() => useProdukList(), { wrapper: w() });
     expect(Array.isArray(result.current.produkList)).toBe(true);
+  });
+  it("useCmtVendorList returns vendorList", () => {
+    const { result } = renderHook(() => useCmtVendorList(), { wrapper: w() });
+    expect(result.current.vendorList).toEqual(["CMT BUDI"]);
   });
   it("useUpahJahitMap returns upahJahitByKode map", () => {
     const { result } = renderHook(() => useUpahJahitMap(), { wrapper: w() });

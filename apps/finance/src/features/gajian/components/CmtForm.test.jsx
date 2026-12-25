@@ -13,13 +13,28 @@ vi.mock("./TotalBar", () => ({
   default: ({ label, value }) => <div data-testid="total-bar">{value}</div>,
 }));
 const mockSaveCmt = vi.fn().mockResolvedValue(undefined);
-vi.mock("../hooks", () => ({ useSaveCmt: vi.fn(() => mockSaveCmt) }));
+vi.mock("../hooks", () => ({
+  useSaveCmt: vi.fn(() => mockSaveCmt),
+  useCmtVendorList: vi.fn(() => ({ vendorList: ["CMT BUDI", "CMT SARI"], loading: false })),
+}));
 
 import CmtForm from "./CmtForm";
 
 beforeEach(() => {
   vi.clearAllMocks();
   mockSaveCmt.mockResolvedValue(undefined);
+});
+
+describe("CmtForm — pilihan vendor dari Admin", () => {
+  it("offers the saved vendor names and still allows typing a new one", () => {
+    render(<CmtForm gajianId="g1" onSave={vi.fn()} onClose={vi.fn()} />);
+    const input = screen.getByLabelText("Nama Vendor");
+    expect(input).toHaveAttribute("list", "cmt-vendor-list");
+    const options = [...document.querySelectorAll("#cmt-vendor-list option")].map((o) => o.value);
+    expect(options).toEqual(["CMT BUDI", "CMT SARI"]);
+    fireEvent.change(input, { target: { value: "VENDOR BARU" } });
+    expect(input).toHaveValue("VENDOR BARU");
+  });
 });
 
 describe("CmtForm", () => {
