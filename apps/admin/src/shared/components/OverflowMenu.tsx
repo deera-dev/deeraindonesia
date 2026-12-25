@@ -27,7 +27,7 @@ export default function OverflowMenu({
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="w-9 h-9 flex items-center justify-center border border-skin-bdr text-skin-text3 hover:text-skin-text hover:border-skin-accent transition"
+        className="w-9 h-9 flex items-center justify-center border border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-accent transition"
       >
         ⋮
       </button>
@@ -43,7 +43,7 @@ export default function OverflowMenu({
           />
           <div
             role="menu"
-            className="absolute right-0 top-full mt-1 z-50 min-w-[140px] bg-skin-card border border-skin-bdr shadow-lg py-1"
+            className="absolute right-0 top-full mt-1 z-50 min-w-[140px] bg-aurum-surface border border-aurum-border shadow-lg py-1"
           >
             {items.map((item) => (
               <button
@@ -55,10 +55,10 @@ export default function OverflowMenu({
                   setOpen(false);
                   item.onClick();
                 }}
-                className={`w-full text-left px-3 py-2 text-xs font-editorial tracking-[0.1em] uppercase transition ${
+                className={`w-full text-left px-4 py-3 text-sm font-body transition ${
                   item.destructive
-                    ? "text-red-400 hover:bg-red-500/10 hover:text-red-500"
-                    : "text-skin-text2 hover:bg-skin-raised hover:text-skin-accent-text"
+                    ? "text-aurum-danger hover:bg-aurum-danger-soft"
+                    : "text-aurum-text hover:bg-aurum-surface-raised hover:text-aurum-accent"
                 }`}
               >
                 {item.label}

@@ -86,18 +86,34 @@ beforeEach(() => {
 });
 
 describe("StokOpnamePage (hitung per produk)", () => {
-  it("punya link ke halaman Benarkan Stok Massal", () => {
+  it("judul halaman memakai nama baru Hitung Stok", () => {
     renderPage();
-    expect(screen.getByRole("link", { name: "Benarkan Stok Massal" })).toHaveAttribute(
-      "href",
-      "/stok/cocokkan/massal",
-    );
+    expect(screen.getByRole("heading", { name: "Hitung Stok" })).toBeInTheDocument();
+  });
+
+  it("menu titik tiga berisi cocokkan stok dan pindahkan stok lokasi", () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Menu lainnya" }));
+    expect(
+      screen.getByRole("menuitem", { name: "Cocokkan stok semua produk" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Pindahkan stok lokasi" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Jadwal Hitung Stok" })).not.toBeInTheDocument();
   });
 
   it("tanpa lokasi: minta pilih lokasi dan tidak menampilkan daftar produk", () => {
     renderPage();
     expect(screen.getByText(/Pilih lokasi di atas dulu/)).toBeInTheDocument();
     expect(screen.queryByText("D-01-OSK")).not.toBeInTheDocument();
+  });
+
+  it("dengan lokasi terpilih, menu membuka Jadwal Hitung Stok lalu bisa kembali", () => {
+    session.loc = "gudang";
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Menu lainnya" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Jadwal Hitung Stok" }));
+    fireEvent.click(screen.getByRole("button", { name: "Menu lainnya" }));
+    expect(screen.getByRole("menuitem", { name: "Kembali ke hitung" })).toBeInTheDocument();
   });
 
   it("pilih Semua di dropdown memanggil setLoc('semua')", () => {
@@ -356,7 +372,11 @@ describe("StokOpnamePage (hitung per produk)", () => {
     fireEvent.change(screen.getByLabelText("HITAM, ukuran Midi"), { target: { value: "7" } });
     fireEvent.click(screen.getByText("Periksa"));
     fireEvent.click(screen.getByText("Simpan"));
-    await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith("Gagal simpan: boom"));
+    await waitFor(() =>
+      expect(toastMock.error).toHaveBeenCalledWith(
+        "Gagal menyimpan hitungan. Coba lagi. Kalau masih gagal, hubungi admin.",
+      ),
+    );
     expect(session.markCounted).not.toHaveBeenCalled();
   });
 
