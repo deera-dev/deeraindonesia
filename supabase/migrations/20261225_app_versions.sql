@@ -14,7 +14,7 @@ revoke all on table public.app_versions from public, anon, authenticated;
 
 insert into public.app_versions (app, url) values
   ('admin', 'https://admin.deera.id/version.json'),
-  ('catalog', 'https://catalog.deera.id/version.json'),
+  ('catalog', 'https://deera.id/version.json'),
   ('finance', 'https://finance.deera.id/version.json'),
   ('pos', 'https://pos.deera.id/version.json'),
   ('studio', null)

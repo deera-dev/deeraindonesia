@@ -20,7 +20,7 @@ notifikasi (tidak ada `fetch` handler), jadi bukan penyebabnya.
    hasil build.
 2. **Versi production di database** — tabel `app_versions` (satu baris per
    app). Cron `refresh-app-versions` tiap 2 menit memanggil
-   `refresh_app_versions()`, yang membaca `https://<app>.deera.id/version.json`
+   `refresh_app_versions()`, yang membaca `https://<app>.deera.id/version.json` (Catalog: `https://deera.id/version.json`)
    lewat `pg_net` dan menyimpan versi yang benar-benar sedang live. Jadi tidak
    perlu secret di Vercel atau langkah tambahan saat deploy. Studio belum punya
    alamat production (`url` masih kosong), isi kalau sudah live.
