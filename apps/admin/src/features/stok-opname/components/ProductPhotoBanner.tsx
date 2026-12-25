@@ -19,7 +19,7 @@ export default function ProductPhotoBanner({
         type="button"
         onClick={() => setFull(true)}
         disabled={!image}
-        className="w-full h-48 bg-skin-raised overflow-hidden flex-shrink-0 disabled:cursor-default"
+        className="w-full h-48 bg-aurum-surface-raised overflow-hidden flex-shrink-0 disabled:cursor-default"
       >
         {image ? (
           <img
@@ -28,7 +28,7 @@ export default function ProductPhotoBanner({
             className="object-contain w-full h-full"
           />
         ) : (
-          <span className="w-full h-full flex items-center justify-center text-skin-text4 text-xs">
+          <span className="w-full h-full flex items-center justify-center text-aurum-text-muted/70 text-xs">
             Belum ada foto
           </span>
         )}
