@@ -1,0 +1,887 @@
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@deera/shared/features/toast/hooks", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warn: vi.fn() },
+}));
+
+vi.mock("@deera/shared/lib/constants", () => ({
+  formatHarga: (n) => String(n),
+}));
+
+vi.mock("../../../hooks/useProducts", () => ({
+  useProducts: vi.fn(() => ({ products: [], loading: false })),
+}));
+
+vi.mock("../../kasir/components/BuyerInput", () => ({
+  default: ({ value, onChange, disabled }) => (
+    <input
+      data-testid="buyer-input"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      disabled={disabled ?? false}
+    />
+  ),
+}));
+
+import { toast } from "@deera/shared/features/toast/hooks";
+import { useProducts } from "../../../hooks/useProducts";
+import EditSaleModal from "./EditSaleModal";
+
+const simpleSale = {
+  id: "s1",
+  type: "sale",
+  location: "gudang",
+  buyer_name: "BUDI",
+  buyer_hp: "081",
+  total: 100000,
+  discount: 0,
+  items: [{ kode: "D-01", size: "Midi", harga: 100000, hpp: 80000, qty: 2, warna: null }],
+};
+
+const warnaSale = {
+  id: "s2",
+  type: "sale",
+  location: "gudang",
+  buyer_name: "ANI",
+  buyer_hp: "",
+  total: 200000,
+  discount: 0,
+  items: [
+    {
+      kode: "D-02",
+      size: "Gamis",
+      harga: 100000,
+      hpp: 80000,
+      qty: null,
+      warna: [
+        { nama: "HITAM", qty: 1 },
+        { nama: "MERAH", qty: 2 },
+      ],
+    },
+  ],
+};
+
+const twoItemSale = {
+  ...simpleSale,
+  items: [
+    { kode: "D-01", size: "Midi", harga: 100000, hpp: 0, qty: 1, warna: null },
+    { kode: "D-02", size: "Gamis", harga: 120000, hpp: 0, qty: 1, warna: null },
+  ],
+};
+
+function fillNote(value = "koreksi") {
+  fireEvent.change(screen.getByPlaceholderText(/Contoh:/i), { target: { value } });
+}
+
+describe("EditSaleModal", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useProducts.mockReturnValue({ products: [], loading: false });
+  });
+
+  it("renders modal with buyer name input", () => {
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    expect(screen.getByTestId("buyer-input")).toHaveValue("BUDI");
+  });
+
+  it("renders item kode and size", () => {
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    expect(screen.getByText("D-01 — Midi")).toBeInTheDocument();
+  });
+
+  it("calls onClose when Batal clicked", () => {
+    const onClose = vi.fn();
+    render(<EditSaleModal sale={simpleSale} onClose={onClose} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("calls onClose when the Tutup button is clicked", () => {
+    const onClose = vi.fn();
+    render(<EditSaleModal sale={simpleSale} onClose={onClose} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("calls onClose when backdrop clicked", () => {
+    const onClose = vi.fn();
+    const { container } = render(
+      <EditSaleModal sale={simpleSale} onClose={onClose} onSave={vi.fn()} />,
+    );
+    fireEvent.click(container.querySelector(".aurum-modal-scrim"));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("calls onSave when Simpan clicked with note", async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={onSave} />);
+    fillNote();
+    fireEvent.click(screen.getByRole("button", { name: "Simpan Perubahan" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+  });
+
+  it("shows a toast when Simpan clicked with empty note", () => {
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Simpan Perubahan" }));
+    expect(toast.warn).toHaveBeenCalledWith(expect.stringContaining("alasan perubahan"));
+  });
+
+  it("shows saving state while onSave is pending", async () => {
+    const onSave = vi.fn().mockReturnValue(new Promise(() => {}));
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={onSave} />);
+    fillNote();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Simpan Perubahan" }));
+    });
+    expect(screen.getByRole("button", { name: "Simpan Perubahan" })).toBeDisabled();
+  });
+
+  it("passes edited note in onSave payload", async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={onSave} />);
+    fillNote("salah input");
+    fireEvent.click(screen.getByRole("button", { name: "Simpan Perubahan" }));
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ _editNote: "salah input" })),
+    );
+  });
+
+  it("allows buyer name change", () => {
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    const input = screen.getByTestId("buyer-input");
+    fireEvent.change(input, { target: { value: "ANI" } });
+    expect(input.value).toBe("ANI");
+  });
+
+  it("updates buyer HP when phone input changes", () => {
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    const hpInput = screen.getByPlaceholderText("No HP (opsional)");
+    fireEvent.change(hpInput, { target: { value: "08123456789" } });
+    expect(hpInput.value).toBe("08123456789");
+  });
+
+  it("shows discount row in summary when discount > 0", () => {
+    const discountedSale = { ...simpleSale, discount: 10000 };
+    render(<EditSaleModal sale={discountedSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    expect(screen.getByText("- Rp 10000")).toBeInTheDocument();
+  });
+
+  it("does not show discount amount row when discount is 0", () => {
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    expect(screen.queryByText(/- Rp/)).not.toBeInTheDocument();
+  });
+
+  it("updates discount input", () => {
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    const discountInput = screen.getByPlaceholderText("0");
+    fireEvent.change(discountInput, { target: { value: "5000" } });
+    expect(discountInput.value).toBe("5000");
+  });
+
+  it("increments simple item qty with the location's Tambah button", () => {
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    expect(screen.getByText("2 pcs")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tambah GD" }));
+    expect(screen.getByText("3 pcs")).toBeInTheDocument();
+  });
+
+  it("opens a confirm dialog (not immediate alert) when decrementing the last unit of the only item", () => {
+    const sale1 = { ...simpleSale, items: [{ ...simpleSale.items[0], qty: 1 }] };
+    render(<EditSaleModal sale={sale1} onClose={vi.fn()} onSave={vi.fn()} />);
+    expect(screen.getByText("1 pcs")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Kurangi GD" }));
+    expect(screen.getByText("Hapus produk?")).toBeInTheDocument();
+    expect(screen.getByText("1 pcs")).toBeInTheDocument();
+  });
+
+  it("shows a toast and keeps qty after confirming removal of the last unit of the only item", () => {
+    const sale1 = { ...simpleSale, items: [{ ...simpleSale.items[0], qty: 1 }] };
+    render(<EditSaleModal sale={sale1} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Kurangi GD" }));
+    fireEvent.click(screen.getByText("Ya, Hapus"));
+    expect(toast.warn).toHaveBeenCalledWith(expect.stringContaining("minimal 1 barang"));
+    expect(screen.getByText("1 pcs")).toBeInTheDocument();
+  });
+
+  it("cancels the confirm dialog without removing anything when Batal clicked", () => {
+    const sale1 = { ...simpleSale, items: [{ ...simpleSale.items[0], qty: 1 }] };
+    render(<EditSaleModal sale={sale1} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Kurangi GD" }));
+    expect(screen.getByText("Hapus produk?")).toBeInTheDocument();
+    const batalButtons = screen.getAllByRole("button", { name: "Batal" });
+    fireEvent.click(batalButtons[batalButtons.length - 1]);
+    expect(screen.queryByText("Hapus produk?")).not.toBeInTheDocument();
+    expect(screen.getByText("1 pcs")).toBeInTheDocument();
+  });
+
+  it("removes simple item entirely when qty decremented to 0 and confirmed (multiple items in sale)", () => {
+    render(<EditSaleModal sale={twoItemSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    expect(screen.getByText("D-01 — Midi")).toBeInTheDocument();
+    const minusButtons = screen.getAllByRole("button", { name: "Kurangi GD" });
+    fireEvent.click(minusButtons[0]);
+    fireEvent.click(screen.getByText("Ya, Hapus"));
+    expect(screen.queryByText("D-01 — Midi")).not.toBeInTheDocument();
+    expect(screen.getByText("D-02 — Gamis")).toBeInTheDocument();
+  });
+
+  it("decrements simple item qty from 2 to 1", () => {
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Kurangi GD" }));
+    expect(screen.getByText("1 pcs")).toBeInTheDocument();
+  });
+
+  it("opens confirm dialog (does not remove immediately) when Hapus item clicked", () => {
+    render(<EditSaleModal sale={twoItemSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getAllByTitle("Hapus item")[0]);
+    expect(screen.getByText("Hapus produk?")).toBeInTheDocument();
+    expect(screen.getByText("D-01 — Midi")).toBeInTheDocument();
+  });
+
+  it("removes item when Hapus item clicked and confirmed, with multiple items", () => {
+    render(<EditSaleModal sale={twoItemSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    expect(screen.getByText("D-01 — Midi")).toBeInTheDocument();
+    expect(screen.getByText("D-02 — Gamis")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByTitle("Hapus item")[0]);
+    fireEvent.click(screen.getByText("Ya, Hapus"));
+    expect(screen.queryByText("D-01 — Midi")).not.toBeInTheDocument();
+    expect(screen.getByText("D-02 — Gamis")).toBeInTheDocument();
+  });
+
+  it("shows a toast when confirming removal of the only item", () => {
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByTitle("Hapus item"));
+    fireEvent.click(screen.getByText("Ya, Hapus"));
+    expect(toast.warn).toHaveBeenCalledWith(expect.stringContaining("minimal 1 barang"));
+  });
+
+  it("shows harga input when Ubah harga clicked", () => {
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByText("Ubah harga"));
+    expect(screen.getByDisplayValue("100000")).toBeInTheDocument();
+  });
+
+  it("saves updated harga when ✓ button clicked", () => {
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByText("Ubah harga"));
+    fireEvent.change(screen.getByDisplayValue("100000"), { target: { value: "150000" } });
+    fireEvent.click(screen.getByText("✓"));
+    expect(screen.getByText("Rp 150000 /pcs")).toBeInTheDocument();
+  });
+
+  it("saves harga on Enter key press", () => {
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByText("Ubah harga"));
+    const input = screen.getByDisplayValue("100000");
+    fireEvent.change(input, { target: { value: "90000" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.getByText("Rp 90000 /pcs")).toBeInTheDocument();
+  });
+
+  it("cancels harga edit on Escape key", () => {
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByText("Ubah harga"));
+    fireEvent.keyDown(screen.getByDisplayValue("100000"), { key: "Escape" });
+    expect(screen.getByText("Ubah harga")).toBeInTheDocument();
+    expect(screen.queryByDisplayValue("100000")).not.toBeInTheDocument();
+  });
+
+  it("cancels harga edit on cancel ✕ button", () => {
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByText("Ubah harga"));
+    const closeButtons = screen.getAllByText("✕");
+    fireEvent.click(closeButtons[closeButtons.length - 1]);
+    expect(screen.getByText("Ubah harga")).toBeInTheDocument();
+  });
+
+  it("does not update harga when invalid value entered", () => {
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByText("Ubah harga"));
+    fireEvent.change(screen.getByDisplayValue("100000"), { target: { value: "" } });
+    fireEvent.click(screen.getByText("✓"));
+    expect(screen.getByText("Rp 100000 /pcs")).toBeInTheDocument();
+  });
+
+  it("renders warna-based item with per-warna labels", () => {
+    render(<EditSaleModal sale={warnaSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    expect(screen.getByText("HITAM")).toBeInTheDocument();
+    expect(screen.getByText("MERAH")).toBeInTheDocument();
+  });
+
+  it("increments warna qty with the location's Tambah button", () => {
+    render(<EditSaleModal sale={warnaSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    expect(screen.getByTestId("warna-row-HITAM")).toHaveTextContent("1 pcs");
+    const plusButtons = screen.getAllByRole("button", { name: "Tambah GD" });
+    fireEvent.click(plusButtons[0]);
+    expect(screen.getByTestId("warna-row-HITAM")).toHaveTextContent("2 pcs");
+  });
+
+  it("opens confirm dialog when decrementing a warna qty to 0, without removing yet", () => {
+    render(<EditSaleModal sale={warnaSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    const minusButtons = screen.getAllByRole("button", { name: "Kurangi GD" });
+    fireEvent.click(minusButtons[0]);
+    expect(screen.getByText("Hapus warna?")).toBeInTheDocument();
+    expect(screen.getByText("HITAM")).toBeInTheDocument();
+  });
+
+  it("removes a warna line entirely when its qty is decremented to 0 and confirmed (bug fix: batal pilih warna)", () => {
+    render(<EditSaleModal sale={warnaSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    expect(screen.getByText("HITAM")).toBeInTheDocument();
+    const minusButtons = screen.getAllByRole("button", { name: "Kurangi GD" });
+    fireEvent.click(minusButtons[0]);
+    fireEvent.click(screen.getByText("Ya, Hapus"));
+    expect(screen.queryByText("HITAM")).not.toBeInTheDocument();
+    expect(screen.getByText("MERAH")).toBeInTheDocument();
+    expect(screen.getByText("D-02 — Gamis")).toBeInTheDocument();
+  });
+
+  it("removes a warna line directly via the trash button (after confirming), without stepping the qty down", () => {
+    render(<EditSaleModal sale={warnaSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getAllByTitle("Hapus warna ini")[0]);
+    fireEvent.click(screen.getByText("Ya, Hapus"));
+    expect(screen.queryByText("HITAM")).not.toBeInTheDocument();
+    expect(screen.getByText("MERAH")).toBeInTheDocument();
+  });
+
+  it("keeps the warna line when the confirm dialog is cancelled", () => {
+    render(<EditSaleModal sale={warnaSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getAllByTitle("Hapus warna ini")[0]);
+    const batalButtons = screen.getAllByRole("button", { name: "Batal" });
+    fireEvent.click(batalButtons[batalButtons.length - 1]);
+    expect(screen.getByText("HITAM")).toBeInTheDocument();
+    expect(screen.getByText("MERAH")).toBeInTheDocument();
+  });
+
+  it("removes the whole item when its last remaining warna line is removed and confirmed (multiple items in sale)", () => {
+    const saleWithWarnaAndSimple = {
+      ...twoItemSale,
+      items: [
+        {
+          kode: "D-02",
+          size: "Gamis",
+          harga: 100000,
+          hpp: 0,
+          qty: null,
+          warna: [{ nama: "HITAM", qty: 1 }],
+        },
+        { kode: "D-01", size: "Midi", harga: 100000, hpp: 0, qty: 1, warna: null },
+      ],
+    };
+    render(<EditSaleModal sale={saleWithWarnaAndSimple} onClose={vi.fn()} onSave={vi.fn()} />);
+    expect(screen.getByText("D-02 — Gamis")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByTitle("Hapus warna ini")[0]);
+    fireEvent.click(screen.getByText("Ya, Hapus"));
+    expect(screen.queryByText("D-02 — Gamis")).not.toBeInTheDocument();
+    expect(screen.getByText("D-01 — Midi")).toBeInTheDocument();
+  });
+
+  it("decrements MERAH warna qty from 2 to 1", () => {
+    render(<EditSaleModal sale={warnaSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    const minusButtons = screen.getAllByRole("button", { name: "Kurangi GD" });
+    fireEvent.click(minusButtons[1]);
+    expect(screen.getByTestId("warna-row-MERAH")).toHaveTextContent("1 pcs");
+  });
+
+  it("shows add product panel when + Tambah Produk clicked", () => {
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByText("+ Tambah Produk"));
+    expect(screen.getByPlaceholderText("Cari kode atau nama produk...")).toBeInTheDocument();
+  });
+
+  it("hides add product panel when Tutup clicked", () => {
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByText("+ Tambah Produk"));
+    fireEvent.click(screen.getByText("Tutup"));
+    expect(screen.queryByText("Tutup")).not.toBeInTheDocument();
+    expect(screen.getByText("+ Tambah Produk")).toBeInTheDocument();
+  });
+
+  it("shows filtered products in search results", () => {
+    useProducts.mockReturnValue({
+      products: [
+        { kode: "D-01", nama: "Gamis Polos", hpp: 80000, variants: [] },
+        { kode: "D-05", nama: "Mukena Bordir", hpp: 90000, variants: [] },
+      ],
+      loading: false,
+    });
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByText("+ Tambah Produk"));
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+      target: { value: "D-05" },
+    });
+    expect(screen.getByText("D-05")).toBeInTheDocument();
+    expect(screen.queryByText("D-01")).not.toBeInTheDocument();
+  });
+
+  it("selects product kode and shows size options", () => {
+    useProducts.mockReturnValue({
+      products: [
+        {
+          kode: "D-03",
+          nama: "Test Gamis",
+          hpp: 70000,
+          variants: [{ size: "Midi", harga: 100000 }],
+        },
+      ],
+      loading: false,
+    });
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByText("+ Tambah Produk"));
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+      target: { value: "D-03" },
+    });
+    fireEvent.click(screen.getByText("D-03"));
+    expect(screen.getByText("Midi")).toBeInTheDocument();
+  });
+
+  it("adds new item when + Tambahkan clicked", async () => {
+    useProducts.mockReturnValue({
+      products: [
+        {
+          kode: "D-03",
+          nama: "Test",
+          hpp: 70000,
+          variants: [{ size: "Midi", harga: 100000 }],
+        },
+      ],
+      loading: false,
+    });
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByText("+ Tambah Produk"));
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+      target: { value: "D-03" },
+    });
+    fireEvent.click(screen.getByText("D-03"));
+    fireEvent.click(screen.getByText("Midi"));
+    fireEvent.click(screen.getByText("+ Tambahkan"));
+    await waitFor(() => expect(screen.getByText("D-03 — Midi")).toBeInTheDocument());
+    expect(screen.queryByPlaceholderText("Cari kode atau nama produk...")).not.toBeInTheDocument();
+  });
+
+  it("increments qty when adding product that already exists in items", async () => {
+    useProducts.mockReturnValue({
+      products: [
+        {
+          kode: "D-01",
+          nama: "Gamis",
+          hpp: 80000,
+          variants: [{ size: "Midi", harga: 100000 }],
+        },
+      ],
+      loading: false,
+    });
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    expect(screen.getByText("2 pcs")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("+ Tambah Produk"));
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+      target: { value: "D-01" },
+    });
+    fireEvent.click(screen.getByText("D-01"));
+    fireEvent.click(screen.getByText("Midi"));
+    fireEvent.click(screen.getByText("+ Tambahkan"));
+    await waitFor(() => expect(screen.getByText("3 pcs")).toBeInTheDocument());
+  });
+
+  it("merges qty for an existing product into the sale's own location (no cross-location mixing)", async () => {
+    useProducts.mockReturnValue({
+      products: [
+        {
+          kode: "D-01",
+          nama: "Gamis",
+          hpp: 80000,
+          variants: [{ size: "Midi", harga: 100000 }],
+          stokByWarna: { Midi: { _: { gudang: 5, cideng: 5 } } },
+        },
+      ],
+      loading: false,
+    });
+    const cidengSale = {
+      ...simpleSale,
+      location: "cideng",
+      items: [{ ...simpleSale.items[0], breakdown: [{ location: "cideng", qty: 2 }] }],
+    };
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<EditSaleModal sale={cidengSale} onClose={vi.fn()} onSave={onSave} />);
+    fireEvent.click(screen.getByText("+ Tambah Produk"));
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+      target: { value: "D-01" },
+    });
+    fireEvent.click(screen.getByText("D-01"));
+    fireEvent.click(screen.getByText("Midi"));
+    fireEvent.click(screen.getByText("+ Tambahkan"));
+    fillNote();
+    fireEvent.click(screen.getByRole("button", { name: "Simpan Perubahan" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    const savedItems = onSave.mock.calls[0][0].items;
+    expect(savedItems[0].breakdown).toEqual([{ location: "cideng", qty: 3 }]);
+  });
+
+  it("resets to product list when size-picker Batal clicked", () => {
+    useProducts.mockReturnValue({
+      products: [
+        {
+          kode: "D-03",
+          nama: "Test",
+          hpp: 70000,
+          variants: [{ size: "Midi", harga: 100000 }],
+        },
+      ],
+      loading: false,
+    });
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByText("+ Tambah Produk"));
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+      target: { value: "D-03" },
+    });
+    fireEvent.click(screen.getByText("D-03"));
+    fireEvent.click(screen.getByText("Midi"));
+    const batalButtons = screen.getAllByRole("button", { name: "Batal" });
+    fireEvent.click(batalButtons[0]);
+    expect(screen.getByPlaceholderText("Cari kode atau nama produk...")).toBeInTheDocument();
+    expect(screen.getByText("D-03")).toBeInTheDocument();
+  });
+
+  it("shows warna picker instead of qty stepper when adding a warna product", () => {
+    useProducts.mockReturnValue({
+      products: [
+        {
+          kode: "D-04",
+          nama: "Gamis Warna",
+          hpp: 70000,
+          variants: [{ size: "Midi", harga: 100000 }],
+          warna: ["HITAM", "MERAH"],
+          stokByWarna: { Midi: { HITAM: { gudang: 5 }, MERAH: { gudang: 3 } } },
+        },
+      ],
+      loading: false,
+    });
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByText("+ Tambah Produk"));
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+      target: { value: "D-04" },
+    });
+    fireEvent.click(screen.getByText("D-04"));
+    fireEvent.click(screen.getByText("Midi"));
+    expect(screen.getByText(/Seri Penuh/)).toBeInTheDocument();
+    expect(screen.getByText("5 pcs")).toBeInTheDocument();
+  });
+
+  it("disables + Tambahkan for warna product until a color is selected", () => {
+    useProducts.mockReturnValue({
+      products: [
+        {
+          kode: "D-04",
+          nama: "Gamis Warna",
+          hpp: 70000,
+          variants: [{ size: "Midi", harga: 100000 }],
+          warna: ["HITAM", "MERAH"],
+          stokByWarna: { Midi: { HITAM: { gudang: 5 }, MERAH: { gudang: 3 } } },
+        },
+      ],
+      loading: false,
+    });
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByText("+ Tambah Produk"));
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+      target: { value: "D-04" },
+    });
+    fireEvent.click(screen.getByText("D-04"));
+    fireEvent.click(screen.getByText("Midi"));
+    expect(screen.getByText("+ Tambahkan")).toBeDisabled();
+  });
+
+  it("adds a new warna item with selected colors and quantities", async () => {
+    useProducts.mockReturnValue({
+      products: [
+        {
+          kode: "D-04",
+          nama: "Gamis Warna",
+          hpp: 70000,
+          variants: [{ size: "Midi", harga: 100000 }],
+          warna: ["HITAM", "MERAH"],
+          stokByWarna: { Midi: { HITAM: { gudang: 5 }, MERAH: { gudang: 3 } } },
+        },
+      ],
+      loading: false,
+    });
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByText("+ Tambah Produk"));
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+      target: { value: "D-04" },
+    });
+    fireEvent.click(screen.getByText("D-04"));
+    fireEvent.click(screen.getByText("Midi"));
+    fireEvent.click(screen.getByText("HITAM"));
+    fireEvent.click(screen.getByText("+ Tambahkan"));
+    await waitFor(() => expect(screen.getByText("D-04 — Midi")).toBeInTheDocument());
+  });
+
+  it("Seri Penuh selects all in-stock colors, skipping out-of-stock ones", () => {
+    useProducts.mockReturnValue({
+      products: [
+        {
+          kode: "D-04",
+          nama: "Gamis Warna",
+          hpp: 70000,
+          variants: [{ size: "Midi", harga: 100000 }],
+          warna: ["HITAM", "MERAH"],
+          stokByWarna: { Midi: { HITAM: { gudang: 5 }, MERAH: { gudang: 0 } } },
+        },
+      ],
+      loading: false,
+    });
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByText("+ Tambah Produk"));
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+      target: { value: "D-04" },
+    });
+    fireEvent.click(screen.getByText("D-04"));
+    fireEvent.click(screen.getByText("Midi"));
+    fireEvent.click(screen.getByText(/Seri Penuh/));
+    expect(screen.getByText("+ Tambahkan")).not.toBeDisabled();
+    expect(screen.getByText("habis")).toBeInTheDocument();
+  });
+
+  it("Reset clears selected warna quantities in add panel", () => {
+    useProducts.mockReturnValue({
+      products: [
+        {
+          kode: "D-04",
+          nama: "Gamis Warna",
+          hpp: 70000,
+          variants: [{ size: "Midi", harga: 100000 }],
+          warna: ["HITAM"],
+          stokByWarna: { Midi: { HITAM: { gudang: 5 } } },
+        },
+      ],
+      loading: false,
+    });
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByText("+ Tambah Produk"));
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+      target: { value: "D-04" },
+    });
+    fireEvent.click(screen.getByText("D-04"));
+    fireEvent.click(screen.getByText("Midi"));
+    fireEvent.click(screen.getByText("HITAM"));
+    expect(screen.getByText("+ Tambahkan")).not.toBeDisabled();
+    fireEvent.click(screen.getByText("Reset"));
+    expect(screen.getByText("+ Tambahkan")).toBeDisabled();
+  });
+
+  it("caps simple item qty + button at original qty + available stock", () => {
+    useProducts.mockReturnValue({
+      products: [
+        {
+          kode: "D-01",
+          nama: "Gamis",
+          hpp: 80000,
+          stokByWarna: { Midi: { _: { gudang: 1 } } },
+        },
+      ],
+      loading: false,
+    });
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    const plusBtn = screen.getByRole("button", { name: "Tambah GD" });
+    fireEvent.click(plusBtn);
+    expect(screen.getByText("3 pcs")).toBeInTheDocument();
+    expect(plusBtn).toBeDisabled();
+  });
+
+  it("caps warna item qty + button at original qty + available stock", () => {
+    useProducts.mockReturnValue({
+      products: [
+        {
+          kode: "D-02",
+          nama: "Gamis",
+          hpp: 80000,
+          stokByWarna: { Gamis: { HITAM: { gudang: 0 }, MERAH: { gudang: 1 } } },
+        },
+      ],
+      loading: false,
+    });
+    render(<EditSaleModal sale={warnaSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    const plusButtons = screen.getAllByRole("button", { name: "Tambah GD" });
+    expect(plusButtons[0]).toBeDisabled();
+    expect(plusButtons[1]).not.toBeDisabled();
+  });
+
+  it("does not re-raise the ceiling as warna qty is incremented in the session", () => {
+    useProducts.mockReturnValue({
+      products: [
+        {
+          kode: "D-02",
+          nama: "Gamis",
+          hpp: 80000,
+          stokByWarna: { Gamis: { HITAM: { gudang: 0 }, MERAH: { gudang: 2 } } },
+        },
+      ],
+      loading: false,
+    });
+    render(<EditSaleModal sale={warnaSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Tambah GD" })[1]);
+    expect(screen.getByTestId("warna-row-MERAH")).toHaveTextContent("3 pcs");
+    fireEvent.click(screen.getAllByRole("button", { name: "Tambah GD" })[1]);
+    expect(screen.getByTestId("warna-row-MERAH")).toHaveTextContent("4 pcs");
+    expect(screen.getAllByRole("button", { name: "Tambah GD" })[1]).toBeDisabled();
+  });
+
+  it("does not cap qty when the product is not found in the products list (Infinity fallback)", () => {
+    render(<EditSaleModal sale={simpleSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    const plusBtn = screen.getByRole("button", { name: "Tambah GD" });
+    expect(plusBtn).not.toBeDisabled();
+  });
+
+  it("explicit location choice: Tambah button for the sale's own (empty) location is disabled, other locations stay pickable", () => {
+    const gabunganSale = {
+      ...simpleSale,
+      location: "cideng",
+      items: [
+        {
+          kode: "D-01",
+          size: "Midi",
+          harga: 100000,
+          hpp: 0,
+          qty: 2,
+          warna: null,
+          breakdown: [{ location: "gudang", qty: 2 }],
+        },
+      ],
+    };
+    useProducts.mockReturnValue({
+      products: [
+        {
+          kode: "D-01",
+          nama: "Gamis",
+          hpp: 80000,
+          stokByWarna: { Midi: { _: { gudang: 5, cideng: 0 } } },
+        },
+      ],
+      loading: false,
+    });
+    render(<EditSaleModal sale={gabunganSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Tambah CD" })).toBeDisabled();
+    const gudangPlus = screen.getByRole("button", { name: "Tambah GD" });
+    expect(gudangPlus).not.toBeDisabled();
+    fireEvent.click(gudangPlus);
+    expect(screen.getByText("3 pcs")).toBeInTheDocument();
+  });
+
+  it("saves exactly the breakdown the admin picked across locations, no auto-allocation", async () => {
+    const gabunganSale = {
+      ...simpleSale,
+      location: "cideng",
+      items: [
+        {
+          kode: "D-01",
+          size: "Midi",
+          harga: 100000,
+          hpp: 0,
+          qty: 2,
+          warna: null,
+          breakdown: [{ location: "gudang", qty: 2 }],
+        },
+      ],
+    };
+    useProducts.mockReturnValue({
+      products: [
+        {
+          kode: "D-01",
+          nama: "Gamis",
+          hpp: 80000,
+          stokByWarna: { Midi: { _: { gudang: 5, cideng: 0 } } },
+        },
+      ],
+      loading: false,
+    });
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<EditSaleModal sale={gabunganSale} onClose={vi.fn()} onSave={onSave} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tambah GD" }));
+    fillNote();
+    fireEvent.click(screen.getByRole("button", { name: "Simpan Perubahan" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    const savedItems = onSave.mock.calls[0][0].items;
+    expect(savedItems[0].breakdown).toEqual([{ location: "gudang", qty: 3 }]);
+  });
+
+  it("saves warna breakdown per the location actually picked, not auto-allocated", async () => {
+    const gabunganWarnaSale = {
+      ...warnaSale,
+      location: "cideng",
+      items: [
+        {
+          kode: "D-02",
+          size: "Gamis",
+          harga: 100000,
+          hpp: 0,
+          qty: null,
+          warna: [
+            { nama: "HITAM", qty: 1, breakdown: [{ location: "gudang", qty: 1 }] },
+            { nama: "MERAH", qty: 2, breakdown: [{ location: "gudang", qty: 2 }] },
+          ],
+        },
+      ],
+    };
+    useProducts.mockReturnValue({
+      products: [
+        {
+          kode: "D-02",
+          nama: "Gamis",
+          hpp: 80000,
+          stokByWarna: {
+            Gamis: { HITAM: { gudang: 5, cideng: 0 }, MERAH: { gudang: 5, cideng: 0 } },
+          },
+        },
+      ],
+      loading: false,
+    });
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<EditSaleModal sale={gabunganWarnaSale} onClose={vi.fn()} onSave={onSave} />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Tambah GD" })[0]);
+    fillNote();
+    fireEvent.click(screen.getByRole("button", { name: "Simpan Perubahan" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    const savedItems = onSave.mock.calls[0][0].items;
+    const hitam = savedItems[0].warna.find((w) => w.nama === "HITAM");
+    const merah = savedItems[0].warna.find((w) => w.nama === "MERAH");
+    expect(hitam.breakdown).toEqual([{ location: "gudang", qty: 2 }]);
+    expect(merah.breakdown).toEqual([{ location: "gudang", qty: 2 }]);
+  });
+
+  it("decrementing one location's qty to 0 keeps the item if another location still has qty", () => {
+    const gabunganSale = {
+      ...simpleSale,
+      location: "cideng",
+      items: [
+        {
+          kode: "D-01",
+          size: "Midi",
+          harga: 100000,
+          hpp: 0,
+          qty: 3,
+          warna: null,
+          breakdown: [
+            { location: "cideng", qty: 1 },
+            { location: "gudang", qty: 2 },
+          ],
+        },
+      ],
+    };
+    useProducts.mockReturnValue({
+      products: [
+        {
+          kode: "D-01",
+          nama: "Gamis",
+          hpp: 80000,
+          stokByWarna: { Midi: { _: { gudang: 5, cideng: 5 } } },
+        },
+      ],
+      loading: false,
+    });
+    render(<EditSaleModal sale={gabunganSale} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Kurangi CD" }));
+    expect(screen.queryByText("Hapus produk?")).not.toBeInTheDocument();
+    expect(screen.getByText("2 pcs")).toBeInTheDocument();
+  });
+});

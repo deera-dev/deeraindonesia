@@ -1,0 +1,146 @@
+import { EmptyState, ErrorState, Modal } from "@deera/shared/components/aurum";
+import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { formatHarga } from "@deera/shared/lib/constants";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
+import { Phone } from "lucide-react";
+import { useMemo, useState } from "react";
+import type { LocalSale } from "../../../lib/db";
+import Struk from "../../../shared/components/Struk";
+import { buildReturView } from "../../../shared/lib/returUtils";
+import type { SaleItem } from "../../../shared/types";
+import { ReturModal, SaleDetail, SaleRow } from "../../daftar-penjualan";
+import { FotoCantikModal } from "../../foto-cantik";
+import { useCreateRetur } from "../../penjualan";
+import { SuratJalanModal } from "../../surat-jalan";
+import { useSalesByBuyerName, useSalesByPelanggan } from "../hooks";
+import { fmtDate } from "../utils";
+
+export default function PelangganRiwayatModal({
+  pelanggan,
+  onClose,
+}: {
+  pelanggan: { id?: string | null; nama?: string | null; no_hp?: string | null } | null;
+  onClose: () => void;
+}) {
+  useBackButtonClose(true, onClose);
+  const isRegistered = !!pelanggan?.id;
+  const byId = useSalesByPelanggan(
+    isRegistered ? pelanggan?.id : null,
+    isRegistered ? pelanggan?.nama : null,
+  );
+  const byName = useSalesByBuyerName(!isRegistered ? pelanggan?.nama : null);
+  const { sales, loading, error, reload } = isRegistered ? byId : byName;
+  const createRetur = useCreateRetur();
+  const returView = useMemo(() => buildReturView(sales), [sales]);
+  const viewOf = returView.viewOf;
+
+  const [detail, setDetail] = useState<LocalSale | null>(null);
+  const [strukSale, setStrukSale] = useState<LocalSale | null>(null);
+  const [fotoSale, setFotoSale] = useState<LocalSale | null>(null);
+  const [suratJalanSale, setSuratJalanSale] = useState<LocalSale | null>(null);
+  const [returSale, setReturSale] = useState<LocalSale | null>(null);
+  const [returSaving, setReturSaving] = useState(false);
+
+  const totalBelanja = sales.reduce(
+    (sum, s) => sum + (s.type === "retur" ? -1 : 1) * (Number(s.total) || 0),
+    0,
+  );
+
+  async function handleReturConfirm(items: SaleItem[], total: number) {
+    setReturSaving(true);
+    try {
+      await createRetur({ originalSale: returSale as LocalSale, items, total });
+      setReturSale(null);
+      toast.success("Retur dicatat, stok sudah dikembalikan.");
+      reload();
+    } catch (err) {
+      toast.error(friendlyError("mencatat retur", err));
+    }
+    setReturSaving(false);
+  }
+
+  function originNote(sale: LocalSale): string | null {
+    if (sale.type !== "retur") return null;
+    const origin = returView.originOf(sale);
+    return origin ? `Retur dari transaksi ${fmtDate(origin.date)}` : null;
+  }
+
+  return (
+    <>
+      <Modal open title={pelanggan?.nama || "Riwayat Belanja"} onClose={onClose}>
+        <div className="space-y-4 font-body">
+          <div className="space-y-1">
+            {pelanggan?.no_hp && (
+              <a
+                href={`tel:${pelanggan.no_hp}`}
+                className="inline-flex items-center gap-1.5 text-sm text-aurum-accent hover:underline"
+              >
+                <Phone size={16} aria-hidden="true" />
+                {pelanggan.no_hp}
+              </a>
+            )}
+            {!isRegistered && (
+              <p className="text-sm text-aurum-warning">
+                Belum terdaftar sebagai pelanggan, jadi riwayat dicocokkan dari nama pembeli saja.
+              </p>
+            )}
+            {!loading && !error && sales.length > 0 && (
+              <p className="text-sm text-aurum-text-muted">
+                {sales.length} transaksi · total belanja Rp {formatHarga(totalBelanja) || "0"}
+              </p>
+            )}
+          </div>
+
+          {loading ? (
+            <p className="text-center text-base text-aurum-text-muted py-10">Memuat riwayat...</p>
+          ) : error ? (
+            <ErrorState
+              message="Riwayat belum bisa dimuat. Pastikan ada internet, lalu coba lagi."
+              onRetry={() => reload()}
+            />
+          ) : sales.length === 0 ? (
+            <EmptyState message="Belum ada belanja yang tercatat untuk pelanggan ini." />
+          ) : (
+            <div className="space-y-2">
+              {sales.map((sale) => (
+                <SaleRow
+                  key={sale.id}
+                  sale={sale}
+                  view={viewOf(sale)}
+                  byDate
+                  note={originNote(sale)}
+                  onOpen={setDetail}
+                  onStruk={(s) => setStrukSale(viewOf(s))}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </Modal>
+
+      <SaleDetail
+        sale={detail}
+        view={detail ? viewOf(detail) : undefined}
+        onClose={() => setDetail(null)}
+        onStruk={(s) => setStrukSale(viewOf(s))}
+        onFoto={(s) => setFotoSale(viewOf(s))}
+        onSuratJalan={(s) => setSuratJalanSale(viewOf(s))}
+        onRetur={(s) => setReturSale(viewOf(s))}
+      />
+      {strukSale && <Struk sale={strukSale} onClose={() => setStrukSale(null)} />}
+      {fotoSale && <FotoCantikModal sale={fotoSale} onClose={() => setFotoSale(null)} />}
+      {suratJalanSale && (
+        <SuratJalanModal sale={suratJalanSale} onClose={() => setSuratJalanSale(null)} />
+      )}
+      {returSale && (
+        <ReturModal
+          sale={returSale}
+          onClose={() => setReturSale(null)}
+          onConfirm={handleReturConfirm}
+          saving={returSaving}
+        />
+      )}
+    </>
+  );
+}

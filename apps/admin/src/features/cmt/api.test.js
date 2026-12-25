@@ -12,16 +12,26 @@ import { logHistory } from "../history/api";
 import {
   batalKirimCmtJahit,
   createCmtFullKirim,
+  createCmtKasbon,
   createKirimCmtJahit,
   createSetoranFull,
   deleteCmtFullKirim,
+  deleteCmtKasbon,
   fetchAvailablePotonganByKode,
   fetchCmtFullKirim,
   fetchCmtJahitKirim,
+  fetchCmtKasbon,
   fetchCmtSetoranFull,
+  fetchCmtVendors,
+  fetchGajiCmtFinalizedIds,
   generateKirimNo,
+  resyncKirimQtyFromCards,
+  saveCmtVendor,
   setorKirimCmtJahit,
+  tandaiCmtJahitDibayarLangsung,
   updateHargaUpahKirim,
+  updateKirimCmtJahit,
+  updateQtyKirimCmtJahitRows,
 } from "./api";
 
 function makeOrderChain(returnVal = { data: [], error: null }) {
@@ -43,8 +53,37 @@ function makeOrderChain(returnVal = { data: [], error: null }) {
 function makeUpdateEqChain(returnVal = { error: null }) {
   return { update: vi.fn().mockReturnThis(), eq: vi.fn().mockResolvedValue(returnVal) };
 }
+function makeUpdateInChain(returnVal = { error: null }) {
+  return { update: vi.fn().mockReturnThis(), in: vi.fn().mockResolvedValue(returnVal) };
+}
+function makeInsertChain(returnVal = { error: null }) {
+  return { insert: vi.fn().mockResolvedValue(returnVal) };
+}
+function makeSelectEqMaybeSingleChain(returnVal = { data: null, error: null }) {
+  return {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    maybeSingle: vi.fn().mockResolvedValue(returnVal),
+  };
+}
+function makeSelectEqResolvedChain(returnVal = { data: [], error: null }) {
+  return {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockResolvedValue(returnVal),
+  };
+}
+
+const user = { email: "a@b.com", user_metadata: { full_name: "A" } };
 
 beforeEach(() => vi.clearAllMocks());
+
+function makeInsertSelectSingleChain(returnVal = { data: null, error: null }) {
+  return {
+    insert: vi.fn().mockReturnThis(),
+    select: vi.fn().mockReturnThis(),
+    single: vi.fn().mockResolvedValue(returnVal),
+  };
+}
 
 describe("generateKirimNo", () => {
   it("format CMT-YYYYMMDD-xxx", () => {
@@ -53,14 +92,15 @@ describe("generateKirimNo", () => {
 });
 
 describe("fetchCmtJahitKirim", () => {
-  it("select semua kolom, exclude status selesai, urut created_at desc", async () => {
+  it("select semua kolom TERMASUK status selesai (supaya kelihatan di riwayat), urut created_at desc", async () => {
     const chain = makeOrderChain({ data: [{ id: "k1" }], error: null });
     supabase.from.mockReturnValue(chain);
 
     const result = await fetchCmtJahitKirim();
 
     expect(supabase.from).toHaveBeenCalledWith("cmt_jahit_kirim");
-    expect(chain.neq).toHaveBeenCalledWith("status", "selesai");
+    expect(chain.neq).not.toHaveBeenCalled();
+    expect(chain.order).toHaveBeenCalledWith("created_at", { ascending: false });
     expect(result).toEqual([{ id: "k1" }]);
   });
 
@@ -313,6 +353,126 @@ describe("updateHargaUpahKirim", () => {
   });
 });
 
+describe("updateQtyKirimCmtJahitRows", () => {
+  it("items kosong -> tidak query sama sekali", async () => {
+    await updateQtyKirimCmtJahitRows({ kirimNo: "CMT-1", items: [] });
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it("update qty tiap baris, lalu logHistory", async () => {
+    const chain = makeUpdateEqChain({ error: null });
+    supabase.from.mockReturnValue(chain);
+
+    await updateQtyKirimCmtJahitRows({
+      kirimNo: "CMT-1",
+      items: [
+        { id: "k1", qty: 10 },
+        { id: "k2", qty: 5 },
+      ],
+    });
+
+    expect(supabase.from).toHaveBeenCalledWith("cmt_jahit_kirim");
+    expect(chain.update).toHaveBeenCalledTimes(2);
+    expect(chain.update).toHaveBeenCalledWith(expect.objectContaining({ qty: 10 }));
+    expect(chain.eq).toHaveBeenCalledWith("id", "k1");
+    expect(chain.eq).toHaveBeenCalledWith("id", "k2");
+    expect(logHistory).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "cmt-jahit-edit-qty", kode: "CMT-1" }),
+    );
+  });
+
+  it("qty bukan angka -> fallback ke 0", async () => {
+    const chain = makeUpdateEqChain({ error: null });
+    supabase.from.mockReturnValue(chain);
+    await updateQtyKirimCmtJahitRows({ kirimNo: "CMT-1", items: [{ id: "k1", qty: "" }] });
+    expect(chain.update).toHaveBeenCalledWith(expect.objectContaining({ qty: 0 }));
+  });
+
+  it("throws kalau update gagal", async () => {
+    supabase.from.mockReturnValue(makeUpdateEqChain({ error: new Error("boom") }));
+    await expect(
+      updateQtyKirimCmtJahitRows({ kirimNo: "CMT-1", items: [{ id: "k1", qty: 1 }] }),
+    ).rejects.toThrow("boom");
+  });
+});
+
+describe("resyncKirimQtyFromCards", () => {
+  it("array kosong -> tidak query sama sekali", async () => {
+    await resyncKirimQtyFromCards([]);
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it("duplikat id -> cuma diproses sekali", async () => {
+    supabase.from.mockReturnValue(makeSelectEqMaybeSingleChain({ data: null, error: null }));
+    await resyncKirimQtyFromCards(["k1", "k1"]);
+    expect(supabase.from).toHaveBeenCalledTimes(1);
+  });
+
+  it("kirim tidak ditemukan -> skip, tidak update", async () => {
+    supabase.from.mockReturnValue(makeSelectEqMaybeSingleChain({ data: null, error: null }));
+    await resyncKirimQtyFromCards(["k1"]);
+    expect(supabase.from).toHaveBeenCalledTimes(1);
+  });
+
+  it("status kirim bukan 'dikirim' -> skip, tidak hitung ulang/update", async () => {
+    supabase.from.mockReturnValue(
+      makeSelectEqMaybeSingleChain({ data: { id: "k1", qty: 17, status: "setor" }, error: null }),
+    );
+    await resyncKirimQtyFromCards(["k1"]);
+    expect(supabase.from).toHaveBeenCalledTimes(1);
+  });
+
+  it("qty sudah sama dgn jumlah kartu tertaut -> tidak update", async () => {
+    const kirimChain = makeSelectEqMaybeSingleChain({
+      data: { id: "k1", qty: 10, status: "dikirim" },
+      error: null,
+    });
+    const cardsChain = makeSelectEqResolvedChain({ data: [{ qty: 10 }], error: null });
+    supabase.from.mockImplementation((table) =>
+      table === "cmt_jahit_kirim" ? kirimChain : cardsChain,
+    );
+    await resyncKirimQtyFromCards(["k1"]);
+    expect(supabase.from).toHaveBeenCalledTimes(2);
+  });
+
+  it("qty beda dari jumlah kartu tertaut -> update qty kirim ke angka terbaru", async () => {
+    const kirimSelectChain = makeSelectEqMaybeSingleChain({
+      data: { id: "k1", qty: 17, status: "dikirim" },
+      error: null,
+    });
+    const cardsChain = makeSelectEqResolvedChain({ data: [{ qty: 10 }], error: null });
+    const kirimUpdateChain = makeUpdateEqChain({ error: null });
+    let cmtCallCount = 0;
+    supabase.from.mockImplementation((table) => {
+      if (table === "jahit_cards") return cardsChain;
+      cmtCallCount++;
+      return cmtCallCount === 1 ? kirimSelectChain : kirimUpdateChain;
+    });
+
+    await resyncKirimQtyFromCards(["k1"]);
+
+    expect(kirimUpdateChain.update).toHaveBeenCalledWith(expect.objectContaining({ qty: 10 }));
+    expect(kirimUpdateChain.eq).toHaveBeenCalledWith("id", "k1");
+  });
+
+  it("throws kalau update qty gagal", async () => {
+    const kirimSelectChain = makeSelectEqMaybeSingleChain({
+      data: { id: "k1", qty: 17, status: "dikirim" },
+      error: null,
+    });
+    const cardsChain = makeSelectEqResolvedChain({ data: [{ qty: 10 }], error: null });
+    const kirimUpdateChain = makeUpdateEqChain({ error: new Error("boom") });
+    let cmtCallCount = 0;
+    supabase.from.mockImplementation((table) => {
+      if (table === "jahit_cards") return cardsChain;
+      cmtCallCount++;
+      return cmtCallCount === 1 ? kirimSelectChain : kirimUpdateChain;
+    });
+
+    await expect(resyncKirimQtyFromCards(["k1"])).rejects.toThrow("boom");
+  });
+});
+
 describe("fetchCmtSetoranFull", () => {
   it("select order created_at desc, limit 100", async () => {
     const chain = makeOrderChain({ data: [{ id: "f1" }], error: null });
@@ -497,5 +657,373 @@ describe("deleteCmtFullKirim", () => {
     chain.delete = vi.fn().mockReturnValue(chain);
     supabase.from.mockReturnValue(chain);
     await expect(deleteCmtFullKirim("b1")).rejects.toThrow("boom");
+  });
+});
+
+describe("fetchCmtKasbon", () => {
+  it("select semua kolom, urut tanggal ascending", async () => {
+    const chain = makeOrderChain({ data: [{ id: "kb1" }], error: null });
+    supabase.from.mockReturnValue(chain);
+
+    const result = await fetchCmtKasbon();
+
+    expect(supabase.from).toHaveBeenCalledWith("cmt_kasbon");
+    expect(chain.order).toHaveBeenCalledWith("tanggal", { ascending: true });
+    expect(result).toEqual([{ id: "kb1" }]);
+  });
+
+  it("data null -> array kosong", async () => {
+    supabase.from.mockReturnValue(makeOrderChain({ data: null, error: null }));
+    expect(await fetchCmtKasbon()).toEqual([]);
+  });
+
+  it("throws kalau error", async () => {
+    supabase.from.mockReturnValue(makeOrderChain({ data: null, error: new Error("boom") }));
+    await expect(fetchCmtKasbon()).rejects.toThrow("boom");
+  });
+});
+
+describe("createCmtKasbon", () => {
+  const baseArgs = {
+    namaVendor: "Pak Erik",
+    tanggal: "2026-12-01",
+    jumlah: "100000",
+    keterangan: "Buat beli benang",
+    user,
+  };
+
+  it("throws kalau nama vendor kosong", async () => {
+    await expect(createCmtKasbon({ ...baseArgs, namaVendor: "  " })).rejects.toThrow("vendor");
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it("throws kalau jumlah <= 0", async () => {
+    await expect(createCmtKasbon({ ...baseArgs, jumlah: 0 })).rejects.toThrow("Jumlah");
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it("insert row dgn sisa = jumlah, lalu logHistory", async () => {
+    const chain = makeInsertSelectSingleChain({ data: { id: "kb1" }, error: null });
+    supabase.from.mockReturnValue(chain);
+
+    const result = await createCmtKasbon(baseArgs);
+
+    expect(supabase.from).toHaveBeenCalledWith("cmt_kasbon");
+    expect(chain.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        nama_vendor: "Pak Erik",
+        tanggal: "2026-12-01",
+        jumlah: 100000,
+        sisa: 100000,
+        keterangan: "Buat beli benang",
+        created_by: "a@b.com",
+      }),
+    );
+    expect(logHistory).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "cmt-kasbon-tambah", kode: "Pak Erik" }),
+    );
+    expect(result).toEqual({ id: "kb1" });
+  });
+
+  it("tanggal kosong -> default hari ini, keterangan kosong -> null", async () => {
+    const chain = makeInsertSelectSingleChain({ data: { id: "kb1" }, error: null });
+    supabase.from.mockReturnValue(chain);
+
+    await createCmtKasbon({ ...baseArgs, tanggal: "", keterangan: "" });
+
+    const row = chain.insert.mock.calls[0][0];
+    expect(row.tanggal).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(row.keterangan).toBeNull();
+  });
+
+  it("throws kalau insert gagal", async () => {
+    supabase.from.mockReturnValue(
+      makeInsertSelectSingleChain({ data: null, error: new Error("boom") }),
+    );
+    await expect(createCmtKasbon(baseArgs)).rejects.toThrow("boom");
+  });
+});
+
+describe("deleteCmtKasbon", () => {
+  it("delete by id", async () => {
+    const chain = makeUpdateEqChain({ error: null });
+    chain.delete = vi.fn().mockReturnValue(chain);
+    supabase.from.mockReturnValue(chain);
+
+    await deleteCmtKasbon("kb1");
+
+    expect(supabase.from).toHaveBeenCalledWith("cmt_kasbon");
+    expect(chain.delete).toHaveBeenCalled();
+    expect(chain.eq).toHaveBeenCalledWith("id", "kb1");
+  });
+
+  it("throws kalau error", async () => {
+    const chain = makeUpdateEqChain({ error: new Error("boom") });
+    chain.delete = vi.fn().mockReturnValue(chain);
+    supabase.from.mockReturnValue(chain);
+    await expect(deleteCmtKasbon("kb1")).rejects.toThrow("boom");
+  });
+});
+
+describe("fetchGajiCmtFinalizedIds", () => {
+  it("filter hanya id yg gajian_minggu.status === 'final'", async () => {
+    const chain = {
+      select: vi.fn().mockResolvedValue({
+        data: [
+          { id: "gc1", gajian_minggu: { status: "final" } },
+          { id: "gc2", gajian_minggu: { status: "draft" } },
+          { id: "gc3", gajian_minggu: null },
+        ],
+        error: null,
+      }),
+    };
+    supabase.from.mockReturnValue(chain);
+
+    const result = await fetchGajiCmtFinalizedIds();
+
+    expect(supabase.from).toHaveBeenCalledWith("gaji_cmt");
+    expect(chain.select).toHaveBeenCalledWith("id, gajian_minggu(status)");
+    expect(result).toEqual(["gc1"]);
+  });
+
+  it("data null -> array kosong", async () => {
+    supabase.from.mockReturnValue({
+      select: vi.fn().mockResolvedValue({ data: null, error: null }),
+    });
+    expect(await fetchGajiCmtFinalizedIds()).toEqual([]);
+  });
+
+  it("throws kalau error", async () => {
+    supabase.from.mockReturnValue({
+      select: vi.fn().mockResolvedValue({ data: null, error: new Error("boom") }),
+    });
+    await expect(fetchGajiCmtFinalizedIds()).rejects.toThrow("boom");
+  });
+});
+
+describe("tandaiCmtJahitDibayarLangsung", () => {
+  const baseArgs = {
+    kirimNo: "CMT-1",
+    namaVendor: "Pak Erik",
+    ids: ["k1", "k2"],
+    totalModal: 100000,
+    user,
+  };
+
+  function mockChains({ kasbonRows = [], jahitError = null } = {}) {
+    const selectChain = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      order: vi.fn().mockResolvedValue({ data: kasbonRows, error: null }),
+    };
+    const kasbonUpdateChains = kasbonRows.map(() => makeUpdateEqChain({ error: null }));
+    const jahitUpdateChain = makeUpdateInChain({ error: jahitError });
+    let kasbonCallCount = 0;
+    supabase.from.mockImplementation((table) => {
+      if (table === "cmt_jahit_kirim") return jahitUpdateChain;
+      const chain = kasbonCallCount === 0 ? selectChain : kasbonUpdateChains[kasbonCallCount - 1];
+      kasbonCallCount++;
+      return chain;
+    });
+    return { selectChain, kasbonUpdateChains, jahitUpdateChain };
+  }
+
+  it("ids kosong -> throws tanpa query", async () => {
+    await expect(tandaiCmtJahitDibayarLangsung({ ...baseArgs, ids: [] })).rejects.toThrow();
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it("tidak ada kasbon outstanding -> totalBersih = totalModal, tidak ada update cmt_kasbon", async () => {
+    const { jahitUpdateChain } = mockChains({ kasbonRows: [] });
+
+    const result = await tandaiCmtJahitDibayarLangsung(baseArgs);
+
+    expect(result).toEqual({ kasbonDipakai: 0, totalBersih: 100000 });
+    expect(jahitUpdateChain.update).toHaveBeenCalledWith(
+      expect.objectContaining({ dibayar_langsung: true, dibayar_langsung_jumlah: 100000 }),
+    );
+    expect(jahitUpdateChain.in).toHaveBeenCalledWith("id", ["k1", "k2"]);
+  });
+
+  it("kasbon outstanding < totalModal -> dipotong penuh, sisa jadi 0 & status lunas", async () => {
+    const kasbonRows = [
+      { id: "kb1", nama_vendor: "Pak Erik", sisa: 30000, riwayat_potongan: [], status: "belum" },
+    ];
+    const { kasbonUpdateChains, jahitUpdateChain } = mockChains({ kasbonRows });
+
+    const result = await tandaiCmtJahitDibayarLangsung(baseArgs);
+
+    expect(result).toEqual({ kasbonDipakai: 30000, totalBersih: 70000 });
+    expect(kasbonUpdateChains[0].update).toHaveBeenCalledWith(
+      expect.objectContaining({ sisa: 0, status: "lunas" }),
+    );
+    expect(jahitUpdateChain.update).toHaveBeenCalledWith(
+      expect.objectContaining({ dibayar_langsung_jumlah: 70000 }),
+    );
+  });
+
+  it("kasbon outstanding > totalModal -> dipotong maksimal totalModal, sisa kasbon TETAP ada", async () => {
+    const kasbonRows = [
+      { id: "kb1", nama_vendor: "Pak Erik", sisa: 500000, riwayat_potongan: [], status: "belum" },
+    ];
+    const { kasbonUpdateChains } = mockChains({ kasbonRows });
+
+    const result = await tandaiCmtJahitDibayarLangsung(baseArgs);
+
+    expect(result).toEqual({ kasbonDipakai: 100000, totalBersih: 0 });
+    expect(kasbonUpdateChains[0].update).toHaveBeenCalledWith(
+      expect.objectContaining({ sisa: 400000, status: "belum" }),
+    );
+  });
+
+  it("beberapa baris kasbon -> dipotong FIFO berurutan sampai sisaButuh 0", async () => {
+    const kasbonRows = [
+      { id: "kb1", nama_vendor: "Pak Erik", sisa: 40000, riwayat_potongan: [], status: "belum" },
+      { id: "kb2", nama_vendor: "Pak Erik", sisa: 90000, riwayat_potongan: [], status: "belum" },
+    ];
+    const { kasbonUpdateChains } = mockChains({ kasbonRows });
+
+    const result = await tandaiCmtJahitDibayarLangsung(baseArgs);
+
+    expect(result).toEqual({ kasbonDipakai: 100000, totalBersih: 0 });
+    expect(kasbonUpdateChains[0].update).toHaveBeenCalledWith(
+      expect.objectContaining({ sisa: 0, status: "lunas" }),
+    );
+    expect(kasbonUpdateChains[1].update).toHaveBeenCalledWith(
+      expect.objectContaining({ sisa: 30000, status: "belum" }),
+    );
+  });
+
+  it("throws kalau select kasbon gagal", async () => {
+    supabase.from.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      order: vi.fn().mockResolvedValue({ data: null, error: new Error("boom") }),
+    });
+    await expect(tandaiCmtJahitDibayarLangsung(baseArgs)).rejects.toThrow("boom");
+  });
+
+  it("throws kalau update final cmt_jahit_kirim gagal", async () => {
+    mockChains({ kasbonRows: [], jahitError: new Error("update fail") });
+    await expect(tandaiCmtJahitDibayarLangsung(baseArgs)).rejects.toThrow("update fail");
+  });
+});
+
+describe("fetchCmtVendors", () => {
+  function mockTables(map) {
+    supabase.from.mockImplementation((table) => ({
+      select: vi.fn().mockResolvedValue(map[table] ?? { data: [], error: null }),
+    }));
+  }
+
+  it("gabung cmt_vendor + nama vendor dari kiriman lama", async () => {
+    mockTables({
+      cmt_vendor: { data: [{ nama: "Pak Ebot", lokasi: "Cideng" }], error: null },
+      cmt_jahit_kirim: {
+        data: [
+          { nama_vendor: "Bu Ani", harga_upah: 26000, created_at: "2026-12-01T00:00:00Z" },
+          { nama_vendor: "pak ebot", harga_upah: 0, created_at: "2026-12-02T00:00:00Z" },
+        ],
+        error: null,
+      },
+      cmt_kasbon: { data: [{ nama_vendor: "Mang Udin" }], error: null },
+    });
+    expect(await fetchCmtVendors()).toEqual([
+      { nama: "Bu Ani", lokasi: null, upahTerakhir: 26000 },
+      { nama: "Mang Udin", lokasi: null, upahTerakhir: null },
+      { nama: "Pak Ebot", lokasi: "Cideng", upahTerakhir: null },
+    ]);
+  });
+
+  it("tabel cmt_vendor belum ada -> tetap jalan dari data lama", async () => {
+    mockTables({
+      cmt_vendor: { data: null, error: { message: "relation does not exist" } },
+      cmt_setoran_full: { data: [{ nama_vendor: "Bu Ani" }], error: null },
+    });
+    expect(await fetchCmtVendors()).toEqual([{ nama: "Bu Ani", lokasi: null, upahTerakhir: null }]);
+  });
+
+  it("error dari tabel kiriman -> throw", async () => {
+    mockTables({ cmt_full_kirim: { data: null, error: new Error("boom") } });
+    await expect(fetchCmtVendors()).rejects.toThrow("boom");
+  });
+});
+
+describe("saveCmtVendor", () => {
+  it("tanpa lokasi -> upsert nama saja, tidak menimpa lokasi lama", async () => {
+    const upsert = vi.fn().mockResolvedValue({ error: null });
+    supabase.from.mockReturnValue({ upsert });
+    await saveCmtVendor({ nama: " Pak Ebot " });
+    expect(supabase.from).toHaveBeenCalledWith("cmt_vendor");
+    expect(upsert).toHaveBeenCalledWith(
+      { nama: "Pak Ebot" },
+      { onConflict: "nama", ignoreDuplicates: true },
+    );
+  });
+
+  it("dengan lokasi -> upsert nama + lokasi (kosong jadi null)", async () => {
+    const upsert = vi.fn().mockResolvedValue({ error: null });
+    supabase.from.mockReturnValue({ upsert });
+    await saveCmtVendor({ nama: "Pak Ebot", lokasi: " Cideng " });
+    expect(upsert.mock.calls[0][0]).toMatchObject({ nama: "Pak Ebot", lokasi: "Cideng" });
+    expect(upsert.mock.calls[0][1]).toEqual({ onConflict: "nama" });
+
+    await saveCmtVendor({ nama: "Pak Ebot", lokasi: "" });
+    expect(upsert.mock.calls[1][0]).toMatchObject({ lokasi: null });
+  });
+
+  it("nama kosong -> tidak query", async () => {
+    await saveCmtVendor({ nama: "  " });
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it("error -> throw", async () => {
+    supabase.from.mockReturnValue({
+      upsert: vi.fn().mockResolvedValue({ error: new Error("no table") }),
+    });
+    await expect(saveCmtVendor({ nama: "A", lokasi: "B" })).rejects.toThrow("no table");
+  });
+});
+
+describe("updateKirimCmtJahit", () => {
+  it("update semua baris kirim_no + catat history", async () => {
+    const chain = makeUpdateEqChain();
+    supabase.from.mockReturnValue(chain);
+    await updateKirimCmtJahit({
+      kirimNo: "CMT-1",
+      namaVendor: " Pak Ebot ",
+      tanggalKirim: "2026-12-14",
+      estimasiSelesai: "",
+      catatan: " cepat ",
+    });
+    expect(supabase.from).toHaveBeenCalledWith("cmt_jahit_kirim");
+    expect(chain.update.mock.calls[0][0]).toMatchObject({
+      nama_vendor: "Pak Ebot",
+      tanggal_kirim: "2026-12-14",
+      estimasi_selesai: null,
+      catatan: "cepat",
+    });
+    expect(chain.eq).toHaveBeenCalledWith("kirim_no", "CMT-1");
+    expect(logHistory).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "cmt-jahit-edit", kode: "CMT-1" }),
+    );
+  });
+
+  it("validasi: vendor / tanggal kosong -> throw tanpa query", async () => {
+    await expect(
+      updateKirimCmtJahit({ kirimNo: "CMT-1", namaVendor: "", tanggalKirim: "2026-12-14" }),
+    ).rejects.toThrow("Nama vendor wajib diisi.");
+    await expect(
+      updateKirimCmtJahit({ kirimNo: "CMT-1", namaVendor: "A", tanggalKirim: "" }),
+    ).rejects.toThrow("Tanggal kirim wajib diisi.");
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it("error update -> throw, tidak catat history", async () => {
+    supabase.from.mockReturnValue(makeUpdateEqChain({ error: new Error("gagal") }));
+    await expect(
+      updateKirimCmtJahit({ kirimNo: "CMT-1", namaVendor: "A", tanggalKirim: "2026-12-14" }),
+    ).rejects.toThrow("gagal");
+    expect(logHistory).not.toHaveBeenCalled();
   });
 });

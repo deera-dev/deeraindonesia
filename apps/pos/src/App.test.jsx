@@ -1,7 +1,6 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
-import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@deera/shared/features/auth/hooks", () => ({
   useAuth: vi.fn(() => ({ user: { email: "admin@deera.id" }, loading: false })),
@@ -13,6 +12,9 @@ vi.mock("@deera/shared/features/theme/hooks", () => ({
 }));
 vi.mock("@deera/shared/lib/marketDay", () => ({
   getMarketLocation: vi.fn(() => "gudang"),
+  getMarketLabel: vi.fn((l) => l),
+  LOCATIONS: ["gudang", "cideng", "tegalgubug"],
+  LOCATION_LABELS: { gudang: "Gudang", cideng: "Cideng", tegalgubug: "Tegalgubug" },
 }));
 vi.mock("./lib/sync", () => ({
   flushPendingSales: vi.fn().mockResolvedValue({ errors: 0 }),
@@ -26,26 +28,15 @@ vi.mock("./shared/hooks/usePasarNotification", () => ({
 vi.mock("./shared/hooks/usePushSubscription", () => ({
   usePushSubscription: vi.fn(),
 }));
-vi.mock("./shared/components/AppHeader", () => ({
-  default: ({ user, isOnline, onSync, location }) => (
-    <div data-testid="app-header">
-      {isOnline ? "Online" : "Offline"} | {location}
-    </div>
-  ),
+vi.mock("./shared/components/PosHeader", () => ({
+  default: () => <div data-testid="pos-header" />,
 }));
 vi.mock("./shared/components/LoginScreen", () => ({
   default: () => <div data-testid="login-screen">Login</div>,
 }));
-vi.mock("./shared/components/SyncErrorModal", () => ({
-  default: ({ onClose, onRetry }) => (
-    <div data-testid="sync-error-modal">
-      <button onClick={onClose}>Tutup</button>
-      <button onClick={onRetry}>Retry</button>
-    </div>
-  ),
-}));
-vi.mock("./shared/components/PosBottomNav", () => ({
-  default: () => <nav data-testid="bottom-nav" />,
+vi.mock("./shared/components/PosNav", () => ({
+  PosBottomNav: () => <nav data-testid="bottom-nav" />,
+  PosSidebar: () => <nav data-testid="sidebar-nav" />,
 }));
 vi.mock("./shared/components/NotificationGate", () => ({
   default: ({ children }) => <div data-testid="notif-gate">{children}</div>,
@@ -62,20 +53,26 @@ vi.mock("./features/laporan", () => ({
 vi.mock("./features/pelanggan", () => ({
   PelangganPage: () => <div data-testid="pelanggan-page" />,
 }));
+vi.mock("./features/daftar-penjualan", () => ({
+  PenjualanPage: () => <div data-testid="penjualan-page" />,
+}));
 vi.mock("./features/riwayat", () => ({
   RiwayatPage: () => <div data-testid="riwayat-page" />,
 }));
 
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import App from "./App";
+import { router } from "./router";
 
-function renderApp(path = "/") {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <App />
-    </MemoryRouter>,
-  );
+async function renderApp(path = "/") {
+  const result = render(<App />);
+  await router.navigate({ to: path });
+  return result;
 }
+
+afterEach(async () => {
+  await router.navigate({ to: "/" });
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -84,61 +81,68 @@ beforeEach(() => {
 });
 
 describe("App", () => {
-  it("shows loading when authLoading=true", () => {
+  it("shows loading when authLoading=true", async () => {
     useAuth.mockReturnValue({ user: null, loading: true });
-    renderApp();
+    await renderApp();
     expect(screen.getByText("Memuat...")).toBeInTheDocument();
   });
 
-  it("shows LoginScreen when user is null", () => {
+  it("shows LoginScreen when user is null", async () => {
     useAuth.mockReturnValue({ user: null, loading: false });
-    renderApp();
+    await renderApp();
     expect(screen.getByTestId("login-screen")).toBeInTheDocument();
   });
 
-  it("renders AppHeader when user is logged in", () => {
-    renderApp();
-    expect(screen.getByTestId("app-header")).toBeInTheDocument();
+  it("renders the POS header when user is logged in", async () => {
+    await renderApp();
+    expect(await screen.findByTestId("pos-header")).toBeInTheDocument();
   });
 
-  it("renders KasirPage at /", () => {
-    renderApp("/");
-    expect(screen.getByTestId("kasir-page")).toBeInTheDocument();
+  it("renders KasirPage at /", async () => {
+    await renderApp("/");
+    expect(await screen.findByTestId("kasir-page")).toBeInTheDocument();
   });
 
-  it("renders LaporanPage at /laporan", () => {
-    renderApp("/laporan");
-    expect(screen.getByTestId("laporan-page")).toBeInTheDocument();
+  it("renders the sales list at /penjualan", async () => {
+    await renderApp("/penjualan");
+    expect(await screen.findByTestId("penjualan-page")).toBeInTheDocument();
   });
 
-  it("renders PelangganPage at /pelanggan", () => {
-    renderApp("/pelanggan");
-    expect(screen.getByTestId("pelanggan-page")).toBeInTheDocument();
+  it("renders LaporanPage at /laporan", async () => {
+    await renderApp("/laporan");
+    expect(await screen.findByTestId("laporan-page")).toBeInTheDocument();
   });
 
-  it("renders RiwayatPage at /riwayat", () => {
-    renderApp("/riwayat");
-    expect(screen.getByTestId("riwayat-page")).toBeInTheDocument();
+  it("renders PelangganPage at /pelanggan", async () => {
+    await renderApp("/pelanggan");
+    expect(await screen.findByTestId("pelanggan-page")).toBeInTheDocument();
   });
 
-  it("redirects unknown route to /", () => {
-    renderApp("/unknown");
-    expect(screen.getByTestId("kasir-page")).toBeInTheDocument();
+  it("renders RiwayatPage at /riwayat", async () => {
+    await renderApp("/riwayat");
+    expect(await screen.findByTestId("riwayat-page")).toBeInTheDocument();
   });
 
-  it("renders PosBottomNav", () => {
-    renderApp();
-    expect(screen.getByTestId("bottom-nav")).toBeInTheDocument();
+  it("redirects unknown route to /", async () => {
+    await renderApp("/unknown");
+    expect(await screen.findByTestId("kasir-page")).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
   });
 
-  it("renders NotificationGate", () => {
-    renderApp();
+  it("renders the bottom menu and the sidebar", async () => {
+    await renderApp();
+    expect(await screen.findByTestId("bottom-nav")).toBeInTheDocument();
+    expect(screen.getByTestId("sidebar-nav")).toBeInTheDocument();
+  });
+
+  it("renders NotificationGate", async () => {
+    await renderApp();
     expect(screen.getByTestId("notif-gate")).toBeInTheDocument();
   });
 
   it("calls sync functions on user login", async () => {
     const { syncProducts, syncStok } = await import("./lib/sync");
-    renderApp();
+    await renderApp();
     await waitFor(() => expect(syncProducts).toHaveBeenCalled());
     expect(syncStok).toHaveBeenCalled();
   });

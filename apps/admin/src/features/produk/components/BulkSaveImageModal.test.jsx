@@ -30,6 +30,18 @@ vi.mock("jszip", () => ({
   },
 }));
 
+const { kolaseState, fetchKolaseFileMock } = vi.hoisted(() => ({
+  kolaseState: { kolaseByKode: {} },
+  fetchKolaseFileMock: vi.fn(),
+}));
+vi.mock("../hooks", () => ({
+  useKolaseByKode: () => ({ kolaseByKode: kolaseState.kolaseByKode, loading: false }),
+}));
+vi.mock("../utils", async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchKolaseFile: (...a) => fetchKolaseFileMock(...a),
+}));
+
 import { toPng } from "html-to-image";
 import BulkSaveImageModal from "./BulkSaveImageModal";
 
@@ -60,6 +72,8 @@ const PRODUCTS = [
 let originalImgCompleteDescriptor;
 
 beforeEach(() => {
+  kolaseState.kolaseByKode = {};
+  fetchKolaseFileMock.mockReset();
   toPng.mockReset().mockResolvedValue("data:image/png;base64,TESTDATA");
   zipFileMock.mockReset();
   zipGenerateAsyncMock.mockReset().mockResolvedValue(new Blob(["zip-content"]));
@@ -238,5 +252,45 @@ describe("BulkSaveImageModal", () => {
     renderModal({ products: [] });
     expect(screen.getByText("Tidak ada produk cocok")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Unduh Gambar \(0\)/ })).toBeDisabled();
+  });
+
+  it("produk punya kolase: file kolase masuk zip, produk lain tetap pakai gambar kode", async () => {
+    kolaseState.kolaseByKode = { "D-01-OSK": { image: "k1.png", thumb: "k1.jpg" } };
+    const kolaseBlob = new Blob(["kolase"], { type: "image/png" });
+    fetchKolaseFileMock.mockResolvedValue({ blob: kolaseBlob, fileName: "D-01-OSK-kolase.png" });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    renderModal();
+    expect(screen.getByText("Foto kolase")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("D-01-OSK"));
+    fireEvent.click(screen.getByText("D-03-KTN"));
+    fireEvent.click(screen.getByRole("button", { name: /Unduh Gambar \(2\)/ }));
+
+    await waitFor(() => expect(zipGenerateAsyncMock).toHaveBeenCalled());
+    expect(zipFileMock).toHaveBeenCalledWith("D-01-OSK-kolase.png", kolaseBlob);
+    expect(zipFileMock).toHaveBeenCalledWith("D-03-KTN-GamisJumbo.png", "TESTDATA", {
+      base64: true,
+    });
+    expect(toPng).toHaveBeenCalledTimes(1);
+  });
+
+  it("kolase gagal diunduh: produk itu pakai gambar kode seperti biasa", async () => {
+    kolaseState.kolaseByKode = { "D-01-OSK": { image: "k1.png", thumb: "k1.jpg" } };
+    fetchKolaseFileMock.mockResolvedValue(null);
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    renderModal();
+    fireEvent.click(screen.getByText("D-01-OSK"));
+    fireEvent.click(screen.getByRole("button", { name: /Unduh Gambar \(1\)/ }));
+
+    await waitFor(() => expect(zipGenerateAsyncMock).toHaveBeenCalled());
+    expect(zipFileMock).toHaveBeenCalledWith("D-01-OSK-Midi.png", "TESTDATA", { base64: true });
+  });
+
+  it("urutkan nama Z-A mengubah urutan daftar", () => {
+    renderModal();
+    fireEvent.change(screen.getByLabelText("Urutkan"), { target: { value: "nama-za" } });
+    const kodes = screen.getAllByText(/^D-0\d/).map((el) => el.textContent);
+    expect(kodes).toEqual(["D-02-SFN", "D-03-KTN", "D-01-OSK"]);
   });
 });

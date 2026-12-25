@@ -1,0 +1,87 @@
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+const mockStartLineup = vi.hoisted(() => vi.fn());
+const mockFinishLineup = vi.hoisted(() => vi.fn());
+
+vi.mock("./queries", () => ({
+  useStartLineupMutation: () => ({ mutateAsync: mockStartLineup, isPending: false }),
+  useFinishLineupMutation: () => ({ mutateAsync: mockFinishLineup, isPending: false }),
+  useGenerationSetsQuery: vi.fn(() => ({
+    data: { sets: [{ id: "s1" }], total: 11 },
+    isLoading: false,
+    isFetching: true,
+    error: null,
+  })),
+}));
+
+import { useGenerationSets, useLineupGeneration } from "./hooks";
+import { useGenerationSetsQuery } from "./queries";
+
+describe("useGenerationSets", () => {
+  it("passes search and page through and unwraps the page", () => {
+    const { result } = renderHook(() => useGenerationSets("D-01", 1));
+    expect(useGenerationSetsQuery).toHaveBeenCalledWith("D-01", 1);
+    expect(result.current.sets).toHaveLength(1);
+    expect(result.current.total).toBe(11);
+    expect(result.current.fetching).toBe(true);
+  });
+
+  it("defaults to an empty page while loading", () => {
+    useGenerationSetsQuery.mockReturnValueOnce({
+      data: undefined,
+      isLoading: true,
+      isFetching: true,
+      error: null,
+    });
+    const { result } = renderHook(() => useGenerationSets("", 0));
+    expect(result.current.sets).toEqual([]);
+    expect(result.current.total).toBe(0);
+    expect(result.current.loading).toBe(true);
+  });
+});
+
+describe("useLineupGeneration", () => {
+  it("starts, keeps checking while processing, then shows the result", async () => {
+    mockStartLineup.mockResolvedValueOnce("r1");
+    mockFinishLineup
+      .mockResolvedValueOnce({ status: "processing" })
+      .mockResolvedValueOnce({ status: "completed", imageUrl: "https://img/l.png" });
+    const { result } = renderHook(() => useLineupGeneration("s1", 5));
+    await act(async () => {
+      await result.current.start({ colors: [], style: "vertical" });
+    });
+    expect(mockStartLineup).toHaveBeenCalledWith({ colors: [], style: "vertical", setId: "s1" });
+    await waitFor(() =>
+      expect(result.current.state).toEqual({ status: "completed", imageUrl: "https://img/l.png" }),
+    );
+    expect(mockFinishLineup).toHaveBeenCalledWith({
+      setId: "s1",
+      requestId: "r1",
+      style: "vertical",
+    });
+    expect(mockFinishLineup).toHaveBeenCalledTimes(2);
+  });
+
+  it("reports a failed lineup", async () => {
+    mockStartLineup.mockResolvedValueOnce("r2");
+    mockFinishLineup.mockResolvedValueOnce({ status: "failed", error: "Saldo habis." });
+    const { result } = renderHook(() => useLineupGeneration("s1", 5));
+    await act(async () => {
+      await result.current.start({ colors: [], style: "hanger" });
+    });
+    await waitFor(() =>
+      expect(result.current.state).toEqual({ status: "failed", error: "Saldo habis." }),
+    );
+  });
+
+  it("stops when checking fails", async () => {
+    mockStartLineup.mockResolvedValueOnce("r3");
+    mockFinishLineup.mockRejectedValueOnce(new Error("Status lineup warna gagal dicek."));
+    const { result } = renderHook(() => useLineupGeneration("s1", 5));
+    await act(async () => {
+      await result.current.start({ colors: [], style: "hanger" });
+    });
+    await waitFor(() => expect(result.current.state.status).toBe("failed"));
+  });
+});

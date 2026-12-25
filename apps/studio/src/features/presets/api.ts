@@ -1,95 +1,128 @@
-import { supabase } from "@deera/shared/lib/supabase";
+import { friendlyMediaErrorMessage, uploadMedia } from "@deera/shared/lib/mediaUpload";
+import { invokeAction, okResponseSchema } from "../../shared/lib/edgeFunction";
 import {
   type AccessoryPreset,
+  accessoryPresetSchema,
   accessoryPresetsResponseSchema,
   type BackgroundPreset,
+  type BrandPin,
+  backgroundPresetSchema,
   backgroundPresetsResponseSchema,
+  brandPinSchema,
   type CreateAccessoryPresetInput,
   type CreateBackgroundPresetInput,
   type UpdateAccessoryPresetInput,
   type UpdateBackgroundPresetInput,
 } from "./schema";
 
-/**
- * Still calls Supabase directly rather than invoking the deployed
- * `studio-presets-crud` Edge Function - same deferral as
- * features/models/api.ts and features/poses/api.ts.
- */
-export async function fetchBackgroundPresets(): Promise<BackgroundPreset[]> {
-  const { data, error } = await supabase
-    .from("ai_background_presets")
-    .select("*")
-    .order("name", { ascending: true });
-  if (error) throw error;
-  return backgroundPresetsResponseSchema.parse(data ?? []);
+const FUNCTION_NAME = "studio-presets-crud";
+
+export function fetchBackgroundPresets(): Promise<BackgroundPreset[]> {
+  return invokeAction(
+    FUNCTION_NAME,
+    "listBackground",
+    {},
+    backgroundPresetsResponseSchema,
+    "Gagal memuat preset background. Coba muat ulang halaman.",
+  );
 }
 
-export async function createBackgroundPreset(
+export function createBackgroundPreset(
   input: CreateBackgroundPresetInput,
 ): Promise<BackgroundPreset> {
-  const { data, error } = await supabase
-    .from("ai_background_presets")
-    .insert(input)
-    .select()
-    .single();
-  if (error) throw error;
-  return data;
+  return invokeAction(
+    FUNCTION_NAME,
+    "createBackground",
+    input,
+    backgroundPresetSchema,
+    "Gagal menambah preset background.",
+  );
 }
 
-export async function updateBackgroundPreset(
+export function updateBackgroundPreset(
   input: UpdateBackgroundPresetInput,
 ): Promise<BackgroundPreset> {
-  const { data, error } = await supabase
-    .from("ai_background_presets")
-    .update(input.patch)
-    .eq("id", input.id)
-    .select()
-    .single();
-  if (error) throw error;
-  return data;
+  return invokeAction(
+    FUNCTION_NAME,
+    "updateBackground",
+    input,
+    backgroundPresetSchema,
+    "Gagal memperbarui preset background.",
+  );
 }
 
 export async function deleteBackgroundPreset(id: string): Promise<void> {
-  const { error } = await supabase.from("ai_background_presets").delete().eq("id", id);
-  if (error) throw error;
+  await invokeAction(
+    FUNCTION_NAME,
+    "removeBackground",
+    { id },
+    okResponseSchema,
+    "Gagal menghapus preset background.",
+  );
 }
 
-export async function fetchAccessoryPresets(): Promise<AccessoryPreset[]> {
-  const { data, error } = await supabase
-    .from("ai_accessory_presets")
-    .select("*")
-    .order("category", { ascending: true })
-    .order("name", { ascending: true });
-  if (error) throw error;
-  return accessoryPresetsResponseSchema.parse(data ?? []);
+export function fetchAccessoryPresets(): Promise<AccessoryPreset[]> {
+  return invokeAction(
+    FUNCTION_NAME,
+    "listAccessory",
+    {},
+    accessoryPresetsResponseSchema,
+    "Gagal memuat preset aksesoris. Coba muat ulang halaman.",
+  );
 }
 
-export async function createAccessoryPreset(
-  input: CreateAccessoryPresetInput,
-): Promise<AccessoryPreset> {
-  const { data, error } = await supabase
-    .from("ai_accessory_presets")
-    .insert(input)
-    .select()
-    .single();
-  if (error) throw error;
-  return data;
+export function createAccessoryPreset(input: CreateAccessoryPresetInput): Promise<AccessoryPreset> {
+  return invokeAction(
+    FUNCTION_NAME,
+    "createAccessory",
+    input,
+    accessoryPresetSchema,
+    "Gagal menambah preset aksesoris.",
+  );
 }
 
-export async function updateAccessoryPreset(
-  input: UpdateAccessoryPresetInput,
-): Promise<AccessoryPreset> {
-  const { data, error } = await supabase
-    .from("ai_accessory_presets")
-    .update(input.patch)
-    .eq("id", input.id)
-    .select()
-    .single();
-  if (error) throw error;
-  return data;
+export function updateAccessoryPreset(input: UpdateAccessoryPresetInput): Promise<AccessoryPreset> {
+  return invokeAction(
+    FUNCTION_NAME,
+    "updateAccessory",
+    input,
+    accessoryPresetSchema,
+    "Gagal memperbarui preset aksesoris.",
+  );
 }
 
 export async function deleteAccessoryPreset(id: string): Promise<void> {
-  const { error } = await supabase.from("ai_accessory_presets").delete().eq("id", id);
-  if (error) throw error;
+  await invokeAction(
+    FUNCTION_NAME,
+    "removeAccessory",
+    { id },
+    okResponseSchema,
+    "Gagal menghapus preset aksesoris.",
+  );
+}
+
+export function fetchBrandPin(): Promise<BrandPin> {
+  return invokeAction(
+    "studio-ai-image",
+    "brandPin",
+    {},
+    brandPinSchema,
+    "Gagal memuat foto pin. Coba muat ulang halaman.",
+  );
+}
+
+export async function replaceBrandPin(file: File): Promise<BrandPin> {
+  let imageUrl: string;
+  try {
+    imageUrl = (await uploadMedia(file, { kind: "image" })).url;
+  } catch (err) {
+    throw new Error(friendlyMediaErrorMessage(err));
+  }
+  return invokeAction(
+    "studio-ai-image",
+    "setBrandPin",
+    { imageUrl },
+    brandPinSchema,
+    "Upload foto pin gagal. Coba lagi.",
+  );
 }

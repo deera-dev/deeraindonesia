@@ -1,0 +1,67 @@
+# Audit 7 Prinsip UX — apps/admin (M4)
+
+> 2026-12-12, sesi refactor. Cakupan: semua komponen `.tsx` non-test di
+> `apps/admin/src`. Metode: pindai kode otomatis (skrip, bisa diulang) +
+> baca kode. **Belum** dicek di browser dalam keadaan login (sesi ini tidak
+> punya akun/env), jadi poin yang butuh mata manusia ditandai "perlu dicek".
+
+## Ringkasan
+
+| # | Prinsip | Status | Temuan |
+| - | ------- | ------ | ------ |
+| 1 | Berpusat pada pengguna | perlu dicek | Tidak bisa dinilai dari kode saja. |
+| 2 | Intuitif | perlu dicek | Sama. Kandidat dicek: form besar (`ProductForm`, `HPPForm`, `BatchForm`, `WorkOrderModal`). |
+| 3 | Navigasi konsisten | ✅ | Semua halaman memakai `AdminSidebar` + `AdminBottomNav` (atau `ProduksiLayout` yang membungkus keduanya). Routing sekarang TanStack Router (PR #143), path tidak berubah. |
+| 4 | Umpan balik cepat | 🟡 | Tombol simpan/hapus umumnya punya state loading/disabled + toast. Belum ada pengecekan otomatis per tombol; Aurum `Button` (`loading` bawaan) belum dipakai di Admin. |
+| 5 | Kecepatan | 🟡 | Code-splitting per halaman ✅ (`lazyRouteComponent`, commit ini): JS awal Admin turun dari 2.776 kB (787 kB gzip) jadi 611 kB (181 kB gzip), −77%. Belum ada budget/pengukuran otomatis (Lighthouse). |
+| 6 | Aksesibilitas | 🟡 | Diperbaiki: 57 tombol ikon tanpa label. Sisa: 17 elemen non-button yang bisa diklik. |
+| 7 | Copywriting | 🟡 | 9 tempat menampilkan pesan error mentah dari server. |
+
+## 6. Aksesibilitas
+
+**Sudah diperbaiki (commit ini):** 56 tombol tutup `×`/`✕` di header modal
+dapat `aria-label="Tutup"`, 1 tombol hapus foto di `PlanningForm` dapat
+`aria-label="Hapus foto"`. Sebelumnya pembaca layar membacakan "times" /
+"multiplication sign". Teks tombol tidak berubah, jadi tampilan sama.
+
+**Belum (butuh ubah markup, perlu dicek visual):** elemen `div`/`span`/`tr`
+dengan `onClick` tanpa `role`/`tabIndex` — tidak bisa dijangkau keyboard:
+
+- `shared/components/PhotoLightbox.tsx:28`, `shared/components/OverflowMenu.tsx:37`
+- `pelanggan/components/PelangganDetailModal.tsx:55`, `pelanggan/components/PelangganPage.tsx:98`
+- `produksi-bahan/components/BahanCard.tsx:70`
+- `history/components/HistoryPage.tsx:148`, `:201`
+- `stok-opname/components/ProductPhotoBanner.tsx:35`
+- `produksi-hpp/components/HPPForm.tsx:451`, `HPPCard.tsx:30`, `:56`
+- `ngorder/components/NgorderSheet.tsx:73`
+- `produk/components/ProductCard.tsx:167`, `SizeSection.tsx:27`, `:47`
+- `blast/components/BlastHistoryList.tsx:61`
+- `analytics/components/tabs/ProductionTab.tsx:159`
+
+Sebagian adalah backdrop/lightbox (wajar), sisanya kartu yang bisa
+di-tap. Perbaikan yang disarankan: ganti jadi `<button type="button">`
+atau tambah `role="button" tabIndex={0}` + `onKeyDown` Enter/Spasi.
+
+## 7. Copywriting
+
+Pesan error mentah (`error.message` dari Supabase/PostgREST, bisa
+berbahasa Inggris/teknis) tampil langsung ke staff:
+
+- `pelanggan/components/PelangganPage.tsx:135`
+- `history/components/HistoryPage.tsx:44`, `:121`
+- `pasar-restock/components/PasarRestockPage.tsx:326`
+- `produk/components/AdminPage.tsx:126`, `:217`
+- `buku-potongan/components/BukuPotonganPage.tsx:97`
+- `trafik-katalog/components/TrafikKatalogPage.tsx:93`
+- `notifikasi/components/NotifikasiPage.tsx:43`
+
+Saran (sesuai README Aurum "bilang apa yang salah & cara benerinnya"):
+satu helper bersama, mis. `friendlyError(err, "memuat data pelanggan")`
+→ "Gagal memuat data pelanggan. Periksa koneksi internet lalu coba lagi.",
+detail teknis tetap ke `console.error`. Belum dikerjakan karena kalimat
+per tempat sebaiknya disetujui dulu.
+
+## Cara mengulang pemindaian
+
+Skrip Python kecil (regex atas `<button>`, `<img>`, elemen `onClick`, dan
+`.message}`) — pola yang dicari tercantum di tiap bagian di atas.

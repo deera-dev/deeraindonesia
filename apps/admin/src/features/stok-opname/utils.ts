@@ -3,10 +3,15 @@ import type {
   BukuEntry,
   BukuPotonganData,
   ChangedMap,
+  CountedMap,
+  CycleCountCheckedRow,
+  CycleCountKategori,
+  CycleCountKategoriMap,
   LocKey,
   OverflowChangeInput,
   OverflowPlan,
   OverItem,
+  StokOpnameCountedRow,
   StokWarnaRow,
 } from "./schema";
 
@@ -223,6 +228,24 @@ export function productStatus(counted: boolean): "sudah" | "belum" {
   return counted ? "sudah" : "belum";
 }
 
+export function countedRowsToMap(rows: StokOpnameCountedRow[] | null | undefined): CountedMap {
+  const map: CountedMap = {};
+  for (const r of rows ?? []) {
+    map[r.location] ??= {};
+    map[r.location]![r.kode] = { at: r.checked_at, selisih: r.selisih };
+  }
+  return map;
+}
+
+export function isRiskyUncounted(
+  kode: string,
+  locCounted: Record<string, unknown>,
+  rows: StokWarnaRow[],
+  loc: string,
+): boolean {
+  return !locCounted[kode] && productLocTotal(rows, loc) > 0;
+}
+
 export function stokAllTotal(rows: StokWarnaRow[]): number {
   return rows.reduce(
     (s, r) => s + (r.gudang ?? 0) + (r.cideng ?? 0) + (r.tegalgubug ?? 0) + (r.ngorder ?? 0),
@@ -354,6 +377,66 @@ export function changedToFullRows(
       },
     ];
   });
+}
+
+export const CYCLE_COUNT_FREQUENCY_DAYS: Record<CycleCountKategori, number> = {
+  A: 7,
+  B: 30,
+  C: 90,
+};
+
+export function daysSince(dateStr: string | null | undefined): number {
+  if (!dateStr) return Infinity;
+  const diffMs = Date.now() - new Date(dateStr).getTime();
+  return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+}
+
+export interface DueItem {
+  kode: string;
+  nama?: string | null;
+  kategori: CycleCountKategori;
+  lastCheckedAt: string | null;
+  umur: number;
+  overdueBy: number;
+}
+
+export function computeDueList({
+  products,
+  kategoriMap,
+  checkedRows,
+  loc,
+}: {
+  products: Array<{ kode: string; nama?: string | null }> | null | undefined;
+  kategoriMap: CycleCountKategoriMap | null | undefined;
+  checkedRows: CycleCountCheckedRow[] | null | undefined;
+  loc: string;
+}): DueItem[] {
+  const lastCheckedByKode: Record<string, string> = {};
+  for (const r of checkedRows ?? []) {
+    if (r.location !== loc) continue;
+    lastCheckedByKode[r.kode] = r.checked_at;
+  }
+  return (products ?? [])
+    .map((p) => {
+      const kategori = kategoriMap?.[p.kode] ?? "C";
+      const lastCheckedAt = lastCheckedByKode[p.kode] ?? null;
+      const umur = daysSince(lastCheckedAt);
+      const batas = CYCLE_COUNT_FREQUENCY_DAYS[kategori] ?? CYCLE_COUNT_FREQUENCY_DAYS.C;
+      return {
+        kode: p.kode,
+        nama: p.nama,
+        kategori,
+        lastCheckedAt,
+        umur,
+        overdueBy: umur === Infinity ? Infinity : umur - batas,
+      };
+    })
+    .filter((x) => x.overdueBy > 0)
+    .sort((a, b) => {
+      if (a.overdueBy === Infinity) return b.overdueBy === Infinity ? 0 : -1;
+      if (b.overdueBy === Infinity) return 1;
+      return b.overdueBy - a.overdueBy;
+    });
 }
 
 export function blockingOver(

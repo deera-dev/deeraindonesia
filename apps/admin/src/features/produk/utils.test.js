@@ -17,11 +17,18 @@ vi.mock("@deera/shared/lib/cloudinary", () => ({ cldUrl: (url) => url }));
 import {
   BADGE_META,
   BADGE_ORDER,
+  buildTargetWarna,
+  countActiveBulkFilters,
+  DEFAULT_BULK_FILTER,
   describeBadgeHistory,
+  fetchKolaseFile,
+  filterAndSortBulkProducts,
   filterAndSortProducts,
+  planKoreksiStok,
   processImageFile,
   shareProductsViaWA,
   shareProductViaWA,
+  sumReturBySize,
 } from "./utils";
 
 function makeFile({ name = "foto.jpg", sizeMB = 3 } = {}) {
@@ -419,6 +426,70 @@ describe("shareProductsViaWA", () => {
     );
   });
 
+  it("kolase didahulukan: file kolase yg dikirim, bukan foto utama", async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      blob: () => Promise.resolve(new Blob(["x"], { type: "image/jpeg" })),
+    });
+    navigator.share = vi.fn().mockResolvedValue(undefined);
+    navigator.canShare = vi.fn().mockReturnValue(true);
+
+    const result = await shareProductsViaWA([productA], {
+      kolaseByKode: { "D-01-OSK": { image: "kolase-a.png", thumb: "kolase-a.jpg" } },
+    });
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      "kolase-a.jpg",
+      expect.objectContaining({ signal: expect.anything() }),
+    );
+    expect(global.fetch).not.toHaveBeenCalledWith("kolase-a.png", expect.anything());
+    expect(result).toEqual({ method: "share-file", fileCount: 1 });
+    const files = navigator.share.mock.calls[0][0].files;
+    expect(files).toHaveLength(1);
+    expect(files[0].name).toBe("D-01-OSK-kolase.jpg");
+  });
+
+  it("kolase gagal diambil: fallback ke foto utama", async () => {
+    global.fetch = vi.fn().mockImplementation((url) => {
+      if (url === "kolase-a.jpg") return Promise.reject(new Error("timeout"));
+      return Promise.resolve({
+        ok: true,
+        blob: () => Promise.resolve(new Blob(["x"], { type: "image/jpeg" })),
+      });
+    });
+    navigator.share = vi.fn().mockResolvedValue(undefined);
+    navigator.canShare = vi.fn().mockReturnValue(true);
+
+    await shareProductsViaWA([productA], {
+      kolaseByKode: { "D-01-OSK": { image: "kolase-a.png", thumb: "kolase-a.jpg" } },
+    });
+
+    const files = navigator.share.mock.calls[0][0].files;
+    expect(files).toHaveLength(1);
+    expect(files[0].name).toBe("D-01-OSK.jpg");
+  });
+
+  it("produk tanpa kolase tetap pakai foto utama", async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      blob: () => Promise.resolve(new Blob(["x"], { type: "image/jpeg" })),
+    });
+    navigator.share = vi.fn().mockResolvedValue(undefined);
+    navigator.canShare = vi.fn().mockReturnValue(true);
+
+    const result = await shareProductsViaWA([productA, productB], {
+      kolaseByKode: { "D-01-OSK": { image: "kolase-a.png", thumb: "kolase-a.jpg" } },
+    });
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      "b.jpg",
+      expect.objectContaining({ signal: expect.anything() }),
+    );
+    const names = navigator.share.mock.calls[0][0].files.map((f) => f.name).sort();
+    expect(names).toEqual(["D-01-OSK-kolase.jpg", "D-02-SFN.jpg"]);
+    expect(result).toEqual({ method: "share-file", fileCount: 2 });
+  });
+
   it("satu produk gagal fetch fotonya: produk lain tetap ikut, share tetap jalan dgn file yg berhasil saja", async () => {
     global.fetch = vi.fn().mockImplementation((url) => {
       if (url === "a.jpg") return Promise.reject(new Error("timeout"));
@@ -575,6 +646,98 @@ describe("filterAndSortProducts", () => {
     const result = filterAndSortProducts([P1, P2, P3], DEFAULT_FILTER, { search: "Amanda" });
     expect(result.map((p) => p.kode)).toEqual(["A-02"]);
   });
+
+  // Admin: "fitur sold out atau barang udah ga ready lagi dan udah ga
+  // bakal ada lagi ... dihilangkan dari list produk active, tapi nanti
+  // bisa tetap dilihat, bisa dengan filter".
+  describe("statusProduk (sold out permanen / discontinued)", () => {
+    const AKTIF = {
+      kode: "A-01",
+      nama: "Aktif",
+      created_at: "2026-03-01",
+      variants: [],
+      warna: [],
+      discontinued: false,
+    };
+    const NONAKTIF = {
+      kode: "A-02",
+      nama: "Lama",
+      created_at: "2026-01-01",
+      variants: [],
+      warna: [],
+      discontinued: true,
+    };
+
+    it("default (statusProduk tidak diset) -> sembunyikan produk discontinued, sama seperti 'aktif'", () => {
+      const result = filterAndSortProducts([AKTIF, NONAKTIF], DEFAULT_FILTER);
+      expect(result.map((p) => p.kode)).toEqual(["A-01"]);
+    });
+
+    it('statusProduk "aktif" -> sembunyikan discontinued', () => {
+      const result = filterAndSortProducts([AKTIF, NONAKTIF], {
+        ...DEFAULT_FILTER,
+        statusProduk: "aktif",
+      });
+      expect(result.map((p) => p.kode)).toEqual(["A-01"]);
+    });
+
+    it('statusProduk "nonaktif" -> cuma tampilkan yang discontinued', () => {
+      const result = filterAndSortProducts([AKTIF, NONAKTIF], {
+        ...DEFAULT_FILTER,
+        statusProduk: "nonaktif",
+      });
+      expect(result.map((p) => p.kode)).toEqual(["A-02"]);
+    });
+
+    it('statusProduk "semua" -> tampilkan keduanya', () => {
+      const result = filterAndSortProducts([AKTIF, NONAKTIF], {
+        ...DEFAULT_FILTER,
+        statusProduk: "semua",
+      });
+      expect(result.map((p) => p.kode).sort()).toEqual(["A-01", "A-02"]);
+    });
+  });
+
+  // Admin: "tambahin juga ke filter, mana aja yang belum pernah dibawa
+  // ke cideng, mana aja yang belum pernah dibawa ke tegalgubug".
+  describe("belumKePasar", () => {
+    const belumKePasarMap = {
+      "A-01": ["cideng", "tegalgubug"],
+      "A-02": ["tegalgubug"],
+      // A-03 tidak ada di map = sudah pernah ke semua pasar
+    };
+
+    it('default "semua" -> tidak memfilter apa pun', () => {
+      const result = filterAndSortProducts([P1, P2, P3], DEFAULT_FILTER, { belumKePasarMap });
+      expect(result.map((p) => p.kode).sort()).toEqual(["A-01", "A-02", "A-03"]);
+    });
+
+    it('"cideng" -> hanya kode yg belum pernah ke cideng', () => {
+      const result = filterAndSortProducts(
+        [P1, P2, P3],
+        { ...DEFAULT_FILTER, belumKePasar: "cideng" },
+        { belumKePasarMap },
+      );
+      expect(result.map((p) => p.kode)).toEqual(["A-01"]);
+    });
+
+    it('"tegalgubug" -> hanya kode yg belum pernah ke tegalgubug', () => {
+      const result = filterAndSortProducts(
+        [P1, P2, P3],
+        { ...DEFAULT_FILTER, belumKePasar: "tegalgubug" },
+        { belumKePasarMap },
+      );
+      expect(result.map((p) => p.kode).sort()).toEqual(["A-01", "A-02"]);
+    });
+
+    it("tanpa belumKePasarMap (default {}) -> tidak ada yg lolos filter selain 'semua'", () => {
+      const result = filterAndSortProducts([P1, P2, P3], {
+        ...DEFAULT_FILTER,
+        belumKePasar: "cideng",
+      });
+      expect(result).toEqual([]);
+    });
+  });
 });
 
 describe("BADGE_META", () => {
@@ -620,5 +783,304 @@ describe("describeBadgeHistory", () => {
     expect(rows[1].text).toMatch(/Pernah masuk nominasi/);
     expect(rows[1].text).toMatch(/bertahan 5 hari/);
     expect(rows[1].reason).toBe("Saat itu: Produk terbaru");
+  });
+});
+
+// Admin: "ambil data ... kurangi langsung stoknya menjadi angka yang
+// benar/seharusnya, tapi kurangi stok gudang dulu, kalau masih kurang
+// baru ambil dari stok yang sudah lama tidak di stok opname/transfer".
+describe("planKoreksiStok", () => {
+  const baris = (warna, gudang, extra = {}) => ({
+    warna,
+    gudang,
+    cideng: 0,
+    tegalgubug: 0,
+    ngorder: 0,
+    updated_at: "2026-11-01",
+    ...extra,
+  });
+
+  it("deficit 0 atau negatif -> tidak ada perubahan", () => {
+    const rows = [baris("HITAM", 10)];
+    expect(planKoreksiStok(rows, 0)).toEqual({ changes: [], sisaKurang: 0, pakaiPola: false });
+    expect(planKoreksiStok(rows, -5)).toEqual({ changes: [], sisaKurang: 0, pakaiPola: false });
+  });
+
+  it("tanpa Buku Potongan: 3 warna x 10, potong 20 -> rata, bukan menghabiskan 2 warna", () => {
+    const rows = [
+      baris("HITAM", 10, { updated_at: "2026-10-01" }),
+      baris("PUTIH", 10, { updated_at: "2026-11-01" }),
+      baris("MERAH", 10, { updated_at: "2026-12-01" }),
+    ];
+    const { changes, sisaKurang, pakaiPola } = planKoreksiStok(rows, 20);
+    expect(sisaKurang).toBe(0);
+    expect(pakaiPola).toBe(false);
+    expect(changes).toEqual([
+      { warna: "HITAM", location: "gudang", from: 10, to: 3 },
+      { warna: "PUTIH", location: "gudang", from: 10, to: 3 },
+      { warna: "MERAH", location: "gudang", from: 10, to: 4 },
+    ]);
+  });
+
+  it("tanpa Buku Potongan: warna yang stoknya paling banyak dipotong duluan sampai rata", () => {
+    const rows = [baris("HITAM", 20), baris("PUTIH", 2), baris("MERAH", 2)];
+    const { changes } = planKoreksiStok(rows, 6);
+    expect(changes).toEqual([{ warna: "HITAM", location: "gudang", from: 20, to: 14 }]);
+  });
+
+  it("dengan Buku Potongan: tiap warna dipotong sesuai kelebihannya terhadap pola", () => {
+    const rows = [baris("HITAM", 12), baris("PUTIH", 10), baris("MERAH", 4)];
+    const targetWarna = { HITAM: 4, PUTIH: 8, MERAH: 4 };
+    const { changes, sisaKurang, pakaiPola } = planKoreksiStok(rows, 10, { targetWarna });
+    expect(pakaiPola).toBe(true);
+    expect(sisaKurang).toBe(0);
+    expect(changes).toEqual([
+      { warna: "HITAM", location: "gudang", from: 12, to: 4 },
+      { warna: "PUTIH", location: "gudang", from: 10, to: 8 },
+    ]);
+  });
+
+  it("pola tidak lengkap (ada warna berstok tanpa baris buku potong) -> kembali rata biasa", () => {
+    const rows = [baris("HITAM", 10), baris("PUTIH", 10)];
+    const { changes, pakaiPola } = planKoreksiStok(rows, 4, { targetWarna: { HITAM: 0 } });
+    expect(pakaiPola).toBe(false);
+    expect(changes).toEqual([
+      { warna: "HITAM", location: "gudang", from: 10, to: 8 },
+      { warna: "PUTIH", location: "gudang", from: 10, to: 8 },
+    ]);
+  });
+
+  it("stok tanpa warna (_) hanya dipertahankan sebanyak kekurangan warna lain menurut pola", () => {
+    const rows = [baris("HITAM", 2), baris("_", 6)];
+    const { changes } = planKoreksiStok(rows, 4, { targetWarna: { HITAM: 4 } });
+    expect(changes).toEqual([{ warna: "_", location: "gudang", from: 6, to: 2 }]);
+  });
+
+  it("Gudang tidak cukup -> sisanya dari lokasi lain, lokasi dgn stok warna terbanyak duluan", () => {
+    const rows = [
+      baris("HITAM", 2, { cideng: 1, tegalgubug: 5 }),
+      baris("PUTIH", 2, { cideng: 3 }),
+    ];
+    const { changes, sisaKurang } = planKoreksiStok(rows, 8);
+    expect(sisaKurang).toBe(0);
+    expect(changes).toEqual([
+      { warna: "HITAM", location: "gudang", from: 2, to: 0 },
+      { warna: "PUTIH", location: "gudang", from: 2, to: 0 },
+      { warna: "HITAM", location: "tegalgubug", from: 5, to: 1 },
+    ]);
+  });
+
+  it("stok yang ada tidak cukup sama sekali -> dikurangi maksimal ke 0, sisaKurang > 0", () => {
+    const rows = [baris("HITAM", 2, { cideng: 1 })];
+    const { changes, sisaKurang } = planKoreksiStok(rows, 10);
+    expect(sisaKurang).toBe(7);
+    expect(changes).toEqual([
+      { warna: "HITAM", location: "gudang", from: 2, to: 0 },
+      { warna: "HITAM", location: "cideng", from: 1, to: 0 },
+    ]);
+  });
+
+  it("stok sama persis -> warna yang paling lama di-update dipotong duluan", () => {
+    const rows = [baris("HITAM", 10), baris("PUTIH", 10, { updated_at: null })];
+    const { changes } = planKoreksiStok(rows, 1);
+    expect(changes).toEqual([{ warna: "PUTIH", location: "gudang", from: 10, to: 9 }]);
+  });
+
+  it("rows kosong/undefined -> tidak crash, sisaKurang = deficit", () => {
+    expect(planKoreksiStok([], 5)).toEqual({ changes: [], sisaKurang: 5, pakaiPola: false });
+    expect(planKoreksiStok(undefined, 5)).toEqual({ changes: [], sisaKurang: 5, pakaiPola: false });
+  });
+
+  it("hanyaGudang: hanya potong stok gudang, lokasi lain tidak disentuh, sisanya jadi sisaKurang", () => {
+    const rows = [baris("HITAM", 2, { cideng: 5 }), baris("PUTIH", 1, { tegalgubug: 4 })];
+    expect(planKoreksiStok(rows, 6, { hanyaGudang: true })).toEqual({
+      changes: [
+        { warna: "HITAM", location: "gudang", from: 2, to: 0 },
+        { warna: "PUTIH", location: "gudang", from: 1, to: 0 },
+      ],
+      sisaKurang: 3,
+      pakaiPola: false,
+    });
+  });
+});
+
+describe("sumReturBySize", () => {
+  it("jumlah qty retur per kode + ukuran, baik item dgn daftar warna maupun qty biasa", () => {
+    const rows = [
+      {
+        items: [
+          {
+            kode: "D-01",
+            size: "Midi",
+            qty: null,
+            warna: [
+              { nama: "HITAM", qty: 2 },
+              { nama: "PUTIH", qty: 1 },
+            ],
+          },
+        ],
+      },
+      {
+        items: [
+          { kode: "D-01", size: "Midi", qty: 1 },
+          { kode: "D-02", size: "Gamis", qty: 2 },
+        ],
+      },
+      {
+        items: [
+          { kode: "D-03", size: null, qty: 5 },
+          { kode: "D-04", size: "Midi", qty: 0 },
+        ],
+      },
+    ];
+    expect(sumReturBySize(rows)).toEqual({ "D-01": { Midi: 4 }, "D-02": { Gamis: 2 } });
+  });
+
+  it("kosong/undefined -> {}", () => {
+    expect(sumReturBySize(undefined)).toEqual({});
+  });
+});
+
+describe("buildTargetWarna", () => {
+  it("potongan dikurangi terjual dan dikirim per warna, hanya kode+ukuran yang diminta", () => {
+    const pola = {
+      expectedRows: [
+        { kode: "D-01", size: "Midi", warna: "HITAM", expected_qty: 20 },
+        { kode: "D-01", size: "Midi", warna: "PUTIH", expected_qty: 15 },
+        { kode: "D-01", size: "Gamis", warna: "HITAM", expected_qty: 9 },
+        { kode: "D-02", size: "Midi", warna: "HITAM", expected_qty: 9 },
+      ],
+      soldMap: { "D-01": { Midi: { HITAM: 12, PUTIH: 3 } } },
+      dikirimMap: { "D-01": { Midi: { PUTIH: 2 } } },
+    };
+    expect(buildTargetWarna(pola, "D-01", "Midi")).toEqual({ HITAM: 8, PUTIH: 10 });
+  });
+
+  it("tanpa data -> objek kosong", () => {
+    expect(buildTargetWarna(undefined, "D-01", "Midi")).toEqual({});
+  });
+});
+
+describe("fetchKolaseFile", () => {
+  let originalFetch;
+  beforeEach(() => {
+    originalFetch = global.fetch;
+  });
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it("unduh versi penuh dulu, nama file kode-kolase.png", async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      blob: () => Promise.resolve(new Blob(["x"], { type: "image/png" })),
+    });
+    const file = await fetchKolaseFile("D-01", { image: "k.png", thumb: "k.jpg" });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch).toHaveBeenCalledWith("k.png", expect.anything());
+    expect(file.fileName).toBe("D-01-kolase.png");
+  });
+
+  it("versi penuh gagal: pakai thumb", async () => {
+    global.fetch = vi.fn().mockImplementation((url) =>
+      url === "k.png"
+        ? Promise.resolve({ ok: false })
+        : Promise.resolve({
+            ok: true,
+            blob: () => Promise.resolve(new Blob(["x"], { type: "image/jpeg" })),
+          }),
+    );
+    const file = await fetchKolaseFile("D-01", { image: "k.png", thumb: "k.jpg" });
+    expect(file.fileName).toBe("D-01-kolase.jpg");
+  });
+
+  it("semua gagal atau tidak ada kolase: null", async () => {
+    global.fetch = vi.fn().mockRejectedValue(new Error("down"));
+    expect(await fetchKolaseFile("D-01", { image: "k.png", thumb: "k.jpg" })).toBeNull();
+    expect(await fetchKolaseFile("D-01", undefined)).toBeNull();
+  });
+});
+
+describe("filterAndSortBulkProducts", () => {
+  const P = [
+    {
+      kode: "D-01",
+      nama: "Bunga",
+      image: "a.jpg",
+      created_at: "2026-12-01",
+      variants: [{ size: "Midi" }],
+    },
+    {
+      kode: "D-02",
+      nama: "Anggrek",
+      image: null,
+      created_at: "2026-12-03",
+      variants: [{ size: "Gamis" }],
+    },
+    {
+      kode: "D-03",
+      nama: "Cempaka",
+      image: "c.jpg",
+      created_at: "2026-12-02",
+      variants: [{ size: "Midi" }],
+      discontinued: true,
+    },
+  ];
+  const stokMap = {
+    "D-01": { gudang: 2, cideng: 0, tegalgubug: 0 },
+    "D-02": { gudang: 5, cideng: 3, tegalgubug: 0 },
+  };
+  const kolaseByKode = { "D-02": { image: "k.png", thumb: "k.jpg" } };
+  const kodes = (list) => list.map((p) => p.kode);
+
+  it("default: produk sold out permanen disembunyikan, urut terbaru", () => {
+    expect(kodes(filterAndSortBulkProducts(P, DEFAULT_BULK_FILTER, { stokMap }))).toEqual([
+      "D-02",
+      "D-01",
+    ]);
+  });
+
+  it("urut nama A-Z dan stok terbanyak/paling sedikit", () => {
+    const all = { ...DEFAULT_BULK_FILTER, statusProduk: "semua" };
+    expect(kodes(filterAndSortBulkProducts(P, { ...all, sort: "nama-az" }, { stokMap }))).toEqual([
+      "D-02",
+      "D-01",
+      "D-03",
+    ]);
+    expect(
+      kodes(filterAndSortBulkProducts(P, { ...all, sort: "stok-terbanyak" }, { stokMap })),
+    ).toEqual(["D-02", "D-01", "D-03"]);
+    expect(
+      kodes(filterAndSortBulkProducts(P, { ...all, sort: "stok-sedikit" }, { stokMap })),
+    ).toEqual(["D-03", "D-01", "D-02"]);
+  });
+
+  it("filter foto, stok, lokasi, ukuran", () => {
+    const f = (patch) =>
+      kodes(
+        filterAndSortBulkProducts(
+          P,
+          { ...DEFAULT_BULK_FILTER, statusProduk: "semua", ...patch },
+          { stokMap, kolaseByKode },
+        ),
+      );
+    expect(f({ foto: "kolase" })).toEqual(["D-02"]);
+    expect(f({ foto: "tanpa-kolase" })).toEqual(["D-03", "D-01"]);
+    expect(f({ foto: "tanpa-foto" })).toEqual([]);
+    expect(f({ stokStatus: "habis" })).toEqual(["D-03"]);
+    expect(f({ lokasi: "cideng" })).toEqual(["D-02"]);
+    expect(f({ size: "Midi" })).toEqual(["D-03", "D-01"]);
+  });
+
+  it("countActiveBulkFilters tidak menghitung urutan", () => {
+    expect(countActiveBulkFilters(DEFAULT_BULK_FILTER)).toBe(0);
+    expect(
+      countActiveBulkFilters({
+        ...DEFAULT_BULK_FILTER,
+        sort: "nama-az",
+        foto: "kolase",
+        size: "Midi",
+      }),
+    ).toBe(2);
   });
 });

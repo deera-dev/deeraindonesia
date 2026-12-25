@@ -1,14 +1,26 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  newSetoranFullItem,
-  newBahanItem,
-  kirimGroupStatus,
-  statusLabel,
-  groupKirimByNo,
-  calcTotalUpahSetoranFull,
-  groupCardsByKodeSizeWarna,
-  groupRowsByKode,
+  buildInvoiceCmt,
+  buildInvoiceCmtName,
+  buildSuratJalanCmtName,
+  buildSuratJalanCmtSpec,
+  calcKasbonOutstandingByVendor,
+  calcTotalBersihKirim,
   calcTotalUpahKirim,
+  calcTotalUpahSetoranFull,
+  findCmtVendor,
+  groupCardsByKodeSizeWarna,
+  groupKirimByNo,
+  groupRowsByKode,
+  isKirimDibayar,
+  kirimGroupStatus,
+  latestUpahByVendor,
+  mergeCmtVendors,
+  newBahanItem,
+  newSetoranFullItem,
+  nextUpahDariVendor,
+  splitGroupsByStatus,
+  statusLabel,
 } from "./utils";
 
 describe("newSetoranFullItem / newBahanItem", () => {
@@ -182,6 +194,35 @@ describe("groupKirimByNo", () => {
     const groups = groupKirimByNo(rows);
     expect(groups.map((g) => g.kirimNo)).toEqual(["CMT-1", "CMT-2"]);
   });
+
+  it("gajiCmtId diambil dari baris mana pun yang terisi", () => {
+    const rows = [
+      { id: "r1", kirim_no: "CMT-1", status: "selesai", gaji_cmt_id: null },
+      { id: "r2", kirim_no: "CMT-1", status: "selesai", gaji_cmt_id: "gc-1" },
+    ];
+    expect(groupKirimByNo(rows)[0].gajiCmtId).toBe("gc-1");
+  });
+
+  it("dibayarLangsung true hanya kalau SEMUA baris non-batal sudah dibayar_langsung", () => {
+    const semuaDibayar = [
+      { id: "r1", kirim_no: "CMT-1", status: "selesai", dibayar_langsung: true },
+      { id: "r2", kirim_no: "CMT-1", status: "selesai", dibayar_langsung: true },
+    ];
+    expect(groupKirimByNo(semuaDibayar)[0].dibayarLangsung).toBe(true);
+
+    const campur = [
+      { id: "r1", kirim_no: "CMT-2", status: "selesai", dibayar_langsung: true },
+      { id: "r2", kirim_no: "CMT-2", status: "selesai", dibayar_langsung: false },
+    ];
+    expect(groupKirimByNo(campur)[0].dibayarLangsung).toBe(false);
+
+    // baris 'batal' diabaikan dari pengecekan -- tidak ikut digaji.
+    const adaBatal = [
+      { id: "r1", kirim_no: "CMT-3", status: "selesai", dibayar_langsung: true },
+      { id: "r2", kirim_no: "CMT-3", status: "batal", dibayar_langsung: false },
+    ];
+    expect(groupKirimByNo(adaBatal)[0].dibayarLangsung).toBe(true);
+  });
 });
 
 describe("calcTotalUpahSetoranFull", () => {
@@ -222,6 +263,33 @@ describe("groupRowsByKode", () => {
   });
 });
 
+describe("buildSuratJalanCmtName", () => {
+  it("menggabungkan CMT, nama vendor, dan SEMUA kode produk (bukan cuma yang pertama)", () => {
+    expect(
+      buildSuratJalanCmtName("Vendor Jaya", [{ kode: "D-07-OSK" }, { kode: "D-12-SFN" }]),
+    ).toBe("CMT Vendor Jaya - D-07-OSK, D-12-SFN - Deera Indonesia");
+  });
+  it("satu kode saja", () => {
+    expect(buildSuratJalanCmtName("Vendor Jaya", [{ kode: "D-07-OSK" }])).toBe(
+      "CMT Vendor Jaya - D-07-OSK - Deera Indonesia",
+    );
+  });
+  it("nama vendor kosong -> dilewati, tetap ada kode", () => {
+    expect(buildSuratJalanCmtName("", [{ kode: "D-07-OSK" }])).toBe(
+      "CMT - D-07-OSK - Deera Indonesia",
+    );
+  });
+  it("kodeGroups kosong/undefined -> dilewati, tetap ada nama vendor", () => {
+    expect(buildSuratJalanCmtName("Vendor Jaya", [])).toBe("CMT Vendor Jaya - Deera Indonesia");
+    expect(buildSuratJalanCmtName("Vendor Jaya", undefined)).toBe(
+      "CMT Vendor Jaya - Deera Indonesia",
+    );
+  });
+  it("nama dan kode kosong -> tetap valid, cuma CMT - Deera Indonesia", () => {
+    expect(buildSuratJalanCmtName("", [])).toBe("CMT - Deera Indonesia");
+  });
+});
+
 describe("calcTotalUpahKirim", () => {
   it("pakai qty kirim kalau belum disetor (qty_setor null)", () => {
     const group = {
@@ -246,5 +314,358 @@ describe("calcTotalUpahKirim", () => {
   it("rows kosong/undefined -> 0, tidak crash", () => {
     expect(calcTotalUpahKirim({ hargaUpah: 7000, rows: [] })).toBe(0);
     expect(calcTotalUpahKirim({ hargaUpah: 7000 })).toBe(0);
+  });
+});
+
+describe("calcTotalBersihKirim", () => {
+  const group = { hargaUpah: 7000, rows: [{ qty: 10, qty_setor: null }] };
+
+  it("tanpa kasbon outstanding -> totalBersih = totalModal", () => {
+    expect(calcTotalBersihKirim(group, 0)).toEqual({
+      totalModal: 70000,
+      kasbonDipakai: 0,
+      totalBersih: 70000,
+    });
+  });
+
+  it("kasbon outstanding lebih kecil dari totalModal -> dipotong penuh", () => {
+    expect(calcTotalBersihKirim(group, 20000)).toEqual({
+      totalModal: 70000,
+      kasbonDipakai: 20000,
+      totalBersih: 50000,
+    });
+  });
+
+  it("kasbon outstanding lebih besar dari totalModal -> dipotong maksimal sebesar totalModal, tidak sampai minus", () => {
+    expect(calcTotalBersihKirim(group, 999999)).toEqual({
+      totalModal: 70000,
+      kasbonDipakai: 70000,
+      totalBersih: 0,
+    });
+  });
+
+  it("kasbon outstanding diabaikan kalau default (tidak dikirim)", () => {
+    expect(calcTotalBersihKirim(group)).toEqual({
+      totalModal: 70000,
+      kasbonDipakai: 0,
+      totalBersih: 70000,
+    });
+  });
+});
+
+describe("calcKasbonOutstandingByVendor", () => {
+  it("kosong -> {}", () => {
+    expect(calcKasbonOutstandingByVendor([])).toEqual({});
+    expect(calcKasbonOutstandingByVendor(undefined)).toEqual({});
+  });
+
+  it("jumlahkan sisa per vendor, lewati yang sudah lunas", () => {
+    const rows = [
+      { nama_vendor: "Pak Erik", sisa: 100000, status: "belum" },
+      { nama_vendor: "Pak Erik", sisa: 50000, status: "belum" },
+      { nama_vendor: "Pak Erik", sisa: 0, status: "lunas" },
+      { nama_vendor: "Pak Wiwit", sisa: 200000, status: "belum" },
+    ];
+    expect(calcKasbonOutstandingByVendor(rows)).toEqual({
+      "Pak Erik": 150000,
+      "Pak Wiwit": 200000,
+    });
+  });
+});
+
+describe("isKirimDibayar", () => {
+  it("dibayarLangsung true -> dianggap dibayar, tanpa perlu cek finalizedGajiCmtIds", () => {
+    expect(isKirimDibayar({ dibayarLangsung: true, gajiCmtId: null }, new Set())).toBe(true);
+  });
+
+  it("gajiCmtId ada tapi gajian-nya BELUM final -> belum dianggap dibayar", () => {
+    expect(isKirimDibayar({ dibayarLangsung: false, gajiCmtId: "gc-1" }, new Set())).toBe(false);
+  });
+
+  it("gajiCmtId ada dan gajian-nya SUDAH final -> dianggap dibayar", () => {
+    expect(isKirimDibayar({ dibayarLangsung: false, gajiCmtId: "gc-1" }, new Set(["gc-1"]))).toBe(
+      true,
+    );
+  });
+
+  it("tidak ada gajiCmtId & tidak dibayarLangsung -> belum dibayar", () => {
+    expect(isKirimDibayar({ dibayarLangsung: false, gajiCmtId: null }, new Set())).toBe(false);
+  });
+});
+
+describe("splitGroupsByStatus", () => {
+  it("kosong -> dua array kosong", () => {
+    expect(splitGroupsByStatus([])).toEqual({ aktif: [], riwayat: [] });
+    expect(splitGroupsByStatus(undefined)).toEqual({ aktif: [], riwayat: [] });
+  });
+
+  it("dikirim/setor -> aktif; selesai/batal -> riwayat, urutan dipertahankan", () => {
+    const groups = [
+      { kirimNo: "CMT-1", status: "dikirim" },
+      { kirimNo: "CMT-2", status: "setor" },
+      { kirimNo: "CMT-3", status: "selesai" },
+      { kirimNo: "CMT-4", status: "batal" },
+    ];
+    expect(splitGroupsByStatus(groups)).toEqual({
+      aktif: [groups[0], groups[1]],
+      riwayat: [groups[2], groups[3]],
+    });
+  });
+});
+
+describe("buildInvoiceCmtName", () => {
+  it("diawali 'Invoice' lalu nama surat jalan CMT", () => {
+    expect(buildInvoiceCmtName("Pak Ebot", [{ kode: "D-112-TEN" }])).toBe(
+      "Invoice CMT Pak Ebot - D-112-TEN - Deera Indonesia",
+    );
+  });
+});
+
+describe("buildInvoiceCmt", () => {
+  const GROUP = (o) => ({
+    kirimNo: "CMT-1",
+    namaVendor: "Pak Ebot",
+    hargaUpah: 26000,
+    rows: [
+      {
+        id: "r1",
+        kode_produk: "D-112-TEN",
+        size: "Midi",
+        warna: "HITAM",
+        qty: 14,
+        qty_setor: 13,
+        status: "setor",
+      },
+      {
+        id: "r2",
+        kode_produk: "D-112-TEN",
+        size: "Midi",
+        warna: "PUTIH",
+        qty: 12,
+        qty_setor: null,
+        status: "dikirim",
+      },
+      {
+        id: "r3",
+        kode_produk: "D-112-TEN",
+        size: "Midi",
+        warna: "PINK",
+        qty: 5,
+        qty_setor: null,
+        status: "batal",
+      },
+    ],
+    ...o,
+  });
+
+  it("pakai qty setor kalau ada, qty kirim kalau belum, baris batal tidak dihitung", () => {
+    const inv = buildInvoiceCmt(GROUP({}));
+    expect(inv.lines.map((l) => [l.id, l.qty, l.subtotal])).toEqual([
+      ["r1", 13, 338000],
+      ["r2", 12, 312000],
+    ]);
+    expect(inv.totalQty).toBe(25);
+    expect(inv.totalModal).toBe(650000);
+    expect(inv.adaPerkiraan).toBe(true);
+    expect(inv.kasbonDipakai).toBe(0);
+    expect(inv.totalTransfer).toBe(650000);
+    expect(inv.sisaKasbonSetelah).toBe(0);
+  });
+
+  it("belum dibayar: kasbon vendor yang belum lunas dipotong, sisanya tercatat", () => {
+    const kasbon = [
+      { nama_vendor: "Pak Ebot", sisa: 100000, status: "belum" },
+      { nama_vendor: "Pak Ebot", sisa: 50000, status: "belum" },
+      { nama_vendor: "Pak Ebot", sisa: 0, status: "lunas" },
+      { nama_vendor: "Vendor Lain", sisa: 999000, status: "belum" },
+    ];
+    const inv = buildInvoiceCmt(GROUP({}), kasbon);
+    expect(inv.kasbonDipakai).toBe(150000);
+    expect(inv.totalTransfer).toBe(500000);
+    expect(inv.sisaKasbonSetelah).toBe(0);
+    expect(inv.dibayar).toBe(false);
+  });
+
+  it("belum dibayar: kasbon lebih besar dari upah dipotong maksimal sebesar upah", () => {
+    const kasbon = [{ nama_vendor: "Pak Ebot", sisa: 800000, status: "belum" }];
+    const inv = buildInvoiceCmt(GROUP({}), kasbon);
+    expect(inv.kasbonDipakai).toBe(650000);
+    expect(inv.totalTransfer).toBe(0);
+    expect(inv.sisaKasbonSetelah).toBe(150000);
+  });
+
+  it("sudah dibayar: kasbon dipotong diambil dari riwayat potongan kirim ini", () => {
+    const kasbon = [
+      {
+        nama_vendor: "Pak Ebot",
+        sisa: 0,
+        status: "lunas",
+        riwayat_potongan: [
+          { kirim_no: "CMT-0", jumlah: 20000 },
+          { kirim_no: "CMT-1", jumlah: 30000 },
+        ],
+      },
+      { nama_vendor: "Pak Ebot", sisa: 40000, status: "belum", riwayat_potongan: [] },
+    ];
+    const inv = buildInvoiceCmt(GROUP({ dibayarLangsungAt: "2026-12-14T03:00:00Z" }), kasbon, {
+      dibayar: true,
+    });
+    expect(inv.kasbonDipakai).toBe(30000);
+    expect(inv.totalTransfer).toBe(620000);
+    expect(inv.sisaKasbonSetelah).toBe(40000);
+    expect(inv.dibayar).toBe(true);
+    expect(inv.tanggalBayar).toBe("2026-12-14T03:00:00Z");
+  });
+
+  it("semua baris sudah disetor -> bukan perkiraan", () => {
+    const inv = buildInvoiceCmt(
+      GROUP({
+        rows: [
+          {
+            id: "r1",
+            kode_produk: "A",
+            size: "Midi",
+            warna: "_",
+            qty: 10,
+            qty_setor: 9,
+            status: "selesai",
+          },
+        ],
+      }),
+    );
+    expect(inv.adaPerkiraan).toBe(false);
+    expect(inv.totalModal).toBe(234000);
+  });
+});
+
+describe("mergeCmtVendors", () => {
+  it("gabung vendor tersimpan + nama lama, tanpa duplikat (abaikan huruf besar/spasi), urut nama", () => {
+    const result = mergeCmtVendors(
+      [{ nama: "Pak Ebot", lokasi: "Cideng" }],
+      ["pak ebot ", "Bu Ani", "", null, "Bu Ani"],
+    );
+    expect(result).toEqual([
+      { nama: "Bu Ani", lokasi: null, upahTerakhir: null },
+      { nama: "Pak Ebot", lokasi: "Cideng", upahTerakhir: null },
+    ]);
+  });
+
+  it("input kosong/null -> array kosong", () => {
+    expect(mergeCmtVendors(null, undefined)).toEqual([]);
+  });
+
+  it("lokasi kosong jadi null", () => {
+    expect(mergeCmtVendors([{ nama: "A", lokasi: "" }], [])).toEqual([
+      { nama: "A", lokasi: null, upahTerakhir: null },
+    ]);
+  });
+});
+
+describe("findCmtVendor", () => {
+  const vendors = [{ nama: "Pak Ebot", lokasi: "Cideng" }];
+  it("cocok tanpa peduli huruf besar & spasi", () => {
+    expect(findCmtVendor(vendors, "  PAK EBOT ")).toEqual(vendors[0]);
+  });
+  it("tidak ketemu / nama kosong -> null", () => {
+    expect(findCmtVendor(vendors, "Bu Ani")).toBeNull();
+    expect(findCmtVendor(vendors, "")).toBeNull();
+    expect(findCmtVendor(null, "Pak Ebot")).toBeNull();
+  });
+});
+
+describe("latestUpahByVendor / upahTerakhir", () => {
+  const rows = [
+    { nama_vendor: "Pak Ebot", harga_upah: 25000, created_at: "2026-12-01T00:00:00Z" },
+    { nama_vendor: "pak ebot", harga_upah: 27000, created_at: "2026-12-10T00:00:00Z" },
+    { nama_vendor: "Pak Ebot", harga_upah: 0, created_at: "2026-12-12T00:00:00Z" },
+    { nama_vendor: "Bu Ani", harga_upah: 30000, created_at: "2026-11-01T00:00:00Z" },
+  ];
+
+  it("ambil upah terbaru yang > 0 per vendor (abaikan huruf besar)", () => {
+    const m = latestUpahByVendor(rows);
+    expect(m.get("pak ebot")).toBe(27000);
+    expect(m.get("bu ani")).toBe(30000);
+  });
+
+  it("mergeCmtVendors menempelkan upahTerakhir ke vendor", () => {
+    const vendors = mergeCmtVendors([], ["Pak Ebot", "Bu Ani", "Mang Udin"], rows);
+    expect(vendors).toEqual([
+      { nama: "Bu Ani", lokasi: null, upahTerakhir: 30000 },
+      { nama: "Mang Udin", lokasi: null, upahTerakhir: null },
+      { nama: "Pak Ebot", lokasi: null, upahTerakhir: 27000 },
+    ]);
+  });
+});
+
+describe("nextUpahDariVendor", () => {
+  const kosong = { hargaUpah: "", otomatis: false };
+  it("upah kosong + vendor punya upah terakhir -> terisi otomatis", () => {
+    expect(nextUpahDariVendor(kosong, { upahTerakhir: 25000 })).toEqual({
+      hargaUpah: "25000",
+      otomatis: true,
+    });
+  });
+  it("upah diketik manual -> tidak ditimpa", () => {
+    const manual = { hargaUpah: "20000", otomatis: false };
+    expect(nextUpahDariVendor(manual, { upahTerakhir: 25000 })).toBe(manual);
+  });
+  it("ganti ke vendor lain -> upah otomatis ikut ganti", () => {
+    const auto = { hargaUpah: "25000", otomatis: true };
+    expect(nextUpahDariVendor(auto, { upahTerakhir: 30000 })).toEqual({
+      hargaUpah: "30000",
+      otomatis: true,
+    });
+  });
+  it("ganti ke vendor baru tanpa upah -> upah otomatis dikosongkan", () => {
+    const auto = { hargaUpah: "25000", otomatis: true };
+    expect(nextUpahDariVendor(auto, null)).toEqual(kosong);
+    expect(nextUpahDariVendor(kosong, null)).toBe(kosong);
+  });
+});
+
+describe("buildSuratJalanCmtSpec", () => {
+  const group = {
+    kirimNo: "CMT-1",
+    namaVendor: "Pak Gimung",
+    tanggalKirim: "2026-11-19",
+    estimasiSelesai: "2026-11-26",
+    rows: [
+      { kode_produk: "A", size: "Midi", warna: "PUTIH", qty: 3, catatan: "Cepat" },
+      { kode_produk: "A", size: "Gamis", warna: "_", qty: "2" },
+      { kode_produk: "B", size: null, warna: "", qty: null },
+    ],
+  };
+
+  it("isi sama dengan surat jalan CMT lama", () => {
+    const s = buildSuratJalanCmtSpec(group);
+    expect(s.no).toBe("CMT-1");
+    expect(s.subtitle).toBe("Potongan ke CMT · CMT-1");
+    expect(s.boxes[0]).toEqual({ title: "VENDOR (PENERIMA)", lines: ["Pak Gimung"] });
+    expect(s.boxes[1].lines[1]).toMatch(/^Estimasi selesai: /);
+    expect(s.note).toEqual({ title: "KETERANGAN", text: "Cepat" });
+    expect(s.rows[0]).toEqual({ group: "A", right: "5 pcs" });
+    expect(s.rows[1].cells).toEqual({ size: "    MIDI", warna: "PUTIH", qty: "3" });
+    expect(s.rows[2].cells.warna).toBe("—");
+    expect(s.rows[4].cells).toEqual({ size: "    ", warna: "—", qty: "0" });
+    expect(s.total.value).toBe("5 pcs");
+    expect(s.totalQty).toBe(5);
+    expect(s.signatures).toEqual([
+      { title: "Pengirim", name: "DEERA INDONESIA" },
+      { title: "Penerima", name: "PAK GIMUNG" },
+    ]);
+  });
+
+  it("tanpa estimasi, catatan dan vendor", () => {
+    const s = buildSuratJalanCmtSpec({
+      kirimNo: "X",
+      namaVendor: null,
+      tanggalKirim: null,
+      rows: undefined,
+    });
+    expect(s.boxes[0].lines).toEqual(["-"]);
+    expect(s.boxes[1].lines).toEqual(["-", null]);
+    expect(s.note).toBeNull();
+    expect(s.rows).toEqual([]);
+    expect(s.signatures[1].name).toBe("");
   });
 });

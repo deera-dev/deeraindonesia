@@ -1,7 +1,10 @@
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
+import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
 import { uploadMedia } from "@deera/shared/lib/mediaUpload";
 import { supabase } from "@deera/shared/lib/supabase";
+import { logHistory } from "../history/api";
 import {
+  type KodeBelumKePasarMap,
   type ProducedByKodeMap,
   type ProductAchievementRow,
   type ProductBadgeHistoryRow,
@@ -30,10 +33,58 @@ export async function fetchSoldQtyMap(): Promise<SoldQtyMap> {
   return data;
 }
 
+export async function fetchKodeBelumKePasar(): Promise<KodeBelumKePasarMap> {
+  const { data, error } = await supabase.rpc("get_kode_belum_ke_pasar");
+  if (error || !data) return {};
+  return data;
+}
+
 export async function fetchProductBadges(days = 30): Promise<ProductBadgeMap> {
   const { data, error } = await supabase.rpc("refresh_product_badges", { p_days: days });
   if (error || !data) return {};
   return data;
+}
+
+const KOLASE_ROLES = ["kolase_pilihan", "kolase_warna"];
+
+export type KolaseByKode = Record<string, { image: string; thumb: string }>;
+
+export async function fetchKolaseByKode(): Promise<KolaseByKode> {
+  const [setsRes, gensRes] = await Promise.all([
+    supabase.from("ai_generation_sets").select("id, product_kode"),
+    supabase
+      .from("ai_generations")
+      .select("generation_set_id, image_role, output_image_url, output_thumb_url, created_at")
+      .in("image_role", KOLASE_ROLES)
+      .eq("status", "completed")
+      .order("created_at", { ascending: false }),
+  ]);
+  if (setsRes.error) throw setsRes.error;
+  if (gensRes.error) throw gensRes.error;
+
+  const setToKode = new Map<string, string>(
+    ((setsRes.data ?? []) as { id: string; product_kode: string }[]).map((s) => [
+      s.id,
+      s.product_kode,
+    ]),
+  );
+  const gens = (gensRes.data ?? []) as {
+    generation_set_id: string;
+    image_role: string;
+    output_image_url: string | null;
+    output_thumb_url: string | null;
+  }[];
+  const byKode: KolaseByKode = {};
+  for (const role of KOLASE_ROLES) {
+    for (const g of gens) {
+      if (g.image_role !== role) continue;
+      const kode = setToKode.get(g.generation_set_id);
+      const image = g.output_image_url || g.output_thumb_url;
+      if (!kode || !image || byKode[kode]) continue;
+      byKode[kode] = { image, thumb: g.output_thumb_url || image };
+    }
+  }
+  return byKode;
 }
 
 export async function fetchProductPriceHistory(kode: string): Promise<ProductPriceHistoryRow[]> {
@@ -95,6 +146,25 @@ export async function fetchSalesByKode(kode: string): Promise<SalesByKodeMap> {
   }
 
   return data ?? {};
+}
+
+export interface ReturRow {
+  id: string;
+  items: unknown;
+}
+
+export async function fetchReturRows(kode?: string | null): Promise<ReturRow[]> {
+  const PAGE = 1000;
+  const out: ReturRow[] = [];
+  for (let from = 0; ; from += PAGE) {
+    let q = supabase.from("sales").select("id, items").eq("type", "retur");
+    if (kode) q = q.contains("items", [{ kode }]);
+    const { data, error } = await q.order("id").range(from, from + PAGE - 1);
+    if (error) throw error;
+    out.push(...((data ?? []) as ReturRow[]));
+    if (!data || data.length < PAGE) break;
+  }
+  return out;
 }
 
 export async function fetchDikirimByKode(kode: string): Promise<SalesByKodeMap> {
@@ -175,21 +245,21 @@ export async function saveProduct({
   const mainUrl = mainImage
     ? mainImage.type === "url"
       ? (mainImage.url ?? null)
-      : (await uploadMedia(mainImage.file, { kind: "image" })).url
+      : (await uploadMedia(mainImage.file!, { kind: "image" })).url
     : null;
   const seriWarnaUrl = seriWarnaImage
     ? seriWarnaImage.type === "url"
       ? (seriWarnaImage.url ?? null)
-      : (await uploadMedia(seriWarnaImage.file, { kind: "image" })).url
+      : (await uploadMedia(seriWarnaImage.file!, { kind: "image" })).url
     : null;
   const videoUrl = videoFile
     ? videoFile.type === "url"
       ? (videoFile.url ?? null)
-      : (await uploadMedia(videoFile.file, { kind: "video" })).url
+      : (await uploadMedia(videoFile.file!, { kind: "video" })).url
     : null;
   const detailUrls: string[] = await Promise.all(
     detailImages.map((img) =>
-      img.type === "url" ? img.url! : uploadMedia(img.file, { kind: "image" }).then((r) => r.url),
+      img.type === "url" ? img.url! : uploadMedia(img.file!, { kind: "image" }).then((r) => r.url),
     ),
   );
 
@@ -238,11 +308,7 @@ export async function saveProduct({
     warnaRenames,
   });
 
-  const { data, error } = await supabase.functions.invoke("produk-crud", {
-    body: { action: "save", input },
-  });
-  if (error) throw error;
-  if (data?.error) throw new Error(data.error);
+  await invokeEdgeFunction("produk-crud", "save", input);
 
   return payload;
 }
@@ -251,9 +317,142 @@ export async function saveProduct({
 // dari produksi-record/api.js (hapus batch sekaligus produknya), lihat
 // supabase/migrations/20261120_delete_product_cascade_sumber.sql.
 export async function deleteProductCascade(kode: string, sumber?: string | null): Promise<void> {
-  const { data, error } = await supabase.functions.invoke("produk-crud", {
-    body: { action: "delete", input: { kode, sumber: sumber ?? null } },
-  });
+  await invokeEdgeFunction("produk-crud", "delete", { kode, sumber: sumber ?? null });
+}
+
+export async function toggleProductDiscontinued(
+  kode: string,
+  discontinued: boolean,
+  productMeta?: { nama?: string | null } | null,
+): Promise<void> {
+  const { error } = await supabase
+    .from("products")
+    .update({ discontinued, discontinued_at: discontinued ? new Date().toISOString() : null })
+    .eq("kode", kode);
   if (error) throw error;
-  if (data?.error) throw new Error(data.error);
+  await logHistory({
+    action: discontinued ? "nonaktifkan" : "aktifkan",
+    category: "produk",
+    kode,
+    nama: productMeta?.nama ?? kode,
+    snapshot: { discontinued },
+  });
+}
+
+export interface StokWarnaLokasiRow {
+  warna: string;
+  gudang: number;
+  cideng: number;
+  tegalgubug: number;
+  ngorder: number;
+  updated_at?: string | null;
+}
+
+export interface KoreksiStokChange {
+  warna: string;
+  location: "gudang" | "cideng" | "tegalgubug" | "ngorder";
+  from: number;
+  to: number;
+}
+
+export async function fetchStokWarnaRows(
+  kode: string,
+  size: string,
+): Promise<StokWarnaLokasiRow[]> {
+  const { data, error } = await supabase
+    .from("stok_warna")
+    .select("warna, gudang, cideng, tegalgubug, ngorder, updated_at")
+    .eq("kode", kode)
+    .eq("size", size);
+  if (error) throw error;
+  return data ?? [];
+}
+
+export interface ExpectedStokRow {
+  kode: string;
+  size: string;
+  warna: string;
+  expected_qty: number | null;
+}
+
+export type VariantQtyMap = Record<string, Record<string, Record<string, number>>>;
+
+export interface PolaBukuPotongan {
+  expectedRows: ExpectedStokRow[];
+  soldMap: VariantQtyMap;
+  dikirimMap: VariantQtyMap;
+}
+
+export async function fetchPolaBukuPotongan(kode?: string | null): Promise<PolaBukuPotongan> {
+  let expected = supabase.from("expected_stok").select("kode, size, warna, expected_qty");
+  if (kode) expected = expected.eq("kode", kode);
+  const [expRes, soldRes, dikirimRes] = await Promise.all([
+    expected,
+    supabase.rpc("get_sold_summary_by_variant"),
+    supabase.rpc("get_keep_terkirim_summary_by_variant"),
+  ]);
+  if (expRes.error) throw expRes.error;
+  if (soldRes.error) throw soldRes.error;
+  if (dikirimRes.error) throw dikirimRes.error;
+  return {
+    expectedRows: (expRes.data ?? []) as ExpectedStokRow[],
+    soldMap: soldRes.data ?? {},
+    dikirimMap: dikirimRes.data ?? {},
+  };
+}
+
+export async function applyKoreksiStok({
+  kode,
+  size,
+  rows,
+  changes,
+  productMeta,
+  sumber,
+}: {
+  kode: string;
+  size: string;
+  rows: StokWarnaLokasiRow[] | null | undefined;
+  changes: KoreksiStokChange[];
+  productMeta?: { nama?: string | null } | null;
+  sumber?: string | null;
+}): Promise<void> {
+  if (!changes?.length) return;
+  const now = new Date().toISOString();
+  const toByWarna: Record<string, Partial<Record<KoreksiStokChange["location"], number>>> = {};
+  for (const c of changes) {
+    (toByWarna[c.warna] ??= {})[c.location] = c.to;
+  }
+  const upsertRows = Object.entries(toByWarna).map(([warna, overrides]) => {
+    const row: Partial<StokWarnaLokasiRow> = (rows ?? []).find((r) => r.warna === warna) ?? {};
+    return {
+      kode,
+      size,
+      warna,
+      gudang: overrides.gudang ?? row.gudang ?? 0,
+      cideng: overrides.cideng ?? row.cideng ?? 0,
+      tegalgubug: overrides.tegalgubug ?? row.tegalgubug ?? 0,
+      ngorder: overrides.ngorder ?? row.ngorder ?? 0,
+      updated_at: now,
+    };
+  });
+  const { error } = await supabase
+    .from("stok_warna")
+    .upsert(upsertRows, { onConflict: "kode,size,warna" });
+  if (error) throw error;
+
+  await logHistory({
+    action: "koreksi-stok",
+    category: "stok",
+    kode,
+    nama: productMeta?.nama ?? kode,
+    snapshot: {
+      size,
+      changes: changes.map(({ warna, location, to }) => ({ warna, location, to })),
+      ...(sumber ? { sumber } : {}),
+    },
+    before: {
+      size,
+      changes: changes.map(({ warna, location, from }) => ({ warna, location, from })),
+    },
+  });
 }

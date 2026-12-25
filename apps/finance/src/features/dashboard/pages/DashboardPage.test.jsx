@@ -1,16 +1,15 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
-import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("react-router-dom", async () => {
-  const actual = await vi.importActual("react-router-dom");
-  return { ...actual, useNavigate: vi.fn(() => vi.fn()) };
-});
+vi.mock("@tanstack/react-router", () => ({
+  useNavigate: vi.fn(() => vi.fn()),
+}));
 vi.mock("../../../shared/components/FinanceLayout", () => ({
-  default: ({ children, title }) => (
+  default: ({ children, title, subtitle }) => (
     <div>
       <h1>{title}</h1>
+      <p>{subtitle}</p>
       {children}
     </div>
   ),
@@ -18,29 +17,27 @@ vi.mock("../../../shared/components/FinanceLayout", () => ({
 vi.mock("../../../shared/lib/format", () => ({
   fmtRp: vi.fn((v) => `Rp${v}`),
   fmtTanggalPendek: vi.fn((v) => v || ""),
-  getSabtu: vi.fn(() => "2026-07-04"),
-  getSenin: vi.fn(() => "2026-06-29"),
 }));
-vi.mock("../hooks", () => ({
-  useDashboardStats: vi.fn(() => ({
-    gajianRecent: [],
-    pettycashSaldo: 300000,
-    pettycashMasuk: 500000,
-    pettycashKeluar: 200000,
-    kasbonCount: 2,
-    totalSisaKasbon: 150000,
-    loading: false,
-  })),
-}));
+vi.mock("../hooks", () => ({ useDashboardStats: vi.fn() }));
 vi.mock("../components/StatCard", () => ({
-  default: ({ label, value, onClick }) => (
+  default: ({ label, value, sub, onClick }) => (
     <div onClick={onClick} data-testid={`stat-${label}`}>
-      {value}
+      {value} {sub}
     </div>
   ),
 }));
 vi.mock("../components/SectionHeader", () => ({
   default: ({ children }) => <p>{children}</p>,
+}));
+vi.mock("../components/TindakanList", () => ({
+  default: ({ items, onBuatGajian, onBukaGajian, onPettycash }) => (
+    <div data-testid="tindakan">
+      {items.length}
+      <button onClick={onBuatGajian}>t-buat</button>
+      <button onClick={() => onBukaGajian("gx")}>t-buka</button>
+      <button onClick={onPettycash}>t-pc</button>
+    </div>
+  ),
 }));
 vi.mock("../components/GajianRecentCard", () => ({
   default: ({ g, onClick }) => (
@@ -50,54 +47,98 @@ vi.mock("../components/GajianRecentCard", () => ({
   ),
 }));
 
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@tanstack/react-router";
 import { useDashboardStats } from "../hooks";
 import DashboardPage from "./DashboardPage";
 
-function renderPage() {
+const BASE = {
+  sabtuIni: "2026-07-04",
+  gajianMingguIni: null,
+  gajianLalu: { id: "g2", tanggal_sabtu: "2026-06-27", total_gaji: 9000000 },
+  perluTindakan: [{ key: "baru", kind: "gajian-baru", tanggal: "2026-07-04" }],
+  gajianRecent: [],
+  pettycashSaldo: 300000,
+  kasbonCount: 2,
+  totalSisaKasbon: 150000,
+  loading: false,
+};
+
+function renderPage(over = {}) {
+  useDashboardStats.mockReturnValue({ ...BASE, ...over });
   const navigate = vi.fn();
   useNavigate.mockReturnValue(navigate);
-  render(
-    <MemoryRouter>
-      <DashboardPage />
-    </MemoryRouter>,
-  );
+  render(<DashboardPage />);
   return { navigate };
 }
 
+beforeEach(() => vi.clearAllMocks());
+
 describe("DashboardPage", () => {
   it("shows loading state", () => {
-    useDashboardStats.mockReturnValueOnce({
-      gajianRecent: [],
-      pettycashSaldo: 0,
-      pettycashMasuk: 0,
-      pettycashKeluar: 0,
-      kasbonCount: 0,
-      totalSisaKasbon: 0,
-      loading: true,
-    });
-    renderPage();
+    renderPage({ loading: true });
     expect(screen.getByText("Memuat...")).toBeInTheDocument();
   });
 
-  it("renders pettycash masuk value", () => {
+  it("shows this week's saturday in the subtitle", () => {
     renderPage();
-    expect(screen.getByTestId("stat-Isi Ulang")).toHaveTextContent("Rp500000");
+    expect(screen.getByText("Minggu ini: Sabtu 2026-07-04")).toBeInTheDocument();
   });
 
-  it("renders pettycash keluar value", () => {
-    renderPage();
-    expect(screen.getByTestId("stat-Pengeluaran")).toHaveTextContent("Rp200000");
+  it("passes the action list and wires its buttons", () => {
+    const { navigate } = renderPage();
+    expect(screen.getByTestId("tindakan")).toHaveTextContent("1");
+    fireEvent.click(screen.getByText("t-buat"));
+    expect(navigate).toHaveBeenCalledWith({ to: "/gajian" });
+    fireEvent.click(screen.getByText("t-buka"));
+    expect(navigate).toHaveBeenCalledWith({ to: "/gajian/$id", params: { id: "gx" } });
+    fireEvent.click(screen.getByText("t-pc"));
+    expect(navigate).toHaveBeenCalledWith({ to: "/pettycash" });
   });
 
-  it("renders pettycash saldo", () => {
+  it("renders the three summary numbers", () => {
     renderPage();
     expect(screen.getByTestId("stat-Saldo Petty Cash")).toHaveTextContent("Rp300000");
+    expect(screen.getByTestId("stat-Total Sisa Kasbon")).toHaveTextContent("Rp150000");
+    expect(screen.getByTestId("stat-Total Sisa Kasbon")).toHaveTextContent("2 kasbon belum lunas");
+    expect(screen.getByTestId("stat-Gaji Minggu Lalu")).toHaveTextContent("Rp9000000");
+    expect(screen.getByTestId("stat-Gaji Minggu Lalu")).toHaveTextContent("Sabtu 2026-06-27");
   });
 
-  it("renders kasbon sisa", () => {
-    renderPage();
-    expect(screen.getByTestId("stat-Total Sisa Kasbon")).toHaveTextContent("Rp150000");
+  it("summary cards open their pages", () => {
+    const { navigate } = renderPage();
+    fireEvent.click(screen.getByTestId("stat-Saldo Petty Cash"));
+    expect(navigate).toHaveBeenCalledWith({ to: "/pettycash" });
+    fireEvent.click(screen.getByTestId("stat-Total Sisa Kasbon"));
+    expect(navigate).toHaveBeenCalledWith({ to: "/kasbon" });
+    fireEvent.click(screen.getByTestId("stat-Gaji Minggu Lalu"));
+    expect(navigate).toHaveBeenCalledWith({ to: "/gajian/$id", params: { id: "g2" } });
+  });
+
+  it("shows a dash when there is no earlier gajian", () => {
+    renderPage({ gajianLalu: null });
+    expect(screen.getByTestId("stat-Gaji Minggu Lalu")).toHaveTextContent("— Belum ada gajian");
+  });
+
+  it("quick button creates this week's gajian when it is missing", () => {
+    const { navigate } = renderPage();
+    fireEvent.click(screen.getByText("Buat Gajian Minggu Ini"));
+    expect(navigate).toHaveBeenCalledWith({ to: "/gajian" });
+  });
+
+  it("quick button opens this week's gajian when it exists", () => {
+    const { navigate } = renderPage({
+      gajianMingguIni: { id: "g1", tanggal_sabtu: "2026-07-04" },
+    });
+    fireEvent.click(screen.getByText("Buka Gajian Minggu Ini"));
+    expect(navigate).toHaveBeenCalledWith({ to: "/gajian/$id", params: { id: "g1" } });
+  });
+
+  it("quick buttons open Petty Cash and Kasbon", () => {
+    const { navigate } = renderPage();
+    fireEvent.click(screen.getByText("Catat Petty Cash"));
+    expect(navigate).toHaveBeenCalledWith({ to: "/pettycash" });
+    fireEvent.click(screen.getByText("Catat Kasbon"));
+    expect(navigate).toHaveBeenCalledWith({ to: "/kasbon" });
   });
 
   it("shows empty gajian message when list is empty", () => {
@@ -105,68 +146,11 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Belum ada data gajian.")).toBeInTheDocument();
   });
 
-  it("renders gajian cards when data available", () => {
-    useDashboardStats.mockReturnValueOnce({
-      gajianRecent: [{ id: "g1", tanggal_sabtu: "2026-07-04", status: "draft" }],
-      pettycashSaldo: 0,
-      pettycashMasuk: 0,
-      pettycashKeluar: 0,
-      kasbonCount: 0,
-      totalSisaKasbon: 0,
-      loading: false,
-    });
-    renderPage();
-    expect(screen.getByTestId("gajian-g1")).toBeInTheDocument();
-  });
-
-  it("navigates to /pettycash on Isi Ulang click", () => {
-    const { navigate } = renderPage();
-    fireEvent.click(screen.getByTestId("stat-Isi Ulang"));
-    expect(navigate).toHaveBeenCalledWith("/pettycash");
-  });
-
-  it("navigates to /pettycash on Pengeluaran click", () => {
-    const { navigate } = renderPage();
-    fireEvent.click(screen.getByTestId("stat-Pengeluaran"));
-    expect(navigate).toHaveBeenCalledWith("/pettycash");
-  });
-
-  it("navigates to /pettycash on Saldo Petty Cash click", () => {
-    const { navigate } = renderPage();
-    fireEvent.click(screen.getByTestId("stat-Saldo Petty Cash"));
-    expect(navigate).toHaveBeenCalledWith("/pettycash");
-  });
-
-  it("navigates to /kasbon on kasbon click", () => {
-    const { navigate } = renderPage();
-    fireEvent.click(screen.getByTestId("stat-Total Sisa Kasbon"));
-    expect(navigate).toHaveBeenCalledWith("/kasbon");
-  });
-
-  it("navigates to /gajian on Gajian Baru click", () => {
-    const { navigate } = renderPage();
-    fireEvent.click(screen.getByText("+ Gajian Baru"));
-    expect(navigate).toHaveBeenCalledWith("/gajian");
-  });
-
-  it("navigates to /pettycash on Petty Cash quick action click", () => {
-    const { navigate } = renderPage();
-    fireEvent.click(screen.getByText("Petty Cash"));
-    expect(navigate).toHaveBeenCalledWith("/pettycash");
-  });
-
-  it("navigates to /gajian/:id on gajian card click", () => {
-    useDashboardStats.mockReturnValueOnce({
+  it("opens a recent gajian on click", () => {
+    const { navigate } = renderPage({
       gajianRecent: [{ id: "g1", tanggal_sabtu: "2026-07-04", status: "final" }],
-      pettycashSaldo: 0,
-      pettycashMasuk: 0,
-      pettycashKeluar: 0,
-      kasbonCount: 0,
-      totalSisaKasbon: 0,
-      loading: false,
     });
-    const { navigate } = renderPage();
     fireEvent.click(screen.getByTestId("gajian-g1"));
-    expect(navigate).toHaveBeenCalledWith("/gajian/g1");
+    expect(navigate).toHaveBeenCalledWith({ to: "/gajian/$id", params: { id: "g1" } });
   });
 });

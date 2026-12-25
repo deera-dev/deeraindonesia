@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useState } from "react";
 import {
   useCreateMessageTemplateMutation,
@@ -18,6 +19,10 @@ export default function BlastTemplatePicker({ onPick }: { onPick: (pesan: string
   const [formPesan, setFormPesan] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<MessageTemplate | null>(null);
   const [error, setError] = useState("");
+
+  const saving = createMutation.isPending || updateMutation.isPending;
+  useBackButtonClose(!!editing, () => !saving && setEditing(null));
+  useBackButtonClose(!!confirmDelete, () => setConfirmDelete(null));
 
   function openNew() {
     setFormNama("");
@@ -48,8 +53,6 @@ export default function BlastTemplatePicker({ onPick }: { onPick: (pesan: string
       setError((err as Error).message ?? "Gagal menyimpan template.");
     }
   }
-
-  const saving = createMutation.isPending || updateMutation.isPending;
 
   return (
     <div className="space-y-2">

@@ -2,6 +2,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const mockAskConfirm = vi.hoisted(() => vi.fn());
+vi.mock("../../../shared/confirm/hooks", () => ({ useConfirm: () => mockAskConfirm }));
+
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
 vi.mock("../../../shared/lib/format", () => ({
@@ -63,10 +66,7 @@ import TabKreatif from "./TabKreatif";
 beforeEach(() => {
   vi.clearAllMocks();
   mockDeleteKreatif.mockResolvedValue(undefined);
-  vi.stubGlobal(
-    "confirm",
-    vi.fn(() => true),
-  );
+  mockAskConfirm.mockResolvedValue(true);
 });
 
 describe("TabKreatif", () => {
@@ -103,5 +103,14 @@ describe("TabKreatif", () => {
     fireEvent.click(screen.getByText("Del"));
     await waitFor(() => expect(mockDeleteKreatif).toHaveBeenCalledWith("kr1"));
     expect(mockToast.success).toHaveBeenCalled();
+  });
+
+  it("shows an error when delete fails", async () => {
+    mockDeleteKreatif.mockRejectedValueOnce(new Error("DB error"));
+    render(<TabKreatif gajianId="g1" karyawanList={[]} />);
+    fireEvent.click(screen.getByText("Del"));
+    await waitFor(() => expect(mockDeleteKreatif).toHaveBeenCalledWith("kr1"));
+    expect(mockToast.error).toHaveBeenCalledWith("Entri gaji belum terhapus. DB error");
+    expect(mockToast.success).not.toHaveBeenCalled();
   });
 });

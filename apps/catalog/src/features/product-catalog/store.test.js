@@ -7,13 +7,9 @@ import {
   useVisitUsModalStore,
 } from "./store";
 
-function todayStr() {
-  return new Date().toISOString().split("T")[0];
-}
-
 beforeEach(() => {
   localStorage.clear();
-  useVisitUsModalStore.setState({ lastShownDate: null, open: false });
+  useVisitUsModalStore.setState({ seen: false, lastShownDate: null, open: false });
   useCatalogSearchStore.setState({ open: false, query: "" });
   useCatalogFilterStore.setState({ open: false, bahan: null, ukuran: null });
   useCatalogScrollStore.setState({ lastActiveKode: null });
@@ -21,38 +17,41 @@ beforeEach(() => {
 });
 
 describe("useVisitUsModalStore", () => {
-  it("initOpen membuka modal saat lastShownDate belum hari ini (null)", () => {
+  it("initOpen membuka jendela untuk pengunjung baru", () => {
     useVisitUsModalStore.getState().initOpen();
     expect(useVisitUsModalStore.getState().open).toBe(true);
   });
 
-  it("initOpen TIDAK membuka modal saat lastShownDate sudah hari ini", () => {
-    useVisitUsModalStore.setState({ lastShownDate: todayStr() });
+  it("initOpen tidak membuka jendela lagi setelah pernah ditutup", () => {
+    useVisitUsModalStore.setState({ seen: true });
     useVisitUsModalStore.getState().initOpen();
     expect(useVisitUsModalStore.getState().open).toBe(false);
   });
 
-  it("show() membuka modal", () => {
+  it("pengunjung lama (punya lastShownDate dari versi sebelumnya) dianggap sudah pernah lihat", () => {
+    useVisitUsModalStore.setState({ lastShownDate: "2026-12-01" });
+    useVisitUsModalStore.getState().initOpen();
+    expect(useVisitUsModalStore.getState().open).toBe(false);
+  });
+
+  it("show() membuka jendela", () => {
     useVisitUsModalStore.getState().show();
     expect(useVisitUsModalStore.getState().open).toBe(true);
   });
 
-  it("close() menutup modal & mencatat lastShownDate hari ini", () => {
+  it("close() menutup jendela dan mencatat sudah dilihat", () => {
     useVisitUsModalStore.getState().show();
     useVisitUsModalStore.getState().close();
     const state = useVisitUsModalStore.getState();
     expect(state.open).toBe(false);
-    expect(state.lastShownDate).toBe(todayStr());
+    expect(state.seen).toBe(true);
   });
 
-  it("persist hanya menyimpan lastShownDate (partialize), bukan open", () => {
+  it("persist hanya menyimpan seen dan lastShownDate, bukan open", () => {
     useVisitUsModalStore.getState().show();
     useVisitUsModalStore.getState().close();
-
-    const raw = localStorage.getItem("deera-catalog-visit-us");
-    expect(raw).toBeTruthy();
-    const parsed = JSON.parse(raw);
-    expect(parsed.state.lastShownDate).toBe(todayStr());
+    const parsed = JSON.parse(localStorage.getItem("deera-catalog-visit-us"));
+    expect(parsed.state.seen).toBe(true);
     expect(parsed.state.open).toBeUndefined();
   });
 });

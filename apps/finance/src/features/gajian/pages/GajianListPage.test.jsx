@@ -1,12 +1,13 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
-import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("react-router-dom", async () => {
-  const actual = await vi.importActual("react-router-dom");
-  return { ...actual, useNavigate: vi.fn(() => vi.fn()) };
-});
+const mockAskConfirm = vi.hoisted(() => vi.fn());
+vi.mock("../../../shared/confirm/hooks", () => ({ useConfirm: () => mockAskConfirm }));
+
+vi.mock("@tanstack/react-router", () => ({
+  useNavigate: vi.fn(() => vi.fn()),
+}));
 vi.mock("../../../shared/components/FinanceLayout", () => ({
   default: ({ children, title, headerAction }) => (
     <div>
@@ -57,7 +58,7 @@ vi.mock("../hooks", () => ({
   useDeleteGajianPeriode: vi.fn(() => mockDeleteGajianPeriode),
 }));
 
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@tanstack/react-router";
 import { useGajianList } from "../hooks";
 import GajianListPage from "./GajianListPage";
 
@@ -65,9 +66,9 @@ function renderPage() {
   const navigate = vi.fn();
   useNavigate.mockReturnValue(navigate);
   render(
-    <MemoryRouter>
+    <>
       <GajianListPage />
-    </MemoryRouter>,
+    </>,
   );
   return { navigate };
 }
@@ -75,10 +76,7 @@ function renderPage() {
 beforeEach(() => {
   vi.clearAllMocks();
   mockDeleteGajianPeriode.mockResolvedValue(undefined);
-  vi.stubGlobal(
-    "confirm",
-    vi.fn(() => true),
-  );
+  mockAskConfirm.mockResolvedValue(true);
 });
 
 describe("GajianListPage", () => {
@@ -108,14 +106,14 @@ describe("GajianListPage", () => {
 
   it("renders status badges", () => {
     renderPage();
-    expect(screen.getByText("draft")).toBeInTheDocument();
-    expect(screen.getByText("final")).toBeInTheDocument();
+    expect(screen.getByText("Draf")).toBeInTheDocument();
+    expect(screen.getByText("Final")).toBeInTheDocument();
   });
 
   it("navigates to detail on row click", () => {
     const { navigate } = renderPage();
     fireEvent.click(screen.getByText(/2026-07-04/).closest("div[class*='cursor-pointer']"));
-    expect(navigate).toHaveBeenCalledWith("/gajian/g1");
+    expect(navigate).toHaveBeenCalledWith({ to: "/gajian/$id", params: { id: "g1" } });
   });
 
   it("opens BuatPeriodeModal on + Periode Baru click", () => {
@@ -128,23 +126,22 @@ describe("GajianListPage", () => {
     const { navigate } = renderPage();
     fireEvent.click(screen.getByText("+ Periode Baru"));
     fireEvent.click(screen.getByText("Save"));
-    expect(navigate).toHaveBeenCalledWith("/gajian/new-id");
+    expect(navigate).toHaveBeenCalledWith({ to: "/gajian/$id", params: { id: "new-id" } });
   });
 
   it("calls deleteGajianPeriode on Hapus with confirm", async () => {
     renderPage();
     fireEvent.click(screen.getAllByText("Hapus")[0]);
+    expect(screen.getAllByText("Hapus")[0].closest("button")).toHaveClass("aurum-btn--danger");
     await waitFor(() => expect(mockDeleteGajianPeriode).toHaveBeenCalledWith("g1"));
     expect(mockToast.success).toHaveBeenCalled();
   });
 
   it("does not delete when confirm=false", async () => {
-    vi.stubGlobal(
-      "confirm",
-      vi.fn(() => false),
-    );
+    mockAskConfirm.mockResolvedValue(false);
     renderPage();
     fireEvent.click(screen.getAllByText("Hapus")[0]);
+    await waitFor(() => expect(mockAskConfirm).toHaveBeenCalled());
     expect(mockDeleteGajianPeriode).not.toHaveBeenCalled();
   });
 
@@ -152,6 +149,8 @@ describe("GajianListPage", () => {
     mockDeleteGajianPeriode.mockRejectedValueOnce(new Error("delete fail"));
     renderPage();
     fireEvent.click(screen.getAllByText("Hapus")[0]);
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: delete fail"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Periode belum terhapus. delete fail"),
+    );
   });
 });

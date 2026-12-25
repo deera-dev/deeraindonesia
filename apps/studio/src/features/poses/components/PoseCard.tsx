@@ -1,8 +1,7 @@
+import { Badge, Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { Check, Pencil, RotateCcw, Trash2, X } from "lucide-react";
 import { useState } from "react";
-import { Badge } from "../../../shared/components/ui/Badge";
-import { Button } from "../../../shared/components/ui/Button";
 import { Card, CardBody } from "../../../shared/components/ui/Card";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { Input, Label, Select, Textarea } from "../../../shared/components/ui/Field";
@@ -169,10 +168,10 @@ export function PoseCard({ pose }: { pose: AiPose }) {
         </div>
         {pose.description && <p className="mb-3 text-xs text-text-muted">{pose.description}</p>}
         <div className="mb-3 flex flex-wrap gap-1.5">
-          <Badge tone={pose.is_active ? "success" : "muted"}>
+          <Badge status={pose.is_active ? "success" : "neutral"}>
             {pose.is_active ? "Aktif" : "Nonaktif"}
           </Badge>
-          {pose.is_back_view && <Badge tone="gold">Pose Belakang</Badge>}
+          {pose.is_back_view && <Badge status="info">Pose Belakang</Badge>}
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={toggleActive}>

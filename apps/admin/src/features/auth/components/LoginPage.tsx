@@ -1,7 +1,7 @@
 import PasswordInput from "@deera/shared/components/PasswordInput";
 import { signIn, useAuth } from "@deera/shared/features/auth/hooks";
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -12,7 +12,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   if (!authLoading && user) {
-    navigate("/", { replace: true });
+    navigate({ to: "/", replace: true });
     return null;
   }
 
@@ -24,7 +24,7 @@ export default function LoginPage() {
     if (err) {
       setError("Username atau password salah.");
       setLoading(false);
-    } else navigate("/", { replace: true });
+    } else navigate({ to: "/", replace: true });
   }
 
   return (

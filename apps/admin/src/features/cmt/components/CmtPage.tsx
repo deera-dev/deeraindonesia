@@ -12,7 +12,7 @@ export default function CmtPage() {
   const [tab, setTab] = useState("jahit");
 
   return (
-    <ProduksiLayout title="CMT (Vendor Luar)" headerAction={null}>
+    <ProduksiLayout headerAction={null}>
       <div className="flex border-b border-skin-bdr-lt mb-4">
         {TABS.map(({ key, label }) => (
           <button

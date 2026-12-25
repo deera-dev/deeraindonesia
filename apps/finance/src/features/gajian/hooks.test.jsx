@@ -1,10 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
 import React from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockFinalizeMutateAsync = vi.fn();
-const mockSyncJahitCardsMutateAsync = vi.fn();
 const mockSaveFinishingMutateAsync = vi.fn().mockResolvedValue("f1");
 const mockSyncKancingHppMutateAsync = vi.fn().mockResolvedValue({ updated: [] });
 vi.mock("./queries", () => ({
@@ -23,6 +22,7 @@ vi.mock("./queries", () => ({
   useKreatifQuery: vi.fn(() => ({ data: [], isLoading: false })),
   useCmtQuery: vi.fn(() => ({ data: [], isLoading: false })),
   useProdukListQuery: vi.fn(() => ({ data: [], isLoading: false })),
+  useCmtVendorQuery: vi.fn(() => ({ data: ["CMT BUDI"], isLoading: false })),
   useUpahJahitMapQuery: vi.fn(() => ({ data: { "D-01-OSK": 27000 }, isLoading: false })),
   useUpahJahitHistoryMapQuery: vi.fn(() => ({ data: { "D-01-OSK": 25000 }, isLoading: false })),
   useProduksiTotalMapQuery: vi.fn(() => ({ data: { "D-01-OSK": 42 } })),
@@ -59,17 +59,12 @@ vi.mock("./queries", () => ({
     mutateAsync: vi.fn().mockResolvedValue(undefined),
     isPending: false,
   })),
-  useSyncJahitCardsFromGajianMutation: vi.fn(() => ({
-    mutateAsync: mockSyncJahitCardsMutateAsync,
-  })),
   useSyncKancingHppFromFinishingMutation: vi.fn(() => ({
     mutateAsync: mockSyncKancingHppMutateAsync,
   })),
 }));
-const mockApplyKasbonDeduction = vi.fn();
 vi.mock("../kasbon/hooks", () => ({
   useKasbonBelumLunasByKaryawanIds: vi.fn(() => ({ kasbon: [], loading: false })),
-  useApplyKasbonDeduction: vi.fn(() => mockApplyKasbonDeduction),
 }));
 vi.mock("../pengaturan/hooks", () => ({
   useFinanceConfig: vi.fn(() => ({ config: { tarif_pola: 10000 }, loading: false })),
@@ -80,51 +75,52 @@ vi.mock("../pettycash/hooks", () => ({
   useSavePettycash: vi.fn(() => mockSavePettycash),
 }));
 
+import { act } from "@testing-library/react";
 import {
-  useGajianList,
-  useGajianDetail,
+  useApplyFinishingStockIntake,
+  useCmt,
+  useCmtVendorList,
   useCreateGajianPeriode,
+  useDeleteCmt,
+  useDeleteFinishing,
   useDeleteGajianPeriode,
-  useSaveGajianRequest,
+  useDeleteJahit,
+  useDeleteKreatif,
+  useDeletePotong,
+  useDeleteQC,
+  useFinalizeGajian,
+  useFinishing,
+  useGajianDetail,
+  useGajianList,
   useGajianTotals,
+  useJahit,
+  useKancingHppMap,
   useKaryawanIdsInGajian,
   useKasbonForGajian,
-  usePotong,
-  useSavePotong,
-  useDeletePotong,
-  useJahit,
-  useSaveJahit,
-  useDeleteJahit,
-  useFinishing,
-  useSaveFinishing,
-  useDeleteFinishing,
-  useQC,
-  useSaveQC,
-  useDeleteQC,
   useKreatif,
-  useSaveKreatif,
-  useDeleteKreatif,
-  useCmt,
-  useSaveCmt,
-  useDeleteCmt,
-  usePendingCmtSetoran,
-  useSyncPendingCmtIntoGajian,
-  useProdukList,
-  useUpahJahitMap,
-  useUpahJahitHistoryMap,
-  usePettycashTerpakai,
-  useFinalizeGajian,
   useLoadFinishingReconciliation,
-  useApplyFinishingStockIntake,
+  usePendingCmtSetoran,
+  usePerKaryawanRincian,
+  usePettycashTerpakai,
+  usePotong,
+  useProdukList,
   useProduksiTotalMap,
-  useKancingHppMap,
+  useQC,
   useRingkasanDraftField,
   useRingkasanDraftMeta,
   useRingkasanValues,
-  usePerKaryawanRincian,
+  useSaveCmt,
+  useSaveFinishing,
+  useSaveGajianRequest,
+  useSaveJahit,
+  useSaveKreatif,
+  useSavePotong,
+  useSaveQC,
+  useSyncPendingCmtIntoGajian,
+  useUpahJahitHistoryMap,
+  useUpahJahitMap,
 } from "./hooks";
 import { useRingkasanDraftStore } from "./store";
-import { act } from "@testing-library/react";
 
 const w = () => {
   const qc = new QueryClient();
@@ -251,6 +247,10 @@ describe("query hooks", () => {
     const { result } = renderHook(() => useProdukList(), { wrapper: w() });
     expect(Array.isArray(result.current.produkList)).toBe(true);
   });
+  it("useCmtVendorList returns vendorList", () => {
+    const { result } = renderHook(() => useCmtVendorList(), { wrapper: w() });
+    expect(result.current.vendorList).toEqual(["CMT BUDI"]);
+  });
   it("useUpahJahitMap returns upahJahitByKode map", () => {
     const { result } = renderHook(() => useUpahJahitMap(), { wrapper: w() });
     expect(result.current.upahJahitByKode).toEqual({ "D-01-OSK": 27000 });
@@ -303,108 +303,57 @@ describe("useFinalizeGajian", () => {
 
   beforeEach(() => {
     mockFinalizeMutateAsync.mockClear();
-    mockApplyKasbonDeduction.mockClear();
     mockSavePettycash.mockClear();
-    mockSyncJahitCardsMutateAsync.mockClear();
-    mockSyncJahitCardsMutateAsync.mockResolvedValue({ updatedCards: 0, kodeSynced: [] });
-  });
-
-  it("mencatat isi-ulang Petty Cash otomatis sebesar pettycash yang direimburse", async () => {
-    const { result } = renderHook(() => useFinalizeGajian(), { wrapper: w() });
-    await result.current(gajian, {
-      totals: { gaji: 100000 },
-      pettycash: 2895800,
-      tambahan: [],
-      kasbon: [],
-      kasbonDeductions: [],
-      totalRequest: 2995800,
-    });
-    expect(mockSavePettycash).toHaveBeenCalledTimes(1);
-    const [payload, editing] = mockSavePettycash.mock.calls[0];
-    expect(payload).toEqual(
-      expect.objectContaining({
-        jenis: "isi",
-        jumlah: 2895800,
-        keterangan: expect.stringContaining("2026-09-05"),
-      }),
-    );
-    expect(editing).toBeNull();
-  });
-
-  it("TIDAK mencatat apa pun ke Petty Cash kalau pettycash = 0 (switch dimatikan)", async () => {
-    const { result } = renderHook(() => useFinalizeGajian(), { wrapper: w() });
-    await result.current(gajian, {
-      totals: { gaji: 100000 },
-      pettycash: 0,
-      tambahan: [],
-      kasbon: [],
-      kasbonDeductions: [],
-      totalRequest: 100000,
-    });
-    expect(mockSavePettycash).not.toHaveBeenCalled();
-  });
-
-  it("tetap menerapkan potongan kasbon seperti sebelumnya (tidak regresi)", async () => {
-    const { result } = renderHook(() => useFinalizeGajian(), { wrapper: w() });
-    const kasbon = [{ id: "kb1" }];
-    await result.current(gajian, {
-      totals: {},
-      pettycash: 0,
-      tambahan: [],
-      kasbon,
-      kasbonDeductions: [{ kasbon_id: "kb1", jumlah: 50000 }],
-      totalRequest: 50000,
-    });
-    expect(mockApplyKasbonDeduction).toHaveBeenCalledTimes(1);
-    expect(mockApplyKasbonDeduction).toHaveBeenCalledWith(
-      kasbon[0],
-      expect.objectContaining({ jumlah: 50000, keterangan: expect.stringContaining("2026-09-05") }),
-    );
   });
 
   it("memanggil finalize dgn payload yg benar", async () => {
     const { result } = renderHook(() => useFinalizeGajian(), { wrapper: w() });
     await result.current(gajian, {
       totals: { gaji: 100000 },
-      pettycash: 0,
+      pettycash: 2895800,
       tambahan: [],
-      kasbon: [],
-      kasbonDeductions: [],
-      totalRequest: 100000,
+      kasbon: [{ id: "kb1" }],
+      kasbonDeductions: [{ kasbon_id: "kb1", jumlah: 50000 }],
+      totalRequest: 2995800,
     });
     expect(mockFinalizeMutateAsync).toHaveBeenCalledWith({
       gajianId: "g1",
-      payload: expect.objectContaining({ totalRequest: 100000 }),
+      payload: {
+        totals: { gaji: 100000 },
+        pettycash: 2895800,
+        tambahan: [],
+        kasbonDeductions: [{ kasbon_id: "kb1", jumlah: 50000 }],
+        totalRequest: 2995800,
+      },
     });
   });
 
-  it("mensinkron kartu Jahit Kanban (ADMIN) setelah finalisasi berhasil", async () => {
+  it("potong kasbon dan isi petty cash dikerjakan server dalam satu langkah, bukan dari browser", async () => {
     const { result } = renderHook(() => useFinalizeGajian(), { wrapper: w() });
     await result.current(gajian, {
-      totals: { gaji: 100000 },
-      pettycash: 0,
+      totals: {},
+      pettycash: 1000,
       tambahan: [],
-      kasbon: [],
-      kasbonDeductions: [],
-      totalRequest: 100000,
+      kasbon: [{ id: "kb1" }],
+      kasbonDeductions: [{ kasbon_id: "kb1", jumlah: 50000 }],
+      totalRequest: 51000,
     });
-    expect(mockSyncJahitCardsMutateAsync).toHaveBeenCalledTimes(1);
-    expect(mockSyncJahitCardsMutateAsync).toHaveBeenCalledWith("g1");
+    expect(mockSavePettycash).not.toHaveBeenCalled();
   });
 
-  it("tetap melempar error kalau sync kartu Jahit gagal (tidak ditelan diam-diam)", async () => {
-    mockSyncJahitCardsMutateAsync.mockRejectedValueOnce(new Error("sync gagal"));
+  it("melempar error kalau finalisasi gagal", async () => {
+    mockFinalizeMutateAsync.mockRejectedValueOnce(new Error("Gajian periode ini sudah final."));
     const { result } = renderHook(() => useFinalizeGajian(), { wrapper: w() });
     await expect(
       result.current(gajian, {
-        totals: { gaji: 100000 },
+        totals: {},
         pettycash: 0,
         tambahan: [],
         kasbon: [],
         kasbonDeductions: [],
-        totalRequest: 100000,
+        totalRequest: 0,
       }),
-    ).rejects.toThrow("sync gagal");
+    ).rejects.toThrow("Gajian periode ini sudah final.");
   });
 });
 
@@ -444,6 +393,19 @@ describe("draft isian Ringkasan (tahan pindah tab / refresh)", () => {
     act(() => m.result.current.clearDraft());
     expect(m.result.current.hasDraft).toBe(false);
     expect(f.result.current[0]).toBe(false);
+  });
+
+  it("clearDraftIfUnchanged hanya menghapus draft kalau belum diubah lagi sejak disimpan", () => {
+    const f = renderHook(() => useRingkasanDraftField("g1", "beliGasEnabled", false));
+    const m = renderHook(() => useRingkasanDraftMeta("g1"));
+    act(() => f.result.current[1](true));
+    const snap = m.result.current.draftSnapshot();
+    act(() => f.result.current[1](false));
+    act(() => m.result.current.clearDraftIfUnchanged(snap));
+    expect(m.result.current.hasDraft).toBe(true);
+    const snap2 = m.result.current.draftSnapshot();
+    act(() => m.result.current.clearDraftIfUnchanged(snap2));
+    expect(m.result.current.hasDraft).toBe(false);
   });
 });
 

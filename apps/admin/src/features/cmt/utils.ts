@@ -1,12 +1,21 @@
+import type { SuratJalanRow, SuratJalanSpec } from "@deera/shared/lib/suratJalanPdf";
 import type {
   BahanKirimItem,
   CardGroup,
   CmtJahitKirimRow,
+  CmtKasbonRow,
+  CmtVendor,
   JahitCardAvailable,
   KirimGroup,
   KodeGroup,
   SetoranFullItem,
 } from "./schema";
+
+type UpahRow = {
+  nama_vendor?: string | null;
+  harga_upah?: number | null;
+  created_at?: string | null;
+};
 
 export function newSetoranFullItem(): SetoranFullItem {
   return { size: "", warna: "", qty: "" };
@@ -59,7 +68,19 @@ export function statusLabel(status: string | null | undefined): string {
 
 export function groupKirimByNo(rows: CmtJahitKirimRow[] | null | undefined): KirimGroup[] {
   const order: string[] = [];
-  const byNo: Record<string, Omit<KirimGroup, "status" | "totalQtyKirim" | "totalQtySetor">> = {};
+  const byNo: Record<
+    string,
+    Pick<
+      KirimGroup,
+      | "kirimNo"
+      | "namaVendor"
+      | "tanggalKirim"
+      | "estimasiSelesai"
+      | "tanggalSetor"
+      | "hargaUpah"
+      | "rows"
+    >
+  > = {};
   for (const r of rows ?? []) {
     if (!byNo[r.kirim_no]) {
       byNo[r.kirim_no] = {
@@ -77,13 +98,61 @@ export function groupKirimByNo(rows: CmtJahitKirimRow[] | null | undefined): Kir
   }
   return order.map((no) => {
     const g = byNo[no]!;
+    const payableRows = g.rows.filter((r) => r.status !== "batal");
     return {
       ...g,
       status: kirimGroupStatus(g.rows),
       totalQtyKirim: g.rows.reduce((s, r) => s + (Number(r.qty) || 0), 0),
       totalQtySetor: g.rows.reduce((s, r) => s + (Number(r.qty_setor) || 0), 0),
+      gajiCmtId: g.rows.find((r) => r.gaji_cmt_id)?.gaji_cmt_id ?? null,
+      dibayarLangsung: payableRows.length > 0 && payableRows.every((r) => r.dibayar_langsung),
+      dibayarLangsungJumlah:
+        payableRows.find((r) => r.dibayar_langsung_jumlah != null)?.dibayar_langsung_jumlah ?? null,
+      dibayarLangsungAt:
+        payableRows.find((r) => r.dibayar_langsung_at)?.dibayar_langsung_at ?? null,
     };
   });
+}
+
+export function calcTotalBersihKirim(
+  group: KirimGroup | null | undefined,
+  kasbonOutstanding = 0,
+): { totalModal: number; kasbonDipakai: number; totalBersih: number } {
+  const totalModal = calcTotalUpahKirim(group);
+  const kasbonDipakai = Math.min(totalModal, Math.max(0, kasbonOutstanding));
+  return { totalModal, kasbonDipakai, totalBersih: totalModal - kasbonDipakai };
+}
+
+export function calcKasbonOutstandingByVendor(
+  kasbonRows: CmtKasbonRow[] | null | undefined,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const k of kasbonRows ?? []) {
+    if (k.status === "lunas") continue;
+    out[k.nama_vendor] = (out[k.nama_vendor] ?? 0) + (Number(k.sisa) || 0);
+  }
+  return out;
+}
+
+export function isKirimDibayar(
+  group: Pick<KirimGroup, "dibayarLangsung" | "gajiCmtId">,
+  finalizedGajiCmtIds?: Set<string> | null,
+): boolean {
+  if (group.dibayarLangsung) return true;
+  if (group.gajiCmtId && finalizedGajiCmtIds?.has(group.gajiCmtId)) return true;
+  return false;
+}
+
+export function splitGroupsByStatus<T extends { status: string }>(
+  groups: T[] | null | undefined,
+): { aktif: T[]; riwayat: T[] } {
+  const aktif: T[] = [];
+  const riwayat: T[] = [];
+  for (const g of groups ?? []) {
+    if (g.status === "selesai" || g.status === "batal") riwayat.push(g);
+    else aktif.push(g);
+  }
+  return { aktif, riwayat };
 }
 
 export function calcTotalUpahSetoranFull(
@@ -99,9 +168,24 @@ export function calcTotalUpahKirim(group: KirimGroup | null | undefined): number
   return totalQty * (Number(group?.hargaUpah) || 0);
 }
 
-export function groupRowsByKode(rows: CmtJahitKirimRow[] | null | undefined): KodeGroup[] {
+export function buildSuratJalanCmtName(
+  namaVendor: string | null | undefined,
+  kodeGroups: Array<{ kode?: string | null }> | null | undefined,
+): string {
+  const kodeList = (kodeGroups ?? [])
+    .map((kg) => kg.kode)
+    .filter(Boolean)
+    .join(", ");
+  const label = ["CMT", namaVendor].filter(Boolean).join(" ");
+  const parts = [label, kodeList].filter(Boolean);
+  return `${parts.join(" - ")} - Deera Indonesia`;
+}
+
+export function groupRowsByKode<
+  R extends Pick<CmtJahitKirimRow, "kode_produk" | "nama_produk" | "qty"> = CmtJahitKirimRow,
+>(rows: R[] | null | undefined): KodeGroup<R>[] {
   const order: string[] = [];
-  const byKode: Record<string, KodeGroup> = {};
+  const byKode: Record<string, KodeGroup<R>> = {};
   for (const r of rows ?? []) {
     if (!byKode[r.kode_produk]) {
       byKode[r.kode_produk] = {
@@ -116,4 +200,186 @@ export function groupRowsByKode(rows: CmtJahitKirimRow[] | null | undefined): Ko
     byKode[r.kode_produk]!.totalQty += Number(r.qty) || 0;
   }
   return order.map((k) => byKode[k]!);
+}
+
+export function buildInvoiceCmtName(
+  namaVendor: string | null | undefined,
+  kodeGroups: Array<{ kode?: string | null }> | null | undefined,
+): string {
+  return `Invoice ${buildSuratJalanCmtName(namaVendor, kodeGroups)}`;
+}
+
+export function buildInvoiceCmt(
+  group: KirimGroup | null | undefined,
+  kasbonRows: CmtKasbonRow[] | null | undefined = [],
+  { dibayar = false }: { dibayar?: boolean } = {},
+) {
+  const hargaUpah = Number(group?.hargaUpah) || 0;
+  const lines = (group?.rows ?? [])
+    .filter((r) => r.status !== "batal")
+    .map((r) => {
+      const sudahSetor = r.qty_setor != null;
+      const qty = Number(sudahSetor ? r.qty_setor : r.qty) || 0;
+      return {
+        id: r.id,
+        kode_produk: r.kode_produk,
+        nama_produk: r.nama_produk,
+        size: r.size,
+        warna: r.warna,
+        qty,
+        sudahSetor,
+        subtotal: qty * hargaUpah,
+      };
+    });
+  const totalQty = lines.reduce((s, l) => s + l.qty, 0);
+  const totalModal = totalQty * hargaUpah;
+
+  const vendorKasbon = (kasbonRows ?? []).filter((k) => k.nama_vendor === group?.namaVendor);
+  const sisaKasbonSekarang = vendorKasbon
+    .filter((k) => k.status !== "lunas")
+    .reduce((s, k) => s + (Number(k.sisa) || 0), 0);
+
+  const kasbonDipakai = dibayar
+    ? vendorKasbon
+        .flatMap((k) => k.riwayat_potongan ?? [])
+        .filter((p) => p.kirim_no === group?.kirimNo)
+        .reduce((s, p) => s + (Number(p.jumlah) || 0), 0)
+    : Math.min(totalModal, Math.max(0, sisaKasbonSekarang));
+
+  return {
+    lines,
+    hargaUpah,
+    totalQty,
+    totalModal,
+    kasbonDipakai,
+    totalTransfer: totalModal - kasbonDipakai,
+    sisaKasbonSetelah: dibayar
+      ? sisaKasbonSekarang
+      : Math.max(0, sisaKasbonSekarang - kasbonDipakai),
+    adaPerkiraan: lines.some((l) => !l.sudahSetor),
+    dibayar,
+    tanggalBayar: dibayar ? (group?.dibayarLangsungAt ?? null) : null,
+  };
+}
+
+function vendorKey(nama: string | null | undefined): string {
+  return (nama ?? "").trim().toLowerCase();
+}
+
+export function mergeCmtVendors(
+  savedRows: Array<{ nama?: string | null; lokasi?: string | null }> | null | undefined,
+  names: Array<string | null | undefined> | null | undefined,
+  upahRows: UpahRow[] = [],
+): CmtVendor[] {
+  const byKey = new Map<string, Omit<CmtVendor, "upahTerakhir">>();
+  for (const v of savedRows ?? []) {
+    const nama = v.nama?.trim();
+    if (!nama) continue;
+    byKey.set(vendorKey(nama), { nama, lokasi: v.lokasi || null });
+  }
+  for (const n of names ?? []) {
+    const nama = n?.trim();
+    if (!nama || byKey.has(vendorKey(nama))) continue;
+    byKey.set(vendorKey(nama), { nama, lokasi: null });
+  }
+  const upahByKey = latestUpahByVendor(upahRows);
+  return [...byKey.values()]
+    .map((v) => ({ ...v, upahTerakhir: upahByKey.get(vendorKey(v.nama)) ?? null }))
+    .sort((a, b) => a.nama.localeCompare(b.nama, "id"));
+}
+
+export function latestUpahByVendor(rows: UpahRow[] | null | undefined): Map<string, number> {
+  const latest = new Map<string, { upah: number; at: string }>();
+  for (const r of rows ?? []) {
+    const upah = Number(r.harga_upah) || 0;
+    const key = vendorKey(r.nama_vendor);
+    if (!key || upah <= 0) continue;
+    const prev = latest.get(key);
+    if (!prev || (r.created_at ?? "") > prev.at) latest.set(key, { upah, at: r.created_at ?? "" });
+  }
+  return new Map([...latest].map(([k, v]) => [k, v.upah]));
+}
+
+export function findCmtVendor(
+  vendors: CmtVendor[] | null | undefined,
+  nama: string | null | undefined,
+): CmtVendor | null {
+  const key = vendorKey(nama);
+  if (!key) return null;
+  return (vendors ?? []).find((v) => vendorKey(v.nama) === key) ?? null;
+}
+
+export function nextUpahDariVendor(
+  state: { hargaUpah: string; otomatis: boolean },
+  vendor: Pick<CmtVendor, "upahTerakhir"> | null | undefined,
+): { hargaUpah: string; otomatis: boolean } {
+  const upah = vendor?.upahTerakhir;
+  if (upah && (state.hargaUpah === "" || state.otomatis)) {
+    return { hargaUpah: String(upah), otomatis: true };
+  }
+  if (!upah && state.otomatis) return { hargaUpah: "", otomatis: false };
+  return state;
+}
+
+function fmtTanggalPanjang(iso: string | null | undefined): string {
+  if (!iso) return "-";
+  return new Date(iso).toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+export function buildSuratJalanCmtSpec(
+  group: Pick<KirimGroup, "kirimNo" | "namaVendor" | "tanggalKirim"> & {
+    estimasiSelesai?: string | null;
+    rows: CmtJahitKirimRow[] | null | undefined;
+  },
+): SuratJalanSpec & { totalQty: number } {
+  const kodeGroups = groupRowsByKode(group.rows);
+  const rows: SuratJalanRow[] = [];
+  for (const kg of kodeGroups) {
+    rows.push({ group: kg.kode, right: `${kg.totalQty} pcs` });
+    for (const r of kg.rows) {
+      rows.push({
+        cells: {
+          size: `    ${String(r.size ?? "").toUpperCase()}`,
+          warna: r.warna && r.warna !== "_" ? String(r.warna).toUpperCase() : "—",
+          qty: String(Number(r.qty) || 0),
+        },
+      });
+    }
+  }
+  const totalQty = kodeGroups.reduce((s, kg) => s + kg.totalQty, 0);
+  const catatan = group.rows?.[0]?.catatan;
+  return {
+    no: group.kirimNo,
+    subtitle: `Potongan ke CMT · ${group.kirimNo}`,
+    boxes: [
+      { title: "VENDOR (PENERIMA)", lines: [group.namaVendor || "-"] },
+      {
+        title: "TANGGAL KIRIM",
+        lines: [
+          fmtTanggalPanjang(group.tanggalKirim),
+          group.estimasiSelesai
+            ? `Estimasi selesai: ${fmtTanggalPanjang(group.estimasiSelesai)}`
+            : null,
+        ],
+      },
+    ],
+    note: catatan ? { title: "KETERANGAN", text: catatan } : null,
+    columns: [
+      { key: "size", label: "KODE / UKURAN", w: 90, totalLabel: true },
+      { key: "warna", label: "WARNA", w: 60, style: "muted" },
+      { key: "qty", label: "JUMLAH", w: 30, align: "right", style: "bold" },
+    ],
+    qtyKey: "qty",
+    rows,
+    total: { label: "TOTAL", value: `${totalQty} pcs` },
+    signatures: [
+      { title: "Pengirim", name: "DEERA INDONESIA" },
+      { title: "Penerima", name: String(group.namaVendor ?? "").toUpperCase() },
+    ],
+    totalQty,
+  };
 }

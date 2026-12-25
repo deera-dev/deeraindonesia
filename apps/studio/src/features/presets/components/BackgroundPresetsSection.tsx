@@ -1,8 +1,7 @@
+import { Badge, Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { Check, Palette, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
-import { Badge } from "../../../shared/components/ui/Badge";
-import { Button } from "../../../shared/components/ui/Button";
 import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { FieldHint, Input, Label, Textarea } from "../../../shared/components/ui/Field";
@@ -46,9 +45,9 @@ function BackgroundPresetCard({ preset }: { preset: BackgroundPreset }) {
     if (!ok) return;
     try {
       await deletePreset(preset.id);
-      toast.success("Preset dihapus");
+      toast.success("Gaya dihapus");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal menghapus preset");
+      toast.error(err instanceof Error ? err.message : "Gagal menghapus gaya");
     }
   }
 
@@ -77,10 +76,10 @@ function BackgroundPresetCard({ preset }: { preset: BackgroundPreset }) {
           cocok_untuk_kategori: parseTags(editKategori),
         },
       });
-      toast.success("Preset diperbarui");
+      toast.success("Gaya diperbarui");
       setEditing(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal memperbarui preset");
+      toast.error(err instanceof Error ? err.message : "Gagal memperbarui gaya");
     } finally {
       setSaving(false);
     }
@@ -181,7 +180,7 @@ function BackgroundPresetCard({ preset }: { preset: BackgroundPreset }) {
           <p className="mb-3 text-xs text-text-faint">Warna: {preset.warna_affinity.join(", ")}</p>
         )}
         <div className="mb-3 flex items-center gap-2">
-          <Badge tone={preset.is_active ? "success" : "muted"}>
+          <Badge status={preset.is_active ? "success" : "neutral"}>
             {preset.is_active ? "Aktif" : "Nonaktif"}
           </Badge>
           <span className="text-xs text-text-faint">dipakai {preset.use_count}x</span>
@@ -235,7 +234,7 @@ export function BackgroundPresetsSection() {
       setKategori("");
       setReferenceUrl(null);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal menambah preset");
+      toast.error(err instanceof Error ? err.message : "Gagal menambah gaya");
     } finally {
       setSaving(false);
     }
@@ -247,7 +246,7 @@ export function BackgroundPresetsSection() {
     <div className="flex flex-col gap-6">
       <Card className="h-fit">
         <CardHeader>
-          <CardTitle>Tambah Preset Background</CardTitle>
+          <CardTitle>Tambah Background</CardTitle>
         </CardHeader>
         <CardBody>
           <form onSubmit={handleAdd} className="flex flex-col gap-4">
@@ -317,7 +316,7 @@ export function BackgroundPresetsSection() {
               disabled={!name.trim() || !promptFragment.trim()}
             >
               <Plus className="h-4 w-4" />
-              Tambah Preset
+              Simpan Background
             </Button>
           </form>
         </CardBody>
@@ -325,8 +324,8 @@ export function BackgroundPresetsSection() {
 
       <div>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-lg text-text">Daftar Preset</h2>
-          <Badge tone={activeCount >= 15 ? "success" : "gold"}>
+          <h2 className="font-display text-lg text-text">Daftar Background</h2>
+          <Badge status={activeCount >= 15 ? "success" : "warning"}>
             {activeCount} aktif dari {presets.length} · target 15-20
           </Badge>
         </div>
@@ -335,7 +334,7 @@ export function BackgroundPresetsSection() {
         ) : presets.length === 0 ? (
           <Card className="flex flex-col items-center justify-center gap-3 py-16 text-center">
             <Palette className="h-8 w-8 text-text-faint" />
-            <p className="text-sm text-text-muted">Belum ada preset background.</p>
+            <p className="text-sm text-text-muted">Belum ada background.</p>
           </Card>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">

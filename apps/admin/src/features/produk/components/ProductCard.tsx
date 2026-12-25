@@ -1,5 +1,6 @@
 import type { Product } from "@deera/shared/features/products/schema";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
+import { getMarketLabel } from "@deera/shared/lib/marketDay";
 import { BADGE_META } from "../utils";
 
 function BadgeIcon({ name }: { name: string }) {
@@ -33,9 +34,10 @@ export interface StokCounts {
 }
 
 export interface ProductCardProps {
-  product: Pick<Product, "kode" | "image">;
+  product: Pick<Product, "kode" | "image" | "variants" | "discontinued">;
   stok?: StokCounts;
   hasStok?: boolean;
+  belumKePasar?: string[];
   badge?: string | null;
   keepQty?: number;
   onTap?: () => void;
@@ -47,6 +49,7 @@ export default function ProductCard({
   product: p,
   stok = {},
   hasStok = true,
+  belumKePasar = [],
   badge = null,
   keepQty = 0,
   onTap,
@@ -62,24 +65,33 @@ export default function ProductCard({
     (stok.gudang ?? 0) + (stok.cideng ?? 0) + (stok.tegalgubug ?? 0) + (stok.ngorder ?? 0);
   const isHabis = total === 0 && (hasStok || !p.image);
   const isBelumDiisi = total === 0 && !isHabis;
+  const sizeLabel = [...new Set((p.variants ?? []).map((v) => v.size).filter(Boolean))].join(" · ");
 
   return (
     <article
-      className={`${bm ? bm.frame : "bg-skin-card border-2 border-skin-bdr hover:border-skin-accent"} transition cursor-pointer flex flex-col overflow-hidden`}
+      className={`${bm ? bm.frame : "bg-aurum-surface border-2 border-aurum-border hover:border-aurum-accent"} transition cursor-pointer flex flex-col overflow-hidden`}
       data-badge={badge ?? undefined}
       onClick={onTap}
     >
-      <div className="relative aspect-square overflow-hidden bg-skin-raised">
+      <div className="relative aspect-square overflow-hidden bg-aurum-surface-raised">
         {p.image ? (
           <img
             src={cldUrl(p.image, { width: 320 })}
             alt={p.kode}
             loading="lazy"
-            className="object-cover w-full h-full"
+            className={`object-cover w-full h-full ${p.discontinued ? "grayscale opacity-60" : ""}`}
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-skin-text4 text-3xl">
+          <div className="w-full h-full flex items-center justify-center text-aurum-text-muted/70 text-3xl">
             —
+          </div>
+        )}
+
+        {p.discontinued && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/35">
+            <span className="px-3 py-1 bg-slate-800 text-white text-xs font-bold -rotate-6 shadow-lg">
+              Sold Out Permanen
+            </span>
           </div>
         )}
 
@@ -98,12 +110,12 @@ export default function ProductCard({
             title={isBelumDiisi ? "Stok belum diisi (belum stok opname)" : undefined}
             className={`min-w-[28px] text-center px-2.5 py-1 rounded-full text-sm font-bold shadow-md ${
               isHabis
-                ? "text-white bg-red-600"
+                ? "text-white bg-aurum-danger"
                 : isBelumDiisi
-                  ? "text-skin-text3 bg-skin-raised"
+                  ? "text-aurum-text-muted bg-aurum-surface-raised"
                   : total < 5
-                    ? "text-white bg-amber-500"
-                    : "text-white bg-emerald-600"
+                    ? "text-white bg-aurum-warning"
+                    : "text-white bg-aurum-success"
             }`}
           >
             {isHabis ? "HABIS" : isBelumDiisi ? "–" : total}
@@ -116,7 +128,7 @@ export default function ProductCard({
           {keepQty > 0 && (
             <div
               title={`${keepQty} unit sudah dipesan via Keep (belum dibayar) — belum dikurangi dari stok di atas`}
-              className="min-w-[28px] text-center px-2 py-0.5 rounded-full text-[10px] font-bold shadow-md text-white bg-sky-600"
+              className="min-w-[28px] text-center px-2 py-0.5 rounded-full text-[10px] font-bold shadow-md text-white bg-aurum-accent"
             >
               {keepQty} Keep
             </div>
@@ -125,23 +137,35 @@ export default function ProductCard({
       </div>
 
       <div className="px-2.5 pt-2 pb-1">
-        <p className="font-headline text-skin-accent-text text-lg text-center leading-none truncate">
+        <p className="font-display text-aurum-accent text-lg text-center leading-none truncate">
           {p.kode}
         </p>
+        {sizeLabel && (
+          <p className="font-body text-[10px] text-aurum-text-muted text-center truncate tracking-wide mt-1">
+            {sizeLabel}
+          </p>
+        )}
       </div>
 
-      <div className="grid grid-cols-3 divide-x divide-skin-bdr-lt border-t border-skin-bdr-lt mx-2.5 mb-2">
+      <div className="grid grid-cols-3 divide-x divide-aurum-border border-t border-aurum-border mx-2.5 mb-2">
         {LOCS.map(({ key, label }) => {
           const val = (stok as Record<string, number | undefined>)[key] ?? 0;
+          const neverHere = val === 0 && belumKePasar.includes(key);
           const color =
-            val === 0
-              ? "text-red-500"
-              : val < 3
-                ? "text-amber-400"
-                : "text-emerald-500 dark:text-emerald-400";
+            val === 0 ? "text-aurum-danger" : val < 3 ? "text-aurum-warning" : "text-aurum-success";
           return (
-            <div key={key} className="flex flex-col items-center py-2">
-              <span className="text-[11px] text-skin-text3 font-bold tracking-widest leading-none mb-1 uppercase">
+            <div
+              key={key}
+              className="flex flex-col items-center py-2"
+              title={
+                neverHere ? `${p.kode} belum pernah dibawa ke ${getMarketLabel(key)}` : undefined
+              }
+            >
+              <span
+                className={`text-[11px] font-bold tracking-widest leading-none mb-1 ${
+                  neverHere ? "text-aurum-warning" : "text-aurum-text-muted"
+                }`}
+              >
                 {label}
               </span>
               <span className={`text-2xl font-black leading-tight ${color}`}>{val}</span>
@@ -150,14 +174,14 @@ export default function ProductCard({
         })}
       </div>
 
-      <div className="border-t-2 border-skin-bdr mt-auto" onClick={(e) => e.stopPropagation()}>
+      <div className="border-t-2 border-aurum-border mt-auto" onClick={(e) => e.stopPropagation()}>
         <button
           onClick={onCopyWA}
           title="Kirim via WhatsApp"
           className={`w-full py-1 flex items-center justify-center transition ${
             isCopied
-              ? "bg-green-50 text-green-600 dark:bg-green-950 dark:text-green-400"
-              : "text-skin-text3 hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-950"
+              ? "bg-aurum-success-soft text-aurum-success "
+              : "text-aurum-text-muted hover:text-aurum-success hover:bg-aurum-success-soft"
           }`}
         >
           {isCopied ? (

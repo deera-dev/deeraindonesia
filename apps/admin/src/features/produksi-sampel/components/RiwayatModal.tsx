@@ -1,10 +1,12 @@
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useState } from "react";
 import { useTogglePinned } from "../hooks";
 import type { Sampel } from "../schema";
 import Timeline from "./Timeline";
 
 export default function RiwayatModal({ sampel, onClose }: { sampel: Sampel; onClose: () => void }) {
+  useBackButtonClose(true, onClose);
   const togglePinned = useTogglePinned();
   const [pinning, setPinning] = useState(false);
 
@@ -44,6 +46,7 @@ export default function RiwayatModal({ sampel, onClose }: { sampel: Sampel; onCl
               📌 <span>{sampel.pinned ? "Lepas Pin" : "Tandai Penting"}</span>
             </button>
             <button
+              aria-label="Tutup"
               type="button"
               onClick={onClose}
               className="text-skin-text3 hover:text-skin-text text-xl leading-none px-1 transition"

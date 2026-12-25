@@ -125,6 +125,7 @@ function FotoSlot({
       )}
       {foto.type !== "uploading" && foto.type !== "compressing" && (
         <button
+          aria-label="Hapus foto"
           type="button"
           onClick={onRemove}
           className="absolute top-0.5 right-0.5 w-5 h-5 bg-red-500 text-white text-xs flex items-center justify-center hover:bg-red-600 transition"

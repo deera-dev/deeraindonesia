@@ -1,10 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  JAM_3_PAGI_WIB_SABTU,
+  restoreClock,
+  setWibClock,
+} from "../../../../../../test/helpers/wibClock";
 
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
-vi.mock("../../../shared/lib/format", () => ({
+vi.mock("../../../shared/lib/format", async () => ({
+  localDateStr: (await import("@deera/shared/lib/bepUtils")).localDateStr,
   fmtRp: vi.fn((v) => `Rp${v}`),
   inputCls: "",
   labelCls: "",
@@ -188,7 +194,7 @@ describe("KasbonForm — field interactions", () => {
         onClose={onClose}
       />,
     );
-    fireEvent.click(document.querySelector(".absolute.inset-0"));
+    fireEvent.click(document.querySelector(".aurum-modal-scrim"));
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -273,7 +279,9 @@ describe("KasbonForm — edit mode edge cases", () => {
     const numInput = document.querySelector('input[type="number"]');
     fireEvent.change(numInput, { target: { value: "1200000" } });
     fireEvent.submit(document.querySelector("form"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: DB error"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Kasbon belum tersimpan. DB error"),
+    );
   });
 
   it("shows error toast when createOrAccumulate throws (new mode)", async () => {
@@ -291,7 +299,9 @@ describe("KasbonForm — edit mode edge cases", () => {
     const numInput = document.querySelector('input[type="number"]');
     fireEvent.change(numInput, { target: { value: "500000" } });
     fireEvent.submit(document.querySelector("form"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: network fail"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Kasbon belum tersimpan. network fail"),
+    );
   });
 });
 
@@ -308,5 +318,57 @@ describe("KasbonForm — Number(jumlah) || 0 false branch", () => {
     const numInput = document.querySelector('input[type="number"]');
     fireEvent.change(numInput, { target: { value: "0" } });
     expect(screen.getByText("Rp0")).toBeInTheDocument();
+  });
+});
+
+describe("KasbonForm — tanggal default lokal (WIB)", () => {
+  beforeEach(() => setWibClock(JAM_3_PAGI_WIB_SABTU));
+  afterEach(() => restoreClock());
+
+  it("jam 03.00 WIB pakai tanggal hari ini, bukan kemarin", () => {
+    render(
+      <KasbonForm
+        karyawanList={kList}
+        existingRows={existingRows}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(document.querySelector('input[type="date"]').value).toBe("2026-12-12");
+  });
+});
+
+describe("KasbonForm — Aurum buttons", () => {
+  it("submits through the footer button and shows a busy state while saving", async () => {
+    let finish;
+    mockCreate.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = () => resolve({ accumulated: false, karyawanNama: "BUDI", newJumlah: 1000 });
+      }),
+    );
+    const onSave = vi.fn();
+    render(
+      <KasbonForm
+        karyawanList={kList}
+        existingRows={existingRows}
+        onSave={onSave}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.change(document.querySelector("select"), { target: { value: "k1" } });
+    fireEvent.change(document.querySelector('input[type="number"]'), {
+      target: { value: "1000" },
+    });
+    const simpan = screen.getByText("Simpan").closest("button");
+    expect(simpan.getAttribute("form")).toBe("kasbon-form");
+    fireEvent.submit(document.querySelector("form#kasbon-form"));
+
+    const busy = await screen.findByText("Menyimpan...");
+    expect(busy.closest("button")).toBeDisabled();
+    expect(busy.closest("button").querySelector(".aurum-spinner")).not.toBeNull();
+    expect(screen.getByText("Batal").closest("button")).toBeDisabled();
+
+    finish();
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
   });
 });

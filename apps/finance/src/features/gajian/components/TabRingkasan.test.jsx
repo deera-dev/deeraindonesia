@@ -2,6 +2,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const mockAskConfirm = vi.hoisted(() => vi.fn());
+vi.mock("../../../shared/confirm/hooks", () => ({ useConfirm: () => mockAskConfirm }));
+
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
 vi.mock("../../../shared/lib/format", () => ({
@@ -96,10 +99,7 @@ beforeEach(() => {
   values = baseValues();
   mockSaveRequest.mockResolvedValue(undefined);
   mockFinalize.mockResolvedValue(undefined);
-  vi.stubGlobal(
-    "confirm",
-    vi.fn(() => true),
-  );
+  mockAskConfirm.mockResolvedValue(true);
 });
 
 import TabRingkasan from "./TabRingkasan";
@@ -136,12 +136,12 @@ describe("TabRingkasan (hanya melihat data)", () => {
     render(<TabRingkasan gajianId="g1" gajian={gajianDraft} compact />);
     expect(screen.getByText("Total Mingguan")).toBeInTheDocument();
     expect(screen.queryByTestId("per-karyawan")).toBeNull();
-    expect(screen.queryByText("Finalisasi Gajian")).toBeNull();
+    expect(screen.queryByText("Kunci Gajian")).toBeNull();
   });
 
   it("calls finalizeGajian on Finalisasi lalu bersihkan draft lokal", async () => {
     render(<TabRingkasan gajianId="g1" gajian={gajianDraft} />);
-    fireEvent.click(screen.getByText("Finalisasi Gajian"));
+    fireEvent.click(screen.getByText("Kunci Gajian"));
     await waitFor(() =>
       expect(mockFinalize).toHaveBeenCalledWith(
         expect.objectContaining({ id: "g1" }),
@@ -152,23 +152,39 @@ describe("TabRingkasan (hanya melihat data)", () => {
     expect(mockClearDraft).toHaveBeenCalled();
   });
 
+  it("shows a busy Finalisasi button while finalizing", async () => {
+    let finish;
+    mockFinalize.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = () => resolve(undefined);
+      }),
+    );
+    render(<TabRingkasan gajianId="g1" gajian={gajianDraft} />);
+    fireEvent.click(screen.getByText("Kunci Gajian"));
+    const busy = await screen.findByText("Memproses...");
+    expect(busy.closest("button")).toBeDisabled();
+    expect(busy.closest("button").querySelector(".aurum-spinner")).not.toBeNull();
+    finish();
+    await waitFor(() => expect(mockToast.success).toHaveBeenCalled());
+  });
+
   it("shows error toast when finalize throws", async () => {
     mockFinalize.mockRejectedValueOnce(new Error("err"));
     render(<TabRingkasan gajianId="g1" gajian={gajianDraft} />);
-    fireEvent.click(screen.getByText("Finalisasi Gajian"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: err"));
+    fireEvent.click(screen.getByText("Kunci Gajian"));
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gajian belum dikunci. err"));
   });
 
-  it("does not render finalisasi button when status=final (tampil ✓ Final)", () => {
+  it("does not render finalisasi button when status=final (tampil sudah dikunci)", () => {
     values = baseValues({ isFinal: true, totalGaji: 5000000, totalRequest: 4800000 });
     render(<TabRingkasan gajianId="g1" gajian={gajianFinal} />);
-    expect(screen.queryByText("Finalisasi Gajian")).toBeNull();
-    expect(screen.getByText("✓ Final")).toBeInTheDocument();
+    expect(screen.queryByText("Kunci Gajian")).toBeNull();
+    expect(screen.getByText("Gajian sudah dikunci")).toBeInTheDocument();
   });
 
   it("opens & closes ShareModal", () => {
     render(<TabRingkasan gajianId="g1" gajian={gajianDraft} />);
-    fireEvent.click(screen.getByText("📤 Bagikan Ringkasan"));
+    fireEvent.click(screen.getByText("Bagikan"));
     expect(screen.getByTestId("share-modal")).toBeInTheDocument();
     fireEvent.click(screen.getByText("CloseShare"));
     expect(screen.queryByTestId("share-modal")).toBeNull();

@@ -38,7 +38,9 @@ describe("PelangganForm", () => {
   it("shows error when nama is empty", async () => {
     render(<PelangganForm initial={null} onSave={vi.fn()} onCancel={vi.fn()} saving={false} />);
     fireEvent.submit(document.querySelector("form"));
-    await waitFor(() => expect(screen.getByText("Nama wajib diisi")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText("Nama pelanggan belum diisi.")).toBeInTheDocument(),
+    );
   });
 
   it("calls onCancel when Batal clicked", () => {
@@ -48,9 +50,18 @@ describe("PelangganForm", () => {
     expect(onCancel).toHaveBeenCalled();
   });
 
-  it("shows Menyimpan when saving=true", () => {
+  it("locks the buttons while saving", () => {
     render(<PelangganForm initial={null} onSave={vi.fn()} onCancel={vi.fn()} saving={true} />);
-    expect(screen.getByText("Menyimpan...")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Simpan Pelanggan" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Batal" })).toBeDisabled();
+  });
+
+  it("shows a friendly message when saving fails", async () => {
+    const onSave = vi.fn().mockRejectedValue(new Error("Failed to fetch"));
+    render(<PelangganForm initial={null} onSave={onSave} onCancel={vi.fn()} saving={false} />);
+    fireEvent.change(screen.getByLabelText("Nama"), { target: { value: "SARI" } });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan Pelanggan" }));
+    expect(await screen.findByText(/Gagal menyimpan pelanggan/)).toBeInTheDocument();
   });
 
   it("uppercases name input", () => {

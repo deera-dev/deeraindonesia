@@ -1,13 +1,24 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
 
 const mockUpdateHargaUpah = vi.fn();
+const mockUpdateQtyKirim = vi.fn();
 vi.mock("../hooks", () => ({
   useUpdateHargaUpahKirim: () => ({ updateHargaUpah: mockUpdateHargaUpah, saving: false }),
+  useUpdateQtyKirimCmtJahit: () => ({ updateQtyKirim: mockUpdateQtyKirim, saving: false }),
+}));
+
+vi.mock("./KasbonVendorForm", () => ({
+  default: ({ namaVendor, onDone }) => (
+    <div data-testid="kasbon-form">
+      <span>{namaVendor}</span>
+      <button onClick={onDone}>Tutup Form</button>
+    </div>
+  ),
 }));
 
 import CmtJahitCard from "./CmtJahitCard";
@@ -20,8 +31,24 @@ const GROUP = (o) => ({
   hargaUpah: 0,
   status: "dikirim",
   rows: [
-    { id: "r1", kode_produk: "D-01-OSK", size: "Midi", warna: "HITAM", qty: 10, qty_setor: null },
-    { id: "r2", kode_produk: "D-01-OSK", size: "Midi", warna: "PUTIH", qty: 5, qty_setor: null },
+    {
+      id: "r1",
+      kode_produk: "D-01-OSK",
+      size: "Midi",
+      warna: "HITAM",
+      qty: 10,
+      qty_setor: null,
+      status: "dikirim",
+    },
+    {
+      id: "r2",
+      kode_produk: "D-01-OSK",
+      size: "Midi",
+      warna: "PUTIH",
+      qty: 5,
+      qty_setor: null,
+      status: "dikirim",
+    },
   ],
   ...o,
 });
@@ -29,6 +56,7 @@ const GROUP = (o) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   mockUpdateHargaUpah.mockResolvedValue(undefined);
+  mockUpdateQtyKirim.mockResolvedValue(undefined);
 });
 
 describe("CmtJahitCard", () => {
@@ -135,6 +163,109 @@ describe("CmtJahitCard", () => {
     );
   });
 
+  it("status dikirim -> tombol Edit Qty muncul; klik toggle ke mode edit (input qty muncul per baris)", () => {
+    render(
+      <CmtJahitCard group={GROUP({})} onSetor={vi.fn()} onBatal={vi.fn()} onSuratJalan={vi.fn()} />,
+    );
+    expect(screen.queryByTestId("qty-edit-r1")).toBeNull();
+    fireEvent.click(screen.getByText("Edit Qty"));
+    expect(screen.getByTestId("qty-edit-r1")).toHaveValue(10);
+    expect(screen.getByTestId("qty-edit-r2")).toHaveValue(5);
+    expect(screen.getByText("Batal Edit")).toBeInTheDocument();
+  });
+
+  it("status selain dikirim -> tombol Edit Qty tidak muncul (semua baris sudah final)", () => {
+    render(
+      <CmtJahitCard
+        group={GROUP({
+          status: "setor",
+          rows: [
+            {
+              id: "r1",
+              kode_produk: "D-01-OSK",
+              size: "Midi",
+              warna: "HITAM",
+              qty: 10,
+              qty_setor: 10,
+              status: "setor",
+            },
+          ],
+        })}
+        onSetor={vi.fn()}
+        onBatal={vi.fn()}
+        onSuratJalan={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("Edit Qty")).toBeNull();
+  });
+
+  it("ubah qty di mode edit lalu Simpan Qty -> memanggil updateQtyKirim dgn kirimNo & items terbaru", async () => {
+    render(
+      <CmtJahitCard group={GROUP({})} onSetor={vi.fn()} onBatal={vi.fn()} onSuratJalan={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByText("Edit Qty"));
+    fireEvent.change(screen.getByTestId("qty-edit-r1"), { target: { value: "7" } });
+    fireEvent.click(screen.getByText("Simpan Qty"));
+    await waitFor(() =>
+      expect(mockUpdateQtyKirim).toHaveBeenCalledWith({
+        kirimNo: "CMT-1",
+        items: [
+          { id: "r1", qty: 7 },
+          { id: "r2", qty: 5 },
+        ],
+      }),
+    );
+    expect(mockToast.success).toHaveBeenCalled();
+  });
+
+  it("gagal simpan qty -> toast.error, tetap di mode edit", async () => {
+    mockUpdateQtyKirim.mockRejectedValueOnce(new Error("gagal jaringan"));
+    render(
+      <CmtJahitCard group={GROUP({})} onSetor={vi.fn()} onBatal={vi.fn()} onSuratJalan={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByText("Edit Qty"));
+    fireEvent.click(screen.getByText("Simpan Qty"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining("gagal jaringan")),
+    );
+    expect(screen.getByText("Batal Edit")).toBeInTheDocument();
+  });
+
+  it("baris yg sudah bukan dikirim (campuran dlm satu grup) tidak ikut jadi input saat edit", () => {
+    render(
+      <CmtJahitCard
+        group={GROUP({
+          rows: [
+            {
+              id: "r1",
+              kode_produk: "D-01-OSK",
+              size: "Midi",
+              warna: "HITAM",
+              qty: 10,
+              qty_setor: null,
+              status: "dikirim",
+            },
+            {
+              id: "r2",
+              kode_produk: "D-01-OSK",
+              size: "Midi",
+              warna: "PUTIH",
+              qty: 5,
+              qty_setor: 5,
+              status: "setor",
+            },
+          ],
+        })}
+        onSetor={vi.fn()}
+        onBatal={vi.fn()}
+        onSuratJalan={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByText("Edit Qty"));
+    expect(screen.getByTestId("qty-edit-r1")).toBeInTheDocument();
+    expect(screen.queryByTestId("qty-edit-r2")).toBeNull();
+  });
+
   it("draft resync kalau group.hargaUpah berubah dari luar (mis. setelah refetch)", () => {
     const { rerender } = render(
       <CmtJahitCard
@@ -154,5 +285,118 @@ describe("CmtJahitCard", () => {
     );
     expect(screen.getByLabelText("Upah/pcs")).toHaveValue(5000);
     expect(screen.queryByText("Simpan")).toBeNull();
+  });
+
+  it("tombol Invoice muncul kalau upah sudah diisi, memanggil onInvoice dgn group", () => {
+    const onInvoice = vi.fn();
+    const g = GROUP({ hargaUpah: 7000, status: "setor" });
+    render(
+      <CmtJahitCard
+        group={g}
+        onSetor={vi.fn()}
+        onBatal={vi.fn()}
+        onSuratJalan={vi.fn()}
+        onInvoice={onInvoice}
+      />,
+    );
+    fireEvent.click(screen.getByText("Invoice"));
+    expect(onInvoice).toHaveBeenCalledWith(g);
+  });
+
+  it("tombol Invoice tidak muncul kalau upah belum diisi atau kirim dibatalkan", () => {
+    const { rerender } = render(
+      <CmtJahitCard
+        group={GROUP({ hargaUpah: 0 })}
+        onSetor={vi.fn()}
+        onBatal={vi.fn()}
+        onSuratJalan={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("Invoice")).toBeNull();
+    rerender(
+      <CmtJahitCard
+        group={GROUP({ hargaUpah: 7000, status: "batal" })}
+        onSetor={vi.fn()}
+        onBatal={vi.fn()}
+        onSuratJalan={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("Invoice")).toBeNull();
+  });
+
+  it("menampilkan kasbon belum lunas vendor, tombol + Kasbon membuka form dgn nama vendor kartu", () => {
+    render(
+      <CmtJahitCard
+        group={GROUP({})}
+        onSetor={vi.fn()}
+        onBatal={vi.fn()}
+        onSuratJalan={vi.fn()}
+        kasbonOutstanding={25000}
+      />,
+    );
+    expect(screen.getByText(/Kasbon belum lunas/)).toBeInTheDocument();
+    expect(screen.getByText("25.000")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("+ Kasbon"));
+    expect(screen.getByTestId("kasbon-form")).toHaveTextContent("Vendor A");
+    expect(screen.queryByText("+ Kasbon")).toBeNull();
+
+    fireEvent.click(screen.getByText("Tutup Form"));
+    expect(screen.queryByTestId("kasbon-form")).toBeNull();
+    expect(screen.getByText("+ Kasbon")).toBeInTheDocument();
+  });
+
+  it("kirim yang dibatalkan tidak menampilkan baris kasbon", () => {
+    render(
+      <CmtJahitCard
+        group={GROUP({ status: "batal" })}
+        onSetor={vi.fn()}
+        onBatal={vi.fn()}
+        onSuratJalan={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("+ Kasbon")).toBeNull();
+  });
+
+  it("tombol Edit memanggil onEdit dengan group, tidak muncul kalau batal", () => {
+    const onEdit = vi.fn();
+    const { rerender } = render(
+      <CmtJahitCard
+        group={GROUP({})}
+        onSetor={vi.fn()}
+        onBatal={vi.fn()}
+        onSuratJalan={vi.fn()}
+        onEdit={onEdit}
+      />,
+    );
+    fireEvent.click(screen.getByText("Edit"));
+    expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ kirimNo: "CMT-1" }));
+
+    rerender(
+      <CmtJahitCard
+        group={GROUP({ status: "batal" })}
+        onSetor={vi.fn()}
+        onBatal={vi.fn()}
+        onSuratJalan={vi.fn()}
+        onEdit={onEdit}
+      />,
+    );
+    expect(screen.queryByText("Edit")).toBeNull();
+  });
+
+  it("lokasi vendor tampil di kartu kalau ada", () => {
+    const { rerender } = render(
+      <CmtJahitCard
+        group={GROUP({})}
+        onSetor={vi.fn()}
+        onBatal={vi.fn()}
+        onSuratJalan={vi.fn()}
+        lokasiVendor="Cideng"
+      />,
+    );
+    expect(screen.getByText("Lokasi: Cideng")).toBeInTheDocument();
+    rerender(
+      <CmtJahitCard group={GROUP({})} onSetor={vi.fn()} onBatal={vi.fn()} onSuratJalan={vi.fn()} />,
+    );
+    expect(screen.queryByText(/Lokasi:/)).toBeNull();
   });
 });

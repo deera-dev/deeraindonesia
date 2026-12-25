@@ -7,6 +7,7 @@ import {
   getSenin,
   inputCls,
   labelCls,
+  localDateStr,
 } from "./format";
 
 describe("fmtRp", () => {
@@ -81,6 +82,26 @@ describe("getSenin", () => {
     const result = getSenin(new Date("2026-07-05"));
     const d = new Date(result);
     expect(d.getDay()).toBe(1);
+  });
+});
+
+describe("local date in UTC+7 before 07:00", () => {
+  let originalTz;
+  beforeEach(() => {
+    originalTz = process.env.TZ;
+    process.env.TZ = "Asia/Jakarta";
+  });
+  afterEach(() => {
+    process.env.TZ = originalTz;
+  });
+  it("getSabtu keeps Saturday 03:00 WIB on the same Saturday", () => {
+    expect(getSabtu(new Date(2026, 11, 12, 3, 0))).toBe("2026-12-12");
+  });
+  it("getSenin keeps Monday 03:00 WIB on the same Monday", () => {
+    expect(getSenin(new Date(2026, 11, 14, 3, 0))).toBe("2026-12-14");
+  });
+  it("localDateStr returns the local calendar date", () => {
+    expect(localDateStr(new Date(2026, 11, 12, 0, 30))).toBe("2026-12-12");
   });
 });
 

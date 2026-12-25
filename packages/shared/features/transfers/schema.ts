@@ -7,6 +7,7 @@ export const transferItemSchema = z.object({
   size: z.string(),
   warna: z.string().nullable().optional(),
   qty: z.number(),
+  aggregate: z.boolean().optional(),
 });
 
 export const transferStatusSchema = z.enum(["pending", "approved", "rejected"]);

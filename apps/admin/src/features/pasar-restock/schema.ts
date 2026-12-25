@@ -9,11 +9,15 @@ export interface RestockDetail {
   menipis: boolean;
   hampirHabis: boolean;
   total: number;
+  pendingQty?: number;
 }
 
 export interface RestockCard {
   kode: string;
   details: RestockDetail[];
+  tanggal?: string | null;
+  maxButuh?: number;
+  anyHampirHabis?: boolean;
 }
 
 export interface PasarRestockData {

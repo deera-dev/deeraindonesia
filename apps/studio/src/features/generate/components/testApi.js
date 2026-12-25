@@ -1,0 +1,30 @@
+import { vi } from "vitest";
+import { initialForm } from "../utils";
+
+export function fakeApi(patch = {}) {
+  const base = initialForm();
+  const form = {
+    ...base,
+    ...patch,
+    productImages: { ...base.productImages, ...(patch.productImages ?? {}) },
+  };
+  const api = { form };
+  for (const m of [
+    "setModel",
+    "setPose",
+    "setPickerMode",
+    "selectProduct",
+    "setProductWarna",
+    "setImage",
+    "addSeri",
+    "removeSeri",
+    "setSeriImage",
+    "setBackgroundMode",
+    "setBackgroundPreset",
+    "toggleAccessory",
+    "reset",
+  ]) {
+    api[m] = vi.fn();
+  }
+  return api;
+}

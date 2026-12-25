@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../shared/lib/format", () => ({
   fmtRp: (n) => `Rp${n}`,
@@ -6,55 +6,58 @@ vi.mock("../../shared/lib/format", () => ({
 }));
 
 import {
+  attachGasAtkToPerKaryawan,
+  autoSelectIfSingle,
+  BELI_GAS_AMOUNT,
+  BELI_GAS_LABEL,
+  buildKasbonDeductionsPayload,
+  buildKodeReconciliation,
+  buildManualRowsFromLog,
+  buildPendingUnits,
+  buildPerKaryawanMap,
+  buildReconciliationRow,
   buildRequestBreakdown,
-  TABS,
-  JAHIT_MARKS,
-  newKartu,
-  newPermak,
-  newProduk,
-  calcUpahPotong,
+  buildTambahanPayload,
+  buildTimProgress,
   calcFinishingPerPcs,
+  calcKancingQty,
+  calcLubangQty,
+  calcTotalRequest,
   calcUpahFinishing,
   calcUpahKreatif,
-  calcKancingQty,
-  deriveKancingPerPcs,
-  calcLubangQty,
-  summarizeFinishingItems,
-  rincianPotong,
-  rincianJahit,
-  rincianKreatif,
-  rincianQC,
-  rincianFinishing,
-  buildPerKaryawanMap,
-  attachGasAtkToPerKaryawan,
-  sumTambahan,
-  sumKasbonDeduction,
-  buildKasbonDeductionsPayload,
+  calcUpahPotong,
   cleanTambahan,
-  calcTotalRequest,
+  deriveKancingPerPcs,
+  findTambahanByLabel,
   generateWAText,
-  pettycashTerpakaiFromSaldo,
-  stokTotalFor,
-  soldQtyFor,
-  buildReconciliationRow,
-  recalcReconciliationRow,
+  groupPendingCmtByVendor,
+  isReconciliationRowValid,
+  JAHIT_MARKS,
+  newKartu,
   newManualReconciliationRow,
-  buildManualRowsFromLog,
-  buildKodeReconciliation,
+  newPermak,
+  newProduk,
+  otherTambahan,
+  PERSIAPAN_ATK_LABEL,
+  pettycashTerpakaiFromSaldo,
   pickPendingCards,
   pickPendingCmtKirim,
-  buildPendingUnits,
-  groupPendingCmtByVendor,
-  BELI_GAS_LABEL,
-  BELI_GAS_AMOUNT,
-  PERSIAPAN_ATK_LABEL,
-  findTambahanByLabel,
-  otherTambahan,
-  buildTambahanPayload,
-  buildJahitContributionsByKode,
-  buildJahitCardSync,
+  recalcReconciliationRow,
+  resolveSizeOptions,
+  resolveWarnaOptions,
+  rincianFinishing,
+  rincianJahit,
+  rincianKreatif,
+  rincianPotong,
+  rincianQC,
+  soldQtyFor,
+  soldRowsForKode,
+  stokTotalFor,
   sumFinishingItemsJumlah,
-  autoSelectIfSingle,
+  sumKasbonDeduction,
+  summarizeFinishingItems,
+  sumTambahan,
+  TIM_LIST,
 } from "./utils";
 
 const cfg = {
@@ -75,10 +78,9 @@ const cfg = {
   tarif_qc: 500,
 };
 
-describe("TABS and constants", () => {
-  it("TABS has 8 items (Tambahan sebelum Ringkasan)", () => {
-    expect(TABS).toHaveLength(8);
-    expect(TABS.slice(-2)).toEqual(["Tambahan", "Ringkasan"]);
+describe("TIM_LIST and constants", () => {
+  it("TIM_LIST has the 6 teams in order", () => {
+    expect(TIM_LIST).toEqual(["Potong", "Jahit", "Finishing", "QC", "Kreatif", "CMT"]);
   });
   it("JAHIT_MARKS is array with values", () => {
     expect(JAHIT_MARKS.length).toBeGreaterThan(0);
@@ -401,10 +403,28 @@ describe("buildPerKaryawanMap", () => {
     expect(res[0][0]).toBe("B");
   });
   it("mengelompokkan per tim: Potong, Jahit, Finishing, QC, baru sisanya", () => {
-    const potong = [{ karyawan: { nama: "POTONG1", tim: "potong" }, total_upah: 10000, jumlah_pola: 0, jumlah_sampel: 0, qty_potongan: 0, tarif_potongan: 0 }];
-    const jahit = [{ karyawan: { nama: "JAHIT1", tim: "jahit" }, total_upah: 999999, kartu_items: [], permak_items: [] }];
+    const potong = [
+      {
+        karyawan: { nama: "POTONG1", tim: "potong" },
+        total_upah: 10000,
+        jumlah_pola: 0,
+        jumlah_sampel: 0,
+        qty_potongan: 0,
+        tarif_potongan: 0,
+      },
+    ];
+    const jahit = [
+      {
+        karyawan: { nama: "JAHIT1", tim: "jahit" },
+        total_upah: 999999,
+        kartu_items: [],
+        permak_items: [],
+      },
+    ];
     const qc = [{ karyawan: { nama: "QC1", tim: "qc" }, total_upah: 5000, jumlah_pcs: 10 }];
-    const finishing = [{ karyawan: { nama: "FIN1", tim: "finishing" }, total_upah: 1000, items: [] }];
+    const finishing = [
+      { karyawan: { nama: "FIN1", tim: "finishing" }, total_upah: 1000, items: [] },
+    ];
     const res = buildPerKaryawanMap({ potong, jahit, qc, kreatif: [], finishing, cfg });
     expect(res.map(([nama]) => nama)).toEqual(["POTONG1", "JAHIT1", "FIN1", "QC1"]);
   });
@@ -415,7 +435,9 @@ describe("attachGasAtkToPerKaryawan", () => {
     const perKaryawan = [["OM RUDI", { total: 1000000, tim: "finishing", rincian: [] }]];
     const res = attachGasAtkToPerKaryawan(perKaryawan, { beliGas: 100000 });
     expect(res[0][1].total).toBe(1100000);
-    expect(res[0][1].rincian.some((r) => r.label === BELI_GAS_LABEL && r.sub === 100000)).toBe(true);
+    expect(res[0][1].rincian.some((r) => r.label === BELI_GAS_LABEL && r.sub === 100000)).toBe(
+      true,
+    );
   });
   it("menambahkan Persiapan ATK ke karyawan QC dengan total terbesar", () => {
     const perKaryawan = [
@@ -583,6 +605,12 @@ describe("stokTotalFor", () => {
   it("mengembalikan 0 kalau kombinasi tidak ditemukan", () => {
     expect(stokTotalFor(stokRows, "Gamis", "HITAM")).toBe(0);
   });
+  it("ikut menghitung stok Ngorder", () => {
+    const rows = [
+      { size: "Midi", warna: "HITAM", gudang: 1, cideng: 0, tegalgubug: 0, ngorder: 4 },
+    ];
+    expect(stokTotalFor(rows, "Midi", "HITAM")).toBe(5);
+  });
   it("aman utk array kosong/undefined", () => {
     expect(stokTotalFor([], "Midi", "HITAM")).toBe(0);
     expect(stokTotalFor(undefined, "Midi", "HITAM")).toBe(0);
@@ -596,6 +624,23 @@ describe("soldQtyFor", () => {
   });
   it("mengembalikan 0 kalau tidak ditemukan", () => {
     expect(soldQtyFor(soldRows, "Midi", "PUTIH")).toBe(0);
+  });
+});
+
+describe("soldRowsForKode", () => {
+  it("ratakan {kode:{size:{warna:qty}}} jadi baris per ukuran+warna utk satu kode", () => {
+    const map = { "D-01": { Midi: { HITAM: 3, PINK: 2 } }, "D-02": { Midi: { HITAM: 9 } } };
+    expect(soldRowsForKode(map, "D-01")).toEqual([
+      { size: "Midi", warna: "HITAM", qty: 3 },
+      { size: "Midi", warna: "PINK", qty: 2 },
+    ]);
+  });
+  it("angka minus (retur lebih banyak) dianggap 0, kode tidak ada -> []", () => {
+    expect(soldRowsForKode({ "D-01": { Midi: { HITAM: -2 } } }, "D-01")).toEqual([
+      { size: "Midi", warna: "HITAM", qty: 0 },
+    ]);
+    expect(soldRowsForKode({}, "D-01")).toEqual([]);
+    expect(soldRowsForKode(null, "D-01")).toEqual([]);
   });
 });
 
@@ -721,6 +766,60 @@ describe("buildManualRowsFromLog", () => {
   });
 });
 
+describe("resolveSizeOptions", () => {
+  it("pakai sizes dari variants produk kalau ada", () => {
+    const produk = { variants: [{ size: "Midi" }, { size: "Gamis" }] };
+    expect(resolveSizeOptions(produk)).toEqual(["Midi", "Gamis"]);
+  });
+  it("fallback ke semua SIZE_PRESETS kalau produk tidak ada variants (legacy)", () => {
+    expect(resolveSizeOptions(null)).toEqual([
+      "Midi",
+      "Midi Jumbo",
+      "Gamis",
+      "Gamis Jumbo",
+      "Super Jumbo",
+    ]);
+    expect(resolveSizeOptions({ variants: [] })).toEqual([
+      "Midi",
+      "Midi Jumbo",
+      "Gamis",
+      "Gamis Jumbo",
+      "Super Jumbo",
+    ]);
+  });
+});
+
+describe("resolveWarnaOptions", () => {
+  it("pakai warna produk kalau ada", () => {
+    expect(resolveWarnaOptions({ warna: ["MERAH", "HITAM"] })).toEqual(["MERAH", "HITAM"]);
+  });
+  it("fallback ke ['_'] kalau produk tanpa warna", () => {
+    expect(resolveWarnaOptions(null)).toEqual(["_"]);
+    expect(resolveWarnaOptions({ warna: [] })).toEqual(["_"]);
+  });
+});
+
+describe("isReconciliationRowValid", () => {
+  const produk = { variants: [{ size: "Midi" }, { size: "Gamis" }], warna: ["MERAH", "HITAM"] };
+
+  it("true kalau size & warna baris ada di daftar produk sekarang", () => {
+    expect(isReconciliationRowValid({ size: "Midi", warna: "MERAH" }, produk)).toBe(true);
+  });
+
+  it("false kalau warna baris sudah tidak ada di daftar produk (dihapus/direname)", () => {
+    expect(isReconciliationRowValid({ size: "Midi", warna: "BIRU" }, produk)).toBe(false);
+  });
+
+  it("false kalau size baris sudah tidak ada di daftar produk", () => {
+    expect(isReconciliationRowValid({ size: "Gamis Jumbo", warna: "MERAH" }, produk)).toBe(false);
+  });
+
+  it("baris kosong (belum diisi admin) dianggap valid -- bukan masalah, cuma belum lengkap", () => {
+    expect(isReconciliationRowValid({ size: "", warna: "" }, produk)).toBe(true);
+    expect(isReconciliationRowValid({ size: "Midi", warna: "" }, produk)).toBe(true);
+  });
+});
+
 describe("buildKodeReconciliation", () => {
   const item = { kode_produk: "D-01-OSK", nama_produk: "Gamis A", jumlah: 15 };
 
@@ -835,123 +934,6 @@ describe("buildTambahanPayload", () => {
 
   it("default params -> array kosong", () => {
     expect(buildTambahanPayload({})).toEqual([]);
-  });
-});
-
-describe("buildJahitContributionsByKode", () => {
-  it("gabungkan qty per kode per karyawan, semua warna/ukuran digabung", () => {
-    const jahitRows = [
-      {
-        karyawan_id: "k1",
-        karyawan: { nama: "Budi" },
-        kartu_items: [
-          { kode: "D-01", warna: "HITAM", jumlah: 5 },
-          { kode: "D-01", warna: "MERAH", jumlah: 3 },
-          { kode: "D-02", warna: "_", jumlah: 2 },
-        ],
-      },
-    ];
-    const result = buildJahitContributionsByKode(jahitRows);
-    expect(result["D-01"]).toEqual([{ karyawanId: "k1", karyawanNama: "Budi", qty: 8 }]);
-    expect(result["D-02"]).toEqual([{ karyawanId: "k1", karyawanNama: "Budi", qty: 2 }]);
-  });
-
-  it("kode yang sama dikerjakan >1 karyawan -> kontribusi terpisah berurutan", () => {
-    const jahitRows = [
-      {
-        karyawan_id: "k1",
-        karyawan: { nama: "Budi" },
-        kartu_items: [{ kode: "D-01", jumlah: 10 }],
-      },
-      { karyawan_id: "k2", karyawan: { nama: "Ani" }, kartu_items: [{ kode: "D-01", jumlah: 15 }] },
-    ];
-    const result = buildJahitContributionsByKode(jahitRows);
-    expect(result["D-01"]).toEqual([
-      { karyawanId: "k1", karyawanNama: "Budi", qty: 10 },
-      { karyawanId: "k2", karyawanNama: "Ani", qty: 15 },
-    ]);
-  });
-
-  it("abaikan item tanpa kode atau qty <= 0", () => {
-    const jahitRows = [
-      {
-        karyawan_id: "k1",
-        karyawan: { nama: "Budi" },
-        kartu_items: [
-          { kode: "", jumlah: 5 },
-          { kode: "D-01", jumlah: 0 },
-        ],
-      },
-    ];
-    expect(buildJahitContributionsByKode(jahitRows)).toEqual({});
-  });
-
-  it("karyawan tanpa nama (join gagal) -> fallback em dash", () => {
-    const jahitRows = [{ karyawan_id: "k1", kartu_items: [{ kode: "D-01", jumlah: 5 }] }];
-    expect(buildJahitContributionsByKode(jahitRows)["D-01"][0].karyawanNama).toBe("—");
-  });
-
-  it("input kosong -> object kosong", () => {
-    expect(buildJahitContributionsByKode([])).toEqual({});
-  });
-});
-
-describe("buildJahitCardSync", () => {
-  it("tandai kartu selesai sejumlah angka Jahit (satu karyawan), urut kartu paling lama dulu", () => {
-    const contributions = [{ karyawanId: "k1", karyawanNama: "Budi", qty: 8 }];
-    const cards = [
-      { id: "c1", qty: 5 },
-      { id: "c2", qty: 3 },
-      { id: "c3", qty: 4 },
-    ];
-    const updates = buildJahitCardSync({ contributions, cards });
-    expect(updates).toEqual([
-      { cardId: "c1", karyawanId: "k1", karyawanNama: "Budi" },
-      { cardId: "c2", karyawanId: "k1", karyawanNama: "Budi" },
-    ]);
-  });
-
-  it("reject/selisih: total qty kartu > angka Jahit -> sisa kartu TIDAK disentuh (bukan error)", () => {
-    const contributions = [{ karyawanId: "k1", karyawanNama: "Budi", qty: 5 }];
-    const cards = [
-      { id: "c1", qty: 5 },
-      { id: "c2", qty: 2 },
-    ];
-    const updates = buildJahitCardSync({ contributions, cards });
-    expect(updates.map((u) => u.cardId)).toEqual(["c1"]);
-  });
-
-  it("multi-penjahit: kartu diisi sesuai urutan qty tiap penjahit, satu kartu tidak dipecah", () => {
-    const contributions = [
-      { karyawanId: "k1", karyawanNama: "Budi", qty: 10 },
-      { karyawanId: "k2", karyawanNama: "Ani", qty: 15 },
-    ];
-    const cards = [
-      { id: "c1", qty: 6 },
-      { id: "c2", qty: 6 },
-      { id: "c3", qty: 9 },
-      { id: "c4", qty: 6 },
-    ];
-    const updates = buildJahitCardSync({ contributions, cards });
-    expect(updates).toEqual([
-      { cardId: "c1", karyawanId: "k1", karyawanNama: "Budi" },
-      { cardId: "c2", karyawanId: "k1", karyawanNama: "Budi" },
-      { cardId: "c3", karyawanId: "k2", karyawanNama: "Ani" },
-      { cardId: "c4", karyawanId: "k2", karyawanNama: "Ani" },
-    ]);
-  });
-
-  it("cards kosong -> tidak ada update", () => {
-    expect(
-      buildJahitCardSync({
-        contributions: [{ karyawanId: "k1", karyawanNama: "Budi", qty: 5 }],
-        cards: [],
-      }),
-    ).toEqual([]);
-  });
-
-  it("contributions kosong -> tidak ada update (tidak menyentuh kartu apapun)", () => {
-    expect(buildJahitCardSync({ contributions: [], cards: [{ id: "c1", qty: 5 }] })).toEqual([]);
   });
 });
 
@@ -1160,5 +1142,40 @@ describe("groupPendingCmtByVendor", () => {
     ];
     const groups = groupPendingCmtByVendor(jahitRows, []);
     expect(groups[0].jumlahTerima).toBe(10);
+  });
+});
+
+describe("buildTimProgress", () => {
+  const empty = {
+    potong: [],
+    jahit: [],
+    finishing: null,
+    qc: [],
+    kreatif: [],
+    cmt: [],
+    totals: null,
+  };
+
+  it("marks every team as not filled when nothing is entered", () => {
+    const res = buildTimProgress(empty);
+    expect(res.map((t) => t.key)).toEqual(TIM_LIST);
+    expect(res.every((t) => !t.filled && t.total === 0)).toBe(true);
+  });
+
+  it("counts people once per karyawan and takes totals per team (QC from qa)", () => {
+    const res = buildTimProgress({
+      ...empty,
+      potong: [{ karyawan_id: "a" }, { karyawan_id: "a" }, { karyawan_id: "b" }],
+      qc: [{ karyawan_id: "c" }],
+      cmt: [{}, {}],
+      finishing: { items: [{ jumlah: 5 }, { jumlah: 0 }, { jumlah: "3" }] },
+      totals: { potong: 100, jahit: 0, finishing: 40, qa: 25, kreatif: 0, cmt: 70, gaji: 235 },
+    });
+    const byKey = Object.fromEntries(res.map((t) => [t.key, t]));
+    expect(byKey.Potong).toMatchObject({ filled: true, detail: "2 orang", total: 100 });
+    expect(byKey.QC).toMatchObject({ filled: true, detail: "1 orang", total: 25 });
+    expect(byKey.CMT).toMatchObject({ filled: true, detail: "2 vendor", total: 70 });
+    expect(byKey.Finishing).toMatchObject({ filled: true, detail: "2 produk", total: 40 });
+    expect(byKey.Jahit.filled).toBe(false);
   });
 });

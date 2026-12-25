@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithRouter } from "../../../../../../test/helpers/renderWithRouter.jsx";
 
@@ -40,12 +40,12 @@ describe("FavoritesPage", () => {
   it("menampilkan MEMUAT saat loading", async () => {
     productsState.loading = true;
     await renderPage();
-    expect(screen.getByText("MEMUAT...")).toBeInTheDocument();
+    expect(screen.getByText("Memuat...")).toBeInTheDocument();
   });
 
   it("menampilkan pesan kosong & link Jelajahi Katalog saat belum ada favorit", async () => {
     await renderPage();
-    expect(screen.getByText("BELUM ADA PRODUK FAVORIT")).toBeInTheDocument();
+    expect(screen.getByText(/Belum ada produk favorit/)).toBeInTheDocument();
     expect(screen.getByText("Jelajahi Katalog")).toHaveAttribute("href", "/catalog");
   });
 
@@ -78,20 +78,34 @@ describe("FavoritesPage", () => {
     favState.favoriteKodes = new Set(["A", "B"]);
     await renderPage();
 
-    fireEvent.click(screen.getByText("Share 2 Produk"));
+    fireEvent.click(screen.getByText("Bagikan 2 Produk"));
     expect(shareFavoritesViaWA).toHaveBeenCalledWith([
       { kode: "A", nama: "Produk A", image: "a.jpg" },
       { kode: "B", nama: "Produk B", image: "b.jpg" },
     ]);
 
-    await waitFor(() => expect(screen.getByText("Share 2 Produk")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Bagikan 2 Produk")).toBeInTheDocument());
   });
 
-  it("klik Hapus Semua memanggil clear()", async () => {
+  it("Hapus Semua minta konfirmasi dulu, baru memanggil clear()", async () => {
     productsState.products = [{ kode: "A", nama: "Produk A", image: "a.jpg" }];
     favState.favoriteKodes = new Set(["A"]);
     await renderPage();
     fireEvent.click(screen.getByText("Hapus Semua"));
+    expect(favState.clear).not.toHaveBeenCalled();
+    const dialog = screen.getByRole("dialog", { name: "Hapus semua favorit?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Hapus Semua" }));
     expect(favState.clear).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("batal di konfirmasi tidak menghapus favorit", async () => {
+    productsState.products = [{ kode: "A", nama: "Produk A", image: "a.jpg" }];
+    favState.favoriteKodes = new Set(["A"]);
+    await renderPage();
+    fireEvent.click(screen.getByText("Hapus Semua"));
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+    expect(favState.clear).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

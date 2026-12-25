@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useEffect, useRef, useState } from "react";
 import { searchPelanggan } from "../../pelanggan";
 import type { Pelanggan } from "../../pelanggan/schema";
@@ -26,8 +27,8 @@ function resolvePengirimMode(namaPengirim: string): PengirimMode {
 }
 
 const inputCls =
-  "w-full border border-skin-bdr bg-skin-card text-skin-text px-3 py-2.5 text-sm focus:outline-none focus:border-skin-accent";
-const labelCls = "block text-xs font-semibold text-skin-text3 uppercase tracking-wide mb-1.5";
+  "w-full border border-aurum-border bg-aurum-surface text-aurum-text px-3 py-2.5 text-sm focus:outline-none focus:border-aurum-accent";
+const labelCls = "block text-xs font-semibold text-aurum-text-muted tracking-wide mb-1.5";
 
 export default function PengirimanForm({
   initialData,
@@ -40,6 +41,7 @@ export default function PengirimanForm({
   onClose: () => void;
   onSaved: (pengiriman: Pengiriman) => void;
 }) {
+  useBackButtonClose(true, onClose);
   const isEdit = !!initialData;
   const createPengiriman = useCreatePengiriman();
   const updatePengiriman = useUpdatePengiriman();
@@ -182,14 +184,15 @@ export default function PengirimanForm({
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="relative bg-skin-card w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt flex-shrink-0">
-          <h2 className="font-headline text-skin-accent-text text-lg">
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
+          <h2 className="font-display text-aurum-accent text-lg">
             {isEdit ? "Edit Pengiriman" : "Pengiriman Baru"}
           </h2>
           <button
+            aria-label="Tutup"
             onClick={onClose}
-            className="text-skin-text3 hover:text-skin-text transition text-xl leading-none"
+            className="text-aurum-text-muted hover:text-aurum-text transition text-xl leading-none"
           >
             ✕
           </button>
@@ -201,7 +204,7 @@ export default function PengirimanForm({
           className="flex-1 overflow-y-auto p-4 space-y-4"
         >
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2">
+            <div className="bg-aurum-danger-soft border border-aurum-danger/30 text-aurum-danger text-sm px-3 py-2">
               {error}
             </div>
           )}
@@ -231,30 +234,28 @@ export default function PengirimanForm({
                 required
               />
               {pelangganId && (
-                <p className="text-[11px] text-skin-accent-text mt-1">
-                  ✓ Terhubung ke daftar penerima
-                </p>
+                <p className="text-[11px] text-aurum-accent mt-1">✓ Terhubung ke daftar penerima</p>
               )}
 
               {showSuggestions && (
-                <div className="absolute top-full left-0 right-0 mt-1 bg-skin-card border border-skin-bdr shadow-lg z-20 max-h-56 overflow-y-auto">
+                <div className="absolute top-full left-0 right-0 mt-1 bg-aurum-surface border border-aurum-border shadow-lg z-20 max-h-56 overflow-y-auto">
                   {suggestions.map((p) => (
                     <button
                       key={p.id}
                       type="button"
                       onClick={() => handlePickPelanggan(p)}
-                      className="w-full text-left px-3 py-2.5 hover:bg-skin-gold border-b border-skin-bdr-lt last:border-0 transition"
+                      className="w-full text-left px-3 py-2.5 hover:bg-aurum-accent-soft border-b border-aurum-border last:border-0 transition"
                     >
-                      <p className="text-sm font-medium text-skin-text uppercase">{p.nama}</p>
+                      <p className="text-sm font-medium text-aurum-text">{p.nama}</p>
                       {(p.no_hp || p.ekspedisi_biasa) && (
-                        <p className="text-xs text-skin-text3 mt-0.5 uppercase">
+                        <p className="text-xs text-aurum-text-muted mt-0.5">
                           {[p.no_hp, p.ekspedisi_biasa ? `biasa: ${p.ekspedisi_biasa}` : null]
                             .filter(Boolean)
                             .join(" · ")}
                         </p>
                       )}
                       {p.alamat && (
-                        <p className="text-xs text-skin-text4 mt-0.5 truncate uppercase">
+                        <p className="text-xs text-aurum-text-muted/70 mt-0.5 truncate">
                           {p.alamat}
                         </p>
                       )}
@@ -331,10 +332,10 @@ export default function PengirimanForm({
                   key={mode}
                   type="button"
                   onClick={() => setPengirimMode(mode)}
-                  className={`px-3 py-1.5 text-xs font-semibold tracking-[0.06em] uppercase transition border ${
+                  className={`px-3 py-1.5 text-xs font-semibold transition border ${
                     pengirimMode === mode
-                      ? "bg-skin-accent text-skin-on-accent border-skin-accent"
-                      : "border-skin-bdr text-skin-text3 hover:text-skin-text2 hover:border-skin-accent"
+                      ? "bg-aurum-accent text-aurum-on-accent border-aurum-accent"
+                      : "border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-accent"
                   }`}
                 >
                   {mode === "MANUAL" ? "Manual" : mode}
@@ -352,18 +353,18 @@ export default function PengirimanForm({
               />
             )}
             {pengirimMode !== "MANUAL" && (
-              <p className="text-[11px] text-skin-text4 mt-1.5">
+              <p className="text-[11px] text-aurum-text-muted/70 mt-1.5">
                 Logo {pengirimMode === "DEERA" ? "DEERA" : "MARYAM"} akan dipakai di surat jalan.
               </p>
             )}
           </div>
         </form>
 
-        <div className="flex-shrink-0 border-t border-skin-bdr p-4 flex gap-2">
+        <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 py-3 text-sm tracking-[0.1em] uppercase font-semibold text-skin-text3 border border-skin-bdr hover:text-skin-text transition"
+            className="flex-1 py-3 text-sm font-semibold text-aurum-text-muted border border-aurum-border hover:text-aurum-text transition"
           >
             Batal
           </button>
@@ -371,7 +372,7 @@ export default function PengirimanForm({
             type="submit"
             form="pengiriman-form"
             disabled={saving}
-            className="flex-1 py-3 text-sm tracking-[0.1em] uppercase font-semibold text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-40"
+            className="flex-1 py-3 text-sm font-semibold text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-40"
           >
             {saving ? "Menyimpan..." : "Simpan"}
           </button>

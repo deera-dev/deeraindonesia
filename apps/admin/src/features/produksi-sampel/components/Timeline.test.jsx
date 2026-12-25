@@ -1,6 +1,6 @@
-import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockUseHistoryByKode = vi.fn();
 vi.mock("../../history", () => ({
@@ -31,7 +31,12 @@ describe("Timeline", () => {
   it("menampilkan item history terurut kronologis", () => {
     mockUseHistoryByKode.mockReturnValue({
       history: [
-        { id: "h1", action: "sampel-planning-buat", user_name: "Admin", changed_at: "2026-08-01T08:00:00Z" },
+        {
+          id: "h1",
+          action: "sampel-planning-buat",
+          user_name: "Admin",
+          changed_at: "2026-08-01T08:00:00Z",
+        },
       ],
       loading: false,
     });
@@ -42,7 +47,12 @@ describe("Timeline", () => {
   it("history dgn user_email tapi tanpa user_name menampilkan email", () => {
     mockUseHistoryByKode.mockReturnValue({
       history: [
-        { id: "h1", action: "sampel-edit", user_email: "a@b.com", changed_at: "2026-08-01T08:00:00Z" },
+        {
+          id: "h1",
+          action: "sampel-edit",
+          user_email: "a@b.com",
+          changed_at: "2026-08-01T08:00:00Z",
+        },
       ],
       loading: false,
     });

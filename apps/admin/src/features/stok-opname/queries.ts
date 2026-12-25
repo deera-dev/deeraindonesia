@@ -1,18 +1,28 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { produkKeys } from "../produk/queries";
 import {
   checkStokSemua,
   fetchAllStokWarna,
   fetchBukuPotongan,
+  fetchCycleCountChecked,
+  fetchCycleCountKategori,
   fetchJahitDikerjakan,
+  fetchStokOpnameCounted,
+  markStokOpnameCounted,
   planOpnameOverflow,
+  resetStokOpnameCounted,
   saveStokOpname,
+  subscribeStokOpnameCounted,
 } from "./api";
 
 export const stokOpnameKeys = {
   all: ["stok-opname", "stok-warna"],
   jahitDikerjakan: ["stok-opname", "jahit-dikerjakan"],
   bukuPotongan: ["stok-opname", "buku-potongan"],
+  cycleCountChecked: ["stok-opname", "cycle-count-checked"],
+  cycleCountKategori: (days: number) => ["stok-opname", "cycle-count-kategori", days],
+  counted: ["stok-opname", "counted"],
 };
 
 export function useStokWarnaAllQuery() {
@@ -53,7 +63,19 @@ export function useSaveStokOpnameMutation() {
       // kedua fitur perlu di-invalidate bareng.
       queryClient.invalidateQueries({ queryKey: produkKeys.stokMap });
       queryClient.invalidateQueries({ queryKey: ["produk", "stok-warna"] });
+      queryClient.invalidateQueries({ queryKey: stokOpnameKeys.cycleCountChecked });
     },
+  });
+}
+
+export function useCycleCountCheckedQuery() {
+  return useQuery({ queryKey: stokOpnameKeys.cycleCountChecked, queryFn: fetchCycleCountChecked });
+}
+
+export function useCycleCountKategoriQuery(days = 90) {
+  return useQuery({
+    queryKey: stokOpnameKeys.cycleCountKategori(days),
+    queryFn: () => fetchCycleCountKategori(days),
   });
 }
 
@@ -63,4 +85,39 @@ export function usePlanOpnameOverflowMutation() {
 
 export function useCheckStokSemuaMutation() {
   return useMutation({ mutationFn: checkStokSemua });
+}
+
+export function useStokOpnameCountedQuery() {
+  return useQuery({ queryKey: stokOpnameKeys.counted, queryFn: fetchStokOpnameCounted });
+}
+
+export function useMarkStokOpnameCountedMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: markStokOpnameCounted,
+    onSuccess: () => qc.invalidateQueries({ queryKey: stokOpnameKeys.counted }),
+  });
+}
+
+export function useResetStokOpnameCountedMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: resetStokOpnameCounted,
+    onSuccess: () => qc.invalidateQueries({ queryKey: stokOpnameKeys.counted }),
+  });
+}
+
+export function useStokOpnameCountedRealtime() {
+  const qc = useQueryClient();
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const unsubscribe = subscribeStokOpnameCounted(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => qc.invalidateQueries({ queryKey: stokOpnameKeys.counted }), 400);
+    });
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [qc]);
 }

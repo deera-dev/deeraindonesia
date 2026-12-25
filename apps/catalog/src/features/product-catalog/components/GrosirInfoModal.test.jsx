@@ -24,7 +24,7 @@ describe("GrosirInfoModal", () => {
   it("klik backdrop & tombol tutup memanggil onClose", () => {
     const onClose = vi.fn();
     const { container } = render(<GrosirInfoModal open={true} onClose={onClose} />);
-    fireEvent.click(container.querySelector(".bg-black\\/80"));
+    fireEvent.click(container.querySelector(".aurum-modal-scrim"));
     fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalledTimes(2);
   });

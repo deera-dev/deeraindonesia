@@ -2,17 +2,25 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const mockAskConfirm = vi.hoisted(() => vi.fn());
+vi.mock("../../../shared/confirm/hooks", () => ({ useConfirm: () => mockAskConfirm }));
+
 const { mockToast, mockConfig, mockSaveConfig } = vi.hoisted(() => ({
   mockToast: { error: vi.fn(), success: vi.fn() },
   mockConfig: { tarif_qc: 1500, tarif_video: 60000 },
   mockSaveConfig: vi.fn().mockResolvedValue(undefined),
 }));
 
+const mockNavigate = vi.hoisted(() => vi.fn());
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => mockNavigate }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
 vi.mock("../../../shared/components/FinanceLayout", () => ({
-  default: ({ children, title }) => (
+  default: ({ children, title, onBack }) => (
     <div>
       <h1>{title}</h1>
+      <button type="button" onClick={onBack}>
+        Kembali
+      </button>
       {children}
     </div>
   ),
@@ -40,10 +48,7 @@ import PengaturanPage from "./PengaturanPage";
 beforeEach(() => {
   vi.clearAllMocks();
   mockSaveConfig.mockResolvedValue(undefined);
-  vi.stubGlobal(
-    "confirm",
-    vi.fn(() => true),
-  );
+  mockAskConfirm.mockResolvedValue(true);
   hooksModule.useFinanceConfig.mockReturnValue({ config: mockConfig, loading: false });
   hooksModule.useSaveFinanceConfig.mockReturnValue(mockSaveConfig);
 });
@@ -51,13 +56,35 @@ beforeEach(() => {
 describe("PengaturanPage", () => {
   it("renders title", () => {
     render(<PengaturanPage />);
-    expect(screen.getByText("Pengaturan")).toBeInTheDocument();
+    expect(screen.getByText("Pengaturan Tarif")).toBeInTheDocument();
+  });
+
+  it("goes back to Beranda from the back button", () => {
+    render(<PengaturanPage />);
+    fireEvent.click(screen.getByText("Kembali"));
+    expect(mockNavigate).toHaveBeenCalledWith({ to: "/" });
   });
 
   it("shows loading state while config loads", () => {
     hooksModule.useFinanceConfig.mockReturnValueOnce({ config: {}, loading: true });
     render(<PengaturanPage />);
     expect(screen.getByText("Memuat...")).toBeInTheDocument();
+  });
+
+  it("shows the tarif error instead of the form when config fails to load", () => {
+    const retry = vi.fn();
+    hooksModule.useFinanceConfig.mockReturnValue({
+      config: mockConfig,
+      loading: false,
+      failed: true,
+      retrying: false,
+      retry,
+    });
+    render(<PengaturanPage />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Tarif gaji belum terbaca");
+    expect(screen.queryByText("Simpan Perubahan")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Coba Lagi"));
+    expect(retry).toHaveBeenCalled();
   });
 
   it("renders config fields from FINANCE_CONFIG_META", () => {
@@ -86,7 +113,9 @@ describe("PengaturanPage", () => {
     const inputs = screen.getAllByRole("spinbutton");
     fireEvent.change(inputs[0], { target: { value: "2000" } });
     fireEvent.click(screen.getByText("Simpan Perubahan"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: server error"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Tarif belum tersimpan. server error"),
+    );
   });
 
   it("calls saveConfig with default values on reset confirmed", async () => {
@@ -96,12 +125,10 @@ describe("PengaturanPage", () => {
   });
 
   it("does not reset when confirm=false", async () => {
-    vi.stubGlobal(
-      "confirm",
-      vi.fn(() => false),
-    );
+    mockAskConfirm.mockResolvedValue(false);
     render(<PengaturanPage />);
     fireEvent.click(screen.getByText("Reset Default"));
+    await waitFor(() => expect(mockAskConfirm).toHaveBeenCalled());
     expect(mockSaveConfig).not.toHaveBeenCalled();
   });
 });
@@ -111,7 +138,9 @@ describe("PengaturanPage — additional branches", () => {
     mockSaveConfig.mockRejectedValueOnce(new Error("reset fail"));
     render(<PengaturanPage />);
     fireEvent.click(screen.getByText("Reset Default"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: reset fail"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Tarif belum di-reset. reset fail"),
+    );
   });
 
   it("fmtRp(0) shown when config value is 0 (Number(val)||0 branch)", async () => {

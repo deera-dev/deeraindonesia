@@ -9,25 +9,6 @@ vi.mock("../../../shared/lib/format", () => ({
   inputCls: "",
   labelCls: "",
 }));
-vi.mock("./Modal", () => ({
-  Modal: ({ title, onClose, children }) => (
-    <div data-testid="modal">
-      <span>{title}</span>
-      <button onClick={onClose}>×</button>
-      {children}
-    </div>
-  ),
-  ModalFooter: ({ onCancel, saving, saveLabel = "Simpan" }) => (
-    <div>
-      <button type="button" onClick={onCancel} disabled={saving}>
-        Batal
-      </button>
-      <button type="submit" disabled={saving}>
-        {saving ? "Menyimpan..." : saveLabel}
-      </button>
-    </div>
-  ),
-}));
 vi.mock("./TotalBar", () => ({
   default: ({ label, value }) => <div data-testid="total-bar">{value}</div>,
 }));
@@ -67,6 +48,13 @@ describe("PotongForm", () => {
     expect(screen.getByText("Tambah Potong")).toBeInTheDocument();
   });
 
+  it("opens in the wide Aurum modal with the footer linked to the form", () => {
+    render(<PotongForm gajianId="g1" karyawanList={[]} onSave={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByRole("dialog")).toHaveClass("aurum-modal--wide");
+    expect(screen.getByText("Simpan").closest("button")).toHaveAttribute("form", "potong-form");
+    expect(document.querySelector("form#potong-form")).not.toBeNull();
+  });
+
   it("shows error when no karyawan selected", async () => {
     render(<PotongForm gajianId="g1" karyawanList={[]} onSave={vi.fn()} onClose={vi.fn()} />);
     fireEvent.submit(document.querySelector("form"));
@@ -94,6 +82,8 @@ describe("PotongForm", () => {
     render(<PotongForm gajianId="g1" karyawanList={[]} onSave={vi.fn()} onClose={vi.fn()} />);
     fireEvent.change(screen.getByTestId("karyawan-select"), { target: { value: "k1" } });
     fireEvent.submit(document.querySelector("form"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: fail"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Data gaji belum tersimpan. fail"),
+    );
   });
 });

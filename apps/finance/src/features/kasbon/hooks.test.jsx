@@ -1,21 +1,31 @@
-import { describe, it, expect, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
 import React from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./queries", () => ({
-  useKasbonAllQuery:                       vi.fn(() => ({ data: [{ id: "kb1", status: "belum", sisa: 50000 }], isLoading: false, error: null })),
-  useKasbonBelumLunasByKaryawanIdsQuery:   vi.fn(() => ({ data: [{ id: "kb1" }], isLoading: false })),
-  useCreateOrAccumulateKasbonMutation:      vi.fn(() => ({ mutateAsync: vi.fn() })),
-  useUpdateKasbonJumlahMutation:            vi.fn(() => ({ mutateAsync: vi.fn() })),
-  useDeleteKasbonMutation:                 vi.fn(() => ({ mutateAsync: vi.fn() })),
-  usePayCicilanMutation:                   vi.fn(() => ({ mutateAsync: vi.fn() })),
-  useApplyKasbonDeductionMutation:         vi.fn(() => ({ mutateAsync: vi.fn() })),
-  useUpdateKasbonRiwayatItemMutation:      vi.fn(() => ({ mutateAsync: vi.fn() })),
+  useKasbonAllQuery: vi.fn(() => ({
+    data: [{ id: "kb1", status: "belum", sisa: 50000 }],
+    isLoading: false,
+    error: null,
+  })),
+  useKasbonBelumLunasByKaryawanIdsQuery: vi.fn(() => ({ data: [{ id: "kb1" }], isLoading: false })),
+  useCreateOrAccumulateKasbonMutation: vi.fn(() => ({ mutateAsync: vi.fn() })),
+  useUpdateKasbonJumlahMutation: vi.fn(() => ({ mutateAsync: vi.fn() })),
+  useDeleteKasbonMutation: vi.fn(() => ({ mutateAsync: vi.fn() })),
+  usePayCicilanMutation: vi.fn(() => ({ mutateAsync: vi.fn() })),
+  useUpdateKasbonRiwayatItemMutation: vi.fn(() => ({ mutateAsync: vi.fn() })),
 }));
 
-import { useKasbonList, useKasbonBelumLunasByKaryawanIds, useCreateOrAccumulateKasbon,
-  useUpdateKasbonJumlah, useDeleteKasbon, usePayCicilan, useApplyKasbonDeduction, useUpdateKasbonRiwayatItem } from "./hooks";
+import {
+  useCreateOrAccumulateKasbon,
+  useDeleteKasbon,
+  useKasbonBelumLunasByKaryawanIds,
+  useKasbonList,
+  usePayCicilan,
+  useUpdateKasbonJumlah,
+  useUpdateKasbonRiwayatItem,
+} from "./hooks";
 import { useKasbonAllQuery, useKasbonBelumLunasByKaryawanIdsQuery } from "./queries";
 
 const w = () => {
@@ -55,10 +65,6 @@ describe("function hooks", () => {
     const { result } = renderHook(() => usePayCicilan(), { wrapper: w() });
     expect(typeof result.current).toBe("function");
   });
-  it("useApplyKasbonDeduction returns function", () => {
-    const { result } = renderHook(() => useApplyKasbonDeduction(), { wrapper: w() });
-    expect(typeof result.current).toBe("function");
-  });
   it("useUpdateKasbonRiwayatItem returns function", () => {
     const { result } = renderHook(() => useUpdateKasbonRiwayatItem(), { wrapper: w() });
     expect(typeof result.current).toBe("function");
@@ -73,7 +79,11 @@ describe("useKasbonList — null data ?? [] branch", () => {
   });
 
   it("loadError is set when error has message", () => {
-    useKasbonAllQuery.mockReturnValueOnce({ data: null, isLoading: false, error: { message: "fail" } });
+    useKasbonAllQuery.mockReturnValueOnce({
+      data: null,
+      isLoading: false,
+      error: { message: "fail" },
+    });
     const { result } = renderHook(() => useKasbonList(), { wrapper: w() });
     expect(result.current.loadError).toBe("fail");
   });
@@ -111,11 +121,6 @@ describe("returned lambda calls — cover inner lambda bodies", () => {
   it("usePayCicilan lambda calls mutateAsync", () => {
     const { result } = renderHook(() => usePayCicilan(), { wrapper: w() });
     result.current({ kasbon: { id: "kb1" }, jumlah: 50 });
-  });
-
-  it("useApplyKasbonDeduction lambda calls mutateAsync with correct shape", () => {
-    const { result } = renderHook(() => useApplyKasbonDeduction(), { wrapper: w() });
-    result.current({ id: "kb1", sisa: 100 }, { jumlah: 50, tanggal: "2026-07-01", keterangan: "" });
   });
 
   it("useUpdateKasbonRiwayatItem lambda calls mutateAsync", () => {

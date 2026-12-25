@@ -1,4 +1,5 @@
 import type { Product } from "@deera/shared/features/products/schema";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { buildKode } from "@deera/shared/lib/constants";
 import { MAX_VIDEO_MB, validateMedia } from "@deera/shared/lib/mediaUpload";
 import { useState } from "react";
@@ -11,8 +12,8 @@ import SizeSection from "./SizeSection";
 import WarnaSection from "./WarnaSection";
 
 const inputCls =
-  "w-full bg-skin-card border-2 border-skin-bdr px-4 py-3 text-skin-text text-base tracking-wide focus:outline-none focus:border-skin-accent disabled:opacity-40 disabled:bg-skin-page placeholder:text-skin-text4 transition";
-const labelCls = "block text-sm tracking-[0.2em] text-skin-text2 mb-2 uppercase";
+  "w-full bg-aurum-surface border-2 border-aurum-border px-4 py-3 text-aurum-text text-base focus:outline-none focus:border-aurum-accent disabled:opacity-40 disabled:bg-aurum-bg placeholder:text-aurum-text-muted/70 transition";
+const labelCls = "block text-sm text-aurum-text mb-2";
 
 type ProductFormProduct = Pick<
   Product,
@@ -26,6 +27,7 @@ type ProductFormProduct = Pick<
   | "seri_warna"
   | "detail"
   | "video"
+  | "discontinued"
 >;
 
 type VideoFieldState = { type: "url"; url: string } | { type: "file"; file: File; sizeMB: number };
@@ -35,9 +37,17 @@ export interface ProductFormProps {
   onClose: () => void;
   onSaved: (message: string) => void;
   onDelete?: () => void;
+  onToggleDiscontinued?: (next: boolean) => Promise<void> | void;
 }
 
-export default function ProductForm({ product, onClose, onSaved, onDelete }: ProductFormProps) {
+export default function ProductForm({
+  product,
+  onClose,
+  onSaved,
+  onDelete,
+  onToggleDiscontinued,
+}: ProductFormProps) {
+  useBackButtonClose(true, onClose);
   const isEdit = !!product;
   const [originalKode] = useState(product?.kode ?? "");
   const saveProduct = useSaveProduct();
@@ -84,6 +94,7 @@ export default function ProductForm({ product, onClose, onSaved, onDelete }: Pro
   );
 
   const [saving, setSaving] = useState(false);
+  const [togglingDiscontinued, setTogglingDiscontinued] = useState(false);
   const [errMsg, setErrMsg] = useState("");
   const [videoErr, setVideoErr] = useState("");
   const [showOrphanStokConfirm, setShowOrphanStokConfirm] = useState(false);
@@ -164,6 +175,19 @@ export default function ProductForm({ product, onClose, onSaved, onDelete }: Pro
     }
   }
 
+  async function handleToggleDiscontinued() {
+    if (!onToggleDiscontinued || !product) return;
+    setTogglingDiscontinued(true);
+    setErrMsg("");
+    try {
+      await onToggleDiscontinued(!product.discontinued);
+    } catch (err) {
+      setErrMsg(`Gagal ubah status: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setTogglingDiscontinued(false);
+    }
+  }
+
   const orphanWarnas = (() => {
     if (!isEdit || stokLoading) return new Set<string>();
     const currentSet = new Set(warna.length > 0 ? warna : ["_"]);
@@ -205,17 +229,23 @@ export default function ProductForm({ product, onClose, onSaved, onDelete }: Pro
 
       <form
         onSubmit={handleSubmit}
-        className="relative bg-skin-card w-full max-w-2xl mx-auto border-t-2 md:border-2 border-skin-bdr shadow-xl flex flex-col h-[100dvh] md:h-auto md:max-h-[90dvh]"
+        className="relative bg-aurum-surface w-full max-w-2xl mx-auto border-t-2 md:border-2 border-aurum-border shadow-xl flex flex-col h-[100dvh] md:h-auto md:max-h-[90dvh]"
       >
-        <div className="flex-shrink-0 flex items-center justify-between px-5 py-4 border-b-2 border-skin-bdr">
-          <h2 className="text-skin-accent-text text-2xl leading-none font-headline">
+        <div className="flex-shrink-0 flex items-center justify-between px-5 py-4 border-b-2 border-aurum-border">
+          <h2 className="text-aurum-accent text-2xl leading-none font-display flex items-center gap-2">
             {isEdit ? "Edit Produk" : "Tambah Produk"}
+            {isEdit && product.discontinued && (
+              <span className="text-[11px] font-sans px-2 py-0.5 bg-slate-600 text-white">
+                Sold Out Permanen
+              </span>
+            )}
           </h2>
           <button
+            aria-label="Tutup"
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="w-10 h-10 flex items-center justify-center text-skin-text3 hover:text-red-500 transition text-2xl disabled:opacity-40"
+            className="w-10 h-10 flex items-center justify-center text-aurum-text-muted hover:text-aurum-danger transition text-2xl disabled:opacity-40"
           >
             ×
           </button>
@@ -225,7 +255,7 @@ export default function ProductForm({ product, onClose, onSaved, onDelete }: Pro
           <div className="mb-6">
             <label className={labelCls}>Kode Produk</label>
             <div className="flex items-center gap-3">
-              <span className="text-skin-text3 text-base">D -</span>
+              <span className="text-aurum-text-muted text-base">D -</span>
               <input
                 type="text"
                 inputMode="numeric"
@@ -234,9 +264,9 @@ export default function ProductForm({ product, onClose, onSaved, onDelete }: Pro
                 disabled={saving}
                 placeholder="72"
                 maxLength={4}
-                className="w-24 bg-skin-card border-2 border-skin-bdr px-3 py-3 text-skin-text text-base text-center focus:outline-none focus:border-skin-accent disabled:opacity-40 transition"
+                className="w-24 bg-aurum-surface border-2 border-aurum-border px-3 py-3 text-aurum-text text-base text-center focus:outline-none focus:border-aurum-accent disabled:opacity-40 transition"
               />
-              <span className="text-skin-text3 text-base">-</span>
+              <span className="text-aurum-text-muted text-base">-</span>
               <input
                 type="text"
                 value={kodeBahan}
@@ -244,16 +274,16 @@ export default function ProductForm({ product, onClose, onSaved, onDelete }: Pro
                 disabled={saving}
                 placeholder="JTB"
                 maxLength={5}
-                className="w-28 bg-skin-card border-2 border-skin-bdr px-3 py-3 text-skin-text text-base text-center focus:outline-none focus:border-skin-accent disabled:opacity-40 transition"
+                className="w-28 bg-aurum-surface border-2 border-aurum-border px-3 py-3 text-aurum-text text-base text-center focus:outline-none focus:border-aurum-accent disabled:opacity-40 transition"
               />
             </div>
             {generatedKode && (
-              <p className="mt-2 text-sm text-skin-text2">
-                Kode: <span className="text-skin-accent-text font-medium">{generatedKode}</span>
+              <p className="mt-2 text-sm text-aurum-text">
+                Kode: <span className="text-aurum-accent font-medium">{generatedKode}</span>
               </p>
             )}
             {isEdit && generatedKode && generatedKode !== originalKode && (
-              <p className="mt-1 text-sm text-amber-600">
+              <p className="mt-1 text-sm text-aurum-warning">
                 Berubah dari {originalKode} — link lama tidak berlaku
               </p>
             )}
@@ -302,7 +332,7 @@ export default function ProductForm({ product, onClose, onSaved, onDelete }: Pro
           />
 
           {orphanWarnas.size > 0 && (
-            <div className="mb-6 px-4 py-3 bg-amber-50 border border-amber-300 text-sm text-amber-800 leading-relaxed">
+            <div className="mb-6 px-4 py-3 bg-aurum-warning-soft border border-aurum-warning/30 text-sm text-aurum-warning leading-relaxed">
               ⚠ Data stok untuk <strong>{orphanWarnas.size} warna yang sudah dihapus</strong> (
               <span className="font-medium">{[...orphanWarnas].join(", ")}</span>) akan otomatis
               dihapus saat produk disimpan.
@@ -330,7 +360,7 @@ export default function ProductForm({ product, onClose, onSaved, onDelete }: Pro
           <div className="mb-6">
             <label className={labelCls}>
               Video{" "}
-              <span className="normal-case text-xs font-normal tracking-normal text-skin-text4">
+              <span className="normal-case text-xs font-normal tracking-normal text-aurum-text-muted/70">
                 (opsional)
               </span>
             </label>
@@ -345,11 +375,11 @@ export default function ProductForm({ product, onClose, onSaved, onDelete }: Pro
                     playsInline
                   />
                 ) : (
-                  <div className="flex items-center gap-3 border-2 border-skin-bdr p-3 text-sm text-skin-text2">
+                  <div className="flex items-center gap-3 border-2 border-aurum-border p-3 text-sm text-aurum-text">
                     <span>▶</span>
                     <span className="truncate">{videoFile.file.name}</span>
                     {videoFile.sizeMB != null && (
-                      <span className="text-skin-text4 shrink-0">
+                      <span className="text-aurum-text-muted/70 shrink-0">
                         ({videoFile.sizeMB.toFixed(1)} MB)
                       </span>
                     )}
@@ -359,16 +389,16 @@ export default function ProductForm({ product, onClose, onSaved, onDelete }: Pro
                   type="button"
                   onClick={() => setVideoFile(null)}
                   disabled={saving}
-                  className="text-sm text-red-500 hover:text-red-700 transition disabled:opacity-40"
+                  className="text-sm text-aurum-danger hover:text-aurum-danger transition disabled:opacity-40"
                 >
                   Hapus Video
                 </button>
               </div>
             ) : (
-              <label className="flex items-center justify-center w-full h-20 border-2 border-dashed border-skin-bdr cursor-pointer hover:border-skin-accent transition">
-                <div className="flex flex-col items-center gap-1 text-skin-text3 pointer-events-none">
+              <label className="flex items-center justify-center w-full h-20 border-2 border-dashed border-aurum-border cursor-pointer hover:border-aurum-accent transition">
+                <div className="flex flex-col items-center gap-1 text-aurum-text-muted pointer-events-none">
                   <span className="text-xl">▶</span>
-                  <span className="text-xs tracking-[0.15em] uppercase">Upload Video</span>
+                  <span className="text-xs">Upload Video</span>
                 </div>
                 <input
                   type="file"
@@ -393,25 +423,25 @@ export default function ProductForm({ product, onClose, onSaved, onDelete }: Pro
               </label>
             )}
             {videoErr && (
-              <p className="mt-2 text-xs text-red-600 bg-red-50 border border-red-200 px-3 py-2">
+              <p className="mt-2 text-xs text-aurum-danger bg-aurum-danger-soft border border-aurum-danger/30 px-3 py-2">
                 {videoErr}
               </p>
             )}
           </div>
 
           {errMsg && (
-            <p className="mt-2 text-sm text-red-600 bg-red-50 border border-red-200 px-4 py-3">
+            <p className="mt-2 text-sm text-aurum-danger bg-aurum-danger-soft border border-aurum-danger/30 px-4 py-3">
               {errMsg}
             </p>
           )}
         </div>
 
-        <div className="flex-shrink-0 border-t-2 border-skin-bdr p-4 space-y-3">
+        <div className="flex-shrink-0 border-t-2 border-aurum-border p-4 space-y-3">
           <div className="flex gap-3">
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 py-4 bg-skin-accent text-skin-on-accent text-base tracking-[0.2em] uppercase hover:bg-skin-accent-hover transition disabled:opacity-40"
+              className="flex-1 py-4 bg-aurum-accent text-aurum-on-accent text-base hover:bg-aurum-accent-hover transition disabled:opacity-40"
             >
               {saving ? "Menyimpan..." : isEdit ? "Simpan" : "Tambah Produk"}
             </button>
@@ -419,17 +449,35 @@ export default function ProductForm({ product, onClose, onSaved, onDelete }: Pro
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="px-8 py-4 border-2 border-skin-bdr text-base tracking-[0.2em] uppercase text-skin-text3 hover:text-skin-text hover:border-skin-text transition disabled:opacity-40"
+              className="px-8 py-4 border-2 border-aurum-border text-base text-aurum-text-muted hover:text-aurum-text hover:border-aurum-text transition disabled:opacity-40"
             >
               Batal
             </button>
           </div>
+          {isEdit && onToggleDiscontinued && (
+            <button
+              type="button"
+              onClick={handleToggleDiscontinued}
+              disabled={saving || togglingDiscontinued}
+              className={`w-full py-3 border-2 text-sm transition disabled:opacity-40 ${
+                product.discontinued
+                  ? "border-aurum-success text-aurum-success hover:bg-aurum-success hover:text-white"
+                  : "border-aurum-warning text-aurum-warning hover:bg-aurum-warning hover:text-white"
+              }`}
+            >
+              {togglingDiscontinued
+                ? "Memproses..."
+                : product.discontinued
+                  ? "↺ Aktifkan Kembali"
+                  : "⊘ Tandai Sold Out Permanen"}
+            </button>
+          )}
           {isEdit && onDelete && (
             <button
               type="button"
               onClick={onDelete}
               disabled={saving}
-              className="w-full py-3 border-2 border-red-500 text-red-500 text-sm tracking-[0.2em] uppercase hover:bg-red-500 hover:text-white transition disabled:opacity-40"
+              className="w-full py-3 border-2 border-aurum-danger text-aurum-danger text-sm hover:bg-aurum-danger hover:text-white transition disabled:opacity-40"
             >
               ⊗ Hapus Produk Ini
             </button>

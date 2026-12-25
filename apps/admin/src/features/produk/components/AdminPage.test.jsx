@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TestRouter as MemoryRouter } from "../../../shared/testing/TestRouter";
 
 const navigateMock = vi.fn();
-vi.mock("../../notifikasi", () => ({ NotifBell: () => null }));
-vi.mock("react-router-dom", async (importOriginal) => {
+vi.mock("../../../shared/components/ProfileMenu", () => ({ default: () => null }));
+vi.mock("@tanstack/react-router", async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, useNavigate: () => navigateMock };
 });
@@ -64,7 +64,8 @@ vi.mock("../utils", async (importOriginal) => {
   };
 });
 
-vi.mock("@deera/shared/lib/marketDay", () => ({
+vi.mock("@deera/shared/lib/marketDay", async (importOriginal) => ({
+  ...(await importOriginal()),
   LOCATION_LABELS: { gudang: "Gudang", cideng: "Cideng", tegalgubug: "Tegalgubug" },
 }));
 
@@ -89,11 +90,13 @@ const DEFAULT_FILTER = {
   hargaMax: "",
   hppMin: "",
   hppMax: "",
+  belumKePasar: "semua",
   sort: "terbaru",
 };
 
 const reloadStokMock = vi.fn();
 const deleteProductCascadeMock = vi.fn();
+const toggleProductDiscontinuedMock = vi.fn();
 const openModalMock = vi.fn();
 const closeModalMock = vi.fn();
 const setDraftMock = vi.fn();
@@ -104,9 +107,11 @@ const useStokMapMock = vi.fn();
 let badgesMock = {};
 vi.mock("../hooks", () => ({
   useStokMap: (...a) => useStokMapMock(...a),
+  useKodeBelumKePasar: () => ({}),
   useSoldQtyMap: () => ({}),
   useProductBadges: () => badgesMock,
   useDeleteProductCascade: () => deleteProductCascadeMock,
+  useToggleProductDiscontinued: () => toggleProductDiscontinuedMock,
   usePushNotification: vi.fn(),
   useProductFilter: (...a) => useProductFilterMock(...a),
 }));
@@ -144,13 +149,19 @@ vi.mock("./ProductDetailModal", () => ({
 }));
 
 vi.mock("./ProductForm", () => ({
-  default: ({ product, onClose, onSaved, onDelete }) => (
+  default: ({ product, onClose, onSaved, onDelete, onToggleDiscontinued }) => (
     <div data-testid="product-form">
       <span>form-{product ? product.kode : "new"}</span>
       <button onClick={onClose}>close-form</button>
       <button onClick={() => onSaved("custom msg")}>save-form</button>
       <button onClick={() => onSaved()}>save-form-default</button>
       {onDelete && <button onClick={onDelete}>delete-from-form</button>}
+      {onToggleDiscontinued && (
+        <button onClick={() => onToggleDiscontinued(true)}>toggle-discontinued-true</button>
+      )}
+      {onToggleDiscontinued && (
+        <button onClick={() => onToggleDiscontinued(false)}>toggle-discontinued-false</button>
+      )}
     </div>
   ),
 }));
@@ -219,6 +230,7 @@ beforeEach(() => {
   logHistoryMock.mockReset();
   reloadStokMock.mockReset();
   deleteProductCascadeMock.mockReset();
+  toggleProductDiscontinuedMock.mockReset().mockResolvedValue();
   openModalMock.mockReset();
   closeModalMock.mockReset();
   setDraftMock.mockReset();
@@ -256,7 +268,7 @@ describe("AdminPage", () => {
       error: new Error("fetch gagal"),
     });
     renderPage();
-    expect(screen.getByText("fetch gagal")).toBeInTheDocument();
+    expect(screen.getByText(/Gagal memuat produk/)).toBeInTheDocument();
   });
 
   it("menampilkan empty state saat products kosong", () => {
@@ -265,19 +277,19 @@ describe("AdminPage", () => {
     expect(screen.getByText("Belum ada produk")).toBeInTheDocument();
   });
 
-  it("menampilkan link ke /produksi/record pada empty state", () => {
+  it("menampilkan link ke /produksi/batch pada empty state", () => {
     useProductsMock.mockReturnValue({ products: [], loading: false, error: null });
     renderPage();
     expect(screen.getByText("Tambah Produk Pertama").closest("a")).toHaveAttribute(
       "href",
-      "/produksi/record",
+      "/produksi/batch",
     );
   });
 
   it("menampilkan produk terurut desc berdasarkan created_at & jumlah produk di header", () => {
     useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
     renderPage();
-    expect(screen.getByText(/3 Produk/)).toBeInTheDocument();
+    expect(screen.getByText("3 produk")).toBeInTheDocument();
     const cards = screen.getAllByTestId(/^card-/).map((el) => el.getAttribute("data-testid"));
     expect(cards).toEqual(["card-D-02-OSK", "card-D-03-OSK", "card-D-01-OSK"]);
   });
@@ -341,51 +353,20 @@ describe("AdminPage", () => {
     expect(screen.getAllByTestId(/^card-/).length).toBe(4);
   });
 
-  describe("displayName", () => {
-    it("pakai full_name saat user.user_metadata.full_name tersedia", () => {
-      authState.user = { email: "a@deera.id", user_metadata: { full_name: "Budi Santoso" } };
-      useProductsMock.mockReturnValue({ products: [], loading: false, error: null });
-      renderPage();
-      expect(screen.getByText(/Budi Santoso/)).toBeInTheDocument();
-    });
-
-    it("fallback ke bagian email sebelum '@' saat tanpa full_name", () => {
-      authState.user = { email: "kasir1@deera.id" };
-      useProductsMock.mockReturnValue({ products: [], loading: false, error: null });
-      renderPage();
-      expect(screen.getByText(/kasir1/)).toBeInTheDocument();
-    });
-
-    it("fallback ke 'Admin' saat user null", () => {
-      authState.user = null;
-      useProductsMock.mockReturnValue({ products: [], loading: false, error: null });
-      renderPage();
-      expect(screen.getByText(/Admin/)).toBeInTheDocument();
-    });
+  it("header Produk menampilkan jumlah produk dan tombol Produk Baru ke form batch", () => {
+    useProductsMock.mockReturnValue({ products: [], loading: false, error: null });
+    renderPage();
+    expect(screen.getByRole("heading", { name: "Produk" })).toBeInTheDocument();
+    expect(screen.getByText("0 produk")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Produk Baru/ }));
+    expect(navigateMock).toHaveBeenCalledWith({ to: "/produksi/batch", search: { baru: 1 } });
   });
 
-  it("klik Keluar membuka dialog konfirmasi, belum langsung signOut", () => {
+  it("gagal memuat produk menampilkan pesan yang bisa dipahami, bukan pesan server", () => {
+    useProductsMock.mockReturnValue({ products: [], loading: false, error: new Error("boom") });
     renderPage();
-    fireEvent.click(screen.getByText("Keluar"));
-    expect(screen.getByText("Keluar dari Akun?")).toBeInTheDocument();
-    expect(signOutMock).not.toHaveBeenCalled();
-  });
-
-  it("klik Keluar lalu konfirmasi 'Ya, Keluar' memanggil signOut & navigate ke /login", async () => {
-    signOutMock.mockResolvedValue(undefined);
-    renderPage();
-    fireEvent.click(screen.getByText("Keluar"));
-    fireEvent.click(screen.getByText("Ya, Keluar"));
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/login", { replace: true }));
-    expect(signOutMock).toHaveBeenCalled();
-  });
-
-  it("klik Keluar lalu Batal tidak memanggil signOut", () => {
-    renderPage();
-    fireEvent.click(screen.getByText("Keluar"));
-    fireEvent.click(screen.getByText("Batal"));
-    expect(screen.queryByText("Keluar dari Akun?")).not.toBeInTheDocument();
-    expect(signOutMock).not.toHaveBeenCalled();
+    expect(screen.getByText(/Gagal memuat produk/)).toBeInTheDocument();
+    expect(screen.queryByText("boom")).not.toBeInTheDocument();
   });
 
   it("subscribe ke channel realtime 'admin-transfer-notif' saat mount", () => {
@@ -639,6 +620,48 @@ describe("AdminPage", () => {
       });
       expect(screen.getByText("Hapus Produk")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Hapus Semua" })).not.toBeDisabled();
+    });
+  });
+
+  // Admin: "fitur sold out atau barang udah ga ready lagi dan udah ga
+  // bakal ada lagi ... kalau button ini diklik, produk tersebut
+  // dihilangkan aja dari list produk active, tapi nanti bisa tetap
+  // dilihat, bisa dengan filter".
+  describe("toggle sold out permanen (discontinued) dari ProductForm", () => {
+    function openForm() {
+      useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
+      renderPage();
+      fireEvent.click(screen.getByText("tap-D-01-OSK"));
+      fireEvent.click(screen.getByText("edit-D-01-OSK"));
+    }
+
+    it("tandai sold out: memanggil toggleProductDiscontinued(kode, true, product), invalidate, tutup form, toast", async () => {
+      openForm();
+      fireEvent.click(screen.getByText("toggle-discontinued-true"));
+      await waitFor(() => expect(toggleProductDiscontinuedMock).toHaveBeenCalled());
+      expect(toggleProductDiscontinuedMock).toHaveBeenCalledWith(
+        "D-01-OSK",
+        true,
+        expect.objectContaining({ kode: "D-01-OSK" }),
+      );
+      expect(invalidateProductsMock).toHaveBeenCalled();
+      expect(screen.queryByTestId("product-form")).toBeNull();
+      expect(toastMock.success).toHaveBeenCalledWith(
+        "D-01-OSK ditandai sold out permanen — disembunyikan dari list aktif.",
+      );
+    });
+
+    it("aktifkan kembali: memanggil toggleProductDiscontinued(kode, false, product) & toast berbeda", async () => {
+      openForm();
+      fireEvent.click(screen.getByText("toggle-discontinued-false"));
+      await waitFor(() =>
+        expect(toggleProductDiscontinuedMock).toHaveBeenCalledWith(
+          "D-01-OSK",
+          false,
+          expect.anything(),
+        ),
+      );
+      expect(toastMock.success).toHaveBeenCalledWith("D-01-OSK diaktifkan kembali.");
     });
   });
 

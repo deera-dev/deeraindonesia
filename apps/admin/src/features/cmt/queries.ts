@@ -2,20 +2,32 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   batalKirimCmtJahit,
   createCmtFullKirim,
+  createCmtKasbon,
   createKirimCmtJahit,
   createSetoranFull,
   deleteCmtFullKirim,
+  deleteCmtKasbon,
   fetchAvailablePotonganByKode,
   fetchCmtFullKirim,
   fetchCmtJahitKirim,
+  fetchCmtKasbon,
   fetchCmtSetoranFull,
+  fetchCmtVendors,
+  fetchGajiCmtFinalizedIds,
+  saveCmtVendor,
   setorKirimCmtJahit,
+  tandaiCmtJahitDibayarLangsung,
   updateHargaUpahKirim,
+  updateKirimCmtJahit,
+  updateQtyKirimCmtJahitRows,
 } from "./api";
 
 export const cmtJahitKirimKeys = { all: ["cmt-jahit-kirim"] };
 export const cmtSetoranFullKeys = { all: ["cmt-setoran-full"] };
 export const cmtFullKirimKeys = { all: ["cmt-full-kirim"] };
+export const cmtKasbonKeys = { all: ["cmt-kasbon"] };
+export const gajiCmtFinalizedKeys = { all: ["cmt-gaji-cmt-finalized"] };
+export const cmtVendorKeys = { all: ["cmt-vendor"] };
 
 export function useCmtJahitKirimQuery() {
   return useQuery({ queryKey: cmtJahitKirimKeys.all, queryFn: fetchCmtJahitKirim });
@@ -57,6 +69,14 @@ export function useUpdateHargaUpahKirimMutation() {
   });
 }
 
+export function useUpdateQtyKirimCmtJahitMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: updateQtyKirimCmtJahitRows,
+    onSuccess: () => qc.invalidateQueries({ queryKey: cmtJahitKirimKeys.all }),
+  });
+}
+
 export function useCmtSetoranFullQuery() {
   return useQuery({ queryKey: cmtSetoranFullKeys.all, queryFn: fetchCmtSetoranFull });
 }
@@ -86,5 +106,63 @@ export function useDeleteCmtFullKirimMutation() {
   return useMutation({
     mutationFn: deleteCmtFullKirim,
     onSuccess: () => qc.invalidateQueries({ queryKey: cmtFullKirimKeys.all }),
+  });
+}
+
+export function useCmtKasbonQuery() {
+  return useQuery({ queryKey: cmtKasbonKeys.all, queryFn: fetchCmtKasbon });
+}
+
+export function useCreateCmtKasbonMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: createCmtKasbon,
+    onSuccess: () => qc.invalidateQueries({ queryKey: cmtKasbonKeys.all }),
+  });
+}
+
+export function useDeleteCmtKasbonMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: deleteCmtKasbon,
+    onSuccess: () => qc.invalidateQueries({ queryKey: cmtKasbonKeys.all }),
+  });
+}
+
+export function useGajiCmtFinalizedQuery() {
+  return useQuery({ queryKey: gajiCmtFinalizedKeys.all, queryFn: fetchGajiCmtFinalizedIds });
+}
+
+export function useTandaiCmtJahitDibayarLangsungMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: tandaiCmtJahitDibayarLangsung,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: cmtJahitKirimKeys.all });
+      qc.invalidateQueries({ queryKey: cmtKasbonKeys.all });
+    },
+  });
+}
+
+export function useCmtVendorsQuery() {
+  return useQuery({ queryKey: cmtVendorKeys.all, queryFn: fetchCmtVendors });
+}
+
+export function useSaveCmtVendorMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: saveCmtVendor,
+    onSettled: () => qc.invalidateQueries({ queryKey: cmtVendorKeys.all }),
+  });
+}
+
+export function useUpdateKirimCmtJahitMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: updateKirimCmtJahit,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: cmtJahitKirimKeys.all });
+      qc.invalidateQueries({ queryKey: cmtVendorKeys.all });
+    },
   });
 }

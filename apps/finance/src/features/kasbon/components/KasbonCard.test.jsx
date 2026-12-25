@@ -1,6 +1,6 @@
+import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../shared/lib/format", () => ({
   fmtRp: vi.fn((v) => `Rp${v}`),
@@ -40,12 +40,12 @@ describe("KasbonCard", () => {
 
   it("renders status badge belum", () => {
     render(<KasbonCard k={kBelum} onEdit={vi.fn()} onCicilan={vi.fn()} onDelete={vi.fn()} />);
-    expect(screen.getByText("belum")).toBeInTheDocument();
+    expect(screen.getByText("Belum Lunas")).toBeInTheDocument();
   });
 
   it("renders status badge lunas", () => {
     render(<KasbonCard k={kLunas} onEdit={vi.fn()} onCicilan={vi.fn()} onDelete={vi.fn()} />);
-    expect(screen.getByText("lunas")).toBeInTheDocument();
+    expect(screen.getByText("Lunas")).toBeInTheDocument();
   });
 
   it("shows + Bayar Cicilan button when status != lunas", () => {
@@ -76,6 +76,7 @@ describe("KasbonCard", () => {
     const onDelete = vi.fn();
     render(<KasbonCard k={kBelum} onEdit={vi.fn()} onCicilan={vi.fn()} onDelete={onDelete} />);
     fireEvent.click(screen.getByText("Hapus"));
+    expect(screen.getByText("Hapus").closest("button")).toHaveClass("aurum-btn--danger");
     expect(onDelete).toHaveBeenCalledWith("kb1");
   });
 
@@ -117,7 +118,9 @@ describe("KasbonCard — jumlah=0 → persen=0 branch", () => {
 describe("KasbonCard — keterangan null → no keterangan paragraph", () => {
   it("does not render keterangan line when keterangan is falsy", () => {
     const k = { ...kBelum, keterangan: null };
-    const { container } = render(<KasbonCard k={k} onEdit={vi.fn()} onCicilan={vi.fn()} onDelete={vi.fn()} />);
+    const { container } = render(
+      <KasbonCard k={k} onEdit={vi.fn()} onCicilan={vi.fn()} onDelete={vi.fn()} />,
+    );
     expect(screen.queryByText("Pinjaman darurat")).toBeNull();
   });
 });
@@ -128,7 +131,9 @@ describe("KasbonCard — tambahan entries (jenis=tambah branch)", () => {
       ...kBelum,
       tambahan: [{ tanggal: "2026-07-05", jumlah: 200000, keterangan: "tambah bon" }],
     };
-    render(<KasbonCard k={kWithTambahan} onEdit={vi.fn()} onCicilan={vi.fn()} onDelete={vi.fn()} />);
+    render(
+      <KasbonCard k={kWithTambahan} onEdit={vi.fn()} onCicilan={vi.fn()} onDelete={vi.fn()} />,
+    );
     fireEvent.click(screen.getByText(/Riwayat/));
     expect(screen.getByText(/tambahan/)).toBeInTheDocument();
   });
@@ -146,6 +151,27 @@ describe("KasbonCard — cicilan without keterangan (falsy branch)", () => {
   });
 });
 
+describe("KasbonCard — potongan dari gajian", () => {
+  it("labels a gajian deduction and shows its gajian date", () => {
+    const kGaji = {
+      ...kBelum,
+      cicilan: [{ tanggal: "2026-12-19", jumlah: 50000, keterangan: "Potongan gajian 2026-12-19" }],
+    };
+    render(<KasbonCard k={kGaji} onEdit={vi.fn()} onCicilan={vi.fn()} onDelete={vi.fn()} />);
+    fireEvent.click(screen.getByText(/Riwayat/));
+    expect(screen.getByText("· dipotong dari gaji")).toBeInTheDocument();
+    expect(screen.getByText("Gajian Sabtu 2026-12-19")).toBeInTheDocument();
+    expect(screen.queryByText("Potongan gajian 2026-12-19")).toBeNull();
+  });
+
+  it("keeps the bayar label for a manual payment", () => {
+    render(<KasbonCard k={kBelum} onEdit={vi.fn()} onCicilan={vi.fn()} onDelete={vi.fn()} />);
+    fireEvent.click(screen.getByText(/Riwayat/));
+    expect(screen.getByText("· bayar")).toBeInTheDocument();
+    expect(screen.getByText("cicil 1")).toBeInTheDocument();
+  });
+});
+
 describe("KasbonCard — edit riwayat spesifik (cicilan/tambahan)", () => {
   it("klik Edit pada baris cicilan memanggil onEditRiwayat dgn jenis bayar + index aslinya", () => {
     const onEditRiwayat = vi.fn();
@@ -154,10 +180,23 @@ describe("KasbonCard — edit riwayat spesifik (cicilan/tambahan)", () => {
       cicilan: [{ tanggal: "2026-07-10", jumlah: 300000, keterangan: "cicil 1" }],
       tambahan: [],
     };
-    render(<KasbonCard k={k} onEdit={vi.fn()} onCicilan={vi.fn()} onDelete={vi.fn()} onEditRiwayat={onEditRiwayat} />);
+    render(
+      <KasbonCard
+        k={k}
+        onEdit={vi.fn()}
+        onCicilan={vi.fn()}
+        onDelete={vi.fn()}
+        onEditRiwayat={onEditRiwayat}
+      />,
+    );
     fireEvent.click(screen.getByText(/Riwayat/));
     fireEvent.click(screen.getByTestId("riwayat-edit-bayar-0"));
-    expect(onEditRiwayat).toHaveBeenCalledWith(k, "bayar", 0, expect.objectContaining({ jumlah: 300000 }));
+    expect(onEditRiwayat).toHaveBeenCalledWith(
+      k,
+      "bayar",
+      0,
+      expect.objectContaining({ jumlah: 300000 }),
+    );
   });
 
   it("klik Edit pada baris ketiga dari banyak entri tambahan tetap memakai index aslinya di array tambahan (bukan index gabungan)", () => {
@@ -171,11 +210,22 @@ describe("KasbonCard — edit riwayat spesifik (cicilan/tambahan)", () => {
         { tanggal: "2026-11-03", jumlah: 300000, keterangan: "c" },
       ],
     };
-    render(<KasbonCard k={k} onEdit={vi.fn()} onCicilan={vi.fn()} onDelete={vi.fn()} onEditRiwayat={onEditRiwayat} />);
+    render(
+      <KasbonCard
+        k={k}
+        onEdit={vi.fn()}
+        onCicilan={vi.fn()}
+        onDelete={vi.fn()}
+        onEditRiwayat={onEditRiwayat}
+      />,
+    );
     fireEvent.click(screen.getByText(/Riwayat/));
     fireEvent.click(screen.getByTestId("riwayat-edit-tambah-2"));
     expect(onEditRiwayat).toHaveBeenCalledWith(
-      k, "tambah", 2, expect.objectContaining({ jumlah: 300000, tanggal: "2026-11-03" }),
+      k,
+      "tambah",
+      2,
+      expect.objectContaining({ jumlah: 300000, tanggal: "2026-11-03" }),
     );
   });
 });

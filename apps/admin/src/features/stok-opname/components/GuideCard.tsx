@@ -13,21 +13,24 @@ export default function GuideCard({ onDismiss }: { onDismiss: () => void }) {
     ],
   ];
   return (
-    <div data-testid="guide-card" className="mb-3 border border-skin-accent bg-skin-gold p-3">
+    <div
+      data-testid="guide-card"
+      className="mb-3 border border-aurum-accent bg-aurum-accent-soft p-3"
+    >
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-bold text-skin-text">Cara pakai Stok Opname</p>
-        <button onClick={onDismiss} className="text-xs underline text-skin-text3">
+        <p className="text-sm font-bold text-aurum-text">Cara pakai Hitung Stok</p>
+        <button onClick={onDismiss} className="text-xs underline text-aurum-text-muted">
           Mengerti, tutup
         </button>
       </div>
       <ol className="mt-2 space-y-1.5">
         {steps.map(([n, t, d]) => (
-          <li key={n} className="flex gap-2 text-sm text-skin-text2">
-            <span className="w-5 h-5 flex-shrink-0 rounded-full bg-skin-accent text-skin-on-accent text-xs font-bold flex items-center justify-center">
+          <li key={n} className="flex gap-2 text-sm text-aurum-text">
+            <span className="w-5 h-5 flex-shrink-0 rounded-full bg-aurum-accent text-aurum-on-accent text-xs font-bold flex items-center justify-center">
               {n}
             </span>
             <span>
-              <b className="text-skin-text">{t}</b> — {d}
+              <b className="text-aurum-text">{t}</b> — {d}
             </span>
           </li>
         ))}

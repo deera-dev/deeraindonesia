@@ -30,8 +30,11 @@ export function useCreateBatches() {
 
 export function useUpdateBatch() {
   const { mutateAsync } = useUpdateBatchMutation();
-  return (payload: UpdateBatchPayload, extraEntries?: unknown, shared?: unknown) =>
-    mutateAsync({ payload, extraEntries, shared });
+  return (
+    payload: UpdateBatchPayload,
+    extraEntries?: BatchEntryInput[] | null,
+    shared?: SharedBatchFields,
+  ) => mutateAsync({ payload, extraEntries, shared });
 }
 
 export function useDeleteBatch() {

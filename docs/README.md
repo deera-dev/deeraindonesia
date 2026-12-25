@@ -64,6 +64,12 @@ Dokumen level produk — requirement, roadmap, dan rencana eksekusi PR.
 | [prd.md](product/prd.md) | Product Requirements Document — Sistem Manajemen Bisnis Fashion. |
 | [roadmap.md](product/roadmap.md) | Implementation Roadmap — hasil sequencing temuan `audit-report.md` jadi PR. |
 | [pr-plan.md](product/pr-plan.md) | Production-Ready Pull Request Plan — 82 PR terurut dari Phase 0–4. |
+| [ux-admin-plan.md](product/ux-admin-plan.md) | Rencana UX Admin — peta halaman sekarang, susunan menu 5 kelompok, pola komponen Aurum, urutan pengerjaan, keputusan Denny (disetujui 24 Des). |
+| [ux-pedoman-bersama.md](product/ux-pedoman-bersama.md) | Pedoman UX bersama semua app — kerangka layar, tata letak, komponen Aurum, format angka/tanggal/lokasi, istilah lintas app, keterhubungan data antar app. |
+| [ux-pos-plan.md](product/ux-pos-plan.md) | Rencana UX POS — peta, masalah, menu baru, halaman Penjualan, urutan kerja, keputusan Denny (disetujui 25 Des). |
+| [ux-finance-plan.md](product/ux-finance-plan.md) | Rencana UX Finance — gajian sebagai daftar langkah, menu 5, keterhubungan CMT dan stok, keputusan Denny (disetujui 25 Des). |
+| [ux-studio-plan.md](product/ux-studio-plan.md) | Rencana UX Studio — menu 5, alur buat foto bertahap, detail hasil bertab, keputusan Denny (disetujui 25 Des). |
+| [ux-catalog-plan.md](product/ux-catalog-plan.md) | Rencana UX Catalog — tombol tanya per produk, istilah Indonesia, modal Aurum, keputusan Denny (disetujui 25 Des). |
 
 ## reports/
 
@@ -84,3 +90,12 @@ Dokumen keputusan final yang menggantikan/menuntaskan draft rencana sebelumnya.
 |---|---|
 | [migration-plan.md](decisions/migration-plan.md) | Migration Plan FINAL — hasil review adversarial atas `migration-roadmap.md`, menggantikan prioritas & desain di dalamnya. |
 | [stack-rewrite-2026.md](decisions/stack-rewrite-2026.md) | **Baca ini dulu kalau melanjutkan rewrite stack (TS/TanStack/Zod/Edge Functions/Aurum/+app Studio)** — status tiap milestone, aturan kerja tetap, keputusan final yang jangan dibahas ulang, dan daftar risiko yang belum beres. |
+
+## operations/
+
+Panduan operasional — hal yang dijalankan rutin untuk menjaga sistem production.
+
+| Dokumen | Ringkasan |
+|---|---|
+| [backup-database.md](operations/backup-database.md) | Backup database harian lewat GitHub Actions (terenkripsi), setup secret, dan cara restore. |
+| [versi-app.md](operations/versi-app.md) | Versi tiap app, versi production di database, dan ajakan muat ulang. |

@@ -1,26 +1,40 @@
 import {
+  useApplyKoreksiStokMutation,
   useDeleteProductCascadeMutation,
   useDikirimByKodeQuery,
+  useKodeBelumKePasarQuery,
+  useKolaseByKodeQuery,
+  usePolaBukuPotonganQuery,
   useProducedByKodeQuery,
   useProductAchievementsQuery,
   useProductBadgeHistoryQuery,
   useProductBadgeReasonQuery,
   useProductBadgesQuery,
   useProductPriceHistoryQuery,
+  useReturByKodeQuery,
   useSalesByKodeQuery,
   useSalesDetailByKodeQuery,
   useSaveProductMutation,
   useSoldQtyMapQuery,
   useStokMapQuery,
   useStokWarnaByKodeQuery,
+  useStokWarnaRowsQuery,
+  useToggleProductDiscontinuedMutation,
 } from "./queries";
+import type { KodeBelumKePasarMap } from "./schema";
 import { DEFAULT_PRODUCT_FILTER, useProductFilterStore } from "./store";
+import { sumReturBySize } from "./utils";
 
 export { usePushNotification } from "./usePushNotification";
 
 export function useStokMap() {
   const { data, refetch } = useStokMapQuery();
   return { stokMap: data ?? {}, reload: refetch };
+}
+
+export function useKodeBelumKePasar(): KodeBelumKePasarMap {
+  const { data } = useKodeBelumKePasarQuery();
+  return data ?? {};
 }
 
 export function useStokWarnaByKode(kode: string, options?: { enabled?: boolean }) {
@@ -33,6 +47,11 @@ export function useStokWarnaByKode(kode: string, options?: { enabled?: boolean }
 export function useSalesByKode(kode: string) {
   const { data, isLoading } = useSalesByKodeQuery(kode);
   return { data: data ?? {}, isLoading };
+}
+
+export function useReturBySize(kode: string) {
+  const { data, isLoading } = useReturByKodeQuery(kode);
+  return { returBySize: sumReturBySize(data)[kode] ?? {}, isLoading };
 }
 
 export function useDikirimByKode(kode: string) {
@@ -48,6 +67,11 @@ export function useSalesDetailByKode(kode: string) {
 export function useProductBadges(days = 30) {
   const { data } = useProductBadgesQuery(days);
   return data ?? {};
+}
+
+export function useKolaseByKode(enabled = true) {
+  const { data, isLoading } = useKolaseByKodeQuery(enabled);
+  return { kolaseByKode: data ?? {}, loading: isLoading };
 }
 
 export function useProductBadgeHistory(kode: string) {
@@ -88,6 +112,30 @@ export function useSaveProduct() {
 export function useDeleteProductCascade() {
   const { mutateAsync } = useDeleteProductCascadeMutation();
   return (kode: string) => mutateAsync(kode);
+}
+
+export function useToggleProductDiscontinued() {
+  const { mutateAsync } = useToggleProductDiscontinuedMutation();
+  return (kode: string, discontinued: boolean, productMeta?: { nama?: string | null } | null) =>
+    mutateAsync({ kode, discontinued, productMeta });
+}
+
+export function useStokWarnaRows(kode: string, size: string) {
+  const { data, isLoading } = useStokWarnaRowsQuery(kode, size);
+  return { rows: data ?? [], loading: isLoading };
+}
+
+export function usePolaBukuPotongan(kode: string) {
+  const { data, isLoading } = usePolaBukuPotonganQuery(kode);
+  return { pola: data ?? null, loading: isLoading };
+}
+
+export function useApplyKoreksiStok() {
+  const { mutateAsync, isPending } = useApplyKoreksiStokMutation();
+  return {
+    apply: (payload: Parameters<typeof mutateAsync>[0]) => mutateAsync(payload),
+    applying: isPending,
+  };
 }
 
 export function useProductFilter() {

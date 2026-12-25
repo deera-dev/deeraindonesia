@@ -295,6 +295,29 @@ SELECT nama_bahan, satuan,
 FROM (...);
 ```
 
+### Tabel Studio (`apps/studio`)
+
+Warisan repo deerastudio. Definisi lengkap (kolom, constraint, index, RLS,
+komentar, bucket storage) ada di
+`supabase/migrations/20261212_studio_ai_tables_baseline.sql` — disalin dari
+DB live 2026-12-12 dan idempoten (aman dijalankan di DB yang sudah punya
+tabelnya). Semua tabel RLS aktif; akses tulis/baca cuma untuk user login.
+
+| Tabel                   | Isi                                                                 |
+| ----------------------- | ------------------------------------------------------------------- |
+| `ai_models`             | Model AI (nama, thumbnail, aktif)                                   |
+| `ai_poses`              | Pose per model (foto referensi, `is_back_view` maks 1 per model)    |
+| `ai_background_presets` | Preset latar (prompt, mood/warna/kategori, statistik pemakaian)     |
+| `ai_accessory_presets`  | Preset aksesoris (`tas`/`kalung`/`cincin`/`anting`)                 |
+| `ai_generation_sets`    | Satu sesi generate foto/video untuk 1 produk (`product_kode`) ATAU 1 sampel (`sampel_nomor`), tidak boleh dua-duanya |
+| `ai_generations`        | Tiap gambar hasil generate dalam satu set (`image_role`, status, biaya, video) |
+| `ai_cost_log`           | Biaya nyata tiap panggilan AI (fal.ai), USD. Insert hanya lewat service-role; user login cuma bisa baca |
+| `content_posts`         | Konten Instagram (caption, hashtag, jadwal, status publish)        |
+| `freeform_generations`  | "Generate Bebas" — gambar AI dari prompt bebas                      |
+
+Bucket storage `ai-fashion-studio` (publik baca, user login upload/ubah/hapus).
+`ai_generation_sets.product_kode` → `products(kode)` `ON UPDATE CASCADE`.
+
 ---
 
 ## 3. Functions & RPC

@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import type { KodeGroup } from "../schema";
 
 export default function ConfirmGroupDoneModal({
@@ -11,6 +12,8 @@ export default function ConfirmGroupDoneModal({
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  useBackButtonClose(true, onClose);
+
   return (
     <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={busy ? undefined : onClose} />
@@ -20,6 +23,7 @@ export default function ConfirmGroupDoneModal({
             Tandai Selesai Semua
           </h2>
           <button
+            aria-label="Tutup"
             type="button"
             onClick={onClose}
             disabled={busy}

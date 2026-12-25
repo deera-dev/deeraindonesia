@@ -1,5 +1,6 @@
 import { useProducts } from "@deera/shared/features/products/hooks";
 import type { Product } from "@deera/shared/features/products/schema";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useEffect, useRef, useState } from "react";
 import ProductCodeCard from "../../produk/components/ProductCodeCard";
 import { useMarkTargetMutation } from "../hooks";
@@ -44,6 +45,7 @@ export default function BlastCampaignDetail({
   targets: BlastTarget[];
   onClose: () => void;
 }) {
+  useBackButtonClose(true, onClose);
   const markMutation = useMarkTargetMutation(campaign.id);
   const progress = calcProgress(targets);
 
@@ -128,6 +130,7 @@ export default function BlastCampaignDetail({
             </p>
           </div>
           <button
+            aria-label="Tutup"
             onClick={onClose}
             className="text-skin-text3 hover:text-skin-text text-2xl w-8 h-8 flex items-center justify-center flex-shrink-0"
           >

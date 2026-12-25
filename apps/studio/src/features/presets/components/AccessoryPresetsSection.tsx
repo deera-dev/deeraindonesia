@@ -1,8 +1,7 @@
+import { Badge, Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { Check, ImageIcon, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
-import { Badge } from "../../../shared/components/ui/Badge";
-import { Button } from "../../../shared/components/ui/Button";
 import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { Input, Label, Select, Textarea } from "../../../shared/components/ui/Field";
@@ -44,9 +43,9 @@ function AccessoryPresetCard({ preset }: { preset: AccessoryPreset }) {
     if (!ok) return;
     try {
       await deletePreset(preset.id);
-      toast.success("Preset dihapus");
+      toast.success("Gaya dihapus");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal menghapus preset");
+      toast.error(err instanceof Error ? err.message : "Gagal menghapus gaya");
     }
   }
 
@@ -71,10 +70,10 @@ function AccessoryPresetCard({ preset }: { preset: AccessoryPreset }) {
           reference_image_url: editReferenceUrl,
         },
       });
-      toast.success("Preset diperbarui");
+      toast.success("Gaya diperbarui");
       setEditing(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal memperbarui preset");
+      toast.error(err instanceof Error ? err.message : "Gagal memperbarui gaya");
     } finally {
       setSaving(false);
     }
@@ -159,13 +158,13 @@ function AccessoryPresetCard({ preset }: { preset: AccessoryPreset }) {
         </div>
       )}
       <CardBody>
-        <Badge tone="gold" className="mb-2">
+        <Badge status="info" className="mb-2">
           {ACCESSORY_CATEGORIES.find((c) => c.value === preset.category)?.label}
         </Badge>
         <div className="mb-1 font-medium text-text">{preset.name}</div>
         <p className="mb-3 line-clamp-2 text-xs text-text-muted">{preset.prompt_fragment}</p>
         <div className="mb-3">
-          <Badge tone={preset.is_active ? "success" : "muted"}>
+          <Badge status={preset.is_active ? "success" : "neutral"}>
             {preset.is_active ? "Aktif" : "Nonaktif"}
           </Badge>
         </div>
@@ -211,7 +210,7 @@ export function AccessoryPresetsSection() {
       setPromptFragment("");
       setReferenceUrl(null);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal menambah preset");
+      toast.error(err instanceof Error ? err.message : "Gagal menambah gaya");
     } finally {
       setSaving(false);
     }
@@ -221,7 +220,7 @@ export function AccessoryPresetsSection() {
     <div className="flex flex-col gap-6">
       <Card className="h-fit">
         <CardHeader>
-          <CardTitle>Tambah Preset Aksesoris</CardTitle>
+          <CardTitle>Tambah Aksesoris</CardTitle>
         </CardHeader>
         <CardBody>
           <form onSubmit={handleAdd} className="flex flex-col gap-4">
@@ -277,7 +276,7 @@ export function AccessoryPresetsSection() {
               disabled={!name.trim() || !promptFragment.trim()}
             >
               <Plus className="h-4 w-4" />
-              Tambah Preset
+              Simpan Aksesoris
             </Button>
           </form>
         </CardBody>
@@ -289,7 +288,7 @@ export function AccessoryPresetsSection() {
         ) : presets.length === 0 ? (
           <Card className="flex flex-col items-center justify-center gap-3 py-16 text-center">
             <ImageIcon className="h-8 w-8 text-text-faint" />
-            <p className="text-sm text-text-muted">Belum ada preset aksesoris.</p>
+            <p className="text-sm text-text-muted">Belum ada aksesoris.</p>
           </Card>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">

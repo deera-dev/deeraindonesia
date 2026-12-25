@@ -1,0 +1,493 @@
+import { supabase } from "@deera/shared/lib/supabase";
+import { invokeAction } from "../../shared/lib/edgeFunction";
+import { localDateStr } from "../../shared/lib/format";
+import type {
+  CmtJahitKirim,
+  CmtSetoranFull,
+  FinalizeGajianPayload,
+  FinishingItem,
+  FinishingPayload,
+  GajianMinggu,
+  GajianRequestPayload,
+  GajianTotals,
+  GajiCmt,
+  GajiFinishing,
+  GajiJahit,
+  GajiKreatif,
+  GajiPotong,
+  GajiQC,
+  JahitCard,
+  JahitPayload,
+  KartuItem,
+  KodeReconciliation,
+  PendingCmtGroup,
+  ProdukOption,
+  RincianRow,
+  SaveGajiArgs,
+  StockIntakeRow,
+  StokMasukLog,
+  StokRow,
+} from "./schema";
+import {
+  buildKodeReconciliation,
+  buildPendingUnits,
+  buildReconciliationRow,
+  type SoldSummaryMap,
+  soldRowsForKode,
+} from "./utils";
+
+export async function fetchGajianList(): Promise<GajianMinggu[]> {
+  return invokeAction<GajianMinggu[]>(
+    FN,
+    "list-periode",
+    {},
+    "Daftar periode gajian belum bisa dimuat.",
+  );
+}
+
+export async function fetchGajianDetail(id: string): Promise<GajianMinggu> {
+  return invokeAction<GajianMinggu>(FN, "get-periode", { id }, "Periode gajian belum bisa dimuat.");
+}
+
+const FN = "finance-gajian";
+
+type Team = "potong" | "qc" | "kreatif" | "cmt" | "finishing";
+
+async function saveTeam(
+  team: Team,
+  payload: unknown,
+  editingId: string | null | undefined,
+  fallbackError: string,
+): Promise<string | null> {
+  const { id } = await invokeAction<{ id: string | null }>(
+    FN,
+    "save-team",
+    { team, id: editingId ?? null, payload },
+    fallbackError,
+  );
+  return id ?? editingId ?? null;
+}
+
+async function removeTeam(team: Team, id: string, fallbackError: string): Promise<void> {
+  await invokeAction(FN, "remove-team", { team, id }, fallbackError);
+}
+
+async function fetchTeamRows<T>(team: string, gajianId: string): Promise<T[]> {
+  return invokeAction<T[]>(FN, "team-rows", { team, gajianId }, "Data gaji tim belum bisa dimuat.");
+}
+
+async function fetchRincian<T>(team: string, gajianId: string): Promise<RincianRow<T>[]> {
+  return invokeAction<RincianRow<T>[]>(
+    FN,
+    "rincian-rows",
+    { team, gajianId },
+    "Rincian gaji belum bisa dimuat.",
+  );
+}
+
+async function lookup<T>(name: string, fallbackError: string): Promise<T[]> {
+  return invokeAction<T[]>(FN, "lookup", { name }, fallbackError);
+}
+
+async function callRpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.rpc(name, args);
+  if (error?.code === "P0001") throw new Error(error.message);
+  if (error) throw error;
+  return data as T;
+}
+
+export async function createGajianPeriode(tanggalSabtu: string): Promise<string> {
+  return callRpc<string>("create_gajian_periode", { p_tanggal_sabtu: tanggalSabtu });
+}
+
+export async function deleteGajianPeriode(id: string): Promise<void> {
+  await callRpc("delete_gajian_periode", { p_gajian_id: id });
+}
+
+export async function saveGajianRequest(
+  gajianId: string,
+  { pettycash, tambahan, kasbonDeductions, totalRequest }: GajianRequestPayload,
+): Promise<void> {
+  await invokeAction(
+    FN,
+    "save-request",
+    { gajianId, pettycash, tambahan, kasbonDeductions, totalRequest },
+    "Tambahan dan petty cash belum tersimpan.",
+  );
+}
+
+export async function finalizeGajian(
+  gajianId: string,
+  { pettycash, tambahan, kasbonDeductions, totalRequest }: FinalizeGajianPayload,
+): Promise<void> {
+  await callRpc("finalize_gajian", {
+    p_gajian_id: gajianId,
+    p_pettycash: Number(pettycash) || 0,
+    p_tambahan: tambahan ?? [],
+    p_kasbon_deductions: kasbonDeductions ?? [],
+    p_total_request: Number(totalRequest) || 0,
+    p_tanggal: localDateStr(),
+  });
+}
+
+export async function fetchGajianTotals(gajianId: string): Promise<GajianTotals> {
+  const t = await invokeAction<Omit<GajianTotals, "gaji">>(
+    FN,
+    "totals",
+    { gajianId },
+    "Total gaji belum bisa dihitung.",
+  );
+  const gaji = Object.values(t).reduce<number>((s, v) => s + (Number(v) || 0), 0);
+  return { ...t, gaji } as GajianTotals;
+}
+
+export async function fetchKaryawanIdsInGajian(gajianId: string): Promise<string[]> {
+  return invokeAction<string[]>(
+    FN,
+    "karyawan-ids",
+    { gajianId },
+    "Daftar karyawan di periode ini belum bisa dimuat.",
+  );
+}
+
+export async function fetchPotongForRincian(gajianId: string): Promise<RincianRow<GajiPotong>[]> {
+  return fetchRincian<GajiPotong>("potong", gajianId);
+}
+
+export async function fetchJahitForRincian(gajianId: string): Promise<RincianRow<GajiJahit>[]> {
+  return fetchRincian<GajiJahit>("jahit", gajianId);
+}
+
+export async function fetchQCForRincian(gajianId: string): Promise<RincianRow<GajiQC>[]> {
+  return fetchRincian<GajiQC>("qc", gajianId);
+}
+
+export async function fetchKreatifForRincian(gajianId: string): Promise<RincianRow<GajiKreatif>[]> {
+  return fetchRincian<GajiKreatif>("kreatif", gajianId);
+}
+
+export async function fetchFinishingForRincian(
+  gajianId: string,
+): Promise<RincianRow<GajiFinishing>[]> {
+  return fetchRincian<GajiFinishing>("finishing", gajianId);
+}
+
+export async function fetchPotong(gajianId: string): Promise<GajiPotong[]> {
+  return fetchTeamRows<GajiPotong>("potong", gajianId);
+}
+
+export async function savePotong({ payload, editingId }: SaveGajiArgs): Promise<void> {
+  await saveTeam("potong", payload, editingId, "Data gaji potong belum tersimpan.");
+}
+
+export async function deletePotong(id: string): Promise<void> {
+  await removeTeam("potong", id, "Data gaji potong belum terhapus.");
+}
+
+export async function fetchJahit(gajianId: string): Promise<GajiJahit[]> {
+  return fetchTeamRows<GajiJahit>("jahit", gajianId);
+}
+
+export async function fetchJahitCardById(id: string): Promise<JahitCard | null> {
+  return invokeAction<JahitCard | null>(FN, "jahit-card", { id }, "Kartu jahit belum bisa dimuat.");
+}
+
+// Kartu yang dipakai (jahit_card_id) di suatu entri gaji ditandai "done" +
+// ditautkan (gajian_jahit_id) supaya tidak bisa ke-scan dobel tanpa sadar;
+// kartu yang dilepas dari entri (dihapus/diedit) dikembalikan ke
+// ready_finishing supaya bisa di-scan ulang. Lihat
+// supabase/migrations/20261023_jahit_kartu_full_auto.sql.
+export async function saveJahit({
+  payload,
+  editingId,
+}: SaveGajiArgs<JahitPayload>): Promise<string> {
+  return callRpc<string>("save_gaji_jahit", { p_id: editingId ?? null, p_payload: payload });
+}
+
+export async function deleteJahit(id: string): Promise<void> {
+  await callRpc("delete_gaji_jahit", { p_id: id });
+}
+
+export async function fetchFinishing(gajianId: string): Promise<GajiFinishing | null> {
+  return invokeAction<GajiFinishing | null>(
+    FN,
+    "get-finishing",
+    { gajianId },
+    "Data gaji finishing belum bisa dimuat.",
+  );
+}
+
+export async function saveFinishing({
+  payload,
+  editingId,
+}: SaveGajiArgs<FinishingPayload>): Promise<string | null> {
+  return saveTeam("finishing", payload, editingId, "Data gaji finishing belum tersimpan.");
+}
+
+export async function deleteFinishing(id: string): Promise<void> {
+  await removeTeam("finishing", id, "Data gaji finishing belum terhapus.");
+}
+
+export async function loadFinishingReconciliation(
+  items: FinishingItem[] | null | undefined,
+): Promise<Record<string, KodeReconciliation>> {
+  const results: Record<string, KodeReconciliation> = {};
+  if (!(items ?? []).length) return results;
+  const kodes = [
+    ...new Set((items ?? []).map((it) => it.kode_produk).filter((k): k is string => Boolean(k))),
+  ];
+  const { soldMap, byKode } = await invokeAction<{
+    soldMap: SoldSummaryMap;
+    byKode: Record<string, { cards: JahitCard[]; cmt: CmtJahitKirim[]; stok: StokRow[] }>;
+  }>(FN, "reconciliation-data", { kodes }, "Data rekonsiliasi finishing belum bisa dimuat.");
+  for (const item of items ?? []) {
+    const kode = item.kode_produk;
+    const src = (kode && byKode[kode]) || { cards: [], cmt: [], stok: [] };
+    const cards = buildPendingUnits(src.cards, src.cmt, item.jumlah);
+    let logRows: StokMasukLog[] = [];
+    if (cards.length === 0) {
+      logRows = await fetchStokMasukLogByKode(kode);
+    }
+
+    results[kode as string] = buildKodeReconciliation({
+      item,
+      cards,
+      soldRows: soldRowsForKode(soldMap, kode),
+      stokRows: src.stok,
+      logRows,
+    });
+  }
+  return results;
+}
+
+export async function fetchStokMasukLogByKode(kode: string | undefined): Promise<StokMasukLog[]> {
+  return invokeAction<StokMasukLog[]>(
+    FN,
+    "stok-masuk-log",
+    { kode: kode ?? null },
+    "Riwayat stok masuk belum bisa dimuat.",
+  );
+}
+
+export async function applyFinishingStockIntake({
+  rows,
+  gajianFinishingId,
+}: {
+  rows: StockIntakeRow[] | null | undefined;
+  gajianFinishingId?: string | null;
+  userEmail?: string | null;
+  userName?: string | null;
+}): Promise<{ ditambahkan: number; dilewati: number }> {
+  const hasil = { ditambahkan: 0, dilewati: 0 };
+  const list = (rows ?? []).filter((r) => r?.kode && r.size && r.warna);
+  if (!list.length) return hasil;
+
+  const { soldMap, stok } = await invokeAction<{ soldMap: SoldSummaryMap; stok: StokRow[] }>(
+    FN,
+    "intake-data",
+    { kodes: [...new Set(list.map((r) => r.kode))] },
+    "Stok terbaru belum bisa dimuat.",
+  );
+  const stokByKode: Record<string, StokRow[]> = {};
+  for (const r of stok ?? []) {
+    const k = r.kode as string;
+    if (!stokByKode[k]) stokByKode[k] = [];
+    stokByKode[k].push(r);
+  }
+
+  const candidates: StockIntakeRow[] = [];
+  for (const raw of list) {
+    const row = buildReconciliationRow({
+      ...raw,
+      soldRows: soldRowsForKode(soldMap, raw.kode),
+      stokRows: stokByKode[raw.kode] ?? [],
+    }) as StockIntakeRow;
+    if (row.qtyDitambahkan > 0) candidates.push(row);
+  }
+  if (candidates.length === 0) return hasil;
+
+  const logged = await invokeAction<boolean[]>(
+    FN,
+    "intake-logged",
+    {
+      gajianFinishingId: gajianFinishingId ?? null,
+      rows: candidates.map((r) => ({
+        cardId: r.cardId ?? null,
+        cmtKirimId: r.cmtKirimId ?? null,
+        kode: r.kode,
+        size: r.size,
+        warna: r.warna,
+      })),
+    },
+    "Riwayat stok masuk belum bisa dicek.",
+  );
+
+  const pRows: StockIntakeRow[] = [];
+  candidates.forEach((row, i) => {
+    if (logged[i]) {
+      hasil.dilewati += 1;
+      return;
+    }
+    pRows.push({ ...row, qtyKartu: Number(row.qtyKartu) || 0 });
+    hasil.ditambahkan += row.qtyDitambahkan;
+  });
+  if (pRows.length === 0) return hasil;
+  await callRpc("apply_finishing_stock_intake", {
+    p_gajian_finishing_id: gajianFinishingId ?? null,
+    p_rows: pRows,
+  });
+  return hasil;
+}
+
+export async function fetchQC(gajianId: string): Promise<GajiQC[]> {
+  return fetchTeamRows<GajiQC>("qc", gajianId);
+}
+
+export async function saveQC({ payload, editingId }: SaveGajiArgs): Promise<void> {
+  await saveTeam("qc", payload, editingId, "Data gaji QC belum tersimpan.");
+}
+
+export async function deleteQC(id: string): Promise<void> {
+  await removeTeam("qc", id, "Data gaji QC belum terhapus.");
+}
+
+export async function fetchKreatif(gajianId: string): Promise<GajiKreatif[]> {
+  return fetchTeamRows<GajiKreatif>("kreatif", gajianId);
+}
+
+export async function saveKreatif({ payload, editingId }: SaveGajiArgs): Promise<void> {
+  await saveTeam("kreatif", payload, editingId, "Data gaji kreatif belum tersimpan.");
+}
+
+export async function deleteKreatif(id: string): Promise<void> {
+  await removeTeam("kreatif", id, "Data gaji kreatif belum terhapus.");
+}
+
+export async function fetchCmt(gajianId: string): Promise<GajiCmt[]> {
+  return fetchTeamRows<GajiCmt>("cmt", gajianId);
+}
+
+export async function saveCmt({ payload, editingId }: SaveGajiArgs): Promise<void> {
+  await saveTeam("cmt", payload, editingId, "Data gaji CMT belum tersimpan.");
+}
+
+export async function deleteCmt(id: string): Promise<void> {
+  await removeTeam("cmt", id, "Data gaji CMT belum terhapus.");
+}
+
+// Admin: setoran CMT (Jahit-saja sudah disetor/diserap Finishing, atau
+// Full yang langsung masuk stok) yang belum ditautkan ke suatu gaji_cmt —
+// acuan seksi "Setoran CMT belum tergaji" di TabCmt, pengganti isi manual.
+export async function fetchPendingCmtSetoran(): Promise<{
+  jahitRows: CmtJahitKirim[];
+  fullRows: CmtSetoranFull[];
+}> {
+  return invokeAction(FN, "pending-cmt", {}, "Setoran CMT belum bisa dimuat.");
+}
+
+export async function syncPendingCmtIntoGajian({
+  gajianId,
+  group,
+}: {
+  gajianId: string;
+  group: PendingCmtGroup;
+}): Promise<string> {
+  return callRpc<string>("sync_pending_cmt_into_gajian", {
+    p_gajian_id: gajianId,
+    p_group: group,
+  });
+}
+
+export async function fetchProdukList(): Promise<ProdukOption[]> {
+  return lookup<ProdukOption>("produk", "Daftar produk belum bisa dimuat.");
+}
+
+export async function fetchCmtVendorNames(): Promise<string[]> {
+  const rows = await lookup<{ nama: string | null }>(
+    "cmt-vendor",
+    "Daftar vendor CMT belum bisa dimuat.",
+  );
+  return rows.map((r) => r.nama?.trim() ?? "").filter(Boolean);
+}
+
+export async function fetchUpahJahitByKode(): Promise<Record<string, number>> {
+  const data = await lookup<{ kode_produk: string | null; upah_jahit: unknown }>(
+    "upah-jahit-batch",
+    "Upah jahit per kode belum bisa dimuat.",
+  );
+
+  const map: Record<string, number> = {};
+  for (const row of data ?? []) {
+    if (!row.kode_produk || map[row.kode_produk] !== undefined) continue;
+    map[row.kode_produk] = Number(row.upah_jahit) || 0;
+  }
+  return map;
+}
+
+export async function fetchUpahJahitHistoryByKode(): Promise<Record<string, number>> {
+  const data = await lookup<{ kartu_items: KartuItem[] | null }>(
+    "upah-jahit-history",
+    "Riwayat upah jahit belum bisa dimuat.",
+  );
+
+  const map: Record<string, number> = {};
+  for (const row of data ?? []) {
+    for (const item of (row.kartu_items ?? []) as KartuItem[]) {
+      if (!item?.kode || map[item.kode] !== undefined) continue;
+      const upah = Number(item.upah) || 0;
+      if (upah > 0) map[item.kode] = upah;
+    }
+  }
+  return map;
+}
+
+export async function fetchProduksiTotalByKode(): Promise<Record<string, number>> {
+  const data = await lookup<{ kode_produk: string | null; sizes: unknown }>(
+    "produksi-sizes",
+    "Total produksi per kode belum bisa dimuat.",
+  );
+
+  const map: Record<string, number> = {};
+  for (const row of data ?? []) {
+    if (!row.kode_produk) continue;
+    const sizes = (row.sizes ?? []) as { warna?: { qty?: unknown }[] | null }[];
+    const batchQty = sizes.reduce(
+      (s, sz) => s + (sz.warna ?? []).reduce((ss, w) => ss + (Number(w.qty) || 0), 0),
+      0,
+    );
+    map[row.kode_produk] = (map[row.kode_produk] ?? 0) + batchQty;
+  }
+  return map;
+}
+
+export async function fetchKancingHppByKode(): Promise<Record<string, number>> {
+  const data = await lookup<{ kode_produk: string | null; kancing_qty: unknown }>(
+    "kancing-hpp",
+    "Jumlah kancing per kode belum bisa dimuat.",
+  );
+
+  const map: Record<string, number> = {};
+  for (const row of data ?? []) {
+    if (!row.kode_produk) continue;
+    map[row.kode_produk] = Number(row.kancing_qty) || 0;
+  }
+  return map;
+}
+
+export async function syncKancingHppFromFinishing(
+  items: FinishingItem[] | null | undefined,
+): Promise<{ updated: string[] }> {
+  const candidates = (items ?? []).filter((it) => it.kode_produk && Number(it.kancing_per_pcs) > 0);
+  if (candidates.length === 0) return { updated: [] };
+  return invokeAction<{ updated: string[] }>(
+    FN,
+    "sync-kancing-hpp",
+    {
+      items: candidates.map((it) => ({
+        kode_produk: it.kode_produk,
+        kancing_per_pcs: it.kancing_per_pcs,
+      })),
+    },
+    "Jumlah kancing di Template HPP belum diperbarui.",
+  );
+}

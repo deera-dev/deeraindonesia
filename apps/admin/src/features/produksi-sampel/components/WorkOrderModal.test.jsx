@@ -1,7 +1,7 @@
-import React from "react";
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import React from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import WorkOrderModal, { MAX_WO_FOTOS } from "./WorkOrderModal";
 
 const mockPrintImageA4 = vi.fn();
@@ -20,7 +20,9 @@ vi.mock("@deera/shared/lib/storeInfo", () => ({
   STORE_INFO: { wa: "0812-TEST-WA" },
 }));
 vi.mock("@deera/shared/features/auth/hooks", () => ({
-  useAuth: () => ({ user: { email: "admin@deera.id", user_metadata: { full_name: "Admin Toko" } } }),
+  useAuth: () => ({
+    user: { email: "admin@deera.id", user_metadata: { full_name: "Admin Toko" } },
+  }),
 }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -33,11 +35,15 @@ const mockLogWorkOrder = vi.fn().mockResolvedValue(undefined);
 const mockSaveWoDraft = vi.fn().mockResolvedValue(undefined);
 vi.mock("../hooks", async (importOriginal) => {
   const actual = await importOriginal();
-  return { ...actual, useLogWorkOrder: () => mockLogWorkOrder, useSaveWoDraft: () => mockSaveWoDraft };
+  return {
+    ...actual,
+    useLogWorkOrder: () => mockLogWorkOrder,
+    useSaveWoDraft: () => mockSaveWoDraft,
+  };
 });
 
-import { toPng } from "html-to-image";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { toPng } from "html-to-image";
 import { useWoDraftStore } from "../store";
 
 beforeEach(() => {
@@ -79,8 +85,7 @@ describe("WorkOrderModal (permintaan Denny 2026-09: Work Order untuk tukang poto
       Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
       Object.defineProperty(navigator, "canShare", { configurable: true, value: undefined });
       Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
-    } catch (_) {
-    }
+    } catch (_) {}
   });
 
   it("returns null when sampel is null", () => {
@@ -143,9 +148,7 @@ describe("WorkOrderModal (permintaan Denny 2026-09: Work Order untuk tukang poto
     await waitFor(() => expect(toPng).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(clickSpy).toHaveBeenCalledTimes(2));
     await waitFor(() =>
-      expect(mockLogWorkOrder).toHaveBeenCalledWith(
-        expect.objectContaining({ sizes: ["Gamis"] }),
-      ),
+      expect(mockLogWorkOrder).toHaveBeenCalledWith(expect.objectContaining({ sizes: ["Gamis"] })),
     );
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
   });
@@ -225,7 +228,9 @@ describe("WorkOrderModal (permintaan Denny 2026-09: Work Order untuk tukang poto
 
     it("bahan dgn foto (field baru per-item) -> render <img> kecil dgn alt=nama_bahan", () => {
       setup({
-        bahan_items: [{ nama_bahan: "Wolfis", kode_bahan: "B-01", foto: "https://cloud/wolfis.jpg" }],
+        bahan_items: [
+          { nama_bahan: "Wolfis", kode_bahan: "B-01", foto: "https://cloud/wolfis.jpg" },
+        ],
       });
       expect(screen.getByAltText("Wolfis")).toHaveAttribute("src", "https://cloud/wolfis.jpg");
     });
@@ -235,7 +240,10 @@ describe("WorkOrderModal (permintaan Denny 2026-09: Work Order untuk tukang poto
         bahan_foto: "https://cloud/legacy-bahan.jpg",
         bahan_items: [{ nama_bahan: "Wolfis", kode_bahan: "B-01" }],
       });
-      expect(screen.getByAltText("Wolfis")).toHaveAttribute("src", "https://cloud/legacy-bahan.jpg");
+      expect(screen.getByAltText("Wolfis")).toHaveAttribute(
+        "src",
+        "https://cloud/legacy-bahan.jpg",
+      );
     });
 
     it("2 bahan, hanya salah satu punya foto -> cuma 1 <img> yang muncul", () => {
@@ -325,13 +333,16 @@ describe("WorkOrderModal — Catatan Approve + tombol Salin (diskusi sudah dilak
   it.each([
     [1, "repeat(2, 1fr)", "repeat(2, 1fr)"],
     [4, "repeat(2, 1fr)", "repeat(3, 1fr)"],
-  ])("2 foto sampel + %i foto referensi di halaman 2 -> grid kolom %s, baris %s", (n, cols, rows) => {
-    const model_foto = Array.from({ length: n }, (_, i) => `https://cloud/g${i}.jpg`);
-    setup({ model_foto });
-    const grid = screen.getByTestId("wo-photo-page");
-    expect(grid.style.gridTemplateColumns).toBe(cols);
-    expect(grid.style.gridTemplateRows).toBe(rows);
-  });
+  ])(
+    "2 foto sampel + %i foto referensi di halaman 2 -> grid kolom %s, baris %s",
+    (n, cols, rows) => {
+      const model_foto = Array.from({ length: n }, (_, i) => `https://cloud/g${i}.jpg`);
+      setup({ model_foto });
+      const grid = screen.getByTestId("wo-photo-page");
+      expect(grid.style.gridTemplateColumns).toBe(cols);
+      expect(grid.style.gridTemplateRows).toBe(rows);
+    },
+  );
 
   it("tanpa foto tambahan selain foto final -> bagian Foto Referensi tidak dicetak", () => {
     setup();
@@ -343,7 +354,9 @@ describe("WorkOrderModal — Catatan Approve + tombol Salin (diskusi sudah dilak
     setup();
     fireEvent.click(screen.getByText("Salin"));
     await waitFor(() =>
-      expect(mockWriteText).toHaveBeenCalledWith(expect.stringContaining("Kancing dipindah ke kiri")),
+      expect(mockWriteText).toHaveBeenCalledWith(
+        expect.stringContaining("Kancing dipindah ke kiri"),
+      ),
     );
     await waitFor(() => expect(screen.getByText("✓ Tersalin")).toBeInTheDocument());
   });
@@ -362,7 +375,11 @@ describe("WorkOrderModal — dokumen fixed 1 halaman (permintaan Denny 2026-09: 
 });
 
 describe("WorkOrderModal — Foto dibatasi maks 2 (permintaan Denny 2026-09: 'bisa pilih lebih dari 1 image yang mau di print, tapi kita set aja max 2 foto aja yang bisa di print')", () => {
-  const tigaFoto = ["https://cloud/final1.jpg", "https://cloud/final2.jpg", "https://cloud/final3.jpg"];
+  const tigaFoto = [
+    "https://cloud/final1.jpg",
+    "https://cloud/final2.jpg",
+    "https://cloud/final3.jpg",
+  ];
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -383,7 +400,9 @@ describe("WorkOrderModal — Foto dibatasi maks 2 (permintaan Denny 2026-09: 'bi
 
   it("menampilkan counter '2/2 dipilih' saat sudah mencapai batas", () => {
     setup({ foto: tigaFoto });
-    const counter = screen.getByText((_, el) => el?.textContent === `${MAX_WO_FOTOS}/${MAX_WO_FOTOS} dipilih`);
+    const counter = screen.getByText(
+      (_, el) => el?.textContent === `${MAX_WO_FOTOS}/${MAX_WO_FOTOS} dipilih`,
+    );
     expect(counter).toBeInTheDocument();
   });
 
@@ -392,7 +411,9 @@ describe("WorkOrderModal — Foto dibatasi maks 2 (permintaan Denny 2026-09: 'bi
     const { container } = setup({ foto: tigaFoto });
     await user.click(screen.getByAltText("foto 3").closest("button"));
 
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining(`Maksimal ${MAX_WO_FOTOS} foto`));
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringContaining(`Maksimal ${MAX_WO_FOTOS} foto`),
+    );
     expect(screen.getByAltText("foto 3").closest("button")).not.toHaveClass("border-skin-accent");
     const docImgs = container.querySelectorAll('img[alt^="sampel final"]');
     expect(docImgs).toHaveLength(2);
@@ -428,7 +449,12 @@ describe("WorkOrderModal — Cetak A4 langsung (permintaan Denny 2026-10-08)", (
     render(<WorkOrderModal sampel={approvedSampel} onClose={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: "Midi" }));
     await user.click(screen.getByText("Cetak A4"));
-    await waitFor(() => expect(mockPrintImageA4).toHaveBeenCalledWith(["data:image/png;base64,AAA", "data:image/png;base64,AAA"]));
+    await waitFor(() =>
+      expect(mockPrintImageA4).toHaveBeenCalledWith([
+        "data:image/png;base64,AAA",
+        "data:image/png;base64,AAA",
+      ]),
+    );
     expect(mockLogWorkOrder).toHaveBeenCalled();
   });
 
@@ -438,7 +464,9 @@ describe("WorkOrderModal — Cetak A4 langsung (permintaan Denny 2026-10-08)", (
     render(<WorkOrderModal sampel={approvedSampel} onClose={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: "Midi" }));
     await user.click(screen.getByText("Cetak A4"));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("printer off")));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("printer off")),
+    );
     expect(screen.getByText("Cetak A4")).not.toBeDisabled();
   });
 
@@ -486,7 +514,15 @@ describe("WorkOrderModal — Catatan Potong per Bagian (Denny 2026-11-01: tukang
 
   it("ZonaPrintBlock TIDAK dicetak kalau semua zona kosong (default, WO lama tidak terpengaruh)", () => {
     setup();
-    for (const key of ["dada", "bawah", "lengan", "tangan_depan", "samping", "belakang", "pundak"]) {
+    for (const key of [
+      "dada",
+      "bawah",
+      "lengan",
+      "tangan_depan",
+      "samping",
+      "belakang",
+      "pundak",
+    ]) {
       expect(screen.queryByTestId(`wo-zona-print-${key}`)).not.toBeInTheDocument();
     }
   });
@@ -583,7 +619,9 @@ describe("WorkOrderModal — toggle on/off per zona (Denny 2026-11-02: 'kalau of
     const row = screen.getByTestId("zona-row-lengan");
     await user.type(row.querySelector("textarea"), "manset kancing 2");
     await user.click(row.querySelector('[role="switch"]'));
-    expect(screen.queryByText("Catatan Potong per Bagian", { selector: "div" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Catatan Potong per Bagian", { selector: "div" }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -602,7 +640,9 @@ describe("WorkOrderModal — draft tersimpan otomatis (Denny 2026-11-01: 'kalau 
 
     setup();
     expect(screen.getByRole("button", { name: "Gamis" })).toHaveClass("border-skin-accent");
-    expect(screen.getByTestId("zona-row-dada").querySelector("textarea")).toHaveValue("motif besar");
+    expect(screen.getByTestId("zona-row-dada").querySelector("textarea")).toHaveValue(
+      "motif besar",
+    );
   });
 
   it("setelah Unduh PNG berhasil, draft dihapus -> buka lagi balik ke default (size kosong lagi)", async () => {

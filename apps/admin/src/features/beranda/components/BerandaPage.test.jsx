@@ -1,0 +1,132 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TestRouter as MemoryRouter } from "../../../shared/testing/TestRouter";
+
+vi.mock("../../../shared/components/AdminSidebar", () => ({ default: () => null }));
+vi.mock("../../../shared/components/AdminBottomNav", () => ({ default: () => null }));
+vi.mock("../../../shared/components/ProfileMenu", () => ({
+  default: () => <div>ProfileMenu</div>,
+}));
+
+const state = {};
+vi.mock("../hooks", () => ({ useBeranda: () => state.value }));
+
+import BerandaPage from "./BerandaPage";
+
+function base(over = {}) {
+  return {
+    tindakan: [],
+    loadingTindakan: false,
+    penjualanKemarin: { omzet: 1250000, pcs: 7, transaksi: 3 },
+    loadingPenjualan: false,
+    stok: { gudang: 120, cideng: 30, tegalgubug: 12 },
+    loadingStok: false,
+    notifTerbaru: [],
+    ...over,
+  };
+}
+
+function renderPage() {
+  return render(
+    <MemoryRouter>
+      <BerandaPage />
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  state.value = base();
+});
+
+describe("BerandaPage", () => {
+  it("judul Hari ini dan tombol profil", () => {
+    renderPage();
+    expect(screen.getByRole("heading", { name: "Hari ini" })).toBeInTheDocument();
+    expect(screen.getByText("ProfileMenu")).toBeInTheDocument();
+  });
+
+  it("pesan tenang saat tidak ada yang perlu dikerjakan", () => {
+    renderPage();
+    expect(screen.getByText("Tidak ada yang perlu dikerjakan sekarang.")).toBeInTheDocument();
+  });
+
+  it("menampilkan kartu tindakan yang bisa diketuk", () => {
+    state.value = base({
+      tindakan: [
+        {
+          key: "transfer",
+          label: "2 transfer menunggu disetujui",
+          to: "/stok/transfer",
+          status: "warning",
+        },
+      ],
+    });
+    renderPage();
+    expect(screen.getByRole("link", { name: /2 transfer menunggu disetujui/ })).toHaveAttribute(
+      "href",
+      "/stok/transfer",
+    );
+  });
+
+  it("memuat tindakan tampil sebagai Memuat", () => {
+    state.value = base({ loadingTindakan: true });
+    renderPage();
+    expect(screen.getAllByText("Memuat...").length).toBeGreaterThan(0);
+  });
+
+  it("4 tombol cepat menuju halaman yang benar", () => {
+    renderPage();
+    expect(screen.getByRole("link", { name: "Cari produk" })).toHaveAttribute(
+      "href",
+      "/stok/produk",
+    );
+    expect(screen.getByRole("link", { name: "Hitung stok" })).toHaveAttribute(
+      "href",
+      "/stok/hitung",
+    );
+    expect(screen.getByRole("link", { name: "Buat transfer" })).toHaveAttribute(
+      "href",
+      "/stok/transfer",
+    );
+    expect(screen.getByRole("link", { name: "Terima jahitan" })).toHaveAttribute(
+      "href",
+      "/produksi/jahit",
+    );
+  });
+
+  it("ringkas penjualan kemarin dan stok per lokasi", () => {
+    renderPage();
+    expect(screen.getByText("Rp 1.250.000")).toBeInTheDocument();
+    expect(screen.getByText("7 pcs · 3 transaksi")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Penjualan kemarin/ })).toHaveAttribute(
+      "href",
+      "/laporan/dasbor",
+    );
+    expect(screen.getByText("120 pcs")).toBeInTheDocument();
+    expect(screen.getByText("Tegalgubug")).toBeInTheDocument();
+  });
+
+  it("penjualan kosong ditulis Belum ada data", () => {
+    state.value = base({ penjualanKemarin: null });
+    renderPage();
+    expect(screen.getByText("Belum ada data.")).toBeInTheDocument();
+  });
+
+  it("notifikasi terbaru tampil dan bisa diketuk, bagian disembunyikan kalau kosong", () => {
+    renderPage();
+    expect(screen.queryByText("Notifikasi terbaru")).not.toBeInTheDocument();
+    state.value = base({
+      notifTerbaru: [
+        { id: "n1", title: "Transfer baru", body: "Dari Gudang", url: "/stok/transfer" },
+      ],
+    });
+    renderPage();
+    expect(screen.getByText("Notifikasi terbaru")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Transfer baru/ }));
+    expect(screen.getByRole("link", { name: "Lihat semua" })).toHaveAttribute(
+      "href",
+      "/notifikasi",
+    );
+  });
+});

@@ -19,7 +19,7 @@ export default mergeConfig(
         reportsDirectory: path.resolve(__dirname, "coverage"),
         reporter: ["text", "html", "lcov"],
         include: ["src/**/*.{js,jsx}"],
-        exclude: ["src/**/*.{test,spec}.{js,jsx}", "src/main.jsx", "src/**/index.js"],
+        exclude: ["src/**/*.{test,spec}.{js,jsx}", "src/main.jsx", "src/**/index.{js,ts}"],
         thresholds: {
           statements: 80,
           branches: 72,

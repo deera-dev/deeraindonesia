@@ -1,153 +1,118 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@deera/shared/lib/supabase", () => {
-  const chain = {};
-  for (const m of ["select", "eq", "neq", "order", "insert", "update", "delete", "single"]) {
-    chain[m] = vi.fn().mockReturnValue(chain);
-  }
-  chain.then = (resolve) => resolve({ data: null, error: null });
-  return { supabase: { from: vi.fn().mockReturnValue(chain), _chain: chain } };
-});
+vi.mock("@deera/shared/lib/supabase", () => ({
+  supabase: { functions: { invoke: vi.fn() } },
+}));
 
 import { supabase } from "@deera/shared/lib/supabase";
 import { createPose, deletePose, fetchPoses, setBackView, updatePose } from "./api";
 
-const chain = supabase._chain;
+const invoke = supabase.functions.invoke;
+const row = {
+  id: "p1",
+  model_id: "m1",
+  name: "Berdiri",
+  reference_image_url: "http://x/y.jpg",
+  description: null,
+  source: "new_shoot",
+  is_active: true,
+  is_back_view: false,
+  created_at: "2026-01-01",
+};
+const createInput = {
+  model_id: "m1",
+  name: "Berdiri",
+  description: null,
+  source: "new_shoot",
+  reference_image_url: "http://x/y.jpg",
+};
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
+function respond(data) {
+  invoke.mockResolvedValueOnce({ data: { data }, error: null });
+}
+
+function fail(message) {
+  const context = new Response(JSON.stringify({ error: message }), { status: 400 });
+  invoke.mockResolvedValueOnce({ data: null, error: { context } });
+}
+
+function expectCall(action, input) {
+  expect(invoke).toHaveBeenCalledWith("studio-poses-crud", { body: { action, input } });
+}
+
+beforeEach(() => vi.clearAllMocks());
 
 describe("fetchPoses", () => {
-  it("filters by model_id and orders by created_at desc", async () => {
-    chain.then = (resolve) =>
-      resolve({
-        data: [
-          {
-            id: "p1",
-            model_id: "m1",
-            name: "Berdiri",
-            reference_image_url: "http://x/y.jpg",
-            description: null,
-            source: "vendor_archive",
-            is_active: true,
-            is_back_view: false,
-            created_at: "2026-01-01",
-          },
-        ],
-        error: null,
-      });
-    const res = await fetchPoses("m1");
-    expect(chain.eq).toHaveBeenCalledWith("model_id", "m1");
-    expect(res).toHaveLength(1);
+  it("lists the poses of one model", async () => {
+    respond([row]);
+    expect(await fetchPoses("m1")).toEqual([row]);
+    expectCall("list", { model_id: "m1" });
   });
 
-  it("returns [] when data is null", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: null });
-    expect(await fetchPoses("m1")).toEqual([]);
-  });
-
-  it("throws on error", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: new Error("fail") });
+  it("shows the server's message on error", async () => {
+    fail("fail");
     await expect(fetchPoses("m1")).rejects.toThrow("fail");
+  });
+
+  it("rejects a malformed response", async () => {
+    respond([{ id: "p1" }]);
+    await expect(fetchPoses("m1")).rejects.toThrow("Gagal memuat daftar pose");
   });
 });
 
 describe("createPose", () => {
-  it("inserts the full payload", async () => {
-    const row = { id: "p1" };
-    chain.then = (resolve) => resolve({ data: row, error: null });
-    const input = {
-      model_id: "m1",
-      name: "Berdiri",
-      description: null,
-      source: "vendor_archive",
-      reference_image_url: "http://x/y.jpg",
-    };
-    const res = await createPose(input);
-    expect(chain.insert).toHaveBeenCalledWith(input);
-    expect(res).toEqual(row);
+  it("creates and returns the new row", async () => {
+    respond(row);
+    expect(await createPose(createInput)).toEqual(row);
+    expectCall("create", createInput);
   });
 
   it("throws on error", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: new Error("dup") });
-    await expect(
-      createPose({
-        model_id: "m1",
-        name: "x",
-        description: null,
-        source: "vendor_archive",
-        reference_image_url: "u",
-      }),
-    ).rejects.toThrow("dup");
+    fail("dup");
+    await expect(createPose(createInput)).rejects.toThrow("dup");
   });
 });
 
 describe("updatePose", () => {
-  it("updates by id", async () => {
-    const row = { id: "p1", is_active: false };
-    chain.then = (resolve) => resolve({ data: row, error: null });
-    const res = await updatePose({ id: "p1", patch: { is_active: false } });
-    expect(chain.update).toHaveBeenCalledWith({ is_active: false });
-    expect(chain.eq).toHaveBeenCalledWith("id", "p1");
-    expect(res).toEqual(row);
+  it("sends id and patch", async () => {
+    respond({ ...row, name: "Duduk" });
+    const res = await updatePose({ id: "p1", patch: { name: "Duduk" } });
+    expect(res.name).toBe("Duduk");
+    expectCall("update", { id: "p1", patch: { name: "Duduk" } });
   });
 
-  it("throws on error", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: new Error("nope") });
-    await expect(updatePose({ id: "p1", patch: {} })).rejects.toThrow("nope");
+  it("falls back to a friendly message", async () => {
+    invoke.mockResolvedValueOnce({ data: null, error: new Error("network") });
+    await expect(updatePose({ id: "p1", patch: {} })).rejects.toThrow("Gagal memperbarui pose.");
   });
 });
 
 describe("deletePose", () => {
-  it("deletes by id", async () => {
-    chain.then = (resolve) => resolve({ error: null });
+  it("removes by id", async () => {
+    respond({ ok: true });
     await deletePose("p1");
-    expect(chain.delete).toHaveBeenCalled();
-    expect(chain.eq).toHaveBeenCalledWith("id", "p1");
+    expectCall("remove", { id: "p1" });
   });
 
   it("throws on error", async () => {
-    chain.then = (resolve) => resolve({ error: new Error("fail") });
+    fail("fail");
     await expect(deletePose("p1")).rejects.toThrow("fail");
   });
 });
 
 describe("setBackView", () => {
-  it("clears the previous back-view pose first, then sets the new one, when value=true", async () => {
-    chain.then = (resolve) => resolve({ data: { id: "p2", is_back_view: true }, error: null });
-    await setBackView({ id: "p2", model_id: "m1", value: true });
-    expect(chain.update).toHaveBeenNthCalledWith(1, { is_back_view: false });
-    expect(chain.eq).toHaveBeenNthCalledWith(1, "model_id", "m1");
-    expect(chain.eq).toHaveBeenNthCalledWith(2, "is_back_view", true);
-    expect(chain.neq).toHaveBeenCalledWith("id", "p2");
-    expect(chain.update).toHaveBeenNthCalledWith(2, { is_back_view: true });
+  it("leaves the clear-then-set rule to the server", async () => {
+    respond({ ...row, is_back_view: true });
+    const res = await setBackView({ id: "p1", model_id: "m1", value: true });
+    expect(res.is_back_view).toBe(true);
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expectCall("setBackView", { id: "p1", model_id: "m1", value: true });
   });
 
-  it("does not clear anything when value=false, just unsets this pose", async () => {
-    chain.then = (resolve) => resolve({ data: { id: "p2", is_back_view: false }, error: null });
-    await setBackView({ id: "p2", model_id: "m1", value: false });
-    expect(chain.update).toHaveBeenCalledTimes(1);
-    expect(chain.update).toHaveBeenCalledWith({ is_back_view: false });
-  });
-
-  it("throws if the clear step errors", async () => {
-    let call = 0;
-    chain.then = (resolve) => {
-      call++;
-      return call === 1
-        ? resolve({ error: new Error("clear fail") })
-        : resolve({ data: null, error: null });
-    };
-    await expect(setBackView({ id: "p2", model_id: "m1", value: true })).rejects.toThrow(
-      "clear fail",
-    );
-  });
-
-  it("throws if the final update errors", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: new Error("final fail") });
-    await expect(setBackView({ id: "p2", model_id: "m1", value: false })).rejects.toThrow(
-      "final fail",
+  it("throws on error", async () => {
+    fail("unique violation");
+    await expect(setBackView({ id: "p1", model_id: "m1", value: false })).rejects.toThrow(
+      "unique violation",
     );
   });
 });

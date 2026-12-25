@@ -51,12 +51,6 @@ describe("useDashboardStats", () => {
     expect(result.current.gajianRecent).toHaveLength(5);
   });
 
-  it("returns pettycashMasuk and pettycashKeluar for current month only", () => {
-    const { result } = renderHook(() => useDashboardStats());
-    expect(result.current.pettycashMasuk).toBe(500000);
-    expect(result.current.pettycashKeluar).toBe(200000);
-  });
-
   it("returns pettycashSaldo (all-time)", () => {
     const { result } = renderHook(() => useDashboardStats());
     expect(result.current.pettycashSaldo).toBe(300000);
@@ -85,5 +79,25 @@ describe("useDashboardStats", () => {
     const { result } = renderHook(() => useDashboardStats());
     expect(result.current.totalSisaKasbon).toBe(0);
     expect(result.current.kasbonCount).toBe(1);
+  });
+});
+
+describe("useDashboardStats — minggu ini dan perlu tindakan", () => {
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 6, 2, 10));
+  });
+  afterAll(() => vi.useRealTimers());
+
+  it("finds this week's gajian and the one before it", () => {
+    const { result } = renderHook(() => useDashboardStats());
+    expect(result.current.sabtuIni).toBe("2026-07-04");
+    expect(result.current.gajianMingguIni.id).toBe("g1");
+    expect(result.current.gajianLalu.id).toBe("g2");
+  });
+
+  it("lists the unlocked gajian as an action", () => {
+    const { result } = renderHook(() => useDashboardStats());
+    expect(result.current.perluTindakan.map((t) => t.key)).toContain("draft-g1");
   });
 });

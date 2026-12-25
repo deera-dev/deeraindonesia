@@ -1,3 +1,4 @@
+import { Button, PageHeader } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
@@ -12,7 +13,6 @@ import type { Transfer, TransferStatus } from "@deera/shared/features/transfers/
 import { useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
-import { PengirimanTab } from "../../pengiriman";
 import ConfirmModal, { type ConfirmType } from "./ConfirmModal";
 import SuratJalan from "./SuratJalan";
 import TransferCard from "./TransferCard";
@@ -24,11 +24,6 @@ interface ConfirmState {
   transfer: Transfer;
   pendingData: { savedTransfer: Transfer } | null;
 }
-
-const CATEGORY_TABS = [
-  { key: "stok", label: "Transfer Stok" },
-  { key: "pengiriman", label: "Pengiriman" },
-];
 
 const STATUS_TABS: { key: TransferStatus; label: string }[] = [
   { key: "pending", label: "Menunggu" },
@@ -59,7 +54,6 @@ function resolveDateRange(
 
 export default function TransferPage() {
   const { user } = useAuth();
-  const [category, setCategory] = useState("stok");
   const [statusTab, setStatusTab] = useState<TransferStatus>("pending");
   const [datePreset, setDatePreset] = useState("month");
   const [customFrom, setCustomFrom] = useState("");
@@ -153,127 +147,89 @@ export default function TransferPage() {
   const pendingCount = usePendingTransferCount();
 
   return (
-    <main className="min-h-screen bg-skin-page text-skin-text pb-20 md:pb-6 md:pl-64">
-      <header className="sticky top-0 z-30 bg-skin-card border-b-2 border-skin-bdr shadow-sm">
-        <div className="flex border-b border-skin-bdr-lt">
-          {CATEGORY_TABS.map((tab) => (
+    <main className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">
+      <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
+        <PageHeader
+          title="Transfer Stok"
+          description={
+            pendingCount > 0
+              ? `${pendingCount} transfer menunggu disetujui`
+              : "Pindahkan stok antar lokasi."
+          }
+          action={<Button onClick={() => setShowForm(true)}>Transfer Baru</Button>}
+        />
+
+        <div className="border-t border-aurum-border px-4 py-2 flex items-center gap-2 flex-wrap">
+          {[
+            { key: "today", label: "Hari Ini" },
+            { key: "week", label: "7 Hari" },
+            { key: "month", label: "Bulan Ini" },
+            { key: "custom", label: "Custom" },
+          ].map((p) => (
+            <button
+              key={p.key}
+              onClick={() => setDatePreset(p.key)}
+              className={`px-3 py-1 text-xs font-semibold transition border ${
+                datePreset === p.key
+                  ? "bg-aurum-accent text-aurum-on-accent border-aurum-accent"
+                  : "border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-accent"
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+          {datePreset === "custom" && (
+            <div className="flex items-center gap-1.5 ml-1">
+              <input
+                type="date"
+                value={customFrom}
+                onChange={(e) => setCustomFrom(e.target.value)}
+                className="border border-aurum-border bg-aurum-surface text-aurum-text text-xs px-2 py-1 focus:outline-none focus:border-aurum-accent"
+              />
+              <span className="text-xs text-aurum-text-muted">—</span>
+              <input
+                type="date"
+                value={customTo}
+                onChange={(e) => setCustomTo(e.target.value)}
+                className="border border-aurum-border bg-aurum-surface text-aurum-text text-xs px-2 py-1 focus:outline-none focus:border-aurum-accent"
+              />
+            </div>
+          )}
+        </div>
+
+        <div className="flex border-t border-aurum-border">
+          {STATUS_TABS.map((tab) => (
             <button
               key={tab.key}
-              onClick={() => setCategory(tab.key)}
-              className={`flex-1 py-3 text-xs tracking-[0.1em] uppercase font-bold transition border-b-2 ${
-                category === tab.key
-                  ? "border-skin-accent text-skin-accent-text bg-skin-accent/5"
-                  : "border-transparent text-skin-text3 hover:text-skin-text2"
+              onClick={() => setStatusTab(tab.key)}
+              className={`flex-1 py-2.5 text-xs font-semibold transition border-b-2 ${
+                statusTab === tab.key
+                  ? "border-aurum-accent text-aurum-accent"
+                  : "border-transparent text-aurum-text-muted hover:text-aurum-text"
               }`}
             >
               {tab.label}
+              {tab.key === "pending" && pendingCount > 0 && (
+                <span className="ml-1 inline-flex items-center justify-center w-4 h-4 text-[9px] font-bold bg-aurum-warning text-white rounded-full">
+                  {pendingCount}
+                </span>
+              )}
             </button>
           ))}
         </div>
-
-        {category === "stok" && (
-          <>
-            <div className="flex items-center justify-between gap-3 px-4 py-4 md:px-8">
-              <div className="min-w-0">
-                <h1 className="font-headline text-skin-accent-text text-xl leading-none">
-                  Transfer Stok
-                </h1>
-                {pendingCount > 0 && (
-                  <p className="text-xs text-amber-600 mt-1 font-medium">
-                    {pendingCount} transfer menunggu approval
-                  </p>
-                )}
-              </div>
-              <button
-                onClick={() => setShowForm(true)}
-                className="px-4 py-2.5 font-editorial text-sm tracking-[0.15em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition"
-              >
-                Transfer
-              </button>
-            </div>
-
-            <div className="border-t border-skin-bdr-lt px-4 py-2 flex items-center gap-2 flex-wrap">
-              {[
-                { key: "today", label: "Hari Ini" },
-                { key: "week", label: "7 Hari" },
-                { key: "month", label: "Bulan Ini" },
-                { key: "custom", label: "Custom" },
-              ].map((p) => (
-                <button
-                  key={p.key}
-                  onClick={() => setDatePreset(p.key)}
-                  className={`px-3 py-1 text-xs font-semibold tracking-[0.06em] uppercase transition border ${
-                    datePreset === p.key
-                      ? "bg-skin-accent text-skin-on-accent border-skin-accent"
-                      : "border-skin-bdr text-skin-text3 hover:text-skin-text2 hover:border-skin-accent"
-                  }`}
-                >
-                  {p.label}
-                </button>
-              ))}
-              {datePreset === "custom" && (
-                <div className="flex items-center gap-1.5 ml-1">
-                  <input
-                    type="date"
-                    value={customFrom}
-                    onChange={(e) => setCustomFrom(e.target.value)}
-                    className="border border-skin-bdr bg-skin-card text-skin-text text-xs px-2 py-1 focus:outline-none focus:border-skin-accent"
-                  />
-                  <span className="text-xs text-skin-text3">—</span>
-                  <input
-                    type="date"
-                    value={customTo}
-                    onChange={(e) => setCustomTo(e.target.value)}
-                    className="border border-skin-bdr bg-skin-card text-skin-text text-xs px-2 py-1 focus:outline-none focus:border-skin-accent"
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="flex border-t border-skin-bdr-lt">
-              {STATUS_TABS.map((tab) => (
-                <button
-                  key={tab.key}
-                  onClick={() => setStatusTab(tab.key)}
-                  className={`flex-1 py-2.5 text-xs tracking-[0.08em] uppercase font-semibold transition border-b-2 ${
-                    statusTab === tab.key
-                      ? "border-skin-accent text-skin-accent-text"
-                      : "border-transparent text-skin-text3 hover:text-skin-text2"
-                  }`}
-                >
-                  {tab.label}
-                  {tab.key === "pending" && pendingCount > 0 && (
-                    <span className="ml-1 inline-flex items-center justify-center w-4 h-4 text-[9px] font-bold bg-amber-400 text-white rounded-full">
-                      {pendingCount}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-
-        {category === "pengiriman" && (
-          <div className="px-4 py-4 md:px-8">
-            <h1 className="font-headline text-skin-accent-text text-xl leading-none">Pengiriman</h1>
-          </div>
-        )}
       </header>
 
-      {category === "pengiriman" ? (
-        <PengirimanTab />
-      ) : (
-        <>
-          <div className="mx-4 mt-4 mb-2 md:mx-8 xl:mx-10 2xl:mx-12 bg-skin-gold border border-skin-bdr-gold px-4 py-3 text-xs text-skin-text2 leading-relaxed">
-            <p className="font-semibold mb-1">Cara kerja:</p>
-            <p>1. Buat transfer → pilih barang dari stok nyata → surat jalan digenerate</p>
-            <p>2. Share surat jalan via WA ke penerima barang</p>
-            <p>
-              3. Setelah barang diterima → <strong>Approve</strong> → stok langsung berubah
-            </p>
-          </div>
+      <>
+        <div className="mx-4 mt-4 mb-2 md:mx-8 xl:mx-10 2xl:mx-12 bg-aurum-accent-soft border border-aurum-accent px-4 py-3 text-xs text-aurum-text leading-relaxed">
+          <p className="font-semibold mb-1">Cara kerja:</p>
+          <p>1. Buat transfer → pilih barang dari stok nyata → surat jalan digenerate</p>
+          <p>2. Share surat jalan via WA ke penerima barang</p>
+          <p>
+            3. Setelah barang diterima → <strong>Approve</strong> → stok langsung berubah
+          </p>
+        </div>
 
-          {/* BUG FIX (November 2026, laporan admin: tombol BackToTop
+        {/* BUG FIX (November 2026, laporan admin: tombol BackToTop
               menutupi icon hapus kartu transfer terakhir) — BackToTop
               (packages/shared/components/BackToTop.jsx) melayang 88-136px
               dari bawah layar utk clear AdminBottomNav, tapi <main> di
@@ -282,73 +238,72 @@ export default function TransferPage() {
               konvensi dipakai 8 halaman admin lain) memberi jarak ekstra
               khusus di bawah daftar transfer ini, supaya kartu terakhir
               (icon hapusnya) tidak pernah ketiban BackToTop. */}
-          <div className="px-4 py-4 pb-24 md:pb-4 md:px-8 xl:px-10 2xl:px-12 space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-3 xl:grid-cols-3 2xl:grid-cols-4">
-            {loading && <p className="text-center text-sm text-skin-text3 py-12">Memuat data...</p>}
-
-            {!loading && transfers.length === 0 && (
-              <div className="text-center py-16 md:col-span-full">
-                <p className="text-sm text-skin-text4">Belum ada transfer</p>
-                <button
-                  onClick={() => setShowForm(true)}
-                  className="mt-4 px-6 py-3 bg-skin-accent text-skin-on-accent text-sm tracking-[0.1em] uppercase font-semibold hover:bg-skin-accent-hover transition"
-                >
-                  + Buat Transfer Pertama
-                </button>
-              </div>
-            )}
-
-            {transfers.map((transfer) => (
-              <TransferCard
-                key={transfer.id}
-                transfer={transfer}
-                currentUser={user}
-                onApprove={(t) => openConfirm("approve", t)}
-                onReject={(t) => openConfirm("reject", t)}
-                onDelete={(t) => openConfirm("delete", t)}
-                onEdit={(t) => setEditTarget(t)}
-                onSuratJalan={setSuratJalan}
-                onDuplicate={handleDuplicate}
-              />
-            ))}
-          </div>
-
-          {showForm && (
-            <TransferForm onClose={() => setShowForm(false)} onSaved={handleFormSaved} />
+        <div className="px-4 py-4 pb-24 md:pb-4 md:px-8 xl:px-10 2xl:px-12 space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-3 xl:grid-cols-3 2xl:grid-cols-4">
+          {loading && (
+            <p className="text-center text-sm text-aurum-text-muted py-12">Memuat data...</p>
           )}
 
-          {editTarget && (
-            <TransferForm
-              initialData={editTarget}
-              onClose={() => setEditTarget(null)}
-              onSaved={(transfer) => {
-                setEditTarget(null);
-                showMsg(`Transfer ${transfer.transfer_no} diperbarui.`);
-                reload();
-              }}
+          {!loading && transfers.length === 0 && (
+            <div className="text-center py-16 md:col-span-full">
+              <p className="text-sm text-aurum-text-muted/70">Belum ada transfer</p>
+              <button
+                onClick={() => setShowForm(true)}
+                className="mt-4 px-6 py-3 bg-aurum-accent text-aurum-on-accent text-sm font-semibold hover:bg-aurum-accent-hover transition"
+              >
+                + Buat Transfer Pertama
+              </button>
+            </div>
+          )}
+
+          {transfers.map((transfer) => (
+            <TransferCard
+              key={transfer.id}
+              transfer={transfer}
+              currentUser={user}
+              onApprove={(t) => openConfirm("approve", t)}
+              onReject={(t) => openConfirm("reject", t)}
+              onDelete={(t) => openConfirm("delete", t)}
+              onEdit={(t) => setEditTarget(t)}
+              onSuratJalan={setSuratJalan}
+              onDuplicate={handleDuplicate}
             />
-          )}
+          ))}
+        </div>
 
-          {duplicateSeed && (
-            <TransferForm
-              duplicateData={duplicateSeed}
-              onClose={() => setDuplicateSeed(null)}
-              onSaved={handleDuplicateSaved}
-            />
-          )}
+        {showForm && <TransferForm onClose={() => setShowForm(false)} onSaved={handleFormSaved} />}
 
-          {suratJalan && <SuratJalan transfer={suratJalan} onClose={() => setSuratJalan(null)} />}
+        {editTarget && (
+          <TransferForm
+            initialData={editTarget}
+            onClose={() => setEditTarget(null)}
+            onSaved={(transfer) => {
+              setEditTarget(null);
+              showMsg(`Transfer ${transfer.transfer_no} diperbarui.`);
+              reload();
+            }}
+          />
+        )}
 
-          {confirm && (
-            <ConfirmModal
-              type={confirm.type}
-              transfer={confirm.transfer}
-              onConfirm={handleConfirm}
-              onCancel={() => setConfirm(null)}
-              loading={confirmLoading}
-            />
-          )}
-        </>
-      )}
+        {duplicateSeed && (
+          <TransferForm
+            duplicateData={duplicateSeed}
+            onClose={() => setDuplicateSeed(null)}
+            onSaved={handleDuplicateSaved}
+          />
+        )}
+
+        {suratJalan && <SuratJalan transfer={suratJalan} onClose={() => setSuratJalan(null)} />}
+
+        {confirm && (
+          <ConfirmModal
+            type={confirm.type}
+            transfer={confirm.transfer}
+            onConfirm={handleConfirm}
+            onCancel={() => setConfirm(null)}
+            loading={confirmLoading}
+          />
+        )}
+      </>
 
       <AdminSidebar />
       <AdminBottomNav />

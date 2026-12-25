@@ -9,7 +9,9 @@ export interface ProductFilter {
   hargaMax: string;
   hppMin: string;
   hppMax: string;
+  belumKePasar: string;
   sort: string;
+  statusProduk: string;
 }
 
 export const DEFAULT_PRODUCT_FILTER: ProductFilter = {
@@ -21,7 +23,11 @@ export const DEFAULT_PRODUCT_FILTER: ProductFilter = {
   hargaMax: "",
   hppMin: "",
   hppMax: "",
+  // "semua" | "cideng" | "tegalgubug" -- filter kode yg BELUM PERNAH
+  // dibawa ke pasar itu (lihat `belumKePasarMap`, get_kode_belum_ke_pasar).
+  belumKePasar: "semua",
   sort: "terbaru",
+  statusProduk: "aktif",
 };
 
 interface ProductFilterState {

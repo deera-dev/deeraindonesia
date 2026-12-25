@@ -1,12 +1,15 @@
 import { useInvalidateProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useEffect, useState } from "react";
+import { BahanPickerModal, useBahanOptions } from "../../produksi-hpp";
+import type { BahanOption } from "../../produksi-hpp/schema";
 import { fetchHppTemplate, useCreateBatches, useKaryawanPotong, useUpdateBatch } from "../hooks";
 import type { BatchEntryInput, BatchSize, HppTemplate, ProduksiBatch } from "../schema";
 import {
   buildKode,
   type DraftEntry,
   entryTotalKain,
+  fmtRp,
   genBatchNo,
   initQtyMap,
   initVariants,
@@ -16,9 +19,19 @@ import {
   newEntry,
   parseKode,
 } from "../utils";
-import ProductEntryCard from "./ProductEntryCard";
+import KodeProdukList from "./KodeProdukList";
+import QtyList from "./QtyList";
+import UkuranList from "./UkuranList";
 
 type QtyMap = DraftEntry["qtyMap"];
+
+function errMessage(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+function bahanKey(b: BahanOption): string {
+  return `${b._type}-${b.id}`;
+}
 
 export default function BatchForm({
   initial,
@@ -33,12 +46,12 @@ export default function BatchForm({
   const createBatches = useCreateBatches();
   const updateBatch = useUpdateBatch();
   const { karyawanList: tukangPotongList } = useKaryawanPotong();
+  const bahanOptions = useBahanOptions();
   const isEdit = !!initial;
   const today = new Date().toISOString().split("T")[0] as string;
 
   const [batchNo, setBatchNo] = useState(initial?.batch_no ?? genBatchNo());
   const [tanggal, setTanggal] = useState(initial?.tanggal_produksi ?? today);
-  const [catatan, setCatatan] = useState(initial?.catatan ?? "");
   const [tukangPotongId, setTukangPotongId] = useState(initial?.tukang_potong_id ?? "");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
@@ -50,7 +63,6 @@ export default function BatchForm({
     : { angka: "", bahan: "" };
   const [kodeAngka, setKodeAngka] = useState(isEdit ? initAngka : "");
   const [kodeBahan, setKodeBahan] = useState(isEdit ? initBahanKode : "");
-  const [nama, setNama] = useState(initial?.nama_produk ?? "");
   const [variants, setVariants] = useState(
     isEdit ? initVariants(initial!.sizes) : initVariants([]),
   );
@@ -64,6 +76,7 @@ export default function BatchForm({
   );
 
   const editKode = buildKode(kodeAngka, kodeBahan);
+  const nama = (initial?.nama_produk || "").trim() || editKode;
   const editActiveVariants = variants.filter((v) => v.aktif);
   const editEffectiveWarna = warnaList.length > 0 ? warnaList : ["_"];
   const editTotalKain = Object.values(qtyMap).reduce(
@@ -82,7 +95,6 @@ export default function BatchForm({
       setTemplate(t);
       setLoadingTpl(false);
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editKode, isEdit]);
 
   const [productEntries, setProductEntries] = useState<DraftEntry[]>(() =>
@@ -122,23 +134,35 @@ export default function BatchForm({
     );
   }
 
-  const [sharedNama, setSharedNama] = useState("");
-  const [sharedBahan, setSharedBahan] = useState("");
+  const [sharedBahanList, setSharedBahanList] = useState<BahanOption[]>([]);
+  const [showBahanPicker, setShowBahanPicker] = useState(false);
   const [sharedUpahJahit, setSharedUpahJahit] = useState("");
+  const [sharedKodeBahan, setSharedKodeBahan] = useState("");
 
-  function updateSharedNama(v: string) {
-    setSharedNama(v);
-    setProductEntries((prev) => prev.map((e) => ({ ...e, nama: v })));
+  function addSharedBahan(opt: BahanOption) {
+    if (sharedBahanList.some((b) => bahanKey(b) === bahanKey(opt))) return;
+    const next = [...sharedBahanList, opt];
+    setSharedBahanList(next);
+    setProductEntries((prev) => prev.map((e) => ({ ...e, bahan: next[0]?.nama_bahan ?? "" })));
   }
-  function updateSharedBahan(v: string) {
-    setSharedBahan(v);
-    setProductEntries((prev) => prev.map((e) => ({ ...e, bahan: v })));
+  function removeSharedBahan(opt: BahanOption) {
+    const next = sharedBahanList.filter((b) => bahanKey(b) !== bahanKey(opt));
+    setSharedBahanList(next);
+    setProductEntries((prev) => prev.map((e) => ({ ...e, bahan: next[0]?.nama_bahan ?? "" })));
   }
   function updateSharedUpahJahit(v: string) {
     const prevShared = sharedUpahJahit;
     setSharedUpahJahit(v);
     setProductEntries((prev) =>
       prev.map((e) => ((e.upahJahit ?? "") === prevShared ? { ...e, upahJahit: v } : e)),
+    );
+  }
+  function updateSharedKodeBahan(v: string) {
+    const vUpper = v.toUpperCase();
+    const prevShared = sharedKodeBahan;
+    setSharedKodeBahan(vUpper);
+    setProductEntries((prev) =>
+      prev.map((e) => ((e.kodeBahan ?? "") === prevShared ? { ...e, kodeBahan: vUpper } : e)),
     );
   }
 
@@ -159,7 +183,6 @@ export default function BatchForm({
         );
       });
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEdit, kodeValues.join(",")]);
 
   function updateEntry(idx: number, updates: Partial<DraftEntry>) {
@@ -176,9 +199,9 @@ export default function BatchForm({
       {
         ...newEntry(),
         warnaList: sharedWarnaList,
-        nama: sharedNama,
-        bahan: sharedBahan,
+        bahan: sharedBahanList[0]?.nama_bahan ?? "",
         upahJahit: sharedUpahJahit,
+        kodeBahan: sharedKodeBahan,
       },
     ]);
   }
@@ -207,13 +230,15 @@ export default function BatchForm({
   }
 
   function entrySetQty(idx: number, size: string, warna: string, val: string) {
-    const entry = productEntries[idx]!;
+    const entry = productEntries[idx];
+    if (!entry) return;
     updateEntry(idx, {
       qtyMap: { ...entry.qtyMap, [size]: { ...(entry.qtyMap[size] ?? {}), [warna]: val } },
     });
   }
   function entryToggleVariant(idx: number, vidx: number) {
-    const entry = productEntries[idx]!;
+    const entry = productEntries[idx];
+    if (!entry) return;
     updateEntry(idx, {
       variants: entry.variants.map((v, i) => (i === vidx ? { ...v, aktif: !v.aktif } : v)),
     });
@@ -222,7 +247,6 @@ export default function BatchForm({
   function buildEntryDto(entry: DraftEntry, errLabel: string): BatchEntryInput {
     const entryKode = buildKode(entry.kodeAngka, entry.kodeBahan);
     if (!entryKode) throw new Error(`${errLabel}: kode produk belum lengkap.`);
-    if (!entry.nama.trim()) throw new Error(`${errLabel}: nama produk wajib diisi.`);
     const activeV = entry.variants.filter((v) => v.aktif);
     if (activeV.length === 0) throw new Error(`${entryKode}: pilih minimal 1 ukuran.`);
     const totalK = entryTotalKain(entry);
@@ -239,8 +263,8 @@ export default function BatchForm({
 
     return {
       kode: entryKode,
-      nama: entry.nama.trim(),
-      bahan: entry.bahan.trim(),
+      nama: (entry.nama || "").trim() || entryKode,
+      bahan: (entry.bahan || "").trim(),
       activeVariants: activeV,
       warnaList: entry.warnaList,
       sizes,
@@ -250,7 +274,7 @@ export default function BatchForm({
     };
   }
 
-  async function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setErr("");
     setSaving(true);
@@ -283,7 +307,7 @@ export default function BatchForm({
           buildEntryDto(entry, `Produk tambahan ${idx + 1}`),
         );
 
-        await updateBatch(
+        const { jahitCardsError, extraFailures } = await updateBatch(
           {
             initial: initial!,
             kode: editKode,
@@ -293,16 +317,31 @@ export default function BatchForm({
             sizes,
             bahanDipakai,
             batchNo,
-            catatan,
             upahJahit: Number(upahJahit) || 0,
             tukangPotongId: tukangPotongId || null,
             tukangPotongNama: tukangPotongNama || null,
           },
           extraEntries,
-          { batchNo, tanggal, catatan },
+          {
+            batchNo,
+            tanggal,
+            tukangPotongId: tukangPotongId || null,
+            tukangPotongNama: tukangPotongNama || null,
+            bahanList: sharedBahanList,
+          },
         );
 
         invalidateProducts();
+        if (jahitCardsError) {
+          toast.warn(
+            `Batch ${batchNo} tersimpan, tapi kartu jahit ${editKode} gagal dibuat otomatis (${errMessage(jahitCardsError)}). Buka lagi batch ini & Simpan utk coba ulang.`,
+          );
+        }
+        if (extraFailures?.length) {
+          toast.warn(
+            `Produk tambahan ${extraFailures.join(", ")} tersimpan, tapi kartu jahitnya gagal dibuat otomatis. Buka lagi batch ini & Simpan utk coba ulang.`,
+          );
+        }
       } else {
         if (productEntries.length === 0) throw new Error("Tambah minimal 1 produk.");
 
@@ -310,15 +349,20 @@ export default function BatchForm({
           buildEntryDto(entry, `Produk ${idx + 1}`),
         );
 
-        await createBatches(entries, {
+        const { failures } = await createBatches(entries, {
           batchNo,
           tanggal,
-          catatan,
           tukangPotongId: tukangPotongId || null,
           tukangPotongNama: tukangPotongNama || null,
+          bahanList: sharedBahanList,
         });
 
         invalidateProducts();
+        if (failures.length > 0) {
+          toast.warn(
+            `Batch ${batchNo} tersimpan, tapi kartu jahit utk ${failures.join(", ")} gagal dibuat otomatis. Buka lagi batch-nya & Simpan utk coba ulang.`,
+          );
+        }
       }
 
       const msg =
@@ -330,430 +374,456 @@ export default function BatchForm({
       toast.success(msg);
       await onSave();
     } catch (e) {
-      setErr((e as Error).message);
-      toast.error("Gagal simpan: " + (e as Error).message);
+      setErr(errMessage(e));
+      toast.error(`Gagal simpan: ${errMessage(e)}`);
     } finally {
       setSaving(false);
     }
   }
 
   const totalBajuAll = productEntries.reduce((s, e) => s + entryTotalKain(e), 0);
+  const pickedBahanOptions = bahanOptions.filter(
+    (o) => !sharedBahanList.some((b) => bahanKey(b) === bahanKey(o)),
+  );
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col h-full">
-      <div className="flex-1 overflow-y-auto px-4 pt-4 pb-2 space-y-5">
-        <section className="space-y-3">
-          <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
-            Info Batch
-          </p>
-          <div>
-            <label className={labelCls}>No. Batch</label>
-            <input
-              type="text"
-              className={inputCls}
-              value={batchNo}
-              onChange={(e) => setBatchNo(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Tanggal Produksi</label>
-            <input
-              type="date"
-              className={inputCls}
-              value={tanggal}
-              onChange={(e) => setTanggal(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>
-              Tukang Potong{" "}
-              <span className="normal-case text-skin-text3">
-                (dipakai di kartu Jahit yang di-print)
-              </span>
-            </label>
-            {tukangPotongList.length === 0 ? (
-              <p className="text-xs text-skin-text3">
-                Belum ada karyawan tim Potong aktif. Tambahkan dulu di Finance &rarr; Karyawan.
-              </p>
-            ) : (
-              <select
+    <>
+      <form onSubmit={handleSubmit} className="flex flex-col h-full">
+        <div className="flex-1 overflow-y-auto px-4 pt-4 pb-2 space-y-5">
+          <section className="space-y-3">
+            <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
+              Info Batch
+            </p>
+            <div>
+              <label className={labelCls}>No. Batch</label>
+              <input
+                type="text"
                 className={inputCls}
-                value={tukangPotongId}
-                onChange={(e) => setTukangPotongId(e.target.value)}
-              >
-                <option value="">— Pilih tukang potong —</option>
-                {tukangPotongList.map((k) => (
-                  <option key={k.id} value={k.id}>
-                    {k.nama}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-          <div>
-            <label className={labelCls}>Catatan</label>
-            <textarea
-              rows={2}
-              className={inputCls}
-              placeholder="Opsional..."
-              value={catatan}
-              onChange={(e) => setCatatan(e.target.value)}
-            />
-          </div>
-        </section>
+                value={batchNo}
+                onChange={(e) => setBatchNo(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Tanggal Produksi</label>
+              <input
+                type="date"
+                className={inputCls}
+                value={tanggal}
+                onChange={(e) => setTanggal(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>
+                Tukang Potong{" "}
+                <span className="normal-case text-skin-text3">
+                  (dipakai di kartu Jahit yang di-print)
+                </span>
+              </label>
+              {tukangPotongList.length === 0 ? (
+                <p className="text-xs text-skin-text3">
+                  Belum ada karyawan tim Potong aktif. Tambahkan dulu di Finance &rarr; Karyawan.
+                </p>
+              ) : (
+                <select
+                  className={inputCls}
+                  value={tukangPotongId}
+                  onChange={(e) => setTukangPotongId(e.target.value)}
+                >
+                  <option value="">— Pilih tukang potong —</option>
+                  {tukangPotongList.map((k) => (
+                    <option key={k.id} value={k.id}>
+                      {k.nama}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          </section>
 
-        {isEdit && (
-          <>
-            <section className="space-y-3">
-              <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
-                Identitas Produk
-              </p>
-              <div>
-                <label className={labelCls}>Kode Produk</label>
-                <div className="flex gap-2 items-center">
-                  <span className="text-sm text-skin-text3 shrink-0">D -</span>
+          {isEdit && (
+            <>
+              <section className="space-y-3">
+                <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
+                  Identitas Produk
+                </p>
+                <div>
+                  <label className={labelCls}>Kode Produk</label>
+                  <div className="flex gap-2 items-center">
+                    <span className="text-sm text-skin-text3 shrink-0">D -</span>
+                    <input
+                      type="text"
+                      placeholder="07"
+                      className={`${inputCls} flex-1`}
+                      value={kodeAngka}
+                      onChange={(e) => setKodeAngka(e.target.value)}
+                    />
+                    <span className="text-sm text-skin-text3 shrink-0">-</span>
+                    <input
+                      type="text"
+                      placeholder="OSK"
+                      className={`${inputCls} flex-1 uppercase`}
+                      value={kodeBahan}
+                      onChange={(e) => setKodeBahan(e.target.value.toUpperCase())}
+                    />
+                  </div>
+                  {editKode && (
+                    <p className="text-xs text-skin-text3 mt-1">
+                      Kode: <span className="font-semibold text-skin-accent-text">{editKode}</span>
+                      {editKode !== initial!.kode_produk && (
+                        <span className="ml-2 text-amber-500">
+                          ⚠ berubah dari {initial!.kode_produk}
+                        </span>
+                      )}
+                      {loadingTpl && <span className="ml-2">Mengecek HPP...</span>}
+                      {!loadingTpl && template && (
+                        <span className="ml-2 text-emerald-600">✓ Template HPP ditemukan</span>
+                      )}
+                      {!loadingTpl && !template && (
+                        <span className="ml-2 text-amber-500">⚠ Belum ada Template HPP</span>
+                      )}
+                    </p>
+                  )}
+                  {!loadingTpl && !template && (
+                    <p className="text-[10px] text-amber-500 bg-amber-500/10 px-2 py-1.5 mt-1 leading-snug">
+                      Tanpa Template HPP, pemakaian bahan batch ini tidak tercatat di Stok Bahan.
+                      Simpan perubahan tetap akan menyimpan pemakaian bahan lama (jika ada) apa
+                      adanya — buat Template HPP dulu lalu simpan ulang, atau gunakan tombol
+                      &ldquo;Sinkronkan&rdquo; di kartu batch nanti.
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label className={labelCls}>Upah Jahit</label>
                   <input
-                    type="text"
-                    placeholder="07"
-                    className={inputCls + " flex-1"}
-                    value={kodeAngka}
-                    onChange={(e) => setKodeAngka(e.target.value)}
-                  />
-                  <span className="text-sm text-skin-text3 shrink-0">-</span>
-                  <input
-                    type="text"
-                    placeholder="OSK"
-                    className={inputCls + " flex-1 uppercase"}
-                    value={kodeBahan}
-                    onChange={(e) => setKodeBahan(e.target.value.toUpperCase())}
+                    type="number"
+                    min="0"
+                    className={inputCls}
+                    placeholder="Cth: 25000"
+                    value={upahJahit}
+                    onChange={(e) => setUpahJahit(e.target.value)}
                   />
                 </div>
-                {editKode && (
-                  <p className="text-xs text-skin-text3 mt-1">
-                    Kode: <span className="font-semibold text-skin-accent-text">{editKode}</span>
-                    {editKode !== initial.kode_produk && (
-                      <span className="ml-2 text-amber-500">
-                        ⚠ berubah dari {initial.kode_produk}
-                      </span>
-                    )}
-                    {loadingTpl && <span className="ml-2">Mengecek HPP...</span>}
-                    {!loadingTpl && template && (
-                      <span className="ml-2 text-emerald-600">✓ Template HPP ditemukan</span>
-                    )}
-                    {!loadingTpl && !template && (
-                      <span className="ml-2 text-amber-500">⚠ Belum ada Template HPP</span>
-                    )}
-                  </p>
-                )}
-                {!loadingTpl && !template && (
-                  <p className="text-[10px] text-amber-500 bg-amber-500/10 px-2 py-1.5 mt-1 leading-snug">
-                    Tanpa Template HPP, pemakaian bahan batch ini tidak tercatat di Stok Bahan.
-                    Simpan perubahan tetap akan menyimpan pemakaian bahan lama (jika ada) apa adanya
-                    — buat Template HPP dulu lalu simpan ulang, atau gunakan tombol
-                    &ldquo;Sinkronkan&rdquo; di kartu batch nanti.
-                  </p>
-                )}
-              </div>
-              <div>
-                <label className={labelCls}>Nama Produk</label>
-                <input
-                  type="text"
-                  className={inputCls}
-                  placeholder="Cth: Gamis Wolfis Polos"
-                  value={nama}
-                  onChange={(e) => setNama(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className={labelCls}>
-                  Upah Jahit{" "}
-                  <span className="normal-case text-skin-text3">
-                    (Rp/pcs — dipakai Finance, terpisah dari HPP)
-                  </span>
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  className={inputCls}
-                  placeholder="Cth: 25000"
-                  value={upahJahit}
-                  onChange={(e) => setUpahJahit(e.target.value)}
-                />
-              </div>
-            </section>
+              </section>
 
-            <section className="space-y-3">
-              <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
-                Ukuran{" "}
-                <span className="normal-case text-skin-text3">(pilih ukuran yang diproduksi)</span>
-              </p>
-              {variants.map((v, idx) => (
-                <label key={v.size} className="flex items-center gap-3 cursor-pointer">
+              <section className="space-y-3">
+                <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
+                  Ukuran
+                </p>
+                {variants.map((v, idx) => (
+                  <label key={v.size} className="flex items-center gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="w-4 h-4 accent-skin-accent"
+                      checked={v.aktif}
+                      onChange={() =>
+                        setVariants((prev) =>
+                          prev.map((vv, i) => (i === idx ? { ...vv, aktif: !vv.aktif } : vv)),
+                        )
+                      }
+                    />
+                    <span className="text-sm text-skin-text2">{v.size}</span>
+                    <span className="text-xs text-skin-text3">
+                      LD {v.ld} · PB {v.pb}
+                    </span>
+                  </label>
+                ))}
+              </section>
+
+              <section className="space-y-3">
+                <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
+                  Warna
+                </p>
+                <div className="flex gap-2">
                   <input
-                    type="checkbox"
-                    className="w-4 h-4 accent-skin-accent"
-                    checked={v.aktif}
-                    onChange={() =>
-                      setVariants((prev) =>
-                        prev.map((vv, i) => (i === idx ? { ...vv, aktif: !vv.aktif } : vv)),
-                      )
-                    }
+                    type="text"
+                    className={inputCls}
+                    placeholder="Cth: HITAM"
+                    value={warnaInput}
+                    onChange={(e) => setWarnaInput(e.target.value.toUpperCase())}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        editAddWarna();
+                      }
+                    }}
                   />
-                  <span className="text-sm text-skin-text2">{v.size}</span>
-                  <span className="text-xs text-skin-text3">
-                    LD {v.ld} · PB {v.pb}
-                  </span>
-                </label>
-              ))}
-            </section>
+                  <button
+                    type="button"
+                    onClick={editAddWarna}
+                    className="px-4 py-2.5 text-sm font-editorial tracking-[0.15em] uppercase border border-skin-bdr text-skin-text2 hover:border-skin-accent hover:text-skin-accent-text transition shrink-0"
+                  >
+                    Tambah
+                  </button>
+                </div>
+                {warnaList.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {warnaList.map((w) => (
+                      <span
+                        key={w}
+                        className="inline-flex items-center gap-1 px-2 py-1 bg-skin-raised border border-skin-bdr text-sm"
+                      >
+                        {w}
+                        <button
+                          type="button"
+                          onClick={() => editRemoveWarna(w)}
+                          className="text-red-400 hover:text-red-600 leading-none"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </section>
 
-            <section className="space-y-3">
-              <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
-                Warna
-              </p>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  className={inputCls}
-                  placeholder="Cth: HITAM"
-                  value={warnaInput}
-                  onChange={(e) => setWarnaInput(e.target.value.toUpperCase())}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      editAddWarna();
-                    }
-                  }}
-                />
+              {editActiveVariants.length > 0 && (
+                <section className="space-y-3">
+                  <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
+                    Qty Produksi{" "}
+                    <span className="normal-case text-skin-text3">({editTotalKain} total)</span>
+                  </p>
+                  {editActiveVariants.map((v) => (
+                    <div key={v.size}>
+                      <p className="text-xs font-semibold text-skin-text2 mb-2">{v.size}</p>
+                      <div className="space-y-2">
+                        {editEffectiveWarna.map((w) => (
+                          <div key={w} className="flex items-center gap-3">
+                            <span className="w-24 shrink-0 text-sm text-skin-text3">
+                              {w === "_" ? "— (tanpa warna)" : w}
+                            </span>
+                            <input
+                              type="number"
+                              min="0"
+                              className={inputCls}
+                              placeholder="0"
+                              value={qtyMap[v.size]?.[w] ?? ""}
+                              onChange={(e) => editSetQty(v.size, w, e.target.value)}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </section>
+              )}
+            </>
+          )}
+
+          <section className="space-y-3">
+            <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
+              Warna
+            </p>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                className={inputCls}
+                placeholder="Cth: HITAM"
+                value={sharedWarnaInput}
+                onChange={(e) => setSharedWarnaInput(e.target.value.toUpperCase())}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    sharedAddWarna();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                onClick={sharedAddWarna}
+                className="px-4 py-2.5 text-sm font-editorial tracking-[0.15em] uppercase border border-skin-bdr text-skin-text2 hover:border-skin-accent hover:text-skin-accent-text transition shrink-0"
+              >
+                Tambah
+              </button>
+            </div>
+            {sharedWarnaList.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {sharedWarnaList.map((w) => (
+                  <span
+                    key={w}
+                    className="inline-flex items-center gap-1 px-2 py-1 bg-skin-raised border border-skin-bdr text-sm"
+                  >
+                    {w}
+                    <button
+                      type="button"
+                      onClick={() => sharedRemoveWarna(w)}
+                      className="text-red-400 hover:text-red-600 leading-none"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="space-y-3">
+            <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
+              Detail Produk
+            </p>
+            <div>
+              <label className={labelCls}>Kode Bahan</label>
+              <input
+                type="text"
+                className={`${inputCls} uppercase`}
+                placeholder="Cth: OSK"
+                value={sharedKodeBahan}
+                onChange={(e) => updateSharedKodeBahan(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Bahan</label>
+              {sharedBahanList.length === 0 ? (
                 <button
                   type="button"
-                  onClick={editAddWarna}
-                  className="px-4 py-2.5 text-sm font-editorial tracking-[0.15em] uppercase border border-skin-bdr text-skin-text2 hover:border-skin-accent hover:text-skin-accent-text transition shrink-0"
+                  onClick={() => setShowBahanPicker(true)}
+                  className={`${inputCls} text-left text-skin-text3`}
                 >
-                  Tambah
+                  Pilih bahan...
                 </button>
-              </div>
-              {warnaList.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {warnaList.map((w) => (
-                    <span
-                      key={w}
-                      className="inline-flex items-center gap-1 px-2 py-1 bg-skin-raised border border-skin-bdr text-sm"
+              ) : (
+                <div className="space-y-2">
+                  {sharedBahanList.map((b) => (
+                    <div
+                      key={bahanKey(b)}
+                      className="flex items-center gap-2 px-3 py-2.5 bg-skin-input border border-skin-bdr text-sm"
                     >
-                      {w}
+                      <div className="min-w-0 flex-1">
+                        <p className="text-skin-text truncate">{b.nama_bahan}</p>
+                        <p className="text-xs text-skin-text3">
+                          {fmtRp(b.harga_satuan)}/{b.satuan}
+                          {b.kode_bahan ? ` · ${b.kode_bahan}` : ""}
+                        </p>
+                      </div>
                       <button
                         type="button"
-                        onClick={() => editRemoveWarna(w)}
-                        className="text-red-400 hover:text-red-600 leading-none"
+                        onClick={() => removeSharedBahan(b)}
+                        className="text-red-400 hover:text-red-600 text-lg leading-none shrink-0"
                       >
                         ×
                       </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            {editActiveVariants.length > 0 && (
-              <section className="space-y-3">
-                <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
-                  Qty Produksi{" "}
-                  <span className="normal-case text-skin-text3">
-                    — expected ({editTotalKain} total)
-                  </span>
-                </p>
-                {editActiveVariants.map((v) => (
-                  <div key={v.size}>
-                    <p className="text-xs font-semibold text-skin-text2 mb-2">{v.size}</p>
-                    <div className="space-y-2">
-                      {editEffectiveWarna.map((w) => (
-                        <div key={w} className="flex items-center gap-3">
-                          <span className="w-24 shrink-0 text-sm text-skin-text3">
-                            {w === "_" ? "— (tanpa warna)" : w}
-                          </span>
-                          <input
-                            type="number"
-                            min="0"
-                            className={inputCls}
-                            placeholder="0"
-                            value={qtyMap[v.size]?.[w] ?? ""}
-                            onChange={(e) => editSetQty(v.size, w, e.target.value)}
-                          />
-                        </div>
-                      ))}
                     </div>
-                  </div>
-                ))}
-              </section>
-            )}
-          </>
-        )}
-
-        <section className="space-y-3">
-          <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
-            Warna{" "}
-            <span className="normal-case text-skin-text3">
-              (kosong = tanpa warna &middot; otomatis berlaku untuk semua produk di bawah)
-            </span>
-          </p>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              className={inputCls}
-              placeholder="Cth: HITAM"
-              value={sharedWarnaInput}
-              onChange={(e) => setSharedWarnaInput(e.target.value.toUpperCase())}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  sharedAddWarna();
-                }
-              }}
-            />
-            <button
-              type="button"
-              onClick={sharedAddWarna}
-              className="px-4 py-2.5 text-sm font-editorial tracking-[0.15em] uppercase border border-skin-bdr text-skin-text2 hover:border-skin-accent hover:text-skin-accent-text transition shrink-0"
-            >
-              Tambah
-            </button>
-          </div>
-          {sharedWarnaList.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {sharedWarnaList.map((w) => (
-                <span
-                  key={w}
-                  className="inline-flex items-center gap-1 px-2 py-1 bg-skin-raised border border-skin-bdr text-sm"
-                >
-                  {w}
+                  ))}
                   <button
                     type="button"
-                    onClick={() => sharedRemoveWarna(w)}
-                    className="text-red-400 hover:text-red-600 leading-none"
+                    onClick={() => setShowBahanPicker(true)}
+                    className="text-xs font-editorial tracking-[0.15em] uppercase text-skin-accent-text hover:text-skin-accent-text transition"
                   >
-                    ×
+                    + Tambah Bahan
                   </button>
-                </span>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className="space-y-3">
-          <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
-            Detail Produk{" "}
-            <span className="normal-case text-skin-text3">
-              (otomatis berlaku untuk semua produk di bawah)
-            </span>
-          </p>
-          <div>
-            <label className={labelCls}>Nama Produk</label>
-            <input
-              type="text"
-              className={inputCls}
-              placeholder="Cth: Gamis Wolfis Polos"
-              value={sharedNama}
-              onChange={(e) => updateSharedNama(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Bahan / Fabric</label>
-            <input
-              type="text"
-              className={inputCls}
-              placeholder="Cth: Wolfis Premium"
-              value={sharedBahan}
-              onChange={(e) => updateSharedBahan(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>
-              Upah Jahit{" "}
-              <span className="normal-case text-skin-text3">
-                (Rp/pcs — default semua produk, bisa diubah per produk di bawah)
-              </span>
-            </label>
-            <input
-              type="number"
-              min="0"
-              className={inputCls}
-              placeholder="Cth: 25000"
-              value={sharedUpahJahit}
-              onChange={(e) => updateSharedUpahJahit(e.target.value)}
-            />
-          </div>
-        </section>
-
-        <section className="space-y-3">
-          <div className="flex items-center justify-between pb-1 border-b border-skin-bdr-lt">
-            <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3">
-              {isEdit ? (
-                <>
-                  Tambah Produk ke Batch Ini
-                  {productEntries.length > 0 && (
-                    <span className="ml-2 normal-case font-normal text-skin-text3">
-                      ({productEntries.length} produk)
-                    </span>
-                  )}
-                </>
-              ) : (
-                <>
-                  Produk
-                  {productEntries.length > 1 && (
-                    <span className="ml-2 normal-case font-normal text-skin-text3">
-                      ({productEntries.length} produk · {totalBajuAll} baju total)
-                    </span>
-                  )}
-                </>
+                </div>
               )}
-            </p>
-            <button
-              type="button"
-              onClick={addEntry}
-              className="text-xs font-editorial tracking-[0.15em] uppercase text-skin-accent-text hover:text-skin-accent-text transition"
-            >
-              + Tambah Produk
-            </button>
-          </div>
+            </div>
+            <div>
+              <label className={labelCls}>Upah Jahit</label>
+              <input
+                type="number"
+                min="0"
+                className={inputCls}
+                placeholder="Cth: 25000"
+                value={sharedUpahJahit}
+                onChange={(e) => updateSharedUpahJahit(e.target.value)}
+              />
+            </div>
+          </section>
 
-          {productEntries.map((entry, idx) => (
-            <ProductEntryCard
-              key={entry._key}
-              entry={entry}
-              idx={idx}
+          <section className="space-y-3">
+            <div className="flex items-center justify-between pb-1 border-b border-skin-bdr-lt">
+              <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3">
+                {isEdit ? (
+                  <>
+                    Tambah Produk ke Batch Ini
+                    {productEntries.length > 0 && (
+                      <span className="ml-2 normal-case font-normal text-skin-text3">
+                        ({productEntries.length} produk)
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    Kode Produk
+                    {productEntries.length > 1 && (
+                      <span className="ml-2 normal-case font-normal text-skin-text3">
+                        ({productEntries.length} produk · {totalBajuAll} baju total)
+                      </span>
+                    )}
+                  </>
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={addEntry}
+                className="text-xs font-editorial tracking-[0.15em] uppercase text-skin-accent-text hover:text-skin-accent-text transition"
+              >
+                + Tambah Produk
+              </button>
+            </div>
+
+            <KodeProdukList
+              entries={productEntries}
               canRemove={productEntries.length > 1}
-              onToggleExpand={() => updateEntry(idx, { expanded: !entry.expanded })}
-              onRemove={() => removeEntry(idx)}
-              onKodeAngkaChange={(v) => updateEntry(idx, { kodeAngka: v, templateFetched: "" })}
-              onKodeBahanChange={(v) =>
-                updateEntry(idx, { kodeBahan: v.toUpperCase(), templateFetched: "" })
+              onKodeAngkaChange={(idx, v) =>
+                updateEntry(idx, { kodeAngka: v, templateFetched: "" })
               }
-              onUpahJahitChange={(v) => updateEntry(idx, { upahJahit: v })}
-              onToggleVariant={(vidx) => entryToggleVariant(idx, vidx)}
-              onSetQty={(size, warna, val) => entrySetQty(idx, size, warna, val)}
+              onUpahJahitChange={(idx, v) => updateEntry(idx, { upahJahit: v })}
+              onRemove={removeEntry}
             />
-          ))}
-        </section>
+          </section>
 
-        {err && <p className="text-sm text-red-500 py-1">{err}</p>}
-      </div>
+          {productEntries.length > 0 && (
+            <section className="space-y-3">
+              <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
+                Ukuran
+              </p>
+              <UkuranList
+                entries={productEntries}
+                onToggleVariant={(idx, vidx) => entryToggleVariant(idx, vidx)}
+              />
+            </section>
+          )}
 
-      <div className="shrink-0 border-t border-skin-bdr-lt px-4 pt-3 pb-3 flex gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase border-2 border-skin-bdr text-skin-text2 hover:border-skin-text2 transition"
-        >
-          Batal
-        </button>
-        <button
-          type="submit"
-          disabled={saving || (!isEdit && totalBajuAll === 0) || (isEdit && editTotalKain === 0)}
-          className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover disabled:opacity-60 transition"
-        >
-          {saving ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Buat Produk & Batch"}
-        </button>
-      </div>
-    </form>
+          {productEntries.length > 0 && (
+            <section className="space-y-3">
+              <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
+                Qty Produksi
+              </p>
+              <QtyList
+                entries={productEntries}
+                onSetQty={(idx, size, warna, val) => entrySetQty(idx, size, warna, val)}
+              />
+            </section>
+          )}
+
+          {err && <p className="text-sm text-red-500 py-1">{err}</p>}
+        </div>
+
+        <div className="shrink-0 border-t border-skin-bdr-lt px-4 pt-3 pb-3 flex gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase border-2 border-skin-bdr text-skin-text2 hover:border-skin-text2 transition"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            disabled={saving || (!isEdit && totalBajuAll === 0) || (isEdit && editTotalKain === 0)}
+            className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover disabled:opacity-60 transition"
+          >
+            {saving ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Buat Produk & Batch"}
+          </button>
+        </div>
+      </form>
+
+      {showBahanPicker && (
+        <BahanPickerModal
+          options={pickedBahanOptions}
+          onSelect={(opt) => {
+            addSharedBahan(opt);
+            setShowBahanPicker(false);
+          }}
+          onClose={() => setShowBahanPicker(false)}
+        />
+      )}
+    </>
   );
 }

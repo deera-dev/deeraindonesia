@@ -2,16 +2,20 @@ import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import { supabase } from "@deera/shared/lib/supabase";
 import { logHistory } from "../history/api";
 import { deleteProductCascade } from "../produk/api";
+import { seedHppTemplateBahan } from "../produksi-hpp/api";
 import { createJahitCardsForBatch, renameJahitCardsForBatch } from "../produksi-jahit/api";
 import type {
   BatchEntry,
   BatchEntryInput,
   BatchSize,
+  CreateBatchesResult,
   HppTemplate,
   KaryawanPotong,
   ProduksiBatch,
+  SaveEntryResult,
   SharedBatchFields,
   UpdateBatchPayload,
+  UpdateBatchResult,
 } from "./schema";
 
 export async function fetchBatches(): Promise<ProduksiBatch[]> {
@@ -102,7 +106,8 @@ async function saveEntry({
   upahJahit,
   tukangPotongId,
   tukangPotongNama,
-}: BatchEntry): Promise<void> {
+  bahanList,
+}: BatchEntry): Promise<SaveEntryResult> {
   const bahanDipakai =
     template?.bahan_items?.map((b) => ({
       nama_bahan: b.nama_bahan,
@@ -132,18 +137,35 @@ async function saveEntry({
   });
   if (error) throw new Error(error.message);
 
-  createJahitCardsForBatch({ batchId: data?.id, kode, nama, sizes }).catch((err: unknown) =>
-    console.warn("createJahitCardsForBatch error:", err),
-  );
+  let jahitCardsError: unknown = null;
+  try {
+    await createJahitCardsForBatch({ batchId: data?.id, kode, nama, sizes });
+  } catch (err) {
+    jahitCardsError = err;
+    console.warn("createJahitCardsForBatch error:", err);
+  }
+
+  if (bahanList?.length) {
+    try {
+      await seedHppTemplateBahan(kode, bahanList);
+    } catch (err) {
+      console.warn("seedHppTemplateBahan error:", err);
+    }
+  }
+
+  return { jahitCardsError };
 }
 
 export async function createBatches(
   entries: BatchEntryInput[],
   shared: SharedBatchFields,
-): Promise<void> {
+): Promise<CreateBatchesResult> {
+  const failures: string[] = [];
   for (const entry of entries) {
-    await saveEntry({ ...entry, ...shared });
+    const { jahitCardsError } = await saveEntry({ ...entry, ...shared });
+    if (jahitCardsError) failures.push(entry.kode);
   }
+  return { failures };
 }
 
 interface FallbackVariant {
@@ -172,9 +194,9 @@ function deriveProductFieldsFromSizes(sizes: BatchSize[] | null | undefined): {
 
 export async function updateBatch(
   payload: UpdateBatchPayload,
-  _extraEntries?: unknown,
-  _shared?: unknown,
-): Promise<void> {
+  extraEntries?: BatchEntryInput[] | null,
+  shared?: SharedBatchFields,
+): Promise<UpdateBatchResult> {
   const {
     initial,
     kode,
@@ -211,13 +233,26 @@ export async function updateBatch(
   });
   if (error) throw new Error(error.message);
 
-  createJahitCardsForBatch({ batchId: initial.id, kode, nama, sizes }).catch((err: unknown) =>
-    console.warn("createJahitCardsForBatch error:", err),
-  );
+  let jahitCardsError: unknown = null;
+  try {
+    await createJahitCardsForBatch({ batchId: initial.id, kode, nama, sizes });
+  } catch (err) {
+    jahitCardsError = err;
+    console.warn("createJahitCardsForBatch error:", err);
+  }
 
   if (kodeChanged) {
     renameJahitCardsForBatch({ batchId: initial.id, kode, nama }).catch((err: unknown) =>
       console.warn("renameJahitCardsForBatch error:", err),
     );
   }
+
+  const extraFailures: string[] = [];
+  const sharedFields: SharedBatchFields = { batchNo, tanggal, ...shared };
+  for (const entry of extraEntries ?? []) {
+    const { jahitCardsError: extraErr } = await saveEntry({ ...entry, ...sharedFields });
+    if (extraErr) extraFailures.push(entry.kode);
+  }
+
+  return { jahitCardsError, extraFailures };
 }

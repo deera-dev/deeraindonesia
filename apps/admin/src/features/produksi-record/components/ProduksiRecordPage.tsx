@@ -1,5 +1,7 @@
 import { useInvalidateProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { useSearch } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import ProduksiLayout from "../../../shared/components/ProduksiLayout";
 import { useInvalidateStokBahan } from "../../produksi-bahan/hooks";
@@ -21,6 +23,8 @@ function BatchModal({
   onClose: () => void;
   onSave: () => unknown;
 }) {
+  useBackButtonClose(true, onClose);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
@@ -30,6 +34,7 @@ function BatchModal({
             {title}
           </h2>
           <button
+            aria-label="Tutup"
             onClick={onClose}
             className="text-skin-text3 hover:text-skin-text transition text-xl leading-none"
           >
@@ -50,11 +55,15 @@ export default function ProduksiRecordPage() {
   const { batches, loading } = useBatches();
   const deleteBatch = useDeleteBatch();
   const resyncBahanDipakai = useResyncBahanDipakai();
-  const [showForm, setShowForm] = useState(false);
+  const routeSearch: { baru?: unknown } = useSearch({ strict: false });
+  const [showForm, setShowForm] = useState(() => String(routeSearch.baru ?? "") === "1");
   const [editTarget, setEditTarget] = useState<ProduksiBatch | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ProduksiBatch | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [search, setSearch] = useState("");
+
+  useBackButtonClose(!!deleteTarget, () => !deleting && setDeleteTarget(null));
+
   const {
     applied: appliedFilter,
     draft: draftFilter,
@@ -109,7 +118,7 @@ export default function ProduksiRecordPage() {
   );
 
   return (
-    <ProduksiLayout title="Catatan Produksi" headerAction={headerAction}>
+    <ProduksiLayout headerAction={headerAction}>
       <div className="">
         {!loading && batches.length > 0 && (
           <div className="mb-4">

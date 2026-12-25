@@ -1,15 +1,29 @@
+import { localDateStr } from "@deera/shared/lib/bepUtils";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  JAM_3_PAGI_WIB_1_JANUARI,
+  restoreClock,
+  setWibClock,
+} from "../../../../../../test/helpers/wibClock";
+
+const mockAskConfirm = vi.hoisted(() => vi.fn());
+vi.mock("../../../shared/confirm/hooks", () => ({ useConfirm: () => mockAskConfirm }));
 
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
 vi.mock("../../../shared/components/FinanceLayout", () => ({
   default: ({ children, title, headerAction }) => (
-    <div><h1>{title}</h1>{headerAction}{children}</div>
+    <div>
+      <h1>{title}</h1>
+      {headerAction}
+      {children}
+    </div>
   ),
 }));
-vi.mock("../../../shared/lib/format", () => ({
+vi.mock("../../../shared/lib/format", async () => ({
+  localDateStr: (await import("@deera/shared/lib/bepUtils")).localDateStr,
   fmtRp: vi.fn((v) => `Rp${v}`),
   fmtTanggalPendek: vi.fn((v) => v || ""),
 }));
@@ -22,14 +36,28 @@ vi.mock("../components/PettycashForm", () => ({
   ),
 }));
 
-const CUR_MONTH = new Date().toISOString().slice(0, 7);
+const CUR_MONTH = localDateStr().slice(0, 7);
 
 const mockDelete = vi.fn().mockResolvedValue(undefined);
 vi.mock("../hooks", () => ({
   usePettycashAll: vi.fn(() => ({
     rows: [
-      { id: "pc1", tanggal: `${CUR_MONTH}-01`, jenis: "isi", kategori: "ATK", keterangan: "isi ulang", jumlah: 300000 },
-      { id: "pc2", tanggal: `${CUR_MONTH}-02`, jenis: "keluar", kategori: "Operasional", keterangan: "beli kertas", jumlah: 50000 },
+      {
+        id: "pc1",
+        tanggal: `${CUR_MONTH}-01`,
+        jenis: "isi",
+        kategori: "ATK",
+        keterangan: "isi kas",
+        jumlah: 300000,
+      },
+      {
+        id: "pc2",
+        tanggal: `${CUR_MONTH}-02`,
+        jenis: "keluar",
+        kategori: "Operasional",
+        keterangan: "beli kertas",
+        jumlah: 50000,
+      },
     ],
     saldo: 250000,
     loading: false,
@@ -44,7 +72,7 @@ import PettycashPage from "./PettycashPage";
 beforeEach(() => {
   vi.clearAllMocks();
   mockDelete.mockResolvedValue(undefined);
-  vi.stubGlobal("confirm", vi.fn(() => true));
+  mockAskConfirm.mockResolvedValue(true);
 });
 
 describe("PettycashPage", () => {
@@ -66,7 +94,7 @@ describe("PettycashPage", () => {
 
   it("renders keterangan rows", () => {
     render(<PettycashPage />);
-    expect(screen.getByText("isi ulang")).toBeInTheDocument();
+    expect(screen.getByText("isi kas")).toBeInTheDocument();
     expect(screen.getByText("beli kertas")).toBeInTheDocument();
   });
 
@@ -86,59 +114,90 @@ describe("PettycashPage", () => {
   it("calls delete and shows success on Hapus confirmed", async () => {
     render(<PettycashPage />);
     fireEvent.click(screen.getAllByText("Hapus")[0]);
+    expect(screen.getAllByText("Hapus")[0].closest("button")).toHaveClass("aurum-btn--danger");
     await waitFor(() => expect(mockDelete).toHaveBeenCalledWith("pc1"));
     expect(mockToast.success).toHaveBeenCalled();
   });
 
-  it("does not delete when confirm=false", async () => {
-    vi.stubGlobal("confirm", vi.fn(() => false));
+  it("shows an error when delete fails", async () => {
+    mockDelete.mockRejectedValueOnce(new Error("DB error"));
     render(<PettycashPage />);
     fireEvent.click(screen.getAllByText("Hapus")[0]);
+    await waitFor(() => expect(mockDelete).toHaveBeenCalledWith("pc1"));
+    expect(mockToast.error).toHaveBeenCalledWith("Entri petty cash belum terhapus. DB error");
+    expect(mockToast.success).not.toHaveBeenCalled();
+  });
+
+  it("does not delete when confirm=false", async () => {
+    mockAskConfirm.mockResolvedValue(false);
+    render(<PettycashPage />);
+    fireEvent.click(screen.getAllByText("Hapus")[0]);
+    await waitFor(() => expect(mockAskConfirm).toHaveBeenCalled());
     expect(mockDelete).not.toHaveBeenCalled();
   });
 });
 
 describe("PettycashPage — additional branches", () => {
   it("shows loadError message", () => {
-    usePettycashAll.mockReturnValueOnce({ rows: [], saldo: 0, loading: false, loadError: "DB error" });
+    usePettycashAll.mockReturnValueOnce({
+      rows: [],
+      saldo: 0,
+      loading: false,
+      loadError: "DB error",
+    });
     render(<PettycashPage />);
-    expect(screen.getByText(/Gagal memuat/)).toBeInTheDocument();
+    expect(screen.getByText(/Petty cash belum bisa dimuat/)).toBeInTheDocument();
   });
 
   it("negative saldo uses red class (renders without crash)", () => {
     usePettycashAll.mockReturnValueOnce({
-      rows: [], saldo: -50000, loading: false, loadError: null,
+      rows: [],
+      saldo: -50000,
+      loading: false,
+      loadError: null,
     });
     render(<PettycashPage />);
     expect(screen.getByText("Rp-50000")).toBeInTheDocument();
   });
 
-  it("filterBulan onChange updates filter saat filterJenis bukan 'semua'", () => {
+  it("filterBulan onChange updates filter", () => {
     render(<PettycashPage />);
-    fireEvent.click(screen.getByText("↓ Isi Ulang"));
+    fireEvent.click(screen.getByText("Isi Ulang"));
+    fireEvent.click(screen.getByText("Pilih bulan"));
     const monthInput = document.querySelector('input[type="month"]');
     fireEvent.change(monthInput, { target: { value: "2020-01" } });
-    expect(screen.queryByText("isi ulang")).toBeNull();
+    expect(screen.queryByText("isi kas")).toBeNull();
   });
 
   it("filterJenis click filters by isi", () => {
     render(<PettycashPage />);
-    fireEvent.click(screen.getByText("↓ Isi Ulang"));
-    expect(screen.getByText("isi ulang")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Isi Ulang"));
+    expect(screen.getByText("isi kas")).toBeInTheDocument();
     expect(screen.queryByText("beli kertas")).toBeNull();
   });
 
   it("filterJenis click filters by keluar", () => {
     render(<PettycashPage />);
-    fireEvent.click(screen.getByText("↑ Pengeluaran"));
+    fireEvent.click(screen.getByText("Pengeluaran"));
     expect(screen.getByText("beli kertas")).toBeInTheDocument();
-    expect(screen.queryByText("isi ulang")).toBeNull();
+    expect(screen.queryByText("isi kas")).toBeNull();
   });
 
   it("keterangan=null shows dash", () => {
     usePettycashAll.mockReturnValueOnce({
-      rows: [{ id: "pc3", tanggal: "2026-07-03", jenis: "isi", kategori: "ATK", keterangan: null, jumlah: 10000 }],
-      saldo: 10000, loading: false, loadError: null,
+      rows: [
+        {
+          id: "pc3",
+          tanggal: "2026-07-03",
+          jenis: "isi",
+          kategori: "ATK",
+          keterangan: null,
+          jumlah: 10000,
+        },
+      ],
+      saldo: 10000,
+      loading: false,
+      loadError: null,
     });
     render(<PettycashPage />);
     expect(screen.getByText("—")).toBeInTheDocument();
@@ -177,10 +236,26 @@ describe("PettycashPage — periodeIsi/keluar || 0 branch", () => {
   it("covers || 0 fallback in reduce when jumlah=0", () => {
     usePettycashAll.mockReturnValueOnce({
       rows: [
-        { id: "pc5", tanggal: "2026-07-05", jenis: "isi",    kategori: "ATK", keterangan: null, jumlah: 0 },
-        { id: "pc6", tanggal: "2026-07-06", jenis: "keluar", kategori: "Ops", keterangan: null, jumlah: 0 },
+        {
+          id: "pc5",
+          tanggal: "2026-07-05",
+          jenis: "isi",
+          kategori: "ATK",
+          keterangan: null,
+          jumlah: 0,
+        },
+        {
+          id: "pc6",
+          tanggal: "2026-07-06",
+          jenis: "keluar",
+          kategori: "Ops",
+          keterangan: null,
+          jumlah: 0,
+        },
       ],
-      saldo: 0, loading: false, loadError: null,
+      saldo: 0,
+      loading: false,
+      loadError: null,
     });
     render(<PettycashPage />);
     expect(screen.getAllByText("Rp0").length).toBeGreaterThan(0);
@@ -190,45 +265,64 @@ describe("PettycashPage — periodeIsi/keluar || 0 branch", () => {
 describe("PettycashPage — Semua filter reset", () => {
   it("clicking Semua resets filterJenis and shows all rows", () => {
     render(<PettycashPage />);
-    fireEvent.click(screen.getByText("↓ Isi Ulang"));
+    fireEvent.click(screen.getByText("Isi Ulang"));
     expect(screen.queryByText("beli kertas")).toBeNull();
     fireEvent.click(screen.getByText("Semua"));
     expect(screen.getByText("beli kertas")).toBeInTheDocument();
-    expect(screen.getByText("isi ulang")).toBeInTheDocument();
+    expect(screen.getByText("isi kas")).toBeInTheDocument();
   });
 });
 
-describe("PettycashPage — 'Semua' tidak lagi terikat bulan (Denny 2026-11-04: 'ga ngaruh perbulan lagi, tapi keseluruhan full')", () => {
-  it("filter Semua tetap tampilkan transaksi dari bulan lain (ganti filterBulan tidak ngaruh)", () => {
+describe("PettycashPage — filter bulan dan jenis saling bebas", () => {
+  it("awalnya tampil semua bulan, jadi transaksi bulan lain tetap muncul", () => {
     render(<PettycashPage />);
-    const monthInput = document.querySelector('input[type="month"]');
-    fireEvent.change(monthInput, { target: { value: "2020-01" } });
-    expect(screen.getByText("isi ulang")).toBeInTheDocument();
+    expect(screen.getByText("Semua bulan")).toHaveAttribute("aria-pressed", "true");
+    expect(document.querySelector('input[type="month"]')).toBeNull();
+    expect(screen.getByText("isi kas")).toBeInTheDocument();
     expect(screen.getByText("beli kertas")).toBeInTheDocument();
   });
 
-  it("input bulan disabled saat filter Semua aktif", () => {
+  it("pilih bulan tetap berlaku saat jenis Semua", () => {
     render(<PettycashPage />);
-    const monthInput = document.querySelector('input[type="month"]');
-    expect(monthInput).toBeDisabled();
+    fireEvent.click(screen.getByText("Pilih bulan"));
+    fireEvent.change(document.querySelector('input[type="month"]'), {
+      target: { value: "2020-01" },
+    });
+    expect(screen.queryByText("isi kas")).toBeNull();
+    expect(screen.queryByText("beli kertas")).toBeNull();
   });
 
-  it("input bulan aktif lagi begitu pindah ke Isi Ulang/Pengeluaran", () => {
+  it("ganti jenis tidak mengubah pilihan bulan", () => {
     render(<PettycashPage />);
-    fireEvent.click(screen.getByText("↓ Isi Ulang"));
-    const monthInput = document.querySelector('input[type="month"]');
-    expect(monthInput).not.toBeDisabled();
+    fireEvent.click(screen.getByText("Pilih bulan"));
+    fireEvent.change(document.querySelector('input[type="month"]'), {
+      target: { value: "2020-01" },
+    });
+    fireEvent.click(screen.getByText("Isi Ulang"));
+    fireEvent.click(screen.getByText("Semua"));
+    expect(document.querySelector('input[type="month"]').value).toBe("2020-01");
+    expect(screen.getByText("Pilih bulan")).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("label ringkasan berubah jadi 'semua periode' saat filter Semua aktif", () => {
+  it("kembali ke Semua bulan menampilkan semua transaksi lagi", () => {
+    render(<PettycashPage />);
+    fireEvent.click(screen.getByText("Pilih bulan"));
+    fireEvent.change(document.querySelector('input[type="month"]'), {
+      target: { value: "2020-01" },
+    });
+    fireEvent.click(screen.getByText("Semua bulan"));
+    expect(screen.getByText("beli kertas")).toBeInTheDocument();
+  });
+
+  it("label ringkasan 'semua periode' saat Semua bulan", () => {
     render(<PettycashPage />);
     expect(screen.getByText(/Isi Ulang \(semua periode\)/)).toBeInTheDocument();
     expect(screen.getByText(/Pengeluaran \(semua periode\)/)).toBeInTheDocument();
   });
 
-  it("label ringkasan balik jadi 'periode ini' saat filter bukan Semua", () => {
+  it("label ringkasan 'periode ini' saat bulan dipilih", () => {
     render(<PettycashPage />);
-    fireEvent.click(screen.getByText("↓ Isi Ulang"));
+    fireEvent.click(screen.getByText("Pilih bulan"));
     expect(screen.getByText(/Isi Ulang \(periode ini\)/)).toBeInTheDocument();
   });
 });
@@ -239,5 +333,16 @@ describe("PettycashPage — showForm onSave", () => {
     fireEvent.click(screen.getByText("+ Catat"));
     fireEvent.click(screen.getByText("Save"));
     expect(screen.queryByTestId("form")).toBeNull();
+  });
+});
+
+describe("PettycashPage — filter bulan lokal (WIB)", () => {
+  beforeEach(() => setWibClock(JAM_3_PAGI_WIB_1_JANUARI));
+  afterEach(() => restoreClock());
+
+  it("jam 03.00 WIB pakai tanggal hari ini, bukan kemarin", () => {
+    render(<PettycashPage />);
+    fireEvent.click(screen.getByText("Pilih bulan"));
+    expect(document.querySelector('input[type="month"]').value).toBe("2027-01");
   });
 });

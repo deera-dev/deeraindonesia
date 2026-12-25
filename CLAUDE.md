@@ -433,6 +433,12 @@ created_by_name  text
 supabase_id      uuid   -- untuk reconcile offline→online
 ```
 
+Retur disimpan sbg baris `sales` terpisah (`type: "retur"`). Item retur membawa `retur_dari`
+(client_ref / id transaksi asal) dan baris retur ikut `pelanggan_id` transaksi asal. Transaksi asal
+TIDAK diubah di database; tampilannya (riwayat pelanggan, Laporan, struk, surat jalan, share foto)
+dikurangi retur lewat `buildReturView` (`apps/pos/src/shared/lib/returUtils.js`). Retur lama tanpa
+`retur_dari` dicocokkan ke transaksi terakhir pembeli yang sama yang memuat barang tsb.
+
 #### `transfers`
 
 ```sql
@@ -829,6 +835,11 @@ import { useTransferDraftStore } from "./store";          // hanya dari hooks.js
   2. Sync dari Supabase → update IndexedDB → re-render
   3. Realtime listener (debounced 600ms) untuk perubahan `stok_warna`
   4. `visibilitychange` listener sebagai backup
+- Simpan/edit/hapus transaksi ke server lewat RPC `create_sale_with_stok`, `update_sale_with_stok`,
+  `delete_sale_with_stok` (migrasi `20261224_sales_simpan_stok_satu_langkah.sql`): baris `sales` dan
+  stok berubah dalam SATU transaksi database. Jangan insert `sales` lalu `apply_stok_adjustments`
+  terpisah — kalau langkah kedua gagal, stok server tidak berkurang (stok kelebihan). Kirim/batal keep
+  (stok saja) wajib online dan error server diteruskan ke kasir.
 - **KRITIS**: `syncStok()` di `lib/sync.js` menggunakan:
   - Shared Promise lock (cegah fetch ganda)
   - Dexie transaction atomik untuk clear+bulkPut (cegah race condition)
@@ -898,6 +909,31 @@ Gamis Jumbo (LD 120, PB 140)
 Edit/hapus hanya untuk status: pending.
 ```
 
+**Transfer Tanpa Warna** (`TransferForm.jsx`, tab "Per Warna" / "Tanpa Warna
+(Total)" — SELALU tampil, termasuk saat edit/duplicate, dan BOLEH DICAMPUR
+dalam satu transfer yang sama, bukan mode eksklusif): dipakai utk kirim
+stok ke pasar (Cideng/Tegalgubug) tanpa perlu breakdown per-warna di sisi
+asal — jadi SO lengkap per-warna cukup di Gudang saja. Tab "Tanpa Warna"
+menggabungkan baris per-warna jadi satu baris per kode+size (disembunyikan
+kalau kode+size itu cuma punya 1 warna — tidak ada gunanya digabung); qty
+di-cap ke jumlah gabungan semua warna yang tersedia di lokasi asal DIKURANGI
+qty yang sudah dipilih via tab Per Warna utk kode+size yang sama (supaya
+tidak ada yang "dijanjikan" dobel). Item yang dikirim: `{kode, size,
+warna: "_", qty, aggregate: true}`. Saat di-approve (`approve_transfer`
+RPC, migrasi `20261203_transfer_tanpa_warna.sql`), qty itu dipotong dari
+AGREGAT semua baris warna kode+size di lokasi asal (warna dgn stok
+terbanyak dipotong duluan), dan SELURUHNYA masuk sbg baris warna `_` di
+lokasi tujuan. Campuran aman karena RPC memproses item transfer satu per
+satu secara berurutan terhadap stok yang live — item per-warna duluan akan
+sudah mengurangi stok sebelum item aggregate menghitung sisanya. Item
+warna `_` LAMA tanpa flag `aggregate` (sisa Stok Opname yang belum dibagi
+warna) tetap lewat jalur exact-match satu baris seperti sebelumnya — tidak
+ada perubahan perilaku. Saat ada penjualan di lokasi tujuan dgn warna real
+dan stok warna itu sendiri kurang, POS otomatis ambil sisanya dari stok `_`
+ini (`splitPendingAdjustments`, `apps/pos/src/features/penjualan/hooks.js`,
+sudah ada sebelum fitur ini) — jadi stok "tanpa warna" otomatis "dapat
+warna" saat terjual.
+
 ### Workflow Produksi
 
 ```
@@ -936,6 +972,23 @@ Edit/hapus hanya untuk status: pending.
   `splitPendingAdjustments` (features/penjualan/hooks.js) → tercatat sbg `stok_adjustments`
   warna `_`, jadi edit/hapus transaksi otomatis benar. Mode gabungan 3 lokasi &
   EditSaleModal belum memakai stok efektif.
+
+**Benarkan Stok Massal** (`apps/admin/src/features/benarkan-stok/`, route `/stok-opname/benarkan-stok`,
+link di header Stok Opname): versi semua produk dari tombol "Benarkan Stok ke N" di detail produk.
+Rumus sama (stok seharusnya = Produksi − (Terjual − Retur + Dikirim), per ukuran; retur dari baris `sales`
+type `retur`, `fetchReturRows` + `sumReturBySize` di `features/produk`) dan rencana potong sama
+(`planKoreksiStok`): dipotong RATA antar warna, satu pcs demi satu pcs dari warna yang paling kelebihan
+dibanding pola Buku Potongan (`buildTargetWarna`: expected_stok − terjual − dikirim per warna). Kalau ada
+warna berstok tanpa baris buku potong, pola diabaikan dan warna yang stoknya paling banyak dipotong duluan.
+Gudang dulu, lokasi lain hanya kalau Gudang kurang. Stok `_` dipertahankan sebanyak kekurangan warna lain. Ukuran yang Terjual + Dikirim
+sudah melebihi Produksi hanya ditampilkan sbg "perlu dicek manual". Saat simpan, stok tiap ukuran
+dicek ulang; kalau berubah sejak dibuka, ukuran itu dilewati. Disimpan lewat `applyKoreksiStok`
+(riwayat `koreksi-stok`, snapshot `sumber: "benarkan-stok-massal"`). Terjual/Dikirim diambil per kode
+lewat RPC yang sama dgn detail produk (paralel 6), tanpa RPC/migrasi baru.
+Pilihan "Potong stok dari": **Gudang saja** (default; `planKoreksiStok(rows, deficit, { hanyaGudang: true })`,
+stok pasar tidak disentuh, sisa jadi `sisaKurang` utk dicek manual) atau **Gudang, lalu pasar**. Tiap
+ukuran langsung menampilkan diambil dari lokasi & warna mana (`ringkasAmbil`, mis. "Gudang −3: HITAM 2, PUTIH 1"),
+di daftar maupun di layar "Periksa sebelum simpan".
 
 ---
 

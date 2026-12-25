@@ -9,12 +9,10 @@ vi.mock("./hooks", () => ({
   useUpdateKasbonJumlah: vi.fn(),
   useDeleteKasbon: vi.fn(),
   usePayCicilan: vi.fn(),
-  useApplyKasbonDeduction: vi.fn(),
 }));
 
 import {
   KasbonPage,
-  useApplyKasbonDeduction,
   useCreateOrAccumulateKasbon,
   useDeleteKasbon,
   useKasbonBelumLunasByKaryawanIds,
@@ -44,8 +42,5 @@ describe("kasbon/index — barrel re-exports", () => {
   });
   it("exports usePayCicilan", () => {
     expect(usePayCicilan).toBeDefined();
-  });
-  it("exports useApplyKasbonDeduction", () => {
-    expect(useApplyKasbonDeduction).toBeDefined();
   });
 });

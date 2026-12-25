@@ -1,4 +1,5 @@
 import { useProducts } from "@deera/shared/features/products/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { useMemo, useState } from "react";
@@ -57,6 +58,7 @@ function ImageLightbox({ image, onClose }: { image: string; onClose: () => void 
       onClick={onClose}
     >
       <button
+        aria-label="Tutup"
         onClick={onClose}
         className="absolute top-4 right-4 text-white text-3xl w-10 h-10 flex items-center justify-center"
       >
@@ -79,6 +81,7 @@ export default function PelangganDetailModal({
   pelanggan: Pelanggan;
   onClose: () => void;
 }) {
+  useBackButtonClose(true, onClose);
   const { sales, loading } = useSalesByPelanggan(pelanggan?.id);
   const { products } = useProducts();
 
@@ -119,6 +122,7 @@ export default function PelangganDetailModal({
             )}
           </div>
           <button
+            aria-label="Tutup"
             onClick={onClose}
             className="flex-shrink-0 text-skin-text3 hover:text-skin-text text-2xl w-8 h-8 flex items-center justify-center"
           >

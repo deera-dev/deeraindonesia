@@ -3,6 +3,7 @@ import { useStokByLocation } from "@deera/shared/features/stok/hooks";
 import type { StokLocation, StokWarnaRow } from "@deera/shared/features/stok/schema";
 import { useCreateTransfer, useUpdateTransfer } from "@deera/shared/features/transfers/hooks";
 import type { Transfer, TransferItem } from "@deera/shared/features/transfers/schema";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { LOCATION_LABELS, TRANSFER_LOCATIONS } from "@deera/shared/lib/marketDay";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { readTransferDraft, useTransferDraftActions } from "../hooks";
@@ -54,21 +55,21 @@ function RingkasanAccordion({
     compareKodeByProductOrder(a, b, kodeOrderIndex),
   );
   return (
-    <div className="border border-skin-bdr-gold bg-skin-gold">
+    <div className="border border-aurum-accent bg-aurum-accent-soft">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between px-3 py-2.5 text-xs font-semibold text-skin-text2 uppercase tracking-[0.1em]"
+        className="w-full flex items-center justify-between px-3 py-2.5 text-xs font-semibold text-aurum-text"
       >
         <span>Ringkasan Transfer ({totalQty} pcs)</span>
-        <span className="text-skin-text3 text-base leading-none">{open ? "▲" : "▼"}</span>
+        <span className="text-aurum-text-muted text-base leading-none">{open ? "▲" : "▼"}</span>
       </button>
       {open && (
-        <div className="border-t border-skin-bdr-gold px-3 pb-3 pt-2 space-y-1">
+        <div className="border-t border-aurum-accent px-3 pb-3 pt-2 space-y-1">
           {grouped.map(([kode, qty]) => (
             <div key={kode} className="flex justify-between text-xs">
-              <span className="font-semibold text-skin-text2">{kode}</span>
-              <span className="font-bold text-skin-text">{qty} pcs</span>
+              <span className="font-semibold text-aurum-text">{kode}</span>
+              <span className="font-bold text-aurum-text">{qty} pcs</span>
             </div>
           ))}
         </div>
@@ -88,8 +89,11 @@ export default function TransferForm({
   initialData?: Transfer | null;
   duplicateData?: TransferSeed | null;
 }) {
+  useBackButtonClose(true, onClose);
   const isEdit = !!initialData;
   const isDuplicate = !!duplicateData;
+
+  const [activeTab, setActiveTab] = useState<"warna" | "total">("warna");
 
   const draft = !isEdit && !isDuplicate ? readTransferDraft() : null;
   const { saveDraft, clearDraft: clearDraftStorage } = useTransferDraftActions();
@@ -176,10 +180,15 @@ export default function TransferForm({
     const seeded: SelectedMap = {};
     let dropped = 0;
     for (const di of duplicateData!.items ?? []) {
-      const stockRow = stokItems.find(
-        (it) => it.kode === di.kode && it.size === di.size && (it.warna ?? "") === (di.warna ?? ""),
-      );
-      const avail = stockRow ? (stockRow[fromLoc as StokLocation] ?? 0) : 0;
+      const loc = fromLoc as StokLocation;
+      const avail = di.aggregate
+        ? stokItems
+            .filter((it) => it.kode === di.kode && it.size === di.size)
+            .reduce((s, it) => s + (it[loc] ?? 0), 0)
+        : (stokItems.find(
+            (it) =>
+              it.kode === di.kode && it.size === di.size && (it.warna ?? "") === (di.warna ?? ""),
+          )?.[loc] ?? 0);
       const qty = Math.min(di.qty, avail);
       if (qty > 0) {
         seeded[`${di.kode}__${di.size}__${di.warna ?? ""}`] = qty;
@@ -197,6 +206,42 @@ export default function TransferForm({
     (products ?? []).forEach((p, i) => map.set(p.kode, i));
     return map;
   }, [products]);
+
+  const totalDisplayItems = useMemo<StokWarnaRow[]>(() => {
+    const loc = fromLoc as StokLocation;
+    const byKodeSize = new Map<string, StokWarnaRow>();
+    const rowCount = new Map<string, number>();
+    for (const item of stokItems) {
+      const k = `${item.kode}::${item.size}`;
+      rowCount.set(k, (rowCount.get(k) ?? 0) + 1);
+      let agg = byKodeSize.get(k);
+      if (!agg) {
+        agg = {
+          id: k,
+          kode: item.kode,
+          size: item.size,
+          warna: "_",
+          gudang: 0,
+          cideng: 0,
+          tegalgubug: 0,
+          ngorder: 0,
+        };
+        byKodeSize.set(k, agg);
+      }
+      agg[loc] += item[loc] ?? 0;
+    }
+    for (const item of stokItems) {
+      if (item.warna === "_") continue;
+      const agg = byKodeSize.get(`${item.kode}::${item.size}`);
+      const qty = selected[`${item.kode}__${item.size}__${item.warna ?? ""}`] ?? 0;
+      if (qty > 0 && agg) {
+        agg[loc] = Math.max(0, agg[loc] - qty);
+      }
+    }
+    return Array.from(byKodeSize.values()).filter(
+      (it) => (rowCount.get(`${it.kode}::${it.size}`) ?? 0) > 1,
+    );
+  }, [stokItems, fromLoc, selected]);
 
   const createTransfer = useCreateTransfer();
   const updateTransfer = useUpdateTransfer();
@@ -246,7 +291,8 @@ export default function TransferForm({
     const q = search.trim().toLowerCase();
 
     const groups: Record<string, StokWarnaRow[]> = {};
-    for (const item of stokItems) {
+    const sourceItems = activeTab === "total" ? totalDisplayItems : stokItems;
+    for (const item of sourceItems) {
       const kodeMatch = item.kode.toLowerCase().includes(q);
       const sizeMatch = (item.size?.toLowerCase() ?? "").includes(q);
       const warnaMatch = (item.warna?.toLowerCase() ?? "").includes(q);
@@ -270,7 +316,7 @@ export default function TransferForm({
           return (a.warna ?? "").localeCompare(b.warna ?? "");
         }),
       }));
-  }, [stokItems, search, kodeOrderIndex]);
+  }, [activeTab, totalDisplayItems, stokItems, search, kodeOrderIndex]);
 
   function itemKey(item: Pick<StokWarnaRow, "kode" | "size" | "warna">) {
     return `${item.kode}__${item.size}__${item.warna ?? ""}`;
@@ -335,7 +381,12 @@ export default function TransferForm({
   }
 
   const selectedItems = useMemo(() => {
-    return stokItems
+    const byKey = new Map<string, StokWarnaRow>();
+    for (const item of stokItems) byKey.set(itemKey(item), item);
+    for (const item of totalDisplayItems) {
+      if (!byKey.has(itemKey(item))) byKey.set(itemKey(item), item);
+    }
+    return Array.from(byKey.values())
       .map((item): SelectedItem | null => {
         const qty = selected[itemKey(item)] ?? 0;
         if (qty <= 0) return null;
@@ -345,10 +396,11 @@ export default function TransferForm({
           warna: item.warna ?? null,
           qty,
           stok_id: item.id,
+          ...(item.warna === "_" ? { aggregate: true } : {}),
         };
       })
       .filter((i): i is SelectedItem => i !== null);
-  }, [selected, stokItems]);
+  }, [selected, stokItems, totalDisplayItems]);
 
   const totalQty = selectedItems.reduce((s, i) => s + i.qty, 0);
 
@@ -410,29 +462,33 @@ export default function TransferForm({
   }
 
   const inputCls =
-    "w-full bg-skin-page border border-skin-bdr px-3 py-2 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition";
-  const labelCls = "block text-xs tracking-[0.12em] text-skin-text3 uppercase mb-1";
+    "w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition";
+  const labelCls = "block text-xs text-aurum-text-muted mb-1";
 
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="relative bg-skin-card w-full max-w-lg mx-auto border-t-2 md:border-2 border-skin-bdr shadow-2xl h-[100dvh] md:h-[95dvh] flex flex-col">
-        <div className="flex-shrink-0 bg-skin-header px-4 py-3 flex items-center justify-between">
-          <span className="text-sm tracking-[0.15em] uppercase text-white font-medium">
+      <div className="relative bg-aurum-surface w-full max-w-lg mx-auto border-t-2 md:border-2 border-aurum-border shadow-2xl h-[100dvh] md:h-[95dvh] flex flex-col">
+        <div className="flex-shrink-0 bg-aurum-surface-raised px-4 py-3 flex items-center justify-between">
+          <span className="text-sm text-white font-medium">
             {isEdit
               ? "Edit Transfer"
               : isDuplicate
                 ? "Salin & Balik Transfer"
                 : "Buat Transfer Stok"}
           </span>
-          <button onClick={onClose} className="text-white/60 hover:text-white transition text-xl">
+          <button
+            aria-label="Tutup"
+            onClick={onClose}
+            className="text-white/60 hover:text-white transition text-xl"
+          >
             ✕
           </button>
         </div>
 
         {isDuplicate && (
-          <div className="shrink-0 px-4 py-2 bg-sky-50 border-b border-sky-200 text-xs text-sky-700">
+          <div className="shrink-0 px-4 py-2 bg-aurum-accent-soft border-b border-aurum-accent text-xs text-aurum-accent">
             <p>
               Qty otomatis disesuaikan dengan stok yang tersedia sekarang di{" "}
               {LOC_LABELS[fromLoc] ?? fromLoc}.
@@ -446,7 +502,7 @@ export default function TransferForm({
         )}
 
         {hasDraft && (
-          <div className="shrink-0 flex items-center justify-between px-4 py-2 bg-amber-50 border-b border-amber-200 text-xs text-amber-700">
+          <div className="shrink-0 flex items-center justify-between px-4 py-2 bg-aurum-warning-soft border-b border-aurum-warning/30 text-xs text-aurum-warning">
             <span>Draft tersimpan dipulihkan.</span>
             <button
               type="button"
@@ -457,14 +513,14 @@ export default function TransferForm({
                 setToLoc("");
                 setNotes("");
               }}
-              className="underline hover:text-amber-900"
+              className="underline hover:text-aurum-warning"
             >
               Hapus draft
             </button>
           </div>
         )}
 
-        <div className="shrink-0 px-4 pt-4 pb-2 space-y-3 border-b border-skin-bdr-lt">
+        <div className="shrink-0 px-4 pt-4 pb-2 space-y-3 border-b border-aurum-border">
           <div className="flex items-start gap-2">
             <div className="flex-1 min-w-0">
               <label className={labelCls}>Dari Lokasi</label>
@@ -493,7 +549,7 @@ export default function TransferForm({
                   : "Tukar lokasi asal ↔ tujuan"
               }
               aria-label="Tukar lokasi asal dan tujuan"
-              className="mt-[26px] w-9 h-9 flex-shrink-0 flex items-center justify-center border border-skin-bdr text-skin-text3 hover:text-skin-accent-text hover:border-skin-accent transition disabled:opacity-30 disabled:cursor-not-allowed"
+              className="mt-[26px] w-9 h-9 flex-shrink-0 flex items-center justify-center border border-aurum-border text-aurum-text-muted hover:text-aurum-accent hover:border-aurum-accent transition disabled:opacity-30 disabled:cursor-not-allowed"
             >
               ⇄
             </button>
@@ -530,21 +586,44 @@ export default function TransferForm({
                   setUseCustomToLoc((v) => !v);
                   setCustomToLocText("");
                 }}
-                className="mt-1 text-[10px] font-editorial tracking-[0.12em] uppercase text-skin-text3 hover:text-skin-accent-text transition underline"
+                className="mt-1 text-[10px] font-body text-aurum-text-muted hover:text-aurum-accent transition underline"
               >
                 {useCustomToLoc ? "← Pilih dari daftar" : "Lokasi lain →"}
               </button>
             </div>
           </div>
           {!useCustomToLoc && fromLoc && fromLoc === toLoc && (
-            <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 px-3 py-2">
+            <p className="text-xs text-aurum-warning bg-aurum-warning-soft border border-aurum-warning/30 px-3 py-2">
               ⚠ Lokasi asal dan tujuan tidak boleh sama.
             </p>
           )}
           {useCustomToLoc && customToLocText.trim() && (
-            <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 px-3 py-2">
+            <p className="text-xs text-aurum-warning bg-aurum-warning-soft border border-aurum-warning/30 px-3 py-2">
               ⚠ Stok tidak akan bertambah di lokasi ini (lokasi di luar sistem). Hanya stok di{" "}
               {LOC_LABELS[fromLoc] ?? fromLoc} yang berkurang saat disetujui.
+            </p>
+          )}
+          <div className="flex border border-aurum-border text-xs">
+            <button
+              type="button"
+              onClick={() => setActiveTab("warna")}
+              className={`flex-1 py-2 font-semibold transition ${activeTab === "warna" ? "bg-aurum-accent text-aurum-on-accent" : "text-aurum-text-muted hover:bg-aurum-surface-raised"}`}
+            >
+              Per Warna
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("total")}
+              className={`flex-1 py-2 font-semibold transition border-l border-aurum-border ${activeTab === "total" ? "bg-aurum-accent text-aurum-on-accent" : "text-aurum-text-muted hover:bg-aurum-surface-raised"}`}
+            >
+              Tanpa Warna (Total)
+            </button>
+          </div>
+          {activeTab === "total" && (
+            <p className="text-xs text-aurum-text-muted bg-aurum-surface-raised border border-aurum-border px-3 py-2">
+              Qty masuk sbg stok belum berwarna di{" "}
+              {LOC_LABELS[effectiveToLoc] ?? (effectiveToLoc || "lokasi tujuan")} — otomatis dapat
+              warna real saat terjual. Bisa dicampur dengan pilihan di tab Per Warna.
             </p>
           )}
           <input
@@ -552,7 +631,7 @@ export default function TransferForm({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Catatan (opsional)"
-            className="w-full bg-skin-page border border-skin-bdr px-3 py-2 text-xs text-skin-text focus:outline-none focus:border-skin-accent transition"
+            className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-xs text-aurum-text focus:outline-none focus:border-aurum-accent transition"
           />
           <div className="flex items-center gap-2">
             <input
@@ -560,41 +639,43 @@ export default function TransferForm({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari kode, ukuran, warna..."
-              className="flex-1 bg-skin-page border border-skin-bdr px-3 py-2 text-xs text-skin-text focus:outline-none focus:border-skin-accent transition"
+              className="flex-1 bg-aurum-bg border border-aurum-border px-3 py-2 text-xs text-aurum-text focus:outline-none focus:border-aurum-accent transition"
             />
             {totalQty > 0 && (
-              <span className="shrink-0 text-xs font-bold text-skin-accent-text">
-                {totalQty} pcs
-              </span>
+              <span className="shrink-0 text-xs font-bold text-aurum-accent">{totalQty} pcs</span>
             )}
           </div>
         </div>
 
         <div className="flex-1 overflow-y-auto">
           {!fromLoc ? (
-            <p className="text-xs text-skin-text4 py-8 text-center">Pilih lokasi asal dulu.</p>
+            <p className="text-xs text-aurum-text-muted/70 py-8 text-center">
+              Pilih lokasi asal dulu.
+            </p>
           ) : stokLoading ? (
-            <p className="text-xs text-skin-text3 py-8 text-center">Memuat stok...</p>
+            <p className="text-xs text-aurum-text-muted py-8 text-center">Memuat stok...</p>
           ) : groupedItems.length === 0 ? (
-            <p className="text-xs text-skin-text4 py-8 text-center">
+            <p className="text-xs text-aurum-text-muted/70 py-8 text-center">
               {stokItems.length === 0
                 ? `Tidak ada stok di ${LOC_LABELS[fromLoc]}`
-                : "Tidak ada hasil pencarian"}
+                : activeTab === "total" && !search.trim()
+                  ? "Semua produk di sini cuma 1 warna — pakai tab Per Warna."
+                  : "Tidak ada hasil pencarian"}
             </p>
           ) : (
-            <div className="divide-y divide-skin-bdr">
+            <div className="divide-y divide-aurum-border">
               {groupedItems.map(({ kode, items: kodeItems }) => {
                 const kodeQtyTotal = kodeItems.reduce(
                   (s, item) => s + (selected[itemKey(item)] ?? 0),
                   0,
                 );
                 return (
-                  <div key={kode} className="border-b border-skin-bdr last:border-b-0">
-                    <div className="flex items-center justify-between px-3 py-2 bg-skin-raised border-b border-skin-bdr-lt sticky top-0 z-10">
-                      <span className="font-mono font-bold text-sm text-skin-text">{kode}</span>
+                  <div key={kode} className="border-b border-aurum-border last:border-b-0">
+                    <div className="flex items-center justify-between px-3 py-2 bg-aurum-surface-raised border-b border-aurum-border sticky top-0 z-10">
+                      <span className="font-mono font-bold text-sm text-aurum-text">{kode}</span>
                       <div className="flex items-center gap-2">
                         {kodeQtyTotal > 0 && (
-                          <span className="text-xs font-bold text-skin-accent-text">
+                          <span className="text-xs font-bold text-aurum-accent">
                             {kodeQtyTotal} pcs
                           </span>
                         )}
@@ -602,7 +683,7 @@ export default function TransferForm({
                           <button
                             type="button"
                             onClick={() => resetKode(kodeItems)}
-                            className="text-[10px] tracking-[0.1em] uppercase font-editorial px-2 py-0.5 border border-skin-bdr text-skin-text3 hover:border-red-400 hover:text-red-500 transition"
+                            className="text-[10px] font-body px-2 py-0.5 border border-aurum-border text-aurum-text-muted hover:border-aurum-danger hover:text-aurum-danger transition"
                           >
                             Reset
                           </button>
@@ -610,7 +691,7 @@ export default function TransferForm({
                         <button
                           type="button"
                           onClick={() => seriPenuh(kodeItems)}
-                          className="text-[10px] tracking-[0.1em] uppercase font-editorial px-2 py-0.5 border border-skin-accent text-skin-accent-text hover:bg-skin-accent hover:text-white transition"
+                          className="text-[10px] font-body px-2 py-0.5 border border-aurum-accent text-aurum-accent hover:bg-aurum-accent hover:text-white transition"
                         >
                           Seri Penuh
                         </button>
@@ -624,25 +705,26 @@ export default function TransferForm({
                       return (
                         <div
                           key={item.id}
-                          className={`flex items-center gap-3 pl-5 pr-3 py-2.5 border-b border-skin-bdr-lt last:border-b-0 transition ${
-                            isSelected ? "bg-skin-gold" : "hover:bg-skin-raised"
+                          className={`flex items-center gap-3 pl-5 pr-3 py-2.5 border-b border-aurum-border last:border-b-0 transition ${
+                            isSelected ? "bg-aurum-accent-soft" : "hover:bg-aurum-surface-raised"
                           }`}
                         >
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="text-sm font-semibold text-skin-text">
+                              <span className="text-sm font-semibold text-aurum-text">
                                 {item.size}
                               </span>
-                              {item.warna && (
-                                <span className="text-xs text-skin-text3 bg-skin-page border border-skin-bdr px-1.5 py-0.5">
+                              {item.warna && item.warna !== "_" && (
+                                <span className="text-xs text-aurum-text-muted bg-aurum-bg border border-aurum-border px-1.5 py-0.5">
                                   {item.warna}
                                 </span>
                               )}
                             </div>
                             <p
-                              className={`text-xs mt-0.5 font-medium ${avail === 0 ? "text-red-500" : avail < 3 ? "text-amber-600" : "text-green-600"}`}
+                              className={`text-xs mt-0.5 font-medium ${avail === 0 ? "text-aurum-danger" : avail < 3 ? "text-aurum-warning" : "text-aurum-success"}`}
                             >
                               {avail} pcs tersedia
+                              {activeTab === "total" ? " (gabungan semua warna)" : ""}
                             </p>
                           </div>
 
@@ -651,7 +733,7 @@ export default function TransferForm({
                               type="button"
                               onClick={() => removeOne(item)}
                               disabled={qty === 0}
-                              className="w-7 h-7 flex items-center justify-center border border-skin-bdr bg-skin-card text-skin-text2 hover:bg-skin-raised disabled:opacity-30 disabled:cursor-not-allowed text-base font-bold"
+                              className="w-7 h-7 flex items-center justify-center border border-aurum-border bg-aurum-surface text-aurum-text hover:bg-aurum-surface-raised disabled:opacity-30 disabled:cursor-not-allowed text-base font-bold"
                             >
                               −
                             </button>
@@ -662,13 +744,13 @@ export default function TransferForm({
                               value={qty || ""}
                               placeholder="0"
                               onChange={(e) => setQty(item, e.target.value)}
-                              className="w-10 text-center border border-skin-bdr bg-skin-card text-skin-text text-sm py-1 focus:outline-none focus:border-skin-accent"
+                              className="w-10 text-center border border-aurum-border bg-aurum-surface text-aurum-text text-sm py-1 focus:outline-none focus:border-aurum-accent"
                             />
                             <button
                               type="button"
                               onClick={() => addOne(item)}
                               disabled={qty >= avail || avail === 0}
-                              className="w-7 h-7 flex items-center justify-center border border-skin-bdr bg-skin-card text-skin-text2 hover:bg-skin-raised disabled:opacity-30 disabled:cursor-not-allowed text-base font-bold"
+                              className="w-7 h-7 flex items-center justify-center border border-aurum-border bg-aurum-surface text-aurum-text hover:bg-aurum-surface-raised disabled:opacity-30 disabled:cursor-not-allowed text-base font-bold"
                             >
                               +
                             </button>
@@ -692,17 +774,17 @@ export default function TransferForm({
             />
           )}
           {error && (
-            <p className="text-sm text-red-600 bg-red-50 border border-red-200 px-3 py-2">
+            <p className="text-sm text-aurum-danger bg-aurum-danger-soft border border-aurum-danger/30 px-3 py-2">
               {error}
             </p>
           )}
         </div>
 
-        <div className="flex-shrink-0 border-t border-skin-bdr grid grid-cols-2">
+        <div className="flex-shrink-0 border-t border-aurum-border grid grid-cols-2">
           <button
             type="button"
             onClick={onClose}
-            className="py-4 text-sm tracking-[0.08em] uppercase font-semibold text-skin-text3 hover:text-skin-text transition border-r border-skin-bdr"
+            className="py-4 text-sm font-semibold text-aurum-text-muted hover:text-aurum-text transition border-r border-aurum-border"
           >
             Batal
           </button>
@@ -716,7 +798,7 @@ export default function TransferForm({
               !effectiveToLoc ||
               (useCustomToLoc && !customToLocText.trim())
             }
-            className="py-4 text-sm tracking-[0.08em] uppercase font-semibold text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-40"
+            className="py-4 text-sm font-semibold text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-40"
           >
             {saving ? "Menyimpan..." : isEdit ? "Perbarui" : "Buat Surat Jalan"}
           </button>

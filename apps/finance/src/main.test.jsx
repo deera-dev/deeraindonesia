@@ -9,8 +9,16 @@ vi.mock("@tanstack/react-query", () => ({
 vi.mock("@deera/shared/lib/queryClient", () => ({
   createAppQueryClient: vi.fn(() => ({})),
 }));
+const mockInstall = vi.fn();
+const mockRootOptions = { onUncaughtError: vi.fn() };
+vi.mock("@deera/shared/lib/errorReporting", () => ({
+  installErrorReporting: mockInstall,
+  reactRootErrorOptions: mockRootOptions,
+}));
 vi.mock("@deera/shared/styles/index.css", () => ({}));
-vi.mock("./App.jsx", () => ({ default: () => null }));
+vi.mock("@deera/shared/styles/aurum-tokens.css", () => ({}));
+vi.mock("@deera/shared/styles/aurum-components.css", () => ({}));
+vi.mock("./App", () => ({ default: () => null }));
 
 const capturedListeners = [];
 const origAdd = document.addEventListener.bind(document);
@@ -25,11 +33,13 @@ if (!document.getElementById("root")) {
   document.body.appendChild(root);
 }
 
-await import("./main.jsx");
+await import("./main");
 
 describe("main.jsx side-effects", () => {
-  it("adds theme-light class to body", () => {
-    expect(document.body.classList.contains("theme-light")).toBe(true);
+  it("applies Aurum page colours and body font to body", () => {
+    expect(document.body.classList.contains("bg-aurum-bg")).toBe(true);
+    expect(document.body.classList.contains("text-aurum-text")).toBe(true);
+    expect(document.body.classList.contains("font-body")).toBe(true);
   });
 
   it("registers an input event listener in capture phase", () => {
@@ -62,8 +72,12 @@ describe("main.jsx side-effects", () => {
     expect(() => entry.handler({ target: input })).not.toThrow();
   });
 
-  it("calls createRoot and renders the app", () => {
-    expect(mockCreateRoot).toHaveBeenCalled();
+  it("installs error reporting for finance", () => {
+    expect(mockInstall).toHaveBeenCalledWith("finance");
+  });
+
+  it("calls createRoot with the error options and renders the app", () => {
+    expect(mockCreateRoot).toHaveBeenCalledWith(document.getElementById("root"), mockRootOptions);
     expect(mockRender).toHaveBeenCalled();
   });
 });

@@ -133,7 +133,7 @@ function startUploads(files: File[], entryId: string, onUpdate: UpdateEntry) {
   onUpdate(entryId, (en) => ({ ...en, fotos: [...en.fotos, ...newItems] }));
 
   newItems.forEach(({ id }, idx) => {
-    uploadMedia(files[idx], {
+    uploadMedia(files[idx]!, {
       kind: "image",
       onProgress: (pct) =>
         onUpdate(entryId, (en) => ({
@@ -292,7 +292,7 @@ export default function SampelForm({
     }));
     setEditFotos((prev) => [...prev, ...newItems]);
     newItems.forEach(({ id }, idx) => {
-      uploadMedia(files[idx], {
+      uploadMedia(files[idx]!, {
         kind: "image",
         onProgress: (pct) =>
           setEditFotos((prev) =>

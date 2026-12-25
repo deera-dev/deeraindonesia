@@ -14,6 +14,12 @@ export default mergeConfig(
       environment: "jsdom",
       css: true,
       setupFiles: [path.resolve(__dirname, "../../test/setup.js")],
+      include: [
+        "src/**/*.{test,spec}.{js,jsx,ts,tsx}",
+        "../../supabase/functions/_shared/{ai-cost,fal,fal-billing,fal-queue}.test.ts",
+        "../../supabase/functions/studio-*/**/*.test.ts",
+        "../../supabase/functions/app-errors/**/*.test.ts",
+      ],
       coverage: {
         provider: "v8",
         reportsDirectory: path.resolve(__dirname, "coverage"),

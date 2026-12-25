@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const searchState = { value: {} };
+vi.mock("@tanstack/react-router", () => ({ useSearch: () => searchState.value }));
+
 vi.mock("../../../shared/components/ProduksiLayout", () => ({
   default: ({ children, title, headerAction }) => (
     <div>
@@ -82,6 +85,7 @@ const fakeBatches = [
 ];
 
 beforeEach(() => {
+  searchState.value = {};
   vi.clearAllMocks();
   mockDeleteBatch.mockResolvedValue(undefined);
   mockResyncBahanDipakai.mockResolvedValue([]);
@@ -100,11 +104,6 @@ beforeEach(() => {
 });
 
 describe("ProduksiRecordPage", () => {
-  it("renders page title", () => {
-    render(<ProduksiRecordPage />);
-    expect(screen.getByText("Catatan Produksi")).toBeInTheDocument();
-  });
-
   it("shows BatchCard for each batch", () => {
     render(<ProduksiRecordPage />);
     expect(screen.getAllByTestId("batch-card")).toHaveLength(2);
@@ -127,6 +126,12 @@ describe("ProduksiRecordPage", () => {
     const user = userEvent.setup();
     render(<ProduksiRecordPage />);
     await user.click(screen.getByText("+ Produk Baru"));
+    expect(screen.getByText("BatchForm")).toBeInTheDocument();
+  });
+
+  it("?baru=1 dari tombol Produk Baru di halaman Produk langsung membuka form batch", () => {
+    searchState.value = { baru: 1 };
+    render(<ProduksiRecordPage />);
     expect(screen.getByText("BatchForm")).toBeInTheDocument();
   });
 

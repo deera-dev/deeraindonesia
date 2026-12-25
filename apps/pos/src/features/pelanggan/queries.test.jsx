@@ -22,7 +22,13 @@ beforeEach(() => {
 
 describe("pelangganKeys", () => {
   it("salesByPelanggan builds a stable key array", () => {
-    expect(pelangganKeys.salesByPelanggan("p1")).toEqual(["pelanggan-pos", "sales", "p1"]);
+    expect(pelangganKeys.salesByPelanggan("p1")).toEqual(["pelanggan-pos", "sales", "p1", null]);
+    expect(pelangganKeys.salesByPelanggan("p1", "BUDI")).toEqual([
+      "pelanggan-pos",
+      "sales",
+      "p1",
+      "BUDI",
+    ]);
   });
   it("salesByBuyerName builds a stable key array", () => {
     expect(pelangganKeys.salesByBuyerName("BUDI")).toEqual([
@@ -37,7 +43,7 @@ describe("useSalesByPelangganQuery", () => {
   it("fetches sales for the given pelangganId", async () => {
     const { result } = renderHook(() => useSalesByPelangganQuery("p1"), { wrapper: wrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(fetchSalesByPelanggan).toHaveBeenCalledWith("p1");
+    expect(fetchSalesByPelanggan).toHaveBeenCalledWith("p1", undefined);
     expect(result.current.data).toEqual([{ id: "s1" }]);
   });
 

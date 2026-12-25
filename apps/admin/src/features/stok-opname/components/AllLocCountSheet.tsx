@@ -1,4 +1,5 @@
 import type { Product } from "@deera/shared/features/products/schema";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useEffect, useRef, useState } from "react";
 import type { ChangedMap, CheckStokSemuaResult, LocKey, OverItem, StokWarnaRow } from "../schema";
 import type { FullStokRow } from "../utils";
@@ -25,6 +26,7 @@ export default function AllLocCountSheet({
   onSubmit: (payload: { changed: ChangedMap }) => Promise<void>;
   onCheck?: (rows: FullStokRow[]) => Promise<CheckStokSemuaResult | null | undefined>;
 }) {
+  useBackButtonClose(true, onClose);
   const [entries, setEntries] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [over, setOver] = useState<OverItem[]>([]);
@@ -88,35 +90,33 @@ export default function AllLocCountSheet({
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-skin-card w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl">
-        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-skin-bdr-lt flex-shrink-0">
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-aurum-border flex-shrink-0">
           <div className="min-w-0">
-            <h2 className="font-mono text-base font-bold text-skin-text">{product.kode}</h2>
-            <p className="text-xs text-skin-text3 truncate">
+            <h2 className="font-mono text-base font-bold text-aurum-text">{product.kode}</h2>
+            <p className="text-xs text-aurum-text-muted truncate">
               {product.nama} · <b>Semua lokasi</b>
             </p>
           </div>
           <button
             onClick={onClose}
             aria-label="Tutup"
-            className="text-2xl px-2 text-skin-text3 flex-shrink-0"
+            className="text-2xl px-2 text-aurum-text-muted flex-shrink-0"
           >
             ×
           </button>
         </div>
         <ProductPhotoBanner image={product.image} kode={product.kode} />
 
-        <div ref={bodyRef} className="flex-1 overflow-y-auto divide-y divide-skin-bdr-lt">
-          <p className="px-4 py-2 text-xs text-skin-text3">
+        <div ref={bodyRef} className="flex-1 overflow-y-auto divide-y divide-aurum-border">
+          <p className="px-4 py-2 text-xs text-aurum-text-muted">
             Utk laporan jarak jauh (telepon/WA dari lokasi lain) — bukan hitung fisik langsung 3
             lokasi sekaligus. Isi angka baru di lokasi yang berubah. Kolom kosong = tidak diubah.
           </p>
           {sizes.map((size) => (
             <section key={size} className="px-4 py-3">
-              <p className="text-xs font-bold uppercase tracking-wide text-skin-text2 mb-2">
-                {size}
-              </p>
-              <div className="grid grid-cols-[1fr_repeat(4,56px)] gap-1.5 items-center text-[10px] uppercase text-skin-text3 mb-1">
+              <p className="text-xs font-bold tracking-wide text-aurum-text mb-2">{size}</p>
+              <div className="grid grid-cols-[1fr_repeat(4,56px)] gap-1.5 items-center text-[10px] text-aurum-text-muted mb-1">
                 <span />
                 {LOCS.map((l) => (
                   <span key={l.key} className="text-center">
@@ -131,7 +131,7 @@ export default function AllLocCountSheet({
                     key={r.id}
                     className="grid grid-cols-[1fr_repeat(4,56px)] gap-1.5 items-center py-1"
                   >
-                    <span className="text-sm text-skin-text2 truncate">
+                    <span className="text-sm text-aurum-text truncate">
                       {r.warna === "_" ? "Belum dibagi warna" : r.warna}
                     </span>
                     {LOCS.map((l) => (
@@ -146,7 +146,7 @@ export default function AllLocCountSheet({
                         onChange={(e) =>
                           setEntries((p) => ({ ...p, [`${r.id}:${l.key}`]: e.target.value }))
                         }
-                        className="w-full text-center bg-skin-page border border-skin-bdr py-1.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent placeholder:text-skin-text4"
+                        className="w-full text-center bg-aurum-bg border border-aurum-border py-1.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent placeholder:text-aurum-text-muted/70"
                       />
                     ))}
                   </div>
@@ -154,15 +154,15 @@ export default function AllLocCountSheet({
             </section>
           ))}
           {sizes.length === 0 && (
-            <p className="px-4 py-6 text-sm text-skin-text4 italic">
+            <p className="px-4 py-6 text-sm text-aurum-text-muted/70 italic">
               Belum ada data stok untuk produk ini.
             </p>
           )}
         </div>
 
-        <div className="flex-shrink-0 border-t border-skin-bdr p-4 space-y-2">
+        <div className="flex-shrink-0 border-t border-aurum-border p-4 space-y-2">
           {changedCount > 0 && (
-            <p className="text-sm text-skin-text2 text-center" data-testid="all-summary">
+            <p className="text-sm text-aurum-text text-center" data-testid="all-summary">
               {LOCS.map(
                 (l) => `${l.label} ${(delta[l.key] ?? 0) > 0 ? "+" : ""}${delta[l.key] ?? 0}`,
               ).join(" · ")}
@@ -171,7 +171,7 @@ export default function AllLocCountSheet({
           {over.length > 0 && (
             <div
               data-testid="all-over"
-              className="text-xs px-2 py-1.5 border border-red-500/40 bg-red-500/10 text-red-500"
+              className="text-xs px-2 py-1.5 border border-aurum-danger/40 bg-aurum-danger/10 text-aurum-danger"
             >
               {over.map((o) => (
                 <p key={o.size}>
@@ -182,7 +182,7 @@ export default function AllLocCountSheet({
             </div>
           )}
           {blocked.length > 0 && (
-            <p className="text-xs text-red-500" data-testid="all-blocked">
+            <p className="text-xs text-aurum-danger" data-testid="all-blocked">
               Perhatian: stok + terjual melebihi produksi tercatat — tetap bisa disimpan, cek data
               produksi/buku potongan.
             </p>
@@ -191,14 +191,14 @@ export default function AllLocCountSheet({
             <button
               onClick={onClose}
               disabled={saving}
-              className="px-4 py-3 border-2 border-skin-bdr text-sm uppercase tracking-[0.1em] text-skin-text2"
+              className="px-4 py-3 border-2 border-aurum-border text-sm text-aurum-text"
             >
               Batal
             </button>
             <button
               onClick={save}
               disabled={saving || changedCount === 0 || checkPending}
-              className="flex-1 py-3 bg-skin-accent text-skin-on-accent text-sm tracking-[0.1em] uppercase font-semibold hover:bg-skin-accent-hover disabled:opacity-40"
+              className="flex-1 py-3 bg-aurum-accent text-aurum-on-accent text-sm font-semibold hover:bg-aurum-accent-hover disabled:opacity-40"
             >
               {saving ? "Menyimpan…" : checkPending ? "Memeriksa…" : "Simpan"}
             </button>

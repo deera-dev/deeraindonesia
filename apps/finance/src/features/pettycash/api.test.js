@@ -1,107 +1,86 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@deera/shared/lib/supabase", () => {
-  const chain = {};
-  for (const m of [
-    "select",
-    "eq",
-    "order",
-    "update",
-    "insert",
-    "delete",
-    "in",
-    "single",
-    "maybeSingle",
-  ]) {
-    chain[m] = vi.fn().mockReturnValue(chain);
-  }
-  chain.then = (resolve) => resolve({ data: null, error: null });
-  return { supabase: { from: vi.fn().mockReturnValue(chain), _chain: chain } };
-});
+vi.mock("../../shared/lib/edgeFunction", () => ({ invokeAction: vi.fn() }));
 
-import { supabase } from "@deera/shared/lib/supabase";
+import { invokeAction } from "../../shared/lib/edgeFunction";
 import { deletePettycash, fetchPettycashAll, savePettycash } from "./api";
 
-const chain = supabase._chain;
+const payload = {
+  tanggal: "2026-07-01",
+  jenis: "keluar",
+  kategori: "Konsumsi",
+  keterangan: null,
+  jumlah: 15000,
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
 });
 
 describe("fetchPettycashAll", () => {
-  it("returns data array", async () => {
-    chain.then = (resolve) => resolve({ data: [{ id: "pc1" }], error: null });
-    expect(await fetchPettycashAll()).toHaveLength(1);
+  it("lists petty cash through finance-pettycash", async () => {
+    invokeAction.mockResolvedValue([{ id: "p1" }]);
+    expect(await fetchPettycashAll()).toEqual([{ id: "p1" }]);
+    expect(invokeAction).toHaveBeenCalledWith(
+      "finance-pettycash",
+      "list",
+      {},
+      "Data petty cash belum bisa dimuat.",
+    );
   });
-  it("returns empty array when data null", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: null });
-    expect(await fetchPettycashAll()).toEqual([]);
-  });
-  it("throws on error", async () => {
-    chain.then = (resolve, reject) => reject(new Error("fail"));
-    await expect(fetchPettycashAll()).rejects.toThrow();
+
+  it("passes on the error", async () => {
+    invokeAction.mockRejectedValue(new Error("Sesi login sudah habis."));
+    await expect(fetchPettycashAll()).rejects.toThrow("Sesi login sudah habis.");
   });
 });
 
-describe("savePettycash — insert", () => {
-  it("calls insert when editing null", async () => {
-    chain.then = (resolve) => resolve({ error: null });
-    await savePettycash({ payload: { jenis: "isi" }, editing: null });
-    expect(chain.insert).toHaveBeenCalledWith({ jenis: "isi" });
+describe("savePettycash", () => {
+  it("sends a new entry with id null", async () => {
+    invokeAction.mockResolvedValue({ ok: true });
+    await savePettycash({ payload, editing: null });
+    expect(invokeAction).toHaveBeenCalledWith(
+      "finance-pettycash",
+      "save",
+      { id: null, payload },
+      "Petty cash belum tersimpan.",
+    );
   });
-  it("throws on error", async () => {
-    chain.then = (resolve, reject) => reject(new Error("fail"));
-    await expect(savePettycash({ payload: {}, editing: null })).rejects.toThrow();
-  });
-});
 
-describe("savePettycash — update", () => {
-  it("calls update when editing provided", async () => {
-    chain.then = (resolve) => resolve({ error: null });
-    await savePettycash({ payload: { jenis: "keluar" }, editing: { id: "pc1" } });
-    expect(chain.update).toHaveBeenCalledWith({ jenis: "keluar" });
-    expect(chain.eq).toHaveBeenCalledWith("id", "pc1");
+  it("sends the id when editing", async () => {
+    invokeAction.mockResolvedValue({ ok: true });
+    await savePettycash({ payload, editing: { id: "p1" } });
+    expect(invokeAction.mock.calls[0][2]).toEqual({ id: "p1", payload });
   });
-});
 
-describe("deletePettycash", () => {
-  it("calls delete with id", async () => {
-    chain.then = (resolve) => resolve({ error: null });
-    await deletePettycash("pc1");
-    expect(chain.delete).toHaveBeenCalled();
-    expect(chain.eq).toHaveBeenCalledWith("id", "pc1");
+  it("treats undefined editing as a new entry", async () => {
+    invokeAction.mockResolvedValue({ ok: true });
+    await savePettycash({ payload, editing: undefined });
+    expect(invokeAction.mock.calls[0][2].id).toBeNull();
   });
-  it("throws on error", async () => {
-    chain.then = (resolve, reject) => reject(new Error("fail"));
-    await expect(deletePettycash("pc1")).rejects.toThrow();
-  });
-});
 
-describe("fetchPettycashAll — error-via-resolve branch", () => {
-  it("throws when error is truthy", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: new Error("fetch fail") });
-    await expect(fetchPettycashAll()).rejects.toThrow("fetch fail");
-  });
-});
-
-describe("savePettycash — update error-via-resolve", () => {
-  it("throws when error is truthy (update path)", async () => {
-    chain.then = (resolve) => resolve({ error: new Error("update fail") });
-    await expect(savePettycash({ payload: {}, editing: { id: "pc1" } })).rejects.toThrow(
-      "update fail",
+  it("passes on the error", async () => {
+    invokeAction.mockRejectedValue(new Error("Kategori wajib diisi."));
+    await expect(savePettycash({ payload, editing: null })).rejects.toThrow(
+      "Kategori wajib diisi.",
     );
   });
 });
 
-describe("savePettycash — insert error-via-resolve", () => {
-  it("throws when error is truthy (insert path)", async () => {
-    chain.then = (resolve) => resolve({ error: new Error("insert fail") });
-    await expect(savePettycash({ payload: {}, editing: null })).rejects.toThrow("insert fail");
+describe("deletePettycash", () => {
+  it("sends remove with the id", async () => {
+    invokeAction.mockResolvedValue({ ok: true });
+    await deletePettycash("p1");
+    expect(invokeAction).toHaveBeenCalledWith(
+      "finance-pettycash",
+      "remove",
+      { id: "p1" },
+      "Entri petty cash belum terhapus.",
+    );
   });
-});
 
-describe("deletePettycash — error-via-resolve", () => {
-  it("throws when error is truthy", async () => {
-    chain.then = (resolve) => resolve({ error: new Error("delete fail") });
-    await expect(deletePettycash("pc1")).rejects.toThrow("delete fail");
+  it("passes on the error", async () => {
+    invokeAction.mockRejectedValue(new Error("Data petty cash tidak ditemukan."));
+    await expect(deletePettycash("p1")).rejects.toThrow("Data petty cash tidak ditemukan.");
   });
 });

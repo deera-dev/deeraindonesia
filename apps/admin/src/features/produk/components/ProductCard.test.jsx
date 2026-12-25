@@ -117,9 +117,33 @@ describe("ProductCard", () => {
   it("stok val < 3 & val === 0 menggunakan warna berbeda (class check)", () => {
     const { container } = renderCard({ stok: { gudang: 0, cideng: 2, tegalgubug: 5 } });
     const spans = container.querySelectorAll(".grid.grid-cols-3 span.text-2xl");
-    expect(spans[0]).toHaveClass("text-red-500");
-    expect(spans[1]).toHaveClass("text-amber-400");
-    expect(spans[2]).toHaveClass("text-emerald-500");
+    expect(spans[0]).toHaveClass("text-aurum-danger");
+    expect(spans[1]).toHaveClass("text-aurum-warning");
+    expect(spans[2]).toHaveClass("text-aurum-success");
+  });
+});
+
+describe("ProductCard — belumKePasar (info kode belum pernah dibawa ke lokasi)", () => {
+  it("label CD jadi amber + title saat stok cideng=0 & belumKePasar berisi 'cideng'", () => {
+    renderCard({ stok: { gudang: 4, cideng: 0, tegalgubug: 2 }, belumKePasar: ["cideng"] });
+    expect(screen.getByText("CD")).toHaveClass("text-aurum-warning");
+    expect(screen.getByTitle("D-01-OSK belum pernah dibawa ke Cideng")).toBeInTheDocument();
+  });
+
+  it("tidak amber kalau stok lokasi itu > 0 walau ada di belumKePasar (data stale)", () => {
+    renderCard({ stok: { gudang: 4, cideng: 1, tegalgubug: 2 }, belumKePasar: ["cideng"] });
+    expect(screen.getByText("CD")).not.toHaveClass("text-aurum-warning");
+    expect(screen.queryByTitle(/belum pernah dibawa/)).toBeNull();
+  });
+
+  it("tidak amber kalau stok=0 tapi lokasi tidak ada di belumKePasar", () => {
+    renderCard({ stok: { gudang: 4, cideng: 0, tegalgubug: 2 }, belumKePasar: [] });
+    expect(screen.getByText("CD")).not.toHaveClass("text-aurum-warning");
+  });
+
+  it("default belumKePasar=[] tidak menampilkan tooltip apapun", () => {
+    renderCard({ stok: { gudang: 0, cideng: 0, tegalgubug: 0 } });
+    expect(screen.queryByTitle(/belum pernah dibawa/)).toBeNull();
   });
 });
 
@@ -186,6 +210,47 @@ describe("ProductCard — hasStok (permintaan Denny 2026-09: jangan HABIS kalau 
     it("tidak menampilkan badge keep saat keepQty 0 atau tidak di-pass (default)", () => {
       renderCard();
       expect(screen.queryByText(/Keep/)).toBeNull();
+    });
+  });
+
+  // Admin: "saya mau ukurannya juga terlihat ya. sekarang agak sulit
+  // kalau pingin cari ukuran tertentu, harus dibuka satu2"
+  describe("label ukuran (dari product.variants)", () => {
+    it("menampilkan daftar ukuran unik dipisah ' · '", () => {
+      renderCard({
+        product: { ...PRODUCT, variants: [{ size: "Midi" }, { size: "Gamis" }] },
+      });
+      expect(screen.getByText("Midi · Gamis")).toBeInTheDocument();
+    });
+
+    it("ukuran yang sama di beberapa variant (warna berbeda) tidak diduplikasi", () => {
+      renderCard({
+        product: {
+          ...PRODUCT,
+          variants: [{ size: "Midi" }, { size: "Midi" }, { size: "Gamis" }],
+        },
+      });
+      expect(screen.getByText("Midi · Gamis")).toBeInTheDocument();
+    });
+
+    it("tidak menampilkan apa-apa saat product.variants kosong/tidak ada", () => {
+      const { container } = renderCard({ product: { ...PRODUCT, variants: [] } });
+      expect(container.querySelector(".uppercase.tracking-wide")).toBeNull();
+    });
+  });
+
+  // Admin: "fitur sold out atau barang udah ga ready lagi dan udah ga
+  // bakal ada lagi" — beda dari "HABIS" (badge stok, otomatis).
+  describe("sold out permanen (discontinued)", () => {
+    it("menampilkan overlay 'Sold Out Permanen' & foto digrayscale saat product.discontinued", () => {
+      renderCard({ product: { ...PRODUCT, discontinued: true } });
+      expect(screen.getByText("Sold Out Permanen")).toBeInTheDocument();
+      expect(screen.getByAltText("D-01-OSK")).toHaveClass("grayscale");
+    });
+
+    it("tidak ada overlay saat product.discontinued falsy", () => {
+      renderCard();
+      expect(screen.queryByText("Sold Out Permanen")).toBeNull();
     });
   });
 });

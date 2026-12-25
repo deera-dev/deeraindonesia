@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useState } from "react";
 import type { JahitCard, KaryawanJahit } from "../schema";
 import { cardWarnaLabel } from "../utils";
@@ -20,6 +21,7 @@ export default function ReceiveCardModal({
   onClose: () => void;
   receiving: boolean;
 }) {
+  useBackButtonClose(true, onClose);
   const [karyawanId, setKaryawanId] = useState(card.karyawan_id ?? "");
   const [jumlah, setJumlah] = useState(String(card.qty ?? ""));
 
@@ -51,6 +53,7 @@ export default function ReceiveCardModal({
             </p>
           </div>
           <button
+            aria-label="Tutup"
             type="button"
             onClick={onClose}
             className="text-skin-text3 hover:text-skin-text text-xl leading-none transition"

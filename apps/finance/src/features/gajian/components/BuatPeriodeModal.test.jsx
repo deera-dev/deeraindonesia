@@ -44,7 +44,9 @@ describe("BuatPeriodeModal", () => {
     mockCreate.mockRejectedValueOnce(new Error("Duplicate periode"));
     render(<BuatPeriodeModal onClose={vi.fn()} onSave={vi.fn()} />);
     fireEvent.submit(document.querySelector("form"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Duplicate periode"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Periode belum dibuat. Duplicate periode"),
+    );
   });
 
   it("calls onClose when Batal clicked", () => {
@@ -57,14 +59,36 @@ describe("BuatPeriodeModal", () => {
   it("calls onClose when backdrop clicked", () => {
     const onClose = vi.fn();
     render(<BuatPeriodeModal onClose={onClose} onSave={vi.fn()} />);
-    fireEvent.click(document.querySelector(".absolute.inset-0"));
+    fireEvent.click(document.querySelector(".aurum-modal-scrim"));
     expect(onClose).toHaveBeenCalled();
   });
 
   it("calls onClose when × clicked", () => {
     const onClose = vi.fn();
     render(<BuatPeriodeModal onClose={onClose} onSave={vi.fn()} />);
-    fireEvent.click(screen.getByText("×"));
+    fireEvent.click(screen.getByLabelText("Tutup"));
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe("BuatPeriodeModal — Aurum buttons", () => {
+  it("links the footer Buat button to the form and shows a busy state", async () => {
+    let finish;
+    mockCreate.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = () => resolve("new-id-123");
+      }),
+    );
+    const onSave = vi.fn();
+    render(<BuatPeriodeModal onClose={vi.fn()} onSave={onSave} />);
+    expect(screen.getByText("Buat").closest("button").getAttribute("form")).toBe(
+      "buat-periode-form",
+    );
+    fireEvent.submit(document.querySelector("form#buat-periode-form"));
+    const busy = await screen.findByText("Membuat...");
+    expect(busy.closest("button")).toBeDisabled();
+    expect(screen.getByText("Batal").closest("button")).toBeDisabled();
+    finish();
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith("new-id-123"));
   });
 });

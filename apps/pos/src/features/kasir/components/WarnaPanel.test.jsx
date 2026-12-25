@@ -59,8 +59,7 @@ describe("WarnaPanel", () => {
 
   it("shows product kode and size", () => {
     render(<WarnaPanel {...baseProps} />);
-    expect(screen.getByText("D-01")).toBeInTheDocument();
-    expect(screen.getByText(/Midi/)).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "D-01 · Midi" })).toBeInTheDocument();
   });
 
   it("shows all warna options", () => {
@@ -72,7 +71,7 @@ describe("WarnaPanel", () => {
   it("calls onClose when backdrop clicked", () => {
     const onClose = vi.fn();
     render(<WarnaPanel {...baseProps} onClose={onClose} />);
-    const backdrop = document.querySelector(".absolute.inset-0");
+    const backdrop = document.querySelector(".aurum-modal-scrim");
     fireEvent.click(backdrop);
     expect(onClose).toHaveBeenCalled();
   });
@@ -107,18 +106,18 @@ describe("WarnaPanel", () => {
 
   it("konfirmasi button disabled when nothing selected", () => {
     render(<WarnaPanel {...baseProps} selectedWarna={{}} />);
-    expect(screen.getByText("Tambah ke Pesanan")).toBeDisabled();
+    expect(screen.getByText("Tambah ke Keranjang")).toBeDisabled();
   });
 
   it("konfirmasi button enabled when something selected", () => {
     render(<WarnaPanel {...baseProps} selectedWarna={{ HITAM: 2 }} />);
-    expect(screen.getByText("Tambah ke Pesanan")).not.toBeDisabled();
+    expect(screen.getByText("Tambah ke Keranjang")).not.toBeDisabled();
   });
 
-  it("calls onConfirm when Tambah ke Pesanan clicked", () => {
+  it("calls onConfirm when Tambah ke Keranjang clicked", () => {
     const onConfirm = vi.fn();
     render(<WarnaPanel {...baseProps} selectedWarna={{ HITAM: 1 }} onConfirm={onConfirm} />);
-    fireEvent.click(screen.getByText("Tambah ke Pesanan"));
+    fireEvent.click(screen.getByText("Tambah ke Keranjang"));
     expect(onConfirm).toHaveBeenCalledWith();
   });
 
@@ -149,6 +148,7 @@ describe("WarnaPanel", () => {
   it("shows total amount when warna selected", () => {
     render(<WarnaPanel {...baseProps} selectedWarna={{ HITAM: 2, MERAH: 1 }} />);
     expect(screen.getByText(/300000/)).toBeInTheDocument();
+    expect(screen.getByText("3 pcs dipilih")).toBeInTheDocument();
   });
 
   it("shows location label", () => {

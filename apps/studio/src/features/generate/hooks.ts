@@ -1,0 +1,87 @@
+import { useState } from "react";
+import { usePoses } from "../poses";
+import { useGeneratePollQuery, useProductSearchQuery, useStartGenerateMutation } from "./queries";
+import type { GenerateForm, ImageSlotKey, PickerMode, ProductOption } from "./schema";
+import { canAddSeri, initialForm } from "./utils";
+
+export function useStartGenerate() {
+  const m = useStartGenerateMutation();
+  return { start: m.mutateAsync, starting: m.isPending };
+}
+
+export function useGenerateProgress(setId: string | null) {
+  const { data, error, isLoading } = useGeneratePollQuery(setId);
+  return { progress: data ?? null, loading: isLoading, error };
+}
+
+export function useProductSearch(search: string, enabled = true) {
+  const { data, isFetching, error } = useProductSearchQuery(search, enabled);
+  return { products: data ?? [], searching: isFetching, error };
+}
+
+export function useGenerateForm() {
+  const [form, setForm] = useState<GenerateForm>(initialForm);
+  const patch = (changes: Partial<GenerateForm>) => setForm((f) => ({ ...f, ...changes }));
+
+  return {
+    form,
+    setModel: (modelId: string) => patch({ modelId, poseId: "" }),
+    setPose: (poseId: string) => patch({ poseId }),
+    setPickerMode: (pickerMode: PickerMode) =>
+      patch({ pickerMode, productKode: null, productWarna: "", seriEntries: [] }),
+    selectProduct: (product: ProductOption) =>
+      patch({ productKode: product.kode, productWarna: product.warna?.[0] ?? "", seriEntries: [] }),
+    setProductWarna: (productWarna: string) => patch({ productWarna }),
+    setImage: (key: ImageSlotKey, url: string | null) =>
+      setForm((f) => ({ ...f, productImages: { ...f.productImages, [key]: url } })),
+    addSeri: (warna: string) =>
+      setForm((f) =>
+        canAddSeri(f, warna)
+          ? { ...f, seriEntries: [...f.seriEntries, { warna: warna.trim(), image: null }] }
+          : f,
+      ),
+    removeSeri: (warna: string) =>
+      setForm((f) => ({ ...f, seriEntries: f.seriEntries.filter((e) => e.warna !== warna) })),
+    setSeriImage: (warna: string, image: string | null) =>
+      setForm((f) => ({
+        ...f,
+        seriEntries: f.seriEntries.map((e) => (e.warna === warna ? { ...e, image } : e)),
+      })),
+    setBackgroundMode: (backgroundMode: GenerateForm["backgroundMode"]) =>
+      patch({ backgroundMode }),
+    setBackgroundPreset: (backgroundPresetId: string) => patch({ backgroundPresetId }),
+    toggleAccessory: (id: string) =>
+      setForm((f) => ({
+        ...f,
+        accessoryPresetIds: f.accessoryPresetIds.includes(id)
+          ? f.accessoryPresetIds.filter((x) => x !== id)
+          : [...f.accessoryPresetIds, id],
+      })),
+    reset: () => setForm(initialForm()),
+  };
+}
+
+export function useHasBackPose(modelId: string): boolean {
+  const { poses } = usePoses(modelId);
+  return poses.some((p) => p.is_active && p.is_back_view);
+}
+
+export type GenerateFormApi = ReturnType<typeof useGenerateForm>;
+
+export type { GenerateForm, PolledGeneration, PollResult, ProductOption } from "./schema";
+export {
+  BACKGROUND_MODE_OPTIONS,
+  buildPayload,
+  canAddSeri,
+  estimate,
+  finishMessage,
+  formatRp,
+  GENERATE_STEPS,
+  IMAGE_SLOTS,
+  isFinished,
+  MAX_SERI,
+  missingSteps,
+  progressCount,
+  roleLabel,
+  stepProblems,
+} from "./utils";

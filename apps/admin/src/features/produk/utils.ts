@@ -5,6 +5,13 @@ import {
   overSizeImageNotice,
 } from "@deera/shared/lib/mediaUpload";
 import { generateWABulkText, generateWAText } from "@deera/shared/lib/waFormat";
+import type {
+  ExpectedStokRow,
+  KolaseByKode,
+  KoreksiStokChange,
+  StokWarnaLokasiRow,
+  VariantQtyMap,
+} from "./api";
 
 let shareInFlight = false;
 let shareInFlightTimer: ReturnType<typeof setTimeout> | null = null;
@@ -125,7 +132,66 @@ export async function shareProductViaWA(product: ShareableProduct) {
   }
 }
 
-export async function shareProductsViaWA(products: ShareableProduct[]) {
+export async function fetchKolaseFile(
+  kode: string,
+  kolase: { image?: string | null; thumb?: string | null } | null | undefined,
+): Promise<{ blob: Blob; fileName: string } | null> {
+  const urls = [kolase?.image, kolase?.thumb].filter((u): u is string => !!u);
+  for (const url of [...new Set(urls)]) {
+    try {
+      const res = await fetchWithTimeout(url, 20000);
+      if (!res.ok) continue;
+      const blob = await res.blob();
+      const ext = blob.type.includes("png") ? "png" : blob.type.includes("webp") ? "webp" : "jpg";
+      return { blob, fileName: `${kode}-kolase.${ext}` };
+    } catch {}
+  }
+  return null;
+}
+
+interface ShareCandidate {
+  url: string;
+  suffix: string;
+  ms: number;
+}
+
+export function bulkShareCandidates(
+  product: ShareableProduct,
+  kolase: { thumb?: string | null } | null | undefined,
+): ShareCandidate[] {
+  const list: ShareCandidate[] = [];
+  if (kolase?.thumb) list.push({ url: kolase.thumb, suffix: "-kolase", ms: 3000 });
+  if (product.seri_warna) {
+    list.push({
+      url: cldUrl(product.seri_warna, { width: 1080 }),
+      suffix: "-seri-warna",
+      ms: 1500,
+    });
+  } else if (product.image) {
+    list.push({ url: cldUrl(product.image, { width: 1080 }), suffix: "", ms: 1500 });
+  }
+  return list;
+}
+
+async function fetchShareFile(kode: string, { url, suffix, ms }: ShareCandidate): Promise<File> {
+  const res = await fetchWithTimeout(url, ms);
+  if (!res.ok) throw new Error("fetch gagal");
+  const blob = await res.blob();
+  const ext = blob.type.includes("webp") ? "webp" : blob.type.includes("png") ? "png" : "jpg";
+  return new File([blob], `${kode}${suffix}.${ext}`, { type: blob.type });
+}
+
+async function fetchFirstFile(kode: string, candidates: ShareCandidate[]): Promise<File> {
+  const results = await Promise.allSettled(candidates.map((c) => fetchShareFile(kode, c)));
+  const hit = results.find((r): r is PromiseFulfilledResult<File> => r.status === "fulfilled");
+  if (!hit) throw new Error("fetch gagal");
+  return hit.value;
+}
+
+export async function shareProductsViaWA(
+  products: ShareableProduct[],
+  { kolaseByKode = {} }: { kolaseByKode?: KolaseByKode } = {},
+) {
   if (shareInFlight) {
     return { method: "busy" };
   }
@@ -143,24 +209,12 @@ export async function shareProductsViaWA(products: ShareableProduct[]) {
       return { method: "wa-link" };
     }
 
-    const candidates = list
-      .map((p) =>
-        p.seri_warna
-          ? { p, url: cldUrl(p.seri_warna, { width: 1080 }), suffix: "-seri-warna" }
-          : p.image
-            ? { p, url: cldUrl(p.image, { width: 1080 }), suffix: "" }
-            : null,
-      )
-      .filter((c): c is { p: ShareableProduct; url: string; suffix: string } => c !== null);
+    const jobs = list
+      .map((p) => ({ p, candidates: bulkShareCandidates(p, kolaseByKode[p.kode]) }))
+      .filter((j) => j.candidates.length > 0);
 
     const results = await Promise.allSettled(
-      candidates.map(async ({ p, url, suffix }) => {
-        const res = await fetchWithTimeout(url, 1500);
-        if (!res.ok) throw new Error("fetch gagal");
-        const blob = await res.blob();
-        const ext = blob.type.includes("webp") ? "webp" : "jpg";
-        return new File([blob], `${p.kode}${suffix}.${ext}`, { type: blob.type });
-      }),
+      jobs.map(({ p, candidates }) => fetchFirstFile(p.kode, candidates)),
     );
     const files = results
       .filter((r): r is PromiseFulfilledResult<File> => r.status === "fulfilled")
@@ -258,6 +312,81 @@ interface ProductForFilter {
   warna?: string[];
   hpp?: number | null;
   created_at?: string;
+  discontinued?: boolean;
+  image?: string | null;
+  seri_warna?: string | null;
+}
+
+type StokTotalRow = { gudang?: number; cideng?: number; tegalgubug?: number; ngorder?: number };
+
+function totalStok(s: StokTotalRow | undefined): number {
+  if (!s) return 0;
+  return (s.gudang ?? 0) + (s.cideng ?? 0) + (s.tegalgubug ?? 0) + (s.ngorder ?? 0);
+}
+
+export interface BulkFilter {
+  sort: string;
+  stokStatus: string;
+  lokasi: string;
+  size: string;
+  foto: string;
+  statusProduk: string;
+}
+
+export const DEFAULT_BULK_FILTER: BulkFilter = {
+  sort: "terbaru",
+  stokStatus: "semua",
+  lokasi: "semua",
+  size: "",
+  foto: "semua",
+  statusProduk: "aktif",
+};
+
+export function countActiveBulkFilters(filter: Partial<BulkFilter> | null | undefined): number {
+  return (["stokStatus", "lokasi", "size", "foto", "statusProduk"] as const).filter(
+    (k) => (filter?.[k] ?? DEFAULT_BULK_FILTER[k]) !== DEFAULT_BULK_FILTER[k],
+  ).length;
+}
+
+export function filterAndSortBulkProducts<T extends ProductForFilter>(
+  products: T[] | null | undefined,
+  filter: Partial<BulkFilter> | null | undefined,
+  {
+    kolaseByKode = {},
+    stokMap = {},
+    soldQtyMap = {},
+    search = "",
+  }: {
+    kolaseByKode?: KolaseByKode;
+    stokMap?: Record<string, StokTotalRow>;
+    soldQtyMap?: Record<string, number>;
+    search?: string;
+  } = {},
+): T[] {
+  const f = { ...DEFAULT_BULK_FILTER, ...filter };
+  const sorted = filterAndSortProducts(
+    products,
+    {
+      ...f,
+      warna: "",
+      hargaMin: "",
+      hargaMax: "",
+      hppMin: "",
+      hppMax: "",
+      belumKePasar: "semua",
+    },
+    { stokMap, soldQtyMap, search },
+  );
+  if (f.foto === "semua") return sorted;
+  return sorted.filter((p) => {
+    const kolase = !!kolaseByKode[p.kode];
+    const adaFoto = kolase || !!p.image || !!p.seri_warna;
+    if (f.foto === "kolase") return kolase;
+    if (f.foto === "tanpa-kolase") return !kolase;
+    if (f.foto === "ada-foto") return adaFoto;
+    if (f.foto === "tanpa-foto") return !adaFoto;
+    return true;
+  });
 }
 
 export function filterAndSortProducts<T extends ProductForFilter>(
@@ -272,18 +401,19 @@ export function filterAndSortProducts<T extends ProductForFilter>(
     stokStatus: string;
     lokasi: string;
     sort: string;
+    statusProduk?: string;
+    belumKePasar?: string;
   },
   {
     stokMap = {},
     soldQtyMap = {},
     search = "",
+    belumKePasarMap = {},
   }: {
-    stokMap?: Record<
-      string,
-      { gudang?: number; cideng?: number; tegalgubug?: number; ngorder?: number }
-    >;
+    stokMap?: Record<string, StokTotalRow>;
     soldQtyMap?: Record<string, number>;
     search?: string;
+    belumKePasarMap?: Record<string, string[]>;
   } = {},
 ): T[] {
   const q = search.trim().toLowerCase();
@@ -293,6 +423,10 @@ export function filterAndSortProducts<T extends ProductForFilter>(
   const hppMax = filter.hppMax === "" ? null : Number(filter.hppMax);
 
   const filtered = (products ?? []).filter((p) => {
+    const statusProduk = filter.statusProduk ?? "aktif";
+    if (statusProduk === "aktif" && p.discontinued) return false;
+    if (statusProduk === "nonaktif" && !p.discontinued) return false;
+
     if (q) {
       const matchSearch =
         p.kode.toLowerCase().includes(q) ||
@@ -325,6 +459,11 @@ export function filterAndSortProducts<T extends ProductForFilter>(
       return false;
     }
 
+    if (filter.belumKePasar && filter.belumKePasar !== "semua") {
+      const belum = belumKePasarMap[p.kode] ?? [];
+      if (!belum.includes(filter.belumKePasar)) return false;
+    }
+
     if (hargaMin !== null || hargaMax !== null) {
       const hargaList = (p.variants ?? []).map((v) => Number(v.harga) || 0);
       const matchHarga = hargaList.some(
@@ -346,6 +485,7 @@ export function filterAndSortProducts<T extends ProductForFilter>(
     (a.nama ?? "").localeCompare(b.nama ?? "", "id", { sensitivity: "base" });
   const byTanggal = (a: T, b: T) => (a.created_at ?? "").localeCompare(b.created_at ?? "");
   const byTerlaris = (a: T, b: T) => (soldQtyMap[a.kode] ?? 0) - (soldQtyMap[b.kode] ?? 0);
+  const byStok = (a: T, b: T) => totalStok(stokMap[a.kode]) - totalStok(stokMap[b.kode]);
   const byTerbaruThenNama = (a: T, b: T) => {
     const d = -byTanggal(a, b);
     return d !== 0 ? d : byNama(a, b);
@@ -358,6 +498,10 @@ export function filterAndSortProducts<T extends ProductForFilter>(
       return [...filtered].sort((a, b) => -byTerlaris(a, b));
     case "paling-sedikit":
       return [...filtered].sort(byTerlaris);
+    case "stok-terbanyak":
+      return [...filtered].sort((a, b) => -byStok(a, b) || byNama(a, b));
+    case "stok-sedikit":
+      return [...filtered].sort((a, b) => byStok(a, b) || byNama(a, b));
     case "nama-az":
       return [...filtered].sort(byNama);
     case "nama-za":
@@ -452,6 +596,160 @@ export const BADGE_ORDER = [
   "terbaru",
   "kurang_jalan",
 ];
+
+export const KOREKSI_LOC_LABEL: Record<KoreksiStokChange["location"], string> = {
+  gudang: "Gudang",
+  cideng: "Cideng",
+  tegalgubug: "Tegalgubug",
+  ngorder: "Ngorder",
+};
+
+type KoreksiLokasi = KoreksiStokChange["location"];
+type StokLokasi = Record<KoreksiLokasi, number>;
+
+export interface ReturItem {
+  kode?: string | null;
+  size?: string | null;
+  qty?: number | string | null;
+  warna?: unknown;
+}
+
+export function sumReturBySize(
+  returRows: { items?: unknown }[] | null | undefined,
+): Record<string, Record<string, number>> {
+  const out: Record<string, Record<string, number>> = {};
+  for (const row of returRows ?? []) {
+    const items = Array.isArray(row.items) ? (row.items as ReturItem[]) : [];
+    for (const it of items) {
+      if (!it?.kode || !it.size) continue;
+      const qty = Array.isArray(it.warna)
+        ? (it.warna as { qty?: unknown }[]).reduce((s, w) => s + (Number(w?.qty) || 0), 0)
+        : Number(it.qty) || 0;
+      if (qty <= 0) continue;
+      const bySize = (out[it.kode] ??= {});
+      bySize[it.size] = (bySize[it.size] ?? 0) + qty;
+    }
+  }
+  return out;
+}
+
+const KOREKSI_GRUP_LOKASI: KoreksiLokasi[][] = [["gudang"], ["cideng", "tegalgubug", "ngorder"]];
+
+function totalStokBaris(r: Partial<StokLokasi>): number {
+  return (r.gudang ?? 0) + (r.cideng ?? 0) + (r.tegalgubug ?? 0) + (r.ngorder ?? 0);
+}
+
+export function buildTargetWarna(
+  {
+    expectedRows,
+    soldMap,
+    dikirimMap,
+  }: {
+    expectedRows?: ExpectedStokRow[] | null;
+    soldMap?: VariantQtyMap | null;
+    dikirimMap?: VariantQtyMap | null;
+  } = {},
+  kode: string,
+  size: string,
+): Record<string, number> {
+  const target: Record<string, number> = {};
+  for (const e of expectedRows ?? []) {
+    if (e.kode !== kode || e.size !== size) continue;
+    const terjual = Number(soldMap?.[kode]?.[size]?.[e.warna]) || 0;
+    const dikirim = Number(dikirimMap?.[kode]?.[size]?.[e.warna]) || 0;
+    target[e.warna] = (Number(e.expected_qty) || 0) - terjual - dikirim;
+  }
+  return target;
+}
+
+function targetPerBaris(
+  rows: StokWarnaLokasiRow[],
+  targetWarna: Record<string, number> | null | undefined,
+): { pakaiPola: boolean; target: number[] } {
+  const berwarna = rows.filter((r) => r.warna !== "_");
+  const lengkap =
+    berwarna.length > 0 &&
+    berwarna.every((r) => totalStokBaris(r) === 0 || Number.isFinite(targetWarna?.[r.warna]));
+  if (!lengkap || !targetWarna) return { pakaiPola: false, target: rows.map(() => 0) };
+  const kurangWarna = berwarna.reduce(
+    (s, r) => s + Math.max(0, (targetWarna[r.warna] ?? 0) - totalStokBaris(r)),
+    0,
+  );
+  return {
+    pakaiPola: true,
+    target: rows.map((r) => (r.warna === "_" ? kurangWarna : (targetWarna[r.warna] ?? 0))),
+  };
+}
+
+export function planKoreksiStok(
+  rows: StokWarnaLokasiRow[] | null | undefined,
+  deficit: number | null | undefined,
+  {
+    hanyaGudang = false,
+    targetWarna = null,
+  }: { hanyaGudang?: boolean; targetWarna?: Record<string, number> | null } = {},
+): { changes: KoreksiStokChange[]; sisaKurang: number; pakaiPola: boolean } {
+  let sisa = Math.max(0, Math.round(deficit || 0));
+  if (sisa === 0) return { changes: [], sisaKurang: 0, pakaiPola: false };
+
+  const list = rows ?? [];
+  const sisaStok: StokLokasi[] = list.map((r) => ({
+    gudang: r.gudang ?? 0,
+    cideng: r.cideng ?? 0,
+    tegalgubug: r.tegalgubug ?? 0,
+    ngorder: r.ngorder ?? 0,
+  }));
+  const { pakaiPola, target } = targetPerBaris(list, targetWarna);
+  const lama = (r: StokWarnaLokasiRow) => new Date(r.updated_at ?? 0).getTime();
+  const grup = hanyaGudang ? KOREKSI_GRUP_LOKASI.slice(0, 1) : KOREKSI_GRUP_LOKASI;
+  const tahap = [
+    ...(pakaiPola ? grup.map((lokasi) => ({ lokasi, hanyaLebih: true })) : []),
+    ...grup.map((lokasi) => ({ lokasi, hanyaLebih: false })),
+  ];
+
+  for (const { lokasi, hanyaLebih } of tahap) {
+    while (sisa > 0) {
+      let pilih = -1;
+      for (let i = 0; i < list.length; i++) {
+        const stokI = sisaStok[i]!;
+        if (!lokasi.some((l) => stokI[l] > 0)) continue;
+        const total = totalStokBaris(stokI);
+        const skor = total - target[i]!;
+        if (hanyaLebih && skor <= 0) continue;
+        if (pilih < 0) {
+          pilih = i;
+          continue;
+        }
+        const totalPilih = totalStokBaris(sisaStok[pilih]!);
+        const skorPilih = totalPilih - target[pilih]!;
+        if (
+          skor > skorPilih ||
+          (skor === skorPilih &&
+            (total > totalPilih || (total === totalPilih && lama(list[i]!) < lama(list[pilih]!))))
+        ) {
+          pilih = i;
+        }
+      }
+      if (pilih < 0) break;
+      const stokPilih = sisaStok[pilih]!;
+      const loc = lokasi.reduce((a, b) => (stokPilih[b] > stokPilih[a] ? b : a));
+      stokPilih[loc] -= 1;
+      sisa -= 1;
+    }
+  }
+
+  const changes: KoreksiStokChange[] = [];
+  for (const lokasi of KOREKSI_GRUP_LOKASI) {
+    for (const loc of lokasi) {
+      list.forEach((r, i) => {
+        const from = r[loc] ?? 0;
+        const to = sisaStok[i]![loc];
+        if (to < from) changes.push({ warna: r.warna, location: loc, from, to });
+      });
+    }
+  }
+  return { changes, sisaKurang: sisa, pakaiPola };
+}
 
 export function describeBadgeHistory(
   history: Array<{

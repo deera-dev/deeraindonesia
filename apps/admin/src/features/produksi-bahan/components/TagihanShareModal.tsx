@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { TagihanGroup } from "../schema";
 import { fmtBulan, fmtRp, generateTagihanWA } from "../utils";
@@ -10,6 +11,7 @@ export default function TagihanShareModal({
   groups: TagihanGroup[];
   onClose: () => void;
 }) {
+  useBackButtonClose(true, onClose);
   const cardRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
@@ -120,6 +122,7 @@ export default function TagihanShareModal({
             Bagikan Tagihan
           </h2>
           <button
+            aria-label="Tutup"
             onClick={onClose}
             className="text-skin-text3 hover:text-red-500 text-2xl leading-none transition"
           >

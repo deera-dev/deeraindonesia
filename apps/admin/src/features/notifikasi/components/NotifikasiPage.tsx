@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@tanstack/react-router";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
 import { useMarkNotificationRead, useMarkNotificationsSeen, useNotifications } from "../hooks";
@@ -13,7 +13,7 @@ export default function NotifikasiPage() {
 
   function open(n: NotificationRow) {
     if (n.is_unread) markRead(n.id);
-    navigate(n.url || "/");
+    navigate({ href: n.url || "/" });
   }
 
   return (

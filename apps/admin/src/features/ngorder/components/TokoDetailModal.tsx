@@ -1,4 +1,5 @@
 import { useProducts } from "@deera/shared/features/products/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useState } from "react";
 import SosmedLinks from "../../../shared/components/SosmedLinks";
 import {
@@ -82,6 +83,7 @@ export default function TokoDetailModal({
   onEdit: (t: Toko) => void;
   onDelete: (t: Toko) => void;
 }) {
+  useBackButtonClose(true, onClose);
   const products = useProducts().products ?? [];
   const { data: items = [], isLoading } = useTokoItemsQuery(toko.id);
   const updateMutation = useUpdateItemStatusMutation(toko.id);
@@ -132,6 +134,7 @@ export default function TokoDetailModal({
               </button>
             )}
             <button
+              aria-label="Tutup"
               onClick={onClose}
               className="text-skin-text3 hover:text-skin-text text-2xl w-8 h-8 flex items-center justify-center"
             >

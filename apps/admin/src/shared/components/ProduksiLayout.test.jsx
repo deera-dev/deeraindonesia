@@ -1,37 +1,26 @@
+import { render, screen, within } from "@testing-library/react";
 import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TestRouter as MemoryRouter } from "../testing/TestRouter";
 
 vi.mock("../../features/notifikasi", () => ({ NotifBell: () => null }));
-vi.mock("@deera/shared/features/theme/hooks", () => ({
-  useTheme: vi.fn(),
-}));
-vi.mock("@deera/shared/components/ThemeToggle", () => ({
-  default: ({ isDark, onToggle }) => (
-    <button onClick={onToggle} data-testid="theme-toggle">
-      {isDark ? "dark" : "light"}
-    </button>
-  ),
-}));
+vi.mock("./ProfileMenu", () => ({ default: () => null }));
 vi.mock("@deera/shared/features/transfers/hooks", () => ({
   usePendingTransferCount: vi.fn(),
 }));
 
-import ProduksiLayout from "./ProduksiLayout";
-import { useTheme } from "@deera/shared/features/theme/hooks";
 import { usePendingTransferCount } from "@deera/shared/features/transfers/hooks";
+import ProduksiLayout from "./ProduksiLayout";
 
 beforeEach(() => {
   vi.clearAllMocks();
-  useTheme.mockReturnValue({ isDark: false, toggleTheme: vi.fn() });
   usePendingTransferCount.mockReturnValue(0);
 });
 
 function renderLayout(props = {}, pathname = "/produksi/bahan") {
   return render(
     <MemoryRouter initialEntries={[pathname]}>
-      <ProduksiLayout title="Test Title" {...props}>
+      <ProduksiLayout {...props}>
         <div>page content</div>
       </ProduksiLayout>
     </MemoryRouter>,
@@ -39,44 +28,42 @@ function renderLayout(props = {}, pathname = "/produksi/bahan") {
 }
 
 describe("ProduksiLayout", () => {
-  it("renders PRODUKSI header", () => {
-    renderLayout();
-    expect(screen.getByText("PRODUKSI")).toBeInTheDocument();
+  it("judul dan penjelasan halaman diambil dari menu (Bahan)", () => {
+    renderLayout({}, "/produksi/bahan");
+    expect(screen.getByRole("heading", { name: "Bahan" })).toBeInTheDocument();
+    expect(screen.getByText("Catat pembelian, pinjaman, dan sisa bahan.")).toBeInTheDocument();
   });
 
-  it("renders title subtitle when provided", () => {
-    renderLayout({ title: "Laporan Produksi" });
-    expect(screen.getByText("Laporan Produksi")).toBeInTheDocument();
-  });
-
-  it("does not render subtitle when title not provided", () => {
-    renderLayout({ title: undefined });
-    expect(screen.getByText("PRODUKSI")).toBeInTheDocument();
+  it("judul memakai istilah baru: Rencana & Sampel dan Batch Produksi", () => {
+    renderLayout({}, "/produksi/rencana");
+    expect(screen.getByRole("heading", { name: "Rencana & Sampel" })).toBeInTheDocument();
   });
 
   it("renders all sub-nav links (TANPA 'Laporan' — dipindah ke Analytics 2026-07-19)", () => {
     renderLayout();
     const links = screen.getAllByRole("link");
     const hrefs = links.map((l) => l.getAttribute("href"));
-    expect(hrefs).toContain("/produksi/record");
+    expect(hrefs).toContain("/produksi/batch");
     expect(hrefs).toContain("/produksi/jahit");
     expect(hrefs).toContain("/produksi/hpp");
     expect(hrefs).toContain("/produksi/bahan");
-    expect(hrefs).toContain("/produksi/sampel");
-    expect(hrefs).toContain("/produksi/cmt");
+    expect(hrefs).toContain("/produksi/rencana");
+    expect(hrefs).toContain("/produksi/vendor");
     expect(hrefs).not.toContain("/produksi/laporan");
   });
 
   it("highlights active sub-nav at /produksi/bahan", () => {
     renderLayout({}, "/produksi/bahan");
-    const bahanLink = screen.getByRole("link", { name: "Bahan" });
-    expect(bahanLink).toHaveClass("border-skin-accent");
+    const nav = screen.getByRole("navigation", { name: "Halaman Produksi" });
+    const bahanLink = within(nav).getByRole("link", { name: "Bahan" });
+    expect(bahanLink).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "HPP" })).not.toHaveAttribute("aria-current");
   });
 
   it("highlights active sub-nav at /produksi/hpp", () => {
     renderLayout({}, "/produksi/hpp");
-    const hppLink = screen.getByRole("link", { name: "HPP" });
-    expect(hppLink).toHaveClass("border-skin-accent");
+    const nav = screen.getByRole("navigation", { name: "Halaman Produksi" });
+    expect(within(nav).getByRole("link", { name: "HPP" })).toHaveAttribute("aria-current", "page");
   });
 
   it("renders children", () => {
@@ -89,20 +76,9 @@ describe("ProduksiLayout", () => {
     expect(screen.getByText("ActionBtn")).toBeInTheDocument();
   });
 
-  it("renders ThemeToggle", () => {
+  it("renders AdminBottomNav + AdminSidebar (menu utama 5 kelompok)", () => {
     renderLayout();
-    expect(screen.getByTestId("theme-toggle")).toBeInTheDocument();
-  });
-
-  it("shows dark mode in ThemeToggle when isDark=true", () => {
-    useTheme.mockReturnValue({ isDark: true, toggleTheme: vi.fn() });
-    renderLayout();
-    expect(screen.getByTestId("theme-toggle")).toHaveTextContent("dark");
-  });
-
-  it("renders AdminBottomNav + AdminSidebar (includes nav links Home/Transfer/etc.)", () => {
-    renderLayout();
-    expect(screen.getAllByText("Home").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Beranda").length).toBeGreaterThanOrEqual(1);
   });
 
   it("renders BackToTop TEPAT SATU KALI (redesign 2026-07 — dulu tiap halaman Produksi menambahkannya sendiri, 2 dari 5 malah dobel)", () => {

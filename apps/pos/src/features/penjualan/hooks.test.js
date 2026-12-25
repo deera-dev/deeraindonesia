@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, waitFor, act } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@deera/shared/lib/supabase", () => ({
   supabase: {
@@ -35,21 +35,30 @@ vi.mock("../../lib/sync", () => ({
   syncSalesForRange: vi.fn().mockResolvedValue(undefined),
   markSaleDeleted: vi.fn(),
   waitForPendingInsert: vi.fn().mockResolvedValue(undefined),
+  saveSaleWithStok: vi.fn(),
+  updateSaleWithStok: vi.fn().mockResolvedValue(undefined),
 }));
 
+import { displayName, useAuth } from "@deera/shared/features/auth/hooks";
 import { supabase } from "@deera/shared/lib/supabase";
-import { useAuth, displayName } from "@deera/shared/features/auth/hooks";
 import { db } from "../../lib/db";
-import { applyStokLocal, applyStokToSupabase, deleteSaleFromSupabase, markSaleDeleted } from "../../lib/sync";
 import {
-  useSalesReport,
-  useCreateSale,
-  useCreateRetur,
-  useUpdateSale,
-  useDeleteSale,
-  useAdjustStokOnly,
-  useReverseStokAdjustments,
+  applyStokLocal,
+  applyStokToSupabase,
+  deleteSaleFromSupabase,
+  markSaleDeleted,
+  saveSaleWithStok,
+  updateSaleWithStok,
+} from "../../lib/sync";
+import {
   splitPendingAdjustments,
+  useAdjustStokOnly,
+  useCreateRetur,
+  useCreateSale,
+  useDeleteSale,
+  useReverseStokAdjustments,
+  useSalesReport,
+  useUpdateSale,
 } from "./hooks";
 
 const mockUser = { email: "kasir@test.com" };
@@ -66,6 +75,10 @@ beforeEach(() => {
   db.sales.delete.mockResolvedValue(undefined);
   db.sales.sortBy.mockResolvedValue([]);
 
+  saveSaleWithStok.mockResolvedValue({ id: "sup-1", isNew: true });
+  updateSaleWithStok.mockResolvedValue(undefined);
+  applyStokToSupabase.mockResolvedValue(undefined);
+
   supabase.from.mockReturnValue({
     insert: vi.fn().mockReturnThis(),
     select: vi.fn().mockReturnThis(),
@@ -77,7 +90,13 @@ beforeEach(() => {
 });
 
 function localDateStr(d = new Date()) {
-  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  return (
+    d.getFullYear() +
+    "-" +
+    String(d.getMonth() + 1).padStart(2, "0") +
+    "-" +
+    String(d.getDate()).padStart(2, "0")
+  );
 }
 
 describe("useSalesReport", () => {
@@ -124,7 +143,11 @@ describe("useSalesReport", () => {
   });
 
   it("skips syncSalesForRange when offline", async () => {
-    Object.defineProperty(navigator, "onLine", { value: false, writable: true, configurable: true });
+    Object.defineProperty(navigator, "onLine", {
+      value: false,
+      writable: true,
+      configurable: true,
+    });
     const { result } = renderHook(() => useSalesReport("today"));
     await waitFor(() => expect(result.current.loading).toBe(false));
     const { syncSalesForRange } = await import("../../lib/sync");
@@ -135,7 +158,9 @@ describe("useSalesReport", () => {
     const { result } = renderHook(() => useSalesReport("today"));
     await waitFor(() => expect(result.current.loading).toBe(false));
     const callsBefore = db.sales.sortBy.mock.calls.length;
-    await act(async () => { await result.current.reload(); });
+    await act(async () => {
+      await result.current.reload();
+    });
     expect(db.sales.sortBy.mock.calls.length).toBeGreaterThan(callsBefore);
   });
 });
@@ -145,8 +170,12 @@ describe("useCreateSale", () => {
     const { result } = renderHook(() => useCreateSale());
     const localId = await result.current({
       items: [{ kode: "D-01", size: "Midi", warna: [{ nama: "HITAM", qty: 2 }], harga: 100000 }],
-      total: 200000, discount: 0, buyerName: "Budi", buyerHp: "081",
-      pelangganId: null, location: "gudang",
+      total: 200000,
+      discount: 0,
+      buyerName: "Budi",
+      buyerHp: "081",
+      pelangganId: null,
+      location: "gudang",
     });
     expect(localId).toBe(1);
     expect(db.sales.add).toHaveBeenCalled();
@@ -155,22 +184,110 @@ describe("useCreateSale", () => {
 
   it("syncs to supabase when online", async () => {
     const { result } = renderHook(() => useCreateSale());
-    await result.current({ items: [], total: 0, discount: 0, buyerName: "", buyerHp: "", pelangganId: null, location: "gudang" });
-    expect(supabase.from).toHaveBeenCalled();
+    await result.current({
+      items: [],
+      total: 0,
+      discount: 0,
+      buyerName: "",
+      buyerHp: "",
+      pelangganId: null,
+      location: "gudang",
+    });
+    expect(saveSaleWithStok).toHaveBeenCalled();
   });
 
   it("does not sync when offline", async () => {
-    Object.defineProperty(navigator, "onLine", { value: false, writable: true, configurable: true });
+    Object.defineProperty(navigator, "onLine", {
+      value: false,
+      writable: true,
+      configurable: true,
+    });
     const { result } = renderHook(() => useCreateSale());
-    await result.current({ items: [], total: 0, discount: 0, buyerName: "", buyerHp: "", pelangganId: null, location: "gudang" });
-    expect(supabase.from).not.toHaveBeenCalled();
+    await result.current({
+      items: [],
+      total: 0,
+      discount: 0,
+      buyerName: "",
+      buyerHp: "",
+      pelangganId: null,
+      location: "gudang",
+    });
+    expect(saveSaleWithStok).not.toHaveBeenCalled();
+  });
+
+  it("sertakan client_ref unik di payload sale (idempotency key)", async () => {
+    const { result } = renderHook(() => useCreateSale());
+    await result.current({
+      items: [],
+      total: 0,
+      discount: 0,
+      buyerName: "",
+      buyerHp: "",
+      pelangganId: null,
+      location: "gudang",
+    });
+    const callArgs = db.sales.add.mock.calls[0][0];
+    expect(typeof callArgs.client_ref).toBe("string");
+    expect(callArgs.client_ref.length).toBeGreaterThan(0);
+    expect(saveSaleWithStok).toHaveBeenCalledWith(
+      expect.objectContaining({ client_ref: callArgs.client_ref }),
+      { applyStok: true },
+    );
+  });
+
+  it("isNew=true -> penjualan + potong stok dikirim dalam satu panggilan & notify-sale dikirim", async () => {
+    saveSaleWithStok.mockResolvedValue({ id: "sup-new", isNew: true });
+    const { result } = renderHook(() => useCreateSale());
+    await result.current({
+      items: [{ kode: "D-01", size: "Midi", warna: [{ nama: "HITAM", qty: 1 }], harga: 100000 }],
+      total: 100000,
+      discount: 0,
+      buyerName: "",
+      buyerHp: "",
+      pelangganId: null,
+      location: "gudang",
+    });
+    expect(saveSaleWithStok).toHaveBeenCalledTimes(1);
+    const [payload, opts] = saveSaleWithStok.mock.calls[0];
+    expect(opts).toEqual({ applyStok: true });
+    expect(payload.stok_adjustments).toEqual([
+      { kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: -1 },
+    ]);
+    expect(applyStokToSupabase).not.toHaveBeenCalled();
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("notify-sale", expect.any(Object));
+    expect(db.sales.update).toHaveBeenCalledWith(1, { status: "synced", supabase_id: "sup-new" });
+  });
+
+  it("isNew=false (sudah disinkron percobaan lain) -> TIDAK notify lagi, tetap mark synced", async () => {
+    saveSaleWithStok.mockResolvedValue({ id: "sup-existing", isNew: false });
+    const { result } = renderHook(() => useCreateSale());
+    await result.current({
+      items: [{ kode: "D-01", size: "Midi", warna: [{ nama: "HITAM", qty: 1 }], harga: 100000 }],
+      total: 100000,
+      discount: 0,
+      buyerName: "",
+      buyerHp: "",
+      pelangganId: null,
+      location: "gudang",
+    });
+    expect(applyStokToSupabase).not.toHaveBeenCalled();
+    expect(supabase.functions.invoke).not.toHaveBeenCalled();
+    expect(db.sales.update).toHaveBeenCalledWith(1, {
+      status: "synced",
+      supabase_id: "sup-existing",
+    });
   });
 
   it("builds stok adjustments from warna items", async () => {
     const { result } = renderHook(() => useCreateSale());
     await result.current({
       items: [{ kode: "D-01", size: "Midi", warna: [{ nama: "MERAH", qty: 1 }], harga: 100000 }],
-      total: 100000, discount: 0, buyerName: "", buyerHp: "", pelangganId: null, location: "gudang",
+      total: 100000,
+      discount: 0,
+      buyerName: "",
+      buyerHp: "",
+      pelangganId: null,
+      location: "gudang",
     });
     const callArgs = db.sales.add.mock.calls[0][0];
     expect(callArgs.stok_adjustments).toHaveLength(1);
@@ -181,53 +298,90 @@ describe("useCreateSale", () => {
     const { result } = renderHook(() => useCreateSale());
     await result.current({
       items: [{ kode: "D-01", size: "Midi", warna: [{ nama: "HITAM", qty: 0 }], harga: 100000 }],
-      total: 0, discount: 0, buyerName: "", buyerHp: "", pelangganId: null, location: "gudang",
+      total: 0,
+      discount: 0,
+      buyerName: "",
+      buyerHp: "",
+      pelangganId: null,
+      location: "gudang",
     });
     const callArgs = db.sales.add.mock.calls[0][0];
     expect(callArgs.stok_adjustments).toHaveLength(0);
   });
 
   it("continues silently if supabase insert fails", async () => {
-    supabase.from.mockReturnValue({
-      insert: vi.fn().mockReturnThis(),
-      select: vi.fn().mockReturnThis(),
-      single: vi.fn().mockRejectedValue(new Error("network fail")),
-    });
+    saveSaleWithStok.mockRejectedValue(new Error("network fail"));
     const { result } = renderHook(() => useCreateSale());
-    await expect(result.current({ items: [], total: 0, discount: 0, buyerName: "", buyerHp: "", pelangganId: null, location: "gudang" })).resolves.toBe(1);
+    await expect(
+      result.current({
+        items: [],
+        total: 0,
+        discount: 0,
+        buyerName: "",
+        buyerHp: "",
+        pelangganId: null,
+        location: "gudang",
+      }),
+    ).resolves.toBe(1);
   });
 
   it("simple (colorless) item produces one adjustment with warna '_' (bug fix)", async () => {
     const { result } = renderHook(() => useCreateSale());
     await result.current({
       items: [{ kode: "D-02", size: "Midi", qty: 3, warna: null, harga: 90000 }],
-      total: 270000, discount: 0, buyerName: "", buyerHp: "", pelangganId: null, location: "gudang",
+      total: 270000,
+      discount: 0,
+      buyerName: "",
+      buyerHp: "",
+      pelangganId: null,
+      location: "gudang",
     });
     const callArgs = db.sales.add.mock.calls[0][0];
     expect(callArgs.stok_adjustments).toHaveLength(1);
     expect(callArgs.stok_adjustments[0]).toMatchObject({
-      kode: "D-02", size: "Midi", warna: "_", location: "gudang", delta: -3,
+      kode: "D-02",
+      size: "Midi",
+      warna: "_",
+      location: "gudang",
+      delta: -3,
     });
   });
 
   it("colored item with multi-location breakdown produces multiple adjustment entries", async () => {
     const { result } = renderHook(() => useCreateSale());
     await result.current({
-      items: [{
-        kode: "D-01", size: "Midi", harga: 100000,
-        warna: [{
-          nama: "HITAM", qty: 6,
-          breakdown: [{ location: "gudang", qty: 4 }, { location: "cideng", qty: 2 }],
-        }],
-      }],
-      total: 600000, discount: 0, buyerName: "", buyerHp: "", pelangganId: null, location: "gudang",
+      items: [
+        {
+          kode: "D-01",
+          size: "Midi",
+          harga: 100000,
+          warna: [
+            {
+              nama: "HITAM",
+              qty: 6,
+              breakdown: [
+                { location: "gudang", qty: 4 },
+                { location: "cideng", qty: 2 },
+              ],
+            },
+          ],
+        },
+      ],
+      total: 600000,
+      discount: 0,
+      buyerName: "",
+      buyerHp: "",
+      pelangganId: null,
+      location: "gudang",
     });
     const callArgs = db.sales.add.mock.calls[0][0];
     expect(callArgs.stok_adjustments).toHaveLength(2);
-    expect(callArgs.stok_adjustments).toEqual(expect.arrayContaining([
-      { kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: -4 },
-      { kode: "D-01", size: "Midi", warna: "HITAM", location: "cideng", delta: -2 },
-    ]));
+    expect(callArgs.stok_adjustments).toEqual(
+      expect.arrayContaining([
+        { kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: -4 },
+        { kode: "D-01", size: "Midi", warna: "HITAM", location: "cideng", delta: -2 },
+      ]),
+    );
     expect(callArgs.location).toBe("gudang");
   });
 
@@ -235,7 +389,12 @@ describe("useCreateSale", () => {
     const { result } = renderHook(() => useCreateSale());
     await result.current({
       items: [{ kode: "D-01", size: "Midi", harga: 100000, warna: [{ nama: "MERAH", qty: 2 }] }],
-      total: 200000, discount: 0, buyerName: "", buyerHp: "", pelangganId: null, location: "cideng",
+      total: 200000,
+      discount: 0,
+      buyerName: "",
+      buyerHp: "",
+      pelangganId: null,
+      location: "cideng",
     });
     const callArgs = db.sales.add.mock.calls[0][0];
     expect(callArgs.stok_adjustments).toEqual([
@@ -251,13 +410,35 @@ describe("useCreateSale", () => {
     const { result } = renderHook(() => useCreateSale());
     await result.current({
       items: [{ kode: "D-09", size: "Midi", qty: 2, harga: 50000 }],
-      total: 100000, discount: 0, buyerName: "", buyerHp: "", pelangganId: null, location: "gudang",
-      skipStockAdjustment: true, stokAdjustments: given,
+      total: 100000,
+      discount: 0,
+      buyerName: "",
+      buyerHp: "",
+      pelangganId: null,
+      location: "gudang",
+      skipStockAdjustment: true,
+      stokAdjustments: given,
     });
     expect(applyStokLocal).not.toHaveBeenCalled();
     expect(applyStokToSupabase).not.toHaveBeenCalled();
+    expect(saveSaleWithStok.mock.calls[0][1]).toEqual({ applyStok: false });
     const callArgs = db.sales.add.mock.calls[0][0];
     expect(callArgs.stok_adjustments).toEqual(given);
+    expect(callArgs.skip_stok_remote).toBe(true);
+  });
+
+  it("transaksi biasa tidak ditandai skip_stok_remote", async () => {
+    const { result } = renderHook(() => useCreateSale());
+    await result.current({
+      items: [],
+      total: 0,
+      discount: 0,
+      buyerName: "",
+      buyerHp: "",
+      pelangganId: null,
+      location: "gudang",
+    });
+    expect(db.sales.add.mock.calls[0][0]).not.toHaveProperty("skip_stok_remote");
   });
 });
 
@@ -272,20 +453,46 @@ describe("useAdjustStokOnly", () => {
     expect(db.sales.add).not.toHaveBeenCalled();
     expect(applyStokLocal).toHaveBeenCalledWith(adjs);
     expect(applyStokToSupabase).toHaveBeenCalledWith(adjs);
-    expect(adjs).toEqual([{ kode: "D-05", size: "Midi", warna: "_", location: "cideng", delta: -2 }]);
+    expect(adjs).toEqual([
+      { kode: "D-05", size: "Midi", warna: "_", location: "cideng", delta: -2 },
+    ]);
   });
 
-  it("tidak sync ke supabase saat offline", async () => {
-    Object.defineProperty(navigator, "onLine", { value: false, writable: true, configurable: true });
+  it("offline -> menolak (stok server harus ikut berkurang), stok lokal tidak diubah", async () => {
+    Object.defineProperty(navigator, "onLine", {
+      value: false,
+      writable: true,
+      configurable: true,
+    });
     const { result } = renderHook(() => useAdjustStokOnly());
-    await result.current({ items: [{ kode: "D-05", size: "Midi", qty: 1, harga: 50000 }], location: "gudang" });
-    expect(applyStokLocal).toHaveBeenCalled();
+    await expect(
+      result.current({
+        items: [{ kode: "D-05", size: "Midi", qty: 1, harga: 50000 }],
+        location: "gudang",
+      }),
+    ).rejects.toThrow("koneksi");
+    expect(applyStokLocal).not.toHaveBeenCalled();
     expect(applyStokToSupabase).not.toHaveBeenCalled();
+  });
+
+  it("server gagal -> error diteruskan, stok lokal tidak diubah", async () => {
+    applyStokToSupabase.mockRejectedValueOnce(new Error("net fail"));
+    const { result } = renderHook(() => useAdjustStokOnly());
+    await expect(
+      result.current({
+        items: [{ kode: "D-05", size: "Midi", qty: 1, harga: 50000 }],
+        location: "gudang",
+      }),
+    ).rejects.toThrow("net fail");
+    expect(applyStokLocal).not.toHaveBeenCalled();
   });
 
   it("tidak ada item valid -> tidak memanggil applyStokLocal sama sekali", async () => {
     const { result } = renderHook(() => useAdjustStokOnly());
-    const adjs = await result.current({ items: [{ kode: "D-05", size: "Midi", qty: 0 }], location: "gudang" });
+    const adjs = await result.current({
+      items: [{ kode: "D-05", size: "Midi", qty: 0 }],
+      location: "gudang",
+    });
     expect(adjs).toEqual([]);
     expect(applyStokLocal).not.toHaveBeenCalled();
   });
@@ -296,9 +503,24 @@ describe("useReverseStokAdjustments", () => {
     const { result } = renderHook(() => useReverseStokAdjustments());
     const given = [{ kode: "D-09", size: "Midi", warna: "_", location: "gudang", delta: -2 }];
     const reversed = await result.current(given);
-    expect(reversed).toEqual([{ kode: "D-09", size: "Midi", warna: "_", location: "gudang", delta: 2 }]);
+    expect(reversed).toEqual([
+      { kode: "D-09", size: "Midi", warna: "_", location: "gudang", delta: 2 },
+    ]);
     expect(applyStokLocal).toHaveBeenCalledWith(reversed);
     expect(applyStokToSupabase).toHaveBeenCalledWith(reversed);
+  });
+
+  it("offline -> menolak", async () => {
+    Object.defineProperty(navigator, "onLine", {
+      value: false,
+      writable: true,
+      configurable: true,
+    });
+    const { result } = renderHook(() => useReverseStokAdjustments());
+    await expect(
+      result.current([{ kode: "D-09", size: "Midi", warna: "_", location: "gudang", delta: -2 }]),
+    ).rejects.toThrow("koneksi");
+    expect(applyStokLocal).not.toHaveBeenCalled();
   });
 
   it("array kosong -> tidak memanggil apa-apa", async () => {
@@ -310,6 +532,35 @@ describe("useReverseStokAdjustments", () => {
 });
 
 describe("useCreateRetur", () => {
+  it("keeps the pelanggan and marks each item with the original sale reference", async () => {
+    const { result } = renderHook(() => useCreateRetur());
+    await result.current({
+      originalSale: {
+        location: "gudang",
+        buyer_name: "Budi",
+        pelanggan_id: "p1",
+        client_ref: "ref-9",
+      },
+      items: [{ kode: "D-01", size: "Midi", warna: [{ nama: "HITAM", qty: 1 }], harga: 100000 }],
+      total: 100000,
+    });
+    const callArgs = db.sales.add.mock.calls[0][0];
+    expect(callArgs.pelanggan_id).toBe("p1");
+    expect(callArgs.items[0].retur_dari).toBe("ref-9");
+  });
+
+  it("leaves items without a reference when the original sale has none", async () => {
+    const { result } = renderHook(() => useCreateRetur());
+    await result.current({
+      originalSale: { id: 7, location: "gudang" },
+      items: [{ kode: "D-01", size: "Midi", qty: 1, harga: 100000 }],
+      total: 100000,
+    });
+    const callArgs = db.sales.add.mock.calls[0][0];
+    expect(callArgs.pelanggan_id).toBeNull();
+    expect(callArgs.items[0].retur_dari).toBeUndefined();
+  });
+
   it("adds retur to db with positive delta", async () => {
     const { result } = renderHook(() => useCreateRetur());
     const originalSale = { location: "gudang", buyer_name: "Budi", buyer_hp: "081" };
@@ -327,14 +578,41 @@ describe("useCreateRetur", () => {
   it("syncs to supabase when online", async () => {
     const { result } = renderHook(() => useCreateRetur());
     await result.current({ originalSale: { location: "gudang" }, items: [], total: 0 });
-    expect(supabase.from).toHaveBeenCalled();
+    expect(saveSaleWithStok).toHaveBeenCalled();
   });
 
   it("does not sync when offline", async () => {
-    Object.defineProperty(navigator, "onLine", { value: false, writable: true, configurable: true });
+    Object.defineProperty(navigator, "onLine", {
+      value: false,
+      writable: true,
+      configurable: true,
+    });
     const { result } = renderHook(() => useCreateRetur());
     await result.current({ originalSale: { location: "gudang" }, items: [], total: 0 });
-    expect(supabase.from).not.toHaveBeenCalled();
+    expect(saveSaleWithStok).not.toHaveBeenCalled();
+  });
+
+  it("sertakan client_ref unik di payload retur (idempotency key)", async () => {
+    const { result } = renderHook(() => useCreateRetur());
+    await result.current({ originalSale: { location: "gudang" }, items: [], total: 0 });
+    const callArgs = db.sales.add.mock.calls[0][0];
+    expect(typeof callArgs.client_ref).toBe("string");
+    expect(callArgs.client_ref.length).toBeGreaterThan(0);
+  });
+
+  it("isNew=false (race dgn flush) -> tetap mark synced, tanpa potong stok terpisah", async () => {
+    saveSaleWithStok.mockResolvedValue({ id: "sup-existing-retur", isNew: false });
+    const { result } = renderHook(() => useCreateRetur());
+    await result.current({
+      originalSale: { location: "gudang" },
+      items: [{ kode: "D-01", size: "Midi", warna: [{ nama: "HITAM", qty: 1 }], harga: 100000 }],
+      total: 100000,
+    });
+    expect(applyStokToSupabase).not.toHaveBeenCalled();
+    expect(db.sales.update).toHaveBeenCalledWith(1, {
+      status: "synced",
+      supabase_id: "sup-existing-retur",
+    });
   });
 
   it("full retur of a multi-location sale exactly reverses original adjustments", async () => {
@@ -352,10 +630,12 @@ describe("useCreateRetur", () => {
       total: 600000,
     });
     const callArgs = db.sales.add.mock.calls[0][0];
-    expect(callArgs.stok_adjustments).toEqual(expect.arrayContaining([
-      { kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: 4 },
-      { kode: "D-01", size: "Midi", warna: "HITAM", location: "cideng", delta: 2 },
-    ]));
+    expect(callArgs.stok_adjustments).toEqual(
+      expect.arrayContaining([
+        { kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: 4 },
+        { kode: "D-01", size: "Midi", warna: "HITAM", location: "cideng", delta: 2 },
+      ]),
+    );
     expect(callArgs.stok_adjustments).toHaveLength(2);
   });
 
@@ -374,10 +654,12 @@ describe("useCreateRetur", () => {
       total: 300000,
     });
     const callArgs = db.sales.add.mock.calls[0][0];
-    expect(callArgs.stok_adjustments).toEqual(expect.arrayContaining([
-      { kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: 2 },
-      { kode: "D-01", size: "Midi", warna: "HITAM", location: "cideng", delta: 1 },
-    ]));
+    expect(callArgs.stok_adjustments).toEqual(
+      expect.arrayContaining([
+        { kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: 2 },
+        { kode: "D-01", size: "Midi", warna: "HITAM", location: "cideng", delta: 1 },
+      ]),
+    );
     expect(callArgs.stok_adjustments).toHaveLength(2);
   });
 
@@ -398,7 +680,13 @@ describe("useCreateRetur", () => {
 
 describe("useUpdateSale", () => {
   it("updates local db for pending sale (no supabase_id)", async () => {
-    db.sales.get.mockResolvedValue({ id: 1, supabase_id: null, items: [], discount: 0, edit_history: [] });
+    db.sales.get.mockResolvedValue({
+      id: 1,
+      supabase_id: null,
+      items: [],
+      discount: 0,
+      edit_history: [],
+    });
     const { result } = renderHook(() => useUpdateSale());
     await result.current({ id: 1, items: [], discount: 0, buyer_name: "A", buyer_hp: "081" });
     expect(db.sales.update).toHaveBeenCalled();
@@ -406,58 +694,83 @@ describe("useUpdateSale", () => {
   });
 
   it("throws when offline with supabase_id", async () => {
-    Object.defineProperty(navigator, "onLine", { value: false, writable: true, configurable: true });
-    db.sales.get.mockResolvedValue({ id: 1, supabase_id: "sup-1", items: [], discount: 0, edit_history: [] });
+    Object.defineProperty(navigator, "onLine", {
+      value: false,
+      writable: true,
+      configurable: true,
+    });
+    db.sales.get.mockResolvedValue({
+      id: 1,
+      supabase_id: "sup-1",
+      items: [],
+      discount: 0,
+      edit_history: [],
+    });
     const { result } = renderHook(() => useUpdateSale());
-    await expect(result.current({ id: 1, supabase_id: "sup-1", items: [], discount: 0 })).rejects.toThrow("koneksi");
+    await expect(
+      result.current({ id: 1, supabase_id: "sup-1", items: [], discount: 0 }),
+    ).rejects.toThrow("koneksi");
   });
 
   it("updates supabase first when online with supabase_id", async () => {
-    db.sales.get.mockResolvedValue({ id: 1, supabase_id: "sup-1", items: [], discount: 0, edit_history: [] });
-    const updateChain = {
-      update: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      select: vi.fn().mockResolvedValue({ data: [{ id: "sup-1" }], error: null }),
-    };
-    supabase.from.mockReturnValue(updateChain);
+    db.sales.get.mockResolvedValue({
+      id: 1,
+      supabase_id: "sup-1",
+      items: [],
+      discount: 0,
+      edit_history: [],
+    });
     const { result } = renderHook(() => useUpdateSale());
-    await result.current({ id: 1, supabase_id: "sup-1", items: [], discount: 0, buyer_name: "A", buyer_hp: "" });
-    expect(db.sales.update).toHaveBeenCalled();
+    await result.current({
+      id: 1,
+      supabase_id: "sup-1",
+      items: [],
+      discount: 0,
+      buyer_name: "A",
+      buyer_hp: "",
+    });
+    expect(updateSaleWithStok).toHaveBeenCalledWith(
+      "sup-1",
+      expect.objectContaining({ buyer_name: "A" }),
+      expect.any(Array),
+    );
+    expect(updateSaleWithStok.mock.invocationCallOrder[0]).toBeLessThan(
+      db.sales.update.mock.invocationCallOrder[0],
+    );
   });
 
-  it("throws when supabase update returns 0 rows", async () => {
-    db.sales.get.mockResolvedValue({ id: 1, supabase_id: "sup-1", items: [], discount: 0, edit_history: [] });
-    const updateChain = {
-      update: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      select: vi.fn().mockResolvedValue({ data: [], error: null }),
-    };
-    supabase.from.mockReturnValue(updateChain);
+  it("server gagal -> error diteruskan, data lokal tidak diubah", async () => {
+    db.sales.get.mockResolvedValue({
+      id: 1,
+      supabase_id: "sup-1",
+      items: [],
+      discount: 0,
+      edit_history: [],
+    });
+    updateSaleWithStok.mockRejectedValueOnce(new Error("Transaksi tidak ditemukan di server"));
     const { result } = renderHook(() => useUpdateSale());
-    await expect(result.current({ id: 1, supabase_id: "sup-1", items: [], discount: 0 })).rejects.toThrow("0 baris");
-  });
-
-  it("throws when supabase update returns error", async () => {
-    db.sales.get.mockResolvedValue({ id: 1, supabase_id: "sup-1", items: [], discount: 0, edit_history: [] });
-    const updateChain = {
-      update: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      select: vi.fn().mockResolvedValue({ data: null, error: { message: "rls denied" } }),
-    };
-    supabase.from.mockReturnValue(updateChain);
-    const { result } = renderHook(() => useUpdateSale());
-    await expect(result.current({ id: 1, supabase_id: "sup-1", items: [], discount: 0 })).rejects.toThrow("rls denied");
+    await expect(
+      result.current({ id: 1, supabase_id: "sup-1", items: [], discount: 0 }),
+    ).rejects.toThrow("tidak ditemukan");
+    expect(db.sales.update).not.toHaveBeenCalled();
+    expect(applyStokLocal).not.toHaveBeenCalled();
   });
 
   it("recomputes stok_adjustments and includes them in the local patch", async () => {
     db.sales.get.mockResolvedValue({
-      id: 1, supabase_id: null, location: "gudang", discount: 0, edit_history: [],
+      id: 1,
+      supabase_id: null,
+      location: "gudang",
+      discount: 0,
+      edit_history: [],
       items: [{ kode: "D-01", size: "Midi", qty: 2, harga: 100000 }],
       stok_adjustments: [{ kode: "D-01", size: "Midi", warna: "_", location: "gudang", delta: -2 }],
     });
     const { result } = renderHook(() => useUpdateSale());
     await result.current({
-      id: 1, location: "gudang", discount: 0,
+      id: 1,
+      location: "gudang",
+      discount: 0,
       items: [{ kode: "D-01", size: "Midi", qty: 3, harga: 100000 }],
     });
     const patch = db.sales.update.mock.calls[0][1];
@@ -468,32 +781,46 @@ describe("useUpdateSale", () => {
 
   it("applies reverse-old + apply-new stock diff locally for a pending sale", async () => {
     db.sales.get.mockResolvedValue({
-      id: 1, supabase_id: null, location: "gudang", discount: 0, edit_history: [],
+      id: 1,
+      supabase_id: null,
+      location: "gudang",
+      discount: 0,
+      edit_history: [],
       items: [{ kode: "D-01", size: "Midi", qty: 2, harga: 100000 }],
       stok_adjustments: [{ kode: "D-01", size: "Midi", warna: "_", location: "gudang", delta: -2 }],
     });
     const { result } = renderHook(() => useUpdateSale());
     await result.current({
-      id: 1, location: "gudang", discount: 0,
+      id: 1,
+      location: "gudang",
+      discount: 0,
       items: [{ kode: "D-01", size: "Midi", qty: 3, harga: 100000 }],
     });
     expect(applyStokLocal).toHaveBeenCalled();
     const diff = applyStokLocal.mock.calls[0][0];
-    expect(diff).toEqual(expect.arrayContaining([
-      { kode: "D-01", size: "Midi", warna: "_", location: "gudang", delta: 2 },
-      { kode: "D-01", size: "Midi", warna: "_", location: "gudang", delta: -3 },
-    ]));
+    expect(diff).toEqual(
+      expect.arrayContaining([
+        { kode: "D-01", size: "Midi", warna: "_", location: "gudang", delta: 2 },
+        { kode: "D-01", size: "Midi", warna: "_", location: "gudang", delta: -3 },
+      ]),
+    );
   });
 
   it("produces a net-zero stock diff (reverse + new cancel out) when items are unchanged", async () => {
     db.sales.get.mockResolvedValue({
-      id: 1, supabase_id: null, location: "gudang", discount: 0, edit_history: [],
+      id: 1,
+      supabase_id: null,
+      location: "gudang",
+      discount: 0,
+      edit_history: [],
       items: [{ kode: "D-01", size: "Midi", qty: 2, harga: 100000 }],
       stok_adjustments: [{ kode: "D-01", size: "Midi", warna: "_", location: "gudang", delta: -2 }],
     });
     const { result } = renderHook(() => useUpdateSale());
     await result.current({
-      id: 1, location: "gudang", discount: 0,
+      id: 1,
+      location: "gudang",
+      discount: 0,
       items: [{ kode: "D-01", size: "Midi", qty: 2, harga: 100000 }],
     });
     const diff = applyStokLocal.mock.calls[0][0];
@@ -503,63 +830,85 @@ describe("useUpdateSale", () => {
     expect(net).toBe(0);
   });
 
-  it("applies the stock diff to supabase and includes it in the update payload when supabase_id exists", async () => {
+  it("sends the new stok_adjustments + stock diff to the server in one call when supabase_id exists", async () => {
     db.sales.get.mockResolvedValue({
-      id: 1, supabase_id: "sup-1", location: "gudang", discount: 0, edit_history: [],
-      items: [{ kode: "D-01", size: "Midi", qty: 2, harga: 100000 }],
-      stok_adjustments: [{ kode: "D-01", size: "Midi", warna: "_", location: "gudang", delta: -2 }],
-    });
-    const updateChain = {
-      update: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      select: vi.fn().mockResolvedValue({ data: [{ id: "sup-1" }], error: null }),
-    };
-    supabase.from.mockReturnValue(updateChain);
-    const { result } = renderHook(() => useUpdateSale());
-    await result.current({
-      id: 1, supabase_id: "sup-1", location: "gudang", discount: 0,
-      items: [{ kode: "D-01", size: "Midi", qty: 3, harga: 100000 }],
-    });
-    expect(applyStokToSupabase).toHaveBeenCalled();
-    const supabasePayload = updateChain.update.mock.calls[0][0];
-    expect(supabasePayload.stok_adjustments).toEqual([
-      { kode: "D-01", size: "Midi", warna: "_", location: "gudang", delta: -3 },
-    ]);
-  });
-
-  it("does not call applyStokToSupabase for a pending sale (no supabase_id)", async () => {
-    db.sales.get.mockResolvedValue({
-      id: 1, supabase_id: null, location: "gudang", discount: 0, edit_history: [],
+      id: 1,
+      supabase_id: "sup-1",
+      location: "gudang",
+      discount: 0,
+      edit_history: [],
       items: [{ kode: "D-01", size: "Midi", qty: 2, harga: 100000 }],
       stok_adjustments: [{ kode: "D-01", size: "Midi", warna: "_", location: "gudang", delta: -2 }],
     });
     const { result } = renderHook(() => useUpdateSale());
     await result.current({
-      id: 1, location: "gudang", discount: 0,
+      id: 1,
+      supabase_id: "sup-1",
+      location: "gudang",
+      discount: 0,
       items: [{ kode: "D-01", size: "Midi", qty: 3, harga: 100000 }],
     });
     expect(applyStokToSupabase).not.toHaveBeenCalled();
-    expect(supabase.from).not.toHaveBeenCalled();
+    const [id, supabasePayload, stockDiff] = updateSaleWithStok.mock.calls[0];
+    expect(id).toBe("sup-1");
+    expect(supabasePayload.stok_adjustments).toEqual([
+      { kode: "D-01", size: "Midi", warna: "_", location: "gudang", delta: -3 },
+    ]);
+    expect(stockDiff).toEqual(
+      expect.arrayContaining([
+        { kode: "D-01", size: "Midi", warna: "_", location: "gudang", delta: 2 },
+        { kode: "D-01", size: "Midi", warna: "_", location: "gudang", delta: -3 },
+      ]),
+    );
+  });
+
+  it("does not touch the server for a pending sale (no supabase_id)", async () => {
+    db.sales.get.mockResolvedValue({
+      id: 1,
+      supabase_id: null,
+      location: "gudang",
+      discount: 0,
+      edit_history: [],
+      items: [{ kode: "D-01", size: "Midi", qty: 2, harga: 100000 }],
+      stok_adjustments: [{ kode: "D-01", size: "Midi", warna: "_", location: "gudang", delta: -2 }],
+    });
+    const { result } = renderHook(() => useUpdateSale());
+    await result.current({
+      id: 1,
+      location: "gudang",
+      discount: 0,
+      items: [{ kode: "D-01", size: "Midi", qty: 3, harga: 100000 }],
+    });
+    expect(applyStokToSupabase).not.toHaveBeenCalled();
+    expect(updateSaleWithStok).not.toHaveBeenCalled();
   });
 
   it("computes stock adjustments for a newly-added warna item during an edit session", async () => {
     db.sales.get.mockResolvedValue({
-      id: 1, supabase_id: null, location: "gudang", discount: 0, edit_history: [],
+      id: 1,
+      supabase_id: null,
+      location: "gudang",
+      discount: 0,
+      edit_history: [],
       items: [{ kode: "D-01", size: "Midi", qty: 2, harga: 100000 }],
       stok_adjustments: [{ kode: "D-01", size: "Midi", warna: "_", location: "gudang", delta: -2 }],
     });
     const { result } = renderHook(() => useUpdateSale());
     await result.current({
-      id: 1, location: "gudang", discount: 0,
+      id: 1,
+      location: "gudang",
+      discount: 0,
       items: [
         { kode: "D-01", size: "Midi", qty: 2, harga: 100000 },
         { kode: "D-04", size: "Gamis", harga: 100000, warna: [{ nama: "HITAM", qty: 1 }] },
       ],
     });
     const diff = applyStokLocal.mock.calls[0][0];
-    expect(diff).toEqual(expect.arrayContaining([
-      { kode: "D-04", size: "Gamis", warna: "HITAM", location: "gudang", delta: -1 },
-    ]));
+    expect(diff).toEqual(
+      expect.arrayContaining([
+        { kode: "D-04", size: "Gamis", warna: "HITAM", location: "gudang", delta: -1 },
+      ]),
+    );
   });
 });
 
@@ -581,7 +930,11 @@ describe("useDeleteSale", () => {
   });
 
   it("throws when offline and supabase_id present", async () => {
-    Object.defineProperty(navigator, "onLine", { value: false, writable: true, configurable: true });
+    Object.defineProperty(navigator, "onLine", {
+      value: false,
+      writable: true,
+      configurable: true,
+    });
     db.sales.get.mockResolvedValue({ id: 1, supabase_id: "sup-1", stok_adjustments: [] });
     const { result } = renderHook(() => useDeleteSale());
     await expect(result.current({ id: 1 })).rejects.toThrow("koneksi");
@@ -589,7 +942,13 @@ describe("useDeleteSale", () => {
   });
 
   it("reverses stok locally after delete", async () => {
-    db.sales.get.mockResolvedValue({ id: 1, supabase_id: null, stok_adjustments: [{ kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: -2 }] });
+    db.sales.get.mockResolvedValue({
+      id: 1,
+      supabase_id: null,
+      stok_adjustments: [
+        { kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: -2 },
+      ],
+    });
     const { result } = renderHook(() => useDeleteSale());
     await result.current({ id: 1 });
     expect(applyStokLocal).toHaveBeenCalled();
@@ -614,9 +973,17 @@ describe("useDeleteSale", () => {
 
 describe("splitPendingAdjustments (sisa 'belum masukin warna')", () => {
   function stokRows(map) {
-    db.stok_warna.get.mockImplementation(async ([kode, size, warna]) => map[`${kode}|${size}|${warna}`]);
+    db.stok_warna.get.mockImplementation(
+      async ([kode, size, warna]) => map[`${kode}|${size}|${warna}`],
+    );
   }
-  const adj = (warna, qty) => ({ kode: "D-1", size: "Midi", warna, location: "gudang", delta: -qty });
+  const adj = (warna, qty) => ({
+    kode: "D-1",
+    size: "Midi",
+    warna,
+    location: "gudang",
+    delta: -qty,
+  });
 
   it("warna stok 0 → seluruhnya diambil dari sisa _", async () => {
     stokRows({ "D-1|Midi|_": { gudang: 20 } });

@@ -1,4 +1,5 @@
 import type { Product } from "@deera/shared/features/products/schema";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useEffect, useRef, useState } from "react";
 import type { BukuPotonganData, ChangedMap, LocKey, OverflowPlan, StokWarnaRow } from "../schema";
 import {
@@ -34,6 +35,7 @@ export default function ProductCountSheet({
   onPreviewOverflow?: (changed: ChangedMap) => Promise<OverflowPlan | null | undefined>;
   hasNext?: boolean;
 }) {
+  useBackButtonClose(true, () => tryClose());
   const [entries, setEntries] = useState<Record<string, string>>({});
   const [totals, setTotals] = useState<Record<string, string>>({});
   const [step, setStep] = useState<"isi" | "periksa">("isi");
@@ -106,11 +108,11 @@ export default function ProductCountSheet({
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={tryClose} />
-      <div className="relative bg-skin-card w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl">
-        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-skin-bdr-lt flex-shrink-0">
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-aurum-border flex-shrink-0">
           <div className="min-w-0">
-            <h2 className="font-mono text-base font-bold text-skin-text">{product.kode}</h2>
-            <p className="text-xs text-skin-text3 truncate">
+            <h2 className="font-mono text-base font-bold text-aurum-text">{product.kode}</h2>
+            <p className="text-xs text-aurum-text-muted truncate">
               {product.nama} · <b>{locLabel}</b> ·{" "}
               {step === "isi" ? "Langkah 1/2: isi hitungan" : "Langkah 2/2: periksa"}
             </p>
@@ -118,7 +120,7 @@ export default function ProductCountSheet({
           <button
             onClick={tryClose}
             aria-label="Tutup"
-            className="text-2xl px-2 text-skin-text3 flex-shrink-0"
+            className="text-2xl px-2 text-aurum-text-muted flex-shrink-0"
           >
             ×
           </button>
@@ -128,13 +130,10 @@ export default function ProductCountSheet({
         <div
           ref={bodyRef}
           onKeyDown={handleKeyDown}
-          className="flex-1 overflow-y-auto divide-y divide-skin-bdr-lt"
+          className="flex-1 overflow-y-auto divide-y divide-aurum-border"
         >
           {confirmClose && (
-            <div
-              className="px-4 py-3 bg-amber-500/10 text-sm text-amber-700 dark:text-amber-400"
-              role="alert"
-            >
+            <div className="px-4 py-3 bg-aurum-warning/10 text-sm text-aurum-warning" role="alert">
               Hitungan di layar ini belum disimpan.{" "}
               <button className="underline font-bold" onClick={onClose}>
                 Tutup tanpa simpan
@@ -147,7 +146,7 @@ export default function ProductCountSheet({
           )}
           {step === "isi" ? (
             sizes.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-skin-text4 italic">
+              <p className="px-4 py-6 text-sm text-aurum-text-muted/70 italic">
                 Belum ada data stok untuk produk ini.
               </p>
             ) : (
@@ -172,9 +171,9 @@ export default function ProductCountSheet({
           )}
         </div>
 
-        <div className="flex-shrink-0 border-t border-skin-bdr p-4 space-y-2">
+        <div className="flex-shrink-0 border-t border-aurum-border p-4 space-y-2">
           {step === "periksa" && changes.length > 0 && (
-            <p className="text-sm text-skin-text2 text-center">
+            <p className="text-sm text-aurum-text text-center">
               Stok {locLabel} berubah:{" "}
               <b>
                 {selisih > 0 ? "+" : ""}
@@ -185,7 +184,7 @@ export default function ProductCountSheet({
           {step === "periksa" && overflowPlan && (
             <div
               data-testid="overflow-info"
-              className="text-xs px-2 py-1.5 border border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-400 space-y-0.5"
+              className="text-xs px-2 py-1.5 border border-aurum-accent/40 bg-aurum-accent/10 text-aurum-accent space-y-0.5"
             >
               <p className="font-semibold">
                 Stok Gudang otomatis berkurang {gudangTake} pcs (stok + terjual tidak boleh melebihi
@@ -200,7 +199,7 @@ export default function ProductCountSheet({
                 )),
               )}
               {overflowPlan.sizes.some((z) => Number(z.unresolved) > 0) && (
-                <p className="text-amber-600">
+                <p className="text-aurum-warning">
                   Stok gudang tidak cukup untuk menutup semuanya, periksa lagi hitungan.
                 </p>
               )}
@@ -211,8 +210,8 @@ export default function ProductCountSheet({
               data-testid="buku-compare"
               className={`text-xs text-center px-2 py-1.5 border ${
                 cmp.selisih === 0
-                  ? "text-emerald-600 border-emerald-500/40 bg-emerald-500/10"
-                  : "text-amber-600 border-amber-500/40 bg-amber-500/10"
+                  ? "text-aurum-success border-aurum-success/40 bg-aurum-success/10"
+                  : "text-aurum-warning border-aurum-warning/40 bg-aurum-warning/10"
               }`}
             >
               {cmp.selisih === 0
@@ -225,7 +224,7 @@ export default function ProductCountSheet({
               <button
                 onClick={() => setStep("periksa")}
                 disabled={anyOver}
-                className="flex-1 py-3 bg-skin-accent text-skin-on-accent text-sm tracking-[0.15em] uppercase font-semibold hover:bg-skin-accent-hover disabled:opacity-40"
+                className="flex-1 py-3 bg-aurum-accent text-aurum-on-accent text-sm font-semibold hover:bg-aurum-accent-hover disabled:opacity-40"
               >
                 Periksa
               </button>
@@ -234,14 +233,14 @@ export default function ProductCountSheet({
                 <button
                   onClick={() => setStep("isi")}
                   disabled={saving}
-                  className="px-4 py-3 border-2 border-skin-bdr text-sm uppercase tracking-[0.1em] text-skin-text2"
+                  className="px-4 py-3 border-2 border-aurum-border text-sm text-aurum-text"
                 >
                   Kembali
                 </button>
                 <button
                   onClick={() => submit(false)}
                   disabled={saving}
-                  className="flex-1 py-3 bg-skin-accent text-skin-on-accent text-sm tracking-[0.1em] uppercase font-semibold hover:bg-skin-accent-hover disabled:opacity-40"
+                  className="flex-1 py-3 bg-aurum-accent text-aurum-on-accent text-sm font-semibold hover:bg-aurum-accent-hover disabled:opacity-40"
                 >
                   {saving ? "Menyimpan…" : "Simpan"}
                 </button>
@@ -249,7 +248,7 @@ export default function ProductCountSheet({
                   <button
                     onClick={() => submit(true)}
                     disabled={saving}
-                    className="flex-1 py-3 border-2 border-skin-accent text-skin-accent-text text-sm tracking-[0.1em] uppercase font-semibold disabled:opacity-40"
+                    className="flex-1 py-3 border-2 border-aurum-accent text-aurum-accent text-sm font-semibold disabled:opacity-40"
                   >
                     Simpan & berikutnya
                   </button>

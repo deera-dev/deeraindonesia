@@ -1,10 +1,12 @@
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { Link } from "@tanstack/react-router";
+import { Flame, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Product } from "../../../shared/products/schema";
 import FavoriteButton from "../../favorites/components/FavoriteButton";
 import { useFavorites } from "../../favorites/hooks";
 import { countSeriWarna, TERLARIS_LABELS } from "../utils";
+import AskButton from "./AskButton";
 
 type CatalogModel = Product;
 
@@ -21,7 +23,7 @@ function SoldOutStamp({ className = "" }: { className?: string }) {
         className="font-body tracking-[0.12em] text-aurum-danger/85 text-sm uppercase leading-none select-none"
         style={{ textShadow: "0 0 12px rgba(217,112,95,0.3)" }}
       >
-        SOLD OUT
+        Habis
       </p>
     </div>
   );
@@ -40,8 +42,9 @@ function InfoBadges({ terlarisLabel, baru, limitedStok, hasVideo, detailCount }:
   return (
     <div className="flex flex-wrap gap-2">
       {terlarisLabel && (
-        <span className="animate-chip-in px-2.5 py-1 font-body text-[10px] tracking-[0.2em] text-aurum-text bg-gradient-to-r from-[#c2410c] to-[#ea580c] uppercase shadow-[0_0_10px_rgba(234,88,12,0.35)]">
-          &#128293; {terlarisLabel}
+        <span className="animate-chip-in inline-flex items-center gap-1 px-2.5 py-1 font-body text-[10px] tracking-[0.2em] text-aurum-bg bg-aurum-warning uppercase">
+          <Flame className="w-3 h-3" aria-hidden="true" />
+          {terlarisLabel}
         </span>
       )}
       {baru && (
@@ -55,8 +58,9 @@ function InfoBadges({ terlarisLabel, baru, limitedStok, hasVideo, detailCount }:
         </span>
       )}
       {hasVideo && (
-        <span className="animate-chip-in px-2.5 py-1 font-body text-[10px] tracking-[0.2em] text-aurum-text/90 border border-aurum-border/30 bg-black/50 backdrop-blur uppercase">
-          &#9654; Video
+        <span className="animate-chip-in px-2.5 py-1 font-body text-[10px] tracking-[0.2em] text-aurum-text/90 border border-aurum-border/30 bg-black/50 backdrop-blur uppercase inline-flex items-center gap-1">
+          <Play className="w-3 h-3" aria-hidden="true" />
+          Video
         </span>
       )}
       {detailCount > 0 && (
@@ -92,8 +96,8 @@ export default function CatalogSlide({
   registerNode,
 }: CatalogSlideProps) {
   const { favoriteKodes, toggle } = useFavorites();
-  const heroSrc = cldUrl(model.image, { width: 1200 });
-  const blurSrc = cldUrl(model.image, { width: 400 });
+  const heroSrc = cldUrl(model.image, { width: 1200 }) ?? undefined;
+  const blurSrc = cldUrl(model.image, { width: 400 }) ?? undefined;
   const ref = useRef<HTMLElement | null>(null);
   const [active, setActive] = useState(isFirst);
   const sizeNames = (model.variants ?? []).map((v) => v.size);
@@ -164,11 +168,14 @@ export default function CatalogSlide({
             hasVideo={!!model.video}
             detailCount={detailCount}
           />
-          <FavoriteButton
-            active={isFavorite}
-            onToggle={() => toggle(model.kode)}
-            className="ml-auto flex-shrink-0 pointer-events-auto border border-aurum-border/15 bg-black/30"
-          />
+          <div className="ml-auto flex flex-shrink-0 items-center gap-2">
+            <AskButton kode={model.kode} nama={model.nama} />
+            <FavoriteButton
+              active={isFavorite}
+              onToggle={() => toggle(model.kode)}
+              className="pointer-events-auto border border-aurum-border/15 bg-black/30"
+            />
+          </div>
         </div>
         <div className="relative w-fit">
           {soldOut && <SoldOutStamp className="-top-4 right-2" />}
@@ -233,11 +240,14 @@ export default function CatalogSlide({
               hasVideo={!!model.video}
               detailCount={detailCount}
             />
-            <FavoriteButton
-              active={isFavorite}
-              onToggle={() => toggle(model.kode)}
-              className="ml-auto flex-shrink-0 pointer-events-auto border border-aurum-border/15 bg-black/30"
-            />
+            <div className="ml-auto flex flex-shrink-0 items-center gap-2">
+              <AskButton kode={model.kode} nama={model.nama} />
+              <FavoriteButton
+                active={isFavorite}
+                onToggle={() => toggle(model.kode)}
+                className="pointer-events-auto border border-aurum-border/15 bg-black/30"
+              />
+            </div>
           </div>
           <div className="flex items-end justify-between gap-4">
             <div className="min-w-0">

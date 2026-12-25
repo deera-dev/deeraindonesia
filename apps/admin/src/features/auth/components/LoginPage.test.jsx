@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TestRouter as MemoryRouter } from "../../../shared/testing/TestRouter";
 
 const navigateMock = vi.fn();
-vi.mock("react-router-dom", async (importOriginal) => {
+vi.mock("@tanstack/react-router", async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
@@ -48,7 +48,7 @@ describe("LoginPage", () => {
     authState.user = { id: "u1" };
     authState.loading = false;
     const { container } = renderPage();
-    expect(navigateMock).toHaveBeenCalledWith("/", { replace: true });
+    expect(navigateMock).toHaveBeenCalledWith({ to: "/", replace: true });
     expect(container.querySelector("form")).toBeNull();
   });
 
@@ -88,7 +88,7 @@ describe("LoginPage", () => {
       expect(signInMock).toHaveBeenCalledWith("kasir1", "rahasia");
     });
     await waitFor(() => {
-      expect(navigateMock).toHaveBeenCalledWith("/", { replace: true });
+      expect(navigateMock).toHaveBeenCalledWith({ to: "/", replace: true });
     });
     expect(screen.queryByText("Username atau password salah.")).toBeNull();
   });
@@ -136,7 +136,7 @@ describe("LoginPage", () => {
 
     resolveSignIn({ error: null });
     await waitFor(() => {
-      expect(navigateMock).toHaveBeenCalledWith("/", { replace: true });
+      expect(navigateMock).toHaveBeenCalledWith({ to: "/", replace: true });
     });
   });
 });

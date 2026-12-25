@@ -1,11 +1,15 @@
+import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@deera/shared/lib/marketDay", () => ({
-  LOCATIONS: ["gudang", "cideng", "tegalgubug"],
-  LOCATION_LABELS: { gudang: "Gudang", cideng: "Cideng", tegalgubug: "Tegalgubug" },
-}));
+vi.mock("@deera/shared/lib/marketDay", () => {
+  const LOCATION_LABELS = { gudang: "Gudang", cideng: "Cideng", tegalgubug: "Tegalgubug" };
+  return {
+    LOCATIONS: ["gudang", "cideng", "tegalgubug"],
+    LOCATION_LABELS,
+    getMarketLabel: (loc) => LOCATION_LABELS[loc] ?? loc,
+  };
+});
 
 import KeepLocationModal from "./KeepLocationModal";
 
@@ -24,13 +28,15 @@ describe("KeepLocationModal", () => {
     expect(onConfirm).toHaveBeenCalledWith("tegalgubug");
   });
 
-  it("klik Batal, ✕, atau backdrop -> onCancel, TIDAK memanggil onConfirm", () => {
+  it("klik Batal, Tutup, atau backdrop -> onCancel, TIDAK memanggil onConfirm", () => {
     const onConfirm = vi.fn();
     const onCancel = vi.fn();
-    const { container } = render(<KeepLocationModal currentLocation="gudang" onConfirm={onConfirm} onCancel={onCancel} />);
+    const { container } = render(
+      <KeepLocationModal currentLocation="gudang" onConfirm={onConfirm} onCancel={onCancel} />,
+    );
     fireEvent.click(screen.getByText("Batal"));
-    fireEvent.click(screen.getByText("✕"));
-    fireEvent.click(container.querySelector(".absolute.inset-0"));
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    fireEvent.click(container.querySelector(".aurum-modal-scrim"));
     expect(onCancel).toHaveBeenCalledTimes(3);
     expect(onConfirm).not.toHaveBeenCalled();
   });

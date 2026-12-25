@@ -1,370 +1,40 @@
-import { usePendingTransferCount } from "@deera/shared/features/transfers/hooks";
-import type { ComponentType } from "react";
-import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import LainnyaSheet from "./LainnyaSheet";
-
-export interface IconProps {
-  active?: boolean;
-}
-
-export type BadgeKey = "transfer" | "produksi";
-
-export interface NavItem {
-  to: string;
-  exact: boolean;
-  label: string;
-  Icon: ComponentType<IconProps>;
-  badgeKey?: BadgeKey;
-}
-
-export function IconHome({ active }: IconProps) {
-  const c = active ? "#CAB170" : "currentColor";
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={c}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z" />
-      <path d="M9 21V12h6v9" />
-    </svg>
-  );
-}
-export function IconProduksi({ active }: IconProps) {
-  const c = active ? "#CAB170" : "currentColor";
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={c}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="2" y="7" width="20" height="14" rx="1" />
-      <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />
-      <line x1="12" y1="12" x2="12" y2="16" />
-      <line x1="10" y1="14" x2="14" y2="14" />
-    </svg>
-  );
-}
-export function IconStok({ active }: IconProps) {
-  const c = active ? "#CAB170" : "currentColor";
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={c}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-      <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-      <line x1="12" y1="22.08" x2="12" y2="12" />
-    </svg>
-  );
-}
-export function IconTransfer({ active }: IconProps) {
-  const c = active ? "#CAB170" : "currentColor";
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={c}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M7 16V4m0 0L3 8m4-4l4 4" />
-      <path d="M17 8v12m0 0l4-4m-4 4l-4-4" />
-    </svg>
-  );
-}
-export function IconBuku({ active }: IconProps) {
-  const c = active ? "#CAB170" : "currentColor";
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={c}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-      <line x1="8" y1="9" x2="16" y2="9" />
-      <line x1="8" y1="13" x2="13" y2="13" />
-    </svg>
-  );
-}
-export function IconAnalytics({ active }: IconProps) {
-  const c = active ? "#CAB170" : "currentColor";
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={c}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <line x1="4" y1="20" x2="20" y2="20" />
-      <rect x="6" y="12" width="3" height="8" />
-      <rect x="12.5" y="7" width="3" height="13" />
-      <rect x="19" y="4" width="3" height="16" transform="translate(-2 0)" />
-    </svg>
-  );
-}
-export function IconRiwayat({ active }: IconProps) {
-  const c = active ? "#CAB170" : "currentColor";
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={c}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <polyline points="12 8 12 12 14 14" />
-      <path d="M3.05 11a9 9 0 1 1 .5 4" />
-      <polyline points="3 16 3 11 8 11" />
-    </svg>
-  );
-}
-export function IconPelanggan({ active }: IconProps) {
-  const c = active ? "#CAB170" : "currentColor";
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={c}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 21v-1a8 8 0 0 1 16 0v1" />
-    </svg>
-  );
-}
-
-export function IconRestock({ active }: IconProps) {
-  const c = active ? "#CAB170" : "currentColor";
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={c}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="1" y="7" width="15" height="13" rx="1" />
-      <path d="M16 11h3l3 3v6h-6" />
-      <circle cx="6" cy="20.5" r="1.5" />
-      <circle cx="17.5" cy="20.5" r="1.5" />
-    </svg>
-  );
-}
-
-export function IconCalonCustomer({ active }: IconProps) {
-  const c = active ? "#CAB170" : "currentColor";
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={c}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="9" cy="8" r="4" />
-      <path d="M2 21v-1a7 7 0 0 1 14 0v1" />
-      <line x1="19" y1="8" x2="19" y2="14" />
-      <line x1="16" y1="11" x2="22" y2="11" />
-    </svg>
-  );
-}
-
-export function IconNgorder({ active }: IconProps) {
-  const c = active ? "#CAB170" : "currentColor";
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={c}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3 9.5L12 3l9 6.5" />
-      <path d="M4 10v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9" />
-      <path d="M9 14h6" />
-      <path d="M9 17h3" />
-    </svg>
-  );
-}
-
-export function IconLainnya({ active }: IconProps) {
-  const c = active ? "#CAB170" : "currentColor";
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-      <circle cx="5" cy="12" r="1.6" fill={c} />
-      <circle cx="12" cy="12" r="1.6" fill={c} />
-      <circle cx="19" cy="12" r="1.6" fill={c} />
-    </svg>
-  );
-}
-
-export function IconTrafik({ active }: IconProps) {
-  const c = active ? "#CAB170" : "currentColor";
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={c}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="M3 12h18" />
-      <path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z" />
-    </svg>
-  );
-}
-
-export const NAV_ITEMS: NavItem[] = [
-  { to: "/", exact: true, label: "Home", Icon: IconHome },
-  { to: "/produksi", exact: false, label: "Produksi", Icon: IconProduksi, badgeKey: "produksi" },
-  { to: "/stok-opname", exact: false, label: "Stok", Icon: IconStok },
-  { to: "/transfer", exact: false, label: "Transfer", Icon: IconTransfer, badgeKey: "transfer" },
-  { to: "/buku-potongan", exact: false, label: "Buku", Icon: IconBuku },
-  { to: "/pelanggan", exact: false, label: "Pelanggan", Icon: IconPelanggan },
-  { to: "/pasar-restock", exact: false, label: "Restock", Icon: IconRestock },
-  { to: "/analytics", exact: false, label: "Analytics", Icon: IconAnalytics },
-  { to: "/history", exact: false, label: "Riwayat", Icon: IconRiwayat },
-  { to: "/ngorder", exact: false, label: "Ngorder", Icon: IconNgorder },
-  { to: "/trafik", exact: false, label: "Trafik", Icon: IconTrafik },
-];
-
-export function formatBadgeCount(n: number) {
-  return n > 9 ? "9+" : n;
-}
-
-export const BADGE_COLOR: Record<BadgeKey, string> = {
-  transfer: "bg-amber-400",
-  produksi: "bg-red-500",
-};
-
-const PRIMARY_TO = ["/", "/produksi", "/stok-opname", "/transfer", "/pasar-restock"];
+import { Link, useLocation } from "@tanstack/react-router";
+import { groupBadgeCount, isGroupActive, NAV_GROUPS, useNavBadges } from "../nav";
+import NavCount from "./NavCount";
 
 export default function AdminBottomNav() {
   const { pathname } = useLocation();
-  const pending = usePendingTransferCount();
-  const badges: Partial<Record<BadgeKey, number>> = { transfer: pending };
-  const [showMore, setShowMore] = useState(false);
-
-  function isActive(to: string, exact?: boolean) {
-    if (exact) return pathname === to;
-    return pathname === to || pathname.startsWith(to + "/");
-  }
-
-  const primaryItems = NAV_ITEMS.filter((i) => PRIMARY_TO.includes(i.to));
-  const secondaryItems = NAV_ITEMS.filter((i) => !PRIMARY_TO.includes(i.to));
-  const moreActive = secondaryItems.some((i) => isActive(i.to, i.exact));
+  const badges = useNavBadges();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-skin-card border-t-2 border-skin-bdr pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav
+      aria-label="Menu utama"
+      className="fixed bottom-0 left-0 right-0 z-40 bg-aurum-surface border-t border-aurum-border pb-[env(safe-area-inset-bottom)] md:hidden"
+    >
       <div className="flex h-16">
-        {primaryItems.map(({ to, exact, label, Icon, badgeKey }) => {
-          const active = isActive(to, exact);
-          const count = badgeKey ? (badges[badgeKey] ?? 0) : 0;
+        {NAV_GROUPS.map((group) => {
+          const active = isGroupActive(group, pathname);
+          const count = groupBadgeCount(group, badges);
           return (
             <Link
-              key={to}
-              to={to}
-              className={`flex-1 flex flex-col items-center justify-center gap-0.5 transition-colors ${
-                active ? "text-skin-accent-text" : "text-skin-text3 hover:text-skin-text"
+              key={group.key}
+              to={group.to}
+              aria-current={active ? "page" : undefined}
+              className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-1 transition-colors ${
+                active ? "text-aurum-accent" : "text-aurum-text-muted hover:text-aurum-text"
               }`}
             >
-              <div className="relative">
-                <Icon active={active} />
-                {count > 0 && (
-                  <span
-                    className={`absolute -top-1 -right-1.5 min-w-[15px] h-[15px] px-0.5 text-[9px] font-bold text-white rounded-full flex items-center justify-center leading-none ${(badgeKey ? BADGE_COLOR[badgeKey] : undefined) ?? "bg-amber-400"}`}
-                  >
-                    {formatBadgeCount(count)}
-                  </span>
-                )}
-              </div>
-              <span
-                className={`text-[9px] font-editorial tracking-[0.08em] uppercase leading-none ${
-                  active ? "text-skin-accent-text" : "text-skin-text3"
-                }`}
-              >
-                {label}
+              <span className="relative">
+                <group.Icon size={22} aria-hidden="true" />
+                <NavCount count={count} className="absolute -top-1.5 -right-2.5" />
+              </span>
+              <span className="font-body text-[10px] font-semibold leading-none truncate max-w-full px-0.5">
+                {group.label}
               </span>
             </Link>
           );
         })}
-        <button
-          type="button"
-          onClick={() => setShowMore(true)}
-          className={`flex-1 flex flex-col items-center justify-center gap-0.5 transition-colors ${
-            moreActive ? "text-skin-accent-text" : "text-skin-text3 hover:text-skin-text"
-          }`}
-        >
-          <IconLainnya active={moreActive} />
-          <span
-            className={`text-[9px] font-editorial tracking-[0.08em] uppercase leading-none ${
-              moreActive ? "text-skin-accent-text" : "text-skin-text3"
-            }`}
-          >
-            Lainnya
-          </span>
-        </button>
       </div>
-
-      {showMore && (
-        <LainnyaSheet
-          items={secondaryItems}
-          badges={badges}
-          isActive={isActive}
-          onClose={() => setShowMore(false)}
-        />
-      )}
     </nav>
   );
 }

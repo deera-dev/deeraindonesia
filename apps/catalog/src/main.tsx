@@ -1,3 +1,6 @@
+import { AppUpdatePrompt } from "@deera/shared/components/aurum";
+import { installStaleChunkReload } from "@deera/shared/lib/appVersion";
+import { installErrorReporting, reactRootErrorOptions } from "@deera/shared/lib/errorReporting";
 import { createAppQueryClient } from "@deera/shared/lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
@@ -13,12 +16,17 @@ import App from "./App";
 // both packages/shared/styles/index.css and aurum-tokens.css).
 document.documentElement.classList.add("dark");
 
+installErrorReporting("catalog");
+
+installStaleChunkReload();
+
 const queryClient = createAppQueryClient();
 
-createRoot(document.getElementById("root")!).render(
+createRoot(document.getElementById("root")!, reactRootErrorOptions).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <App />
+      <AppUpdatePrompt app="catalog" />
     </QueryClientProvider>
   </StrictMode>,
 );

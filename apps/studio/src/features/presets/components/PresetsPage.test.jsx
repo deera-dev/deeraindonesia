@@ -16,12 +16,20 @@ vi.mock("./BackgroundPresetsSection", () => ({
 vi.mock("./AccessoryPresetsSection", () => ({
   AccessoryPresetsSection: () => <div data-testid="accessory-section" />,
 }));
+vi.mock("./BrandPinPanel", () => ({
+  BrandPinPanel: () => <div data-testid="pin-section" />,
+}));
 
 import PresetsPage from "./PresetsPage";
 
 describe("PresetsPage", () => {
   it("shows the background tab by default", () => {
     render(<PresetsPage />);
+    expect(screen.getByRole("heading", { name: "Gaya" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Background" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     expect(screen.getByTestId("background-section")).toBeInTheDocument();
     expect(screen.queryByTestId("accessory-section")).not.toBeInTheDocument();
   });
@@ -30,6 +38,13 @@ describe("PresetsPage", () => {
     render(<PresetsPage />);
     fireEvent.click(screen.getByText("Aksesoris"));
     expect(screen.getByTestId("accessory-section")).toBeInTheDocument();
+    expect(screen.queryByTestId("background-section")).not.toBeInTheDocument();
+  });
+
+  it("shows the brand pin tab", () => {
+    render(<PresetsPage />);
+    fireEvent.click(screen.getByText("Pin Brand"));
+    expect(screen.getByTestId("pin-section")).toBeInTheDocument();
     expect(screen.queryByTestId("background-section")).not.toBeInTheDocument();
   });
 

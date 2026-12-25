@@ -1,5 +1,13 @@
-import { describe, it, expect } from "vitest";
-import { SIZE_ORDER, sortRows, kodeNum, rowKey, selisihCls, selisihLabel, flattenVariantMap } from "./utils";
+import { describe, expect, it } from "vitest";
+import {
+  flattenVariantMap,
+  kodeNum,
+  rowKey,
+  SIZE_ORDER,
+  selisihCls,
+  selisihLabel,
+  sortRows,
+} from "./utils";
 
 describe("SIZE_ORDER", () => {
   it("urutan Midi < Midi Jumbo < Gamis < Gamis Jumbo", () => {

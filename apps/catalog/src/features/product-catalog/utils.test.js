@@ -204,7 +204,7 @@ describe("TERLARIS_LABELS", () => {
     expect(TERLARIS_LABELS["7d"]).toBe("Terlaris Minggu Ini");
     expect(TERLARIS_LABELS["30d"]).toBe("Terlaris Bulan Ini");
     expect(TERLARIS_LABELS["90d"]).toBe("Terlaris 3 Bulan");
-    expect(TERLARIS_LABELS.all).toBe("Best Seller");
+    expect(TERLARIS_LABELS.all).toBe("Terlaris");
   });
 });
 

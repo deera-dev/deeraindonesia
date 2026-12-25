@@ -1,7 +1,7 @@
-import { describe, it, expect, vi } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderHook, waitFor } from "@testing-library/react";
 import React from "react";
+import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./api", () => ({
   fetchGajianList: vi.fn().mockResolvedValue([{ id: "g1" }]),
@@ -35,6 +35,7 @@ vi.mock("./api", () => ({
   fetchPendingCmtSetoran: vi.fn().mockResolvedValue({ jahitRows: [], fullRows: [] }),
   syncPendingCmtIntoGajian: vi.fn().mockResolvedValue("gc1"),
   fetchProdukList: vi.fn().mockResolvedValue([]),
+  fetchCmtVendorNames: vi.fn().mockResolvedValue(["CMT BUDI"]),
   fetchUpahJahitByKode: vi.fn().mockResolvedValue({ "D-01-OSK": 27000 }),
   fetchUpahJahitHistoryByKode: vi.fn().mockResolvedValue({ "D-01-OSK": 25000 }),
   fetchProduksiTotalByKode: vi.fn().mockResolvedValue({ "D-01-OSK": 42 }),
@@ -46,54 +47,53 @@ vi.mock("./api", () => ({
   fetchFinishingForRincian: vi.fn().mockResolvedValue([]),
   loadFinishingReconciliation: vi.fn().mockResolvedValue({}),
   applyFinishingStockIntake: vi.fn().mockResolvedValue(undefined),
-  syncJahitCardsFromGajian: vi.fn().mockResolvedValue({ updatedCards: 0, kodeSynced: [] }),
   syncKancingHppFromFinishing: vi.fn().mockResolvedValue({ updated: [] }),
 }));
 
 import {
   gajianKeys,
-  useGajianListQuery,
-  useGajianDetailQuery,
-  useCreateGajianPeriodeMutation,
-  useDeleteGajianPeriodeMutation,
-  useSaveGajianRequestMutation,
-  useFinalizeGajianMutation,
-  useGajianTotalsQuery,
-  useKaryawanIdsInGajianQuery,
-  usePotongQuery,
-  useSavePotongMutation,
-  useDeletePotongMutation,
-  useJahitQuery,
-  useSaveJahitMutation,
-  useDeleteJahitMutation,
-  useFinishingQuery,
-  useSaveFinishingMutation,
-  useDeleteFinishingMutation,
-  useQCQuery,
-  useSaveQCMutation,
-  useDeleteQCMutation,
-  useKreatifQuery,
-  useSaveKreatifMutation,
-  useDeleteKreatifMutation,
-  useCmtQuery,
-  useSaveCmtMutation,
-  useDeleteCmtMutation,
-  usePendingCmtSetoranQuery,
-  useSyncPendingCmtIntoGajianMutation,
-  usePotongForRincianQuery,
-  useJahitForRincianQuery,
-  useQCForRincianQuery,
-  useKreatifForRincianQuery,
-  useFinishingForRincianQuery,
-  useProdukListQuery,
-  useUpahJahitMapQuery,
-  useUpahJahitHistoryMapQuery,
-  useProduksiTotalMapQuery,
-  useKancingHppMapQuery,
-  useLoadFinishingReconciliationMutation,
   useApplyFinishingStockIntakeMutation,
-  useSyncJahitCardsFromGajianMutation,
+  useCmtQuery,
+  useCmtVendorQuery,
+  useCreateGajianPeriodeMutation,
+  useDeleteCmtMutation,
+  useDeleteFinishingMutation,
+  useDeleteGajianPeriodeMutation,
+  useDeleteJahitMutation,
+  useDeleteKreatifMutation,
+  useDeletePotongMutation,
+  useDeleteQCMutation,
+  useFinalizeGajianMutation,
+  useFinishingForRincianQuery,
+  useFinishingQuery,
+  useGajianDetailQuery,
+  useGajianListQuery,
+  useGajianTotalsQuery,
+  useJahitForRincianQuery,
+  useJahitQuery,
+  useKancingHppMapQuery,
+  useKaryawanIdsInGajianQuery,
+  useKreatifForRincianQuery,
+  useKreatifQuery,
+  useLoadFinishingReconciliationMutation,
+  usePendingCmtSetoranQuery,
+  usePotongForRincianQuery,
+  usePotongQuery,
+  useProdukListQuery,
+  useProduksiTotalMapQuery,
+  useQCForRincianQuery,
+  useQCQuery,
+  useSaveCmtMutation,
+  useSaveFinishingMutation,
+  useSaveGajianRequestMutation,
+  useSaveJahitMutation,
+  useSaveKreatifMutation,
+  useSavePotongMutation,
+  useSaveQCMutation,
   useSyncKancingHppFromFinishingMutation,
+  useSyncPendingCmtIntoGajianMutation,
+  useUpahJahitHistoryMapQuery,
+  useUpahJahitMapQuery,
 } from "./queries";
 
 function wrapper() {
@@ -209,6 +209,14 @@ describe("useProdukListQuery", () => {
     const { result } = renderHook(() => useProdukListQuery(), { wrapper: wrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(Array.isArray(result.current.data)).toBe(true);
+  });
+});
+
+describe("useCmtVendorQuery", () => {
+  it("fetches vendor names", async () => {
+    const { result } = renderHook(() => useCmtVendorQuery(), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual(["CMT BUDI"]);
   });
 });
 
@@ -332,37 +340,6 @@ describe("Rekonsiliasi stok Finishing (permintaan Denny 2026-09)", () => {
         userEmail: "a@b.com",
         userName: "A",
       });
-    });
-    expect(invalidateSpy).not.toHaveBeenCalled();
-  });
-});
-
-describe("useSyncJahitCardsFromGajianMutation", () => {
-  it("exposes mutate/mutateAsync", () => {
-    const { result } = renderHook(() => useSyncJahitCardsFromGajianMutation(), {
-      wrapper: wrapper(),
-    });
-    expect(typeof result.current.mutate).toBe("function");
-    expect(typeof result.current.mutateAsync).toBe("function");
-  });
-  it("resolves dengan hasil dari api.syncJahitCardsFromGajian", async () => {
-    const { result } = renderHook(() => useSyncJahitCardsFromGajianMutation(), {
-      wrapper: wrapper(),
-    });
-    let resolved;
-    await waitFor(async () => {
-      resolved = await result.current.mutateAsync("g1");
-    });
-    expect(resolved).toEqual({ updatedCards: 0, kodeSynced: [] });
-  });
-  it("tidak invalidate query key gajian manapun", async () => {
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const invalidateSpy = vi.spyOn(qc, "invalidateQueries");
-    const { result } = renderHook(() => useSyncJahitCardsFromGajianMutation(), {
-      wrapper: ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>,
-    });
-    await waitFor(async () => {
-      await result.current.mutateAsync("g1");
     });
     expect(invalidateSpy).not.toHaveBeenCalled();
   });

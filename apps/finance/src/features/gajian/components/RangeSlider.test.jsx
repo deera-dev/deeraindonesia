@@ -9,7 +9,7 @@ vi.mock("../../../shared/lib/format", () => ({
 import RangeSlider from "./RangeSlider";
 
 function unlock() {
-  fireEvent.click(screen.getByText("🔒 Ubah"));
+  fireEvent.click(screen.getByText("Ubah"));
 }
 
 describe("RangeSlider", () => {
@@ -87,7 +87,7 @@ describe("RangeSlider", () => {
       />,
     );
     const activeChip = screen.getByText("4k");
-    expect(activeChip.className).toContain("text-skin-accent-text");
+    expect(activeChip.className).toContain("text-aurum-accent");
   });
 
   it("does not render mark chip buttons when marks empty (tombol kunci tetap ada)", () => {
@@ -95,7 +95,7 @@ describe("RangeSlider", () => {
       <RangeSlider label="L" value={4000} min={2000} max={8000} marks={[]} onChange={vi.fn()} />,
     );
     expect(document.querySelectorAll("button").length).toBe(1);
-    expect(screen.getByText("🔒 Ubah")).toBeInTheDocument();
+    expect(screen.getByText("Ubah")).toBeInTheDocument();
   });
 });
 
@@ -104,7 +104,7 @@ describe("RangeSlider — Kunci/Unlock (permintaan Denny 2026-09)", () => {
     render(<RangeSlider label="L" value={4000} min={2000} max={8000} onChange={vi.fn()} />);
     const input = document.querySelector('input[type="range"]');
     expect(input.disabled).toBe(true);
-    expect(screen.getByText("🔒 Ubah")).toBeInTheDocument();
+    expect(screen.getByText("Ubah")).toBeInTheDocument();
   });
 
   it("chip mark ikut dinonaktifkan saat terkunci", () => {
@@ -161,15 +161,15 @@ describe("RangeSlider — Kunci/Unlock (permintaan Denny 2026-09)", () => {
     const input = document.querySelector('input[type="range"]');
     expect(input.disabled).toBe(false);
     expect(screen.getByText("4k").disabled).toBe(false);
-    expect(screen.getByText("🔓 Kunci")).toBeInTheDocument();
+    expect(screen.getByText("Kunci")).toBeInTheDocument();
   });
 
   it("klik 'Kunci' setelah unlock mengembalikan ke status terkunci", () => {
     render(<RangeSlider label="L" value={4000} min={2000} max={8000} onChange={vi.fn()} />);
     unlock();
-    fireEvent.click(screen.getByText("🔓 Kunci"));
+    fireEvent.click(screen.getByText("Kunci"));
     const input = document.querySelector('input[type="range"]');
     expect(input.disabled).toBe(true);
-    expect(screen.getByText("🔒 Ubah")).toBeInTheDocument();
+    expect(screen.getByText("Ubah")).toBeInTheDocument();
   });
 });

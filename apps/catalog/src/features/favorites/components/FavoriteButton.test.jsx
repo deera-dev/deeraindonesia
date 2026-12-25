@@ -7,14 +7,14 @@ describe("FavoriteButton", () => {
     render(<FavoriteButton active={false} onToggle={vi.fn()} />);
     const btn = screen.getByRole("button", { name: "Tambah ke favorit" });
     expect(btn).toHaveAttribute("aria-pressed", "false");
-    expect(btn.textContent).toBe("☆");
+    expect(btn.querySelector("svg")).toHaveAttribute("fill", "none");
   });
 
   it("render bintang penuh & aria-pressed=true saat active=true", () => {
     render(<FavoriteButton active={true} onToggle={vi.fn()} />);
     const btn = screen.getByRole("button", { name: "Hapus dari favorit" });
     expect(btn).toHaveAttribute("aria-pressed", "true");
-    expect(btn.textContent).toBe("★");
+    expect(btn.querySelector("svg")).toHaveAttribute("fill", "currentColor");
   });
 
   it("klik memanggil onToggle & mencegah propagasi/default", () => {

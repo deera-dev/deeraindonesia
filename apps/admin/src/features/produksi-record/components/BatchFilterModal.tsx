@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import type { BatchFilter } from "../schema";
 
 const BAHAN_STATUS_OPTIONS = [
@@ -37,6 +38,8 @@ export default function BatchFilterModal({
   onReset: () => void;
   onClose: () => void;
 }) {
+  useBackButtonClose(true, onClose);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
@@ -46,6 +49,7 @@ export default function BatchFilterModal({
             Filter Catatan Produksi
           </h2>
           <button
+            aria-label="Tutup"
             onClick={onClose}
             className="text-skin-text3 hover:text-skin-text text-2xl w-8 h-8 flex items-center justify-center"
           >

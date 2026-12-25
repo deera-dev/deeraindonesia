@@ -1,6 +1,7 @@
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { type ComponentType, type ReactNode, useState } from "react";
 import ProduksiLayoutRaw from "../../../shared/components/ProduksiLayout";
@@ -48,7 +49,6 @@ import SampelForm from "./SampelForm";
 import WorkOrderModal from "./WorkOrderModal";
 
 const ProduksiLayout = ProduksiLayoutRaw as unknown as ComponentType<{
-  title: string;
   headerAction?: ReactNode;
   children: ReactNode;
 }>;
@@ -64,6 +64,8 @@ function FormModal({
   onClose: () => void;
   children: ReactNode;
 }) {
+  useBackButtonClose(true, onClose);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
@@ -73,6 +75,7 @@ function FormModal({
             {title}
           </h2>
           <button
+            aria-label="Tutup"
             onClick={onClose}
             className="text-skin-text3 hover:text-skin-text text-xl leading-none transition"
           >
@@ -233,6 +236,7 @@ function BatchApprovalModal({
   onClose: () => void;
   loading: boolean;
 }) {
+  useBackButtonClose(true, onClose);
   const [sharing, setSharing] = useState(false);
 
   const decidedCount = Object.values(decisions).filter((d) => d.choice !== null).length;
@@ -295,6 +299,7 @@ function BatchApprovalModal({
             )}
           </div>
           <button
+            aria-label="Tutup"
             onClick={onClose}
             className="text-skin-text3 hover:text-skin-text text-xl leading-none transition"
           >
@@ -381,6 +386,8 @@ function DeleteModal({
   onClose: () => void;
   loading: boolean;
 }) {
+  useBackButtonClose(true, onClose);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       <div className="absolute inset-0" onClick={onClose} />
@@ -690,7 +697,7 @@ export default function ProduksiSampelPage() {
   );
 
   return (
-    <ProduksiLayout title="Planning" headerAction={addBtn}>
+    <ProduksiLayout headerAction={addBtn}>
       {(() => {
         const activeIdx = STEPS.findIndex((s) => s.key === filter);
         const allOn = filter === "all";

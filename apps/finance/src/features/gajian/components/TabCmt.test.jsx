@@ -1,6 +1,9 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mockAskConfirm = vi.hoisted(() => vi.fn());
+vi.mock("../../../shared/confirm/hooks", () => ({ useConfirm: () => mockAskConfirm }));
 
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
@@ -70,16 +73,13 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockDeleteCmt.mockResolvedValue(undefined);
   mockSyncPendingCmt.mockResolvedValue("new-gaji-cmt-id");
-  vi.stubGlobal(
-    "confirm",
-    vi.fn(() => true),
-  );
+  mockAskConfirm.mockResolvedValue(true);
 });
 
 describe("TabCmt", () => {
   it("renders CMT Luar title", () => {
     render(<TabCmt gajianId="g1" />);
-    expect(screen.getByText("CMT Luar")).toBeInTheDocument();
+    expect(screen.getByText("CMT")).toBeInTheDocument();
   });
 
   it("shows loading state", () => {
@@ -110,6 +110,15 @@ describe("TabCmt", () => {
     fireEvent.click(screen.getByText("Del"));
     await waitFor(() => expect(mockDeleteCmt).toHaveBeenCalledWith("c1"));
     expect(mockToast.success).toHaveBeenCalled();
+  });
+
+  it("shows an error when delete fails", async () => {
+    mockDeleteCmt.mockRejectedValueOnce(new Error("DB error"));
+    render(<TabCmt gajianId="g1" />);
+    fireEvent.click(screen.getByText("Del"));
+    await waitFor(() => expect(mockDeleteCmt).toHaveBeenCalledWith("c1"));
+    expect(mockToast.error).toHaveBeenCalledWith("Entri gaji belum terhapus. DB error");
+    expect(mockToast.success).not.toHaveBeenCalled();
   });
 
   describe("Setoran CMT Belum Tergaji (auto-sync)", () => {

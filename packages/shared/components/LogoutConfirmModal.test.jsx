@@ -1,7 +1,7 @@
-import React from "react";
-import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import React from "react";
+import { describe, expect, it, vi } from "vitest";
 import LogoutConfirmModal from "./LogoutConfirmModal";
 
 describe("LogoutConfirmModal", () => {
@@ -13,14 +13,18 @@ describe("LogoutConfirmModal", () => {
   });
 
   it("menampilkan pesan konfirmasi saat open true", () => {
-    render(<LogoutConfirmModal open={true} onConfirm={() => {}} onCancel={() => {}} loading={false} />);
+    render(
+      <LogoutConfirmModal open={true} onConfirm={() => {}} onCancel={() => {}} loading={false} />,
+    );
     expect(screen.getByText("Keluar dari Akun?")).toBeInTheDocument();
   });
 
   it("memanggil onConfirm saat tombol 'Ya, Keluar' diklik", async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
-    render(<LogoutConfirmModal open={true} onConfirm={onConfirm} onCancel={() => {}} loading={false} />);
+    render(
+      <LogoutConfirmModal open={true} onConfirm={onConfirm} onCancel={() => {}} loading={false} />,
+    );
     await user.click(screen.getByText("Ya, Keluar"));
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
@@ -38,7 +42,9 @@ describe("LogoutConfirmModal", () => {
   });
 
   it("menampilkan 'Keluar...' & disable tombol saat loading", () => {
-    render(<LogoutConfirmModal open={true} onConfirm={() => {}} onCancel={() => {}} loading={true} />);
+    render(
+      <LogoutConfirmModal open={true} onConfirm={() => {}} onCancel={() => {}} loading={true} />,
+    );
     expect(screen.getByText("Keluar...")).toBeInTheDocument();
     expect(screen.getByText("Keluar...")).toBeDisabled();
     expect(screen.getByText("Batal")).toBeDisabled();

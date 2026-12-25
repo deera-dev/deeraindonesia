@@ -33,6 +33,24 @@ describe("useFinanceConfig", () => {
   });
 });
 
+describe("useFinanceConfig failure", () => {
+  it("reports failed and retries through refetch", () => {
+    const refetch = vi.fn();
+    queriesMock.useFinanceConfigQuery.mockReturnValueOnce({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      isFetching: false,
+      refetch,
+    });
+    const { result } = renderHook(() => useFinanceConfig(), { wrapper: w() });
+    expect(result.current.failed).toBe(true);
+    expect(result.current.retrying).toBe(false);
+    result.current.retry();
+    expect(refetch).toHaveBeenCalled();
+  });
+});
+
 describe("useSaveFinanceConfig", () => {
   it("returns a function", () => {
     const { result } = renderHook(() => useSaveFinanceConfig(), { wrapper: w() });

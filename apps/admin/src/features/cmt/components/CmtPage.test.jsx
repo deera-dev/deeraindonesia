@@ -1,6 +1,6 @@
+import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@deera/shared/components/BackToTop", () => ({ default: () => null }));
 vi.mock("../../../shared/components/AdminBottomNav", () => ({ default: () => null }));
@@ -9,7 +9,7 @@ vi.mock("../../../shared/components/AdminSidebar", () => ({ default: () => null 
 vi.mock("./CmtJahitTab", () => ({ default: () => <div data-testid="cmt-jahit-tab" /> }));
 vi.mock("./CmtFullTab", () => ({ default: () => <div data-testid="cmt-full-tab" /> }));
 
-import { MemoryRouter } from "react-router-dom";
+import { TestRouter as MemoryRouter } from "../../../shared/testing/TestRouter";
 import CmtPage from "./CmtPage";
 
 function renderPage() {

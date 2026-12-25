@@ -13,10 +13,24 @@ vi.mock("../hooks", () => ({
   deletePelanggan: vi.fn().mockResolvedValue(undefined),
   searchPelanggan: vi.fn().mockResolvedValue([]),
 }));
+vi.mock("@deera/shared/features/toast/hooks", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
+vi.mock("@deera/shared/lib/marketDay", () => ({
+  LOCATIONS: ["gudang", "cideng", "tegalgubug"],
+  LOCATION_LABELS: {},
+  getMarketLabel: (l) => l,
+}));
 vi.mock("../components/PelangganForm", () => ({
   default: ({ onSave, onCancel, saving }) => (
     <div data-testid="pelanggan-form">
-      <button onClick={() => onSave({ nama: "BUDI", no_hp: "081", alamat: "" })}>Simpan</button>
+      <button
+        onClick={() =>
+          Promise.resolve(onSave({ nama: "BUDI", no_hp: "081", alamat: "" })).catch(() => {})
+        }
+      >
+        Simpan
+      </button>
       <button onClick={onCancel}>Batal</button>
       {saving && <span>Menyimpan...</span>}
     </div>
@@ -33,6 +47,7 @@ vi.mock("../components/PelangganRiwayatModal", () => ({
   ),
 }));
 
+import { toast } from "@deera/shared/features/toast/hooks";
 import { addPelanggan, deletePelanggan, updatePelanggan, usePelanggan } from "../hooks";
 import PelangganPage from "../pages/PelangganPage";
 
@@ -44,7 +59,7 @@ beforeEach(() => {
 describe("PelangganPage", () => {
   it("shows empty message when no pelanggan", () => {
     render(<PelangganPage />);
-    expect(screen.getByText("Belum ada pelanggan")).toBeInTheDocument();
+    expect(screen.getByText("Belum ada pelanggan.")).toBeInTheDocument();
   });
 
   it("shows loading text when loading=true", () => {
@@ -65,23 +80,50 @@ describe("PelangganPage", () => {
 
   it("shows add form when Tambah clicked", () => {
     render(<PelangganPage />);
-    fireEvent.click(screen.getByText("Tambah"));
+    fireEvent.click(screen.getByRole("button", { name: "Tambah" }));
     expect(screen.getByTestId("pelanggan-form")).toBeInTheDocument();
   });
 
   it("calls addPelanggan and hides form on save", async () => {
     render(<PelangganPage />);
-    fireEvent.click(screen.getByText("Tambah"));
+    fireEvent.click(screen.getByRole("button", { name: "Tambah" }));
     fireEvent.click(screen.getByText("Simpan"));
     await waitFor(() =>
       expect(addPelanggan).toHaveBeenCalledWith({ nama: "BUDI", no_hp: "081", alamat: "" }),
     );
     await waitFor(() => expect(screen.queryByTestId("pelanggan-form")).not.toBeInTheDocument());
+    expect(toast.success).toHaveBeenCalledWith("Pelanggan ditambahkan.");
+  });
+
+  it("keeps the form open when saving fails, so the form can show the error", async () => {
+    addPelanggan.mockRejectedValueOnce(new Error("offline"));
+    render(<PelangganPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Tambah" }));
+    fireEvent.click(screen.getByText("Simpan"));
+    await waitFor(() => expect(addPelanggan).toHaveBeenCalled());
+    expect(screen.getByTestId("pelanggan-form")).toBeInTheDocument();
+  });
+
+  it("shows a toast when delete fails", async () => {
+    usePelanggan.mockReturnValue({
+      pelanggan: [{ id: "p1", nama: "BUDI" }],
+      loading: false,
+      reload: vi.fn(),
+    });
+    deletePelanggan.mockRejectedValueOnce(new Error("Failed to fetch"));
+    render(<PelangganPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Hapus BUDI" }));
+    fireEvent.click(screen.getByText("Ya, Hapus"));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal menghapus pelanggan"),
+      ),
+    );
   });
 
   it("hides form when Batal clicked", () => {
     render(<PelangganPage />);
-    fireEvent.click(screen.getByText("Tambah"));
+    fireEvent.click(screen.getByRole("button", { name: "Tambah" }));
     fireEvent.click(screen.getByText("Batal"));
     expect(screen.queryByTestId("pelanggan-form")).not.toBeInTheDocument();
   });
@@ -93,9 +135,9 @@ describe("PelangganPage", () => {
       reload: vi.fn(),
     });
     render(<PelangganPage />);
-    fireEvent.click(screen.getByText("Edit"));
+    fireEvent.click(screen.getByRole("button", { name: "Ubah BUDI" }));
     expect(screen.getByTestId("pelanggan-form")).toBeInTheDocument();
-    expect(screen.getByText("Edit Pelanggan")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Ubah Pelanggan" })).toBeInTheDocument();
   });
 
   it("calls updatePelanggan on edit save", async () => {
@@ -105,7 +147,7 @@ describe("PelangganPage", () => {
       reload: vi.fn(),
     });
     render(<PelangganPage />);
-    fireEvent.click(screen.getByText("Edit"));
+    fireEvent.click(screen.getByRole("button", { name: "Ubah BUDI" }));
     fireEvent.click(screen.getByText("Simpan"));
     await waitFor(() =>
       expect(updatePelanggan).toHaveBeenCalledWith("p1", {
@@ -123,8 +165,8 @@ describe("PelangganPage", () => {
       reload: vi.fn(),
     });
     render(<PelangganPage />);
-    fireEvent.click(screen.getByText("×"));
-    expect(screen.getByText("Hapus Pelanggan?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Hapus BUDI" }));
+    expect(screen.getByText("Hapus pelanggan?")).toBeInTheDocument();
   });
 
   it("calls deletePelanggan when Ya Hapus clicked", async () => {
@@ -134,7 +176,7 @@ describe("PelangganPage", () => {
       reload: vi.fn(),
     });
     render(<PelangganPage />);
-    fireEvent.click(screen.getByText("×"));
+    fireEvent.click(screen.getByRole("button", { name: "Hapus BUDI" }));
     fireEvent.click(screen.getByText("Ya, Hapus"));
     await waitFor(() => expect(deletePelanggan).toHaveBeenCalledWith("p1"));
   });
@@ -146,10 +188,10 @@ describe("PelangganPage", () => {
       reload: vi.fn(),
     });
     render(<PelangganPage />);
-    fireEvent.click(screen.getByText("×"));
+    fireEvent.click(screen.getByRole("button", { name: "Hapus BUDI" }));
     const buttons = screen.getAllByText("Batal");
     fireEvent.click(buttons[buttons.length - 1]);
-    expect(screen.queryByText("Hapus Pelanggan?")).not.toBeInTheDocument();
+    expect(screen.queryByText("Hapus pelanggan?")).not.toBeInTheDocument();
   });
 
   it("filters by search query", () => {
@@ -162,7 +204,7 @@ describe("PelangganPage", () => {
       reload: vi.fn(),
     });
     render(<PelangganPage />);
-    fireEvent.change(screen.getByPlaceholderText("Cari nama atau no HP..."), {
+    fireEvent.change(screen.getByLabelText("Cari pelanggan"), {
       target: { value: "budi" },
     });
     expect(screen.getByText("BUDI")).toBeInTheDocument();
@@ -176,10 +218,10 @@ describe("PelangganPage", () => {
       reload: vi.fn(),
     });
     render(<PelangganPage />);
-    fireEvent.change(screen.getByPlaceholderText("Cari nama atau no HP..."), {
+    fireEvent.change(screen.getByLabelText("Cari pelanggan"), {
       target: { value: "zzz" },
     });
-    expect(screen.getByText("Pelanggan tidak ditemukan")).toBeInTheDocument();
+    expect(screen.getByText("Pelanggan tidak ditemukan.")).toBeInTheDocument();
   });
 });
 
@@ -191,7 +233,7 @@ describe("PelangganPage — riwayat pembelian", () => {
       reload: vi.fn(),
     });
     render(<PelangganPage />);
-    fireEvent.click(screen.getByTitle("Lihat riwayat pembelian"));
+    fireEvent.click(screen.getByText("Lihat riwayat belanja"));
     expect(screen.getByTestId("riwayat-modal")).toBeInTheDocument();
     expect(screen.getByTestId("riwayat-pelanggan-nama")).toHaveTextContent("BUDI");
   });
@@ -203,7 +245,7 @@ describe("PelangganPage — riwayat pembelian", () => {
       reload: vi.fn(),
     });
     render(<PelangganPage />);
-    fireEvent.click(screen.getByTitle("Lihat riwayat pembelian"));
+    fireEvent.click(screen.getByText("Lihat riwayat belanja"));
     fireEvent.click(screen.getByTestId("close-riwayat"));
     expect(screen.queryByTestId("riwayat-modal")).not.toBeInTheDocument();
   });
@@ -215,7 +257,8 @@ describe("PelangganPage — riwayat pembelian", () => {
       reload: vi.fn(),
     });
     render(<PelangganPage />);
-    fireEvent.click(screen.getByText("📱 081"));
+    expect(screen.getByRole("link", { name: "Telepon 081" })).toHaveAttribute("href", "tel:081");
+    fireEvent.click(screen.getByRole("link", { name: "Telepon 081" }));
     expect(screen.queryByTestId("riwayat-modal")).not.toBeInTheDocument();
   });
 });

@@ -1,10 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  JAM_3_PAGI_WIB_SABTU,
+  restoreClock,
+  setWibClock,
+} from "../../../../../../test/helpers/wibClock";
 
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
-vi.mock("../../../shared/lib/format", () => ({
+vi.mock("../../../shared/lib/format", async () => ({
+  localDateStr: (await import("@deera/shared/lib/bepUtils")).localDateStr,
   fmtRp: vi.fn((v) => `Rp${v}`),
   inputCls: "",
   labelCls: "",
@@ -70,7 +76,7 @@ describe("CicilanModal", () => {
   it("calls onClose when backdrop clicked", () => {
     const onClose = vi.fn();
     render(<CicilanModal kasbon={kasbon} onClose={onClose} onSave={vi.fn()} />);
-    fireEvent.click(document.querySelector(".absolute.inset-0"));
+    fireEvent.click(document.querySelector(".aurum-modal-scrim"));
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -80,7 +86,9 @@ describe("CicilanModal", () => {
     const input = document.querySelector('input[type="number"]');
     fireEvent.change(input, { target: { value: "300000" } });
     fireEvent.submit(document.querySelector("form"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: DB error"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Cicilan belum tersimpan. DB error"),
+    );
   });
 });
 
@@ -118,7 +126,7 @@ describe("CicilanModal — field interactions", () => {
   it("calls onClose when × button clicked", () => {
     const onClose = vi.fn();
     render(<CicilanModal kasbon={kasbon} onClose={onClose} onSave={vi.fn()} />);
-    fireEvent.click(screen.getByText("×"));
+    fireEvent.click(screen.getByLabelText("Tutup"));
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -140,5 +148,15 @@ describe("CicilanModal — Number(jumlah) || 0 false branch", () => {
     const numInput = document.querySelector('input[type="number"]');
     fireEvent.change(numInput, { target: { value: "0" } });
     expect(screen.getByText("Rp0")).toBeInTheDocument();
+  });
+});
+
+describe("CicilanModal — tanggal default lokal (WIB)", () => {
+  beforeEach(() => setWibClock(JAM_3_PAGI_WIB_SABTU));
+  afterEach(() => restoreClock());
+
+  it("jam 03.00 WIB pakai tanggal hari ini, bukan kemarin", () => {
+    render(<CicilanModal kasbon={kasbon} onClose={vi.fn()} onSave={vi.fn()} />);
+    expect(document.querySelector('input[type="date"]').value).toBe("2026-12-12");
   });
 });

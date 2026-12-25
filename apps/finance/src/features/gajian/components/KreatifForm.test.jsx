@@ -9,25 +9,6 @@ vi.mock("../../../shared/lib/format", () => ({
   inputCls: "",
   labelCls: "",
 }));
-vi.mock("./Modal", () => ({
-  Modal: ({ title, onClose, children }) => (
-    <div data-testid="modal">
-      <span>{title}</span>
-      <button onClick={onClose}>×</button>
-      {children}
-    </div>
-  ),
-  ModalFooter: ({ onCancel, saving, saveLabel = "Simpan" }) => (
-    <div>
-      <button type="button" onClick={onCancel} disabled={saving}>
-        Batal
-      </button>
-      <button type="submit" disabled={saving}>
-        {saving ? "Menyimpan..." : saveLabel}
-      </button>
-    </div>
-  ),
-}));
 vi.mock("./TotalBar", () => ({
   default: ({ label, value }) => <div data-testid="total-bar">{value}</div>,
 }));
@@ -81,6 +62,8 @@ describe("KreatifForm", () => {
     render(<KreatifForm gajianId="g1" karyawanList={[]} onSave={vi.fn()} onClose={vi.fn()} />);
     fireEvent.change(screen.getByTestId("karyawan-select"), { target: { value: "k1" } });
     fireEvent.submit(document.querySelector("form"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: error"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Data gaji belum tersimpan. error"),
+    );
   });
 });

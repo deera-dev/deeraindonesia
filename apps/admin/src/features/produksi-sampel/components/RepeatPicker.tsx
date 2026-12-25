@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { useMemo, useState } from "react";
 import type { ProductLike } from "../utils";
@@ -11,6 +12,7 @@ export default function RepeatPicker({
   onSelect: (product: ProductLike) => void;
   onClose: () => void;
 }) {
+  useBackButtonClose(true, onClose);
   const [q, setQ] = useState("");
   const list = useMemo(() => {
     const k = q.trim().toLowerCase();
@@ -32,6 +34,7 @@ export default function RepeatPicker({
             Pilih Produk Acuan
           </h2>
           <button
+            aria-label="Tutup"
             type="button"
             onClick={onClose}
             className="text-xl leading-none text-skin-text3 hover:text-skin-text"
@@ -62,7 +65,7 @@ export default function RepeatPicker({
               className="w-full flex items-center gap-3 p-2 border border-skin-bdr hover:border-skin-accent text-left transition"
             >
               <img
-                src={cldUrl(s.image, { width: 96, height: 128, crop: "fill" })}
+                src={cldUrl(s.image, { width: 96, height: 128, crop: "fill" }) ?? undefined}
                 alt=""
                 className="w-12 h-16 object-cover border border-skin-bdr shrink-0"
               />

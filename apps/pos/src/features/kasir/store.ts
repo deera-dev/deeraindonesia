@@ -1,0 +1,55 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import type { CartItem, DiskonMode, EditingKeep } from "./schema";
+
+interface KasirDraft {
+  cart: CartItem[];
+  showDiskon: boolean;
+  diskonInput: string;
+  diskonMode: DiskonMode;
+  editingKeep: EditingKeep | null;
+}
+
+interface KasirDraftState extends KasirDraft {
+  setCart: (updater: CartItem[] | ((prev: CartItem[]) => CartItem[])) => void;
+  setShowDiskon: (v: boolean) => void;
+  setDiskonInput: (v: string) => void;
+  setDiskonMode: (v: DiskonMode) => void;
+  setEditingKeep: (v: EditingKeep | null) => void;
+  resetDraft: () => void;
+}
+
+const DRAFT_KEY = "pos_kasir_draft_v1";
+
+const EMPTY_DRAFT: KasirDraft = {
+  cart: [],
+  showDiskon: false,
+  diskonInput: "",
+  diskonMode: "rp",
+  editingKeep: null,
+};
+
+export const useKasirDraftStore = create<KasirDraftState>()(
+  persist(
+    (set) => ({
+      ...EMPTY_DRAFT,
+      setCart: (updater) =>
+        set((s) => ({ cart: typeof updater === "function" ? updater(s.cart) : updater })),
+      setShowDiskon: (v) => set({ showDiskon: v }),
+      setDiskonInput: (v) => set({ diskonInput: v }),
+      setDiskonMode: (v) => set({ diskonMode: v }),
+      setEditingKeep: (v) => set({ editingKeep: v }),
+      resetDraft: () => set({ ...EMPTY_DRAFT }),
+    }),
+    {
+      name: DRAFT_KEY,
+      partialize: (state) => ({
+        cart: state.cart,
+        showDiskon: state.showDiskon,
+        diskonInput: state.diskonInput,
+        diskonMode: state.diskonMode,
+        editingKeep: state.editingKeep,
+      }),
+    },
+  ),
+);

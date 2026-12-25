@@ -1,0 +1,87 @@
+import { act, renderHook } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("../poses", () => ({
+  usePoses: (modelId) => ({
+    poses: modelId === "m1" ? [{ id: "p2", is_active: true, is_back_view: true }] : [],
+    loading: false,
+    error: null,
+  }),
+}));
+vi.mock("./queries", () => ({
+  useStartGenerateMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useGeneratePollQuery: () => ({ data: undefined, error: null, isLoading: true }),
+  useProductSearchQuery: () => ({ data: undefined, isFetching: false, error: null }),
+}));
+
+import { useGenerateForm, useGenerateProgress, useHasBackPose, useProductSearch } from "./hooks";
+
+describe("useGenerateForm", () => {
+  it("resets pose when the model changes", () => {
+    const { result } = renderHook(() => useGenerateForm());
+    act(() => result.current.setPose("p1"));
+    act(() => result.current.setModel("m1"));
+    expect(result.current.form.modelId).toBe("m1");
+    expect(result.current.form.poseId).toBe("");
+  });
+
+  it("selects a product with its first warna", () => {
+    const { result } = renderHook(() => useGenerateForm());
+    act(() =>
+      result.current.selectProduct({
+        kode: "D-01",
+        nama: "G",
+        warna: ["HITAM", "MERAH"],
+        image: null,
+      }),
+    );
+    expect(result.current.form.productKode).toBe("D-01");
+    expect(result.current.form.productWarna).toBe("HITAM");
+    act(() => result.current.setPickerMode("sampel"));
+    expect(result.current.form.productKode).toBeNull();
+  });
+
+  it("manages seri entries", () => {
+    const { result } = renderHook(() => useGenerateForm());
+    act(() => result.current.addSeri(" MERAH "));
+    act(() => result.current.addSeri("merah"));
+    expect(result.current.form.seriEntries).toEqual([{ warna: "MERAH", image: null }]);
+    act(() => result.current.setSeriImage("MERAH", "u"));
+    expect(result.current.form.seriEntries[0].image).toBe("u");
+    act(() => result.current.removeSeri("MERAH"));
+    expect(result.current.form.seriEntries).toEqual([]);
+  });
+
+  it("sets images, background and accessories, then resets", () => {
+    const { result } = renderHook(() => useGenerateForm());
+    act(() => result.current.setImage("front", "f"));
+    act(() => result.current.setBackgroundMode("preset"));
+    act(() => result.current.setBackgroundPreset("bg1"));
+    act(() => result.current.toggleAccessory("a1"));
+    act(() => result.current.setProductWarna("BIRU"));
+    expect(result.current.form.productImages.front).toBe("f");
+    expect(result.current.form.backgroundPresetId).toBe("bg1");
+    expect(result.current.form.accessoryPresetIds).toEqual(["a1"]);
+    act(() => result.current.toggleAccessory("a1"));
+    expect(result.current.form.accessoryPresetIds).toEqual([]);
+    act(() => result.current.reset());
+    expect(result.current.form.productImages.front).toBeNull();
+    expect(result.current.form.backgroundMode).toBe("auto");
+  });
+});
+
+describe("wrapper hooks", () => {
+  it("useHasBackPose", () => {
+    expect(renderHook(() => useHasBackPose("m1")).result.current).toBe(true);
+    expect(renderHook(() => useHasBackPose("m2")).result.current).toBe(false);
+  });
+
+  it("useGenerateProgress and useProductSearch default to empty", () => {
+    expect(renderHook(() => useGenerateProgress("s1")).result.current).toEqual({
+      progress: null,
+      loading: true,
+      error: null,
+    });
+    expect(renderHook(() => useProductSearch("x")).result.current.products).toEqual([]);
+  });
+});

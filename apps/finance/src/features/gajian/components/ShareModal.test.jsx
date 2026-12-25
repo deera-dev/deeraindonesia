@@ -1,6 +1,6 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../hooks", () => ({
   usePerKaryawanRincian: vi.fn(() => ({ perKaryawan: [], loading: false })),
@@ -14,7 +14,11 @@ vi.mock("../utils", () => ({
 }));
 vi.mock("./GajianShareCard", () => ({
   default: React.forwardRef(function GajianShareCard(props, ref) {
-    return <div ref={ref} data-testid="share-card">ShareCard</div>;
+    return (
+      <div ref={ref} data-testid="share-card">
+        ShareCard
+      </div>
+    );
   }),
 }));
 
@@ -34,62 +38,166 @@ beforeEach(() => {
 
 describe("ShareModal", () => {
   it("renders Bagikan Ringkasan title", () => {
-    render(<ShareModal gajian={gajian} totals={totals} gajianId="g1" tambahan={[]} pettycash="0" kasbonDeds={[]} totalRequest={0} onClose={vi.fn()} />);
-    expect(screen.getByText("Bagikan Ringkasan")).toBeInTheDocument();
+    render(
+      <ShareModal
+        gajian={gajian}
+        totals={totals}
+        gajianId="g1"
+        tambahan={[]}
+        pettycash="0"
+        kasbonDeds={[]}
+        totalRequest={0}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Bagikan")).toBeInTheDocument();
   });
 
   it("renders wa text in default teks tab", () => {
-    render(<ShareModal gajian={gajian} totals={totals} gajianId="g1" tambahan={[]} pettycash="0" kasbonDeds={[]} totalRequest={0} onClose={vi.fn()} />);
+    render(
+      <ShareModal
+        gajian={gajian}
+        totals={totals}
+        gajianId="g1"
+        tambahan={[]}
+        pettycash="0"
+        kasbonDeds={[]}
+        totalRequest={0}
+        onClose={vi.fn()}
+      />,
+    );
     expect(screen.getByText("WA_TEXT")).toBeInTheDocument();
   });
 
-  it("calls onClose when × clicked", () => {
+  it("calls onClose when Tutup clicked", () => {
     const onClose = vi.fn();
-    render(<ShareModal gajian={gajian} totals={totals} gajianId="g1" tambahan={[]} pettycash="0" kasbonDeds={[]} totalRequest={0} onClose={onClose} />);
-    fireEvent.click(screen.getByText("×"));
+    render(
+      <ShareModal
+        gajian={gajian}
+        totals={totals}
+        gajianId="g1"
+        tambahan={[]}
+        pettycash="0"
+        kasbonDeds={[]}
+        totalRequest={0}
+        onClose={onClose}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalled();
   });
 
   it("calls onClose when backdrop clicked", () => {
     const onClose = vi.fn();
-    render(<ShareModal gajian={gajian} totals={totals} gajianId="g1" tambahan={[]} pettycash="0" kasbonDeds={[]} totalRequest={0} onClose={onClose} />);
-    fireEvent.click(document.querySelector(".absolute.inset-0"));
+    render(
+      <ShareModal
+        gajian={gajian}
+        totals={totals}
+        gajianId="g1"
+        tambahan={[]}
+        pettycash="0"
+        kasbonDeds={[]}
+        totalRequest={0}
+        onClose={onClose}
+      />,
+    );
+    fireEvent.click(document.querySelector(".aurum-modal-scrim"));
     expect(onClose).toHaveBeenCalled();
   });
 
   it("copies wa text when Salin Teks clicked", async () => {
-    render(<ShareModal gajian={gajian} totals={totals} gajianId="g1" tambahan={[]} pettycash="0" kasbonDeds={[]} totalRequest={0} onClose={vi.fn()} />);
+    render(
+      <ShareModal
+        gajian={gajian}
+        totals={totals}
+        gajianId="g1"
+        tambahan={[]}
+        pettycash="0"
+        kasbonDeds={[]}
+        totalRequest={0}
+        onClose={vi.fn()}
+      />,
+    );
     fireEvent.click(screen.getByText("Salin Teks"));
     await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalled());
-    expect(screen.getByText("✓ Tersalin")).toBeInTheDocument();
+    expect(screen.getByText("Tersalin")).toBeInTheDocument();
   });
 
   it("opens WA link when Buka di WA clicked", () => {
     const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
-    render(<ShareModal gajian={gajian} totals={totals} gajianId="g1" tambahan={[]} pettycash="0" kasbonDeds={[]} totalRequest={0} onClose={vi.fn()} />);
+    render(
+      <ShareModal
+        gajian={gajian}
+        totals={totals}
+        gajianId="g1"
+        tambahan={[]}
+        pettycash="0"
+        kasbonDeds={[]}
+        totalRequest={0}
+        onClose={vi.fn()}
+      />,
+    );
     fireEvent.click(screen.getByText("Buka di WA"));
     expect(openSpy).toHaveBeenCalledWith(expect.stringContaining("wa.me"), "_blank");
     openSpy.mockRestore();
   });
 
   it("switches to gambar tab", () => {
-    render(<ShareModal gajian={gajian} totals={totals} gajianId="g1" tambahan={[]} pettycash="0" kasbonDeds={[]} totalRequest={0} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByText(/Gambar/));
+    render(
+      <ShareModal
+        gajian={gajian}
+        totals={totals}
+        gajianId="g1"
+        tambahan={[]}
+        pettycash="0"
+        kasbonDeds={[]}
+        totalRequest={0}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Gambar" }));
     expect(screen.getByTestId("share-card")).toBeInTheDocument();
   });
 
   it("shows Unduh PNG button in gambar tab", () => {
-    render(<ShareModal gajian={gajian} totals={totals} gajianId="g1" tambahan={[]} pettycash="0" kasbonDeds={[]} totalRequest={0} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByText(/Gambar/));
-    expect(screen.getByText("Unduh PNG")).toBeInTheDocument();
+    render(
+      <ShareModal
+        gajian={gajian}
+        totals={totals}
+        gajianId="g1"
+        tambahan={[]}
+        pettycash="0"
+        kasbonDeds={[]}
+        totalRequest={0}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Gambar" }));
+    expect(screen.getByText("Unduh Gambar")).toBeInTheDocument();
   });
 
   it("attaches Beli Gas/Persiapan ATK to perKaryawan via attachGasAtkToPerKaryawan", async () => {
-    const { attachGasAtkToPerKaryawan, findTambahanByLabel, BELI_GAS_LABEL, PERSIAPAN_ATK_LABEL } = await import("../utils");
+    const { attachGasAtkToPerKaryawan, findTambahanByLabel, BELI_GAS_LABEL, PERSIAPAN_ATK_LABEL } =
+      await import("../utils");
     findTambahanByLabel.mockImplementation((tambahan, label) =>
-      label === BELI_GAS_LABEL ? { label, jumlah: 100000 } : label === PERSIAPAN_ATK_LABEL ? { label, jumlah: 600000 } : null,
+      label === BELI_GAS_LABEL
+        ? { label, jumlah: 100000 }
+        : label === PERSIAPAN_ATK_LABEL
+          ? { label, jumlah: 600000 }
+          : null,
     );
-    render(<ShareModal gajian={gajian} totals={totals} gajianId="g1" tambahan={[]} pettycash="0" kasbonDeds={[]} totalRequest={0} onClose={vi.fn()} />);
+    render(
+      <ShareModal
+        gajian={gajian}
+        totals={totals}
+        gajianId="g1"
+        tambahan={[]}
+        pettycash="0"
+        kasbonDeds={[]}
+        totalRequest={0}
+        onClose={vi.fn()}
+      />,
+    );
     expect(attachGasAtkToPerKaryawan).toHaveBeenCalledWith([], { beliGas: 100000, atk: 600000 });
   });
 });
@@ -100,10 +208,21 @@ vi.mock("html-to-image", () => ({
 
 describe("ShareModal — tab switching back to teks", () => {
   it("clicking Teks WA tab while on gambar switches back", async () => {
-    render(<ShareModal gajian={gajian} totals={totals} gajianId="g1" tambahan={[]} pettycash="0" kasbonDeds={[]} totalRequest={0} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByText(/🖼 Gambar/));
+    render(
+      <ShareModal
+        gajian={gajian}
+        totals={totals}
+        gajianId="g1"
+        tambahan={[]}
+        pettycash="0"
+        kasbonDeds={[]}
+        totalRequest={0}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Gambar" }));
     expect(screen.getByTestId("share-card")).toBeInTheDocument();
-    fireEvent.click(screen.getByText(/📝 Teks WA/));
+    fireEvent.click(screen.getByRole("tab", { name: "Teks WA" }));
     expect(screen.getByText("WA_TEXT")).toBeInTheDocument();
     expect(screen.queryByTestId("share-card")).not.toBeInTheDocument();
   });
@@ -112,11 +231,22 @@ describe("ShareModal — tab switching back to teks", () => {
 describe("ShareModal — downloadImage", () => {
   it("calls toPng and triggers download on Unduh PNG click", async () => {
     const { toPng } = await import("html-to-image");
-    render(<ShareModal gajian={gajian} totals={totals} gajianId="g1" tambahan={[]} pettycash="0" kasbonDeds={[]} totalRequest={0} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByText(/🖼 Gambar/));
+    render(
+      <ShareModal
+        gajian={gajian}
+        totals={totals}
+        gajianId="g1"
+        tambahan={[]}
+        pettycash="0"
+        kasbonDeds={[]}
+        totalRequest={0}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Gambar" }));
     const fakeLink = { href: "", download: "", click: vi.fn() };
     const createSpy = vi.spyOn(document, "createElement").mockReturnValueOnce(fakeLink);
-    fireEvent.click(screen.getByText("Unduh PNG"));
+    fireEvent.click(screen.getByText("Unduh Gambar"));
     await waitFor(() => expect(toPng).toHaveBeenCalled());
     createSpy.mockRestore();
   });
@@ -124,10 +254,25 @@ describe("ShareModal — downloadImage", () => {
   it("shows Memproses while generating", async () => {
     const { toPng } = await import("html-to-image");
     let resolveCapture;
-    toPng.mockReturnValueOnce(new Promise((res) => { resolveCapture = res; }));
-    render(<ShareModal gajian={gajian} totals={totals} gajianId="g1" tambahan={[]} pettycash="0" kasbonDeds={[]} totalRequest={0} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByText(/🖼 Gambar/));
-    fireEvent.click(screen.getByText("Unduh PNG"));
+    toPng.mockReturnValueOnce(
+      new Promise((res) => {
+        resolveCapture = res;
+      }),
+    );
+    render(
+      <ShareModal
+        gajian={gajian}
+        totals={totals}
+        gajianId="g1"
+        tambahan={[]}
+        pettycash="0"
+        kasbonDeds={[]}
+        totalRequest={0}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Gambar" }));
+    fireEvent.click(screen.getByText("Unduh Gambar"));
     await waitFor(() => expect(screen.getByText("Memproses...")).toBeInTheDocument());
     resolveCapture("data:image/png;base64,ABC");
   });
@@ -149,8 +294,19 @@ describe("ShareModal — shareImage", () => {
       canShare: vi.fn().mockReturnValue(true),
       share: vi.fn().mockResolvedValue(undefined),
     });
-    render(<ShareModal gajian={gajian} totals={totals} gajianId="g1" tambahan={[]} pettycash="0" kasbonDeds={[]} totalRequest={0} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByText(/🖼 Gambar/));
+    render(
+      <ShareModal
+        gajian={gajian}
+        totals={totals}
+        gajianId="g1"
+        tambahan={[]}
+        pettycash="0"
+        kasbonDeds={[]}
+        totalRequest={0}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Gambar" }));
     fireEvent.click(screen.getByText("Bagikan Gambar"));
     await waitFor(() => expect(toPng).toHaveBeenCalled());
     await waitFor(() => expect(navigator.share).toHaveBeenCalled());
@@ -160,8 +316,19 @@ describe("ShareModal — shareImage", () => {
   it("falls back to download when canShare is false", async () => {
     const { toPng } = await import("html-to-image");
     Object.assign(navigator, { canShare: vi.fn().mockReturnValue(false), share: undefined });
-    render(<ShareModal gajian={gajian} totals={totals} gajianId="g1" tambahan={[]} pettycash="0" kasbonDeds={[]} totalRequest={0} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByText(/🖼 Gambar/));
+    render(
+      <ShareModal
+        gajian={gajian}
+        totals={totals}
+        gajianId="g1"
+        tambahan={[]}
+        pettycash="0"
+        kasbonDeds={[]}
+        totalRequest={0}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Gambar" }));
     const fakeLink = { href: "", download: "", click: vi.fn() };
     const createSpy = vi.spyOn(document, "createElement").mockReturnValueOnce(fakeLink);
     fireEvent.click(screen.getByText("Bagikan Gambar"));
@@ -177,8 +344,19 @@ describe("ShareModal — shareImage", () => {
       canShare: vi.fn().mockReturnValue(true),
       share: vi.fn().mockRejectedValue(abortErr),
     });
-    render(<ShareModal gajian={gajian} totals={totals} gajianId="g1" tambahan={[]} pettycash="0" kasbonDeds={[]} totalRequest={0} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByText(/Gambar/));
+    render(
+      <ShareModal
+        gajian={gajian}
+        totals={totals}
+        gajianId="g1"
+        tambahan={[]}
+        pettycash="0"
+        kasbonDeds={[]}
+        totalRequest={0}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Gambar" }));
     expect(() => fireEvent.click(screen.getByText("Bagikan Gambar"))).not.toThrow();
     await waitFor(() => expect(toPng).toHaveBeenCalled());
     Object.assign(navigator, { canShare: undefined, share: undefined });

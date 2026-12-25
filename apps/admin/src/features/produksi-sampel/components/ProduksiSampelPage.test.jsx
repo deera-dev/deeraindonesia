@@ -224,11 +224,6 @@ beforeEach(() => {
 });
 
 describe("ProduksiSampelPage", () => {
-  it("renders page title (Planning — redesign 2026-08)", () => {
-    render(<ProduksiSampelPage />);
-    expect(screen.getByRole("heading", { name: "Planning" })).toBeInTheDocument();
-  });
-
   it("shows SampelCards in All tab", () => {
     render(<ProduksiSampelPage />);
     expect(screen.getAllByTestId("sampel-card")).toHaveLength(2);

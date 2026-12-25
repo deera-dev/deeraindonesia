@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 import ProductPhotoBanner from "./ProductPhotoBanner";
 
 describe("ProductPhotoBanner", () => {
@@ -10,7 +10,12 @@ describe("ProductPhotoBanner", () => {
   });
 
   it("klik foto membuka full image, klik lagi menutup", () => {
-    render(<ProductPhotoBanner image="https://res.cloudinary.com/demo/image/upload/foo.jpg" kode="D-1" />);
+    render(
+      <ProductPhotoBanner
+        image="https://res.cloudinary.com/demo/image/upload/foo.jpg"
+        kode="D-1"
+      />,
+    );
     expect(screen.getAllByRole("img", { name: "D-1" })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button"));
     const images = screen.getAllByRole("img", { name: "D-1" });

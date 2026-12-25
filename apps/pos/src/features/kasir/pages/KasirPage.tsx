@@ -1,0 +1,455 @@
+import { Button } from "@deera/shared/components/aurum";
+import BackToTop from "@deera/shared/components/BackToTop";
+import { formatHarga } from "@deera/shared/lib/constants";
+import { useMemo, useRef, useState } from "react";
+import { useProducts } from "../../../hooks/useProducts";
+import type { LocalPelanggan } from "../../../lib/db";
+import Struk from "../../../shared/components/Struk";
+import type { PosLocation, PosProduct } from "../../../shared/types";
+import {
+  KeepListModal,
+  KeepLocationModal,
+  keepToCartItems,
+  keepUsesOtherLocations,
+  useKeepCheckout,
+  useKeepOrdersQuery,
+} from "../../keep";
+import type { KeepOrder, KeepStruk } from "../../keep/schema";
+import CartPanel from "../components/CartPanel";
+import ClearCartConfirm from "../components/ClearCartConfirm";
+import ProductList from "../components/ProductList";
+import TukarTambahModal from "../components/TukarTambahModal";
+import WarnaPanel from "../components/WarnaPanel";
+import { useCart, useCheckout } from "../hooks";
+import type { ExchangeInput, KasirStruk } from "../schema";
+
+export default function Kasir({
+  location,
+  onLocationChange,
+  onSaleCreated,
+}: {
+  location: PosLocation;
+  onLocationChange: (location: PosLocation) => void;
+  onSaleCreated?: () => void;
+}) {
+  const { products, loading, syncError } = useProducts() as {
+    products: (PosProduct & { created_at?: string | null })[];
+    loading: boolean;
+    syncError: string | null;
+  };
+  const productListRef = useRef<HTMLDivElement>(null);
+  const cart = useCart(location);
+
+  const [search, setSearch] = useState("");
+  const [showPhotos, setShowPhotos] = useState(false);
+  const [buyerName, setBuyerName] = useState(() => cart.editingKeep?.buyer_name ?? "");
+  const [buyerHp, setBuyerHp] = useState(() => cart.editingKeep?.buyer_hp ?? "");
+  const [pelangganId, setPelangganId] = useState<string | null>(
+    () => cart.editingKeep?.pelanggan_id ?? null,
+  );
+  const [struk, setStruk] = useState<KasirStruk | KeepStruk | null>(null);
+
+  const [exchange, setExchange] = useState<ExchangeInput | null>(null);
+  const [showTukarTambah, setShowTukarTambah] = useState(false);
+
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  const [showKeepList, setShowKeepList] = useState(false);
+  const [confirmKeepLocation, setConfirmKeepLocation] = useState(false);
+  const { data: keepList } = useKeepOrdersQuery();
+
+  const { bayar, saving } = useCheckout({
+    cart,
+    location,
+    buyerName,
+    buyerHp,
+    pelangganId,
+    setPelangganId,
+    exchange,
+    onExchangeApplied: () => setExchange(null),
+  });
+
+  const {
+    simpanKeep,
+    tandaiKeepLunas,
+    saving: savingKeep,
+  } = useKeepCheckout({
+    cart,
+    location,
+    buyerName,
+    buyerHp,
+    pelangganId,
+    setPelangganId,
+    editingKeep: cart.editingKeep,
+  });
+
+  const netTotal = exchange ? cart.total - exchange.total : cart.total;
+
+  const filtered = useMemo(() => {
+    const sorted = [...products].sort((a, b) =>
+      (b.created_at ?? "").localeCompare(a.created_at ?? ""),
+    );
+    if (!search.trim()) return sorted;
+    const q = search.toLowerCase();
+    return sorted.filter(
+      (p) =>
+        p.kode.toLowerCase().includes(q) ||
+        (p.bahan ?? "").toLowerCase().includes(q) ||
+        (p.warna ?? []).some((w) => w.toLowerCase().includes(q)),
+    );
+  }, [products, search]);
+
+  function clearBuyer() {
+    setBuyerName("");
+    setBuyerHp("");
+    setPelangganId(null);
+  }
+
+  async function handleBayar() {
+    const keepId = cart.editingKeep?.id;
+    const result = await bayar();
+    if (result) {
+      if (keepId) await tandaiKeepLunas(keepId);
+      setStruk(result);
+      setBuyerName("");
+      setBuyerHp("");
+      setPelangganId(null);
+      onSaleCreated?.();
+    }
+  }
+
+  // Saran admin (November 2026): dropdown "Pasar" dipakai dobel utk "saya
+  // lagi di mana sekarang" DAN "keep ini utk lokasi mana" — abis lihat/edit
+  // keep lokasi lain, gampang lupa balikin sebelum bikin keep BARU, alhasil
+  // stok lokasi yang SALAH yang berkurang nanti pas keep itu dibayar. Keep
+  // BARU wajib konfirmasi lokasi tujuannya dulu (KeepLocationModal, satu
+  // tap) — mode EDIT keep tidak perlu, lokasinya sudah disinkronkan saat
+  // keep dimuat ke cart (lihat handleEditKeep).
+  async function handleKeep() {
+    if (!cart.editingKeep) {
+      setConfirmKeepLocation(true);
+      return;
+    }
+    await doSimpanKeep();
+  }
+
+  async function doSimpanKeep(locationOverride?: PosLocation) {
+    const result = await simpanKeep(locationOverride ? { location: locationOverride } : undefined);
+    if (result) {
+      setStruk(result);
+      setBuyerName("");
+      setBuyerHp("");
+      setPelangganId(null);
+    }
+  }
+
+  async function handleConfirmKeepLocation(loc: PosLocation) {
+    setConfirmKeepLocation(false);
+    await doSimpanKeep(loc);
+  }
+
+  function handleEditKeep(k: KeepOrder) {
+    cart.loadKeep({
+      keep: k,
+      items: keepToCartItems(k.items, products),
+      gabungan: keepUsesOtherLocations(k),
+    });
+    setBuyerName(k.buyer_name ?? "");
+    setBuyerHp(k.buyer_hp ?? "");
+    setPelangganId(k.pelanggan_id ?? null);
+    setExchange(null);
+    if (k.location && k.location !== location) onLocationChange?.(k.location);
+    setShowKeepList(false);
+  }
+
+  function handleCancelEditKeep() {
+    cart.resetCart();
+    clearBuyer();
+  }
+
+  function handleBuyerSelect(p: LocalPelanggan) {
+    setBuyerName(p.nama);
+    setBuyerHp(p.no_hp ?? "");
+    setPelangganId(p.id);
+  }
+
+  return (
+    <div className="flex flex-col flex-1 overflow-hidden relative">
+      {syncError && navigator.onLine && (
+        <div className="bg-aurum-danger-soft border-b border-aurum-danger/40 px-4 py-2 flex-shrink-0">
+          <p className="text-sm text-aurum-danger">
+            Stok belum diperbarui dari server, jadi mungkin belum akurat.
+          </p>
+        </div>
+      )}
+
+      <div className="bg-aurum-surface border-b border-aurum-border px-3 py-2.5 flex flex-wrap items-center gap-2 flex-shrink-0">
+        {!cart.editingKeep && !exchange && (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="open-keep-btn"
+              onClick={() => setShowKeepList(true)}
+            >
+              Keep{keepList?.length ? ` (${keepList.length})` : ""}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="start-tukar-tambah-btn"
+              onClick={() => setShowTukarTambah(true)}
+            >
+              Tukar Tambah
+            </Button>
+          </>
+        )}
+        <Button
+          variant={cart.gabungan ? "primary" : "outline"}
+          size="sm"
+          aria-pressed={cart.gabungan}
+          onClick={cart.toggleGabungan}
+        >
+          Stok Semua Lokasi
+        </Button>
+        <div
+          className="ml-auto flex gap-0.5 border border-aurum-border p-0.5 rounded-full"
+          role="group"
+          aria-label="Tampilan produk"
+        >
+          <button
+            type="button"
+            aria-pressed={!showPhotos}
+            onClick={() => setShowPhotos(false)}
+            className={`min-h-[36px] px-3 text-sm font-semibold rounded-full transition ${
+              !showPhotos
+                ? "bg-aurum-accent text-aurum-on-accent"
+                : "text-aurum-text-muted hover:text-aurum-text"
+            }`}
+          >
+            Teks
+          </button>
+          <button
+            type="button"
+            aria-pressed={showPhotos}
+            onClick={() => setShowPhotos(true)}
+            className={`min-h-[36px] px-3 text-sm font-semibold rounded-full transition ${
+              showPhotos
+                ? "bg-aurum-accent text-aurum-on-accent"
+                : "text-aurum-text-muted hover:text-aurum-text"
+            }`}
+          >
+            Foto
+          </button>
+        </div>
+      </div>
+
+      {cart.editingKeep ? (
+        <div className="bg-aurum-accent-soft border-b border-aurum-accent/40 px-3 py-2 flex-shrink-0 flex items-center justify-between gap-2">
+          <span className="text-sm text-aurum-accent min-w-0 truncate">
+            Mengubah keep {cart.editingKeep.buyer_name || "(tanpa nama)"}. Ketuk Simpan Keep atau
+            Bayar.
+          </span>
+          <button
+            type="button"
+            data-testid="cancel-edit-keep-btn"
+            onClick={handleCancelEditKeep}
+            className="flex-shrink-0 min-h-[36px] px-2 text-sm font-semibold text-aurum-accent hover:underline"
+          >
+            Batal Ubah
+          </button>
+        </div>
+      ) : exchange ? (
+        <div className="bg-aurum-warning-soft border-b border-aurum-warning/40 px-3 py-2 flex-shrink-0 flex items-center justify-between gap-2">
+          <span className="text-sm text-aurum-warning min-w-0 truncate">
+            Tukar Tambah: retur {exchange.originalSale?.buyer_name || "(tanpa nama)"} · Rp{" "}
+            {formatHarga(exchange.total)}
+          </span>
+          <button
+            type="button"
+            data-testid="cancel-exchange-btn"
+            onClick={() => setExchange(null)}
+            className="flex-shrink-0 min-h-[36px] px-2 text-sm font-semibold text-aurum-warning hover:underline"
+          >
+            Batal
+          </button>
+        </div>
+      ) : (
+        cart.gabungan && (
+          <div className="bg-aurum-accent-soft border-b border-aurum-accent/40 px-4 py-2 flex-shrink-0">
+            <p className="text-sm text-aurum-accent">
+              Stok Semua Lokasi aktif: kekurangan stok bisa diambil dari lokasi lain.
+            </p>
+          </div>
+        )
+      )}
+
+      <div className="flex flex-1 overflow-hidden">
+        <div
+          className={`flex flex-col flex-1 min-w-0 ${cart.showCart ? "hidden md:flex" : "flex"}`}
+        >
+          <div className="px-3 py-2.5 border-b border-aurum-border bg-aurum-surface flex-shrink-0">
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari kode, bahan, warna..."
+              className="w-full bg-aurum-bg border border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
+            />
+          </div>
+          <div ref={productListRef} className="flex-1 overflow-y-auto">
+            <ProductList
+              products={filtered}
+              showPhotos={showPhotos}
+              location={location}
+              loading={loading}
+              gabungan={cart.gabungan}
+              onAddItem={cart.openWarnaPanel}
+            />
+          </div>
+        </div>
+
+        <div
+          className={`flex flex-col w-full md:w-80 lg:w-96 border-l-2 border-aurum-border flex-shrink-0 ${
+            cart.showCart ? "flex" : "hidden md:flex"
+          }`}
+        >
+          <CartPanel
+            cart={cart.cart}
+            subtotal={cart.subtotal}
+            diskon={cart.diskon}
+            total={netTotal}
+            totalItems={cart.totalItems}
+            editingPrice={cart.editingPrice}
+            buyerName={buyerName}
+            buyerHp={buyerHp}
+            pelangganId={pelangganId}
+            onBuyerNameChange={(v) => {
+              setBuyerName(v);
+              setPelangganId(null);
+            }}
+            onBuyerSelect={handleBuyerSelect}
+            showDiskon={cart.showDiskon}
+            diskonInput={cart.diskonInput}
+            diskonMode={cart.diskonMode}
+            onToggleDiskon={() => cart.setShowDiskon(true)}
+            onRemoveDiskon={cart.removeDiskon}
+            onDiskonInputChange={cart.setDiskonInput}
+            onDiskonModeChange={cart.setDiskonMode}
+            onSetEditingPrice={cart.setEditingPrice}
+            onSavePrice={cart.setItemHarga}
+            onUpdateQty={(key, delta) => cart.updateQty(key, delta, products)}
+            onRemoveItem={cart.removeItem}
+            onEditWarnaItem={(item) => cart.editWarnaItem(item, products)}
+            onReset={() => setConfirmClear(true)}
+            onClose={() => cart.setShowCart(false)}
+            saving={saving}
+            onBayar={handleBayar}
+            onKeep={handleKeep}
+            savingKeep={savingKeep}
+            keepLabel={cart.editingKeep ? "Simpan Keep" : "Keep"}
+            exchange={exchange}
+          />
+        </div>
+      </div>
+
+      {!cart.showCart && cart.totalItems > 0 && (
+        <div className="md:hidden fixed bottom-20 right-4 z-40 flex items-center gap-2">
+          <button
+            onClick={() => setConfirmClear(true)}
+            title="Kosongkan keranjang"
+            aria-label="Kosongkan keranjang"
+            className="bg-aurum-surface text-aurum-danger border-2 border-aurum-danger w-12 h-12 rounded-full shadow-xl flex items-center justify-center flex-shrink-0"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6" />
+              <path d="M14 11v6" />
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+            </svg>
+          </button>
+          <button
+            onClick={() => cart.setShowCart(true)}
+            className="bg-aurum-accent text-aurum-on-accent px-5 py-4 shadow-xl flex items-center gap-3 text-base"
+          >
+            <span className="font-medium">Keranjang</span>
+            <span className="bg-aurum-surface text-aurum-accent font-bold px-2.5 py-0.5 rounded-full text-base font-body">
+              {cart.totalItems}
+            </span>
+            <span className="text-xl leading-none">Rp {formatHarga(netTotal)}</span>
+          </button>
+        </div>
+      )}
+
+      <WarnaPanel
+        warnaPanel={cart.warnaPanel}
+        selectedWarna={cart.selectedWarna}
+        location={location}
+        gabungan={cart.gabungan}
+        selectedBreakdown={cart.selectedBreakdown}
+        onClose={cart.closeWarnaPanel}
+        onConfirm={cart.confirmWarna}
+        onSelectAll={cart.selectFullSeri}
+        onReset={() => cart.setSelectedWarna({})}
+        onSetWarna={(w, qty) => cart.setSelectedWarna((prev) => ({ ...prev, [w]: qty }))}
+        onSetWarnaLoc={cart.setWarnaLoc}
+      />
+
+      {showTukarTambah && (
+        <TukarTambahModal
+          onClose={() => setShowTukarTambah(false)}
+          onConfirm={(ex) => {
+            setExchange(ex);
+            setBuyerName(ex.originalSale?.buyer_name ?? "");
+            setBuyerHp(ex.originalSale?.buyer_hp ?? "");
+            setPelangganId(ex.originalSale?.pelanggan_id ?? null);
+            setShowTukarTambah(false);
+          }}
+        />
+      )}
+
+      {confirmClear && (
+        <ClearCartConfirm
+          itemCount={cart.cart.length}
+          onClose={() => setConfirmClear(false)}
+          onConfirm={() => {
+            if (cart.editingKeep) clearBuyer();
+            cart.resetCart();
+            setConfirmClear(false);
+          }}
+        />
+      )}
+
+      {showKeepList && (
+        <KeepListModal
+          onClose={() => setShowKeepList(false)}
+          onPaid={() => onSaleCreated?.()}
+          onEdit={handleEditKeep}
+          cartHasItems={cart.cart.length > 0}
+          editingKeepId={cart.editingKeep?.id}
+        />
+      )}
+
+      {confirmKeepLocation && (
+        <KeepLocationModal
+          currentLocation={location}
+          onConfirm={handleConfirmKeepLocation}
+          onCancel={() => setConfirmKeepLocation(false)}
+        />
+      )}
+
+      {struk && <Struk sale={struk} onClose={() => setStruk(null)} />}
+
+      <BackToTop scrollEl={productListRef} className="left-4" threshold={150} />
+    </div>
+  );
+}

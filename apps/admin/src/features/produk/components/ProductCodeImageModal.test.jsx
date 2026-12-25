@@ -12,6 +12,17 @@ vi.mock("html-to-image", () => ({
   toPng: vi.fn(),
 }));
 
+const { kolaseState, fetchKolaseFileMock } = vi.hoisted(() => ({
+  kolaseState: { kolaseByKode: {} },
+  fetchKolaseFileMock: vi.fn(),
+}));
+vi.mock("../hooks", () => ({
+  useKolaseByKode: () => ({ kolaseByKode: kolaseState.kolaseByKode, loading: false }),
+}));
+vi.mock("../utils", () => ({
+  fetchKolaseFile: (...a) => fetchKolaseFileMock(...a),
+}));
+
 import { toPng } from "html-to-image";
 
 const productSatuUkuran = {
@@ -32,6 +43,7 @@ const productMultiUkuran = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  kolaseState.kolaseByKode = {};
   toPng.mockResolvedValue("data:image/png;base64,TESTDATA");
 });
 
@@ -116,5 +128,46 @@ describe("ProductCodeImageModal", () => {
 
     await user.click(container.querySelector(".absolute.inset-0"));
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("produk punya kolase: preview kolase, picker ukuran disembunyikan, unduh file kolase tanpa toPng", async () => {
+    kolaseState.kolaseByKode = { "D-090-GEN": { image: "k.png", thumb: "k.jpg" } };
+    fetchKolaseFileMock.mockResolvedValue({
+      blob: new Blob(["x"], { type: "image/png" }),
+      fileName: "D-090-GEN-kolase.png",
+    });
+    global.URL.createObjectURL = vi.fn(() => "blob:kolase");
+    global.URL.revokeObjectURL = vi.fn();
+    let capturedAnchor = null;
+    const origCreate = document.createElement.bind(document);
+    vi.spyOn(document, "createElement").mockImplementation((tag) => {
+      const el = origCreate(tag);
+      if (tag === "a") capturedAnchor = el;
+      return el;
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    const user = userEvent.setup();
+    render(<ProductCodeImageModal product={productMultiUkuran} onClose={() => {}} />);
+    expect(screen.getByAltText("Kolase D-090-GEN")).toHaveAttribute("src", "k.jpg");
+    expect(screen.queryByText("Midi Jumbo")).not.toBeInTheDocument();
+
+    await user.click(screen.getByText("Unduh Gambar"));
+
+    await waitFor(() => expect(capturedAnchor?.download).toBe("D-090-GEN-kolase.png"));
+    expect(fetchKolaseFileMock).toHaveBeenCalledWith("D-090-GEN", {
+      image: "k.png",
+      thumb: "k.jpg",
+    });
+    expect(toPng).not.toHaveBeenCalled();
+  });
+
+  it("kolase gagal diunduh: tampil pesan error", async () => {
+    kolaseState.kolaseByKode = { "D-091-SWI": { image: "k.png", thumb: "k.jpg" } };
+    fetchKolaseFileMock.mockResolvedValue(null);
+    const user = userEvent.setup();
+    render(<ProductCodeImageModal product={productSatuUkuran} onClose={() => {}} />);
+    await user.click(screen.getByText("Unduh Gambar"));
+    expect(await screen.findByText(/Foto kolase gagal diunduh/)).toBeInTheDocument();
   });
 });

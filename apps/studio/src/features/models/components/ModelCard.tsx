@@ -1,8 +1,7 @@
+import { Badge, Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { Check, Pencil, Trash2, UserRound, X } from "lucide-react";
 import { useState } from "react";
-import { Badge } from "../../../shared/components/ui/Badge";
-import { Button } from "../../../shared/components/ui/Button";
 import { Card, CardBody } from "../../../shared/components/ui/Card";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { Input, Label } from "../../../shared/components/ui/Field";
@@ -117,7 +116,7 @@ export function ModelCard({ model }: { model: AiModel }) {
       <CardBody>
         <div className="mb-3 flex items-center justify-between gap-2">
           <span className="font-medium text-text">{model.name}</span>
-          <Badge tone={model.is_active ? "success" : "muted"}>
+          <Badge status={model.is_active ? "success" : "neutral"}>
             {model.is_active ? "Aktif" : "Nonaktif"}
           </Badge>
         </div>

@@ -54,7 +54,7 @@ describe("AccessoryPresetsSection", () => {
   it("shows empty state", () => {
     mockUseAccessoryPresets.mockReturnValue({ presets: [], loading: false });
     render(<AccessoryPresetsSection />);
-    expect(screen.getByText("Belum ada preset aksesoris.")).toBeInTheDocument();
+    expect(screen.getByText("Belum ada aksesoris.")).toBeInTheDocument();
   });
 
   it("renders preset card with category badge and name", () => {
@@ -70,7 +70,7 @@ describe("AccessoryPresetsSection", () => {
     fireEvent.change(screen.getByLabelText("Deskripsi (dipakai sebagai prompt)"), {
       target: { value: "kalung mutiara klasik" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Tambah Preset/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Simpan Aksesoris/ }));
     await waitFor(() =>
       expect(mockCreate).toHaveBeenCalledWith({
         category: "kalung",
@@ -96,7 +96,7 @@ describe("AccessoryPresetsSection", () => {
       .find((b) => b.querySelector("svg.lucide-trash2"));
     fireEvent.click(deleteButton);
     await waitFor(() => expect(mockDelete).toHaveBeenCalledWith("acc1"));
-    expect(mockToast.success).toHaveBeenCalledWith("Preset dihapus");
+    expect(mockToast.success).toHaveBeenCalledWith("Gaya dihapus");
   });
 
   it("enters edit mode and saves", async () => {

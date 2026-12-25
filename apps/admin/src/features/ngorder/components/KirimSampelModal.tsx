@@ -1,5 +1,6 @@
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useMemo, useState } from "react";
 import { useCreateKirimanMutation } from "../hooks";
 import type { SampelKirimanItem, Toko } from "../schema";
@@ -22,6 +23,8 @@ export default function KirimSampelModal({
 }) {
   const products = useProducts().products ?? [];
   const createMutation = useCreateKirimanMutation(toko.id);
+
+  useBackButtonClose(true, () => !createMutation.isPending && onClose());
 
   const [tanggal, setTanggal] = useState(todayStr());
   const [catatan, setCatatan] = useState("");
@@ -61,6 +64,7 @@ export default function KirimSampelModal({
             Kirim Sampel — {toko.nama}
           </h2>
           <button
+            aria-label="Tutup"
             onClick={onClose}
             disabled={createMutation.isPending}
             className="text-skin-text3 hover:text-skin-text text-2xl w-8 h-8 flex items-center justify-center disabled:opacity-40 flex-shrink-0"

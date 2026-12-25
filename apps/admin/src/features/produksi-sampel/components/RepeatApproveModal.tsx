@@ -1,3 +1,4 @@
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { useState } from "react";
 import type { Sampel } from "../schema";
@@ -15,6 +16,7 @@ export default function RepeatApproveModal({
   onClose: () => void;
   saving: boolean;
 }) {
+  useBackButtonClose(true, onClose);
   const [catatan, setCatatan] = useState("");
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
@@ -25,6 +27,7 @@ export default function RepeatApproveModal({
             Approve Repeat
           </h2>
           <button
+            aria-label="Tutup"
             type="button"
             onClick={onClose}
             className="text-xl leading-none text-skin-text3 hover:text-skin-text"

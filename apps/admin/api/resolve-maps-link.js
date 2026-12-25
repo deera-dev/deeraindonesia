@@ -1,6 +1,7 @@
 export const config = { runtime: "edge" };
 
-const ALLOWED_HOST_RE = /^https:\/\/(www\.|maps\.)?(google\.[a-z.]+|goo\.gl|share\.google|maps\.app\.goo\.gl)\//i;
+const ALLOWED_HOST_RE =
+  /^https:\/\/(www\.|maps\.)?(google\.[a-z.]+|goo\.gl|share\.google|maps\.app\.goo\.gl)\//i;
 const NAME_RE = /\/maps\/place\/([^/@]+)/;
 const DATA_LATLNG_RE = /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/;
 const AT_LATLNG_RE = /@(-?\d+\.\d+),(-?\d+\.\d+)/;
@@ -41,7 +42,10 @@ function parseFromHtmlFallback(html) {
 }
 
 function json(body, status) {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 }
 
 export default async function handler(req) {
@@ -69,7 +73,12 @@ export default async function handler(req) {
       },
     });
   } catch (err) {
-    return json({ error: `Gagal membuka link Google Maps (${err instanceof Error ? err.message : "network error"}).` }, 502);
+    return json(
+      {
+        error: `Gagal membuka link Google Maps (${err instanceof Error ? err.message : "network error"}).`,
+      },
+      502,
+    );
   }
 
   const finalUrl = res.url || link;

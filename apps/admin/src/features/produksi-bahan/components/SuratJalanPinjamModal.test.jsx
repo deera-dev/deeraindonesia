@@ -1,13 +1,21 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("html-to-image", () => ({
-  toPng: vi.fn(),
+const download = vi.fn();
+const share = vi.fn();
+const toastError = vi.fn();
+vi.mock("@deera/shared/lib/suratJalanPdf", () => ({
+  SURAT_JALAN_GREEN: "#1A472A",
+  SURAT_JALAN_LOGOS: { mark: { src: "/m.png" }, word: { src: "/w.png" } },
+  downloadSuratJalanPdf: (...a) => download(...a),
+  shareSuratJalanPdf: (...a) => share(...a),
+}));
+vi.mock("@deera/shared/hooks/useBackButtonClose", () => ({ useBackButtonClose: vi.fn() }));
+vi.mock("@deera/shared/features/toast/hooks", () => ({
+  toast: { error: (...a) => toastError(...a) },
 }));
 
-import { toPng } from "html-to-image";
 import SuratJalanPinjamModal from "./SuratJalanPinjamModal";
 
 const baseItems = [
@@ -43,109 +51,68 @@ const baseItems = [
 
 beforeEach(() => {
   vi.clearAllMocks();
-  toPng.mockResolvedValue("data:image/png;base64,TESTDATA");
-});
-
-afterEach(() => {
-  try {
-    Object.defineProperty(navigator, "canShare", { configurable: true, value: undefined });
-  } catch {}
-  try {
-    Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
-  } catch {}
+  download.mockResolvedValue("downloaded");
+  share.mockResolvedValue("shared");
 });
 
 describe("SuratJalanPinjamModal", () => {
-  it("renders modal title", () => {
+  it("menampilkan judul, logo, pemberi, bahan, total dan nomor", () => {
     render(<SuratJalanPinjamModal items={baseItems} onClose={() => {}} />);
     expect(screen.getByText("Surat Jalan Pinjam Bahan")).toBeInTheDocument();
-  });
-
-  it("shows DEERA brand in document content", () => {
-    render(<SuratJalanPinjamModal items={baseItems} onClose={() => {}} />);
-    expect(screen.getAllByText("DEERA").length).toBeGreaterThan(0);
-  });
-
-  it("shows pemberi name (uppercased) in document", () => {
-    render(<SuratJalanPinjamModal items={baseItems} onClose={() => {}} />);
+    expect(screen.getByAltText("DEERA")).toBeInTheDocument();
     expect(screen.getAllByText("TOKO KAIN ABC").length).toBeGreaterThan(0);
-  });
-
-  it("shows bahan items in table (uppercased)", () => {
-    render(<SuratJalanPinjamModal items={baseItems} onClose={() => {}} />);
     expect(screen.getByText("WOLFIS")).toBeInTheDocument();
     expect(screen.getByText("SIFON")).toBeInTheDocument();
-  });
-
-  it("shows total keseluruhan (sum of all total_harga)", () => {
-    render(<SuratJalanPinjamModal items={baseItems} onClose={() => {}} />);
-    expect(screen.getByText(/105\.000/)).toBeInTheDocument();
-  });
-
-  it("shows nomorSurat based on first item", () => {
-    render(<SuratJalanPinjamModal items={baseItems} onClose={() => {}} />);
-    expect(screen.getAllByText(/SJ-20240115/).length).toBeGreaterThan(0);
-  });
-
-  it("calls onClose when × clicked", async () => {
-    const user = userEvent.setup();
-    const onClose = vi.fn();
-    render(<SuratJalanPinjamModal items={baseItems} onClose={onClose} />);
-    await user.click(screen.getByText("×"));
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it("calls onClose when backdrop clicked", async () => {
-    const user = userEvent.setup();
-    const onClose = vi.fn();
-    const { container } = render(<SuratJalanPinjamModal items={baseItems} onClose={onClose} />);
-    await user.click(container.querySelector(".absolute.inset-0"));
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it("Unduh button calls toPng and triggers anchor.click()", async () => {
-    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-    const user = userEvent.setup();
-    render(<SuratJalanPinjamModal items={baseItems} onClose={() => {}} />);
-    await user.click(screen.getByText(/Unduh/));
-    await waitFor(() => expect(toPng).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(clickSpy).toHaveBeenCalledTimes(1));
-    clickSpy.mockRestore();
-  });
-
-  it("Bagikan button calls navigator.share when available", async () => {
-    const shareMock = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "canShare", { configurable: true, value: () => true });
-    Object.defineProperty(navigator, "share", { configurable: true, value: shareMock });
-    vi.spyOn(global, "fetch").mockResolvedValue({ blob: () => Promise.resolve(new Blob(["x"])) });
-    const user = userEvent.setup();
-    render(<SuratJalanPinjamModal items={baseItems} onClose={() => {}} />);
-    await user.click(screen.getByText(/Bagikan/));
-    await waitFor(() => expect(toPng).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(shareMock).toHaveBeenCalledTimes(1));
-  });
-
-  it("Bagikan falls back to download when canShare returns false", async () => {
-    Object.defineProperty(navigator, "canShare", { configurable: true, value: () => false });
-    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-    vi.spyOn(global, "fetch").mockResolvedValue({ blob: () => Promise.resolve(new Blob(["x"])) });
-    const user = userEvent.setup();
-    render(<SuratJalanPinjamModal items={baseItems} onClose={() => {}} />);
-    await user.click(screen.getByText(/Bagikan/));
-    await waitFor(() => expect(toPng).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(clickSpy).toHaveBeenCalledTimes(1));
-    clickSpy.mockRestore();
-  });
-
-  it("shows Tanggal field with formatted date", () => {
-    render(<SuratJalanPinjamModal items={baseItems} onClose={() => {}} />);
+    expect(screen.getByText("WLF-01")).toBeInTheDocument();
+    expect(screen.getByText("Rp 105.000")).toBeInTheDocument();
+    expect(screen.getByText(/SJ-20240115-C123/)).toBeInTheDocument();
     expect(screen.getByText(/Tanggal:/)).toBeInTheDocument();
   });
 
-  it("single item without catatan does not show Catatan section", () => {
-    render(
-      <SuratJalanPinjamModal items={[{ ...baseItems[0], catatan: null }]} onClose={() => {}} />,
+  it("catatan hanya tampil kalau ada", () => {
+    const { unmount } = render(
+      <SuratJalanPinjamModal
+        items={[{ ...baseItems[0], catatan: "Kembalikan Senin" }]}
+        onClose={() => {}}
+      />,
     );
-    expect(screen.queryByText(/Catatan/)).not.toBeInTheDocument();
+    expect(screen.getByText("Kembalikan Senin")).toBeInTheDocument();
+    unmount();
+    render(<SuratJalanPinjamModal items={[baseItems[0]]} onClose={() => {}} />);
+    expect(screen.queryByText("CATATAN")).not.toBeInTheDocument();
+  });
+
+  it("tombol × dan latar memanggil onClose", async () => {
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    const { container } = render(<SuratJalanPinjamModal items={baseItems} onClose={onClose} />);
+    await user.click(screen.getByLabelText("Tutup surat jalan"));
+    await user.click(container.querySelector(".absolute.inset-0"));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("Unduh PDF memakai nomor surat sebagai nama file", async () => {
+    const user = userEvent.setup();
+    render(<SuratJalanPinjamModal items={baseItems} onClose={() => {}} />);
+    await user.click(screen.getByText("Unduh PDF"));
+    await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
+    expect(download.mock.calls[0][1]).toBe("SJ-20240115-C123.pdf");
+  });
+
+  it("Bagikan PDF memanggil share", async () => {
+    const user = userEvent.setup();
+    render(<SuratJalanPinjamModal items={baseItems} onClose={() => {}} />);
+    await user.click(screen.getByText("Bagikan PDF"));
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    expect(share.mock.calls[0][2]).toBe("Surat Jalan Pinjam Bahan\nSJ-20240115-C123");
+  });
+
+  it("gagal membuat PDF menampilkan pesan", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    download.mockRejectedValue(new Error("x"));
+    const user = userEvent.setup();
+    render(<SuratJalanPinjamModal items={baseItems} onClose={() => {}} />);
+    await user.click(screen.getByText("Unduh PDF"));
+    await waitFor(() => expect(toastError).toHaveBeenCalled());
   });
 });

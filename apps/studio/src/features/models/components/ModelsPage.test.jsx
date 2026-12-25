@@ -15,6 +15,10 @@ vi.mock("./ModelCard", () => ({
   ModelCard: ({ model }) => <div>{model.name}</div>,
 }));
 
+vi.mock("../../poses", () => ({
+  ModelPoses: ({ modelName }) => <div>{`pose milik ${modelName}`}</div>,
+}));
+
 const mockUseModels = vi.fn();
 vi.mock("../hooks", () => ({ useModels: () => mockUseModels() }));
 
@@ -33,7 +37,7 @@ describe("ModelsPage", () => {
     expect(screen.getByText(/Belum ada model/)).toBeInTheDocument();
   });
 
-  it("renders model cards when models exist", () => {
+  it("shows each model with its poses below it", () => {
     mockUseModels.mockReturnValue({
       models: [
         { id: "m1", name: "Model A" },
@@ -44,6 +48,9 @@ describe("ModelsPage", () => {
     render(<ModelsPage />);
     expect(screen.getByText("Model A")).toBeInTheDocument();
     expect(screen.getByText("Model B")).toBeInTheDocument();
+    expect(screen.getByText("pose milik Model A")).toBeInTheDocument();
+    expect(screen.getByText("pose milik Model B")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Model & Pose" })).toBeInTheDocument();
   });
 
   it("always renders the add-model form", () => {

@@ -1,108 +1,100 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@deera/shared/lib/supabase", () => {
-  const chain = {};
-  for (const m of ["select", "eq", "order", "insert", "update", "delete", "single"]) {
-    chain[m] = vi.fn().mockReturnValue(chain);
-  }
-  chain.then = (resolve) => resolve({ data: null, error: null });
-  return { supabase: { from: vi.fn().mockReturnValue(chain), _chain: chain } };
-});
+vi.mock("@deera/shared/lib/supabase", () => ({
+  supabase: { functions: { invoke: vi.fn() } },
+}));
 
 import { supabase } from "@deera/shared/lib/supabase";
 import { createModel, deleteModel, fetchModels, updateModel } from "./api";
 
-const chain = supabase._chain;
+const invoke = supabase.functions.invoke;
+const row = {
+  id: "m1",
+  name: "Model A",
+  thumbnail_url: null,
+  is_active: true,
+  created_at: "2026-01-01",
+};
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
+function respond(data) {
+  invoke.mockResolvedValueOnce({ data: { data }, error: null });
+}
+
+function fail(message) {
+  const context = new Response(JSON.stringify({ error: message }), { status: 400 });
+  invoke.mockResolvedValueOnce({ data: null, error: { context } });
+}
+
+function expectCall(action, input) {
+  expect(invoke).toHaveBeenCalledWith("studio-models-crud", { body: { action, input } });
+}
+
+beforeEach(() => vi.clearAllMocks());
 
 describe("fetchModels", () => {
-  it("orders by created_at desc when onlyActive is false", async () => {
-    chain.then = (resolve) =>
-      resolve({
-        data: [
-          { id: "m1", name: "A", thumbnail_url: null, is_active: true, created_at: "2026-01-01" },
-        ],
-        error: null,
-      });
-    const res = await fetchModels(false);
-    expect(res).toHaveLength(1);
-    expect(chain.order).toHaveBeenCalledWith("created_at", { ascending: false });
+  it("lists all models by default", async () => {
+    respond([row]);
+    expect(await fetchModels()).toEqual([row]);
+    expectCall("list", { onlyActive: false });
   });
 
-  it("filters is_active and orders by name when onlyActive is true", async () => {
-    chain.then = (resolve) => resolve({ data: [], error: null });
-    await fetchModels(true);
-    expect(chain.eq).toHaveBeenCalledWith("is_active", true);
-    expect(chain.order).toHaveBeenCalledWith("name", { ascending: true });
+  it("asks only for active models", async () => {
+    respond([]);
+    expect(await fetchModels(true)).toEqual([]);
+    expectCall("list", { onlyActive: true });
   });
 
-  it("returns [] when data is null", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: null });
-    expect(await fetchModels()).toEqual([]);
+  it("turns a technical server error into plain advice", async () => {
+    fail("JWT expired");
+    await expect(fetchModels()).rejects.toThrow(
+      "Akun ini tidak punya izin. Coba keluar lalu masuk lagi.",
+    );
   });
 
-  it("throws on error", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: new Error("fail") });
-    await expect(fetchModels()).rejects.toThrow("fail");
+  it("rejects a malformed response", async () => {
+    respond([{ id: "m1" }]);
+    await expect(fetchModels()).rejects.toThrow("Gagal memuat daftar model");
   });
 });
 
 describe("createModel", () => {
-  it("inserts and returns the new row", async () => {
-    const row = {
-      id: "m1",
-      name: "Model A",
-      thumbnail_url: null,
-      is_active: true,
-      created_at: "2026-01-01",
-    };
-    chain.then = (resolve) => resolve({ data: row, error: null });
-    const res = await createModel({ name: "Model A", thumbnail_url: null });
-    expect(chain.insert).toHaveBeenCalledWith({ name: "Model A", thumbnail_url: null });
-    expect(res).toEqual(row);
+  it("creates and returns the new row", async () => {
+    respond(row);
+    expect(await createModel({ name: "Model A", thumbnail_url: null })).toEqual(row);
+    expectCall("create", { name: "Model A", thumbnail_url: null });
   });
 
   it("throws on error", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: new Error("dup") });
-    await expect(createModel({ name: "x", thumbnail_url: null })).rejects.toThrow("dup");
+    fail("duplicate key");
+    await expect(createModel({ name: "x", thumbnail_url: null })).rejects.toThrow(
+      "Data yang sama sudah ada.",
+    );
   });
 });
 
 describe("updateModel", () => {
-  it("updates by id and returns the row", async () => {
-    const row = {
-      id: "m1",
-      name: "New",
-      thumbnail_url: null,
-      is_active: false,
-      created_at: "2026-01-01",
-    };
-    chain.then = (resolve) => resolve({ data: row, error: null });
+  it("sends id and patch", async () => {
+    respond({ ...row, is_active: false });
     const res = await updateModel({ id: "m1", patch: { is_active: false } });
-    expect(chain.update).toHaveBeenCalledWith({ is_active: false });
-    expect(chain.eq).toHaveBeenCalledWith("id", "m1");
-    expect(res).toEqual(row);
+    expect(res.is_active).toBe(false);
+    expectCall("update", { id: "m1", patch: { is_active: false } });
   });
 
-  it("throws on error", async () => {
-    chain.then = (resolve) => resolve({ data: null, error: new Error("nope") });
-    await expect(updateModel({ id: "m1", patch: {} })).rejects.toThrow("nope");
+  it("falls back to a friendly message", async () => {
+    invoke.mockResolvedValueOnce({ data: null, error: new Error("network") });
+    await expect(updateModel({ id: "m1", patch: {} })).rejects.toThrow("Gagal memperbarui model.");
   });
 });
 
 describe("deleteModel", () => {
-  it("deletes by id", async () => {
-    chain.then = (resolve) => resolve({ error: null });
+  it("removes by id", async () => {
+    respond({ ok: true });
     await deleteModel("m1");
-    expect(chain.delete).toHaveBeenCalled();
-    expect(chain.eq).toHaveBeenCalledWith("id", "m1");
+    expectCall("remove", { id: "m1" });
   });
 
   it("throws on error", async () => {
-    chain.then = (resolve) => resolve({ error: new Error("fail") });
+    fail("fail");
     await expect(deleteModel("m1")).rejects.toThrow("fail");
   });
 });

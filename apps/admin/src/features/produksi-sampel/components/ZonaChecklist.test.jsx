@@ -1,9 +1,9 @@
-import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { emptyZonaCatatan, WO_ZONA } from "../utils";
 import ZonaChecklist from "./ZonaChecklist";
-import { WO_ZONA, emptyZonaCatatan } from "../utils";
 
 vi.mock("@deera/shared/lib/cloudinary", () => ({
   cldUrl: (url) => url ?? "",
@@ -45,7 +45,12 @@ describe("ZonaChecklist", () => {
     const { onChange } = setup();
     const row = screen.getByTestId("zona-row-dada");
     await user.type(row.querySelector("textarea"), "X");
-    expect(onChange).toHaveBeenCalledWith("dada", { catatan: "X", crop: null, motif: null, aktif: true });
+    expect(onChange).toHaveBeenCalledWith("dada", {
+      catatan: "X",
+      crop: null,
+      motif: null,
+      aktif: true,
+    });
   });
 
   it("tanpa foto kandidat, tombol '+ Foto' tidak muncul untuk zona kosong", () => {
@@ -69,7 +74,10 @@ describe("ZonaChecklist", () => {
   it("zona dengan crop menampilkan thumbnail (bukan tombol '+ Foto') dan tombol hapus", () => {
     setup({
       zona: {
-        pundak: { catatan: "", crop: { url: "https://cloud/a.jpg", x: 0.1, y: 0.1, width: 0.2, height: 0.2 } },
+        pundak: {
+          catatan: "",
+          crop: { url: "https://cloud/a.jpg", x: 0.1, y: 0.1, width: 0.2, height: 0.2 },
+        },
       },
     });
     const row = screen.getByTestId("zona-row-pundak");
@@ -81,7 +89,10 @@ describe("ZonaChecklist", () => {
     const user = userEvent.setup();
     const { onChange } = setup({
       zona: {
-        pundak: { catatan: "catatan pundak", crop: { url: "https://cloud/a.jpg", x: 0.1, y: 0.1, width: 0.2, height: 0.2 } },
+        pundak: {
+          catatan: "catatan pundak",
+          crop: { url: "https://cloud/a.jpg", x: 0.1, y: 0.1, width: 0.2, height: 0.2 },
+        },
       },
     });
     await user.click(screen.getByLabelText("Hapus potongan foto Pundak"));
@@ -98,7 +109,15 @@ describe("ZonaChecklist", () => {
 
     const stage = screen.getByTestId("zona-crop-stage");
     vi.spyOn(stage, "getBoundingClientRect").mockReturnValue({
-      left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100, x: 0, y: 0, toJSON: () => {},
+      left: 0,
+      top: 0,
+      width: 200,
+      height: 100,
+      right: 200,
+      bottom: 100,
+      x: 0,
+      y: 0,
+      toJSON: () => {},
     });
     const { fireEvent } = await import("@testing-library/react");
     fireEvent.pointerDown(stage, { clientX: 20, clientY: 10 });
@@ -130,7 +149,12 @@ describe("ZonaChecklist", () => {
     const { onChange } = setup();
     const capsule = screen.getByTestId("zona-motif-lengan");
     await user.click(capsule.querySelectorAll("button")[0]);
-    expect(onChange).toHaveBeenCalledWith("lengan", { catatan: "", crop: null, motif: "motif", aktif: true });
+    expect(onChange).toHaveBeenCalledWith("lengan", {
+      catatan: "",
+      crop: null,
+      motif: "motif",
+      aktif: true,
+    });
   });
 
   it("klik capsule Polos lalu klik Polos lagi -> toggle balik ke null (batal pilih)", async () => {
@@ -198,11 +222,19 @@ describe("ZonaChecklist", () => {
     it("klik switch pada zona yang off -> onChange dgn aktif: true (toggle balik)", async () => {
       const user = userEvent.setup();
       const onChange = vi.fn();
-      const zona = { ...emptyZonaCatatan(), pundak: { catatan: "", crop: null, motif: null, aktif: false } };
+      const zona = {
+        ...emptyZonaCatatan(),
+        pundak: { catatan: "", crop: null, motif: null, aktif: false },
+      };
       render(<ZonaChecklist zona={zona} onChange={onChange} photos={["https://cloud/a.jpg"]} />);
       const row = screen.getByTestId("zona-row-pundak");
       await user.click(row.querySelector('[role="switch"]'));
-      expect(onChange).toHaveBeenCalledWith("pundak", { catatan: "", crop: null, motif: null, aktif: true });
+      expect(onChange).toHaveBeenCalledWith("pundak", {
+        catatan: "",
+        crop: null,
+        motif: null,
+        aktif: true,
+      });
     });
 
     it("disabled=true menonaktifkan switch juga", () => {

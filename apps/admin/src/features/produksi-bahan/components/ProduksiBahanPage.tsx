@@ -1,5 +1,6 @@
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useState } from "react";
 import ProduksiLayout from "../../../shared/components/ProduksiLayout";
 import { useBahanItems, useDeleteBahan, useSaveBahan, useToggleLunas } from "../hooks";
@@ -27,6 +28,8 @@ export default function ProduksiBahanPage() {
   const [filterStatus, setFilterStatus] = useState<StatusBayar | "semua">("semua");
   const [search, setSearch] = useState("");
   const [showMerge, setShowMerge] = useState(false);
+
+  useBackButtonClose(!!deleteTarget, () => setDeleteTarget(null));
 
   const table: BahanTable = activeTab === "pinjam" ? "bahan_pinjam" : "bahan_pembelian";
   const { items, loading } = useBahanItems(table);
@@ -82,7 +85,7 @@ export default function ProduksiBahanPage() {
         : `Edit ${activeTab === "pinjam" ? "Bahan Pinjam" : "Pembelian Bahan"}`;
 
   return (
-    <ProduksiLayout title="Bahan Baku">
+    <ProduksiLayout>
       <div className="flex border border-skin-bdr mb-5">
         {TABS.map(({ key, label }) => (
           <button

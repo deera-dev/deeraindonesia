@@ -1,0 +1,101 @@
+import { StatusBadge } from "@deera/shared/components/aurum";
+import { useNavigate, useParams } from "@tanstack/react-router";
+import { type ComponentType, useState } from "react";
+import FinanceLayout from "../../../shared/components/FinanceLayout";
+import { fmtTanggalPendek } from "../../../shared/lib/format";
+import { useKaryawanAktif } from "../../karyawan";
+import type { Karyawan } from "../../karyawan/schema";
+import { FinanceConfigError } from "../../pengaturan";
+import GajianLangkah from "../components/GajianLangkah";
+import TabCmt from "../components/TabCmt";
+import TabFinishing from "../components/TabFinishing";
+import TabJahit from "../components/TabJahit";
+import TabKreatif from "../components/TabKreatif";
+import TabPotong from "../components/TabPotong";
+import TabQC from "../components/TabQC";
+import TabRingkasan from "../components/TabRingkasan";
+import TabTambahan from "../components/TabTambahan";
+import { useGajianDetail } from "../hooks";
+import type { GajianMinggu } from "../schema";
+import type { GajianSection } from "../utils";
+
+interface TabProps {
+  gajianId: string;
+  karyawanList: Karyawan[];
+  gajian: GajianMinggu;
+}
+
+const SECTION_COMPONENTS: Record<GajianSection, ComponentType<TabProps>> = {
+  Potong: TabPotong,
+  Jahit: TabJahit,
+  Finishing: TabFinishing,
+  QC: TabQC,
+  Kreatif: TabKreatif,
+  CMT: TabCmt,
+  Tambahan: TabTambahan,
+  Ringkasan: TabRingkasan,
+};
+
+export default function GajianDetailPage() {
+  const { id } = useParams({ from: "/gajian/$id" });
+  const navigate = useNavigate();
+  const { gajian, loading } = useGajianDetail(id);
+  const { karyawan: karyawanList } = useKaryawanAktif();
+  const [section, setSection] = useState<GajianSection | null>(null);
+
+  if (loading || !gajian) {
+    return (
+      <FinanceLayout title="Detail Gajian" onBack={() => navigate({ to: "/gajian" })}>
+        <p className="text-sm text-aurum-text-muted text-center py-8">
+          {loading ? "Memuat..." : "Periode tidak ditemukan."}
+        </p>
+      </FinanceLayout>
+    );
+  }
+
+  const isFinal = gajian.status === "final";
+  const headerAction = isFinal ? (
+    <StatusBadge status="selesai" label="Final" />
+  ) : (
+    <StatusBadge status="draf" />
+  );
+  const periode = `Sabtu ${fmtTanggalPendek(gajian.tanggal_sabtu)}`;
+  const SectionComponent = section ? SECTION_COMPONENTS[section] : null;
+  const showRingkasanPanel = section !== "Ringkasan" && section !== "Tambahan";
+
+  return (
+    <FinanceLayout
+      onBack={() => (section ? setSection(null) : navigate({ to: "/gajian" }))}
+      title={
+        section
+          ? section === "Tambahan" || section === "Ringkasan"
+            ? section
+            : `Tim ${section}`
+          : `Gajian ${periode}`
+      }
+      subtitle={section ? `Gajian ${periode}` : undefined}
+      headerAction={headerAction}
+    >
+      <FinanceConfigError />
+      <div
+        className={`md:grid md:gap-6 xl:gap-8 md:items-start ${
+          showRingkasanPanel ? "md:grid-cols-[minmax(0,1fr)_320px]" : ""
+        }`}
+      >
+        <div className="min-w-0">
+          {SectionComponent ? (
+            <SectionComponent gajianId={id} karyawanList={karyawanList} gajian={gajian} />
+          ) : (
+            <GajianLangkah gajianId={id} onOpen={setSection} />
+          )}
+        </div>
+
+        {showRingkasanPanel && (
+          <div className="hidden md:block md:sticky md:top-20">
+            <TabRingkasan gajianId={id} gajian={gajian} compact />
+          </div>
+        )}
+      </div>
+    </FinanceLayout>
+  );
+}

@@ -1,7 +1,7 @@
-import React from "react";
-import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import React from "react";
+import { describe, expect, it, vi } from "vitest";
 import LocationChangeConfirmModal from "./LocationChangeConfirmModal";
 
 describe("LocationChangeConfirmModal", () => {
@@ -22,7 +22,12 @@ describe("LocationChangeConfirmModal", () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
     render(
-      <LocationChangeConfirmModal title="T" description="D" onConfirm={onConfirm} onCancel={() => {}} />,
+      <LocationChangeConfirmModal
+        title="T"
+        description="D"
+        onConfirm={onConfirm}
+        onCancel={() => {}}
+      />,
     );
     await user.click(screen.getByText("Ya, Ganti"));
     expect(onConfirm).toHaveBeenCalledTimes(1);
@@ -32,7 +37,12 @@ describe("LocationChangeConfirmModal", () => {
     const user = userEvent.setup();
     const onCancel = vi.fn();
     const { container } = render(
-      <LocationChangeConfirmModal title="T" description="D" onConfirm={() => {}} onCancel={onCancel} />,
+      <LocationChangeConfirmModal
+        title="T"
+        description="D"
+        onConfirm={() => {}}
+        onCancel={onCancel}
+      />,
     );
     await user.click(screen.getByText("Batal"));
     await user.click(screen.getByText("✕"));

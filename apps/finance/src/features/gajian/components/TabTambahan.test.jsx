@@ -66,6 +66,8 @@ function baseValues(over = {}) {
     shareKasbonDeds: [],
     hasDraft: false,
     clearDraft: mockClearDraft,
+    draftSnapshot: () => "snap",
+    clearDraftIfUnchanged: mockClearDraft,
     ...setters,
     ...over,
   };
@@ -109,7 +111,7 @@ describe("TabTambahan", () => {
   it("menampilkan switch Pettycash (ON), Beli Gas Rp100.000 dan input Persiapan ATK kosong", () => {
     render(<TabTambahan gajianId="g1" gajian={gajianDraft} />);
     expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
-    expect(screen.getAllByText(/Uang Denny & Wulan Terpakai/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Petty Cash/).length).toBeGreaterThan(0);
     expect(screen.getByText("Rp100000")).toBeInTheDocument();
     expect(screen.getByLabelText("Persiapan ATK")).toHaveValue(null);
   });
@@ -144,36 +146,43 @@ describe("TabTambahan", () => {
     expect(setters.setTambahan).toHaveBeenCalled();
   });
 
-  it("Simpan sebagai Draft: menyimpan pettycash, tambahan, total; bersihkan draft lokal + toast", async () => {
-    values = baseValues({ fullTambahan: [{ label: "Beli Gas", jumlah: 100000 }] });
+  it("tersimpan otomatis sesudah berhenti mengetik: kirim pettycash, tambahan, total; bersihkan draft yang sama", async () => {
+    values = baseValues({ hasDraft: true, fullTambahan: [{ label: "Beli Gas", jumlah: 100000 }] });
     render(<TabTambahan gajianId="g1" gajian={gajianDraft} />);
-    fireEvent.click(screen.getByText("Simpan sebagai Draft"));
-    await waitFor(() =>
-      expect(mockSaveRequest).toHaveBeenCalledWith("g1", {
-        pettycash: 2895800,
-        tambahan: [{ label: "Beli Gas", jumlah: 100000 }],
-        kasbonDeductions: [],
-        totalRequest: 7895800,
-      }),
+    expect(screen.getByTestId("status-simpan")).toHaveTextContent("Menyimpan...");
+    await waitFor(
+      () =>
+        expect(mockSaveRequest).toHaveBeenCalledWith("g1", {
+          pettycash: 2895800,
+          tambahan: [{ label: "Beli Gas", jumlah: 100000 }],
+          kasbonDeductions: [],
+          totalRequest: 7895800,
+        }),
+      { timeout: 3000 },
     );
-    expect(mockClearDraft).toHaveBeenCalled();
-    expect(mockToast.success).toHaveBeenCalled();
+    await waitFor(() => expect(mockClearDraft).toHaveBeenCalledWith("snap"));
+    expect(screen.queryByText("Simpan sebagai Draft")).toBeNull();
   });
 
-  it("gagal simpan → toast error, draft lokal TIDAK dihapus", async () => {
-    mockSaveRequest.mockRejectedValueOnce(new Error("err"));
+  it("tidak menyimpan apa-apa kalau belum ada yang diubah", async () => {
     render(<TabTambahan gajianId="g1" gajian={gajianDraft} />);
-    fireEvent.click(screen.getByText("Simpan sebagai Draft"));
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: err"));
-    expect(mockClearDraft).not.toHaveBeenCalled();
+    await new Promise((r) => setTimeout(r, 1400));
+    expect(mockSaveRequest).not.toHaveBeenCalled();
+    expect(screen.getByTestId("status-simpan")).toHaveTextContent("Tersimpan otomatis.");
   });
 
-  it("catatan 'belum disimpan' hanya saat ada draft lokal", () => {
-    const { rerender } = render(<TabTambahan gajianId="g1" gajian={gajianDraft} />);
-    expect(screen.queryByTestId("draft-belum-disimpan")).toBeNull();
+  it("gagal simpan → pesan error, draft tidak dihapus, ada tombol Coba Lagi", async () => {
+    mockSaveRequest.mockRejectedValueOnce(new Error("err"));
     values = baseValues({ hasDraft: true });
-    rerender(<TabTambahan gajianId="g1" gajian={gajianDraft} />);
-    expect(screen.getByTestId("draft-belum-disimpan")).toBeInTheDocument();
+    render(<TabTambahan gajianId="g1" gajian={gajianDraft} />);
+    await waitFor(
+      () => expect(mockToast.error).toHaveBeenCalledWith("Tambahan belum tersimpan. err"),
+      { timeout: 3000 },
+    );
+    expect(mockClearDraft).not.toHaveBeenCalled();
+    expect(screen.getByTestId("status-simpan")).toHaveTextContent("Belum tersimpan.");
+    fireEvent.click(screen.getByText("Coba Lagi"));
+    await waitFor(() => expect(mockSaveRequest).toHaveBeenCalledTimes(2));
   });
 
   it("potongan kasbon: tampil per karyawan & mengubah nilai", () => {

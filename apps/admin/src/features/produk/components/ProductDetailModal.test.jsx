@@ -1,14 +1,17 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import ProductDetailModal from "./ProductDetailModal";
 
 vi.mock("@deera/shared/lib/cloudinary", () => ({
   cldUrl: (url) => `cld:${url}`,
 }));
 
-vi.mock("../../cetak-label", () => ({ CetakLabelModal: ({ kode }) => <div data-testid="cetak-label">{kode}</div> }));
+vi.mock("../../cetak-label", () => ({
+  CetakLabelModal: ({ kode }) => <div data-testid="cetak-label">{kode}</div>,
+}));
 
 vi.mock("../hooks", () => ({
+  useKolaseByKode: vi.fn(() => ({ kolaseByKode: {}, loading: false })),
   useProductBadgeHistory: vi.fn(() => []),
   useProductPriceHistory: vi.fn(() => ({ history: [], loading: false })),
   useProductAchievements: vi.fn(() => []),
@@ -36,21 +39,43 @@ vi.mock("../hooks", () => ({
     data: {},
     isLoading: false,
   })),
+  useReturBySize: vi.fn(() => ({ returBySize: {}, isLoading: false })),
   useProducedByKode: vi.fn(() => ({
     producedBySize: { Midi: 14, Gamis: 7 },
     isLoading: false,
   })),
   useSalesDetailByKode: vi.fn(() => ({
     data: [
-      { id: "s1", created_at: "2026-08-20T10:00:00Z", buyer_name: "Alex", buyer_hp: "0812", location: "gudang", qty: 2 },
-      { id: "s2", created_at: "2026-08-21T10:00:00Z", buyer_name: "Sari", buyer_hp: "0813", location: "cideng", qty: 4 },
+      {
+        id: "s1",
+        created_at: "2026-08-20T10:00:00Z",
+        buyer_name: "Alex",
+        buyer_hp: "0812",
+        location: "gudang",
+        qty: 2,
+      },
+      {
+        id: "s2",
+        created_at: "2026-08-21T10:00:00Z",
+        buyer_name: "Sari",
+        buyer_hp: "0813",
+        location: "cideng",
+        qty: 4,
+      },
     ],
     isLoading: false,
   })),
 }));
 
 beforeEach(async () => {
-  const { useSalesByKode, useDikirimByKode, useProducedByKode, useSalesDetailByKode } = await import("../hooks");
+  const {
+    useSalesByKode,
+    useDikirimByKode,
+    useReturBySize,
+    useProducedByKode,
+    useSalesDetailByKode,
+  } = await import("../hooks");
+  useReturBySize.mockReturnValue({ returBySize: {}, isLoading: false });
   useSalesByKode.mockReturnValue({
     data: { Midi: { gudang: 10, cideng: 5, tegalgubug: 3, total: 18 } },
     isLoading: false,
@@ -65,8 +90,22 @@ beforeEach(async () => {
   });
   useSalesDetailByKode.mockReturnValue({
     data: [
-      { id: "s1", created_at: "2026-08-20T10:00:00Z", buyer_name: "Alex", buyer_hp: "0812", location: "gudang", qty: 2 },
-      { id: "s2", created_at: "2026-08-21T10:00:00Z", buyer_name: "Sari", buyer_hp: "0813", location: "cideng", qty: 4 },
+      {
+        id: "s1",
+        created_at: "2026-08-20T10:00:00Z",
+        buyer_name: "Alex",
+        buyer_hp: "0812",
+        location: "gudang",
+        qty: 2,
+      },
+      {
+        id: "s2",
+        created_at: "2026-08-21T10:00:00Z",
+        buyer_name: "Sari",
+        buyer_hp: "0813",
+        location: "cideng",
+        qty: 4,
+      },
     ],
     isLoading: false,
   });
@@ -84,12 +123,27 @@ vi.mock("./ProductCodeImageModal", () => ({
   },
 }));
 
+let lastKoreksiStokModalProps = null;
+vi.mock("./KoreksiStokModal", () => ({
+  default: (props) => {
+    lastKoreksiStokModalProps = props;
+    return (
+      <div data-testid="koreksi-stok-modal">
+        <button onClick={() => props.onClose()}>KoreksiStokModalClose</button>
+      </div>
+    );
+  },
+}));
+
 const BASE_PRODUCT = {
   kode: "D-07-OSK",
   nama: "Gamis Taqwa",
   bahan: "Ceruti",
   hpp: 150000,
-  variants: [{ size: "Midi", harga: 280000 }, { size: "Gamis", harga: 320000 }],
+  variants: [
+    { size: "Midi", harga: 280000 },
+    { size: "Gamis", harga: 320000 },
+  ],
   warna: ["HITAM", "MERAH"],
   image: "gamis.jpg",
 };
@@ -98,11 +152,16 @@ function renderModal(productOverrides = {}, otherProps = {}) {
   return render(
     <ProductDetailModal
       product={{ ...BASE_PRODUCT, ...productOverrides }}
-      stok={{ gudang: 5, cideng: 3, tegalgubug: 2, sizes: { Midi: { gudang: 5, cideng: 3, tegalgubug: 2 } } }}
+      stok={{
+        gudang: 5,
+        cideng: 3,
+        tegalgubug: 2,
+        sizes: { Midi: { gudang: 5, cideng: 3, tegalgubug: 2 } },
+      }}
       onClose={vi.fn()}
       onEdit={vi.fn()}
       {...otherProps}
-    />
+    />,
   );
 }
 
@@ -244,7 +303,13 @@ describe("ProductDetailModal", () => {
     // produk yang sedang full dibawa ngorder TIDAK boleh kelihatan "HABIS".
     it("stat Stok ikut menghitung ngorder, TIDAK 'HABIS' walau gudang/cideng/tegalgubug 0", () => {
       renderSingleSize({
-        stok: { gudang: 0, cideng: 0, tegalgubug: 0, ngorder: 4, sizes: { Midi: { gudang: 0, cideng: 0, tegalgubug: 0, ngorder: 4 } } },
+        stok: {
+          gudang: 0,
+          cideng: 0,
+          tegalgubug: 0,
+          ngorder: 4,
+          sizes: { Midi: { gudang: 0, cideng: 0, tegalgubug: 0, ngorder: 4 } },
+        },
       });
       expect(screen.queryAllByText("HABIS").length).toBe(0);
       expect(screen.getAllByText("4").length).toBeGreaterThanOrEqual(1);
@@ -269,70 +334,124 @@ describe("ProductDetailModal", () => {
     });
 
     // CATATAN (November 2026, laporan admin "stok+terjual melebihi
-    // produksi" di BAGHDAD/RANDY/TENCEL) — koreksi dari admin: Produksi
-    // (buku potongan) adalah batas PASTI, stok+terjual tidak akan pernah
-    // bisa lebih dari itu di dunia nyata. Kalau muncul, itu tanda ada
-    // kesalahan di data stok/penjualan — bukan "Produksi mungkin tidak
-    // lengkap" (framing lama, sudah direvisi).
-    //
-    // REVISI (sepaket dgn kategori "Dikirim" di Buku Potongan) — keep yang
-    // sudah "terkirim" (stok keluar, belum lunas) ikut ditambahkan ke
-    // perbandingan ini juga, supaya konsisten dgn get_buku_potongan().
+    // produksi" di BAGHDAD/RANDY/TENCEL) — Produksi (buku potongan),
+    // Terjual, dan Dikirim adalah angka PASTI; Stok (dari Stok Opname)
+    // TIDAK pasti. Jadi infonya dihitung dari yang pasti: Stok seharusnya
+    // = Produksi − (Terjual + Dikirim), bukan sekadar membandingkan
+    // jumlah stok+dikirim+terjual ke produksi.
     //
     // REVISI #2 (admin: "1 kode ada beberapa yang punya lebih dari 1
     // ukuran, jangan digabung, terpisah stoknya") — perbandingan ini
     // sekarang PER UKURAN (produksi antar ukuran independen), bukan
     // dijumlah dulu lintas ukuran sebelum dibandingkan.
-    describe("catatan Stok + Dikirim + Terjual melebihi Produksi (indikasi data salah)", () => {
+    describe("info Stok seharusnya = Produksi − (Terjual + Dikirim)", () => {
       it("tampil saat Stok + Terjual melebihi Produksi tercatat utk ukuran itu (mock default: 10 + 0 + 18 > 14)", () => {
         renderSingleSize();
-        expect(screen.getByText(/seharusnya tidak mungkin terjadi/)).toBeInTheDocument();
+        // sudah laku (terjual 18 + dikirim 0) = 18, sudah lebih dari produksi 14 sendirian
+        expect(screen.getByText(/Sudah laku \(Terjual \+ Dikirim\)/)).toBeInTheDocument();
+        expect(
+          screen.getByText(/malah Terjual \+ Dikirim sudah melebihi Produksi/),
+        ).toBeInTheDocument();
       });
 
       it("tidak tampil saat Stok + Dikirim + Terjual <= Produksi tercatat", async () => {
         const { useSalesByKode } = await import("../hooks");
         useSalesByKode.mockReturnValue({ data: { Midi: { total: 4 } }, isLoading: false }); // 10 + 0 + 4 = 14, pas
         renderSingleSize();
-        expect(screen.queryByText(/seharusnya tidak mungkin terjadi/)).toBeNull();
+        expect(screen.queryByText(/Sudah laku \(Terjual \+ Dikirim\)/)).toBeNull();
       });
 
-      it("tampil kalau Dikirim yang bikin Stok + Dikirim + Terjual melebihi Produksi (sebelumnya pas tanpa Dikirim)", async () => {
+      it("tampil kalau Dikirim yang bikin Stok + Dikirim + Terjual melebihi Produksi (sebelumnya pas tanpa Dikirim), Stok seharusnya dihitung dari Produksi - (Terjual+Dikirim)", async () => {
         const { useSalesByKode, useDikirimByKode } = await import("../hooks");
         useSalesByKode.mockReturnValue({ data: { Midi: { total: 4 } }, isLoading: false }); // 10 + 4 = 14, pas tanpa dikirim
         useDikirimByKode.mockReturnValue({ data: { Midi: { total: 1 } }, isLoading: false }); // +1 keep terkirim -> 15 > 14
         renderSingleSize();
-        expect(screen.getByText(/seharusnya tidak mungkin terjadi/)).toBeInTheDocument();
+        // sudah laku = 4 + 1 = 5, produksi 14 -> stok seharusnya 9, tercatat stok 10
+        expect(screen.getByText(/Sudah laku \(Terjual \+ Dikirim\)/)).toBeInTheDocument();
+        expect(screen.getByText(/Stok\s*seharusnya tinggal 9/)).toBeInTheDocument();
+        expect(screen.getByText(/\(tercatat 10\)/)).toBeInTheDocument();
+      });
+
+      it("barang retur mengurangi Terjual: Stok seharusnya = Produksi − (Terjual − Retur + Dikirim)", async () => {
+        const { useSalesByKode, useReturBySize } = await import("../hooks");
+        useSalesByKode.mockReturnValue({ data: { Midi: { total: 8 } }, isLoading: false });
+        useReturBySize.mockReturnValue({ returBySize: { Midi: 3 }, isLoading: false });
+        renderSingleSize();
+        expect(
+          screen.getByText(/Sudah laku \(Terjual − Retur \+ Dikirim\) = 8 − 3 \+ 0 = 5/),
+        ).toBeInTheDocument();
+        expect(screen.getByText("Benarkan Stok ke 9")).toBeInTheDocument();
+      });
+
+      it("retur membuat stok pas -> info tidak tampil", async () => {
+        const { useSalesByKode, useReturBySize } = await import("../hooks");
+        useSalesByKode.mockReturnValue({ data: { Midi: { total: 7 } }, isLoading: false });
+        useReturBySize.mockReturnValue({ returBySize: { Midi: 3 }, isLoading: false });
+        renderSingleSize();
+        expect(screen.queryByText(/Sudah laku/)).toBeNull();
       });
 
       it("tidak tampil saat Produksi 0 (belum pernah tercatat sama sekali)", async () => {
         const { useProducedByKode } = await import("../hooks");
         useProducedByKode.mockReturnValue({ producedBySize: {}, isLoading: false });
         renderSingleSize();
-        expect(screen.queryByText(/seharusnya tidak mungkin terjadi/)).toBeNull();
+        expect(screen.queryByText(/Sudah laku \(Terjual \+ Dikirim\)/)).toBeNull();
       });
 
       it("tidak tampil selagi data Produksi masih loading", async () => {
         const { useProducedByKode } = await import("../hooks");
         useProducedByKode.mockReturnValue({ producedBySize: {}, isLoading: true });
         renderSingleSize();
-        expect(screen.queryByText(/seharusnya tidak mungkin terjadi/)).toBeNull();
+        expect(screen.queryByText(/Sudah laku \(Terjual \+ Dikirim\)/)).toBeNull();
       });
 
-      it("ukuran lain yang TIDAK over tidak ikut kena warning (per ukuran, bukan gabungan)", () => {
+      it("ukuran lain yang TIDAK over tidak ikut kena info (per ukuran, bukan gabungan)", () => {
         // Default fixture: Midi over (10+0+18=28>14), Gamis tidak (0+0+0 vs
-        // produksi 7) -- warning cuma boleh sebut Midi.
+        // produksi 7) -- info cuma boleh sebut Midi.
         renderModal();
-        const warning = screen.getByText(/seharusnya tidak mungkin terjadi/).closest("p");
-        expect(warning.textContent).toContain("Midi:");
-        expect(warning.textContent).not.toContain("Gamis:");
+        const info = screen.getByText(/Sudah laku \(Terjual \+ Dikirim\)/).closest("p");
+        expect(info.textContent).toContain("Midi:");
+        expect(info.textContent).not.toContain("Gamis:");
+      });
+
+      it("TIDAK menampilkan tombol Benarkan Stok saat Stok seharusnya negatif (Terjual+Dikirim sendiri sudah melebihi Produksi)", () => {
+        renderSingleSize();
+        expect(screen.queryByText(/Benarkan Stok ke/)).toBeNull();
+      });
+
+      it("menampilkan tombol Benarkan Stok ke {stokSeharusnya} saat Stok seharusnya >= 0, klik membuka KoreksiStokModal dgn props yang benar", async () => {
+        const { useSalesByKode, useDikirimByKode } = await import("../hooks");
+        useSalesByKode.mockReturnValue({ data: { Midi: { total: 4 } }, isLoading: false });
+        useDikirimByKode.mockReturnValue({ data: { Midi: { total: 1 } }, isLoading: false });
+        renderSingleSize();
+
+        expect(screen.queryByTestId("koreksi-stok-modal")).toBeNull();
+        fireEvent.click(screen.getByText("Benarkan Stok ke 9"));
+
+        expect(screen.getByTestId("koreksi-stok-modal")).toBeInTheDocument();
+        expect(lastKoreksiStokModalProps).toMatchObject({
+          kode: "D-07-OSK",
+          nama: "Gamis Taqwa",
+          size: "Midi",
+          target: 9,
+          currentTotal: 10,
+        });
+
+        fireEvent.click(screen.getByText("KoreksiStokModalClose"));
+        expect(screen.queryByTestId("koreksi-stok-modal")).toBeNull();
       });
     });
 
     describe("per ukuran — tiap ukuran py kartu & cek sendiri, tidak digabung", () => {
       it("kode dgn 2 ukuran (Midi+Gamis) menampilkan 2 blok stat terpisah dgn label ukurannya", () => {
         const stok = {
-          gudang: 5, cideng: 0, tegalgubug: 0,
-          sizes: { Midi: { gudang: 5, cideng: 0, tegalgubug: 0 }, Gamis: { gudang: 0, cideng: 0, tegalgubug: 0 } },
+          gudang: 5,
+          cideng: 0,
+          tegalgubug: 0,
+          sizes: {
+            Midi: { gudang: 5, cideng: 0, tegalgubug: 0 },
+            Gamis: { gudang: 0, cideng: 0, tegalgubug: 0 },
+          },
         };
         renderModal({}, { stok });
         expect(screen.getByTestId("sizestat-Midi")).toBeInTheDocument();
@@ -350,8 +469,13 @@ describe("ProductDetailModal", () => {
 
       it("stok Gamis = 0 tidak membuat Midi ikut kelihatan HABIS, dan sebaliknya", () => {
         const stok = {
-          gudang: 5, cideng: 0, tegalgubug: 0,
-          sizes: { Midi: { gudang: 5, cideng: 0, tegalgubug: 0 }, Gamis: { gudang: 0, cideng: 0, tegalgubug: 0 } },
+          gudang: 5,
+          cideng: 0,
+          tegalgubug: 0,
+          sizes: {
+            Midi: { gudang: 5, cideng: 0, tegalgubug: 0 },
+            Gamis: { gudang: 0, cideng: 0, tegalgubug: 0 },
+          },
         };
         renderModal({}, { stok });
         const midi = within(screen.getByTestId("sizestat-Midi"));
@@ -390,12 +514,14 @@ describe("ProductDetailModal", () => {
       expect(gudangRow.textContent).toContain("5");
       expect(gudangRow.textContent).toContain("10");
 
-      expect(container.querySelector(".border.border-skin-bdr-lt.p-3")).toBeNull();
+      expect(container.querySelector(".border.border-aurum-border.p-3")).toBeNull();
     });
 
     it("multi-size: menampilkan kartu bertumpuk per ukuran (bukan <table>) DI ATAS tabel per lokasi", () => {
       const stok = {
-        gudang: 4, cideng: 2, tegalgubug: 1,
+        gudang: 4,
+        cideng: 2,
+        tegalgubug: 1,
         sizes: {
           Midi: { gudang: 2, cideng: 1, tegalgubug: 0 },
           Gamis: { gudang: 2, cideng: 1, tegalgubug: 1 },
@@ -404,7 +530,7 @@ describe("ProductDetailModal", () => {
       const { container } = renderModal({}, { stok });
       expect(document.querySelector("table")).toBeNull();
 
-      const sizeCards = container.querySelectorAll(".space-y-2 > .border.border-skin-bdr-lt.p-3");
+      const sizeCards = container.querySelectorAll(".space-y-2 > .border.border-aurum-border.p-3");
       expect(sizeCards).toHaveLength(2);
       expect(sizeCards[0].textContent).toContain("Midi");
       expect(sizeCards[0].textContent).toContain("3");
@@ -418,21 +544,26 @@ describe("ProductDetailModal", () => {
     // menghitung subtotal ukuran itu.
     it("kartu per ukuran menampilkan Ngorder dan ikut dihitung ke subtotal ukuran", () => {
       const stok = {
-        gudang: 2, cideng: 1, tegalgubug: 0, ngorder: 1,
+        gudang: 2,
+        cideng: 1,
+        tegalgubug: 0,
+        ngorder: 1,
         sizes: {
           Midi: { gudang: 2, cideng: 1, tegalgubug: 0, ngorder: 1 },
           Gamis: { gudang: 0, cideng: 0, tegalgubug: 0, ngorder: 0 },
         },
       };
       const { container } = renderModal({}, { stok });
-      const sizeCards = container.querySelectorAll(".space-y-2 > .border.border-skin-bdr-lt.p-3");
+      const sizeCards = container.querySelectorAll(".space-y-2 > .border.border-aurum-border.p-3");
       expect(sizeCards[0].textContent).toContain("Ngorder");
       expect(sizeCards[0].textContent).toContain("4");
     });
 
     it("kartu per ukuran menampilkan 'HABIS' saat subtotal ukuran itu = 0", () => {
       const stok = {
-        gudang: 0, cideng: 0, tegalgubug: 0,
+        gudang: 0,
+        cideng: 0,
+        tegalgubug: 0,
         sizes: {
           Midi: { gudang: 0, cideng: 0, tegalgubug: 0 },
           Gamis: { gudang: 0, cideng: 0, tegalgubug: 0 },
@@ -446,11 +577,13 @@ describe("ProductDetailModal", () => {
 
     it("hanya 1 size di stok.sizes: TIDAK menampilkan kartu per ukuran (dianggap single-size)", () => {
       const stok = {
-        gudang: 3, cideng: 0, tegalgubug: 0,
+        gudang: 3,
+        cideng: 0,
+        tegalgubug: 0,
         sizes: { Midi: { gudang: 3, cideng: 0, tegalgubug: 0 } },
       };
       const { container } = renderModal({}, { stok });
-      expect(container.querySelector(".border.border-skin-bdr-lt.p-3")).toBeNull();
+      expect(container.querySelector(".border.border-aurum-border.p-3")).toBeNull();
       expect(screen.getAllByText("Gudang").length).toBeGreaterThanOrEqual(1);
     });
 
@@ -530,7 +663,16 @@ describe("ProductDetailModal", () => {
       it("menampilkan pesan kosong saat lokasi tsb belum ada transaksi", async () => {
         const { useSalesDetailByKode } = await import("../hooks");
         useSalesDetailByKode.mockReturnValue({
-          data: [{ id: "s1", created_at: "2026-08-20T10:00:00Z", buyer_name: "Alex", buyer_hp: "0812", location: "cideng", qty: 2 }],
+          data: [
+            {
+              id: "s1",
+              created_at: "2026-08-20T10:00:00Z",
+              buyer_name: "Alex",
+              buyer_hp: "0812",
+              location: "cideng",
+              qty: 2,
+            },
+          ],
           isLoading: false,
         });
         renderModal();
@@ -541,13 +683,53 @@ describe("ProductDetailModal", () => {
       it("menampilkan 'Tanpa nama' saat buyer_name kosong/null", async () => {
         const { useSalesDetailByKode } = await import("../hooks");
         useSalesDetailByKode.mockReturnValue({
-          data: [{ id: "s2", created_at: "2026-08-21T10:00:00Z", buyer_name: null, buyer_hp: "", location: "gudang", qty: 1 }],
+          data: [
+            {
+              id: "s2",
+              created_at: "2026-08-21T10:00:00Z",
+              buyer_name: null,
+              buyer_hp: "",
+              location: "gudang",
+              qty: 1,
+            },
+          ],
           isLoading: false,
         });
         renderModal();
         fireEvent.click(screen.getByText("Gudang"));
         expect(screen.getByText("Tanpa nama")).toBeInTheDocument();
       });
+    });
+  });
+
+  describe("belumKePasar (badge 'Belum Pernah' di baris Stok & Penjualan)", () => {
+    it("menampilkan badge 'Belum Pernah' pada baris Cideng saat stok cideng=0 & belumKePasar berisi 'cideng'", () => {
+      renderModal({}, { stok: { gudang: 5, cideng: 0, tegalgubug: 2 }, belumKePasar: ["cideng"] });
+      const cidengRow = screen.getAllByText("Cideng")[0].closest("button");
+      expect(within(cidengRow).getByText("Belum Pernah")).toBeInTheDocument();
+    });
+
+    it("tidak menampilkan badge saat stok lokasi itu > 0 walau ada di belumKePasar", () => {
+      renderModal({}, { stok: { gudang: 5, cideng: 3, tegalgubug: 2 }, belumKePasar: ["cideng"] });
+      const cidengRow = screen.getAllByText("Cideng")[0].closest("button");
+      expect(within(cidengRow).queryByText("Belum Pernah")).toBeNull();
+    });
+
+    it("tidak menampilkan badge saat lokasi tidak ada di belumKePasar walau stok=0", () => {
+      renderModal({}, { stok: { gudang: 5, cideng: 0, tegalgubug: 2 }, belumKePasar: [] });
+      const cidengRow = screen.getAllByText("Cideng")[0].closest("button");
+      expect(within(cidengRow).queryByText("Belum Pernah")).toBeNull();
+    });
+
+    it("baris Gudang tidak dapat badge saat stok gudang=0 (belumKePasar dari backend hanya berisi cideng/tegalgubug)", () => {
+      renderModal({}, { stok: { gudang: 0, cideng: 3, tegalgubug: 2 }, belumKePasar: ["cideng"] });
+      const gudangRow = screen.getAllByText("Gudang")[0].closest("button");
+      expect(within(gudangRow).queryByText("Belum Pernah")).toBeNull();
+    });
+
+    it("default belumKePasar=[] tidak menampilkan badge apapun", () => {
+      renderModal({}, { stok: { gudang: 0, cideng: 0, tegalgubug: 0 } });
+      expect(screen.queryByText("Belum Pernah")).toBeNull();
     });
   });
 
@@ -671,10 +853,17 @@ describe("ProductDetailModal", () => {
     it("menampilkan juara bulan lalu walau tidak lagi berlencana", async () => {
       const { useProductAchievements } = await import("../hooks");
       useProductAchievements.mockReturnValue([
-        { month: "2026-02-01", label: "Februari 2026", badge: "terlaris", detail: "Terjual 83 pcs sepanjang bulan" },
+        {
+          month: "2026-02-01",
+          label: "Februari 2026",
+          badge: "terlaris",
+          detail: "Terjual 83 pcs sepanjang bulan",
+        },
       ]);
       render(<ProductDetailModal product={BASE_PRODUCT} onClose={() => {}} onEdit={() => {}} />);
-      expect(screen.getByTestId("achievements")).toHaveTextContent("Mythic · Terlaris — Februari 2026");
+      expect(screen.getByTestId("achievements")).toHaveTextContent(
+        "Mythic · Terlaris — Februari 2026",
+      );
       expect(screen.getByTestId("achievements")).toHaveTextContent("Terjual 83 pcs");
       expect(screen.queryByTestId("rarity-banner")).toBeNull();
       useProductAchievements.mockReturnValue([]);
@@ -685,10 +874,21 @@ describe("ProductDetailModal", () => {
     it("menampilkan banner rarity, bingkai, dan riwayat lencana", async () => {
       const { useProductBadgeHistory } = await import("../hooks");
       useProductBadgeHistory.mockReturnValue([
-        { badge: "terlaris", first_seen: "2026-10-10T00:00:00Z", last_seen: "2026-10-16T00:00:00Z" },
+        {
+          badge: "terlaris",
+          first_seen: "2026-10-10T00:00:00Z",
+          last_seen: "2026-10-16T00:00:00Z",
+        },
         { badge: "terbaru", first_seen: "2026-10-01T00:00:00Z", last_seen: "2026-10-05T00:00:00Z" },
       ]);
-      const { container } = render(<ProductDetailModal product={BASE_PRODUCT} badge="terlaris" onClose={() => {}} onEdit={() => {}} />);
+      const { container } = render(
+        <ProductDetailModal
+          product={BASE_PRODUCT}
+          badge="terlaris"
+          onClose={() => {}}
+          onEdit={() => {}}
+        />,
+      );
       expect(screen.getByTestId("rarity-banner")).toHaveTextContent("Mythic");
       expect(container.querySelector("[data-badge='terlaris']").className).toContain("rar-mythic");
       expect(screen.getByTestId("badge-reason")).toHaveTextContent("Rp 3.012.556");
@@ -704,7 +904,13 @@ describe("ProductDetailModal", () => {
   });
 
   it("tombol Cetak Label membuka modal cetak label untuk kode produk", () => {
-    render(<ProductDetailModal product={{ kode: "D-1", nama: "A", image: "x.jpg", variants: [] }} onClose={() => {}} onEdit={() => {}} />);
+    render(
+      <ProductDetailModal
+        product={{ kode: "D-1", nama: "A", image: "x.jpg", variants: [] }}
+        onClose={() => {}}
+        onEdit={() => {}}
+      />,
+    );
     expect(screen.queryByTestId("cetak-label")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText(/Cetak Label/));
     expect(screen.getByTestId("cetak-label")).toHaveTextContent("D-1");
