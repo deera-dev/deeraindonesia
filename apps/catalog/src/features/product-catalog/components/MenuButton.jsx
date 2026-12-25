@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { AppVersionInfo } from "@deera/shared/components/AppVersion";
 
 function FilterIcon() {
   return (
@@ -189,6 +190,8 @@ export default function MenuButton({
                 Visit Us
               </button>
             </nav>
+
+            <AppVersionInfo app="catalog" className="relative z-10 px-7 py-4 lg:px-4 lg:py-3" />
 
             <svg
               aria-hidden

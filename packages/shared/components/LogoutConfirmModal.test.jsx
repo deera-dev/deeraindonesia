@@ -43,4 +43,15 @@ describe("LogoutConfirmModal", () => {
     expect(screen.getByText("Keluar...")).toBeDisabled();
     expect(screen.getByText("Batal")).toBeDisabled();
   });
+
+  it("menampilkan versi app kalau prop app diisi", () => {
+    render(<LogoutConfirmModal open onConfirm={() => {}} onCancel={() => {}} app="pos" />);
+    expect(screen.getByText(/Versi app ini/)).toBeInTheDocument();
+    expect(screen.getByText(/Versi terbaru/)).toBeInTheDocument();
+  });
+
+  it("tidak menampilkan versi tanpa prop app", () => {
+    render(<LogoutConfirmModal open onConfirm={() => {}} onCancel={() => {}} />);
+    expect(screen.queryByText(/Versi app ini/)).not.toBeInTheDocument();
+  });
 });

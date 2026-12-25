@@ -114,6 +114,7 @@ export default function AppHeader({
         onConfirm={handleLogout}
         onCancel={() => setShowLogoutConfirm(false)}
         loading={loggingOut}
+        app="pos"
       />
     </header>
   );
