@@ -13,7 +13,6 @@ export default function FreeformPage() {
   return (
     <AppShell>
       <div className="mb-6">
-        <p className="text-xs uppercase tracking-wider text-gold-soft">Foto AI</p>
         <h1 className="font-display text-2xl text-text">Generate Bebas</h1>
         <p className="mt-1 text-sm text-text-muted">
           Buat gambar AI apa saja dari teks, tidak terikat produk. Boleh lampirkan foto sebagai

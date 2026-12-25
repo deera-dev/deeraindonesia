@@ -4,7 +4,7 @@ export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLab
   return (
     <label
       className={cn(
-        "mb-1.5 block text-xs font-medium uppercase tracking-wider text-text-muted",
+        "mb-1.5 block text-xs font-bold uppercase tracking-[0.08em] text-aurum-text-muted",
         className,
       )}
       {...props}
@@ -13,7 +13,7 @@ export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLab
 }
 
 const fieldBase =
-  "w-full rounded-lg border border-white/[0.1] bg-white/[0.03] px-3.5 py-2.5 text-sm text-text placeholder:text-text-faint backdrop-blur-sm transition-colors focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20 disabled:opacity-50";
+  "w-full rounded-[var(--radius-sm)] border border-aurum-border-strong bg-aurum-surface-raised px-3 py-2.5 text-sm text-aurum-text placeholder:text-aurum-text-muted transition-colors focus:border-aurum-accent focus:outline-none focus:ring-[3px] focus:ring-aurum-accent-soft disabled:opacity-50";
 
 export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(fieldBase, className)} {...props} />;
@@ -46,9 +46,9 @@ export function Select({
 }
 
 export function FieldHint({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn("mt-1.5 text-xs text-text-faint", className)} {...props} />;
+  return <p className={cn("mt-1.5 text-xs text-aurum-text-muted", className)} {...props} />;
 }
 
 export function FieldError({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn("mt-1.5 text-xs text-danger", className)} {...props} />;
+  return <p className={cn("mt-1.5 text-xs text-aurum-danger", className)} {...props} />;
 }

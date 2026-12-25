@@ -4,7 +4,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-xl border border-border bg-surface/55 backdrop-blur-sm shadow-[inset_0_1px_0_0_var(--color-glass-edge)]",
+        "overflow-hidden rounded-[var(--radius-md)] border border-aurum-border bg-aurum-surface",
         className,
       )}
       {...props}
@@ -13,11 +13,11 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 }
 
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("px-4 py-3 border-b border-border", className)} {...props} />;
+  return <div className={cn("border-b border-aurum-border px-4 py-3", className)} {...props} />;
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h3 className={cn("font-display text-sm text-text", className)} {...props} />;
+  return <h3 className={cn("font-display text-base text-aurum-text", className)} {...props} />;
 }
 
 export function CardBody({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
