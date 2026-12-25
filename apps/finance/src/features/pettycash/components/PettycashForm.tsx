@@ -1,5 +1,6 @@
 import { Button, Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls, localDateStr } from "../../../shared/lib/format";
@@ -79,9 +80,9 @@ export default function PettycashForm({ initial, onSave, onClose }: PettycashFor
           <label className={labelCls}>Jenis</label>
           <div className="flex gap-2">
             {[
-              { v: "isi", label: "↓ Isi Ulang" },
-              { v: "keluar", label: "↑ Pengeluaran" },
-            ].map(({ v, label }) => (
+              { v: "isi", label: "Isi Ulang", Icon: ArrowDown },
+              { v: "keluar", label: "Pengeluaran", Icon: ArrowUp },
+            ].map(({ v, label, Icon }) => (
               <button
                 key={v}
                 type="button"
@@ -94,6 +95,7 @@ export default function PettycashForm({ initial, onSave, onClose }: PettycashFor
                     : "border-aurum-border text-aurum-text-muted"
                 }`}
               >
+                <Icon className="inline w-4 h-4 mr-1.5 -mt-0.5" aria-hidden="true" />
                 {label}
               </button>
             ))}
