@@ -5,7 +5,6 @@ import { Section } from "./Section";
 export function FlatLaySection({ api }: { api: GenerateFormApi }) {
   return (
     <Section
-      step={3}
       title="Foto Flat-Lay Produk"
       hint="Wajib foto depan. Foto lain membantu AI meniru detail baju dengan tepat."
     >

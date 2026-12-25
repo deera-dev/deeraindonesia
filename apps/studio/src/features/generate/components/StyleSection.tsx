@@ -21,7 +21,7 @@ export function StyleSection({ api }: { api: GenerateFormApi }) {
   const modeHint = BACKGROUND_MODE_OPTIONS.find((o) => o.value === form.backgroundMode)?.hint;
 
   return (
-    <Section step={5} title="Background & Aksesoris">
+    <Section title="Background & Aksesoris">
       <div className="mb-4 flex flex-wrap gap-4">
         <div className="w-56">
           <Label htmlFor="generate-bg-mode">Background</Label>
@@ -40,10 +40,10 @@ export function StyleSection({ api }: { api: GenerateFormApi }) {
         </div>
         {form.backgroundMode === "preset" && (
           <div className="w-56">
-            <Label htmlFor="generate-bg-preset">Preset</Label>
+            <Label htmlFor="generate-bg-preset">Gaya</Label>
             {activeBackgrounds.length === 0 ? (
               <p className="text-sm text-text-faint">
-                Belum ada preset aktif. Tambah di halaman Presets.
+                Belum ada gaya background aktif. Tambah di Bahan Foto &gt; Gaya.
               </p>
             ) : (
               <Select
@@ -51,7 +51,7 @@ export function StyleSection({ api }: { api: GenerateFormApi }) {
                 value={form.backgroundPresetId}
                 onChange={(e) => api.setBackgroundPreset(e.target.value)}
               >
-                <option value="">Pilih preset</option>
+                <option value="">Pilih gaya</option>
                 {activeBackgrounds.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}

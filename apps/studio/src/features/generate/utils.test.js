@@ -9,6 +9,7 @@ import {
   isFinished,
   MAX_SERI,
   missingSteps,
+  stepProblems,
   progressCount,
   readySeri,
   roleLabel,
@@ -63,7 +64,7 @@ describe("missingSteps", () => {
     });
     const steps = missingSteps(f, false);
     expect(steps.some((s) => s.includes("Pose Belakang"))).toBe(true);
-    expect(steps).toContain("Pilih preset background.");
+    expect(steps).toContain("Pilih gaya background.");
   });
 
   it("is empty when ready", () => {
@@ -74,6 +75,20 @@ describe("missingSteps", () => {
       productImages: { front: "f" },
     });
     expect(missingSteps(f, true)).toEqual([]);
+  });
+});
+
+describe("stepProblems", () => {
+  it("checks only the step being shown", () => {
+    const f = initialForm();
+    expect(stepProblems(f, false, 0)).toEqual(["Pilih produk, atau ganti ke mode Sampel."]);
+    expect(stepProblems(f, false, 1)).toEqual(["Upload foto produk tampak depan."]);
+    expect(stepProblems(f, false, 2)).toEqual(["Pilih model.", "Pilih pose."]);
+    expect(stepProblems(f, false, 3)).toEqual([]);
+  });
+
+  it("lets a sample skip the product choice", () => {
+    expect(stepProblems(formWith({ pickerMode: "sampel" }), false, 0)).toEqual([]);
   });
 });
 
