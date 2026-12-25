@@ -1,6 +1,6 @@
 import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import { useRingkasanValues, useSaveGajianRequest } from "../hooks";
@@ -17,7 +17,7 @@ export default function TabTambahan({
 }) {
   const v = useRingkasanValues(gajianId, gajian);
   const saveGajianRequest = useSaveGajianRequest();
-  const [saving, setSaving] = useState(false);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const {
     isFinal,
     kasbon,
@@ -38,29 +38,41 @@ export default function TabTambahan({
     pettycash,
     totalRequest,
     hasDraft,
-    clearDraft,
+    draftSnapshot,
+    clearDraftIfUnchanged,
   } = v;
 
   const setTamb = (i: number, k: keyof TambahanItem, val: string) =>
     setTambahan((p) => p.map((it, idx) => (idx === i ? { ...it, [k]: val } : it)));
 
-  async function handleSaveRequest() {
-    setSaving(true);
+  const payload = {
+    pettycash: Number(pettycash) || 0,
+    tambahan: cleanTambahan(fullTambahan),
+    kasbonDeductions: buildKasbonDeductionsPayload(kasbon, kasbonDeds),
+    totalRequest,
+  };
+  const payloadKey = JSON.stringify(payload);
+  const latest = useRef(payload);
+  latest.current = payload;
+
+  async function saveNow() {
+    const snapshot = draftSnapshot();
+    setSaveState("saving");
     try {
-      await saveGajianRequest(gajianId, {
-        pettycash: Number(pettycash) || 0,
-        tambahan: cleanTambahan(fullTambahan),
-        kasbonDeductions: buildKasbonDeductionsPayload(kasbon, kasbonDeds),
-        totalRequest,
-      });
-      clearDraft();
-      toast.success("Draft disimpan.");
+      await saveGajianRequest(gajianId, latest.current);
+      clearDraftIfUnchanged(snapshot);
+      setSaveState("saved");
     } catch (err) {
-      toast.error(errorText("Draft gajian belum tersimpan.", err));
-    } finally {
-      setSaving(false);
+      setSaveState("error");
+      toast.error(errorText("Tambahan belum tersimpan.", err));
     }
   }
+
+  useEffect(() => {
+    if (!hasDraft || isFinal) return;
+    const t = setTimeout(saveNow, 1200);
+    return () => clearTimeout(t);
+  }, [payloadKey, hasDraft, isFinal]);
 
   if (isFinal) {
     return (
@@ -205,15 +217,23 @@ export default function TabTambahan({
           </div>
         )}
 
-        {hasDraft && (
-          <p data-testid="draft-belum-disimpan" className="text-[11px] text-aurum-warning">
-            Ada perubahan yang belum disimpan — isian ditahan di perangkat ini sampai Anda menekan
-            Simpan.
+        <div
+          data-testid="status-simpan"
+          className="flex items-center justify-between gap-3 min-h-9"
+        >
+          <p className="font-body text-sm text-aurum-text-muted">
+            {saveState === "saving" || (hasDraft && saveState !== "error")
+              ? "Menyimpan..."
+              : saveState === "error"
+                ? "Belum tersimpan."
+                : "Tersimpan otomatis."}
           </p>
-        )}
-        <Button variant="outline" className="w-full" onClick={handleSaveRequest} loading={saving}>
-          {saving ? "Menyimpan..." : "Simpan sebagai Draft"}
-        </Button>
+          {saveState === "error" && (
+            <Button variant="outline" size="sm" onClick={saveNow}>
+              Coba Lagi
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="lg:col-span-2 xl:col-span-1 xl:sticky xl:top-20">
