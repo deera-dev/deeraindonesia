@@ -1,3 +1,4 @@
+import { AppVersionInfo } from "@deera/shared/components/aurum";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
@@ -186,6 +187,8 @@ export default function MenuButton({ favoriteCount, onVisitUs, onGrosirInfo }: M
                 Kunjungi Toko
               </button>
             </nav>
+
+            <AppVersionInfo app="catalog" className="relative z-10 px-7 py-4 lg:px-4 lg:py-3" />
 
             <svg
               aria-hidden

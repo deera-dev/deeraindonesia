@@ -1,4 +1,4 @@
-import { Button, Modal } from "@deera/shared/components/aurum";
+import { AppVersionInfo, Button, Modal } from "@deera/shared/components/aurum";
 import { displayName, signOut, useAuth } from "@deera/shared/features/auth/hooks";
 import { useTheme } from "@deera/shared/features/theme/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
@@ -58,6 +58,7 @@ export default function ProfileMenu() {
           <Button variant="danger" className="w-full" onClick={handleSignOut} loading={leaving}>
             Keluar
           </Button>
+          <AppVersionInfo app="finance" />
         </div>
       </Modal>
     </>

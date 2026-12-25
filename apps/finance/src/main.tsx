@@ -1,3 +1,5 @@
+import { AppUpdatePrompt } from "@deera/shared/components/aurum";
+import { installStaleChunkReload } from "@deera/shared/lib/appVersion";
 import { installErrorReporting, reactRootErrorOptions } from "@deera/shared/lib/errorReporting";
 import { createAppQueryClient } from "@deera/shared/lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -10,6 +12,8 @@ import "@deera/shared/styles/rounded.css";
 import App from "./App";
 
 installErrorReporting("finance");
+
+installStaleChunkReload();
 
 const queryClient = createAppQueryClient();
 
@@ -35,6 +39,7 @@ createRoot(document.getElementById("root")!, reactRootErrorOptions).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <App />
+      <AppUpdatePrompt app="finance" />
     </QueryClientProvider>
   </StrictMode>,
 );

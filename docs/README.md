@@ -98,3 +98,4 @@ Panduan operasional — hal yang dijalankan rutin untuk menjaga sistem productio
 | Dokumen | Ringkasan |
 |---|---|
 | [backup-database.md](operations/backup-database.md) | Backup database harian lewat GitHub Actions (terenkripsi), setup secret, dan cara restore. |
+| [versi-app.md](operations/versi-app.md) | Versi tiap app, versi production di database, dan ajakan muat ulang. |

@@ -1,4 +1,4 @@
-import { AppShell as AurumAppShell, Button } from "@deera/shared/components/aurum";
+import { AppVersionInfo, AppShell as AurumAppShell, Button } from "@deera/shared/components/aurum";
 import { displayName, signOut, useAuth } from "@deera/shared/features/auth/hooks";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Home, Images, LayoutGrid, Megaphone, Sparkles, UserRound } from "lucide-react";
@@ -58,6 +58,7 @@ function SidebarNav({ current }: { current: NavSection | null }) {
         <Button variant="ghost" size="sm" className="mt-2 -ml-2" onClick={() => signOut()}>
           Keluar
         </Button>
+        <AppVersionInfo app="studio" className="mt-3" />
       </div>
     </div>
   );
@@ -110,6 +111,7 @@ function MobileHeader() {
             <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => signOut()}>
               Keluar
             </Button>
+            <AppVersionInfo app="studio" className="mt-3" />
           </div>
         )}
       </div>
