@@ -12,21 +12,21 @@ import TagihanShareModal from "./TagihanShareModal";
 const STATUS_STYLE = {
   belum: {
     title: "Tagihan per Bulan (Belum Lunas)",
-    border: "border-amber-500/30",
-    bg: "bg-skin-card",
-    label: "text-amber-500",
-    total: "text-amber-600 dark:text-amber-400",
-    borderTop: "border-amber-500/20",
-    tempo: "text-amber-500",
+    border: "border-aurum-warning/30",
+    bg: "bg-aurum-surface",
+    label: "text-aurum-warning",
+    total: "text-aurum-warning",
+    borderTop: "border-aurum-warning/20",
+    tempo: "text-aurum-warning",
   },
   lunas: {
     title: "Riwayat Lunas per Bulan",
-    border: "border-emerald-500/30",
-    bg: "bg-skin-card",
-    label: "text-emerald-500",
-    total: "text-emerald-600 dark:text-emerald-400",
-    borderTop: "border-emerald-500/20",
-    tempo: "text-emerald-500",
+    border: "border-aurum-success/30",
+    bg: "bg-aurum-surface",
+    label: "text-aurum-success",
+    total: "text-aurum-success",
+    borderTop: "border-aurum-success/20",
+    tempo: "text-aurum-success",
   },
 };
 
@@ -52,9 +52,7 @@ export default function TagihanBulanPanel({
         className="w-full flex items-center justify-between px-4 py-3 text-left"
       >
         <div>
-          <p className={`font-editorial text-[10px] tracking-[0.2em] uppercase ${style.label}`}>
-            {style.title}
-          </p>
+          <p className={`font-body text-[10px] ${style.label}`}>{style.title}</p>
           <p className={`font-bold text-sm mt-0.5 ${style.total}`}>{fmtRp(grandTotal)}</p>
         </div>
         <span className={`text-xs ${style.label}`}>{open ? "▴" : "▾"}</span>
@@ -65,35 +63,35 @@ export default function TagihanBulanPanel({
           {groups.map((g) => (
             <div key={g.bulan}>
               <div className="flex items-center justify-between mb-2 gap-2">
-                <p className="font-editorial text-xs font-semibold text-skin-text2">
+                <p className="font-body text-xs font-semibold text-aurum-text">
                   📅 Jatuh Tempo {fmtBulan(g.bulan + "-01")}
                 </p>
                 <span className={`font-bold text-sm ${style.total}`}>{fmtRp(g.total)}</span>
               </div>
               <div className="space-y-1.5">
                 {g.items.map((r) => (
-                  <div key={r.id} className="bg-skin-page border border-skin-bdr-lt px-3 py-2">
+                  <div key={r.id} className="bg-aurum-bg border border-aurum-border px-3 py-2">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-skin-text truncate">
+                        <p className="text-xs font-semibold text-aurum-text truncate">
                           {r.nama_bahan}
                           {r.motif ? (
-                            <span className="font-normal text-skin-text3"> / {r.motif}</span>
+                            <span className="font-normal text-aurum-text-muted"> / {r.motif}</span>
                           ) : (
                             ""
                           )}
                         </p>
-                        <p className="text-[11px] text-skin-text3">
+                        <p className="text-[11px] text-aurum-text-muted">
                           Beli {fmtTanggalLengkap(r.tanggal)} ·{" "}
                           <span className={style.tempo}>
                             Tempo: {fmtTanggalLengkap(r.jatuh_tempo)}
                           </span>
                         </p>
-                        <p className="text-[11px] text-skin-text4">
+                        <p className="text-[11px] text-aurum-text-muted/70">
                           {fmtRp(hargaSatuanEfektif(r))}/{r.satuan} × {r.jumlah} {r.satuan}
                         </p>
                       </div>
-                      <span className="text-sm font-bold text-skin-text shrink-0">
+                      <span className="text-sm font-bold text-aurum-text shrink-0">
                         {fmtRp(r.total_harga)}
                       </span>
                     </div>
@@ -105,7 +103,7 @@ export default function TagihanBulanPanel({
 
           <button
             onClick={() => setShowShare(true)}
-            className="w-full py-2.5 font-editorial text-xs tracking-[0.18em] uppercase border-2 border-skin-accent/40 text-skin-accent-text hover:bg-skin-accent/10 transition"
+            className="w-full py-2.5 font-body text-xs border-2 border-aurum-accent/40 text-aurum-accent hover:bg-aurum-accent/10 transition"
           >
             📤 Bagikan / Simpan
           </button>

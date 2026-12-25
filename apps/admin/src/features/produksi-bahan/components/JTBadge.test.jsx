@@ -26,13 +26,13 @@ describe("JTBadge", () => {
     render(<JTBadge status_bayar="belum" jatuh_tempo="2024-05-15" />);
     const badge = screen.getByText(/14h lagi/);
     expect(badge).toBeInTheDocument();
-    expect(badge.className).toContain("amber");
+    expect(badge.className).toContain("warning");
   });
   it("shows 'Xh lagi' muted badge when >30 days", () => {
     vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
     render(<JTBadge status_bayar="belum" jatuh_tempo="2024-03-01" />);
     const badge = screen.getByText(/h lagi/);
     expect(badge).toBeInTheDocument();
-    expect(badge.className).toContain("bg-skin-raised");
+    expect(badge.className).toContain("bg-aurum-surface-raised");
   });
 });

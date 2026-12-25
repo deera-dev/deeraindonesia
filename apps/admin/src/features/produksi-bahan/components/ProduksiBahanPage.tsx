@@ -1,6 +1,8 @@
+import { Button, Tabs } from "@deera/shared/components/aurum";
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { Merge, Plus } from "lucide-react";
 import { useState } from "react";
 import ProduksiLayout from "../../../shared/components/ProduksiLayout";
 import { useBahanItems, useDeleteBahan, useSaveBahan, useToggleLunas } from "../hooks";
@@ -85,25 +87,32 @@ export default function ProduksiBahanPage() {
         : `Edit ${activeTab === "pinjam" ? "Bahan Pinjam" : "Pembelian Bahan"}`;
 
   return (
-    <ProduksiLayout>
-      <div className="flex border border-skin-bdr mb-5">
-        {TABS.map(({ key, label }) => (
-          <button
-            key={key}
+    <ProduksiLayout
+      headerAction={
+        activeTab === "stok" ? null : (
+          <Button
             onClick={() => {
-              setActiveTab(key as BahanTab);
-              setSearch("");
-              setFilterStatus("semua");
+              setEditing(null);
+              setShowForm(true);
             }}
-            className={`flex-1 py-2.5 font-editorial text-xs tracking-[0.18em] uppercase transition border-r last:border-r-0 border-skin-bdr ${
-              activeTab === key
-                ? "bg-skin-accent text-skin-on-accent"
-                : "text-skin-text3 hover:text-skin-text bg-skin-card"
-            }`}
           >
-            {label}
-          </button>
-        ))}
+            <Plus size={18} aria-hidden />
+            {activeTab === "pinjam" ? "Tambah Pinjam" : "Tambah Pembelian"}
+          </Button>
+        )
+      }
+    >
+      <div className="-mx-4 md:-mx-8 xl:-mx-10 2xl:-mx-12 -mt-4 md:-mt-6 mb-5">
+        <Tabs
+          label="Bagian Bahan"
+          tabs={TABS.map(({ key, label }) => ({ value: key as BahanTab, label }))}
+          value={activeTab}
+          onChange={(key) => {
+            setActiveTab(key);
+            setSearch("");
+            setFilterStatus("semua");
+          }}
+        />
       </div>
 
       {activeTab === "stok" ? (
@@ -111,13 +120,9 @@ export default function ProduksiBahanPage() {
       ) : (
         <>
           {totalBelum > 0 && (
-            <div className="mb-4 px-4 py-3 bg-skin-card border border-amber-500/40 flex items-center justify-between">
-              <span className="text-xs font-editorial tracking-[0.15em] uppercase text-amber-700 dark:text-amber-400">
-                Belum Lunas
-              </span>
-              <span className="font-bold text-amber-700 dark:text-amber-400">
-                {fmtRp(totalBelum)}
-              </span>
+            <div className="mb-4 px-4 py-3 bg-aurum-surface border border-aurum-warning/40 flex items-center justify-between">
+              <span className="text-xs font-body text-aurum-warning">Belum Lunas</span>
+              <span className="font-bold text-aurum-warning">{fmtRp(totalBelum)}</span>
             </div>
           )}
 
@@ -130,13 +135,13 @@ export default function ProduksiBahanPage() {
               placeholder="Cari nama bahan, kode..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="flex-1 min-w-0 h-11 px-4 bg-skin-card border-2 border-skin-bdr text-skin-text text-sm focus:outline-none focus:border-skin-accent transition"
+              className="flex-1 min-w-0 h-11 px-4 bg-aurum-surface border-2 border-aurum-border text-aurum-text text-sm focus:outline-none focus:border-aurum-accent transition"
             />
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value as StatusBayar | "semua")}
               aria-label="Filter status"
-              className="h-11 px-3 bg-skin-card border-2 border-skin-bdr text-skin-text text-sm focus:outline-none focus:border-skin-accent transition shrink-0"
+              className="h-11 px-3 bg-aurum-surface border-2 border-aurum-border text-aurum-text text-sm focus:outline-none focus:border-aurum-accent transition shrink-0"
             >
               <option value="semua">Semua Status</option>
               <option value="belum">Belum Lunas</option>
@@ -146,50 +151,16 @@ export default function ProduksiBahanPage() {
               onClick={() => setShowMerge(true)}
               title="Deteksi dan gabung entri duplikat"
               aria-label="Gabung duplikat"
-              className="h-11 w-11 flex items-center justify-center bg-skin-card border-2 border-skin-bdr text-skin-text3 hover:border-skin-accent hover:text-skin-accent-text transition shrink-0"
+              className="h-11 w-11 flex items-center justify-center bg-aurum-surface border-2 border-aurum-border text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition shrink-0"
             >
-              <svg
-                viewBox="0 0 24 24"
-                className="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M6 3v6a6 6 0 0 0 6 6 6 6 0 0 1 6 6" />
-                <path d="M18 3v6a6 6 0 0 1-6 6" />
-                <path d="m15 18 3 3 3-3" transform="translate(-3 0)" />
-              </svg>
-            </button>
-            <button
-              onClick={() => {
-                setEditing(null);
-                setShowForm(true);
-              }}
-              title="Tambah pembelian / pinjam"
-              aria-label="Tambah"
-              className="h-11 w-11 flex items-center justify-center text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition shrink-0"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <path d="M12 5v14M5 12h14" />
-              </svg>
+              <Merge size={20} aria-hidden />
             </button>
           </div>
 
           {loading ? (
-            <p className="text-sm text-skin-text3 text-center py-8">Memuat...</p>
+            <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
           ) : displayed.length === 0 ? (
-            <p className="text-sm text-skin-text3 text-center py-8">
+            <p className="text-sm text-aurum-text-muted text-center py-8">
               {items.length === 0
                 ? `Belum ada data ${activeTab === "pinjam" ? "bahan pinjam" : "pembelian bahan"}.`
                 : "Tidak ada data yang cocok."}
@@ -241,21 +212,21 @@ export default function ProduksiBahanPage() {
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
           <div className="absolute inset-0" onClick={() => setDeleteTarget(null)} />
-          <div className="relative bg-skin-card border-2 border-skin-bdr p-6 w-full max-w-sm space-y-4">
-            <p className="font-editorial text-sm uppercase text-skin-text2">Hapus Data</p>
-            <p className="text-sm text-skin-text">
+          <div className="relative bg-aurum-surface border-2 border-aurum-border p-6 w-full max-w-sm space-y-4">
+            <p className="font-body text-sm text-aurum-text">Hapus Data</p>
+            <p className="text-sm text-aurum-text">
               Hapus <strong>{deleteTarget.nama_bahan}</strong>? Data tidak bisa dikembalikan.
             </p>
             <div className="flex gap-2">
               <button
                 onClick={() => setDeleteTarget(null)}
-                className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase border-2 border-skin-bdr text-skin-text2 transition"
+                className="flex-1 py-3 font-body text-sm border-2 border-aurum-border text-aurum-text transition"
               >
                 Batal
               </button>
               <button
                 onClick={handleDelete}
-                className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase text-white bg-red-500 hover:bg-red-600 transition"
+                className="flex-1 py-3 font-body text-sm text-white bg-aurum-danger hover:bg-aurum-danger transition"
               >
                 Hapus
               </button>

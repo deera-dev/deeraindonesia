@@ -1,3 +1,4 @@
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import type { FormEvent } from "react";
 import { useState } from "react";
 import type { BahanItemRow } from "../schema";
@@ -91,7 +92,7 @@ export default function BahanForm({
         foto_url: fotoUrl || null,
       });
     } catch (e) {
-      setErr((e as Error).message);
+      setErr(friendlyError("menyimpan data bahan", e));
     } finally {
       setSaving(false);
     }
@@ -118,10 +119,10 @@ export default function BahanForm({
               <button
                 type="button"
                 onClick={() => setArahPinjam("masuk")}
-                className={`py-2.5 px-3 border-2 text-xs font-editorial tracking-[0.12em] uppercase transition text-left ${
+                className={`py-2.5 px-3 border-2 text-xs font-body transition text-left ${
                   arahPinjam === "masuk"
-                    ? "border-skin-accent bg-skin-accent/10 text-skin-accent-text"
-                    : "border-skin-bdr text-skin-text3 hover:border-skin-accent"
+                    ? "border-aurum-accent bg-aurum-accent/10 text-aurum-accent"
+                    : "border-aurum-border text-aurum-text-muted hover:border-aurum-accent"
                 }`}
               >
                 <span className="block font-bold mb-0.5">↓ Masuk</span>
@@ -132,10 +133,10 @@ export default function BahanForm({
               <button
                 type="button"
                 onClick={() => setArahPinjam("keluar")}
-                className={`py-2.5 px-3 border-2 text-xs font-editorial tracking-[0.12em] uppercase transition text-left ${
+                className={`py-2.5 px-3 border-2 text-xs font-body transition text-left ${
                   arahPinjam === "keluar"
-                    ? "border-amber-500 bg-amber-500/10 text-amber-600"
-                    : "border-skin-bdr text-skin-text3 hover:border-amber-500"
+                    ? "border-aurum-warning bg-aurum-warning/10 text-aurum-warning"
+                    : "border-aurum-border text-aurum-text-muted hover:border-aurum-warning"
                 }`}
               >
                 <span className="block font-bold mb-0.5">↑ Keluar</span>
@@ -207,11 +208,9 @@ export default function BahanForm({
           </select>
         </div>
       ) : (
-        <div className="flex items-center gap-3 px-3 py-2.5 bg-skin-raised border border-skin-bdr-lt">
-          <span className="text-xs font-editorial tracking-[0.15em] uppercase text-skin-text3">
-            Satuan
-          </span>
-          <span className="text-sm font-semibold text-skin-text">yard</span>
+        <div className="flex items-center gap-3 px-3 py-2.5 bg-aurum-surface-raised border border-aurum-border">
+          <span className="text-xs font-body text-aurum-text-muted">Satuan</span>
+          <span className="text-sm font-semibold text-aurum-text">yard</span>
         </div>
       )}
 
@@ -254,11 +253,9 @@ export default function BahanForm({
         />
       </div>
 
-      <div className="flex justify-between items-center px-3 py-2.5 bg-skin-raised border border-skin-bdr">
-        <span className="text-xs font-editorial tracking-[0.15em] uppercase text-skin-text3">
-          Total Harga
-        </span>
-        <span className="font-semibold text-skin-accent-text">{fmtRp(total)}</span>
+      <div className="flex justify-between items-center px-3 py-2.5 bg-aurum-surface-raised border border-aurum-border">
+        <span className="text-xs font-body text-aurum-text-muted">Total Harga</span>
+        <span className="font-semibold text-aurum-accent">{fmtRp(total)}</span>
       </div>
 
       <div>
@@ -270,7 +267,7 @@ export default function BahanForm({
           onChange={(e) => set("jatuh_tempo", e.target.value)}
           required
         />
-        <p className="text-xs text-skin-text3 mt-1">Default: 4 bulan dari tanggal terima</p>
+        <p className="text-xs text-aurum-text-muted mt-1">Default: 4 bulan dari tanggal terima</p>
       </div>
 
       <div>
@@ -289,20 +286,20 @@ export default function BahanForm({
         <FotoUpload value={fotoUrl} onChange={setFotoUrl} />
       </div>
 
-      {err && <p className="text-sm text-red-500">{err}</p>}
+      {err && <p className="text-sm text-aurum-danger">{err}</p>}
 
       <div className="flex gap-2 pt-1">
         <button
           type="button"
           onClick={onCancel}
-          className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase border-2 border-skin-bdr text-skin-text2 transition"
+          className="flex-1 py-3 font-body text-sm border-2 border-aurum-border text-aurum-text transition"
         >
           Batal
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover disabled:opacity-60 transition"
+          className="flex-1 py-3 font-body text-sm text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover disabled:opacity-60 transition"
         >
           {saving ? "Menyimpan..." : initial ? "Simpan Perubahan" : "Tambah"}
         </button>
