@@ -160,9 +160,10 @@ describe("PettycashPage — additional branches", () => {
     expect(screen.getByText("Rp-50000")).toBeInTheDocument();
   });
 
-  it("filterBulan onChange updates filter saat filterJenis bukan 'semua'", () => {
+  it("filterBulan onChange updates filter", () => {
     render(<PettycashPage />);
     fireEvent.click(screen.getByText("↓ Isi Ulang"));
+    fireEvent.click(screen.getByText("Pilih bulan"));
     const monthInput = document.querySelector('input[type="month"]');
     fireEvent.change(monthInput, { target: { value: "2020-01" } });
     expect(screen.queryByText("isi ulang")).toBeNull();
@@ -272,37 +273,56 @@ describe("PettycashPage — Semua filter reset", () => {
   });
 });
 
-describe("PettycashPage — 'Semua' tidak lagi terikat bulan (Denny 2026-11-04: 'ga ngaruh perbulan lagi, tapi keseluruhan full')", () => {
-  it("filter Semua tetap tampilkan transaksi dari bulan lain (ganti filterBulan tidak ngaruh)", () => {
+describe("PettycashPage — filter bulan dan jenis saling bebas", () => {
+  it("awalnya tampil semua bulan, jadi transaksi bulan lain tetap muncul", () => {
     render(<PettycashPage />);
-    const monthInput = document.querySelector('input[type="month"]');
-    fireEvent.change(monthInput, { target: { value: "2020-01" } });
+    expect(screen.getByText("Semua bulan")).toHaveAttribute("aria-pressed", "true");
+    expect(document.querySelector('input[type="month"]')).toBeNull();
     expect(screen.getByText("isi ulang")).toBeInTheDocument();
     expect(screen.getByText("beli kertas")).toBeInTheDocument();
   });
 
-  it("input bulan disabled saat filter Semua aktif", () => {
+  it("pilih bulan tetap berlaku saat jenis Semua", () => {
     render(<PettycashPage />);
-    const monthInput = document.querySelector('input[type="month"]');
-    expect(monthInput).toBeDisabled();
+    fireEvent.click(screen.getByText("Pilih bulan"));
+    fireEvent.change(document.querySelector('input[type="month"]'), {
+      target: { value: "2020-01" },
+    });
+    expect(screen.queryByText("isi ulang")).toBeNull();
+    expect(screen.queryByText("beli kertas")).toBeNull();
   });
 
-  it("input bulan aktif lagi begitu pindah ke Isi Ulang/Pengeluaran", () => {
+  it("ganti jenis tidak mengubah pilihan bulan", () => {
     render(<PettycashPage />);
+    fireEvent.click(screen.getByText("Pilih bulan"));
+    fireEvent.change(document.querySelector('input[type="month"]'), {
+      target: { value: "2020-01" },
+    });
     fireEvent.click(screen.getByText("↓ Isi Ulang"));
-    const monthInput = document.querySelector('input[type="month"]');
-    expect(monthInput).not.toBeDisabled();
+    fireEvent.click(screen.getByText("Semua"));
+    expect(document.querySelector('input[type="month"]').value).toBe("2020-01");
+    expect(screen.getByText("Pilih bulan")).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("label ringkasan berubah jadi 'semua periode' saat filter Semua aktif", () => {
+  it("kembali ke Semua bulan menampilkan semua transaksi lagi", () => {
+    render(<PettycashPage />);
+    fireEvent.click(screen.getByText("Pilih bulan"));
+    fireEvent.change(document.querySelector('input[type="month"]'), {
+      target: { value: "2020-01" },
+    });
+    fireEvent.click(screen.getByText("Semua bulan"));
+    expect(screen.getByText("beli kertas")).toBeInTheDocument();
+  });
+
+  it("label ringkasan 'semua periode' saat Semua bulan", () => {
     render(<PettycashPage />);
     expect(screen.getByText(/Isi Ulang \(semua periode\)/)).toBeInTheDocument();
     expect(screen.getByText(/Pengeluaran \(semua periode\)/)).toBeInTheDocument();
   });
 
-  it("label ringkasan balik jadi 'periode ini' saat filter bukan Semua", () => {
+  it("label ringkasan 'periode ini' saat bulan dipilih", () => {
     render(<PettycashPage />);
-    fireEvent.click(screen.getByText("↓ Isi Ulang"));
+    fireEvent.click(screen.getByText("Pilih bulan"));
     expect(screen.getByText(/Isi Ulang \(periode ini\)/)).toBeInTheDocument();
   });
 });
@@ -322,6 +342,7 @@ describe("PettycashPage — filter bulan lokal (WIB)", () => {
 
   it("jam 03.00 WIB pakai tanggal hari ini, bukan kemarin", () => {
     render(<PettycashPage />);
+    fireEvent.click(screen.getByText("Pilih bulan"));
     expect(document.querySelector('input[type="month"]').value).toBe("2027-01");
   });
 });

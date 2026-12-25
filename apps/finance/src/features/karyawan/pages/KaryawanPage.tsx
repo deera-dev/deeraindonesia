@@ -2,6 +2,7 @@ import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
+import { useConfirm } from "../../../shared/confirm/hooks";
 import { errorText } from "../../../shared/lib/errors";
 import KaryawanCard from "../components/KaryawanCard";
 import KaryawanForm from "../components/KaryawanForm";
@@ -19,7 +20,20 @@ export default function KaryawanPage() {
   const [filterTim, setFilterTim] = useState("semua");
   const [showNonAktif, setShowNonAktif] = useState(false);
 
+  const askConfirm = useConfirm();
+
   async function handleToggleAktif(k: Karyawan) {
+    if (
+      k.aktif &&
+      !(await askConfirm({
+        title: `Nonaktifkan ${k.nama}?`,
+        message:
+          "Karyawan nonaktif tidak muncul lagi di pilihan gajian dan kasbon. Bisa diaktifkan lagi kapan saja.",
+        confirmLabel: "Ya, Nonaktifkan",
+        danger: true,
+      }))
+    )
+      return;
     try {
       await toggleAktif(k);
       toast.success(k.aktif ? "Karyawan dinonaktifkan." : "Karyawan diaktifkan.");

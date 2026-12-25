@@ -2,6 +2,7 @@ import { Button } from "@deera/shared/components/aurum";
 import { useState } from "react";
 import { fmtRp, fmtTanggalPendek } from "../../../shared/lib/format";
 import type { Kasbon, KasbonRiwayat } from "../schema";
+import { potonganGajianTanggal } from "../utils";
 
 type RiwayatJenis = "bayar" | "tambah";
 
@@ -45,7 +46,7 @@ export default function KasbonCard({
                   : "border-aurum-warning/40 text-aurum-warning"
               }`}
             >
-              {k.status}
+              {k.status === "lunas" ? "Lunas" : "Belum Lunas"}
             </span>
           </div>
           <p className="font-body text-xs text-aurum-text-muted mt-0.5">
@@ -95,38 +96,51 @@ export default function KasbonCard({
 
       {expanded && riwayat.length > 0 && (
         <div className="mt-3 border-t border-aurum-border pt-3 space-y-1.5">
-          {riwayat.map((r, i) => (
-            <div key={i} className="flex items-center justify-between gap-2">
-              <div>
-                <p className="font-body text-xs text-aurum-text">
-                  {fmtTanggalPendek(r.tanggal)}{" "}
-                  <span
-                    className={`text-[10px] uppercase tracking-wide ${r.jenis === "tambah" ? "text-aurum-warning" : "text-aurum-success"}`}
+          {riwayat.map((r, i) => {
+            const tglGajian = r.jenis === "bayar" ? potonganGajianTanggal(r.keterangan) : null;
+            return (
+              <div key={i} className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="font-body text-xs text-aurum-text">
+                    {fmtTanggalPendek(r.tanggal)}{" "}
+                    <span
+                      className={`text-[10px] uppercase tracking-wide ${r.jenis === "tambah" ? "text-aurum-warning" : "text-aurum-success"}`}
+                    >
+                      {r.jenis === "tambah"
+                        ? "· tambahan"
+                        : tglGajian
+                          ? "· dipotong dari gaji"
+                          : "· bayar"}
+                    </span>
+                  </p>
+                  {tglGajian ? (
+                    <p className="font-body text-[10px] text-aurum-text-muted">
+                      Gajian Sabtu {fmtTanggalPendek(tglGajian)}
+                    </p>
+                  ) : (
+                    r.keterangan && (
+                      <p className="font-body text-[10px] text-aurum-text-muted">{r.keterangan}</p>
+                    )
+                  )}
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <p
+                    className={`font-body text-sm ${r.jenis === "tambah" ? "text-aurum-warning" : "text-aurum-success"}`}
                   >
-                    {r.jenis === "tambah" ? "· tambahan" : "· bayar"}
-                  </span>
-                </p>
-                {r.keterangan && (
-                  <p className="font-body text-[10px] text-aurum-text-muted">{r.keterangan}</p>
-                )}
+                    {r.jenis === "tambah" ? "+" : "−"}
+                    <span className="font-body tabular-nums">{fmtRp(r.jumlah)}</span>
+                  </p>
+                  <button
+                    data-testid={`riwayat-edit-${r.jenis}-${r._idx}`}
+                    onClick={() => onEditRiwayat(k, r.jenis, r._idx, r)}
+                    className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted hover:text-aurum-accent transition"
+                  >
+                    Edit
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <p
-                  className={`font-body text-sm ${r.jenis === "tambah" ? "text-aurum-warning" : "text-aurum-success"}`}
-                >
-                  {r.jenis === "tambah" ? "+" : "−"}
-                  <span className="font-body tabular-nums">{fmtRp(r.jumlah)}</span>
-                </p>
-                <button
-                  data-testid={`riwayat-edit-${r.jenis}-${r._idx}`}
-                  onClick={() => onEditRiwayat(k, r.jenis, r._idx, r)}
-                  className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted hover:text-aurum-accent transition"
-                >
-                  Edit
-                </button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
       {expanded && riwayat.length === 0 && (
