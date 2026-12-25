@@ -19,3 +19,14 @@ export function saleJam(iso: string | null | undefined): string {
   if (!iso) return "—";
   return new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
 }
+
+export function saleTanggal(date: string | null | undefined): string {
+  if (!date) return "—";
+  const [y = 0, m = 1, d = 1] = date.slice(0, 10).split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("id-ID", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}

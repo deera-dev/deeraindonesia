@@ -23,11 +23,11 @@ import type { SaleAction, SaleView } from "../schema";
 
 export interface SaleDetailActions {
   onStruk: SaleAction;
-  onFoto: SaleAction;
-  onSuratJalan: SaleAction;
-  onRetur: SaleAction;
-  onEdit: SaleAction;
-  onDelete: SaleAction;
+  onFoto?: SaleAction;
+  onSuratJalan?: SaleAction;
+  onRetur?: SaleAction;
+  onEdit?: SaleAction;
+  onDelete?: SaleAction;
   onBuyer?: SaleAction;
 }
 
@@ -163,18 +163,24 @@ export default function SaleDetail({
 
         <div className="grid grid-cols-3 gap-2">
           <Action icon={Printer} label="Struk" onClick={run(actions.onStruk)} />
-          {!isRetur && (
-            <>
-              <Action icon={Send} label="Kirim Foto" onClick={run(actions.onFoto)} />
-              <Action icon={FileText} label="Surat Jalan" onClick={run(actions.onSuratJalan)} />
-              <Action icon={Undo2} label="Retur" onClick={run(actions.onRetur)} />
-              <Action icon={Pencil} label="Ubah" onClick={run(actions.onEdit)} />
-            </>
+          {!isRetur && actions.onFoto && (
+            <Action icon={Send} label="Kirim Foto" onClick={run(actions.onFoto)} />
+          )}
+          {!isRetur && actions.onSuratJalan && (
+            <Action icon={FileText} label="Surat Jalan" onClick={run(actions.onSuratJalan)} />
+          )}
+          {!isRetur && actions.onRetur && (
+            <Action icon={Undo2} label="Retur" onClick={run(actions.onRetur)} />
+          )}
+          {!isRetur && actions.onEdit && (
+            <Action icon={Pencil} label="Ubah" onClick={run(actions.onEdit)} />
           )}
           {actions.onBuyer && sale.buyer_name && (
             <Action icon={UserRound} label="Riwayat Pembeli" onClick={run(actions.onBuyer)} />
           )}
-          <Action icon={Trash2} label="Hapus" onClick={run(actions.onDelete)} danger />
+          {actions.onDelete && (
+            <Action icon={Trash2} label="Hapus" onClick={run(actions.onDelete)} danger />
+          )}
         </div>
       </div>
     </Modal>

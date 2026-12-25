@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { salePcs, salesSummary } from "./utils";
+import { salePcs, salesSummary, saleTanggal } from "./utils";
 
 const sale = (over) => ({ type: "sale", total: 100000, items: [{ qty: 2 }], ...over });
 
@@ -22,5 +22,23 @@ describe("salesSummary", () => {
 
   it("counts sales that are not sent yet", () => {
     expect(salesSummary([sale({ status: "pending" }), sale()]).pending).toBe(1);
+  });
+});
+
+describe("saleTanggal", () => {
+  it("shows the local day, not shifted by time zone", () => {
+    expect(saleTanggal("2026-08-01")).toBe(
+      new Date(2026, 7, 1).toLocaleDateString("id-ID", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }),
+    );
+    expect(saleTanggal("2026-08-01")).toMatch(/1 Agu 2026/);
+  });
+
+  it("shows a dash without a date", () => {
+    expect(saleTanggal(null)).toBe("—");
   });
 });
