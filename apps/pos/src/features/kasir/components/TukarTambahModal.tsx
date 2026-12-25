@@ -1,3 +1,4 @@
+import { EmptyState, Input, Modal } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
@@ -12,9 +13,9 @@ import type { ExchangeInput } from "../schema";
 const LABELS = LOCATION_LABELS as Record<string, string | undefined>;
 
 const PRESETS: { key: string; label: string }[] = [
-  { key: "today", label: "Hari Ini" },
-  { key: "week", label: "7 Hari" },
-  { key: "month", label: "30 Hari" },
+  { key: "today", label: "Hari ini" },
+  { key: "week", label: "7 hari" },
+  { key: "month", label: "Bulan ini" },
 ];
 
 export default function TukarTambahModal({
@@ -58,92 +59,72 @@ export default function TukarTambahModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-2xl">
-        <div className="flex items-start justify-between gap-3 px-4 py-4 border-b-2 border-aurum-border flex-shrink-0">
-          <div>
-            <h2 className="text-xl text-aurum-text">Tukar Tambah</h2>
-            <p className="text-xs text-aurum-text-muted mt-1">
-              Pilih transaksi lama yang mau diretur, lalu lanjut belanja baru
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="flex-shrink-0 text-aurum-text-muted hover:text-aurum-text text-2xl leading-none w-8 h-8 flex items-center justify-center"
-            aria-label="Tutup"
-          >
-            ✕
-          </button>
+    <Modal open title="Tukar Tambah" onClose={onClose}>
+      <div className="space-y-3 font-body">
+        <p className="text-sm text-aurum-text-muted">
+          Pilih transaksi lama yang mau diretur, lalu lanjut belanja baru.
+        </p>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Periode">
+          {PRESETS.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              aria-pressed={preset === p.key}
+              onClick={() => setPreset(p.key)}
+              className={`min-h-11 px-4 rounded-full text-sm font-semibold border transition ${
+                preset === p.key
+                  ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
+                  : "bg-aurum-surface border-aurum-border text-aurum-text hover:border-aurum-accent"
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
         </div>
+        <Input
+          type="search"
+          aria-label="Cari transaksi"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Cari nama pembeli atau kode barang"
+        />
 
-        <div className="flex-shrink-0 px-4 pt-3 pb-2 space-y-2 border-b border-aurum-border">
-          <div className="flex gap-2">
-            {PRESETS.map((p) => (
-              <button
-                key={p.key}
-                type="button"
-                onClick={() => setPreset(p.key)}
-                className={`flex-1 py-2 text-xs tracking-[0.08em] uppercase font-semibold border-2 transition ${
-                  preset === p.key
-                    ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
-                    : "border-aurum-border text-aurum-text-muted hover:border-aurum-accent/50"
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama pembeli atau kode barang (opsional)..."
-            className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
-          />
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-4 space-y-2">
-          {loading && (
-            <p className="text-center text-sm text-aurum-text-muted py-10">Memuat transaksi...</p>
-          )}
-
-          {!loading && filtered.length === 0 && (
-            <p className="text-center text-sm text-aurum-text-muted/70 py-10">
-              Tidak ada transaksi ditemukan di rentang ini.
-            </p>
-          )}
-
-          {!loading &&
-            filtered.map((s) => (
+        {loading ? (
+          <p className="text-center text-sm text-aurum-text-muted py-10">Memuat transaksi...</p>
+        ) : filtered.length === 0 ? (
+          <EmptyState message="Tidak ada transaksi di periode ini." />
+        ) : (
+          <div className="space-y-2">
+            {filtered.map((s) => (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => setPickedSale(s)}
-                className="w-full text-left border border-aurum-border hover:border-aurum-accent transition px-3 py-2.5"
+                className="w-full text-left rounded-xl border border-aurum-border hover:border-aurum-accent transition px-4 py-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-aurum-text truncate">
+                    <p className="text-base font-semibold text-aurum-text truncate">
                       {s.buyer_name || "Tanpa nama"}
                     </p>
-                    <p className="text-xs text-aurum-text-muted">
+                    <p className="text-sm text-aurum-text-muted">
                       {formatTime(s.created_at)} · {LABELS[s.location] ?? s.location}
                     </p>
                   </div>
-                  <p className="text-sm font-semibold text-aurum-text flex-shrink-0">
+                  <p className="text-base font-semibold text-aurum-text flex-shrink-0">
                     Rp {formatHarga(s.total)}
                   </p>
                 </div>
-                <p className="text-xs text-aurum-text-muted/70 mt-1 truncate">
+                <p className="text-sm text-aurum-text-muted mt-1 truncate">
                   {(s.items ?? [])
                     .map((i) => `${(i.kode ?? "").toUpperCase()} · ${i.size ?? ""}`)
                     .join(", ")}
                 </p>
               </button>
             ))}
-        </div>
+          </div>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 }

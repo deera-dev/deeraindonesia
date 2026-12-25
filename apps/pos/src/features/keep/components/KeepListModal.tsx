@@ -1,3 +1,4 @@
+import { Modal } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useKeepOrdersQuery } from "../hooks";
 import type { KeepOrder } from "../schema";
@@ -20,29 +21,17 @@ export default function KeepListModal({
   useBackButtonClose(true, onClose);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
-          <h2 className="text-base font-semibold text-aurum-text">
-            Keep belum dibayar{allList.length ? ` (${allList.length})` : ""}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup"
-            className="text-aurum-text-muted hover:text-aurum-text text-2xl w-11 h-11"
-          >
-            ×
-          </button>
-        </div>
-        <KeepList
-          onPaid={onPaid}
-          onEdit={onEdit}
-          cartHasItems={cartHasItems}
-          editingKeepId={editingKeepId}
-        />
-      </div>
-    </div>
+    <Modal
+      open
+      title={`Keep belum dibayar${allList.length ? ` (${allList.length})` : ""}`}
+      onClose={onClose}
+    >
+      <KeepList
+        onPaid={onPaid}
+        onEdit={onEdit}
+        cartHasItems={cartHasItems}
+        editingKeepId={editingKeepId}
+      />
+    </Modal>
   );
 }

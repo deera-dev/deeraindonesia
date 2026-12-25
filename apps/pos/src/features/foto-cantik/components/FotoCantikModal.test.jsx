@@ -16,6 +16,14 @@ vi.mock("../hooks", () => ({
 import FotoCantikModal from "./FotoCantikModal";
 
 describe("FotoCantikModal", () => {
+  it("opens as a shared window titled Kirim Foto that closes with Batal", () => {
+    const onClose = vi.fn();
+    render(<FotoCantikModal sale={{ buyer_name: "A" }} onClose={onClose} />);
+    expect(screen.getByRole("dialog", { name: "Kirim Foto" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
   it("mengirim hanya produk yang dipilih", async () => {
     const onClose = vi.fn();
     render(<FotoCantikModal sale={{ buyer_name: "A" }} onClose={onClose} />);

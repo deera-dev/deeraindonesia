@@ -6,6 +6,7 @@ vi.mock("@deera/shared/lib/constants", () => ({
   formatHarga: (n) => String(n),
 }));
 vi.mock("@deera/shared/lib/marketDay", () => ({
+  LOCATIONS: ["gudang", "cideng", "tegalgubug"],
   LOCATION_LABELS: { gudang: "Gudang" },
 }));
 
@@ -51,9 +52,10 @@ describe("ReturModal", () => {
     expect(onConfirm).toHaveBeenCalled();
   });
 
-  it("shows saving text when saving=true", () => {
+  it("locks the buttons while saving", () => {
     render(<ReturModal sale={sale} onClose={vi.fn()} onConfirm={vi.fn()} saving={true} />);
-    expect(screen.getByText("Memproses...")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Konfirmasi Retur" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Batal" })).toBeDisabled();
   });
 
   it("warna item: shows warna list", () => {
@@ -120,15 +122,13 @@ describe("ReturModal", () => {
         <ReturModal sale={saleWithDiscount} onClose={vi.fn()} onConfirm={vi.fn()} saving={false} />,
       );
       fireEvent.click(screen.getAllByLabelText("Tambah")[0]);
-      expect(
-        screen.getByText(/Sudah dikurangi proporsi diskon transaksi asal/i),
-      ).toBeInTheDocument();
+      expect(screen.getByText(/Sudah dikurangi bagian diskon transaksi asal/i)).toBeInTheDocument();
     });
 
     it("TIDAK menampilkan catatan diskon kalau transaksi asal tidak ada diskon", () => {
       render(<ReturModal sale={sale} onClose={vi.fn()} onConfirm={vi.fn()} saving={false} />);
       fireEvent.click(screen.getAllByLabelText("Tambah")[0]);
-      expect(screen.queryByText(/Sudah dikurangi proporsi diskon/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Sudah dikurangi bagian diskon/i)).not.toBeInTheDocument();
     });
   });
 });

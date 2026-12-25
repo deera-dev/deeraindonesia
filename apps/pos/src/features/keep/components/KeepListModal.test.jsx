@@ -70,6 +70,16 @@ beforeEach(() => {
   });
 });
 
+describe("KeepListModal — window", () => {
+  it("shows the number of unpaid keeps in the title and closes with Tutup", () => {
+    const onClose = vi.fn();
+    render(<KeepListModal onClose={onClose} onEdit={vi.fn()} />);
+    expect(screen.getByRole("dialog", { name: "Keep belum dibayar (2)" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+});
+
 describe("KeepListModal — status aktif vs terkirim", () => {
   it("keep aktif: badge 'Belum Dikirim', tombol Kirim & Edit tampil, Bayar TIDAK tampil", () => {
     render(<KeepListModal onClose={vi.fn()} onEdit={vi.fn()} />);

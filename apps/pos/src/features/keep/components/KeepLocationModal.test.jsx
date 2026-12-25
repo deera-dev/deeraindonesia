@@ -28,15 +28,15 @@ describe("KeepLocationModal", () => {
     expect(onConfirm).toHaveBeenCalledWith("tegalgubug");
   });
 
-  it("klik Batal, ✕, atau backdrop -> onCancel, TIDAK memanggil onConfirm", () => {
+  it("klik Batal, Tutup, atau backdrop -> onCancel, TIDAK memanggil onConfirm", () => {
     const onConfirm = vi.fn();
     const onCancel = vi.fn();
     const { container } = render(
       <KeepLocationModal currentLocation="gudang" onConfirm={onConfirm} onCancel={onCancel} />,
     );
     fireEvent.click(screen.getByText("Batal"));
-    fireEvent.click(screen.getByText("✕"));
-    fireEvent.click(container.querySelector(".absolute.inset-0"));
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    fireEvent.click(container.querySelector(".aurum-modal-scrim"));
     expect(onCancel).toHaveBeenCalledTimes(3);
     expect(onConfirm).not.toHaveBeenCalled();
   });
