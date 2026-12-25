@@ -1,6 +1,7 @@
 import { cldUrl, cldVideoPoster, cldVideoUrl } from "@deera/shared/lib/cloudinary";
 import { reportError } from "@deera/shared/lib/errorReporting";
 import { Link, Navigate, useParams } from "@tanstack/react-router";
+import { Flame, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 import { WhatsApp } from "../../../shared/components/WhatsApp";
 import useDocumentMeta from "../../../shared/hooks/useDocumentMeta";
@@ -134,7 +135,7 @@ export default function ProductDetail() {
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="mt-8 px-6 py-3 font-body text-xs tracking-[0.3em] uppercase border border-aurum-border/25 text-aurum-text/70 hover:border-aurum-border hover:text-aurum-text transition"
+          className="mt-8 px-6 py-3 font-body text-sm tracking-wide border border-aurum-border/25 text-aurum-text/70 hover:border-aurum-border hover:text-aurum-text transition"
         >
           Coba Lagi
         </button>
@@ -230,7 +231,7 @@ export default function ProductDetail() {
         <aside className="shrink-0 flex flex-col px-5 py-4 sm:px-8 sm:py-6 lg:shrink lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:px-12 lg:py-16 xl:px-16 border-b border-aurum-border/5 lg:border-b-0 lg:border-r lg:border-aurum-border/5">
           <Link
             to="/catalog"
-            className="mb-3 lg:mb-10 self-start font-body text-xs lg:text-sm tracking-[0.3em] text-aurum-text/30 uppercase hover:text-aurum-text/60 transition py-1 lg:py-2"
+            className="mb-3 lg:mb-10 self-start font-body text-sm tracking-wide text-aurum-text/40 hover:text-aurum-text/60 transition py-1 lg:py-2"
           >
             ← Katalog
           </Link>
@@ -257,8 +258,9 @@ export default function ProductDetail() {
           {(terlarisLabel || isBaru || isSoldOut || isLimitedStok) && (
             <div className="flex flex-wrap gap-2 mt-2 lg:mt-4">
               {terlarisLabel && (
-                <span className="animate-chip-in px-3 py-1 font-body text-xs tracking-[0.2em] text-aurum-text bg-gradient-to-r from-[#c2410c] to-[#ea580c] uppercase shadow-[0_0_10px_rgba(234,88,12,0.35)]">
-                  &#128293; {terlarisLabel}
+                <span className="animate-chip-in inline-flex items-center gap-1.5 px-3 py-1 font-body text-xs tracking-[0.2em] text-aurum-bg bg-aurum-warning uppercase">
+                  <Flame className="w-3.5 h-3.5" aria-hidden="true" />
+                  {terlarisLabel}
                 </span>
               )}
               {isBaru && (
@@ -444,7 +446,7 @@ export default function ProductDetail() {
                   <Link
                     to="/code/$kode"
                     params={{ kode: prevKode }}
-                    className="flex-1 py-2 lg:py-3 text-center font-body text-xs tracking-[0.2em] text-aurum-text/40 uppercase hover:text-aurum-accent transition"
+                    className="flex-1 py-2 lg:py-3 text-center font-body text-sm tracking-wide text-aurum-text/50 hover:text-aurum-accent transition"
                   >
                     ← Sebelumnya
                   </Link>
@@ -455,7 +457,7 @@ export default function ProductDetail() {
                   <Link
                     to="/code/$kode"
                     params={{ kode: nextKode }}
-                    className="flex-1 py-2 lg:py-3 text-center font-body text-xs tracking-[0.2em] text-aurum-text/40 uppercase hover:text-aurum-accent transition"
+                    className="flex-1 py-2 lg:py-3 text-center font-body text-sm tracking-wide text-aurum-text/50 hover:text-aurum-accent transition"
                   >
                     Selanjutnya →
                   </Link>
@@ -485,8 +487,9 @@ export default function ProductDetail() {
               {(product.video || photoCount > 1) && (
                 <div className="absolute top-4 left-4 z-20 flex flex-wrap gap-2 pointer-events-none">
                   {product.video && (
-                    <span className="px-2.5 py-1 font-body text-[10px] tracking-[0.2em] text-aurum-text/90 border border-aurum-border/30 bg-black/50 backdrop-blur uppercase">
-                      &#9654; Video
+                    <span className="px-2.5 py-1 font-body text-[10px] tracking-[0.2em] text-aurum-text/90 border border-aurum-border/30 bg-black/50 backdrop-blur uppercase inline-flex items-center gap-1">
+                      <Play className="w-3 h-3" aria-hidden="true" />
+                      Video
                     </span>
                   )}
                   {photoCount > 1 && (
@@ -552,7 +555,11 @@ export default function ProductDetail() {
                       />
                       {m.type === "video" && (
                         <span className="absolute inset-0 flex items-center justify-center bg-black/30">
-                          <span className="text-aurum-text text-xs">&#9654;</span>
+                          <Play
+                            className="w-4 h-4 text-aurum-text"
+                            fill="currentColor"
+                            aria-hidden="true"
+                          />
                         </span>
                       )}
                     </button>

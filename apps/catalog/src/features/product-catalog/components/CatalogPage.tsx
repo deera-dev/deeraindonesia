@@ -144,7 +144,7 @@ export default function CatalogPage() {
             </p>
             <button
               onClick={() => window.location.reload()}
-              className="mt-8 px-6 py-3 font-body text-xs tracking-[0.3em] uppercase border border-aurum-border/25 text-aurum-text/70 hover:border-aurum-border hover:text-aurum-text transition"
+              className="mt-8 px-6 py-3 font-body text-sm tracking-wide border border-aurum-border/25 text-aurum-text/70 hover:border-aurum-border hover:text-aurum-text transition"
             >
               Coba Lagi
             </button>
@@ -164,7 +164,7 @@ export default function CatalogPage() {
             </p>
             <button
               onClick={resetFilter}
-              className="mt-6 px-6 py-3 font-body text-xs tracking-[0.3em] uppercase border border-aurum-border/25 text-aurum-text/70 hover:border-aurum-border hover:text-aurum-text transition"
+              className="mt-6 px-6 py-3 font-body text-sm tracking-wide border border-aurum-border/25 text-aurum-text/70 hover:border-aurum-border hover:text-aurum-text transition"
             >
               Reset Filter
             </button>

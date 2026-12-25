@@ -29,7 +29,7 @@ export default function FavoritesPage() {
       <div className="flex items-center justify-between mb-8">
         <Link
           to="/catalog"
-          className="font-body text-sm tracking-[0.3em] text-aurum-text/30 uppercase hover:text-aurum-text/60 transition py-2"
+          className="font-body text-sm tracking-wide text-aurum-text/40 hover:text-aurum-text/60 transition py-2"
         >
           ← Katalog
         </Link>
@@ -49,7 +49,7 @@ export default function FavoritesPage() {
           </p>
           <Link
             to="/catalog"
-            className="inline-block px-6 py-3 font-body text-xs tracking-[0.3em] uppercase border border-aurum-border/25 text-aurum-text/70 hover:border-aurum-border hover:text-aurum-text transition"
+            className="inline-block px-6 py-3 font-body text-sm tracking-wide border border-aurum-border/25 text-aurum-text/70 hover:border-aurum-border hover:text-aurum-text transition"
           >
             Jelajahi Katalog
           </Link>
