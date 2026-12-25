@@ -75,7 +75,9 @@ describe("KirimBahanForm", () => {
     fillBahanRow("Wolfis", "50");
     fireEvent.click(screen.getByText("Kirim"));
     await waitFor(() =>
-      expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining("gagal jaringan")),
+      expect(mockToast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal menyimpan pengiriman bahan"),
+      ),
     );
     expect(onClose).not.toHaveBeenCalled();
   });

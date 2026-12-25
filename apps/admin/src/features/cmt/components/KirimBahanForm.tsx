@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
 import { useCmtVendors, useCreateCmtFullKirim, useSaveCmtVendor } from "../hooks";
 import type { BahanKirimItem } from "../schema";
@@ -43,22 +44,22 @@ export default function KirimBahanForm({ onClose }: { onClose: () => void }) {
       saveVendor({ nama }).catch(() => {});
       onClose();
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(friendlyError("menyimpan pengiriman bahan", err));
     }
   }
 
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-skin-card w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl">
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
         <form onSubmit={handleSubmit} className="flex flex-col h-full min-h-0">
-          <div className="flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt flex-shrink-0">
-            <h2 className="font-headline text-skin-accent-text text-lg">Kirim Bahan ke CMT</h2>
+          <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
+            <h2 className="font-display text-aurum-accent text-lg">Kirim Bahan ke CMT</h2>
             <button
               aria-label="Tutup"
               type="button"
               onClick={onClose}
-              className="text-skin-text3 text-xl leading-none"
+              className="text-aurum-text-muted text-xl leading-none"
             >
               ×
             </button>
@@ -68,53 +69,53 @@ export default function KirimBahanForm({ onClose }: { onClose: () => void }) {
             <VendorInput vendors={vendors} nama={namaVendor} onNamaChange={setNamaVendor} />
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
-                <label className="text-xs text-skin-text3">Tgl Kirim *</label>
+                <label className="text-xs text-aurum-text-muted">Tgl Kirim *</label>
                 <input
                   type="date"
                   required
                   value={tanggalKirim}
                   onChange={(e) => setTanggalKirim(e.target.value)}
-                  className="w-full border border-skin-bdr bg-skin-card px-3 py-2 text-sm text-skin-text"
+                  className="w-full border border-aurum-border bg-aurum-surface px-3 py-2 text-sm text-aurum-text"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs text-skin-text3">Estimasi Selesai</label>
+                <label className="text-xs text-aurum-text-muted">Estimasi Selesai</label>
                 <input
                   type="date"
                   value={estimasiSelesai}
                   onChange={(e) => setEstimasiSelesai(e.target.value)}
-                  className="w-full border border-skin-bdr bg-skin-card px-3 py-2 text-sm text-skin-text"
+                  className="w-full border border-aurum-border bg-aurum-surface px-3 py-2 text-sm text-aurum-text"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <p className="text-xs text-skin-text3">Bahan yang dikirim</p>
-              <p className="text-[11px] text-skin-text4">
+              <p className="text-xs text-aurum-text-muted">Bahan yang dikirim</p>
+              <p className="text-[11px] text-aurum-text-muted/70">
                 Belum ada kode produk di tahap ini — kode & breakdown diisi nanti pas CMT setor
                 barang jadi.
               </p>
               {bahan.map((b, i) => (
-                <div key={i} className="bg-skin-raised p-2.5 space-y-2">
+                <div key={i} className="bg-aurum-surface-raised p-2.5 space-y-2">
                   <input
                     type="text"
                     placeholder="Nama bahan (cth: Wolfis)"
                     value={b.nama_bahan}
                     onChange={(e) => setItem(i, "nama_bahan", e.target.value)}
-                    className="w-full border border-skin-bdr bg-skin-card px-3 py-2 text-sm text-skin-text"
+                    className="w-full border border-aurum-border bg-aurum-surface px-3 py-2 text-sm text-aurum-text"
                   />
                   <input
                     type="text"
                     placeholder="Kode bahan (opsional)"
                     value={b.kode_bahan ?? ""}
                     onChange={(e) => setItem(i, "kode_bahan", e.target.value)}
-                    className="w-full border border-skin-bdr bg-skin-card px-3 py-2 text-sm text-skin-text"
+                    className="w-full border border-aurum-border bg-aurum-surface px-3 py-2 text-sm text-aurum-text"
                   />
                   <div className="grid grid-cols-2 gap-2">
                     <select
                       value={b.satuan}
                       onChange={(e) => setItem(i, "satuan", e.target.value)}
-                      className="border border-skin-bdr bg-skin-card px-2 py-2 text-sm text-skin-text"
+                      className="border border-aurum-border bg-aurum-surface px-2 py-2 text-sm text-aurum-text"
                     >
                       {SATUAN_OPTIONS.map((s) => (
                         <option key={s} value={s}>
@@ -129,14 +130,14 @@ export default function KirimBahanForm({ onClose }: { onClose: () => void }) {
                       placeholder="Jumlah"
                       value={b.jumlah}
                       onChange={(e) => setItem(i, "jumlah", e.target.value)}
-                      className="border border-skin-bdr bg-skin-card px-2 py-2 text-sm text-skin-text"
+                      className="border border-aurum-border bg-aurum-surface px-2 py-2 text-sm text-aurum-text"
                     />
                   </div>
                   {bahan.length > 1 && (
                     <button
                       type="button"
                       onClick={() => setBahan((p) => p.filter((_, idx) => idx !== i))}
-                      className="text-xs font-editorial text-red-400"
+                      className="text-xs font-body text-aurum-danger"
                     >
                       − Hapus
                     </button>
@@ -146,35 +147,35 @@ export default function KirimBahanForm({ onClose }: { onClose: () => void }) {
               <button
                 type="button"
                 onClick={() => setBahan((p) => [...p, newBahanItem()])}
-                className="font-editorial text-xs tracking-[0.12em] uppercase text-skin-accent-text"
+                className="font-body text-xs text-aurum-accent"
               >
                 + Tambah bahan
               </button>
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs text-skin-text3">Catatan</label>
+              <label className="text-xs text-aurum-text-muted">Catatan</label>
               <input
                 type="text"
                 value={catatan}
                 onChange={(e) => setCatatan(e.target.value)}
-                className="w-full border border-skin-bdr bg-skin-card px-3 py-2 text-sm text-skin-text"
+                className="w-full border border-aurum-border bg-aurum-surface px-3 py-2 text-sm text-aurum-text"
               />
             </div>
           </div>
 
-          <div className="flex-shrink-0 border-t border-skin-bdr p-4 flex gap-2">
+          <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-3 text-sm font-editorial tracking-[0.15em] uppercase border-2 border-skin-bdr text-skin-text2"
+              className="flex-1 py-3 text-sm font-body border-2 border-aurum-border text-aurum-text"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={creating}
-              className="flex-1 py-3 text-sm font-editorial tracking-[0.15em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-50"
+              className="flex-1 py-3 text-sm font-body text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
             >
               {creating ? "Menyimpan..." : "Kirim"}
             </button>

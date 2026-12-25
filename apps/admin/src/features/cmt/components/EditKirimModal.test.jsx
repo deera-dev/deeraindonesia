@@ -76,7 +76,11 @@ describe("EditKirimModal", () => {
     render(<EditKirimModal group={GROUP} onClose={onClose} />);
     fireEvent.submit(screen.getByLabelText("Nama Vendor *").closest("form"));
 
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal: boom"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal menyimpan perubahan pengiriman"),
+      ),
+    );
     expect(mockSaveVendor).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
   });

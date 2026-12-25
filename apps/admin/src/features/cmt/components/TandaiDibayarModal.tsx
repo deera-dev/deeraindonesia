@@ -1,6 +1,7 @@
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useTandaiCmtJahitDibayarLangsung } from "../hooks";
 import type { TandaiDibayarTarget } from "../schema";
 
@@ -27,59 +28,63 @@ export default function TandaiDibayarModal({
       toast.success("Ditandai sudah dibayar.");
       onClose();
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(friendlyError("menandai sudah dibayar", err));
     }
   }
 
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-skin-card w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt flex-shrink-0">
-          <h2 className="font-headline text-skin-accent-text text-lg">
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
+          <h2 className="font-display text-aurum-accent text-lg">
             Tandai Dibayar — {group.namaVendor}
           </h2>
-          <button type="button" onClick={onClose} className="text-skin-text3 text-xl leading-none">
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-aurum-text-muted text-xl leading-none"
+          >
             ×
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
-          <p className="text-xs text-skin-text3">
+          <p className="text-xs text-aurum-text-muted">
             Dipakai utk vendor yang dibayar langsung (mis. cash di tempat), di luar siklus Gajian
             mingguan Finance — jumlah ini TIDAK ikut kehitung di total Gajian minggu ini.
           </p>
-          <div className="bg-skin-raised p-3 space-y-1.5">
+          <div className="bg-aurum-surface-raised p-3 space-y-1.5">
             <div className="flex justify-between text-sm">
-              <span className="text-skin-text2">Perkiraan Total Modal</span>
-              <span className="text-skin-text font-semibold">
+              <span className="text-aurum-text">Perkiraan Total Modal</span>
+              <span className="text-aurum-text font-semibold">
                 {totalModal.toLocaleString("id-ID")}
               </span>
             </div>
             {kasbonDipakai > 0 && (
               <div className="flex justify-between text-sm">
-                <span className="text-skin-text2">Dikurangi Kasbon {group.namaVendor}</span>
-                <span className="text-amber-600 font-semibold">
+                <span className="text-aurum-text">Dikurangi Kasbon {group.namaVendor}</span>
+                <span className="text-aurum-warning font-semibold">
                   -{kasbonDipakai.toLocaleString("id-ID")}
                 </span>
               </div>
             )}
-            <div className="flex justify-between text-sm border-t border-skin-bdr-lt pt-1.5">
-              <span className="text-skin-text font-bold uppercase tracking-wide text-xs">
+            <div className="flex justify-between text-sm border-t border-aurum-border pt-1.5">
+              <span className="text-aurum-text font-bold tracking-wide text-xs">
                 Total Dibayar Bersih
               </span>
-              <span className="text-skin-accent-text font-bold">
+              <span className="text-aurum-accent font-bold">
                 {totalBersih.toLocaleString("id-ID")}
               </span>
             </div>
           </div>
         </div>
 
-        <div className="flex-shrink-0 border-t border-skin-bdr p-4 flex gap-2">
+        <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 py-3 text-sm font-editorial tracking-[0.15em] uppercase border-2 border-skin-bdr text-skin-text2"
+            className="flex-1 py-3 text-sm font-body border-2 border-aurum-border text-aurum-text"
           >
             Batal
           </button>
@@ -87,7 +92,7 @@ export default function TandaiDibayarModal({
             type="button"
             onClick={handleConfirm}
             disabled={submitting}
-            className="flex-1 py-3 text-sm font-editorial tracking-[0.15em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-50"
+            className="flex-1 py-3 text-sm font-body text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
           >
             {submitting ? "Menyimpan..." : "Konfirmasi Dibayar"}
           </button>
