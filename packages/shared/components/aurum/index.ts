@@ -1,4 +1,10 @@
 export { AppShell, type AppShellProps } from "./AppShell";
+export {
+  AppUpdatePrompt,
+  type AppUpdatePromptProps,
+  AppVersionInfo,
+  type AppVersionInfoProps,
+} from "./AppVersion";
 export { Badge, type BadgeProps } from "./Badge";
 export { Button, type ButtonProps } from "./Button";
 export { Card, type CardProps } from "./Card";

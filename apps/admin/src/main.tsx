@@ -1,3 +1,5 @@
+import { AppUpdatePrompt } from "@deera/shared/components/aurum";
+import { installStaleChunkReload } from "@deera/shared/lib/appVersion";
 import { createAppQueryClient } from "@deera/shared/lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
@@ -7,6 +9,8 @@ import "@deera/shared/styles/rounded.css";
 import "@deera/shared/styles/aurum-tokens.css";
 import "@deera/shared/styles/aurum-components.css";
 import App from "./App";
+
+installStaleChunkReload();
 
 const queryClient = createAppQueryClient();
 
@@ -32,6 +36,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <App />
+      <AppUpdatePrompt app="admin" />
     </QueryClientProvider>
   </StrictMode>,
 );

@@ -1,3 +1,5 @@
+import { AppUpdatePrompt } from "@deera/shared/components/aurum";
+import { installStaleChunkReload } from "@deera/shared/lib/appVersion";
 import { installErrorReporting, reactRootErrorOptions } from "@deera/shared/lib/errorReporting";
 import { createAppQueryClient } from "@deera/shared/lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -16,8 +18,13 @@ import "@deera/shared/styles/aurum-tokens.css";
 import "@deera/shared/styles/aurum-components.css";
 import "@deera/shared/styles/rounded.css";
 import App from "./App";
+import { useKasirDraftStore } from "./features/kasir/store";
 
 installErrorReporting("pos");
+
+installStaleChunkReload();
+
+const kasirBusy = () => useKasirDraftStore.getState().cart.length > 0;
 
 const queryClient = createAppQueryClient();
 
@@ -31,6 +38,7 @@ createRoot(document.getElementById("root") as HTMLElement, reactRootErrorOptions
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <App />
+      <AppUpdatePrompt app="pos" holdWhile={kasirBusy} />
     </QueryClientProvider>
   </StrictMode>,
 );

@@ -1,4 +1,4 @@
-import { ConfirmDialog } from "@deera/shared/components/aurum";
+import { AppVersionInfo, ConfirmDialog } from "@deera/shared/components/aurum";
 import { signOut, useAuth } from "@deera/shared/features/auth/hooks";
 import { useTheme } from "@deera/shared/features/theme/hooks";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -87,6 +87,7 @@ export default function ProfileMenu({ align = "right" }: { align?: "left" | "rig
             >
               Keluar
             </button>
+            <AppVersionInfo app="admin" className="border-t border-aurum-border px-4 py-3" />
           </div>
         </>
       )}
