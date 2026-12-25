@@ -59,30 +59,30 @@ export default function ProductCodeImageModal({ product, onClose }: ProductCodeI
   return (
     <div className="fixed inset-0 z-[60] flex md:items-center md:justify-center bg-black/70 backdrop-blur-sm">
       <div className="absolute inset-0 hidden md:block" onClick={onClose} />
-      <div className="relative bg-skin-card w-full h-full md:h-auto md:max-w-sm md:max-h-[90vh] flex flex-col md:border-2 border-skin-bdr shadow-2xl">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-skin-bdr-lt flex-shrink-0">
-          <h3 className="font-headline text-lg text-skin-text">Simpan Gambar</h3>
+      <div className="relative bg-aurum-surface w-full h-full md:h-auto md:max-w-sm md:max-h-[90vh] flex flex-col md:border-2 border-aurum-border shadow-2xl">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-aurum-border flex-shrink-0">
+          <h3 className="font-display text-lg text-aurum-text">Simpan Gambar</h3>
           <button
             aria-label="Tutup"
             type="button"
             onClick={onClose}
-            className="text-skin-text3 hover:text-skin-text text-xl leading-none w-8 h-8 flex items-center justify-center"
+            className="text-aurum-text-muted hover:text-aurum-text text-xl leading-none w-8 h-8 flex items-center justify-center"
           >
             ×
           </button>
         </div>
 
         {!kolase && variants.length > 1 && (
-          <div className="flex items-center gap-2 flex-wrap px-4 py-3 border-b border-skin-bdr-lt flex-shrink-0">
+          <div className="flex items-center gap-2 flex-wrap px-4 py-3 border-b border-aurum-border flex-shrink-0">
             {variants.map((v) => (
               <button
                 key={v.size}
                 type="button"
                 onClick={() => setSelectedSize(v.size)}
-                className={`px-3 py-1.5 text-xs font-semibold tracking-[0.06em] uppercase transition border ${
+                className={`px-3 py-1.5 text-xs font-semibold transition border ${
                   selectedSize === v.size
-                    ? "bg-skin-accent text-skin-on-accent border-skin-accent"
-                    : "border-skin-bdr text-skin-text3 hover:text-skin-text2 hover:border-skin-accent"
+                    ? "bg-aurum-accent text-aurum-on-accent border-aurum-accent"
+                    : "border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-accent"
                 }`}
               >
                 {v.size}
@@ -99,7 +99,7 @@ export default function ProductCodeImageModal({ product, onClose }: ProductCodeI
                 alt={`Kolase ${product.kode}`}
                 className="max-w-full max-h-[60vh] object-contain"
               />
-              <p className="text-xs text-skin-text3 font-editorial">Foto kolase dari Studio</p>
+              <p className="text-xs text-aurum-text-muted font-body">Foto kolase dari Studio</p>
             </div>
           ) : (
             <div className="flex justify-center">
@@ -117,13 +117,13 @@ export default function ProductCodeImageModal({ product, onClose }: ProductCodeI
           )}
         </div>
 
-        <div className="flex-shrink-0 border-t border-skin-bdr-lt p-3 space-y-2">
-          {error && <p className="text-xs text-red-500 font-editorial">{error}</p>}
+        <div className="flex-shrink-0 border-t border-aurum-border p-3 space-y-2">
+          {error && <p className="text-xs text-aurum-danger font-body">{error}</p>}
           <button
             type="button"
             disabled={busy}
             onClick={handleDownload}
-            className="w-full py-3 text-sm font-editorial tracking-[0.12em] uppercase bg-skin-accent text-skin-on-accent hover:bg-skin-accent-hover transition disabled:opacity-50"
+            className="w-full py-3 text-sm font-body bg-aurum-accent text-aurum-on-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
           >
             {busy ? "Memproses..." : "Unduh Gambar"}
           </button>

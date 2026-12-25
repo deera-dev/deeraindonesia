@@ -11,11 +11,9 @@ export interface HppSectionProps {
 export default function HppSection({ hpp, onHpp, activeSet, hargaMap, saving }: HppSectionProps) {
   return (
     <div className="mb-8">
-      <label className="block text-sm tracking-[0.15em] text-skin-text2 mb-2 uppercase">
-        HPP — Harga Pokok per Produk
-      </label>
+      <label className="block text-sm text-aurum-text mb-2">HPP — Harga Pokok per Produk</label>
       <div className="flex items-center gap-3">
-        <span className="text-base text-skin-text3">Rp</span>
+        <span className="text-base text-aurum-text-muted">Rp</span>
         <input
           type="text"
           inputMode="numeric"
@@ -23,7 +21,7 @@ export default function HppSection({ hpp, onHpp, activeSet, hargaMap, saving }: 
           onChange={(e) => onHpp(e.target.value.replace(/\D/g, ""))}
           disabled={saving}
           placeholder="150000"
-          className="flex-1 bg-skin-card border-2 border-skin-bdr px-4 py-3 text-skin-text text-base text-right focus:outline-none focus:border-skin-accent disabled:opacity-40 transition"
+          className="flex-1 bg-aurum-surface border-2 border-aurum-border px-4 py-3 text-aurum-text text-base text-right focus:outline-none focus:border-aurum-accent disabled:opacity-40 transition"
         />
       </div>
       {hpp && activeSet.size > 0 && (
@@ -35,8 +33,8 @@ export default function HppSection({ hpp, onHpp, activeSet, hargaMap, saving }: 
               if (!jual || !hppVal) return null;
               const margin = Math.round(((jual - hppVal) / jual) * 100);
               return (
-                <p key={p.size} className="text-sm text-skin-text3">
-                  {p.size}: margin <span className="text-skin-text2 font-medium">{margin}%</span>{" "}
+                <p key={p.size} className="text-sm text-aurum-text-muted">
+                  {p.size}: margin <span className="text-aurum-text font-medium">{margin}%</span>{" "}
                   (untung Rp {formatHarga(jual - hppVal)})
                 </p>
               );
