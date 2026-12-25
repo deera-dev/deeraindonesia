@@ -14,7 +14,12 @@ vi.mock("@deera/shared/features/theme/hooks", () => ({
 vi.mock("@deera/shared/components/ThemeToggle", () => ({ default: () => null }));
 vi.mock("../../../shared/components/AdminBottomNav", () => ({ default: () => null }));
 vi.mock("../../../shared/components/ProduksiLayout", () => ({
-  default: ({ children }) => <div>{children}</div>,
+  default: ({ children, headerAction }) => (
+    <div>
+      {headerAction}
+      {children}
+    </div>
+  ),
 }));
 vi.mock("../hooks", () => ({
   useBahanItems: vi.fn(),
@@ -179,7 +184,7 @@ describe("ProduksiBahanPage", () => {
   it("opens Tambah form when + Tambah clicked", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(screen.getByLabelText("Tambah"));
+    await user.click(screen.getByRole("button", { name: "Tambah Pembelian" }));
     expect(screen.getByTestId("modal")).toBeInTheDocument();
     expect(screen.getByText("Tambah Pembelian Bahan")).toBeInTheDocument();
   });
@@ -187,7 +192,7 @@ describe("ProduksiBahanPage", () => {
   it("closes form when CloseModal clicked", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(screen.getByLabelText("Tambah"));
+    await user.click(screen.getByRole("button", { name: "Tambah Pembelian" }));
     await user.click(screen.getByText("CloseModal"));
     expect(screen.queryByTestId("modal")).not.toBeInTheDocument();
   });
@@ -195,7 +200,7 @@ describe("ProduksiBahanPage", () => {
   it("calls saveBahan and shows toast on form save", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(screen.getByLabelText("Tambah"));
+    await user.click(screen.getByRole("button", { name: "Tambah Pembelian" }));
     await user.click(screen.getByText("SaveBulk"));
     await waitFor(() => expect(saveBahanFn).toHaveBeenCalled());
     expect(toast.success).toHaveBeenCalled();
@@ -345,11 +350,15 @@ describe("ProduksiBahanPage", () => {
     expect(screen.queryByTestId("tagihan-panel-belum")).not.toBeInTheDocument();
     expect(screen.queryByTestId("tagihan-panel-lunas")).not.toBeInTheDocument();
   });
-  it("Gabung & Tambah berupa tombol ikon (tanpa teks) dan kolom cari tetap satu baris", () => {
+  it("tombol Tambah ada di header dengan label jelas, Gabung tetap ikon, kolom cari satu baris", async () => {
+    const user = userEvent.setup();
     renderPage();
-    expect(screen.getByLabelText("Tambah")).toHaveTextContent("");
+    expect(screen.getByRole("button", { name: "Tambah Pembelian" })).toBeInTheDocument();
     expect(screen.getByLabelText("Gabung duplikat")).toHaveTextContent("");
-    const search = screen.getByPlaceholderText("Cari nama bahan, kode...");
-    expect(search).toHaveClass("flex-1");
+    expect(screen.getByPlaceholderText("Cari nama bahan, kode...")).toHaveClass("flex-1");
+    await user.click(screen.getByRole("tab", { name: "Pinjam" }));
+    expect(screen.getByRole("button", { name: "Tambah Pinjam" })).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Stok Bahan" }));
+    expect(screen.queryByRole("button", { name: /^Tambah/ })).not.toBeInTheDocument();
   });
 });

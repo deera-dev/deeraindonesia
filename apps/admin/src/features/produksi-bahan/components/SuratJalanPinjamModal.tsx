@@ -32,15 +32,15 @@ export default function SuratJalanPinjamModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-skin-card w-full max-w-xl h-[100dvh] md:h-auto md:max-h-[92dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt flex-shrink-0">
-          <h2 className="font-editorial text-sm tracking-[0.2em] uppercase text-skin-text2">
+      <div className="relative bg-aurum-surface w-full max-w-xl h-[100dvh] md:h-auto md:max-h-[92dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
+          <h2 className="font-body text-sm tracking-[0.2em] uppercase text-aurum-text">
             Surat Jalan Pinjam Bahan
           </h2>
           <button
             onClick={onClose}
             aria-label="Tutup surat jalan"
-            className="text-skin-text3 hover:text-skin-text transition text-xl leading-none"
+            className="text-aurum-text-muted hover:text-aurum-text transition text-xl leading-none"
           >
             ×
           </button>
@@ -50,10 +50,10 @@ export default function SuratJalanPinjamModal({
           <SuratJalanPreview spec={spec} />
         </div>
 
-        <div className="flex-shrink-0 p-4 border-t border-skin-bdr-lt flex gap-2">
+        <div className="flex-shrink-0 p-4 border-t border-aurum-border flex gap-2">
           <button
             onClick={onClose}
-            className="py-2.5 px-4 font-editorial text-xs tracking-[0.2em] uppercase border border-skin-bdr text-skin-text3 hover:text-skin-text transition"
+            className="py-2.5 px-4 font-body text-xs tracking-[0.2em] uppercase border border-aurum-border text-aurum-text-muted hover:text-aurum-text transition"
           >
             Tutup
           </button>
@@ -64,14 +64,14 @@ export default function SuratJalanPinjamModal({
               )
             }
             disabled={busy}
-            className="flex-1 py-2.5 font-editorial text-xs tracking-[0.2em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-50"
+            className="flex-1 py-2.5 font-body text-xs tracking-[0.2em] uppercase text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
           >
             {busy ? "Memproses..." : "Bagikan PDF"}
           </button>
           <button
             onClick={() => run(() => downloadSuratJalanPdf(spec, spec.fileName))}
             disabled={busy}
-            className="flex-1 py-2.5 font-editorial text-xs tracking-[0.2em] uppercase border-2 border-skin-accent text-skin-accent-text hover:bg-skin-accent hover:text-white transition disabled:opacity-50"
+            className="flex-1 py-2.5 font-body text-xs tracking-[0.2em] uppercase border-2 border-aurum-accent text-aurum-accent hover:bg-aurum-accent hover:text-white transition disabled:opacity-50"
           >
             {busy ? "Memproses..." : "Unduh PDF"}
           </button>

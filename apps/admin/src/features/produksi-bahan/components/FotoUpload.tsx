@@ -70,10 +70,10 @@ export default function FotoUpload({
         <img
           src={cldUrl(value, { width: 80, height: 80, crop: "fill" })}
           alt="Foto bahan"
-          className="w-16 h-16 object-cover border border-skin-bdr shrink-0"
+          className="w-16 h-16 object-cover border border-aurum-border shrink-0"
         />
         <div className="space-y-1.5">
-          <p className="text-xs text-skin-text3">Foto tersimpan</p>
+          <p className="text-xs text-aurum-text-muted">Foto tersimpan</p>
           <button
             type="button"
             onClick={() => {
@@ -82,7 +82,7 @@ export default function FotoUpload({
               setSizes(null);
               setErrMsg("");
             }}
-            className="text-xs text-red-500 hover:text-red-600 underline transition"
+            className="text-xs text-aurum-danger hover:text-aurum-danger underline transition"
           >
             Hapus foto
           </button>
@@ -98,7 +98,7 @@ export default function FotoUpload({
         type="button"
         disabled={isBusy}
         onClick={() => inputRef.current?.click()}
-        className="flex items-center gap-2 px-3 py-2 border border-dashed border-skin-bdr text-xs text-skin-text3 hover:border-skin-accent hover:text-skin-accent-text transition disabled:opacity-50"
+        className="flex items-center gap-2 px-3 py-2 border border-dashed border-aurum-border text-xs text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition disabled:opacity-50"
       >
         <svg
           viewBox="0 0 24 24"
@@ -120,18 +120,18 @@ export default function FotoUpload({
             : "Pilih Foto"}
       </button>
       {sizes && (
-        <p className="mt-1 text-[10px] text-skin-text4">
+        <p className="mt-1 text-[10px] text-aurum-text-muted/70">
           {sizes.compressedSizeMB !== sizes.originalSizeMB ? (
             <>
               {sizes.originalSizeMB.toFixed(2)} MB →{" "}
-              <span className="text-emerald-600">{sizes.compressedSizeMB.toFixed(2)} MB</span>
+              <span className="text-aurum-success">{sizes.compressedSizeMB.toFixed(2)} MB</span>
             </>
           ) : (
             `${sizes.originalSizeMB.toFixed(2)} MB`
           )}
         </p>
       )}
-      {errMsg && <p className="mt-1 text-xs text-red-600 max-w-xs">{errMsg}</p>}
+      {errMsg && <p className="mt-1 text-xs text-aurum-danger max-w-xs">{errMsg}</p>}
     </div>
   );
 }

@@ -22,11 +22,11 @@ export default function BahanCard({
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <div className="bg-skin-card border border-skin-bdr p-4 space-y-2">
+    <div className="bg-aurum-surface border border-aurum-border p-4 space-y-2">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-skin-text leading-snug">{item.nama_bahan}</p>
-          <p className="text-xs text-skin-text3">
+          <p className="font-semibold text-aurum-text leading-snug">{item.nama_bahan}</p>
+          <p className="text-xs text-aurum-text-muted">
             {Number(item.jumlah)} {item.satuan}
             {item.total_harga > 0 && item.jumlah > 0 && (
               <span>
@@ -39,17 +39,17 @@ export default function BahanCard({
             {item.kode_bahan ? ` · ${item.kode_bahan}` : ""}
           </p>
           {isPinjam && (
-            <p className="text-xs text-skin-text3">
+            <p className="text-xs text-aurum-text-muted">
               {item.arah_pinjam === "keluar" ? (
-                <span className="text-amber-600 font-semibold">↑ Keluar · </span>
+                <span className="text-aurum-warning font-semibold">↑ Keluar · </span>
               ) : (
-                <span className="text-emerald-600 font-semibold">↓ Masuk · </span>
+                <span className="text-aurum-success font-semibold">↓ Masuk · </span>
               )}
-              dari: <span className="text-skin-text2">{item.nama_pemberi || "—"}</span>
+              dari: <span className="text-aurum-text">{item.nama_pemberi || "—"}</span>
               {item.nama_peminjam ? (
                 <>
                   {" "}
-                  → <span className="text-skin-text2">{item.nama_peminjam}</span>
+                  → <span className="text-aurum-text">{item.nama_peminjam}</span>
                 </>
               ) : null}
             </p>
@@ -61,20 +61,20 @@ export default function BahanCard({
           <div className="relative">
             <button
               onClick={() => setMenuOpen((v) => !v)}
-              className="w-8 h-8 flex items-center justify-center text-skin-text3 hover:text-skin-text border border-skin-bdr transition text-lg leading-none"
+              className="w-8 h-8 flex items-center justify-center text-aurum-text-muted hover:text-aurum-text border border-aurum-border transition text-lg leading-none"
             >
               ⋮
             </button>
             {menuOpen && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
-                <div className="absolute right-0 top-9 z-50 bg-skin-card border border-skin-bdr shadow-lg w-40 py-1">
+                <div className="absolute right-0 top-9 z-50 bg-aurum-surface border border-aurum-border shadow-lg w-40 py-1">
                   <button
                     onClick={() => {
                       setMenuOpen(false);
                       onEdit(item);
                     }}
-                    className="w-full text-left px-4 py-2.5 text-sm text-skin-text2 hover:text-skin-accent-text transition"
+                    className="w-full text-left px-4 py-2.5 text-sm text-aurum-text hover:text-aurum-accent transition"
                   >
                     Edit
                   </button>
@@ -83,7 +83,7 @@ export default function BahanCard({
                       setMenuOpen(false);
                       onToggleLunas(item);
                     }}
-                    className="w-full text-left px-4 py-2.5 text-sm text-skin-text2 hover:text-skin-accent-text transition"
+                    className="w-full text-left px-4 py-2.5 text-sm text-aurum-text hover:text-aurum-accent transition"
                   >
                     {item.status_bayar === "lunas" ? "Tandai Belum Lunas" : "Tandai Lunas"}
                   </button>
@@ -93,7 +93,7 @@ export default function BahanCard({
                         setMenuOpen(false);
                         onSuratJalan?.(item);
                       }}
-                      className="w-full text-left px-4 py-2.5 text-sm text-skin-text2 hover:text-skin-accent-text transition"
+                      className="w-full text-left px-4 py-2.5 text-sm text-aurum-text hover:text-aurum-accent transition"
                     >
                       Surat Jalan
                     </button>
@@ -103,7 +103,7 @@ export default function BahanCard({
                       setMenuOpen(false);
                       onDelete(item);
                     }}
-                    className="w-full text-left px-4 py-2.5 text-sm text-red-500 hover:text-red-600 transition"
+                    className="w-full text-left px-4 py-2.5 text-sm text-aurum-danger hover:text-aurum-danger transition"
                   >
                     Hapus
                   </button>
@@ -115,26 +115,24 @@ export default function BahanCard({
       </div>
 
       <div className="flex items-center justify-between pt-1">
-        <span className="text-xs text-skin-text3">
-          JT: <span className="text-skin-text2">{fmtDateShort(item.jatuh_tempo)}</span>
+        <span className="text-xs text-aurum-text-muted">
+          JT: <span className="text-aurum-text">{fmtDateShort(item.jatuh_tempo)}</span>
         </span>
-        <span className="font-semibold text-sm text-skin-accent-text">
-          {fmtRp(item.total_harga)}
-        </span>
+        <span className="font-semibold text-sm text-aurum-accent">{fmtRp(item.total_harga)}</span>
       </div>
 
       {item.catatan && (
-        <p className="text-xs text-skin-text3 italic border-t border-skin-bdr-lt pt-1.5">
+        <p className="text-xs text-aurum-text-muted italic border-t border-aurum-border pt-1.5">
           {item.catatan}
         </p>
       )}
 
       {item.foto_url && (
-        <div className="border-t border-skin-bdr-lt pt-2">
+        <div className="border-t border-aurum-border pt-2">
           <img
             src={cldUrl(item.foto_url, { width: 200, height: 140, crop: "fill" })}
             alt={item.nama_bahan}
-            className="w-full max-w-[200px] h-28 object-cover border border-skin-bdr cursor-pointer"
+            className="w-full max-w-[200px] h-28 object-cover border border-aurum-border cursor-pointer"
             onClick={() => window.open(item.foto_url ?? undefined, "_blank")}
           />
         </div>

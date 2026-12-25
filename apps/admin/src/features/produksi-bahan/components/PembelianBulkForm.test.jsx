@@ -99,7 +99,9 @@ describe("PembelianBulkForm", () => {
     await user.type(screen.getByPlaceholderText(/Nama bahan/), "Wolfis");
     await user.type(screen.getAllByPlaceholderText("0")[0], "5");
     await user.click(screen.getByText(/Simpan/));
-    await waitFor(() => expect(screen.getByText("DB error")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText(/Gagal menyimpan pembelian bahan/)).toBeInTheDocument(),
+    );
   });
 
   it("button text shows count of named rows", async () => {
