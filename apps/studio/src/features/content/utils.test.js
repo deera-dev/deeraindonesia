@@ -13,6 +13,7 @@ import {
   headlineText,
   linesFromSuggestion,
   MAX_PHOTOS,
+  newPostProblems,
   nextMonthValue,
   parseHashtags,
   photoOptionsForProduct,
@@ -241,5 +242,40 @@ describe("video helpers", () => {
       done: 1,
       total: 2,
     });
+  });
+});
+
+describe("newPostProblems", () => {
+  const draft = (over = {}) => ({
+    hasProduct: true,
+    photoCount: 1,
+    contentType: "feed_single",
+    hasVideo: false,
+    caption: "Halo",
+    ...over,
+  });
+
+  it("asks for a product on the first step", () => {
+    expect(newPostProblems(draft({ hasProduct: false }), 0)).toEqual(["Pilih produk dulu."]);
+    expect(newPostProblems(draft(), 0)).toEqual([]);
+  });
+
+  it("has nothing to fill on the format step", () => {
+    expect(newPostProblems(draft({ photoCount: 0, caption: "" }), 1)).toEqual([]);
+  });
+
+  it("asks for a photo, and a video for a reel, on the photo step", () => {
+    expect(newPostProblems(draft({ photoCount: 0 }), 2)).toEqual(["Pilih minimal satu foto."]);
+    expect(newPostProblems(draft({ contentType: "reel" }), 2)).toEqual([
+      "Buat video dulu sebelum menyimpan Reel.",
+    ]);
+    expect(newPostProblems(draft({ contentType: "reel", hasVideo: true }), 2)).toEqual([]);
+  });
+
+  it("asks for a caption on the last step", () => {
+    expect(newPostProblems(draft({ caption: "  " }), 3)).toEqual([
+      "Tulis caption, atau buat dengan AI.",
+    ]);
+    expect(newPostProblems(draft(), 3)).toEqual([]);
   });
 });

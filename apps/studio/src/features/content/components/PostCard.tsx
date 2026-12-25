@@ -1,6 +1,8 @@
+import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { Copy, Loader2, Pencil, Send, Trash2 } from "lucide-react";
+import { Copy, Loader2, Pencil, Send } from "lucide-react";
 import { useState } from "react";
+import { MoreMenu } from "../../../shared/components/MoreMenu";
 import { Badge } from "../../../shared/components/ui/Badge";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { Input } from "../../../shared/components/ui/Field";
@@ -20,9 +22,6 @@ import {
   useScheduleContentPost,
 } from "../hooks";
 import { PostCardEditor } from "./PostCardEditor";
-
-const iconBtn =
-  "flex h-8 w-8 items-center justify-center rounded-md text-text-faint hover:bg-surface hover:text-gold";
 
 export function PostCard({ post }: { post: ContentPost }) {
   const [editing, setEditing] = useState(false);
@@ -61,10 +60,10 @@ export function PostCard({ post }: { post: ContentPost }) {
 
   async function handlePublish() {
     const ok = await confirmDialog({
-      title: "Terbitkan ke Instagram sekarang?",
+      title: "Posting ke Instagram sekarang?",
       description:
         "Postingan langsung tampil di akun Instagram Deera dan tidak bisa dibatalkan dari Studio.",
-      confirmLabel: "Ya, terbitkan",
+      confirmLabel: "Ya, posting",
     });
     if (ok) await instagram.publish();
   }
@@ -125,11 +124,38 @@ export function PostCard({ post }: { post: ContentPost }) {
           </p>
         )}
 
+        {!editing && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {!published && (
+              <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+                Ubah
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={handleCopy}>
+              <Copy className="h-4 w-4" aria-hidden="true" />
+              Salin Caption
+            </Button>
+            {connected && !published && (
+              <Button size="sm" loading={sending} onClick={handlePublish}>
+                {!sending && <Send className="h-4 w-4" aria-hidden="true" />}
+                Posting ke Instagram
+              </Button>
+            )}
+            {!published && (
+              <MoreMenu
+                label={`Aksi lain ${post.product_kode}`}
+                items={[{ label: "Hapus", onSelect: handleDelete, danger: true }]}
+              />
+            )}
+          </div>
+        )}
+
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {published ? (
             post.published_at && (
               <span className="text-xs text-text-faint">
-                Diterbitkan {formatDateTime(post.published_at)}
+                Diposting {formatDateTime(post.published_at)}
               </span>
             )
           ) : (
@@ -142,43 +168,6 @@ export function PostCard({ post }: { post: ContentPost }) {
             />
           )}
         </div>
-      </div>
-
-      <div className="flex shrink-0 flex-row gap-1.5 sm:flex-col">
-        {!published && !editing && (
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className={iconBtn}
-            title="Edit caption"
-          >
-            <Pencil className="h-4 w-4" />
-          </button>
-        )}
-        {connected && !published && !editing && (
-          <button
-            type="button"
-            onClick={handlePublish}
-            disabled={sending}
-            className={`${iconBtn} disabled:opacity-40`}
-            title="Terbitkan ke Instagram"
-          >
-            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          </button>
-        )}
-        <button type="button" onClick={handleCopy} className={iconBtn} title="Salin caption">
-          <Copy className="h-4 w-4" />
-        </button>
-        {!published && (
-          <button
-            type="button"
-            onClick={handleDelete}
-            className={`${iconBtn} hover:text-danger`}
-            title="Hapus"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        )}
       </div>
     </div>
   );

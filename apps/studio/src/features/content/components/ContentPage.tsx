@@ -1,7 +1,7 @@
+import { Button } from "@deera/shared/components/aurum";
 import { CalendarDays, ChevronLeft, ChevronRight, Plus, Search, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../../shared/components/AppShell";
-import { Button } from "../../../shared/components/ui/Button";
 import { Card } from "../../../shared/components/ui/Card";
 import { Input } from "../../../shared/components/ui/Field";
 import { totalPages, useContentPosts } from "../hooks";
@@ -31,23 +31,22 @@ export default function ContentPage() {
     <AppShell>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-wider text-gold-soft">Content Studio</p>
           <h1 className="font-display text-2xl text-text">Konten</h1>
           <p className="mt-1 text-sm text-text-muted">
-            Buat konten Instagram dari foto produk, ubah caption, atur jadwal, atau hapus draft.
-            Publish langsung ke Instagram belum dipindahkan ke sini.
+            Buat konten Instagram dari foto produk, atur jadwalnya, lalu salin caption atau posting
+            langsung ke Instagram.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {!planning && (
-            <Button type="button" variant="outline" onClick={() => setPlanning(true)}>
-              <CalendarDays className="h-4 w-4" />
+            <Button variant="outline" onClick={() => setPlanning(true)}>
+              <CalendarDays className="h-4 w-4" aria-hidden="true" />
               Jadwal Sebulan
             </Button>
           )}
           {!creating && (
-            <Button type="button" onClick={() => setCreating(true)}>
-              <Plus className="h-4 w-4" />
+            <Button onClick={() => setCreating(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
               Buat Konten Baru
             </Button>
           )}

@@ -1,11 +1,18 @@
 import { Check } from "lucide-react";
-import { cn } from "../../../shared/lib/utils";
-import { GENERATE_STEPS } from "../hooks";
+import { cn } from "../lib/utils";
 
-export function GenerateSteps({ current }: { current: number }) {
+export function Steps({
+  steps,
+  current,
+  label,
+}: {
+  steps: readonly string[];
+  current: number;
+  label: string;
+}) {
   return (
-    <ol aria-label="Langkah generate" className="mb-6 flex flex-wrap items-center gap-2">
-      {GENERATE_STEPS.map((label, i) => {
+    <ol aria-label={label} className="mb-6 flex flex-wrap items-center gap-2">
+      {steps.map((label, i) => {
         const done = i < current;
         const active = i === current;
         return (

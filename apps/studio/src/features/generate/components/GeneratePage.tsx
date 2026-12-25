@@ -2,10 +2,10 @@ import { Button } from "@deera/shared/components/aurum";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell } from "../../../shared/components/AppShell";
+import { Steps } from "../../../shared/components/Steps";
 import { GENERATE_STEPS, stepProblems, useGenerateForm, useHasBackPose } from "../hooks";
 import { FlatLaySection } from "./FlatLaySection";
 import { GenerateProgress } from "./GenerateProgress";
-import { GenerateSteps } from "./GenerateSteps";
 import { ModelPoseSection } from "./ModelPoseSection";
 import { ProductSection } from "./ProductSection";
 import { SeriSection } from "./SeriSection";
@@ -46,7 +46,7 @@ export default function GeneratePage({ setId, onSetIdChange }: GeneratePageProps
         />
       ) : (
         <>
-          <GenerateSteps current={step} />
+          <Steps steps={GENERATE_STEPS} current={step} label="Langkah generate" />
           <div className="flex flex-col gap-4">
             {step === 0 && <ProductSection api={api} />}
             {step === 1 && <FlatLaySection api={api} />}
