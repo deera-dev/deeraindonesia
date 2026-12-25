@@ -1,5 +1,6 @@
 import { useInvalidateProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { type FormEvent, useEffect, useState } from "react";
 import { BahanPickerModal, useBahanOptions } from "../../produksi-hpp";
 import type { BahanOption } from "../../produksi-hpp/schema";
@@ -375,7 +376,7 @@ export default function BatchForm({
       await onSave();
     } catch (e) {
       setErr(errMessage(e));
-      toast.error(`Gagal simpan: ${errMessage(e)}`);
+      toast.error(friendlyError("menyimpan batch", e));
     } finally {
       setSaving(false);
     }
@@ -391,7 +392,7 @@ export default function BatchForm({
       <form onSubmit={handleSubmit} className="flex flex-col h-full">
         <div className="flex-1 overflow-y-auto px-4 pt-4 pb-2 space-y-5">
           <section className="space-y-3">
-            <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
+            <p className="text-xs font-body text-aurum-text-muted pb-1 border-b border-aurum-border">
               Info Batch
             </p>
             <div>
@@ -415,12 +416,12 @@ export default function BatchForm({
             <div>
               <label className={labelCls}>
                 Tukang Potong{" "}
-                <span className="normal-case text-skin-text3">
+                <span className="normal-case text-aurum-text-muted">
                   (dipakai di kartu Jahit yang di-print)
                 </span>
               </label>
               {tukangPotongList.length === 0 ? (
-                <p className="text-xs text-skin-text3">
+                <p className="text-xs text-aurum-text-muted">
                   Belum ada karyawan tim Potong aktif. Tambahkan dulu di Finance &rarr; Karyawan.
                 </p>
               ) : (
@@ -443,13 +444,13 @@ export default function BatchForm({
           {isEdit && (
             <>
               <section className="space-y-3">
-                <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
+                <p className="text-xs font-body text-aurum-text-muted pb-1 border-b border-aurum-border">
                   Identitas Produk
                 </p>
                 <div>
                   <label className={labelCls}>Kode Produk</label>
                   <div className="flex gap-2 items-center">
-                    <span className="text-sm text-skin-text3 shrink-0">D -</span>
+                    <span className="text-sm text-aurum-text-muted shrink-0">D -</span>
                     <input
                       type="text"
                       placeholder="07"
@@ -457,34 +458,34 @@ export default function BatchForm({
                       value={kodeAngka}
                       onChange={(e) => setKodeAngka(e.target.value)}
                     />
-                    <span className="text-sm text-skin-text3 shrink-0">-</span>
+                    <span className="text-sm text-aurum-text-muted shrink-0">-</span>
                     <input
                       type="text"
                       placeholder="OSK"
-                      className={`${inputCls} flex-1 uppercase`}
+                      className={`${inputCls} flex-1`}
                       value={kodeBahan}
                       onChange={(e) => setKodeBahan(e.target.value.toUpperCase())}
                     />
                   </div>
                   {editKode && (
-                    <p className="text-xs text-skin-text3 mt-1">
-                      Kode: <span className="font-semibold text-skin-accent-text">{editKode}</span>
+                    <p className="text-xs text-aurum-text-muted mt-1">
+                      Kode: <span className="font-semibold text-aurum-accent">{editKode}</span>
                       {editKode !== initial!.kode_produk && (
-                        <span className="ml-2 text-amber-500">
+                        <span className="ml-2 text-aurum-warning">
                           ⚠ berubah dari {initial!.kode_produk}
                         </span>
                       )}
                       {loadingTpl && <span className="ml-2">Mengecek HPP...</span>}
                       {!loadingTpl && template && (
-                        <span className="ml-2 text-emerald-600">✓ Template HPP ditemukan</span>
+                        <span className="ml-2 text-aurum-success">✓ Template HPP ditemukan</span>
                       )}
                       {!loadingTpl && !template && (
-                        <span className="ml-2 text-amber-500">⚠ Belum ada Template HPP</span>
+                        <span className="ml-2 text-aurum-warning">⚠ Belum ada Template HPP</span>
                       )}
                     </p>
                   )}
                   {!loadingTpl && !template && (
-                    <p className="text-[10px] text-amber-500 bg-amber-500/10 px-2 py-1.5 mt-1 leading-snug">
+                    <p className="text-[10px] text-aurum-warning bg-aurum-warning/10 px-2 py-1.5 mt-1 leading-snug">
                       Tanpa Template HPP, pemakaian bahan batch ini tidak tercatat di Stok Bahan.
                       Simpan perubahan tetap akan menyimpan pemakaian bahan lama (jika ada) apa
                       adanya — buat Template HPP dulu lalu simpan ulang, atau gunakan tombol
@@ -506,14 +507,14 @@ export default function BatchForm({
               </section>
 
               <section className="space-y-3">
-                <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
+                <p className="text-xs font-body text-aurum-text-muted pb-1 border-b border-aurum-border">
                   Ukuran
                 </p>
                 {variants.map((v, idx) => (
                   <label key={v.size} className="flex items-center gap-3 cursor-pointer">
                     <input
                       type="checkbox"
-                      className="w-4 h-4 accent-skin-accent"
+                      className="w-4 h-4 accent-aurum-accent"
                       checked={v.aktif}
                       onChange={() =>
                         setVariants((prev) =>
@@ -521,8 +522,8 @@ export default function BatchForm({
                         )
                       }
                     />
-                    <span className="text-sm text-skin-text2">{v.size}</span>
-                    <span className="text-xs text-skin-text3">
+                    <span className="text-sm text-aurum-text">{v.size}</span>
+                    <span className="text-xs text-aurum-text-muted">
                       LD {v.ld} · PB {v.pb}
                     </span>
                   </label>
@@ -530,7 +531,7 @@ export default function BatchForm({
               </section>
 
               <section className="space-y-3">
-                <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
+                <p className="text-xs font-body text-aurum-text-muted pb-1 border-b border-aurum-border">
                   Warna
                 </p>
                 <div className="flex gap-2">
@@ -550,7 +551,7 @@ export default function BatchForm({
                   <button
                     type="button"
                     onClick={editAddWarna}
-                    className="px-4 py-2.5 text-sm font-editorial tracking-[0.15em] uppercase border border-skin-bdr text-skin-text2 hover:border-skin-accent hover:text-skin-accent-text transition shrink-0"
+                    className="px-4 py-2.5 text-sm font-body border border-aurum-border text-aurum-text hover:border-aurum-accent hover:text-aurum-accent transition shrink-0"
                   >
                     Tambah
                   </button>
@@ -560,13 +561,13 @@ export default function BatchForm({
                     {warnaList.map((w) => (
                       <span
                         key={w}
-                        className="inline-flex items-center gap-1 px-2 py-1 bg-skin-raised border border-skin-bdr text-sm"
+                        className="inline-flex items-center gap-1 px-2 py-1 bg-aurum-surface-raised border border-aurum-border text-sm"
                       >
                         {w}
                         <button
                           type="button"
                           onClick={() => editRemoveWarna(w)}
-                          className="text-red-400 hover:text-red-600 leading-none"
+                          className="text-aurum-danger hover:text-aurum-danger leading-none"
                         >
                           ×
                         </button>
@@ -578,17 +579,19 @@ export default function BatchForm({
 
               {editActiveVariants.length > 0 && (
                 <section className="space-y-3">
-                  <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
+                  <p className="text-xs font-body text-aurum-text-muted pb-1 border-b border-aurum-border">
                     Qty Produksi{" "}
-                    <span className="normal-case text-skin-text3">({editTotalKain} total)</span>
+                    <span className="normal-case text-aurum-text-muted">
+                      ({editTotalKain} total)
+                    </span>
                   </p>
                   {editActiveVariants.map((v) => (
                     <div key={v.size}>
-                      <p className="text-xs font-semibold text-skin-text2 mb-2">{v.size}</p>
+                      <p className="text-xs font-semibold text-aurum-text mb-2">{v.size}</p>
                       <div className="space-y-2">
                         {editEffectiveWarna.map((w) => (
                           <div key={w} className="flex items-center gap-3">
-                            <span className="w-24 shrink-0 text-sm text-skin-text3">
+                            <span className="w-24 shrink-0 text-sm text-aurum-text-muted">
                               {w === "_" ? "— (tanpa warna)" : w}
                             </span>
                             <input
@@ -610,7 +613,7 @@ export default function BatchForm({
           )}
 
           <section className="space-y-3">
-            <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
+            <p className="text-xs font-body text-aurum-text-muted pb-1 border-b border-aurum-border">
               Warna
             </p>
             <div className="flex gap-2">
@@ -630,7 +633,7 @@ export default function BatchForm({
               <button
                 type="button"
                 onClick={sharedAddWarna}
-                className="px-4 py-2.5 text-sm font-editorial tracking-[0.15em] uppercase border border-skin-bdr text-skin-text2 hover:border-skin-accent hover:text-skin-accent-text transition shrink-0"
+                className="px-4 py-2.5 text-sm font-body border border-aurum-border text-aurum-text hover:border-aurum-accent hover:text-aurum-accent transition shrink-0"
               >
                 Tambah
               </button>
@@ -640,13 +643,13 @@ export default function BatchForm({
                 {sharedWarnaList.map((w) => (
                   <span
                     key={w}
-                    className="inline-flex items-center gap-1 px-2 py-1 bg-skin-raised border border-skin-bdr text-sm"
+                    className="inline-flex items-center gap-1 px-2 py-1 bg-aurum-surface-raised border border-aurum-border text-sm"
                   >
                     {w}
                     <button
                       type="button"
                       onClick={() => sharedRemoveWarna(w)}
-                      className="text-red-400 hover:text-red-600 leading-none"
+                      className="text-aurum-danger hover:text-aurum-danger leading-none"
                     >
                       ×
                     </button>
@@ -657,14 +660,14 @@ export default function BatchForm({
           </section>
 
           <section className="space-y-3">
-            <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
+            <p className="text-xs font-body text-aurum-text-muted pb-1 border-b border-aurum-border">
               Detail Produk
             </p>
             <div>
               <label className={labelCls}>Kode Bahan</label>
               <input
                 type="text"
-                className={`${inputCls} uppercase`}
+                className={`${inputCls}`}
                 placeholder="Cth: OSK"
                 value={sharedKodeBahan}
                 onChange={(e) => updateSharedKodeBahan(e.target.value)}
@@ -676,7 +679,7 @@ export default function BatchForm({
                 <button
                   type="button"
                   onClick={() => setShowBahanPicker(true)}
-                  className={`${inputCls} text-left text-skin-text3`}
+                  className={`${inputCls} text-left text-aurum-text-muted`}
                 >
                   Pilih bahan...
                 </button>
@@ -685,11 +688,11 @@ export default function BatchForm({
                   {sharedBahanList.map((b) => (
                     <div
                       key={bahanKey(b)}
-                      className="flex items-center gap-2 px-3 py-2.5 bg-skin-input border border-skin-bdr text-sm"
+                      className="flex items-center gap-2 px-3 py-2.5 bg-aurum-surface border border-aurum-border text-sm"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="text-skin-text truncate">{b.nama_bahan}</p>
-                        <p className="text-xs text-skin-text3">
+                        <p className="text-aurum-text truncate">{b.nama_bahan}</p>
+                        <p className="text-xs text-aurum-text-muted">
                           {fmtRp(b.harga_satuan)}/{b.satuan}
                           {b.kode_bahan ? ` · ${b.kode_bahan}` : ""}
                         </p>
@@ -697,7 +700,7 @@ export default function BatchForm({
                       <button
                         type="button"
                         onClick={() => removeSharedBahan(b)}
-                        className="text-red-400 hover:text-red-600 text-lg leading-none shrink-0"
+                        className="text-aurum-danger hover:text-aurum-danger text-lg leading-none shrink-0"
                       >
                         ×
                       </button>
@@ -706,7 +709,7 @@ export default function BatchForm({
                   <button
                     type="button"
                     onClick={() => setShowBahanPicker(true)}
-                    className="text-xs font-editorial tracking-[0.15em] uppercase text-skin-accent-text hover:text-skin-accent-text transition"
+                    className="text-xs font-body text-aurum-accent hover:text-aurum-accent transition"
                   >
                     + Tambah Bahan
                   </button>
@@ -727,13 +730,13 @@ export default function BatchForm({
           </section>
 
           <section className="space-y-3">
-            <div className="flex items-center justify-between pb-1 border-b border-skin-bdr-lt">
-              <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3">
+            <div className="flex items-center justify-between pb-1 border-b border-aurum-border">
+              <p className="text-xs font-body text-aurum-text-muted">
                 {isEdit ? (
                   <>
                     Tambah Produk ke Batch Ini
                     {productEntries.length > 0 && (
-                      <span className="ml-2 normal-case font-normal text-skin-text3">
+                      <span className="ml-2 normal-case font-normal text-aurum-text-muted">
                         ({productEntries.length} produk)
                       </span>
                     )}
@@ -742,7 +745,7 @@ export default function BatchForm({
                   <>
                     Kode Produk
                     {productEntries.length > 1 && (
-                      <span className="ml-2 normal-case font-normal text-skin-text3">
+                      <span className="ml-2 normal-case font-normal text-aurum-text-muted">
                         ({productEntries.length} produk · {totalBajuAll} baju total)
                       </span>
                     )}
@@ -752,7 +755,7 @@ export default function BatchForm({
               <button
                 type="button"
                 onClick={addEntry}
-                className="text-xs font-editorial tracking-[0.15em] uppercase text-skin-accent-text hover:text-skin-accent-text transition"
+                className="text-xs font-body text-aurum-accent hover:text-aurum-accent transition"
               >
                 + Tambah Produk
               </button>
@@ -771,7 +774,7 @@ export default function BatchForm({
 
           {productEntries.length > 0 && (
             <section className="space-y-3">
-              <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
+              <p className="text-xs font-body text-aurum-text-muted pb-1 border-b border-aurum-border">
                 Ukuran
               </p>
               <UkuranList
@@ -783,7 +786,7 @@ export default function BatchForm({
 
           {productEntries.length > 0 && (
             <section className="space-y-3">
-              <p className="text-xs font-editorial tracking-[0.2em] uppercase text-skin-text3 pb-1 border-b border-skin-bdr-lt">
+              <p className="text-xs font-body text-aurum-text-muted pb-1 border-b border-aurum-border">
                 Qty Produksi
               </p>
               <QtyList
@@ -793,21 +796,21 @@ export default function BatchForm({
             </section>
           )}
 
-          {err && <p className="text-sm text-red-500 py-1">{err}</p>}
+          {err && <p className="text-sm text-aurum-danger py-1">{err}</p>}
         </div>
 
-        <div className="shrink-0 border-t border-skin-bdr-lt px-4 pt-3 pb-3 flex gap-2">
+        <div className="shrink-0 border-t border-aurum-border px-4 pt-3 pb-3 flex gap-2">
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase border-2 border-skin-bdr text-skin-text2 hover:border-skin-text2 transition"
+            className="flex-1 py-3 font-body text-sm border-2 border-aurum-border text-aurum-text hover:border-aurum-text transition"
           >
             Batal
           </button>
           <button
             type="submit"
             disabled={saving || (!isEdit && totalBajuAll === 0) || (isEdit && editTotalKain === 0)}
-            className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover disabled:opacity-60 transition"
+            className="flex-1 py-3 font-body text-sm text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover disabled:opacity-60 transition"
           >
             {saving ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Buat Produk & Batch"}
           </button>

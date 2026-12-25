@@ -11,8 +11,8 @@ export default function UkuranList({ entries, onToggleVariant }: UkuranListProps
       {entries.map((entry, idx) => {
         const kode = buildKode(entry.kodeAngka, entry.kodeBahan);
         return (
-          <div key={entry._key} className="border border-skin-bdr-lt pb-3">
-            <p className="text-sm font-semibold text-skin-text px-3 pt-3 pb-2">
+          <div key={entry._key} className="border border-aurum-border pb-3">
+            <p className="text-sm font-semibold text-aurum-text px-3 pt-3 pb-2">
               {kode || `Produk ${idx + 1}`}
             </p>
             <div className="px-3 space-y-2">
@@ -20,12 +20,12 @@ export default function UkuranList({ entries, onToggleVariant }: UkuranListProps
                 <label key={v.size} className="flex items-center gap-3 cursor-pointer">
                   <input
                     type="checkbox"
-                    className="w-4 h-4 accent-skin-accent"
+                    className="w-4 h-4 accent-aurum-accent"
                     checked={v.aktif}
                     onChange={() => onToggleVariant(idx, vidx)}
                   />
-                  <span className="text-sm text-skin-text2">{v.size}</span>
-                  <span className="text-xs text-skin-text3">
+                  <span className="text-sm text-aurum-text">{v.size}</span>
+                  <span className="text-xs text-aurum-text-muted">
                     LD {v.ld} · PB {v.pb}
                   </span>
                 </label>
