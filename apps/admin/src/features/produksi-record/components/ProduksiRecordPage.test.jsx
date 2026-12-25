@@ -104,11 +104,6 @@ beforeEach(() => {
 });
 
 describe("ProduksiRecordPage", () => {
-  it("renders page title", () => {
-    render(<ProduksiRecordPage />);
-    expect(screen.getByText("Catatan Produksi")).toBeInTheDocument();
-  });
-
   it("shows BatchCard for each batch", () => {
     render(<ProduksiRecordPage />);
     expect(screen.getAllByTestId("batch-card")).toHaveLength(2);

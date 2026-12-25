@@ -49,7 +49,6 @@ import SampelForm from "./SampelForm";
 import WorkOrderModal from "./WorkOrderModal";
 
 const ProduksiLayout = ProduksiLayoutRaw as unknown as ComponentType<{
-  title: string;
   headerAction?: ReactNode;
   children: ReactNode;
 }>;
@@ -698,7 +697,7 @@ export default function ProduksiSampelPage() {
   );
 
   return (
-    <ProduksiLayout title="Planning" headerAction={addBtn}>
+    <ProduksiLayout headerAction={addBtn}>
       {(() => {
         const activeIdx = STEPS.findIndex((s) => s.key === filter);
         const allOn = filter === "all";

@@ -118,7 +118,7 @@ export default function ProduksiRecordPage() {
   );
 
   return (
-    <ProduksiLayout title="Catatan Produksi" headerAction={headerAction}>
+    <ProduksiLayout headerAction={headerAction}>
       <div className="">
         {!loading && batches.length > 0 && (
           <div className="mb-4">
