@@ -14,6 +14,8 @@ vi.mock("../hooks", async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, useDashboard: () => mockUseDashboard() };
 });
+const mockUngenerated = vi.fn(() => ({ products: [] }));
+vi.mock("../../history", () => ({ useUngeneratedProducts: () => mockUngenerated() }));
 vi.mock("./FalCreditCard", () => ({ FalCreditCard: () => <div>kartu kredit fal</div> }));
 
 const { default: DashboardPage } = await import("./DashboardPage");
@@ -23,8 +25,16 @@ const stats = {
   contentThisMonth: 2,
   costThisMonth: 25000,
   activeModels: 3,
-  breakdown: [{ label: "Foto produk (Generate/History)", rp: 25000 }],
-  attention: [{ key: "set-1", label: "Set D-01", sub: "Generate foto gagal" }],
+  breakdown: [{ label: "Foto produk (Generate)", rp: 25000 }],
+  attention: [
+    {
+      key: "set-1",
+      label: "Set D-01",
+      sub: "Generate foto gagal",
+      to: "/hasil-foto/$setId",
+      setId: "s1",
+    },
+  ],
   recent: [
     {
       key: "set-1",
@@ -48,10 +58,19 @@ const stats = {
 const render = () =>
   renderWithRouter({
     initialPath: "/",
-    routes: { "/": DashboardPage, "/hasil-foto": () => null, "/content": () => null },
+    routes: {
+      "/": DashboardPage,
+      "/hasil-foto": () => null,
+      "/hasil-foto/$setId": () => null,
+      "/content": () => null,
+      "/generate": () => null,
+    },
   });
 
-beforeEach(() => mockUseDashboard.mockReset());
+beforeEach(() => {
+  mockUseDashboard.mockReset();
+  mockUngenerated.mockReturnValue({ products: [] });
+});
 
 describe("DashboardPage", () => {
   it("menyapa user yang login", async () => {
@@ -80,7 +99,10 @@ describe("DashboardPage", () => {
     expect(screen.getByText("4")).toBeInTheDocument();
     expect(screen.getAllByText("Rp 25.000")).toHaveLength(2);
     expect(screen.getByText("kartu kredit fal")).toBeInTheDocument();
-    expect(screen.getByText("Generate foto gagal")).toBeInTheDocument();
+    expect(screen.getByText("Generate foto gagal").closest("a")).toHaveAttribute(
+      "href",
+      "/hasil-foto/s1",
+    );
     expect(screen.getByText("Set foto D-01").closest("a")).toHaveAttribute("href", "/hasil-foto");
     expect(screen.getByText("Konten D-02").closest("a")).toHaveAttribute("href", "/content");
     expect(screen.getByText("3")).toBeInTheDocument();
@@ -96,5 +118,27 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Belum ada biaya tercatat bulan ini.")).toBeInTheDocument();
     expect(screen.getByText(/Semua lancar/)).toBeInTheDocument();
     expect(screen.getByText("Belum ada aktivitas.")).toBeInTheDocument();
+  });
+
+  it("puts products without AI photos first in Perlu tindakan", async () => {
+    mockUseDashboard.mockReturnValue({ stats, loading: false, error: null });
+    mockUngenerated.mockReturnValue({
+      products: ["D-01", "D-02", "D-03", "D-04"].map((kode) => ({ kode })),
+    });
+    await render();
+    const item = screen.getByText("4 produk belum punya foto AI").closest("a");
+    expect(item).toHaveAttribute("href", "/generate");
+    expect(screen.getByText("D-01, D-02, D-03, dan lainnya")).toBeInTheDocument();
+    const failed = screen.getByText("Set D-01").closest("a");
+    expect(item.compareDocumentPosition(failed) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("has a quick button to start Generate", async () => {
+    mockUseDashboard.mockReturnValue({ stats: null, loading: true, error: null });
+    await render();
+    expect(screen.getByRole("link", { name: "Generate Foto Produk" })).toHaveAttribute(
+      "href",
+      "/generate",
+    );
   });
 });

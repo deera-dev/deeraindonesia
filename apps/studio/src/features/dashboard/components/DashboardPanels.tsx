@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronRight,
   Clapperboard,
   ImageIcon,
   Sparkles,
@@ -10,7 +11,13 @@ import {
 import type { ReactNode } from "react";
 import { Badge } from "../../../shared/components/ui/Badge";
 import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
-import { type ActivityItem, type DashboardStats, formatRp, timeAgo } from "../hooks";
+import {
+  type ActivityItem,
+  type AttentionItem,
+  type DashboardStats,
+  formatRp,
+  timeAgo,
+} from "../hooks";
 
 function Panel({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
   return (
@@ -54,23 +61,55 @@ export function CostBreakdownPanel({ stats }: { stats: DashboardStats }) {
   );
 }
 
-export function AttentionPanel({ stats }: { stats: DashboardStats }) {
+const ATTENTION_ACTION: Record<AttentionItem["to"], string> = {
+  "/hasil-foto/$setId": "Lihat",
+  "/content": "Buka Konten",
+  "/generate": "Generate",
+};
+
+const attentionCls =
+  "flex flex-wrap items-center justify-between gap-2 rounded-lg border border-aurum-border px-3 py-2 text-sm transition-colors hover:bg-surface-2";
+
+function AttentionRow({ item }: { item: AttentionItem }) {
+  const body = (
+    <>
+      <span className="min-w-0">
+        <span className="block text-text">{item.label}</span>
+        <span className="block text-xs text-text-muted">{item.sub}</span>
+      </span>
+      <span className="flex items-center gap-1 text-xs font-medium text-aurum-accent">
+        {ATTENTION_ACTION[item.to]}
+        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+      </span>
+    </>
+  );
+  if (item.to === "/hasil-foto/$setId") {
+    return (
+      <Link to={item.to} params={{ setId: item.setId }} className={attentionCls}>
+        {body}
+      </Link>
+    );
+  }
   return (
-    <Panel title="Perlu perhatian" icon={<AlertTriangle className={iconCls} />}>
-      {stats.attention.length === 0 ? (
+    <Link to={item.to} className={attentionCls}>
+      {body}
+    </Link>
+  );
+}
+
+export function AttentionPanel({ items }: { items: AttentionItem[] }) {
+  return (
+    <Panel title="Perlu tindakan" icon={<AlertTriangle className={iconCls} aria-hidden="true" />}>
+      {items.length === 0 ? (
         <div className="flex items-center gap-2 text-sm text-text-muted">
-          <CheckCircle2 className="h-4 w-4 text-success" />
+          <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
           Semua lancar, tidak ada yang perlu ditindaklanjuti.
         </div>
       ) : (
         <ul className="space-y-2">
-          {stats.attention.map((item) => (
-            <li
-              key={item.key}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-sm"
-            >
-              <span className="text-text">{item.label}</span>
-              <span className="text-text-muted">{item.sub}</span>
+          {items.map((item) => (
+            <li key={item.key}>
+              <AttentionRow item={item} />
             </li>
           ))}
         </ul>

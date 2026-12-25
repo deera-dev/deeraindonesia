@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { computeStats, formatUsd, greeting, startOfMonthISO, timeAgo, usdToRp } from "./utils";
+import {
+  computeStats,
+  formatUsd,
+  greeting,
+  startOfMonthISO,
+  timeAgo,
+  ungeneratedItem,
+  usdToRp,
+} from "./utils";
 
 const NOW = new Date(2026, 11, 12, 10, 0, 0);
 const thisMonth = new Date(2026, 11, 5).toISOString();
@@ -87,9 +95,9 @@ describe("computeStats", () => {
       NOW,
     );
     expect(stats.breakdown.map((b) => b.label)).toEqual([
-      "Video (Generate/History)",
-      "Foto Gabungan Produk AI (Content Studio)",
-      "Foto produk (Generate/History)",
+      "Video (Generate)",
+      "Foto Gabungan Produk AI (Konten)",
+      "Foto produk (Generate)",
       "fitur_baru",
     ]);
   });
@@ -110,8 +118,39 @@ describe("computeStats", () => {
       "Set D-01-OSK|Generate foto gagal",
       "Set SMP-3|Sebagian foto gagal",
       "Video D-01-OSK|Generate video gagal",
-      "Konten D-09|Generate/publish konten gagal",
+      "Konten D-09|Konten gagal diposting",
     ]);
+  });
+
+  it("links failed sets to their result page", () => {
+    const { attention } = computeStats(data({ sets: [set({ status: "failed" })] }), NOW);
+    expect(attention[0]).toMatchObject({ to: "/hasil-foto/$setId", setId: "s1" });
+  });
+
+  it("puts posts scheduled today first, earliest first", () => {
+    const post = (id, scheduled_at, status = "scheduled") => ({
+      id,
+      product_kode: id,
+      status,
+      scheduled_at,
+      created_at: lastMonth,
+    });
+    const { attention } = computeStats(
+      data({
+        sets: [set({ status: "failed" })],
+        posts: [
+          post("D-02", new Date(2026, 11, 12, 15, 0).toISOString()),
+          post("D-01", new Date(2026, 11, 12, 9, 30).toISOString()),
+          post("D-03", new Date(2026, 11, 13, 9, 0).toISOString()),
+          post("D-04", new Date(2026, 11, 12, 8, 0).toISOString(), "published"),
+          post("D-05", null),
+        ],
+      }),
+      NOW,
+    );
+    expect(attention.map((a) => a.label)).toEqual(["Konten D-01", "Konten D-02", "Set D-01-OSK"]);
+    expect(attention[0]).toMatchObject({ to: "/content" });
+    expect(attention[0].sub).toMatch(/^Dijadwalkan hari ini jam 09.30$/);
   });
 
   it("merges recent sets and posts, newest first, six at most", () => {
@@ -153,5 +192,18 @@ describe("computeStats", () => {
       recent: [],
       activeModels: 4,
     });
+  });
+});
+
+describe("ungeneratedItem", () => {
+  it("names up to three products and links to Generate", () => {
+    expect(ungeneratedItem([])).toBeNull();
+    expect(ungeneratedItem(["D-01", "D-02"])).toEqual({
+      key: "ungenerated",
+      label: "2 produk belum punya foto AI",
+      sub: "D-01, D-02",
+      to: "/generate",
+    });
+    expect(ungeneratedItem(["A", "B", "C", "D"]).sub).toBe("A, B, C, dan lainnya");
   });
 });

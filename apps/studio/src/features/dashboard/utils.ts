@@ -1,5 +1,6 @@
 import type {
   ActivityItem,
+  AttentionItem,
   DashboardData,
   DashboardSet,
   DashboardStats,
@@ -12,13 +13,13 @@ export const RAW_FETCH_LIMIT = 500;
 export const USD_TO_RP = 17900;
 
 export const FEATURE_LABELS: Record<string, string> = {
-  nano_banana_pro: "Foto produk (Generate/History)",
+  nano_banana_pro: "Foto produk (Generate)",
   kontext_crop: "Foto close-up derivatif",
-  kling_video_clip: "Klip video (Kling, Content Studio)",
+  kling_video_clip: "Klip video (Kling, Konten)",
   ffmpeg_merge: "Gabung video",
-  nano_banana_marketing_photo: "Foto Marketing AI (Content Studio)",
-  nano_banana_combo_photo: "Foto Gabungan Produk AI (Content Studio)",
-  text_gen_caption: "Caption & hashtag (Content Studio)",
+  nano_banana_marketing_photo: "Foto Marketing AI (Konten)",
+  nano_banana_combo_photo: "Foto Gabungan Produk AI (Konten)",
+  text_gen_caption: "Caption & hashtag (Konten)",
   text_gen_headline: "Saran headline poster",
   text_gen_storyboard: "Saran alur cerita (Foto Marketing AI)",
   text_gen_group_storyboard: "Saran alur cerita (Foto Gabungan Produk)",
@@ -44,7 +45,7 @@ const SET_STATUS_TONE: Record<SetStatus, Tone> = {
 };
 
 const POST_STATUS_LABEL: Record<PostStatus, string> = {
-  published: "Diterbitkan",
+  published: "Diposting",
   scheduled: "Dijadwalkan",
   draft: "Draft",
   failed: "Gagal",
@@ -96,6 +97,19 @@ export function formatUsd(n: number): string {
   return `$${n.toFixed(2)}`;
 }
 
+function isSameDay(iso: string, now: Date): boolean {
+  const d = new Date(iso);
+  return (
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate()
+  );
+}
+
+function clock(iso: string): string {
+  return new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+}
+
 export function computeStats(data: DashboardData, now: Date): DashboardStats {
   const since = startOfMonthISO(now);
   const { sets, posts, costLogs, generations } = data;
@@ -109,8 +123,8 @@ export function computeStats(data: DashboardData, now: Date): DashboardStats {
   const videoRp =
     gensThisMonth.reduce((sum, g) => sum + (g.video_cost ?? 0), 0) +
     setsThisMonth.reduce((sum, s) => sum + (s.video_cost ?? 0), 0);
-  if (fotoRp > 0) breakdownMap.set("Foto produk (Generate/History)", fotoRp);
-  if (videoRp > 0) breakdownMap.set("Video (Generate/History)", videoRp);
+  if (fotoRp > 0) breakdownMap.set("Foto produk (Generate)", fotoRp);
+  if (videoRp > 0) breakdownMap.set("Video (Generate)", videoRp);
   for (const c of logsThisMonth) {
     const label = FEATURE_LABELS[c.feature] ?? c.feature;
     breakdownMap.set(label, (breakdownMap.get(label) ?? 0) + usdToRp(c.cost_usd));
@@ -121,6 +135,15 @@ export function computeStats(data: DashboardData, now: Date): DashboardStats {
   const costThisMonth = breakdown.reduce((sum, row) => sum + row.rp, 0);
 
   const attention: DashboardStats["attention"] = [
+    ...posts
+      .filter((p) => p.status === "scheduled" && p.scheduled_at && isSameDay(p.scheduled_at, now))
+      .sort((a, b) => (a.scheduled_at ?? "").localeCompare(b.scheduled_at ?? ""))
+      .map((p) => ({
+        key: `today-${p.id}`,
+        label: `Konten ${p.product_kode}`,
+        sub: `Dijadwalkan hari ini jam ${clock(p.scheduled_at ?? "")}`,
+        to: "/content" as const,
+      })),
     ...setsThisMonth
       .filter((s) => s.status === "failed" || s.status === "partial")
       .slice(0, 3)
@@ -128,6 +151,8 @@ export function computeStats(data: DashboardData, now: Date): DashboardStats {
         key: `set-${s.id}`,
         label: `Set ${setLabel(s)}`,
         sub: s.status === "failed" ? "Generate foto gagal" : "Sebagian foto gagal",
+        to: "/hasil-foto/$setId" as const,
+        setId: s.id,
       })),
     ...sets
       .filter((s) => s.video_status === "failed")
@@ -136,6 +161,8 @@ export function computeStats(data: DashboardData, now: Date): DashboardStats {
         key: `video-${s.id}`,
         label: `Video ${setLabel(s)}`,
         sub: "Generate video gagal",
+        to: "/hasil-foto/$setId" as const,
+        setId: s.id,
       })),
     ...postsThisMonth
       .filter((p) => p.status === "failed")
@@ -143,7 +170,8 @@ export function computeStats(data: DashboardData, now: Date): DashboardStats {
       .map((p) => ({
         key: `post-${p.id}`,
         label: `Konten ${p.product_kode}`,
-        sub: "Generate/publish konten gagal",
+        sub: "Konten gagal diposting",
+        to: "/content" as const,
       })),
   ];
 
@@ -176,5 +204,16 @@ export function computeStats(data: DashboardData, now: Date): DashboardStats {
     breakdown,
     attention,
     recent,
+  };
+}
+
+export function ungeneratedItem(kodes: string[]): AttentionItem | null {
+  if (kodes.length === 0) return null;
+  const shown = kodes.slice(0, 3).join(", ");
+  return {
+    key: "ungenerated",
+    label: `${kodes.length} produk belum punya foto AI`,
+    sub: kodes.length > 3 ? `${shown}, dan lainnya` : shown,
+    to: "/generate",
   };
 }

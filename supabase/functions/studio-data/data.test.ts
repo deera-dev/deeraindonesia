@@ -110,6 +110,9 @@ describe("dashboard", () => {
       "ai_models",
     ]);
     expect(op(calls[0], "limit")).toEqual([[500]]);
+    expect(op(calls[1], "select")).toEqual([
+      ["id, product_kode, status, scheduled_at, created_at"],
+    ]);
     expect(op(calls[2], "gte")).toEqual([["created_at", "2026-12-01T00:00:00Z"]]);
   });
 

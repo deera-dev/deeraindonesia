@@ -18,6 +18,7 @@ export const dashboardPostSchema = z.object({
   id: z.string(),
   product_kode: z.string(),
   status: postStatusSchema,
+  scheduled_at: z.string().nullable().optional(),
   created_at: z.string(),
 });
 
@@ -67,12 +68,16 @@ export interface ActivityItem {
   tone: Tone;
 }
 
+export type AttentionItem = { key: string; label: string; sub: string } & (
+  { to: "/hasil-foto/$setId"; setId: string } | { to: "/content" } | { to: "/generate" }
+);
+
 export interface DashboardStats {
   skuThisMonth: number;
   contentThisMonth: number;
   costThisMonth: number;
   activeModels: number;
   breakdown: { label: string; rp: number }[];
-  attention: { key: string; label: string; sub: string }[];
+  attention: AttentionItem[];
   recent: ActivityItem[];
 }
