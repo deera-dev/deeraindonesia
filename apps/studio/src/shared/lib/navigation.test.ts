@@ -25,9 +25,8 @@ describe("activeSection", () => {
     expect(activeSection("/generate-bebas")?.label).toBe("Generate");
   });
 
-  it("groups Model, Pose and Gaya under Bahan Foto", () => {
+  it("groups Model & Pose and Gaya under Bahan Foto", () => {
     expect(activeSection("/models")?.label).toBe("Bahan Foto");
-    expect(activeSection("/poses")?.label).toBe("Bahan Foto");
     expect(activeSection("/presets")?.label).toBe("Bahan Foto");
   });
 

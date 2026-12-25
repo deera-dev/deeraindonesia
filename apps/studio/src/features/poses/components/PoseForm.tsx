@@ -59,18 +59,18 @@ export function PoseForm({ modelId }: { modelId: string }) {
             </div>
             <div className="flex flex-1 flex-col gap-4">
               <div>
-                <Label htmlFor="pose-name">Nama Pose</Label>
+                <Label htmlFor={`pose-name-${modelId}`}>Nama Pose</Label>
                 <Input
-                  id="pose-name"
+                  id={`pose-name-${modelId}`}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="mis. Berdiri depan, tangan di pinggang"
                 />
               </div>
               <div>
-                <Label htmlFor="pose-source">Sumber Foto</Label>
+                <Label htmlFor={`pose-source-${modelId}`}>Sumber Foto</Label>
                 <Select
-                  id="pose-source"
+                  id={`pose-source-${modelId}`}
                   value={source}
                   onChange={(e) => setSource(e.target.value as PoseSource)}
                 >
@@ -82,9 +82,9 @@ export function PoseForm({ modelId }: { modelId: string }) {
                 </Select>
               </div>
               <div>
-                <Label htmlFor="pose-desc">Catatan (opsional)</Label>
+                <Label htmlFor={`pose-desc-${modelId}`}>Catatan (opsional)</Label>
                 <Textarea
-                  id="pose-desc"
+                  id={`pose-desc-${modelId}`}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="mis. cocok untuk produk gamis longgar"

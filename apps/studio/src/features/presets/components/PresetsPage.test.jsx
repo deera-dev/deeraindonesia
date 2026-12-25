@@ -25,6 +25,11 @@ import PresetsPage from "./PresetsPage";
 describe("PresetsPage", () => {
   it("shows the background tab by default", () => {
     render(<PresetsPage />);
+    expect(screen.getByRole("heading", { name: "Gaya" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Background" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     expect(screen.getByTestId("background-section")).toBeInTheDocument();
     expect(screen.queryByTestId("accessory-section")).not.toBeInTheDocument();
   });

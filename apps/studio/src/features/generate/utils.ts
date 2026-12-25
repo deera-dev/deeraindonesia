@@ -118,7 +118,7 @@ export function stepProblems(form: GenerateForm, hasBackPose: boolean, step: num
     if (!form.poseId) problems.push("Pilih pose.");
     if (form.modelId && !hasBackPose) {
       problems.push(
-        'Model ini belum punya "Pose Belakang". Tandai satu pose di Bahan Foto > Pose.',
+        'Model ini belum punya "Pose Belakang". Tandai satu pose di Bahan Foto > Model & Pose.',
       );
     }
   }
