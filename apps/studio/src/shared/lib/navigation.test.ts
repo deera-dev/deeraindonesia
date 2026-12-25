@@ -16,7 +16,8 @@ describe("NAV_SECTIONS", () => {
 describe("activeSection", () => {
   it("marks Beranda only on the home path", () => {
     expect(activeSection("/")?.label).toBe("Beranda");
-    expect(activeSection("/history")?.label).toBe("Hasil Foto");
+    expect(activeSection("/hasil-foto")?.label).toBe("Hasil Foto");
+    expect(activeSection("/hasil-foto/abc")?.label).toBe("Hasil Foto");
   });
 
   it("groups Generate Produk and Generate Bebas under Generate", () => {

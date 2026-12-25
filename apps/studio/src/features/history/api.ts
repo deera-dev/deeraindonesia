@@ -4,7 +4,9 @@ import {
   type CollageResult,
   collageResultSchema,
   ensuredSetSchema,
+  type GenerationSet,
   type GenerationSetPage,
+  generationSetSchema,
   generationSetsResponseSchema,
   type LineupFinish,
   type LineupStartInput,
@@ -33,6 +35,8 @@ import {
   TRANSFER_SEARCH_LIMIT,
 } from "./utils";
 
+const generationSetResponseSchema = z.object({ set: generationSetSchema.nullable() });
+
 const generationSetPageSchema = z.object({
   sets: generationSetsResponseSchema,
   total: z.number(),
@@ -51,6 +55,17 @@ export function fetchGenerationSets(params: {
   );
 }
 
+export async function fetchGenerationSet(id: string): Promise<GenerationSet | null> {
+  const { set } = await invokeAction(
+    "studio-data",
+    "generationSet",
+    { id },
+    generationSetResponseSchema,
+    "Hasil foto gagal dimuat. Coba muat ulang halaman.",
+  );
+  return set;
+}
+
 export function publishGenerationSet(input: {
   generationSetId: string;
   imageIds: PublishImageIds;
@@ -60,7 +75,7 @@ export function publishGenerationSet(input: {
     "publish",
     input,
     publishResultSchema,
-    "Publish ke katalog gagal. Coba lagi.",
+    "Gagal memasang di katalog. Coba lagi.",
   );
 }
 

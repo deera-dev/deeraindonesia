@@ -2,7 +2,7 @@ export type NavPath =
   | "/"
   | "/generate"
   | "/generate-bebas"
-  | "/history"
+  | "/hasil-foto"
   | "/content"
   | "/models"
   | "/poses"
@@ -31,7 +31,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { to: "/generate-bebas", label: "Generate Bebas" },
     ],
   },
-  { to: "/history", label: "Hasil Foto", icon: "photos", pages: [] },
+  { to: "/hasil-foto", label: "Hasil Foto", icon: "photos", pages: [] },
   { to: "/content", label: "Konten", icon: "content", pages: [] },
   {
     to: "/models",

@@ -33,7 +33,7 @@ export function TransferPanel({ set, onClose }: { set: GenerationSet; onClose: (
     try {
       const result = await transfer({ generationSetId: set.id, newKode: target.kode });
       if (result.republished) {
-        toast.success(`Set dipindah dan dipublish ulang ke "${result.newKode}"`);
+        toast.success(`Set dipindah dan dipasang ulang di katalog "${result.newKode}"`);
       } else {
         toast.success(`Set dipindah ke "${result.newKode}"`);
         if (result.republishSkippedReason) toast.error(result.republishSkippedReason);

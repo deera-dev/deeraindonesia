@@ -96,7 +96,7 @@ function ActivityRow({ item, now }: { item: ActivityItem; now: Date }) {
   );
   return (
     <Link
-      to={item.kind === "generate" ? "/history" : "/content"}
+      to={item.kind === "generate" ? "/hasil-foto" : "/content"}
       className="flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm transition-colors hover:bg-surface-2"
     >
       {body}
