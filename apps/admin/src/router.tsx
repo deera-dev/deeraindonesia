@@ -99,7 +99,20 @@ const historyRoute = createRoute({
 const transferRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/stok/transfer",
+  beforeLoad: ({ search }) => {
+    if ((search as { tab?: unknown }).tab === "pengiriman") {
+      throw redirect({ to: "/stok/ekspedisi", replace: true });
+    }
+  },
   component: protectedPage(lazyRouteComponent(() => import("./features/transfer"), "TransferPage")),
+});
+
+const pengirimanRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/stok/ekspedisi",
+  component: protectedPage(
+    lazyRouteComponent(() => import("./features/pengiriman"), "PengirimanPage"),
+  ),
 });
 
 const stokOpnameRoute = createRoute({
@@ -212,6 +225,7 @@ const routeTree = rootRoute.addChildren([
   notifikasiRoute,
   historyRoute,
   transferRoute,
+  pengirimanRoute,
   stokOpnameRoute,
   benarkanStokRoute,
   bukuPotonganRoute,

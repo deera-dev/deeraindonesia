@@ -215,7 +215,11 @@ describe("PengirimanTab", () => {
     await userEvent.click(screen.getByText("CardDelete"));
     await userEvent.click(screen.getByText("DeleteConfirmOK"));
 
-    await waitFor(() => expect(toastErrorMock).toHaveBeenCalledWith("jaringan error"));
+    await waitFor(() =>
+      expect(toastErrorMock).toHaveBeenCalledWith(
+        "Gagal menghapus pengiriman. Coba lagi. Kalau masih gagal, hubungi admin.",
+      ),
+    );
   });
 
   it("date preset custom: menampilkan input tanggal", async () => {
