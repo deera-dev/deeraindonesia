@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +8,9 @@ vi.mock("@deera/shared/lib/cloudinary", () => ({
 }));
 
 import SampelCard from "./SampelCard";
+
+const bukaMenu = () => fireEvent.click(screen.getByLabelText(/^Aksi lain untuk/));
+const itemMenu = (name) => screen.getByRole("menuitem", { name });
 
 const draftSampel = {
   id: "s1",
@@ -101,7 +104,8 @@ describe("SampelCard — draft", () => {
     render(
       <SampelCard sampel={draftSampel} onEdit={onEdit} onDelete={vi.fn()} onReview={vi.fn()} />,
     );
-    await user.click(screen.getByTitle("Edit foto sampel"));
+    bukaMenu();
+    await user.click(itemMenu("Edit foto sampel"));
     expect(onEdit).toHaveBeenCalledWith(draftSampel);
   });
 
@@ -111,7 +115,8 @@ describe("SampelCard — draft", () => {
     render(
       <SampelCard sampel={draftSampel} onEdit={vi.fn()} onDelete={onDelete} onReview={vi.fn()} />,
     );
-    await user.click(screen.getByTitle("Hapus"));
+    bukaMenu();
+    await user.click(itemMenu("Hapus"));
     expect(onDelete).toHaveBeenCalledWith(draftSampel);
   });
 
@@ -336,7 +341,8 @@ describe("SampelCard — planning", () => {
     );
     expect(screen.getByText("Sedang Dibuat")).toBeInTheDocument();
     expect(screen.queryByLabelText("Buat WO Sampel")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("WO Sampel")).toBeInTheDocument();
+    bukaMenu();
+    expect(itemMenu("Lihat WO Sampel")).toBeInTheDocument();
     await user.click(screen.getByLabelText("Sampel Sudah Jadi"));
     expect(onSampelJadi).toHaveBeenCalledWith(dibuat);
   });
@@ -541,7 +547,8 @@ describe("SampelCard — Riwayat & Pin (permintaan Denny 2026-09)", () => {
         onOpenRiwayat={onOpenRiwayat}
       />,
     );
-    await user.click(screen.getByLabelText("Riwayat"));
+    bukaMenu();
+    await user.click(itemMenu("Riwayat"));
     expect(onOpenRiwayat).toHaveBeenCalledWith(draftSampel);
   });
 
@@ -721,7 +728,8 @@ describe("SampelCard — WO selesai & foto acuan (Denny 2026-10-14)", () => {
       />,
     );
     expect(screen.getByText(/WO Selesai/)).toBeInTheDocument();
-    await userEvent.click(screen.getByLabelText("Kembali ke Work Order"));
+    bukaMenu();
+    await userEvent.click(itemMenu("Kembali ke Work Order"));
     expect(onMundur).toHaveBeenCalledWith(done);
   });
 
@@ -738,18 +746,19 @@ describe("SampelCard — WO selesai & foto acuan (Denny 2026-10-14)", () => {
     const { rerender } = render(
       <SampelCard sampel={{ ...base, status: "planning" }} {...common} />,
     );
-    expect(screen.queryByLabelText(/^Kembali ke/)).toBeNull();
+    bukaMenu();
+    expect(screen.queryByRole("menuitem", { name: /^Kembali ke/ })).toBeNull();
     rerender(
       <SampelCard
         sampel={{ ...base, status: "planning", wo_sampel_at: "2026-10-17" }}
         {...common}
       />,
     );
-    expect(screen.getByLabelText("Kembali ke Rencana")).toBeInTheDocument();
+    expect(itemMenu("Kembali ke Rencana")).toBeInTheDocument();
     rerender(<SampelCard sampel={{ ...base, status: "draft" }} {...common} />);
-    expect(screen.getByLabelText("Kembali ke Rencana")).toBeInTheDocument();
+    expect(itemMenu("Kembali ke Rencana")).toBeInTheDocument();
     rerender(<SampelCard sampel={{ ...base, status: "approved" }} {...common} />);
-    expect(screen.getByLabelText("Kembali ke Sampel")).toBeInTheDocument();
+    expect(itemMenu("Kembali ke Sampel")).toBeInTheDocument();
   });
   it("foto acuan bahan+model ikut dihitung & tampil setelah status bukan planning", async () => {
     render(
@@ -779,7 +788,8 @@ describe("SampelCard — tombol Edit planning", () => {
         onDelete={vi.fn()}
       />,
     );
-    await userEvent.click(screen.getByLabelText("Edit judul, bahan & foto acuan"));
+    bukaMenu();
+    await userEvent.click(itemMenu("Edit judul, bahan & foto acuan"));
     expect(onEditPlan).toHaveBeenCalledWith(planningSampel);
   });
   it("tanpa onEditPlan tidak ada tombol Edit", () => {
@@ -797,7 +807,7 @@ describe("SampelCard — tombol Edit planning", () => {
 });
 
 describe("SampelCard — tombol aksi tampil teks, bukan cuma ikon (Denny: 'jangan icon aja, ngebingungin user')", () => {
-  it("tombol Riwayat & Hapus menampilkan teks visible di dalam button", () => {
+  it("hanya langkah berikutnya yang tampil, aksi lain ada di menu", () => {
     render(
       <SampelCard
         sampel={draftSampel}
@@ -805,27 +815,19 @@ describe("SampelCard — tombol aksi tampil teks, bukan cuma ikon (Denny: 'janga
         onDelete={vi.fn()}
         onReview={vi.fn()}
         onOpenRiwayat={vi.fn()}
+        onMundur={vi.fn()}
       />,
     );
-    expect(screen.getByLabelText("Riwayat")).toHaveTextContent("Riwayat");
-    expect(screen.getByLabelText("Hapus")).toHaveTextContent("Hapus");
-  });
-
-  it("tombol dgn label panjang (EditPlan) menampilkan teks pendek 'Edit' di layar, tapi aria-label/title tetap deskripsi lengkap", async () => {
-    render(
-      <SampelCard
-        sampel={planningSampel}
-        onEditPlan={vi.fn()}
-        onWoSampel={vi.fn()}
-        onSampelJadi={vi.fn()}
-        onOpenRiwayat={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    );
-    const btn = screen.getByLabelText("Edit judul, bahan & foto acuan");
-    expect(btn).toHaveTextContent("Edit");
-    expect(btn).not.toHaveTextContent("Edit judul, bahan & foto acuan");
-    expect(btn).toHaveAttribute("title", "Edit judul, bahan & foto acuan");
+    expect(screen.getByLabelText("Review & Approval")).toHaveTextContent("Review & Approval");
+    expect(screen.queryByRole("button", { name: "Riwayat" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Hapus" })).toBeNull();
+    bukaMenu();
+    expect(screen.getAllByRole("menuitem").map((el) => el.textContent)).toEqual([
+      "Riwayat",
+      "Edit foto sampel",
+      "Kembali ke Rencana",
+      "Hapus",
+    ]);
   });
 
   it("tombol status approved (Buat Work Order) menampilkan teksnya, bukan ikon polos", () => {
