@@ -1,18 +1,22 @@
+import {
+  PageHeader,
+  type Period,
+  PeriodPicker,
+  periodRange,
+  Tabs,
+} from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useRef, useState } from "react";
 import type { LocalSale } from "../../../lib/db";
-import { localDateStr } from "../../../shared/lib/localDate";
 import { useSalesReport } from "../../penjualan";
-import FilterBar from "../components/FilterBar";
 import LaporanBep from "../components/LaporanBep";
 import LaporanKeuangan from "../components/LaporanKeuangan";
 import LaporanPasar from "../components/LaporanPasar";
 import LaporanPembeli from "../components/LaporanPembeli";
 import LaporanRingkasan from "../components/LaporanRingkasan";
 import LaporanStok from "../components/LaporanStok";
-import SubTabDropdown from "../components/SubTabDropdown";
 import { useLaporanSubTab } from "../hooks";
-import type { LaporanSubTab } from "../subTabs";
+import { LAPORAN_TABS, type LaporanSubTab, type LaporanTab } from "../subTabs";
 
 export default function Laporan({
   onOpenPenjualan,
@@ -20,26 +24,15 @@ export default function Laporan({
   location?: string;
   onOpenPenjualan?: () => void;
 }) {
-  const today = localDateStr();
-
-  const [filter, setFilter] = useState("today");
-  const [customDate, setCustomDate] = useState(today);
-  const [rangeFrom, setRangeFrom] = useState(today);
-  const [rangeTo, setRangeTo] = useState(today);
+  const [period, setPeriod] = useState<Period>(() => periodRange("hari-ini"));
   const { subTab: storedTab, setSubTab: setStoredTab } = useLaporanSubTab();
-  const subTab: LaporanSubTab = storedTab === "transaksi" ? "ringkasan" : storedTab;
-  const setSubTab = (next: LaporanSubTab) => {
-    if (next === "transaksi" && onOpenPenjualan) onOpenPenjualan();
+  const tab: LaporanTab = storedTab === "transaksi" ? "ringkasan" : storedTab;
+  const navigate = (next: LaporanSubTab) => {
+    if (next === "transaksi") onOpenPenjualan?.();
     else setStoredTab(next);
   };
 
-  const activeFilter = (() => {
-    if (filter === "custom") return customDate;
-    if (filter === "range") return `${rangeFrom}:${rangeTo}`;
-    return filter;
-  })();
-
-  const { sales, loading } = useSalesReport(activeFilter) as {
+  const { sales, loading } = useSalesReport(`${period.from}:${period.to}`) as {
     sales: LocalSale[];
     loading: boolean;
   };
@@ -47,50 +40,31 @@ export default function Laporan({
   const scrollRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div className="flex flex-col flex-1 overflow-hidden bg-aurum-bg">
-      <div className="flex items-start flex-shrink-0 bg-aurum-surface border-b border-aurum-border px-1.5">
-        <div
-          data-testid="laporan-filter-col"
-          className="flex-1 min-w-0 [&>div]:!border-b-0 [&>div]:!px-1.5 [&>div]:!pt-3 [&>div]:!pb-3"
-        >
-          <FilterBar
-            filter={filter}
-            customDate={customDate}
-            rangeFrom={rangeFrom}
-            rangeTo={rangeTo}
-            onFilter={setFilter}
-            onDateChange={(date) => {
-              setCustomDate(date);
-              setFilter("custom");
-            }}
-            onRangeChange={(from, to) => {
-              setRangeFrom(from);
-              setRangeTo(to);
-              setFilter("range");
-            }}
-          />
-        </div>
-        <div
-          data-testid="laporan-subtab-col"
-          className="flex-1 min-w-0 [&>div]:!border-b-0 [&>div]:!px-1.5 [&>div]:!pt-3 [&>div]:!pb-3"
-        >
-          <SubTabDropdown subTab={subTab} setSubTab={setSubTab} />
+    <div className="flex flex-col flex-1 min-h-0 overflow-hidden bg-aurum-bg">
+      <PageHeader title="Laporan" />
+      <div className="overflow-x-auto flex-shrink-0">
+        <div className="min-w-[480px]">
+          <Tabs tabs={LAPORAN_TABS} value={tab} onChange={navigate} label="Jenis laporan" />
         </div>
       </div>
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto">
-        {loading ? (
-          <p className="text-center text-base text-aurum-text-muted py-16 tracking-[0.1em]">
-            Memuat laporan...
-          </p>
+        {tab !== "bep" && (
+          <div className="px-4 py-3 border-b border-aurum-border bg-aurum-surface">
+            <PeriodPicker value={period} onChange={setPeriod} />
+          </div>
+        )}
+        {tab === "bep" ? (
+          <LaporanBep />
+        ) : loading ? (
+          <p className="text-center text-base text-aurum-text-muted py-16">Memuat laporan...</p>
         ) : (
           <>
-            {subTab === "ringkasan" && <LaporanRingkasan sales={sales} onNavigate={setSubTab} />}
-            {subTab === "keuangan" && <LaporanKeuangan sales={sales} />}
-            {subTab === "stok" && <LaporanStok sales={sales} />}
-            {subTab === "pembeli" && <LaporanPembeli sales={sales} />}
-            {subTab === "pasar" && <LaporanPasar sales={sales} />}
-            {subTab === "bep" && <LaporanBep />}
+            {tab === "ringkasan" && <LaporanRingkasan sales={sales} onNavigate={navigate} />}
+            {tab === "pasar" && <LaporanPasar sales={sales} />}
+            {tab === "stok" && <LaporanStok sales={sales} />}
+            {tab === "pembeli" && <LaporanPembeli sales={sales} />}
+            {tab === "keuangan" && <LaporanKeuangan sales={sales} />}
           </>
         )}
       </div>

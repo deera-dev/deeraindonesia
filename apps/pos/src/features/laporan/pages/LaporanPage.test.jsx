@@ -8,29 +8,10 @@ vi.mock("../../penjualan", () => ({
 vi.mock("@deera/shared/components/BackToTop", () => ({
   default: () => null,
 }));
-vi.mock("../components/FilterBar", () => ({
-  default: ({ onFilter }) => (
-    <div data-testid="filter-bar">
-      <button onClick={() => onFilter("week")} data-testid="week-btn">
-        7 Hari
-      </button>
-    </div>
-  ),
-}));
-vi.mock("../components/SubTabDropdown", () => ({
-  default: ({ setSubTab }) => (
-    <div data-testid="subtab-dropdown">
-      <button onClick={() => setSubTab("ringkasan")} data-testid="ringkasan-btn">
-        Ringkasan
-      </button>
-      <button onClick={() => setSubTab("transaksi")} data-testid="transaksi-btn">
-        Transaksi
-      </button>
-      <button onClick={() => setSubTab("keuangan")} data-testid="keuangan-btn">
-        Keuangan
-      </button>
-    </div>
-  ),
+vi.mock("@deera/shared/lib/marketDay", () => ({
+  LOCATIONS: ["gudang", "cideng", "tegalgubug"],
+  LOCATION_LABELS: {},
+  getMarketLabel: (l) => l,
 }));
 vi.mock("../components/LaporanRingkasan", () => ({
   default: ({ onNavigate }) => (
@@ -80,26 +61,25 @@ describe("LaporanPage — no transaction list", () => {
     expect(useLaporanSubTabStore.getState().subTab).toBe("ringkasan");
   });
 
-  it("does the same from the picker", () => {
-    const onOpenPenjualan = vi.fn();
-    render(<LaporanPage location="gudang" onOpenPenjualan={onOpenPenjualan} />);
-    fireEvent.click(screen.getByTestId("transaksi-btn"));
-    expect(onOpenPenjualan).toHaveBeenCalled();
+  it("has no Transaksi tab any more", () => {
+    render(<LaporanPage location="gudang" />);
+    expect(screen.queryByRole("tab", { name: "Transaksi" })).not.toBeInTheDocument();
   });
 });
 
 describe("LaporanPage", () => {
-  it("renders FilterBar and SubTabDropdown", () => {
+  it("shows a fixed title and plain tabs", () => {
     render(<LaporanPage location="gudang" />);
-    expect(screen.getByTestId("filter-bar")).toBeInTheDocument();
-    expect(screen.getByTestId("subtab-dropdown")).toBeInTheDocument();
-  });
-
-  it("FilterBar dan SubTabDropdown berdampingan dalam satu baris (flex)", () => {
-    render(<LaporanPage location="gudang" />);
-    const row = screen.getByTestId("laporan-filter-col").parentElement;
-    expect(row).toHaveClass("flex");
-    expect(row).toContainElement(screen.getByTestId("laporan-subtab-col"));
+    expect(screen.getByRole("heading", { name: "Laporan" })).toBeInTheDocument();
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
+      "Ringkasan",
+      "Pasar",
+      "Stok",
+      "Pembeli",
+      "Keuangan",
+      "BEP",
+    ]);
+    expect(screen.getByRole("tab", { name: "Ringkasan" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("shows ringkasan by default", () => {
@@ -107,15 +87,38 @@ describe("LaporanPage", () => {
     expect(screen.getByTestId("ringkasan")).toBeInTheDocument();
   });
 
-  it("switches to keuangan tab", () => {
+  it.each([
+    ["Pasar", "pasar"],
+    ["Stok", "stok"],
+    ["Pembeli", "pembeli"],
+    ["Keuangan", "keuangan"],
+  ])("switches to %s", (name, testId) => {
     render(<LaporanPage location="gudang" />);
-    fireEvent.click(screen.getByTestId("keuangan-btn"));
-    expect(screen.getByTestId("keuangan")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name }));
+    expect(screen.getByTestId(testId)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Laporan" })).toBeInTheDocument();
   });
 
-  it("passes the chosen period to the sales report", () => {
+  it("hides the period on BEP, which has its own", () => {
     render(<LaporanPage location="gudang" />);
-    fireEvent.click(screen.getByTestId("week-btn"));
-    expect(useSalesReport).toHaveBeenLastCalledWith("week");
+    fireEvent.click(screen.getByRole("tab", { name: "BEP" }));
+    expect(screen.getByTestId("bep")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Periode" })).not.toBeInTheDocument();
+  });
+
+  it("asks for today's sales first, then the chosen period", () => {
+    render(<LaporanPage location="gudang" />);
+    const first = useSalesReport.mock.calls[0][0];
+    const [from, to] = first.split(":");
+    expect(from).toBe(to);
+    fireEvent.click(screen.getByRole("button", { name: "Bulan ini" }));
+    const last = useSalesReport.mock.calls.at(-1)[0];
+    expect(last).toMatch(/^\d{4}-\d{2}-01:\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it("shows a loading text while the report loads", () => {
+    useSalesReport.mockReturnValue({ sales: [], loading: true, reload: vi.fn() });
+    render(<LaporanPage location="gudang" />);
+    expect(screen.getByText("Memuat laporan...")).toBeInTheDocument();
   });
 });
