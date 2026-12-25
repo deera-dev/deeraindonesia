@@ -1,7 +1,9 @@
+import { PageHeader } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
@@ -35,10 +37,10 @@ function MarketPicker({
         <button
           key={m}
           onClick={() => onChange(m)}
-          className={`flex-1 py-2.5 text-xs font-editorial tracking-[0.15em] uppercase border-2 transition ${
+          className={`flex-1 py-2.5 text-xs font-body border-2 transition ${
             market === m
-              ? "border-skin-accent text-skin-accent-text bg-skin-gold"
-              : "border-skin-bdr text-skin-text3 hover:text-skin-text"
+              ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
+              : "border-aurum-border text-aurum-text-muted hover:text-aurum-text"
           }`}
         >
           {marketLabel(m)}
@@ -69,13 +71,13 @@ function ProductThumb({
   onOpen: (image: string) => void;
 }) {
   if (!image) {
-    return <div className="w-12 h-12 shrink-0 bg-skin-raised overflow-hidden" />;
+    return <div className="w-12 h-12 shrink-0 bg-aurum-surface-raised overflow-hidden" />;
   }
   return (
     <button
       type="button"
       onClick={() => onOpen(image)}
-      className="relative w-12 h-12 shrink-0 bg-skin-raised overflow-hidden"
+      className="relative w-12 h-12 shrink-0 bg-aurum-surface-raised overflow-hidden"
       aria-label={`Lihat foto ${kode}`}
     >
       <img
@@ -117,19 +119,19 @@ function RestockCard({
   onOpenImage: (image: string) => void;
 }) {
   return (
-    <div className="bg-skin-card border border-skin-bdr p-3 space-y-2 h-full">
+    <div className="bg-aurum-surface border border-aurum-border p-3 space-y-2 h-full">
       <div className="flex items-center gap-2">
         <ProductThumb image={image} kode={card.kode} onOpen={onOpenImage} />
-        <p className="font-semibold text-sm text-skin-text flex items-center gap-1.5">
+        <p className="font-semibold text-sm text-aurum-text flex items-center gap-1.5">
           {card.kode}
           {isProdukBaru(card.tanggal) && (
-            <span className="text-[9px] font-editorial tracking-[0.08em] uppercase px-1.5 py-0.5 bg-sky-500/10 text-sky-600 border border-sky-500/30">
+            <span className="text-[9px] font-body px-1.5 py-0.5 bg-aurum-accent/10 text-aurum-accent border border-aurum-accent/30">
               Baru
             </span>
           )}
         </p>
       </div>
-      <div className="divide-y divide-skin-bdr-lt">
+      <div className="divide-y divide-aurum-border">
         {card.details.map((d) => {
           const key = restockItemKey(card.kode, d.size, d.warna);
           const transferQty = restockTransferQty(d);
@@ -138,11 +140,11 @@ function RestockCard({
           return (
             <div key={detailLabel(d)} className="py-1.5 first:pt-0 last:pb-0 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-xs text-skin-text2 min-w-0">
+                <span className="flex items-center gap-2 text-xs text-aurum-text min-w-0">
                   {checkable && (
                     <input
                       type="checkbox"
-                      className="w-4 h-4 accent-skin-accent flex-shrink-0"
+                      className="w-4 h-4 accent-aurum-accent flex-shrink-0"
                       checked={selected.has(key)}
                       onChange={() =>
                         onToggle(key, {
@@ -158,12 +160,12 @@ function RestockCard({
                   <span className="truncate">{detailLabel(d)}</span>
                 </span>
                 <span
-                  className={`shrink-0 text-[9px] font-editorial tracking-[0.08em] uppercase px-1.5 py-0.5 border ${
+                  className={`shrink-0 text-[9px] font-body px-1.5 py-0.5 border ${
                     !d.menipis
-                      ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30"
+                      ? "bg-aurum-success/10 text-aurum-success border-aurum-success/30"
                       : d.hampirHabis
-                        ? "bg-rose-500/10 text-rose-600 border-rose-500/30"
-                        : "bg-amber-500/10 text-amber-600 border-amber-500/30"
+                        ? "bg-aurum-danger/10 text-aurum-danger border-aurum-danger/30"
+                        : "bg-aurum-warning/10 text-aurum-warning border-aurum-warning/30"
                   }`}
                 >
                   {!d.menipis
@@ -173,23 +175,23 @@ function RestockCard({
                       : `Menipis · butuh ${d.butuh}`}
                 </span>
               </div>
-              <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-skin-text3">
+              <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-aurum-text-muted">
                 <span>
-                  <span className="font-bold text-skin-text">{marketLabel(market)}</span>:{" "}
-                  <span className="font-bold text-skin-text">{d.marketQty}</span>
+                  <span className="font-bold text-aurum-text">{marketLabel(market)}</span>:{" "}
+                  <span className="font-bold text-aurum-text">{d.marketQty}</span>
                 </span>
                 <span>
-                  Gudang: <span className="font-bold text-skin-text">{d.gudangQty}</span>
+                  Gudang: <span className="font-bold text-aurum-text">{d.gudangQty}</span>
                 </span>
                 {d.otherMarket && (
                   <span>
                     {marketLabel(d.otherMarket)}:{" "}
-                    <span className="font-bold text-skin-text">{d.otherQty}</span>
+                    <span className="font-bold text-aurum-text">{d.otherQty}</span>
                   </span>
                 )}
               </div>
               {d.hampirHabis && (
-                <p className="text-[10px] text-rose-600/80">
+                <p className="text-[10px] text-aurum-danger/80">
                   Stok sistem tinggal {d.total} pcs — kalau besok pindah pasar, bawa balik ke gudang
                   dulu.
                 </p>
@@ -198,17 +200,17 @@ function RestockCard({
                   (atau 0), jangan sampai qty transfer melebihi yang benar2
                   ada (lihat restockTransferQty). */}
               {!checkable && d.menipis && (
-                <p className="text-[10px] text-skin-text4">
+                <p className="text-[10px] text-aurum-text-muted/70">
                   Gudang kosong — tidak bisa direstock dari sini.
                 </p>
               )}
               {partial && (
-                <p className="text-[10px] text-amber-600/80">
+                <p className="text-[10px] text-aurum-warning/80">
                   Gudang cuma ada {d.gudangQty} — bisa kirim {transferQty} dari butuh {d.butuh}.
                 </p>
               )}
               {(d.pendingQty ?? 0) > 0 && (
-                <p className="text-[10px] text-sky-600/80">
+                <p className="text-[10px] text-aurum-accent/80">
                   {d.pendingQty} pcs sudah di transfer pending ke {marketLabel(market)} — jangan
                   dibuat dobel.
                 </p>
@@ -231,22 +233,22 @@ function TidakBergerakCard({
   onOpenImage: (image: string) => void;
 }) {
   return (
-    <div className="bg-skin-card border border-skin-bdr p-3 space-y-2 h-full">
+    <div className="bg-aurum-surface border border-aurum-border p-3 space-y-2 h-full">
       <div className="flex items-center gap-2">
         <ProductThumb image={image} kode={card.kode} onOpen={onOpenImage} />
-        <p className="font-semibold text-sm text-skin-text">{card.kode}</p>
+        <p className="font-semibold text-sm text-aurum-text">{card.kode}</p>
       </div>
       <div className="flex flex-wrap gap-1.5">
         {card.details.map((d) => (
           <span
             key={detailLabel(d)}
-            className="text-[10px] font-editorial px-2 py-0.5 bg-skin-raised text-skin-text2 border border-skin-bdr"
+            className="text-[10px] font-body px-2 py-0.5 bg-aurum-surface-raised text-aurum-text border border-aurum-border"
           >
             {detailLabel(d)} · {d.marketQty}
           </span>
         ))}
       </div>
-      <p className="text-[11px] text-skin-text3">
+      <p className="text-[11px] text-aurum-text-muted">
         Tidak ada penjualan {TIDAK_BERGERAK_DAYS} hari terakhir — pertimbangkan dibawa pulang.
       </p>
     </div>
@@ -323,30 +325,26 @@ export default function PasarRestockPage() {
       );
       setSelected(new Map());
     } catch (err: unknown) {
-      toast.error(`Gagal membuat transfer: ${(err as Error)?.message}`);
+      toast.error(friendlyError("membuat transfer", err));
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <main className="min-h-screen bg-skin-page text-skin-text pb-20 md:pb-6 md:pl-64">
-      <header className="sticky top-0 z-30 bg-skin-card border-b-2 border-skin-bdr shadow-sm">
-        <div className="px-4 py-4 md:px-8">
-          <h1 className="font-headline text-skin-accent-text text-xl leading-none">
-            Persiapan Pasar
-          </h1>
-          <p className="text-xs text-skin-text4 mt-1">
-            Cek H-1 sebelum berangkat — stok menipis & produk tidak bergerak
-          </p>
-        </div>
+    <main className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">
+      <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
+        <PageHeader
+          title="Persiapan Pasar"
+          description="Cek sehari sebelum berangkat: stok menipis dan produk tidak bergerak."
+        />
       </header>
 
       <div className="px-4 py-4 md:px-8 xl:px-10 2xl:px-12">
         <MarketPicker market={market} onChange={handleMarketChange} />
 
         <div className="flex flex-wrap items-center gap-2 mb-2">
-          <label htmlFor="target-seri" className="text-xs text-skin-text3">
+          <label htmlFor="target-seri" className="text-xs text-aurum-text-muted">
             Target minimal per warna di {marketLabel(market)}:
           </label>
           <input
@@ -355,25 +353,25 @@ export default function PasarRestockPage() {
             min="1"
             value={target}
             onChange={(e) => setTarget(Math.max(1, Number.parseInt(e.target.value, 10) || 1))}
-            className="w-16 text-center py-1 px-1 text-sm border border-skin-bdr bg-skin-card text-skin-text focus:outline-none focus:border-skin-accent"
+            className="w-16 text-center py-1 px-1 text-sm border border-aurum-border bg-aurum-surface text-aurum-text focus:outline-none focus:border-aurum-accent"
             aria-label={`Target minimal seri ${marketLabel(market)}`}
           />
-          <span className="text-xs text-skin-text3">pcs</span>
+          <span className="text-xs text-aurum-text-muted">pcs</span>
         </div>
 
-        <p className="text-xs text-skin-text3 mb-4">
+        <p className="text-xs text-aurum-text-muted mb-4">
           Cek sebelum berangkat ke{" "}
-          <span className="text-skin-text2 font-semibold">{marketLabel(market)}</span> — target{" "}
+          <span className="text-aurum-text font-semibold">{marketLabel(market)}</span> — target{" "}
           {target} pcs per warna di pasar tujuan. Centang produk yang mau dibawa, lalu buat transfer
           langsung dari sini — tinggal di-approve/decline nanti di halaman Transfer.
         </p>
 
         <section className="mb-6">
           <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
-            <h2 className="font-editorial text-xs tracking-[0.18em] uppercase text-skin-text2">
+            <h2 className="font-body text-xs text-aurum-text">
               Perlu Direstock
               {restockList.length > 0 && (
-                <span className="ml-1 text-skin-text3">({restockList.length})</span>
+                <span className="ml-1 text-aurum-text-muted">({restockList.length})</span>
               )}
             </h2>
             {restockList.length > 0 && (
@@ -385,10 +383,10 @@ export default function PasarRestockPage() {
                       type="button"
                       onClick={() => setSortBy(s)}
                       aria-pressed={sortBy === s}
-                      className={`px-2 py-1 text-[10px] font-editorial tracking-[0.08em] uppercase border transition ${
+                      className={`px-2 py-1 text-[10px] font-body border transition ${
                         sortBy === s
-                          ? "border-skin-accent text-skin-accent-text bg-skin-gold"
-                          : "border-skin-bdr text-skin-text3 hover:text-skin-text"
+                          ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
+                          : "border-aurum-border text-aurum-text-muted hover:text-aurum-text"
                       }`}
                     >
                       {restockSortLabel(s)}
@@ -398,7 +396,7 @@ export default function PasarRestockPage() {
                 <button
                   type="button"
                   onClick={selectAll}
-                  className="text-xs font-semibold text-skin-text3 hover:text-skin-text underline underline-offset-2"
+                  className="text-xs font-semibold text-aurum-text-muted hover:text-aurum-text underline underline-offset-2"
                 >
                   Pilih Semua
                 </button>
@@ -407,7 +405,7 @@ export default function PasarRestockPage() {
                     type="button"
                     onClick={handleBuatTransfer}
                     disabled={submitting}
-                    className="px-3 py-1.5 text-xs font-editorial tracking-[0.1em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-50"
+                    className="px-3 py-1.5 text-xs font-body text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
                   >
                     {submitting ? "Membuat..." : `Buat Transfer (${selected.size})`}
                   </button>
@@ -416,9 +414,9 @@ export default function PasarRestockPage() {
             )}
           </div>
           {loading ? (
-            <p className="text-sm text-skin-text3 text-center py-8">Memuat...</p>
+            <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
           ) : restockList.length === 0 ? (
-            <p className="text-sm text-skin-text3 text-center py-8">
+            <p className="text-sm text-aurum-text-muted text-center py-8">
               Semua stok di {marketLabel(market)} masih aman.
             </p>
           ) : (
@@ -439,16 +437,16 @@ export default function PasarRestockPage() {
         </section>
 
         <section>
-          <h2 className="font-editorial text-xs tracking-[0.18em] uppercase text-skin-text2 mb-2">
+          <h2 className="font-body text-xs text-aurum-text mb-2">
             Tidak Bergerak
             {tidakBergerakList.length > 0 && (
-              <span className="ml-1 text-skin-text3">({tidakBergerakList.length})</span>
+              <span className="ml-1 text-aurum-text-muted">({tidakBergerakList.length})</span>
             )}
           </h2>
           {loading ? (
-            <p className="text-sm text-skin-text3 text-center py-8">Memuat...</p>
+            <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
           ) : tidakBergerakList.length === 0 ? (
-            <p className="text-sm text-skin-text3 text-center py-8">
+            <p className="text-sm text-aurum-text-muted text-center py-8">
               Semua produk di {marketLabel(market)} masih bergerak.
             </p>
           ) : (

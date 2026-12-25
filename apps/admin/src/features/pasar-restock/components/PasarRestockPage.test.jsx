@@ -159,6 +159,12 @@ describe("PasarRestockPage", () => {
     expect(screen.getByText(/1 pcs sudah di transfer pending ke Cideng/)).toBeInTheDocument();
   });
 
+  it("judul Persiapan Pasar dengan penjelasan satu kalimat", () => {
+    renderPage();
+    expect(screen.getByRole("heading", { name: "Persiapan Pasar" })).toBeInTheDocument();
+    expect(screen.getByText(/stok menipis dan produk tidak bergerak/)).toBeInTheDocument();
+  });
+
   it("menampilkan tanda Baru kalau produksi masih dalam window PRODUK_BARU_DAYS, tidak kalau sudah lama/tidak ada tanggal", async () => {
     const now = new Date();
     const recent = new Date(now);
@@ -189,11 +195,11 @@ describe("PasarRestockPage", () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(screen.getByRole("button", { name: "Cideng" }));
-    const cardBaru = screen.getByText("D-10-NEW").closest("div.bg-skin-card");
+    const cardBaru = screen.getByText("D-10-NEW").closest("div.bg-aurum-surface");
     expect(cardBaru).toHaveTextContent("Baru");
-    const cardLama = screen.getByText("D-11-OLD").closest("div.bg-skin-card");
+    const cardLama = screen.getByText("D-11-OLD").closest("div.bg-aurum-surface");
     expect(cardLama).not.toHaveTextContent("Baru");
-    const cardNoTanggal = screen.getByText("D-12-NOTGL").closest("div.bg-skin-card");
+    const cardNoTanggal = screen.getByText("D-12-NOTGL").closest("div.bg-aurum-surface");
     expect(cardNoTanggal).not.toHaveTextContent("Baru");
   });
 
@@ -201,9 +207,9 @@ describe("PasarRestockPage", () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(screen.getByRole("button", { name: "Cideng" }));
-    const card1 = screen.getByText("D-01-OSK").closest("div.bg-skin-card");
+    const card1 = screen.getByText("D-01-OSK").closest("div.bg-aurum-surface");
     expect(card1.querySelector("img")).toHaveAttribute("src", expect.stringContaining("d01.png"));
-    const card2 = screen.getByText("D-06-HBS").closest("div.bg-skin-card");
+    const card2 = screen.getByText("D-06-HBS").closest("div.bg-aurum-surface");
     expect(card2.querySelector("img")).toBeNull();
   });
 
@@ -236,7 +242,7 @@ describe("PasarRestockPage", () => {
     ];
 
     function cardOrder(section) {
-      return [...section.querySelectorAll("div.bg-skin-card")].map((c) => c.textContent);
+      return [...section.querySelectorAll("div.bg-aurum-surface")].map((c) => c.textContent);
     }
 
     it("tombol Terbaru aktif secara default", async () => {
@@ -424,7 +430,9 @@ describe("PasarRestockPage", () => {
       renderPage();
       await user.click(screen.getAllByRole("checkbox")[0]);
       await user.click(screen.getByText("Buat Transfer (1)"));
-      expect(toastMock.error).toHaveBeenCalledWith(expect.stringContaining("gagal jaringan"));
+      expect(toastMock.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal membuat transfer"),
+      );
       expect(toastMock.success).not.toHaveBeenCalled();
     });
 
