@@ -1,7 +1,7 @@
+import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { Loader2, Wand2 } from "lucide-react";
 import { useState } from "react";
-import { Button } from "../../../shared/components/ui/Button";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { Label, Textarea } from "../../../shared/components/ui/Field";
 import { COST_PER_IMAGE, formatRp, useFreeformResult } from "../../freeform";

@@ -1,8 +1,7 @@
+import { Badge, Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { Check, ImageIcon, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
-import { Badge } from "../../../shared/components/ui/Badge";
-import { Button } from "../../../shared/components/ui/Button";
 import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { Input, Label, Select, Textarea } from "../../../shared/components/ui/Field";
@@ -159,13 +158,13 @@ function AccessoryPresetCard({ preset }: { preset: AccessoryPreset }) {
         </div>
       )}
       <CardBody>
-        <Badge tone="gold" className="mb-2">
+        <Badge status="info" className="mb-2">
           {ACCESSORY_CATEGORIES.find((c) => c.value === preset.category)?.label}
         </Badge>
         <div className="mb-1 font-medium text-text">{preset.name}</div>
         <p className="mb-3 line-clamp-2 text-xs text-text-muted">{preset.prompt_fragment}</p>
         <div className="mb-3">
-          <Badge tone={preset.is_active ? "success" : "muted"}>
+          <Badge status={preset.is_active ? "success" : "neutral"}>
             {preset.is_active ? "Aktif" : "Nonaktif"}
           </Badge>
         </div>

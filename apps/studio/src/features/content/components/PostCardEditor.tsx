@@ -1,7 +1,7 @@
+import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { Sparkles } from "lucide-react";
 import { useState } from "react";
-import { Button } from "../../../shared/components/ui/Button";
 import { Label, Textarea } from "../../../shared/components/ui/Field";
 import {
   type ContentPost,

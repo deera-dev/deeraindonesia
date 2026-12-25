@@ -1,8 +1,7 @@
-import { type TabItem, Tabs } from "@deera/shared/components/aurum";
+import { Badge, type TabItem, Tabs } from "@deera/shared/components/aurum";
 import { Link } from "@tanstack/react-router";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { useState } from "react";
-import { Badge } from "../../../shared/components/ui/Badge";
 import { downloadImage } from "../../../shared/lib/download";
 import {
   canRegenerate,
@@ -54,10 +53,10 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
         <div className="min-w-0">
           <h1 className="font-display text-2xl text-text">{displayLabel(set)}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <Badge tone={STATUS_TONE[set.status]}>{STATUS_LABELS[set.status]}</Badge>
-            {!set.product_kode && <Badge tone="muted">Sampel</Badge>}
+            <Badge status={STATUS_TONE[set.status]}>{STATUS_LABELS[set.status]}</Badge>
+            {!set.product_kode && <Badge status="neutral">Sampel</Badge>}
             {set.published_at && (
-              <Badge tone="success">
+              <Badge status="success">
                 <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                 Terpasang {formatDate(set.published_at)}
               </Badge>

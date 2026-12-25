@@ -1,6 +1,6 @@
+import { Badge } from "@deera/shared/components/aurum";
 import { Link } from "@tanstack/react-router";
 import { CheckCircle2, ChevronRight } from "lucide-react";
-import { Badge } from "../../../shared/components/ui/Badge";
 import {
   coverImage,
   displayLabel,
@@ -35,7 +35,7 @@ export function HistorySetRow({ set }: { set: GenerationSet }) {
         <div className="text-xs text-text-faint">{formatDate(set.created_at)}</div>
       </div>
       <div className="flex flex-col items-end gap-1">
-        <Badge tone={STATUS_TONE[set.status]}>{STATUS_LABELS[set.status]}</Badge>
+        <Badge status={STATUS_TONE[set.status]}>{STATUS_LABELS[set.status]}</Badge>
         {set.published_at && (
           <CheckCircle2
             aria-label="Sudah terpasang di katalog"

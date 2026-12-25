@@ -1,8 +1,7 @@
+import { Badge, Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { Check, Palette, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
-import { Badge } from "../../../shared/components/ui/Badge";
-import { Button } from "../../../shared/components/ui/Button";
 import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { FieldHint, Input, Label, Textarea } from "../../../shared/components/ui/Field";
@@ -181,7 +180,7 @@ function BackgroundPresetCard({ preset }: { preset: BackgroundPreset }) {
           <p className="mb-3 text-xs text-text-faint">Warna: {preset.warna_affinity.join(", ")}</p>
         )}
         <div className="mb-3 flex items-center gap-2">
-          <Badge tone={preset.is_active ? "success" : "muted"}>
+          <Badge status={preset.is_active ? "success" : "neutral"}>
             {preset.is_active ? "Aktif" : "Nonaktif"}
           </Badge>
           <span className="text-xs text-text-faint">dipakai {preset.use_count}x</span>
@@ -326,7 +325,7 @@ export function BackgroundPresetsSection() {
       <div>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-display text-lg text-text">Daftar Background</h2>
-          <Badge tone={activeCount >= 15 ? "success" : "gold"}>
+          <Badge status={activeCount >= 15 ? "success" : "warning"}>
             {activeCount} aktif dari {presets.length} · target 15-20
           </Badge>
         </div>

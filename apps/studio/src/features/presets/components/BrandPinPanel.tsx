@@ -1,7 +1,7 @@
+import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { ImageIcon, Upload } from "lucide-react";
 import { useRef } from "react";
-import { Button } from "../../../shared/components/ui/Button";
 import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
 import { FieldHint } from "../../../shared/components/ui/Field";
 import { useBrandPin, useReplaceBrandPin } from "../hooks";

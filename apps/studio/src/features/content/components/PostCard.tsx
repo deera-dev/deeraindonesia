@@ -1,9 +1,8 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Badge, Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { Copy, Loader2, Pencil, Send } from "lucide-react";
 import { useState } from "react";
 import { MoreMenu } from "../../../shared/components/MoreMenu";
-import { Badge } from "../../../shared/components/ui/Badge";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { Input } from "../../../shared/components/ui/Field";
 import {
@@ -96,7 +95,7 @@ export function PostCard({ post }: { post: ContentPost }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-medium text-text">{post.product_kode}</span>
-          <Badge tone={STATUS_TONE[post.status]}>{STATUS_LABELS[post.status]}</Badge>
+          <Badge status={STATUS_TONE[post.status]}>{STATUS_LABELS[post.status]}</Badge>
           {theme && <span className="text-xs text-text-faint">{theme}</span>}
           <span className="text-xs text-text-faint">{CONTENT_TYPE_LABELS[post.content_type]}</span>
         </div>

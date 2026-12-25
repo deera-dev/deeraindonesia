@@ -50,7 +50,7 @@ const stats = {
       label: "Konten D-02",
       sub: "Draft",
       createdAt: new Date().toISOString(),
-      tone: "muted",
+      tone: "neutral",
     },
   ],
 };

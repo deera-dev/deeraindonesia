@@ -1,6 +1,6 @@
+import { Button } from "@deera/shared/components/aurum";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
-import { Button } from "../../../shared/components/ui/Button";
 import { Input } from "../../../shared/components/ui/Field";
 import { ImageUploadField } from "../../../shared/components/ui/ImageUploadField";
 import { canAddSeri, type GenerateFormApi, MAX_SERI } from "../hooks";
