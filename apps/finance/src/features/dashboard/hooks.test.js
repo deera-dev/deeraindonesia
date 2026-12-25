@@ -1,10 +1,5 @@
 import { renderHook } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import {
-  JAM_3_PAGI_WIB_1_JANUARI,
-  restoreClock,
-  setWibClock,
-} from "../../../../../test/helpers/wibClock";
 
 vi.mock("../gajian", () => ({
   useGajianList: vi.fn(() => ({
@@ -42,7 +37,6 @@ vi.mock("../pettycash", () => ({
 }));
 
 import { useKasbonList } from "../kasbon";
-import { usePettycashAll } from "../pettycash";
 import { useDashboardStats } from "./hooks";
 
 describe("useDashboardStats", () => {
@@ -55,12 +49,6 @@ describe("useDashboardStats", () => {
   it("returns gajianRecent limited to 5 items", () => {
     const { result } = renderHook(() => useDashboardStats());
     expect(result.current.gajianRecent).toHaveLength(5);
-  });
-
-  it("returns pettycashMasuk and pettycashKeluar for current month only", () => {
-    const { result } = renderHook(() => useDashboardStats());
-    expect(result.current.pettycashMasuk).toBe(500000);
-    expect(result.current.pettycashKeluar).toBe(200000);
   });
 
   it("returns pettycashSaldo (all-time)", () => {
@@ -94,20 +82,22 @@ describe("useDashboardStats", () => {
   });
 });
 
-describe("useDashboardStats — bulan ini lokal (WIB)", () => {
-  beforeAll(() => setWibClock(JAM_3_PAGI_WIB_1_JANUARI));
-  afterAll(() => restoreClock());
+describe("useDashboardStats — minggu ini dan perlu tindakan", () => {
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 6, 2, 10));
+  });
+  afterAll(() => vi.useRealTimers());
 
-  it("tanggal 1 jam 03.00 WIB menghitung bulan ini, bukan bulan lalu", () => {
-    usePettycashAll.mockReturnValueOnce({
-      saldo: 0,
-      rows: [
-        { tanggal: "2027-01-01", jenis: "isi", jumlah: 70000 },
-        { tanggal: "2026-12-31", jenis: "isi", jumlah: 900000 },
-      ],
-      loading: false,
-    });
+  it("finds this week's gajian and the one before it", () => {
     const { result } = renderHook(() => useDashboardStats());
-    expect(result.current.pettycashMasuk).toBe(70000);
+    expect(result.current.sabtuIni).toBe("2026-07-04");
+    expect(result.current.gajianMingguIni.id).toBe("g1");
+    expect(result.current.gajianLalu.id).toBe("g2");
+  });
+
+  it("lists the unlocked gajian as an action", () => {
+    const { result } = renderHook(() => useDashboardStats());
+    expect(result.current.perluTindakan.map((t) => t.key)).toContain("draft-g1");
   });
 });
