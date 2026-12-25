@@ -66,7 +66,7 @@ describe("PostCard", () => {
 
   it("edits caption and hashtags", async () => {
     render(<PostCard post={post()} />);
-    fireEvent.click(screen.getByTitle("Edit caption"));
+    fireEvent.click(screen.getByRole("button", { name: "Ubah" }));
     fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "Caption baru" } });
     fireEvent.change(screen.getByLabelText(/Hashtag/), { target: { value: "#a b #c" } });
     fireEvent.click(screen.getByRole("button", { name: "Simpan Perubahan" }));
@@ -84,7 +84,7 @@ describe("PostCard", () => {
   it("fills caption and hashtags from AI without saving", async () => {
     mockGenerate.mockResolvedValueOnce({ caption: "Caption AI", hashtags: ["#gamis", "#deera"] });
     render(<PostCard post={post()} />);
-    fireEvent.click(screen.getByTitle("Edit caption"));
+    fireEvent.click(screen.getByRole("button", { name: "Ubah" }));
     fireEvent.click(screen.getByRole("button", { name: "Buat dengan AI" }));
     await waitFor(() => expect(screen.getByLabelText("Caption")).toHaveValue("Caption AI"));
     expect(mockGenerate).toHaveBeenCalledWith({
@@ -102,7 +102,7 @@ describe("PostCard", () => {
   it("keeps the old caption when AI fails", async () => {
     mockGenerate.mockRejectedValueOnce(new Error("Produk tidak ditemukan."));
     render(<PostCard post={post()} />);
-    fireEvent.click(screen.getByTitle("Edit caption"));
+    fireEvent.click(screen.getByRole("button", { name: "Ubah" }));
     fireEvent.click(screen.getByRole("button", { name: "Buat dengan AI" }));
     await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Produk tidak ditemukan."));
     expect(screen.getByLabelText("Caption")).toHaveValue("Caption lama");
@@ -111,7 +111,7 @@ describe("PostCard", () => {
   it("shows the error when saving fails and keeps the editor open", async () => {
     mockSave.mockRejectedValueOnce(new Error("Caption tidak boleh kosong."));
     render(<PostCard post={post()} />);
-    fireEvent.click(screen.getByTitle("Edit caption"));
+    fireEvent.click(screen.getByRole("button", { name: "Ubah" }));
     fireEvent.click(screen.getByRole("button", { name: "Simpan Perubahan" }));
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith("Caption tidak boleh kosong."),
@@ -141,11 +141,13 @@ describe("PostCard", () => {
   it("deletes only after confirmation", async () => {
     mockConfirm.mockResolvedValueOnce(false);
     render(<PostCard post={post()} />);
-    fireEvent.click(screen.getByTitle("Hapus"));
+    fireEvent.click(screen.getByRole("button", { name: "Aksi lain D-01-OSK" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Hapus" }));
     await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
     expect(mockDelete).not.toHaveBeenCalled();
     mockConfirm.mockResolvedValueOnce(true);
-    fireEvent.click(screen.getByTitle("Hapus"));
+    fireEvent.click(screen.getByRole("button", { name: "Aksi lain D-01-OSK" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Hapus" }));
     await waitFor(() => expect(mockDelete).toHaveBeenCalledWith("p1"));
     expect(mockToast.success).toHaveBeenCalledWith("Konten dihapus");
   });
@@ -154,44 +156,45 @@ describe("PostCard", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
     render(<PostCard post={post()} />);
-    fireEvent.click(screen.getByTitle("Salin caption"));
+    fireEvent.click(screen.getByRole("button", { name: "Salin Caption" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("Caption lama\n\n#deera"));
   });
 
-  it("hides edit, schedule and delete on published posts", () => {
+  it("hides edit, schedule and delete on posted posts", () => {
     render(<PostCard post={post({ status: "published", published_at: "2026-12-02T03:00:00Z" })} />);
-    expect(screen.queryByTitle("Edit caption")).toBeNull();
-    expect(screen.queryByTitle("Hapus")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ubah" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Aksi lain/ })).toBeNull();
     expect(screen.queryByLabelText(/Jadwal posting/)).toBeNull();
-    expect(screen.getByText(/^Diterbitkan /)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Salin Caption" })).toBeInTheDocument();
+    expect(screen.getByText(/^Diposting /)).toBeInTheDocument();
   });
 });
 
 describe("PostCard Instagram", () => {
   it("hides the publish button while Instagram is not connected", () => {
     render(<PostCard post={post()} />);
-    expect(screen.queryByTitle("Terbitkan ke Instagram")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Posting ke Instagram/ })).toBeNull();
   });
 
   it("asks first, then publishes", async () => {
     ig.connected = true;
     mockConfirm.mockResolvedValueOnce(true);
     render(<PostCard post={post()} />);
-    fireEvent.click(screen.getByTitle("Terbitkan ke Instagram"));
+    fireEvent.click(screen.getByRole("button", { name: /Posting ke Instagram/ }));
     await waitFor(() => expect(mockIgPublish).toHaveBeenCalled());
-    expect(mockConfirm.mock.calls[0][0].title).toBe("Terbitkan ke Instagram sekarang?");
+    expect(mockConfirm.mock.calls[0][0].title).toBe("Posting ke Instagram sekarang?");
   });
 
   it("does not publish when cancelled or already published", async () => {
     ig.connected = true;
     mockConfirm.mockResolvedValueOnce(false);
     const { unmount } = render(<PostCard post={post()} />);
-    fireEvent.click(screen.getByTitle("Terbitkan ke Instagram"));
+    fireEvent.click(screen.getByRole("button", { name: /Posting ke Instagram/ }));
     await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
     expect(mockIgPublish).not.toHaveBeenCalled();
     unmount();
     render(<PostCard post={post({ status: "published" })} />);
-    expect(screen.queryByTitle("Terbitkan ke Instagram")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Posting ke Instagram/ })).toBeNull();
   });
 
   it("shows reel progress and Instagram errors", () => {
@@ -199,7 +202,7 @@ describe("PostCard Instagram", () => {
     ig.state = { status: "processing", containerId: "c1" };
     const { unmount } = render(<PostCard post={post()} />);
     expect(screen.getByText(/Instagram sedang memproses video Reel/)).toBeInTheDocument();
-    expect(screen.getByTitle("Terbitkan ke Instagram")).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Posting ke Instagram/ })).toBeDisabled();
     unmount();
     ig.state = { status: "failed", error: "Instagram menolak: Invalid image" };
     render(<PostCard post={post({ error_message: "lama" })} />);
