@@ -25,7 +25,8 @@ export default function TabFinishing({
     items: FinishingItem[];
     gajianFinishingId: string | null;
   } | null>(null);
-  const isCreate = !record;
+  const stokItems = (record?.items ?? []).filter((it) => Number(it.jumlah) > 0);
+  const stokPcs = stokItems.reduce((n, it) => n + (Number(it.jumlah) || 0), 0);
 
   const askConfirm = useConfirm();
 
@@ -87,21 +88,26 @@ export default function TabFinishing({
             <Button variant="ghost" size="sm" onClick={() => setShowForm(true)}>
               Edit
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                const relevantItems = (record.items ?? []).filter((it) => Number(it.jumlah) > 0);
-                if (relevantItems.length > 0)
-                  setReconcile({ items: relevantItems, gajianFinishingId: record.id });
-              }}
-            >
-              Rekonsiliasi Stok
-            </Button>
             <Button variant="danger" size="sm" onClick={handleDelete}>
               Hapus
             </Button>
           </div>
+        </div>
+      )}
+
+      {record && stokItems.length > 0 && (
+        <div className="mt-4 rounded-lg border border-aurum-border bg-aurum-surface p-4 space-y-3">
+          <p className="font-body text-sm font-semibold text-aurum-text">Stok Gudang</p>
+          <p className="font-body text-sm text-aurum-text-muted">
+            {stokItems.length} produk, {stokPcs} pcs hasil finishing bisa dimasukkan ke Stok Gudang.
+            Yang sudah pernah dimasukkan dilewati otomatis.
+          </p>
+          <Button
+            className="w-full"
+            onClick={() => setReconcile({ items: stokItems, gajianFinishingId: record.id })}
+          >
+            Masukkan hasil Finishing ke Stok Gudang
+          </Button>
         </div>
       )}
 
@@ -111,12 +117,7 @@ export default function TabFinishing({
           initial={record}
           karyawanList={karyawanList}
           onClose={() => setShowForm(false)}
-          onSave={({ items, gajianFinishingId }) => {
-            setShowForm(false);
-            if (!isCreate) return;
-            const relevantItems = (items ?? []).filter((it) => Number(it.jumlah) > 0);
-            if (relevantItems.length > 0) setReconcile({ items: relevantItems, gajianFinishingId });
-          }}
+          onSave={() => setShowForm(false)}
         />
       )}
 
