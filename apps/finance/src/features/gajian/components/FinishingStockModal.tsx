@@ -1,6 +1,7 @@
 import { Button, Modal } from "@deera/shared/components/aurum";
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { Check, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
 import { inputCls, labelCls } from "../../../shared/lib/format";
@@ -57,7 +58,11 @@ function RowEditor({
     >
       {invalid && (
         <p className="text-[11px] text-aurum-danger leading-snug">
-          ⚠ Ukuran/warna kartu ini sudah tidak ada di daftar produk sekarang (kemungkinan sudah
+          <TriangleAlert
+            className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
+            aria-hidden="true"
+          />
+          Ukuran/warna kartu ini sudah tidak ada di daftar produk sekarang (kemungkinan sudah
           diedit). Pilih yang benar sebelum konfirmasi.
         </p>
       )}
@@ -287,7 +292,7 @@ export default function FinishingStockModal({
       <div className="space-y-5">
         <p className="text-xs text-aurum-text-muted">
           Breakdown size/warna diambil otomatis dari kartu Jahit. Kode yang totalnya cocok dengan
-          Finance langsung siap; cukup cek kode yang ditandai ⚠.
+          Finance langsung siap; cukup cek kode yang ditandai perlu dicek.
         </p>
 
         {loading ? (
@@ -296,11 +301,19 @@ export default function FinishingStockModal({
           <>
             <div className="flex flex-wrap gap-2 text-[11px]">
               <span className="px-2 py-1 bg-aurum-success/10 text-aurum-success border border-aurum-success/30">
-                ✓ {cocokCount} kode cocok otomatis
+                <Check
+                  className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
+                  aria-hidden="true"
+                />
+                {cocokCount} kode cocok otomatis
               </span>
               {perluCekCount > 0 && (
                 <span className="px-2 py-1 bg-aurum-warning/10 text-aurum-warning border border-aurum-warning/30">
-                  ⚠ {perluCekCount} kode perlu dicek
+                  <TriangleAlert
+                    className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
+                    aria-hidden="true"
+                  />
+                  {perluCekCount} kode perlu dicek
                 </span>
               )}
             </div>
@@ -335,16 +348,24 @@ export default function FinishingStockModal({
                   {state.mismatch && (
                     <div className="bg-aurum-warning/10 border border-aurum-warning/30 px-2.5 py-2">
                       <p className="text-[11px] text-aurum-warning leading-snug">
+                        <TriangleAlert
+                          className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
+                          aria-hidden="true"
+                        />
                         {state.cardsSum > 0
-                          ? `⚠ Kartu Jahit utk kode ini totalnya ${state.cardsSum} pcs, beda dengan catatan Finance (${state.jumlahFinance} pcs). Cek/koreksi baris di bawah.`
-                          : `⚠ Tidak ada kartu Jahit utk kode ini. Isi baris di bawah secara manual (${state.jumlahFinance} pcs menurut Finance).`}
+                          ? `Kartu Jahit untuk kode ini totalnya ${state.cardsSum} pcs, beda dengan catatan Finance (${state.jumlahFinance} pcs). Cek/koreksi baris di bawah.`
+                          : `Tidak ada kartu Jahit untuk kode ini. Isi baris di bawah secara manual (${state.jumlahFinance} pcs menurut Finance).`}
                       </p>
                     </div>
                   )}
                   {kodeInvalid && (
                     <div className="bg-aurum-danger/10 border border-aurum-danger/30 px-2.5 py-2">
                       <p className="text-[11px] text-aurum-danger leading-snug">
-                        ⚠ Ada baris yang ukuran/warnanya sudah tidak ada di daftar produk kode ini
+                        <TriangleAlert
+                          className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
+                          aria-hidden="true"
+                        />
+                        Ada baris yang ukuran/warnanya sudah tidak ada di daftar produk kode ini
                         (kemungkinan produknya sudah diedit sejak kartu dibuat). Koreksi dulu di
                         baris yang ditandai sebelum bisa konfirmasi.
                       </p>

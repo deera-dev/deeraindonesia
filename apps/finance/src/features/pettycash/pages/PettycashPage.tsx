@@ -1,5 +1,6 @@
 import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { ArrowDown, ArrowUp, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { useConfirm } from "../../../shared/confirm/hooks";
@@ -126,7 +127,13 @@ export default function PettycashPage() {
             onClick={() => setFilterJenis(j)}
             className={chipCls(filterJenis === j)}
           >
-            {j === "semua" ? "Semua" : j === "isi" ? "↓ Isi Ulang" : "↑ Pengeluaran"}
+            {j === "isi" && (
+              <ArrowDown className="inline w-3.5 h-3.5 mr-1 -mt-0.5" aria-hidden="true" />
+            )}
+            {j === "keluar" && (
+              <ArrowUp className="inline w-3.5 h-3.5 mr-1 -mt-0.5" aria-hidden="true" />
+            )}
+            {j === "semua" ? "Semua" : j === "isi" ? "Isi Ulang" : "Pengeluaran"}
           </button>
         ))}
       </div>
@@ -152,7 +159,11 @@ export default function PettycashPage() {
 
       {loadError && (
         <div className="mb-4 px-4 py-3 bg-aurum-danger-soft border border-aurum-danger/30 text-aurum-danger text-sm font-body">
-          ⚠ {errorText("Petty cash belum bisa dimuat.", { message: loadError })}
+          <TriangleAlert
+            className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
+            aria-hidden="true"
+          />
+          {errorText("Petty cash belum bisa dimuat.", { message: loadError })}
         </div>
       )}
       {loading ? (
@@ -171,7 +182,12 @@ export default function PettycashPage() {
                     <span
                       className={`font-body text-[10px] tracking-[0.1em] uppercase ${r.jenis === "isi" ? "text-aurum-success" : "text-aurum-danger"}`}
                     >
-                      {r.jenis === "isi" ? "↓" : "↑"} {r.jenis === "isi" ? "isi ulang" : "keluar"}
+                      {r.jenis === "isi" ? (
+                        <ArrowDown className="inline w-3 h-3 mr-0.5 -mt-0.5" aria-hidden="true" />
+                      ) : (
+                        <ArrowUp className="inline w-3 h-3 mr-0.5 -mt-0.5" aria-hidden="true" />
+                      )}
+                      {r.jenis === "isi" ? "isi ulang" : "keluar"}
                     </span>
                     <span className="font-body text-[10px] text-aurum-text-muted/70 uppercase tracking-wide">
                       {r.kategori}
