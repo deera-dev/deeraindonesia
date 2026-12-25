@@ -1,4 +1,4 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, StatusBadge } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useNavigate } from "@tanstack/react-router";
 import { type MouseEvent, useState } from "react";
@@ -78,15 +78,11 @@ export default function GajianListPage() {
                 <span className="font-body text-sm font-semibold text-aurum-text">
                   Sabtu, {fmtTanggalPendek(g.tanggal_sabtu)}
                 </span>
-                <span
-                  className={`text-[10px] font-body tracking-[0.12em] uppercase px-2 py-0.5 border ${
-                    g.status === "final"
-                      ? "border-aurum-success/40 text-aurum-success"
-                      : "border-aurum-warning/40 text-aurum-warning"
-                  }`}
-                >
-                  {g.status}
-                </span>
+                {g.status === "final" ? (
+                  <StatusBadge status="selesai" label="Final" />
+                ) : (
+                  <StatusBadge status="draf" />
+                )}
               </div>
               <p className="font-body tabular-nums text-lg leading-none text-aurum-accent mt-1.5">
                 {g.total_gaji ? fmtRp(g.total_gaji) : "—"}

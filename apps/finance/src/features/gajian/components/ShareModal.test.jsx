@@ -220,9 +220,9 @@ describe("ShareModal — tab switching back to teks", () => {
         onClose={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText(/🖼 Gambar/));
+    fireEvent.click(screen.getByText(/^Gambar$/));
     expect(screen.getByTestId("share-card")).toBeInTheDocument();
-    fireEvent.click(screen.getByText(/📝 Teks WA/));
+    fireEvent.click(screen.getByText(/Teks WA/));
     expect(screen.getByText("WA_TEXT")).toBeInTheDocument();
     expect(screen.queryByTestId("share-card")).not.toBeInTheDocument();
   });
@@ -243,7 +243,7 @@ describe("ShareModal — downloadImage", () => {
         onClose={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText(/🖼 Gambar/));
+    fireEvent.click(screen.getByText(/^Gambar$/));
     const fakeLink = { href: "", download: "", click: vi.fn() };
     const createSpy = vi.spyOn(document, "createElement").mockReturnValueOnce(fakeLink);
     fireEvent.click(screen.getByText("Unduh Gambar"));
@@ -271,7 +271,7 @@ describe("ShareModal — downloadImage", () => {
         onClose={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText(/🖼 Gambar/));
+    fireEvent.click(screen.getByText(/^Gambar$/));
     fireEvent.click(screen.getByText("Unduh Gambar"));
     await waitFor(() => expect(screen.getByText("Memproses...")).toBeInTheDocument());
     resolveCapture("data:image/png;base64,ABC");
@@ -306,7 +306,7 @@ describe("ShareModal — shareImage", () => {
         onClose={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText(/🖼 Gambar/));
+    fireEvent.click(screen.getByText(/^Gambar$/));
     fireEvent.click(screen.getByText("Bagikan Gambar"));
     await waitFor(() => expect(toPng).toHaveBeenCalled());
     await waitFor(() => expect(navigator.share).toHaveBeenCalled());
@@ -328,7 +328,7 @@ describe("ShareModal — shareImage", () => {
         onClose={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText(/🖼 Gambar/));
+    fireEvent.click(screen.getByText(/^Gambar$/));
     const fakeLink = { href: "", download: "", click: vi.fn() };
     const createSpy = vi.spyOn(document, "createElement").mockReturnValueOnce(fakeLink);
     fireEvent.click(screen.getByText("Bagikan Gambar"));

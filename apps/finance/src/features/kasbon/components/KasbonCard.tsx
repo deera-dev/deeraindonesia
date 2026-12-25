@@ -1,4 +1,4 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, StatusBadge } from "@deera/shared/components/aurum";
 import { useState } from "react";
 import { fmtRp, fmtTanggalPendek } from "../../../shared/lib/format";
 import type { Kasbon, KasbonRiwayat } from "../schema";
@@ -39,15 +39,11 @@ export default function KasbonCard({
             <p className="font-body text-sm font-semibold text-aurum-text">
               {k.karyawan?.nama ?? "—"}
             </p>
-            <span
-              className={`font-body text-[10px] tracking-[0.1em] uppercase px-1.5 py-0.5 border ${
-                k.status === "lunas"
-                  ? "border-aurum-success/40 text-aurum-success"
-                  : "border-aurum-warning/40 text-aurum-warning"
-              }`}
-            >
-              {k.status === "lunas" ? "Lunas" : "Belum Lunas"}
-            </span>
+            {k.status === "lunas" ? (
+              <StatusBadge status="lunas" />
+            ) : (
+              <StatusBadge status="menunggu" label="Belum Lunas" />
+            )}
           </div>
           <p className="font-body text-xs text-aurum-text-muted mt-0.5">
             {fmtTanggalPendek(k.tanggal)}

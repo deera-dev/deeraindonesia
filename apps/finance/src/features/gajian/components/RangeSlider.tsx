@@ -1,3 +1,4 @@
+import { Lock, LockOpen } from "lucide-react";
 import { useState } from "react";
 import { labelCls } from "../../../shared/lib/format";
 
@@ -36,9 +37,17 @@ export default function RangeSlider({
           <button
             type="button"
             onClick={() => setLocked((v) => !v)}
-            className="text-[10px] font-body tracking-[0.1em] uppercase text-aurum-text-muted hover:text-aurum-accent transition underline"
+            className="inline-flex items-center gap-1 text-[10px] font-body tracking-[0.1em] uppercase text-aurum-text-muted hover:text-aurum-accent transition underline"
           >
-            {locked ? "🔒 Ubah" : "🔓 Kunci"}
+            {locked ? (
+              <>
+                <Lock className="w-3 h-3" aria-hidden="true" /> Ubah
+              </>
+            ) : (
+              <>
+                <LockOpen className="w-3 h-3" aria-hidden="true" /> Kunci
+              </>
+            )}
           </button>
         </div>
       </div>
