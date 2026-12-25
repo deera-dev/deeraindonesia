@@ -44,9 +44,11 @@ describe("fetchModels", () => {
     expectCall("list", { onlyActive: true });
   });
 
-  it("shows the server's message on error", async () => {
+  it("turns a technical server error into plain advice", async () => {
     fail("JWT expired");
-    await expect(fetchModels()).rejects.toThrow("JWT expired");
+    await expect(fetchModels()).rejects.toThrow(
+      "Akun ini tidak punya izin. Coba keluar lalu masuk lagi.",
+    );
   });
 
   it("rejects a malformed response", async () => {
@@ -64,7 +66,9 @@ describe("createModel", () => {
 
   it("throws on error", async () => {
     fail("duplicate key");
-    await expect(createModel({ name: "x", thumbnail_url: null })).rejects.toThrow("duplicate key");
+    await expect(createModel({ name: "x", thumbnail_url: null })).rejects.toThrow(
+      "Data yang sama sudah ada.",
+    );
   });
 });
 
