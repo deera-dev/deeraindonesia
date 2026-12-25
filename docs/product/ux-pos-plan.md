@@ -5,9 +5,9 @@
 > Ikut [pedoman bersama](ux-pedoman-bersama.md).
 > Dikerjakan (branch `refactor`): tahap 0 #240, tahap 1 #246 + #249, tahap 2
 > #252 + #266 (ubah transaksi dipecah), tahap 3 #255, tahap 4 #258, tahap 5
-> #261, tahap 6 sebagian (jendela lama ke `Modal` bersama). Sisa: Keuangan dan
-> BEP dihapus dari POS setelah Admin › Laporan siap; panel warna Kasir dan
-> `LaporanBep` masih jendela sendiri; uji di hari pasar.
+> #261, tahap 6 sebagian (jendela lama dan panel warna Kasir ke `Modal`
+> bersama). Sisa: Keuangan dan BEP dihapus dari POS setelah Admin › Laporan
+> siap (`LaporanBep` masih jendela sendiri); uji di hari pasar.
 >
 > Sumber: kode `apps/pos/src` di branch `refactor` (setelah PR #227: layar
 > Kasir, header dan menu bawah sudah warna Aurum), `docs/reports/audit-report-m6-pos.md`.
