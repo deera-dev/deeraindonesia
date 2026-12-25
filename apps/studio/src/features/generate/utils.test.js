@@ -9,11 +9,11 @@ import {
   isFinished,
   MAX_SERI,
   missingSteps,
-  stepProblems,
   progressCount,
   readySeri,
   roleLabel,
   sanitizeSearch,
+  stepProblems,
 } from "./utils";
 
 function formWith(patch = {}) {
