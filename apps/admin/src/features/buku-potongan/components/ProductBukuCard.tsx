@@ -62,45 +62,46 @@ export default function ProductBukuCard({
   const hasChanged = rows.some((r) => changed[rowKey(r.kode, r.size, r.warna)] !== undefined);
 
   return (
-    <div className="bg-skin-card border border-skin-bdr overflow-hidden">
+    <div className="bg-aurum-surface border border-aurum-border overflow-hidden">
       <button
         onClick={() => onToggle(product.kode)}
-        className="w-full min-h-[72px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-skin-page transition"
+        className="w-full min-h-[72px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-aurum-bg transition"
       >
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-mono text-sm font-bold text-skin-text">{product.kode}</span>
+            <span className="font-mono text-sm font-bold text-aurum-text">{product.kode}</span>
             {hasChanged && (
-              <span className="text-[10px] px-1.5 py-0.5 bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/40 font-bold tracking-wide uppercase">
+              <span className="text-[10px] px-1.5 py-0.5 bg-aurum-warning/15 text-aurum-warning border border-aurum-warning/40 font-bold tracking-wide">
                 diubah
               </span>
             )}
             {totalSelisih !== 0 && !hasChanged && (
               <span
-                className={`text-[10px] px-1.5 py-0.5 border font-bold tracking-wide uppercase ${
+                className={`text-[10px] px-1.5 py-0.5 border font-bold tracking-wide ${
                   totalSelisih > 0
-                    ? "bg-amber-500/10 text-amber-600 border-amber-500/30"
-                    : "bg-red-500/10 text-red-600 border-red-500/30"
+                    ? "bg-aurum-warning/10 text-aurum-warning border-aurum-warning/30"
+                    : "bg-aurum-danger/10 text-aurum-danger border-aurum-danger/30"
                 }`}
               >
                 {selisihLabel(totalSelisih)}
               </span>
             )}
           </div>
-          <p className="text-xs text-skin-text3 truncate mt-0.5">{product.nama}</p>
+          <p className="text-xs text-aurum-text-muted truncate mt-0.5">{product.nama}</p>
         </div>
-        <div className="flex items-center gap-3 flex-shrink-0 text-xs text-skin-text3">
+        <div className="flex items-center gap-3 flex-shrink-0 text-xs text-aurum-text-muted">
           <span>
-            E:{totalExpected} · T:{totalSold} · D:{totalDikirim} · S:{totalActual}
+            Target {totalExpected} · Terjual {totalSold} · Dikirim {totalDikirim} · Stok{" "}
+            {totalActual}
           </span>
           <span className="text-xs">{isOpen ? "▲" : "▼"}</span>
         </div>
       </button>
 
       {isOpen && (
-        <div className="border-t border-skin-bdr divide-y divide-skin-bdr-lt">
+        <div className="border-t border-aurum-border divide-y divide-aurum-border">
           {rows.length === 0 ? (
-            <p className="px-4 py-3 text-sm text-skin-text4 italic">
+            <p className="px-4 py-3 text-sm text-aurum-text-muted/70 italic">
               Tidak ada data stok untuk produk ini.
             </p>
           ) : (
@@ -117,18 +118,16 @@ export default function ProductBukuCard({
                 return (
                   <div
                     key={rowKey(row.kode, row.size, row.warna)}
-                    className={`px-4 py-3 ${isRowChanged ? "bg-amber-500/10" : ""}`}
+                    className={`px-4 py-3 ${isRowChanged ? "bg-aurum-warning/10" : ""}`}
                   >
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-skin-text uppercase">
-                          {row.size}
-                        </span>
+                        <span className="text-xs font-bold text-aurum-text">{row.size}</span>
                         {row.warna && row.warna !== "_" && (
-                          <span className="text-xs text-skin-text3">{row.warna}</span>
+                          <span className="text-xs text-aurum-text-muted">{row.warna}</span>
                         )}
                         {isRowChanged && (
-                          <span className="text-[10px] px-1 py-0.5 bg-amber-500/15 text-amber-600 border border-amber-500/40 font-bold uppercase tracking-wide">
+                          <span className="text-[10px] px-1 py-0.5 bg-aurum-warning/15 text-aurum-warning border border-aurum-warning/40 font-bold tracking-wide">
                             diubah
                           </span>
                         )}
@@ -139,8 +138,8 @@ export default function ProductBukuCard({
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <div className="flex-1 min-w-[80px]">
-                        <label className="text-[10px] text-skin-text3 uppercase tracking-wide block mb-1">
-                          Expected (Buku)
+                        <label className="text-[10px] text-aurum-text-muted tracking-wide block mb-1">
+                          Target produksi
                         </label>
                         <input
                           type="number"
@@ -150,37 +149,37 @@ export default function ProductBukuCard({
                           onChange={(e) =>
                             onChangeExpected(row.kode, row.size, row.warna, e.target.value)
                           }
-                          className={`w-full text-right py-1.5 px-2 text-sm border focus:outline-none focus:border-skin-accent transition bg-skin-card text-skin-text ${
-                            isRowChanged ? "border-amber-500" : "border-skin-bdr"
+                          className={`w-full text-right py-1.5 px-2 text-sm border focus:outline-none focus:border-aurum-accent transition bg-aurum-surface text-aurum-text ${
+                            isRowChanged ? "border-aurum-warning" : "border-aurum-border"
                           }`}
                         />
                       </div>
                       <div className="flex-1 min-w-[80px]">
-                        <label className="text-[10px] text-skin-text3 uppercase tracking-wide block mb-1">
+                        <label className="text-[10px] text-aurum-text-muted tracking-wide block mb-1">
                           Terjual
                         </label>
                         <div
-                          className={`py-1.5 px-2 text-sm text-right font-semibold bg-skin-page border border-skin-bdr-lt ${sold === 0 ? "text-skin-text4" : "text-skin-text"}`}
+                          className={`py-1.5 px-2 text-sm text-right font-semibold bg-aurum-bg border border-aurum-border ${sold === 0 ? "text-aurum-text-muted/70" : "text-aurum-text"}`}
                         >
                           {sold}
                         </div>
                       </div>
                       <div className="flex-1 min-w-[80px]">
-                        <label className="text-[10px] text-skin-text3 uppercase tracking-wide block mb-1">
+                        <label className="text-[10px] text-aurum-text-muted tracking-wide block mb-1">
                           Dikirim
                         </label>
                         <div
-                          className={`py-1.5 px-2 text-sm text-right font-semibold bg-skin-page border border-skin-bdr-lt ${dikirim === 0 ? "text-skin-text4" : "text-skin-text"}`}
+                          className={`py-1.5 px-2 text-sm text-right font-semibold bg-aurum-bg border border-aurum-border ${dikirim === 0 ? "text-aurum-text-muted/70" : "text-aurum-text"}`}
                         >
                           {dikirim}
                         </div>
                       </div>
                       <div className="flex-1 min-w-[80px]">
-                        <label className="text-[10px] text-skin-text3 uppercase tracking-wide block mb-1">
+                        <label className="text-[10px] text-aurum-text-muted tracking-wide block mb-1">
                           Sisa Stok
                         </label>
                         <div
-                          className={`py-1.5 px-2 text-sm text-right font-semibold bg-skin-page border border-skin-bdr-lt ${act === 0 ? "text-skin-text4" : "text-skin-text"}`}
+                          className={`py-1.5 px-2 text-sm text-right font-semibold bg-aurum-bg border border-aurum-border ${act === 0 ? "text-aurum-text-muted/70" : "text-aurum-text"}`}
                         >
                           {act}
                         </div>
@@ -189,22 +188,22 @@ export default function ProductBukuCard({
                   </div>
                 );
               })}
-              <div className="px-4 py-2.5 bg-skin-page flex items-center justify-between flex-wrap gap-y-1">
-                <span className="text-xs font-bold text-skin-text uppercase tracking-wide">
+              <div className="px-4 py-2.5 bg-aurum-bg flex items-center justify-between flex-wrap gap-y-1">
+                <span className="text-xs font-bold text-aurum-text tracking-wide">
                   Total Produk
                 </span>
-                <div className="flex items-center gap-4 text-xs text-skin-text3">
+                <div className="flex items-center gap-4 text-xs text-aurum-text-muted">
                   <span>
-                    E: <span className="font-bold text-skin-text2">{totalExpected}</span>
+                    Target <span className="font-bold text-aurum-text">{totalExpected}</span>
                   </span>
                   <span>
-                    T: <span className="font-bold text-skin-text2">{totalSold}</span>
+                    Terjual <span className="font-bold text-aurum-text">{totalSold}</span>
                   </span>
                   <span>
-                    D: <span className="font-bold text-skin-text2">{totalDikirim}</span>
+                    Dikirim <span className="font-bold text-aurum-text">{totalDikirim}</span>
                   </span>
                   <span>
-                    S: <span className="font-bold text-skin-text">{totalActual}</span>
+                    Stok <span className="font-bold text-aurum-text">{totalActual}</span>
                   </span>
                   <span className={`text-sm ${selisihCls(totalSelisih)}`}>
                     {totalExpected === 0 && totalAccounted === 0 ? "—" : selisihLabel(totalSelisih)}

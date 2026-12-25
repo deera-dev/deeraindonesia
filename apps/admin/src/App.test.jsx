@@ -11,6 +11,7 @@ vi.mock("./features/produk", () => ({ AdminPage: () => <div>AdminPage</div> }));
 vi.mock("./features/beranda", () => ({ BerandaPage: () => <div>BerandaPage</div> }));
 vi.mock("./features/history", () => ({ HistoryPage: () => <div>HistoryPage</div> }));
 vi.mock("./features/transfer", () => ({ TransferPage: () => <div>TransferPage</div> }));
+vi.mock("./features/pengiriman", () => ({ PengirimanPage: () => <div>PengirimanPage</div> }));
 vi.mock("./features/stok-opname", () => ({ StokOpnamePage: () => <div>StokOpnamePage</div> }));
 vi.mock("./features/benarkan-stok", () => ({
   BenarkanStokPage: () => <div>BenarkanStokPage</div>,
@@ -132,10 +133,16 @@ describe("App routing", () => {
     expect(router.state.location.href).toBe("/penjualan/pelanggan?tab=calon");
   });
 
-  it("Kirim ke Ekspedisi membuka tab Pengiriman di Transfer", async () => {
+  it("Kirim ke Ekspedisi punya halaman sendiri", async () => {
     await renderAtPath("/stok/ekspedisi");
-    expect(await screen.findByText("TransferPage")).toBeInTheDocument();
-    expect(router.state.location.href).toBe("/stok/transfer?tab=pengiriman");
+    expect(await screen.findByText("PengirimanPage")).toBeInTheDocument();
+    expect(router.state.location.href).toBe("/stok/ekspedisi");
+  });
+
+  it("link lama tab Pengiriman di Transfer diarahkan ke Kirim ke Ekspedisi", async () => {
+    await renderAtPath("/stok/transfer?tab=pengiriman");
+    expect(await screen.findByText("PengirimanPage")).toBeInTheDocument();
+    expect(router.state.location.href).toBe("/stok/ekspedisi");
   });
 
   it("WA Massal membuka tab Blast di Ngorder", async () => {

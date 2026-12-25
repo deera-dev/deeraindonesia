@@ -1,9 +1,12 @@
+import { Button } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
+import CocokkanStokHeader from "../../../shared/components/CocokkanStokHeader";
 import { useBukuPotonganData, useSaveExpectedStok } from "../hooks";
 import type { ExpectedStokRow } from "../schema";
 import { flattenVariantMap, rowKey, sortRows } from "../utils";
@@ -90,11 +93,11 @@ export default function BukuPotonganPage() {
         return { kode: kode!, size: size!, warna: warna || "_", expected_qty: changed[k]! };
       });
       await saveExpectedStok(upsertRows);
-      toast.success(`${keys.length} baris expected stok berhasil disimpan.`);
+      toast.success(`${keys.length} baris target produksi tersimpan.`);
       setChanged({});
       reload();
     } catch (err: unknown) {
-      toast.error(`Gagal simpan: ${(err as Error).message}`);
+      toast.error(friendlyError("menyimpan target produksi", err));
     }
   }
 
@@ -145,55 +148,49 @@ export default function BukuPotonganPage() {
   const loading = prodLoading || dataLoading;
 
   return (
-    <main className="min-h-screen bg-skin-page text-skin-text pb-20 md:pb-6 md:pl-64">
-      <header className="sticky top-0 z-30 bg-skin-card border-b-2 border-skin-bdr shadow-sm">
-        <div className="flex items-center justify-between gap-3 px-4 py-4 md:px-8">
-          <div className="min-w-0">
-            <h1 className="font-headline text-skin-accent-text text-xl leading-none">
-              Buku Potongan
-            </h1>
-            {changedCount > 0 && (
-              <p className="text-xs text-amber-600 mt-1 font-medium">
-                ✏ {changedCount} baris diubah, belum disimpan
-              </p>
-            )}
-          </div>
-          <button
-            onClick={handleSave}
-            disabled={changedCount === 0 || saving}
-            className="px-4 py-2.5 font-editorial text-sm tracking-[0.15em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0"
-          >
-            {saving ? "Menyimpan..." : changedCount > 0 ? `Simpan (${changedCount})` : "Simpan"}
-          </button>
-        </div>
+    <main className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">
+      <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
+        <CocokkanStokHeader
+          active="target"
+          action={
+            <Button onClick={handleSave} disabled={changedCount === 0} loading={saving}>
+              {changedCount > 0 ? `Simpan (${changedCount})` : "Simpan"}
+            </Button>
+          }
+        />
+        {changedCount > 0 && (
+          <p className="px-4 pt-2 text-xs text-aurum-warning font-medium">
+            {changedCount} baris diubah, belum disimpan
+          </p>
+        )}
 
-        <div className="border-t border-skin-bdr-lt px-4 py-2 flex items-center gap-2 flex-wrap">
+        <div className="border-t border-aurum-border px-4 py-2 flex items-center gap-2 flex-wrap">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari kode atau nama produk..."
-            className="flex-1 min-w-[160px] bg-skin-page border border-skin-bdr px-3 py-2 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition placeholder:text-skin-text4"
+            className="flex-1 min-w-[160px] bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
           />
           <button
             onClick={() => setOnlySelisih((v) => !v)}
-            className={`px-3 py-2 text-xs font-semibold tracking-[0.06em] uppercase transition border flex-shrink-0 ${
+            className={`px-3 py-2 text-xs font-semibold transition border flex-shrink-0 ${
               onlySelisih
-                ? "bg-red-500 text-white border-red-500"
-                : "border-skin-bdr text-skin-text3 hover:border-red-400 hover:text-red-600"
+                ? "bg-aurum-danger text-white border-aurum-danger"
+                : "border-aurum-border text-aurum-text-muted hover:border-aurum-danger hover:text-aurum-danger"
             }`}
           >
             Hanya Selisih
           </button>
           <button
             onClick={expandAll}
-            className="px-3 py-2 text-xs font-semibold tracking-[0.06em] uppercase transition border border-skin-bdr text-skin-text3 hover:text-skin-text hover:border-skin-text flex-shrink-0"
+            className="px-3 py-2 text-xs font-semibold transition border border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-text flex-shrink-0"
           >
             Buka Semua
           </button>
           <button
             onClick={collapseAll}
-            className="px-3 py-2 text-xs font-semibold tracking-[0.06em] uppercase transition border border-skin-bdr text-skin-text3 hover:text-skin-text hover:border-skin-text flex-shrink-0"
+            className="px-3 py-2 text-xs font-semibold transition border border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-text flex-shrink-0"
           >
             Tutup Semua
           </button>
@@ -201,36 +198,36 @@ export default function BukuPotonganPage() {
       </header>
 
       {tableError && (
-        <div className="mx-4 mt-4 md:mx-8 xl:mx-10 2xl:mx-12 px-4 py-3 bg-amber-50 border border-amber-300 text-sm text-amber-800 leading-relaxed">
-          <p className="font-semibold mb-1">
-            ⚠ Tabel <code>expected_stok</code> belum dibuat di Supabase.
-          </p>
-          <p>Jalankan SQL di Supabase SQL Editor (lihat komentar di ../api.js).</p>
+        <div className="mx-4 mt-4 md:mx-8 xl:mx-10 2xl:mx-12 px-4 py-3 bg-aurum-warning-soft border border-aurum-warning/30 text-sm text-aurum-warning leading-relaxed">
+          <p className="font-semibold mb-1">Data target produksi belum bisa dimuat.</p>
+          <p>Hubungi admin untuk memeriksa tabel target produksi di database.</p>
         </div>
       )}
 
       {!loading && !tableError && (
-        <div className="px-4 pt-3 pb-1 md:px-8 xl:px-10 2xl:px-12 flex flex-wrap gap-4 text-xs text-skin-text3">
+        <div className="px-4 pt-3 pb-1 md:px-8 xl:px-10 2xl:px-12 flex flex-wrap gap-4 text-xs text-aurum-text-muted">
           <span>
-            <span className="text-green-600 font-bold">✓</span> = sesuai
+            <span className="text-aurum-success font-bold">✓</span> = sesuai
           </span>
           <span>
-            <span className="text-amber-600 font-bold">+n</span> = lebih dari expected
+            <span className="text-aurum-warning font-bold">+n</span> = lebih dari target
           </span>
           <span>
-            <span className="text-red-600 font-bold">−n</span> = kurang dari expected
+            <span className="text-aurum-danger font-bold">−n</span> = kurang dari target
           </span>
-          <span className="text-skin-text4 w-full">
-            Selisih = (Sisa Stok + Dikirim + Terjual) − Expected. Terjual sudah dikurangi retur.
-            Dikirim = keep yang sudah dikirim, belum dibayar.
+          <span className="text-aurum-text-muted/70 w-full">
+            Selisih = (Sisa Stok + Dikirim + Terjual) − Target Produksi. Terjual sudah dikurangi
+            retur. Dikirim = keep yang sudah dikirim, belum dibayar.
           </span>
         </div>
       )}
 
       <div className="px-4 py-4 md:px-8 xl:px-10 2xl:px-12">
-        {loading && <p className="text-center text-sm text-skin-text3 py-12">Memuat data...</p>}
+        {loading && (
+          <p className="text-center text-sm text-aurum-text-muted py-12">Memuat data...</p>
+        )}
         {!loading && filteredProducts.length === 0 && (
-          <p className="text-center text-sm text-skin-text4 py-16">
+          <p className="text-center text-sm text-aurum-text-muted/70 py-16">
             {onlySelisih
               ? "Tidak ada selisih ditemukan"
               : q
