@@ -21,26 +21,22 @@ export default function RepeatApproveModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-skin-card w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt flex-shrink-0">
-          <h2 className="font-editorial text-sm tracking-[0.15em] uppercase text-skin-text">
-            Approve Repeat
-          </h2>
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
+          <h2 className="font-body text-sm text-aurum-text">Setujui Produksi Ulang</h2>
           <button
             aria-label="Tutup"
             type="button"
             onClick={onClose}
-            className="text-xl leading-none text-skin-text3 hover:text-skin-text"
+            className="text-xl leading-none text-aurum-text-muted hover:text-aurum-text"
           >
             ×
           </button>
         </div>
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          <p className="text-sm text-skin-text">
+          <p className="text-sm text-aurum-text">
             <strong>{sampel.nama}</strong> mengikuti produk{" "}
-            <span className="font-mono text-skin-accent-text">
-              {sampel.repeat_dari_kode ?? "jadi"}
-            </span>
+            <span className="font-mono text-aurum-accent">{sampel.repeat_dari_kode ?? "jadi"}</span>
             . Tidak perlu membuat sampel baru — foto produk jadi dipakai untuk Work Order.
           </p>
           {fotos.length > 0 && (
@@ -50,13 +46,13 @@ export default function RepeatApproveModal({
                   key={u}
                   src={cldUrl(u, { width: 160, height: 210, crop: "fill" })}
                   alt=""
-                  className="w-20 h-28 object-cover border border-skin-bdr"
+                  className="w-20 h-28 object-cover border border-aurum-border"
                 />
               ))}
             </div>
           )}
           <div>
-            <label className="block font-editorial text-xs tracking-[0.15em] text-skin-text2 mb-1 uppercase">
+            <label className="block font-body text-xs text-aurum-text mb-1">
               Catatan (opsional)
             </label>
             <textarea
@@ -64,19 +60,19 @@ export default function RepeatApproveModal({
               value={catatan}
               onChange={(e) => setCatatan(e.target.value)}
               placeholder="Kosongkan kalau sama persis dengan sampel lama."
-              className="w-full px-3 py-2 bg-skin-raised border border-skin-bdr text-sm text-skin-text placeholder:text-skin-text4 focus:outline-none focus:border-skin-accent resize-none"
+              className="w-full px-3 py-2 bg-aurum-surface-raised border border-aurum-border text-sm text-aurum-text placeholder:text-aurum-text-muted/70 focus:outline-none focus:border-aurum-accent resize-none"
             />
           </div>
-          <p className="text-[11px] text-skin-text3">
+          <p className="text-[11px] text-aurum-text-muted">
             Ada perubahan model? Tutup ini, lalu tekan ✓ untuk membuat sampel ulang.
           </p>
         </div>
-        <div className="flex-shrink-0 border-t border-skin-bdr p-4 flex gap-2">
+        <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="flex-1 py-2.5 border border-skin-bdr text-xs font-editorial tracking-[0.12em] uppercase text-skin-text3 hover:text-skin-text disabled:opacity-40"
+            className="flex-1 py-2.5 border border-aurum-border text-xs font-body text-aurum-text-muted hover:text-aurum-text disabled:opacity-40"
           >
             Batal
           </button>
@@ -84,9 +80,9 @@ export default function RepeatApproveModal({
             type="button"
             onClick={() => onConfirm(catatan.trim())}
             disabled={saving}
-            className="flex-[2] py-2.5 bg-skin-accent text-skin-on-accent text-xs font-editorial tracking-[0.15em] uppercase hover:bg-skin-accent-hover disabled:opacity-50"
+            className="flex-[2] py-2.5 bg-aurum-accent text-aurum-on-accent text-xs font-body hover:bg-aurum-accent-hover disabled:opacity-50"
           >
-            {saving ? "Menyimpan..." : "Approve Repeat"}
+            {saving ? "Menyimpan..." : "Setujui Produksi Ulang"}
           </button>
         </div>
       </div>

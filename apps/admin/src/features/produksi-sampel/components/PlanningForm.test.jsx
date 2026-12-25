@@ -272,7 +272,7 @@ describe("PlanningForm — Repeat (acuan = produk jadi, permintaan Denny 2026-10
 
   it("tanpa repeatOptions: tombol Repeat tidak muncul", () => {
     render(<PlanningForm onSave={vi.fn()} onCancel={vi.fn()} />);
-    expect(screen.queryByText(/Repeat produk yang sudah jadi/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Produksi ulang produk yang sudah jadi/)).not.toBeInTheDocument();
   });
 
   it("pilih produk: nama & foto model terisi, setelah pilih bahan onSave membawa entry.repeat", async () => {
@@ -280,7 +280,7 @@ describe("PlanningForm — Repeat (acuan = produk jadi, permintaan Denny 2026-10
     const onSave = vi.fn();
     mockUseBahanOptions.mockReturnValue([bahanWolfis]);
     render(<PlanningForm onSave={onSave} onCancel={vi.fn()} repeatOptions={[prod]} />);
-    await user.click(screen.getByText(/Repeat produk yang sudah jadi/));
+    await user.click(screen.getByText(/Produksi ulang produk yang sudah jadi/));
     await user.click(screen.getByText("D-07-OSK"));
     expect(screen.getByPlaceholderText(/Gamis OSK Motif Bunga/)).toHaveValue("Repeat D-07-OSK");
     await pickBahanForRow(user, 0, bahanWolfis);
@@ -302,7 +302,7 @@ describe("PlanningForm — Repeat (acuan = produk jadi, permintaan Denny 2026-10
     const onSave = vi.fn();
     mockUseBahanOptions.mockReturnValue([bahanWolfis]);
     render(<PlanningForm onSave={onSave} onCancel={vi.fn()} repeatOptions={[prod]} />);
-    await user.click(screen.getByText(/Repeat produk yang sudah jadi/));
+    await user.click(screen.getByText(/Produksi ulang produk yang sudah jadi/));
     await user.click(screen.getByText("D-07-OSK"));
     await user.click(screen.getByText("Lepas"));
     await pickBahanForRow(user, 0, bahanWolfis);
@@ -354,6 +354,6 @@ describe("PlanningForm — mode edit (Denny 2026-10-14)", () => {
         onCancel={vi.fn()}
       />,
     );
-    expect(screen.queryByText(/Repeat produk/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Produksi ulang/)).not.toBeInTheDocument();
   });
 });

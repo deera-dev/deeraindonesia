@@ -1,8 +1,10 @@
+import { ConfirmDialog } from "@deera/shared/components/aurum";
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { type ComponentType, type ReactNode, useState } from "react";
 import ProduksiLayoutRaw from "../../../shared/components/ProduksiLayout";
 import {
@@ -69,15 +71,13 @@ function FormModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-skin-card w-full max-w-lg h-[92dvh] flex flex-col border-2 border-skin-bdr shadow-xl">
-        <div className="shrink-0 flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt">
-          <h2 className="font-editorial text-sm tracking-[0.2em] uppercase text-skin-text2">
-            {title}
-          </h2>
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[92dvh] flex flex-col border-2 border-aurum-border shadow-xl">
+        <div className="shrink-0 flex items-center justify-between px-4 py-4 border-b border-aurum-border">
+          <h2 className="font-body text-sm text-aurum-text">{title}</h2>
           <button
             aria-label="Tutup"
             onClick={onClose}
-            className="text-skin-text3 hover:text-skin-text text-xl leading-none transition"
+            className="text-aurum-text-muted hover:text-aurum-text text-xl leading-none transition"
           >
             ×
           </button>
@@ -99,23 +99,23 @@ function DecisionCard({
 }) {
   const fotos = sampel.foto ?? [];
   const inputCls =
-    "w-full px-3 py-2 bg-skin-card border border-skin-bdr text-sm font-editorial text-skin-text placeholder:text-skin-text4 focus:outline-none transition resize-none";
+    "w-full px-3 py-2 bg-aurum-surface border border-aurum-border text-sm font-body text-aurum-text placeholder:text-aurum-text-muted/70 focus:outline-none transition resize-none";
 
   return (
     <div
       className={`border-2 transition ${
         decision.choice === "approve"
-          ? "border-emerald-500/40"
+          ? "border-aurum-success/40"
           : decision.choice === "reject"
-            ? "border-red-400/40"
+            ? "border-aurum-danger/40"
             : decision.choice === "ditahan"
-              ? "border-amber-500/40"
-              : "border-skin-bdr"
+              ? "border-aurum-warning/40"
+              : "border-aurum-border"
       }`}
     >
       <div className="flex items-start gap-3 p-3">
         {fotos[0] && (
-          <div className="shrink-0 w-10 h-14 border border-skin-bdr overflow-hidden">
+          <div className="shrink-0 w-10 h-14 border border-aurum-border overflow-hidden">
             <img
               src={cldUrl(fotos[0], { width: 80, height: 112, crop: "fill" })}
               className="w-full h-full object-cover"
@@ -125,27 +125,27 @@ function DecisionCard({
         )}
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
-            <p className="font-semibold text-sm text-skin-text leading-snug">{sampel.nama}</p>
+            <p className="font-semibold text-sm text-aurum-text leading-snug">{sampel.nama}</p>
             {decision.choice && (
               <button
                 onClick={() => onDecision({ choice: null, catatan: "", alasan: "" })}
-                className="shrink-0 text-[10px] text-skin-text3 hover:text-skin-text font-editorial underline transition"
+                className="shrink-0 text-[10px] text-aurum-text-muted hover:text-aurum-text font-body underline transition"
               >
                 Ubah
               </button>
             )}
           </div>
-          <p className="text-[10px] text-skin-text3 mt-0.5">
+          <p className="text-[10px] text-aurum-text-muted mt-0.5">
             {sampel.nomor} · {fmtDate(sampel.tanggal)}
           </p>
           {decision.choice === "approve" && (
-            <p className="text-[10px] text-emerald-600 mt-0.5">✓ Diterima</p>
+            <p className="text-[10px] text-aurum-success mt-0.5">✓ Diterima</p>
           )}
           {decision.choice === "reject" && (
-            <p className="text-[10px] text-red-400 mt-0.5">✗ Ditolak</p>
+            <p className="text-[10px] text-aurum-danger mt-0.5">✗ Ditolak</p>
           )}
           {decision.choice === "ditahan" && (
-            <p className="text-[10px] text-amber-500 mt-0.5">⏸ Ditahan</p>
+            <p className="text-[10px] text-aurum-warning mt-0.5">⏸ Ditahan</p>
           )}
         </div>
       </div>
@@ -154,19 +154,19 @@ function DecisionCard({
         <div className="grid grid-cols-3 gap-2 px-3 pb-3">
           <button
             onClick={() => onDecision({ ...decision, choice: "approve" })}
-            className="py-2.5 flex items-center justify-center gap-1 border border-emerald-500/40 text-emerald-600 text-xs font-editorial tracking-[0.06em] uppercase hover:bg-emerald-500/10 transition"
+            className="py-2.5 flex items-center justify-center gap-1 border border-aurum-success/40 text-aurum-success text-xs font-body hover:bg-aurum-success/10 transition"
           >
             ✓ Terima
           </button>
           <button
             onClick={() => onDecision({ ...decision, choice: "ditahan" })}
-            className="py-2.5 flex items-center justify-center gap-1 border border-amber-500/40 text-amber-600 text-xs font-editorial tracking-[0.06em] uppercase hover:bg-amber-500/10 transition"
+            className="py-2.5 flex items-center justify-center gap-1 border border-aurum-warning/40 text-aurum-warning text-xs font-body hover:bg-aurum-warning/10 transition"
           >
             ⏸ Tahan
           </button>
           <button
             onClick={() => onDecision({ ...decision, choice: "reject" })}
-            className="py-2.5 flex items-center justify-center gap-1 border border-red-400/40 text-red-500 text-xs font-editorial tracking-[0.06em] uppercase hover:bg-red-500/10 transition"
+            className="py-2.5 flex items-center justify-center gap-1 border border-aurum-danger/40 text-aurum-danger text-xs font-body hover:bg-aurum-danger/10 transition"
           >
             ✗ Tolak
           </button>
@@ -175,45 +175,39 @@ function DecisionCard({
 
       {decision.choice === "approve" && (
         <div className="px-3 pb-3 space-y-1.5">
-          <label className="font-editorial text-[10px] tracking-[0.12em] uppercase text-skin-text3">
-            Catatan Perubahan
-          </label>
+          <label className="font-body text-[10px] text-aurum-text-muted">Catatan Perubahan</label>
           <textarea
             rows={2}
             value={decision.catatan ?? ""}
             onChange={(e) => onDecision({ ...decision, catatan: e.target.value })}
             placeholder="Kosongkan jika sesuai referensi..."
-            className={inputCls + " focus:border-skin-accent"}
+            className={inputCls + " focus:border-aurum-accent"}
           />
         </div>
       )}
 
       {decision.choice === "reject" && (
         <div className="px-3 pb-3 space-y-1.5">
-          <label className="font-editorial text-[10px] tracking-[0.12em] uppercase text-skin-text3">
-            Alasan Penolakan *
-          </label>
+          <label className="font-body text-[10px] text-aurum-text-muted">Alasan Penolakan *</label>
           <textarea
             rows={2}
             value={decision.alasan ?? ""}
             onChange={(e) => onDecision({ ...decision, alasan: e.target.value })}
             placeholder="Tuliskan alasan..."
-            className={inputCls + " focus:border-red-400"}
+            className={inputCls + " focus:border-aurum-danger"}
           />
         </div>
       )}
 
       {decision.choice === "ditahan" && (
         <div className="px-3 pb-3 space-y-1.5">
-          <label className="font-editorial text-[10px] tracking-[0.12em] uppercase text-skin-text3">
-            Catatan (opsional)
-          </label>
+          <label className="font-body text-[10px] text-aurum-text-muted">Catatan (opsional)</label>
           <textarea
             rows={2}
             value={decision.catatan ?? ""}
             onChange={(e) => onDecision({ ...decision, catatan: e.target.value })}
             placeholder="cth. tunggu konfirmasi bahan tambahan..."
-            className={inputCls + " focus:border-amber-500"}
+            className={inputCls + " focus:border-aurum-warning"}
           />
         </div>
       )}
@@ -276,8 +270,7 @@ function BatchApprovalModal({
         window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
       }
     } catch (err) {
-      if ((err as Error).name !== "AbortError")
-        toast.error("Gagal berbagi: " + (err as Error).message);
+      if ((err as Error).name !== "AbortError") toast.error(friendlyError("membagikan", err));
     } finally {
       setSharing(false);
     }
@@ -286,14 +279,14 @@ function BatchApprovalModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-skin-card w-full max-w-lg h-[92dvh] flex flex-col border-2 border-skin-bdr shadow-xl">
-        <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-skin-bdr-lt">
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[92dvh] flex flex-col border-2 border-aurum-border shadow-xl">
+        <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-aurum-border">
           <div>
-            <h2 className="font-editorial text-sm tracking-[0.18em] uppercase text-skin-text2">
-              Review Sampel <span className="text-skin-text3">({batch.length})</span>
+            <h2 className="font-body text-sm text-aurum-text">
+              Review Sampel <span className="text-aurum-text-muted">({batch.length})</span>
             </h2>
             {decidedCount > 0 && (
-              <p className="text-[10px] text-skin-text3 mt-0.5">
+              <p className="text-[10px] text-aurum-text-muted mt-0.5">
                 {decidedCount}/{batch.length} diputuskan
               </p>
             )}
@@ -301,7 +294,7 @@ function BatchApprovalModal({
           <button
             aria-label="Tutup"
             onClick={onClose}
-            className="text-skin-text3 hover:text-skin-text text-xl leading-none transition"
+            className="text-aurum-text-muted hover:text-aurum-text text-xl leading-none transition"
           >
             ×
           </button>
@@ -320,7 +313,7 @@ function BatchApprovalModal({
           <button
             onClick={handleShare}
             disabled={sharing}
-            className="w-full flex items-center justify-center gap-2 py-3 border-2 border-emerald-500/40 text-emerald-600 text-sm font-editorial tracking-[0.1em] uppercase hover:bg-emerald-500/10 disabled:opacity-50 transition"
+            className="w-full flex items-center justify-center gap-2 py-3 border-2 border-aurum-success/40 text-aurum-success text-sm font-body hover:bg-aurum-success/10 disabled:opacity-50 transition"
           >
             {sharing ? (
               <span className="text-xs">Menyiapkan foto...</span>
@@ -347,71 +340,27 @@ function BatchApprovalModal({
           </button>
         </div>
 
-        <div className="shrink-0 px-4 py-4 border-t border-skin-bdr-lt space-y-2">
+        <div className="shrink-0 px-4 py-4 border-t border-aurum-border space-y-2">
           {decidedCount < batch.length && decidedCount > 0 && (
-            <p className="text-[10px] text-skin-text3 text-center font-editorial">
+            <p className="text-[10px] text-aurum-text-muted text-center font-body">
               {batch.length - decidedCount} sampel belum diputuskan · akan tetap menunggu
             </p>
           )}
           {rejectWithoutAlasan && (
-            <p className="text-[10px] text-red-400 text-center font-editorial">
+            <p className="text-[10px] text-aurum-danger text-center font-body">
               ⚠ Isi alasan penolakan yang masih kosong
             </p>
           )}
           <button
             onClick={() => onSave(decisions)}
             disabled={loading}
-            className="w-full py-3.5 bg-skin-accent text-skin-on-accent font-editorial text-sm tracking-[0.12em] uppercase hover:bg-skin-accent-hover disabled:opacity-50 transition"
+            className="w-full py-3.5 bg-aurum-accent text-aurum-on-accent font-body text-sm hover:bg-aurum-accent-hover disabled:opacity-50 transition"
           >
             {loading
               ? "Menyimpan..."
               : decidedCount > 0
                 ? `Simpan ${decidedCount} Keputusan`
                 : "Pilih terima atau tolak dulu"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function DeleteModal({
-  sampel,
-  onConfirm,
-  onClose,
-  loading,
-}: {
-  sampel: Sampel;
-  onConfirm: () => void;
-  onClose: () => void;
-  loading: boolean;
-}) {
-  useBackButtonClose(true, onClose);
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-skin-card w-full max-w-sm border-2 border-skin-bdr shadow-xl p-5 space-y-4">
-        <h3 className="font-editorial text-sm tracking-[0.18em] uppercase text-skin-text2">
-          Hapus Sampel
-        </h3>
-        <p className="text-sm text-skin-text">
-          Hapus <span className="font-semibold">{sampel.nama}</span>? Tidak bisa dibatalkan.
-        </p>
-        <div className="flex gap-2">
-          <button
-            onClick={onClose}
-            disabled={loading}
-            className="flex-1 py-2.5 border border-skin-bdr text-xs font-editorial uppercase text-skin-text3 disabled:opacity-40 transition"
-          >
-            Batal
-          </button>
-          <button
-            onClick={onConfirm}
-            disabled={loading}
-            className="flex-[2] py-2.5 bg-red-500 text-white text-xs font-editorial uppercase hover:bg-red-600 disabled:opacity-50 transition"
-          >
-            {loading ? "Menghapus..." : "Hapus"}
           </button>
         </div>
       </div>
@@ -460,6 +409,7 @@ export default function ProduksiSampelPage() {
   const [saving, setSaving] = useState(false);
   const [historyTarget, setHistoryTarget] = useState<Sampel | null>(null);
   const [workOrderTarget, setWorkOrderTarget] = useState<Sampel | null>(null);
+  useBackButtonClose(!!deleteTarget, () => !saving && setDeleteTarget(null));
 
   async function handleSave(data: SampelFormData, urls: string[]) {
     setSaving(true);
@@ -475,7 +425,7 @@ export default function ProduksiSampelPage() {
       setShowForm(false);
       setEditTarget(null);
     } catch (err) {
-      toast.error("Gagal menyimpan: " + (err as Error).message);
+      toast.error(friendlyError("menyimpan sampel", err));
     } finally {
       setSaving(false);
     }
@@ -499,7 +449,7 @@ export default function ProduksiSampelPage() {
       toast.success("Planning dibuat ✓");
       setShowPlanningForm(false);
     } catch (err) {
-      toast.error("Gagal menyimpan: " + (err as Error).message);
+      toast.error(friendlyError("menyimpan rencana", err));
     } finally {
       setSaving(false);
     }
@@ -524,7 +474,7 @@ export default function ProduksiSampelPage() {
       toast.success("Planning diperbarui ✓");
       setEditPlanTarget(null);
     } catch (err) {
-      toast.error("Gagal menyimpan: " + (err as Error).message);
+      toast.error(friendlyError("menyimpan perubahan rencana", err));
     } finally {
       setSaving(false);
     }
@@ -542,7 +492,7 @@ export default function ProduksiSampelPage() {
       }
       await reorderPlanning(buildReorderUpdates(finalIds));
     } catch (err) {
-      toast.error("Gagal menyimpan urutan: " + (err as Error).message);
+      toast.error(friendlyError("menyimpan urutan", err));
     }
   }
 
@@ -551,7 +501,7 @@ export default function ProduksiSampelPage() {
       const step = await mundurStep(sampel);
       if (step) toast.success("Dikembalikan ke step sebelumnya ✓");
     } catch (err) {
-      toast.error("Gagal mengembalikan: " + (err as Error).message);
+      toast.error(friendlyError("mengembalikan ke tahap sebelumnya", err));
     }
   }
 
@@ -567,7 +517,7 @@ export default function ProduksiSampelPage() {
       toast.success("Sampel jadi ✓ — menunggu approval");
       setJadiTarget(null);
     } catch (err) {
-      toast.error("Gagal menyimpan: " + (err as Error).message);
+      toast.error(friendlyError("menyimpan sampel jadi", err));
     } finally {
       setSaving(false);
     }
@@ -582,10 +532,10 @@ export default function ProduksiSampelPage() {
         foto: repeatFotoFor(repeatTarget, products),
         catatan: catatan || null,
       });
-      toast.success("Repeat disetujui ✓ — siap dibuatkan Work Order");
+      toast.success("Produksi ulang disetujui ✓ — siap dibuatkan Work Order");
       setRepeatTarget(null);
     } catch (err) {
-      toast.error("Gagal menyimpan: " + (err as Error).message);
+      toast.error(friendlyError("menyetujui produksi ulang", err));
     } finally {
       setSaving(false);
     }
@@ -646,7 +596,7 @@ export default function ProduksiSampelPage() {
       setReviewBatch(null);
       setDecisions({});
     } catch (err) {
-      toast.error("Gagal menyimpan: " + (err as Error).message);
+      toast.error(friendlyError("menyimpan keputusan", err));
     } finally {
       setSaving(false);
     }
@@ -659,7 +609,7 @@ export default function ProduksiSampelPage() {
         selesai ? "Work Order selesai ✓ — dipindah ke tab Selesai" : "Dikembalikan ke Disetujui",
       );
     } catch (err) {
-      toast.error("Gagal menyimpan: " + (err as Error).message);
+      toast.error(friendlyError("menyimpan status Work Order", err));
     }
   }
 
@@ -670,7 +620,7 @@ export default function ProduksiSampelPage() {
       setDeleteTarget(null);
       toast.success("Sampel dihapus");
     } catch (err) {
-      toast.error("Gagal menghapus: " + (err as Error).message);
+      toast.error(friendlyError("menghapus sampel", err));
     } finally {
       setSaving(false);
     }
@@ -690,7 +640,7 @@ export default function ProduksiSampelPage() {
   const addBtn = (
     <button
       onClick={() => setShowPlanningForm(true)}
-      className="px-4 py-2 bg-skin-accent text-skin-on-accent text-xs font-editorial tracking-[0.15em] uppercase hover:bg-skin-accent-hover transition"
+      className="px-4 py-2 bg-aurum-accent text-aurum-on-accent text-xs font-body hover:bg-aurum-accent-hover transition"
     >
       + Planning
     </button>
@@ -702,15 +652,15 @@ export default function ProduksiSampelPage() {
         const activeIdx = STEPS.findIndex((s) => s.key === filter);
         const allOn = filter === "all";
         return (
-          <div className="flex flex-col-reverse md:flex-row md:items-stretch mb-3 bg-skin-card border border-skin-bdr rounded-2xl p-2 gap-2">
+          <div className="flex flex-col-reverse md:flex-row md:items-stretch mb-3 bg-aurum-surface border border-aurum-border rounded-2xl p-2 gap-2">
             <button
               type="button"
               onClick={() => setFilter("all")}
               aria-pressed={allOn}
               className={`md:w-36 flex md:flex-col items-center justify-center gap-1 px-3 py-2.5 rounded-xl border transition active:scale-[0.97] ${
                 allOn
-                  ? "bg-skin-accent border-skin-accent text-skin-on-accent shadow-sm"
-                  : "bg-skin-page border-skin-bdr text-skin-text2 hover:border-skin-accent"
+                  ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent shadow-sm"
+                  : "bg-aurum-bg border-aurum-border text-aurum-text hover:border-aurum-accent"
               }`}
             >
               <span className="text-sm font-semibold">Semua</span>
@@ -728,7 +678,7 @@ export default function ProduksiSampelPage() {
                     {i > 0 && (
                       <span
                         aria-hidden="true"
-                        className={`absolute top-[26px] right-1/2 w-full h-0.5 ${activeIdx >= i ? "bg-skin-accent" : "bg-skin-bdr"}`}
+                        className={`absolute top-[26px] right-1/2 w-full h-0.5 ${activeIdx >= i ? "bg-aurum-accent" : "bg-aurum-border"}`}
                       />
                     )}
                     <button
@@ -736,27 +686,29 @@ export default function ProduksiSampelPage() {
                       onClick={() => setFilter(t.key)}
                       aria-current={active ? "step" : undefined}
                       className={`relative z-10 w-full flex flex-col items-center gap-1 px-1 py-2.5 rounded-xl transition active:scale-[0.97] ${
-                        active ? "bg-skin-gold ring-1 ring-skin-accent" : "hover:bg-skin-raised"
+                        active
+                          ? "bg-aurum-accent-soft ring-1 ring-aurum-accent"
+                          : "hover:bg-aurum-surface-raised"
                       }`}
                     >
                       <span
                         className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold border-2 transition ${
                           active
-                            ? "bg-skin-accent border-skin-accent text-skin-on-accent shadow-md"
+                            ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent shadow-md"
                             : done
-                              ? "bg-skin-gold border-skin-accent text-skin-accent-text"
-                              : "bg-skin-card border-skin-bdr text-skin-text3"
+                              ? "bg-aurum-accent-soft border-aurum-accent text-aurum-accent"
+                              : "bg-aurum-surface border-aurum-border text-aurum-text-muted"
                         }`}
                       >
                         {done ? "✓" : i + 1}
                       </span>
                       <span
-                        className={`text-sm font-semibold leading-tight ${active ? "text-skin-accent-text" : "text-skin-text2"}`}
+                        className={`text-sm font-semibold leading-tight ${active ? "text-aurum-accent" : "text-aurum-text"}`}
                       >
                         {t.label}
                       </span>
                       <span
-                        className={`text-[11px] leading-none ${active ? "text-skin-accent-text" : "text-skin-text3"}`}
+                        className={`text-[11px] leading-none ${active ? "text-aurum-accent" : "text-aurum-text-muted"}`}
                       >
                         {count} sampel
                       </span>
@@ -786,14 +738,14 @@ export default function ProduksiSampelPage() {
                 aria-pressed={on}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold transition active:scale-95 ${
                   on
-                    ? "bg-skin-accent border-skin-accent text-skin-on-accent shadow-sm"
-                    : "bg-skin-card border-skin-bdr text-skin-text2 hover:border-skin-accent hover:text-skin-accent-text"
+                    ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent shadow-sm"
+                    : "bg-aurum-surface border-aurum-border text-aurum-text hover:border-aurum-accent hover:text-aurum-accent"
                 }`}
               >
                 <span>{t.label}</span>
                 {n > 0 && (
                   <span
-                    className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center ${on ? "bg-black/20" : "bg-skin-raised text-skin-text3"}`}
+                    className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center ${on ? "bg-black/20" : "bg-aurum-surface-raised text-aurum-text-muted"}`}
                   >
                     {n}
                   </span>
@@ -806,17 +758,14 @@ export default function ProduksiSampelPage() {
 
       {(bahanOptions.length > 0 || bahanFilter) && (
         <div className="flex items-center gap-2 mb-3">
-          <label
-            htmlFor="filter-bahan"
-            className="text-[10px] font-editorial tracking-[0.12em] uppercase text-skin-text3"
-          >
+          <label htmlFor="filter-bahan" className="text-[10px] font-body text-aurum-text-muted">
             Bahan
           </label>
           <select
             id="filter-bahan"
             value={bahanFilter}
             onChange={(e) => setBahanFilter(e.target.value)}
-            className="bg-skin-card border border-skin-bdr px-2.5 py-1.5 text-xs text-skin-text focus:outline-none focus:border-skin-accent"
+            className="bg-aurum-surface border border-aurum-border px-2.5 py-1.5 text-xs text-aurum-text focus:outline-none focus:border-aurum-accent"
           >
             <option value="">Semua bahan</option>
             {bahanOptions.map((b) => (
@@ -832,7 +781,7 @@ export default function ProduksiSampelPage() {
             <button
               type="button"
               onClick={() => setBahanFilter("")}
-              className="text-[10px] font-editorial uppercase tracking-[0.1em] text-skin-text3 hover:text-red-500 underline"
+              className="text-[10px] font-body text-aurum-text-muted hover:text-aurum-danger underline"
             >
               Reset
             </button>
@@ -841,16 +790,16 @@ export default function ProduksiSampelPage() {
       )}
 
       {loading ? (
-        <p className="text-sm text-skin-text3 text-center py-16">Memuat...</p>
+        <p className="text-sm text-aurum-text-muted text-center py-16">Memuat...</p>
       ) : filtered.length === 0 ? (
         <div className="text-center py-16 space-y-2">
-          <p className="text-sm text-skin-text3">
+          <p className="text-sm text-aurum-text-muted">
             {filter === "all" ? "Belum ada sampel." : "Belum ada di tahap ini."}
           </p>
           {filter === "all" && (
             <button
               onClick={() => setShowPlanningForm(true)}
-              className="text-xs text-skin-accent-text hover:underline font-editorial tracking-[0.1em] uppercase"
+              className="text-xs text-aurum-accent hover:underline font-body"
             >
               Buat planning pertama
             </button>
@@ -975,14 +924,16 @@ export default function ProduksiSampelPage() {
         />
       )}
 
-      {deleteTarget && (
-        <DeleteModal
-          sampel={deleteTarget}
-          onConfirm={handleDelete}
-          onClose={() => setDeleteTarget(null)}
-          loading={saving}
-        />
-      )}
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Hapus Sampel"
+        message={`Hapus ${deleteTarget?.nama ?? ""}? Tidak bisa dibatalkan.`}
+        confirmLabel="Hapus"
+        danger
+        loading={saving}
+        onConfirm={handleDelete}
+        onCancel={() => !saving && setDeleteTarget(null)}
+      />
 
       {historySampel && (
         <RiwayatModal sampel={historySampel} onClose={() => setHistoryTarget(null)} />

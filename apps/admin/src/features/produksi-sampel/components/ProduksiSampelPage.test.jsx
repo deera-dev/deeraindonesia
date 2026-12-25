@@ -340,7 +340,9 @@ describe("ProduksiSampelPage", () => {
     mockMundurStep.mockRejectedValueOnce(new Error("mundur fail"));
     await user.click(screen.getAllByText("Mundur")[0]);
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("mundur fail")),
+      expect(toast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal mengembalikan ke tahap sebelumnya"),
+      ),
     );
   });
 
@@ -355,7 +357,7 @@ describe("ProduksiSampelPage", () => {
     const user = userEvent.setup();
     render(<ProduksiSampelPage />);
     await user.click(screen.getAllByText("Hapus")[0]);
-    const confirmBtn = document.querySelector("button.bg-red-500");
+    const confirmBtn = within(screen.getByRole("dialog")).getByRole("button", { name: "Hapus" });
     await user.click(confirmBtn);
     await waitFor(() => expect(mockDeleteSampel).toHaveBeenCalled());
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
@@ -370,7 +372,7 @@ describe("ProduksiSampelPage — error paths", () => {
     await user.click(screen.getByText("+ Planning"));
     await user.click(screen.getByText("SavePlanning"));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("network fail")),
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Gagal menyimpan rencana")),
     );
   });
 
@@ -381,7 +383,7 @@ describe("ProduksiSampelPage — error paths", () => {
     await user.click(screen.getAllByText("Edit")[0]);
     await user.click(screen.getByText("SaveSampel"));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("update fail")),
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Gagal menyimpan sampel")),
     );
   });
 
@@ -392,7 +394,9 @@ describe("ProduksiSampelPage — error paths", () => {
     await user.click(screen.getAllByText("SampelJadi")[0]);
     await user.click(screen.getByText("SaveSampel"));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("jadi fail")),
+      expect(toast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal menyimpan sampel jadi"),
+      ),
     );
   });
 
@@ -401,10 +405,10 @@ describe("ProduksiSampelPage — error paths", () => {
     mockDeleteSampel.mockRejectedValueOnce(new Error("delete fail"));
     render(<ProduksiSampelPage />);
     await user.click(screen.getAllByText("Hapus")[0]);
-    const confirmBtn = document.querySelector("button.bg-red-500");
+    const confirmBtn = within(screen.getByRole("dialog")).getByRole("button", { name: "Hapus" });
     await user.click(confirmBtn);
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("delete fail")),
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Gagal menghapus sampel")),
     );
   });
 });
@@ -424,7 +428,7 @@ describe("ProduksiSampelPage — delete modal", () => {
     const user = userEvent.setup();
     render(<ProduksiSampelPage />);
     await user.click(screen.getAllByText("Hapus")[0]);
-    const confirmBtn = document.querySelector("button.bg-red-500");
+    const confirmBtn = within(screen.getByRole("dialog")).getByRole("button", { name: "Hapus" });
     await user.click(confirmBtn);
     await waitFor(() => expect(mockDeleteSampel).toHaveBeenCalled());
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
@@ -526,7 +530,9 @@ describe("ProduksiSampelPage — batch review modal", () => {
     await user.click(screen.getByText("✓ Terima"));
     await user.click(screen.getByText(/Simpan 1 Keputusan/));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("batch error")),
+      expect(toast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal menyimpan keputusan"),
+      ),
     );
   });
 
@@ -649,7 +655,7 @@ describe("ProduksiSampelPage — tab Planning (drag & drop, permintaan Denny 202
     await user.click(screen.getByText("Rencana"));
     await user.click(screen.getByText("QueueReorder"));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("offline")),
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Gagal menyimpan urutan")),
     );
   });
 
@@ -832,7 +838,7 @@ describe("ProduksiSampelPage — Approve Repeat (acuan produk jadi, permintaan D
     const user = userEvent.setup();
     render(<ProduksiSampelPage />);
     await user.click(screen.getByText("ApproveRepeat"));
-    await user.click(await screen.findByText("Approve Repeat", { selector: "button" }));
+    await user.click(await screen.findByText("Setujui Produksi Ulang", { selector: "button" }));
     await waitFor(() =>
       expect(mockApproveRepeat).toHaveBeenCalledWith(
         expect.objectContaining({

@@ -40,7 +40,7 @@ function DragHandle({
       type="button"
       {...attributes}
       {...listeners}
-      className="shrink-0 w-9 flex flex-col items-center justify-center gap-0.5 self-stretch bg-skin-raised border border-skin-bdr text-skin-text3 hover:text-skin-accent-text hover:border-skin-accent/50 cursor-grab active:cursor-grabbing touch-none transition"
+      className="shrink-0 w-9 flex flex-col items-center justify-center gap-0.5 self-stretch bg-aurum-surface-raised border border-aurum-border text-aurum-text-muted hover:text-aurum-accent hover:border-aurum-accent/50 cursor-grab active:cursor-grabbing touch-none transition"
       aria-label="Geser untuk ubah urutan"
       title="Tahan & geser untuk ubah urutan"
     >
@@ -90,21 +90,17 @@ function PlanningQueueItem({
       <div className="flex flex-col items-stretch shrink-0">
         <DragHandle attributes={attributes} listeners={listeners} />
         <span
-          className={`mt-1 h-6 w-9 flex items-center justify-center text-xs font-bold font-editorial shrink-0 ${
+          className={`mt-1 h-6 w-9 flex items-center justify-center text-xs font-bold font-body shrink-0 ${
             isNext
-              ? "bg-skin-accent text-skin-on-accent"
-              : "bg-skin-raised text-skin-text3 border border-skin-bdr"
+              ? "bg-aurum-accent text-aurum-on-accent"
+              : "bg-aurum-surface-raised text-aurum-text-muted border border-aurum-border"
           }`}
         >
           {index + 1}
         </span>
       </div>
       <div className="flex-1 min-w-0 space-y-1">
-        {isNext && (
-          <p className="text-[10px] font-editorial tracking-[0.12em] uppercase text-skin-accent-text">
-            ▸ Berikutnya
-          </p>
-        )}
+        {isNext && <p className="text-[10px] font-body text-aurum-accent">▸ Berikutnya</p>}
         <SampelCard
           sampel={sampel}
           onEdit={onEdit}
@@ -160,8 +156,8 @@ export default function PlanningQueueList({
   return (
     <div className="space-y-3">
       {order.length > 1 && (
-        <p className="text-xs text-skin-text3 flex items-center gap-1.5">
-          <span className="text-skin-accent-text">⠿</span>
+        <p className="text-xs text-aurum-text-muted flex items-center gap-1.5">
+          <span className="text-aurum-accent">⠿</span>
           Urutan menentukan mana yang dikerjakan lebih dulu — tahan ikon di kiri &amp; geser untuk
           mengubah.
         </p>

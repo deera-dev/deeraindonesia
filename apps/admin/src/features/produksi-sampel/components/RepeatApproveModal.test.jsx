@@ -16,7 +16,7 @@ describe("RepeatApproveModal", () => {
       <RepeatApproveModal sampel={sampel} fotos={["f1"]} onConfirm={onConfirm} onClose={vi.fn()} />,
     );
     expect(screen.getByText("D-07-OSK")).toBeInTheDocument();
-    await userEvent.click(screen.getByText("Approve Repeat", { selector: "button" }));
+    await userEvent.click(screen.getByText("Setujui Produksi Ulang", { selector: "button" }));
     expect(onConfirm).toHaveBeenCalledWith("");
   });
 
@@ -29,7 +29,7 @@ describe("RepeatApproveModal", () => {
       screen.getByPlaceholderText(/Kosongkan kalau sama persis/),
       "  kancing beda ",
     );
-    await userEvent.click(screen.getByText("Approve Repeat", { selector: "button" }));
+    await userEvent.click(screen.getByText("Setujui Produksi Ulang", { selector: "button" }));
     expect(onConfirm).toHaveBeenCalledWith("kancing beda");
   });
 
