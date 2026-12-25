@@ -57,14 +57,14 @@ export default function HPPShareModal({
   return (
     <div className="fixed inset-0 z-[60] flex md:items-center md:justify-center bg-black/70 backdrop-blur-sm">
       <div className="absolute inset-0 hidden md:block" onClick={onClose} />
-      <div className="relative bg-skin-card w-full h-full md:h-auto md:max-w-sm md:max-h-[90vh] flex flex-col md:border-2 border-skin-bdr shadow-2xl">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-skin-bdr-lt flex-shrink-0">
-          <h3 className="font-headline text-lg text-skin-text">Bagikan HPP — {tpl.kode_produk}</h3>
+      <div className="relative bg-aurum-surface w-full h-full md:h-auto md:max-w-sm md:max-h-[90vh] flex flex-col md:border-2 border-aurum-border shadow-2xl">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-aurum-border flex-shrink-0">
+          <h3 className="font-display text-lg text-aurum-text">Bagikan HPP — {tpl.kode_produk}</h3>
           <button
             aria-label="Tutup"
             type="button"
             onClick={onClose}
-            className="text-skin-text3 hover:text-skin-text text-xl leading-none w-8 h-8 flex items-center justify-center"
+            className="text-aurum-text-muted hover:text-aurum-text text-xl leading-none w-8 h-8 flex items-center justify-center"
           >
             ×
           </button>
@@ -79,7 +79,7 @@ export default function HPPShareModal({
               type="button"
               disabled={generating}
               onClick={downloadImage}
-              className="flex-1 py-2.5 text-xs font-editorial tracking-[0.1em] uppercase border border-skin-bdr text-skin-text3 hover:border-skin-accent transition disabled:opacity-50"
+              className="flex-1 py-2.5 text-xs font-body border border-aurum-border text-aurum-text-muted hover:border-aurum-accent transition disabled:opacity-50"
             >
               {generating ? "Memproses..." : "Unduh PNG"}
             </button>
@@ -87,7 +87,7 @@ export default function HPPShareModal({
               type="button"
               disabled={generating}
               onClick={shareImage}
-              className="flex-1 py-2.5 text-xs font-editorial tracking-[0.1em] uppercase bg-[#25D366] hover:bg-[#1eb558] text-white transition disabled:opacity-50"
+              className="flex-1 py-2.5 text-xs font-body bg-[#25D366] hover:bg-[#1eb558] text-white transition disabled:opacity-50"
             >
               Bagikan Gambar
             </button>

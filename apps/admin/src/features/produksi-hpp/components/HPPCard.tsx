@@ -28,7 +28,7 @@ export default function HPPCard({
 
   return (
     <div
-      className="bg-skin-card border border-skin-bdr cursor-pointer hover:border-skin-accent/50 transition"
+      className="bg-aurum-surface border border-aurum-border cursor-pointer hover:border-aurum-accent/50 transition"
       onClick={() => onOpenDetail?.(tpl)}
       role="button"
       tabIndex={0}
@@ -40,25 +40,25 @@ export default function HPPCard({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <p className="font-semibold text-skin-text">{tpl.kode_produk}</p>
+              <p className="font-semibold text-aurum-text">{tpl.kode_produk}</p>
               {Number(gelaran) > 1 && (
-                <span className="text-[10px] px-1.5 py-0.5 border border-skin-accent/50 text-skin-accent-text leading-none">
+                <span className="text-[10px] px-1.5 py-0.5 border border-aurum-accent/50 text-aurum-accent leading-none">
                   {gelaran} gelaran
                 </span>
               )}
             </div>
-            <p className="text-xs text-skin-text3 truncate mt-0.5">{produk?.nama ?? "—"}</p>
+            <p className="text-xs text-aurum-text-muted truncate mt-0.5">{produk?.nama ?? "—"}</p>
           </div>
         </div>
 
-        <p className="text-2xl font-bold text-skin-accent-text mt-2">{fmtRp(tpl.total_hpp)}</p>
+        <p className="text-2xl font-bold text-aurum-accent mt-2">{fmtRp(tpl.total_hpp)}</p>
 
         <div className="flex gap-2 mt-3" onClick={(e) => e.stopPropagation()}>
           {onShare && (
             <button
               type="button"
               onClick={() => onShare(tpl)}
-              className="flex-1 py-2 px-2 flex items-center justify-center gap-1.5 text-xs font-editorial tracking-[0.12em] uppercase border border-skin-bdr text-skin-text3 hover:border-skin-accent hover:text-skin-accent-text transition"
+              className="flex-1 py-2 px-2 flex items-center justify-center gap-1.5 text-xs font-body border border-aurum-border text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition"
             >
               <WhatsApp className="w-3.5 h-3.5" />
               Bagikan

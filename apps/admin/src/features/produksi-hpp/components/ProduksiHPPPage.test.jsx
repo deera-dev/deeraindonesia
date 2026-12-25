@@ -182,7 +182,7 @@ describe("ProduksiHPPPage", () => {
   it("shows form when + Buat HPP clicked", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(screen.getByText("+ Buat HPP"));
+    await user.click(screen.getByRole("button", { name: "Buat HPP" }));
     expect(screen.getByTestId("hpp-form")).toBeInTheDocument();
   });
 
@@ -190,7 +190,7 @@ describe("ProduksiHPPPage", () => {
     const { saveFn } = setup();
     const user = userEvent.setup();
     renderPage();
-    await user.click(screen.getByText("+ Buat HPP"));
+    await user.click(screen.getByRole("button", { name: "Buat HPP" }));
     await user.click(screen.getByText("SaveForm"));
     await waitFor(() => expect(saveFn).toHaveBeenCalled());
     expect(toast.success).toHaveBeenCalled();
@@ -199,7 +199,7 @@ describe("ProduksiHPPPage", () => {
   it("closes form on CancelForm", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(screen.getByText("+ Buat HPP"));
+    await user.click(screen.getByRole("button", { name: "Buat HPP" }));
     await user.click(screen.getByText("CancelForm"));
     expect(screen.queryByTestId("hpp-form")).not.toBeInTheDocument();
   });
@@ -225,6 +225,21 @@ describe("ProduksiHPPPage", () => {
     await user.click(screen.getByText("DeleteCard"));
     await user.click(screen.getByText("Hapus"));
     await waitFor(() => expect(deleteFn).toHaveBeenCalled());
+  });
+
+  it("gagal hapus -> toast.error yang jelas, dialog tetap terbuka", async () => {
+    const { deleteFn } = setup();
+    deleteFn.mockRejectedValueOnce(new Error("boom"));
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByText("DeleteCard"));
+    await user.click(screen.getByText("Hapus"));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal menghapus template HPP"),
+      ),
+    );
+    expect(screen.getByText(/Hapus Template HPP/)).toBeInTheDocument();
   });
 
   it("cancels delete modal on Batal", async () => {
@@ -424,7 +439,7 @@ describe("ProduksiHPPPage", () => {
   it("shows plain 'Buat Template HPP' title (no suffix) when creating a new template", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(screen.getByText("+ Buat HPP"));
+    await user.click(screen.getByRole("button", { name: "Buat HPP" }));
     expect(screen.getByText("Buat Template HPP")).toBeInTheDocument();
     expect(screen.getByTestId("hpp-form-sibling-kodes")).toHaveTextContent("");
   });
