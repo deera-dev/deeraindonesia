@@ -35,6 +35,7 @@ vi.mock("./api", () => ({
   fetchPendingCmtSetoran: vi.fn().mockResolvedValue({ jahitRows: [], fullRows: [] }),
   syncPendingCmtIntoGajian: vi.fn().mockResolvedValue("gc1"),
   fetchProdukList: vi.fn().mockResolvedValue([]),
+  fetchCmtVendorNames: vi.fn().mockResolvedValue(["CMT BUDI"]),
   fetchUpahJahitByKode: vi.fn().mockResolvedValue({ "D-01-OSK": 27000 }),
   fetchUpahJahitHistoryByKode: vi.fn().mockResolvedValue({ "D-01-OSK": 25000 }),
   fetchProduksiTotalByKode: vi.fn().mockResolvedValue({ "D-01-OSK": 42 }),
@@ -53,6 +54,7 @@ import {
   gajianKeys,
   useApplyFinishingStockIntakeMutation,
   useCmtQuery,
+  useCmtVendorQuery,
   useCreateGajianPeriodeMutation,
   useDeleteCmtMutation,
   useDeleteFinishingMutation,
@@ -207,6 +209,14 @@ describe("useProdukListQuery", () => {
     const { result } = renderHook(() => useProdukListQuery(), { wrapper: wrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(Array.isArray(result.current.data)).toBe(true);
+  });
+});
+
+describe("useCmtVendorQuery", () => {
+  it("fetches vendor names", async () => {
+    const { result } = renderHook(() => useCmtVendorQuery(), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual(["CMT BUDI"]);
   });
 });
 

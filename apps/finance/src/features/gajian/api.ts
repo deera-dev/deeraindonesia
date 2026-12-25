@@ -402,6 +402,14 @@ export async function fetchProdukList(): Promise<ProdukOption[]> {
   return lookup<ProdukOption>("produk", "Daftar produk belum bisa dimuat.");
 }
 
+export async function fetchCmtVendorNames(): Promise<string[]> {
+  const rows = await lookup<{ nama: string | null }>(
+    "cmt-vendor",
+    "Daftar vendor CMT belum bisa dimuat.",
+  );
+  return rows.map((r) => r.nama?.trim() ?? "").filter(Boolean);
+}
+
 export async function fetchUpahJahitByKode(): Promise<Record<string, number>> {
   const data = await lookup<{ kode_produk: string | null; upah_jahit: unknown }>(
     "upah-jahit-batch",
