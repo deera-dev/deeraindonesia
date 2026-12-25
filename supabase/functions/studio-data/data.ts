@@ -58,7 +58,7 @@ export async function dashboard(db: SupabaseClient, raw: unknown) {
       .limit(limit),
     db
       .from("content_posts")
-      .select("id, product_kode, status, created_at")
+      .select("id, product_kode, status, scheduled_at, created_at")
       .order("created_at", { ascending: false })
       .limit(limit),
     db.from("ai_cost_log").select("feature, cost_usd, created_at").gte("created_at", since),

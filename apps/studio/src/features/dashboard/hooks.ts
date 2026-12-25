@@ -16,5 +16,5 @@ export function useFalAccount() {
   return { account: data ?? null, loading: isLoading, error };
 }
 
-export type { ActivityItem, DashboardStats, FalAccount } from "./schema";
-export { formatRp, formatUsd, greeting, timeAgo, usdToRp } from "./utils";
+export type { ActivityItem, AttentionItem, DashboardStats, FalAccount } from "./schema";
+export { formatRp, formatUsd, greeting, timeAgo, ungeneratedItem, usdToRp } from "./utils";
