@@ -1,3 +1,4 @@
+import { Button, ConfirmDialog, Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
@@ -119,21 +120,23 @@ export default function EditSaleModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={onClose} />
-
-      <div className="relative bg-aurum-surface w-full max-w-md mx-auto border-t-2 md:border-2 border-aurum-border shadow-2xl flex flex-col max-h-[92dvh]">
-        <div className="flex items-center justify-between px-5 py-4 border-b-2 border-aurum-border flex-shrink-0">
-          <h3 className="text-xl text-aurum-text font-semibold">Edit Transaksi</h3>
-          <button
-            onClick={onClose}
-            className="text-aurum-text-muted hover:text-aurum-text text-2xl leading-none"
-          >
-            ✕
-          </button>
-        </div>
-
-        <div className="overflow-y-auto flex-1 p-5 space-y-5">
+    <>
+      <Modal
+        open
+        title="Ubah Transaksi"
+        onClose={onClose}
+        footer={
+          <>
+            <Button variant="outline" onClick={onClose}>
+              Batal
+            </Button>
+            <Button className="flex-1" onClick={handleSave} loading={saving}>
+              Simpan Perubahan
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-5 font-body">
           <section>
             <p className="text-sm text-aurum-text-muted uppercase tracking-[0.12em] font-semibold mb-3">
               Produk
@@ -224,7 +227,7 @@ export default function EditSaleModal({
 
           <section>
             <p className="text-sm text-aurum-text-muted uppercase tracking-[0.12em] font-semibold mb-2">
-              Alasan Edit <span className="text-aurum-danger">*</span>
+              Alasan perubahan <span className="text-aurum-danger">*</span>
             </p>
             <textarea
               value={note}
@@ -238,53 +241,20 @@ export default function EditSaleModal({
             </p>
           </section>
         </div>
-
-        <div className="flex gap-3 p-4 border-t-2 border-aurum-border flex-shrink-0">
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="flex-1 py-4 bg-aurum-accent text-aurum-on-accent text-base tracking-[0.1em] uppercase font-semibold hover:bg-aurum-accent-hover transition disabled:opacity-40"
-          >
-            {saving ? "Menyimpan..." : "Simpan"}
-          </button>
-          <button
-            onClick={onClose}
-            className="px-5 py-4 border-2 border-aurum-border text-aurum-text text-base uppercase hover:border-aurum-text transition"
-          >
-            Batal
-          </button>
-        </div>
-      </div>
-
-      {pendingRemove && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm px-4">
-          <div className="absolute inset-0" onClick={() => setPendingRemove(null)} />
-          <div className="relative bg-aurum-surface border-2 border-aurum-danger/40 w-full max-w-sm p-6 space-y-4">
-            <p className="text-sm text-aurum-danger uppercase tracking-[0.12em] font-semibold">
-              {pendingRemove.kind === "item" ? "Hapus Produk?" : "Hapus Warna?"}
-            </p>
-            <p className="text-base text-aurum-text">
-              {pendingRemove.kind === "item"
-                ? `${pendingRemove.label} akan dihapus dari transaksi ini.`
-                : `Warna ${pendingRemove.label} akan dihapus dari item ini.`}
-            </p>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setPendingRemove(null)}
-                className="flex-1 py-3 border-2 border-aurum-border text-aurum-text text-sm uppercase tracking-[0.1em] hover:border-aurum-text transition"
-              >
-                Batal
-              </button>
-              <button
-                onClick={confirmPendingRemove}
-                className="flex-1 py-3 bg-aurum-danger text-white text-sm uppercase tracking-[0.1em] font-semibold hover:bg-aurum-danger/90 transition"
-              >
-                Ya, Hapus
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+      </Modal>
+      <ConfirmDialog
+        open={!!pendingRemove}
+        title={pendingRemove?.kind === "warna" ? "Hapus warna?" : "Hapus produk?"}
+        message={
+          pendingRemove?.kind === "warna"
+            ? `Warna ${pendingRemove.label} akan dihapus dari barang ini.`
+            : `${pendingRemove?.label ?? ""} akan dihapus dari transaksi ini.`
+        }
+        confirmLabel="Ya, Hapus"
+        danger
+        onConfirm={confirmPendingRemove}
+        onCancel={() => setPendingRemove(null)}
+      />
+    </>
   );
 }

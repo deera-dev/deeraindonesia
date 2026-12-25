@@ -58,7 +58,7 @@ describe("TukarTambahModal", () => {
 
   it("menampilkan pesan kosong saat tidak ada transaksi", () => {
     render(<TukarTambahModal onClose={vi.fn()} onConfirm={vi.fn()} />);
-    expect(screen.getByText(/tidak ada transaksi ditemukan/i)).toBeInTheDocument();
+    expect(screen.getByText(/Tidak ada transaksi di periode ini/)).toBeInTheDocument();
   });
 
   it("menampilkan daftar transaksi type=sale saja (retur di-exclude)", () => {
@@ -148,14 +148,19 @@ describe("TukarTambahModal", () => {
   it("klik backdrop memanggil onClose", async () => {
     const onClose = vi.fn();
     const { container } = render(<TukarTambahModal onClose={onClose} onConfirm={vi.fn()} />);
-    await userEvent.click(container.querySelector(".absolute.inset-0"));
+    await userEvent.click(container.querySelector(".aurum-modal-scrim"));
     expect(onClose).toHaveBeenCalled();
   });
 
   it("preset tanggal default 'week', bisa diganti ke 'today'/'month'", async () => {
     render(<TukarTambahModal onClose={vi.fn()} onConfirm={vi.fn()} />);
-    await userEvent.click(screen.getByText("Hari Ini"));
-    await userEvent.click(screen.getByText("30 Hari"));
-    expect(screen.getByText(/tidak ada transaksi ditemukan/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "7 hari" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Hari ini" }));
+    await userEvent.click(screen.getByRole("button", { name: "Bulan ini" }));
+    expect(screen.getByRole("button", { name: "Bulan ini" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByText(/Tidak ada transaksi di periode ini/)).toBeInTheDocument();
   });
 });

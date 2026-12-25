@@ -2,7 +2,12 @@
 
 > Dibuat 2026-12-24 atas permintaan Denny: cek "kabel kusut" di semua app.
 > Status: **disetujui Denny 2026-12-25** (jawaban di §7).
-> Ikut [pedoman bersama](ux-pedoman-bersama.md). Belum ada kode yang diubah.
+> Ikut [pedoman bersama](ux-pedoman-bersama.md).
+> Dikerjakan (branch `refactor`): tahap 0 #240, tahap 1 #246 + #249, tahap 2
+> #252 + #266 (ubah transaksi dipecah), tahap 3 #255, tahap 4 #258, tahap 5
+> #261, tahap 6 sebagian (jendela lama ke `Modal` bersama). Sisa: Keuangan dan
+> BEP dihapus dari POS setelah Admin › Laporan siap; panel warna Kasir dan
+> `LaporanBep` masih jendela sendiri; uji di hari pasar.
 >
 > Sumber: kode `apps/pos/src` di branch `refactor` (setelah PR #227: layar
 > Kasir, header dan menu bawah sudah warna Aurum), `docs/reports/audit-report-m6-pos.md`.
