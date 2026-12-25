@@ -9,10 +9,10 @@ const rp = (v: number | null | undefined): string => (v == null ? "—" : `Rp ${
 function PriceLine({ c }: { c: ProductPriceChange }) {
   return (
     <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
-      <span className="text-[11px] uppercase tracking-wide text-skin-text3">{c.label}</span>
-      <span className="text-red-400 line-through">{rp(c.from)}</span>
-      <span className="text-skin-text3">→</span>
-      <span className="text-emerald-500 font-semibold">{rp(c.to)}</span>
+      <span className="text-[11px] text-aurum-text-muted">{c.label}</span>
+      <span className="text-aurum-danger line-through">{rp(c.from)}</span>
+      <span className="text-aurum-text-muted">→</span>
+      <span className="text-aurum-success font-semibold">{rp(c.to)}</span>
     </div>
   );
 }
@@ -30,10 +30,9 @@ export default function ProductChangeHistory({ kode, limit = 6 }: ProductChangeH
   return (
     <div className="space-y-3" data-testid="price-history">
       {rows.map((h) => (
-        <div key={h.changed_at} className="border-l-2 border-skin-bdr-lt pl-3 space-y-1">
-          <p className="text-xs text-skin-text3">
-            {fmtWaktu(h.changed_at)} ·{" "}
-            <span className="text-skin-text2 uppercase">{h.user_name || "—"}</span>
+        <div key={h.changed_at} className="border-l-2 border-aurum-border pl-3 space-y-1">
+          <p className="text-xs text-aurum-text-muted">
+            {fmtWaktu(h.changed_at)} · <span className="text-aurum-text">{h.user_name || "—"}</span>
           </p>
           {h.changes.map((c, i) => (
             <PriceLine key={i} c={c} />
@@ -44,7 +43,7 @@ export default function ProductChangeHistory({ kode, limit = 6 }: ProductChangeH
         <button
           type="button"
           onClick={() => setAll((v) => !v)}
-          className="text-xs text-skin-accent-text"
+          className="text-xs text-aurum-accent"
         >
           {all ? "Tampilkan lebih sedikit" : `Tampilkan semua (${history.length})`}
         </button>

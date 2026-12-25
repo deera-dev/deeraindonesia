@@ -45,18 +45,16 @@ function AccordionSection({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="border-t border-skin-bdr-lt pt-4">
+    <div className="border-t border-aurum-border pt-4">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         className="w-full flex items-center justify-between mb-3"
       >
-        <span className="text-xs text-skin-text3 uppercase tracking-[0.12em] font-semibold">
-          {title}
-        </span>
+        <span className="text-xs text-aurum-text-muted font-semibold">{title}</span>
         <span
           aria-hidden="true"
-          className={`text-skin-text3 text-[10px] transition-transform ${open ? "rotate-180" : ""}`}
+          className={`text-aurum-text-muted text-[10px] transition-transform ${open ? "rotate-180" : ""}`}
         >
           ▾
         </span>
@@ -80,17 +78,15 @@ function StatCard({
   sub?: string;
 }) {
   return (
-    <div className="bg-skin-raised p-2.5 text-center">
-      <p className="text-[10px] text-skin-text3 uppercase tracking-[0.1em] font-semibold">
-        {label}
-      </p>
+    <div className="bg-aurum-surface-raised p-2.5 text-center">
+      <p className="text-[10px] text-aurum-text-muted font-semibold">{label}</p>
       <p
         title={title}
-        className={`text-lg font-bold mt-0.5 ${accent ? "text-skin-accent-text" : "text-skin-text"}`}
+        className={`text-lg font-bold mt-0.5 ${accent ? "text-aurum-accent" : "text-aurum-text"}`}
       >
         {value}
       </p>
-      {sub && <p className="text-[10px] text-sky-600 font-semibold mt-0.5">{sub}</p>}
+      {sub && <p className="text-[10px] text-aurum-accent font-semibold mt-0.5">{sub}</p>}
     </div>
   );
 }
@@ -100,23 +96,23 @@ function SalesDetailList({ kode, location }: { kode: string; location: string | 
   const detail = location ? data.filter((t) => t.location === location) : data;
 
   if (isLoading) {
-    return <p className="text-sm text-skin-text4 py-2">Memuat transaksi...</p>;
+    return <p className="text-sm text-aurum-text-muted/70 py-2">Memuat transaksi...</p>;
   }
   if (detail.length === 0) {
-    return <p className="text-sm text-skin-text4 py-2">Belum ada transaksi.</p>;
+    return <p className="text-sm text-aurum-text-muted/70 py-2">Belum ada transaksi.</p>;
   }
   return (
     <div className="space-y-2 py-2">
       {detail.map((t) => (
         <div key={t.id} className="flex justify-between items-baseline gap-2">
           <div className="min-w-0">
-            <p className="text-sm text-skin-text2 truncate">{t.buyer_name || "Tanpa nama"}</p>
-            <p className="text-[11px] text-skin-text4">
+            <p className="text-sm text-aurum-text truncate">{t.buyer_name || "Tanpa nama"}</p>
+            <p className="text-[11px] text-aurum-text-muted/70">
               {fmtTanggal(t.created_at)}
               {!location && ` · ${LOC_LABEL[t.location] ?? t.location}`}
             </p>
           </div>
-          <span className="text-sm font-semibold text-skin-text flex-shrink-0">{t.qty}</span>
+          <span className="text-sm font-semibold text-aurum-text flex-shrink-0">{t.qty}</span>
         </div>
       ))}
     </div>
@@ -154,22 +150,22 @@ function StokPenjualanRow({
         type="button"
         data-testid={testId}
         onClick={onToggle}
-        className={`w-full grid grid-cols-[1fr_52px_52px_14px] gap-1.5 items-center py-2 text-left transition hover:text-skin-text ${
-          emphasis ? "border-t border-skin-bdr-lt mt-1 pt-3" : ""
+        className={`w-full grid grid-cols-[1fr_52px_52px_14px] gap-1.5 items-center py-2 text-left transition hover:text-aurum-text ${
+          emphasis ? "border-t border-aurum-border mt-1 pt-3" : ""
         }`}
       >
         <span
           className={
             emphasis
-              ? "text-sm font-bold text-skin-text uppercase tracking-wide truncate"
-              : "text-sm text-skin-text2 truncate"
+              ? "text-sm font-bold text-aurum-text truncate"
+              : "text-sm text-aurum-text truncate"
           }
         >
           {label}
           {belumPernah && (
             <span
               title={`${kode} belum pernah dibawa ke ${label}`}
-              className="ml-1.5 inline-block align-middle text-[9px] font-semibold uppercase tracking-wide text-amber-600 bg-amber-50 dark:bg-amber-950 px-1 py-0.5 rounded"
+              className="ml-1.5 inline-block align-middle text-[9px] font-semibold text-aurum-warning bg-aurum-warning-soft px-1 py-0.5 rounded"
             >
               Belum Pernah
             </span>
@@ -177,24 +173,24 @@ function StokPenjualanRow({
         </span>
         <span
           title={stokTitle}
-          className={`text-right ${emphasis ? "text-sm font-bold text-skin-text" : "text-sm text-skin-text2"}`}
+          className={`text-right ${emphasis ? "text-sm font-bold text-aurum-text" : "text-sm text-aurum-text"}`}
         >
           {stokVal}
         </span>
         <span
-          className={`text-right ${emphasis ? "text-sm font-bold text-skin-accent-text" : "text-sm font-semibold text-skin-text"}`}
+          className={`text-right ${emphasis ? "text-sm font-bold text-aurum-accent" : "text-sm font-semibold text-aurum-text"}`}
         >
           {terjualVal}
         </span>
         <span
           aria-hidden="true"
-          className={`text-[9px] text-skin-text3 text-right transition-transform ${isOpen ? "rotate-90" : ""}`}
+          className={`text-[9px] text-aurum-text-muted text-right transition-transform ${isOpen ? "rotate-90" : ""}`}
         >
           ▸
         </span>
       </button>
       {isOpen && (
-        <div className="pl-4 ml-1 border-l-2 border-skin-bdr-lt">
+        <div className="pl-4 ml-1 border-l-2 border-aurum-border">
           <SalesDetailList kode={kode} location={location} />
         </div>
       )}
@@ -250,13 +246,11 @@ function StokPenjualanSection({
               (vals.tegalgubug ?? 0) +
               (vals.ngorder ?? 0);
             return (
-              <div key={size} className="border border-skin-bdr-lt p-3">
+              <div key={size} className="border border-aurum-border p-3">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-bold text-skin-text uppercase tracking-wide">
-                    {size}
-                  </span>
+                  <span className="text-sm font-bold text-aurum-text">{size}</span>
                   <span
-                    className={`text-base font-bold ${sizeTotal === 0 ? "text-skin-text4" : "text-skin-text"}`}
+                    className={`text-base font-bold ${sizeTotal === 0 ? "text-aurum-text-muted/70" : "text-aurum-text"}`}
                   >
                     {sizeTotal === 0 ? "HABIS" : sizeTotal}
                   </span>
@@ -264,11 +258,9 @@ function StokPenjualanSection({
                 <div className="grid grid-cols-4 gap-2">
                   {LOCS.map((l) => (
                     <div key={l.key} className="text-center">
-                      <p className="text-[10px] text-skin-text3 uppercase tracking-wide mb-0.5">
-                        {l.label}
-                      </p>
+                      <p className="text-[10px] text-aurum-text-muted mb-0.5">{l.label}</p>
                       <p
-                        className={`text-sm font-semibold ${(vals as Record<string, number | undefined>)[l.key] === 0 ? "text-skin-text4" : "text-skin-text2"}`}
+                        className={`text-sm font-semibold ${(vals as Record<string, number | undefined>)[l.key] === 0 ? "text-aurum-text-muted/70" : "text-aurum-text"}`}
                       >
                         {(vals as Record<string, number | undefined>)[l.key] ?? 0}
                       </p>
@@ -282,17 +274,13 @@ function StokPenjualanSection({
       )}
 
       {salesLoading ? (
-        <p className="text-sm text-skin-text4">Memuat...</p>
+        <p className="text-sm text-aurum-text-muted/70">Memuat...</p>
       ) : (
         <div>
-          <div className="grid grid-cols-[1fr_52px_52px_14px] gap-1.5 pb-1.5 mb-1 border-b border-skin-bdr-lt">
+          <div className="grid grid-cols-[1fr_52px_52px_14px] gap-1.5 pb-1.5 mb-1 border-b border-aurum-border">
             <div />
-            <div className="text-[10px] text-skin-text3 uppercase tracking-wide text-right">
-              Stok
-            </div>
-            <div className="text-[10px] text-skin-text3 uppercase tracking-wide text-right">
-              Terjual
-            </div>
+            <div className="text-[10px] text-aurum-text-muted text-right">Stok</div>
+            <div className="text-[10px] text-aurum-text-muted text-right">Terjual</div>
             <div />
           </div>
           {LOCS.map(({ key, label }) => (
@@ -499,14 +487,14 @@ export default function ProductDetailModal({
 
       <div
         data-badge={badge ?? undefined}
-        className={`relative w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col shadow-xl ${bm ? `${bm.frame} overflow-hidden max-md:!rounded-none` : "bg-skin-card border-t-2 md:border-2 border-skin-bdr"}`}
+        className={`relative w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col shadow-xl ${bm ? `${bm.frame} overflow-hidden max-md:!rounded-none` : "bg-aurum-surface border-t-2 md:border-2 border-aurum-border"}`}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b-2 border-skin-bdr flex-shrink-0">
-          <h3 className="text-2xl text-skin-accent-text leading-none font-headline">{p.kode}</h3>
+        <div className="flex items-center justify-between px-5 py-4 border-b-2 border-aurum-border flex-shrink-0">
+          <h3 className="text-2xl text-aurum-accent leading-none font-display">{p.kode}</h3>
           <button
             aria-label="Tutup"
             onClick={onClose}
-            className="w-10 h-10 flex items-center justify-center text-skin-text3 hover:text-skin-text text-2xl"
+            className="w-10 h-10 flex items-center justify-center text-aurum-text-muted hover:text-aurum-text text-2xl"
           >
             ✕
           </button>
@@ -532,10 +520,8 @@ export default function ProductDetailModal({
               </svg>
             </span>
             <div className="min-w-0 [text-shadow:0_1px_3px_rgba(0,0,0,.55)]">
-              <p className="text-[10px] tracking-[0.25em] uppercase font-bold opacity-90">
-                {bm.tier}
-              </p>
-              <p className="font-headline text-xl leading-tight">{bm.label}</p>
+              <p className="text-[10px] font-bold opacity-90">{bm.tier}</p>
+              <p className="font-display text-xl leading-tight">{bm.label}</p>
               <p className="text-xs opacity-95" data-testid="badge-reason">
                 {badgeReason ?? `${bm.hint} · 30 hari terakhir`}
               </p>
@@ -543,13 +529,13 @@ export default function ProductDetailModal({
           </div>
         )}
 
-        <div className="overflow-y-auto flex-1 p-5 space-y-5 bg-skin-card">
+        <div className="overflow-y-auto flex-1 p-5 space-y-5 bg-aurum-surface">
           {photos.length > 0 && (
             <div className="space-y-2">
               <img
                 src={cldUrl(photos[fotoIdx] ?? photos[0]!, { width: 720 })}
                 alt={p.kode}
-                className="w-full h-auto max-h-80 object-contain bg-skin-raised"
+                className="w-full h-auto max-h-80 object-contain bg-aurum-surface-raised"
               />
               {photos.length > 1 && (
                 <div className="flex gap-2 overflow-x-auto">
@@ -559,7 +545,7 @@ export default function ProductDetailModal({
                       type="button"
                       onClick={() => setFotoIdx(i)}
                       aria-label={`Foto ${i + 1}`}
-                      className={`flex-shrink-0 w-14 h-14 border-2 ${i === fotoIdx ? "border-skin-accent" : "border-skin-bdr-lt"}`}
+                      className={`flex-shrink-0 w-14 h-14 border-2 ${i === fotoIdx ? "border-aurum-accent" : "border-aurum-border"}`}
                     >
                       <img
                         src={cldUrl(u, { width: 120 })}
@@ -574,20 +560,18 @@ export default function ProductDetailModal({
           )}
 
           {badgeHistory.length > 0 && (
-            <div className="border border-skin-bdr-lt p-3 space-y-1.5" data-testid="badge-history">
-              <p className="text-[10px] font-editorial tracking-[0.15em] uppercase text-skin-text3">
-                Riwayat Pencapaian
-              </p>
+            <div className="border border-aurum-border p-3 space-y-1.5" data-testid="badge-history">
+              <p className="text-[10px] font-body text-aurum-text-muted">Riwayat Pencapaian</p>
               {badgeHistory.map((h) => (
-                <p key={h.badge} className="text-sm text-skin-text2">
+                <p key={h.badge} className="text-sm text-aurum-text">
                   <span
-                    className={`font-semibold ${h.current ? "text-skin-accent-text" : "text-skin-text"}`}
+                    className={`font-semibold ${h.current ? "text-aurum-accent" : "text-aurum-text"}`}
                   >
                     {h.tier} · {h.label}
                   </span>
-                  <span className="block text-xs text-skin-text3">{h.text}</span>
+                  <span className="block text-xs text-aurum-text-muted">{h.text}</span>
                   {h.reason && (
-                    <span className="block text-xs text-skin-text2 mt-0.5">{h.reason}</span>
+                    <span className="block text-xs text-aurum-text mt-0.5">{h.reason}</span>
                   )}
                 </p>
               ))}
@@ -595,10 +579,8 @@ export default function ProductDetailModal({
           )}
 
           {achievements.length > 0 && (
-            <div className="border border-skin-bdr-lt p-3 space-y-2" data-testid="achievements">
-              <p className="text-[10px] font-editorial tracking-[0.15em] uppercase text-skin-text3">
-                Pencapaian Bulanan
-              </p>
+            <div className="border border-aurum-border p-3 space-y-2" data-testid="achievements">
+              <p className="text-[10px] font-body text-aurum-text-muted">Pencapaian Bulanan</p>
               {achievements.map((a) => (
                 <div key={a.month + a.badge} className="flex items-start gap-2">
                   <span
@@ -617,11 +599,13 @@ export default function ProductDetailModal({
                       <path d={BADGE_META[a.badge]!.icon} />
                     </svg>
                   </span>
-                  <p className="text-sm text-skin-text leading-snug">
+                  <p className="text-sm text-aurum-text leading-snug">
                     <span className="font-semibold">
                       {BADGE_META[a.badge]!.tier} · {BADGE_META[a.badge]!.label} — {a.label}
                     </span>
-                    {a.detail && <span className="block text-xs text-skin-text3">{a.detail}</span>}
+                    {a.detail && (
+                      <span className="block text-xs text-aurum-text-muted">{a.detail}</span>
+                    )}
                   </p>
                 </div>
               ))}
@@ -629,14 +613,14 @@ export default function ProductDetailModal({
           )}
 
           <div className="space-y-1">
-            <p className="text-lg text-skin-text font-semibold leading-snug">{p.nama}</p>
-            {infoLine && <p className="text-sm text-skin-text3">{infoLine}</p>}
+            <p className="text-lg text-aurum-text font-semibold leading-snug">{p.nama}</p>
+            {infoLine && <p className="text-sm text-aurum-text-muted">{infoLine}</p>}
             {variants.length > 0 && (
               <div data-testid="variant-chips" className="flex flex-wrap gap-x-3 gap-y-1 pt-1">
                 {variants.map((v, i) => (
                   <span key={i} className="text-sm">
-                    <span className="font-semibold text-skin-text uppercase">{v.size}</span>{" "}
-                    <span className="text-skin-accent-text font-semibold">
+                    <span className="font-semibold text-aurum-text">{v.size}</span>{" "}
+                    <span className="text-aurum-accent font-semibold">
                       Rp {formatHarga(v.harga)}
                     </span>
                   </span>
@@ -659,9 +643,7 @@ export default function ProductDetailModal({
               return (
                 <div key={st.size} data-testid={`sizestat-${st.size}`} className="space-y-1.5">
                   {sizeStats.length > 1 && (
-                    <p className="text-xs font-bold text-skin-text uppercase tracking-wide">
-                      {st.size}
-                    </p>
+                    <p className="text-xs font-bold text-aurum-text">{st.size}</p>
                   )}
                   <div className="flex flex-wrap gap-2">
                     <div className="flex-1 min-w-[80px]">
@@ -687,7 +669,7 @@ export default function ProductDetailModal({
                     </div>
                   </div>
                   {!producedLoading && st.produksi > 0 && overSize > st.produksi && (
-                    <div className="text-xs text-amber-600 bg-amber-50 border border-amber-200 px-3 py-2 leading-relaxed space-y-1.5">
+                    <div className="text-xs text-aurum-warning bg-aurum-warning-soft border border-aurum-warning/30 px-3 py-2 leading-relaxed space-y-1.5">
                       <p>
                         ℹ {sizeStats.length > 1 ? `${st.size}: ` : ""}
                         {st.retur > 0
@@ -709,7 +691,7 @@ export default function ProductDetailModal({
                               currentTotal: st.stok,
                             })
                           }
-                          className="font-semibold underline underline-offset-2 hover:text-amber-900"
+                          className="font-semibold underline underline-offset-2 hover:text-aurum-warning"
                         >
                           Benarkan Stok ke {stokSeharusnya}
                         </button>
@@ -754,22 +736,20 @@ export default function ProductDetailModal({
 
           <AccordionSection title="Stok Sesuai Produksi">
             {producedLoading ? (
-              <p className="text-sm text-skin-text4">Memuat...</p>
+              <p className="text-sm text-aurum-text-muted/70">Memuat...</p>
             ) : producedSizes.length === 0 ? (
-              <p className="text-sm text-skin-text4">Belum ada data produksi.</p>
+              <p className="text-sm text-aurum-text-muted/70">Belum ada data produksi.</p>
             ) : (
               <div data-testid="produksi-sesuai-list" className="space-y-2">
                 {producedSizes.map(([size, qty]) => (
                   <div key={size} className="flex justify-between">
-                    <span className="text-sm text-skin-text2 uppercase tracking-wide">{size}</span>
-                    <span className="text-sm font-semibold text-skin-text">{qty}</span>
+                    <span className="text-sm text-aurum-text">{size}</span>
+                    <span className="text-sm font-semibold text-aurum-text">{qty}</span>
                   </div>
                 ))}
-                <div className="flex justify-between border-t border-skin-bdr-lt pt-2">
-                  <span className="text-sm font-bold text-skin-text uppercase tracking-wide">
-                    Total
-                  </span>
-                  <span className="text-sm font-bold text-skin-accent-text">{producedTotal}</span>
+                <div className="flex justify-between border-t border-aurum-border pt-2">
+                  <span className="text-sm font-bold text-aurum-text">Total</span>
+                  <span className="text-sm font-bold text-aurum-accent">{producedTotal}</span>
                 </div>
               </div>
             )}
@@ -779,13 +759,10 @@ export default function ProductDetailModal({
             <AccordionSection
               title={`Stok per Warna (${warnaRows.filter((r) => !r.pending).length})`}
             >
-              <div className="grid grid-cols-[1fr_32px_32px_32px_32px_44px] gap-1.5 pb-1.5 mb-1 border-b border-skin-bdr-lt">
+              <div className="grid grid-cols-[1fr_32px_32px_32px_32px_44px] gap-1.5 pb-1.5 mb-1 border-b border-aurum-border">
                 <div />
                 {["GD", "CD", "TG", "NG", "Total"].map((h) => (
-                  <div
-                    key={h}
-                    className="text-[10px] text-skin-text3 uppercase tracking-wide text-right"
-                  >
+                  <div key={h} className="text-[10px] text-aurum-text-muted text-right">
                     {h}
                   </div>
                 ))}
@@ -796,20 +773,20 @@ export default function ProductDetailModal({
                   className="grid grid-cols-[1fr_32px_32px_32px_32px_44px] gap-1.5 items-center py-1.5"
                 >
                   <span
-                    className={`text-sm truncate ${r.pending ? "text-skin-text3 italic" : "text-skin-text2"}`}
+                    className={`text-sm truncate ${r.pending ? "text-aurum-text-muted italic" : "text-aurum-text"}`}
                   >
                     {r.pending ? "Belum dibagi warna" : r.warna}
                   </span>
                   {[r.gudang, r.cideng, r.tegalgubug, r.ngorder].map((v, i) => (
                     <span
                       key={i}
-                      className={`text-sm text-right ${v === 0 ? "text-skin-text4" : "text-skin-text2"}`}
+                      className={`text-sm text-right ${v === 0 ? "text-aurum-text-muted/70" : "text-aurum-text"}`}
                     >
                       {v}
                     </span>
                   ))}
                   <span
-                    className={`text-sm font-bold text-right ${r.total === 0 ? "text-skin-text4" : "text-skin-text"}`}
+                    className={`text-sm font-bold text-right ${r.total === 0 ? "text-aurum-text-muted/70" : "text-aurum-text"}`}
                   >
                     {r.total}
                   </span>
@@ -823,18 +800,18 @@ export default function ProductDetailModal({
           </AccordionSection>
         </div>
 
-        <div className="flex-shrink-0 border-t-2 border-skin-bdr flex">
+        <div className="flex-shrink-0 border-t-2 border-aurum-border flex">
           {p.image && (
             <button
               onClick={() => setShowSimpanGambar(true)}
-              className="flex-1 py-5 text-sm tracking-[0.1em] uppercase font-semibold text-skin-text2 hover:text-skin-accent-text hover:bg-skin-gold transition border-r border-skin-bdr"
+              className="flex-1 py-5 text-sm font-semibold text-aurum-text hover:text-aurum-accent hover:bg-aurum-accent-soft transition border-r border-aurum-border"
             >
               🖼 Simpan Gambar
             </button>
           )}
           <button
             onClick={() => setShowLabel(true)}
-            className="flex-1 py-5 text-sm tracking-[0.1em] uppercase font-semibold text-skin-text2 hover:text-skin-accent-text hover:bg-skin-gold transition border-r border-skin-bdr"
+            className="flex-1 py-5 text-sm font-semibold text-aurum-text hover:text-aurum-accent hover:bg-aurum-accent-soft transition border-r border-aurum-border"
           >
             ▦ Cetak Label
           </button>
@@ -843,7 +820,7 @@ export default function ProductDetailModal({
               onClose();
               onEdit();
             }}
-            className="flex-1 py-5 text-sm tracking-[0.1em] uppercase font-semibold text-skin-text2 hover:text-skin-accent-text hover:bg-skin-gold transition"
+            className="flex-1 py-5 text-sm font-semibold text-aurum-text hover:text-aurum-accent hover:bg-aurum-accent-soft transition"
           >
             ✎ Edit Produk
           </button>

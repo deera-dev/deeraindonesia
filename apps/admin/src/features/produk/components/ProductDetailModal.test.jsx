@@ -514,7 +514,7 @@ describe("ProductDetailModal", () => {
       expect(gudangRow.textContent).toContain("5");
       expect(gudangRow.textContent).toContain("10");
 
-      expect(container.querySelector(".border.border-skin-bdr-lt.p-3")).toBeNull();
+      expect(container.querySelector(".border.border-aurum-border.p-3")).toBeNull();
     });
 
     it("multi-size: menampilkan kartu bertumpuk per ukuran (bukan <table>) DI ATAS tabel per lokasi", () => {
@@ -530,7 +530,7 @@ describe("ProductDetailModal", () => {
       const { container } = renderModal({}, { stok });
       expect(document.querySelector("table")).toBeNull();
 
-      const sizeCards = container.querySelectorAll(".space-y-2 > .border.border-skin-bdr-lt.p-3");
+      const sizeCards = container.querySelectorAll(".space-y-2 > .border.border-aurum-border.p-3");
       expect(sizeCards).toHaveLength(2);
       expect(sizeCards[0].textContent).toContain("Midi");
       expect(sizeCards[0].textContent).toContain("3");
@@ -554,7 +554,7 @@ describe("ProductDetailModal", () => {
         },
       };
       const { container } = renderModal({}, { stok });
-      const sizeCards = container.querySelectorAll(".space-y-2 > .border.border-skin-bdr-lt.p-3");
+      const sizeCards = container.querySelectorAll(".space-y-2 > .border.border-aurum-border.p-3");
       expect(sizeCards[0].textContent).toContain("Ngorder");
       expect(sizeCards[0].textContent).toContain("4");
     });
@@ -583,7 +583,7 @@ describe("ProductDetailModal", () => {
         sizes: { Midi: { gudang: 3, cideng: 0, tegalgubug: 0 } },
       };
       const { container } = renderModal({}, { stok });
-      expect(container.querySelector(".border.border-skin-bdr-lt.p-3")).toBeNull();
+      expect(container.querySelector(".border.border-aurum-border.p-3")).toBeNull();
       expect(screen.getAllByText("Gudang").length).toBeGreaterThanOrEqual(1);
     });
 
