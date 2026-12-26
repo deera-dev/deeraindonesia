@@ -14,6 +14,7 @@ const fetchSalesDetailByKode = vi.fn();
 const saveProduct = vi.fn();
 const deleteProductCascade = vi.fn();
 const toggleProductDiscontinued = vi.fn();
+const fetchProductBadges = vi.fn();
 vi.mock("./api", () => ({
   fetchStokMap: (...args) => fetchStokMap(...args),
   fetchKodeBelumKePasar: (...args) => fetchKodeBelumKePasar(...args),
@@ -26,6 +27,7 @@ vi.mock("./api", () => ({
   saveProduct: (...args) => saveProduct(...args),
   deleteProductCascade: (...args) => deleteProductCascade(...args),
   toggleProductDiscontinued: (...args) => toggleProductDiscontinued(...args),
+  fetchProductBadges: (...args) => fetchProductBadges(...args),
 }));
 
 const invalidateProductsMock = vi.fn();
@@ -34,6 +36,7 @@ vi.mock("@deera/shared/features/products/hooks", () => ({
 }));
 
 const {
+  useProductBadgesQuery,
   produkKeys,
   useStokMapQuery,
   useKodeBelumKePasarQuery,
@@ -319,5 +322,18 @@ describe("useApplyKoreksiStokMutation", () => {
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: produkKeys.stokWarnaRows("D-01-OSK", "Midi"),
     });
+  });
+});
+
+describe("useProductBadgesQuery", () => {
+  it("keeps badges fresh for 5 minutes so reopening the page does not refresh them again", async () => {
+    fetchProductBadges.mockResolvedValue({ "D-01": "terlaris" });
+    const client = createTestQueryClient();
+    const { result } = renderHook(() => useProductBadgesQuery(), {
+      wrapper: createQueryWrapper(client),
+    });
+    await waitFor(() => expect(result.current.data).toEqual({ "D-01": "terlaris" }));
+    const query = client.getQueryCache().find({ queryKey: ["produk", "badges", 30] });
+    expect(query.options.staleTime).toBe(5 * 60_000);
   });
 });
