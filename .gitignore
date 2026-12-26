@@ -33,3 +33,6 @@ supabase-migration*.sql
 *.njsproj
 *.sln
 *.sw?
+
+# Test coverage reports
+coverage
