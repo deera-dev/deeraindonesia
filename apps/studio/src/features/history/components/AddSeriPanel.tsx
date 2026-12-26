@@ -48,16 +48,16 @@ export function AddSeriPanel({ set, onClose }: { set: GenerationSet; onClose: ()
   }
 
   return (
-    <div className="mb-4 rounded-lg border border-border p-3">
+    <div className="mb-4 rounded-lg border border-aurum-border p-3">
       <div className="mb-3 flex items-center justify-between">
-        <p className="text-sm text-text">
+        <p className="text-sm text-aurum-text">
           Tambah warna seri ke set ini (maks {MAX_ADD_SERI} warna)
         </p>
         <button
           type="button"
           aria-label="Tutup"
           onClick={onClose}
-          className="text-text-faint hover:text-text"
+          className="text-aurum-text-muted hover:text-aurum-text"
         >
           <X className="h-4 w-4" />
         </button>
@@ -102,7 +102,7 @@ export function AddSeriPanel({ set, onClose }: { set: GenerationSet; onClose: ()
               type="button"
               aria-label={`Hapus warna ${d.warna}`}
               onClick={() => setDrafts((all) => all.filter((x) => x.warna !== d.warna))}
-              className="absolute right-0 top-0 rounded p-0.5 text-text-faint hover:text-danger"
+              className="absolute right-0 top-0 rounded p-0.5 text-aurum-text-muted hover:text-aurum-danger"
             >
               <X className="h-4 w-4" />
             </button>
@@ -113,7 +113,9 @@ export function AddSeriPanel({ set, onClose }: { set: GenerationSet; onClose: ()
         Buat Foto Seri
       </Button>
       {drafts.length > 0 && ready.length === 0 && (
-        <p className="mt-2 text-xs text-text-faint">Upload foto flat-lay untuk tiap warna dulu.</p>
+        <p className="mt-2 text-xs text-aurum-text-muted">
+          Upload foto flat-lay untuk tiap warna dulu.
+        </p>
       )}
     </div>
   );

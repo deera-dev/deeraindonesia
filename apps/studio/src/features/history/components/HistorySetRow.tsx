@@ -17,9 +17,9 @@ export function HistorySetRow({ set }: { set: GenerationSet }) {
     <Link
       to="/hasil-foto/$setId"
       params={{ setId: set.id }}
-      className="flex items-center gap-3 rounded-lg border border-border bg-surface p-2.5 text-left transition-colors hover:border-border-strong"
+      className="flex items-center gap-3 rounded-lg border border-aurum-border bg-aurum-surface p-2.5 text-left transition-colors hover:border-aurum-border-strong"
     >
-      <div className="h-14 w-11 shrink-0 overflow-hidden rounded bg-surface-2">
+      <div className="h-14 w-11 shrink-0 overflow-hidden rounded bg-aurum-surface-raised">
         {cover && (
           <img
             src={cover}
@@ -31,19 +31,19 @@ export function HistorySetRow({ set }: { set: GenerationSet }) {
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-medium text-text">{label}</div>
-        <div className="text-xs text-text-faint">{formatDate(set.created_at)}</div>
+        <div className="truncate text-sm font-medium text-aurum-text">{label}</div>
+        <div className="text-xs text-aurum-text-muted">{formatDate(set.created_at)}</div>
       </div>
       <div className="flex flex-col items-end gap-1">
         <Badge status={STATUS_TONE[set.status]}>{STATUS_LABELS[set.status]}</Badge>
         {set.published_at && (
           <CheckCircle2
             aria-label="Sudah terpasang di katalog"
-            className="h-3.5 w-3.5 text-success"
+            className="h-3.5 w-3.5 text-aurum-success"
           />
         )}
       </div>
-      <ChevronRight className="h-4 w-4 shrink-0 text-text-faint" aria-hidden="true" />
+      <ChevronRight className="h-4 w-4 shrink-0 text-aurum-text-muted" aria-hidden="true" />
     </Link>
   );
 }

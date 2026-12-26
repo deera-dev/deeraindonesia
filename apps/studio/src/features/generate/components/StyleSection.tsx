@@ -36,13 +36,13 @@ export function StyleSection({ api }: { api: GenerateFormApi }) {
               </option>
             ))}
           </Select>
-          {modeHint && <p className="mt-1 text-xs text-text-faint">{modeHint}</p>}
+          {modeHint && <p className="mt-1 text-xs text-aurum-text-muted">{modeHint}</p>}
         </div>
         {form.backgroundMode === "preset" && (
           <div className="w-56">
             <Label htmlFor="generate-bg-preset">Gaya</Label>
             {activeBackgrounds.length === 0 ? (
-              <p className="text-sm text-text-faint">
+              <p className="text-sm text-aurum-text-muted">
                 Belum ada gaya background aktif. Tambah di Bahan Foto &gt; Gaya.
               </p>
             ) : (
@@ -63,16 +63,16 @@ export function StyleSection({ api }: { api: GenerateFormApi }) {
         )}
       </div>
 
-      <p className="mb-2 text-xs font-medium uppercase tracking-wider text-text-muted">
+      <p className="mb-2 text-xs font-medium uppercase tracking-wider text-aurum-text-muted">
         Aksesoris (opsional)
       </p>
       {activeAccessories.length === 0 ? (
-        <p className="text-sm text-text-faint">Belum ada aksesoris aktif.</p>
+        <p className="text-sm text-aurum-text-muted">Belum ada aksesoris aktif.</p>
       ) : (
         <div className="flex flex-col gap-3">
           {categories.map((cat) => (
             <div key={cat}>
-              <p className="mb-1 text-xs text-text-faint">{CATEGORY_LABELS[cat] ?? cat}</p>
+              <p className="mb-1 text-xs text-aurum-text-muted">{CATEGORY_LABELS[cat] ?? cat}</p>
               <div className="flex flex-wrap gap-2">
                 {activeAccessories
                   .filter((a) => a.category === cat)
@@ -87,8 +87,8 @@ export function StyleSection({ api }: { api: GenerateFormApi }) {
                         className={cn(
                           "rounded-full border px-3 py-1 text-xs transition-colors",
                           on
-                            ? "border-gold bg-gold/10 text-gold-soft"
-                            : "border-border text-text-muted hover:text-text",
+                            ? "border-aurum-accent bg-aurum-accent/10 text-aurum-accent-hover"
+                            : "border-aurum-border text-aurum-text-muted hover:text-aurum-text",
                         )}
                       >
                         {a.name}

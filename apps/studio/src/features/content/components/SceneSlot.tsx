@@ -55,7 +55,7 @@ export function SceneSlot({
   }
 
   return (
-    <div className="flex gap-3 rounded-lg border border-border p-2">
+    <div className="flex gap-3 rounded-lg border border-aurum-border p-2">
       {shownUrl ? (
         <img
           src={cldUrl(shownUrl, { width: 160 })}
@@ -63,7 +63,7 @@ export function SceneSlot({
           className="h-28 w-20 shrink-0 rounded object-cover"
         />
       ) : (
-        <div className="h-28 w-20 shrink-0 rounded border border-dashed border-border" />
+        <div className="h-28 w-20 shrink-0 rounded border border-dashed border-aurum-border" />
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <Label htmlFor={id}>
@@ -79,14 +79,16 @@ export function SceneSlot({
           placeholder="Dalam bahasa Inggris, mis. walking through a sunlit courtyard at a family gathering"
         />
         {running && (
-          <p className="flex items-center gap-2 text-xs text-text-faint">
+          <p className="flex items-center gap-2 text-xs text-aurum-text-muted">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
             Sedang dibuat, biasanya 20 sampai 60 detik.
           </p>
         )}
-        {error && <p className="text-xs text-danger">Status foto gagal dicek. Coba buat lagi.</p>}
+        {error && (
+          <p className="text-xs text-aurum-danger">Status foto gagal dicek. Coba buat lagi.</p>
+        )}
         {result?.status === "failed" && (
-          <p className="text-xs text-danger">
+          <p className="text-xs text-aurum-danger">
             Foto gagal dibuat. {result.error_message ?? "Coba buat lagi."}
           </p>
         )}

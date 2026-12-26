@@ -155,16 +155,16 @@ function AccessoryPresetCard({ preset }: { preset: AccessoryPreset }) {
           className="h-24 w-full object-cover"
         />
       ) : (
-        <div className="flex h-24 w-full items-center justify-center bg-surface-2">
-          <ImageIcon className="h-6 w-6 text-text-faint" />
+        <div className="flex h-24 w-full items-center justify-center bg-aurum-surface-raised">
+          <ImageIcon className="h-6 w-6 text-aurum-text-muted" />
         </div>
       )}
       <CardBody>
         <Badge status="info" className="mb-2">
           {ACCESSORY_CATEGORIES.find((c) => c.value === preset.category)?.label}
         </Badge>
-        <div className="mb-1 font-medium text-text">{preset.name}</div>
-        <p className="mb-3 line-clamp-2 text-xs text-text-muted">{preset.prompt_fragment}</p>
+        <div className="mb-1 font-medium text-aurum-text">{preset.name}</div>
+        <p className="mb-3 line-clamp-2 text-xs text-aurum-text-muted">{preset.prompt_fragment}</p>
         <div className="mb-3">
           <Badge status={preset.is_active ? "success" : "neutral"}>
             {preset.is_active ? "Aktif" : "Nonaktif"}
@@ -286,11 +286,11 @@ export function AccessoryPresetsSection() {
 
       <div>
         {loading ? (
-          <p className="text-sm text-text-faint">Memuat...</p>
+          <p className="text-sm text-aurum-text-muted">Memuat...</p>
         ) : presets.length === 0 ? (
           <Card className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-            <ImageIcon className="h-8 w-8 text-text-faint" />
-            <p className="text-sm text-text-muted">Belum ada aksesoris.</p>
+            <ImageIcon className="h-8 w-8 text-aurum-text-muted" />
+            <p className="text-sm text-aurum-text-muted">Belum ada aksesoris.</p>
           </Card>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">

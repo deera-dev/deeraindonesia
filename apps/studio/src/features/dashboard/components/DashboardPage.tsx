@@ -26,11 +26,11 @@ export default function DashboardPage() {
     <AppShell>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs text-text-muted">{today}</p>
-          <h1 className="font-display text-2xl text-text">
+          <p className="text-xs text-aurum-text-muted">{today}</p>
+          <h1 className="font-display text-2xl text-aurum-text">
             {greeting(now)}, {displayName(user)}
           </h1>
-          <p className="mt-1 max-w-2xl text-sm text-text-muted">
+          <p className="mt-1 max-w-2xl text-sm text-aurum-text-muted">
             Yang perlu ditindaklanjuti ada paling atas, lalu angka foto, konten, dan biaya bulan
             ini.
           </p>
@@ -42,9 +42,11 @@ export default function DashboardPage() {
       </div>
 
       {error ? (
-        <p className="text-sm text-danger">Gagal memuat ringkasan. Coba muat ulang halaman.</p>
+        <p className="text-sm text-aurum-danger">
+          Gagal memuat ringkasan. Coba muat ulang halaman.
+        </p>
       ) : loading || !stats ? (
-        <p className="text-sm text-text-faint">Memuat...</p>
+        <p className="text-sm text-aurum-text-muted">Memuat...</p>
       ) : (
         <div className="flex flex-col gap-4">
           <AttentionPanel items={todo ? [todo, ...stats.attention] : stats.attention} />
@@ -73,13 +75,13 @@ export default function DashboardPage() {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Card className="p-5">
               <div className="flex items-center justify-between text-sm">
-                <span className="flex items-center gap-2 text-text-muted">
-                  <UsersRound className="h-4 w-4 text-text-faint" />
+                <span className="flex items-center gap-2 text-aurum-text-muted">
+                  <UsersRound className="h-4 w-4 text-aurum-text-muted" />
                   Model aktif
                 </span>
-                <span className="font-medium text-text">{stats.activeModels}</span>
+                <span className="font-medium text-aurum-text">{stats.activeModels}</span>
               </div>
-              <p className="mt-3 text-xs leading-relaxed text-text-faint">
+              <p className="mt-3 text-xs leading-relaxed text-aurum-text-muted">
                 Biaya tercatat dihitung dari harga per foto yang diketahui, jadi bisa lebih kecil
                 dari tagihan asli. Angka pasti ada di kartu sisa kredit fal.ai.
               </p>

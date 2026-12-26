@@ -31,7 +31,7 @@ export default function LoginPage() {
   return (
     <KineticGrid>
       <div className="flex min-h-screen items-center justify-center px-4">
-        <div className="animate-fade-in-up relative w-full max-w-sm overflow-hidden rounded-2xl border border-white/[0.08] bg-surface/55 p-8 shadow-[0_1px_0_0_rgba(255,255,255,0.07)_inset,0_32px_64px_-28px_rgba(0,0,0,0.85)] backdrop-blur-2xl before:pointer-events-none before:absolute before:inset-0 before:bg-gradient-to-br before:from-white/[0.07] before:via-white/[0.015] before:to-transparent">
+        <div className="animate-fade-in-up relative w-full max-w-sm overflow-hidden rounded-2xl border border-white/[0.08] bg-aurum-surface/55 p-8 shadow-[0_1px_0_0_rgba(255,255,255,0.07)_inset,0_32px_64px_-28px_rgba(0,0,0,0.85)] backdrop-blur-2xl before:pointer-events-none before:absolute before:inset-0 before:bg-gradient-to-br before:from-white/[0.07] before:via-white/[0.015] before:to-transparent">
           <div className="relative mb-6 flex flex-col items-center text-center">
             <img
               src="/deera-logo-lg.png"
@@ -40,7 +40,7 @@ export default function LoginPage() {
               height={96}
               className="mb-4 h-24 w-24 rounded-2xl"
             />
-            <p className="mt-2 text-sm text-text-muted">
+            <p className="mt-2 text-sm text-aurum-text-muted">
               Masuk pakai akun Deera yang sama (admin.deera.id).
             </p>
           </div>
@@ -58,7 +58,7 @@ export default function LoginPage() {
                   className="rounded-r-none border-r-0"
                   required
                 />
-                <span className="flex items-center whitespace-nowrap rounded-r-md border border-l-0 border-border-strong bg-surface-2 px-3 text-sm text-text-faint">
+                <span className="flex items-center whitespace-nowrap rounded-r-md border border-l-0 border-aurum-border-strong bg-aurum-surface-raised px-3 text-sm text-aurum-text-muted">
                   @deera.id
                 </span>
               </div>

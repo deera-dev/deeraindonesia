@@ -78,7 +78,7 @@ export function PostCard({ post }: { post: ContentPost }) {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface-2 p-3 sm:flex-row">
+    <div className="flex flex-col gap-3 rounded-lg border border-aurum-border bg-aurum-surface-raised p-3 sm:flex-row">
       <div className="flex shrink-0 gap-1.5">
         {post.image_urls.slice(0, 3).map((url) => (
           <a key={url} href={url} target="_blank" rel="noopener noreferrer" title="Buka foto">
@@ -95,30 +95,36 @@ export function PostCard({ post }: { post: ContentPost }) {
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-text">{post.product_kode}</span>
+          <span className="text-sm font-medium text-aurum-text">{post.product_kode}</span>
           <Badge status={STATUS_TONE[post.status]}>{STATUS_LABELS[post.status]}</Badge>
-          {theme && <span className="text-xs text-text-faint">{theme}</span>}
-          <span className="text-xs text-text-faint">{CONTENT_TYPE_LABELS[post.content_type]}</span>
+          {theme && <span className="text-xs text-aurum-text-muted">{theme}</span>}
+          <span className="text-xs text-aurum-text-muted">
+            {CONTENT_TYPE_LABELS[post.content_type]}
+          </span>
         </div>
 
         {editing ? (
           <PostCardEditor post={post} onDone={() => setEditing(false)} />
         ) : (
           <>
-            <p className="mt-1.5 whitespace-pre-line text-sm text-text-muted">{post.caption}</p>
+            <p className="mt-1.5 whitespace-pre-line text-sm text-aurum-text-muted">
+              {post.caption}
+            </p>
             {post.hashtags.length > 0 && (
-              <p className="mt-1 text-xs text-gold-soft">{post.hashtags.join(" ")}</p>
+              <p className="mt-1 text-xs text-aurum-accent-hover">{post.hashtags.join(" ")}</p>
             )}
           </>
         )}
 
         {instagram.state.status === "failed" ? (
-          <p className="mt-1.5 text-xs text-danger">{instagram.state.error}</p>
+          <p className="mt-1.5 text-xs text-aurum-danger">{instagram.state.error}</p>
         ) : (
-          post.error_message && <p className="mt-1.5 text-xs text-danger">{post.error_message}</p>
+          post.error_message && (
+            <p className="mt-1.5 text-xs text-aurum-danger">{post.error_message}</p>
+          )
         )}
         {instagram.state.status === "processing" && (
-          <p className="mt-1.5 flex items-center gap-2 text-xs text-text-faint">
+          <p className="mt-1.5 flex items-center gap-2 text-xs text-aurum-text-muted">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
             Instagram sedang memproses video Reel. Biarkan halaman ini terbuka.
           </p>
@@ -154,7 +160,7 @@ export function PostCard({ post }: { post: ContentPost }) {
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {published ? (
             post.published_at && (
-              <span className="text-xs text-text-faint">
+              <span className="text-xs text-aurum-text-muted">
                 Diposting {formatDateTime(post.published_at)}
               </span>
             )

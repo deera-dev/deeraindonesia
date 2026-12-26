@@ -54,19 +54,19 @@ export function LineupPanel({ set, onClose }: { set: GenerationSet; onClose: () 
   }
 
   return (
-    <div className="mb-4 flex flex-col gap-3 rounded-lg border border-border p-3">
+    <div className="mb-4 flex flex-col gap-3 rounded-lg border border-aurum-border p-3">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-text">Lineup Warna: semua warna dalam satu foto</p>
+        <p className="text-sm text-aurum-text">Lineup Warna: semua warna dalam satu foto</p>
         <button
           type="button"
           aria-label="Tutup lineup warna"
           onClick={onClose}
-          className="text-text-faint hover:text-text"
+          className="text-aurum-text-muted hover:text-aurum-text"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
-      <p className="text-xs text-text-muted">
+      <p className="text-xs text-aurum-text-muted">
         Upload foto asli tiap warna (boleh foto flat lay biasa). Urutan di sini jadi urutan dari
         kiri ke kanan, dan nama warna ditulis di bawah foto.
       </p>
@@ -89,7 +89,7 @@ export function LineupPanel({ set, onClose }: { set: GenerationSet; onClose: () 
                 aria-label={`Geser ${c.warna} ke kiri`}
                 disabled={i === 0}
                 onClick={() => setColors((all) => moveItem(all, i, -1))}
-                className="text-text-faint hover:text-text disabled:opacity-30"
+                className="text-aurum-text-muted hover:text-aurum-text disabled:opacity-30"
               >
                 <ArrowLeft className="h-4 w-4" />
               </button>
@@ -97,7 +97,7 @@ export function LineupPanel({ set, onClose }: { set: GenerationSet; onClose: () 
                 type="button"
                 aria-label={`Hapus ${c.warna}`}
                 onClick={() => setColors((all) => all.filter((_, j) => j !== i))}
-                className="text-text-faint hover:text-danger"
+                className="text-aurum-text-muted hover:text-aurum-danger"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -106,7 +106,7 @@ export function LineupPanel({ set, onClose }: { set: GenerationSet; onClose: () 
                 aria-label={`Geser ${c.warna} ke kanan`}
                 disabled={i === colors.length - 1}
                 onClick={() => setColors((all) => moveItem(all, i, 1))}
-                className="text-text-faint hover:text-text disabled:opacity-30"
+                className="text-aurum-text-muted hover:text-aurum-text disabled:opacity-30"
               >
                 <ArrowRight className="h-4 w-4" />
               </button>
@@ -161,21 +161,21 @@ export function LineupPanel({ set, onClose }: { set: GenerationSet; onClose: () 
           />
         </div>
       </div>
-      {problem && <p className="text-xs text-text-faint">{problem}</p>}
+      {problem && <p className="text-xs text-aurum-text-muted">{problem}</p>}
       {running && (
-        <p className="flex items-center gap-2 text-xs text-text-faint">
+        <p className="flex items-center gap-2 text-xs text-aurum-text-muted">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           Lineup sedang dibuat, biasanya 1 sampai 2 menit. Jangan tutup halaman ini dulu.
         </p>
       )}
       {state.status === "failed" && (
-        <p className="text-xs text-danger">Lineup gagal dibuat. {state.error}</p>
+        <p className="text-xs text-aurum-danger">Lineup gagal dibuat. {state.error}</p>
       )}
       {state.status === "completed" && (
         <img
           src={state.imageUrl}
           alt="Hasil lineup warna"
-          className="w-56 rounded border border-border"
+          className="w-56 rounded border border-aurum-border"
         />
       )}
       <Button

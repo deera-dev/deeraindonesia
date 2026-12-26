@@ -12,7 +12,7 @@ export function ModelPoses({ modelId, modelName }: { modelId: string; modelName:
   return (
     <section aria-label={`Pose ${modelName}`} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-medium text-text">
+        <h2 className="text-sm font-medium text-aurum-text">
           {loading ? `Pose ${modelName}` : `Pose ${modelName} (${poses.length})`}
         </h2>
         <Button variant="outline" size="sm" onClick={() => setAdding((v) => !v)}>
@@ -28,9 +28,9 @@ export function ModelPoses({ modelId, modelName }: { modelId: string; modelName:
       {adding && <PoseForm modelId={modelId} />}
 
       {loading ? (
-        <p className="text-sm text-text-faint">Memuat...</p>
+        <p className="text-sm text-aurum-text-muted">Memuat...</p>
       ) : poses.length === 0 ? (
-        <p className="rounded-[var(--radius-md)] border border-dashed border-aurum-border px-4 py-6 text-center text-sm text-text-muted">
+        <p className="rounded-[var(--radius-md)] border border-dashed border-aurum-border px-4 py-6 text-center text-sm text-aurum-text-muted">
           Belum ada pose untuk model ini.
         </p>
       ) : (

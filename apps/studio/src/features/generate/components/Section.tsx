@@ -11,7 +11,7 @@ export function Section({ title, hint, children }: SectionProps) {
     <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
-        {hint && <p className="mt-1 text-xs text-text-muted">{hint}</p>}
+        {hint && <p className="mt-1 text-xs text-aurum-text-muted">{hint}</p>}
       </CardHeader>
       <CardBody>{children}</CardBody>
     </Card>

@@ -30,7 +30,7 @@ export function ProductPicker({
     <div>
       <Label htmlFor={inputId}>{label}</Label>
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-faint" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-aurum-text-muted" />
         <Input
           id={inputId}
           value={input}
@@ -41,11 +41,11 @@ export function ProductPicker({
       </div>
       <div className="mt-2 flex max-h-56 flex-col gap-1 overflow-y-auto">
         {error ? (
-          <p className="text-xs text-danger">Gagal memuat produk. Coba lagi.</p>
+          <p className="text-xs text-aurum-danger">Gagal memuat produk. Coba lagi.</p>
         ) : loading ? (
-          <p className="text-xs text-text-faint">Memuat produk...</p>
+          <p className="text-xs text-aurum-text-muted">Memuat produk...</p>
         ) : products.length === 0 ? (
-          <p className="text-xs text-text-faint">Tidak ada produk yang cocok.</p>
+          <p className="text-xs text-aurum-text-muted">Tidak ada produk yang cocok.</p>
         ) : (
           products.map((p) => {
             const active = selectedKodes
@@ -59,8 +59,8 @@ export function ProductPicker({
                 aria-pressed={active}
                 className={`flex items-center gap-3 rounded-lg border px-2 py-1.5 text-left text-sm transition-colors ${
                   active
-                    ? "border-gold bg-gold/[0.08] text-text"
-                    : "border-border text-text-muted hover:border-border-strong"
+                    ? "border-aurum-accent bg-aurum-accent/[0.08] text-aurum-text"
+                    : "border-aurum-border text-aurum-text-muted hover:border-aurum-border-strong"
                 }`}
               >
                 {p.image ? (
@@ -72,13 +72,13 @@ export function ProductPicker({
                     className="h-10 w-10 rounded object-cover"
                   />
                 ) : (
-                  <span className="h-10 w-10 rounded bg-surface-2" />
+                  <span className="h-10 w-10 rounded bg-aurum-surface-raised" />
                 )}
                 <span className="flex-1">
-                  <span className="block font-medium text-text">{p.kode}</span>
+                  <span className="block font-medium text-aurum-text">{p.kode}</span>
                   <span className="block text-xs">{p.nama}</span>
                 </span>
-                {active && <Check className="h-4 w-4 text-gold" />}
+                {active && <Check className="h-4 w-4 text-aurum-accent" />}
               </button>
             );
           })

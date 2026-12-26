@@ -31,13 +31,13 @@ function Panel({ title, icon, children }: { title: string; icon: ReactNode; chil
   );
 }
 
-const iconCls = "h-4 w-4 text-text-faint";
+const iconCls = "h-4 w-4 text-aurum-text-muted";
 
 export function CostBreakdownPanel({ stats }: { stats: DashboardStats }) {
   return (
     <Panel title="Rincian biaya bulan ini" icon={<Wallet className={iconCls} />}>
       {stats.breakdown.length === 0 ? (
-        <p className="text-sm text-text-faint">Belum ada biaya tercatat bulan ini.</p>
+        <p className="text-sm text-aurum-text-muted">Belum ada biaya tercatat bulan ini.</p>
       ) : (
         <ul className="space-y-3">
           {stats.breakdown.map((row) => {
@@ -46,11 +46,14 @@ export function CostBreakdownPanel({ stats }: { stats: DashboardStats }) {
             return (
               <li key={row.label}>
                 <div className="mb-1 flex items-center justify-between gap-3 text-sm">
-                  <span className="text-text-muted">{row.label}</span>
-                  <span className="font-medium text-text">{formatRp(row.rp)}</span>
+                  <span className="text-aurum-text-muted">{row.label}</span>
+                  <span className="font-medium text-aurum-text">{formatRp(row.rp)}</span>
                 </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
-                  <div className="h-full rounded-full bg-gold/70" style={{ width: `${pct}%` }} />
+                <div className="h-1.5 overflow-hidden rounded-full bg-aurum-surface-raised">
+                  <div
+                    className="h-full rounded-full bg-aurum-accent/70"
+                    style={{ width: `${pct}%` }}
+                  />
                 </div>
               </li>
             );
@@ -68,14 +71,14 @@ const ATTENTION_ACTION: Record<AttentionItem["to"], string> = {
 };
 
 const attentionCls =
-  "flex flex-wrap items-center justify-between gap-2 rounded-lg border border-aurum-border px-3 py-2 text-sm transition-colors hover:bg-surface-2";
+  "flex flex-wrap items-center justify-between gap-2 rounded-lg border border-aurum-border px-3 py-2 text-sm transition-colors hover:bg-aurum-surface-raised";
 
 function AttentionRow({ item }: { item: AttentionItem }) {
   const body = (
     <>
       <span className="min-w-0">
-        <span className="block text-text">{item.label}</span>
-        <span className="block text-xs text-text-muted">{item.sub}</span>
+        <span className="block text-aurum-text">{item.label}</span>
+        <span className="block text-xs text-aurum-text-muted">{item.sub}</span>
       </span>
       <span className="flex items-center gap-1 text-xs font-medium text-aurum-accent">
         {ATTENTION_ACTION[item.to]}
@@ -101,8 +104,8 @@ export function AttentionPanel({ items }: { items: AttentionItem[] }) {
   return (
     <Panel title="Perlu tindakan" icon={<AlertTriangle className={iconCls} aria-hidden="true" />}>
       {items.length === 0 ? (
-        <div className="flex items-center gap-2 text-sm text-text-muted">
-          <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
+        <div className="flex items-center gap-2 text-sm text-aurum-text-muted">
+          <CheckCircle2 className="h-4 w-4 text-aurum-success" aria-hidden="true" />
           Semua lancar, tidak ada yang perlu ditindaklanjuti.
         </div>
       ) : (
@@ -123,20 +126,20 @@ function ActivityRow({ item, now }: { item: ActivityItem; now: Date }) {
     <>
       <div className="flex min-w-0 items-center gap-2">
         {item.kind === "generate" ? (
-          <ImageIcon className="h-3.5 w-3.5 shrink-0 text-text-faint" />
+          <ImageIcon className="h-3.5 w-3.5 shrink-0 text-aurum-text-muted" />
         ) : (
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-text-faint" />
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-aurum-text-muted" />
         )}
-        <span className="truncate text-text">{item.label}</span>
+        <span className="truncate text-aurum-text">{item.label}</span>
         <Badge status={item.tone}>{item.sub}</Badge>
       </div>
-      <span className="shrink-0 text-xs text-text-faint">{timeAgo(item.createdAt, now)}</span>
+      <span className="shrink-0 text-xs text-aurum-text-muted">{timeAgo(item.createdAt, now)}</span>
     </>
   );
   return (
     <Link
       to={item.kind === "generate" ? "/hasil-foto" : "/content"}
-      className="flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm transition-colors hover:bg-surface-2"
+      className="flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm transition-colors hover:bg-aurum-surface-raised"
     >
       {body}
     </Link>
@@ -147,7 +150,7 @@ export function RecentActivityPanel({ stats, now }: { stats: DashboardStats; now
   return (
     <Panel title="Aktivitas terbaru" icon={<Clapperboard className={iconCls} />}>
       {stats.recent.length === 0 ? (
-        <p className="text-sm text-text-faint">Belum ada aktivitas.</p>
+        <p className="text-sm text-aurum-text-muted">Belum ada aktivitas.</p>
       ) : (
         <ul className="space-y-1">
           {stats.recent.map((item) => (

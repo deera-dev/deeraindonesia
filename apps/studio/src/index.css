@@ -2,63 +2,7 @@
 
 @source "../../../packages/shared/components/aurum";
 
-:root {
-  --color-ink: rgb(var(--bg));
-  --color-ink-2: rgb(var(--surface));
-  --color-surface: rgb(var(--surface));
-  --color-surface-2: rgb(var(--surface-raised));
-  --color-surface-3: rgb(var(--border-strong));
-  --color-border: rgb(var(--border));
-  --color-border-strong: rgb(var(--border-strong));
-  --color-glass-edge: rgb(var(--border));
-
-  --color-gold: rgb(var(--accent));
-  --color-gold-soft: rgb(var(--accent-hover));
-  --color-gold-dark: rgb(var(--accent-hover));
-  --color-violet: rgb(var(--accent));
-  --color-champagne: rgb(var(--accent-hover));
-
-  --color-text: rgb(var(--text));
-  --color-text-muted: rgb(var(--text-muted));
-  --color-text-faint: rgb(var(--text-muted));
-
-  --color-success: rgb(var(--success));
-  --color-success-soft: var(--success-soft);
-  --color-danger: rgb(var(--danger));
-  --color-danger-soft: var(--danger-soft);
-
-  --color-background: var(--color-ink);
-  --color-foreground: var(--color-text);
-}
-
 @theme inline {
-  --color-ink: var(--color-ink);
-  --color-ink-2: var(--color-ink-2);
-  --color-surface: var(--color-surface);
-  --color-surface-2: var(--color-surface-2);
-  --color-surface-3: var(--color-surface-3);
-  --color-border: var(--color-border);
-  --color-border-strong: var(--color-border-strong);
-  --color-glass-edge: var(--color-glass-edge);
-
-  --color-gold: var(--color-gold);
-  --color-gold-soft: var(--color-gold-soft);
-  --color-gold-dark: var(--color-gold-dark);
-  --color-violet: var(--color-violet);
-  --color-champagne: var(--color-champagne);
-
-  --color-text: var(--color-text);
-  --color-text-muted: var(--color-text-muted);
-  --color-text-faint: var(--color-text-faint);
-
-  --color-success: var(--color-success);
-  --color-success-soft: var(--color-success-soft);
-  --color-danger: var(--color-danger);
-  --color-danger-soft: var(--color-danger-soft);
-
-  --color-background: var(--color-background);
-  --color-foreground: var(--color-foreground);
-
   --color-aurum-bg: rgb(var(--bg));
   --color-aurum-surface: rgb(var(--surface));
   --color-aurum-surface-raised: rgb(var(--surface-raised));
@@ -83,7 +27,7 @@
 }
 
 * {
-  border-color: var(--color-border);
+  border-color: rgb(var(--border));
 }
 
 html {
@@ -91,15 +35,15 @@ html {
 }
 
 body {
-  background-color: var(--color-background);
-  color: var(--color-foreground);
+  background-color: rgb(var(--bg));
+  color: rgb(var(--text));
   font-family: var(--font-sans);
   min-height: 100vh;
 }
 
 ::selection {
   background: var(--accent-soft);
-  color: var(--color-text);
+  color: rgb(var(--text));
 }
 
 ::-webkit-scrollbar {
@@ -107,36 +51,36 @@ body {
   height: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--color-ink);
+  background: rgb(var(--bg));
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--color-border-strong);
+  background: rgb(var(--border-strong));
   border-radius: 999px;
-  border: 2px solid var(--color-ink);
+  border: 2px solid rgb(var(--bg));
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-gold-dark);
+  background: rgb(var(--accent-hover));
 }
 
 input[type="checkbox"],
 input[type="radio"] {
-  accent-color: var(--color-gold);
+  accent-color: rgb(var(--accent));
 }
 
 select option {
-  background-color: var(--color-ink-2);
-  color: var(--color-text);
+  background-color: rgb(var(--surface));
+  color: rgb(var(--text));
 }
 select option:checked,
 select option:hover {
-  background-color: var(--color-surface-3);
+  background-color: rgb(var(--border-strong));
 }
 
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus {
-  -webkit-text-fill-color: var(--color-text);
-  -webkit-box-shadow: 0 0 0px 1000px var(--color-surface-2) inset;
+  -webkit-text-fill-color: rgb(var(--text));
+  -webkit-box-shadow: 0 0 0px 1000px rgb(var(--surface-raised)) inset;
   transition: background-color 9999s ease-in-out 0s;
 }
 

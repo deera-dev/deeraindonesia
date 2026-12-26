@@ -44,15 +44,15 @@ export function SummarySection({
 
   return (
     <Section title="Ringkasan Set Foto">
-      <p className="text-sm text-text">
-        Akan dibuat <span className="text-gold-soft">{photos} foto</span> (perkiraan biaya{" "}
-        <span className="text-gold-soft">{formatRp(cost)}</span>).
+      <p className="text-sm text-aurum-text">
+        Akan dibuat <span className="text-aurum-accent-hover">{photos} foto</span> (perkiraan biaya{" "}
+        <span className="text-aurum-accent-hover">{formatRp(cost)}</span>).
       </p>
-      <p className="mt-1 text-xs text-text-muted">
+      <p className="mt-1 text-xs text-aurum-text-muted">
         Foto utama + tampak belakang, ditambah 2 foto untuk tiap seri warna yang sudah ada fotonya.
       </p>
       {missing.length > 0 && (
-        <ul className="mt-3 flex flex-col gap-1 text-sm text-danger">
+        <ul className="mt-3 flex flex-col gap-1 text-sm text-aurum-danger">
           {missing.map((m) => (
             <li key={m}>• {m}</li>
           ))}

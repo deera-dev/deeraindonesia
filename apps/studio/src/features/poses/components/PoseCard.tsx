@@ -153,7 +153,7 @@ export function PoseCard({ pose }: { pose: AiPose }) {
 
   return (
     <Card className="overflow-hidden">
-      <div className="aspect-[3/4] w-full bg-surface-2">
+      <div className="aspect-[3/4] w-full bg-aurum-surface-raised">
         <img
           src={pose.reference_image_url}
           alt={pose.name}
@@ -161,11 +161,13 @@ export function PoseCard({ pose }: { pose: AiPose }) {
         />
       </div>
       <CardBody>
-        <div className="mb-1 font-medium text-text">{pose.name}</div>
-        <div className="mb-2 text-xs text-text-faint">
+        <div className="mb-1 font-medium text-aurum-text">{pose.name}</div>
+        <div className="mb-2 text-xs text-aurum-text-muted">
           {SOURCE_OPTIONS.find((o) => o.value === pose.source)?.label}
         </div>
-        {pose.description && <p className="mb-3 text-xs text-text-muted">{pose.description}</p>}
+        {pose.description && (
+          <p className="mb-3 text-xs text-aurum-text-muted">{pose.description}</p>
+        )}
         <div className="mb-3 flex flex-wrap gap-1.5">
           <Badge status={pose.is_active ? "success" : "neutral"}>
             {pose.is_active ? "Aktif" : "Nonaktif"}

@@ -29,14 +29,14 @@ export default function HistoryPage() {
   return (
     <AppShell>
       <div className="mb-6">
-        <h1 className="font-display text-2xl text-text">Hasil Foto</h1>
-        <p className="mt-1 text-sm text-text-muted">
+        <h1 className="font-display text-2xl text-aurum-text">Hasil Foto</h1>
+        <p className="mt-1 text-sm text-aurum-text-muted">
           Semua set foto yang pernah digenerate. Pilih satu untuk melihat dan mengolah hasilnya.
         </p>
       </div>
 
       <div className="relative mb-4 max-w-sm">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-faint" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-aurum-text-muted" />
         <Input
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
@@ -52,13 +52,15 @@ export default function HistoryPage() {
       />
 
       {error ? (
-        <p className="text-sm text-danger">Hasil foto gagal dimuat. Coba muat ulang halaman.</p>
+        <p className="text-sm text-aurum-danger">
+          Hasil foto gagal dimuat. Coba muat ulang halaman.
+        </p>
       ) : loading ? (
-        <p className="text-sm text-text-faint">Memuat...</p>
+        <p className="text-sm text-aurum-text-muted">Memuat...</p>
       ) : sets.length === 0 ? (
         <Card className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-          <Clock className="h-8 w-8 text-text-faint" />
-          <p className="text-sm text-text-muted">
+          <Clock className="h-8 w-8 text-aurum-text-muted" />
+          <p className="text-sm text-aurum-text-muted">
             {search
               ? `Tidak ada hasil foto yang cocok dengan "${search}".`
               : "Belum ada hasil foto."}
@@ -73,7 +75,7 @@ export default function HistoryPage() {
           </div>
 
           {pages > 1 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-text-faint">
+            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-aurum-text-muted">
               <span>
                 {total} hasil foto · halaman {page + 1} dari {pages}
               </span>

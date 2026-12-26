@@ -171,21 +171,23 @@ function BackgroundPresetCard({ preset }: { preset: BackgroundPreset }) {
           className="h-28 w-full object-cover"
         />
       ) : (
-        <div className="flex h-28 w-full items-center justify-center bg-surface-2">
-          <Palette className="h-6 w-6 text-text-faint" />
+        <div className="flex h-28 w-full items-center justify-center bg-aurum-surface-raised">
+          <Palette className="h-6 w-6 text-aurum-text-muted" />
         </div>
       )}
       <CardBody>
-        <div className="mb-1 font-medium text-text">{preset.name}</div>
-        <p className="mb-2 line-clamp-2 text-xs text-text-muted">{preset.prompt_fragment}</p>
+        <div className="mb-1 font-medium text-aurum-text">{preset.name}</div>
+        <p className="mb-2 line-clamp-2 text-xs text-aurum-text-muted">{preset.prompt_fragment}</p>
         {preset.warna_affinity.length > 0 && (
-          <p className="mb-3 text-xs text-text-faint">Warna: {preset.warna_affinity.join(", ")}</p>
+          <p className="mb-3 text-xs text-aurum-text-muted">
+            Warna: {preset.warna_affinity.join(", ")}
+          </p>
         )}
         <div className="mb-3 flex items-center gap-2">
           <Badge status={preset.is_active ? "success" : "neutral"}>
             {preset.is_active ? "Aktif" : "Nonaktif"}
           </Badge>
-          <span className="text-xs text-text-faint">dipakai {preset.use_count}x</span>
+          <span className="text-xs text-aurum-text-muted">dipakai {preset.use_count}x</span>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={toggleActive}>
@@ -326,17 +328,17 @@ export function BackgroundPresetsSection() {
 
       <div>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-lg text-text">Daftar Background</h2>
+          <h2 className="font-display text-lg text-aurum-text">Daftar Background</h2>
           <Badge status={activeCount >= 15 ? "success" : "warning"}>
             {activeCount} aktif dari {presets.length} · target 15-20
           </Badge>
         </div>
         {loading ? (
-          <p className="text-sm text-text-faint">Memuat...</p>
+          <p className="text-sm text-aurum-text-muted">Memuat...</p>
         ) : presets.length === 0 ? (
           <Card className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-            <Palette className="h-8 w-8 text-text-faint" />
-            <p className="text-sm text-text-muted">Belum ada background.</p>
+            <Palette className="h-8 w-8 text-aurum-text-muted" />
+            <p className="text-sm text-aurum-text-muted">Belum ada background.</p>
           </Card>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">

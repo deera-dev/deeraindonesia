@@ -11,11 +11,13 @@ export function FreeformHistory({ onResume }: { onResume: (id: string) => void }
       </CardHeader>
       <CardBody>
         {error ? (
-          <p className="text-sm text-danger">Riwayat gagal dimuat. Coba muat ulang halaman.</p>
+          <p className="text-sm text-aurum-danger">
+            Riwayat gagal dimuat. Coba muat ulang halaman.
+          </p>
         ) : loading ? (
-          <p className="text-sm text-text-faint">Memuat...</p>
+          <p className="text-sm text-aurum-text-muted">Memuat...</p>
         ) : items.length === 0 ? (
-          <p className="text-sm text-text-faint">Belum ada gambar yang pernah dibuat.</p>
+          <p className="text-sm text-aurum-text-muted">Belum ada gambar yang pernah dibuat.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {items.map((item) => (
@@ -24,7 +26,7 @@ export function FreeformHistory({ onResume }: { onResume: (id: string) => void }
                 title={
                   item.status === "failed" ? `Gagal: ${item.error_message ?? ""}` : item.prompt
                 }
-                className="h-24 w-24 overflow-hidden rounded-lg border border-border bg-surface-2"
+                className="h-24 w-24 overflow-hidden rounded-lg border border-aurum-border bg-aurum-surface-raised"
               >
                 {item.output_image_url ? (
                   <a href={item.output_image_url} target="_blank" rel="noopener noreferrer">
@@ -36,7 +38,7 @@ export function FreeformHistory({ onResume }: { onResume: (id: string) => void }
                     />
                   </a>
                 ) : item.status === "failed" ? (
-                  <span className="flex h-full items-center justify-center text-xs text-danger">
+                  <span className="flex h-full items-center justify-center text-xs text-aurum-danger">
                     Gagal
                   </span>
                 ) : (
@@ -44,7 +46,7 @@ export function FreeformHistory({ onResume }: { onResume: (id: string) => void }
                     type="button"
                     onClick={() => onResume(item.id)}
                     aria-label="Cek progres gambar ini"
-                    className="flex h-full w-full flex-col items-center justify-center gap-1 text-[10px] text-text-faint hover:text-text"
+                    className="flex h-full w-full flex-col items-center justify-center gap-1 text-[10px] text-aurum-text-muted hover:text-aurum-text"
                   >
                     <Loader2 className="h-4 w-4 animate-spin" />
                     Cek progres

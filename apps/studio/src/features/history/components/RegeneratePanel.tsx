@@ -62,14 +62,14 @@ export function RegeneratePanel({
   }
 
   return (
-    <div className="mb-4 rounded-lg border border-border p-3">
+    <div className="mb-4 rounded-lg border border-aurum-border p-3">
       <div className="mb-3 flex items-center justify-between">
-        <p className="text-sm text-text">Generate Ulang: {label}</p>
+        <p className="text-sm text-aurum-text">Generate Ulang: {label}</p>
         <button
           type="button"
           aria-label="Tutup"
           onClick={onClose}
-          className="text-text-faint hover:text-text"
+          className="text-aurum-text-muted hover:text-aurum-text"
         >
           <X className="h-4 w-4" />
         </button>
@@ -88,7 +88,7 @@ export function RegeneratePanel({
         {MAX_CORRECTION_NOTE}
       </FieldHint>
       {gen.output_image_url && (
-        <label className="mt-2 flex items-start gap-2 text-sm text-text">
+        <label className="mt-2 flex items-start gap-2 text-sm text-aurum-text">
           <input
             type="checkbox"
             className="mt-1"
@@ -98,7 +98,7 @@ export function RegeneratePanel({
           />
           <span>
             Kunci produk
-            <span className="block text-xs text-text-muted">
+            <span className="block text-xs text-aurum-text-muted">
               Foto yang sekarang dipakai sebagai dasar, AI cuma memperbaiki yang ditulis di catatan.
               Butuh catatan perbaikan.
             </span>
@@ -108,7 +108,9 @@ export function RegeneratePanel({
       {!(canLock && lock) && (
         <RegenerateBackgroundPicker value={background} onChange={setBackground} />
       )}
-      <p className="mt-3 mb-1 text-sm text-text">Foto referensi (opsional, maks {SLOTS.length})</p>
+      <p className="mt-3 mb-1 text-sm text-aurum-text">
+        Foto referensi (opsional, maks {SLOTS.length})
+      </p>
       <div className="mb-3 flex flex-wrap gap-3">
         {SLOTS.map((i) => (
           <div key={i} className="w-24">
@@ -123,7 +125,7 @@ export function RegeneratePanel({
         ))}
       </div>
       {needsNote && (
-        <p className="mb-2 text-xs text-danger">
+        <p className="mb-2 text-xs text-aurum-danger">
           Tulis catatan perbaikan supaya foto referensinya bisa dipakai.
         </p>
       )}

@@ -42,7 +42,9 @@ export function SeriSection({ api }: { api: GenerateFormApi }) {
         </Button>
       </div>
       {full && (
-        <p className="mb-3 text-xs text-text-muted">Sudah {MAX_SERI} warna, jumlah maksimal.</p>
+        <p className="mb-3 text-xs text-aurum-text-muted">
+          Sudah {MAX_SERI} warna, jumlah maksimal.
+        </p>
       )}
       <div className="flex flex-wrap gap-4">
         {form.seriEntries.map((entry) => (
@@ -59,12 +61,12 @@ export function SeriSection({ api }: { api: GenerateFormApi }) {
               type="button"
               aria-label={`Hapus warna ${entry.warna}`}
               onClick={() => api.removeSeri(entry.warna)}
-              className="absolute right-0 top-0 rounded p-0.5 text-text-faint hover:text-danger"
+              className="absolute right-0 top-0 rounded p-0.5 text-aurum-text-muted hover:text-aurum-danger"
             >
               <X className="h-4 w-4" />
             </button>
             {!entry.image && (
-              <p className="mt-1 text-[11px] text-text-faint">
+              <p className="mt-1 text-[11px] text-aurum-text-muted">
                 Belum ada foto, warna ini dilewati.
               </p>
             )}

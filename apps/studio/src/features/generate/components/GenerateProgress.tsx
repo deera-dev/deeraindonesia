@@ -22,19 +22,19 @@ function GenerationTile({ gen }: { gen: PolledGeneration }) {
             <img src={image} alt={roleLabel(gen)} className="h-full w-full object-cover" />
           </a>
         ) : gen.status === "failed" ? (
-          <ImageOff className="h-6 w-6 text-danger" />
+          <ImageOff className="h-6 w-6 text-aurum-danger" />
         ) : (
-          <Loader2 className="h-6 w-6 animate-spin text-gold-soft" />
+          <Loader2 className="h-6 w-6 animate-spin text-aurum-accent-hover" />
         )}
       </div>
       <div className="p-2">
-        <p className="truncate text-xs text-text">{roleLabel(gen)}</p>
+        <p className="truncate text-xs text-aurum-text">{roleLabel(gen)}</p>
         {gen.status === "completed" && <Badge status="success">Selesai</Badge>}
         {gen.status === "failed" && <Badge status="danger">Gagal</Badge>}
         {gen.status === "processing" && <Badge status="info">Sedang dibuat</Badge>}
         {gen.status === "queued" && <Badge status="neutral">Menunggu giliran</Badge>}
         {gen.status === "failed" && gen.error_message && (
-          <p className="mt-1 text-[11px] text-danger">{gen.error_message}</p>
+          <p className="mt-1 text-[11px] text-aurum-danger">{gen.error_message}</p>
         )}
       </div>
     </Card>
@@ -60,11 +60,11 @@ export function GenerateProgress({
     if (finished) onFinishedRef.current();
   }, [finished]);
 
-  if (loading) return <p className="text-sm text-text-faint">Memuat status generate...</p>;
+  if (loading) return <p className="text-sm text-aurum-text-muted">Memuat status generate...</p>;
   if (!progress) {
     return (
       <div className="flex flex-col items-start gap-3">
-        <p className="text-sm text-danger">
+        <p className="text-sm text-aurum-danger">
           {error instanceof Error ? error.message : "Status generate tidak bisa dibaca."}
         </p>
         <Button type="button" variant="outline" onClick={onNew}>
@@ -80,25 +80,25 @@ export function GenerateProgress({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-sm text-text">
+          <p className="text-sm text-aurum-text">
             {finished
               ? finishMessage(progress.status)
               : `Sedang membuat foto: ${done} dari ${total} selesai.`}
           </p>
           {!finished && (
-            <p className="mt-1 text-xs text-text-muted">
+            <p className="mt-1 text-xs text-aurum-text-muted">
               Biarkan halaman ini terbuka sampai semua foto selesai.
             </p>
           )}
           {finished && progress.totalCost > 0 && (
-            <p className="mt-1 text-xs text-text-muted">
+            <p className="mt-1 text-xs text-aurum-text-muted">
               Biaya tercatat {formatRp(progress.totalCost)}.
             </p>
           )}
         </div>
       </div>
       {error && !finished && (
-        <p className="text-xs text-danger">
+        <p className="text-xs text-aurum-danger">
           Status terakhir gagal dibaca, sistem mencoba lagi otomatis.
         </p>
       )}

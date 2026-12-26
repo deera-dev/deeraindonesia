@@ -92,14 +92,14 @@ export function PosterPanel({
   }
 
   return (
-    <div className="rounded-lg border border-border p-3">
+    <div className="rounded-lg border border-aurum-border p-3">
       <div className="mb-3 flex items-center justify-between">
-        <p className="text-sm text-text">Poster dari foto pertama yang dipilih</p>
+        <p className="text-sm text-aurum-text">Poster dari foto pertama yang dipilih</p>
         <button
           type="button"
           aria-label="Tutup poster"
           onClick={onClose}
-          className="text-text-faint hover:text-text"
+          className="text-aurum-text-muted hover:text-aurum-text"
         >
           <X className="h-4 w-4" />
         </button>
@@ -128,7 +128,7 @@ export function PosterPanel({
                 onChange={(e) => updateLine(i, { text: e.target.value })}
               />
             </div>
-            <label className="mb-2 flex items-center gap-1 text-xs text-text-muted">
+            <label className="mb-2 flex items-center gap-1 text-xs text-aurum-text-muted">
               <input
                 type="checkbox"
                 checked={line.script}
@@ -165,7 +165,7 @@ export function PosterPanel({
           value={bottomCaption}
           onChange={(e) => setBottomCaption(e.target.value)}
         />
-        <label className="flex items-center gap-2 text-sm text-text">
+        <label className="flex items-center gap-2 text-sm text-aurum-text">
           <input
             type="checkbox"
             checked={showCode}
@@ -174,7 +174,7 @@ export function PosterPanel({
           Tampilkan kode produk
         </label>
         {colors.length > 0 && (
-          <label className="flex items-center gap-2 text-sm text-text">
+          <label className="flex items-center gap-2 text-sm text-aurum-text">
             <input
               type="checkbox"
               checked={showColors}
@@ -205,13 +205,13 @@ export function PosterPanel({
         )}
       </div>
       {!hasHeadline && (
-        <p className="mt-2 text-xs text-text-faint">Tulis minimal 1 baris judul dulu.</p>
+        <p className="mt-2 text-xs text-aurum-text-muted">Tulis minimal 1 baris judul dulu.</p>
       )}
       {previewUrl && (
         <img
           src={previewUrl}
           alt="Pratinjau poster"
-          className="mt-3 w-48 rounded border border-border"
+          className="mt-3 w-48 rounded border border-aurum-border"
         />
       )}
     </div>
