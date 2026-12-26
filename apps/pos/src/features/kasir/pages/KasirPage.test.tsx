@@ -710,14 +710,22 @@ describe("KasirPage — Keep (belum bayar)", () => {
     simpanKeepMock.mockReset();
   });
 
-  // Saran admin (November 2026): keep BARU wajib konfirmasi lokasi
-  // tujuannya dulu (KeepLocationModal) supaya tidak diam2 kebawa `location`
-  // yang kebetulan masih nyangkut dari aksi sebelumnya.
-  it("Keep: klik tombol Keep -> muncul dialog konfirmasi lokasi dulu, simpanKeep belum dipanggil", () => {
+  it("Keep saat pasar masih otomatis sesuai hari -> langsung simpan di pasar itu tanpa dialog", async () => {
+    simpanKeepMock.mockResolvedValue({ type: "sale", belum_lunas: true, total: 1, items: [] });
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("keep-btn"));
+    });
+    expect(screen.queryByTestId("keep-location-modal")).not.toBeInTheDocument();
+    expect(simpanKeepMock).toHaveBeenCalledWith({ location: "gudang" });
+    await waitFor(() => expect(screen.getByTestId("struk")).toBeInTheDocument());
+  });
+
+  it("Keep saat pasar diganti manual -> muncul dialog konfirmasi lokasi dulu, simpanKeep belum dipanggil", () => {
+    render(<KasirPage location="cideng" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
     fireEvent.click(screen.getByTestId("keep-btn"));
     expect(screen.getByTestId("keep-location-modal")).toBeInTheDocument();
-    expect(screen.getByTestId("keep-location-current")).toHaveTextContent("gudang");
+    expect(screen.getByTestId("keep-location-current")).toHaveTextContent("cideng");
     expect(simpanKeepMock).not.toHaveBeenCalled();
   });
 
@@ -725,7 +733,7 @@ describe("KasirPage — Keep (belum bayar)", () => {
     simpanKeepMock.mockResolvedValue({ type: "sale", belum_lunas: true, total: 100000, items: [] });
     const onSaleCreated = vi.fn();
     render(
-      <KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={onSaleCreated} />,
+      <KasirPage location="cideng" onLocationChange={vi.fn()} onSaleCreated={onSaleCreated} />,
     );
     fireEvent.click(screen.getByTestId("keep-btn"));
     await act(async () => {
@@ -738,7 +746,7 @@ describe("KasirPage — Keep (belum bayar)", () => {
   });
 
   it("Keep: Batal di dialog lokasi -> dialog tertutup, simpanKeep TIDAK dipanggil sama sekali", () => {
-    render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
+    render(<KasirPage location="cideng" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
     fireEvent.click(screen.getByTestId("keep-btn"));
     fireEvent.click(screen.getByTestId("keep-location-cancel"));
     expect(screen.queryByTestId("keep-location-modal")).not.toBeInTheDocument();
@@ -747,7 +755,7 @@ describe("KasirPage — Keep (belum bayar)", () => {
 
   it("Keep gagal (null) setelah konfirmasi lokasi -> tidak ada struk", async () => {
     simpanKeepMock.mockResolvedValue(null);
-    render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
+    render(<KasirPage location="cideng" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
     fireEvent.click(screen.getByTestId("keep-btn"));
     await act(async () => {
       fireEvent.click(screen.getByTestId("keep-location-confirm-tegalgubug"));
