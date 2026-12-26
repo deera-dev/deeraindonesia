@@ -153,6 +153,14 @@ const bepRoute = createRoute({
   component: protectedPage(lazyRouteComponent(() => import("./features/laporan-bep"), "BepPage")),
 });
 
+const keuanganRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/laporan/keuangan",
+  component: protectedPage(
+    lazyRouteComponent(() => import("./features/laporan-keuangan"), "KeuanganPage"),
+  ),
+});
+
 const pelangganRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/penjualan/pelanggan",
@@ -237,6 +245,7 @@ const routeTree = rootRoute.addChildren([
   bukuPotonganRoute,
   analyticsRoute,
   bepRoute,
+  keuanganRoute,
   pelangganRoute,
   pasarRestockRoute,
   ngorderRoute,

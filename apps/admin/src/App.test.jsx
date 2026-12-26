@@ -35,6 +35,9 @@ vi.mock("./features/produksi-jahit", () => ({
 vi.mock("./features/cmt", () => ({ CmtPage: () => <div>CmtPage</div> }));
 vi.mock("./features/analytics", () => ({ AnalyticsPage: () => <div>AnalyticsPage</div> }));
 vi.mock("./features/laporan-bep", () => ({ BepPage: () => <div>BepPage</div> }));
+vi.mock("./features/laporan-keuangan", () => ({
+  KeuanganPage: () => <div>KeuanganPage</div>,
+}));
 vi.mock("./features/pasar-restock", () => ({
   PasarRestockPage: () => <div>PasarRestockPage</div>,
 }));
@@ -82,6 +85,7 @@ const PAGES = [
   ["/laporan/dasbor", "AnalyticsPage"],
   ["/laporan/katalog", "TrafikKatalogPage"],
   ["/laporan/bep", "BepPage"],
+  ["/laporan/keuangan", "KeuanganPage"],
   ["/laporan/riwayat", "HistoryPage"],
 ];
 
