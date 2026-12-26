@@ -1,4 +1,4 @@
-import { Button, ConfirmDialog } from "@deera/shared/components/aurum";
+import { Button, ConfirmDialog, Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
@@ -103,27 +103,48 @@ export default function TripDetailModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
-        <div className="flex items-start justify-between gap-2 px-4 py-4 border-b border-aurum-border flex-shrink-0">
-          <div className="min-w-0">
-            <h2 className="font-display text-xl text-aurum-text truncate">{trip.nama}</h2>
-            <p className="text-xs text-aurum-text-muted mt-0.5">
-              {fmtTanggalRange(trip.tanggal_mulai, trip.tanggal_selesai)} · {s.hari} hari
-            </p>
+    <>
+      <Modal
+        open
+        size="wide"
+        title={trip.nama}
+        onClose={onClose}
+        footer={
+          <div className="w-full flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => onEdit(trip)}>
+              Ubah
+            </Button>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(buildTripShareText(trip))}`}
+              target="_blank"
+              rel="noreferrer"
+              className="aurum-btn aurum-btn--outline aurum-btn--sm"
+            >
+              Bagikan ke WA
+            </a>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleDuplicate}
+              loading={createMutation.isPending}
+            >
+              Salin Jadwal
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-auto"
+              onClick={() => setConfirmDelete(true)}
+            >
+              Hapus
+            </Button>
           </div>
-          <button
-            aria-label="Tutup"
-            type="button"
-            onClick={onClose}
-            className="text-aurum-text-muted hover:text-aurum-text text-2xl w-8 h-8 flex-shrink-0"
-          >
-            ×
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-4 space-y-5">
+        }
+      >
+        <div className="space-y-5">
+          <p className="text-sm text-aurum-text-muted">
+            {fmtTanggalRange(trip.tanggal_mulai, trip.tanggal_selesai)} · {s.hari} hari
+          </p>
           <TripInfo trip={trip} onStatus={(status) => save({ status })} />
 
           <Section title="Modal">
@@ -152,37 +173,7 @@ export default function TripDetailModal({
             <TripBiayaSection trip={trip} save={save} />
           </Section>
         </div>
-
-        <div className="flex-shrink-0 border-t border-aurum-border p-3 flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => onEdit(trip)}>
-            Ubah
-          </Button>
-          <a
-            href={`https://wa.me/?text=${encodeURIComponent(buildTripShareText(trip))}`}
-            target="_blank"
-            rel="noreferrer"
-            className="aurum-btn aurum-btn--outline aurum-btn--sm"
-          >
-            Bagikan ke WA
-          </a>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleDuplicate}
-            loading={createMutation.isPending}
-          >
-            Salin Jadwal
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ml-auto"
-            onClick={() => setConfirmDelete(true)}
-          >
-            Hapus
-          </Button>
-        </div>
-      </div>
+      </Modal>
       <ConfirmDialog
         open={confirmDelete}
         title="Hapus jadwal ini?"
@@ -193,6 +184,6 @@ export default function TripDetailModal({
         onConfirm={handleDelete}
         onCancel={() => setConfirmDelete(false)}
       />
-    </div>
+    </>
   );
 }

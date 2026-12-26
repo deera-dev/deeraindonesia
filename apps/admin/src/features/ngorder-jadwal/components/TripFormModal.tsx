@@ -1,4 +1,4 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, Modal } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
@@ -76,126 +76,112 @@ export default function TripFormModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={saving ? undefined : onClose} />
-      <form
-        onSubmit={handleSubmit}
-        className="relative bg-aurum-surface w-full max-w-md h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl"
-      >
-        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
-          <h2 className="font-display text-xl text-aurum-text">
-            {initial ? "Ubah Jadwal" : "Buat Jadwal"}
-          </h2>
-          <button
-            aria-label="Tutup"
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="text-aurum-text-muted hover:text-aurum-text text-2xl w-8 h-8"
-          >
-            ×
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
-          <div>
-            <label className={LABEL}>Nama Jadwal</label>
-            <input
-              value={nama}
-              onChange={(e) => setNama(e.target.value)}
-              placeholder="Mis. Ngorder Pantura Oktober"
-              className={INPUT}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={LABEL}>Mulai</label>
-              <input
-                type="date"
-                value={mulai}
-                onChange={(e) => {
-                  setMulai(e.target.value);
-                  if (selesai < e.target.value) setSelesai(e.target.value);
-                }}
-                className={INPUT}
-              />
-            </div>
-            <div>
-              <label className={LABEL}>Selesai</label>
-              <input
-                type="date"
-                value={selesai}
-                min={mulai}
-                onChange={(e) => setSelesai(e.target.value)}
-                className={INPUT}
-              />
-            </div>
-          </div>
-          <div>
-            <label className={LABEL}>Daerah Tujuan</label>
-            <ChipInput
-              value={daerah}
-              onChange={setDaerah}
-              options={daerahOptions}
-              listId="jadwal-daerah-options"
-              placeholder="Ketik daerah lalu Enter"
-            />
-          </div>
-          <div>
-            <label className={LABEL}>Yang Berangkat</label>
-            <ChipInput value={peserta} onChange={setPeserta} placeholder="Ketik nama lalu Enter" />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={LABEL}>Modal Awal (Rp)</label>
-              <input
-                inputMode="numeric"
-                value={modal ? Number(modal.replace(/\D/g, "")).toLocaleString("id-ID") : ""}
-                onChange={(e) => setModal(e.target.value)}
-                placeholder="0"
-                className={INPUT}
-              />
-            </div>
-            <div>
-              <label className={LABEL}>Status</label>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as TripStatus)}
-                className={INPUT}
-              >
-                {TRIP_STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {TRIP_STATUS_LABEL[s]}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div>
-            <label className={LABEL}>Catatan</label>
-            <textarea
-              value={catatan ?? ""}
-              onChange={(e) => setCatatan(e.target.value)}
-              rows={2}
-              className={INPUT + " resize-none"}
-            />
-          </div>
-          {error && (
-            <p role="alert" className="text-sm text-aurum-danger font-body">
-              {error}
-            </p>
-          )}
-        </div>
-
-        <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">
+    <Modal
+      open
+      title={initial ? "Ubah Jadwal" : "Buat Jadwal"}
+      onClose={() => {
+        if (!saving) onClose();
+      }}
+      footer={
+        <div className="flex gap-2 w-full">
           <Button variant="outline" className="flex-1" onClick={onClose} disabled={saving}>
             Batal
           </Button>
-          <Button type="submit" className="flex-1" loading={saving}>
+          <Button type="submit" form="trip-form" className="flex-1" loading={saving}>
             Simpan Jadwal
           </Button>
         </div>
+      }
+    >
+      <form id="trip-form" onSubmit={handleSubmit} className="space-y-3">
+        <div>
+          <label className={LABEL}>Nama Jadwal</label>
+          <input
+            value={nama}
+            onChange={(e) => setNama(e.target.value)}
+            placeholder="Mis. Ngorder Pantura Oktober"
+            className={INPUT}
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className={LABEL}>Mulai</label>
+            <input
+              type="date"
+              value={mulai}
+              onChange={(e) => {
+                setMulai(e.target.value);
+                if (selesai < e.target.value) setSelesai(e.target.value);
+              }}
+              className={INPUT}
+            />
+          </div>
+          <div>
+            <label className={LABEL}>Selesai</label>
+            <input
+              type="date"
+              value={selesai}
+              min={mulai}
+              onChange={(e) => setSelesai(e.target.value)}
+              className={INPUT}
+            />
+          </div>
+        </div>
+        <div>
+          <label className={LABEL}>Daerah Tujuan</label>
+          <ChipInput
+            value={daerah}
+            onChange={setDaerah}
+            options={daerahOptions}
+            listId="jadwal-daerah-options"
+            placeholder="Ketik daerah lalu Enter"
+          />
+        </div>
+        <div>
+          <label className={LABEL}>Yang Berangkat</label>
+          <ChipInput value={peserta} onChange={setPeserta} placeholder="Ketik nama lalu Enter" />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className={LABEL}>Modal Awal (Rp)</label>
+            <input
+              inputMode="numeric"
+              value={modal ? Number(modal.replace(/\D/g, "")).toLocaleString("id-ID") : ""}
+              onChange={(e) => setModal(e.target.value)}
+              placeholder="0"
+              className={INPUT}
+            />
+          </div>
+          <div>
+            <label className={LABEL}>Status</label>
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value as TripStatus)}
+              className={INPUT}
+            >
+              {TRIP_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {TRIP_STATUS_LABEL[s]}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div>
+          <label className={LABEL}>Catatan</label>
+          <textarea
+            value={catatan ?? ""}
+            onChange={(e) => setCatatan(e.target.value)}
+            rows={2}
+            className={INPUT + " resize-none"}
+          />
+        </div>
+        {error && (
+          <p role="alert" className="text-sm text-aurum-danger font-body">
+            {error}
+          </p>
+        )}
       </form>
-    </div>
+    </Modal>
   );
 }
