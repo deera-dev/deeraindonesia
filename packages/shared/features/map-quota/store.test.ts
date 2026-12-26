@@ -77,7 +77,7 @@ describe("useMapQuotaStore", () => {
   });
 
   it("kind yang tidak dikenal dianggap tanpa limit (Infinity)", () => {
-    expect(useMapQuotaStore.getState().remaining("entah-apa")).toBe(Infinity);
-    expect(useMapQuotaStore.getState().tryConsume("entah-apa")).toBe(true);
+    expect(useMapQuotaStore.getState().remaining("entah-apa" as never)).toBe(Infinity);
+    expect(useMapQuotaStore.getState().tryConsume("entah-apa" as never)).toBe(true);
   });
 });

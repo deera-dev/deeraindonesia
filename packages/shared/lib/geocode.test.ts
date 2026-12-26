@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const importLibraryMock = vi.fn(() => Promise.resolve());
+const importLibraryMock = vi.fn((..._args: unknown[]): Promise<unknown> => Promise.resolve());
 const setOptionsMock = vi.fn();
 vi.mock("@googlemaps/js-api-loader", () => ({
   setOptions: (...args) => setOptionsMock(...args),
@@ -12,8 +12,14 @@ async function importGeocode() {
   return await import("./geocode.js");
 }
 
-function setupGoogleMapsMock({ geocodeImpl, directionsImpl } = {}) {
-  global.window.google = {
+function setupGoogleMapsMock({
+  geocodeImpl,
+  directionsImpl,
+}: {
+  geocodeImpl?: (...a: any[]) => void;
+  directionsImpl?: (...a: any[]) => void;
+} = {}) {
+  globalThis.window.google = {
     maps: {
       Geocoder: class {
         geocode(req, cb) {
@@ -25,8 +31,8 @@ function setupGoogleMapsMock({ geocodeImpl, directionsImpl } = {}) {
           (directionsImpl ?? (() => cb(null, "UNKNOWN_ERROR")))(req, cb);
         }
       },
-      TravelMode: { DRIVING: "DRIVING" },
-    },
+      TravelMode: { DRIVING: "DRIVING" } as never,
+    } as never,
   };
 }
 
@@ -37,7 +43,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  delete global.window.google;
+  delete (globalThis.window as { google?: unknown }).google;
 });
 
 describe("loadGoogleMaps", () => {
@@ -205,9 +211,9 @@ describe("computeOptimizedRoute", () => {
     const { computeOptimizedRoute } = await importGeocode();
     const stop = { id: "t1", lat: -7.1, lng: 112.1 };
     const result = await computeOptimizedRoute({ lat: -7.0, lng: 112.0 }, [stop]);
-    expect(result.order).toEqual([stop]);
-    expect(result.totalKm).toBeCloseTo(5, 5);
-    expect(result.totalMinutes).toBeCloseTo(10, 5);
+    expect(result!.order).toEqual([stop]);
+    expect(result!.totalKm).toBeCloseTo(5, 5);
+    expect(result!.totalMinutes).toBeCloseTo(10, 5);
     expect(routeImpl.mock.calls[0][0].optimizeWaypoints).toBe(false);
   });
 
@@ -243,10 +249,10 @@ describe("computeOptimizedRoute", () => {
       { location: { lat: dekat.lat, lng: dekat.lng }, stopover: true },
     ]);
     expect(sentReq.optimizeWaypoints).toBe(true);
-    expect(result.order).toEqual([dekat, jauh]);
-    expect(result.totalKm).toBeCloseTo(11, 5);
-    expect(result.totalMinutes).toBeCloseTo(20, 5);
-    expect(result.directionsResult).toBeTruthy();
+    expect(result!.order).toEqual([dekat, jauh]);
+    expect(result!.totalKm).toBeCloseTo(11, 5);
+    expect(result!.totalMinutes).toBeCloseTo(20, 5);
+    expect(result!.directionsResult).toBeTruthy();
   });
 
   it("melempar error kalau Directions API gagal (pemanggil yg jatuh ke fallback haversine)", async () => {
@@ -260,9 +266,9 @@ describe("computeOptimizedRoute", () => {
 
 describe("Places search (API New)", () => {
   function mockPlaces(fetchImpl) {
-    window.google.maps.places = {
+    window.google.maps.places = <never>{
       AutocompleteSessionToken: class {},
-      AutocompleteSuggestion: { fetchAutocompleteSuggestions: fetchImpl },
+      AutocompleteSuggestion: { fetchAutocompleteSuggestions: fetchImpl } as never,
     };
   }
 
@@ -294,13 +300,13 @@ describe("Places search (API New)", () => {
   it("getPlaceLocation -> {lat,lng}, null kalau tidak ada location", async () => {
     const { getPlaceLocation } = await importGeocode();
     const mk = (location) => ({
-      toPlace: () => ({ fetchFields: vi.fn().mockResolvedValue(), location }),
+      toPlace: () => ({ fetchFields: vi.fn().mockResolvedValue(undefined), location }),
     });
-    expect(await getPlaceLocation(mk({ lat: () => -6.9, lng: () => 109.1 }))).toEqual({
+    expect(await getPlaceLocation(mk({ lat: () => -6.9, lng: () => 109.1 }) as never)).toEqual({
       lat: -6.9,
       lng: 109.1,
     });
-    expect(await getPlaceLocation(mk(undefined))).toBeNull();
+    expect(await getPlaceLocation(mk(undefined) as never)).toBeNull();
   });
 });
 
@@ -314,7 +320,7 @@ describe("searchPlacesText / fetchPlaceDetails", () => {
         { id: "b", displayName: "Tanpa Lokasi", formattedAddress: "x" },
       ],
     });
-    window.google.maps.places = { Place: { searchByText } };
+    window.google.maps.places = { Place: { searchByText } } as never;
     const { searchPlacesText } = await importGeocode();
     expect(await searchPlacesText("to")).toEqual([]);
     expect(searchByText).not.toHaveBeenCalled();
@@ -342,14 +348,14 @@ describe("searchPlacesText / fetchPlaceDetails", () => {
   it("fetchPlaceDetails memetakan field tambahan", async () => {
     const { fetchPlaceDetails } = await importGeocode();
     const place = {
-      fetchFields: vi.fn().mockResolvedValue(),
+      fetchFields: vi.fn().mockResolvedValue(undefined),
       nationalPhoneNumber: "0812-1",
       rating: 4.5,
       userRatingCount: 10,
       websiteURI: "https://x.id",
       regularOpeningHours: { weekdayDescriptions: ["Senin: 08.00-17.00"] },
     };
-    expect(await fetchPlaceDetails(place)).toEqual({
+    expect(await fetchPlaceDetails(place as never)).toEqual({
       noHp: "0812-1",
       rating: 4.5,
       ratingCount: 10,
@@ -381,8 +387,11 @@ describe("rankNearestByRoad", () => {
         ],
       },
     });
-    importLibraryMock.mockImplementation((n) =>
-      Promise.resolve(n === "routes" ? { RouteMatrix: { computeRouteMatrix } } : undefined),
+    importLibraryMock.mockImplementation(
+      (n) =>
+        Promise.resolve(
+          n === "routes" ? { RouteMatrix: { computeRouteMatrix } } : undefined,
+        ) as never,
     );
     const { rankNearestByRoad } = await importGeocode();
     const out = await rankNearestByRoad(origin, pts);
@@ -397,7 +406,7 @@ describe("rankNearestByRoad", () => {
         ? Promise.resolve({
             RouteMatrix: { computeRouteMatrix: () => Promise.reject(new Error("403")) },
           })
-        : Promise.resolve(),
+        : Promise.resolve(undefined),
     );
     const { rankNearestByRoad } = await importGeocode();
     const out = await rankNearestByRoad(origin, pts);

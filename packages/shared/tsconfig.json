@@ -4,5 +4,5 @@
     "types": ["vite/client"]
   },
   "include": ["."],
-  "exclude": ["coverage"]
+  "exclude": ["coverage", "**/*.test.ts", "**/*.test.tsx"]
 }

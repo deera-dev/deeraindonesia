@@ -50,7 +50,7 @@ describe("useScrollVisibility (mode window)", () => {
     const { unmount } = renderHook(() => useScrollVisibility());
 
     const call = addSpy.mock.calls.find(([type]) => type === "scroll");
-    expect(call[2]).toEqual({ passive: true });
+    expect(call![2]).toEqual({ passive: true });
 
     unmount();
     expect(removeSpy).toHaveBeenCalledWith("scroll", expect.any(Function));
@@ -81,7 +81,7 @@ describe("useScrollVisibility (mode scrollEl)", () => {
     Object.defineProperty(el, "scrollTop", { value: 500, configurable: true });
     ref.current = el;
 
-    const { result } = renderHook(() => useScrollVisibility({ scrollEl: ref }));
+    const { result } = renderHook(() => useScrollVisibility({ scrollEl: ref } as never));
     act(() => el.dispatchEvent(new Event("scroll")));
     await waitFor(() => expect(result.current).toBe(true));
   });

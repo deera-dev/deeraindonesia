@@ -145,27 +145,27 @@ describe("displayName", () => {
       user_metadata: { full_name: "budi santoso" },
       email: "budi@deera.id",
     };
-    expect(displayName(user)).toBe("BUDI SANTOSO");
+    expect(displayName(user as never)).toBe("BUDI SANTOSO");
   });
 
   it("fallback ke username dari email (memangkas domain @deera.id) saat full_name tidak ada", () => {
     const user = { user_metadata: {}, email: "budi@deera.id" };
-    expect(displayName(user)).toBe("BUDI");
+    expect(displayName(user as never)).toBe("BUDI");
   });
 
   it("fallback ke email penuh saat email bukan domain internal @deera.id", () => {
     const user = { email: "external@gmail.com" };
-    expect(displayName(user)).toBe("EXTERNAL@GMAIL.COM");
+    expect(displayName(user as never)).toBe("EXTERNAL@GMAIL.COM");
   });
 
   it("fallback ke '-' saat full_name dan email keduanya tidak ada", () => {
     const user = { user_metadata: {} };
-    expect(displayName(user)).toBe("-");
+    expect(displayName(user as never)).toBe("-");
   });
 
   it("fallback ke '-' saat full_name kosong dan email persis sama dengan domain (toUsername menghasilkan string kosong)", () => {
     const user = { email: "@deera.id" };
-    expect(displayName(user)).toBe("-");
+    expect(displayName(user as never)).toBe("-");
   });
 });
 
@@ -176,7 +176,7 @@ describe("upsertProfile", () => {
 
   it("mengirim full_name dari user_metadata ke function profiles", async () => {
     const user = { id: "u1", email: "budi@deera.id", user_metadata: { full_name: "Budi Santoso" } };
-    await upsertProfile(user);
+    await upsertProfile(user as never);
 
     expect(invokeEdgeFunction).toHaveBeenCalledWith("profiles", "upsert", {
       full_name: "Budi Santoso",
@@ -185,13 +185,13 @@ describe("upsertProfile", () => {
 
   it("fallback full_name ke username dari email saat user_metadata.full_name kosong", async () => {
     const user = { id: "u2", email: "andi@deera.id", user_metadata: {} };
-    await upsertProfile(user);
+    await upsertProfile(user as never);
 
     expect(invokeEdgeFunction).toHaveBeenCalledWith("profiles", "upsert", { full_name: "andi" });
   });
 
   it("tidak melakukan apa pun saat user tidak punya id", async () => {
-    await upsertProfile({ email: "x@deera.id" });
+    await upsertProfile({ email: "x@deera.id" } as never);
     expect(invokeEdgeFunction).not.toHaveBeenCalled();
   });
 
@@ -204,6 +204,6 @@ describe("upsertProfile", () => {
   it("gagal upsert TIDAK melempar error (best-effort, fire-and-forget)", async () => {
     invokeEdgeFunction.mockRejectedValue(new Error("network down"));
     const user = { id: "u3", email: "citra@deera.id", user_metadata: { full_name: "Citra" } };
-    await expect(upsertProfile(user)).resolves.toBeUndefined();
+    await expect(upsertProfile(user as never)).resolves.toBeUndefined();
   });
 });

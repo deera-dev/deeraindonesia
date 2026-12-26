@@ -105,7 +105,7 @@ describe("generateWAText", () => {
     const textWithVideo = generateWAText({
       ...base,
       video: "https://res.cloudinary.com/deera/video/upload/v1/x.mp4",
-    });
+    } as never);
 
     expect(textWithVideo).toBe(textWithoutVideo);
   });

@@ -18,7 +18,7 @@ describe("internalDevice", () => {
   });
   it("menulis cookie lintas subdomain di produksi", () => {
     const doc = { cookie: "" };
-    markInternalDevice(doc, "pos.deera.id");
+    markInternalDevice(doc as never, "pos.deera.id");
     expect(doc.cookie).toContain(`${INTERNAL_COOKIE}=1`);
     expect(doc.cookie).toContain("domain=.deera.id");
     expect(doc.cookie).toContain("Secure");
@@ -29,7 +29,7 @@ describe("internalDevice", () => {
     expect(isInternalDevice()).toBe(true);
   });
   it("tidak salah baca cookie lain", () => {
-    expect(isInternalDevice({ cookie: "x_deera_tim=1; deera_timx=1" })).toBe(false);
-    expect(isInternalDevice({ cookie: "a=b; deera_tim=1" })).toBe(true);
+    expect(isInternalDevice({ cookie: "x_deera_tim=1; deera_timx=1" } as never)).toBe(false);
+    expect(isInternalDevice({ cookie: "a=b; deera_tim=1" } as never)).toBe(true);
   });
 });
