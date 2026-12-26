@@ -53,7 +53,6 @@ export function ImageUploadField({
       >
         {value ? (
           <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={value} alt="" className="h-full w-full object-cover" />
             <button
               type="button"

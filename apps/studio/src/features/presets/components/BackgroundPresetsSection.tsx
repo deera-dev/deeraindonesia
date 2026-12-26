@@ -163,7 +163,6 @@ function BackgroundPresetCard({ preset }: { preset: BackgroundPreset }) {
   return (
     <Card className="overflow-hidden">
       {preset.reference_image_url ? (
-        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={cldUrl(preset.reference_image_url, { width: 480 })}
           alt={preset.name}
