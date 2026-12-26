@@ -1,12 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  createSupabaseMock,
-  makeBuilder,
-  resetSupabaseMock,
-} from "../../../../../test/helpers/supabaseMock";
 
-const supabaseMock = createSupabaseMock();
-vi.mock("@deera/shared/lib/supabase", () => ({ supabase: supabaseMock }));
+const invoke = vi.fn();
+vi.mock("@deera/shared/lib/edgeFunction", () => ({
+  invokeEdgeFunction: (...a) => invoke(...a),
+}));
+const sumber = (over = {}) => ({ products: [], stokRows: [], batches: [], ...over });
 
 const fetchSalesByKode = vi.fn();
 const fetchDikirimByKode = vi.fn();
@@ -26,7 +24,8 @@ vi.mock("../produk/api", () => ({
 const { fetchBenarkanStokData, applyBenarkanStokMassal } = await import("./api");
 
 beforeEach(() => {
-  resetSupabaseMock(supabaseMock);
+  invoke.mockReset();
+  invoke.mockResolvedValue(sumber());
   fetchSalesByKode.mockReset();
   fetchDikirimByKode.mockReset();
   fetchStokWarnaRows.mockReset();
@@ -39,35 +38,23 @@ beforeEach(() => {
 
 describe("fetchBenarkanStokData", () => {
   it("ambil produk, stok_warna, produksi_batch, lalu terjual & dikirim hanya utk kode yang punya produksi", async () => {
-    const builders = {
-      products: makeBuilder({
-        data: [
+    invoke.mockResolvedValue(
+      sumber({
+        products: [
           { kode: "A", variants: [{ size: "Midi" }] },
           { kode: "B", variants: [] },
         ],
-        error: null,
+        stokRows: [{ kode: "A", size: "Midi", warna: "HITAM", gudang: 3 }],
+        batches: [{ kode_produk: "A", sizes: [{ size: "Midi", warna: [{ qty: 4 }] }] }],
       }),
-      stok_warna: makeBuilder({
-        data: [{ kode: "A", size: "Midi", warna: "HITAM", gudang: 3 }],
-        error: null,
-      }),
-      produksi_batch: makeBuilder({
-        data: [{ kode_produk: "A", sizes: [{ size: "Midi", warna: [{ qty: 4 }] }] }],
-        error: null,
-      }),
-    };
-    supabaseMock.from.mockImplementation((t) => builders[t]);
+    );
     fetchSalesByKode.mockResolvedValue({ Midi: { total: 2 } });
     fetchDikirimByKode.mockResolvedValue({});
 
     const data = await fetchBenarkanStokData();
 
-    expect(builders.stok_warna.select).toHaveBeenCalledWith(expect.stringContaining("updated_at"));
-    expect(builders.stok_warna.range).toHaveBeenCalledWith(0, 999);
-    expect(builders.products.order).toHaveBeenCalledWith("kode");
-    expect(builders.products.order).not.toHaveBeenCalledWith("id");
-    expect(builders.stok_warna.order).toHaveBeenCalledWith("id");
-    expect(builders.produksi_batch.order).toHaveBeenCalledWith("id");
+    expect(invoke).toHaveBeenCalledWith("admin-stok", "benarkan-sumber");
+    expect(data.stokRows).toEqual([{ kode: "A", size: "Midi", warna: "HITAM", gudang: 3 }]);
     expect(fetchSalesByKode).toHaveBeenCalledTimes(1);
     expect(fetchSalesByKode).toHaveBeenCalledWith("A");
     expect(data.producedByKode).toEqual({ A: { Midi: 4 } });
@@ -79,7 +66,6 @@ describe("fetchBenarkanStokData", () => {
   });
 
   it("retur dijumlah per kode + ukuran", async () => {
-    supabaseMock.from.mockImplementation(() => makeBuilder({ data: [], error: null }));
     fetchReturRows.mockResolvedValue([
       {
         id: "r1",
@@ -104,34 +90,8 @@ describe("fetchBenarkanStokData", () => {
     expect(data.returByKode).toEqual({ A: { Midi: 4 } });
   });
 
-  it("mengambil halaman berikutnya kalau satu halaman penuh (lebih dari 1000 baris)", async () => {
-    const penuh = Array.from({ length: 1000 }, (_, i) => ({
-      kode: "A",
-      size: "Midi",
-      warna: `W${i}`,
-      gudang: 1,
-    }));
-    const stokBuilder = makeBuilder();
-    let panggil = 0;
-    stokBuilder.then = (res, rej) =>
-      Promise.resolve({
-        data: panggil++ === 0 ? penuh : [{ kode: "A", size: "Midi", warna: "X", gudang: 1 }],
-        error: null,
-      }).then(res, rej);
-    supabaseMock.from.mockImplementation((t) =>
-      t === "stok_warna" ? stokBuilder : makeBuilder({ data: [], error: null }),
-    );
-
-    const data = await fetchBenarkanStokData();
-
-    expect(data.stokRows).toHaveLength(1001);
-    expect(stokBuilder.range).toHaveBeenCalledWith(1000, 1999);
-  });
-
-  it("error dari supabase -> throw", async () => {
-    supabaseMock.from.mockImplementation(() =>
-      makeBuilder({ data: null, error: new Error("boom") }),
-    );
+  it("error dari server -> throw", async () => {
+    invoke.mockRejectedValue(new Error("boom"));
     await expect(fetchBenarkanStokData()).rejects.toThrow("boom");
   });
 });
