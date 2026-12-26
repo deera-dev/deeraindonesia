@@ -116,6 +116,11 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Pengunjung Katalog",
         desc: "Berapa orang yang membuka katalog.",
       },
+      {
+        to: "/laporan/bep",
+        label: "BEP",
+        desc: "Berapa pcs harus terjual supaya ongkos pasar tertutup.",
+      },
       { to: "/laporan/riwayat", label: "Riwayat Perubahan", desc: "Siapa mengubah apa dan kapan." },
     ],
   },
