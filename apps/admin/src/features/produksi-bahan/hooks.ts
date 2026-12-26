@@ -1,6 +1,5 @@
 export { detectDupes } from "./api";
 
-import { detectDupes } from "./api";
 import {
   useBahanItemsQuery,
   useDeleteBahanMutation,
@@ -47,8 +46,4 @@ export function useDeleteBahan(table: BahanTable) {
 export function useMergeDupes(table: BahanTable) {
   const { mutateAsync } = useMergeDupesMutation(table);
   return (groups: Parameters<typeof mutateAsync>[0]) => mutateAsync(groups);
-}
-
-export async function lookupDupes(table: BahanTable) {
-  return detectDupes(table);
 }

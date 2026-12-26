@@ -1,6 +1,5 @@
 export { fetchHppTemplate } from "./api";
 
-import { fetchHppTemplate } from "./api";
 import {
   useBatchesQuery,
   useCreateBatchesMutation,
@@ -45,10 +44,6 @@ export function useDeleteBatch() {
 export function useResyncBahanDipakai() {
   const { mutateAsync } = useResyncBahanDipakaiMutation();
   return (batch: Parameters<typeof mutateAsync>[0]) => mutateAsync(batch);
-}
-
-export async function lookupHppTemplate(kode: string | null | undefined) {
-  return fetchHppTemplate(kode);
 }
 
 export function useBatchFilter() {
