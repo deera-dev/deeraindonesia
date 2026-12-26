@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { ModalFooter } from "./ModalFooter";
+import { ModalFooter, wantsNext } from "./ModalFooter";
 
 describe("ModalFooter", () => {
   it("links Simpan to the form and calls onCancel from Batal", () => {
@@ -23,5 +23,33 @@ describe("ModalFooter", () => {
     expect(busy).toBeDisabled();
     expect(busy!.querySelector(".aurum-spinner")).not.toBeNull();
     expect(screen.getByText("Batal").closest("button")).toBeDisabled();
+  });
+
+  it("swaps Batal for Simpan & tambah lagi when withNext is set", () => {
+    render(<ModalFooter formId="f" onCancel={vi.fn()} saving={false} withNext />);
+    expect(screen.queryByText("Batal")).toBeNull();
+    const next = screen.getByText("Simpan & tambah lagi").closest("button");
+    expect(next).toHaveAttribute("type", "submit");
+    expect(next).toHaveAttribute("form", "f");
+    expect(next).toHaveAttribute("data-next", "1");
+  });
+
+  it("tells which submit button was pressed", () => {
+    const seen: boolean[] = [];
+    render(
+      <>
+        <form
+          id="f"
+          onSubmit={(e) => {
+            e.preventDefault();
+            seen.push(wantsNext(e));
+          }}
+        />
+        <ModalFooter formId="f" onCancel={vi.fn()} saving={false} withNext />
+      </>,
+    );
+    fireEvent.click(screen.getByText("Simpan & tambah lagi"));
+    fireEvent.click(screen.getByText("Simpan"));
+    expect(seen).toEqual([true, false]);
   });
 });

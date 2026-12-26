@@ -5,17 +5,18 @@ import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import { useCmtVendorList, useSaveCmt } from "../hooks";
 import type { GajiCmt } from "../schema";
-import { ModalFooter } from "./ModalFooter";
+import { ModalFooter, wantsNext } from "./ModalFooter";
 import TotalBar from "./TotalBar";
 
 interface CmtFormProps {
   gajianId: string;
   initial?: GajiCmt | null;
   onSave: () => void;
+  onSaveNext?: () => void;
   onClose: () => void;
 }
 
-export default function CmtForm({ gajianId, initial, onSave, onClose }: CmtFormProps) {
+export default function CmtForm({ gajianId, initial, onSave, onSaveNext, onClose }: CmtFormProps) {
   const isEdit = !!initial?.id;
   const saveCmt = useSaveCmt();
   const { vendorList } = useCmtVendorList();
@@ -45,6 +46,7 @@ export default function CmtForm({ gajianId, initial, onSave, onClose }: CmtFormP
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    const next = wantsNext(e);
     setSaving(true);
     try {
       const payload = {
@@ -60,7 +62,8 @@ export default function CmtForm({ gajianId, initial, onSave, onClose }: CmtFormP
       };
       await saveCmt({ payload, editingId: initial?.id });
       toast.success("Entri CMT disimpan.");
-      onSave();
+      if (next && onSaveNext) onSaveNext();
+      else onSave();
     } catch (err) {
       toast.error(errorText("Data gaji belum tersimpan.", err));
     } finally {
@@ -74,7 +77,14 @@ export default function CmtForm({ gajianId, initial, onSave, onClose }: CmtFormP
       title={isEdit ? "Edit CMT" : "Tambah CMT"}
       onClose={onClose}
       size="wide"
-      footer={<ModalFooter formId="cmt-form" onCancel={onClose} saving={saving} />}
+      footer={
+        <ModalFooter
+          formId="cmt-form"
+          onCancel={onClose}
+          saving={saving}
+          withNext={!isEdit && !!onSaveNext}
+        />
+      }
     >
       <form onSubmit={handleSubmit} id="cmt-form" className="space-y-4">
         <div className="space-y-1.5">

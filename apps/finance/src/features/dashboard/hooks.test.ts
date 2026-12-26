@@ -1,7 +1,9 @@
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+const mockCreate = vi.hoisted(() => vi.fn());
 vi.mock("../gajian", () => ({
+  useCreateGajianPeriode: vi.fn(() => mockCreate),
   useGajianList: vi.fn(() => ({
     gajianList: [
       { id: "g1", tanggal_sabtu: "2026-07-04", status: "draft" },
@@ -37,7 +39,7 @@ vi.mock("../pettycash", () => ({
 }));
 
 import { useKasbonList } from "../kasbon";
-import { useDashboardStats } from "./hooks";
+import { useBuatGajian, useDashboardStats } from "./hooks";
 
 describe("useDashboardStats", () => {
   beforeAll(() => {
@@ -99,5 +101,28 @@ describe("useDashboardStats — minggu ini dan perlu tindakan", () => {
   it("lists the unlocked gajian as an action", () => {
     const { result } = renderHook(() => useDashboardStats());
     expect(result.current.perluTindakan.map((t) => t.key)).toContain("draft-g1");
+  });
+});
+
+describe("useBuatGajian", () => {
+  it("creates the period and returns its id", async () => {
+    mockCreate.mockResolvedValueOnce("gnew");
+    const { result } = renderHook(() => useBuatGajian());
+    let id: string | undefined;
+    await act(async () => {
+      id = await result.current.buatGajian("2026-07-11");
+    });
+    expect(mockCreate).toHaveBeenCalledWith("2026-07-11");
+    expect(id).toBe("gnew");
+    expect(result.current.creating).toBe(false);
+  });
+
+  it("passes the error on and stops the busy state", async () => {
+    mockCreate.mockRejectedValueOnce(new Error("gagal"));
+    const { result } = renderHook(() => useBuatGajian());
+    await act(async () => {
+      await expect(result.current.buatGajian("2026-07-11")).rejects.toThrow("gagal");
+    });
+    expect(result.current.creating).toBe(false);
   });
 });

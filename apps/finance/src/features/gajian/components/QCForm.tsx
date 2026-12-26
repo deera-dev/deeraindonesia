@@ -8,7 +8,7 @@ import { useFinanceConfig } from "../../pengaturan/hooks";
 import { useCmt, useFinishing, useProdukList, useSaveQC } from "../hooks";
 import type { GajiQC } from "../schema";
 import { sumCmtJumlahTerima, sumFinishingItemsJumlah } from "../utils";
-import { ModalFooter } from "./ModalFooter";
+import { ModalFooter, wantsNext } from "./ModalFooter";
 import TotalBar from "./TotalBar";
 
 interface QCFormProps {
@@ -16,10 +16,18 @@ interface QCFormProps {
   initial?: GajiQC | null;
   karyawanList: Karyawan[];
   onSave: () => void;
+  onSaveNext?: () => void;
   onClose: () => void;
 }
 
-export default function QCForm({ gajianId, initial, karyawanList, onSave, onClose }: QCFormProps) {
+export default function QCForm({
+  gajianId,
+  initial,
+  karyawanList,
+  onSave,
+  onSaveNext,
+  onClose,
+}: QCFormProps) {
   const isEdit = !!initial?.id;
   const { config: cfg } = useFinanceConfig();
   const { produkList } = useProdukList();
@@ -52,6 +60,7 @@ export default function QCForm({ gajianId, initial, karyawanList, onSave, onClos
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    const next = wantsNext(e);
     if (!karyawanId) {
       toast.error("Pilih karyawan.");
       return;
@@ -70,7 +79,8 @@ export default function QCForm({ gajianId, initial, karyawanList, onSave, onClos
       };
       await saveQC({ payload, editingId: initial?.id });
       toast.success("Entri QC disimpan.");
-      onSave();
+      if (next && onSaveNext) onSaveNext();
+      else onSave();
     } catch (err) {
       toast.error(errorText("Data gaji belum tersimpan.", err));
     } finally {
@@ -84,7 +94,14 @@ export default function QCForm({ gajianId, initial, karyawanList, onSave, onClos
       title={isEdit ? "Edit QC" : "Tambah QC"}
       onClose={onClose}
       size="wide"
-      footer={<ModalFooter formId="qc-form" onCancel={onClose} saving={saving} />}
+      footer={
+        <ModalFooter
+          formId="qc-form"
+          onCancel={onClose}
+          saving={saving}
+          withNext={!isEdit && !!onSaveNext}
+        />
+      }
     >
       <form
         onSubmit={handleSubmit}

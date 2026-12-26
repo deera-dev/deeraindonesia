@@ -1,6 +1,6 @@
 import { StatusBadge } from "@deera/shared/components/aurum";
 import { useNavigate, useParams, useRouter, useSearch } from "@tanstack/react-router";
-import { type ComponentType, useRef } from "react";
+import { type ComponentType, useRef, useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { fmtTanggalPendek } from "../../../shared/lib/format";
 import { useKaryawanAktif } from "../../karyawan";
@@ -15,9 +15,10 @@ import TabPotong from "../components/TabPotong";
 import TabQC from "../components/TabQC";
 import TabRingkasan from "../components/TabRingkasan";
 import TabTambahan from "../components/TabTambahan";
+import TimQuickForm from "../components/TimQuickForm";
 import { useGajianDetail } from "../hooks";
 import type { GajianMinggu } from "../schema";
-import type { GajianSection } from "../utils";
+import type { GajianSection, TimKey } from "../utils";
 
 interface TabProps {
   gajianId: string;
@@ -45,6 +46,7 @@ export default function GajianDetailPage() {
   const { bagian } = useSearch({ strict: false }) as { bagian?: string };
   const section = bagian && bagian in SECTION_COMPONENTS ? (bagian as GajianSection) : null;
   const openedHere = useRef(false);
+  const [quickTim, setQuickTim] = useState<TimKey | null>(null);
   const openSection = (next: GajianSection) => {
     openedHere.current = true;
     navigate({ to: "/gajian/$id", params: { id }, search: { bagian: next } });
@@ -101,7 +103,11 @@ export default function GajianDetailPage() {
           {SectionComponent ? (
             <SectionComponent gajianId={id} karyawanList={karyawanList} gajian={gajian} />
           ) : (
-            <GajianLangkah gajianId={id} onOpen={openSection} />
+            <GajianLangkah
+              gajianId={id}
+              onOpen={openSection}
+              onAdd={isFinal ? undefined : setQuickTim}
+            />
           )}
         </div>
 
@@ -111,6 +117,15 @@ export default function GajianDetailPage() {
           </div>
         )}
       </div>
+
+      {quickTim && (
+        <TimQuickForm
+          tim={quickTim}
+          gajianId={id}
+          karyawanList={karyawanList}
+          onClose={() => setQuickTim(null)}
+        />
+      )}
     </FinanceLayout>
   );
 }

@@ -16,7 +16,7 @@ import {
 import type { GajiJahit, KartuItem, NumLike, PermakItem } from "../schema";
 import { isBlankKartu, JAHIT_MARKS, newKartu, newPermak, parseJahitQr } from "../utils";
 import KaryawanSelect from "./KaryawanSelect";
-import { ModalFooter } from "./ModalFooter";
+import { ModalFooter, wantsNext } from "./ModalFooter";
 import RangeSlider from "./RangeSlider";
 import TotalBar from "./TotalBar";
 
@@ -44,6 +44,7 @@ interface JahitFormProps {
   initial?: GajiJahit | null;
   karyawanList: Karyawan[];
   onSave: () => void;
+  onSaveNext?: () => void;
   onClose: () => void;
 }
 
@@ -52,6 +53,7 @@ export default function JahitForm({
   initial,
   karyawanList,
   onSave,
+  onSaveNext,
   onClose,
 }: JahitFormProps) {
   const isEdit = !!initial?.id;
@@ -156,6 +158,7 @@ export default function JahitForm({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    const next = wantsNext(e);
     if (!karyawanId) {
       toast.error("Pilih karyawan.");
       return;
@@ -185,7 +188,8 @@ export default function JahitForm({
         total_upah: totalKartu + totalPermak + (Number(manualJumlah) || 0),
       };
       await saveJahit({ payload, editingId: initial?.id });
-      onSave();
+      if (next && onSaveNext) onSaveNext();
+      else onSave();
     } catch (err) {
       toast.error(errorText("Data gaji belum tersimpan.", err));
     } finally {
@@ -199,7 +203,14 @@ export default function JahitForm({
       title={isEdit ? "Edit Tim Jahit" : "Tambah Tim Jahit"}
       onClose={onClose}
       size="wide"
-      footer={<ModalFooter formId="jahit-form" onCancel={onClose} saving={saving} />}
+      footer={
+        <ModalFooter
+          formId="jahit-form"
+          onCancel={onClose}
+          saving={saving}
+          withNext={!isEdit && !!onSaveNext}
+        />
+      }
     >
       <form onSubmit={handleSubmit} id="jahit-form" className="space-y-5">
         <KaryawanSelect

@@ -22,6 +22,7 @@ export default function TabPotong({
   const { rows, loading } = usePotong(gajianId);
   const deletePotong = useDeletePotong();
   const [showForm, setShowForm] = useState(false);
+  const [formKey, setFormKey] = useState(0);
   const [editTarget, setEditTarget] = useState<GajiPotong | null>(null);
 
   const askConfirm = useConfirm();
@@ -71,10 +72,12 @@ export default function TabPotong({
 
       {showForm && (
         <PotongForm
+          key={formKey}
           gajianId={gajianId}
           karyawanList={karyawanList}
           onClose={() => setShowForm(false)}
           onSave={() => setShowForm(false)}
+          onSaveNext={() => setFormKey((k) => k + 1)}
         />
       )}
       {editTarget && (

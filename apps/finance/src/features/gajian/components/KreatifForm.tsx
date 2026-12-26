@@ -9,7 +9,7 @@ import { useSaveKreatif } from "../hooks";
 import type { GajiKreatif } from "../schema";
 import { calcUpahKreatif } from "../utils";
 import KaryawanSelect from "./KaryawanSelect";
-import { ModalFooter } from "./ModalFooter";
+import { ModalFooter, wantsNext } from "./ModalFooter";
 import TotalBar from "./TotalBar";
 
 interface KreatifFormProps {
@@ -17,6 +17,7 @@ interface KreatifFormProps {
   initial?: GajiKreatif | null;
   karyawanList: Karyawan[];
   onSave: () => void;
+  onSaveNext?: () => void;
   onClose: () => void;
 }
 
@@ -25,6 +26,7 @@ export default function KreatifForm({
   initial,
   karyawanList,
   onSave,
+  onSaveNext,
   onClose,
 }: KreatifFormProps) {
   const isEdit = !!initial?.id;
@@ -58,6 +60,7 @@ export default function KreatifForm({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    const next = wantsNext(e);
     if (!karyawanId) {
       toast.error("Pilih karyawan.");
       return;
@@ -74,7 +77,8 @@ export default function KreatifForm({
       };
       await saveKreatif({ payload, editingId: initial?.id });
       toast.success("Entri Kreatif disimpan.");
-      onSave();
+      if (next && onSaveNext) onSaveNext();
+      else onSave();
     } catch (err) {
       toast.error(errorText("Data gaji belum tersimpan.", err));
     } finally {
@@ -88,7 +92,14 @@ export default function KreatifForm({
       title={isEdit ? "Edit Kreatif" : "Tambah Kreatif"}
       onClose={onClose}
       size="wide"
-      footer={<ModalFooter formId="kreatif-form" onCancel={onClose} saving={saving} />}
+      footer={
+        <ModalFooter
+          formId="kreatif-form"
+          onCancel={onClose}
+          saving={saving}
+          withNext={!isEdit && !!onSaveNext}
+        />
+      }
     >
       <form onSubmit={handleSubmit} id="kreatif-form" className="space-y-4">
         <div className="space-y-1.5">
