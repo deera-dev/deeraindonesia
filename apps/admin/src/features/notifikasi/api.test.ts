@@ -1,30 +1,30 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const rpc = vi.fn();
-vi.mock("@deera/shared/lib/supabase", () => ({ supabase: { rpc: (...a) => rpc(...a) } }));
+vi.mock("@deera/shared/lib/edgeFunction", () => ({ invokeEdgeFunction: vi.fn() }));
 
+import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
 import { fetchMyNotifications, markNotificationRead, markNotificationsSeen } from "./api";
 
-beforeEach(() => rpc.mockReset());
+beforeEach(() => vi.mocked(invokeEdgeFunction).mockReset());
 
 describe("notifikasi api", () => {
-  it("fetchMyNotifications memanggil RPC dan mengembalikan data", async () => {
-    rpc.mockResolvedValue({ data: [{ id: "1" }], error: null });
+  it("fetchMyNotifications minta daftar notifikasi lewat admin-laporan", async () => {
+    vi.mocked(invokeEdgeFunction).mockResolvedValue([{ id: "1" }]);
     expect(await fetchMyNotifications(50)).toEqual([{ id: "1" }]);
-    expect(rpc).toHaveBeenCalledWith("get_my_notifications", { p_limit: 50 });
+    expect(invokeEdgeFunction).toHaveBeenCalledWith("admin-laporan", "notif-list", { limit: 50 });
   });
   it("fetchMyNotifications melempar error", async () => {
-    rpc.mockResolvedValue({ data: null, error: new Error("x") });
+    vi.mocked(invokeEdgeFunction).mockRejectedValueOnce(new Error("x"));
     await expect(fetchMyNotifications()).rejects.toThrow("x");
   });
-  it("markNotificationsSeen memanggil RPC", async () => {
-    rpc.mockResolvedValue({ error: null });
+  it("markNotificationsSeen menandai semua sudah dilihat", async () => {
+    vi.mocked(invokeEdgeFunction).mockResolvedValue({ ok: true });
     await markNotificationsSeen();
-    expect(rpc).toHaveBeenCalledWith("mark_notifications_seen");
+    expect(invokeEdgeFunction).toHaveBeenCalledWith("admin-laporan", "notif-seen");
   });
-  it("markNotificationRead memanggil RPC dengan id", async () => {
-    rpc.mockResolvedValue({ error: null });
+  it("markNotificationRead mengirim id", async () => {
+    vi.mocked(invokeEdgeFunction).mockResolvedValue({ ok: true });
     await markNotificationRead("abc");
-    expect(rpc).toHaveBeenCalledWith("mark_notification_read", { p_id: "abc" });
+    expect(invokeEdgeFunction).toHaveBeenCalledWith("admin-laporan", "notif-read", { id: "abc" });
   });
 });

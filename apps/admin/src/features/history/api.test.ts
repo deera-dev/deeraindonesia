@@ -1,17 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  createSupabaseMock,
-  makeBuilder,
-  resetSupabaseMock,
-} from "../../../../../test/helpers/supabaseMock";
+import { createSupabaseMock, resetSupabaseMock } from "../../../../../test/helpers/supabaseMock";
 
 const supabaseMock = createSupabaseMock();
 vi.mock("@deera/shared/lib/supabase", () => ({ supabase: supabaseMock }));
+vi.mock("@deera/shared/lib/edgeFunction", () => ({ invokeEdgeFunction: vi.fn() }));
+
+const { invokeEdgeFunction } = await import("@deera/shared/lib/edgeFunction");
+const invoke = vi.mocked(invokeEdgeFunction);
 
 const { logHistory, fetchHistory, fetchHistoryByKode, deleteHistoryEntry } = await import("./api");
 
 beforeEach(() => {
   resetSupabaseMock(supabaseMock);
+  invoke.mockReset();
 });
 
 // log_history: identitas dulu dari getCurrentUser() di JS lalu dikirim sbg
@@ -82,99 +83,73 @@ describe("logHistory", () => {
 });
 
 describe("fetchHistory", () => {
-  it("mengambil history tanpa filter kategori/tanggal", async () => {
+  it("minta riwayat dengan filter bawaan", async () => {
     const rows = [{ id: "1", action: "tambah" }];
-    const builder = makeBuilder({ data: rows, error: null });
-    supabaseMock.from.mockReturnValue(builder);
+    invoke.mockResolvedValue(rows);
 
-    const result = await fetchHistory();
-
-    expect(supabaseMock.from).toHaveBeenCalledWith("product_history");
-    expect(result).toBe(rows);
+    expect(await fetchHistory()).toBe(rows);
+    expect(invoke).toHaveBeenCalledWith("admin-laporan", "history-list", {
+      dateFrom: null,
+      dateTo: null,
+      category: "all",
+    });
   });
 
-  it("menambahkan filter eq category saat category !== 'all'", async () => {
-    const builder = makeBuilder({ data: [], error: null });
-    supabaseMock.from.mockReturnValue(builder);
+  it("meneruskan kategori dan rentang tanggal", async () => {
+    invoke.mockResolvedValue([]);
 
-    await fetchHistory({ category: "produk" });
+    await fetchHistory({ category: "produk", dateFrom: "2026-06-01", dateTo: "2026-06-30" });
 
-    expect(builder.eq).toHaveBeenCalledWith("category", "produk");
-  });
-
-  it("menambahkan gte/lte saat dateFrom/dateTo di-set", async () => {
-    const builder = makeBuilder({ data: [], error: null });
-    supabaseMock.from.mockReturnValue(builder);
-
-    await fetchHistory({ dateFrom: "2026-06-01", dateTo: "2026-06-30" });
-
-    expect(builder.gte).toHaveBeenCalledWith("changed_at", "2026-06-01T00:00:00");
-    expect(builder.lte).toHaveBeenCalledWith("changed_at", "2026-06-30T23:59:59");
+    expect(invoke).toHaveBeenCalledWith("admin-laporan", "history-list", {
+      dateFrom: "2026-06-01",
+      dateTo: "2026-06-30",
+      category: "produk",
+    });
   });
 
   it("data null → mengembalikan []", async () => {
-    const builder = makeBuilder({ data: null, error: null });
-    supabaseMock.from.mockReturnValue(builder);
-
+    invoke.mockResolvedValue(null);
     expect(await fetchHistory()).toEqual([]);
   });
 
-  it("melempar error saat supabase error", async () => {
-    const err = new Error("fail");
-    const builder = makeBuilder({ data: null, error: err });
-    supabaseMock.from.mockReturnValue(builder);
-
+  it("melempar error dari server", async () => {
+    invoke.mockRejectedValue(new Error("fail"));
     await expect(fetchHistory()).rejects.toThrow("fail");
   });
 });
 
 describe("fetchHistoryByKode", () => {
-  it("mengembalikan [] tanpa memanggil supabase saat kode falsy", async () => {
+  it("mengembalikan [] tanpa memanggil server saat kode falsy", async () => {
     expect(await fetchHistoryByKode(null)).toEqual([]);
     expect(await fetchHistoryByKode("")).toEqual([]);
-    expect(supabaseMock.from).not.toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalled();
   });
 
-  it("filter eq kode, urut changed_at ascending (lama->baru)", async () => {
+  it("minta riwayat satu kode", async () => {
     const rows = [{ id: "1", kode: "SPL-20260901-001" }];
-    const builder = makeBuilder({ data: rows, error: null });
-    supabaseMock.from.mockReturnValue(builder);
+    invoke.mockResolvedValue(rows);
 
-    const result = await fetchHistoryByKode("SPL-20260901-001");
-
-    expect(supabaseMock.from).toHaveBeenCalledWith("product_history");
-    expect(builder.eq).toHaveBeenCalledWith("kode", "SPL-20260901-001");
-    expect(builder.order).toHaveBeenCalledWith("changed_at", { ascending: true });
-    expect(result).toBe(rows);
+    expect(await fetchHistoryByKode("SPL-20260901-001")).toBe(rows);
+    expect(invoke).toHaveBeenCalledWith("admin-laporan", "history-by-kode", {
+      kode: "SPL-20260901-001",
+    });
   });
 
-  it("data null -> mengembalikan []", async () => {
-    supabaseMock.from.mockReturnValue(makeBuilder({ data: null, error: null }));
-    expect(await fetchHistoryByKode("X")).toEqual([]);
-  });
-
-  it("melempar error saat supabase error", async () => {
-    supabaseMock.from.mockReturnValue(makeBuilder({ data: null, error: new Error("fail") }));
+  it("melempar error dari server", async () => {
+    invoke.mockRejectedValue(new Error("fail"));
     await expect(fetchHistoryByKode("X")).rejects.toThrow("fail");
   });
 });
 
 describe("deleteHistoryEntry", () => {
-  it("menghapus baris dengan eq id", async () => {
-    const builder = makeBuilder({ data: null, error: null });
-    supabaseMock.from.mockReturnValue(builder);
-
+  it("menghapus satu riwayat lewat server", async () => {
+    invoke.mockResolvedValue({ ok: true });
     await deleteHistoryEntry("abc-123");
-
-    expect(supabaseMock.from).toHaveBeenCalledWith("product_history");
-    expect(builder.delete).toHaveBeenCalled();
-    expect(builder.eq).toHaveBeenCalledWith("id", "abc-123");
+    expect(invoke).toHaveBeenCalledWith("admin-laporan", "history-delete", { id: "abc-123" });
   });
 
-  it("melempar error saat supabase error", async () => {
-    const builder = makeBuilder({ data: null, error: new Error("delete fail") });
-    supabaseMock.from.mockReturnValue(builder);
-
+  it("melempar error dari server", async () => {
+    invoke.mockRejectedValue(new Error("delete fail"));
     await expect(deleteHistoryEntry("xyz")).rejects.toThrow("delete fail");
   });
 });
