@@ -141,4 +141,21 @@ describe("ProductCountSheet", () => {
       expect.stringContaining("res.cloudinary.com"),
     );
   });
+
+  it("Modal Aurum: Tutup tanpa perubahan langsung menutup", () => {
+    const { onClose } = setup();
+    expect(screen.getByRole("dialog", { name: "K" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("Modal Aurum: Tutup saat ada hitungan belum disimpan menampilkan peringatan dulu", () => {
+    const { onClose } = setup();
+    fireEvent.change(screen.getByLabelText("HITAM, ukuran Midi"), { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent("belum disimpan");
+    fireEvent.click(screen.getByText("Tutup tanpa simpan"));
+    expect(onClose).toHaveBeenCalled();
+  });
 });
