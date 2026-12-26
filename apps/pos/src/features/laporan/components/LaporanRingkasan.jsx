@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { getMarketLocation } from "@deera/shared/lib/marketDay";
+import { fetchAllRows } from "@deera/shared/lib/fetchAllRows";
 import { supabase } from "@deera/shared/lib/supabase";
 import {
   computeMarginPerPcs,
@@ -87,7 +88,14 @@ export default function LaporanRingkasan({ sales, onNavigate }) {
       try {
         const [biayaRes, salesRes, hppRes, utangPembelianRes, utangPinjamRes] = await Promise.all([
           supabase.from("lokasi_pasar_biaya").select("*"),
-          supabase.from("sales").select("date, location, type, items").order("date", { ascending: true }),
+          fetchAllRows((from, to) =>
+            supabase
+              .from("sales")
+              .select("date, location, type, items")
+              .order("date", { ascending: true })
+              .order("id", { ascending: true })
+              .range(from, to),
+          ),
           supabase.from("hpp_template").select("total_hpp"),
           supabase.from("bahan_pembelian").select("total_harga, jatuh_tempo").eq("status_bayar", "belum"),
           supabase

@@ -1,3 +1,4 @@
+import { fetchAllRows } from "@deera/shared/lib/fetchAllRows";
 import { supabase } from "@deera/shared/lib/supabase";
 import { db } from "./db";
 
@@ -39,9 +40,11 @@ export function syncStok() {
   if (_syncStokPromise) return _syncStokPromise;
 
   _syncStokPromise = (async () => {
-    const { data, error } = await supabase.from("stok_warna").select("*");
+    const { data, error } = await fetchAllRows((from, to) =>
+      supabase.from("stok_warna").select("*").order("id").range(from, to),
+    );
     if (error) throw error;
-    const rows = data ?? [];
+    const rows = data;
 
     await db.transaction("rw", db.stok_warna, async () => {
       await db.stok_warna.clear();

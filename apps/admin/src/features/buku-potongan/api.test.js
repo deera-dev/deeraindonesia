@@ -42,8 +42,8 @@ describe("fetchBukuPotonganData", () => {
 
     const result = await fetchBukuPotonganData();
 
-    expect(result.stokRows).toBe(stokRows);
-    expect(result.expectedRows).toBe(expRows);
+    expect(result.stokRows).toEqual(stokRows);
+    expect(result.expectedRows).toEqual(expRows);
     expect(result.soldMap).toBe(soldMap);
     expect(result.dikirimMap).toBe(dikirimMap);
     expect(result.tableError).toBe(false);
@@ -87,6 +87,25 @@ describe("fetchBukuPotonganData", () => {
     const result = await fetchBukuPotonganData();
 
     expect(result.dikirimMap).toEqual({});
+  });
+});
+
+describe("fetchBukuPotonganData lebih dari 1000 baris", () => {
+  it("membaca semua halaman expected_stok dan stok_warna", async () => {
+    const big = Array.from({ length: 1500 }, (_, i) => ({
+      kode: `D-${i}`,
+      size: "Midi",
+      warna: "_",
+      expected_qty: 1,
+    }));
+    supabaseMock.from.mockImplementation(() => {
+      const b = makeBuilder({ data: null, error: null });
+      b.range = vi.fn((from, to) => makeBuilder({ data: big.slice(from, to + 1), error: null }));
+      return b;
+    });
+    const result = await fetchBukuPotonganData();
+    expect(result.expectedRows).toHaveLength(1500);
+    expect(result.stokRows).toHaveLength(1500);
   });
 });
 

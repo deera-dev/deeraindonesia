@@ -1,3 +1,4 @@
+import { fetchAllRows } from "@deera/shared/lib/fetchAllRows";
 import { supabase } from "@deera/shared/lib/supabase";
 import { uploadMedia } from "@deera/shared/lib/mediaUpload";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
@@ -403,8 +404,11 @@ export async function fetchStokWarnaRows(kode, size) {
 }
 
 export async function fetchPolaBukuPotongan(kode) {
-  let expected = supabase.from("expected_stok").select("kode, size, warna, expected_qty");
-  if (kode) expected = expected.eq("kode", kode);
+  const expected = fetchAllRows((from, to) => {
+    let q = supabase.from("expected_stok").select("kode, size, warna, expected_qty");
+    if (kode) q = q.eq("kode", kode);
+    return q.order("id").range(from, to);
+  });
   const [expRes, soldRes, dikirimRes] = await Promise.all([
     expected,
     supabase.rpc("get_sold_summary_by_variant"),
