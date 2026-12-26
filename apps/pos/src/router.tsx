@@ -1,4 +1,5 @@
 import { AppShell } from "@deera/shared/components/aurum";
+import { RouteProgress, routerDefaults } from "@deera/shared/components/RouteProgress";
 import {
   createRootRoute,
   createRoute,
@@ -19,6 +20,7 @@ import { usePosShell } from "./shared/posShell";
 function PosLayout() {
   return (
     <AppShell sidebar={<PosSidebar />} bottomNav={<PosBottomNav />}>
+      <RouteProgress />
       <div className="h-[calc(100dvh-5rem)] md:h-[100dvh] flex flex-col overflow-hidden">
         <PosHeader />
         <Outlet />
@@ -94,7 +96,7 @@ const routeTree = rootRoute.addChildren([
   riwayatRoute,
 ]);
 
-export const router = createRouter({ routeTree });
+export const router = createRouter({ routeTree, ...routerDefaults });
 
 declare module "@tanstack/react-router" {
   interface Register {
