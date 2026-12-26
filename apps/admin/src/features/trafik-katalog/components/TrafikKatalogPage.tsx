@@ -1,3 +1,5 @@
+import { ErrorState, PageHeader } from "@deera/shared/components/aurum";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
@@ -39,14 +41,10 @@ export default function TrafikKatalogPage() {
   return (
     <div className="min-h-screen bg-aurum-bg md:pl-64 pb-24 md:pb-8">
       <AdminSidebar />
-      <header className="sticky top-0 z-20 bg-aurum-surface border-b-2 border-aurum-border px-4 py-3 md:px-8 space-y-2">
-        <div className="flex items-center gap-3">
-          <h1 className="font-headline text-aurum-accent text-xl">Trafik Katalog</h1>
-          <div
-            className="ml-auto flex flex-wrap justify-end gap-1"
-            role="group"
-            aria-label="Periode"
-          >
+      <header className="sticky top-0 z-20 bg-aurum-surface border-b-2 border-aurum-border">
+        <PageHeader title="Pengunjung Katalog" description="Berapa orang yang membuka katalog." />
+        <div className="px-4 py-3 md:px-8 space-y-2">
+          <div className="flex flex-wrap gap-1" role="group" aria-label="Periode">
             {PERIODS.map((p) => (
               <button
                 key={p.key}
@@ -65,32 +63,32 @@ export default function TrafikKatalogPage() {
               Rentang tanggal
             </button>
           </div>
+          {preset === "custom" && (
+            <div className="flex items-center gap-2">
+              <input
+                type="date"
+                value={custom.start}
+                max={custom.end || TODAY}
+                onChange={(e) => setCustom((c) => ({ ...c, start: e.target.value }))}
+                className="bg-aurum-bg border border-aurum-border px-2 py-1 text-xs text-aurum-text focus:outline-none focus:border-aurum-accent"
+              />
+              <span className="text-aurum-text-muted text-xs">–</span>
+              <input
+                type="date"
+                value={custom.end}
+                min={custom.start}
+                max={TODAY}
+                onChange={(e) => setCustom((c) => ({ ...c, end: e.target.value }))}
+                className="bg-aurum-bg border border-aurum-border px-2 py-1 text-xs text-aurum-text focus:outline-none focus:border-aurum-accent"
+              />
+            </div>
+          )}
         </div>
-        {preset === "custom" && (
-          <div className="flex items-center gap-2">
-            <input
-              type="date"
-              value={custom.start}
-              max={custom.end || TODAY}
-              onChange={(e) => setCustom((c) => ({ ...c, start: e.target.value }))}
-              className="bg-aurum-bg border border-aurum-border px-2 py-1 text-xs text-aurum-text focus:outline-none focus:border-aurum-accent"
-            />
-            <span className="text-aurum-text-muted text-xs">–</span>
-            <input
-              type="date"
-              value={custom.end}
-              min={custom.start}
-              max={TODAY}
-              onChange={(e) => setCustom((c) => ({ ...c, end: e.target.value }))}
-              className="bg-aurum-bg border border-aurum-border px-2 py-1 text-xs text-aurum-text focus:outline-none focus:border-aurum-accent"
-            />
-          </div>
-        )}
       </header>
 
       <main className="px-4 py-4 md:px-8 space-y-6 max-w-3xl">
         {loading && <p className="text-sm text-aurum-text-muted py-10 text-center">Memuat…</p>}
-        {error && <p className="text-sm text-red-500">Gagal memuat: {error.message}</p>}
+        {error && <ErrorState message={friendlyError("memuat data pengunjung", error)} />}
         {stats && (
           <>
             <div className="grid grid-cols-3 gap-2">

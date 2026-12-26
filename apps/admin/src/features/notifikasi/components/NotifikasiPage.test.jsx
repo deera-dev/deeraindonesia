@@ -5,7 +5,11 @@ import { describe, expect, it, vi } from "vitest";
 const navigate = vi.fn();
 const markSeen = vi.fn();
 const markRead = vi.fn();
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
+const back = vi.fn();
+vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => navigate,
+  useRouter: () => ({ history: { back } }),
+}));
 vi.mock("../hooks", () => ({
   useNotifications: () => ({
     loading: false,
@@ -43,7 +47,7 @@ describe("NotifikasiPage", () => {
   it("menampilkan daftar & jumlah baru", () => {
     render(<NotifikasiPage />);
     expect(screen.getAllByTestId("notif-item")).toHaveLength(2);
-    expect(screen.getByText("1 baru")).toBeInTheDocument();
+    expect(screen.getByText("1 belum dibaca")).toBeInTheDocument();
   });
   it("menampilkan halaman asal notifikasi", () => {
     render(<NotifikasiPage />);
@@ -60,5 +64,13 @@ describe("NotifikasiPage", () => {
     render(<NotifikasiPage />);
     fireEvent.click(screen.getByText("Tandai semua dibaca"));
     expect(markSeen).toHaveBeenCalled();
+  });
+});
+
+describe("NotifikasiPage kembali", () => {
+  it("tombol Kembali kembali ke halaman sebelumnya", () => {
+    render(<NotifikasiPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Kembali" }));
+    expect(back).toHaveBeenCalled();
   });
 });
