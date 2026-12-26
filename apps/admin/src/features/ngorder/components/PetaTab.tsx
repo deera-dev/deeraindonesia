@@ -378,7 +378,7 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
     }`;
 
   return (
-    <div className="fixed inset-x-0 top-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-0 md:left-64 z-30 bg-skin-page">
+    <div className="absolute inset-0 isolate bg-aurum-bg">
       <div className="absolute inset-0">
         {mapsError && (
           <div className="h-full flex items-center justify-center text-sm text-red-600 text-center px-4">
