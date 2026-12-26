@@ -6,18 +6,32 @@ import { Download, Share2 } from "lucide-react";
 import { useRef, useState } from "react";
 import type { KeuanganSale } from "../schema";
 import { buildDailyData, buildShareText, buildWeeklyData, fmtSigned, summarize } from "../utils";
+import KeuanganShareSheet from "./KeuanganShareSheet";
 import KeuCard from "./KeuCard";
 
 const actionCls =
   "flex-1 flex items-center justify-center gap-2 py-2.5 border-2 border-aurum-border text-sm font-semibold text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent disabled:opacity-40 disabled:pointer-events-none transition uppercase tracking-[0.08em]";
 
 export default function KeuanganReport({ sales }: { sales: KeuanganSale[] }) {
-  const reportRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const [downloading, setDownloading] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [sheetOn, setSheetOn] = useState(false);
 
+  async function captureSheet(pixelRatio: number) {
+    setSheetOn(true);
+    try {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      if (!sheetRef.current) throw new Error("Lembar laporan belum siap");
+      return await toPng(sheetRef.current, { quality: 1, pixelRatio, backgroundColor: "#ffffff" });
+    } finally {
+      setSheetOn(false);
+    }
+  }
+
+  const summary = summarize(sales);
   const { omset, modal, keuntungan, totalDiskon, totalRetur, marginPct, transaksi, returCount } =
-    summarize(sales);
+    summary;
   const days = buildDailyData(sales);
   const weeks = buildWeeklyData(sales);
   const showWeekly = weeks.length >= 2;
@@ -26,14 +40,10 @@ export default function KeuanganReport({ sales }: { sales: KeuanganSale[] }) {
   const bestWeek = weeks.length > 0 ? weeks.reduce((a, b) => (b.omset > a.omset ? b : a)) : null;
 
   async function handleDownload() {
-    if (!reportRef.current || downloading) return;
+    if (downloading) return;
     setDownloading(true);
     try {
-      const dataUrl = await toPng(reportRef.current, {
-        quality: 1,
-        pixelRatio: 2.5,
-        backgroundColor: "#ffffff",
-      });
+      const dataUrl = await captureSheet(2.5);
       const a = document.createElement("a");
       a.href = dataUrl;
       a.download = `laporan-keuangan-${localDateStr()}.png`;
@@ -48,14 +58,10 @@ export default function KeuanganReport({ sales }: { sales: KeuanganSale[] }) {
     if (sharing) return;
     setSharing(true);
     try {
-      const text = buildShareText(summarize(sales), weeks);
-      if (navigator.canShare && reportRef.current) {
+      const text = buildShareText(summary, weeks);
+      if (navigator.canShare) {
         try {
-          const dataUrl = await toPng(reportRef.current, {
-            quality: 1,
-            pixelRatio: 2,
-            backgroundColor: "#ffffff",
-          });
+          const dataUrl = await captureSheet(2);
           const blob = await (await fetch(dataUrl)).blob();
           const file = new File([blob], "laporan-keuangan.png", { type: "image/png" });
           if (navigator.canShare({ files: [file] })) {
@@ -100,7 +106,23 @@ export default function KeuanganReport({ sales }: { sales: KeuanganSale[] }) {
         </button>
       </div>
 
-      <div ref={reportRef} className="space-y-4 bg-white p-1 rounded">
+      {sheetOn && (
+        <div
+          aria-hidden="true"
+          style={{ position: "fixed", left: -10000, top: 0, pointerEvents: "none" }}
+        >
+          <KeuanganShareSheet
+            ref={sheetRef}
+            summary={summary}
+            days={days}
+            weeks={weeks}
+            rataMingguan={rataMingguan}
+            bestWeek={bestWeek}
+          />
+        </div>
+      )}
+
+      <div className="space-y-4 bg-white p-1 rounded">
         <div className="grid grid-cols-2 gap-3">
           <KeuCard
             label="Omset"

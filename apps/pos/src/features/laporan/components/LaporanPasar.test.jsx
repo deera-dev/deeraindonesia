@@ -122,6 +122,9 @@ describe("LaporanPasar", () => {
       fireEvent.click(screen.getByText("Simpan PNG"));
     });
     await waitFor(() => expect(toPng).toHaveBeenCalled());
+    expect(toPng.mock.calls[0][0]).toHaveTextContent("LAPORAN PASAR");
+    expect(toPng.mock.calls[0][0]).toHaveTextContent("Laporan Hari Pasar · Cideng");
+    await waitFor(() => expect(screen.queryByText("LAPORAN PASAR")).toBeNull());
   });
 
   it("falls back to WA when navigator.share is unavailable", async () => {
