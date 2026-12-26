@@ -369,7 +369,7 @@ describe("WorkOrderModal — dokumen fixed 1 halaman (permintaan Denny 2026-09: 
 
   it("kontainer dokumen A4 punya height tetap + overflow hidden (fixed 1 halaman)", () => {
     const { container } = setup();
-    const doc = container.querySelector('[style*="Georgia"]');
+    const doc = container.querySelector('[style*="Helvetica"]');
     expect(doc).toHaveStyle({ overflow: "hidden" });
   });
 });
@@ -738,5 +738,14 @@ describe("WorkOrderModal — foto di halaman 2 (Denny 2026-10-16)", () => {
     setup({ foto: [] });
     expect(screen.queryByTestId("wo-foto-p2")).not.toBeInTheDocument();
     expect(screen.queryByTestId("wo-photo-page")).not.toBeInTheDocument();
+  });
+});
+
+describe("WorkOrderModal — gaya surat jalan", () => {
+  it("kop memakai logo Deera dan footer kontak toko + nomor", () => {
+    setup();
+    expect(screen.getAllByAltText("DEERA").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/WA 0812-TEST-WA/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/digenerate otomatis/)).toBeNull();
   });
 });

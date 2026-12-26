@@ -6,6 +6,7 @@ import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { STORE_INFO } from "@deera/shared/lib/storeInfo";
+import { SURAT_JALAN_GREEN, SURAT_JALAN_LOGOS } from "@deera/shared/lib/suratJalanPdf";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { useLogWorkOrder, useSaveWoDraft, useWoDraft } from "../hooks";
 import type { Sampel, ZonaCatatan, ZonaEntry } from "../schema";
@@ -43,15 +44,19 @@ function formatDateTime(iso: string | null | undefined) {
 
 export const MAX_WO_FOTOS = 2;
 
+const WO_GREEN = SURAT_JALAN_GREEN;
+const WO_GOLD = "#A8925A";
+const WO_LINE = "#D6DCD7";
+const WO_FONT = "Helvetica, Arial, sans-serif";
 const WO_LABEL: CSSProperties = {
   fontSize: 9,
   textTransform: "uppercase",
-  letterSpacing: 2,
-  color: "#a8925a",
+  letterSpacing: 1.5,
+  color: WO_GREEN,
   fontWeight: "bold",
   marginBottom: 6,
 };
-const WO_PHOTO_BG = "#f6f3ec";
+const WO_PHOTO_BG = "#F8FAF8";
 
 function WoPhoto({
   url,
@@ -92,7 +97,7 @@ function WoPhoto({
             position: "absolute",
             top: 0,
             left: 0,
-            background: "#a8925a",
+            background: WO_GREEN,
             color: "#fff",
             fontWeight: "bold",
             fontSize: 13,
@@ -123,7 +128,7 @@ function WorkOrderPhotoPage({
   return (
     <div
       style={{
-        fontFamily: "Georgia, 'Times New Roman', serif",
+        fontFamily: WO_FONT,
         background: "#fff",
         padding: "22px 28px 20px",
         width: 700,
@@ -329,7 +334,7 @@ function WorkOrderContent({
   return (
     <div
       style={{
-        fontFamily: "Georgia, 'Times New Roman', serif",
+        fontFamily: WO_FONT,
         fontSize: 13,
         color: "#1a1a1a",
         background: "#fff",
@@ -347,32 +352,30 @@ function WorkOrderContent({
         style={{
           display: "flex",
           justifyContent: "space-between",
-          alignItems: "flex-end",
-          paddingBottom: 10,
-          borderBottom: "3px solid #a8925a",
+          alignItems: "center",
+          paddingBottom: 8,
+          borderBottom: `3px solid ${WO_GREEN}`,
+          boxShadow: `0 3px 0 #fff, 0 4.5px 0 ${WO_GOLD}`,
           flexShrink: 0,
         }}
       >
-        <div>
-          <div style={{ fontSize: 22, fontWeight: "bold", letterSpacing: 4, color: "#a8925a" }}>
-            DEERA
-          </div>
-          <div style={{ fontSize: 9, letterSpacing: 3, textTransform: "uppercase", color: "#888" }}>
-            INDONESIA · WA: {STORE_INFO.wa}
-          </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <img src={SURAT_JALAN_LOGOS.mark.src} alt="" style={{ height: 40 }} />
+          <img src={SURAT_JALAN_LOGOS.word.src} alt="DEERA" style={{ height: 26 }} />
         </div>
         <div style={{ textAlign: "right" }}>
           <div
             style={{
-              fontSize: 15,
+              fontSize: 17,
               fontWeight: "bold",
-              letterSpacing: 3,
+              letterSpacing: 1,
               textTransform: "uppercase",
+              color: WO_GREEN,
             }}
           >
             {isSampelWo ? "Work Order — Sampel" : "Work Order — Potong"}
           </div>
-          <div style={{ fontSize: 12, fontWeight: "bold", color: "#a8925a", letterSpacing: 1 }}>
+          <div style={{ fontSize: 12, fontWeight: "bold", color: WO_GREEN, letterSpacing: 0.5 }}>
             {sampel.nomor}
             <span style={{ fontSize: 10, fontWeight: "normal", color: "#888", marginLeft: 8 }}>
               {formatDateTime(new Date().toISOString())}
@@ -381,7 +384,14 @@ function WorkOrderContent({
         </div>
       </div>
 
-      <div style={{ display: "flex", border: "1px solid #ddd", flexShrink: 0 }}>
+      <div
+        style={{
+          display: "flex",
+          border: `1px solid ${WO_LINE}`,
+          background: "#EDF3EE",
+          flexShrink: 0,
+        }}
+      >
         <div style={{ flex: 1.3, padding: "9px 14px" }}>
           <div style={WO_LABEL}>Produk</div>
           <div style={{ fontSize: 15, fontWeight: "bold", lineHeight: 1.2 }}>{sampel.nama}</div>
@@ -389,7 +399,7 @@ function WorkOrderContent({
             <div style={{ fontSize: 10, color: "#888", marginTop: 2 }}>{sampel.kode_produk}</div>
           )}
         </div>
-        <div style={{ width: 1, background: "#ddd" }} />
+        <div style={{ width: 1, background: WO_LINE }} />
         <div style={{ flex: 1, padding: "9px 14px" }}>
           {isSampelWo ? (
             <>
@@ -409,7 +419,7 @@ function WorkOrderContent({
             </>
           )}
         </div>
-        <div style={{ width: 1, background: "#ddd" }} />
+        <div style={{ width: 1, background: WO_LINE }} />
         <div style={{ flex: 1, padding: "9px 14px" }}>
           <div style={WO_LABEL}>Dibuat Oleh</div>
           <div style={{ fontWeight: 600, textTransform: "uppercase" }}>{creatorName || "-"}</div>
@@ -428,8 +438,8 @@ function WorkOrderContent({
                 <span
                   key={sz}
                   style={{
-                    border: "1.5px solid #a8925a",
-                    color: "#a8925a",
+                    border: `1.5px solid ${WO_GREEN}`,
+                    color: WO_GREEN,
                     padding: "4px 10px",
                     fontWeight: 700,
                     fontSize: 12,
@@ -547,15 +557,18 @@ function WorkOrderContent({
       <div
         style={{
           flexShrink: 0,
-          borderTop: "1px solid #eee",
+          borderTop: `1px solid ${WO_GREEN}`,
           paddingTop: 6,
-          textAlign: "center",
+          display: "flex",
+          justifyContent: "space-between",
           fontSize: 9,
-          color: "#aaa",
-          letterSpacing: 1,
+          color: "#888",
         }}
       >
-        DEERA INDONESIA · Dokumen ini digenerate otomatis · {sampel.nomor}
+        <span>
+          {STORE_INFO.nama} · {STORE_INFO.website} · WA {STORE_INFO.wa}
+        </span>
+        <span>{sampel.nomor}</span>
       </div>
     </div>
   );
