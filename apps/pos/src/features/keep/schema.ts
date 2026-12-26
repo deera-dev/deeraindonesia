@@ -35,7 +35,6 @@ export interface KeepFields {
 
 export interface CreateKeepInput extends KeepFields {
   catatan?: string | null;
-  user?: { email?: string | null; name?: string | null } | null;
 }
 
 export interface KeepStruk {

@@ -83,7 +83,6 @@ export function useKeepCheckout({
   location: PosLocation;
   editingKeep?: Pick<KeepOrder, "id"> | null;
 }) {
-  const { user } = useAuth();
   const createMutation = useCreateKeepMutation();
   const updateMutation = useUpdateKeepMutation();
   const markPaid = useMarkKeepPaidMutation();
@@ -123,10 +122,7 @@ export function useKeepCheckout({
       };
       const row = editingKeep
         ? await updateMutation.mutateAsync({ id: editingKeep.id, ...fields })
-        : await createMutation.mutateAsync({
-            ...fields,
-            user: { email: user?.email, name: displayName(user) },
-          });
+        : await createMutation.mutateAsync(fields);
       cart.resetCart();
       toast.success(
         editingKeep

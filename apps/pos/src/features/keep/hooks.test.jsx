@@ -115,9 +115,9 @@ describe("useKeepCheckout", () => {
         total: 200000,
         location: "cideng",
         pelangganId: "p1",
-        user: { email: "k@x.id", name: "Kasir A" },
       }),
     );
+    expect(createMutateAsync.mock.calls[0][0]).not.toHaveProperty("user");
     expect(cart.resetCart).toHaveBeenCalled();
     expect(out).toMatchObject({ belum_lunas: true, total: 200000 });
   });

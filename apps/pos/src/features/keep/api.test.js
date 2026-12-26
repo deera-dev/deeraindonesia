@@ -1,144 +1,119 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@deera/shared/lib/supabase", () => ({
+  supabase: { functions: { invoke: vi.fn() } },
+}));
+
+import { supabase } from "@deera/shared/lib/supabase";
 import {
-  createSupabaseMock,
-  makeBuilder,
-  resetSupabaseMock,
-} from "../../../../../test/helpers/supabaseMock";
-
-const supabaseMock = createSupabaseMock();
-vi.mock("@deera/shared/lib/supabase", () => ({ supabase: supabaseMock }));
-
-const {
-  fetchKeepOrders,
-  createKeepOrder,
-  updateKeepOrder,
-  markKeepPaid,
   cancelKeep,
+  createKeepOrder,
+  fetchKeepOrders,
+  markKeepPaid,
   markKeepTerkirim,
-} = await import("./api");
+  updateKeepOrder,
+} from "./api";
 
-beforeEach(() => resetSupabaseMock(supabaseMock));
+const invoke = supabase.functions.invoke;
+const ok = (data) => invoke.mockResolvedValue({ data: { data }, error: null });
+const fail = (message) => invoke.mockResolvedValue({ data: null, error: new Error(message) });
+const sent = () => invoke.mock.calls[0];
+const items = [{ kode: "D-01", size: "Midi", harga: 100000, qty: 1 }];
+
+beforeEach(() => vi.clearAllMocks());
 
 describe("fetchKeepOrders", () => {
-  // "terkirim" masih belum dibayar/final — tetap harus muncul di daftar
-  // keep (stok sudah dikurangi sejak itu, tapi belum lunas), lihat
-  // useKeepFulfillment di hooks.js.
-  it("yang aktif & terkirim (belum lunas/batal), terbaru dulu", async () => {
-    const b = makeBuilder({ data: [{ id: "1" }], error: null });
-    supabaseMock.from.mockReturnValueOnce(b);
-    expect(await fetchKeepOrders()).toEqual([{ id: "1" }]);
-    expect(supabaseMock.from).toHaveBeenCalledWith("keep_orders");
-    expect(b.in).toHaveBeenCalledWith("status", ["aktif", "terkirim"]);
-  });
-});
-
-describe("markKeepTerkirim", () => {
-  it("status terkirim + delivered_at + stok_adjustments", async () => {
-    const b = makeBuilder({ data: { id: "k1" }, error: null });
-    supabaseMock.from.mockReturnValueOnce(b);
-    const adjs = [{ kode: "A", size: "Midi", warna: "_", location: "cideng", delta: -2 }];
-    await markKeepTerkirim("k1", { stokAdjustments: adjs });
-    expect(b.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        status: "terkirim",
-        delivered_at: expect.any(String),
-        stok_adjustments: adjs,
-      }),
-    );
-    expect(b.eq).toHaveBeenCalledWith("id", "k1");
+  it("asks pos-keep for the list", async () => {
+    ok([{ id: "k1" }]);
+    expect(await fetchKeepOrders()).toEqual([{ id: "k1" }]);
+    expect(sent()).toEqual(["pos-keep", { body: { action: "list", input: undefined } }]);
   });
 
-  it("tanpa stokAdjustments -> default array kosong", async () => {
-    const b = makeBuilder({ data: { id: "k1" }, error: null });
-    supabaseMock.from.mockReturnValueOnce(b);
-    await markKeepTerkirim("k1", {});
-    expect(b.update).toHaveBeenCalledWith(expect.objectContaining({ stok_adjustments: [] }));
+  it("passes a failed call on", async () => {
+    fail("Failed to fetch");
+    await expect(fetchKeepOrders()).rejects.toThrow("Failed to fetch");
   });
 });
 
 describe("createKeepOrder", () => {
-  it("tolak pesanan kosong tanpa menyentuh Supabase", async () => {
-    await expect(createKeepOrder({ items: [] })).rejects.toThrow(/kosong/);
-    expect(supabaseMock.from).not.toHaveBeenCalled();
-  });
-  it("insert dgn status aktif, nama/hp di-trim, pembuat tercatat", async () => {
-    const b = makeBuilder({ data: { id: "k1" }, error: null });
-    supabaseMock.from.mockReturnValueOnce(b);
+  it("sends the cart with today's local date and no cashier details", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 26, 6, 30));
+    ok({ id: "k9" });
     await createKeepOrder({
-      items: [{ kode: "A", qty: 1 }],
+      items,
       total: 100000,
-      discount: 0,
-      buyerName: "  Budi ",
-      buyerHp: "",
+      buyerName: "IBU SARI",
       location: "cideng",
-      user: { email: "a@b.c", name: "Kasir" },
+      catatan: "sore",
     });
-    expect(b.insert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        status: "aktif",
-        buyer_name: "Budi",
-        buyer_hp: null,
+    vi.useRealTimers();
+    expect(sent()[1].body).toEqual({
+      action: "create",
+      input: {
+        date: "2026-12-26",
+        items,
         total: 100000,
+        discount: 0,
+        buyerName: "IBU SARI",
+        buyerHp: undefined,
+        pelangganId: undefined,
         location: "cideng",
-        created_by_email: "a@b.c",
-        created_by_name: "Kasir",
-      }),
-    );
+        catatan: "sore",
+      },
+    });
   });
-});
 
-describe("markKeepPaid / cancelKeep", () => {
-  it("lunas: status + paid_at", async () => {
-    const b = makeBuilder({ data: { id: "k1" }, error: null });
-    supabaseMock.from.mockReturnValueOnce(b);
-    await markKeepPaid("k1");
-    expect(b.update).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "lunas", paid_at: expect.any(String) }),
-    );
-    expect(b.eq).toHaveBeenCalledWith("id", "k1");
-  });
-  it("batal: status batal; id kosong ditolak; error dilempar", async () => {
-    const b = makeBuilder({ data: { id: "k1" }, error: null });
-    supabaseMock.from.mockReturnValueOnce(b);
-    await cancelKeep("k1");
-    expect(b.update).toHaveBeenCalledWith(expect.objectContaining({ status: "batal" }));
-    await expect(cancelKeep("")).rejects.toThrow(/id/);
-    supabaseMock.from.mockReturnValueOnce(makeBuilder({ data: null, error: new Error("boom") }));
-    await expect(cancelKeep("k2")).rejects.toThrow("boom");
+  it("refuses an empty cart without calling the server", async () => {
+    await expect(createKeepOrder({ items: [], total: 0 })).rejects.toThrow("Keranjang kosong");
+    expect(invoke).not.toHaveBeenCalled();
   });
 });
 
 describe("updateKeepOrder", () => {
-  it("update isi keep aktif berdasarkan id; nama di-trim", async () => {
-    const b = makeBuilder({ data: { id: "k1" }, error: null });
-    supabaseMock.from.mockReturnValueOnce(b);
-    await updateKeepOrder("k1", {
-      items: [{ kode: "A", qty: 3 }],
-      total: 300000,
-      discount: 10000,
-      buyerName: " Budi ",
-      buyerHp: "",
-      pelangganId: "p1",
-      location: "gudang",
+  it("sends the changes for one keep", async () => {
+    ok({ id: "k1" });
+    await updateKeepOrder("k1", { items, total: 100000, location: "gudang" });
+    expect(sent()[1].body).toMatchObject({
+      action: "update",
+      input: { id: "k1", items, total: 100000, discount: 0, location: "gudang" },
     });
-    expect(b.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        items: [{ kode: "A", qty: 3 }],
-        total: 300000,
-        discount: 10000,
-        buyer_name: "Budi",
-        buyer_hp: null,
-        pelanggan_id: "p1",
-        location: "gudang",
-      }),
-    );
-    expect(b.update.mock.calls[0][0]).not.toHaveProperty("status");
-    expect(b.eq).toHaveBeenCalledWith("id", "k1");
-    expect(b.eq).toHaveBeenCalledWith("status", "aktif");
   });
-  it("tolak id kosong / pesanan kosong tanpa menyentuh Supabase", async () => {
-    await expect(updateKeepOrder("", { items: [{ kode: "A" }] })).rejects.toThrow(/id/);
-    await expect(updateKeepOrder("k1", { items: [] })).rejects.toThrow(/kosong/);
-    expect(supabaseMock.from).not.toHaveBeenCalled();
+
+  it("refuses a missing id or an empty cart", async () => {
+    await expect(updateKeepOrder("", { items, total: 1 })).rejects.toThrow("id keep wajib diisi.");
+    await expect(updateKeepOrder("k1", { items: [], total: 1 })).rejects.toThrow(
+      "Keranjang kosong",
+    );
+    expect(invoke).not.toHaveBeenCalled();
+  });
+});
+
+describe("status changes", () => {
+  it("marks paid, cancels and marks sent with the stock changes", async () => {
+    ok({});
+    await markKeepPaid("k1");
+    await cancelKeep("k1");
+    await markKeepTerkirim("k1", { stokAdjustments: [{ kode: "D-01", delta: -1 }] });
+    await markKeepTerkirim("k2", {});
+    expect(invoke.mock.calls.map((c) => c[1].body)).toEqual([
+      { action: "mark-paid", input: { id: "k1" } },
+      { action: "cancel", input: { id: "k1" } },
+      {
+        action: "mark-delivered",
+        input: { id: "k1", stokAdjustments: [{ kode: "D-01", delta: -1 }] },
+      },
+      { action: "mark-delivered", input: { id: "k2", stokAdjustments: [] } },
+    ]);
+  });
+
+  it("refuses a missing id", async () => {
+    await expect(markKeepPaid("")).rejects.toThrow("id keep wajib diisi.");
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it("passes the server error on", async () => {
+    fail("rls");
+    await expect(cancelKeep("k1")).rejects.toThrow("rls");
   });
 });
