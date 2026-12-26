@@ -27,6 +27,7 @@ export default function TabJahit({
   const { rows, loading } = useJahit(gajianId);
   const deleteJahit = useDeleteJahit();
   const [form, setForm] = useState<GajiJahit | "new" | null>(null);
+  const [formKey, setFormKey] = useState(0);
 
   const askConfirm = useConfirm();
 
@@ -75,11 +76,13 @@ export default function TabJahit({
 
       {form && (
         <JahitForm
+          key={formKey}
           gajianId={gajianId}
           initial={form === "new" ? null : form}
           karyawanList={karyawanList}
           onClose={() => setForm(null)}
           onSave={() => setForm(null)}
+          onSaveNext={form === "new" ? () => setFormKey((k) => k + 1) : undefined}
         />
       )}
     </div>

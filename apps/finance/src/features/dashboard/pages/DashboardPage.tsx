@@ -1,12 +1,14 @@
 import { Button } from "@deera/shared/components/aurum";
+import { toast } from "@deera/shared/features/toast/hooks";
 import { useNavigate } from "@tanstack/react-router";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
+import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, fmtTanggalPendek } from "../../../shared/lib/format";
 import GajianRecentCard from "../components/GajianRecentCard";
 import SectionHeader from "../components/SectionHeader";
 import StatCard from "../components/StatCard";
 import TindakanList from "../components/TindakanList";
-import { useDashboardStats } from "../hooks";
+import { useBuatGajian, useDashboardStats } from "../hooks";
 
 export default function DashboardPage() {
   const navigate = useNavigate();
@@ -22,9 +24,19 @@ export default function DashboardPage() {
     loading,
   } = useDashboardStats();
 
+  const { buatGajian, creating } = useBuatGajian();
+
   const bukaGajian = (id: string) => navigate({ to: "/gajian/$id", params: { id } });
+  async function buatGajianMingguIni() {
+    if (creating) return;
+    try {
+      bukaGajian(await buatGajian(sabtuIni));
+    } catch (err) {
+      toast.error(errorText("Gajian belum dibuat.", err));
+    }
+  }
   const gajianMingguIniClick = () =>
-    gajianMingguIni ? bukaGajian(gajianMingguIni.id) : navigate({ to: "/gajian" });
+    gajianMingguIni ? bukaGajian(gajianMingguIni.id) : buatGajianMingguIni();
 
   return (
     <FinanceLayout title="Beranda" subtitle={`Minggu ini: Sabtu ${fmtTanggalPendek(sabtuIni)}`}>
@@ -35,7 +47,7 @@ export default function DashboardPage() {
           <SectionHeader>Perlu Tindakan</SectionHeader>
           <TindakanList
             items={perluTindakan}
-            onBuatGajian={() => navigate({ to: "/gajian" })}
+            onBuatGajian={buatGajianMingguIni}
             onBukaGajian={bukaGajian}
             onPettycash={() => navigate({ to: "/pettycash" })}
           />
@@ -69,7 +81,7 @@ export default function DashboardPage() {
 
           <SectionHeader>Tombol Cepat</SectionHeader>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 lg:max-w-2xl">
-            <Button onClick={gajianMingguIniClick}>
+            <Button onClick={gajianMingguIniClick} loading={creating}>
               {gajianMingguIni ? "Buka Gajian Minggu Ini" : "Buat Gajian Minggu Ini"}
             </Button>
             <Button variant="outline" onClick={() => navigate({ to: "/pettycash" })}>

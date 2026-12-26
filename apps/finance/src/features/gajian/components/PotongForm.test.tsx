@@ -85,4 +85,37 @@ describe("PotongForm", () => {
       expect(mockToast.error).toHaveBeenCalledWith("Data gaji belum tersimpan. fail"),
     );
   });
+
+  it("keeps the window open for the next person with Simpan & tambah lagi", async () => {
+    const onSave = vi.fn();
+    const onSaveNext = vi.fn();
+    render(
+      <PotongForm
+        gajianId="g1"
+        karyawanList={[]}
+        onSave={onSave}
+        onSaveNext={onSaveNext}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByTestId("karyawan-select"), { target: { value: "k1" } });
+    fireEvent.click(screen.getByText("Simpan & tambah lagi"));
+    await waitFor(() => expect(onSaveNext).toHaveBeenCalled());
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("hides Simpan & tambah lagi when editing", () => {
+    render(
+      <PotongForm
+        gajianId="g1"
+        initial={{ id: "p1", karyawan_id: "k1" } as never}
+        karyawanList={[]}
+        onSave={vi.fn()}
+        onSaveNext={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("Simpan & tambah lagi")).toBeNull();
+    expect(screen.getByText("Batal")).toBeInTheDocument();
+  });
 });
