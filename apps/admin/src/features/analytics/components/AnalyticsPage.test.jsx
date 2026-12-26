@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -43,16 +43,27 @@ import AnalyticsPage from "./AnalyticsPage";
 
 beforeEach(() => vi.clearAllMocks());
 
+const GROUP_OF = {
+  "Ringkasan Bisnis": "Ringkasan",
+  "Ringkasan Penjualan": "Ringkasan",
+  "Tren Penjualan": "Penjualan",
+  Pasar: "Penjualan",
+  Pelanggan: "Penjualan",
+  Produk: "Produk & Stok",
+  Persediaan: "Produk & Stok",
+  "Prediksi Penjualan": "Prediksi",
+  "Analisis Lanjutan": "Prediksi",
+};
+
 async function switchTo(user, label) {
-  fireEvent.click(screen.getByText("Halaman Saat Ini"));
-  const sheet = within(screen.getByText("Pilih Halaman").closest(".fixed"));
-  await user.click(sheet.getByText(label));
+  await user.click(screen.getByRole("tab", { name: GROUP_OF[label] }));
+  await user.click(screen.getByRole("button", { name: label }));
 }
 
 describe("AnalyticsPage", () => {
   it("renders page title (Bahasa Indonesia, redesign 2026-07)", () => {
     render(<AnalyticsPage />);
-    expect(screen.getByText("Dasbor Bisnis")).toBeInTheDocument();
+    expect(screen.getByText("Dasbor")).toBeInTheDocument();
   });
 
   it("renders GlobalFilterBar", () => {
@@ -66,28 +77,24 @@ describe("AnalyticsPage", () => {
     expect(screen.queryByTestId("overview-tab")).not.toBeInTheDocument();
   });
 
-  it("SectionPicker trigger menampilkan 'Ringkasan Bisnis' sebagai halaman aktif default", () => {
+  it("menampilkan 4 kelompok sebagai tab, Ringkasan aktif", () => {
     render(<AnalyticsPage />);
-    expect(screen.getByText("Halaman Saat Ini")).toBeInTheDocument();
-    expect(screen.getAllByText("Ringkasan Bisnis").length).toBeGreaterThanOrEqual(1);
+    const tabs = screen.getAllByRole("tab").map((t) => t.textContent);
+    expect(tabs).toEqual(["Ringkasan", "Penjualan", "Produk & Stok", "Prediksi"]);
+    expect(screen.getByRole("tab", { name: "Ringkasan" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "Ringkasan Bisnis" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
-  it("membuka SectionPicker menampilkan seluruh 9 halaman terkelompok", () => {
+  it("pindah kelompok langsung membuka bagian pertamanya", async () => {
+    const user = userEvent.setup();
     render(<AnalyticsPage />);
-    fireEvent.click(screen.getByText("Halaman Saat Ini"));
-    const sheet = within(screen.getByText("Pilih Halaman").closest(".fixed"));
-    expect(sheet.getByText("Penjualan")).toBeInTheDocument();
-    expect(sheet.getByText("Produk & Stok")).toBeInTheDocument();
-    expect(sheet.getByText("Pasar & Pelanggan")).toBeInTheDocument();
-    expect(sheet.getByText("Prediksi & Analisis")).toBeInTheDocument();
-    expect(sheet.getByText("Ringkasan Penjualan")).toBeInTheDocument();
-    expect(sheet.getByText("Tren Penjualan")).toBeInTheDocument();
-    expect(sheet.getByText("Produk")).toBeInTheDocument();
-    expect(sheet.getByText("Persediaan")).toBeInTheDocument();
-    expect(sheet.getByText("Pasar")).toBeInTheDocument();
-    expect(sheet.getByText("Pelanggan")).toBeInTheDocument();
-    expect(sheet.getByText("Prediksi Penjualan")).toBeInTheDocument();
-    expect(sheet.getByText("Analisis Lanjutan")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Penjualan" }));
+    expect(screen.getByTestId("trends-tab")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pasar" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pelanggan" })).toBeInTheDocument();
   });
 
   it("switches to Ringkasan Penjualan (Overview) tab on click", async () => {
@@ -152,8 +159,7 @@ describe("AnalyticsPage", () => {
     render(<AnalyticsPage />);
     await switchTo(user, "Produk");
     expect(screen.getByTestId("products-tab")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Halaman Saat Ini"));
-    await user.click(screen.getAllByText("Ringkasan Bisnis")[0]);
+    await user.click(screen.getByRole("tab", { name: "Ringkasan" }));
     expect(screen.getByTestId("executive-tab")).toBeInTheDocument();
   });
 
