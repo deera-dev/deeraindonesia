@@ -1,46 +1,35 @@
-import { fetchAllRows } from "@deera/shared/lib/fetchAllRows";
-import { supabase } from "@deera/shared/lib/supabase";
+import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
 
-export function fetchBepSources() {
-  return Promise.all([
-    supabase.from("lokasi_pasar_biaya").select("*"),
-    fetchAllRows((from, to) =>
-      supabase
-        .from("sales")
-        .select("date, location, type, items")
-        .order("date", { ascending: true })
-        .order("id", { ascending: true })
-        .range(from, to),
-    ),
-    supabase.from("hpp_template").select("total_hpp"),
-    supabase.from("bahan_pembelian").select("total_harga, jatuh_tempo").eq("status_bayar", "belum"),
-    supabase
-      .from("bahan_pinjam")
-      .select("total_harga, jatuh_tempo")
-      .eq("status_bayar", "belum")
-      .eq("arah_pinjam", "masuk"),
-  ]);
+const FN = "pos-laporan";
+
+type Source<T = any> = { data: T[] | null; error: string | null };
+
+interface BepSources {
+  biaya: Source;
+  sales: Source;
+  hpp: Source;
+  pembelian: Source;
+  pinjam: Source;
+}
+
+export async function fetchBepSources() {
+  const s = await invokeEdgeFunction<BepSources>(FN, "bep-sources");
+  return [s.biaya, s.sales, s.hpp, s.pembelian, s.pinjam] as const;
 }
 
 export async function upsertBiayaPasar(payload: {
   lokasi: string;
   transport_per_trip: number;
   sewa_lapak_per_tahun: number;
-  updated_at: string;
 }) {
-  const { error } = await supabase
-    .from("lokasi_pasar_biaya")
-    .upsert(payload, { onConflict: "lokasi" });
-  if (error) throw error;
+  await invokeEdgeFunction(FN, "save-biaya-pasar", payload);
 }
 
 export async function fetchPasarHistorySales(since: string, today: string) {
-  const { data } = await supabase
-    .from("sales")
-    .select("id, date, created_at, type, location, total, items, discount")
-    .in("location", ["cideng", "tegalgubug"])
-    .gte("date", since)
-    .lt("date", today)
-    .order("date", { ascending: false });
-  return data;
+  try {
+    return await invokeEdgeFunction<unknown[]>(FN, "pasar-history", { since, today });
+  } catch (err) {
+    console.error("[pos-laporan] pasar-history:", err);
+    return null;
+  }
 }

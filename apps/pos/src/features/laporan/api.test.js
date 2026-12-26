@@ -1,64 +1,68 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  createSupabaseMock,
-  makeBuilder,
-  resetSupabaseMock,
-} from "../../../../../test/helpers/supabaseMock";
 
-const supabaseMock = createSupabaseMock();
-vi.mock("@deera/shared/lib/supabase", () => ({ supabase: supabaseMock }));
+vi.mock("@deera/shared/lib/supabase", () => ({
+  supabase: { functions: { invoke: vi.fn() } },
+}));
 
-const { fetchBepSources, upsertBiayaPasar, fetchPasarHistorySales } = await import("./api");
+import { supabase } from "@deera/shared/lib/supabase";
+import { fetchBepSources, fetchPasarHistorySales, upsertBiayaPasar } from "./api";
 
-beforeEach(() => resetSupabaseMock(supabaseMock));
+const invoke = supabase.functions.invoke;
+const ok = (data) => invoke.mockResolvedValue({ data: { data }, error: null });
+const fail = (message) => invoke.mockResolvedValue({ data: null, error: new Error(message) });
+
+beforeEach(() => vi.clearAllMocks());
 
 describe("fetchBepSources", () => {
-  it("mengambil 5 sumber data BEP", async () => {
-    const b = makeBuilder({ data: [], error: null });
-    supabaseMock.from.mockReturnValue(b);
+  it("asks pos-laporan and returns the five sources in the old order", async () => {
+    ok({
+      biaya: { data: [1], error: null },
+      sales: { data: [2], error: null },
+      hpp: { data: [3], error: null },
+      pembelian: { data: null, error: "rls" },
+      pinjam: { data: [5], error: null },
+    });
     const res = await fetchBepSources();
-    expect(res).toHaveLength(5);
-    expect(supabaseMock.from.mock.calls.map((c) => c[0])).toEqual([
-      "lokasi_pasar_biaya",
-      "sales",
-      "hpp_template",
-      "bahan_pembelian",
-      "bahan_pinjam",
-    ]);
-    expect(b.eq).toHaveBeenCalledWith("arah_pinjam", "masuk");
+    expect(invoke).toHaveBeenCalledWith("pos-laporan", { body: { action: "bep-sources" } });
+    expect(res.map((r) => r.data)).toEqual([[1], [2], [3], null, [5]]);
+    expect(res[3].error).toBe("rls");
+  });
+
+  it("passes a failed call on", async () => {
+    fail("Failed to fetch");
+    await expect(fetchBepSources()).rejects.toThrow("Failed to fetch");
   });
 });
 
 describe("upsertBiayaPasar", () => {
-  const payload = {
-    lokasi: "cideng",
-    transport_per_trip: 1,
-    sewa_lapak_per_tahun: 2,
-    updated_at: "2026-12-24T00:00:00.000Z",
-  };
+  const payload = { lokasi: "cideng", transport_per_trip: 1, sewa_lapak_per_tahun: 2 };
 
-  it("upsert per lokasi", async () => {
-    const b = makeBuilder({ data: null, error: null });
-    supabaseMock.from.mockReturnValueOnce(b);
+  it("saves through pos-laporan", async () => {
+    ok({ ok: true });
     await upsertBiayaPasar(payload);
-    expect(supabaseMock.from).toHaveBeenCalledWith("lokasi_pasar_biaya");
-    expect(b.upsert).toHaveBeenCalledWith(payload, { onConflict: "lokasi" });
+    expect(invoke).toHaveBeenCalledWith("pos-laporan", {
+      body: { action: "save-biaya-pasar", input: payload },
+    });
   });
 
-  it("melempar error dari Supabase", async () => {
-    supabaseMock.from.mockReturnValueOnce(makeBuilder({ data: null, error: new Error("gagal") }));
+  it("passes the server error on", async () => {
+    fail("gagal");
     await expect(upsertBiayaPasar(payload)).rejects.toThrow("gagal");
   });
 });
 
 describe("fetchPasarHistorySales", () => {
-  it("transaksi pasar di rentang tanggal, terbaru dulu", async () => {
-    const b = makeBuilder({ data: [{ id: "s1" }], error: null });
-    supabaseMock.from.mockReturnValueOnce(b);
-    expect(await fetchPasarHistorySales("2026-12-01", "2026-12-24")).toEqual([{ id: "s1" }]);
-    expect(b.in).toHaveBeenCalledWith("location", ["cideng", "tegalgubug"]);
-    expect(b.gte).toHaveBeenCalledWith("date", "2026-12-01");
-    expect(b.lt).toHaveBeenCalledWith("date", "2026-12-24");
-    expect(b.order).toHaveBeenCalledWith("date", { ascending: false });
+  it("reads the market history for the range", async () => {
+    ok([{ id: "s1" }]);
+    expect(await fetchPasarHistorySales("2026-09-27", "2026-12-26")).toEqual([{ id: "s1" }]);
+    expect(invoke).toHaveBeenCalledWith("pos-laporan", {
+      body: { action: "pasar-history", input: { since: "2026-09-27", today: "2026-12-26" } },
+    });
+  });
+
+  it("shows no history instead of crashing when the call fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fail("offline");
+    expect(await fetchPasarHistorySales("2026-09-27", "2026-12-26")).toBeNull();
   });
 });
