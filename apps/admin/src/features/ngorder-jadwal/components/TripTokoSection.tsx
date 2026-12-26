@@ -48,25 +48,25 @@ export default function TripTokoSection({
   return (
     <div className="space-y-2">
       {list.length === 0 && (
-        <p className="text-xs text-skin-text4">Belum ada toko di jadwal ini.</p>
+        <p className="text-xs text-aurum-text-muted">Belum ada toko di jadwal ini.</p>
       )}
       {groups.map((g) => {
         const open = !!opened[g.daerah];
         return (
-          <section key={g.daerah} className="border border-skin-bdr-lt">
+          <section key={g.daerah} className="border border-aurum-border">
             <button
               type="button"
               onClick={() => setOpened((c) => ({ ...c, [g.daerah]: !open }))}
               aria-expanded={open}
-              className="w-full flex items-center justify-between gap-2 px-3 py-2.5 bg-skin-raised text-left"
+              className="w-full flex items-center justify-between gap-2 px-3 py-2.5 bg-aurum-surface-raised text-left"
             >
-              <span className="text-sm font-bold tracking-wide text-skin-text">{g.daerah}</span>
-              <span className="text-xs text-skin-text3 tabular-nums">
+              <span className="text-sm font-bold text-aurum-text">{g.daerah}</span>
+              <span className="text-xs text-aurum-text-muted tabular-nums">
                 {g.dikunjungi}/{g.total} {open ? "▴" : "▾"}
               </span>
             </button>
             {open && (
-              <div className="divide-y divide-skin-bdr-lt">
+              <div className="divide-y divide-aurum-border">
                 {g.items.map((t) => (
                   <TripTokoRow
                     key={t.toko_id}
@@ -84,18 +84,18 @@ export default function TripTokoSection({
         );
       })}
 
-      <div className="pt-2 border-t border-skin-bdr-lt space-y-2">
+      <div className="pt-2 border-t border-aurum-border space-y-2">
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Cari toko untuk ditambahkan..."
-          className="w-full bg-skin-page border border-skin-bdr px-3 py-2 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition"
+          className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
         />
         {!search && daerahPool.length > 0 && (
           <button
             type="button"
             onClick={() => save({ toko: daerahPool.reduce(addTokoToTrip, list) })}
-            className="text-xs text-skin-accent-text underline"
+            className="text-xs text-aurum-accent underline"
           >
             + Semua toko di daerah tujuan ({daerahPool.length})
           </button>
@@ -105,15 +105,15 @@ export default function TripTokoSection({
             key={t.id}
             type="button"
             onClick={() => save({ toko: addTokoToTrip(list, t) })}
-            className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left border border-skin-bdr-lt hover:border-skin-accent transition"
+            className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left border border-aurum-border hover:border-aurum-accent transition"
           >
             <span className="min-w-0">
-              <span className="block text-sm text-skin-text truncate">{t.nama}</span>
-              <span className="block text-[11px] text-skin-text4 truncate">
+              <span className="block text-sm text-aurum-text truncate">{t.nama}</span>
+              <span className="block text-xs text-aurum-text-muted truncate">
                 {t.daerah || t.alamat || ""}
               </span>
             </span>
-            <span className="text-skin-accent-text text-lg leading-none">+</span>
+            <span className="text-aurum-accent text-lg leading-none">+</span>
           </button>
         ))}
       </div>

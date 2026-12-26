@@ -32,9 +32,8 @@ export function buildKode(
 }
 
 export const inputCls =
-  "w-full px-3 py-2.5 bg-skin-input border border-skin-bdr text-skin-text text-sm focus:outline-none focus:border-skin-accent transition";
-export const labelCls =
-  "block text-xs font-editorial tracking-[0.15em] uppercase text-skin-text3 mb-1";
+  "w-full px-3 py-2.5 bg-aurum-surface border border-aurum-border text-aurum-text text-sm focus:outline-none focus:border-aurum-accent transition";
+export const labelCls = "block text-xs font-body text-aurum-text-muted mb-1";
 
 export function parseKode(kode: string | null | undefined): { angka: string; bahan: string } {
   const m = (kode ?? "").match(/^D-(\w+)-([A-Z]+)$/i);

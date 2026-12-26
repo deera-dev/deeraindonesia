@@ -1,3 +1,4 @@
+import { Badge, type BadgeProps } from "@deera/shared/components/aurum";
 import SosmedLinks from "../../../shared/components/SosmedLinks";
 import {
   buildGmapsPlaceUrl,
@@ -8,11 +9,11 @@ import {
 } from "../hooks";
 import type { JarakInfo, KunjunganStatus, Toko, TokoKunjungan } from "../schema";
 
-const STATUS_BADGE: Record<KunjunganStatus, string> = {
-  rencana: "border border-skin-bdr-lt text-skin-text3",
-  berlangsung: "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400",
-  selesai: "bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-400",
-  batal: "bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400",
+const STATUS_TONE: Record<KunjunganStatus, NonNullable<BadgeProps["status"]>> = {
+  rencana: "neutral",
+  berlangsung: "info",
+  selesai: "success",
+  batal: "danger",
 };
 
 export default function RencanaList({
@@ -36,7 +37,7 @@ export default function RencanaList({
 
   if (!items.length) {
     return (
-      <p className="text-sm text-skin-text4 py-8 text-center px-6">
+      <p className="text-sm text-aurum-text-muted py-8 text-center px-6">
         Belum ada toko di rencana. Centang toko di tab "Semua Toko" atau dari pin di peta — semua
         akun yang ikut ngorder langsung melihat rencana yang sama.
       </p>
@@ -44,7 +45,7 @@ export default function RencanaList({
   }
 
   return (
-    <div className="divide-y divide-skin-bdr-lt">
+    <div className="divide-y divide-aurum-border">
       {items.map((r, i) => {
         const t = tokoById.get(r.toko_id)!;
         const hasLoc = t.lat != null && t.lng != null;
@@ -52,7 +53,7 @@ export default function RencanaList({
         return (
           <div key={r.id} className="px-4 py-3 space-y-1.5">
             <div className="flex items-start gap-3">
-              <span className="flex-shrink-0 w-6 h-6 rounded-full bg-skin-page text-[11px] font-bold text-skin-text2 flex items-center justify-center">
+              <span className="flex-shrink-0 w-6 h-6 rounded-full bg-aurum-bg text-xs font-bold text-aurum-text flex items-center justify-center">
                 {r.status === "selesai" ? "✓" : i + 1}
               </span>
               <button
@@ -60,22 +61,20 @@ export default function RencanaList({
                 onClick={() => onOpenToko(t)}
                 className="min-w-0 flex-1 text-left"
               >
-                <p className="text-sm font-semibold text-skin-text truncate">{t.nama}</p>
-                <p className="text-xs text-skin-text3 truncate">
+                <p className="text-sm font-semibold text-aurum-text truncate">{t.nama}</p>
+                <p className="text-xs text-aurum-text-muted truncate">
                   {t.daerah || t.alamat || "- lokasi belum lengkap -"}
                   {!hasLoc && <span className="text-amber-600"> · belum ada titik</span>}
                 </p>
                 {jarakByToko?.has(t.id) && (
-                  <p className="text-[11px] font-semibold text-skin-accent-text">
+                  <p className="text-xs font-semibold text-aurum-accent">
                     {fmtJarak(jarakByToko.get(t.id))} dari lokasi Anda
                   </p>
                 )}
               </button>
-              <span
-                className={`flex-shrink-0 text-[10px] font-editorial tracking-[0.05em] uppercase px-1.5 py-0.5 rounded ${STATUS_BADGE[r.status] ?? ""}`}
-              >
+              <Badge status={STATUS_TONE[r.status] ?? "neutral"} className="flex-shrink-0">
                 {KUNJUNGAN_STATUS_LABEL[r.status] ?? r.status}
-              </span>
+              </Badge>
             </div>
 
             <div className="pl-9 space-y-1">
@@ -85,33 +84,33 @@ export default function RencanaList({
                     href={gmaps}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-skin-accent-text hover:underline"
+                    className="text-aurum-accent hover:underline"
                   >
                     Google Maps
                   </a>
                 )}
               </SosmedLinks>
               {r.hasil && (
-                <p className="text-xs text-skin-text2 whitespace-pre-line line-clamp-3">
+                <p className="text-xs text-aurum-text whitespace-pre-line line-clamp-3">
                   {r.hasil}
                 </p>
               )}
               {r.request && (
-                <p className="text-xs text-skin-text2 whitespace-pre-line line-clamp-2">
+                <p className="text-xs text-aurum-text whitespace-pre-line line-clamp-2">
                   <span className="font-semibold">Request:</span> {r.request}
                 </p>
               )}
-              <p className="text-[11px] text-skin-text4">
+              <p className="text-xs text-aurum-text-muted">
                 {r.dipilih_oleh_nama ? `Dipilih ${r.dipilih_oleh_nama}` : ""}
                 {r.diubah_oleh_nama && r.diubah_oleh_nama !== r.dipilih_oleh_nama
                   ? ` · diubah ${r.diubah_oleh_nama}`
                   : ""}
               </p>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-[11px] font-semibold uppercase">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => onFeedback(r)}
-                  className="text-skin-accent-text underline"
+                  className="text-aurum-accent underline"
                 >
                   {r.status === "rencana" ? "Mulai / catat" : "Catatan"}
                 </button>
@@ -119,7 +118,7 @@ export default function RencanaList({
                   <button
                     type="button"
                     onClick={() => onFocus(t)}
-                    className="text-skin-text3 hover:text-skin-text underline"
+                    className="text-aurum-text-muted hover:text-aurum-text underline"
                   >
                     Lihat di peta
                   </button>
@@ -127,7 +126,7 @@ export default function RencanaList({
                 <button
                   type="button"
                   onClick={() => onRemove(r)}
-                  className="text-skin-text3 hover:text-red-500 underline"
+                  className="text-aurum-text-muted hover:text-red-500 underline"
                 >
                   Keluarkan
                 </button>

@@ -1,5 +1,6 @@
 import { Badge, Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { Copy, Loader2, Pencil, Send } from "lucide-react";
 import { useState } from "react";
 import { MoreMenu } from "../../../shared/components/MoreMenu";
@@ -82,7 +83,7 @@ export function PostCard({ post }: { post: ContentPost }) {
         {post.image_urls.slice(0, 3).map((url) => (
           <a key={url} href={url} target="_blank" rel="noopener noreferrer" title="Buka foto">
             <img
-              src={url}
+              src={cldUrl(url, { width: 160 })}
               alt={`Foto ${post.product_kode}`}
               loading="lazy"
               decoding="async"

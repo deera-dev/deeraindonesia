@@ -1,5 +1,7 @@
+import { Button } from "@deera/shared/components/aurum";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
 import { useCreateCampaignMutation } from "../hooks";
 import type { BlastCampaign, CreateCampaignInput } from "../schema";
@@ -46,11 +48,11 @@ export default function BlastCreateForm({
 
   function goToTarget() {
     if (!nama.trim()) {
-      setError("Nama blast wajib diisi.");
+      setError("Nama WA massal wajib diisi.");
       return;
     }
     if (!message.trim()) {
-      setError("Pesan wajib diisi — pilih template atau tulis sendiri.");
+      setError("Pesan wajib diisi. Pilih template atau tulis sendiri.");
       return;
     }
     setError("");
@@ -59,7 +61,7 @@ export default function BlastCreateForm({
 
   async function handleSubmit() {
     if (selectedTargets.size === 0) {
-      setError("Pilih minimal satu target.");
+      setError("Pilih minimal satu penerima.");
       return;
     }
     try {
@@ -70,10 +72,10 @@ export default function BlastCreateForm({
         message: finalMessage,
         targets: [...selectedTargets.values()] as unknown as CreateCampaignInput["targets"],
       });
-      toast.success(`Blast "${nama}" dibuat dengan ${selectedTargets.size} target.`);
+      toast.success(`WA massal "${nama}" dibuat untuk ${selectedTargets.size} penerima.`);
       onCreated?.(campaign);
     } catch (err: unknown) {
-      setError((err as Error).message ?? "Gagal membuat blast.");
+      setError(friendlyError("membuat WA massal", err));
     }
   }
 
@@ -83,51 +85,54 @@ export default function BlastCreateForm({
         {step === 0 && (
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             <div>
-              <label className="block text-xs font-editorial tracking-[0.08em] uppercase text-skin-text3 mb-1">
-                Nama Blast *
+              <label className="block text-sm font-semibold font-body text-aurum-text mb-1">
+                Nama WA Massal
               </label>
               <input
                 type="text"
                 value={nama}
                 onChange={(e) => setNama(e.target.value)}
                 placeholder="Mis. Perkenalan Toko ke Prospek Baru"
-                className="w-full bg-skin-page border border-skin-bdr px-3 py-2.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition"
+                className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
               />
             </div>
 
             <BlastTemplatePicker onPick={(pesan) => setMessage(pesan)} />
 
             <div>
-              <label className="block text-xs font-editorial tracking-[0.08em] uppercase text-skin-text3 mb-1">
-                Pesan (bisa diedit bebas setelah pilih template)
+              <label className="block text-sm font-semibold font-body text-aurum-text mb-1">
+                Pesan (boleh diubah setelah memilih template)
               </label>
               <textarea
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 rows={8}
-                placeholder="Pilih template di atas, atau tulis pesan sendiri di sini..."
-                className="w-full bg-skin-page border border-skin-bdr px-3 py-2.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition font-mono"
+                placeholder="Pilih template di atas, atau tulis pesan sendiri di sini"
+                className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition font-mono"
               />
-              <p className="mt-1 text-[11px] text-skin-text4">
-                Tulis <code className="text-skin-text3">{"{{nama}}"}</code> di pesan utk otomatis
-                diganti nama tiap target saat dikirim (mis. template "Konfirmasi Nomor WA").
+              <p className="mt-1 text-sm text-aurum-text-muted">
+                Tulis <code className="text-aurum-text-muted">{"{{nama}}"}</code> di pesan supaya
+                otomatis diganti nama tiap penerima saat dikirim (mis. template "Konfirmasi Nomor
+                WA").
               </p>
             </div>
 
-            <div className="border border-skin-bdr-lt">
+            <div className="border border-aurum-border">
               <button
                 type="button"
                 onClick={() => setShowProductPicker((v) => !v)}
                 className="w-full flex items-center justify-between px-3 py-2.5 text-left"
               >
-                <span className="text-xs font-editorial tracking-[0.08em] uppercase text-skin-text3">
-                  + Lampirkan Produk (opsional)
-                  {selectedKodes.size > 0 ? ` — ${selectedKodes.size} dipilih` : ""}
+                <span className="text-sm font-semibold font-body text-aurum-text">
+                  + Lampirkan Produk (boleh kosong)
+                  {selectedKodes.size > 0 ? ` · ${selectedKodes.size} dipilih` : ""}
                 </span>
-                <span className="text-skin-text3 text-xs">{showProductPicker ? "▲" : "▼"}</span>
+                <span className="text-aurum-text-muted text-xs">
+                  {showProductPicker ? "▲" : "▼"}
+                </span>
               </button>
               {showProductPicker && (
-                <div className="h-64 border-t border-skin-bdr-lt">
+                <div className="h-64 border-t border-aurum-border">
                   <BlastProductPicker
                     products={products}
                     selectedKodes={selectedKodes}
@@ -148,38 +153,39 @@ export default function BlastCreateForm({
         )}
       </div>
 
-      <div className="flex-shrink-0 border-t border-skin-bdr p-4 space-y-2">
-        {error && <p className="text-xs text-red-500 font-editorial">{error}</p>}
+      <div className="flex-shrink-0 border-t border-aurum-border p-4 space-y-2">
+        {error && (
+          <p role="alert" className="text-sm text-aurum-danger font-body">
+            {error}
+          </p>
+        )}
         <div className="flex gap-2">
           {step === 1 && (
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="lg"
+              className="flex-1"
               onClick={() => setStep(0)}
               disabled={createMutation.isPending}
-              className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase border-2 border-skin-bdr text-skin-text2 transition disabled:opacity-40"
             >
               Kembali
-            </button>
+            </Button>
           )}
           {step === 0 && (
-            <button
-              type="button"
-              onClick={goToTarget}
-              className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition"
-            >
-              Lanjut Pilih Target
-            </button>
+            <Button size="lg" className="flex-1" onClick={goToTarget}>
+              Lanjut Pilih Penerima
+            </Button>
           )}
           {step === 1 && (
             <button
               type="button"
               onClick={handleSubmit}
               disabled={createMutation.isPending}
-              className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase text-white bg-[#25D366] hover:bg-[#20bb5a] transition disabled:opacity-40"
+              className="flex-1 py-3 font-body text-sm text-white bg-[#25D366] hover:bg-[#20bb5a] transition disabled:opacity-40"
             >
               {createMutation.isPending
                 ? "Membuat..."
-                : `Buat Blast (${selectedTargets.size} target)`}
+                : `Buat WA Massal (${selectedTargets.size} penerima)`}
             </button>
           )}
         </div>

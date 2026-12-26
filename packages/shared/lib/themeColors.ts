@@ -1,9 +1,9 @@
 export const THEME = {
-  accent: "rgb(var(--skin-accent))",
-  accentText: "rgb(var(--skin-accent-text))",
-  success: "rgb(var(--st-success))",
-  warning: "rgb(var(--st-warning))",
-  danger: "rgb(var(--st-danger))",
+  accent: "rgb(var(--accent))",
+  accentText: "rgb(var(--accent))",
+  success: "rgb(var(--success))",
+  warning: "rgb(var(--warning))",
+  danger: "rgb(var(--danger))",
   info: "rgb(var(--st-info))",
-  muted: "var(--skin-text3)",
+  muted: "rgb(var(--text-muted))",
 };

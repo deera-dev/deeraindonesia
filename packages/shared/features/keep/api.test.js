@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  createSupabaseMock,
-  makeBuilder,
-  resetSupabaseMock,
-} from "../../../../test/helpers/supabaseMock";
+import { createSupabaseMock, resetSupabaseMock } from "../../../../test/helpers/supabaseMock";
 
 const supabaseMock = createSupabaseMock();
 vi.mock("../../lib/supabase", () => ({ supabase: supabaseMock }));
+
+const ok = (data) => ({ data: { data }, error: null });
+const serverError = (message) => ({ data: { error: message }, error: null });
 
 const { fetchActiveKeepItems } = await import("./api");
 
@@ -15,48 +14,26 @@ describe("fetchActiveKeepItems", () => {
     resetSupabaseMock(supabaseMock);
   });
 
-  it("memanggil supabase.from('keep_orders') dgn filter status='aktif' dan meng-flatten items semua baris", async () => {
-    const data = [
-      { items: [{ kode: "D-07-OSK", qty: 2 }] },
-      {
-        items: [
-          { kode: "D-08-OSK", qty: 1 },
-          { kode: "D-09-OSK", qty: 3 },
-        ],
-      },
-    ];
-    supabaseMock.from.mockReturnValueOnce(makeBuilder({ data, error: null }));
-
-    const result = await fetchActiveKeepItems();
-
-    expect(supabaseMock.from).toHaveBeenCalledWith("keep_orders");
-    expect(result).toEqual([
+  it("meminta item keep aktif ke function keep", async () => {
+    const items = [
       { kode: "D-07-OSK", qty: 2 },
       { kode: "D-08-OSK", qty: 1 },
-      { kode: "D-09-OSK", qty: 3 },
-    ]);
+    ];
+    supabaseMock.functions.invoke.mockResolvedValueOnce(ok(items));
+
+    await expect(fetchActiveKeepItems()).resolves.toEqual(items);
+    expect(supabaseMock.functions.invoke).toHaveBeenCalledWith("keep", {
+      body: { action: "active-items", input: undefined },
+    });
   });
 
   it("mengembalikan array kosong saat data null", async () => {
-    supabaseMock.from.mockReturnValueOnce(makeBuilder({ data: null, error: null }));
-    const result = await fetchActiveKeepItems();
-    expect(result).toEqual([]);
+    supabaseMock.functions.invoke.mockResolvedValueOnce(ok(null));
+    await expect(fetchActiveKeepItems()).resolves.toEqual([]);
   });
 
-  it("baris tanpa items (null) diabaikan, bukan error", async () => {
-    supabaseMock.from.mockReturnValueOnce(
-      makeBuilder({
-        data: [{ items: null }, { items: [{ kode: "D-01-ABC", qty: 1 }] }],
-        error: null,
-      }),
-    );
-    const result = await fetchActiveKeepItems();
-    expect(result).toEqual([{ kode: "D-01-ABC", qty: 1 }]);
-  });
-
-  it("melempar error saat supabase mengembalikan error", async () => {
-    const error = new Error("query failed");
-    supabaseMock.from.mockReturnValueOnce(makeBuilder({ data: null, error }));
+  it("meneruskan pesan error dari server", async () => {
+    supabaseMock.functions.invoke.mockResolvedValueOnce(serverError("query failed"));
     await expect(fetchActiveKeepItems()).rejects.toThrow("query failed");
   });
 });

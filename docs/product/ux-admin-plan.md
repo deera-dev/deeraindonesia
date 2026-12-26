@@ -235,8 +235,8 @@ di pesan WA tidak putus. Usulan path baru per kelompok:
 `/pengaturan`. Path kelompok (`/stok`, `/produksi`, `/penjualan`, `/laporan`)
 membuka halaman kelompok (hub), jadi Dasbor pindah ke `/laporan/dasbor`.
 Kirim ke Ekspedisi sudah punya halaman sendiri di `/stok/ekspedisi`; link lama
-`/stok/transfer?tab=pengiriman` diarahkan ke sana. WA Massal sementara masih
-diarahkan ke tab Blast di Ngorder (`?tab=blast`) sampai halamannya dipisah.
+`/stok/transfer?tab=pengiriman` diarahkan ke sana. WA Massal juga punya halaman
+sendiri di `/penjualan/wa-massal`; link lama `/penjualan/ngorder?tab=blast` diarahkan ke sana.
 
 ---
 

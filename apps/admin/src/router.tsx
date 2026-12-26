@@ -172,7 +172,18 @@ const pasarRestockRoute = createRoute({
 const ngorderRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/penjualan/ngorder",
+  beforeLoad: ({ search }) => {
+    if ((search as { tab?: unknown }).tab === "blast") {
+      throw redirect({ to: "/penjualan/wa-massal", replace: true });
+    }
+  },
   component: protectedPage(lazyRouteComponent(() => import("./features/ngorder"), "TokoPage")),
+});
+
+const waMassalRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/penjualan/wa-massal",
+  component: protectedPage(lazyRouteComponent(() => import("./features/blast"), "WaMassalPage")),
 });
 
 const produksiBahanRoute = createRoute({
@@ -240,6 +251,7 @@ const routeTree = rootRoute.addChildren([
   pelangganRoute,
   pasarRestockRoute,
   ngorderRoute,
+  waMassalRoute,
   produksiBahanRoute,
   produksiRecordRoute,
   produksiHppRoute,

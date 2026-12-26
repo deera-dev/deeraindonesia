@@ -46,15 +46,13 @@ export default function SuratJalan({
       <div className="relative bg-white w-full max-w-lg mx-auto shadow-2xl overflow-hidden max-h-[95dvh] flex flex-col">
         <div className="flex-shrink-0 bg-aurum-surface-raised px-4 py-3 flex items-center justify-between">
           <div>
-            <span className="text-sm tracking-[0.15em] uppercase text-white font-medium">
-              Surat Jalan
-            </span>
+            <span className="text-sm text-aurum-text font-semibold">Surat Jalan</span>
             <span className="ml-2 text-xs text-aurum-accent font-mono">{transfer.transfer_no}</span>
           </div>
           <button
             onClick={onClose}
             aria-label="Tutup surat jalan"
-            className="text-white/60 hover:text-white transition text-xl leading-none"
+            className="text-aurum-text-muted hover:text-aurum-text transition text-xl leading-none"
           >
             ✕
           </button>

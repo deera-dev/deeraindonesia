@@ -1,10 +1,23 @@
+import { fetchAllRows } from "@deera/shared/lib/fetchAllRows";
 import { supabase } from "@deera/shared/lib/supabase";
-import type { BukuPotonganData, ExpectedStokRow } from "./schema";
+import type { BukuPotonganData, ExpectedStokRow, StokWarnaRow } from "./schema";
 
 export async function fetchBukuPotonganData(): Promise<BukuPotonganData> {
   const [stokRes, expRes, soldRes, dikirimRes] = await Promise.all([
-    supabase.from("stok_warna").select("kode, size, warna, gudang, cideng, tegalgubug"),
-    supabase.from("expected_stok").select("kode, size, warna, expected_qty"),
+    fetchAllRows<StokWarnaRow>((from, to) =>
+      supabase
+        .from("stok_warna")
+        .select("kode, size, warna, gudang, cideng, tegalgubug")
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows<ExpectedStokRow>((from, to) =>
+      supabase
+        .from("expected_stok")
+        .select("kode, size, warna, expected_qty")
+        .order("id")
+        .range(from, to),
+    ),
     supabase.rpc("get_sold_summary_by_variant"),
     // Keep yang sudah "terkirim" (stok sudah keluar) tapi belum dibayar —
     // DIPISAH dari soldMap (yang sekarang murni sales lagi), supaya admin

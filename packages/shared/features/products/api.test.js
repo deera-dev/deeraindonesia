@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  createSupabaseMock,
-  makeBuilder,
-  resetSupabaseMock,
-} from "../../../../test/helpers/supabaseMock";
+import { createSupabaseMock, resetSupabaseMock } from "../../../../test/helpers/supabaseMock";
 
 const supabaseMock = createSupabaseMock();
 vi.mock("../../lib/supabase", () => ({ supabase: supabaseMock }));
+
+const ok = (data) => ({ data: { data }, error: null });
+const serverError = (message) => ({ data: { error: message }, error: null });
 
 const { fetchProducts } = await import("./api");
 
@@ -31,35 +30,22 @@ describe("fetchProducts", () => {
     resetSupabaseMock(supabaseMock);
   });
 
-  it("memanggil supabase.from('products') dengan select+order yang benar dan mengembalikan data", async () => {
-    const data = [validProduct];
-    supabaseMock.from.mockReturnValueOnce(makeBuilder({ data, error: null }));
+  it("meminta daftar produk ke function products", async () => {
+    supabaseMock.functions.invoke.mockResolvedValueOnce(ok([validProduct]));
 
-    const result = await fetchProducts();
-
-    expect(supabaseMock.from).toHaveBeenCalledWith("products");
-    expect(result).toEqual(data);
+    await expect(fetchProducts()).resolves.toEqual([validProduct]);
+    expect(supabaseMock.functions.invoke).toHaveBeenCalledWith("products", {
+      body: { action: "list", input: undefined },
+    });
   });
 
   it("melempar error saat data tidak sesuai schema (kolom wajib hilang)", async () => {
-    const data = [{ kode: "D-07-OSK" }];
-    supabaseMock.from.mockReturnValueOnce(makeBuilder({ data, error: null }));
-
+    supabaseMock.functions.invoke.mockResolvedValueOnce(ok([{ kode: "D-07-OSK" }]));
     await expect(fetchProducts()).rejects.toThrow();
   });
 
-  it("mengembalikan array kosong saat data null", async () => {
-    supabaseMock.from.mockReturnValueOnce(makeBuilder({ data: null, error: null }));
-
-    const result = await fetchProducts();
-
-    expect(result).toEqual([]);
-  });
-
-  it("melempar error saat supabase mengembalikan error", async () => {
-    const error = new Error("network down");
-    supabaseMock.from.mockReturnValueOnce(makeBuilder({ data: null, error }));
-
+  it("meneruskan pesan error dari server", async () => {
+    supabaseMock.functions.invoke.mockResolvedValueOnce(serverError("network down"));
     await expect(fetchProducts()).rejects.toThrow("network down");
   });
 });

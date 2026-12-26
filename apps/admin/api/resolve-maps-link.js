@@ -1,7 +1,16 @@
 export const config = { runtime: "edge" };
 
 const ALLOWED_HOST_RE =
-  /^https:\/\/(www\.|maps\.)?(google\.[a-z.]+|goo\.gl|share\.google|maps\.app\.goo\.gl)\//i;
+  /^(www\.|maps\.)?(google\.(com|co\.id)|goo\.gl|share\.google|maps\.app\.goo\.gl)$/i;
+
+export function isAllowedMapsLink(link) {
+  try {
+    const u = new URL(link);
+    return u.protocol === "https:" && !u.username && !u.port && ALLOWED_HOST_RE.test(u.hostname);
+  } catch {
+    return false;
+  }
+}
 const NAME_RE = /\/maps\/place\/([^/@]+)/;
 const DATA_LATLNG_RE = /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/;
 const AT_LATLNG_RE = /@(-?\d+\.\d+),(-?\d+\.\d+)/;
@@ -57,7 +66,7 @@ export default async function handler(req) {
     return json({ error: "Permintaan tidak valid." }, 400);
   }
   const link = (body?.url ?? "").trim();
-  if (!ALLOWED_HOST_RE.test(link)) {
+  if (!isAllowedMapsLink(link)) {
     return json({ error: "Bukan link Google Maps yang valid." }, 400);
   }
 
