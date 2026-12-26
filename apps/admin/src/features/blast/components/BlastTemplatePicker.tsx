@@ -1,4 +1,4 @@
-import { ConfirmDialog } from "@deera/shared/components/aurum";
+import { Button, ConfirmDialog } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
@@ -165,22 +165,18 @@ export default function BlastTemplatePicker({ onPick }: { onPick: (pesan: string
               {error && <p className="text-xs text-aurum-danger font-body">{error}</p>}
             </div>
             <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="lg"
+                className="flex-1"
                 onClick={() => setEditing(null)}
                 disabled={saving}
-                className="flex-1 py-3 font-body text-sm border-2 border-aurum-border text-aurum-text transition disabled:opacity-40"
               >
                 Batal
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveForm}
-                disabled={saving}
-                className="flex-1 py-3 font-body text-sm text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-40"
-              >
-                {saving ? "Menyimpan..." : "Simpan"}
-              </button>
+              </Button>
+              <Button size="lg" className="flex-1" onClick={handleSaveForm} loading={saving}>
+                Simpan Template
+              </Button>
             </div>
           </div>
         </div>
