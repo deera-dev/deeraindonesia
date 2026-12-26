@@ -19,6 +19,7 @@ import {
   DocStats,
   DocTableHead,
   DocTotal,
+  waitForImages,
 } from "./DocSheet";
 
 describe("DocSheet", () => {
@@ -90,5 +91,32 @@ describe("DocSheet", () => {
       </DocSheet>,
     );
     expect(screen.getByTestId("doc-sheet").style.width).toBe("380px");
+  });
+});
+
+describe("waitForImages", () => {
+  it("waits for logos that are still loading before the sheet is captured", async () => {
+    const root = document.createElement("div");
+    const loading = document.createElement("img");
+    let decoded = false;
+    loading.decode = () =>
+      new Promise((r) =>
+        setTimeout(() => {
+          decoded = true;
+          r();
+        }, 0),
+      );
+    root.appendChild(loading);
+    await waitForImages(root);
+    expect(decoded).toBe(true);
+  });
+
+  it("does not fail when an image cannot load", async () => {
+    const root = document.createElement("div");
+    const broken = document.createElement("img");
+    broken.decode = () => Promise.reject(new Error("gagal"));
+    root.appendChild(broken);
+    await expect(waitForImages(root)).resolves.toBeUndefined();
+    await expect(waitForImages(null)).resolves.toBeUndefined();
   });
 });
