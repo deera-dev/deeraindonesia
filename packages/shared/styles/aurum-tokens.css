@@ -79,3 +79,12 @@ html.dark {
     --aurum-nav-h: calc(4rem + env(safe-area-inset-bottom));
   }
 }
+
+html {
+  background-color: rgb(var(--bg));
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}

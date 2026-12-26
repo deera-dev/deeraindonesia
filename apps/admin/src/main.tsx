@@ -17,7 +17,7 @@ installStaleChunkReload();
 
 const queryClient = createAppQueryClient();
 
-document.body.classList.add("theme-light");
+document.body.classList.add("bg-aurum-bg", "text-aurum-text");
 
 document.addEventListener(
   "input",

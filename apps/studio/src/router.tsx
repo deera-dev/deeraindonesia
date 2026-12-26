@@ -1,3 +1,4 @@
+import { RouteProgress, routerDefaults } from "@deera/shared/components/RouteProgress";
 import {
   createRootRoute,
   createRoute,
@@ -33,8 +34,21 @@ function protectedPage(Page: ComponentType) {
   };
 }
 
+export const FREQUENT_PAGES = [
+  () => import("./features/dashboard"),
+  () => import("./features/generate"),
+  () => import("./features/history"),
+  () => import("./features/models"),
+  () => import("./features/presets"),
+];
+
 function RootComponent() {
-  return <Outlet />;
+  return (
+    <>
+      <RouteProgress />
+      <Outlet />
+    </>
+  );
 }
 
 const rootRoute = createRootRoute({
@@ -146,7 +160,7 @@ const routeTree = rootRoute.addChildren([
   contentRoute,
 ]);
 
-export const router = createRouter({ routeTree });
+export const router = createRouter({ routeTree, ...routerDefaults });
 
 declare module "@tanstack/react-router" {
   interface Register {

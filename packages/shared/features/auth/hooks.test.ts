@@ -29,12 +29,14 @@ vi.mock("../../lib/internalDevice", () => ({
   markInternalDevice: (...a) => markInternalDeviceMock(...a),
 }));
 
-const { useAuth } = await import("./hooks");
+let useAuth;
 
 describe("useAuth", () => {
   let capturedCallback;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    vi.resetModules();
+    ({ useAuth } = await import("./hooks"));
     unsubscribe.mockReset();
     onAuthStateChange.mockReset();
     upsertProfileMock.mockReset();
@@ -80,6 +82,30 @@ describe("useAuth", () => {
     expect(unsubscribe).toHaveBeenCalledTimes(1);
   });
 
+  it("halaman baru langsung tahu user tanpa menunggu lagi (tidak kedip kosong saat pindah halaman)", async () => {
+    const fakeUser = { id: "u1", email: "budi@deera.id" };
+    const first = renderHook(() => useAuth());
+    act(() => {
+      capturedCallback("SIGNED_IN", { user: fakeUser });
+    });
+    await waitFor(() => expect(first.result.current.user).toBe(fakeUser));
+    first.unmount();
+
+    const second = renderHook(() => useAuth());
+    expect(second.result.current.loading).toBe(false);
+    expect(second.result.current.user).toBe(fakeUser);
+  });
+
+  it("semua pemakai berbagi satu langganan auth", () => {
+    const a = renderHook(() => useAuth());
+    const b = renderHook(() => useAuth());
+    expect(onAuthStateChange).toHaveBeenCalledTimes(1);
+    a.unmount();
+    expect(unsubscribe).not.toHaveBeenCalled();
+    b.unmount();
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+  });
+
   describe("sinkron profiles via upsertProfile", () => {
     it("memanggil upsertProfile dengan user saat session dikenali (login baru ATAU sesi lama)", async () => {
       const fakeUser = { id: "u1", email: "budi@deera.id" };
@@ -116,6 +142,23 @@ describe("useAuth", () => {
         capturedCallback("TOKEN_REFRESHED", { user: { ...fakeUser } });
       });
 
+      await new Promise((r) => setTimeout(r, 0));
+      expect(upsertProfileMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("tidak memanggil ulang upsertProfile saat pindah halaman (komponen dipasang ulang)", async () => {
+      const fakeUser = { id: "u1", email: "budi@deera.id" };
+      const first = renderHook(() => useAuth());
+      act(() => {
+        capturedCallback("SIGNED_IN", { user: fakeUser });
+      });
+      await waitFor(() => expect(upsertProfileMock).toHaveBeenCalledTimes(1));
+      first.unmount();
+
+      renderHook(() => useAuth());
+      act(() => {
+        capturedCallback("INITIAL_SESSION", { user: fakeUser });
+      });
       await new Promise((r) => setTimeout(r, 0));
       expect(upsertProfileMock).toHaveBeenCalledTimes(1);
     });
