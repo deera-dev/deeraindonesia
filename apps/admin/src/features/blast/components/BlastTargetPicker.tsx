@@ -1,3 +1,5 @@
+import { Tabs } from "@deera/shared/components/aurum";
+import { ISTILAH_ADMIN } from "@deera/shared/lib/istilah";
 import type { ComponentType } from "react";
 import { useMemo, useState } from "react";
 import { useCalonCustomerListQuery } from "../../calon-customer";
@@ -18,7 +20,7 @@ const TokoFormModal = TokoFormModalRaw as unknown as ComponentType<{
 const SOURCE_EMPTY: Record<string, string> = {
   toko: "Belum ada toko Ngorder",
   pelanggan: "Tidak ada pelanggan cocok",
-  calon: "Belum ada calon customer",
+  calon: "Belum ada calon pelanggan",
 };
 
 export interface BlastTargetSelection {
@@ -87,27 +89,17 @@ export default function BlastTargetPicker({
 
   return (
     <div className="flex flex-col h-full">
-      <div className="px-4 pt-3 flex-shrink-0 flex gap-2 border-b border-skin-bdr-lt">
-        {(
-          [
-            { key: "toko", label: "Toko Ngorder" },
-            { key: "pelanggan", label: "Pelanggan" },
-            { key: "calon", label: "Calon Customer" },
-          ] as const
-        ).map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => setTab(t.key)}
-            className={`px-3 py-2 text-xs font-editorial tracking-[0.1em] uppercase border-b-2 transition ${
-              tab === t.key
-                ? "border-skin-accent text-skin-accent-text"
-                : "border-transparent text-skin-text3 hover:text-skin-text"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div className="flex-shrink-0">
+        <Tabs
+          label="Sumber penerima"
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { value: "toko", label: "Toko Ngorder" },
+            { value: "pelanggan", label: "Pelanggan" },
+            { value: "calon", label: ISTILAH_ADMIN.calonCustomer },
+          ]}
+        />
       </div>
 
       <div className="px-4 pt-3 pb-2 space-y-2 flex-shrink-0">
@@ -115,12 +107,12 @@ export default function BlastTargetPicker({
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari nama atau no HP..."
-          className="w-full bg-skin-page border border-skin-bdr px-3 py-2.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition"
+          placeholder="Cari nama atau no HP"
+          className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
         />
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs text-skin-text3 font-editorial">
-            {selected.size} total target dipilih
+          <p className="text-xs text-aurum-text-muted font-body">
+            {selected.size} penerima dipilih
           </p>
           <div className="flex gap-3">
             {tab === "toko" && (
@@ -128,18 +120,18 @@ export default function BlastTargetPicker({
                 type="button"
                 onClick={() => setBelumSaja((v) => !v)}
                 aria-pressed={belumSaja}
-                className={`text-xs font-editorial tracking-[0.08em] uppercase underline ${
-                  belumSaja ? "text-skin-accent-text font-bold" : "text-skin-text3"
+                className={`text-xs font-body underline ${
+                  belumSaja ? "text-aurum-accent font-bold" : "text-aurum-text-muted"
                 }`}
               >
-                Belum di-approach
+                Belum didatangi
               </button>
             )}
             {(tab === "toko" || tab === "calon") && (
               <button
                 type="button"
                 onClick={() => (tab === "toko" ? setAddingToko(true) : setAddingCalon(true))}
-                className="text-xs font-editorial tracking-[0.08em] uppercase text-skin-accent-text hover:text-skin-accent-text underline"
+                className="text-xs font-body text-aurum-accent hover:text-aurum-accent underline"
               >
                 + Tambah
               </button>
@@ -148,7 +140,7 @@ export default function BlastTargetPicker({
               type="button"
               onClick={selectAllVisible}
               disabled={allVisibleSelected}
-              className="text-xs font-editorial tracking-[0.08em] uppercase text-skin-accent-text hover:text-skin-accent-text underline disabled:opacity-40 disabled:no-underline"
+              className="text-xs font-body text-aurum-accent hover:text-aurum-accent underline disabled:opacity-40 disabled:no-underline"
             >
               Pilih Semua
             </button>
@@ -156,9 +148,9 @@ export default function BlastTargetPicker({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto divide-y divide-skin-bdr-lt">
+      <div className="flex-1 overflow-y-auto divide-y divide-aurum-border">
         {filtered.length === 0 && (
-          <p className="text-center text-sm text-skin-text4 py-12">{SOURCE_EMPTY[tab]}</p>
+          <p className="text-center text-sm text-aurum-text-muted py-12">{SOURCE_EMPTY[tab]}</p>
         )}
         {filtered.map((c) => {
           const k = keyFor(c);
@@ -171,36 +163,36 @@ export default function BlastTargetPicker({
                 onToggle({ key: k, source: tab, contactId: c.id, nama: c.nama, noHp: c.no_hp })
               }
               className={`w-full flex items-center gap-3 px-4 py-3 text-left transition ${
-                isSelected ? "bg-skin-accent/10" : "hover:bg-skin-page"
+                isSelected ? "bg-aurum-accent/10" : "hover:bg-aurum-bg"
               }`}
             >
               <span
                 className={`flex-shrink-0 w-5 h-5 border-2 flex items-center justify-center text-xs font-bold ${
                   isSelected
-                    ? "bg-skin-accent border-skin-accent text-skin-on-accent"
-                    : "border-skin-bdr text-transparent"
+                    ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
+                    : "border-aurum-border text-transparent"
                 }`}
               >
                 ✓
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-skin-text truncate">
+                <span className="block text-sm font-semibold text-aurum-text truncate">
                   {c.nama}
                 </span>
-                <span className="block text-xs text-skin-text3 truncate">
+                <span className="block text-xs text-aurum-text-muted truncate">
                   {c.no_hp || "- no HP -"}
                   {tab === "toko" && (c as Toko).daerah ? ` · ${(c as Toko).daerah}` : ""}
                 </span>
               </span>
               {tab === "toko" && (
                 <span
-                  className={`flex-shrink-0 text-[10px] font-editorial uppercase tracking-wide px-1.5 py-0.5 border ${
+                  className={`flex-shrink-0 text-xs font-body px-2 py-0.5 rounded-full border ${
                     (c as Toko).status_approach === "sudah"
                       ? "border-emerald-500/40 text-emerald-600 bg-emerald-500/10"
-                      : "border-skin-bdr text-skin-text3"
+                      : "border-aurum-border text-aurum-text-muted"
                   }`}
                 >
-                  {(c as Toko).status_approach === "sudah" ? "Sudah" : "Belum"}
+                  {(c as Toko).status_approach === "sudah" ? "Sudah didatangi" : "Belum didatangi"}
                 </span>
               )}
             </button>

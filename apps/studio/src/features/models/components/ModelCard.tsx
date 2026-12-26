@@ -1,5 +1,6 @@
 import { Badge, Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { Check, Pencil, Trash2, UserRound, X } from "lucide-react";
 import { useState } from "react";
 import { Card, CardBody } from "../../../shared/components/ui/Card";
@@ -106,7 +107,13 @@ export function ModelCard({ model }: { model: AiModel }) {
       <div className="aspect-square w-full bg-surface-2">
         {model.thumbnail_url ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={model.thumbnail_url} alt={model.name} className="h-full w-full object-cover" />
+          <img
+            src={cldUrl(model.thumbnail_url, { width: 400 })}
+            alt={model.name}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
             <UserRound className="h-8 w-8 text-text-faint" />
