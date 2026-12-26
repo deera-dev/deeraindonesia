@@ -1,5 +1,4 @@
 import { ConfirmDialog } from "@deera/shared/components/aurum";
-import { useAuth } from "@deera/shared/features/auth/hooks";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
@@ -380,7 +379,6 @@ const OTHER_TABS = [
 ];
 
 export default function ProduksiSampelPage() {
-  const { user } = useAuth();
   const { sampels, loading } = useSampels();
   const updateSampel = useUpdateSampel();
   const createPlanning = useCreatePlanning();
@@ -582,7 +580,7 @@ export default function ProduksiSampelPage() {
         sampelMap[s.id] = s;
       });
 
-      await saveBatchDecisions(decs, sampelMap, user?.email);
+      await saveBatchDecisions(decs, sampelMap);
 
       const approved = toProcess.filter(([, d]) => d.choice === "approve").length;
       const ditahan = toProcess.filter(([, d]) => d.choice === "ditahan").length;
