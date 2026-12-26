@@ -51,9 +51,9 @@ describe("GajianShareCard (draft mode)", () => {
   it("renders Ringkasan Gajian heading", () => {
     render(
       <GajianShareCard
-        gajian={gajianDraft}
+        gajian={gajianDraft as never}
         totals={totals}
-        perKaryawan={perKaryawan}
+        perKaryawan={perKaryawan as never}
         tambahan={[]}
         pettycash="0"
         kasbonDeds={[]}
@@ -67,9 +67,9 @@ describe("GajianShareCard (draft mode)", () => {
   it("renders tanggal_sabtu", () => {
     render(
       <GajianShareCard
-        gajian={gajianDraft}
+        gajian={gajianDraft as never}
         totals={totals}
-        perKaryawan={perKaryawan}
+        perKaryawan={perKaryawan as never}
         tambahan={[]}
         pettycash="0"
         kasbonDeds={[]}
@@ -82,9 +82,9 @@ describe("GajianShareCard (draft mode)", () => {
   it("does not show FINAL badge in draft mode", () => {
     render(
       <GajianShareCard
-        gajian={gajianDraft}
+        gajian={gajianDraft as never}
         totals={totals}
-        perKaryawan={perKaryawan}
+        perKaryawan={perKaryawan as never}
         tambahan={[]}
         pettycash="0"
         kasbonDeds={[]}
@@ -97,7 +97,7 @@ describe("GajianShareCard (draft mode)", () => {
   it("shows FINAL badge in final mode", () => {
     render(
       <GajianShareCard
-        gajian={gajianFinal}
+        gajian={gajianFinal as never}
         totals={totals}
         perKaryawan={[]}
         tambahan={[]}
@@ -112,9 +112,9 @@ describe("GajianShareCard (draft mode)", () => {
   it("renders per-karyawan nama and rekening", () => {
     render(
       <GajianShareCard
-        gajian={gajianDraft}
+        gajian={gajianDraft as never}
         totals={totals}
-        perKaryawan={perKaryawan}
+        perKaryawan={perKaryawan as never}
         tambahan={[]}
         pettycash="0"
         kasbonDeds={[]}
@@ -128,7 +128,7 @@ describe("GajianShareCard (draft mode)", () => {
   it("renders tim rows with nonzero values", () => {
     render(
       <GajianShareCard
-        gajian={gajianDraft}
+        gajian={gajianDraft as never}
         totals={totals}
         perKaryawan={[]}
         tambahan={[]}
@@ -144,7 +144,7 @@ describe("GajianShareCard (draft mode)", () => {
   it("renders pettycash when > 0", () => {
     render(
       <GajianShareCard
-        gajian={gajianDraft}
+        gajian={gajianDraft as never}
         totals={totals}
         perKaryawan={[]}
         tambahan={[]}
@@ -159,12 +159,12 @@ describe("GajianShareCard (draft mode)", () => {
   it("renders kasbon deductions when > 0", () => {
     render(
       <GajianShareCard
-        gajian={gajianDraft}
+        gajian={gajianDraft as never}
         totals={totals}
         perKaryawan={[]}
         tambahan={[]}
         pettycash="0"
-        kasbonDeds={[{ nama: "BUDI", jumlah: 300000 }]}
+        kasbonDeds={[{ nama: "BUDI", jumlah: 300000 } as never]}
         totalRequest={4200000}
       />,
     );
@@ -179,9 +179,9 @@ describe("GajianShareCard (draft mode)", () => {
     ];
     render(
       <GajianShareCard
-        gajian={gajianDraft}
+        gajian={gajianDraft as never}
         totals={totals}
-        perKaryawan={perKaryawanMultiTim}
+        perKaryawan={perKaryawanMultiTim as never}
         tambahan={[]}
         pettycash="0"
         kasbonDeds={[]}
@@ -199,8 +199,8 @@ describe("GajianShareCard (draft mode)", () => {
     const ref = React.createRef();
     render(
       <GajianShareCard
-        ref={ref}
-        gajian={gajianDraft}
+        ref={ref as never}
+        gajian={gajianDraft as never}
         totals={totals}
         perKaryawan={[]}
         tambahan={[]}
