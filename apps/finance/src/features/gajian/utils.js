@@ -117,6 +117,10 @@ export function sumFinishingItemsJumlah(items = []) {
   return items.reduce((s, it) => s + (Number(it.jumlah) || 0), 0);
 }
 
+export function sumCmtJumlahTerima(rows = []) {
+  return (rows ?? []).reduce((s, r) => s + (Number(r.jumlah_terima ?? r.jumlah_kirim) || 0), 0);
+}
+
 export function autoSelectIfSingle(options = []) {
   const valid = (options ?? []).filter(Boolean);
   return valid.length === 1 ? valid[0] : "";

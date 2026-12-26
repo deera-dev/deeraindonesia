@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import { useFinanceConfig } from "../../pengaturan/hooks";
-import { useFinishing, useProdukList, useSaveQC } from "../hooks";
-import { sumFinishingItemsJumlah } from "../utils";
+import { useCmt, useFinishing, useProdukList, useSaveQC } from "../hooks";
+import { sumCmtJumlahTerima, sumFinishingItemsJumlah } from "../utils";
 import { Modal, ModalFooter } from "./Modal";
 import TotalBar from "./TotalBar";
 
@@ -14,6 +14,8 @@ export default function QCForm({ gajianId, initial, karyawanList, onSave, onClos
   const saveQC = useSaveQC();
   const { record: finishingRecord } = useFinishing(gajianId);
   const totalFinishingPcs = sumFinishingItemsJumlah(finishingRecord?.items ?? []);
+  const { rows: cmtRows } = useCmt(gajianId);
+  const totalCmtPcs = sumCmtJumlahTerima(cmtRows);
 
   const [kodeProduk, setKodeProduk] = useState(initial?.kode_produk ?? "");
   const [karyawanId, setKaryawanId] = useState(initial?.karyawan_id ?? "");
@@ -112,6 +114,11 @@ export default function QCForm({ gajianId, initial, karyawanList, onSave, onClos
             {!isEdit && totalFinishingPcs > 0 && (
               <p className="text-[11px] text-skin-text4 font-editorial">
                 Otomatis dari total Finishing periode ini: <span className="font-numeric text-skin-text3">{totalFinishingPcs} pcs</span> — bisa diedit.
+              </p>
+            )}
+            {totalCmtPcs > 0 && (
+              <p className="text-[11px] text-skin-text4 font-editorial">
+                Setoran CMT periode ini: <span className="font-numeric text-skin-text3">{totalCmtPcs} pcs</span>. Tidak otomatis masuk, tambahkan sendiri yang sudah di-QC.
               </p>
             )}
             {rPcs > 0 && <p className="font-numeric text-[11px] text-skin-text4">= {fmtRp(sistemQC)} ({rPcs} × {fmtRp(cfg.tarif_qc)})</p>}
