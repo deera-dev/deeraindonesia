@@ -184,14 +184,13 @@ describe("BepReport — BiayaPasarModal", () => {
     expect(screen.queryByText(/Transport per trip/i)).not.toBeInTheDocument();
   });
 
-  it("closes BiayaPasarModal on × button click", async () => {
+  it("closes BiayaPasarModal on Tutup button click", async () => {
     const user = userEvent.setup();
     computeSaldoHarian.mockReturnValue({ ledger: [], saldoAkhir: 500000 });
     renderBep();
     await waitLoaded();
     await user.click(screen.getByText(/Atur Biaya Pasar/i));
-    const closeBtn = screen.getAllByText("×").at(-1);
-    await user.click(closeBtn);
+    await user.click(screen.getByRole("button", { name: "Tutup" }));
     expect(screen.queryByText(/Transport per trip/i)).not.toBeInTheDocument();
   });
 

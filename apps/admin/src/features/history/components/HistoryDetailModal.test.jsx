@@ -53,15 +53,15 @@ describe("HistoryDetailModal", () => {
   it("memanggil onClose saat klik backdrop", async () => {
     const onClose = vi.fn();
     const { container } = render(<HistoryDetailModal item={makeItem()} onClose={onClose} />);
-    const backdrop = container.querySelector(".absolute.inset-0");
+    const backdrop = container.querySelector(".aurum-modal-scrim");
     await userEvent.click(backdrop);
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("memanggil onClose saat klik tombol ×", async () => {
+  it("memanggil onClose saat klik tombol Tutup di pojok", async () => {
     const onClose = vi.fn();
     render(<HistoryDetailModal item={makeItem()} onClose={onClose} />);
-    await userEvent.click(screen.getByText("×"));
+    await userEvent.click(screen.getAllByRole("button", { name: "Tutup" })[0]);
     expect(onClose).toHaveBeenCalled();
   });
 
