@@ -34,6 +34,7 @@ export default function CartPanel({
   onKeep,
   savingKeep,
   keepLabel = "Keep",
+  bayarLabel = "Bayar",
   exchange,
 }: {
   cart: CartItemData[];
@@ -66,6 +67,7 @@ export default function CartPanel({
   onKeep?: (() => void) | null;
   savingKeep?: boolean;
   keepLabel?: string;
+  bayarLabel?: string;
   exchange?: ExchangeInput | null;
 }) {
   return (
@@ -208,7 +210,7 @@ export default function CartPanel({
             loading={saving}
             className="flex-1"
           >
-            {exchange ? "Proses Tukar Tambah" : "Bayar"}
+            {exchange ? "Proses Tukar Tambah" : bayarLabel}
           </Button>
         </div>
       </div>

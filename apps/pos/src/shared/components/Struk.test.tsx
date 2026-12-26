@@ -262,3 +262,31 @@ describe("Struk — printing with the saved printer settings", () => {
     expect(screen.queryByTestId("print-overlay")).not.toBeInTheDocument();
   });
 });
+
+describe("Struk autoPrint", () => {
+  it("langsung mencetak lalu menutup sendiri kalau berhasil", async () => {
+    const { printImageBle } = await mockPrinter();
+    const onClose = vi.fn();
+    render(<Struk sale={saleMock as never} onClose={onClose} autoPrint />);
+    await waitFor(() => expect(printImageBle).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(toast.success).toHaveBeenCalledWith("Struk dicetak.");
+  });
+
+  it("tetap terbuka kalau cetak gagal", async () => {
+    const { printImageBle } = await mockPrinter();
+    printImageBle.mockResolvedValue(false);
+    const onClose = vi.fn();
+    render(<Struk sale={saleMock as never} onClose={onClose} autoPrint />);
+    await waitFor(() => expect(printImageBle).toHaveBeenCalledTimes(1));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId("struk-paper")).toBeInTheDocument();
+  });
+
+  it("tidak mencetak otomatis tanpa autoPrint", async () => {
+    const { printImageBle } = await mockPrinter();
+    render(<Struk sale={saleMock as never} onClose={vi.fn()} />);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(printImageBle).not.toHaveBeenCalled();
+  });
+});
