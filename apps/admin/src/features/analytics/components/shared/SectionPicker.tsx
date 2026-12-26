@@ -21,7 +21,7 @@ function CheckIcon() {
     <svg
       viewBox="0 0 20 20"
       fill="none"
-      className="w-4 h-4 flex-shrink-0 text-skin-accent-text"
+      className="w-4 h-4 flex-shrink-0 text-aurum-accent"
       aria-hidden="true"
     >
       <path
@@ -53,18 +53,18 @@ function SectionRow({
       aria-current={active ? "page" : undefined}
       className={`w-full text-left flex items-start gap-3 px-3.5 py-3 border transition ${
         active
-          ? "border-skin-accent bg-skin-accent/10"
-          : "border-skin-bdr-lt hover:border-skin-bdr bg-skin-card"
+          ? "border-aurum-accent bg-aurum-accent/10"
+          : "border-aurum-border hover:border-aurum-border bg-aurum-surface"
       } ${pinned ? "mb-4" : ""}`}
     >
       <div className="min-w-0 flex-1">
         <p
-          className={`text-sm sm:text-base font-semibold break-words ${active ? "text-skin-accent-text" : "text-skin-text"}`}
+          className={`text-sm sm:text-base font-semibold break-words ${active ? "text-aurum-accent" : "text-aurum-text"}`}
         >
           {item.label}
         </p>
         {item.description && (
-          <p className="text-xs text-skin-text3 leading-snug break-words mt-0.5">
+          <p className="text-xs text-aurum-text-muted leading-snug break-words mt-0.5">
             {item.description}
           </p>
         )}
@@ -96,21 +96,21 @@ export default function SectionPicker({
   }
 
   return (
-    <div className="px-4 py-2.5 md:px-8 border-t border-skin-bdr-lt">
+    <div className="px-4 py-2.5 md:px-8 border-t border-aurum-border">
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="md:hidden w-full flex items-center justify-between gap-3 px-3.5 py-2.5 border border-skin-bdr bg-skin-card hover:border-skin-accent transition"
+        className="md:hidden w-full flex items-center justify-between gap-3 px-3.5 py-2.5 border border-aurum-border bg-aurum-surface hover:border-aurum-accent transition"
       >
         <div className="min-w-0 text-left">
-          <p className="text-[10px] tracking-[0.15em] uppercase text-skin-text3">
+          <p className="text-[10px] tracking-[0.15em] uppercase text-aurum-text-muted">
             Halaman Saat Ini
           </p>
-          <p className="text-sm sm:text-base font-semibold text-skin-text break-words">
+          <p className="text-sm sm:text-base font-semibold text-aurum-text break-words">
             {activeItem?.label ?? "Pilih Halaman"}
           </p>
         </div>
-        <span className="flex items-center gap-1 flex-shrink-0 text-skin-text3">
+        <span className="flex items-center gap-1 flex-shrink-0 text-aurum-text-muted">
           <span className="text-[11px] tracking-[0.1em] uppercase hidden sm:inline">
             Ganti Halaman
           </span>
@@ -127,15 +127,15 @@ export default function SectionPicker({
             aria-current={item.key === activeKey ? "page" : undefined}
             className={`px-3.5 py-2 text-xs sm:text-sm font-semibold uppercase tracking-[0.06em] border transition ${
               item.key === activeKey
-                ? "bg-skin-accent text-skin-on-accent border-skin-accent"
-                : "border-skin-bdr text-skin-text3 hover:border-skin-accent hover:text-skin-text2"
+                ? "bg-aurum-accent text-aurum-on-accent border-aurum-accent"
+                : "border-aurum-border text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-text"
             }`}
           >
             {item.label}
           </button>
         ))}
         {pinnedGroup && labeledGroups.length > 0 && (
-          <span className="w-px bg-skin-bdr-lt mx-1" aria-hidden="true" />
+          <span className="w-px bg-aurum-border mx-1" aria-hidden="true" />
         )}
         {labeledGroups.map((g, gi) => (
           <div key={g.groupLabel ?? gi} className="flex flex-wrap gap-2">
@@ -147,15 +147,15 @@ export default function SectionPicker({
                 aria-current={item.key === activeKey ? "page" : undefined}
                 className={`px-3.5 py-2 text-xs sm:text-sm font-semibold uppercase tracking-[0.06em] border transition ${
                   item.key === activeKey
-                    ? "bg-skin-accent text-skin-on-accent border-skin-accent"
-                    : "border-skin-bdr text-skin-text3 hover:border-skin-accent hover:text-skin-text2"
+                    ? "bg-aurum-accent text-aurum-on-accent border-aurum-accent"
+                    : "border-aurum-border text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-text"
                 }`}
               >
                 {item.label}
               </button>
             ))}
             {gi < labeledGroups.length - 1 && (
-              <span className="w-px bg-skin-bdr-lt mx-1" aria-hidden="true" />
+              <span className="w-px bg-aurum-border mx-1" aria-hidden="true" />
             )}
           </div>
         ))}
@@ -179,7 +179,7 @@ export default function SectionPicker({
           <div className="space-y-5">
             {labeledGroups.map((g) => (
               <div key={g.groupLabel ?? ""}>
-                <h3 className="text-[11px] font-editorial tracking-[0.15em] uppercase text-skin-text3 mb-2">
+                <h3 className="text-[11px] font-editorial tracking-[0.15em] uppercase text-aurum-text-muted mb-2">
                   {g.groupLabel}
                 </h3>
                 <div className="space-y-2">

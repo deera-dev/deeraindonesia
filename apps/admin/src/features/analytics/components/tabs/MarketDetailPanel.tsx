@@ -40,30 +40,30 @@ export default function MarketDetailPanel({ market }: { market: string }) {
       <div className="grid grid-cols-2 gap-2 text-center">
         <div className="min-w-0">
           <p className={statLabelCls}>Penjualan</p>
-          <p className="text-sm font-semibold text-skin-text2 mt-1 break-words">
+          <p className="text-sm font-semibold text-aurum-text mt-1 break-words">
             {fmtRpShort(revenue)}
           </p>
         </div>
         <div className="min-w-0">
           <p className={statLabelCls}>Keuntungan</p>
-          <p className="text-sm font-bold text-skin-accent-text mt-1 break-words">
+          <p className="text-sm font-bold text-aurum-accent mt-1 break-words">
             {fmtRpShort(profit)}
           </p>
         </div>
         <div className="min-w-0">
           <p className={statLabelCls}>Jumlah Terjual</p>
-          <p className="text-sm font-semibold text-skin-text2 mt-1 break-words">{fmtNumber(qty)}</p>
+          <p className="text-sm font-semibold text-aurum-text mt-1 break-words">{fmtNumber(qty)}</p>
         </div>
         <div className="min-w-0">
           <p className={statLabelCls}>Jumlah Pelanggan</p>
-          <p className="text-sm font-semibold text-skin-text2 mt-1 break-words">
+          <p className="text-sm font-semibold text-aurum-text mt-1 break-words">
             {fmtNumber(customer)}
           </p>
         </div>
       </div>
 
       <div>
-        <h3 className="text-xs font-semibold text-skin-text2 mb-2">Produk Terlaris</h3>
+        <h3 className="text-xs font-semibold text-aurum-text mb-2">Produk Terlaris</h3>
         <Leaderboard
           items={produkTerlaris}
           valueFormatter={fmtQtyPcs}
@@ -72,7 +72,7 @@ export default function MarketDetailPanel({ market }: { market: string }) {
       </div>
 
       <div>
-        <h3 className="text-xs font-semibold text-skin-text2 mb-2">Tren Penjualan</h3>
+        <h3 className="text-xs font-semibold text-aurum-text mb-2">Tren Penjualan</h3>
         <TrendChart data={trendData} series={trendSeries} height={200} />
       </div>
     </div>

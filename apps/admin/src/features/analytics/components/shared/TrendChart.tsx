@@ -35,21 +35,24 @@ function CustomTooltip({ active, payload, label, series, hidden }: CustomTooltip
   if (!active || !payload || payload.length === 0) return null;
   const visibleSeries = series.filter((s) => !hidden.has(s.dataKey));
   return (
-    <div className="bg-skin-card border border-skin-bdr px-3 py-2 shadow-lg">
-      <p className="text-xs font-semibold text-skin-text mb-1.5">{label}</p>
+    <div className="bg-aurum-surface border border-aurum-border px-3 py-2 shadow-lg">
+      <p className="text-xs font-semibold text-aurum-text mb-1.5">{label}</p>
       <div className="space-y-1">
         {visibleSeries.map((s) => {
           const item = payload.find((p) => p.dataKey === s.dataKey);
           if (!item) return null;
           const text = s.formatter ? s.formatter(Number(item.value)) : String(item.value ?? "");
           return (
-            <p key={s.dataKey} className="flex items-center gap-1.5 text-[11px] text-skin-text3">
+            <p
+              key={s.dataKey}
+              className="flex items-center gap-1.5 text-[11px] text-aurum-text-muted"
+            >
               <span
                 className="w-2 h-2 rounded-full flex-shrink-0"
                 style={{ backgroundColor: s.color }}
               />
               <span>{s.label}:</span>
-              <span className="font-semibold text-skin-text2">{text}</span>
+              <span className="font-semibold text-aurum-text">{text}</span>
             </p>
           );
         })}
@@ -74,7 +77,9 @@ export default function TrendChart({
   const hasData = data.length > 0 && series.length > 0;
   if (!hasData) {
     return (
-      <p className="text-sm text-skin-text3 text-center py-8">Belum ada data untuk periode ini.</p>
+      <p className="text-sm text-aurum-text-muted text-center py-8">
+        Belum ada data untuk periode ini.
+      </p>
     );
   }
 
@@ -91,7 +96,7 @@ export default function TrendChart({
   const hasRight = series.some((s) => s.yAxisId === "right");
 
   return (
-    <div className="w-full text-skin-text3" style={{ height }}>
+    <div className="w-full text-aurum-text-muted" style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={data as object[]} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid
@@ -139,8 +144,8 @@ export default function TrendChart({
               <span
                 style={{
                   color: hidden.has(String(entry.dataKey))
-                    ? "var(--skin-text4, #9CA3AF)"
-                    : "var(--skin-text3)",
+                    ? "rgb(var(--text-muted) / 0.5)"
+                    : "rgb(var(--text-muted))",
                   textDecoration: hidden.has(String(entry.dataKey)) ? "line-through" : "none",
                 }}
               >

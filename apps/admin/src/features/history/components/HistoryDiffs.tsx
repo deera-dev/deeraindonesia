@@ -4,7 +4,7 @@ import type { HistorySnapshot } from "../schema";
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="mb-4">
-      <p className="text-[10px] font-semibold tracking-[0.15em] uppercase text-skin-text3 mb-2">
+      <p className="text-[10px] font-semibold tracking-[0.15em] uppercase text-aurum-text-muted mb-2">
         {title}
       </p>
       {children}
@@ -15,7 +15,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
 export function Pill({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <span
-      className={`inline-block px-2.5 py-1 text-xs bg-skin-page border border-skin-bdr text-skin-text2 rounded-sm ${className}`}
+      className={`inline-block px-2.5 py-1 text-xs bg-aurum-bg border border-aurum-border text-aurum-text rounded-sm ${className}`}
     >
       {children}
     </span>
@@ -35,14 +35,14 @@ export function ChangeRow({
 }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[10px] font-semibold tracking-wide uppercase text-skin-text4">
+      <span className="text-[10px] font-semibold tracking-wide uppercase text-aurum-text-muted">
         {label}
       </span>
       <div className="flex items-center gap-2 flex-wrap">
         <span className="text-xs text-red-500 dark:text-red-400 line-through opacity-70">
           {before}
         </span>
-        <span className="text-skin-text4 text-xs">→</span>
+        <span className="text-aurum-text-muted text-xs">→</span>
         <span
           className={`text-xs font-semibold ${afterRed ? "text-red-500 dark:text-red-400" : "text-green-700 dark:text-green-400"}`}
         >
@@ -142,7 +142,9 @@ export function ProdukDiff({
 
   if (changedFields.length === 0 && changedVariants.length === 0 && !warnaChanged) {
     return (
-      <p className="text-xs text-skin-text4 italic">Tidak ada perubahan field yang terdeteksi.</p>
+      <p className="text-xs text-aurum-text-muted italic">
+        Tidak ada perubahan field yang terdeteksi.
+      </p>
     );
   }
 
@@ -215,7 +217,7 @@ export function TransferDiff({
           <Pill>{total} pcs</Pill>
           {snap.status && <Pill className="capitalize">{snap.status}</Pill>}
         </div>
-        {snap.notes && <p className="mt-2 text-xs text-skin-text3 italic">{snap.notes}</p>}
+        {snap.notes && <p className="mt-2 text-xs text-aurum-text-muted italic">{snap.notes}</p>}
         {action === "transfer-approve" && snap.approved_by && (
           <p className="mt-2 text-xs text-green-600 dark:text-green-400 font-medium">
             ✓ Disetujui oleh {snap.approved_by}
@@ -234,18 +236,18 @@ export function TransferDiff({
             {snap.items!.map((item, i) => (
               <div
                 key={i}
-                className="flex items-center justify-between bg-skin-page px-3 py-2 rounded-sm"
+                className="flex items-center justify-between bg-aurum-bg px-3 py-2 rounded-sm"
               >
                 <div>
-                  <span className="font-mono text-xs font-semibold text-skin-text">
+                  <span className="font-mono text-xs font-semibold text-aurum-text">
                     {item.kode}
                   </span>
-                  <span className="ml-2 text-xs text-skin-text3">{item.size}</span>
+                  <span className="ml-2 text-xs text-aurum-text-muted">{item.size}</span>
                   {item.warna && item.warna !== "_" && (
-                    <span className="ml-1.5 text-xs text-skin-text4">{item.warna}</span>
+                    <span className="ml-1.5 text-xs text-aurum-text-muted">{item.warna}</span>
                   )}
                 </div>
-                <span className="text-xs font-bold text-skin-text">{item.qty} pcs</span>
+                <span className="text-xs font-bold text-aurum-text">{item.qty} pcs</span>
               </div>
             ))}
           </div>
@@ -281,18 +283,18 @@ export function StokDiff({
           const diff = aTot - bTot;
 
           return (
-            <div key={i} className="bg-skin-page px-3 py-2.5 rounded-sm">
+            <div key={i} className="bg-aurum-bg px-3 py-2.5 rounded-sm">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-skin-text uppercase">{aRow.size}</span>
+                  <span className="text-xs font-bold text-aurum-text uppercase">{aRow.size}</span>
                   {aRow.warna && aRow.warna !== "_" && (
-                    <span className="text-xs text-skin-text3">{aRow.warna}</span>
+                    <span className="text-xs text-aurum-text-muted">{aRow.warna}</span>
                   )}
                 </div>
                 <div className="flex items-center gap-1.5 text-xs">
-                  <span className="text-skin-text3">{bTot}</span>
-                  <span className="text-skin-text4">→</span>
-                  <span className="font-semibold text-skin-text">{aTot} pcs</span>
+                  <span className="text-aurum-text-muted">{bTot}</span>
+                  <span className="text-aurum-text-muted">→</span>
+                  <span className="font-semibold text-aurum-text">{aTot} pcs</span>
                   {diff !== 0 && (
                     <span
                       className={`font-bold text-[11px] ${diff > 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}
@@ -310,11 +312,11 @@ export function StokDiff({
                   const d = aV - bV;
                   return (
                     <div key={loc} className="flex items-center gap-1 text-[11px]">
-                      <span className="text-skin-text4">{LOC[loc]}:</span>
+                      <span className="text-aurum-text-muted">{LOC[loc]}:</span>
                       {d !== 0 ? (
                         <>
-                          <span className="text-skin-text3 line-through">{bV}</span>
-                          <span className="text-skin-text4">→</span>
+                          <span className="text-aurum-text-muted line-through">{bV}</span>
+                          <span className="text-aurum-text-muted">→</span>
                           <span
                             className={`font-semibold ${d > 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}
                           >
@@ -322,7 +324,7 @@ export function StokDiff({
                           </span>
                         </>
                       ) : (
-                        <span className="text-skin-text3">{aV}</span>
+                        <span className="text-aurum-text-muted">{aV}</span>
                       )}
                     </div>
                   );

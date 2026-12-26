@@ -231,7 +231,7 @@ export function getMeta(action: string): ActionMeta {
     ACTION_META[action] ?? {
       label: action,
       color: THEME.accent,
-      badgeCls: "text-skin-accent-text bg-skin-gold border-skin-bdr-gold",
+      badgeCls: "text-aurum-accent bg-aurum-accent border-aurum-border-gold",
     }
   );
 }

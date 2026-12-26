@@ -7,8 +7,8 @@ import { ProdukDiff, StokDiff, TransferDiff } from "./HistoryDiffs";
 function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex gap-2 text-sm">
-      <span className="text-skin-text3 shrink-0 w-32">{label}</span>
-      <span className="text-skin-text">{value ?? "—"}</span>
+      <span className="text-aurum-text-muted shrink-0 w-32">{label}</span>
+      <span className="text-aurum-text">{value ?? "—"}</span>
     </div>
   );
 }
@@ -18,11 +18,13 @@ function DiffRow({ label, before, after }: { label: string; before: ReactNode; a
   if (!changed && !before && !after) return null;
   return (
     <div className="text-sm space-y-0.5">
-      <p className="text-xs text-skin-text3 uppercase tracking-wide font-editorial">{label}</p>
+      <p className="text-xs text-aurum-text-muted uppercase tracking-wide font-editorial">
+        {label}
+      </p>
       {changed && before != null && (
         <p className="text-red-400 line-through pl-2">{before || "—"}</p>
       )}
-      <p className={changed ? "text-emerald-500 pl-2" : "text-skin-text pl-2"}>{after || "—"}</p>
+      <p className={changed ? "text-emerald-500 pl-2" : "text-aurum-text pl-2"}>{after || "—"}</p>
     </div>
   );
 }
@@ -36,7 +38,7 @@ function PelangganDetail({
   data: HistorySnapshot | null | undefined;
   before: HistorySnapshot | null | undefined;
 }) {
-  if (!data) return <p className="text-sm text-skin-text3">Tidak ada data.</p>;
+  if (!data) return <p className="text-sm text-aurum-text-muted">Tidak ada data.</p>;
 
   if (action === "pelanggan-edit" && before) {
     const fields: Array<{ label: string; k: "nama" | "no_hp" | "alamat" }> = [
@@ -79,7 +81,7 @@ function SampelDetail({
   data: HistorySnapshot | null | undefined;
   before: HistorySnapshot | null | undefined;
 }) {
-  if (!data) return <p className="text-sm text-skin-text3">Tidak ada data.</p>;
+  if (!data) return <p className="text-sm text-aurum-text-muted">Tidak ada data.</p>;
 
   if (action === "sampel-approve") {
     return (
@@ -87,7 +89,7 @@ function SampelDetail({
         <Row label="Status" value="Approved ✓" />
         {data.perubahan ? (
           <div>
-            <p className="text-xs text-skin-text3 uppercase tracking-wide mb-1 font-editorial">
+            <p className="text-xs text-aurum-text-muted uppercase tracking-wide mb-1 font-editorial">
               Catatan Perubahan
             </p>
             <p className="text-sm text-amber-500 bg-amber-500/5 border border-amber-500/20 px-3 py-2 whitespace-pre-wrap">
@@ -107,7 +109,7 @@ function SampelDetail({
         <Row label="Status" value="Ditolak ✗" />
         {data.rejection_note && (
           <div>
-            <p className="text-xs text-skin-text3 uppercase tracking-wide mb-1 font-editorial">
+            <p className="text-xs text-aurum-text-muted uppercase tracking-wide mb-1 font-editorial">
               Alasan Penolakan
             </p>
             <p className="text-sm text-red-400 bg-red-500/5 border border-red-500/20 px-3 py-2 whitespace-pre-wrap">
@@ -150,7 +152,7 @@ function ProduksiDetail({
     return <SampelDetail action={action} data={data} before={before} />;
   }
 
-  if (!data) return <p className="text-sm text-skin-text3">Tidak ada data.</p>;
+  if (!data) return <p className="text-sm text-aurum-text-muted">Tidak ada data.</p>;
 
   if (action === "batch-produksi") {
     return (
@@ -161,12 +163,14 @@ function ProduksiDetail({
         {data.catatan && <Row label="Catatan" value={data.catatan} />}
         {Array.isArray(data.sizes) && data.sizes.length > 0 && (
           <div>
-            <p className="text-xs text-skin-text3 uppercase tracking-wide mb-1">Ukuran & Warna</p>
+            <p className="text-xs text-aurum-text-muted uppercase tracking-wide mb-1">
+              Ukuran & Warna
+            </p>
             {data.sizes.map((sz, i) => (
-              <div key={i} className="text-sm text-skin-text mb-0.5">
+              <div key={i} className="text-sm text-aurum-text mb-0.5">
                 <span className="font-semibold">{sz.size}</span>
                 {Array.isArray(sz.warna) && sz.warna.length > 0 && (
-                  <span className="text-skin-text2">
+                  <span className="text-aurum-text">
                     {" · "}
                     {sz.warna.map((w) => `${w.warna} (${w.qty})`).join(", ")}
                   </span>
@@ -196,9 +200,9 @@ function ProduksiDetail({
         )}
         {Array.isArray(data.bahan_items) && data.bahan_items.length > 0 && (
           <div>
-            <p className="text-xs text-skin-text3 uppercase tracking-wide mb-1">Item Bahan</p>
+            <p className="text-xs text-aurum-text-muted uppercase tracking-wide mb-1">Item Bahan</p>
             {data.bahan_items.map((b, i) => (
-              <div key={i} className="text-sm text-skin-text mb-0.5">
+              <div key={i} className="text-sm text-aurum-text mb-0.5">
                 {b.nama_bahan} — {b.qty_per_baju} {b.satuan}/baju
               </div>
             ))}
@@ -253,7 +257,7 @@ function ProduksiDetail({
   }
 
   return (
-    <pre className="text-xs text-skin-text2 whitespace-pre-wrap break-all">
+    <pre className="text-xs text-aurum-text whitespace-pre-wrap break-all">
       {JSON.stringify(data, null, 2)}
     </pre>
   );
@@ -276,10 +280,10 @@ export default function HistoryDetailModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-skin-card w-full max-w-lg mx-auto border-t-2 md:border-2 border-skin-bdr shadow-xl flex flex-col h-[100dvh] md:h-auto md:max-h-[85dvh]">
+      <div className="relative bg-aurum-surface w-full max-w-lg mx-auto border-t-2 md:border-2 border-aurum-border shadow-xl flex flex-col h-[100dvh] md:h-auto md:max-h-[85dvh]">
         <div className="flex-shrink-0 h-1" style={{ backgroundColor: meta.color }} />
 
-        <div className="flex-shrink-0 flex items-start justify-between gap-3 px-5 py-4 border-b border-skin-bdr">
+        <div className="flex-shrink-0 flex items-start justify-between gap-3 px-5 py-4 border-b border-aurum-border">
           <div>
             <span
               className={`inline-block px-2 py-0.5 text-[10px] tracking-[0.12em] uppercase border font-editorial ${meta.badgeCls}`}
@@ -288,24 +292,24 @@ export default function HistoryDetailModal({
             </span>
             {isPelanggan ? (
               <>
-                <p className="mt-2 font-headline text-skin-accent-text text-xl leading-none">
+                <p className="mt-2 font-headline text-aurum-accent text-xl leading-none">
                   {item.nama || snapshot?.nama || "—"}
                 </p>
-                <p className="mt-0.5 font-editorial text-sm text-skin-text2">
+                <p className="mt-0.5 font-editorial text-sm text-aurum-text">
                   {[snapshot?.no_hp, snapshot?.alamat].filter(Boolean).join(" · ") || "—"}
                 </p>
               </>
             ) : (
               <>
-                <p className="mt-2 font-headline text-skin-accent-text text-xl leading-none">
+                <p className="mt-2 font-headline text-aurum-accent text-xl leading-none">
                   {item.kode}
                 </p>
-                <p className="mt-0.5 font-editorial text-sm text-skin-text2">
+                <p className="mt-0.5 font-editorial text-sm text-aurum-text">
                   {item.nama || snapshot?.nama || "—"}
                 </p>
               </>
             )}
-            <p className="mt-1.5 font-editorial text-xs text-skin-text3">
+            <p className="mt-1.5 font-editorial text-xs text-aurum-text-muted">
               {new Date(item.changed_at).toLocaleString("id-ID", {
                 day: "2-digit",
                 month: "short",
@@ -313,13 +317,13 @@ export default function HistoryDetailModal({
                 hour: "2-digit",
                 minute: "2-digit",
               })}
-              {item.user_name && <span className="ml-2 text-skin-text2">· {item.user_name}</span>}
+              {item.user_name && <span className="ml-2 text-aurum-text">· {item.user_name}</span>}
             </p>
           </div>
           <button
             aria-label="Tutup"
             onClick={onClose}
-            className="flex-shrink-0 w-9 h-9 flex items-center justify-center text-skin-text3 hover:text-red-500 transition text-2xl leading-none"
+            className="flex-shrink-0 w-9 h-9 flex items-center justify-center text-aurum-text-muted hover:text-red-500 transition text-2xl leading-none"
           >
             ×
           </button>
@@ -343,10 +347,10 @@ export default function HistoryDetailModal({
           )}
         </div>
 
-        <div className="flex-shrink-0 border-t border-skin-bdr">
+        <div className="flex-shrink-0 border-t border-aurum-border">
           <button
             onClick={onClose}
-            className="w-full py-4 text-sm tracking-[0.1em] uppercase font-semibold text-skin-text2 hover:text-skin-accent-text hover:bg-skin-gold transition"
+            className="w-full py-4 text-sm tracking-[0.1em] uppercase font-semibold text-aurum-text hover:text-aurum-accent hover:bg-aurum-accent transition"
           >
             Tutup
           </button>

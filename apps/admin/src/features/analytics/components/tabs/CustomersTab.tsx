@@ -8,7 +8,7 @@ import Leaderboard from "../shared/Leaderboard";
 import LoadingState from "../shared/LoadingState";
 
 function SectionDescription({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-skin-text4 -mt-1.5 mb-3">{children}</p>;
+  return <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">{children}</p>;
 }
 
 export default function CustomersTab() {
@@ -45,7 +45,7 @@ export default function CustomersTab() {
           Gambaran singkat pelanggan Anda: yang baru belanja, yang sering kembali, dan rata-rata
           belanja mereka.
         </SectionDescription>
-        <p className="text-xs text-skin-text4 -mt-1.5 mb-3">
+        <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">
           Pelanggan Baru dan Rata-rata Nilai Transaksi mengikuti periode yang dipilih di filter
           atas. Pelanggan Kembali dan Nilai Pelanggan dihitung dari seluruh riwayat transaksi.
         </p>
@@ -77,7 +77,7 @@ export default function CustomersTab() {
           />
         </div>
         {(insight.anonymousTransactionCount > 0 || insight.anonymousRevenue > 0) && (
-          <p className="text-xs text-skin-text4 mt-3">
+          <p className="text-xs text-aurum-text-muted mt-3">
             {fmtNumber(insight.anonymousTransactionCount)} transaksi tanpa nama pembeli (
             {fmtRp(insight.anonymousRevenue)}) pada periode ini tidak dihitung di daftar pelanggan
             di bawah.
@@ -136,18 +136,21 @@ export default function CustomersTab() {
           berkontribusi.
         </SectionDescription>
         {ranking.length === 0 ? (
-          <p className="text-sm text-skin-text3 text-center py-6">
+          <p className="text-sm text-aurum-text-muted text-center py-6">
             Belum ada transaksi bernama pada periode ini.
           </p>
         ) : (
           <div className="space-y-2.5">
             {ranking.map((c, i) => (
-              <div key={c.pelangganId} className="bg-skin-card border border-skin-bdr p-3 sm:p-4">
+              <div
+                key={c.pelangganId}
+                className="bg-aurum-surface border border-aurum-border p-3 sm:p-4"
+              >
                 <div className="flex items-center gap-2 mb-2.5">
-                  <span className="flex-shrink-0 w-5 h-5 rounded-full bg-skin-page text-skin-text3 text-[10px] font-bold flex items-center justify-center">
+                  <span className="flex-shrink-0 w-5 h-5 rounded-full bg-aurum-bg text-aurum-text-muted text-[10px] font-bold flex items-center justify-center">
                     {i + 1}
                   </span>
-                  <p className="font-semibold text-skin-text text-sm sm:text-base break-words">
+                  <p className="font-semibold text-aurum-text text-sm sm:text-base break-words">
                     {c.nama}
                   </p>
                 </div>
@@ -158,7 +161,7 @@ export default function CustomersTab() {
                   </div>
                   <div className="min-w-0">
                     <p className={statLabelCls}>Keuntungan</p>
-                    <p className="text-sm font-bold text-skin-accent-text mt-1 break-words">
+                    <p className="text-sm font-bold text-aurum-accent mt-1 break-words">
                       {fmtRpShort(c.profit)}
                     </p>
                   </div>

@@ -9,7 +9,7 @@ import KpiCard from "../shared/KpiCard";
 import LoadingState from "../shared/LoadingState";
 
 function SectionDescription({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-skin-text4 -mt-1.5 mb-3">{children}</p>;
+  return <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">{children}</p>;
 }
 
 export default function OverviewTab() {
@@ -129,14 +129,17 @@ export default function OverviewTab() {
           Untuk detail lengkap semua cabang tanpa filter, buka halaman Pasar.
         </SectionDescription>
         {marketSummary.length === 0 ? (
-          <p className="text-sm text-skin-text3 text-center py-6">
+          <p className="text-sm text-aurum-text-muted text-center py-6">
             Belum ada transaksi pada periode ini.
           </p>
         ) : (
           <div className="space-y-2.5">
             {marketSummary.map((m) => (
-              <div key={m.location} className="bg-skin-card border border-skin-bdr p-3 sm:p-4">
-                <p className="font-semibold text-skin-text text-sm sm:text-base mb-2 break-words">
+              <div
+                key={m.location}
+                className="bg-aurum-surface border border-aurum-border p-3 sm:p-4"
+              >
+                <p className="font-semibold text-aurum-text text-sm sm:text-base mb-2 break-words">
                   {(LOCATION_LABELS as Record<string, string>)[m.location] ?? m.location}
                 </p>
                 <div className="grid grid-cols-3 gap-2 text-center">
@@ -146,7 +149,7 @@ export default function OverviewTab() {
                   </div>
                   <div className="min-w-0">
                     <p className={statLabelCls}>Keuntungan</p>
-                    <p className="text-sm sm:text-base font-bold text-skin-accent-text mt-1 break-words">
+                    <p className="text-sm sm:text-base font-bold text-aurum-accent mt-1 break-words">
                       {fmtRpShort(m.profit)}
                     </p>
                   </div>

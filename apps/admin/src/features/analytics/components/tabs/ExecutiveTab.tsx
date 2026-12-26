@@ -42,7 +42,7 @@ function fmtSignedPct(v: number | null | undefined) {
 }
 
 function SectionDescription({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-skin-text4 -mt-1.5 mb-3">{children}</p>;
+  return <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">{children}</p>;
 }
 
 function ListRow({
@@ -60,8 +60,8 @@ function ListRow({
         <span className={`flex-shrink-0 w-2.5 h-2.5 rounded-full mt-1 ${dotClassName}`} />
       )}
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-skin-text break-words">{title}</p>
-        {detail && <p className="text-xs text-skin-text3 break-words mt-0.5">{detail}</p>}
+        <p className="text-sm font-semibold text-aurum-text break-words">{title}</p>
+        {detail && <p className="text-xs text-aurum-text-muted break-words mt-0.5">{detail}</p>}
       </div>
     </div>
   );
@@ -70,19 +70,19 @@ function ListRow({
 function TextList({
   items,
   emptyMessage,
-  bulletClassName = "bg-skin-accent",
+  bulletClassName = "bg-aurum-accent",
 }: {
   items: readonly ReactNode[];
   emptyMessage: string;
   bulletClassName?: string;
 }) {
   if (!items.length) {
-    return <p className="text-sm text-skin-text3 text-center py-5">{emptyMessage}</p>;
+    return <p className="text-sm text-aurum-text-muted text-center py-5">{emptyMessage}</p>;
   }
   return (
     <ul className="space-y-2.5">
       {items.map((text, i) => (
-        <li key={i} className="flex items-start gap-2.5 text-sm text-skin-text2 break-words">
+        <li key={i} className="flex items-start gap-2.5 text-sm text-aurum-text break-words">
           <span className={`flex-shrink-0 mt-1.5 w-1.5 h-1.5 rounded-full ${bulletClassName}`} />
           <span>{text}</span>
         </li>
@@ -101,18 +101,20 @@ function PriorityGroup({
   if (!items.length) return null;
   const meta = PRIORITY_META[priorityKey];
   return (
-    <div className={`bg-skin-card border ${meta.border} p-3`}>
+    <div className={`bg-aurum-surface border ${meta.border} p-3`}>
       <div className="flex items-center gap-2 mb-2">
         <span className={`w-2 h-2 rounded-full ${meta.dot}`} />
-        <p className="text-[11px] font-editorial tracking-[0.15em] uppercase text-skin-text3">
+        <p className="text-[11px] font-editorial tracking-[0.15em] uppercase text-aurum-text-muted">
           {meta.title}
         </p>
       </div>
       <ul className="space-y-2">
         {items.map((it, i) => (
-          <li key={i} className="text-sm text-skin-text2 break-words">
+          <li key={i} className="text-sm text-aurum-text break-words">
             {it.label}
-            {it.detail && <span className="block text-xs text-skin-text3 mt-0.5">{it.detail}</span>}
+            {it.detail && (
+              <span className="block text-xs text-aurum-text-muted mt-0.5">{it.detail}</span>
+            )}
           </li>
         ))}
       </ul>
@@ -198,7 +200,7 @@ export default function ExecutiveTab() {
           />
         </div>
         <details className="mt-3 group">
-          <summary className="cursor-pointer select-none text-xs font-editorial tracking-[0.12em] uppercase text-skin-text3 hover:text-skin-text transition list-none flex items-center gap-1.5">
+          <summary className="cursor-pointer select-none text-xs font-editorial tracking-[0.12em] uppercase text-aurum-text-muted hover:text-aurum-text transition list-none flex items-center gap-1.5">
             <span className="inline-block transition-transform group-open:rotate-90">›</span>
             Lihat Detail Angka Lainnya
           </summary>
@@ -220,13 +222,13 @@ export default function ExecutiveTab() {
           Status singkat tiap aspek bisnis — hijau berarti sehat, kuning perlu diperhatikan, merah
           perlu tindakan.
         </SectionDescription>
-        <div className="bg-skin-card border border-skin-bdr divide-y divide-skin-bdr-lt">
+        <div className="bg-aurum-surface border border-aurum-border divide-y divide-aurum-border">
           {businessHealth.map((h, i) => (
             <ListRow
               key={i}
               title={h.label}
               detail={h.detail}
-              dotClassName={STATUS_DOT[h.status] ?? "bg-skin-text3"}
+              dotClassName={STATUS_DOT[h.status] ?? "bg-aurum-text-muted"}
             />
           ))}
         </div>
@@ -242,7 +244,7 @@ export default function ExecutiveTab() {
             <p className="text-sm text-emerald-700 dark:text-emerald-400 font-semibold">
               Kondisi bisnis Anda sedang baik.
             </p>
-            <p className="text-xs text-skin-text3 mt-1">
+            <p className="text-xs text-aurum-text-muted mt-1">
               Tidak ada tindakan mendesak yang perlu dilakukan saat ini.
             </p>
           </div>
@@ -261,11 +263,11 @@ export default function ExecutiveTab() {
           Produk yang berpotensi merugikan bisnis Anda kalau dibiarkan.
         </SectionDescription>
         {biggestRisk.length === 0 ? (
-          <p className="text-sm text-skin-text3 text-center py-5">
+          <p className="text-sm text-aurum-text-muted text-center py-5">
             Tidak ada risiko signifikan terdeteksi.
           </p>
         ) : (
-          <div className="bg-skin-card border border-skin-bdr divide-y divide-skin-bdr-lt">
+          <div className="bg-aurum-surface border border-aurum-border divide-y divide-aurum-border">
             {biggestRisk.map((r, i) => (
               <ListRow
                 key={i}
@@ -284,11 +286,11 @@ export default function ExecutiveTab() {
           Produk yang layak Anda siapkan lebih banyak karena permintaannya tinggi.
         </SectionDescription>
         {biggestOpportunity.length === 0 ? (
-          <p className="text-sm text-skin-text3 text-center py-5">
+          <p className="text-sm text-aurum-text-muted text-center py-5">
             Belum ada rekomendasi restock dari perkiraan penjualan pada periode ini.
           </p>
         ) : (
-          <div className="bg-skin-card border border-skin-bdr divide-y divide-skin-bdr-lt">
+          <div className="bg-aurum-surface border border-aurum-border divide-y divide-aurum-border">
             {biggestOpportunity.map((o, i) => (
               <ListRow key={i} title={o.kode} detail={o.detail} dotClassName="bg-emerald-500" />
             ))}
@@ -304,7 +306,7 @@ export default function ExecutiveTab() {
         <TextList
           items={insights}
           emptyMessage="Belum ada insight yang bisa disimpulkan dari data periode ini."
-          bulletClassName="bg-skin-accent"
+          bulletClassName="bg-aurum-accent"
         />
       </section>
 
@@ -327,7 +329,7 @@ export default function ExecutiveTab() {
           jaminan.
         </SectionDescription>
         {!hasForecast ? (
-          <p className="text-sm text-skin-text3 text-center py-5">
+          <p className="text-sm text-aurum-text-muted text-center py-5">
             Riwayat penjualan belum cukup panjang untuk membuat perkiraan.
           </p>
         ) : (
