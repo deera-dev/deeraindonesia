@@ -46,7 +46,7 @@ export function CalendarPanel({ onClose }: { onClose: () => void }) {
           aria-label="Tutup jadwal"
           onClick={onClose}
           disabled={running}
-          className="text-text-faint hover:text-text"
+          className="text-aurum-text-muted hover:text-aurum-text"
         >
           <X className="h-4 w-4" />
         </button>
@@ -93,16 +93,16 @@ export function CalendarPanel({ onClose }: { onClose: () => void }) {
           Buat Jadwal
         </Button>
         {running && progress && (
-          <p className="text-sm text-text-muted">
+          <p className="text-sm text-aurum-text-muted">
             Membuat konten {progress.done} dari {progress.total}...
           </p>
         )}
         {result && result.failed.length > 0 && (
           <div className="text-sm">
-            <p className="text-text">
+            <p className="text-aurum-text">
               {result.created} konten jadi, {result.failed.length} gagal:
             </p>
-            <ul className="mt-1 list-disc pl-5 text-danger">
+            <ul className="mt-1 list-disc pl-5 text-aurum-danger">
               {result.failed.map((f) => (
                 <li key={f.scheduledAt}>
                   {f.productKode} ({f.scheduledAt.slice(0, 10)}): {f.error}

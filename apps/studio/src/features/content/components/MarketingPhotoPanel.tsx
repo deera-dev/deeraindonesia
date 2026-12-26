@@ -48,19 +48,19 @@ export function MarketingPhotoPanel({
   }
 
   return (
-    <div className="rounded-lg border border-border p-3">
+    <div className="rounded-lg border border-aurum-border p-3">
       <div className="mb-2 flex items-center justify-between">
-        <p className="text-sm text-text">Foto marketing dari foto yang dipilih</p>
+        <p className="text-sm text-aurum-text">Foto marketing dari foto yang dipilih</p>
         <button
           type="button"
           aria-label="Tutup foto marketing"
           onClick={onClose}
-          className="text-text-faint hover:text-text"
+          className="text-aurum-text-muted hover:text-aurum-text"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
-      <p className="mb-3 text-xs text-text-muted">
+      <p className="mb-3 text-xs text-aurum-text-muted">
         AI mengganti suasana foto jadi momen yang lebih hidup. Wajah model dan bajunya tetap sama.
       </p>
       <Button

@@ -67,19 +67,19 @@ export function GroupComboPanel({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
+    <div className="flex flex-col gap-3 rounded-lg border border-aurum-border p-3">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-text">Foto gabungan beberapa produk</p>
+        <p className="text-sm text-aurum-text">Foto gabungan beberapa produk</p>
         <button
           type="button"
           aria-label="Tutup foto gabungan"
           onClick={onClose}
-          className="text-text-faint hover:text-text"
+          className="text-aurum-text-muted hover:text-aurum-text"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
-      <p className="text-xs text-text-muted">
+      <p className="text-xs text-aurum-text-muted">
         Model dari tiap produk tampil bersama dalam satu foto. Makin banyak orang, makin besar
         kemungkinan wajah atau baju sedikit berbeda, jadi periksa dulu sebelum dipakai.
       </p>
@@ -87,7 +87,7 @@ export function GroupComboPanel({
         {group.map((p) => (
           <span
             key={p.kode}
-            className="flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs text-text"
+            className="flex items-center gap-1 rounded-full border border-aurum-border px-2 py-0.5 text-xs text-aurum-text"
           >
             {p.kode}
             {p.kode !== mainProduct.kode && (
@@ -95,7 +95,7 @@ export function GroupComboPanel({
                 type="button"
                 aria-label={`Hapus ${p.kode}`}
                 onClick={() => setExtras((prev) => toggleGroupProduct(prev, p, mainProduct.kode))}
-                className="text-text-faint hover:text-text"
+                className="text-aurum-text-muted hover:text-aurum-text"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -111,7 +111,7 @@ export function GroupComboPanel({
         onSelect={(p) => setExtras((prev) => toggleGroupProduct(prev, p, mainProduct.kode))}
       />
       {withoutPhoto.length > 0 && (
-        <p className="text-xs text-gold">
+        <p className="text-xs text-aurum-accent">
           {withoutPhoto.join(", ")} belum punya foto utama, jadi tidak ikut digabung.
         </p>
       )}
@@ -143,7 +143,9 @@ export function GroupComboPanel({
         </Button>
       </div>
       {!ready && (
-        <p className="text-xs text-text-faint">Pilih minimal 2 produk yang punya foto utama.</p>
+        <p className="text-xs text-aurum-text-muted">
+          Pilih minimal 2 produk yang punya foto utama.
+        </p>
       )}
       <div className="flex flex-col gap-2">
         {Array.from({ length: sceneCount }, (_, i) => (

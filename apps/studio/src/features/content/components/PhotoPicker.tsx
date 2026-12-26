@@ -14,7 +14,7 @@ export function PhotoPicker({
   onToggle: (url: string) => void;
 }) {
   if (options.length === 0) {
-    return <p className="text-sm text-danger">Produk ini belum punya foto di katalog.</p>;
+    return <p className="text-sm text-aurum-danger">Produk ini belum punya foto di katalog.</p>;
   }
   return (
     <div>
@@ -32,7 +32,9 @@ export function PhotoPicker({
               aria-pressed={index >= 0}
               aria-label={o.label}
               className={`relative h-24 w-20 overflow-hidden rounded-lg border-2 ${
-                index >= 0 ? "border-gold" : "border-transparent opacity-70 hover:opacity-100"
+                index >= 0
+                  ? "border-aurum-accent"
+                  : "border-transparent opacity-70 hover:opacity-100"
               }`}
             >
               <img
@@ -43,7 +45,7 @@ export function PhotoPicker({
                 className="h-full w-full object-cover"
               />
               {index >= 0 && multiple && (
-                <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-gold text-[10px] font-bold text-ink">
+                <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-aurum-accent text-[10px] font-bold text-aurum-bg">
                   {index + 1}
                 </span>
               )}

@@ -35,13 +35,13 @@ export function BrandPinPanel() {
           Pakai foto pin saja dengan latar polos.
         </FieldHint>
         <div className="flex flex-wrap items-center gap-4">
-          <div className="flex h-32 w-72 items-center justify-center overflow-hidden rounded-lg border border-border bg-surface-2">
+          <div className="flex h-32 w-72 items-center justify-center overflow-hidden rounded-lg border border-aurum-border bg-aurum-surface-raised">
             {loading ? (
-              <span className="text-sm text-text-muted">Memuat...</span>
+              <span className="text-sm text-aurum-text-muted">Memuat...</span>
             ) : url ? (
               <img src={url} alt="Pin brand" className="h-full w-full object-contain" />
             ) : (
-              <span className="flex flex-col items-center gap-1 text-sm text-text-muted">
+              <span className="flex flex-col items-center gap-1 text-sm text-aurum-text-muted">
                 <ImageIcon className="h-5 w-5" />
                 {error ? "Gagal memuat foto pin" : "Belum ada foto pin"}
               </span>
@@ -60,7 +60,7 @@ export function BrandPinPanel() {
             {url ? "Ganti Foto Pin" : "Upload Foto Pin"}
           </Button>
         </div>
-        <p className="text-xs text-text-faint">
+        <p className="text-xs text-aurum-text-muted">
           Kalau belum ada foto pin, generate tetap jalan tanpa pin.
         </p>
       </CardBody>

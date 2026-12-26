@@ -21,9 +21,9 @@ export function ModelPoseSection({ api }: { api: GenerateFormApi }) {
       <div className="mb-4 max-w-xs">
         <Label htmlFor="generate-model">Model</Label>
         {modelsLoading ? (
-          <p className="text-sm text-text-faint">Memuat model...</p>
+          <p className="text-sm text-aurum-text-muted">Memuat model...</p>
         ) : models.length === 0 ? (
-          <p className="text-sm text-text-faint">
+          <p className="text-sm text-aurum-text-muted">
             Belum ada model aktif. Tambah dulu di Bahan Foto &gt; Model &amp; Pose.
           </p>
         ) : (
@@ -44,15 +44,15 @@ export function ModelPoseSection({ api }: { api: GenerateFormApi }) {
 
       {form.modelId &&
         (posesLoading ? (
-          <p className="text-sm text-text-faint">Memuat pose...</p>
+          <p className="text-sm text-aurum-text-muted">Memuat pose...</p>
         ) : activePoses.length === 0 ? (
-          <p className="text-sm text-text-faint">
+          <p className="text-sm text-aurum-text-muted">
             Model ini belum punya pose aktif. Tambah di Bahan Foto &gt; Model &amp; Pose.
           </p>
         ) : (
           <>
             {!hasBackPose && (
-              <p className="mb-3 text-sm text-danger">
+              <p className="mb-3 text-sm text-aurum-danger">
                 Model ini belum punya Pose Belakang. Tandai satu pose sebagai Pose Belakang di Bahan
                 Foto &gt; Model &amp; Pose.
               </p>
@@ -69,8 +69,8 @@ export function ModelPoseSection({ api }: { api: GenerateFormApi }) {
                     className={cn(
                       "relative w-28 overflow-hidden rounded-lg border text-left transition-colors",
                       selected
-                        ? "border-gold ring-2 ring-gold/30"
-                        : "border-border hover:border-gold/50",
+                        ? "border-aurum-accent ring-2 ring-aurum-accent/30"
+                        : "border-aurum-border hover:border-aurum-accent/50",
                     )}
                   >
                     <img
@@ -78,12 +78,12 @@ export function ModelPoseSection({ api }: { api: GenerateFormApi }) {
                       alt={pose.name}
                       className="aspect-[3/4] w-full object-cover"
                     />
-                    <span className="block truncate px-2 py-1 text-xs text-text">
+                    <span className="block truncate px-2 py-1 text-xs text-aurum-text">
                       {pose.name}
                       {pose.is_back_view ? " (Belakang)" : ""}
                     </span>
                     {selected && (
-                      <span className="absolute right-1 top-1 rounded-full bg-gold p-0.5 text-ink">
+                      <span className="absolute right-1 top-1 rounded-full bg-aurum-accent p-0.5 text-aurum-bg">
                         <Check className="h-3 w-3" />
                       </span>
                     )}

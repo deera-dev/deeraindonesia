@@ -104,7 +104,7 @@ export function ModelCard({ model }: { model: AiModel }) {
 
   return (
     <Card className="overflow-hidden">
-      <div className="aspect-square w-full bg-surface-2">
+      <div className="aspect-square w-full bg-aurum-surface-raised">
         {model.thumbnail_url ? (
           <img
             src={cldUrl(model.thumbnail_url, { width: 400 })}
@@ -115,13 +115,13 @@ export function ModelCard({ model }: { model: AiModel }) {
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
-            <UserRound className="h-8 w-8 text-text-faint" />
+            <UserRound className="h-8 w-8 text-aurum-text-muted" />
           </div>
         )}
       </div>
       <CardBody>
         <div className="mb-3 flex items-center justify-between gap-2">
-          <span className="font-medium text-text">{model.name}</span>
+          <span className="font-medium text-aurum-text">{model.name}</span>
           <Badge status={model.is_active ? "success" : "neutral"}>
             {model.is_active ? "Aktif" : "Nonaktif"}
           </Badge>

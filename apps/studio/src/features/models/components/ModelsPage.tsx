@@ -12,8 +12,8 @@ export default function ModelsPage() {
   return (
     <AppShell>
       <div className="mb-6">
-        <h1 className="font-display text-2xl text-text">Model &amp; Pose</h1>
-        <p className="mt-1 text-sm text-text-muted">
+        <h1 className="font-display text-2xl text-aurum-text">Model &amp; Pose</h1>
+        <p className="mt-1 text-sm text-aurum-text-muted">
           Model dan pose-nya jadi acuan wajah, badan, dan gaya berdiri saat Generate. Pose ada di
           bawah modelnya masing-masing.
         </p>
@@ -23,11 +23,11 @@ export default function ModelsPage() {
         <ModelForm />
 
         {loading ? (
-          <p className="text-sm text-text-faint">Memuat...</p>
+          <p className="text-sm text-aurum-text-muted">Memuat...</p>
         ) : models.length === 0 ? (
           <Card className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-            <UserRound className="h-8 w-8 text-text-faint" aria-hidden="true" />
-            <p className="text-sm text-text-muted">
+            <UserRound className="h-8 w-8 text-aurum-text-muted" aria-hidden="true" />
+            <p className="text-sm text-aurum-text-muted">
               Belum ada model. Tambah model dulu, lalu tambahkan pose di bawahnya.
             </p>
           </Card>

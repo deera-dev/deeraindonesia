@@ -47,7 +47,7 @@ export function ImageUploadField({
       </Label>
       <div
         className={cn(
-          "relative flex w-full items-center justify-center overflow-hidden rounded-lg border border-dashed border-border bg-surface-2",
+          "relative flex w-full items-center justify-center overflow-hidden rounded-lg border border-dashed border-aurum-border bg-aurum-surface-raised",
           aspect,
         )}
       >
@@ -63,9 +63,9 @@ export function ImageUploadField({
             </button>
           </>
         ) : uploading ? (
-          <Loader2 className="h-6 w-6 animate-spin text-text-faint" />
+          <Loader2 className="h-6 w-6 animate-spin text-aurum-text-muted" />
         ) : (
-          <label className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-1 text-text-faint">
+          <label className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-1 text-aurum-text-muted">
             <ImageIcon className="h-6 w-6" />
             <span className="text-xs">Upload</span>
             <input

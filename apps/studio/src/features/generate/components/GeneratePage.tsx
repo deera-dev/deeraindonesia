@@ -29,8 +29,8 @@ export default function GeneratePage({ setId, onSetIdChange }: GeneratePageProps
   return (
     <AppShell>
       <div className="mb-6">
-        <h1 className="font-display text-2xl text-text">Generate Produk</h1>
-        <p className="mt-1 text-sm text-text-muted">
+        <h1 className="font-display text-2xl text-aurum-text">Generate Produk</h1>
+        <p className="mt-1 text-sm text-aurum-text-muted">
           Buat set foto model memakai produk Deera dari foto flat-lay. Setelah selesai, hasilnya
           langsung terbuka.
         </p>
@@ -61,7 +61,7 @@ export default function GeneratePage({ setId, onSetIdChange }: GeneratePageProps
           </div>
 
           {step < LAST_STEP && problems.length > 0 && (
-            <ul className="mt-4 flex flex-col gap-1 text-sm text-danger">
+            <ul className="mt-4 flex flex-col gap-1 text-sm text-aurum-danger">
               {problems.map((p) => (
                 <li key={p}>{p}</li>
               ))}

@@ -33,8 +33,8 @@ export function ProductSection({ api }: { api: GenerateFormApi }) {
             className={cn(
               "rounded-lg border px-3 py-1.5 text-sm transition-colors",
               form.pickerMode === m.value
-                ? "border-gold text-gold"
-                : "border-border text-text-muted hover:text-text",
+                ? "border-aurum-accent text-aurum-accent"
+                : "border-aurum-border text-aurum-text-muted hover:text-aurum-text",
             )}
           >
             {m.label}
@@ -45,7 +45,7 @@ export function ProductSection({ api }: { api: GenerateFormApi }) {
       {form.pickerMode === "produk" && (
         <>
           <div className="relative mb-3 max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-text-faint" />
+            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-aurum-text-muted" />
             <Input
               aria-label="Cari produk"
               placeholder="Cari kode atau nama produk"
@@ -55,16 +55,17 @@ export function ProductSection({ api }: { api: GenerateFormApi }) {
             />
           </div>
           {selected && (
-            <p className="mb-2 text-sm text-text">
-              Terpilih: <span className="text-gold-soft">{selected.kode}</span> · {selected.nama}
+            <p className="mb-2 text-sm text-aurum-text">
+              Terpilih: <span className="text-aurum-accent-hover">{selected.kode}</span> ·{" "}
+              {selected.nama}
             </p>
           )}
           {error ? (
-            <p className="text-sm text-danger">
+            <p className="text-sm text-aurum-danger">
               Daftar produk gagal dimuat. Coba muat ulang halaman.
             </p>
           ) : products.length === 0 ? (
-            <p className="text-sm text-text-faint">
+            <p className="text-sm text-aurum-text-muted">
               {searching ? "Mencari produk..." : "Produk tidak ditemukan."}
             </p>
           ) : (
@@ -81,8 +82,8 @@ export function ProductSection({ api }: { api: GenerateFormApi }) {
                   className={cn(
                     "flex w-44 items-center gap-2 rounded-lg border p-2 text-left transition-colors",
                     form.productKode === p.kode
-                      ? "border-gold bg-gold/[0.06]"
-                      : "border-border hover:border-gold/50",
+                      ? "border-aurum-accent bg-aurum-accent/[0.06]"
+                      : "border-aurum-border hover:border-aurum-accent/50",
                   )}
                 >
                   {p.image ? (
@@ -95,8 +96,8 @@ export function ProductSection({ api }: { api: GenerateFormApi }) {
                     <span className="h-10 w-10 flex-shrink-0 rounded bg-white/[0.05]" />
                   )}
                   <span className="min-w-0">
-                    <span className="block text-xs font-medium text-text">{p.kode}</span>
-                    <span className="block truncate text-xs text-text-muted">{p.nama}</span>
+                    <span className="block text-xs font-medium text-aurum-text">{p.kode}</span>
+                    <span className="block truncate text-xs text-aurum-text-muted">{p.nama}</span>
                   </span>
                 </button>
               ))}

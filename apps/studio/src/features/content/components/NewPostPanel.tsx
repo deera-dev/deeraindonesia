@@ -231,7 +231,7 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
         )}
 
         {problems.length > 0 && (
-          <ul className="flex flex-col gap-1 text-sm text-danger">
+          <ul className="flex flex-col gap-1 text-sm text-aurum-danger">
             {problems.map((p) => (
               <li key={p}>{p}</li>
             ))}

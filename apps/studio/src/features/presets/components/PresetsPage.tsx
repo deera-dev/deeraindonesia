@@ -19,8 +19,8 @@ export default function PresetsPage() {
   return (
     <AppShell>
       <div className="mb-6">
-        <h1 className="font-display text-2xl text-text">Gaya</h1>
-        <p className="mt-1 text-sm text-text-muted">
+        <h1 className="font-display text-2xl text-aurum-text">Gaya</h1>
+        <p className="mt-1 text-sm text-aurum-text-muted">
           Atur background, aksesoris, dan pin brand yang dipakai saat Generate. Gaya yang aktif
           dipakai bergantian supaya tidak sama terus dalam 24 jam terakhir.
         </p>

@@ -11,17 +11,19 @@ export default function GenerationSetPage({ setId }: { setId: string }) {
     <AppShell>
       <Link
         to="/hasil-foto"
-        className="mb-4 inline-flex items-center gap-1 text-sm text-text-muted hover:text-text"
+        className="mb-4 inline-flex items-center gap-1 text-sm text-aurum-text-muted hover:text-aurum-text"
       >
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         Hasil Foto
       </Link>
       {error ? (
-        <p className="text-sm text-danger">Hasil foto gagal dimuat. Coba muat ulang halaman.</p>
+        <p className="text-sm text-aurum-danger">
+          Hasil foto gagal dimuat. Coba muat ulang halaman.
+        </p>
       ) : loading ? (
-        <p className="text-sm text-text-faint">Memuat...</p>
+        <p className="text-sm text-aurum-text-muted">Memuat...</p>
       ) : !set ? (
-        <p className="text-sm text-text-muted">
+        <p className="text-sm text-aurum-text-muted">
           Hasil foto ini tidak ditemukan. Mungkin sudah dihapus.
         </p>
       ) : (

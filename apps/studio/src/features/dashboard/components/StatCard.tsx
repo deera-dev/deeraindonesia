@@ -12,11 +12,11 @@ export function StatCard({
 }) {
   return (
     <Card className="p-5">
-      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-gold/10 text-gold">
+      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-aurum-accent/10 text-aurum-accent">
         <Icon className="h-5 w-5" />
       </div>
-      <div className="text-sm text-text-muted">{label}</div>
-      <div className="mt-1 font-display text-2xl text-text">{value}</div>
+      <div className="text-sm text-aurum-text-muted">{label}</div>
+      <div className="mt-1 font-display text-2xl text-aurum-text">{value}</div>
     </Card>
   );
 }

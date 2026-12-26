@@ -19,7 +19,7 @@ export function FlatLaySection({ api }: { api: GenerateFormApi }) {
               value={api.form.productImages[slot.key]}
               onChange={(url) => api.setImage(slot.key, url)}
             />
-            {slot.hint && <p className="mt-1 text-[11px] text-text-faint">{slot.hint}</p>}
+            {slot.hint && <p className="mt-1 text-[11px] text-aurum-text-muted">{slot.hint}</p>}
           </div>
         ))}
       </div>

@@ -21,7 +21,7 @@ export function GenerationTile({
   const label = generationLabel(gen);
   const failed = gen.status === "failed";
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-surface-2">
+    <div className="overflow-hidden rounded-lg border border-aurum-border bg-aurum-surface-raised">
       {gen.output_image_url ? (
         <a
           href={gen.output_image_url}
@@ -42,13 +42,13 @@ export function GenerationTile({
         <div
           className={cn(
             "flex aspect-[3/4] w-full flex-col items-center justify-center gap-1.5 overflow-y-auto p-3 text-center text-xs",
-            failed ? "text-danger" : "text-text-faint",
+            failed ? "text-aurum-danger" : "text-aurum-text-muted",
           )}
         >
           {failed ? (
             <>
               <span className="font-medium">Gagal</span>
-              <span className="break-words text-[11px] leading-snug text-text-muted">
+              <span className="break-words text-[11px] leading-snug text-aurum-text-muted">
                 {gen.error_message || "Tidak ada detail error dari server."}
               </span>
             </>
@@ -58,15 +58,15 @@ export function GenerationTile({
         </div>
       )}
       <div className="p-2">
-        <div className="text-xs font-medium text-text">{label}</div>
-        <div className="text-xs text-text-faint">
+        <div className="text-xs font-medium text-aurum-text">{label}</div>
+        <div className="text-xs text-aurum-text-muted">
           {STATUS_TEXT[gen.status] ?? gen.status}
           {gen.video_status === "completed" && gen.video_url && (
             <a
               href={gen.video_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="ml-1 text-gold hover:underline"
+              className="ml-1 text-aurum-accent hover:underline"
             >
               · video
             </a>
@@ -78,7 +78,7 @@ export function GenerationTile({
               type="button"
               onClick={onDownload}
               aria-label={`Unduh ${label}`}
-              className="inline-flex items-center gap-1 text-xs text-gold hover:underline"
+              className="inline-flex items-center gap-1 text-xs text-aurum-accent hover:underline"
             >
               <Download className="h-3 w-3" aria-hidden="true" />
               Unduh
@@ -88,7 +88,7 @@ export function GenerationTile({
             <button
               type="button"
               onClick={onRegenerate}
-              className="inline-flex items-center gap-1 text-xs text-gold hover:underline"
+              className="inline-flex items-center gap-1 text-xs text-aurum-accent hover:underline"
             >
               <RefreshCw className="h-3 w-3" aria-hidden="true" />
               Generate Ulang

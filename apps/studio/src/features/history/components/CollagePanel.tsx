@@ -67,19 +67,19 @@ export function CollagePanel({ set, productPhotos, onClose }: Props) {
   }
 
   return (
-    <div className="mb-4 rounded-lg border border-border p-3">
+    <div className="mb-4 rounded-lg border border-aurum-border p-3">
       <div className="mb-3 flex items-center justify-between">
-        <p className="text-sm text-text">Kolase 2 foto: pilih foto kiri lalu foto kanan</p>
+        <p className="text-sm text-aurum-text">Kolase 2 foto: pilih foto kiri lalu foto kanan</p>
         <button
           type="button"
           aria-label="Tutup"
           onClick={onClose}
-          className="text-text-faint hover:text-text"
+          className="text-aurum-text-muted hover:text-aurum-text"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
-      <p className="mb-3 text-xs text-text-faint">
+      <p className="mb-3 text-xs text-aurum-text-muted">
         Bisa dari hasil generate set ini atau foto yang sudah ada di produk.
       </p>
       {fromProduct.length > 0 && (
@@ -98,7 +98,7 @@ export function CollagePanel({ set, productPhotos, onClose }: Props) {
           onPick={(key) => setPicked((p) => pickCollagePhoto(p, key))}
         />
       )}
-      <label className="mb-3 flex items-center gap-2 text-sm text-text">
+      <label className="mb-3 flex items-center gap-2 text-sm text-aurum-text">
         <input type="checkbox" checked={showInfo} onChange={(e) => setShowInfo(e.target.checked)} />
         Tampilkan kode dan ukuran di bawah kolase
       </label>
@@ -128,7 +128,7 @@ export function CollagePanel({ set, productPhotos, onClose }: Props) {
       <Button type="button" loading={creating} disabled={picked.length < 2} onClick={handleSubmit}>
         Buat Kolase
       </Button>
-      <p className="mt-2 text-xs text-text-faint">Gratis, tidak memakai saldo fal.ai.</p>
+      <p className="mt-2 text-xs text-aurum-text-muted">Gratis, tidak memakai saldo fal.ai.</p>
     </div>
   );
 }
@@ -143,7 +143,7 @@ interface ChoiceGroupProps {
 function ChoiceGroup({ title, choices, picked, onPick }: ChoiceGroupProps) {
   return (
     <div className="mb-3">
-      {title && <p className="mb-1.5 text-xs font-medium text-text-faint">{title}</p>}
+      {title && <p className="mb-1.5 text-xs font-medium text-aurum-text-muted">{title}</p>}
       <div className="flex flex-wrap gap-2">
         {choices.map((choice) => {
           const index = picked.indexOf(choice.key);
@@ -156,7 +156,7 @@ function ChoiceGroup({ title, choices, picked, onPick }: ChoiceGroupProps) {
               onClick={() => onPick(choice.key)}
               className={cn(
                 "relative w-20 overflow-hidden rounded border-2",
-                index === -1 ? "border-transparent" : "border-gold",
+                index === -1 ? "border-transparent" : "border-aurum-accent",
               )}
             >
               <img
@@ -165,7 +165,7 @@ function ChoiceGroup({ title, choices, picked, onPick }: ChoiceGroupProps) {
                 className="aspect-[3/4] w-full object-cover"
               />
               {index !== -1 && (
-                <span className="absolute left-1 top-1 rounded bg-gold px-1 text-[10px] font-medium text-ink">
+                <span className="absolute left-1 top-1 rounded bg-aurum-accent px-1 text-[10px] font-medium text-aurum-bg">
                   {SIDE[index]}
                 </span>
               )}

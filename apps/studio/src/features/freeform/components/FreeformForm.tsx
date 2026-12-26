@@ -82,7 +82,7 @@ export function FreeformForm({
           </Select>
         </div>
         <div>
-          <p className="mb-1 text-sm text-text">
+          <p className="mb-1 text-sm text-aurum-text">
             Foto referensi (opsional, maks {REFERENCE_SLOTS})
           </p>
           <FieldHint className="mb-2 mt-0">
@@ -112,7 +112,9 @@ export function FreeformForm({
           Generate
         </Button>
         {busy && (
-          <p className="text-xs text-text-faint">Tunggu gambar yang sedang dibuat selesai dulu.</p>
+          <p className="text-xs text-aurum-text-muted">
+            Tunggu gambar yang sedang dibuat selesai dulu.
+          </p>
         )}
       </CardBody>
     </Card>
