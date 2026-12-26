@@ -9,15 +9,15 @@ const ICONS: Record<ToastKind, string> = {
 };
 
 const STYLES: Record<ToastKind, string> = {
-  success: "bg-skin-card border-emerald-500 text-skin-text",
-  error: "bg-skin-card border-red-500 text-skin-text",
-  warn: "bg-skin-card border-amber-500 text-skin-text",
+  success: "bg-aurum-surface border-aurum-success text-aurum-text",
+  error: "bg-aurum-surface border-aurum-danger text-aurum-text",
+  warn: "bg-aurum-surface border-aurum-warning text-aurum-text",
 };
 
 const ICON_STYLES: Record<ToastKind, string> = {
-  success: "bg-green-500 text-white",
-  error: "bg-red-500   text-white",
-  warn: "bg-amber-400 text-white",
+  success: "bg-aurum-success text-white",
+  error: "bg-aurum-danger   text-white",
+  warn: "bg-aurum-warning text-white",
 };
 
 export default function ToastContainer() {
