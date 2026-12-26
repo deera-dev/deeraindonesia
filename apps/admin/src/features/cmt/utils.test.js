@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  bisaDikirimCmt,
   buildInvoiceCmt,
   buildInvoiceCmtName,
   buildInvoiceCmtSpec,
@@ -744,5 +745,16 @@ describe("buildInvoiceCmtSpec", () => {
     const s = buildInvoiceCmtSpec(g, buildInvoiceCmt(g, [], { dibayar: true }), today);
     expect(s.badge.label).toBe("LUNAS");
     expect(s.boxes[0].lines[0]).toBe("-");
+  });
+});
+
+describe("bisaDikirimCmt", () => {
+  it.each([
+    [{}, true],
+    [{ status: "belum_assign" }, true],
+    [{ status: "ready_finishing" }, false],
+    [{ status: "done" }, false],
+  ])("%o -> %s", (card, expected) => {
+    expect(bisaDikirimCmt(card)).toBe(expected);
   });
 });

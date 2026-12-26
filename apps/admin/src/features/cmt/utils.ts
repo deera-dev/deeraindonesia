@@ -25,6 +25,10 @@ export function newBahanItem(): BahanKirimItem {
   return { nama_bahan: "", kode_bahan: "", satuan: "yard", jumlah: "" };
 }
 
+export function bisaDikirimCmt(card: { status?: string | null }): boolean {
+  return card.status == null || card.status === "belum_assign";
+}
+
 export function groupCardsByKodeSizeWarna(
   cards: JahitCardAvailable[] | null | undefined,
 ): CardGroup[] {
