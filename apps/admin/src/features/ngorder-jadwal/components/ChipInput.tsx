@@ -23,18 +23,18 @@ export default function ChipInput({
   }
 
   return (
-    <div className="bg-skin-page border border-skin-bdr px-2 py-1.5 flex flex-wrap items-center gap-1.5 focus-within:border-skin-accent transition">
+    <div className="bg-aurum-bg border border-aurum-border px-2 py-1.5 flex flex-wrap items-center gap-1.5 focus-within:border-aurum-accent transition">
       {value.map((v) => (
         <span
           key={v}
-          className="flex items-center gap-1 text-xs px-2 py-1 bg-skin-accent/15 text-skin-text"
+          className="flex items-center gap-1 text-xs px-2 py-1 bg-aurum-accent/15 text-aurum-text"
         >
           {v}
           <button
             type="button"
             onClick={() => onChange(value.filter((x) => x !== v))}
             aria-label={`Hapus ${v}`}
-            className="text-skin-text3 hover:text-red-500"
+            className="text-aurum-text-muted hover:text-aurum-danger"
           >
             ×
           </button>
@@ -55,7 +55,7 @@ export default function ChipInput({
         }}
         onBlur={() => commit()}
         placeholder={value.length ? "" : placeholder}
-        className="flex-1 min-w-[90px] bg-transparent px-1 py-1 text-sm text-skin-text focus:outline-none"
+        className="flex-1 min-w-[90px] bg-transparent px-1 py-1 text-sm text-aurum-text focus:outline-none"
       />
       {listId && (
         <datalist id={listId}>

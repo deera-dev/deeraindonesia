@@ -35,7 +35,7 @@ export default function TripBiayaSection({
         <select
           value={kategori}
           onChange={(e) => setKategori(e.target.value)}
-          className="w-full bg-skin-page border border-skin-bdr px-3 py-2 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition"
+          className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
         >
           {BIAYA_KATEGORI.map((k) => (
             <option key={k.key} value={k.key}>
@@ -47,48 +47,50 @@ export default function TripBiayaSection({
           type="date"
           value={tanggal}
           onChange={(e) => setTanggal(e.target.value)}
-          className="w-full bg-skin-page border border-skin-bdr px-3 py-2 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition"
+          className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
         />
         <input
           inputMode="numeric"
           value={angka ? angka.toLocaleString("id-ID") : ""}
           onChange={(e) => setJumlah(e.target.value)}
           placeholder="Jumlah (Rp)"
-          className="w-full bg-skin-page border border-skin-bdr px-3 py-2 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition"
+          className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
         />
         <input
           value={catatan}
           onChange={(e) => setCatatan(e.target.value)}
           placeholder="Catatan (opsional)"
-          className="w-full bg-skin-page border border-skin-bdr px-3 py-2 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition"
+          className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
         />
       </div>
       <button
         type="button"
         onClick={handleAdd}
         disabled={angka <= 0}
-        className="w-full py-2 font-editorial text-xs tracking-[0.15em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-40"
+        className="w-full py-2 font-body text-xs text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-40"
       >
         + Catat Biaya
       </button>
 
-      {sorted.length === 0 && <p className="text-xs text-skin-text4">Belum ada biaya tercatat.</p>}
-      <div className="divide-y divide-skin-bdr-lt">
+      {sorted.length === 0 && (
+        <p className="text-xs text-aurum-text-muted">Belum ada biaya tercatat.</p>
+      )}
+      <div className="divide-y divide-aurum-border">
         {sorted.map((b) => (
           <div key={b.id} className="flex items-center gap-3 py-2">
             <div className="min-w-0 flex-1">
-              <p className="text-sm text-skin-text">
+              <p className="text-sm text-aurum-text">
                 {BIAYA_LABEL[b.kategori] ?? b.kategori}
-                {b.catatan ? <span className="text-skin-text3"> · {b.catatan}</span> : null}
+                {b.catatan ? <span className="text-aurum-text-muted"> · {b.catatan}</span> : null}
               </p>
-              <p className="text-[11px] text-skin-text4">{b.tanggal}</p>
+              <p className="text-xs text-aurum-text-muted">{b.tanggal}</p>
             </div>
-            <span className="text-sm font-semibold text-skin-text">{fmtRp(b.jumlah)}</span>
+            <span className="text-sm font-semibold text-aurum-text">{fmtRp(b.jumlah)}</span>
             <button
               type="button"
               onClick={() => save({ biaya: removeBiaya(list, b.id) })}
-              aria-label="Hapus"
-              className="text-skin-text3 hover:text-red-500 text-lg leading-none"
+              aria-label={`Hapus biaya ${b.kategori}`}
+              className="text-aurum-text-muted hover:text-aurum-danger text-lg leading-none"
             >
               ×
             </button>
