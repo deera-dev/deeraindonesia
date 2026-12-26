@@ -13,6 +13,7 @@ vi.mock("@deera/shared/lib/supabase", () => ({
     from: vi.fn().mockReturnValue({
       select: vi.fn().mockReturnThis(),
       order: vi.fn().mockReturnThis(),
+      range: vi.fn().mockResolvedValue({ data: [], error: null }),
       single: vi.fn().mockResolvedValue({ data: null, error: null }),
       in: vi.fn().mockReturnThis(),
       not: vi.fn().mockReturnThis(),
