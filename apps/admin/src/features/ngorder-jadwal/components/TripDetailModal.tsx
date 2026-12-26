@@ -5,14 +5,10 @@ import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
 import type { Toko } from "../../ngorder/schema";
 import {
-  biayaPerKategori,
   buildTripShareText,
   duplicateTripPayload,
-  fmtRp,
   fmtTanggalRange,
   summarizeTrip,
-  TRIP_STATUS_LABEL,
-  TRIP_STATUSES,
   useCreateTripMutation,
   useDeleteTripMutation,
   useToggleTripTokoVisitedMutation,
@@ -21,30 +17,13 @@ import {
   useUpdateTokoMutation,
   useUpdateTripMutation,
 } from "../hooks";
-import type { Trip, TripStatus, UpdateTripPatch } from "../schema";
+import type { Trip, UpdateTripPatch } from "../schema";
 import TripBiayaSection from "./TripBiayaSection";
+import TripBudget from "./TripBudget";
+import TripInfo from "./TripInfo";
 import TripSampelSection from "./TripSampelSection";
+import Section from "./TripSection";
 import TripTokoSection from "./TripTokoSection";
-
-function Section({
-  title,
-  hint,
-  children,
-}: {
-  title: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="space-y-2">
-      <h3 className="text-sm font-body font-semibold text-aurum-text">
-        {title}
-        {hint ? <span className="ml-2 font-normal text-aurum-text-muted">{hint}</span> : null}
-      </h3>
-      {children}
-    </section>
-  );
-}
 
 export default function TripDetailModal({
   tripId,
@@ -73,7 +52,6 @@ export default function TripDetailModal({
   if (!trip) return null;
 
   const s = summarizeTrip(trip);
-  const kategori = biayaPerKategori(trip.biaya);
 
   async function save(patch: UpdateTripPatch) {
     try {
@@ -124,7 +102,6 @@ export default function TripDetailModal({
     }
   }
 
-  const stat = "flex-1 rounded-lg border border-aurum-border px-3 py-2";
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
@@ -147,71 +124,10 @@ export default function TripDetailModal({
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-5">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <select
-                aria-label="Status jadwal"
-                value={trip.status}
-                onChange={(e) => save({ status: e.target.value as TripStatus })}
-                className="min-h-11 rounded-lg bg-aurum-surface border border-aurum-border px-3 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent"
-              >
-                {TRIP_STATUSES.map((st) => (
-                  <option key={st} value={st}>
-                    {TRIP_STATUS_LABEL[st]}
-                  </option>
-                ))}
-              </select>
-              <div className="flex flex-wrap gap-1 min-w-0">
-                {(trip.daerah ?? []).map((d) => (
-                  <span
-                    key={d}
-                    className="text-xs px-2 py-0.5 rounded-full bg-aurum-surface-raised text-aurum-text"
-                  >
-                    {d}
-                  </span>
-                ))}
-              </div>
-            </div>
-            {trip.peserta?.length > 0 && (
-              <p className="text-xs text-aurum-text-muted">Berangkat: {trip.peserta.join(", ")}</p>
-            )}
-            {trip.catatan && (
-              <p className="text-xs text-aurum-text-muted whitespace-pre-line">{trip.catatan}</p>
-            )}
-          </div>
+          <TripInfo trip={trip} onStatus={(status) => save({ status })} />
 
           <Section title="Modal">
-            <div className="flex gap-2">
-              <div className={stat}>
-                <p className="text-xs text-aurum-text-muted">Awal</p>
-                <p className="text-sm font-semibold text-aurum-text">{fmtRp(s.modal)}</p>
-              </div>
-              <div className={stat}>
-                <p className="text-xs text-aurum-text-muted">Terpakai</p>
-                <p className="text-sm font-semibold text-aurum-text">{fmtRp(s.terpakai)}</p>
-              </div>
-              <div className={stat}>
-                <p className="text-xs text-aurum-text-muted">Sisa</p>
-                <p
-                  className={`text-sm font-semibold ${s.overBudget ? "text-aurum-danger" : "text-aurum-success"}`}
-                >
-                  {fmtRp(s.sisa)}
-                </p>
-              </div>
-            </div>
-            {s.modal > 0 && (
-              <div className="h-1.5 bg-aurum-surface-raised">
-                <div
-                  className={`h-full ${s.overBudget ? "bg-aurum-danger" : "bg-aurum-accent"}`}
-                  style={{ width: `${s.persenModal}%` }}
-                />
-              </div>
-            )}
-            {kategori.length > 0 && (
-              <p className="text-xs text-aurum-text-muted">
-                {kategori.map((k) => `${k.label} ${fmtRp(k.total)}`).join(" · ")}
-              </p>
-            )}
+            <TripBudget trip={trip} />
           </Section>
 
           <Section title="Toko" hint={`${s.dikunjungi}/${s.totalToko} dikunjungi`}>

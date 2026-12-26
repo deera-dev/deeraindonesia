@@ -35,16 +35,14 @@ describe("PetaCariToko - hint link pendek", () => {
       new Error("Google menolak baca link share.google ini dari server."),
     );
     render(<PetaCariToko tokoList={[]} center={null} onClose={vi.fn()} />);
-    expect(
-      screen.getByText(/Link pendek seperti share.google kadang ditolak Google/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Link pendek seperti share.google kadang ditolak/)).toBeInTheDocument();
     fireEvent.change(screen.getByPlaceholderText(/toko gamis Tegal/), {
       target: { value: "https://share.google/abc" },
     });
     fireEvent.click(screen.getByText("Cari"));
     await screen.findByText("Google menolak baca link share.google ini dari server.");
     expect(
-      screen.queryByText(/Link pendek seperti share.google kadang ditolak Google/),
+      screen.queryByText(/Link pendek seperti share.google kadang ditolak/),
     ).not.toBeInTheDocument();
   });
 });
