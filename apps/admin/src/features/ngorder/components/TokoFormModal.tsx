@@ -1,18 +1,13 @@
 import { Button, Input } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
-import { geocodeAddressMulti, type LatLng } from "@deera/shared/lib/geocode";
+import type { LatLng } from "@deera/shared/lib/geocode";
 import { type FormEvent, useState } from "react";
-import {
-  buildGeocodeQueries,
-  useCreateTokoMutation,
-  useSetTokoLocationMutation,
-  useUpdateTokoMutation,
-} from "../hooks";
 import type { Kesan, StatusApproach, Toko } from "../schema";
 import ChoicePills, { type ChoiceOption, KESAN_OPTIONS } from "./ChoicePills";
 import FormTextArea from "./FormTextArea";
 import TokoPinPicker from "./TokoPinPicker";
+import { useSimpanToko } from "./useSimpanToko";
 
 const STATUS_APPROACH_OPTIONS: ChoiceOption<StatusApproach>[] = [
   { value: "belum", label: "Belum didatangi", activeClass: "bg-aurum-text-muted text-aurum-bg" },
@@ -50,10 +45,7 @@ export default function TokoFormModal({
   const [pinChanged, setPinChanged] = useState(false);
   const [pinOpen, setPinOpen] = useState(false);
 
-  const createMutation = useCreateTokoMutation();
-  const updateMutation = useUpdateTokoMutation();
-  const locationMutation = useSetTokoLocationMutation();
-  const saving = createMutation.isPending || updateMutation.isPending || locationMutation.isPending;
+  const { saving, simpan } = useSimpanToko(initial);
 
   function handlePinChange(loc: LatLng, label?: string) {
     setPin(loc);
@@ -80,29 +72,7 @@ export default function TokoFormModal({
         kesan,
         catatan,
       };
-      const row = initial
-        ? await updateMutation.mutateAsync({ id: initial.id, patch })
-        : await createMutation.mutateAsync(patch);
-      if (pin && pinChanged) {
-        await locationMutation.mutateAsync({
-          id: row.id,
-          lat: pin.lat,
-          lng: pin.lng,
-          source: "manual",
-        });
-      } else if (!pin && row.lat == null && alamat.trim()) {
-        try {
-          const loc = await geocodeAddressMulti(buildGeocodeQueries({ ...row, alamat, daerah }));
-          if (loc) {
-            await locationMutation.mutateAsync({
-              id: row.id,
-              lat: loc.lat,
-              lng: loc.lng,
-              source: "auto",
-            });
-          }
-        } catch {}
-      }
+      const row = await simpan(patch, pin, pinChanged);
       onSaved?.(row);
       onClose();
     } catch (err) {
