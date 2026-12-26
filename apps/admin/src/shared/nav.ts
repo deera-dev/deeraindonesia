@@ -117,6 +117,11 @@ export const NAV_GROUPS: NavGroup[] = [
         desc: "Berapa orang yang membuka katalog.",
       },
       {
+        to: "/laporan/keuangan",
+        label: "Keuangan",
+        desc: "Omset, modal, dan keuntungan per hari dan per minggu.",
+      },
+      {
         to: "/laporan/bep",
         label: "BEP",
         desc: "Berapa pcs harus terjual supaya ongkos pasar tertutup.",
