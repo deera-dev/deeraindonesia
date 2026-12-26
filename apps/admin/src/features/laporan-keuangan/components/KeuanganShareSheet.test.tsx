@@ -26,7 +26,7 @@ describe("KeuanganShareSheet", () => {
     render(
       <KeuanganShareSheet
         summary={summary}
-        days={days}
+        days={days as never}
         weeks={weeks}
         rataMingguan={425000}
         bestWeek={weeks[0]}

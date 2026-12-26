@@ -58,38 +58,38 @@ beforeEach(() => {
     writable: true,
     value: { writeText: mockWriteText },
   });
-  vi.spyOn(window, "open").mockImplementation(() => {});
-  toPng.mockReset().mockResolvedValue("data:image/png;base64,TESTDATA");
-  global.fetch = vi.fn().mockResolvedValue({ blob: () => Promise.resolve(FAKE_BLOB) });
+  vi.spyOn(window, "open").mockImplementation(() => null);
+  vi.mocked(toPng).mockReset().mockResolvedValue("data:image/png;base64,TESTDATA");
+  globalThis.fetch = vi.fn().mockResolvedValue({ blob: () => Promise.resolve(FAKE_BLOB) });
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
-  delete global.navigator.share;
-  delete global.navigator.canShare;
+  delete (globalThis.navigator as any).share;
+  delete (globalThis.navigator as any).canShare;
 });
 
 describe("TagihanShareModal", () => {
   it("renders preview teks WhatsApp heading", () => {
-    render(<TagihanShareModal groups={groups} onClose={() => {}} />);
+    render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
     expect(screen.getByText(/Preview Teks WhatsApp/i)).toBeInTheDocument();
   });
 
   it("renders preview gambar heading + kartu TagihanShareCard", () => {
-    render(<TagihanShareModal groups={groups} onClose={() => {}} />);
+    render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
     expect(screen.getByText(/Preview Gambar/i)).toBeInTheDocument();
     expect(screen.getByText("Wolfis")).toBeInTheDocument();
   });
 
   it("shows waText content in pre (mengandung teks unik dari generateTagihanWA)", () => {
-    render(<TagihanShareModal groups={groups} onClose={() => {}} />);
+    render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
     expect(screen.getByText(/TAGIHAN BAHAN BAKU/)).toBeInTheDocument();
   });
 
   it("calls onClose when x is clicked", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    render(<TagihanShareModal groups={groups} onClose={onClose} />);
+    render(<TagihanShareModal groups={groups as never} onClose={onClose} />);
     await user.click(screen.getByText("×"));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -97,27 +97,27 @@ describe("TagihanShareModal", () => {
   it("calls onClose when backdrop is clicked", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    const { container } = render(<TagihanShareModal groups={groups} onClose={onClose} />);
-    await user.click(container.querySelector(".absolute.inset-0"));
+    const { container } = render(<TagihanShareModal groups={groups as never} onClose={onClose} />);
+    await user.click(container.querySelector(".absolute.inset-0") as never);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("copies text when Salin Teks is clicked", () => {
-    render(<TagihanShareModal groups={groups} onClose={() => {}} />);
+    render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
     fireEvent.click(screen.getByText("Salin Teks"));
     expect(mockWriteText).toHaveBeenCalledTimes(1);
   });
 
   it("shows checkmark Disalin after copy", async () => {
     const user = userEvent.setup();
-    render(<TagihanShareModal groups={groups} onClose={() => {}} />);
+    render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
     await user.click(screen.getByText("Salin Teks"));
     await waitFor(() => expect(screen.getByText("✓ Disalin!")).toBeInTheDocument());
   });
 
   it("opens WA link when Bagikan Teks is clicked", async () => {
     const user = userEvent.setup();
-    render(<TagihanShareModal groups={groups} onClose={() => {}} />);
+    render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
     await user.click(screen.getByText("Bagikan Teks"));
     expect(window.open).toHaveBeenCalledWith(expect.stringContaining("wa.me"), "_blank");
   });
@@ -127,26 +127,26 @@ describe("TagihanShareModal", () => {
     const origCreate = document.createElement.bind(document);
     vi.spyOn(document, "createElement").mockImplementation((tag) => {
       const el = origCreate(tag);
-      if (tag === "a") capturedAnchor = el;
+      if (tag === "a") (capturedAnchor as any) = el;
       return el;
     });
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 
     const user = userEvent.setup();
-    render(<TagihanShareModal groups={groups} onClose={() => {}} />);
+    render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
     await user.click(screen.getByText("Unduh Gambar"));
 
     await waitFor(() => expect(toPng).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(capturedAnchor?.download).toBe("tagihan-bahan.png"));
+    await waitFor(() => expect((capturedAnchor as any)?.download).toBe("tagihan-bahan.png"));
   });
 
   it("'Bagikan Gambar' pakai navigator.share kalau tersedia & bisa file", async () => {
     const shareMock = vi.fn().mockResolvedValue(undefined);
-    global.navigator.canShare = vi.fn().mockReturnValue(true);
-    global.navigator.share = shareMock;
+    globalThis.navigator.canShare = vi.fn().mockReturnValue(true);
+    globalThis.navigator.share = shareMock;
 
     const user = userEvent.setup();
-    render(<TagihanShareModal groups={groups} onClose={() => {}} />);
+    render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
     await user.click(screen.getByText("Bagikan Gambar"));
 
     await waitFor(() => expect(shareMock).toHaveBeenCalledTimes(1));
@@ -158,35 +158,35 @@ describe("TagihanShareModal", () => {
     const origCreate = document.createElement.bind(document);
     vi.spyOn(document, "createElement").mockImplementation((tag) => {
       const el = origCreate(tag);
-      if (tag === "a") capturedAnchor = el;
+      if (tag === "a") (capturedAnchor as any) = el;
       return el;
     });
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-    delete global.navigator.share;
-    delete global.navigator.canShare;
+    delete (globalThis.navigator as any).share;
+    delete (globalThis.navigator as any).canShare;
 
     const user = userEvent.setup();
-    render(<TagihanShareModal groups={groups} onClose={() => {}} />);
+    render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
     await user.click(screen.getByText("Bagikan Gambar"));
 
-    await waitFor(() => expect(capturedAnchor?.download).toBe("tagihan-bahan.png"));
+    await waitFor(() => expect((capturedAnchor as any)?.download).toBe("tagihan-bahan.png"));
   });
 
   it("AbortError dari navigator.share (user batal) tidak melempar error", async () => {
     const abortErr = new Error("aborted");
     abortErr.name = "AbortError";
-    global.navigator.canShare = vi.fn().mockReturnValue(true);
-    global.navigator.share = vi.fn().mockRejectedValue(abortErr);
+    globalThis.navigator.canShare = vi.fn().mockReturnValue(true);
+    globalThis.navigator.share = vi.fn().mockRejectedValue(abortErr);
 
     const user = userEvent.setup();
-    render(<TagihanShareModal groups={groups} onClose={() => {}} />);
+    render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
     await user.click(screen.getByText("Bagikan Gambar"));
 
     await waitFor(() => expect(screen.getByText("Bagikan Gambar")).not.toBeDisabled());
   });
 
   it("default: dropdown tertutup, label 'Semua Bulan', kedua bulan tampil di preview", () => {
-    render(<TagihanShareModal groups={groups} onClose={() => {}} />);
+    render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
     expect(screen.getByText("Semua Bulan")).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(screen.getByText("Wolfis")).toBeInTheDocument();
@@ -195,7 +195,7 @@ describe("TagihanShareModal", () => {
 
   it("klik tombol dropdown membuka panel checklist per bulan", async () => {
     const user = userEvent.setup();
-    render(<TagihanShareModal groups={groups} onClose={() => {}} />);
+    render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
     await user.click(screen.getByText("Semua Bulan"));
 
     expect(screen.getByText("Batal Pilih Semua")).toBeInTheDocument();
@@ -204,7 +204,7 @@ describe("TagihanShareModal", () => {
 
   it("uncheck satu bulan di dropdown -> preview & teks hanya sisa bulan lain (single month)", async () => {
     const user = userEvent.setup();
-    render(<TagihanShareModal groups={groups} onClose={() => {}} />);
+    render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
     await user.click(screen.getByText("Semua Bulan"));
     const [checkboxMaret] = screen.getAllByRole("checkbox");
     await user.click(checkboxMaret);
@@ -215,7 +215,7 @@ describe("TagihanShareModal", () => {
 
   it("'Batal Pilih Semua' mengosongkan pilihan -> tombol aksi disabled & pesan 'Pilih minimal satu bulan'", async () => {
     const user = userEvent.setup();
-    render(<TagihanShareModal groups={groups} onClose={() => {}} />);
+    render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
     await user.click(screen.getByText("Semua Bulan"));
     await user.click(screen.getByText("Batal Pilih Semua"));
 
@@ -228,20 +228,20 @@ describe("TagihanShareModal", () => {
 
   it("bagikan teks HANYA menyertakan bulan yang dipilih", async () => {
     const user = userEvent.setup();
-    render(<TagihanShareModal groups={groups} onClose={() => {}} />);
+    render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
     await user.click(screen.getByText("Semua Bulan"));
     const [, checkboxApril] = screen.getAllByRole("checkbox");
     await user.click(checkboxApril);
 
     await user.click(screen.getByText("Bagikan Teks"));
-    const waUrl = window.open.mock.calls[0][0];
-    expect(decodeURIComponent(waUrl)).toContain("Wolfis");
-    expect(decodeURIComponent(waUrl)).not.toContain("Sifon");
+    const waUrl = vi.mocked(window.open).mock.calls[0][0];
+    expect(decodeURIComponent(waUrl as never)).toContain("Wolfis");
+    expect(decodeURIComponent(waUrl as never)).not.toContain("Sifon");
   });
 
   it("uncheck lalu check lagi -> kembali ke kondisi semula (toggle)", async () => {
     const user = userEvent.setup();
-    render(<TagihanShareModal groups={groups} onClose={() => {}} />);
+    render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
     await user.click(screen.getByText("Semua Bulan"));
     const [checkboxMaret] = screen.getAllByRole("checkbox");
     await user.click(checkboxMaret);
@@ -252,11 +252,11 @@ describe("TagihanShareModal", () => {
 
   it("klik di luar panel menutup dropdown", async () => {
     const user = userEvent.setup();
-    const { container } = render(<TagihanShareModal groups={groups} onClose={() => {}} />);
+    const { container } = render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
     await user.click(screen.getByText("Semua Bulan"));
     expect(screen.getAllByRole("checkbox")).toHaveLength(2);
 
-    await user.click(container.querySelector(".absolute.inset-0"));
+    await user.click(container.querySelector(".absolute.inset-0") as never);
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
 });

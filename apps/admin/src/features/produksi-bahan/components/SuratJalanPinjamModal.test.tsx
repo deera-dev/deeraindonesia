@@ -8,12 +8,12 @@ const toastError = vi.fn();
 vi.mock("@deera/shared/lib/suratJalanPdf", () => ({
   SURAT_JALAN_GREEN: "#1A472A",
   SURAT_JALAN_LOGOS: { mark: { src: "/m.png" }, word: { src: "/w.png" } },
-  downloadSuratJalanPdf: (...a) => download(...a),
-  shareSuratJalanPdf: (...a) => share(...a),
+  downloadSuratJalanPdf: (...a: any[]) => (download as any)(...a),
+  shareSuratJalanPdf: (...a: any[]) => (share as any)(...a),
 }));
 vi.mock("@deera/shared/hooks/useBackButtonClose", () => ({ useBackButtonClose: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({
-  toast: { error: (...a) => toastError(...a) },
+  toast: { error: (...a: any[]) => (toastError as any)(...a) },
 }));
 
 import SuratJalanPinjamModal from "./SuratJalanPinjamModal";
@@ -57,7 +57,7 @@ beforeEach(() => {
 
 describe("SuratJalanPinjamModal", () => {
   it("menampilkan judul, logo, pemberi, bahan, total dan nomor", () => {
-    render(<SuratJalanPinjamModal items={baseItems} onClose={() => {}} />);
+    render(<SuratJalanPinjamModal items={baseItems as never} onClose={() => {}} />);
     expect(screen.getByText("Surat Jalan Pinjam Bahan")).toBeInTheDocument();
     expect(screen.getByAltText("DEERA")).toBeInTheDocument();
     expect(screen.getAllByText("TOKO KAIN ABC").length).toBeGreaterThan(0);
@@ -72,28 +72,30 @@ describe("SuratJalanPinjamModal", () => {
   it("catatan hanya tampil kalau ada", () => {
     const { unmount } = render(
       <SuratJalanPinjamModal
-        items={[{ ...baseItems[0], catatan: "Kembalikan Senin" }]}
+        items={[{ ...baseItems[0], catatan: "Kembalikan Senin" } as never]}
         onClose={() => {}}
       />,
     );
     expect(screen.getByText("Kembalikan Senin")).toBeInTheDocument();
     unmount();
-    render(<SuratJalanPinjamModal items={[baseItems[0]]} onClose={() => {}} />);
+    render(<SuratJalanPinjamModal items={[baseItems[0] as never]} onClose={() => {}} />);
     expect(screen.queryByText("CATATAN")).not.toBeInTheDocument();
   });
 
   it("tombol × dan latar memanggil onClose", async () => {
     const onClose = vi.fn();
     const user = userEvent.setup();
-    const { container } = render(<SuratJalanPinjamModal items={baseItems} onClose={onClose} />);
+    const { container } = render(
+      <SuratJalanPinjamModal items={baseItems as never} onClose={onClose} />,
+    );
     await user.click(screen.getByLabelText("Tutup surat jalan"));
-    await user.click(container.querySelector(".absolute.inset-0"));
+    await user.click(container.querySelector(".absolute.inset-0") as never);
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
   it("Unduh PDF memakai nomor surat sebagai nama file", async () => {
     const user = userEvent.setup();
-    render(<SuratJalanPinjamModal items={baseItems} onClose={() => {}} />);
+    render(<SuratJalanPinjamModal items={baseItems as never} onClose={() => {}} />);
     await user.click(screen.getByText("Unduh PDF"));
     await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
     expect(download.mock.calls[0][1]).toBe("SJ-20240115-C123.pdf");
@@ -101,7 +103,7 @@ describe("SuratJalanPinjamModal", () => {
 
   it("Bagikan PDF memanggil share", async () => {
     const user = userEvent.setup();
-    render(<SuratJalanPinjamModal items={baseItems} onClose={() => {}} />);
+    render(<SuratJalanPinjamModal items={baseItems as never} onClose={() => {}} />);
     await user.click(screen.getByText("Bagikan PDF"));
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
     expect(share.mock.calls[0][2]).toBe("Surat Jalan Pinjam Bahan\nSJ-20240115-C123");
@@ -111,7 +113,7 @@ describe("SuratJalanPinjamModal", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     download.mockRejectedValue(new Error("x"));
     const user = userEvent.setup();
-    render(<SuratJalanPinjamModal items={baseItems} onClose={() => {}} />);
+    render(<SuratJalanPinjamModal items={baseItems as never} onClose={() => {}} />);
     await user.click(screen.getByText("Unduh PDF"));
     await waitFor(() => expect(toastError).toHaveBeenCalled());
   });

@@ -5,8 +5,8 @@ vi.mock("@deera/shared/lib/cloudinary", () => ({ cldUrl: (url) => url }));
 
 const shareProductsViaWAMock = vi.fn();
 vi.mock("../utils", async (importOriginal) => ({
-  ...(await importOriginal()),
-  shareProductsViaWA: (...a) => shareProductsViaWAMock(...a),
+  ...(await importOriginal<Record<string, unknown>>()),
+  shareProductsViaWA: (...a: any[]) => (shareProductsViaWAMock as any)(...a),
 }));
 
 const kolaseState = { kolaseByKode: {} };

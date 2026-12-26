@@ -28,19 +28,19 @@ const basePengiriman = {
 function setup(overrides = {}) {
   const onClose = vi.fn();
   const pengiriman = { ...basePengiriman, ...overrides };
-  const utils = render(<SuratJalanPengiriman pengiriman={pengiriman} onClose={onClose} />);
+  const utils = render(<SuratJalanPengiriman pengiriman={pengiriman as never} onClose={onClose} />);
   return { onClose, pengiriman, ...utils };
 }
 
 describe("SuratJalanPengiriman", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    toPng.mockResolvedValue("data:image/png;base64,TESTDATA");
+    vi.mocked(toPng).mockResolvedValue("data:image/png;base64,TESTDATA");
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
-    global.fetch = undefined;
+    (globalThis.fetch as any) = undefined;
     try {
       Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
       Object.defineProperty(navigator, "canShare", { configurable: true, value: undefined });
@@ -78,7 +78,7 @@ describe("SuratJalanPengiriman", () => {
     it("nama_pengirim 'DEERA' → tampilkan logo.png + logo-deera.png", () => {
       setup({ nama_pengirim: "DEERA" });
       expect(screen.getByAltText("DEERA")).toHaveAttribute("src", "/logo-deera.png");
-      const iconImg = document.querySelector('img[src="/logo.png"]');
+      const iconImg = document.querySelector('img[src="/logo.png"]')!;
       expect(iconImg).not.toBeNull();
       expect(document.querySelector('img[src="/logo-maryam.svg"]')).toBeNull();
     });
@@ -101,7 +101,7 @@ describe("SuratJalanPengiriman", () => {
 
   it("chrome modal (bukan dokumen kertas) pakai bg-aurum-surface, BUKAN bg-white hardcode — kontras dark mode (permintaan Denny 2026-08)", () => {
     const { container } = setup();
-    const outer = container.querySelector(".shadow-2xl");
+    const outer = container.querySelector(".shadow-2xl")!;
     expect(outer.className).toMatch(/\bbg-aurum-surface\b/);
     expect(outer.className).not.toMatch(/\bbg-white\b/);
   });
@@ -124,7 +124,7 @@ describe("SuratJalanPengiriman", () => {
     const { onClose, container } = setup();
     await user.click(screen.getByText("✕"));
     await user.click(screen.getByText("Tutup"));
-    await user.click(container.querySelector(".absolute.inset-0"));
+    await user.click(container.querySelector(".absolute.inset-0") as never);
     expect(onClose).toHaveBeenCalledTimes(3);
   });
 
@@ -133,7 +133,7 @@ describe("SuratJalanPengiriman", () => {
     const origCreate = document.createElement.bind(document);
     vi.spyOn(document, "createElement").mockImplementation((tag) => {
       const el = origCreate(tag);
-      if (tag === "a") capturedAnchor = el;
+      if (tag === "a") (capturedAnchor as any) = el;
       return el;
     });
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
@@ -143,11 +143,13 @@ describe("SuratJalanPengiriman", () => {
     await user.click(screen.getByText("Unduh"));
 
     await waitFor(() => expect(toPng).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(capturedAnchor?.download).toBe("surat-jalan-KRM-20260824-123.png"));
+    await waitFor(() =>
+      expect((capturedAnchor as any)?.download).toBe("surat-jalan-KRM-20260824-123.png"),
+    );
   });
 
   it("Bagikan memanggil navigator.share saat tersedia", async () => {
-    global.fetch = vi.fn().mockResolvedValue({
+    globalThis.fetch = vi.fn().mockResolvedValue({
       blob: vi.fn().mockResolvedValue(new Blob(["data"], { type: "image/png" })),
     });
     const shareMock = vi.fn().mockResolvedValue(undefined);
@@ -163,7 +165,7 @@ describe("SuratJalanPengiriman", () => {
   });
 
   it("Bagikan fallback ke download saat navigator.share tidak tersedia", async () => {
-    global.fetch = vi.fn().mockResolvedValue({
+    globalThis.fetch = vi.fn().mockResolvedValue({
       blob: vi.fn().mockResolvedValue(new Blob(["data"], { type: "image/png" })),
     });
     Object.defineProperty(navigator, "share", { configurable: true, value: undefined });

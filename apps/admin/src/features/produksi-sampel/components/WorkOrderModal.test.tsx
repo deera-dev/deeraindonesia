@@ -6,8 +6,8 @@ import WorkOrderModal, { MAX_WO_FOTOS } from "./WorkOrderModal";
 
 const mockPrintImageA4 = vi.fn();
 vi.mock("../utils", async (importOriginal) => ({
-  ...(await importOriginal()),
-  printImageA4: (...args) => mockPrintImageA4(...args),
+  ...(await importOriginal<Record<string, unknown>>()),
+  printImageA4: (...args: any[]) => (mockPrintImageA4 as any)(...args),
 }));
 
 vi.mock("html-to-image", () => ({
@@ -30,11 +30,11 @@ vi.mock("@deera/shared/features/toast/hooks", () => ({
 
 // useWoDraft TIDAK di-mock (tetap pakai store Zustand asli) supaya draft
 // autosave/clear sungguhan bisa diuji — lihat describe "draft tersimpan
-// otomatis" di bawah. Store direset di beforeEach global.
+// otomatis" di bawah. Store direset di beforeEach globalThis.
 const mockLogWorkOrder = vi.fn().mockResolvedValue(undefined);
 const mockSaveWoDraft = vi.fn().mockResolvedValue(undefined);
 vi.mock("../hooks", async (importOriginal) => {
-  const actual = await importOriginal();
+  const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,
     useLogWorkOrder: () => mockLogWorkOrder,
@@ -67,14 +67,14 @@ const approvedSampel = {
 function setup(overrides = {}) {
   const onClose = vi.fn();
   const sampel = { ...approvedSampel, ...overrides };
-  const utils = render(<WorkOrderModal sampel={sampel} onClose={onClose} />);
+  const utils = render(<WorkOrderModal sampel={sampel as never} onClose={onClose} />);
   return { onClose, sampel, ...utils };
 }
 
 describe("WorkOrderModal (permintaan Denny 2026-09: Work Order untuk tukang potong)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    toPng.mockResolvedValue("data:image/png;base64,TESTDATA");
+    vi.mocked(toPng).mockResolvedValue("data:image/png;base64,TESTDATA");
     mockLogWorkOrder.mockResolvedValue(undefined);
     mockSaveWoDraft.mockResolvedValue(undefined);
   });
@@ -158,7 +158,7 @@ describe("WorkOrderModal (permintaan Denny 2026-09: Work Order untuk tukang poto
     const origCreate = document.createElement.bind(document);
     vi.spyOn(document, "createElement").mockImplementation((tag) => {
       const el = origCreate(tag);
-      if (tag === "a" && !capturedAnchor) capturedAnchor = el;
+      if (tag === "a" && !capturedAnchor) (capturedAnchor as any) = el;
       return el;
     });
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
@@ -169,7 +169,9 @@ describe("WorkOrderModal (permintaan Denny 2026-09: Work Order untuk tukang poto
     await user.click(screen.getByText("Unduh PNG"));
 
     await waitFor(() => expect(capturedAnchor).not.toBeNull());
-    await waitFor(() => expect(capturedAnchor.download).toBe("work-order-SPL-20260902-ABC.png"));
+    await waitFor(() =>
+      expect((capturedAnchor! as any).download).toBe("work-order-SPL-20260902-ABC.png"),
+    );
   });
 
   it("Bagikan pakai navigator.share saat tersedia", async () => {
@@ -276,7 +278,7 @@ describe("WorkOrderModal — Foto yang Dicetak (permintaan Denny 2026-09: 'foto2
     const user = userEvent.setup();
     const { container } = setup();
     const thumb1 = screen.getByAltText("foto 1").closest("button");
-    await user.click(thumb1);
+    await user.click(thumb1 as never);
     const docImgs = container.querySelectorAll('img[alt^="sampel final"]');
     expect(docImgs).toHaveLength(1);
   });
@@ -369,7 +371,7 @@ describe("WorkOrderModal — dokumen fixed 1 halaman (permintaan Denny 2026-09: 
 
   it("kontainer dokumen A4 punya height tetap + overflow hidden (fixed 1 halaman)", () => {
     const { container } = setup();
-    const doc = container.querySelector('[style*="Helvetica"]');
+    const doc = container.querySelector('[style*="Helvetica"]')!;
     expect(doc).toHaveStyle({ overflow: "hidden" });
   });
 });
@@ -409,7 +411,7 @@ describe("WorkOrderModal — Foto dibatasi maks 2 (permintaan Denny 2026-09: 'bi
   it("klik foto ke-3 saat sudah 2 tercentang -> ditolak + toast error, tidak nambah ke dokumen", async () => {
     const user = userEvent.setup();
     const { container } = setup({ foto: tigaFoto });
-    await user.click(screen.getByAltText("foto 3").closest("button"));
+    await user.click(screen.getByAltText("foto 3").closest("button")!);
 
     expect(toast.error).toHaveBeenCalledWith(
       expect.stringContaining(`Maksimal ${MAX_WO_FOTOS} foto`),
@@ -422,8 +424,8 @@ describe("WorkOrderModal — Foto dibatasi maks 2 (permintaan Denny 2026-09: 'bi
   it("uncheck salah satu foto lalu klik foto ke-3 -> berhasil ditambahkan (kuota kebuka lagi)", async () => {
     const user = userEvent.setup();
     const { container } = setup({ foto: tigaFoto });
-    await user.click(screen.getByAltText("foto 1").closest("button"));
-    await user.click(screen.getByAltText("foto 3").closest("button"));
+    await user.click(screen.getByAltText("foto 1").closest("button")!);
+    await user.click(screen.getByAltText("foto 3").closest("button")!);
 
     expect(screen.getByAltText("foto 1").closest("button")).not.toHaveClass("border-aurum-accent");
     expect(screen.getByAltText("foto 3").closest("button")).toHaveClass("border-aurum-accent");
@@ -435,18 +437,18 @@ describe("WorkOrderModal — Foto dibatasi maks 2 (permintaan Denny 2026-09: 'bi
 describe("WorkOrderModal — Cetak A4 langsung (permintaan Denny 2026-10-08)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    toPng.mockResolvedValue("data:image/png;base64,AAA");
+    vi.mocked(toPng).mockResolvedValue("data:image/png;base64,AAA");
     mockPrintImageA4.mockResolvedValue(undefined);
   });
 
   it("tombol Cetak A4 nonaktif sebelum size dipilih", () => {
-    render(<WorkOrderModal sampel={approvedSampel} onClose={vi.fn()} />);
+    render(<WorkOrderModal sampel={approvedSampel as never} onClose={vi.fn()} />);
     expect(screen.getByText("Cetak A4")).toBeDisabled();
   });
 
   it("klik Cetak A4: capture PNG lalu cetak A4 dan catat audit log", async () => {
     const user = userEvent.setup();
-    render(<WorkOrderModal sampel={approvedSampel} onClose={vi.fn()} />);
+    render(<WorkOrderModal sampel={approvedSampel as never} onClose={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: "Midi" }));
     await user.click(screen.getByText("Cetak A4"));
     await waitFor(() =>
@@ -461,7 +463,7 @@ describe("WorkOrderModal — Cetak A4 langsung (permintaan Denny 2026-10-08)", (
   it("gagal cetak -> toast error, tombol aktif lagi", async () => {
     mockPrintImageA4.mockRejectedValue(new Error("printer off"));
     const user = userEvent.setup();
-    render(<WorkOrderModal sampel={approvedSampel} onClose={vi.fn()} />);
+    render(<WorkOrderModal sampel={approvedSampel as never} onClose={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: "Midi" }));
     await user.click(screen.getByText("Cetak A4"));
     await waitFor(() =>
@@ -531,7 +533,7 @@ describe("WorkOrderModal — Catatan Potong per Bagian (Denny 2026-11-01: tukang
     const user = userEvent.setup();
     setup();
     const row = screen.getByTestId("zona-row-lengan");
-    await user.type(row.querySelector("textarea"), "manset kancing 2, polos");
+    await user.type(row.querySelector("textarea") as never, "manset kancing 2, polos");
 
     const printed = screen.getByTestId("wo-zona-print-lengan");
     const items = within(printed).getAllByRole("listitem");
@@ -580,7 +582,7 @@ describe("WorkOrderModal — Catatan Potong per Bagian (Denny 2026-11-01: tukang
     const user = userEvent.setup();
     setup();
     const row = screen.getByTestId("zona-row-bawah");
-    await user.type(row.querySelector("textarea"), "polos");
+    await user.type(row.querySelector("textarea") as never, "polos");
     await user.click(screen.getByRole("button", { name: "Gamis" }));
     await user.click(screen.getByText("Unduh PNG"));
 
@@ -606,10 +608,10 @@ describe("WorkOrderModal — toggle on/off per zona (Denny 2026-11-02: 'kalau of
     const user = userEvent.setup();
     setup();
     const row = screen.getByTestId("zona-row-dada");
-    await user.type(row.querySelector("textarea"), "renda ga dipake");
+    await user.type(row.querySelector("textarea") as never, "renda ga dipake");
     expect(screen.getByTestId("wo-zona-print-dada")).toBeInTheDocument();
 
-    await user.click(row.querySelector('[role="switch"]'));
+    await user.click(row.querySelector('[role="switch"]') as never);
     expect(screen.queryByTestId("wo-zona-print-dada")).not.toBeInTheDocument();
   });
 
@@ -617,8 +619,8 @@ describe("WorkOrderModal — toggle on/off per zona (Denny 2026-11-02: 'kalau of
     const user = userEvent.setup();
     setup();
     const row = screen.getByTestId("zona-row-lengan");
-    await user.type(row.querySelector("textarea"), "manset kancing 2");
-    await user.click(row.querySelector('[role="switch"]'));
+    await user.type(row.querySelector("textarea") as never, "manset kancing 2");
+    await user.click(row.querySelector('[role="switch"]') as never);
     expect(
       screen.queryByText("Catatan Potong per Bagian", { selector: "div" }),
     ).not.toBeInTheDocument();
@@ -635,7 +637,7 @@ describe("WorkOrderModal — draft tersimpan otomatis (Denny 2026-11-01: 'kalau 
     const { unmount } = setup();
     await user.click(screen.getByRole("button", { name: "Gamis" }));
     const row = screen.getByTestId("zona-row-dada");
-    await user.type(row.querySelector("textarea"), "motif besar");
+    await user.type(row.querySelector("textarea") as never, "motif besar");
     unmount();
 
     setup();
@@ -686,7 +688,7 @@ describe("WorkOrderModal — Simpan Draft (Denny 2026-11-02: 'ada simpan sebagai
     setup();
     await user.click(screen.getByRole("button", { name: "Gamis" }));
     const row = screen.getByTestId("zona-row-dada");
-    await user.type(row.querySelector("textarea"), "renda ga dipake");
+    await user.type(row.querySelector("textarea") as never, "renda ga dipake");
 
     await user.click(screen.getByText("Simpan Draft"));
 

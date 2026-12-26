@@ -6,7 +6,7 @@ vi.mock("../produk/hooks", () => ({
 }));
 const printLabelsMock = vi.fn();
 vi.mock("./print", () => ({
-  printLabels: (...a) => printLabelsMock(...a),
+  printLabels: (...a: any[]) => (printLabelsMock as any)(...a),
 }));
 
 import { useProducedByKode } from "../produk/hooks";
@@ -16,7 +16,7 @@ import { DEFAULT_ESCPOS_PAPER_WIDTH, DEFAULT_PROTOCOL } from "./utils";
 
 beforeEach(() => {
   printLabelsMock.mockReset().mockResolvedValue(undefined);
-  useProducedByKode.mockReturnValue({ producedBySize: { Midi: 10 }, isLoading: false });
+  vi.mocked(useProducedByKode).mockReturnValue({ producedBySize: { Midi: 10 }, isLoading: false });
   usePrinterProtocolStore.setState({
     protocol: DEFAULT_PROTOCOL,
     escposPaperWidthMm: DEFAULT_ESCPOS_PAPER_WIDTH,

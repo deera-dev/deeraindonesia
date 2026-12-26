@@ -13,12 +13,12 @@ vi.mock("@deera/shared/lib/marketDay", () => ({
 }));
 vi.mock("@deera/shared/hooks/useBackButtonClose", () => ({ useBackButtonClose: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({
-  toast: { error: (...a) => toastError(...a) },
+  toast: { error: (...a: any[]) => (toastError as any)(...a) },
 }));
 vi.mock("@deera/shared/lib/suratJalanPdf", () => ({
   SURAT_JALAN_LOGOS: { mark: { src: "/m.png" }, word: { src: "/w.png" } },
-  downloadSuratJalanPdf: (...a) => download(...a),
-  shareSuratJalanPdf: (...a) => share(...a),
+  downloadSuratJalanPdf: (...a: any[]) => (download as any)(...a),
+  shareSuratJalanPdf: (...a: any[]) => (share as any)(...a),
 }));
 
 let productsState = [];
@@ -49,7 +49,7 @@ const baseTransfer = {
 function setup(overrides = {}) {
   const onClose = vi.fn();
   const utils = render(
-    <SuratJalan transfer={{ ...baseTransfer, ...overrides }} onClose={onClose} />,
+    <SuratJalan transfer={{ ...baseTransfer, ...overrides } as never} onClose={onClose} />,
   );
   return { onClose, ...utils };
 }
@@ -105,7 +105,7 @@ describe("SuratJalan transfer", () => {
   });
 
   it("urutan grup mengikuti urutan produk resmi", () => {
-    productsState = [{ kode: "D-02-SFN" }, { kode: "D-01-OSK" }];
+    productsState = [{ kode: "D-02-SFN" } as never, { kode: "D-01-OSK" } as never];
     setup();
     const headers = screen.getAllByText(/^D-(01-OSK|02-SFN)$/);
     expect(headers.map((el) => el.textContent)).toEqual(["D-02-SFN", "D-01-OSK"]);
@@ -137,7 +137,7 @@ describe("SuratJalan transfer", () => {
     const { onClose, container } = setup();
     await user.click(screen.getByText("✕"));
     await user.click(screen.getByText("Tutup"));
-    await user.click(container.querySelector(".absolute.inset-0"));
+    await user.click(container.querySelector(".absolute.inset-0") as never);
     expect(onClose).toHaveBeenCalledTimes(3);
   });
 

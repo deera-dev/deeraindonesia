@@ -7,7 +7,7 @@ const setProtocol = vi.fn();
 const setEscposPaperWidthMm = vi.fn();
 const useLabelPrintMock = vi.fn();
 vi.mock("../hooks", () => ({
-  useLabelPrint: (...a) => useLabelPrintMock(...a),
+  useLabelPrint: (...a: any[]) => (useLabelPrintMock as any)(...a),
   labelDataUrl: async () => "data:image/png;base64,AAAA",
   labelText: (k, s) => `${k} ${s}`.toUpperCase(),
   labelUrl: (k) => `https://deera.id/code/${k}?src=qr`,

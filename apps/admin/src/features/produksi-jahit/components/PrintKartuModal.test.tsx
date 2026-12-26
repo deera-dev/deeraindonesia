@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockQrDataUrl = vi.fn().mockResolvedValue("data:image/png;base64,fake");
 vi.mock("../render", () => ({
-  qrDataUrl: (...args) => mockQrDataUrl(...args),
+  qrDataUrl: (...args: any[]) => (mockQrDataUrl as any)(...args),
 }));
 
 vi.mock("@deera/shared/features/toast/hooks", () => ({
@@ -14,7 +14,7 @@ vi.mock("@deera/shared/features/toast/hooks", () => ({
 
 const mockUseKaryawanPotong = vi.fn();
 vi.mock("../../produksi-record/hooks", () => ({
-  useKaryawanPotong: (...args) => mockUseKaryawanPotong(...args),
+  useKaryawanPotong: (...args: any[]) => (mockUseKaryawanPotong as any)(...args),
 }));
 
 const mockSetTukangPotong = vi.fn().mockResolvedValue(undefined);
@@ -51,14 +51,14 @@ describe("PrintKartuModal", () => {
   });
 
   it("menampilkan kode produk di header dan hint kertas 58x98mm Epson L1250", () => {
-    render(<PrintKartuModal card={card} onClose={onClose} />);
+    render(<PrintKartuModal card={card as never} onClose={onClose} />);
     expect(screen.getAllByText("D-07-OSK").length).toBeGreaterThan(0);
     expect(screen.getByText(/58.*98 mm/)).toBeInTheDocument();
     expect(screen.getByText(/Epson L1250/)).toBeInTheDocument();
   });
 
   it("generate barcode dari URL singkat /j/:id (bukan raw card id) supaya scan orang luar lari ke deera.id", async () => {
-    render(<PrintKartuModal card={card} onClose={onClose} />);
+    render(<PrintKartuModal card={card as never} onClose={onClose} />);
     await waitFor(() =>
       expect(mockQrDataUrl).toHaveBeenCalledWith(
         "https://deera.id/j/11111111-2222-3333-4444-555555555555",
@@ -69,14 +69,14 @@ describe("PrintKartuModal", () => {
 
   it("tombol Print Kartu memanggil window.print()", async () => {
     const user = userEvent.setup();
-    render(<PrintKartuModal card={card} onClose={onClose} />);
+    render(<PrintKartuModal card={card as never} onClose={onClose} />);
     await user.click(screen.getByText("Print Kartu"));
     expect(window.print).toHaveBeenCalled();
   });
 
   it("tombol Tutup memanggil onClose", async () => {
     const user = userEvent.setup();
-    render(<PrintKartuModal card={card} onClose={onClose} />);
+    render(<PrintKartuModal card={card as never} onClose={onClose} />);
     await user.click(screen.getByText("Tutup"));
     expect(onClose).toHaveBeenCalled();
   });
@@ -89,14 +89,14 @@ describe("PrintKartuModal", () => {
           { id: "p2", nama: "Rina" },
         ],
       });
-      render(<PrintKartuModal card={card} onClose={onClose} />);
+      render(<PrintKartuModal card={card as never} onClose={onClose} />);
       expect(screen.getByText(/Tukang Potong belum di-set/)).toBeInTheDocument();
       expect(screen.getByRole("combobox")).toBeInTheDocument();
     });
 
     it("auto-pilih & simpan otomatis kalau cuma ada 1 tukang potong aktif", async () => {
       mockUseKaryawanPotong.mockReturnValue({ karyawanList: [{ id: "p1", nama: "Dodi" }] });
-      render(<PrintKartuModal card={card} onClose={onClose} />);
+      render(<PrintKartuModal card={card as never} onClose={onClose} />);
       await waitFor(() =>
         expect(mockSetTukangPotong).toHaveBeenCalledWith({
           batchId: "b1",
@@ -115,7 +115,7 @@ describe("PrintKartuModal", () => {
         ],
       });
       const user = userEvent.setup();
-      render(<PrintKartuModal card={card} onClose={onClose} />);
+      render(<PrintKartuModal card={card as never} onClose={onClose} />);
       await user.selectOptions(screen.getByRole("combobox"), "p2");
       await waitFor(() =>
         expect(mockSetTukangPotong).toHaveBeenCalledWith({
@@ -136,7 +136,7 @@ describe("PrintKartuModal", () => {
         ],
       });
       const user = userEvent.setup();
-      render(<PrintKartuModal card={card} onClose={onClose} />);
+      render(<PrintKartuModal card={card as never} onClose={onClose} />);
       await user.selectOptions(screen.getByRole("combobox"), "p2");
       await waitFor(() =>
         expect(toast.error).toHaveBeenCalledWith(
@@ -147,7 +147,7 @@ describe("PrintKartuModal", () => {
 
     it("tidak auto-pilih kalau tidak ada karyawan tim Potong aktif", () => {
       mockUseKaryawanPotong.mockReturnValue({ karyawanList: [] });
-      render(<PrintKartuModal card={card} onClose={onClose} />);
+      render(<PrintKartuModal card={card as never} onClose={onClose} />);
       expect(mockSetTukangPotong).not.toHaveBeenCalled();
       expect(screen.getByText(/Belum ada karyawan tim Potong aktif/)).toBeInTheDocument();
     });
@@ -160,14 +160,14 @@ describe("PrintKartuModal", () => {
     };
 
     it("tidak tampil picker, langsung pakai nama tersimpan", () => {
-      render(<PrintKartuModal card={cardWithPotong} onClose={onClose} />);
+      render(<PrintKartuModal card={cardWithPotong as never} onClose={onClose} />);
       expect(screen.queryByText(/Tukang Potong belum di-set/)).not.toBeInTheDocument();
       expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
       expect(screen.getAllByText("Dodi").length).toBeGreaterThan(0);
     });
 
     it("tidak memanggil setTukangPotong lagi (sudah tersimpan)", () => {
-      render(<PrintKartuModal card={cardWithPotong} onClose={onClose} />);
+      render(<PrintKartuModal card={cardWithPotong as never} onClose={onClose} />);
       expect(mockSetTukangPotong).not.toHaveBeenCalled();
     });
   });
