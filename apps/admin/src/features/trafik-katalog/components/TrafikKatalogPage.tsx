@@ -3,6 +3,7 @@ import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
+import GroupChips from "../../../shared/components/GroupChips";
 import {
   channelColor,
   channelLabel,
@@ -43,6 +44,7 @@ export default function TrafikKatalogPage() {
       <AdminSidebar />
       <header className="sticky top-0 z-20 bg-aurum-surface border-b-2 border-aurum-border">
         <PageHeader title="Pengunjung Katalog" />
+        <GroupChips />
         <div className="px-4 py-3 md:px-8 space-y-2">
           <div className="flex flex-wrap gap-1" role="group" aria-label="Periode">
             {PERIODS.map((p) => (

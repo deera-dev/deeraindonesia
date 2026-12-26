@@ -7,6 +7,7 @@ import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
+import GroupChips from "../../../shared/components/GroupChips";
 import PhotoLightbox from "../../../shared/components/PhotoLightbox";
 import { useCreateTransfer, usePasarRestock, useTargetSeriQty } from "../hooks";
 import type { RestockCard as RestockCardData, RestockDetail } from "../schema";
@@ -335,6 +336,7 @@ export default function PasarRestockPage() {
     <main className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">
       <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
         <PageHeader title="Persiapan Pasar" />
+        <GroupChips />
       </header>
 
       <div className="px-4 py-4 md:px-8 xl:px-10 2xl:px-12">

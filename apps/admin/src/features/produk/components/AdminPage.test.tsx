@@ -898,4 +898,14 @@ describe("AdminPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /Istimewa/ }));
     expect(screen.getAllByTestId(/^card-/)).toHaveLength(3);
   });
+
+  it("kata kunci ?q= dari Beranda langsung mengisi kotak cari", () => {
+    useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
+    render(
+      <MemoryRouter initialEntries={["/stok/produk?q=D-02"]}>
+        <AdminPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByDisplayValue("D-02")).toBeInTheDocument();
+  });
 });

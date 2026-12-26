@@ -1,6 +1,7 @@
 import { Badge, EmptyState, PageHeader } from "@deera/shared/components/aurum";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
 import ProfileMenu from "../../../shared/components/ProfileMenu";
@@ -8,7 +9,6 @@ import { useBeranda } from "../hooks";
 import { fmtRupiah } from "../utils";
 
 const CEPAT = [
-  { to: "/stok/produk", label: "Cari produk" },
   { to: "/stok/hitung", label: "Hitung stok" },
   { to: "/stok/transfer", label: "Buat transfer" },
   { to: "/produksi/jahit", label: "Terima jahitan" },
@@ -22,6 +22,7 @@ export default function BerandaPage() {
   const today = new Date();
   const b = useBeranda(today);
   const navigate = useNavigate();
+  const [cari, setCari] = useState("");
 
   return (
     <main className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">
@@ -34,6 +35,31 @@ export default function BerandaPage() {
         }
       />
       <div className="p-4 md:px-8 space-y-6 max-w-3xl">
+        <form
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const q = cari.trim();
+            navigate({ to: "/stok/produk", search: q ? { q } : {} });
+          }}
+          className="flex gap-2"
+        >
+          <input
+            type="search"
+            value={cari}
+            onChange={(e) => setCari(e.target.value)}
+            placeholder="Cari produk: kode atau nama"
+            aria-label="Cari produk"
+            className="flex-1 min-w-0 min-h-11 rounded-xl border border-aurum-border bg-aurum-surface px-4 font-body text-base text-aurum-text placeholder:text-aurum-text-muted focus:outline-none focus:border-aurum-accent"
+          />
+          <button
+            type="submit"
+            className="min-h-11 px-4 rounded-xl bg-aurum-accent text-aurum-on-accent font-body text-sm font-semibold hover:bg-aurum-accent-hover"
+          >
+            Cari
+          </button>
+        </form>
+
         <section aria-labelledby="perlu-tindakan">
           <h2 id="perlu-tindakan" className={sectionTitle}>
             Perlu tindakan

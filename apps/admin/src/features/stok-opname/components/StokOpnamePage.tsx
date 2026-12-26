@@ -8,6 +8,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
+import GroupChips from "../../../shared/components/GroupChips";
 import OverflowMenu from "../../../shared/components/OverflowMenu";
 import { PindahStokLokasiModal } from "../../pindah-stok-lokasi";
 import {
@@ -264,6 +265,7 @@ export default function StokOpnamePage() {
             />
           }
         />
+        <GroupChips />
 
         <div className="border-t border-aurum-border px-4 py-2">
           <select

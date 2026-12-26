@@ -13,6 +13,7 @@ import type { Transfer, TransferStatus } from "@deera/shared/features/transfers/
 import { useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
+import GroupChips from "../../../shared/components/GroupChips";
 import ConfirmModal, { type ConfirmType } from "./ConfirmModal";
 import SuratJalan from "./SuratJalan";
 import TransferCard from "./TransferCard";
@@ -154,6 +155,7 @@ export default function TransferPage() {
           count={pendingCount}
           action={<Button onClick={() => setShowForm(true)}>Transfer Baru</Button>}
         />
+        <GroupChips />
 
         <div className="border-t border-aurum-border px-4 py-2 flex items-center gap-2 flex-wrap">
           {[

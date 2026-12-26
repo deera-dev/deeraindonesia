@@ -8,11 +8,12 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { supabase } from "@deera/shared/lib/supabase";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { Download, Filter, Plus, Share2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
+import GroupChips from "../../../shared/components/GroupChips";
 import ProfileMenu from "../../../shared/components/ProfileMenu";
 import { logHistory } from "../../history/hooks";
 import {
@@ -75,7 +76,8 @@ export default function AdminPage() {
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
+  const routeQ = (useLocation().search as { q?: unknown }).q;
+  const [search, setSearch] = useState(typeof routeQ === "string" ? routeQ : "");
   const [transferNotif, setTransferNotif] = useState<TransferNotif | null>(null);
   const [bulkShareOpen, setBulkShareOpen] = useState(false);
   const [bulkSaveImageOpen, setBulkSaveImageOpen] = useState(false);
@@ -211,6 +213,7 @@ export default function AdminPage() {
             </div>
           }
         />
+        <GroupChips />
       </header>
 
       <div className="px-3 py-4 md:px-8 md:py-6">

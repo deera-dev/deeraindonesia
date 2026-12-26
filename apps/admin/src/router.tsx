@@ -9,9 +9,8 @@ import {
 } from "@tanstack/react-router";
 import type { ComponentType } from "react";
 import { LoginPage } from "./features/auth";
-import GroupHubPage from "./shared/components/GroupHubPage";
 import ProtectedRoute from "./shared/components/ProtectedRoute";
-import { type NavGroup, OLD_PATHS } from "./shared/nav";
+import { groupHome, NAV_GROUPS, OLD_PATHS } from "./shared/nav";
 
 const rootRoute = createRootRoute({
   component: Outlet,
@@ -34,20 +33,15 @@ const loginRoute = createRoute({
   component: LoginPage,
 });
 
-function hubRoute(group: NavGroup["key"], path: string) {
-  return createRoute({
+const hubRoutes = NAV_GROUPS.filter((g) => g.pages.length > 0).map((g) =>
+  createRoute({
     getParentRoute: () => rootRoute,
-    path,
-    component: protectedPage(() => <GroupHubPage group={group} />),
-  });
-}
-
-const hubRoutes = [
-  hubRoute("stok", "/stok"),
-  hubRoute("produksi", "/produksi"),
-  hubRoute("penjualan", "/penjualan"),
-  hubRoute("laporan", "/laporan"),
-];
+    path: g.to,
+    beforeLoad: () => {
+      throw redirect({ to: groupHome(g), replace: true });
+    },
+  }),
+);
 
 const movedRoutes = Object.entries(OLD_PATHS).map(([path, target]) =>
   createRoute({

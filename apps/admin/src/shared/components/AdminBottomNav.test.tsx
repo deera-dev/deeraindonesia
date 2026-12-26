@@ -31,10 +31,16 @@ describe("AdminBottomNav — 5 kelompok", () => {
     expect(screen.queryByText("Lainnya")).not.toBeInTheDocument();
   });
 
-  it("tiap kelompok menuju halaman kelompoknya", () => {
+  it("tiap kelompok langsung menuju halaman kerja pertamanya", () => {
     renderNav();
     const hrefs = screen.getAllByRole("link").map((l) => l.getAttribute("href"));
-    expect(hrefs).toEqual(["/", "/stok", "/produksi", "/penjualan", "/laporan"]);
+    expect(hrefs).toEqual([
+      "/",
+      "/stok/produk",
+      "/produksi/rencana",
+      "/penjualan/pelanggan",
+      "/laporan/dasbor",
+    ]);
   });
 
   it.each([

@@ -4,6 +4,7 @@ import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const searchState = { value: {} };
+vi.mock("../../../shared/components/GroupChips", () => ({ default: () => null }));
 vi.mock("@tanstack/react-router", () => ({ useSearch: () => searchState.value }));
 
 vi.mock("../../../shared/components/ProduksiLayout", () => ({

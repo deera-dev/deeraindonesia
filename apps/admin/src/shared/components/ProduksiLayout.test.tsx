@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,11 +20,13 @@ beforeEach(() => {
 
 function renderLayout(props = {}, pathname = "/produksi/bahan") {
   return render(
-    <MemoryRouter initialEntries={[pathname]}>
-      <ProduksiLayout {...props}>
-        <div>page content</div>
-      </ProduksiLayout>
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[pathname]}>
+        <ProduksiLayout {...props}>
+          <div>page content</div>
+        </ProduksiLayout>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -55,15 +58,18 @@ describe("ProduksiLayout", () => {
   it("highlights active sub-nav at /produksi/bahan", () => {
     renderLayout({}, "/produksi/bahan");
     const nav = screen.getByRole("navigation", { name: "Halaman Produksi" });
-    const bahanLink = within(nav).getByRole("link", { name: "Bahan" });
+    const bahanLink = within(nav).getByRole("button", { name: "Bahan" });
     expect(bahanLink).toHaveAttribute("aria-current", "page");
-    expect(within(nav).getByRole("link", { name: "HPP" })).not.toHaveAttribute("aria-current");
+    expect(within(nav).getByRole("button", { name: "HPP" })).not.toHaveAttribute("aria-current");
   });
 
   it("highlights active sub-nav at /produksi/hpp", () => {
     renderLayout({}, "/produksi/hpp");
     const nav = screen.getByRole("navigation", { name: "Halaman Produksi" });
-    expect(within(nav).getByRole("link", { name: "HPP" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("button", { name: "HPP" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   it("renders children", () => {
