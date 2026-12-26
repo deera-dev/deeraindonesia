@@ -1,24 +1,21 @@
 import { PageHeader, Tabs } from "@deera/shared/components/aurum";
-import { ISTILAH_ADMIN } from "@deera/shared/lib/istilah";
 import { useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
-import { BlastPanel } from "../../blast";
 import { JadwalTab } from "../../ngorder-jadwal";
 import { distinctDaerahList, useTokoListQuery } from "../hooks";
 import PetaTab from "./PetaTab";
 
-type Tab = "peta" | "jadwal" | "blast";
+type Tab = "peta" | "jadwal";
 
 const TABS: { value: Tab; label: string }[] = [
   { value: "peta", label: "Peta" },
   { value: "jadwal", label: "Jadwal" },
-  { value: "blast", label: ISTILAH_ADMIN.blast },
 ];
 
 function tabFromSearch(value: unknown): Tab {
-  return value === "jadwal" || value === "blast" ? value : "peta";
+  return value === "jadwal" ? "jadwal" : "peta";
 }
 
 export default function TokoPage() {
@@ -40,10 +37,7 @@ export default function TokoPage() {
           : "min-h-screen pb-24 md:pb-6"
       }`}
     >
-      <PageHeader
-        title="Ngorder"
-        description="Cari toko di peta, atur jadwal kunjungan tim, dan kirim WA massal."
-      />
+      <PageHeader title="Ngorder" description="Cari toko di peta dan atur jadwal kunjungan tim." />
       <Tabs<Tab> label="Bagian Ngorder" tabs={TABS} value={tab} onChange={setTab} />
 
       {petaMounted && (
@@ -54,8 +48,6 @@ export default function TokoPage() {
           <PetaTab tokoList={list} />
         </div>
       )}
-
-      {tab === "blast" && <BlastPanel />}
 
       {tab === "jadwal" && <JadwalTab tokoList={list} daerahOptions={daerahOptions} />}
 
