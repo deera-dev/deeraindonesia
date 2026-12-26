@@ -42,6 +42,18 @@ describe("ModelCard", () => {
     expect(screen.getByText("Aktif")).toBeInTheDocument();
   });
 
+  it("shows a resized Cloudinary thumbnail instead of the full photo", () => {
+    render(
+      <ModelCard
+        model={{ ...model, thumbnail_url: "https://res.cloudinary.com/x/image/upload/v1/a.jpg" }}
+      />,
+    );
+    expect(screen.getByAltText("Model A")).toHaveAttribute(
+      "src",
+      "https://res.cloudinary.com/x/image/upload/f_auto,q_auto,w_400/v1/a.jpg",
+    );
+  });
+
   it("toggles active status", async () => {
     render(<ModelCard model={model} />);
     fireEvent.click(screen.getByText("Nonaktifkan"));

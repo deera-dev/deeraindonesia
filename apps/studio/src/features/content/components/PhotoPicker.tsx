@@ -1,3 +1,4 @@
+import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { Label } from "../../../shared/components/ui/Field";
 import { MAX_PHOTOS, type PhotoOption } from "../hooks";
 
@@ -34,7 +35,13 @@ export function PhotoPicker({
                 index >= 0 ? "border-gold" : "border-transparent opacity-70 hover:opacity-100"
               }`}
             >
-              <img src={o.url} alt="" className="h-full w-full object-cover" />
+              <img
+                src={cldUrl(o.url, { width: 240 })}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover"
+              />
               {index >= 0 && multiple && (
                 <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-gold text-[10px] font-bold text-ink">
                   {index + 1}
