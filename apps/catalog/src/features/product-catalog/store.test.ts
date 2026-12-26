@@ -50,7 +50,7 @@ describe("useVisitUsModalStore", () => {
   it("persist hanya menyimpan seen dan lastShownDate, bukan open", () => {
     useVisitUsModalStore.getState().show();
     useVisitUsModalStore.getState().close();
-    const parsed = JSON.parse(localStorage.getItem("deera-catalog-visit-us"));
+    const parsed = JSON.parse(localStorage.getItem("deera-catalog-visit-us") ?? "null");
     expect(parsed.state.seen).toBe(true);
     expect(parsed.state.open).toBeUndefined();
   });

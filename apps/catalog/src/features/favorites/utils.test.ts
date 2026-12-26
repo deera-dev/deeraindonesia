@@ -37,7 +37,7 @@ describe("shareFavoritesViaWA", () => {
   beforeEach(() => {
     originalShare = navigator.share;
     originalCanShare = navigator.canShare;
-    originalFetch = global.fetch;
+    originalFetch = globalThis.fetch;
     originalOpen = window.open;
     window.open = vi.fn();
   });
@@ -45,13 +45,13 @@ describe("shareFavoritesViaWA", () => {
   afterEach(() => {
     navigator.share = originalShare;
     navigator.canShare = originalCanShare;
-    global.fetch = originalFetch;
+    globalThis.fetch = originalFetch;
     window.open = originalOpen;
     vi.restoreAllMocks();
   });
 
   it("melampirkan foto dari tiap produk & share sekali lewat navigator.share", async () => {
-    global.fetch = vi.fn().mockResolvedValue({
+    globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       blob: () => Promise.resolve(new Blob(["x"], { type: "image/jpeg" })),
     });
@@ -60,11 +60,11 @@ describe("shareFavoritesViaWA", () => {
 
     const result = await shareFavoritesViaWA(products);
 
-    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
     expect(navigator.share).toHaveBeenCalledWith(
       expect.objectContaining({ files: expect.any(Array), text: expect.any(String) }),
     );
-    const shareArg = navigator.share.mock.calls[0][0];
+    const shareArg = vi.mocked(navigator.share).mock.calls[0]?.[0] as ShareData;
     expect(shareArg.files).toHaveLength(2);
     expect(result).toEqual({ method: "share-file" });
   });
@@ -75,7 +75,7 @@ describe("shareFavoritesViaWA", () => {
       nama: `Produk ${i}`,
       image: `img-${i}.jpg`,
     }));
-    global.fetch = vi.fn().mockResolvedValue({
+    globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       blob: () => Promise.resolve(new Blob(["x"], { type: "image/jpeg" })),
     });
@@ -84,13 +84,13 @@ describe("shareFavoritesViaWA", () => {
 
     await shareFavoritesViaWA(manyProducts);
 
-    expect(global.fetch).toHaveBeenCalledTimes(6);
+    expect(globalThis.fetch).toHaveBeenCalledTimes(6);
   });
 
   it("fallback wa.me saat navigator.share tidak tersedia", async () => {
-    global.fetch = vi.fn().mockResolvedValue({ ok: false });
-    navigator.share = undefined;
-    navigator.canShare = undefined;
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: false });
+    navigator.share = undefined as unknown as typeof navigator.share;
+    navigator.canShare = undefined as unknown as typeof navigator.canShare;
 
     const result = await shareFavoritesViaWA(products);
 
@@ -102,7 +102,7 @@ describe("shareFavoritesViaWA", () => {
   });
 
   it("mengembalikan method 'aborted' saat user membatalkan share", async () => {
-    global.fetch = vi.fn().mockResolvedValue({ ok: false });
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: false });
     const abortError = Object.assign(new Error("aborted"), { name: "AbortError" });
     navigator.share = vi.fn().mockRejectedValue(abortError);
     navigator.canShare = vi.fn().mockReturnValue(false);
@@ -112,7 +112,7 @@ describe("shareFavoritesViaWA", () => {
   });
 
   it("melewati produk tanpa image", async () => {
-    global.fetch = vi.fn().mockResolvedValue({
+    globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       blob: () => Promise.resolve(new Blob(["x"], { type: "image/jpeg" })),
     });
@@ -121,6 +121,6 @@ describe("shareFavoritesViaWA", () => {
 
     await shareFavoritesViaWA([{ kode: "D-99", nama: "Tanpa Foto" }]);
 
-    expect(global.fetch).not.toHaveBeenCalled();
+    expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 });

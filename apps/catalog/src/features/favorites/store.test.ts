@@ -34,7 +34,7 @@ describe("useFavoritesStore", () => {
     useFavoritesStore.getState().toggle("D-07-OSK");
     const raw = localStorage.getItem("deera-catalog-favorites");
     expect(raw).toBeTruthy();
-    const parsed = JSON.parse(raw);
+    const parsed = JSON.parse(raw ?? "");
     expect(parsed.state.kodes).toEqual(["D-07-OSK"]);
   });
 });
