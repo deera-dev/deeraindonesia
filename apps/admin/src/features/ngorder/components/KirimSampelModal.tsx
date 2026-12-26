@@ -1,16 +1,13 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, Modal } from "@deera/shared/components/aurum";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
 import { useCreateKirimanMutation } from "../hooks";
 import type { SampelKirimanItem, Toko } from "../schema";
 import SampelProductPicker from "./SampelProductPicker";
-
-function todayStr() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 export default function KirimSampelModal({
   toko,
@@ -28,7 +25,7 @@ export default function KirimSampelModal({
 
   useBackButtonClose(true, () => !createMutation.isPending && onClose());
 
-  const [tanggal, setTanggal] = useState(todayStr());
+  const [tanggal, setTanggal] = useState(localDateStr());
   const [catatan, setCatatan] = useState("");
   const [selectedKodes, setSelectedKodes] = useState<Set<string>>(() => new Set());
   const [error, setError] = useState("");
@@ -58,57 +55,14 @@ export default function KirimSampelModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={createMutation.isPending ? undefined : onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
-          <h2 className="font-display text-xl text-aurum-text truncate">
-            Kirim Sampel ke {toko.nama}
-          </h2>
-          <button
-            aria-label="Tutup"
-            onClick={onClose}
-            disabled={createMutation.isPending}
-            className="text-aurum-text-muted hover:text-aurum-text text-2xl w-8 h-8 flex items-center justify-center disabled:opacity-40 flex-shrink-0"
-          >
-            ×
-          </button>
-        </div>
-
-        <div className="px-4 pt-3 pb-2 flex-shrink-0 grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-body text-aurum-text-muted mb-1">Tanggal</label>
-            <input
-              type="date"
-              value={tanggal}
-              onChange={(e) => setTanggal(e.target.value)}
-              className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-body text-aurum-text-muted mb-1">
-              Catatan (opsional)
-            </label>
-            <input
-              type="text"
-              value={catatan}
-              onChange={(e) => setCatatan(e.target.value)}
-              placeholder="Mis. dibawa Budi"
-              className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
-            />
-          </div>
-        </div>
-
-        <div className="flex-1 overflow-hidden">
-          <SampelProductPicker
-            products={products}
-            statusByKode={statusByKode}
-            selectedKodes={selectedKodes}
-            onChange={setSelectedKodes}
-          />
-        </div>
-
-        <div className="flex-shrink-0 border-t border-aurum-border p-4 space-y-2">
+    <Modal
+      open
+      title={`Kirim Sampel ke ${toko.nama}`}
+      onClose={() => {
+        if (!createMutation.isPending) onClose();
+      }}
+      footer={
+        <div className="w-full space-y-2">
           {error && (
             <p role="alert" className="text-sm text-aurum-danger font-body">
               {error}
@@ -118,7 +72,48 @@ export default function KirimSampelModal({
             Catat Kirim ({selectedKodes.size} produk)
           </Button>
         </div>
+      }
+    >
+      <div className="flex flex-wrap gap-3 pb-2">
+        <div className="flex-1 min-w-[8rem]">
+          <label
+            htmlFor="kirim-sampel-tanggal"
+            className="block text-sm font-body text-aurum-text-muted mb-1"
+          >
+            Tanggal
+          </label>
+          <input
+            id="kirim-sampel-tanggal"
+            type="date"
+            value={tanggal}
+            onChange={(e) => setTanggal(e.target.value)}
+            className="w-full h-11 rounded-lg bg-aurum-bg border border-aurum-border px-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition"
+          />
+        </div>
+        <div className="flex-1 min-w-[8rem]">
+          <label
+            htmlFor="kirim-sampel-catatan"
+            className="block text-sm font-body text-aurum-text-muted mb-1"
+          >
+            Catatan (opsional)
+          </label>
+          <input
+            id="kirim-sampel-catatan"
+            type="text"
+            value={catatan}
+            onChange={(e) => setCatatan(e.target.value)}
+            placeholder="Mis. dibawa Budi"
+            className="w-full h-11 rounded-lg bg-aurum-bg border border-aurum-border px-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition"
+          />
+        </div>
       </div>
-    </div>
+
+      <SampelProductPicker
+        products={products}
+        statusByKode={statusByKode}
+        selectedKodes={selectedKodes}
+        onChange={setSelectedKodes}
+      />
+    </Modal>
   );
 }
