@@ -14,6 +14,20 @@
  */
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { createActionHandler } from "../_shared/actions.ts";
+import { signedIn } from "../_shared/auth.ts";
+import {
+  allStokWarna,
+  bukuPotongan,
+  checkSemua,
+  countedList,
+  countedMark,
+  countedReset,
+  cycleChecked,
+  cycleKategori,
+  jahitDikerjakan,
+  markCycleChecked,
+  planOverflow,
+} from "./opname.ts";
 
 function getClient(req: Request): SupabaseClient {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
@@ -38,6 +52,17 @@ async function save(supabase: SupabaseClient, input: { rows: StokOpnameRow[] }) 
 const handler = createActionHandler(
   {
     save: (input, { supabase }) => save(supabase, input as { rows: StokOpnameRow[] }),
+    "stok-warna": signedIn(allStokWarna),
+    "jahit-dikerjakan": signedIn(jahitDikerjakan),
+    "cycle-checked": signedIn(cycleChecked),
+    "cycle-kategori": signedIn(cycleKategori),
+    "mark-cycle-checked": signedIn(markCycleChecked),
+    "plan-overflow": signedIn(planOverflow),
+    "check-semua": signedIn(checkSemua),
+    "buku-potongan": signedIn(bukuPotongan),
+    "counted-list": signedIn(countedList),
+    "counted-mark": signedIn(countedMark),
+    "counted-reset": signedIn(countedReset),
   },
   getClient,
 );
