@@ -9,6 +9,7 @@ vi.mock("./PelangganDetailModal", () => ({
 }));
 
 const routeSearch = { value: {} };
+vi.mock("../../../shared/components/GroupChips", () => ({ default: () => null }));
 vi.mock("@tanstack/react-router", () => ({ useSearch: () => routeSearch.value }));
 
 const pelangganState = { pelanggan: [] as unknown[], loading: false, error: null as unknown };

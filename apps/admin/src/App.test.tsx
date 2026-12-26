@@ -48,9 +48,6 @@ vi.mock("./features/blast", () => ({ WaMassalPage: () => <div>WaMassalPage</div>
 vi.mock("./features/trafik-katalog", () => ({
   TrafikKatalogPage: () => <div>TrafikKatalogPage</div>,
 }));
-vi.mock("./shared/components/GroupHubPage", () => ({
-  default: ({ group }) => <div>Hub {group}</div>,
-}));
 
 import App from "./App";
 import { router } from "./router";
@@ -113,13 +110,14 @@ describe("App routing", () => {
   });
 
   it.each([
-    ["/stok", "stok"],
-    ["/produksi", "produksi"],
-    ["/penjualan", "penjualan"],
-    ["/laporan", "laporan"],
-  ])("%s membuka halaman kelompok", async (path, group) => {
+    ["/stok", "/stok/produk", "AdminPage"],
+    ["/produksi", "/produksi/rencana", "ProduksiSampelPage"],
+    ["/penjualan", "/penjualan/pelanggan", "PelangganPage"],
+    ["/laporan", "/laporan/dasbor", "AnalyticsPage"],
+  ])("%s langsung membuka halaman kerja pertama %s", async (path, to, page) => {
     await renderAtPath(path);
-    expect(await screen.findByText(`Hub ${group}`)).toBeInTheDocument();
+    expect(await screen.findByText(page)).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(to);
   });
 
   it.each(OLD)("path lama %s diarahkan ke %s", async (from, to, page) => {

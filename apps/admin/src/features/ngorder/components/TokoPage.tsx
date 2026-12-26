@@ -3,6 +3,7 @@ import { useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
+import GroupChips from "../../../shared/components/GroupChips";
 import { JadwalTab } from "../../ngorder-jadwal";
 import { distinctDaerahList, useTokoListQuery } from "../hooks";
 import PetaTab from "./PetaTab";
@@ -38,6 +39,7 @@ export default function TokoPage() {
       }`}
     >
       <PageHeader title="Ngorder" />
+      <GroupChips />
       <Tabs<Tab> label="Bagian Ngorder" tabs={TABS} value={tab} onChange={setTab} />
 
       {petaMounted && (

@@ -14,6 +14,7 @@ import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
+import GroupChips from "../../../shared/components/GroupChips";
 import { useDeleteHistory, useHistory } from "../hooks";
 import type { HistoryEntry, HistorySnapshot } from "../schema";
 import { formatTime, getMeta, groupByDate, summarizeHistory } from "../utils";
@@ -63,6 +64,7 @@ export default function HistoryPage() {
 
       <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
         <PageHeader title="Riwayat Perubahan" />
+        <GroupChips />
 
         <div className="px-4 py-3 md:px-8 space-y-2">
           <PeriodPicker value={period} onChange={setPeriod} />

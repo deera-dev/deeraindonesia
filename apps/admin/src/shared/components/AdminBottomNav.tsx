@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { groupBadgeCount, isGroupActive, NAV_GROUPS, useNavBadges } from "../nav";
+import { groupBadgeCount, groupHome, isGroupActive, NAV_GROUPS, useNavBadges } from "../nav";
 import NavCount from "./NavCount";
 
 export default function AdminBottomNav() {
@@ -19,7 +19,7 @@ export default function AdminBottomNav() {
           return (
             <Link
               key={group.key}
-              to={group.to}
+              to={groupHome(group)}
               aria-current={active ? "page" : undefined}
               className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-1 transition-colors ${
                 active ? "text-aurum-accent" : "text-aurum-text-muted hover:text-aurum-text"

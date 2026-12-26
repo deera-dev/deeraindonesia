@@ -1,6 +1,7 @@
 import { PageHeader } from "@deera/shared/components/aurum";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import GroupChips from "./GroupChips";
 
 const TABS = [
   { key: "target", to: "/stok/cocokkan", label: "Target produksi" },
@@ -17,6 +18,7 @@ export default function CocokkanStokHeader({
   return (
     <>
       <PageHeader title="Cocokkan Stok" action={action} />
+      <GroupChips />
       <nav
         aria-label="Bagian Cocokkan Stok"
         className="flex border-b border-aurum-border bg-aurum-bg"
