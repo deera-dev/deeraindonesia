@@ -6,8 +6,8 @@ import type { Trip, TripOpenRow } from "../schema";
 import type { GroupedTripTokoItem } from "../utils";
 
 const PRIO_CLS: Record<string, string> = {
-  A: "bg-emerald-500/20 text-emerald-500 border-emerald-500/40",
-  B: "bg-amber-500/20 text-amber-500 border-amber-500/40",
+  A: "bg-aurum-success-soft text-aurum-success border-aurum-success",
+  B: "bg-aurum-warning-soft text-aurum-warning border-aurum-warning",
   C: "bg-aurum-surface-raised text-aurum-text-muted border-aurum-border",
 };
 
@@ -116,7 +116,7 @@ export default function TripTokoRow({
           </p>
           {info ? (
             <span
-              className="flex-shrink-0 text-xs px-1.5 py-0.5 bg-emerald-500/20 text-emerald-500 border border-emerald-500/40"
+              className="flex-shrink-0 text-xs px-1.5 py-0.5 bg-aurum-success-soft text-aurum-success border border-aurum-success"
               title={info.produk?.length ? `Produk dilihat: ${info.produk.join(", ")}` : ""}
             >
               ✓ Dibuka{info.produk?.length ? ` · ${info.produk.length} produk` : ""}

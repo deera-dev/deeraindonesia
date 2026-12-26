@@ -50,7 +50,7 @@ export default function BlastTargetRow({
         <span
           className={`flex-shrink-0 text-xs font-body px-2 py-0.5 rounded-full border ${
             sudah
-              ? "border-emerald-500/40 text-emerald-600 bg-emerald-500/10"
+              ? "border-aurum-success text-aurum-success bg-aurum-success-soft"
               : "border-aurum-border text-aurum-text-muted"
           }`}
         >
