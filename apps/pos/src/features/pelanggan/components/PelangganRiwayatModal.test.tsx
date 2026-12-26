@@ -189,7 +189,7 @@ describe("PelangganRiwayatModal", () => {
     fireEvent.click(within(detailDialog()).getByRole("button", { name: "Retur" }));
     fireEvent.click(screen.getByTestId("confirm-retur"));
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith("Retur dicatat, stok sudah dikembalikan."),
+      expect(toast.success).toHaveBeenCalledWith("Retur dicatat, stok sudah kembali."),
     );
     expect(reload).toHaveBeenCalled();
     expect(screen.queryByTestId("retur-modal")).not.toBeInTheDocument();
@@ -254,7 +254,7 @@ describe("PelangganRiwayatModal — transaksi yang sudah diretur", () => {
 
   it("shows totals after retur, and where the retur came from", () => {
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
-    expect(screen.getByText(/Sudah diretur 1 pcs/)).toBeInTheDocument();
+    expect(screen.getByText(/Diretur 1 pcs/)).toBeInTheDocument();
     expect(screen.getByText(/Retur dari transaksi 01 Agustus 2026/)).toBeInTheDocument();
     expect(screen.getByText(/2 transaksi · total belanja Rp 220\.000/)).toBeInTheDocument();
   });

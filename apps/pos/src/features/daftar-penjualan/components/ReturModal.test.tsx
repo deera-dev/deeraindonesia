@@ -122,13 +122,35 @@ describe("ReturModal", () => {
         <ReturModal sale={saleWithDiscount} onClose={vi.fn()} onConfirm={vi.fn()} saving={false} />,
       );
       fireEvent.click(screen.getAllByLabelText("Tambah")[0]);
-      expect(screen.getByText(/Sudah dikurangi bagian diskon transaksi asal/i)).toBeInTheDocument();
+      expect(screen.getByText(/Termasuk potongan diskon/i)).toBeInTheDocument();
     });
 
     it("TIDAK menampilkan catatan diskon kalau transaksi asal tidak ada diskon", () => {
       render(<ReturModal sale={sale} onClose={vi.fn()} onConfirm={vi.fn()} saving={false} />);
       fireEvent.click(screen.getAllByLabelText("Tambah")[0]);
-      expect(screen.queryByText(/Sudah dikurangi bagian diskon/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Termasuk potongan diskon/i)).not.toBeInTheDocument();
     });
+  });
+
+  it("jumlah langsung terisi 1 kalau transaksinya cuma 1 pcs", () => {
+    const onConfirm = vi.fn();
+    const one = { ...sale, items: [{ ...sale.items[0], qty: 1 }] };
+    render(<ReturModal sale={one} onClose={vi.fn()} onConfirm={onConfirm} saving={false} />);
+    fireEvent.click(screen.getByText(/Konfirmasi Retur/i));
+    expect(onConfirm).toHaveBeenCalledWith([expect.objectContaining({ qty: 1 })], 100000);
+  });
+
+  it("jumlah warna langsung terisi 1 kalau transaksinya cuma 1 pcs", () => {
+    const onConfirm = vi.fn();
+    const one = {
+      ...sale,
+      items: [{ ...sale.items[0], qty: null, warna: [{ nama: "HITAM", qty: 1 }] }],
+    };
+    render(<ReturModal sale={one} onClose={vi.fn()} onConfirm={onConfirm} saving={false} />);
+    fireEvent.click(screen.getByText(/Konfirmasi Retur/i));
+    expect(onConfirm).toHaveBeenCalledWith(
+      [expect.objectContaining({ warna: [{ nama: "HITAM", qty: 1 }] })],
+      100000,
+    );
   });
 });

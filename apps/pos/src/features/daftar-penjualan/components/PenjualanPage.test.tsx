@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -133,7 +133,9 @@ describe("PenjualanPage", () => {
       "Hapus",
       "Riwayat Pembeli",
     ]) {
-      expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
+      expect(
+        within(screen.getByRole("dialog")).getByRole("button", { name: label }),
+      ).toBeInTheDocument();
     }
   });
 
@@ -166,12 +168,26 @@ describe("PenjualanPage", () => {
     const retur = vi.fn().mockResolvedValue(1);
     vi.mocked(useCreateRetur).mockReturnValue(retur);
     openDetail();
-    fireEvent.click(screen.getByRole("button", { name: "Retur" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Retur" }));
     await act(async () => {
       fireEvent.click(screen.getByTestId("confirm-retur"));
     });
     expect(retur).toHaveBeenCalled();
     expect(reload).toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("retur langsung dari kartu transaksi tanpa buka detail", async () => {
+    const retur = vi.fn().mockResolvedValue(1);
+    vi.mocked(useCreateRetur).mockReturnValue(retur);
+    render(<PenjualanPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Retur" }));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("confirm-retur"));
+    });
+    expect(retur).toHaveBeenCalledWith(
+      expect.objectContaining({ originalSale: expect.anything() }),
+    );
   });
 
   it("saves an edit", async () => {
