@@ -7,13 +7,16 @@ import {
   formatRp,
   initialForm,
   isFinished,
+  LAST_PICK_KEY,
+  loadLastPick,
   MAX_SERI,
-  missingSteps,
+  missingItems,
+  optionsSummary,
   progressCount,
   readySeri,
   roleLabel,
   sanitizeSearch,
-  stepProblems,
+  saveLastPick,
 } from "./utils";
 
 function formWith(patch: Record<string, unknown> = {}) {
@@ -49,16 +52,12 @@ describe("readySeri", () => {
   });
 });
 
-describe("missingSteps", () => {
-  it("lists everything missing on an empty form", () => {
-    const steps = missingSteps(initialForm(), false);
-    expect(steps).toContain("Pilih model.");
-    expect(steps).toContain("Pilih pose.");
-    expect(steps).toContain("Upload foto produk tampak depan.");
-    expect(steps.some((s) => s.includes("Pose Belakang"))).toBe(false);
+describe("missingItems", () => {
+  it("lists everything missing on an empty form in short words", () => {
+    expect(missingItems(initialForm(), false)).toEqual(["produk", "foto depan", "model", "pose"]);
   });
 
-  it("warns about a missing back pose and preset", () => {
+  it("names a missing back pose and preset", () => {
     const f = formWith({
       modelId: "m",
       poseId: "p",
@@ -66,9 +65,7 @@ describe("missingSteps", () => {
       pickerMode: "sampel",
       productImages: { front: "f" },
     });
-    const steps = missingSteps(f, false);
-    expect(steps.some((s) => s.includes("Pose Belakang"))).toBe(true);
-    expect(steps).toContain("Pilih gaya background.");
+    expect(missingItems(f, false)).toEqual(["pose belakang model", "gaya background"]);
   });
 
   it("is empty when ready", () => {
@@ -78,21 +75,38 @@ describe("missingSteps", () => {
       productKode: "D-01",
       productImages: { front: "f" },
     });
-    expect(missingSteps(f, true)).toEqual([]);
+    expect(missingItems(f, true)).toEqual([]);
   });
 });
 
-describe("stepProblems", () => {
-  it("checks only the step being shown", () => {
-    const f = initialForm();
-    expect(stepProblems(f, false, 0)).toEqual(["Pilih produk, atau ganti ke mode Sampel."]);
-    expect(stepProblems(f, false, 1)).toEqual(["Upload foto produk tampak depan."]);
-    expect(stepProblems(f, false, 2)).toEqual(["Pilih model.", "Pilih pose."]);
-    expect(stepProblems(f, false, 3)).toEqual([]);
+describe("optionsSummary", () => {
+  it("names the background mode and counts extras", () => {
+    expect(optionsSummary(initialForm())).toBe("Background otomatis");
+    const f = formWith({
+      backgroundMode: "preset",
+      accessoryPresetIds: ["a", "b"],
+      seriEntries: [{ warna: "MERAH", image: "u" }],
+    });
+    expect(optionsSummary(f)).toBe("Background belum dipilih · 2 aksesoris · 1 seri warna");
+    expect(optionsSummary(f, "Lounge")).toContain("Background Lounge");
+  });
+});
+
+describe("last pick", () => {
+  it("saves and loads the model and pose", () => {
+    localStorage.removeItem(LAST_PICK_KEY);
+    expect(loadLastPick()).toEqual({ modelId: "", poseId: "" });
+    saveLastPick({ modelId: "m1", poseId: "p1" });
+    expect(loadLastPick()).toEqual({ modelId: "m1", poseId: "p1" });
+    expect(initialForm(loadLastPick())).toMatchObject({ modelId: "m1", poseId: "p1" });
   });
 
-  it("lets a sample skip the product choice", () => {
-    expect(stepProblems(formWith({ pickerMode: "sampel" }), false, 0)).toEqual([]);
+  it("ignores broken data", () => {
+    localStorage.setItem(LAST_PICK_KEY, "{not json");
+    expect(loadLastPick()).toEqual({ modelId: "", poseId: "" });
+    localStorage.setItem(LAST_PICK_KEY, JSON.stringify({ modelId: 1 }));
+    expect(loadLastPick()).toEqual({ modelId: "", poseId: "" });
+    localStorage.removeItem(LAST_PICK_KEY);
   });
 });
 

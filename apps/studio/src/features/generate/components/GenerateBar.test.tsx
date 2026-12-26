@@ -20,16 +20,19 @@ vi.mock("../hooks", async () => {
 });
 
 import { initialForm } from "../utils";
-import { SummarySection } from "./SummarySection";
+import { GenerateBar } from "./GenerateBar";
 
-function readyForm() {
+function readyApi() {
   const f = initialForm();
   return {
-    ...f,
-    modelId: "m",
-    poseId: "p",
-    productKode: "D-01",
-    productImages: { ...f.productImages, front: "f" },
+    form: {
+      ...f,
+      modelId: "m",
+      poseId: "p",
+      productKode: "D-01",
+      productImages: { ...f.productImages, front: "f" },
+    },
+    rememberPick: vi.fn(),
   };
 }
 
@@ -38,29 +41,35 @@ beforeEach(() => {
   hasBackPose = true;
 });
 
-describe("SummarySection", () => {
-  it("shows the estimate and disables the button when steps are missing", () => {
-    render(<SummarySection api={{ form: initialForm() } as never} onStarted={vi.fn()} />);
-    expect(screen.getByText("2 foto")).toBeInTheDocument();
-    expect(screen.getByText("• Pilih model.")).toBeInTheDocument();
+describe("GenerateBar", () => {
+  it("lists what is missing in one short line and disables Generate", () => {
+    render(<GenerateBar api={{ form: initialForm() } as never} onStarted={vi.fn()} />);
+    expect(screen.getByText("Belum: produk, foto depan, model, pose")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Generate" })).toBeDisabled();
   });
 
-  it("starts after confirmation", async () => {
+  it("shows the photo count and cost when ready", () => {
+    render(<GenerateBar api={readyApi() as never} onStarted={vi.fn()} />);
+    expect(screen.getByText(/2 foto/)).toBeInTheDocument();
+    expect(screen.getByText("Rp 5.370")).toBeInTheDocument();
+  });
+
+  it("starts after confirmation and remembers the model and pose", async () => {
     mockConfirm.mockResolvedValue(true);
     mockStart.mockResolvedValue({ generationSetId: "s1" });
     const onStarted = vi.fn();
-    render(<SummarySection api={{ form: readyForm() } as never} onStarted={onStarted} />);
+    const api = readyApi();
+    render(<GenerateBar api={api as never} onStarted={onStarted} />);
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
     await waitFor(() => expect(onStarted).toHaveBeenCalledWith("s1"));
     expect(mockConfirm.mock.calls[0][0].description).toContain("Rp 5.370");
     expect(mockStart.mock.calls[0][0].productKode).toBe("D-01");
-    expect(mockToast.success).toHaveBeenCalled();
+    expect(api.rememberPick).toHaveBeenCalled();
   });
 
   it("does nothing when cancelled", async () => {
     mockConfirm.mockResolvedValue(false);
-    render(<SummarySection api={{ form: readyForm() } as never} onStarted={vi.fn()} />);
+    render(<GenerateBar api={readyApi() as never} onStarted={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
     await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
     expect(mockStart).not.toHaveBeenCalled();
@@ -69,7 +78,7 @@ describe("SummarySection", () => {
   it("shows the error message", async () => {
     mockConfirm.mockResolvedValue(true);
     mockStart.mockRejectedValue(new Error("Model ini belum punya Pose Belakang."));
-    render(<SummarySection api={{ form: readyForm() } as never} onStarted={vi.fn()} />);
+    render(<GenerateBar api={readyApi() as never} onStarted={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith("Model ini belum punya Pose Belakang."),

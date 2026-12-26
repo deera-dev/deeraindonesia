@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import { useEffect } from "react";
 import { Label, Select } from "../../../shared/components/ui/Field";
 import { cn } from "../../../shared/lib/utils";
 import { useModels } from "../../models";
@@ -12,19 +13,28 @@ export function ModelPoseSection({ api }: { api: GenerateFormApi }) {
   const { poses, loading: posesLoading } = usePoses(form.modelId);
   const activePoses = poses.filter((p) => p.is_active);
   const hasBackPose = activePoses.some((p) => p.is_back_view);
+  const modelGone = !modelsLoading && !!form.modelId && !models.some((m) => m.id === form.modelId);
+  const firstFront = activePoses.find((p) => !p.is_back_view) ?? activePoses[0];
+  const poseGone = !!form.poseId && !activePoses.some((p) => p.id === form.poseId);
+
+  useEffect(() => {
+    if (modelGone) api.setModel("");
+  }, [modelGone, api.setModel]);
+
+  useEffect(() => {
+    if (posesLoading || !form.modelId || !firstFront) return;
+    if (!form.poseId || poseGone) api.setPose(firstFront.id);
+  }, [posesLoading, form.modelId, form.poseId, poseGone, firstFront, api.setPose]);
 
   return (
-    <Section
-      title="Model & Pose"
-      hint="Pose utama untuk foto tampak depan. Tampak belakang memakai Pose Belakang model."
-    >
+    <Section title="Model & Pose">
       <div className="mb-4 max-w-xs">
         <Label htmlFor="generate-model">Model</Label>
         {modelsLoading ? (
           <p className="text-sm text-aurum-text-muted">Memuat model...</p>
         ) : models.length === 0 ? (
           <p className="text-sm text-aurum-text-muted">
-            Belum ada model aktif. Tambah dulu di Bahan Foto &gt; Model &amp; Pose.
+            Belum ada model aktif. Tambah di Bahan Foto &gt; Model &amp; Pose.
           </p>
         ) : (
           <Select
@@ -53,8 +63,7 @@ export function ModelPoseSection({ api }: { api: GenerateFormApi }) {
           <>
             {!hasBackPose && (
               <p className="mb-3 text-sm text-aurum-danger">
-                Model ini belum punya Pose Belakang. Tandai satu pose sebagai Pose Belakang di Bahan
-                Foto &gt; Model &amp; Pose.
+                Belum ada Pose Belakang. Tandai satu di Bahan Foto &gt; Model &amp; Pose.
               </p>
             )}
             <div className="flex flex-wrap gap-3">

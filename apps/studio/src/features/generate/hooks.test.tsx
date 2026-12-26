@@ -17,6 +17,24 @@ vi.mock("./queries", () => ({
 import { useGenerateForm, useGenerateProgress, useHasBackPose, useProductSearch } from "./hooks";
 
 describe("useGenerateForm", () => {
+  it("starts with the last model and pose and can remember a new pick", () => {
+    localStorage.setItem(
+      "studio_generate_last_pick_v1",
+      JSON.stringify({ modelId: "m0", poseId: "p0" }),
+    );
+    const { result } = renderHook(() => useGenerateForm());
+    expect(result.current.form.modelId).toBe("m0");
+    expect(result.current.form.poseId).toBe("p0");
+    act(() => result.current.setModel("m1"));
+    act(() => result.current.setPose("p2"));
+    act(() => result.current.rememberPick());
+    expect(JSON.parse(localStorage.getItem("studio_generate_last_pick_v1") ?? "{}")).toEqual({
+      modelId: "m1",
+      poseId: "p2",
+    });
+    localStorage.removeItem("studio_generate_last_pick_v1");
+  });
+
   it("resets pose when the model changes", () => {
     const { result } = renderHook(() => useGenerateForm());
     act(() => result.current.setPose("p1"));

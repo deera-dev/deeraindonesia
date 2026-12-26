@@ -2,7 +2,7 @@ import { useState } from "react";
 import { usePoses } from "../poses";
 import { useGeneratePollQuery, useProductSearchQuery, useStartGenerateMutation } from "./queries";
 import type { GenerateForm, ImageSlotKey, PickerMode, ProductOption } from "./schema";
-import { canAddSeri, initialForm } from "./utils";
+import { canAddSeri, initialForm, loadLastPick, saveLastPick } from "./utils";
 
 export function useStartGenerate() {
   const m = useStartGenerateMutation();
@@ -20,7 +20,7 @@ export function useProductSearch(search: string, enabled = true) {
 }
 
 export function useGenerateForm() {
-  const [form, setForm] = useState<GenerateForm>(initialForm);
+  const [form, setForm] = useState<GenerateForm>(() => initialForm(loadLastPick()));
   const patch = (changes: Partial<GenerateForm>) => setForm((f) => ({ ...f, ...changes }));
 
   return {
@@ -57,7 +57,8 @@ export function useGenerateForm() {
           ? f.accessoryPresetIds.filter((x) => x !== id)
           : [...f.accessoryPresetIds, id],
       })),
-    reset: () => setForm(initialForm()),
+    reset: () => setForm(initialForm(loadLastPick())),
+    rememberPick: () => saveLastPick({ modelId: form.modelId, poseId: form.poseId }),
   };
 }
 
@@ -76,12 +77,11 @@ export {
   estimate,
   finishMessage,
   formatRp,
-  GENERATE_STEPS,
   IMAGE_SLOTS,
   isFinished,
   MAX_SERI,
-  missingSteps,
+  missingItems,
+  optionsSummary,
   progressCount,
   roleLabel,
-  stepProblems,
 } from "./utils";

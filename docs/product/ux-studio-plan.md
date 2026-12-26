@@ -79,15 +79,22 @@ bagikan/unduh kolase di Admin (PR #197).
 
 Tombol profil: nama akun, mode gelap/terang, Keluar.
 
-### 3.2 Alur Foto Produk (langkah bertahap)
+### 3.2 Alur Foto Produk (satu halaman)
 
-`Stepper` 5 langkah, satu layar per langkah, tombol "Lanjut" di bawah:
+Revisi 26 Des 2026 (Denny: alur lebih singkat, teks lebih sedikit). Stepper 5
+langkah dihapus; semua di satu halaman, dari atas ke bawah:
 
 1. **Produk** — cari produk jadi atau sampel, pilih warna utama.
-2. **Foto flat-lay** — Depan wajib, sisanya pilihan.
-3. **Model & pose**.
-4. **Gaya** — Otomatis / Pilih gaya / Biarkan AI memilih; seri warna.
-5. **Periksa & generate** — ringkasan + biaya perkiraan → "Generate".
+2. **Foto flat-lay** — Depan dan Belakang tampil; foto detail dilipat di
+   "Foto detail (opsional)".
+3. **Model & pose** — model dan pose terakhir yang dipakai sudah terpilih;
+   ganti model langsung memilih pose depan pertama.
+4. **Gaya & Seri** — dilipat, ringkasannya terlihat (mis. "Background
+   otomatis · 1 aksesoris").
+5. **Bar bawah** — "N foto · Rp X" atau "Belum: produk, foto depan, ..." dan
+   tombol "Generate" (konfirmasi biaya tetap ada).
+
+Ketukan produk jadi sampai mulai: ±13 → ±7 (±6 kalau model/pose sama).
 
 Setelah selesai: **langsung membuka halaman hasil set itu**, dengan tombol
 "Pasang di Katalog".
