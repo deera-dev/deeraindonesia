@@ -33,63 +33,6 @@ export async function searchPelanggan(query: string): Promise<Pelanggan[]> {
   return data ?? [];
 }
 
-export async function findPelangganByNama(nama: string): Promise<Pelanggan | null> {
-  const q = (nama ?? "").trim();
-  if (!q) return null;
-  const { data, error } = await supabase
-    .from("pelanggan")
-    .select("*")
-    .ilike("nama", q)
-    .limit(1)
-    .maybeSingle();
-  if (error) throw error;
-  return data ?? null;
-}
-
-export async function createPelanggan({
-  nama,
-  no_hp,
-  alamat,
-  ekspedisi_biasa,
-}: {
-  nama: string;
-  no_hp?: string | null;
-  alamat?: string | null;
-  ekspedisi_biasa?: string | null;
-}): Promise<Pelanggan> {
-  const namaTrim = (nama ?? "").trim();
-  if (!namaTrim) throw new Error("Nama pelanggan wajib diisi.");
-  const payload = {
-    nama: namaTrim,
-    no_hp: no_hp?.trim() || null,
-    alamat: alamat?.trim() || null,
-    ekspedisi_biasa: ekspedisi_biasa?.trim() || null,
-    updated_at: new Date().toISOString(),
-  };
-  const { data, error } = await supabase.from("pelanggan").insert(payload).select().single();
-  if (error) throw error;
-  return data;
-}
-
-export async function updatePelangganInfo(
-  id: string,
-  patch: { no_hp?: string | null; alamat?: string | null; ekspedisi_biasa?: string | null },
-): Promise<Pelanggan> {
-  if (!id) throw new Error("id pelanggan wajib diisi.");
-  const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
-  if (patch.no_hp?.trim()) payload.no_hp = patch.no_hp.trim();
-  if (patch.alamat?.trim()) payload.alamat = patch.alamat.trim();
-  if (patch.ekspedisi_biasa?.trim()) payload.ekspedisi_biasa = patch.ekspedisi_biasa.trim();
-  const { data, error } = await supabase
-    .from("pelanggan")
-    .update(payload)
-    .eq("id", id)
-    .select()
-    .single();
-  if (error) throw error;
-  return data;
-}
-
 export async function fetchPelangganPins(): Promise<
   Pick<Pelanggan, "id" | "nama" | "no_hp" | "alamat" | "lat" | "lng" | "geocode_source">[]
 > {
