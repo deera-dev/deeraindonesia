@@ -136,7 +136,7 @@ describe("returRows", () => {
   it("filters by kode when given", async () => {
     const { db, calls } = fakeDb([{ data: [{ id: "r1" }] }]);
     expect(await returRows(db, { kode: "A" })).toEqual([{ id: "r1" }]);
-    expect(opArgs(calls[0], "contains")).toEqual([["items", [{ kode: "A" }]]]);
+    expect(opArgs(calls[0], "contains")).toEqual([["items", '[{"kode":"A"}]']]);
   });
 
   it("reads every retur without a kode", async () => {
