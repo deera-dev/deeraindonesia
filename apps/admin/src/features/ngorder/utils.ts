@@ -117,8 +117,8 @@ export function summarizeByDaerah(tokoList: Toko[] | null | undefined): DaerahSu
 }
 
 export const STATUS_APPROACH_LABEL: Record<string, string> = {
-  belum: "Belum Di-Approach",
-  sudah: "Sudah Di-Approach",
+  belum: "Belum didatangi",
+  sudah: "Sudah didatangi",
 };
 export const KESAN_LABEL: Record<Kesan, string> = {
   tertarik: "Tertarik",

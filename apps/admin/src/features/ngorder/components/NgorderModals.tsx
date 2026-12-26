@@ -1,5 +1,6 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useDeleteTokoMutation, type usePetaRencana } from "../hooks";
 import type { Toko, TokoKunjungan } from "../schema";
 import KunjunganModal from "./KunjunganModal";
@@ -72,8 +73,8 @@ export default function NgorderModals({
   if (modal.type === "delete") {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
-        <div className="bg-skin-card border-2 border-skin-bdr max-w-sm w-full p-5">
-          <p className="text-sm text-skin-text">
+        <div className="bg-aurum-surface border-2 border-aurum-border max-w-sm w-full p-5">
+          <p className="text-sm text-aurum-text">
             Hapus toko <strong>{modal.toko.nama}</strong> beserta seluruh riwayat sampel &
             kunjungannya?
           </p>
@@ -81,7 +82,7 @@ export default function NgorderModals({
             <button
               type="button"
               onClick={close}
-              className="flex-1 py-2.5 font-editorial text-xs tracking-[0.15em] uppercase border-2 border-skin-bdr text-skin-text2"
+              className="flex-1 py-2.5 font-body text-xs border-2 border-aurum-border text-aurum-text"
             >
               Batal
             </button>
@@ -93,10 +94,10 @@ export default function NgorderModals({
                   await deleteMutation.mutateAsync(modal.toko.id);
                   close();
                 } catch (err) {
-                  toast.error((err as Error)?.message ?? "Gagal menghapus toko.");
+                  toast.error(friendlyError("menghapus toko", err));
                 }
               }}
-              className="flex-1 py-2.5 font-editorial text-xs tracking-[0.15em] uppercase text-white bg-red-500 hover:bg-red-600 disabled:opacity-50"
+              className="flex-1 py-2.5 font-body text-xs text-white bg-red-500 hover:bg-red-600 disabled:opacity-50"
             >
               Hapus
             </button>

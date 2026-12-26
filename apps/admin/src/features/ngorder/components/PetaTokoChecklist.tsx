@@ -1,4 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { geocodeAddressMulti } from "@deera/shared/lib/geocode";
 import SosmedLinks from "../../../shared/components/SosmedLinks";
 import {
@@ -45,18 +46,20 @@ export default function PetaTokoChecklist({
       await setTokoLocation.mutateAsync({ id: t.id, ...loc, source: "auto" });
       toast.success(`${t.nama} sudah ada di peta.`);
     } catch (err) {
-      toast.error((err as Error).message ?? "Gagal mencari titik lokasi.");
+      toast.error(friendlyError("mencari titik lokasi", err));
     }
   }
 
   if (tokoList.length === 0) {
     return (
-      <p className="text-sm text-skin-text4 py-6 text-center px-4">Tidak ada toko yang cocok.</p>
+      <p className="text-sm text-aurum-text-muted py-6 text-center px-4">
+        Tidak ada toko yang cocok.
+      </p>
     );
   }
 
   return (
-    <div className="divide-y divide-skin-bdr-lt">
+    <div className="divide-y divide-aurum-border">
       {tokoList.map((t) => {
         const hasLoc = t.lat != null && t.lng != null;
         const isSelected = selected.has(t.id);
@@ -72,33 +75,33 @@ export default function PetaTokoChecklist({
               onClick={() => onToggle(t)}
               className={`mt-0.5 flex-shrink-0 w-5 h-5 border-2 flex items-center justify-center text-xs font-bold ${
                 isSelected
-                  ? "bg-skin-accent border-skin-accent text-skin-on-accent"
-                  : "border-skin-bdr text-transparent"
+                  ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
+                  : "border-aurum-border text-transparent"
               }`}
             >
               ✓
             </button>
             <div className="min-w-0 flex-1">
               <button type="button" onClick={() => onOpen?.(t)} className="block w-full text-left">
-                <p className="text-sm font-semibold text-skin-text truncate">{t.nama}</p>
-                <p className="text-xs text-skin-text3 truncate">
+                <p className="text-sm font-semibold text-aurum-text truncate">{t.nama}</p>
+                <p className="text-xs text-aurum-text-muted truncate">
                   {t.daerah ? `${t.daerah} · ` : ""}
                   {t.alamat || "- alamat belum diisi -"}
                 </p>
               </button>
               <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                <span className="text-[10px] font-editorial tracking-[0.05em] uppercase px-1.5 py-0.5 border border-skin-bdr-lt text-skin-text3">
+                <span className="text-xs font-body px-1.5 py-0.5 border border-aurum-border text-aurum-text-muted">
                   {STATUS_APPROACH_LABEL[t.status_approach] ?? t.status_approach}
                 </span>
                 {t.kesan && (
                   <span
-                    className={`text-[10px] font-editorial tracking-[0.05em] uppercase px-1.5 py-0.5 rounded ${KESAN_BADGE[t.kesan] ?? ""}`}
+                    className={`text-xs font-body px-1.5 py-0.5 rounded ${KESAN_BADGE[t.kesan] ?? ""}`}
                   >
                     {KESAN_LABEL[t.kesan] ?? t.kesan}
                   </span>
                 )}
                 {!hasLoc && (
-                  <span className="text-[10px] font-editorial tracking-[0.05em] uppercase px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400">
+                  <span className="text-xs font-body px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400">
                     Belum ada titik
                   </span>
                 )}
@@ -109,20 +112,20 @@ export default function PetaTokoChecklist({
                     href={gmaps}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-skin-accent-text hover:underline"
+                    className="text-aurum-accent hover:underline"
                   >
                     Google Maps
                   </a>
                 )}
               </SosmedLinks>
               {(!hasLoc || onEdit) && (
-                <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-[11px] font-semibold uppercase">
+                <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs font-semibold">
                   {!hasLoc && (
                     <button
                       type="button"
                       onClick={() => handleCariTitik(t)}
                       disabled={setTokoLocation.isPending}
-                      className="text-skin-accent-text underline disabled:opacity-40"
+                      className="text-aurum-accent underline disabled:opacity-40"
                     >
                       Cari titik
                     </button>
@@ -140,7 +143,7 @@ export default function PetaTokoChecklist({
                     <button
                       type="button"
                       onClick={() => onEdit(t)}
-                      className="text-skin-text3 hover:text-skin-text underline"
+                      className="text-aurum-text-muted hover:text-aurum-text underline"
                     >
                       Edit
                     </button>
