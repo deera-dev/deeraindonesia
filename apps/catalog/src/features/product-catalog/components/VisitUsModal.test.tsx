@@ -18,7 +18,7 @@ describe("VisitUsModal", () => {
   it("klik backdrop memanggil onClose", () => {
     const onClose = vi.fn();
     const { container } = render(<VisitUsModal open={true} onClose={onClose} />);
-    fireEvent.click(container.querySelector(".aurum-modal-scrim"));
+    fireEvent.click(container.querySelector(".aurum-modal-scrim")!);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

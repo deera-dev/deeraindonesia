@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithRouter } from "../../../../../../test/helpers/renderWithRouter.jsx";
 
-const productsState = { products: undefined, loading: false, error: null };
+const productsState = { products: undefined as unknown, loading: false, error: null as unknown };
 vi.mock("../../../shared/products/hooks", () => ({
   useProducts: () => productsState,
 }));
@@ -29,7 +29,7 @@ const filterState = {
   setUkuran: vi.fn(),
   reset: vi.fn(),
 };
-const scrollPositionState = { lastActiveKode: null, setLastActiveKode: vi.fn() };
+const scrollPositionState = { lastActiveKode: null as unknown, setLastActiveKode: vi.fn() };
 const grosirState = { open: false, show: vi.fn(), close: vi.fn() };
 vi.mock("../hooks", () => ({
   useSoldOutSet: () => soldOutSetValue,
@@ -283,12 +283,12 @@ describe("CatalogPage", () => {
   it("tombol scroll-to-top muncul setelah scroll & memanggil mainRef.scrollTo saat diklik", async () => {
     productsState.products = [];
     const { container } = await renderPage();
-    const main = container.querySelector("main");
+    const main = container.querySelector("main")!;
     Object.defineProperty(main, "scrollTop", { value: 1000, configurable: true });
     Object.defineProperty(main, "clientHeight", { value: 500, configurable: true });
     main.scrollTo = vi.fn();
 
-    fireEvent.scroll(main);
+    fireEvent.scroll(main as never);
 
     const backBtn = screen.getByRole("button", { name: "Kembali ke atas" });
     expect(backBtn).toBeInTheDocument();
@@ -300,11 +300,11 @@ describe("CatalogPage", () => {
   it("tombol scroll-to-top tidak muncul saat scroll masih sedikit", async () => {
     productsState.products = [];
     const { container } = await renderPage();
-    const main = container.querySelector("main");
+    const main = container.querySelector("main")!;
     Object.defineProperty(main, "scrollTop", { value: 10, configurable: true });
     Object.defineProperty(main, "clientHeight", { value: 500, configurable: true });
 
-    fireEvent.scroll(main);
+    fireEvent.scroll(main as never);
 
     expect(screen.queryByRole("button", { name: "Kembali ke atas" })).toBeNull();
   });
@@ -312,8 +312,8 @@ describe("CatalogPage", () => {
   it("melepas listener scroll saat unmount", async () => {
     productsState.products = [];
     const { container, unmount } = await renderPage();
-    const main = container.querySelector("main");
-    const removeSpy = vi.spyOn(main, "removeEventListener");
+    const main = container.querySelector("main")!;
+    const removeSpy = vi.spyOn(main as never, "removeEventListener");
     unmount();
     expect(removeSpy).toHaveBeenCalledWith("scroll", expect.any(Function));
   });
@@ -404,7 +404,7 @@ describe("CatalogPage — filter bahan/ukuran", () => {
     expect(screen.queryByTestId("bar-filter-active")).toBeNull();
     unmount();
 
-    filterState.bahan = "Ceruti";
+    filterState.bahan = "Ceruti" as never;
     await renderPage();
     expect(screen.getByTestId("bar-filter-active")).toBeInTheDocument();
   });
@@ -414,7 +414,7 @@ describe("CatalogPage — filter bahan/ukuran", () => {
       { kode: "A", nama: "Produk A", image: "a.jpg", bahan: "Ceruti", created_at: "2026-01-01" },
       { kode: "C", nama: "Produk C", image: "c.jpg", bahan: "Sifon", created_at: "2026-02-01" },
     ];
-    filterState.bahan = "Ceruti";
+    filterState.bahan = "Ceruti" as never;
     await renderPage();
     expect(screen.getAllByText("A").length).toBeGreaterThan(0);
     expect(screen.queryByText("C")).toBeNull();
@@ -424,7 +424,7 @@ describe("CatalogPage — filter bahan/ukuran", () => {
     productsState.products = [
       { kode: "A", nama: "Produk A", image: "a.jpg", bahan: "Ceruti", created_at: "2026-01-01" },
     ];
-    filterState.bahan = "Sifon";
+    filterState.bahan = "Sifon" as never;
     await renderPage();
     expect(screen.getByText("TIDAK ADA PRODUK YANG COCOK")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Reset Filter"));
@@ -504,6 +504,7 @@ describe("CatalogPage — restore posisi scroll saat kembali dari halaman detail
 describe("CatalogPage — mencatat slide aktif ke store scroll (utk restore nanti)", () => {
   let ioInstances;
   class FakeIntersectionObserver {
+    cb: unknown;
     constructor(cb) {
       this.cb = cb;
       ioInstances.push(this);
@@ -519,7 +520,8 @@ describe("CatalogPage — mencatat slide aktif ke store scroll (utk restore nant
       { kode: "C", nama: "Produk C", image: "c.jpg", created_at: "2026-02-01" },
     ];
     ioInstances = [];
-    window.IntersectionObserver = FakeIntersectionObserver;
+    window.IntersectionObserver =
+      FakeIntersectionObserver as unknown as typeof IntersectionObserver;
 
     await renderPage();
 
