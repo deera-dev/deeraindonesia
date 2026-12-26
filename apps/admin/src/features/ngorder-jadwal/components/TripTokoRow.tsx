@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import { useState } from "react";
 import SosmedLinks from "../../../shared/components/SosmedLinks";
 import { buildTokoWaHref, parseSosmed } from "../hooks";
@@ -60,13 +61,9 @@ function NoHpEditor({
         aria-label={`Nomor ${toko.nama}`}
         className="w-36 bg-aurum-bg border border-aurum-border px-2 py-1 text-xs text-aurum-text focus:outline-none focus:border-aurum-accent"
       />
-      <button
-        type="submit"
-        disabled={saving}
-        className="text-xs px-2 py-1 bg-aurum-accent text-aurum-on-accent disabled:opacity-50"
-      >
+      <Button type="submit" size="sm" loading={saving}>
         Simpan
-      </button>
+      </Button>
       <button
         type="button"
         onClick={() => setEditing(false)}

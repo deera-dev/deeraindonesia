@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import { useState } from "react";
 import { addBiaya, BIAYA_KATEGORI, BIAYA_LABEL, fmtRp, localDateStr, removeBiaya } from "../hooks";
 import type { Trip, UpdateTripPatch } from "../schema";
@@ -63,14 +64,9 @@ export default function TripBiayaSection({
           className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
         />
       </div>
-      <button
-        type="button"
-        onClick={handleAdd}
-        disabled={angka <= 0}
-        className="w-full py-2 font-body text-xs text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-40"
-      >
+      <Button size="sm" className="w-full" onClick={handleAdd} disabled={angka <= 0}>
         + Catat Biaya
-      </button>
+      </Button>
 
       {sorted.length === 0 && (
         <p className="text-xs text-aurum-text-muted">Belum ada biaya tercatat.</p>

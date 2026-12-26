@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
@@ -160,23 +161,20 @@ export default function BlastCreateForm({
         )}
         <div className="flex gap-2">
           {step === 1 && (
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="lg"
+              className="flex-1"
               onClick={() => setStep(0)}
               disabled={createMutation.isPending}
-              className="flex-1 py-3 font-body text-sm border-2 border-aurum-border text-aurum-text transition disabled:opacity-40"
             >
               Kembali
-            </button>
+            </Button>
           )}
           {step === 0 && (
-            <button
-              type="button"
-              onClick={goToTarget}
-              className="flex-1 py-3 font-body text-sm text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition"
-            >
+            <Button size="lg" className="flex-1" onClick={goToTarget}>
               Lanjut Pilih Penerima
-            </button>
+            </Button>
           )}
           {step === 1 && (
             <button
