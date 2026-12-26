@@ -1,10 +1,11 @@
+import { PageHeader } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
 import { ANALYTICS_SECTION_GROUPS, DEFAULT_ANALYTICS_SECTION } from "../constants";
 import GlobalFilterBar from "./GlobalFilterBar";
-import SectionPicker from "./shared/SectionPicker";
+import SectionNav from "./shared/SectionNav";
 import AdvancedTab from "./tabs/AdvancedTab";
 import CustomersTab from "./tabs/CustomersTab";
 import ExecutiveTab from "./tabs/ExecutiveTab";
@@ -22,18 +23,11 @@ export default function AnalyticsPage() {
   return (
     <main className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">
       <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
-        <div className="flex items-center justify-between gap-3 px-4 py-4 md:px-8">
-          <div className="min-w-0">
-            <h1 className="font-headline text-aurum-accent text-xl leading-none">Dasbor Bisnis</h1>
-            <p className="text-xs text-aurum-text-muted mt-1">
-              Pahami kondisi toko Anda dalam sekejap.
-            </p>
-          </div>
-        </div>
+        <PageHeader title="Dasbor" description="Ringkasan penjualan, stok, dan produksi." />
 
         <GlobalFilterBar />
 
-        <SectionPicker
+        <SectionNav
           groups={ANALYTICS_SECTION_GROUPS}
           activeKey={activeTab}
           onSelect={setActiveTab}

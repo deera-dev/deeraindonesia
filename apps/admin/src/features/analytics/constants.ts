@@ -14,54 +14,37 @@ export interface AnalyticsTabItem {
 }
 
 export interface AnalyticsSectionGroup {
-  groupLabel: string | null;
+  key: string;
+  label: string;
   items: AnalyticsTabItem[];
 }
 
 export const ANALYTICS_SECTION_GROUPS: AnalyticsSectionGroup[] = [
   {
-    groupLabel: null,
+    key: "ringkasan",
+    label: "Ringkasan",
     items: [
       {
         key: "executive",
         label: "Ringkasan Bisnis",
         description: "Kondisi bisnis Anda hari ini — masalah, peluang, dan langkah berikutnya.",
       },
-    ],
-  },
-  {
-    groupLabel: "Penjualan",
-    items: [
       {
         key: "overview",
         label: "Ringkasan Penjualan",
         description: "Total penjualan, keuntungan, dan pelanggan pada periode yang dipilih.",
       },
+    ],
+  },
+  {
+    key: "penjualan",
+    label: "Penjualan",
+    items: [
       {
         key: "trends",
         label: "Tren Penjualan",
         description: "Grafik naik-turun penjualan dari waktu ke waktu.",
       },
-    ],
-  },
-  {
-    groupLabel: "Produk & Stok",
-    items: [
-      {
-        key: "products",
-        label: "Produk",
-        description: "Produk paling laris, paling untung, dan pergerakan stoknya.",
-      },
-      {
-        key: "inventory",
-        label: "Persediaan",
-        description: "Kesehatan stok gudang — mana yang aman, menipis, atau tidak bergerak.",
-      },
-    ],
-  },
-  {
-    groupLabel: "Pasar & Pelanggan",
-    items: [
       {
         key: "markets",
         label: "Pasar",
@@ -75,7 +58,29 @@ export const ANALYTICS_SECTION_GROUPS: AnalyticsSectionGroup[] = [
     ],
   },
   {
-    groupLabel: "Prediksi & Analisis",
+    key: "produk",
+    label: "Produk & Stok",
+    items: [
+      {
+        key: "products",
+        label: "Produk",
+        description: "Produk paling laris, paling untung, dan pergerakan stoknya.",
+      },
+      {
+        key: "inventory",
+        label: "Persediaan",
+        description: "Kesehatan stok gudang — mana yang aman, menipis, atau tidak bergerak.",
+      },
+      {
+        key: "production",
+        label: "Produksi",
+        description: "Biaya produksi per batch, pemakaian bahan, dan seberapa laku hasil produksi.",
+      },
+    ],
+  },
+  {
+    key: "prediksi",
+    label: "Prediksi",
     items: [
       {
         key: "forecast",
@@ -89,19 +94,7 @@ export const ANALYTICS_SECTION_GROUPS: AnalyticsSectionGroup[] = [
       },
     ],
   },
-  {
-    groupLabel: "Produksi",
-    items: [
-      {
-        key: "production",
-        label: "Ringkasan Produksi",
-        description: "Biaya produksi per batch, pemakaian bahan, dan seberapa laku hasil produksi.",
-      },
-    ],
-  },
 ];
-
-export const ANALYTICS_TABS = ANALYTICS_SECTION_GROUPS.flatMap((g) => g.items);
 
 export const DEFAULT_ANALYTICS_SECTION = "executive";
 
