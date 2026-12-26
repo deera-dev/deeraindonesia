@@ -1,3 +1,4 @@
+import { Button, Modal } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import type { ReactNode } from "react";
 import type { HistoryEntry, HistorySnapshot } from "../schema";
@@ -278,84 +279,54 @@ export default function HistoryDetailModal({
   const beforeSnapshot = item.before_snapshot as HistorySnapshot | null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg mx-auto border-t-2 md:border-2 border-aurum-border shadow-xl flex flex-col h-[100dvh] md:h-auto md:max-h-[85dvh]">
-        <div className="flex-shrink-0 h-1" style={{ backgroundColor: meta.color }} />
-
-        <div className="flex-shrink-0 flex items-start justify-between gap-3 px-5 py-4 border-b border-aurum-border">
-          <div>
-            <span
-              className={`inline-block px-2 py-0.5 text-[10px] tracking-[0.12em] uppercase border font-editorial ${meta.badgeCls}`}
-            >
-              {meta.label}
-            </span>
-            {isPelanggan ? (
-              <>
-                <p className="mt-2 font-headline text-aurum-accent text-xl leading-none">
-                  {item.nama || snapshot?.nama || "—"}
-                </p>
-                <p className="mt-0.5 font-editorial text-sm text-aurum-text">
-                  {[snapshot?.no_hp, snapshot?.alamat].filter(Boolean).join(" · ") || "—"}
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="mt-2 font-headline text-aurum-accent text-xl leading-none">
-                  {item.kode}
-                </p>
-                <p className="mt-0.5 font-editorial text-sm text-aurum-text">
-                  {item.nama || snapshot?.nama || "—"}
-                </p>
-              </>
-            )}
-            <p className="mt-1.5 font-editorial text-xs text-aurum-text-muted">
-              {new Date(item.changed_at).toLocaleString("id-ID", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
-              {item.user_name && <span className="ml-2 text-aurum-text">· {item.user_name}</span>}
-            </p>
-          </div>
-          <button
-            aria-label="Tutup"
-            onClick={onClose}
-            className="flex-shrink-0 w-9 h-9 flex items-center justify-center text-aurum-text-muted hover:text-red-500 transition text-2xl leading-none"
-          >
-            ×
-          </button>
-        </div>
-
-        <div className="overflow-y-auto flex-1 px-5 py-5">
-          {isPelanggan && (
-            <PelangganDetail action={item.action} data={snapshot} before={beforeSnapshot} />
-          )}
-          {!isPelanggan && (item.category === "produk" || !item.category) && (
-            <ProdukDiff before={beforeSnapshot} after={snapshot} />
-          )}
-          {!isPelanggan && item.category === "transfer" && (
-            <TransferDiff before={beforeSnapshot} after={snapshot} action={item.action} />
-          )}
-          {!isPelanggan && item.category === "stok" && (
-            <StokDiff before={beforeSnapshot} after={snapshot} />
-          )}
-          {!isPelanggan && item.category === "produksi" && (
-            <ProduksiDetail action={item.action} data={snapshot} before={beforeSnapshot} />
-          )}
-        </div>
-
-        <div className="flex-shrink-0 border-t border-aurum-border">
-          <button
-            onClick={onClose}
-            className="w-full py-4 text-sm tracking-[0.1em] uppercase font-semibold text-aurum-text hover:text-aurum-accent hover:bg-aurum-accent transition"
-          >
-            Tutup
-          </button>
-        </div>
+    <Modal
+      open
+      size="wide"
+      title={isPelanggan ? item.nama || snapshot?.nama || "—" : item.kode || "—"}
+      onClose={onClose}
+      footer={
+        <Button variant="outline" onClick={onClose} className="w-full">
+          Tutup
+        </Button>
+      }
+    >
+      <div className="mb-5 pb-4 border-b border-aurum-border">
+        <span
+          className={`inline-block px-2 py-0.5 text-[10px] tracking-[0.12em] uppercase border font-editorial ${meta.badgeCls}`}
+        >
+          {meta.label}
+        </span>
+        <p className="mt-2 font-body text-sm text-aurum-text">
+          {isPelanggan
+            ? [snapshot?.no_hp, snapshot?.alamat].filter(Boolean).join(" · ") || "—"
+            : item.nama || snapshot?.nama || "—"}
+        </p>
+        <p className="mt-1 font-body text-xs text-aurum-text-muted">
+          {new Date(item.changed_at).toLocaleString("id-ID", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+          })}
+          {item.user_name && <span className="ml-2 text-aurum-text">· {item.user_name}</span>}
+        </p>
       </div>
-    </div>
+      {isPelanggan && (
+        <PelangganDetail action={item.action} data={snapshot} before={beforeSnapshot} />
+      )}
+      {!isPelanggan && (item.category === "produk" || !item.category) && (
+        <ProdukDiff before={beforeSnapshot} after={snapshot} />
+      )}
+      {!isPelanggan && item.category === "transfer" && (
+        <TransferDiff before={beforeSnapshot} after={snapshot} action={item.action} />
+      )}
+      {!isPelanggan && item.category === "stok" && (
+        <StokDiff before={beforeSnapshot} after={snapshot} />
+      )}
+      {!isPelanggan && item.category === "produksi" && (
+        <ProduksiDetail action={item.action} data={snapshot} before={beforeSnapshot} />
+      )}
+    </Modal>
   );
 }
