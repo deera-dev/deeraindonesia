@@ -199,6 +199,7 @@ Setelan bersama (`createAppQueryClient`): `staleTime` 30 detik,
 | Backup database | Jalan tiap malam 02:00 WIB | Uji **pulihkan** backup ke project percobaan sekali, catat langkahnya di `docs/operations/backup-database.md` | P1 |
 | POS offline | Hanya jalan kalau tab tidak tertutup | Bagian 4 nomor 3 | P1 |
 | Uji hari pasar | Belum terjadwal | Daftar cek singkat untuk Senin/Kamis (Cideng) dan Jumat (Tegalgubug): transaksi, retur, keep, struk, sinkron stok | P1 |
+| Tes dengan database | Belum ada | `docs/operations/tes-lokal.md`: Supabase lokal + data contoh + tes browser Transfer (26 Des 2026). Berikutnya: tambah alur kasir POS dan gajian | P1 |
 | Tes otomatis | Ada di semua app, jalan di CI | Tambah tes "lebih dari 1000 baris" dan tes alur lintas app di M8 | P2 |
 
 ---
