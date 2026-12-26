@@ -1,3 +1,4 @@
+import { Button, Modal } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useEffect, useRef, useState } from "react";
 import { searchPelanggan } from "../../pelanggan";
@@ -181,203 +182,176 @@ export default function PengirimanForm({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={onClose} />
+    <Modal
+      open
+      title={isEdit ? "Edit Pengiriman" : "Pengiriman Baru"}
+      onClose={onClose}
+      footer={
+        <div className="flex gap-2 w-full">
+          <Button variant="outline" className="flex-1" onClick={onClose}>
+            Batal
+          </Button>
+          <Button type="submit" form="pengiriman-form" className="flex-1" loading={saving}>
+            Simpan
+          </Button>
+        </div>
+      }
+    >
+      <form id="pengiriman-form" onSubmit={handleSubmit} className="space-y-4">
+        {error && (
+          <div className="bg-aurum-danger-soft border border-aurum-danger/30 text-aurum-danger text-sm px-3 py-2">
+            {error}
+          </div>
+        )}
 
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
-          <h2 className="font-display text-aurum-accent text-lg">
-            {isEdit ? "Edit Pengiriman" : "Pengiriman Baru"}
-          </h2>
-          <button
-            aria-label="Tutup"
-            onClick={onClose}
-            className="text-aurum-text-muted hover:text-aurum-text transition text-xl leading-none"
-          >
-            ✕
-          </button>
+        <div>
+          <label className={labelCls}>Tanggal</label>
+          <input
+            type="date"
+            value={tanggal}
+            onChange={(e) => setTanggal(e.target.value)}
+            className={inputCls}
+            required
+          />
         </div>
 
-        <form
-          id="pengiriman-form"
-          onSubmit={handleSubmit}
-          className="flex-1 overflow-y-auto p-4 space-y-4"
-        >
-          {error && (
-            <div className="bg-aurum-danger-soft border border-aurum-danger/30 text-aurum-danger text-sm px-3 py-2">
-              {error}
-            </div>
-          )}
-
-          <div>
-            <label className={labelCls}>Tanggal</label>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div ref={penerimaWrapperRef} className="relative">
+            <label className={labelCls}>Nama Penerima</label>
             <input
-              type="date"
-              value={tanggal}
-              onChange={(e) => setTanggal(e.target.value)}
+              type="text"
+              value={namaPenerima}
+              onChange={(e) => handleNamaPenerimaChange(e.target.value)}
+              onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
               className={inputCls}
+              placeholder="Nama penerima barang"
+              autoComplete="off"
+              required
+            />
+            {pelangganId && (
+              <p className="text-[11px] text-aurum-accent mt-1">✓ Terhubung ke daftar penerima</p>
+            )}
+
+            {showSuggestions && (
+              <div className="absolute top-full left-0 right-0 mt-1 bg-aurum-surface border border-aurum-border shadow-lg z-20 max-h-56 overflow-y-auto">
+                {suggestions.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => handlePickPelanggan(p)}
+                    className="w-full text-left px-3 py-2.5 hover:bg-aurum-accent-soft border-b border-aurum-border last:border-0 transition"
+                  >
+                    <p className="text-sm font-medium text-aurum-text">{p.nama}</p>
+                    {(p.no_hp || p.ekspedisi_biasa) && (
+                      <p className="text-xs text-aurum-text-muted mt-0.5">
+                        {[p.no_hp, p.ekspedisi_biasa ? `biasa: ${p.ekspedisi_biasa}` : null]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    )}
+                    {p.alamat && (
+                      <p className="text-xs text-aurum-text-muted/70 mt-0.5 truncate">{p.alamat}</p>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div>
+            <label className={labelCls}>No. Telp Penerima</label>
+            <input
+              type="tel"
+              value={noTelpPenerima ?? ""}
+              onChange={(e) => setNoTelpPenerima(e.target.value.toUpperCase())}
+              className={inputCls}
+              placeholder="08xx-xxxx-xxxx"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className={labelCls}>Alamat</label>
+          <textarea
+            value={alamat ?? ""}
+            onChange={(e) => setAlamat(e.target.value.toUpperCase())}
+            className={inputCls}
+            rows={2}
+            placeholder="Alamat lengkap penerima (opsional)"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className={labelCls}>Jumlah Karung</label>
+            <input
+              type="number"
+              min="1"
+              value={jumlahKarung}
+              onChange={(e) => setJumlahKarung(e.target.value)}
+              className={inputCls}
+              placeholder="mis. 5"
               required
             />
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div ref={penerimaWrapperRef} className="relative">
-              <label className={labelCls}>Nama Penerima</label>
-              <input
-                type="text"
-                value={namaPenerima}
-                onChange={(e) => handleNamaPenerimaChange(e.target.value)}
-                onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
-                className={inputCls}
-                placeholder="Nama penerima barang"
-                autoComplete="off"
-                required
-              />
-              {pelangganId && (
-                <p className="text-[11px] text-aurum-accent mt-1">✓ Terhubung ke daftar penerima</p>
-              )}
-
-              {showSuggestions && (
-                <div className="absolute top-full left-0 right-0 mt-1 bg-aurum-surface border border-aurum-border shadow-lg z-20 max-h-56 overflow-y-auto">
-                  {suggestions.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => handlePickPelanggan(p)}
-                      className="w-full text-left px-3 py-2.5 hover:bg-aurum-accent-soft border-b border-aurum-border last:border-0 transition"
-                    >
-                      <p className="text-sm font-medium text-aurum-text">{p.nama}</p>
-                      {(p.no_hp || p.ekspedisi_biasa) && (
-                        <p className="text-xs text-aurum-text-muted mt-0.5">
-                          {[p.no_hp, p.ekspedisi_biasa ? `biasa: ${p.ekspedisi_biasa}` : null]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </p>
-                      )}
-                      {p.alamat && (
-                        <p className="text-xs text-aurum-text-muted/70 mt-0.5 truncate">
-                          {p.alamat}
-                        </p>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div>
-              <label className={labelCls}>No. Telp Penerima</label>
-              <input
-                type="tel"
-                value={noTelpPenerima ?? ""}
-                onChange={(e) => setNoTelpPenerima(e.target.value.toUpperCase())}
-                className={inputCls}
-                placeholder="08xx-xxxx-xxxx"
-              />
-            </div>
-          </div>
-
           <div>
-            <label className={labelCls}>Alamat</label>
-            <textarea
-              value={alamat ?? ""}
-              onChange={(e) => setAlamat(e.target.value.toUpperCase())}
+            <label className={labelCls}>Nama Ekspedisi</label>
+            <input
+              type="text"
+              value={namaEkspedisi}
+              onChange={(e) => setNamaEkspedisi(e.target.value.toUpperCase())}
               className={inputCls}
-              rows={2}
-              placeholder="Alamat lengkap penerima (opsional)"
+              placeholder="mis. JNE, J&T"
+              required
             />
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className={labelCls}>Jumlah Karung</label>
-              <input
-                type="number"
-                min="1"
-                value={jumlahKarung}
-                onChange={(e) => setJumlahKarung(e.target.value)}
-                className={inputCls}
-                placeholder="mis. 5"
-                required
-              />
-            </div>
-            <div>
-              <label className={labelCls}>Nama Ekspedisi</label>
-              <input
-                type="text"
-                value={namaEkspedisi}
-                onChange={(e) => setNamaEkspedisi(e.target.value.toUpperCase())}
-                className={inputCls}
-                placeholder="mis. JNE, J&T"
-                required
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className={labelCls}>Isi Karung</label>
-            <textarea
-              value={isiKarung ?? ""}
-              onChange={(e) => setIsiKarung(e.target.value.toUpperCase())}
-              className={inputCls}
-              rows={2}
-              placeholder="mis. Gamis dan mukena campur"
-            />
-          </div>
-
-          <div>
-            <label className={labelCls}>Pengirim</label>
-            <div className="flex gap-2 flex-wrap">
-              {PENGIRIM_MODES.map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => setPengirimMode(mode)}
-                  className={`px-3 py-1.5 text-xs font-semibold transition border ${
-                    pengirimMode === mode
-                      ? "bg-aurum-accent text-aurum-on-accent border-aurum-accent"
-                      : "border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-accent"
-                  }`}
-                >
-                  {mode === "MANUAL" ? "Manual" : mode}
-                </button>
-              ))}
-            </div>
-            {pengirimMode === "MANUAL" && (
-              <input
-                type="text"
-                value={namaPengirimManual}
-                onChange={(e) => setNamaPengirimManual(e.target.value.toUpperCase())}
-                className={`${inputCls} mt-2`}
-                placeholder="Nama yang mengirim barang"
-                required
-              />
-            )}
-            {pengirimMode !== "MANUAL" && (
-              <p className="text-[11px] text-aurum-text-muted/70 mt-1.5">
-                Logo {pengirimMode === "DEERA" ? "DEERA" : "MARYAM"} akan dipakai di surat jalan.
-              </p>
-            )}
-          </div>
-        </form>
-
-        <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 py-3 text-sm font-semibold text-aurum-text-muted border border-aurum-border hover:text-aurum-text transition"
-          >
-            Batal
-          </button>
-          <button
-            type="submit"
-            form="pengiriman-form"
-            disabled={saving}
-            className="flex-1 py-3 text-sm font-semibold text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-40"
-          >
-            {saving ? "Menyimpan..." : "Simpan"}
-          </button>
         </div>
-      </div>
-    </div>
+
+        <div>
+          <label className={labelCls}>Isi Karung</label>
+          <textarea
+            value={isiKarung ?? ""}
+            onChange={(e) => setIsiKarung(e.target.value.toUpperCase())}
+            className={inputCls}
+            rows={2}
+            placeholder="mis. Gamis dan mukena campur"
+          />
+        </div>
+
+        <div>
+          <label className={labelCls}>Pengirim</label>
+          <div className="flex gap-2 flex-wrap">
+            {PENGIRIM_MODES.map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setPengirimMode(mode)}
+                className={`px-3 py-1.5 text-xs font-semibold transition border ${
+                  pengirimMode === mode
+                    ? "bg-aurum-accent text-aurum-on-accent border-aurum-accent"
+                    : "border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-accent"
+                }`}
+              >
+                {mode === "MANUAL" ? "Manual" : mode}
+              </button>
+            ))}
+          </div>
+          {pengirimMode === "MANUAL" && (
+            <input
+              type="text"
+              value={namaPengirimManual}
+              onChange={(e) => setNamaPengirimManual(e.target.value.toUpperCase())}
+              className={`${inputCls} mt-2`}
+              placeholder="Nama yang mengirim barang"
+              required
+            />
+          )}
+          {pengirimMode !== "MANUAL" && (
+            <p className="text-[11px] text-aurum-text-muted/70 mt-1.5">
+              Logo {pengirimMode === "DEERA" ? "DEERA" : "MARYAM"} akan dipakai di surat jalan.
+            </p>
+          )}
+        </div>
+      </form>
+    </Modal>
   );
 }
