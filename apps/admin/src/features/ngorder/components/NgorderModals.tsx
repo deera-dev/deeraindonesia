@@ -1,3 +1,4 @@
+import { ConfirmDialog } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
@@ -71,39 +72,25 @@ export default function NgorderModals({
   }
 
   if (modal.type === "delete") {
+    const toko = modal.toko;
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
-        <div className="bg-aurum-surface border-2 border-aurum-border max-w-sm w-full p-5">
-          <p className="text-sm text-aurum-text">
-            Hapus toko <strong>{modal.toko.nama}</strong> beserta seluruh riwayat sampel &
-            kunjungannya?
-          </p>
-          <div className="flex gap-2 mt-4">
-            <button
-              type="button"
-              onClick={close}
-              className="flex-1 py-2.5 font-body text-xs border-2 border-aurum-border text-aurum-text"
-            >
-              Batal
-            </button>
-            <button
-              type="button"
-              disabled={deleteMutation.isPending}
-              onClick={async () => {
-                try {
-                  await deleteMutation.mutateAsync(modal.toko.id);
-                  close();
-                } catch (err) {
-                  toast.error(friendlyError("menghapus toko", err));
-                }
-              }}
-              className="flex-1 py-2.5 font-body text-xs text-white bg-red-500 hover:bg-red-600 disabled:opacity-50"
-            >
-              Hapus
-            </button>
-          </div>
-        </div>
-      </div>
+      <ConfirmDialog
+        open
+        title="Hapus toko ini?"
+        message={`${toko.nama} akan dihapus beserta seluruh riwayat sampel dan kunjungannya. Ini tidak bisa dibatalkan.`}
+        confirmLabel="Hapus Toko"
+        danger
+        loading={deleteMutation.isPending}
+        onConfirm={async () => {
+          try {
+            await deleteMutation.mutateAsync(toko.id);
+            close();
+          } catch (err) {
+            toast.error(friendlyError("menghapus toko", err));
+          }
+        }}
+        onCancel={close}
+      />
     );
   }
 
