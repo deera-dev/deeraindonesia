@@ -1,5 +1,4 @@
 import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
-import { fetchAllRows } from "@deera/shared/lib/fetchAllRows";
 import { supabase } from "@deera/shared/lib/supabase";
 import type {
   BukuPotonganData,
@@ -17,30 +16,18 @@ import type {
 } from "./schema";
 import { isSyntheticStokId, parseSyntheticStokId } from "./utils";
 
-export async function fetchAllStokWarna(): Promise<StokWarnaRow[]> {
-  const { data } = await fetchAllRows<StokWarnaRow>((from, to) =>
-    supabase.from("stok_warna").select("*").order("id").range(from, to),
-  );
-  return data;
+function opname<T>(action: string, input?: unknown): Promise<T> {
+  return invokeEdgeFunction<T>("stok-opname-crud", action, input);
 }
 
-export async function fetchJahitDikerjakan(): Promise<JahitDikerjakanRow[]> {
-  const { data, error } = await supabase.from("v_jahit_dikerjakan").select("*");
-  if (error) throw error;
-  return data ?? [];
-}
+export const fetchAllStokWarna = () => opname<StokWarnaRow[]>("stok-warna");
 
-export async function fetchCycleCountChecked(): Promise<CycleCountCheckedRow[]> {
-  const { data, error } = await supabase.from("cycle_count_checked").select("*");
-  if (error) throw error;
-  return data ?? [];
-}
+export const fetchJahitDikerjakan = () => opname<JahitDikerjakanRow[]>("jahit-dikerjakan");
 
-export async function fetchCycleCountKategori(days = 90): Promise<CycleCountKategoriMap> {
-  const { data, error } = await supabase.rpc("get_cycle_count_kategori", { p_days: days });
-  if (error) throw error;
-  return data ?? {};
-}
+export const fetchCycleCountChecked = () => opname<CycleCountCheckedRow[]>("cycle-checked");
+
+export const fetchCycleCountKategori = (days = 90) =>
+  opname<CycleCountKategoriMap>("cycle-kategori", { days });
 
 export async function saveStokOpname({
   changed,
@@ -97,15 +84,15 @@ async function markCycleCountChecked(
     }
   });
   if (checkedPairs.size === 0) return;
-  const now = new Date().toISOString();
-  const rows = [...checkedPairs].map((pair) => {
+  const pairs = [...checkedPairs].map((pair) => {
     const idx = pair.lastIndexOf("__");
-    return { kode: pair.slice(0, idx), location: pair.slice(idx + 2), checked_at: now };
+    return { kode: pair.slice(0, idx), location: pair.slice(idx + 2) };
   });
-  const { error } = await supabase
-    .from("cycle_count_checked")
-    .upsert(rows, { onConflict: "kode,location" });
-  if (error) console.warn("[saveStokOpname] gagal catat cycle_count_checked:", error.message);
+  try {
+    await opname("mark-cycle-checked", { pairs });
+  } catch (err) {
+    console.warn("[saveStokOpname] gagal catat cycle_count_checked:", (err as Error).message);
+  }
 }
 
 export async function planOpnameOverflow({
@@ -114,13 +101,7 @@ export async function planOpnameOverflow({
   changes,
 }: PlanOpnameOverflowParams): Promise<OverflowPlan> {
   if (!changes?.length) return { overflow: false, sizes: [] };
-  const { data, error } = await supabase.rpc("plan_opname_overflow", {
-    p_kode: kode,
-    p_loc: loc,
-    p_changes: changes,
-  });
-  if (error) throw error;
-  return data ?? { overflow: false, sizes: [] };
+  return opname<OverflowPlan>("plan-overflow", { kode, loc, changes });
 }
 
 export async function checkStokSemua({
@@ -128,49 +109,23 @@ export async function checkStokSemua({
   rows,
 }: CheckStokSemuaParams): Promise<CheckStokSemuaResult> {
   if (!rows?.length) return { over: [] };
-  const { data, error } = await supabase.rpc("check_stok_semua", { p_kode: kode, p_rows: rows });
-  if (error) throw error;
-  return data ?? { over: [] };
+  return opname<CheckStokSemuaResult>("check-semua", { kode, rows });
 }
 
-export async function fetchBukuPotongan(): Promise<BukuPotonganData> {
-  const { data, error } = await supabase.rpc("get_buku_potongan");
-  if (error) throw error;
-  return data ?? { rows: {}, sizes: {}, kodes: {} };
-}
+export const fetchBukuPotongan = () => opname<BukuPotonganData>("buku-potongan");
 
-export async function fetchStokOpnameCounted(): Promise<StokOpnameCountedRow[]> {
-  const { data, error } = await supabase
-    .from("stok_opname_counted")
-    .select("location, kode, selisih, checked_at");
-  if (error) throw error;
-  return data ?? [];
-}
+export const fetchStokOpnameCounted = () => opname<StokOpnameCountedRow[]>("counted-list");
 
 export async function markStokOpnameCounted({
   location,
   kode,
   selisih,
-  email,
-  name,
 }: MarkStokOpnameCountedParams): Promise<void> {
-  const { error } = await supabase.from("stok_opname_counted").upsert(
-    {
-      location,
-      kode,
-      selisih: selisih ?? null,
-      checked_by_email: email ?? null,
-      checked_by_name: name ?? null,
-      checked_at: new Date().toISOString(),
-    },
-    { onConflict: "location,kode" },
-  );
-  if (error) throw error;
+  await opname("counted-mark", { location, kode, selisih: selisih ?? null });
 }
 
 export async function resetStokOpnameCounted(location: string): Promise<void> {
-  const { error } = await supabase.from("stok_opname_counted").delete().eq("location", location);
-  if (error) throw error;
+  await opname("counted-reset", { location });
 }
 
 export function subscribeStokOpnameCounted(onChange: () => void): () => void {
