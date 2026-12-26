@@ -64,7 +64,9 @@ describe("PetaTokoChecklist", () => {
       "aria-pressed",
       "true",
     );
-    expect(screen.getByText("Belum ada titik")).toBeInTheDocument();
+    expect(screen.getByText("Belum ada titik").closest(".aurum-badge")).toHaveClass(
+      "aurum-badge--warning",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Taruh pin" }));
     expect(onPlacePin).toHaveBeenCalledWith(tokoList[1]);
     expect(screen.getAllByRole("button", { name: "Cari titik" })).toHaveLength(1);
@@ -82,7 +84,9 @@ describe("PetaTokoChecklist", () => {
         onOpen={onOpen}
       />,
     );
-    expect(screen.getByText("Tertarik")).toBeInTheDocument();
+    expect(screen.getByText("Tertarik").closest(".aurum-badge")).toHaveClass(
+      "aurum-badge--success",
+    );
     fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
     expect(onEdit).toHaveBeenCalledWith(tokoList[0]);
     fireEvent.click(screen.getByText("Toko B"));

@@ -60,7 +60,7 @@ export default function TripTokoSection({
               aria-expanded={open}
               className="w-full flex items-center justify-between gap-2 px-3 py-2.5 bg-aurum-surface-raised text-left"
             >
-              <span className="text-sm font-bold tracking-wide text-aurum-text">{g.daerah}</span>
+              <span className="text-sm font-bold text-aurum-text">{g.daerah}</span>
               <span className="text-xs text-aurum-text-muted tabular-nums">
                 {g.dikunjungi}/{g.total} {open ? "▴" : "▾"}
               </span>
