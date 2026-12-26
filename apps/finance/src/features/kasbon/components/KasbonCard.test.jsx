@@ -1,5 +1,4 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import React from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../shared/lib/format", () => ({
@@ -118,9 +117,7 @@ describe("KasbonCard — jumlah=0 → persen=0 branch", () => {
 describe("KasbonCard — keterangan null → no keterangan paragraph", () => {
   it("does not render keterangan line when keterangan is falsy", () => {
     const k = { ...kBelum, keterangan: null };
-    const { container } = render(
-      <KasbonCard k={k} onEdit={vi.fn()} onCicilan={vi.fn()} onDelete={vi.fn()} />,
-    );
+    render(<KasbonCard k={k} onEdit={vi.fn()} onCicilan={vi.fn()} onDelete={vi.fn()} />);
     expect(screen.queryByText("Pinjaman darurat")).toBeNull();
   });
 });
