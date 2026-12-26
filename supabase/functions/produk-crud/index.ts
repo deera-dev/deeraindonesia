@@ -16,6 +16,28 @@
  */
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { createActionHandler } from "../_shared/actions.ts";
+import { signedIn } from "../_shared/auth.ts";
+import {
+  achievements,
+  badgeHistory,
+  badgeReason,
+  badges,
+  belumKePasar,
+  dikirimByKode,
+  kolase,
+  koreksiStok,
+  polaBukuPotongan,
+  priceHistory,
+  producedByKode,
+  returRows,
+  salesByKode,
+  salesDetail,
+  soldQty,
+  stockSummary,
+  stokWarnaByKode,
+  stokWarnaRows,
+  toggleDiscontinued,
+} from "./produk.ts";
 
 function getClient(req: Request): SupabaseClient {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
@@ -77,6 +99,25 @@ const handler = createActionHandler(
     save: (input, { supabase }) => saveProduct(supabase, input as SaveInput),
     delete: (input, { supabase }) =>
       deleteProduct(supabase, input as { kode: string; sumber?: string | null }),
+    "stock-summary": signedIn(stockSummary),
+    "sold-qty": signedIn(soldQty),
+    "belum-ke-pasar": signedIn(belumKePasar),
+    badges: signedIn(badges),
+    kolase: signedIn(kolase),
+    "price-history": signedIn(priceHistory),
+    achievements: signedIn(achievements),
+    "badge-reason": signedIn(badgeReason),
+    "badge-history": signedIn(badgeHistory),
+    "stok-warna-by-kode": signedIn(stokWarnaByKode),
+    "sales-by-kode": signedIn(salesByKode),
+    "retur-rows": signedIn(returRows),
+    "dikirim-by-kode": signedIn(dikirimByKode),
+    "sales-detail": signedIn(salesDetail),
+    "produced-by-kode": signedIn(producedByKode),
+    "stok-warna-rows": signedIn(stokWarnaRows),
+    "pola-buku-potongan": signedIn(polaBukuPotongan),
+    "toggle-discontinued": signedIn(toggleDiscontinued),
+    "koreksi-stok": signedIn(koreksiStok),
   },
   getClient,
 );

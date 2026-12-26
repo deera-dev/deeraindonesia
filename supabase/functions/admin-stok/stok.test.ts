@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { requireUser } from "../_shared/auth.ts";
 import { fakeDb, opArgs } from "../_shared/fake-db.ts";
 import {
   benarkanSumber,
@@ -8,7 +9,6 @@ import {
   listPengiriman,
   moveLokasi,
   pasarRestock,
-  requireUser,
   saveExpected,
   updatePengiriman,
 } from "./stok.ts";

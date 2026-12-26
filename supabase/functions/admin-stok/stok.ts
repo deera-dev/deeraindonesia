@@ -6,11 +6,6 @@ const LOCATIONS = ["gudang", "cideng", "tegalgubug"];
 
 type Row = Record<string, unknown>;
 
-export async function requireUser(db: SupabaseClient) {
-  const { data } = await db.auth.getUser();
-  if (!data.user) throw new Error("Sesi login sudah habis. Keluar lalu masuk lagi.");
-}
-
 async function rpc(db: SupabaseClient, name: string, args?: Row) {
   const { data, error } = await db.rpc(name, args);
   if (error) throw error;

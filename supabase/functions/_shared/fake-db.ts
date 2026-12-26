@@ -16,6 +16,7 @@ const CHAIN_OPS = [
   "order",
   "range",
   "in",
+  "contains",
   "single",
 ];
 
