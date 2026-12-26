@@ -18,6 +18,10 @@ export default defineConfig({
     environment: "jsdom",
     css: true,
     setupFiles: [path.resolve(__dirname, "../../test/setup.js")],
+    include: [
+      "**/*.{test,spec}.{js,jsx,ts,tsx}",
+      "../../supabase/functions/{stok,keep,profiles,transfers}/**/*.test.ts",
+    ],
     coverage: {
       provider: "v8",
       reportsDirectory: path.resolve(__dirname, "coverage"),

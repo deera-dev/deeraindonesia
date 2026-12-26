@@ -7,7 +7,7 @@ import type { GroupedTripTokoItem } from "../utils";
 const PRIO_CLS: Record<string, string> = {
   A: "bg-emerald-500/20 text-emerald-500 border-emerald-500/40",
   B: "bg-amber-500/20 text-amber-500 border-amber-500/40",
-  C: "bg-skin-raised text-skin-text3 border-skin-bdr",
+  C: "bg-aurum-surface-raised text-aurum-text-muted border-aurum-border",
 };
 
 function NoHpEditor({
@@ -42,7 +42,7 @@ function NoHpEditor({
           setValue(toko.no_hp ?? "");
           setEditing(true);
         }}
-        className="text-[11px] text-skin-text3 underline"
+        className="text-xs text-aurum-text-muted underline"
       >
         {toko.no_hp ? `☎ ${toko.no_hp} · ubah` : "+ Nomor toko"}
       </button>
@@ -58,19 +58,19 @@ function NoHpEditor({
         onChange={(e) => setValue(e.target.value)}
         placeholder="08xxxxxxxxxx"
         aria-label={`Nomor ${toko.nama}`}
-        className="w-36 bg-skin-page border border-skin-bdr px-2 py-1 text-xs text-skin-text focus:outline-none focus:border-skin-accent"
+        className="w-36 bg-aurum-bg border border-aurum-border px-2 py-1 text-xs text-aurum-text focus:outline-none focus:border-aurum-accent"
       />
       <button
         type="submit"
         disabled={saving}
-        className="text-[11px] px-2 py-1 bg-skin-accent text-skin-on-accent disabled:opacity-50"
+        className="text-xs px-2 py-1 bg-aurum-accent text-aurum-on-accent disabled:opacity-50"
       >
         Simpan
       </button>
       <button
         type="button"
         onClick={() => setEditing(false)}
-        className="text-[11px] text-skin-text3 underline"
+        className="text-xs text-aurum-text-muted underline"
       >
         Batal
       </button>
@@ -101,44 +101,44 @@ export default function TripTokoRow({
         aria-label="Tandai dikunjungi"
         className={`flex-shrink-0 w-7 h-7 border-2 flex items-center justify-center text-sm font-bold ${
           t.dikunjungi
-            ? "bg-skin-accent border-skin-accent text-skin-on-accent"
-            : "border-skin-bdr text-transparent"
+            ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
+            : "border-aurum-border text-transparent"
         }`}
       >
         ✓
       </button>
-      <span className="flex-shrink-0 w-6 text-center text-xs font-bold text-skin-text3 tabular-nums">
+      <span className="flex-shrink-0 w-6 text-center text-xs font-bold text-aurum-text-muted tabular-nums">
         #{t.rank}
       </span>
       <div className="min-w-0 flex-1 space-y-0.5">
         <div className="flex items-center gap-1.5 flex-wrap">
           <p
-            className={`text-sm font-medium ${t.dikunjungi ? "text-skin-text3 line-through" : "text-skin-text"}`}
+            className={`text-sm font-medium ${t.dikunjungi ? "text-aurum-text-muted line-through" : "text-aurum-text"}`}
           >
             {t.nama}
           </p>
           {info ? (
             <span
-              className="flex-shrink-0 text-[10px] px-1.5 py-0.5 bg-emerald-500/20 text-emerald-500 border border-emerald-500/40"
+              className="flex-shrink-0 text-xs px-1.5 py-0.5 bg-emerald-500/20 text-emerald-500 border border-emerald-500/40"
               title={info.produk?.length ? `Produk dilihat: ${info.produk.join(", ")}` : ""}
             >
               ✓ Dibuka{info.produk?.length ? ` · ${info.produk.length} produk` : ""}
             </span>
           ) : (
-            <span className="flex-shrink-0 text-[10px] px-1.5 py-0.5 bg-skin-raised text-skin-text4 border border-skin-bdr">
+            <span className="flex-shrink-0 text-xs px-1.5 py-0.5 bg-aurum-surface-raised text-aurum-text-muted border border-aurum-border">
               Belum dibuka
             </span>
           )}
         </div>
         <SosmedLinks items={parseSosmed(t.media_sosial as string | null, t.nama)} children={null} />
-        {t.skor != null && <p className="text-[11px] text-skin-text4">Skor {t.skor}</p>}
+        {t.skor != null && <p className="text-xs text-aurum-text-muted">Skor {t.skor}</p>}
         {onSaveNoHp && <NoHpEditor toko={t} onSave={onSaveNoHp} />}
         <a
           href={buildTokoWaHref(trip, t)}
           target="_blank"
           rel="noreferrer"
           aria-label={`Bagikan katalog ke ${t.nama}`}
-          className="block text-[11px] text-green-600 underline"
+          className="block text-xs text-aurum-success underline"
         >
           {t.no_hp ? "Kirim katalog ke WA toko" : "Bagikan katalog"}
         </a>
@@ -154,8 +154,8 @@ export default function TripTokoRow({
       <button
         type="button"
         onClick={onRemove}
-        aria-label="Hapus"
-        className="flex-shrink-0 text-skin-text3 hover:text-red-500 text-xl leading-none px-1"
+        aria-label={`Keluarkan ${t.nama} dari jadwal`}
+        className="flex-shrink-0 text-aurum-text-muted hover:text-aurum-danger text-xl leading-none px-1"
       >
         ×
       </button>

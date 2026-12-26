@@ -15,14 +15,14 @@ function Stepper({
   onInc: () => void;
 }) {
   const btn =
-    "w-7 h-7 border border-skin-bdr text-skin-text2 hover:border-skin-accent leading-none";
+    "w-7 h-7 border border-aurum-border text-aurum-text hover:border-aurum-accent leading-none";
   return (
-    <span className="flex items-center gap-1.5 text-xs text-skin-text3">
+    <span className="flex items-center gap-1.5 text-xs text-aurum-text-muted">
       {label}
       <button type="button" onClick={onDec} className={btn} aria-label={`Kurangi ${label}`}>
         −
       </button>
-      <span className="w-6 text-center text-skin-text font-semibold">{value}</span>
+      <span className="w-6 text-center text-aurum-text font-semibold">{value}</span>
       <button type="button" onClick={onInc} className={btn} aria-label={`Tambah ${label}`}>
         +
       </button>
@@ -52,19 +52,19 @@ export default function TripSampelSection({
 
   return (
     <div className="space-y-3">
-      {list.length === 0 && <p className="text-xs text-skin-text4">Belum ada sampel.</p>}
+      {list.length === 0 && <p className="text-xs text-aurum-text-muted">Belum ada sampel.</p>}
       {list.map((s) => (
         <div key={s.kode} className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-sm text-skin-text truncate">
+            <p className="text-sm text-aurum-text truncate">
               <span className="font-semibold">{s.kode}</span>
-              {s.nama ? <span className="text-skin-text3"> · {s.nama}</span> : null}
+              {s.nama ? <span className="text-aurum-text-muted"> · {s.nama}</span> : null}
             </p>
             <button
               type="button"
               onClick={() => save({ sampel: removeSampelFromTrip(list, s.kode) })}
-              aria-label="Hapus"
-              className="text-skin-text3 hover:text-red-500 text-lg leading-none"
+              aria-label={`Hapus sampel ${s.kode}`}
+              className="text-aurum-text-muted hover:text-aurum-danger text-lg leading-none"
             >
               ×
             </button>
@@ -86,12 +86,12 @@ export default function TripSampelSection({
         </div>
       ))}
 
-      <div className="pt-2 border-t border-skin-bdr-lt space-y-2">
+      <div className="pt-2 border-t border-aurum-border space-y-2">
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Cari kode / nama produk..."
-          className="w-full bg-skin-page border border-skin-bdr px-3 py-2 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition"
+          className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
         />
         {candidates.map((p) => (
           <button
@@ -101,12 +101,12 @@ export default function TripSampelSection({
               save({ sampel: addSampelToTrip(list, { kode: p.kode, nama: p.nama }) });
               setSearch("");
             }}
-            className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left border border-skin-bdr-lt hover:border-skin-accent transition"
+            className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left border border-aurum-border hover:border-aurum-accent transition"
           >
-            <span className="min-w-0 text-sm text-skin-text truncate">
+            <span className="min-w-0 text-sm text-aurum-text truncate">
               <span className="font-semibold">{p.kode}</span> · {p.nama}
             </span>
-            <span className="text-skin-accent-text text-lg leading-none">+</span>
+            <span className="text-aurum-accent text-lg leading-none">+</span>
           </button>
         ))}
       </div>

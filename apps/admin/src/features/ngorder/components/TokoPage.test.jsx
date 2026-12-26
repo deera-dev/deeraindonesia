@@ -21,13 +21,25 @@ beforeEach(() => {
 });
 
 describe("TokoPage", () => {
+  it("peta tampil di bawah judul dan tab, jadi tab Jadwal dan WA Massal tetap bisa diketuk", () => {
+    render(<TokoPage />);
+    const area = screen.getByTestId("peta-area");
+    expect(area).toHaveClass("relative", "flex-1");
+    expect(screen.getByRole("tablist").compareDocumentPosition(area)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Jadwal" }));
+    expect(screen.getByText("JadwalTab")).toBeInTheDocument();
+    expect(screen.getByTestId("peta-area")).toHaveClass("hidden");
+  });
+
   it("tanpa query membuka tab Peta", () => {
     render(<TokoPage />);
     expect(screen.getByText("PetaTab")).toBeVisible();
     expect(screen.queryByText("BlastPanel")).not.toBeInTheDocument();
   });
 
-  it("?tab=blast langsung membuka Blast", () => {
+  it("?tab=blast langsung membuka WA Massal", () => {
     searchState.value = { tab: "blast" };
     render(<TokoPage />);
     expect(screen.getByText("BlastPanel")).toBeInTheDocument();
@@ -46,9 +58,21 @@ describe("TokoPage", () => {
     expect(screen.getByText("PetaTab")).toBeInTheDocument();
   });
 
-  it("klik tab Blast berpindah tab", () => {
+  it("klik tab WA Massal berpindah ke panel WA Massal", () => {
     render(<TokoPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Blast" }));
+    fireEvent.click(screen.getByRole("tab", { name: "WA Massal" }));
     expect(screen.getByText("BlastPanel")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "WA Massal" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("judul Ngorder dengan penjelasan satu kalimat dan tiga tab Aurum", () => {
+    render(<TokoPage />);
+    expect(screen.getByRole("heading", { name: "Ngorder" })).toBeInTheDocument();
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
+      "Peta",
+      "Jadwal",
+      "WA Massal",
+    ]);
+    expect(screen.queryByRole("tab", { name: "Blast" })).not.toBeInTheDocument();
   });
 });

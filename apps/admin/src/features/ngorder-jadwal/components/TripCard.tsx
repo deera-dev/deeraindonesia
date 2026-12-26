@@ -1,11 +1,12 @@
+import { Badge, type BadgeProps } from "@deera/shared/components/aurum";
 import { fmtRp, fmtTanggalRange, summarizeTrip, TRIP_STATUS_LABEL } from "../hooks";
 import type { Trip } from "../schema";
 
-const STATUS_STYLE: Record<string, string> = {
-  rencana: "border-skin-bdr-lt text-skin-text3",
-  berjalan: "bg-skin-accent/15 text-skin-accent-text border-skin-accent",
-  selesai: "bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-400 border-transparent",
-  batal: "bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border-transparent",
+const STATUS_TONE: Record<string, NonNullable<BadgeProps["status"]>> = {
+  rencana: "neutral",
+  berjalan: "info",
+  selesai: "success",
+  batal: "danger",
 };
 
 export default function TripCard({ trip, onOpen }: { trip: Trip; onOpen: (id: string) => void }) {
@@ -14,44 +15,45 @@ export default function TripCard({ trip, onOpen }: { trip: Trip; onOpen: (id: st
     <button
       type="button"
       onClick={() => onOpen(trip.id)}
-      className="w-full text-left px-4 py-3 hover:bg-skin-page transition xl:bg-skin-card xl:border xl:border-skin-bdr"
+      className="w-full text-left rounded-lg px-4 py-3 bg-aurum-surface border border-aurum-border hover:border-aurum-accent transition"
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-semibold text-skin-text">{trip.nama}</p>
-        <span
-          className={`flex-shrink-0 text-[10px] font-editorial tracking-[0.05em] uppercase px-1.5 py-0.5 border ${STATUS_STYLE[trip.status] ?? ""}`}
-        >
+        <p className="font-body text-base font-semibold text-aurum-text">{trip.nama}</p>
+        <Badge status={STATUS_TONE[trip.status] ?? "neutral"} className="flex-shrink-0">
           {TRIP_STATUS_LABEL[trip.status] ?? trip.status}
-        </span>
+        </Badge>
       </div>
-      <p className="text-xs text-skin-text3 mt-0.5">
+      <p className="text-xs text-aurum-text-muted mt-0.5">
         {fmtTanggalRange(trip.tanggal_mulai, trip.tanggal_selesai)} · {s.hari} hari
         {trip.peserta?.length ? ` · ${trip.peserta.length} orang` : ""}
       </p>
       {trip.daerah?.length > 0 && (
         <div className="flex flex-wrap gap-1 mt-1.5">
           {trip.daerah.map((d) => (
-            <span key={d} className="text-[10px] px-1.5 py-0.5 bg-skin-raised text-skin-text2">
+            <span
+              key={d}
+              className="text-xs px-2 rounded-full py-0.5 bg-aurum-surface-raised text-aurum-text"
+            >
               {d}
             </span>
           ))}
         </div>
       )}
-      <div className="flex items-center justify-between text-xs text-skin-text3 mt-2">
+      <div className="flex items-center justify-between text-xs text-aurum-text-muted mt-2">
         <span>
           Toko {s.dikunjungi}/{s.totalToko}
           {s.sampelBawa > 0 ? ` · Sampel ${s.sampelTerbagi}/${s.sampelBawa}` : ""}
         </span>
         {s.modal > 0 && (
-          <span className={s.overBudget ? "text-red-500" : ""}>
+          <span className={s.overBudget ? "text-aurum-danger" : ""}>
             {fmtRp(s.terpakai)} / {fmtRp(s.modal)}
           </span>
         )}
       </div>
       {s.modal > 0 && (
-        <div className="h-1 bg-skin-raised mt-1">
+        <div className="h-1 bg-aurum-surface-raised mt-1">
           <div
-            className={`h-full ${s.overBudget ? "bg-red-500" : "bg-skin-accent"}`}
+            className={`h-full ${s.overBudget ? "bg-aurum-danger" : "bg-aurum-accent"}`}
             style={{ width: `${s.persenModal}%` }}
           />
         </div>
