@@ -74,4 +74,17 @@ describe("useToastStore", () => {
     expect(toasts).toHaveLength(1);
     expect(toasts[0].id).toBe(id2);
   });
+
+  it("push dengan aksi dan durasi sendiri menyimpan aksi lalu hilang sesuai durasi", () => {
+    const onClick = vi.fn();
+    useToastStore.getState().push("success", "Dihapus", {
+      action: { label: "Batalkan", onClick },
+      duration: 6000,
+    });
+    expect(useToastStore.getState().toasts[0].action?.label).toBe("Batalkan");
+    vi.advanceTimersByTime(5999);
+    expect(useToastStore.getState().toasts).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(useToastStore.getState().toasts).toHaveLength(0);
+  });
 });

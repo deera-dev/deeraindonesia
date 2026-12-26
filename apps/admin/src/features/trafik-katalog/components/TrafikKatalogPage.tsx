@@ -42,7 +42,7 @@ export default function TrafikKatalogPage() {
     <div className="min-h-screen bg-aurum-bg md:pl-64 pb-24 md:pb-8">
       <AdminSidebar />
       <header className="sticky top-0 z-20 bg-aurum-surface border-b-2 border-aurum-border">
-        <PageHeader title="Pengunjung Katalog" description="Berapa orang yang membuka katalog." />
+        <PageHeader title="Pengunjung Katalog" />
         <div className="px-4 py-3 md:px-8 space-y-2">
           <div className="flex flex-wrap gap-1" role="group" aria-label="Periode">
             {PERIODS.map((p) => (

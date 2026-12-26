@@ -238,7 +238,6 @@ export default function StokOpnamePage() {
       <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
         <PageHeader
           title="Hitung Stok"
-          description="Hitung stok fisik per lokasi."
           menu={
             <OverflowMenu
               items={[

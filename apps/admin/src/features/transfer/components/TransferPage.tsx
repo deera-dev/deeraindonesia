@@ -151,11 +151,7 @@ export default function TransferPage() {
       <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
         <PageHeader
           title="Transfer Stok"
-          description={
-            pendingCount > 0
-              ? `${pendingCount} transfer menunggu disetujui`
-              : "Pindahkan stok antar lokasi."
-          }
+          count={pendingCount}
           action={<Button onClick={() => setShowForm(true)}>Transfer Baru</Button>}
         />
 

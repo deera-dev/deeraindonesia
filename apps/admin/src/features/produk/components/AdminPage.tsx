@@ -198,7 +198,7 @@ export default function AdminPage() {
       <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
         <PageHeader
           title="Produk"
-          description={`${products?.length ?? 0} produk`}
+          count={products?.length ?? 0}
           action={
             <Button onClick={() => navigate({ to: "/produksi/batch", search: { baru: 1 } })}>
               <Plus size={18} aria-hidden />

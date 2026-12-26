@@ -28,10 +28,10 @@ function renderLayout(props = {}, pathname = "/produksi/bahan") {
 }
 
 describe("ProduksiLayout", () => {
-  it("judul dan penjelasan halaman diambil dari menu (Bahan)", () => {
+  it("judul halaman diambil dari menu (Bahan), tanpa subjudul", () => {
     renderLayout({}, "/produksi/bahan");
     expect(screen.getByRole("heading", { name: "Bahan" })).toBeInTheDocument();
-    expect(screen.getByText("Catat pembelian, pinjaman, dan sisa bahan.")).toBeInTheDocument();
+    expect(screen.queryByText("Catat pembelian, pinjaman, dan sisa bahan.")).toBeNull();
   });
 
   it("judul memakai istilah baru: Rencana & Sampel dan Batch Produksi", () => {

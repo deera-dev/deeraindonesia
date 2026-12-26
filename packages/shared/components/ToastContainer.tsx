@@ -41,6 +41,19 @@ export default function ToastContainer() {
             {ICONS[t.type]}
           </span>
           <p className="text-sm font-medium leading-snug flex-1">{t.msg}</p>
+          {t.action && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                t.action?.onClick();
+                remove(t.id);
+              }}
+              className="shrink-0 -my-2 min-h-11 px-2 font-semibold text-sm text-aurum-accent underline-offset-2 hover:underline"
+            >
+              {t.action.label}
+            </button>
+          )}
         </div>
       ))}
     </div>

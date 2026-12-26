@@ -8,6 +8,7 @@ export default function AdminBottomNav() {
 
   return (
     <nav
+      data-aurum-bottom-nav
       aria-label="Menu utama"
       className="fixed bottom-0 left-0 right-0 z-40 bg-aurum-surface border-t border-aurum-border pb-[env(safe-area-inset-bottom)] md:hidden"
     >

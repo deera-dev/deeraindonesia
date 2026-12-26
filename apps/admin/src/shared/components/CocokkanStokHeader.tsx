@@ -16,11 +16,7 @@ export default function CocokkanStokHeader({
 }) {
   return (
     <>
-      <PageHeader
-        title="Cocokkan Stok"
-        description="Samakan stok dengan catatan produksi."
-        action={action}
-      />
+      <PageHeader title="Cocokkan Stok" action={action} />
       <nav
         aria-label="Bagian Cocokkan Stok"
         className="flex border-b border-aurum-border bg-aurum-bg"

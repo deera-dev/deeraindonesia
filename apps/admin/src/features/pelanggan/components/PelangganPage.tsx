@@ -26,7 +26,6 @@ export default function PelangganPage() {
       <div className="sticky top-0 z-30 bg-aurum-bg">
         <PageHeader
           title="Pelanggan"
-          description="Pembeli yang tercatat di POS dan calon pelanggan yang mau didatangi."
           action={
             tab === "calon" ? (
               <Button size="sm" onClick={() => setAddingCalon(true)}>

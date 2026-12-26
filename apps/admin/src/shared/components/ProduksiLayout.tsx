@@ -21,11 +21,7 @@ export default function ProduksiLayout({
   return (
     <div className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">
       <div className="sticky top-0 z-30 bg-aurum-bg">
-        <PageHeader
-          title={current?.label ?? "Produksi"}
-          description={current?.desc}
-          action={headerAction ?? undefined}
-        />
+        <PageHeader title={current?.label ?? "Produksi"} action={headerAction ?? undefined} />
         <nav
           aria-label="Halaman Produksi"
           className="flex overflow-x-auto no-scrollbar border-b border-aurum-border"

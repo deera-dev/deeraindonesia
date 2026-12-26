@@ -334,10 +334,7 @@ export default function PasarRestockPage() {
   return (
     <main className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">
       <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
-        <PageHeader
-          title="Persiapan Pasar"
-          description="Cek sehari sebelum berangkat: stok menipis dan produk tidak bergerak."
-        />
+        <PageHeader title="Persiapan Pasar" />
       </header>
 
       <div className="px-4 py-4 md:px-8 xl:px-10 2xl:px-12">

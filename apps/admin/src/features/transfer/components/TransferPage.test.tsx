@@ -140,7 +140,9 @@ describe("TransferPage", () => {
   it("pending count badge tampil saat pendingCount > 0", () => {
     pendingCountState.count = 3;
     render(<TransferPage />);
-    expect(screen.getByText(/3 transfer menunggu/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Transfer Stok" }).parentElement).toHaveTextContent(
+      "3",
+    );
   });
 
   it("klik Transfer membuka TransferForm", async () => {

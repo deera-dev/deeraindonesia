@@ -124,11 +124,16 @@ Komponen buatan sendiri per app dihapus setelah halamannya pindah.
 | Periode tanggal | `PeriodPicker` | semua pilihan tanggal (§5) |
 | Tombol | `Button` (utama, kedua, polos, merah; dengan status memuat) | ±50 gaya tombol |
 | Form dalam jendela | `Modal` | ±90 overlay buatan sendiri |
-| Konfirmasi | `ConfirmDialog` | modal hapus per fitur, `window.confirm`, `alert()` |
+| Konfirmasi | `ConfirmDialog` (hanya untuk yang tidak bisa dibatalkan) | modal hapus per fitur, `window.confirm`, `alert()` |
+| Batalkan sesudah aksi | `toast.undo(pesan, batalkan)` | dialog "Yakin?" untuk aksi yang bisa dibalik |
+| Pindah sub-halaman | `ChipNav` | halaman hub di antara menu bawah dan halaman kerja |
+| Pilih satu dari sedikit pilihan | `ChipSelect` | dropdown 2-6 pilihan |
+| Tombol utama di form panjang | `StickyActions` | tombol simpan di ujung halaman yang harus digulir |
+| Penjelasan | `InfoTip` (ikon i) | subjudul dan paragraf penjelasan |
 | Status | `StatusBadge` | badge warna per fitur |
 | Kosong / gagal | `EmptyState` / `ErrorState` + `friendlyError` | teks kosong dan error mentah |
 | Kolom isian | `Input` | input buatan sendiri |
-| Langkah | `Stepper` | stepper Planning, alur gajian |
+| Jumlah (+/−) | `Stepper` | tombol tambah/kurang buatan sendiri |
 
 Status yang dipakai di semua app (StatusBadge):
 
@@ -140,6 +145,34 @@ Status yang dipakai di semua app (StatusBadge):
 | Draf | abu | gajian, konten, planning |
 
 Status baru ditambahkan ke `StatusBadge`, tidak dibuat per app.
+
+### 4.1 Alur ringkas dan teks sedikit (2026-12-26)
+
+Masukan Denny: "saya mau yang lebih efektif, alur yang lebih singkat,
+ringkas dan jelas", "jangan bertele tele dengan langkah yang panjang", dan
+"text2 masih terlalu banyak". Dasar: [wizard hanya untuk tugas jarang](https://www.nngroup.com/articles/wizards/),
+[tampilkan yang sering, lipat yang jarang](https://www.nngroup.com/articles/progressive-disclosure/),
+[teks cukup dibaca sekilas](https://www.nngroup.com/articles/3-cs-microcopy/),
+[POS hanya yang penting](https://www.shopify.com/retail/pos-ui).
+
+1. **Hitung ketukan.** Setiap PR yang mengubah alur menulis jumlah ketukan
+   sebelum → sesudah. Alur harian tidak boleh bertambah panjang.
+2. **Menu bawah langsung ke halaman kerja.** Tidak ada halaman hub. Sub-halaman
+   pindah lewat `ChipNav` di bawah judul.
+3. **Tanpa langkah bertahap (wizard) untuk tugas harian.** Satu halaman, bagian
+   yang jarang dipakai dilipat ("Opsi lain"). Langkah bertahap hanya untuk
+   tugas yang dilakukan kurang dari sebulan sekali.
+4. **Tidak ada subjudul halaman.** `PageHeader` tidak lagi menampilkan
+   `description`. Maksimal satu baris bantuan per layar; penjelasan lain
+   masuk `InfoTip`.
+5. **Tidak bertanya "Yakin?" untuk aksi yang bisa dibalik.** Lakukan langsung,
+   lalu `toast.undo(...)` dengan tombol "Batalkan". `ConfirmDialog` hanya untuk
+   yang tidak bisa dibalik, dan cukup judul pertanyaan tanpa kalimat
+   "tidak bisa dikembalikan".
+6. **Pilihan terisi sendiri.** Pilihan terakhir, lokasi hari ini, atau
+   satu-satunya pilihan langsung terpilih.
+7. **Tombol dari Beranda membuka form-nya**, bukan hanya halamannya.
+8. **Tombol minimal 44 px** (`Button` semua ukuran).
 
 ---
 
