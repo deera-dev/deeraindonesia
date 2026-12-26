@@ -18,6 +18,14 @@ const CHAIN_OPS = [
   "in",
   "contains",
   "single",
+  "maybeSingle",
+  "limit",
+  "neq",
+  "lt",
+  "is",
+  "not",
+  "or",
+  "ilike",
 ];
 
 export function fakeDb(results: FakeResult[], user: Record<string, unknown> | null = null) {
