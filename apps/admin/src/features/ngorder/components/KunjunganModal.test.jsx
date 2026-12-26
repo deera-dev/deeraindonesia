@@ -27,7 +27,7 @@ describe("KunjunganModal", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Selesai" }));
     fireEvent.click(screen.getByRole("button", { name: "Tertarik" }));
-    fireEvent.change(screen.getByPlaceholderText(/ketemu owner/), {
+    fireEvent.change(screen.getByPlaceholderText(/ketemu pemilik/), {
       target: { value: "Ambil 2 seri" },
     });
     fireEvent.change(screen.getByPlaceholderText(/warna maroon/), {

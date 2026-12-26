@@ -11,43 +11,13 @@ import {
 } from "../hooks";
 import type { Kesan, StatusApproach, Toko } from "../schema";
 import ChoicePills, { type ChoiceOption, KESAN_OPTIONS } from "./ChoicePills";
+import FormTextArea from "./FormTextArea";
 import TokoPinPicker from "./TokoPinPicker";
 
 const STATUS_APPROACH_OPTIONS: ChoiceOption<StatusApproach>[] = [
   { value: "belum", label: "Belum didatangi", activeClass: "bg-aurum-text-muted text-aurum-bg" },
   { value: "sudah", label: "Sudah didatangi" },
 ];
-
-function TextArea({
-  label,
-  value,
-  onChange,
-  rows,
-  placeholder,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  rows: number;
-  placeholder?: string;
-}) {
-  const id = `toko-${label.toLowerCase().replace(/[^a-z]+/g, "-")}`;
-  return (
-    <div className="aurum-field">
-      <label className="aurum-field__label" htmlFor={id}>
-        {label}
-      </label>
-      <textarea
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        rows={rows}
-        placeholder={placeholder}
-        className="aurum-field__input resize-none"
-      />
-    </div>
-  );
-}
 
 export default function TokoFormModal({
   initial = null,
@@ -194,7 +164,7 @@ export default function TokoFormModal({
             ))}
           </datalist>
 
-          <TextArea label="Alamat" value={alamat} onChange={setAlamat} rows={2} />
+          <FormTextArea label="Alamat" value={alamat} onChange={setAlamat} rows={2} />
 
           <div>
             <div className="flex items-center justify-between mb-1">
@@ -241,7 +211,7 @@ export default function TokoFormModal({
             />
           )}
 
-          <TextArea
+          <FormTextArea
             label="Catatan (boleh kosong)"
             value={catatan}
             onChange={setCatatan}

@@ -8,6 +8,7 @@ import type { Toko } from "../../ngorder/schema";
 import { usePelangganList } from "../../pelanggan";
 import type { Pelanggan } from "../../pelanggan/schema";
 import { filterTargets } from "../hooks";
+import BlastTargetRow from "./BlastTargetRow";
 
 const SOURCE_EMPTY: Record<string, string> = {
   toko: "Belum ada toko Ngorder",
@@ -92,7 +93,8 @@ export default function BlastTargetPicker({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Cari nama atau no HP"
-          className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
+          aria-label="Cari penerima"
+          className="w-full min-h-11 rounded-lg bg-aurum-bg border border-aurum-border px-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition"
         />
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs text-aurum-text-muted font-body">
@@ -117,7 +119,7 @@ export default function BlastTargetPicker({
                 onClick={() => (tab === "toko" ? setAddingToko(true) : setAddingCalon(true))}
                 className="text-xs font-body text-aurum-accent hover:text-aurum-accent underline"
               >
-                + Tambah
+                {tab === "toko" ? "+ Tambah Toko" : "+ Tambah Calon"}
               </button>
             )}
             <button
@@ -138,48 +140,16 @@ export default function BlastTargetPicker({
         )}
         {filtered.map((c) => {
           const k = keyFor(c);
-          const isSelected = selected.has(k);
           return (
-            <button
+            <BlastTargetRow
               key={c.id}
-              type="button"
-              onClick={() =>
+              contact={c}
+              isToko={tab === "toko"}
+              selected={selected.has(k)}
+              onToggle={() =>
                 onToggle({ key: k, source: tab, contactId: c.id, nama: c.nama, noHp: c.no_hp })
               }
-              className={`w-full flex items-center gap-3 px-4 py-3 text-left transition ${
-                isSelected ? "bg-aurum-accent/10" : "hover:bg-aurum-bg"
-              }`}
-            >
-              <span
-                className={`flex-shrink-0 w-5 h-5 border-2 flex items-center justify-center text-xs font-bold ${
-                  isSelected
-                    ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
-                    : "border-aurum-border text-transparent"
-                }`}
-              >
-                ✓
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-aurum-text truncate">
-                  {c.nama}
-                </span>
-                <span className="block text-xs text-aurum-text-muted truncate">
-                  {c.no_hp || "Belum ada no HP"}
-                  {tab === "toko" && (c as Toko).daerah ? ` · ${(c as Toko).daerah}` : ""}
-                </span>
-              </span>
-              {tab === "toko" && (
-                <span
-                  className={`flex-shrink-0 text-xs font-body px-2 py-0.5 rounded-full border ${
-                    (c as Toko).status_approach === "sudah"
-                      ? "border-emerald-500/40 text-emerald-600 bg-emerald-500/10"
-                      : "border-aurum-border text-aurum-text-muted"
-                  }`}
-                >
-                  {(c as Toko).status_approach === "sudah" ? "Sudah didatangi" : "Belum didatangi"}
-                </span>
-              )}
-            </button>
+            />
           );
         })}
       </div>

@@ -7,6 +7,7 @@ import SosmedLinks from "../../../shared/components/SosmedLinks";
 import { buildGmapsPlaceUrl, KUNJUNGAN_STATUS_LABEL, parseSosmed } from "../hooks";
 import type { Kesan, KunjunganPatch, KunjunganStatus, Toko, TokoKunjungan } from "../schema";
 import ChoicePills, { type ChoiceOption, KESAN_OPTIONS } from "./ChoicePills";
+import FormTextArea from "./FormTextArea";
 
 const STATUS_PILIHAN: ChoiceOption<KunjunganStatus>[] = [
   {
@@ -26,10 +27,6 @@ const STATUS_PILIHAN: ChoiceOption<KunjunganStatus>[] = [
   },
   { value: "batal", label: KUNJUNGAN_STATUS_LABEL.batal, activeClass: "bg-red-500 text-white" },
 ];
-
-const inputCls =
-  "w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition";
-const labelCls = "block text-xs font-body text-aurum-text-muted mb-1.5";
 
 export default function KunjunganModal({
   row,
@@ -123,27 +120,21 @@ export default function KunjunganModal({
             )}
           </div>
 
-          <label className="block">
-            <span className={labelCls}>Apa yang terjadi</span>
-            <textarea
-              rows={4}
-              value={hasil}
-              onChange={(e) => setHasil(e.target.value)}
-              placeholder="Mis. ketemu owner, lihat 5 sampel, minta dikirim katalog via WA..."
-              className={inputCls}
-            />
-          </label>
+          <FormTextArea
+            label="Apa yang terjadi"
+            rows={4}
+            value={hasil}
+            onChange={setHasil}
+            placeholder="Mis. ketemu pemilik, lihat 5 sampel, minta dikirim katalog lewat WA"
+          />
 
-          <label className="block">
-            <span className={labelCls}>Request toko</span>
-            <textarea
-              rows={3}
-              value={request}
-              onChange={(e) => setRequest(e.target.value)}
-              placeholder="Mis. minta warna maroon, size jumbo, harga grosir min. 1 seri..."
-              className={inputCls}
-            />
-          </label>
+          <FormTextArea
+            label="Permintaan toko"
+            rows={3}
+            value={request}
+            onChange={setRequest}
+            placeholder="Mis. minta warna maroon, ukuran jumbo, harga grosir minimal 1 seri"
+          />
 
           {(row.dipilih_oleh_nama || row.diubah_oleh_nama) && (
             <p className="text-xs text-aurum-text-muted">
