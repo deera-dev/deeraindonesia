@@ -16,6 +16,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 // @deno-types="npm:@types/web-push"
 import webpush from "npm:web-push";
+import { denyUnlessRole } from "../_shared/caller.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -35,6 +36,8 @@ export default {
     if (req.method === "OPTIONS") {
       return new Response("ok", { headers: corsHeaders });
     }
+    const denied = denyUnlessRole(req, ["authenticated", "service_role"], corsHeaders);
+    if (denied) return denied;
 
     try {
       const { sampelNama, newStatus, creatorEmail, actorEmail } = (await req.json()) as {
