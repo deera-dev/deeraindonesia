@@ -119,7 +119,9 @@ export default function PrintKartuBatchModal({
             className="flex-shrink-0 bg-aurum-surface-raised px-4 py-3 flex items-center justify-between"
           >
             <div className="min-w-0">
-              <span className="text-sm text-white font-medium">Cetak {cards.length} Kartu</span>
+              <span className="text-sm text-aurum-text font-semibold">
+                Cetak {cards.length} Kartu
+              </span>
               <span className="ml-2 text-xs text-aurum-accent font-mono">
                 {cards[0]?.kode_produk}
               </span>
@@ -127,7 +129,7 @@ export default function PrintKartuBatchModal({
             <button
               aria-label="Tutup"
               onClick={onClose}
-              className="text-white/60 hover:text-white transition text-xl leading-none"
+              className="text-aurum-text-muted hover:text-aurum-text transition text-xl leading-none"
             >
               ✕
             </button>

@@ -159,15 +159,13 @@ export default function InvoiceCmtModal({
       <div className="relative bg-white w-full max-w-2xl mx-auto shadow-2xl overflow-hidden max-h-[95dvh] flex flex-col">
         <div className="flex-shrink-0 bg-aurum-surface-raised px-4 py-3 flex items-center justify-between">
           <div>
-            <span className="text-sm tracking-[0.15em] uppercase text-white font-medium">
-              Invoice CMT
-            </span>
+            <span className="text-sm text-aurum-text font-semibold">Invoice CMT</span>
             <span className="ml-2 text-xs text-aurum-accent font-mono">{group.kirimNo}</span>
           </div>
           <button
             onClick={onClose}
             aria-label="Tutup invoice"
-            className="text-white/60 hover:text-white transition text-xl leading-none"
+            className="text-aurum-text-muted hover:text-aurum-text transition text-xl leading-none"
           >
             ✕
           </button>
