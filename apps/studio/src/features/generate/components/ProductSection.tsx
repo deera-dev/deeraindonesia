@@ -7,7 +7,7 @@ import { Section } from "./Section";
 
 const MODES = [
   { value: "produk", label: "Produk Jadi" },
-  { value: "sampel", label: "Sampel (belum ada kode)" },
+  { value: "sampel", label: "Sampel" },
 ] as const;
 
 export function ProductSection({ api }: { api: GenerateFormApi }) {
@@ -19,10 +19,7 @@ export function ProductSection({ api }: { api: GenerateFormApi }) {
   const warnaOptions = selected?.warna ?? [];
 
   return (
-    <Section
-      title="Produk"
-      hint="Produk jadi dicatat dengan kodenya. Sampel akan diberi nomor GEN otomatis."
-    >
+    <Section title="Produk">
       <div className="mb-4 flex flex-wrap gap-2">
         {MODES.map((m) => (
           <button

@@ -23,6 +23,7 @@ export function fakeApi(patch = {}) {
     "setBackgroundPreset",
     "toggleAccessory",
     "reset",
+    "rememberPick",
   ]) {
     api[m] = vi.fn();
   }
