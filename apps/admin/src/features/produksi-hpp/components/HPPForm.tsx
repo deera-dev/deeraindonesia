@@ -402,6 +402,21 @@ export default function HPPForm({
     }
   }
 
+  function hppFor(p: (typeof produkList)[number]) {
+    const biaya_studio_per_baju = Math.round(
+      Number(p.jumlah_baju_studio) > 0 ? (config?.studio ?? 0) / Number(p.jumlah_baju_studio) : 0,
+    );
+    return calcTotal({
+      bahanItems,
+      upah_jahit: p.upah_jahit,
+      bordir: p.bordir,
+      kancing_qty: p.kancing_qty,
+      kancing_extra: p.kancing_extra as KancingExtra[],
+      biaya_studio: biaya_studio_per_baju,
+      config,
+    });
+  }
+
   return (
     <form onSubmit={handleSubmit} className="flex flex-col h-full">
       <div className="flex-1 overflow-y-auto px-4 pt-4 pb-2 space-y-5">
@@ -969,20 +984,7 @@ export default function HPPForm({
           <div className="space-y-3 border-t border-aurum-border pt-4">
             <p className={labelCls + " !mb-0"}>Rincian HPP</p>
             {produkList.map((p) => {
-              const biaya_studio_per_baju = Math.round(
-                Number(p.jumlah_baju_studio) > 0
-                  ? (config?.studio ?? 0) / Number(p.jumlah_baju_studio)
-                  : 0,
-              );
-              const { total: hpp, breakdown } = calcTotal({
-                bahanItems,
-                upah_jahit: p.upah_jahit,
-                bordir: p.bordir,
-                kancing_qty: p.kancing_qty,
-                kancing_extra: p.kancing_extra as KancingExtra[],
-                biaya_studio: biaya_studio_per_baju,
-                config,
-              });
+              const { total: hpp, breakdown } = hppFor(p);
               return (
                 <div key={p.kode} className="border-2 border-aurum-accent p-4 space-y-1.5">
                   {produkList.length > 1 && (
@@ -1031,6 +1033,23 @@ export default function HPPForm({
 
         {err && <p className="text-sm text-aurum-danger">{err}</p>}
       </div>
+
+      {produkList.length > 0 && (
+        <div
+          aria-label="Ringkasan HPP"
+          className="shrink-0 border-t border-aurum-border px-4 pt-2 flex flex-wrap gap-x-4 gap-y-1"
+        >
+          {produkList.map((p) => (
+            <p key={p.kode} className="text-sm text-aurum-text">
+              {produkList.length > 1 && (
+                <span className="text-aurum-text-muted">{`${p.kode}: `}</span>
+              )}
+              HPP / baju{" "}
+              <span className="font-bold text-aurum-accent">{fmtRp(hppFor(p).total)}</span>
+            </p>
+          ))}
+        </div>
+      )}
 
       <div className="shrink-0 border-t border-aurum-border px-4 pt-3 pb-3 flex gap-2">
         <button
