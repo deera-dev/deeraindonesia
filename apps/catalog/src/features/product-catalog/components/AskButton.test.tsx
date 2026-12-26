@@ -11,7 +11,7 @@ describe("AskButton", () => {
     render(<AskButton kode="D-07-OSK" nama="Gamis Alya" />);
     const link = screen.getByRole("link", { name: "Tanya D-07-OSK via WhatsApp" });
     expect(link.getAttribute("href")).toContain("https://wa.me/62811947254?text=");
-    expect(decodeURIComponent(link.getAttribute("href"))).toContain("D-07-OSK - Gamis Alya");
+    expect(decodeURIComponent(link.getAttribute("href") ?? "")).toContain("D-07-OSK - Gamis Alya");
     expect(link).toHaveAttribute("target", "_blank");
   });
 

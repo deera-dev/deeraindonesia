@@ -24,7 +24,7 @@ class FakeIntersectionObserver {
 
 beforeEach(() => {
   ioInstances = [];
-  window.IntersectionObserver = FakeIntersectionObserver;
+  window.IntersectionObserver = FakeIntersectionObserver as unknown as typeof IntersectionObserver;
   favState.favoriteKodes = new Set();
   favState.toggle.mockReset();
 });
@@ -51,7 +51,9 @@ describe("CatalogSlide", () => {
     await renderSlide({ model: baseModel, isLast: false });
     const links = screen.getAllByRole("link", { name: "Tanya D-07-OSK via WhatsApp" });
     expect(links.length).toBe(2);
-    expect(decodeURIComponent(links[0].getAttribute("href"))).toContain("D-07-OSK - Gamis Dewi");
+    expect(decodeURIComponent(links[0].getAttribute("href") ?? "")).toContain(
+      "D-07-OSK - Gamis Dewi",
+    );
   });
 
   it("img loading eager saat isFirst (slide pertama)", async () => {

@@ -18,12 +18,12 @@ describe("useHeroPreload", () => {
   });
 
   it("tidak menambah link saat models[0] tidak punya image", () => {
-    renderHook(() => useHeroPreload([{ kode: "D-01-OSK" }]));
+    renderHook(() => useHeroPreload([{ kode: "D-01-OSK" }] as never));
     expect(preloadLinks().length).toBe(0);
   });
 
   it("tidak menambah link saat models[0] bernilai null (optional chaining)", () => {
-    renderHook(() => useHeroPreload([null]));
+    renderHook(() => useHeroPreload([null] as never));
     expect(preloadLinks().length).toBe(0);
   });
 
@@ -32,8 +32,8 @@ describe("useHeroPreload", () => {
     const links = preloadLinks();
     expect(links.length).toBe(1);
     expect(links[0].getAttribute("href")).toBe("hero.jpg");
-    expect(links[0].as).toBe("image");
-    expect(links[0].fetchPriority).toBe("high");
+    expect((links[0] as HTMLLinkElement).as).toBe("image");
+    expect((links[0] as HTMLLinkElement).fetchPriority).toBe("high");
   });
 
   it("menghapus link dari document.head saat unmount", () => {

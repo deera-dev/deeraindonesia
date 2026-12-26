@@ -81,7 +81,7 @@ describe("MenuButton", () => {
     const { container } = await renderMenu();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     expect(screen.getByText("Kunjungi Toko")).toBeInTheDocument();
-    const backdrop = container.querySelector(".fixed.inset-0.z-40");
+    const backdrop = container.querySelector(".fixed.inset-0.z-40")!;
     fireEvent.click(backdrop);
     expect(screen.queryByText("Kunjungi Toko")).toBeNull();
   });

@@ -1,3 +1,4 @@
+import type { Product } from "@deera/shared/features/products/schema";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import FilterModal from "./FilterModal";
@@ -5,9 +6,9 @@ import FilterModal from "./FilterModal";
 const products = [
   { kode: "A", bahan: "Ceruti", variants: [{ size: "Midi" }] },
   { kode: "B", bahan: "Sifon", variants: [{ size: "Gamis Jumbo" }] },
-];
+] as unknown as Product[];
 
-function renderModal(props) {
+function renderModal(props = {}) {
   return render(
     <FilterModal
       open

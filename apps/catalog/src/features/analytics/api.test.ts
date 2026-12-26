@@ -7,7 +7,7 @@ beforeEach(() => {
 
 describe("trackVisit", () => {
   it("POST ke /api/track dengan payload apa adanya (Edge Function yang urus p_ prefix & geo)", async () => {
-    fetch.mockResolvedValue({ ok: true, status: 204 });
+    vi.mocked(fetch).mockResolvedValue({ ok: true, status: 204 } as Response);
     const payload = {
       visitor: "v",
       session: "s",
@@ -29,7 +29,7 @@ describe("trackVisit", () => {
   });
 
   it("meneruskan tripId/tokoId/link/internal apa adanya di body", async () => {
-    fetch.mockResolvedValue({ ok: true, status: 204 });
+    vi.mocked(fetch).mockResolvedValue({ ok: true, status: 204 } as Response);
     const payload = {
       visitor: "v",
       session: "s",
@@ -42,12 +42,12 @@ describe("trackVisit", () => {
       internal: true,
     };
     await trackVisit(payload);
-    const sentBody = JSON.parse(fetch.mock.calls[0][1].body);
+    const sentBody = JSON.parse(vi.mocked(fetch).mock.calls[0]?.[1]?.body as string);
     expect(sentBody).toMatchObject({ tripId: "t1", tokoId: "k1", link: "ab12cd", internal: true });
   });
 
   it("melempar error kalau response tidak ok", async () => {
-    fetch.mockResolvedValue({ ok: false, status: 500 });
+    vi.mocked(fetch).mockResolvedValue({ ok: false, status: 500 } as Response);
     await expect(trackVisit({ visitor: "v", session: "s", path: "/" })).rejects.toThrow("500");
   });
 });

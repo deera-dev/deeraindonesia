@@ -13,7 +13,7 @@ describe("buildShareText", () => {
       nama: "Gamis Dewi",
       bahan: "Ceruti Babydoll",
       variants: [{ size: "Midi", harga: 250000 }],
-    });
+    } as never);
     expect(text).not.toMatch(/harga/i);
     expect(text).not.toContain("250000");
     expect(text).not.toContain("Rp");
@@ -28,7 +28,7 @@ describe("buildShareText", () => {
   });
 
   it("tidak menampilkan baris Bahan saat product.bahan kosong", () => {
-    const text = buildShareText({ kode: "D-07-OSK", nama: "Gamis Dewi" });
+    const text = buildShareText({ kode: "D-07-OSK", nama: "Gamis Dewi" } as never);
     expect(text).not.toContain("Bahan:");
   });
 });
@@ -49,7 +49,7 @@ describe("shareProductViaWA", () => {
   beforeEach(() => {
     originalShare = navigator.share;
     originalCanShare = navigator.canShare;
-    originalFetch = global.fetch;
+    originalFetch = globalThis.fetch;
     originalOpen = window.open;
     window.open = vi.fn();
   });
@@ -57,22 +57,22 @@ describe("shareProductViaWA", () => {
   afterEach(() => {
     navigator.share = originalShare;
     navigator.canShare = originalCanShare;
-    global.fetch = originalFetch;
+    globalThis.fetch = originalFetch;
     window.open = originalOpen;
     vi.restoreAllMocks();
   });
 
   it("share dengan foto saat navigator.share & canShare mendukung file", async () => {
-    global.fetch = vi.fn().mockResolvedValue({
+    globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       blob: () => Promise.resolve(new Blob(["x"], { type: "image/jpeg" })),
     });
     navigator.share = vi.fn().mockResolvedValue(undefined);
     navigator.canShare = vi.fn().mockReturnValue(true);
 
-    const result = await shareProductViaWA(product);
+    const result = await shareProductViaWA(product as never);
 
-    expect(global.fetch).toHaveBeenCalledWith(
+    expect(globalThis.fetch).toHaveBeenCalledWith(
       "cld:gamis-dewi.jpg",
       expect.objectContaining({ signal: expect.anything() }),
     );
@@ -83,7 +83,7 @@ describe("shareProductViaWA", () => {
   });
 
   it("coba foto utama dulu sebelum video (video jadi prioritas terakhir)", async () => {
-    global.fetch = vi.fn().mockResolvedValue({
+    globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       blob: () => Promise.resolve(new Blob(["x"], { type: "image/jpeg" })),
     });
@@ -94,17 +94,17 @@ describe("shareProductViaWA", () => {
       ...product,
       image: "gamis-dewi.jpg",
       video: "https://example.com/v.mp4",
-    });
+    } as never);
 
-    expect(global.fetch).toHaveBeenCalledWith(
+    expect(globalThis.fetch).toHaveBeenCalledWith(
       "cld:gamis-dewi.jpg",
       expect.objectContaining({ signal: expect.anything() }),
     );
-    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
   });
 
   it("prioritas 1: memakai foto seri_warna kalau ada (mengalahkan image & video)", async () => {
-    global.fetch = vi.fn().mockResolvedValue({
+    globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       blob: () => Promise.resolve(new Blob(["x"], { type: "image/jpeg" })),
     });
@@ -116,17 +116,17 @@ describe("shareProductViaWA", () => {
       seri_warna: "seri-warna.jpg",
       image: "gamis-dewi.jpg",
       video: "https://example.com/v.mp4",
-    });
+    } as never);
 
-    expect(global.fetch).toHaveBeenCalledWith(
+    expect(globalThis.fetch).toHaveBeenCalledWith(
       "cld:seri-warna.jpg",
       expect.objectContaining({ signal: expect.anything() }),
     );
-    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
   });
 
   it("fallback ke foto utama saat fetch foto seri_warna gagal/404", async () => {
-    global.fetch = vi
+    globalThis.fetch = vi
       .fn()
       .mockResolvedValueOnce({ ok: false })
       .mockResolvedValueOnce({
@@ -140,14 +140,14 @@ describe("shareProductViaWA", () => {
       ...product,
       seri_warna: "seri-warna.jpg",
       image: "gamis-dewi.jpg",
-    });
+    } as never);
 
-    expect(global.fetch).toHaveBeenNthCalledWith(
+    expect(globalThis.fetch).toHaveBeenNthCalledWith(
       1,
       "cld:seri-warna.jpg",
       expect.objectContaining({ signal: expect.anything() }),
     );
-    expect(global.fetch).toHaveBeenNthCalledWith(
+    expect(globalThis.fetch).toHaveBeenNthCalledWith(
       2,
       "cld:gamis-dewi.jpg",
       expect.objectContaining({ signal: expect.anything() }),
@@ -163,30 +163,30 @@ describe("shareProductViaWA", () => {
         }),
     );
     navigator.canShare = vi.fn().mockReturnValue(true);
-    global.fetch = vi.fn().mockResolvedValue({
+    globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       blob: () => Promise.resolve(new Blob(["x"], { type: "image/jpeg" })),
     });
 
-    const firstCall = shareProductViaWA(product);
+    const firstCall = shareProductViaWA(product as never);
     await Promise.resolve();
     await Promise.resolve();
     await Promise.resolve();
 
-    const fetchCallsBeforeSecond = global.fetch.mock.calls.length;
-    const shareCallsBeforeSecond = navigator.share.mock.calls.length;
+    const fetchCallsBeforeSecond = vi.mocked(globalThis.fetch).mock.calls.length;
+    const shareCallsBeforeSecond = vi.mocked(navigator.share).mock.calls.length;
 
-    const secondResult = await shareProductViaWA(product);
+    const secondResult = await shareProductViaWA(product as never);
     expect(secondResult).toEqual({ method: "busy" });
-    expect(global.fetch.mock.calls.length).toBe(fetchCallsBeforeSecond);
-    expect(navigator.share.mock.calls.length).toBe(shareCallsBeforeSecond);
+    expect(vi.mocked(globalThis.fetch).mock.calls.length).toBe(fetchCallsBeforeSecond);
+    expect(vi.mocked(navigator.share).mock.calls.length).toBe(shareCallsBeforeSecond);
 
     resolveShare(undefined);
     await firstCall;
   });
 
   it("InvalidStateError diperlakukan sama seperti AbortError: resolve 'aborted', TIDAK jatuh ke wa-link", async () => {
-    global.fetch = vi.fn().mockResolvedValue({
+    globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       blob: () => Promise.resolve(new Blob(["x"], { type: "image/jpeg" })),
     });
@@ -194,18 +194,18 @@ describe("shareProductViaWA", () => {
     navigator.share = vi.fn().mockRejectedValue(invalidStateError);
     navigator.canShare = vi.fn().mockReturnValue(true);
 
-    const result = await shareProductViaWA(product);
+    const result = await shareProductViaWA(product as never);
 
     expect(result).toEqual({ method: "aborted" });
     expect(window.open).not.toHaveBeenCalled();
   });
 
   it("fallback ke share teks saja saat canShare menolak file", async () => {
-    global.fetch = vi.fn().mockResolvedValue({ ok: false });
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: false });
     navigator.share = vi.fn().mockResolvedValue(undefined);
     navigator.canShare = vi.fn().mockReturnValue(false);
 
-    const result = await shareProductViaWA(product);
+    const result = await shareProductViaWA(product as never);
 
     expect(navigator.share).toHaveBeenCalledWith(
       expect.objectContaining({ text: expect.any(String) }),
@@ -217,23 +217,23 @@ describe("shareProductViaWA", () => {
   });
 
   it("mengembalikan method 'aborted' saat user membatalkan share", async () => {
-    global.fetch = vi.fn().mockResolvedValue({ ok: false });
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: false });
     const abortError = Object.assign(new Error("aborted"), { name: "AbortError" });
     navigator.share = vi.fn().mockRejectedValue(abortError);
     navigator.canShare = vi.fn().mockReturnValue(false);
 
-    const result = await shareProductViaWA(product);
+    const result = await shareProductViaWA(product as never);
     expect(result).toEqual({ method: "aborted" });
   });
 
   it("navigator.share tidak tersedia: SKIP fetch sama sekali, langsung wa-link (fix: hindari popup diblok karena delay fetch menghabiskan transient activation)", async () => {
-    global.fetch = vi.fn();
-    navigator.share = undefined;
-    navigator.canShare = undefined;
+    globalThis.fetch = vi.fn();
+    navigator.share = undefined as never;
+    navigator.canShare = undefined as never;
 
-    const result = await shareProductViaWA(product);
+    const result = await shareProductViaWA(product as never);
 
-    expect(global.fetch).not.toHaveBeenCalled();
+    expect(globalThis.fetch).not.toHaveBeenCalled();
     expect(window.open).toHaveBeenCalledWith(
       expect.stringContaining("https://wa.me/?text="),
       "_blank",
@@ -242,11 +242,11 @@ describe("shareProductViaWA", () => {
   });
 
   it("fetch foto gagal/timeout tapi navigator.share tersedia: tetap lanjut ke share teks (tidak throw, tidak macet)", async () => {
-    global.fetch = vi.fn().mockRejectedValue(new Error("network down"));
+    globalThis.fetch = vi.fn().mockRejectedValue(new Error("network down"));
     navigator.share = vi.fn().mockResolvedValue(undefined);
     navigator.canShare = vi.fn().mockReturnValue(true);
 
-    const result = await shareProductViaWA(product);
+    const result = await shareProductViaWA(product as never);
 
     expect(result).toEqual({ method: "share-text" });
     expect(navigator.share).toHaveBeenCalledWith(
@@ -257,7 +257,7 @@ describe("shareProductViaWA", () => {
   it("fetch foto yang menggantung (network sangat lambat) dibatalkan lewat timeout, tidak menunggu tanpa batas", async () => {
     vi.useFakeTimers();
     try {
-      global.fetch = vi.fn().mockImplementation((url, { signal } = {}) => {
+      globalThis.fetch = vi.fn().mockImplementation((url, { signal } = {}) => {
         return new Promise((_resolve, reject) => {
           signal?.addEventListener("abort", () => {
             const abortErr = new Error("aborted");
@@ -269,7 +269,7 @@ describe("shareProductViaWA", () => {
       navigator.share = vi.fn().mockResolvedValue(undefined);
       navigator.canShare = vi.fn().mockReturnValue(true);
 
-      const pending = shareProductViaWA(product);
+      const pending = shareProductViaWA(product as never);
       await vi.advanceTimersByTimeAsync(3000);
       const result = await pending;
 
@@ -288,25 +288,25 @@ describe("getAdjacentKodes", () => {
   ];
 
   it("produk di tengah punya prevKode & nextKode", () => {
-    const result = getAdjacentKodes(products, "B");
+    const result = getAdjacentKodes(products as never, "B");
     expect(result).toEqual({ prevKode: "C", nextKode: "A", position: 2, total: 3 });
   });
 
   it("produk pertama (posisi 1) prevKode null", () => {
-    const result = getAdjacentKodes(products, "C");
+    const result = getAdjacentKodes(products as never, "C");
     expect(result.prevKode).toBeNull();
     expect(result.nextKode).toBe("B");
     expect(result.position).toBe(1);
   });
 
   it("produk terakhir nextKode null", () => {
-    const result = getAdjacentKodes(products, "A");
+    const result = getAdjacentKodes(products as never, "A");
     expect(result.nextKode).toBeNull();
     expect(result.prevKode).toBe("B");
   });
 
   it("kode tidak ditemukan mengembalikan prevKode/nextKode null & position 0", () => {
-    const result = getAdjacentKodes(products, "ZZZ");
+    const result = getAdjacentKodes(products as never, "ZZZ");
     expect(result).toEqual({ prevKode: null, nextKode: null, position: 0, total: 3 });
   });
 
@@ -331,11 +331,11 @@ describe("buildProductSeo", () => {
       image: "i.jpg",
       warna: ["A", "B"],
       variants: [{ harga: 300000 }, { harga: 250000 }, { harga: 0 }],
-    });
+    } as never);
     expect(seo.title).toBe("D-1-OSK — Gamis A | Deera Indonesia");
     expect(seo.canonical).toBe("https://deera.id/code/D-1-OSK");
     expect(seo.jsonLd["@type"]).toBe("Product");
-    expect(seo.jsonLd.offers.price).toBe("250000");
+    expect((seo.jsonLd.offers as { price: string }).price).toBe("250000");
     expect(seo.description).toContain("2 warna");
   });
   it("title kosong bila produk belum ada (useDocumentMeta tidak menerapkan apa pun)", () => {

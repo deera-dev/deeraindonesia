@@ -1,3 +1,4 @@
+import type { Product } from "@deera/shared/features/products/schema";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import SearchModal from "./SearchModal";
@@ -5,9 +6,9 @@ import SearchModal from "./SearchModal";
 const products = [
   { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" },
   { kode: "D-08-SFN", nama: "Mukena Aisyah", image: "mukena-aisyah.jpg" },
-];
+] as unknown as Product[];
 
-function renderModal(props) {
+function renderModal(props = {}) {
   return render(
     <SearchModal
       open

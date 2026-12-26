@@ -2,15 +2,15 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithRouter } from "../../../../../../test/helpers/renderWithRouter.jsx";
 
-const productState = { product: undefined, loading: false, error: null };
-const productsListState = { products: [] };
+const productState = { product: undefined as unknown, loading: false, error: null as unknown };
+const productsListState = { products: [] as unknown[] };
 const receivedKode = [];
 let lastKode;
 
 vi.mock("../../../shared/products/hooks", () => ({
   useProduct: (kode) => {
     lastKode = kode;
-    receivedKode.push(kode);
+    receivedKode.push(kode as never);
     return productState;
   },
   useProducts: () => productsListState,
@@ -21,7 +21,7 @@ vi.mock("../../analytics", () => ({ trackEvent: (...a) => trackEvent(...a) }));
 
 const shareProductViaWA = vi.fn().mockResolvedValue({ method: "share-file" });
 vi.mock("../utils", async (importOriginal) => {
-  const actual = await importOriginal();
+  const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,
     shareProductViaWA: (...args) => shareProductViaWA(...args),
@@ -49,6 +49,8 @@ const { default: ProductDetailPage } = await import("./ProductDetailPage");
 
 let imageInstances;
 class FakeImage {
+  _src?: string;
+  onload?: () => void;
   constructor() {
     imageInstances.push(this);
   }
@@ -88,7 +90,7 @@ beforeEach(() => {
   favoriteKodesValue = new Set();
   favToggle.mockReset();
   imageInstances = [];
-  window.Image = FakeImage;
+  window.Image = FakeImage as never;
 });
 
 afterEach(() => {
@@ -152,12 +154,12 @@ describe("ProductDetailPage", () => {
     expect(screen.getAllByText("LD")).toHaveLength(2);
     expect(screen.getAllByText("PB")).toHaveLength(2);
 
-    const waLink = screen.getByText("Tanya via WhatsApp").closest("a");
+    const waLink = screen.getByText("Tanya via WhatsApp").closest("a")!;
     expect(waLink).toHaveAttribute(
       "href",
       expect.stringContaining("https://wa.me/62811947254?text="),
     );
-    expect(decodeURIComponent(waLink.getAttribute("href"))).toContain(
+    expect(decodeURIComponent(waLink.getAttribute("href") ?? "")).toContain(
       "saya tertarik ambil grosir per seri produk D-07-OSK - Gamis Dewi",
     );
   });
@@ -267,7 +269,7 @@ describe("ProductDetailPage — galeri foto + video tergabung (thumbnail strip &
     expect(container.querySelector("video")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Lihat video produk" }));
-    const video = container.querySelector("video");
+    const video = container.querySelector("video")!;
     expect(video).toBeInTheDocument();
     expect(video).toHaveAttribute(
       "src",
@@ -284,7 +286,7 @@ describe("ProductDetailPage — galeri foto + video tergabung (thumbnail strip &
       video: "https://res.cloudinary.com/demo/video/upload/v1/gamis-dewi.mp4",
     };
     const { container } = await renderAt();
-    const video = container.querySelector("video");
+    const video = container.querySelector("video")!;
     expect(video).toBeInTheDocument();
     expect(video).toHaveAttribute(
       "src",
@@ -466,7 +468,7 @@ describe("ProductDetailPage — lightbox galeri foto & video", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Berikutnya" }));
 
-    const lightboxVideo = container.querySelector("video");
+    const lightboxVideo = container.querySelector("video")!;
     expect(lightboxVideo).toBeInTheDocument();
     expect(lightboxVideo).toHaveAttribute(
       "src",
@@ -602,8 +604,8 @@ describe("ProductDetailPage — Foto Seri Warna ikut galeri & section sidebar de
     };
     await renderAt();
 
-    const seriWarnaButton = screen.getByText("Seri Warna").closest("div").querySelector("button");
-    fireEvent.click(seriWarnaButton);
+    const seriWarnaButton = screen.getByText("Seri Warna").closest("div")!.querySelector("button");
+    fireEvent.click(seriWarnaButton as never);
 
     expect(screen.getByRole("button", { name: "Tutup galeri" })).toBeInTheDocument();
     expect(screen.getAllByText("2 / 3").length).toBeGreaterThanOrEqual(1);
@@ -643,7 +645,7 @@ describe("ProductDetailPage — satu tombol Tanya dan satu tombol Bagikan", () =
     productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
     await renderAt();
     const favoriteBtn = screen.getByRole("button", { name: "Tambah ke favorit" });
-    expect(favoriteBtn.parentElement.children).toHaveLength(1);
+    expect(favoriteBtn.parentElement!.children).toHaveLength(1);
   });
 });
 
@@ -747,7 +749,7 @@ describe("ProductDetailPage — event analytics", () => {
   });
   it("klik Tanya via WhatsApp kirim click_wa", async () => {
     await renderAt();
-    fireEvent.click(screen.getByText("Tanya via WhatsApp").closest("a"));
+    fireEvent.click(screen.getByText("Tanya via WhatsApp").closest("a")!);
     expect(trackEvent).toHaveBeenCalledWith("click_wa", { kode: "D-07-OSK", place: "detail" });
   });
   it("klik Share Produk kirim share_product", async () => {

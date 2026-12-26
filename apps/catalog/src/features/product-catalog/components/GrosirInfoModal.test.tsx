@@ -24,15 +24,17 @@ describe("GrosirInfoModal", () => {
   it("klik backdrop & tombol tutup memanggil onClose", () => {
     const onClose = vi.fn();
     const { container } = render(<GrosirInfoModal open={true} onClose={onClose} />);
-    fireEvent.click(container.querySelector(".aurum-modal-scrim"));
+    fireEvent.click(container.querySelector(".aurum-modal-scrim")!);
     fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
   it("link WhatsApp berisi pesan tanya order grosir & tercatat di analytics", () => {
     render(<GrosirInfoModal open={true} onClose={() => {}} />);
-    const link = screen.getByText("Tanya via WhatsApp").closest("a");
-    expect(decodeURIComponent(link.getAttribute("href"))).toContain("cara order grosir per seri");
+    const link = screen.getByText("Tanya via WhatsApp").closest("a")!;
+    expect(decodeURIComponent(link.getAttribute("href") ?? "")).toContain(
+      "cara order grosir per seri",
+    );
     fireEvent.click(link);
     expect(trackEvent).toHaveBeenCalledWith("click_wa", { place: "grosir_info" });
   });
