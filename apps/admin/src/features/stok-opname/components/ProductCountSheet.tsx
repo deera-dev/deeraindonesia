@@ -1,3 +1,4 @@
+import { Button, Modal } from "@deera/shared/components/aurum";
 import type { Product } from "@deera/shared/features/products/schema";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useEffect, useRef, useState } from "react";
@@ -106,72 +107,12 @@ export default function ProductCountSheet({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={tryClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
-        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-aurum-border flex-shrink-0">
-          <div className="min-w-0">
-            <h2 className="font-mono text-base font-bold text-aurum-text">{product.kode}</h2>
-            <p className="text-xs text-aurum-text-muted truncate">
-              {product.nama} · <b>{locLabel}</b> ·{" "}
-              {step === "isi" ? "Langkah 1/2: isi hitungan" : "Langkah 2/2: periksa"}
-            </p>
-          </div>
-          <button
-            onClick={tryClose}
-            aria-label="Tutup"
-            className="text-2xl px-2 text-aurum-text-muted flex-shrink-0"
-          >
-            ×
-          </button>
-        </div>
-        <ProductPhotoBanner image={product.image} kode={product.kode} />
-
-        <div
-          ref={bodyRef}
-          onKeyDown={handleKeyDown}
-          className="flex-1 overflow-y-auto divide-y divide-aurum-border"
-        >
-          {confirmClose && (
-            <div className="px-4 py-3 bg-aurum-warning/10 text-sm text-aurum-warning" role="alert">
-              Hitungan di layar ini belum disimpan.{" "}
-              <button className="underline font-bold" onClick={onClose}>
-                Tutup tanpa simpan
-              </button>{" "}
-              ·{" "}
-              <button className="underline font-bold" onClick={() => setConfirmClose(false)}>
-                Lanjut hitung
-              </button>
-            </div>
-          )}
-          {step === "isi" ? (
-            sizes.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-aurum-text-muted/70 italic">
-                Belum ada data stok untuk produk ini.
-              </p>
-            ) : (
-              sizes.map((size) => (
-                <SizeCountSection
-                  key={size}
-                  kode={product.kode}
-                  size={size}
-                  sizeRows={bySize(size)}
-                  loc={loc}
-                  entries={entries}
-                  totalRaw={totals[size] ?? ""}
-                  dikerjakan={dikerjakanMap[dikerjakanKey(product.kode, size)] ?? 0}
-                  buku={buku}
-                  onEntry={(id, v) => setEntries((p) => ({ ...p, [String(id)]: v }))}
-                  onTotal={(sz, v) => setTotals((p) => ({ ...p, [sz]: v }))}
-                />
-              ))
-            )
-          ) : (
-            <DiffSummary changes={changes} />
-          )}
-        </div>
-
-        <div className="flex-shrink-0 border-t border-aurum-border p-4 space-y-2">
+    <Modal
+      open
+      title={product.kode}
+      onClose={tryClose}
+      footer={
+        <div className="w-full space-y-2">
           {step === "periksa" && changes.length > 0 && (
             <p className="text-sm text-aurum-text text-center">
               Stok {locLabel} berubah:{" "}
@@ -221,43 +162,79 @@ export default function ProductCountSheet({
           )}
           <div className="flex gap-2">
             {step === "isi" ? (
-              <button
-                onClick={() => setStep("periksa")}
-                disabled={anyOver}
-                className="flex-1 py-3 bg-aurum-accent text-aurum-on-accent text-sm font-semibold hover:bg-aurum-accent-hover disabled:opacity-40"
-              >
+              <Button className="flex-1" onClick={() => setStep("periksa")} disabled={anyOver}>
                 Periksa
-              </button>
+              </Button>
             ) : (
               <>
-                <button
-                  onClick={() => setStep("isi")}
-                  disabled={saving}
-                  className="px-4 py-3 border-2 border-aurum-border text-sm text-aurum-text"
-                >
+                <Button variant="outline" onClick={() => setStep("isi")} disabled={saving}>
                   Kembali
-                </button>
-                <button
-                  onClick={() => submit(false)}
-                  disabled={saving}
-                  className="flex-1 py-3 bg-aurum-accent text-aurum-on-accent text-sm font-semibold hover:bg-aurum-accent-hover disabled:opacity-40"
-                >
-                  {saving ? "Menyimpan…" : "Simpan"}
-                </button>
+                </Button>
+                <Button className="flex-1" onClick={() => submit(false)} loading={saving}>
+                  Simpan
+                </Button>
                 {hasNext && (
-                  <button
+                  <Button
+                    variant="outline"
+                    className="flex-1"
                     onClick={() => submit(true)}
                     disabled={saving}
-                    className="flex-1 py-3 border-2 border-aurum-accent text-aurum-accent text-sm font-semibold disabled:opacity-40"
                   >
                     Simpan & berikutnya
-                  </button>
+                  </Button>
                 )}
               </>
             )}
           </div>
         </div>
+      }
+    >
+      <div ref={bodyRef} onKeyDown={handleKeyDown} className="-m-5">
+        <p className="px-4 pt-3 pb-2 text-sm text-aurum-text-muted">
+          {product.nama} · <b>{locLabel}</b> ·{" "}
+          {step === "isi" ? "Langkah 1/2: isi hitungan" : "Langkah 2/2: periksa"}
+        </p>
+        <ProductPhotoBanner image={product.image} kode={product.kode} />
+        <div className="divide-y divide-aurum-border">
+          {confirmClose && (
+            <div className="px-4 py-3 bg-aurum-warning/10 text-sm text-aurum-warning" role="alert">
+              Hitungan di layar ini belum disimpan.{" "}
+              <button className="underline font-bold" onClick={onClose}>
+                Tutup tanpa simpan
+              </button>{" "}
+              ·{" "}
+              <button className="underline font-bold" onClick={() => setConfirmClose(false)}>
+                Lanjut hitung
+              </button>
+            </div>
+          )}
+          {step === "isi" ? (
+            sizes.length === 0 ? (
+              <p className="px-4 py-6 text-sm text-aurum-text-muted/70 italic">
+                Belum ada data stok untuk produk ini.
+              </p>
+            ) : (
+              sizes.map((size) => (
+                <SizeCountSection
+                  key={size}
+                  kode={product.kode}
+                  size={size}
+                  sizeRows={bySize(size)}
+                  loc={loc}
+                  entries={entries}
+                  totalRaw={totals[size] ?? ""}
+                  dikerjakan={dikerjakanMap[dikerjakanKey(product.kode, size)] ?? 0}
+                  buku={buku}
+                  onEntry={(id, v) => setEntries((p) => ({ ...p, [String(id)]: v }))}
+                  onTotal={(sz, v) => setTotals((p) => ({ ...p, [sz]: v }))}
+                />
+              ))
+            )
+          ) : (
+            <DiffSummary changes={changes} />
+          )}
+        </div>
       </div>
-    </div>
+    </Modal>
   );
 }

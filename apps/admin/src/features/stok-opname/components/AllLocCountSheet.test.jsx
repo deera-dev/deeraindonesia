@@ -137,4 +137,20 @@ describe("AllLocCountSheet — kolom Ngorder", () => {
     fireEvent.click(screen.getByText("Simpan"));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ changed: { r1: { ngorder: 3 } } }));
   });
+
+  it("Modal Aurum: judul kode produk dan Tutup memanggil onClose", () => {
+    const onClose = vi.fn();
+    render(
+      <AllLocCountSheet
+        product={product}
+        rows={rows}
+        onClose={onClose}
+        onSubmit={vi.fn()}
+        onCheck={vi.fn().mockResolvedValue({ over: [] })}
+      />,
+    );
+    expect(screen.getByRole("dialog", { name: "D-1" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    expect(onClose).toHaveBeenCalled();
+  });
 });

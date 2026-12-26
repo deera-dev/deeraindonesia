@@ -1,3 +1,4 @@
+import { Button, Modal } from "@deera/shared/components/aurum";
 import type { Product } from "@deera/shared/features/products/schema";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useEffect, useRef, useState } from "react";
@@ -88,27 +89,60 @@ export default function AllLocCountSheet({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
-        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-aurum-border flex-shrink-0">
-          <div className="min-w-0">
-            <h2 className="font-mono text-base font-bold text-aurum-text">{product.kode}</h2>
-            <p className="text-xs text-aurum-text-muted truncate">
-              {product.nama} · <b>Semua lokasi</b>
+    <Modal
+      open
+      title={product.kode}
+      onClose={onClose}
+      footer={
+        <div className="w-full space-y-2">
+          {changedCount > 0 && (
+            <p className="text-sm text-aurum-text text-center" data-testid="all-summary">
+              {LOCS.map(
+                (l) => `${l.label} ${(delta[l.key] ?? 0) > 0 ? "+" : ""}${delta[l.key] ?? 0}`,
+              ).join(" · ")}
             </p>
+          )}
+          {over.length > 0 && (
+            <div
+              data-testid="all-over"
+              className="text-xs px-2 py-1.5 border border-aurum-danger/40 bg-aurum-danger/10 text-aurum-danger"
+            >
+              {over.map((o) => (
+                <p key={o.size}>
+                  {o.size}: stok jadi {o.total_after} + terjual {o.sold} melebihi produksi{" "}
+                  {o.produced} (lebih {o.excess}).
+                </p>
+              ))}
+            </div>
+          )}
+          {blocked.length > 0 && (
+            <p className="text-xs text-aurum-danger" data-testid="all-blocked">
+              Perhatian: stok + terjual melebihi produksi tercatat — tetap bisa disimpan, cek data
+              produksi/buku potongan.
+            </p>
+          )}
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={onClose} disabled={saving}>
+              Batal
+            </Button>
+            <Button
+              className="flex-1"
+              onClick={save}
+              loading={saving}
+              disabled={changedCount === 0 || checkPending}
+            >
+              {checkPending && !saving ? "Memeriksa…" : "Simpan"}
+            </Button>
           </div>
-          <button
-            onClick={onClose}
-            aria-label="Tutup"
-            className="text-2xl px-2 text-aurum-text-muted flex-shrink-0"
-          >
-            ×
-          </button>
         </div>
+      }
+    >
+      <div className="-m-5">
+        <p className="px-4 pt-3 pb-2 text-sm text-aurum-text-muted">
+          {product.nama} · <b>Semua lokasi</b>
+        </p>
         <ProductPhotoBanner image={product.image} kode={product.kode} />
-
-        <div ref={bodyRef} className="flex-1 overflow-y-auto divide-y divide-aurum-border">
+        <div ref={bodyRef} className="divide-y divide-aurum-border">
           <p className="px-4 py-2 text-xs text-aurum-text-muted">
             Utk laporan jarak jauh (telepon/WA dari lokasi lain) — bukan hitung fisik langsung 3
             lokasi sekaligus. Isi angka baru di lokasi yang berubah. Kolom kosong = tidak diubah.
@@ -159,52 +193,7 @@ export default function AllLocCountSheet({
             </p>
           )}
         </div>
-
-        <div className="flex-shrink-0 border-t border-aurum-border p-4 space-y-2">
-          {changedCount > 0 && (
-            <p className="text-sm text-aurum-text text-center" data-testid="all-summary">
-              {LOCS.map(
-                (l) => `${l.label} ${(delta[l.key] ?? 0) > 0 ? "+" : ""}${delta[l.key] ?? 0}`,
-              ).join(" · ")}
-            </p>
-          )}
-          {over.length > 0 && (
-            <div
-              data-testid="all-over"
-              className="text-xs px-2 py-1.5 border border-aurum-danger/40 bg-aurum-danger/10 text-aurum-danger"
-            >
-              {over.map((o) => (
-                <p key={o.size}>
-                  {o.size}: stok jadi {o.total_after} + terjual {o.sold} melebihi produksi{" "}
-                  {o.produced} (lebih {o.excess}).
-                </p>
-              ))}
-            </div>
-          )}
-          {blocked.length > 0 && (
-            <p className="text-xs text-aurum-danger" data-testid="all-blocked">
-              Perhatian: stok + terjual melebihi produksi tercatat — tetap bisa disimpan, cek data
-              produksi/buku potongan.
-            </p>
-          )}
-          <div className="flex gap-2">
-            <button
-              onClick={onClose}
-              disabled={saving}
-              className="px-4 py-3 border-2 border-aurum-border text-sm text-aurum-text"
-            >
-              Batal
-            </button>
-            <button
-              onClick={save}
-              disabled={saving || changedCount === 0 || checkPending}
-              className="flex-1 py-3 bg-aurum-accent text-aurum-on-accent text-sm font-semibold hover:bg-aurum-accent-hover disabled:opacity-40"
-            >
-              {saving ? "Menyimpan…" : checkPending ? "Memeriksa…" : "Simpan"}
-            </button>
-          </div>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 }
