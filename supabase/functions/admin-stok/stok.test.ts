@@ -99,6 +99,18 @@ describe("bukuPotongan", () => {
     expect(out.expectedRows).toEqual([]);
   });
 
+  it("shows empty summaries when a summary RPC fails", async () => {
+    const { db } = fakeDb([
+      { data: [] },
+      { data: [] },
+      { error: { message: "x" } },
+      { error: { message: "y" } },
+    ]);
+    const out = await bukuPotongan(db);
+    expect(out.soldMap).toEqual({});
+    expect(out.dikirimMap).toEqual({});
+  });
+
   it("fails on any other read error", async () => {
     const { db } = fakeDb([{ error: { code: "500" } }, { data: [] }, { data: {} }, { data: {} }]);
     await expect(bukuPotongan(db)).rejects.toEqual({ code: "500" });

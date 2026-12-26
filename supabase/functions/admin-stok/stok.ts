@@ -57,8 +57,8 @@ export async function bukuPotongan(db: SupabaseClient) {
       tableError = true;
       return [] as Row[];
     }),
-    rpc(db, "get_sold_summary_by_variant"),
-    rpc(db, "get_keep_terkirim_summary_by_variant"),
+    rpc(db, "get_sold_summary_by_variant").catch(() => null),
+    rpc(db, "get_keep_terkirim_summary_by_variant").catch(() => null),
   ]);
   return {
     stokRows,
