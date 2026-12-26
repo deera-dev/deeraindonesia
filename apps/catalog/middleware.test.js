@@ -48,6 +48,13 @@ describe("middleware katalog", () => {
     expect(html).toContain('<link rel="canonical" href="https://deera.id/catalog" />');
   });
 
+  it("crawler membaca view products_public, bukan tabel products", async () => {
+    await middleware(req("/catalog", BOT));
+    const url = String(fetch.mock.calls[0][0]);
+    expect(url).toContain("/rest/v1/products_public?");
+    expect(url).not.toContain("/rest/v1/products?");
+  });
+
   it("crawler di / juga mendapat versi katalog", async () => {
     const res = await middleware(req("/", BOT));
     expect(await res.text()).toContain("ItemList");
