@@ -42,14 +42,22 @@ export default function ReturModal({
   saving: boolean;
 }) {
   useBackButtonClose(true, saving ? undefined : onClose);
-  const [returItems, setReturItems] = useState<ReturItem[]>(() =>
-    (sale.items ?? []).map(
+  const [returItems, setReturItems] = useState<ReturItem[]>(() => {
+    const items = sale.items ?? [];
+    const pre = items.reduce((s, item) => s + effectiveQty(item), 0) === 1 ? 1 : 0;
+    return items.map(
       (item) =>
         ((item.warna?.length ?? 0) > 0
-          ? { ...item, warna: (item.warna as WarnaQty[]).map((w) => ({ ...w, returQty: 0 })) }
-          : { ...item, returQty: 0 }) as ReturItem,
-    ),
-  );
+          ? {
+              ...item,
+              warna: (item.warna as WarnaQty[]).map((w) => ({
+                ...w,
+                returQty: Math.min(pre, w.qty),
+              })),
+            }
+          : { ...item, returQty: Math.min(pre, item.qty ?? 0) }) as ReturItem,
+    );
+  });
 
   const locLabel = LABELS[sale.location] ?? sale.location ?? "—";
 
@@ -138,8 +146,7 @@ export default function ReturModal({
     >
       <div className="space-y-4 font-body">
         <p className="text-sm text-aurum-text-muted">
-          Stok kembali ke <strong className="text-aurum-text">{locLabel}</strong>. Pilih jumlah yang
-          dikembalikan.
+          Kembali ke <strong className="text-aurum-text">{locLabel}</strong>
         </p>
         {returItems.map((item, itemIdx) => (
           <div key={itemIdx} className="rounded-xl border border-aurum-border p-4">
@@ -189,8 +196,7 @@ export default function ReturModal({
             </div>
             {discountRatio > 0 && (
               <p className="text-sm text-aurum-text-muted mt-1">
-                Sudah dikurangi bagian diskon transaksi asal (Rp {formatHarga(sale.discount)}),
-                bukan harga penuh Rp {formatHarga(fullTotal)}.
+                Termasuk potongan diskon (harga penuh Rp {formatHarga(fullTotal)})
               </p>
             )}
           </div>
