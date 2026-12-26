@@ -28,7 +28,7 @@ const BASE = {
   bestCustomer: { pelangganId: "p1", nama: "BUDI", value: 2000000 },
   bestMarket: { location: "cideng", value: 700000 },
   biggestOpportunity: [
-    { kode: "D-02-SFN", detail: "Demand 20 pcs, stok 2 pcs — sarankan order 25 pcs" },
+    { kode: "D-02-SFN", detail: "Perkiraan permintaan 20 pcs, stok 2 pcs — sarankan order 25 pcs" },
   ],
   biggestRisk: [
     { kode: "D-05-ABC", category: "Stok Tidak Bergerak", detail: "Belum pernah terjual" },

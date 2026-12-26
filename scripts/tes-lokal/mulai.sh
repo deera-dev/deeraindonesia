@@ -46,7 +46,8 @@ print(p.port if p.hostname in ("127.0.0.1", "localhost") and p.port else "")
 PY
 )"
 if [ -n "$PROXY_PORT" ]; then
-  GATEWAY="$(docker network inspect "supabase_network_$(basename "$WORK")" --format '{{(index .IPAM.Config 0).Gateway}}')"
+  PROJECT_ID="$(sed -n 's/^project_id = "\(.*\)"/\1/p' supabase/config.toml | head -1)"
+  GATEWAY="$(docker network inspect "supabase_network_$PROJECT_ID" --format '{{(index .IPAM.Config 0).Gateway}}')"
   python3 "$HERE/proxy-forward.py" "$GATEWAY" "$PROXY_PORT" "$PROXY_PORT" >/dev/null 2>&1 &
   [ -f "$HOME/.ccr/ca-bundle.crt" ] && cp "$HOME/.ccr/ca-bundle.crt" supabase/functions/_ca.crt
   {

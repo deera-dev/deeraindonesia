@@ -24,10 +24,11 @@ INSERT INTO public.pelanggan (nama, no_hp, alamat)
 SELECT format('Pembeli Contoh %s', i), format('0800000%s', lpad(i::text, 4, '0')), 'Alamat contoh'
 FROM generate_series(1, 20) AS i;
 
-INSERT INTO public.sales (date, created_at, type, location, buyer_name, items, total, discount, created_by_email, created_by_name)
+INSERT INTO public.sales (date, created_at, type, location, buyer_name, pelanggan_id, items, total, discount, created_by_email, created_by_name)
 SELECT current_date - (i % 30), now() - (i || ' hours')::interval, 'sale',
   (ARRAY['gudang','cideng','tegalgubug'])[1 + i % 3],
   format('Pembeli Contoh %s', 1 + i % 20),
+  (SELECT p.id FROM public.pelanggan p WHERE p.nama = format('Pembeli Contoh %s', 1 + i % 20)),
   jsonb_build_array(jsonb_build_object('kode', format('D-%s-TES', lpad((1 + i % 70)::text, 3, '0')), 'nama', 'Gamis Contoh', 'size', 'Midi', 'warna', jsonb_build_array(jsonb_build_object('nama', 'HITAM', 'qty', 1)), 'harga', 150000, 'qty', 1, 'hpp', 90000)),
   150000, 0, 'tester@deera.id', 'TESTER'
 FROM generate_series(1, 1200) AS i;

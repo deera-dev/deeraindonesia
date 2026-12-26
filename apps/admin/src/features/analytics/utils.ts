@@ -37,7 +37,7 @@ export function fmtRpShort(n: number | string | null | undefined): string {
 }
 
 export function fmtNumber(n: number | string | null | undefined): string {
-  return (Number(n) || 0).toLocaleString("id-ID");
+  return (Number(n) || 0).toLocaleString("id-ID", { maximumFractionDigits: 0 });
 }
 
 export function fmtPercent(n: number | string | null | undefined): string {
@@ -179,7 +179,7 @@ export function buildBiggestOpportunity(
     .slice(0, limit)
     .map((r) => ({
       kode: r.kode,
-      detail: `Demand ${r.forecastedDemandNextPeriod} pcs, stok ${r.currentStock} pcs — sarankan order ${r.suggestedOrderQty} pcs`,
+      detail: `Perkiraan permintaan ${r.forecastedDemandNextPeriod} pcs, stok ${r.currentStock} pcs — sarankan order ${r.suggestedOrderQty} pcs`,
     }));
 }
 
@@ -242,7 +242,9 @@ export function buildExecutiveInsights({
   const mom = advanced.periodComparison.mom;
   if (mom) {
     insights.push(
-      `Penjualan bulan lalu ${mom.pctChange > 0 ? "naik" : mom.pctChange < 0 ? "turun" : "stabil"} ${Math.abs(mom.pctChange)}% dibanding bulan sebelumnya (${fmtRpShort(mom.previousRevenue)} → ${fmtRpShort(mom.currentRevenue)}).`,
+      (Number(mom.previousRevenue) || 0) > 0
+        ? `Penjualan bulan lalu ${mom.pctChange > 0 ? "naik" : mom.pctChange < 0 ? "turun" : "stabil"} ${Math.abs(mom.pctChange)}% dibanding bulan sebelumnya (${fmtRpShort(mom.previousRevenue)} → ${fmtRpShort(mom.currentRevenue)}).`
+        : `Penjualan bulan lalu ${fmtRpShort(mom.currentRevenue)}. Bulan sebelumnya belum ada penjualan, jadi belum bisa dibandingkan.`,
     );
   }
 

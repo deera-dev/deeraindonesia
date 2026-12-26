@@ -33,7 +33,7 @@ export default function KeepLocationModal({
       }
     >
       <p className="text-sm text-aurum-text-muted mb-4">
-        Pastikan lokasinya benar. Stok baru berkurang di lokasi ini saat keep dibayar.
+        Pastikan lokasinya benar. Stok berkurang di lokasi ini saat keep dikirim atau dibayar.
       </p>
       <div className="space-y-2">
         {LOCATIONS.map((loc) => (
