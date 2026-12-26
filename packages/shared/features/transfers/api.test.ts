@@ -82,7 +82,7 @@ describe("createTransfer", () => {
 
   it("mengirim transfer ke server tanpa data user dan mengembalikan baris baru", async () => {
     invokeEdgeFunction.mockResolvedValueOnce({ id: "t9" });
-    const result = await createTransfer({ ...args, user: { email: "budi@deera.id" } });
+    const result = await createTransfer({ ...args, user: { email: "budi@deera.id" } as never });
     expect(result).toEqual({ id: "t9" });
     expect(invokeEdgeFunction).toHaveBeenCalledWith("transfers", "create", {
       fromLocation: "gudang",
@@ -101,34 +101,34 @@ describe("createTransfer", () => {
 
 describe("approveTransfer", () => {
   it("hanya mengirim id transfer", async () => {
-    await expect(approveTransfer(pending)).resolves.toBeUndefined();
+    await expect(approveTransfer(pending as never)).resolves.toBeUndefined();
     expect(invokeEdgeFunction).toHaveBeenCalledWith("transfers", "approve", { transferId: "t1" });
   });
 
   it("pesan penolakan dari server diteruskan", async () => {
     invokeEdgeFunction.mockRejectedValueOnce(new Error("Stok tidak cukup"));
-    await expect(approveTransfer(pending)).rejects.toThrow("Stok tidak cukup");
+    await expect(approveTransfer(pending as never)).rejects.toThrow("Stok tidak cukup");
   });
 });
 
 describe("rejectTransfer", () => {
   it("menolak transfer yang sudah selesai atau buatan sendiri tanpa memanggil server", async () => {
-    await expect(rejectTransfer({ ...pending, status: "approved" }, "", null)).rejects.toThrow(
-      "tidak bisa di-reject",
-    );
-    await expect(rejectTransfer(pending, "", { email: "ani@deera.id" })).rejects.toThrow(
-      "buat sendiri",
-    );
+    await expect(
+      rejectTransfer({ ...pending, status: "approved" } as never, "", null),
+    ).rejects.toThrow("tidak bisa di-reject");
+    await expect(
+      rejectTransfer(pending as never, "", { email: "ani@deera.id" } as never),
+    ).rejects.toThrow("buat sendiri");
     expect(invokeEdgeFunction).not.toHaveBeenCalled();
   });
 
   it("mengirim id dan alasan, default alasan kosong", async () => {
-    await rejectTransfer(pending, "salah kirim", { email: "budi@deera.id" });
+    await rejectTransfer(pending as never, "salah kirim", { email: "budi@deera.id" } as never);
     expect(invokeEdgeFunction).toHaveBeenCalledWith("transfers", "reject", {
       transferId: "t1",
       reason: "salah kirim",
     });
-    await rejectTransfer(pending);
+    await rejectTransfer(pending as never);
     expect(invokeEdgeFunction).toHaveBeenLastCalledWith("transfers", "reject", {
       transferId: "t1",
       reason: "",
@@ -137,16 +137,16 @@ describe("rejectTransfer", () => {
 
   it("error server diteruskan", async () => {
     invokeEdgeFunction.mockRejectedValueOnce(new Error("x"));
-    await expect(rejectTransfer(pending, "a", null)).rejects.toThrow("x");
+    await expect(rejectTransfer(pending as never, "a", null)).rejects.toThrow("x");
   });
 });
 
 describe("deleteTransfer", () => {
   it("mengirim id transfer dan meneruskan error", async () => {
-    await deleteTransfer(pending);
+    await deleteTransfer(pending as never);
     expect(invokeEdgeFunction).toHaveBeenCalledWith("transfers", "delete", { transferId: "t1" });
     invokeEdgeFunction.mockRejectedValueOnce(new Error("x"));
-    await expect(deleteTransfer(pending)).rejects.toThrow("x");
+    await expect(deleteTransfer(pending as never)).rejects.toThrow("x");
   });
 });
 
@@ -154,23 +154,23 @@ describe("updateTransfer", () => {
   const payload = { fromLocation: "gudang", toLocation: "tegalgubug", items, notes: "" };
 
   it("menolak status bukan pending, lokasi sama, dan item kosong", async () => {
-    await expect(updateTransfer({ ...pending, status: "approved" }, payload)).rejects.toThrow(
-      "Hanya transfer pending",
-    );
-    await expect(updateTransfer(pending, { ...payload, toLocation: "gudang" })).rejects.toThrow(
-      "tidak boleh sama",
-    );
-    await expect(updateTransfer(pending, { ...payload, items: [] })).rejects.toThrow(
+    await expect(
+      updateTransfer({ ...pending, status: "approved" } as never, payload),
+    ).rejects.toThrow("Hanya transfer pending");
+    await expect(
+      updateTransfer(pending as never, { ...payload, toLocation: "gudang" }),
+    ).rejects.toThrow("tidak boleh sama");
+    await expect(updateTransfer(pending as never, { ...payload, items: [] })).rejects.toThrow(
       "minimal satu",
     );
-    await expect(updateTransfer(pending, { ...payload, items: undefined })).rejects.toThrow(
-      "minimal satu",
-    );
+    await expect(
+      updateTransfer(pending as never, { ...payload, items: undefined } as never),
+    ).rejects.toThrow("minimal satu");
     expect(invokeEdgeFunction).not.toHaveBeenCalled();
   });
 
   it("mengirim perubahan dengan notes kosong sebagai null", async () => {
-    await updateTransfer(pending, payload);
+    await updateTransfer(pending as never, payload);
     expect(invokeEdgeFunction).toHaveBeenCalledWith("transfers", "update", {
       transferId: "t1",
       fromLocation: "gudang",
@@ -178,12 +178,12 @@ describe("updateTransfer", () => {
       items,
       notes: null,
     });
-    await updateTransfer(pending, { ...payload, notes: "ok" });
+    await updateTransfer(pending as never, { ...payload, notes: "ok" });
     expect(invokeEdgeFunction.mock.calls[1][2].notes).toBe("ok");
   });
 
   it("error server diteruskan", async () => {
     invokeEdgeFunction.mockRejectedValueOnce(new Error("x"));
-    await expect(updateTransfer(pending, payload)).rejects.toThrow("x");
+    await expect(updateTransfer(pending as never, payload)).rejects.toThrow("x");
   });
 });

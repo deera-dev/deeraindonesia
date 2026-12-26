@@ -12,10 +12,10 @@ describe("createAppQueryClient", () => {
     const client = createAppQueryClient();
     const defaults = client.getDefaultOptions();
 
-    expect(defaults.queries.staleTime).toBe(30_000);
-    expect(defaults.queries.refetchOnWindowFocus).toBe(false);
-    expect(defaults.queries.retry).toBe(1);
-    expect(defaults.mutations.retry).toBe(0);
+    expect(defaults.queries!.staleTime).toBe(30_000);
+    expect(defaults.queries!.refetchOnWindowFocus).toBe(false);
+    expect(defaults.queries!.retry).toBe(1);
+    expect(defaults.mutations!.retry).toBe(0);
   });
 
   it("setiap pemanggilan menghasilkan instance baru yang independen", () => {

@@ -36,7 +36,7 @@ describe("mapQuota (public surface non-hook)", () => {
   });
 
   it("limit() utk kind tak dikenal = Infinity", () => {
-    expect(mapQuota.limit("entah-apa")).toBe(Infinity);
+    expect(mapQuota.limit("entah-apa" as never)).toBe(Infinity);
   });
 
   it("tryConsume() return false begitu limit tercapai", () => {

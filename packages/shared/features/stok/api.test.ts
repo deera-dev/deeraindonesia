@@ -51,7 +51,7 @@ describe("fetchStokByLocation", () => {
   });
 
   it("menolak lokasi yang tidak dikenal tanpa memanggil server", async () => {
-    await expect(fetchStokByLocation("invalid")).rejects.toThrow();
+    await expect(fetchStokByLocation("invalid" as never)).rejects.toThrow();
     expect(supabaseMock.functions.invoke).not.toHaveBeenCalled();
   });
 

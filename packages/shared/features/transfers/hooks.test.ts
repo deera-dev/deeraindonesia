@@ -3,8 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../lib/supabase", () => ({ supabase: {} }));
 
-const transfersQueryState = { data: undefined, isLoading: false, error: null, refetch: vi.fn() };
-const pendingCountState = { data: undefined };
+const transfersQueryState = {
+  data: undefined as unknown,
+  isLoading: false,
+  error: null as unknown,
+  refetch: vi.fn(),
+};
+const pendingCountState = { data: undefined as unknown };
 const createMutation = { mutateAsync: vi.fn() };
 const approveMutation = { mutateAsync: vi.fn() };
 const rejectMutation = { mutateAsync: vi.fn() };
@@ -89,7 +94,7 @@ describe("useApproveTransfer", () => {
     const { result } = renderHook(() => useApproveTransfer());
     const transfer = { id: "t1" };
 
-    await result.current(transfer);
+    await result.current(transfer as never);
 
     expect(approveMutation.mutateAsync).toHaveBeenCalledWith(transfer);
   });
@@ -100,7 +105,7 @@ describe("useRejectTransfer", () => {
     const { result } = renderHook(() => useRejectTransfer());
     const transfer = { id: "t1" };
 
-    await result.current(transfer);
+    await result.current(transfer as never);
 
     expect(rejectMutation.mutateAsync).toHaveBeenCalledWith({ transfer, reason: "" });
   });
@@ -109,7 +114,7 @@ describe("useRejectTransfer", () => {
     const { result } = renderHook(() => useRejectTransfer());
     const transfer = { id: "t1" };
 
-    await result.current(transfer, "Stok tidak sesuai");
+    await result.current(transfer as never, "Stok tidak sesuai");
 
     expect(rejectMutation.mutateAsync).toHaveBeenCalledWith({
       transfer,
@@ -123,7 +128,7 @@ describe("useDeleteTransfer", () => {
     const { result } = renderHook(() => useDeleteTransfer());
     const transfer = { id: "t1" };
 
-    await result.current(transfer);
+    await result.current(transfer as never);
 
     expect(deleteMutation.mutateAsync).toHaveBeenCalledWith(transfer);
   });
@@ -135,7 +140,7 @@ describe("useUpdateTransfer", () => {
     const transfer = { id: "t1" };
     const payload = { fromLocation: "gudang", toLocation: "cideng", items: [] };
 
-    await result.current(transfer, payload);
+    await result.current(transfer as never, payload);
 
     expect(updateMutation.mutateAsync).toHaveBeenCalledWith({ transfer, payload });
   });

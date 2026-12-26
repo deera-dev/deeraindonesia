@@ -55,7 +55,7 @@ describe("useToastStore", () => {
   });
 
   it("fallback durasi 4000ms untuk type yang tidak dikenal", () => {
-    useToastStore.getState().push("info", "tipe tak dikenal");
+    useToastStore.getState().push("info" as never, "tipe tak dikenal");
 
     vi.advanceTimersByTime(3999);
     expect(useToastStore.getState().toasts).toHaveLength(1);

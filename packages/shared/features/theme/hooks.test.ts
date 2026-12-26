@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const themeState = { theme: "light", toggleTheme: vi.fn() };
 const useThemeStore = vi.fn((selector) => selector(themeState));
 
-vi.mock("./store", () => ({ useThemeStore: (...args) => useThemeStore(...args) }));
+vi.mock("./store", () => ({ useThemeStore: (...args: [unknown]) => useThemeStore(...args) }));
 
 const { useTheme } = await import("./hooks");
 

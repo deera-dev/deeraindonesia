@@ -54,7 +54,7 @@ describe("theme/store — inisialisasi tema (module-level IIFE)", () => {
 
   it("fallback ke 'light' saat window.matchMedia tidak tersedia sama sekali", async () => {
     vi.spyOn(Storage.prototype, "getItem").mockReturnValue(null);
-    window.matchMedia = undefined;
+    window.matchMedia = undefined as never;
 
     const { useThemeStore } = await import("./store");
 

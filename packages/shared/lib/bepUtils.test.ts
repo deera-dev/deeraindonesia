@@ -501,7 +501,7 @@ describe("computeProyeksiUtangVsSaldo", () => {
       saldoSaatIni: 0,
       marginPerPcs: 1000,
       pcsPerMinggu: 10,
-    });
+    } as never);
     expect(result.skedul).toEqual([]);
     expect(result.netPerMinggu).toBe(10000);
     expect(result.bulanKekurangan).toBeNull();
@@ -596,7 +596,7 @@ describe("computeProyeksiUtangVsSaldo", () => {
     const result = computeProyeksiUtangVsSaldo({
       saldoSaatIni: 0,
       biayaMap: {},
-    });
+    } as never);
     expect(result.netPerMinggu).toBe(0);
   });
 });

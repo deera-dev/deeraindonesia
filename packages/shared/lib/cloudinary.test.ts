@@ -43,9 +43,10 @@ describe("uploadImage", () => {
     vi.resetModules();
     warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     instances = [];
-    OriginalXHR = global.XMLHttpRequest;
+    OriginalXHR = globalThis.XMLHttpRequest;
 
     class MockXHR {
+      upload: unknown;
       constructor() {
         this.upload = {};
         instances.push(this);
@@ -59,7 +60,7 @@ describe("uploadImage", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     warnSpy.mockRestore();
-    global.XMLHttpRequest = OriginalXHR;
+    globalThis.XMLHttpRequest = OriginalXHR;
   });
 
   const lastXhr = () => instances[instances.length - 1];
@@ -192,9 +193,10 @@ describe("uploadVideo", () => {
     vi.resetModules();
     warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     instances = [];
-    OriginalXHR = global.XMLHttpRequest;
+    OriginalXHR = globalThis.XMLHttpRequest;
 
     class MockXHR {
+      upload: unknown;
       constructor() {
         this.upload = {};
         instances.push(this);
@@ -208,7 +210,7 @@ describe("uploadVideo", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     warnSpy.mockRestore();
-    global.XMLHttpRequest = OriginalXHR;
+    globalThis.XMLHttpRequest = OriginalXHR;
   });
 
   const lastXhr = () => instances[instances.length - 1];

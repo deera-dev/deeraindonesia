@@ -111,7 +111,7 @@ describe("useApproveTransferMutation", () => {
     const { result } = renderHook(() => useApproveTransferMutation(), { wrapper });
     const transfer = { id: "t1" };
 
-    await result.current.mutateAsync(transfer);
+    await result.current.mutateAsync(transfer as never);
 
     expect(approveTransferApi).toHaveBeenCalledWith(transfer);
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: transferKeys.all });
@@ -127,7 +127,7 @@ describe("useRejectTransferMutation", () => {
     const { result } = renderHook(() => useRejectTransferMutation(), { wrapper });
     const transfer = { id: "t1" };
 
-    await result.current.mutateAsync({ transfer, reason: "alasan" });
+    await result.current.mutateAsync({ transfer: transfer as never, reason: "alasan" });
 
     expect(rejectTransferApi).toHaveBeenCalledWith(transfer, "alasan", { email: "admin@deera.id" });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: transferKeys.all });
@@ -143,7 +143,7 @@ describe("useDeleteTransferMutation", () => {
     const { result } = renderHook(() => useDeleteTransferMutation(), { wrapper });
     const transfer = { id: "t1" };
 
-    await result.current.mutateAsync(transfer);
+    await result.current.mutateAsync(transfer as never);
 
     expect(deleteTransferApi).toHaveBeenCalledWith(transfer);
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: transferKeys.all });
@@ -160,7 +160,7 @@ describe("useUpdateTransferMutation", () => {
     const transfer = { id: "t1" };
     const payload = { fromLocation: "gudang", toLocation: "cideng", items: [] };
 
-    await result.current.mutateAsync({ transfer, payload });
+    await result.current.mutateAsync({ transfer: transfer as never, payload });
 
     expect(updateTransferApi).toHaveBeenCalledWith(transfer, payload);
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: transferKeys.all });

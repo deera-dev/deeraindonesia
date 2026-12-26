@@ -6,7 +6,7 @@ import BackToTop from "./BackToTop";
 describe("BackToTop (mode window)", () => {
   beforeEach(() => {
     window.scrollY = 0;
-    window.scrollTo.mockClear?.();
+    vi.mocked(window.scrollTo).mockClear?.();
   });
 
   it("tombol TETAP di-mount saat scroll masih di bawah threshold (bukan return null) — tapi tidak bisa diklik/dibaca screen reader", async () => {
@@ -83,7 +83,7 @@ describe("BackToTop (mode window)", () => {
     const addSpy = vi.spyOn(window, "addEventListener");
     render(<BackToTop />);
     const call = addSpy.mock.calls.find(([type]) => type === "scroll");
-    expect(call[2]).toEqual({ passive: true });
+    expect(call![2]).toEqual({ passive: true });
     addSpy.mockRestore();
   });
 });
@@ -148,14 +148,14 @@ describe("BackToTop — label & accessibility", () => {
 });
 
 describe("BackToTop (mode scrollEl)", () => {
-  function Wrapper({ threshold }) {
+  function Wrapper({ threshold }: { threshold?: number }) {
     const ref = createRef();
     return (
       <div>
-        <div data-testid="scroll-box" ref={ref} style={{ overflow: "auto" }}>
+        <div data-testid="scroll-box" ref={ref as never} style={{ overflow: "auto" }}>
           inner
         </div>
-        <BackToTop scrollEl={ref} threshold={threshold} />
+        <BackToTop scrollEl={ref as never} threshold={threshold} />
       </div>
     );
   }
@@ -196,7 +196,7 @@ describe("BackToTop (mode scrollEl)", () => {
               ref.current = node;
             }}
           />
-          <BackToTop scrollEl={ref} />
+          <BackToTop scrollEl={ref as never} />
         </div>
       );
     }
