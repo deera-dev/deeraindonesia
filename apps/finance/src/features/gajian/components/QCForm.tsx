@@ -5,9 +5,9 @@ import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useFinanceConfig } from "../../pengaturan/hooks";
-import { useFinishing, useProdukList, useSaveQC } from "../hooks";
+import { useCmt, useFinishing, useProdukList, useSaveQC } from "../hooks";
 import type { GajiQC } from "../schema";
-import { sumFinishingItemsJumlah } from "../utils";
+import { sumCmtJumlahTerima, sumFinishingItemsJumlah } from "../utils";
 import { ModalFooter } from "./ModalFooter";
 import TotalBar from "./TotalBar";
 
@@ -26,6 +26,8 @@ export default function QCForm({ gajianId, initial, karyawanList, onSave, onClos
   const saveQC = useSaveQC();
   const { record: finishingRecord } = useFinishing(gajianId);
   const totalFinishingPcs = sumFinishingItemsJumlah(finishingRecord?.items ?? []);
+  const { rows: cmtRows } = useCmt(gajianId);
+  const totalCmtPcs = sumCmtJumlahTerima(cmtRows);
 
   const [kodeProduk, setKodeProduk] = useState(initial?.kode_produk ?? "");
   const [karyawanId, setKaryawanId] = useState(initial?.karyawan_id ?? "");
@@ -153,6 +155,15 @@ export default function QCForm({ gajianId, initial, karyawanList, onSave, onClos
                 {totalFinishingPcs} pcs
               </span>{" "}
               — bisa diedit.
+            </p>
+          )}
+          {totalCmtPcs > 0 && (
+            <p className="text-[11px] text-aurum-text-muted/70 font-body">
+              Setoran CMT periode ini:{" "}
+              <span className="font-body tabular-nums text-aurum-text-muted">
+                {totalCmtPcs} pcs
+              </span>
+              . Tidak otomatis masuk, tambahkan sendiri yang sudah di-QC.
             </p>
           )}
           {rPcs > 0 && (

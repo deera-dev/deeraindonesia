@@ -7,6 +7,7 @@ import type {
   FinishingItem,
   GajianMinggu,
   GajianTotals,
+  GajiCmt,
   GajiFinishing,
   GajiJahit,
   GajiKreatif,
@@ -223,6 +224,12 @@ export function summarizeFinishingItems(items: FinishingItem[] = [], cfg: Financ
     totalLubangBiaya,
     grandTotal: calcUpahFinishing(items, cfg),
   };
+}
+
+export function sumCmtJumlahTerima(
+  rows: Pick<GajiCmt, "jumlah_terima" | "jumlah_kirim">[] | null | undefined = [],
+): number {
+  return (rows ?? []).reduce((s, r) => s + (Number(r.jumlah_terima ?? r.jumlah_kirim) || 0), 0);
 }
 
 export function sumFinishingItemsJumlah(items: FinishingItem[] = []): number {
