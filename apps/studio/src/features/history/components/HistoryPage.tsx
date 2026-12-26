@@ -30,9 +30,6 @@ export default function HistoryPage() {
     <AppShell>
       <div className="mb-6">
         <h1 className="font-display text-2xl text-aurum-text">Hasil Foto</h1>
-        <p className="mt-1 text-sm text-aurum-text-muted">
-          Semua set foto yang pernah digenerate. Pilih satu untuk melihat dan mengolah hasilnya.
-        </p>
       </div>
 
       <div className="relative mb-4 max-w-sm">

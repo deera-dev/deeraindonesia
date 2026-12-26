@@ -13,10 +13,6 @@ export default function ModelsPage() {
     <AppShell>
       <div className="mb-6">
         <h1 className="font-display text-2xl text-aurum-text">Model &amp; Pose</h1>
-        <p className="mt-1 text-sm text-aurum-text-muted">
-          Model dan pose-nya jadi acuan wajah, badan, dan gaya berdiri saat Generate. Pose ada di
-          bawah modelnya masing-masing.
-        </p>
       </div>
 
       <div className="flex flex-col gap-6">

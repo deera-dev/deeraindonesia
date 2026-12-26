@@ -181,7 +181,7 @@ describe("NewPostPanel poster", () => {
     pickProduct();
     next();
     next();
-    fireEvent.click(screen.getByRole("button", { name: "Buat Poster dari Foto" }));
+    fireEvent.click(screen.getByRole("button", { name: "Poster" }));
     fireEvent.change(screen.getByLabelText("Judul baris 1"), { target: { value: "Anggun" } });
     fireEvent.click(screen.getByRole("button", { name: "Buat Poster" }));
     await waitFor(() => expect(screen.getByAltText("Pratinjau poster")).toBeInTheDocument());
@@ -206,7 +206,7 @@ describe("NewPostPanel marketing photo", () => {
     pickProduct();
     next();
     next();
-    fireEvent.click(screen.getByRole("button", { name: "Foto Marketing AI" }));
+    fireEvent.click(screen.getByRole("button", { name: "Marketing" }));
     fireEvent.change(screen.getByLabelText("Arahan suasana foto 1"), {
       target: { value: "a sunlit courtyard" },
     });
@@ -226,11 +226,11 @@ describe("NewPostPanel group photo", () => {
     pickProduct();
     next();
     next();
-    fireEvent.click(screen.getByRole("button", { name: "Foto Gabungan Produk" }));
+    fireEvent.click(screen.getByRole("button", { name: "Gabungan" }));
     expect(screen.getByText("Foto gabungan beberapa produk")).toBeInTheDocument();
     expect(screen.getByText("Pilih minimal 2 produk yang punya foto utama.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Tutup foto gabungan" }));
-    expect(screen.getByRole("button", { name: "Foto Gabungan Produk" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Gabungan" })).toBeInTheDocument();
   });
 });
 

@@ -79,9 +79,6 @@ export function CollagePanel({ set, productPhotos, onClose }: Props) {
           <X className="h-4 w-4" />
         </button>
       </div>
-      <p className="mb-3 text-xs text-aurum-text-muted">
-        Bisa dari hasil generate set ini atau foto yang sudah ada di produk.
-      </p>
       {fromProduct.length > 0 && (
         <ChoiceGroup
           title="Foto di produk"

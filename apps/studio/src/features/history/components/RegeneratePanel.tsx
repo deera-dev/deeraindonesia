@@ -99,8 +99,7 @@ export function RegeneratePanel({
           <span>
             Kunci produk
             <span className="block text-xs text-aurum-text-muted">
-              Foto yang sekarang dipakai sebagai dasar, AI cuma memperbaiki yang ditulis di catatan.
-              Butuh catatan perbaikan.
+              AI hanya memperbaiki yang ditulis di catatan.
             </span>
           </span>
         </label>

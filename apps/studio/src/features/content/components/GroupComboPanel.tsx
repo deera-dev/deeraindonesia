@@ -80,8 +80,7 @@ export function GroupComboPanel({
         </button>
       </div>
       <p className="text-xs text-aurum-text-muted">
-        Model dari tiap produk tampil bersama dalam satu foto. Makin banyak orang, makin besar
-        kemungkinan wajah atau baju sedikit berbeda, jadi periksa dulu sebelum dipakai.
+        Makin banyak orang, makin mungkin wajah atau baju berbeda. Periksa sebelum dipakai.
       </p>
       <div className="flex flex-wrap gap-1">
         {group.map((p) => (

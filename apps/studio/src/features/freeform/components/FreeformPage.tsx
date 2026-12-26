@@ -14,10 +14,6 @@ export default function FreeformPage() {
     <AppShell>
       <div className="mb-6">
         <h1 className="font-display text-2xl text-aurum-text">Generate Bebas</h1>
-        <p className="mt-1 text-sm text-aurum-text-muted">
-          Buat gambar AI apa saja dari teks, tidak terikat produk. Boleh lampirkan foto sebagai
-          acuan.
-        </p>
       </div>
       <div className="flex flex-col gap-4">
         <FreeformForm busy={busy} onStarted={setCurrentId} />

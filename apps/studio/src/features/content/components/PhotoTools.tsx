@@ -77,7 +77,7 @@ export function PhotoTools({
         onClick={() => setTool("poster")}
       >
         <ImagePlus className="h-4 w-4" />
-        Buat Poster dari Foto
+        Poster
       </Button>
       <Button
         type="button"
@@ -87,11 +87,11 @@ export function PhotoTools({
         onClick={() => setTool("marketing")}
       >
         <Wand2 className="h-4 w-4" />
-        Foto Marketing AI
+        Marketing
       </Button>
       <Button type="button" variant="outline" size="sm" onClick={() => setTool("combo")}>
         <Users className="h-4 w-4" />
-        Foto Gabungan Produk
+        Gabungan
       </Button>
     </div>
   );

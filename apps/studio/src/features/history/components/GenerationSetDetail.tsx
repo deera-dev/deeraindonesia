@@ -85,7 +85,7 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
                   className="h-4 w-4 animate-spin text-aurum-accent-hover"
                   aria-hidden="true"
                 />
-                Set ini belum selesai. Buka progresnya supaya foto yang tersisa ikut dibuat.
+                Set ini belum selesai.
                 <Link
                   to="/generate"
                   search={{ set: set.id }}

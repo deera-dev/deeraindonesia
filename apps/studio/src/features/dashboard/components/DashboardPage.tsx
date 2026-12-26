@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Banknote, ImageIcon, Sparkles, UsersRound, Wand2 } from "lucide-react";
 import { AppShell } from "../../../shared/components/AppShell";
 import { Card } from "../../../shared/components/ui/Card";
+import { InfoTip } from "../../../shared/components/ui/InfoTip";
 import { useUngeneratedProducts } from "../../history";
 import { formatRp, greeting, ungeneratedItem, useDashboard } from "../hooks";
 import { AttentionPanel, CostBreakdownPanel, RecentActivityPanel } from "./DashboardPanels";
@@ -30,10 +31,6 @@ export default function DashboardPage() {
           <h1 className="font-display text-2xl text-aurum-text">
             {greeting(now)}, {displayName(user)}
           </h1>
-          <p className="mt-1 max-w-2xl text-sm text-aurum-text-muted">
-            Yang perlu ditindaklanjuti ada paling atas, lalu angka foto, konten, dan biaya bulan
-            ini.
-          </p>
         </div>
         <Link to="/generate" className="aurum-btn aurum-btn--primary aurum-btn--md">
           <Wand2 className="h-4 w-4" aria-hidden="true" />
@@ -81,10 +78,12 @@ export default function DashboardPage() {
                 </span>
                 <span className="font-medium text-aurum-text">{stats.activeModels}</span>
               </div>
-              <p className="mt-3 text-xs leading-relaxed text-aurum-text-muted">
-                Biaya tercatat dihitung dari harga per foto yang diketahui, jadi bisa lebih kecil
-                dari tagihan asli. Angka pasti ada di kartu sisa kredit fal.ai.
-              </p>
+              <div className="mt-3">
+                <InfoTip label="Tentang biaya tercatat">
+                  Biaya tercatat bisa lebih kecil dari tagihan asli. Angka pasti ada di kartu sisa
+                  kredit fal.ai.
+                </InfoTip>
+              </div>
             </Card>
           </div>
         </div>

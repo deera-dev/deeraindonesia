@@ -120,7 +120,7 @@ describe("LineupPanel", () => {
   it("shows progress, failure and the finished lineup", () => {
     lineup.state = { status: "processing", requestId: "r1", style: "hanger" } as never;
     const { unmount } = render(<LineupPanel set={set as never} onClose={vi.fn()} />);
-    expect(screen.getByText(/Lineup sedang dibuat/)).toBeInTheDocument();
+    expect(screen.getByText(/Membuat lineup/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Buat Lineup Warna" })).toBeDisabled();
     unmount();
     lineup.state = { status: "failed", error: "Saldo habis." } as never;

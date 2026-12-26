@@ -61,7 +61,7 @@ export function MarketingPhotoPanel({
         </button>
       </div>
       <p className="mb-3 text-xs text-aurum-text-muted">
-        AI mengganti suasana foto jadi momen yang lebih hidup. Wajah model dan bajunya tetap sama.
+        Suasana diganti AI, wajah dan baju tetap.
       </p>
       <Button
         type="button"

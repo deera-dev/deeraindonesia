@@ -57,10 +57,7 @@ export function TransferPanel({ set, onClose }: { set: GenerationSet; onClose: (
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
-      <p className="mb-3 text-xs text-aurum-text-muted">
-        Salah masukin kode saat generate? Pindahkan set ini (sekarang di "{set.product_kode}") ke
-        kode yang benar. Foto tidak digenerate ulang.
-      </p>
+      <p className="mb-3 text-xs text-aurum-text-muted">Sekarang: {set.product_kode}</p>
       <div className="relative mb-2 max-w-sm">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-aurum-text-muted" />
         <Input
