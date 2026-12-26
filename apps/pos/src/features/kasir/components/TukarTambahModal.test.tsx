@@ -8,7 +8,7 @@ vi.mock("../../penjualan", () => ({
   useSalesReport: vi.fn(() => salesState),
 }));
 
-let lastReturModalProps = null;
+let lastReturModalProps: any = null;
 vi.mock("../../daftar-penjualan", () => ({
   ReturModal: (props) => {
     lastReturModalProps = props;
@@ -112,7 +112,7 @@ describe("TukarTambahModal", () => {
     render(<TukarTambahModal onClose={vi.fn()} onConfirm={vi.fn()} />);
     await userEvent.click(screen.getByText("SITI"));
     expect(screen.getByTestId("retur-modal")).toBeInTheDocument();
-    expect(lastReturModalProps.sale.buyer_name).toBe("SITI");
+    expect(lastReturModalProps!.sale.buyer_name).toBe("SITI");
   });
 
   it("ReturClose kembali ke langkah 1 (daftar transaksi)", async () => {

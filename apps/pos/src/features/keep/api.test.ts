@@ -49,7 +49,7 @@ describe("createKeepOrder", () => {
       catatan: "sore",
     });
     vi.useRealTimers();
-    expect(sent()[1].body).toEqual({
+    expect((sent() as any)[1].body).toEqual({
       action: "create",
       input: {
         date: "2026-12-26",
@@ -75,7 +75,7 @@ describe("updateKeepOrder", () => {
   it("sends the changes for one keep", async () => {
     ok({ id: "k1" });
     await updateKeepOrder("k1", { items, total: 100000, location: "gudang" });
-    expect(sent()[1].body).toMatchObject({
+    expect((sent() as any)[1].body).toMatchObject({
       action: "update",
       input: { id: "k1", items, total: 100000, discount: 0, location: "gudang" },
     });
@@ -97,7 +97,7 @@ describe("status changes", () => {
     await cancelKeep("k1");
     await markKeepTerkirim("k1", { stokAdjustments: [{ kode: "D-01", delta: -1 } as never] });
     await markKeepTerkirim("k2", {});
-    expect(vi.mocked(invoke).mock.calls.map((c) => c[1].body)).toEqual([
+    expect(vi.mocked(invoke).mock.calls.map((c) => (c as any)[1].body)).toEqual([
       { action: "mark-paid", input: { id: "k1" } },
       { action: "cancel", input: { id: "k1" } },
       {

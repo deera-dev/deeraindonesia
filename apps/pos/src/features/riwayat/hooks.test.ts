@@ -77,7 +77,7 @@ describe("useRiwayat", () => {
     ]);
     const { result } = renderHook(() => useRiwayat({ preset: "week", category: "semua" }));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.items[0].stok_adjustments).toEqual(stok_adjustments);
+    expect((result.current.items[0] as any).stok_adjustments).toEqual(stok_adjustments);
   });
 
   it("loads sales from db when category is transaksi", async () => {

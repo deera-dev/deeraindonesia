@@ -124,7 +124,7 @@ describe("POS service worker", () => {
 
   it("tidak menyimpan aset yang ternyata halaman html (file sudah hilang)", async () => {
     const routes = baseRoutes();
-    delete routes["/assets/index-a1.js"];
+    delete (routes as any)["/assets/index-a1.js"];
     sw = load(routes);
     await fire(sw.handlers.install);
     expect(shellKeys(sw.caches)).not.toContain("/assets/index-a1.js");

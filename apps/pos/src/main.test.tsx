@@ -38,9 +38,9 @@ describe("main.tsx", () => {
   });
 
   it("memasang pelaporan error React di root", () => {
-    const options = mockCreateRoot.mock.calls[0][1];
-    expect(typeof options.onUncaughtError).toBe("function");
-    expect(typeof options.onCaughtError).toBe("function");
+    const options = (mockCreateRoot.mock.calls[0] as any[])[1];
+    expect(typeof options!.onUncaughtError).toBe("function");
+    expect(typeof options!.onCaughtError).toBe("function");
     expect(mockRender).toHaveBeenCalledTimes(1);
   });
 

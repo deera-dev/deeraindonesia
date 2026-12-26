@@ -66,14 +66,14 @@ const mockUser = { email: "kasir@test.com" };
 beforeEach(() => {
   vi.clearAllMocks();
   Object.defineProperty(navigator, "onLine", { value: true, writable: true, configurable: true });
-  vi.mocked(useAuth).mockReturnValue({ user: mockUser as never });
+  vi.mocked(useAuth).mockReturnValue({ user: mockUser as never } as never);
   vi.mocked(displayName).mockReturnValue("kasir@test.com");
 
   vi.mocked(db.sales.add).mockResolvedValue(1);
   vi.mocked(db.sales.get).mockResolvedValue(undefined);
   vi.mocked(db.sales.update).mockResolvedValue(1);
   vi.mocked(db.sales.delete).mockResolvedValue(undefined);
-  db.sales.sortBy.mockResolvedValue([]);
+  (db.sales as any).sortBy.mockResolvedValue([]);
 
   vi.mocked(saveSaleWithStok).mockResolvedValue({ id: "sup-1", isNew: true });
   vi.mocked(updateSaleWithStok).mockResolvedValue(undefined);
@@ -86,7 +86,7 @@ beforeEach(() => {
     update: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
     delete: vi.fn().mockReturnThis(),
-  });
+  } as never);
 });
 
 function localDateStr(d = new Date()) {
@@ -115,31 +115,31 @@ describe("useSalesReport", () => {
   it("resolves date filter: week (from/to range)", async () => {
     const { result } = renderHook(() => useSalesReport("week"));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(db.sales.between).toHaveBeenCalled();
+    expect((db.sales as any).between).toHaveBeenCalled();
   });
 
   it("resolves date filter: month", async () => {
     const { result } = renderHook(() => useSalesReport("month"));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(db.sales.between).toHaveBeenCalled();
+    expect((db.sales as any).between).toHaveBeenCalled();
   });
 
   it("resolves date filter: year", async () => {
     const { result } = renderHook(() => useSalesReport("year"));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(db.sales.between).toHaveBeenCalled();
+    expect((db.sales as any).between).toHaveBeenCalled();
   });
 
   it("resolves date filter: custom range 2026-07-01:2026-07-04", async () => {
     const { result } = renderHook(() => useSalesReport("2026-07-01:2026-07-04"));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(db.sales.between).toHaveBeenCalled();
+    expect((db.sales as any).between).toHaveBeenCalled();
   });
 
   it("resolves date filter: specific date string", async () => {
     const { result } = renderHook(() => useSalesReport("2026-07-04"));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(db.sales.equals).toHaveBeenCalledWith("2026-07-04");
+    expect((db.sales as any).equals).toHaveBeenCalledWith("2026-07-04");
   });
 
   it("skips syncSalesForRange when offline", async () => {
@@ -157,11 +157,11 @@ describe("useSalesReport", () => {
   it("reload reads from db without syncing", async () => {
     const { result } = renderHook(() => useSalesReport("today"));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    const callsBefore = db.sales.sortBy.mock.calls.length;
+    const callsBefore = (db.sales as any).sortBy.mock.calls.length;
     await act(async () => {
       await result.current.reload();
     });
-    expect(db.sales.sortBy.mock.calls.length).toBeGreaterThan(callsBefore);
+    expect((db.sales as any).sortBy.mock.calls.length).toBeGreaterThan(callsBefore);
   });
 });
 
@@ -228,7 +228,7 @@ describe("useCreateSale", () => {
     });
     const callArgs = vi.mocked(db.sales.add).mock.calls[0][0];
     expect(typeof callArgs.client_ref).toBe("string");
-    expect(callArgs.client_ref.length).toBeGreaterThan(0);
+    expect(callArgs.client_ref!.length).toBeGreaterThan(0);
     expect(saveSaleWithStok).toHaveBeenCalledWith(
       expect.objectContaining({ client_ref: callArgs.client_ref }),
       { applyStok: true },
@@ -291,7 +291,7 @@ describe("useCreateSale", () => {
     });
     const callArgs = vi.mocked(db.sales.add).mock.calls[0][0];
     expect(callArgs.stok_adjustments).toHaveLength(1);
-    expect(callArgs.stok_adjustments[0].delta).toBe(-1);
+    expect(callArgs.stok_adjustments![0].delta).toBe(-1);
   });
 
   it("items with qty=0 are excluded from stok adjustments", async () => {
@@ -338,7 +338,7 @@ describe("useCreateSale", () => {
     });
     const callArgs = vi.mocked(db.sales.add).mock.calls[0][0];
     expect(callArgs.stok_adjustments).toHaveLength(1);
-    expect(callArgs.stok_adjustments[0]).toMatchObject({
+    expect(callArgs.stok_adjustments![0]).toMatchObject({
       kode: "D-02",
       size: "Midi",
       warna: "_",
@@ -546,7 +546,7 @@ describe("useCreateRetur", () => {
     });
     const callArgs = vi.mocked(db.sales.add).mock.calls[0][0];
     expect(callArgs.pelanggan_id).toBe("p1");
-    expect(callArgs.items[0].retur_dari).toBe("ref-9");
+    expect(callArgs.items![0].retur_dari).toBe("ref-9");
   });
 
   it("leaves items without a reference when the original sale has none", async () => {
@@ -558,7 +558,7 @@ describe("useCreateRetur", () => {
     });
     const callArgs = vi.mocked(db.sales.add).mock.calls[0][0];
     expect(callArgs.pelanggan_id).toBeNull();
-    expect(callArgs.items[0].retur_dari).toBeUndefined();
+    expect(callArgs.items![0].retur_dari).toBeUndefined();
   });
 
   it("adds retur to db with positive delta", async () => {
@@ -572,7 +572,7 @@ describe("useCreateRetur", () => {
     expect(localId).toBe(1);
     const callArgs = vi.mocked(db.sales.add).mock.calls[0][0];
     expect(callArgs.type).toBe("retur");
-    expect(callArgs.stok_adjustments[0].delta).toBe(1);
+    expect(callArgs.stok_adjustments![0].delta).toBe(1);
   });
 
   it("syncs to supabase when online", async () => {
@@ -597,7 +597,7 @@ describe("useCreateRetur", () => {
     await result.current({ originalSale: { location: "gudang" } as never, items: [], total: 0 });
     const callArgs = vi.mocked(db.sales.add).mock.calls[0][0];
     expect(typeof callArgs.client_ref).toBe("string");
-    expect(callArgs.client_ref.length).toBeGreaterThan(0);
+    expect(callArgs.client_ref!.length).toBeGreaterThan(0);
   });
 
   it("isNew=false (race dgn flush) -> tetap mark synced, tanpa potong stok terpisah", async () => {
@@ -782,7 +782,7 @@ describe("useUpdateSale", () => {
       items: [{ kode: "D-01", size: "Midi", qty: 3, harga: 100000 }],
     } as never);
     const patch = vi.mocked(db.sales.update).mock.calls[0][1];
-    expect(patch.stok_adjustments).toEqual([
+    expect((patch as any).stok_adjustments).toEqual([
       { kode: "D-01", size: "Midi", warna: "_", location: "gudang", delta: -3 },
     ]);
   });
@@ -993,8 +993,8 @@ describe("useDeleteSale", () => {
 
 describe("splitPendingAdjustments (sisa 'belum masukin warna')", () => {
   function stokRows(map) {
-    vi.mocked(db.stok_warna.get).mockImplementation(
-      async ([kode, size, warna]) => (map as any)[`${kode}|${size}|${warna}`],
+    vi.mocked(db.stok_warna.get as any).mockImplementation(
+      async ([kode, size, warna]: any) => (map as any)[`${kode}|${size}|${warna}`],
     );
   }
   const adj = (warna, qty) => ({

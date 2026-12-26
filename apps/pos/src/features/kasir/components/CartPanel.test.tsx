@@ -23,7 +23,7 @@ vi.mock("./BuyerInput", () => ({
 
 import CartPanel from "./CartPanel";
 
-const emptyCartProps = {
+const emptyCartProps: any = {
   cart: [],
   subtotal: 0,
   diskon: 0,
@@ -55,17 +55,17 @@ const emptyCartProps = {
 
 describe("CartPanel", () => {
   it("shows empty cart message when cart is empty", () => {
-    render(<CartPanel as as never never {...emptyCartProps} />);
+    render(<CartPanel {...emptyCartProps} />);
     expect(screen.getByText("Keranjang masih kosong")).toBeInTheDocument();
   });
 
   it("shows Bayar button", () => {
-    render(<CartPanel as as never never {...emptyCartProps} />);
+    render(<CartPanel {...emptyCartProps} />);
     expect(screen.getByText("Bayar")).toBeInTheDocument();
   });
 
   it("Bayar button disabled when cart is empty", () => {
-    render(<CartPanel as as never never {...emptyCartProps} />);
+    render(<CartPanel {...emptyCartProps} />);
     expect(screen.getByText("Bayar")).toBeDisabled();
   });
 
@@ -78,18 +78,7 @@ describe("CartPanel", () => {
       qty: 1,
       warna: null,
     };
-    render(
-      <CartPanel
-        as
-        as
-        never
-        never
-        {...emptyCartProps}
-        cart={[item as never]}
-        total={100000}
-        totalItems={1}
-      />,
-    );
+    render(<CartPanel {...emptyCartProps} cart={[item as never]} total={100000} totalItems={1} />);
     expect(screen.getByText("Bayar")).not.toBeDisabled();
   });
 
@@ -105,10 +94,6 @@ describe("CartPanel", () => {
     };
     render(
       <CartPanel
-        as
-        as
-        never
-        never
         {...emptyCartProps}
         cart={[item as never]}
         total={100000}
@@ -129,18 +114,7 @@ describe("CartPanel", () => {
       qty: 1,
       warna: null,
     };
-    render(
-      <CartPanel
-        as
-        as
-        never
-        never
-        {...emptyCartProps}
-        cart={[item as never]}
-        saving={true}
-        total={100000}
-      />,
-    );
+    render(<CartPanel {...emptyCartProps} cart={[item as never]} saving={true} total={100000} />);
     expect(screen.getByRole("button", { name: "Bayar" })).toBeDisabled();
   });
 
@@ -153,28 +127,17 @@ describe("CartPanel", () => {
       qty: 1,
       warna: null,
     };
-    render(
-      <CartPanel
-        as
-        as
-        never
-        never
-        {...emptyCartProps}
-        cart={[item as never]}
-        total={100000}
-        totalItems={1}
-      />,
-    );
+    render(<CartPanel {...emptyCartProps} cart={[item as never]} total={100000} totalItems={1} />);
     expect(screen.getByTestId("cart-item-D-01-Midi")).toBeInTheDocument();
   });
 
   it("shows total amount", () => {
-    render(<CartPanel as as never never {...emptyCartProps} total={150000} />);
+    render(<CartPanel {...emptyCartProps} total={150000} />);
     expect(screen.getByText("150000")).toBeInTheDocument();
   });
 
   it("shows Keranjang header", () => {
-    render(<CartPanel as as never never {...emptyCartProps} />);
+    render(<CartPanel {...emptyCartProps} />);
     expect(screen.getByText("Keranjang")).toBeInTheDocument();
   });
 
@@ -187,14 +150,12 @@ describe("CartPanel", () => {
       qty: 2,
       warna: null,
     };
-    render(
-      <CartPanel as as never never {...emptyCartProps} cart={[item as never]} totalItems={2} />,
-    );
+    render(<CartPanel {...emptyCartProps} cart={[item as never]} totalItems={2} />);
     expect(screen.getByText("2")).toBeInTheDocument();
   });
 
   it("shows diskon section when showDiskon=true", () => {
-    render(<CartPanel as as never never {...emptyCartProps} showDiskon={true} />);
+    render(<CartPanel {...emptyCartProps} showDiskon={true} />);
     expect(screen.getAllByText("Diskon").length).toBe(2);
   });
 
@@ -209,10 +170,6 @@ describe("CartPanel", () => {
     };
     render(
       <CartPanel
-        as
-        as
-        never
-        never
         {...emptyCartProps}
         cart={[item as never]}
         subtotal={100000}
@@ -226,7 +183,7 @@ describe("CartPanel", () => {
 
   it("calls onToggleDiskon when the Diskon button is clicked (not showing diskon)", () => {
     const onToggleDiskon = vi.fn();
-    render(<CartPanel as as never never {...emptyCartProps} onToggleDiskon={onToggleDiskon} />);
+    render(<CartPanel {...emptyCartProps} onToggleDiskon={onToggleDiskon} />);
     fireEvent.click(screen.getByRole("button", { name: "Diskon" }));
     expect(onToggleDiskon).toHaveBeenCalled();
   });
@@ -240,7 +197,7 @@ describe("CartPanel", () => {
       qty: 1,
       warna: null,
     };
-    render(<CartPanel as as never never {...emptyCartProps} cart={[item as never]} />);
+    render(<CartPanel {...emptyCartProps} cart={[item as never]} />);
     expect(screen.getByText("Kosongkan keranjang")).toBeInTheDocument();
   });
 
@@ -254,9 +211,7 @@ describe("CartPanel", () => {
       qty: 1,
       warna: null,
     };
-    render(
-      <CartPanel as as never never {...emptyCartProps} cart={[item as never]} onReset={onReset} />,
-    );
+    render(<CartPanel {...emptyCartProps} cart={[item as never]} onReset={onReset} />);
     fireEvent.click(screen.getByText("Kosongkan keranjang"));
     expect(onReset).toHaveBeenCalled();
   });
@@ -265,7 +220,7 @@ describe("CartPanel", () => {
     const exchange = { originalSale: { buyer_name: "SITI" }, total: 200000 };
 
     it("tidak menampilkan apapun soal Tukar Tambah saat tidak ada exchange aktif", () => {
-      render(<CartPanel as as never never {...emptyCartProps} />);
+      render(<CartPanel {...emptyCartProps} />);
       expect(screen.queryByText(/Tukar Tambah/i)).not.toBeInTheDocument();
     });
 
@@ -280,10 +235,6 @@ describe("CartPanel", () => {
       };
       render(
         <CartPanel
-          as
-          as
-          never
-          never
           {...emptyCartProps}
           cart={[item as never]}
           total={10000}
@@ -296,7 +247,7 @@ describe("CartPanel", () => {
     });
 
     it("tidak lagi menampilkan banner status/nama pembeli asal atau tombol Batal (sudah pindah ke KasirPage)", () => {
-      render(<CartPanel as as never never {...emptyCartProps} exchange={exchange as never} />);
+      render(<CartPanel {...emptyCartProps} exchange={exchange as never} />);
       expect(screen.queryByText(/SITI/)).not.toBeInTheDocument();
       expect(screen.queryByText("Batal")).not.toBeInTheDocument();
     });
@@ -312,10 +263,6 @@ describe("CartPanel", () => {
       };
       render(
         <CartPanel
-          as
-          as
-          never
-          never
           {...emptyCartProps}
           cart={[item as never]}
           total={10000}
@@ -332,33 +279,16 @@ describe("CartPanel — Keep (belum bayar)", () => {
   const item = { key: "k1", kode: "D-01", nama: "Gamis", size: "Midi", qty: 1, harga: 100000 };
 
   it("tombol Keep tidak muncul kalau onKeep tidak diberikan", () => {
-    render(
-      <CartPanel
-        as
-        as
-        never
-        never
-        {...emptyCartProps}
-        cart={[item as never]}
-        total={100000}
-        totalItems={1}
-      />,
-    );
+    render(<CartPanel {...emptyCartProps} cart={[item as never]} total={100000} totalItems={1} />);
     expect(screen.queryByRole("button", { name: "Keep" })).not.toBeInTheDocument();
   });
 
   it("tombol Keep memanggil onKeep; disabled kalau cart kosong", () => {
     const onKeep = vi.fn();
-    const { rerender } = render(
-      <CartPanel as as never never {...emptyCartProps} onKeep={onKeep} />,
-    );
+    const { rerender } = render(<CartPanel {...emptyCartProps} onKeep={onKeep} />);
     expect(screen.getByRole("button", { name: "Keep" })).toBeDisabled();
     rerender(
       <CartPanel
-        as
-        as
-        never
-        never
         {...emptyCartProps}
         cart={[item as never]}
         total={100000}
@@ -373,10 +303,6 @@ describe("CartPanel — Keep (belum bayar)", () => {
   it("label tombol Keep bisa diganti (mode edit keep)", () => {
     render(
       <CartPanel
-        as
-        as
-        never
-        never
         {...emptyCartProps}
         cart={[item as never]}
         total={100000}

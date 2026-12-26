@@ -63,12 +63,12 @@ import LaporanBep from "./LaporanBep";
 
 describe("LaporanBep", () => {
   it("shows loading spinner initially", () => {
-    render(<LaporanBep sales={[] as never as never} />);
+    render(<LaporanBep />);
     expect(screen.getByText(/Memuat data BEP/i)).toBeInTheDocument();
   });
 
   it("renders BEP content after loading completes", async () => {
-    render(<LaporanBep sales={[] as never as never} />);
+    render(<LaporanBep />);
     await waitFor(() => expect(screen.queryByText("Memuat data BEP...")).not.toBeInTheDocument(), {
       timeout: 3000,
     });
@@ -77,7 +77,7 @@ describe("LaporanBep", () => {
   });
 
   it("renders ProyeksiUtangBahan after loading completes", async () => {
-    render(<LaporanBep sales={[] as never as never} />);
+    render(<LaporanBep />);
     await waitFor(() => expect(screen.queryByText("Memuat data BEP...")).not.toBeInTheDocument(), {
       timeout: 3000,
     });

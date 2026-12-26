@@ -75,13 +75,13 @@ describe("presetToDates", () => {
     const { dateFrom, dateTo } = presetToDates("week");
     const today = new Date().toISOString().split("T")[0];
     expect(dateTo).toBe(today);
-    const diff = (new Date(dateTo) - new Date(dateFrom)) / 86400000;
+    const diff = (new Date(dateTo!).getTime() - new Date(dateFrom!).getTime()) / 86400000;
     expect(diff).toBe(6);
   });
 
   it("returns 30-day range for preset='month'", () => {
     const { dateFrom, dateTo } = presetToDates("month");
-    const diff = (new Date(dateTo) - new Date(dateFrom)) / 86400000;
+    const diff = (new Date(dateTo!).getTime() - new Date(dateFrom!).getTime()) / 86400000;
     expect(diff).toBe(29);
   });
 

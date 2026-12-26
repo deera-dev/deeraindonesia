@@ -28,7 +28,7 @@ describe("db schema (Dexie)", () => {
     await db.products.put({ kode: "D-01-OSK", nama: "Test Gamis", created_at: "2026-01-01" });
     const item = await db.products.get("D-01-OSK");
     expect(item).toBeDefined();
-    expect(item.nama).toBe("Test Gamis");
+    expect(item!.nama).toBe("Test Gamis");
   });
 
   it("can add and retrieve stok_warna by compound key", async () => {
@@ -36,7 +36,7 @@ describe("db schema (Dexie)", () => {
     await db.stok_warna.put({ kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 5 });
     const row = await db.stok_warna.get(["D-01-OSK", "Midi", "HITAM"]);
     expect(row).toBeDefined();
-    expect(row.gudang).toBe(5);
+    expect(row!.gudang).toBe(5);
   });
 
   it("can add and retrieve a sale", async () => {
@@ -48,7 +48,7 @@ describe("db schema (Dexie)", () => {
     } as never);
     const sale = await db.sales.get(id);
     expect(sale).toBeDefined();
-    expect(sale.status).toBe("pending");
+    expect(sale!.status).toBe("pending");
   });
 
   it("can add and retrieve pelanggan", async () => {
@@ -56,7 +56,7 @@ describe("db schema (Dexie)", () => {
     await db.pelanggan.put({ id: "p1", nama: "Budi", no_hp: "08111", updated_at: "2026-01-01" });
     const p = await db.pelanggan.get("p1");
     expect(p).toBeDefined();
-    expect(p.nama).toBe("Budi");
+    expect(p!.nama).toBe("Budi");
   });
 
   it("sales table supports index on status", async () => {

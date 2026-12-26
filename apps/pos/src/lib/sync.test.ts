@@ -106,7 +106,7 @@ function makeFakeSalesTable() {
   const rows = [];
   let seq = 0;
   const fromImpl = () => {
-    const q = { op: null, payload: null, filter: null };
+    const q: { op: any; payload: any; filter: any } = { op: null, payload: null, filter: null };
     const run = () => {
       if (q.op === "upsert") {
         return {
@@ -129,8 +129,8 @@ function makeFakeSalesTable() {
             },
           };
         if (
-          q.payload.client_ref &&
-          rows.some((r) => (r as any).client_ref === q.payload.client_ref)
+          q.payload!.client_ref &&
+          rows.some((r) => (r as any).client_ref === q.payload!.client_ref)
         ) {
           return {
             data: null,
@@ -141,7 +141,7 @@ function makeFakeSalesTable() {
         rows.push(row as never);
         return { data: { id: row.id }, error: null };
       }
-      const found = rows.find((r) => r[q.filter[0]] === q.filter[1]);
+      const found = rows.find((r) => r[q.filter![0]] === q.filter![1]);
       return { data: found ? { id: (found as any).id } : null, error: null };
     };
     const c = {
@@ -411,7 +411,7 @@ describe("applyStokToSupabase", () => {
     vi.mocked(supabase.rpc).mockResolvedValueOnce({
       data: null,
       error: { message: "db fail" } as never,
-    });
+    } as never);
     await expect(
       applyStokToSupabase([
         { kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: 1 },
@@ -451,14 +451,14 @@ describe("applyStokLocal", () => {
     await applyStokLocal([
       { kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: -3 },
     ]);
-    expect((await db.stok_warna.get(["D-01", "Midi", "HITAM"])).gudang).toBe(7);
+    expect((await db.stok_warna.get(["D-01", "Midi", "HITAM"]))!.gudang).toBe(7);
   });
 
   it("clamps to 0 when delta exceeds current", async () => {
     await applyStokLocal([
       { kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: -20 },
     ]);
-    expect((await db.stok_warna.get(["D-01", "Midi", "HITAM"])).gudang).toBe(0);
+    expect((await db.stok_warna.get(["D-01", "Midi", "HITAM"]))!.gudang).toBe(0);
   });
 
   it("does nothing for non-existent row", async () => {
@@ -490,7 +490,7 @@ describe("applyStokLocal", () => {
     await applyStokLocal([
       { kode: "D-02", size: "Gamis", warna: "_", location: "cideng", delta: 2 },
     ]);
-    expect((await db.stok_warna.get(["D-02", "Gamis", "_"])).cideng).toBe(2);
+    expect((await db.stok_warna.get(["D-02", "Gamis", "_"]))!.cideng).toBe(2);
   });
 });
 
@@ -511,10 +511,10 @@ describe("insertSaleIdempotent", () => {
 
   it("tidak memakai upsert onConflict (ditolak index parsial di produksi)", async () => {
     const chain = makeInsertChain({ data: { id: "sup-5" }, error: null });
-    chain.upsert = vi.fn();
+    (chain as any).upsert = vi.fn();
     vi.mocked(supabase.from).mockReturnValueOnce(chain as never);
     await insertSaleIdempotent({ client_ref: "ref-5", total: 100 });
-    expect(chain.upsert).not.toHaveBeenCalled();
+    expect((chain as any).upsert).not.toHaveBeenCalled();
     expect(chain.insert).toHaveBeenCalledWith({ client_ref: "ref-5", total: 100 });
   });
 
@@ -539,7 +539,7 @@ describe("insertSaleIdempotent", () => {
   });
 
   it("client_ref sudah ada (23505) -> ambil id yg ada, isNew:false", async () => {
-    supabase.from
+    vi.mocked(supabase.from as any)
       .mockReturnValueOnce(
         makeInsertChain({ data: null, error: { code: "23505", message: "duplicate" } }),
       )
@@ -560,7 +560,7 @@ describe("insertSaleIdempotent", () => {
   });
 
   it("melempar error dari select fallback", async () => {
-    supabase.from
+    vi.mocked(supabase.from as any)
       .mockReturnValueOnce(
         makeInsertChain({ data: null, error: { code: "23505", message: "duplicate" } }),
       )
@@ -621,7 +621,7 @@ describe("saveSaleWithStok", () => {
     vi.mocked(supabase.rpc).mockResolvedValueOnce({
       data: null,
       error: { code: "P0001", message: "Lokasi tidak valid: mars" } as never,
-    });
+    } as never);
     await expect(saveSaleWithStok({ client_ref: "r1" })).rejects.toEqual({
       code: "P0001",
       message: "Lokasi tidak valid: mars",
@@ -630,7 +630,7 @@ describe("saveSaleWithStok", () => {
   });
 
   it("fungsi belum ada di database (PGRST202) -> pakai jalur lama insert lalu potong stok", async () => {
-    supabase.rpc
+    vi.mocked(supabase.rpc as any)
       .mockResolvedValueOnce({ data: null, error: { code: "PGRST202", message: "not found" } })
       .mockResolvedValueOnce({ data: { success: true }, error: null });
     vi.mocked(supabase.from).mockReturnValueOnce(
@@ -649,7 +649,7 @@ describe("saveSaleWithStok", () => {
     vi.mocked(supabase.rpc).mockResolvedValueOnce({
       data: null,
       error: { code: "PGRST202", message: "not found" } as never,
-    });
+    } as never);
     vi.mocked(supabase.from).mockReturnValueOnce(
       makeInsertChain({ data: { id: "sup-old" }, error: null }) as never,
     );
@@ -674,13 +674,13 @@ describe("updateSaleWithStok", () => {
     vi.mocked(supabase.rpc).mockResolvedValueOnce({
       data: null,
       error: { code: "P0002", message: "Transaksi tidak ditemukan di server" } as never,
-    });
+    } as never);
     await expect(updateSaleWithStok("sup-1", {}, [])).rejects.toThrow("tidak ditemukan");
   });
 
   it("fungsi belum ada -> update biasa lalu terapkan selisih stok", async () => {
     const diff = [{ kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: 1 }];
-    supabase.rpc
+    vi.mocked(supabase.rpc as any)
       .mockResolvedValueOnce({ data: null, error: { code: "PGRST202", message: "not found" } })
       .mockResolvedValueOnce({ data: { success: true }, error: null });
     const c = makeChain("select", { data: [{ id: "sup-1" }], error: null });
@@ -696,7 +696,7 @@ describe("updateSaleWithStok", () => {
     vi.mocked(supabase.rpc).mockResolvedValueOnce({
       data: null,
       error: { code: "PGRST202", message: "not found" } as never,
-    });
+    } as never);
     vi.mocked(supabase.from).mockReturnValueOnce(
       makeChain("select", { data: [], error: null }) as never,
     );
@@ -734,8 +734,8 @@ describe("flushPendingSales", () => {
       p_apply_stok: true,
     });
     const local = await db.sales.get(saleId);
-    expect(local.status).toBe("synced");
-    expect(local.supabase_id).toBe("sup-flush-1");
+    expect(local!.status).toBe("synced");
+    expect(local!.supabase_id).toBe("sup-flush-1");
   });
 
   it("records error status on failure", async () => {
@@ -748,12 +748,12 @@ describe("flushPendingSales", () => {
     vi.mocked(supabase.rpc).mockResolvedValueOnce({
       data: null,
       error: { message: "insert fail" } as never,
-    });
+    } as never);
     const result = await flushPendingSales();
     expect(result.errors).toBe(1);
     const local = await db.sales.get(saleId);
-    expect(local.status).toBe("error");
-    expect(local.error_msg).toBe("insert fail");
+    expect(local!.status).toBe("error");
+    expect(local!.error_msg).toBe("insert fail");
   });
 
   it('baris status "error" dgn client_ref -> gagal lagi -> tetap "error", terhitung di errors', async () => {
@@ -767,10 +767,10 @@ describe("flushPendingSales", () => {
     vi.mocked(supabase.rpc).mockResolvedValueOnce({
       data: null,
       error: { code: "08006", message: "masih gagal" } as never,
-    });
+    } as never);
     const result = await flushPendingSales();
     expect(result.errors).toBe(1);
-    expect((await db.sales.get(saleId)).status).toBe("error");
+    expect((await db.sales.get(saleId))!.status).toBe("error");
   });
 
   it("pembayaran keep (stok sudah dipotong saat terkirim) -> p_apply_stok false", async () => {
@@ -799,10 +799,10 @@ describe("flushPendingSales", () => {
     let server;
     beforeEach(() => {
       server = makeFakeServer({ [K]: 10 });
-      vi.mocked(supabase.rpc).mockImplementation(server.rpcImpl);
+      vi.mocked(supabase.rpc as any).mockImplementation(server.rpcImpl);
     });
     afterEach(() => {
-      vi.mocked(supabase.rpc).mockImplementation(async () => ({
+      vi.mocked(supabase.rpc as any).mockImplementation(async () => ({
         data: { success: true },
         error: null,
       }));
@@ -837,8 +837,8 @@ describe("flushPendingSales", () => {
       expect(server.sales).toHaveLength(1);
       expect(server.stok[K]).toBe(7);
       const local = await db.sales.get(saleId);
-      expect(local.status).toBe("synced");
-      expect(local.supabase_id).toBe(server.sales[0].id);
+      expect(local!.status).toBe("synced");
+      expect(local!.supabase_id).toBe(server.sales[0].id);
     });
 
     it("sinyal putus sebelum sampai server -> tidak ada yg tersimpan, retry menyimpan penjualan + stok", async () => {
@@ -858,7 +858,7 @@ describe("flushPendingSales", () => {
       expect(await flushPendingSales()).toEqual({ synced: 0, errors: 1 });
       expect(server.sales).toHaveLength(0);
       expect(server.stok[K]).toBe(10);
-      expect((await db.sales.get(saleId)).error_msg).toContain("Lokasi tidak valid");
+      expect((await db.sales.get(saleId))!.error_msg).toContain("Lokasi tidak valid");
     });
 
     it("transaksi gagal sync yg sudah diedit (ada error_msg & edit_history) masuk sekali", async () => {
@@ -900,16 +900,16 @@ describe("flushPendingSales", () => {
     let fake;
     beforeEach(() => {
       fake = makeFakeSalesTable();
-      vi.mocked(supabase.from).mockImplementation(fake.fromImpl);
-      vi.mocked(supabase.rpc).mockImplementation(async (name) =>
+      vi.mocked(supabase.from as any).mockImplementation(fake.fromImpl);
+      vi.mocked(supabase.rpc as any).mockImplementation(async (name) =>
         (name as never) === "apply_stok_adjustments"
           ? { data: { success: true }, error: null }
           : { data: null, error: { code: "PGRST202", message: "not found" } },
       );
     });
     afterEach(() => {
-      vi.mocked(supabase.from).mockImplementation(() => supabase._chain);
-      vi.mocked(supabase.rpc).mockImplementation(async () => ({
+      vi.mocked(supabase.from as any).mockImplementation(() => (supabase as any)._chain);
+      vi.mocked(supabase.rpc as any).mockImplementation(async () => ({
         data: { success: true },
         error: null,
       }));
@@ -964,7 +964,7 @@ describe("flushPendingSales", () => {
     const result = await flushPendingSales();
     expect(result).toEqual({ synced: 0, errors: 0 });
     expect(supabase.rpc).not.toHaveBeenCalled();
-    expect((await db.sales.get(saleId)).status).toBe("error");
+    expect((await db.sales.get(saleId))!.status).toBe("error");
   });
 });
 
@@ -1038,7 +1038,7 @@ describe("syncSalesForRange", () => {
     } as never);
     vi.mocked(supabase.from).mockReturnValue(makeChain("eq", { data: [], error: null }) as never);
     await syncSalesForRange("2026-07-04", "2026-07-04", "a@b.com");
-    expect(await db.sales.get(localId)).toBeUndefined();
+    expect(await db.sales.get(localId))!.toBeUndefined();
   });
 
   it("returns early when data null or error", async () => {
@@ -1051,7 +1051,7 @@ describe("syncSalesForRange", () => {
   it("warns but does not throw on exception", async () => {
     vi.mocked(supabase.from).mockReturnValue({
       eq: vi.fn().mockRejectedValue(new Error("crash")) as never,
-    });
+    } as never);
     const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
     await expect(syncSalesForRange("2026-07-04", "2026-07-04", "a@b.com")).resolves.toBeUndefined();
     spy.mockRestore();
@@ -1089,7 +1089,7 @@ describe("deleteSaleFromSupabase", () => {
     vi.mocked(supabase.rpc).mockResolvedValueOnce({
       data: null,
       error: { code: "P0002", message: "Transaksi tidak ditemukan di server" } as never,
-    });
+    } as never);
     await expect(
       deleteSaleFromSupabase({ supabase_id: "sup-1", stok_adjustments: [] } as never),
     ).rejects.toThrow("tidak ditemukan");
@@ -1108,7 +1108,7 @@ describe("deleteSaleFromSupabase", () => {
       vi.mocked(supabase.rpc).mockResolvedValueOnce({
         data: null,
         error: { code: "PGRST202", message: "not found" } as never,
-      });
+      } as never);
     });
 
     it("deletes successfully returning 1 row", async () => {
@@ -1196,7 +1196,7 @@ describe("initSync", () => {
   });
 
   it("calls syncProducts syncStok syncPelanggan and flushPendingSales", async () => {
-    supabase.from
+    vi.mocked(supabase.from as any)
       .mockReturnValueOnce(makeDoubleOrderChain({ data: [], error: null }))
       .mockReturnValueOnce(makeStokChain(() => Promise.resolve({ data: [], error: null })))
       .mockReturnValueOnce(makeChain("order", { data: [], error: null }));

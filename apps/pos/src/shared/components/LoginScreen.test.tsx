@@ -44,7 +44,9 @@ describe("LoginScreen", () => {
   });
 
   it("shows error message when signIn returns error", async () => {
-    vi.mocked(signIn).mockResolvedValue({ error: { message: "Invalid credentials" } as never });
+    vi.mocked(signIn).mockResolvedValue({
+      error: { message: "Invalid credentials" } as never,
+    } as never);
     render(<LoginScreen />);
     fireEvent.submit(screen.getByRole("button", { name: /Masuk/i }).closest("form")!);
     await waitFor(() =>

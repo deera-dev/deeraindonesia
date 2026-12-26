@@ -82,7 +82,7 @@ describe("usePasarNotification", () => {
 
   it("requests notification permission when Notification.permission is default", async () => {
     vi.setSystemTime(new Date("2026-07-07T05:00:00.000Z"));
-    globalThis.Notification.permission = "default";
+    (globalThis.Notification as any).permission = "default";
     await act(async () => {
       renderHook(() => usePasarNotification());
       await Promise.resolve();

@@ -116,7 +116,7 @@ describe("LaporanPage", () => {
     const [from, to] = first.split(":");
     expect(from).toBe(to);
     fireEvent.click(screen.getByRole("button", { name: "Bulan ini" }));
-    const last = vi.mocked(useSalesReport).mock.calls.at(-1)[0];
+    const last = vi.mocked(useSalesReport).mock.calls.at(-1)![0];
     expect(last).toMatch(/^\d{4}-\d{2}-01:\d{4}-\d{2}-\d{2}$/);
   });
 

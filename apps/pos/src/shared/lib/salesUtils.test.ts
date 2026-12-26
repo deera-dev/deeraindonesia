@@ -34,7 +34,9 @@ describe("effectiveQty", () => {
   });
 
   it("handles warna array with undefined qty", () => {
-    expect(effectiveQty({ warna: [{ qty: undefined as never }, { qty: 2 } as never] })).toBe(2);
+    expect(
+      effectiveQty({ warna: [{ qty: undefined as never } as never, { qty: 2 } as never] }),
+    ).toBe(2);
   });
 });
 

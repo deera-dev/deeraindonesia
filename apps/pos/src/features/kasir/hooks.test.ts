@@ -99,7 +99,7 @@ describe("useCart", () => {
       result.current.openWarnaPanel(p1, p1.variants[0]);
     });
     expect(result.current.warnaPanel).not.toBeNull();
-    expect(result.current.warnaPanel.product.kode).toBe("D-01");
+    expect(result.current.warnaPanel!.product.kode).toBe("D-01");
   });
 
   it("openWarnaPanel directly adds simple item (no warna)", () => {
@@ -1035,7 +1035,7 @@ describe("useCheckout", () => {
     }
 
     it("bayar dgn exchange memanggil createRetur SEBELUM createSale", async () => {
-      const callOrder = [];
+      const callOrder: string[] = [];
       vi.mocked(useCreateRetur).mockReturnValue(
         vi.fn(async () => {
           callOrder.push("retur");

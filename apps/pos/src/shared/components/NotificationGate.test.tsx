@@ -112,7 +112,7 @@ describe("NotificationGate — denied", () => {
         <div data-testid="inner" />
       </NotificationGate>,
     );
-    globalThis.Notification.permission = "granted";
+    (globalThis.Notification as any).permission = "granted";
     fireEvent.click(screen.getByRole("button", { name: "Saya sudah mengizinkan, cek lagi" }));
     expect(screen.getByTestId("inner")).toBeInTheDocument();
   });
@@ -120,7 +120,7 @@ describe("NotificationGate — denied", () => {
 
 describe("NotificationGate — browser does not support Notification", () => {
   it("renders children directly when Notification not supported", async () => {
-    delete globalThis.Notification;
+    delete (globalThis as any).Notification;
     vi.resetModules();
     const { default: FreshGate } = await import("./NotificationGate");
     render(

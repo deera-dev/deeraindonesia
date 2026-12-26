@@ -10,7 +10,7 @@ beforeEach(() => {
 
 afterEach(() => {
   globalThis.Notification = origNotification;
-  delete navigator.serviceWorker;
+  delete (navigator as any).serviceWorker;
 });
 
 describe("useTransactionNotification", () => {
@@ -20,7 +20,7 @@ describe("useTransactionNotification", () => {
   });
 
   it("does nothing when Notification API not available", () => {
-    delete globalThis.Notification;
+    delete (globalThis as any).Notification;
     const { result } = renderHook(() => useTransactionNotification());
     expect(() => result.current.notifyTransaction({ total: 100000, itemCount: 2 })).not.toThrow();
   });
@@ -40,7 +40,7 @@ describe("useTransactionNotification", () => {
     }
     MockNotification.permission = "granted";
     globalThis.Notification = MockNotification as never;
-    delete navigator.serviceWorker;
+    delete (navigator as any).serviceWorker;
     const { result } = renderHook(() => useTransactionNotification());
     result.current.notifyTransaction({ total: 150000, itemCount: 3, buyerName: "BUDI" });
     expect(calls.length).toBe(1);
@@ -53,7 +53,7 @@ describe("useTransactionNotification", () => {
     }
     MockNotification.permission = "granted";
     globalThis.Notification = MockNotification as never;
-    delete navigator.serviceWorker;
+    delete (navigator as any).serviceWorker;
     const { result } = renderHook(() => useTransactionNotification());
     result.current.notifyTransaction({ total: 100000, itemCount: 1, buyerName: "SARI" });
     expect(capturedOptions.body).toContain("SARI");
@@ -66,7 +66,7 @@ describe("useTransactionNotification", () => {
     }
     MockNotification.permission = "granted";
     globalThis.Notification = MockNotification as never;
-    delete navigator.serviceWorker;
+    delete (navigator as any).serviceWorker;
     const { result } = renderHook(() => useTransactionNotification());
     result.current.notifyTransaction({ total: 100000, itemCount: 1 });
     expect(capturedOptions.body).not.toContain("Pembeli");

@@ -130,7 +130,7 @@ describe("LaporanPasar", () => {
   it("falls back to WA when navigator.share is unavailable", async () => {
     vi.mocked(getTodayInfo).mockReturnValue({ loc: "cideng", label: "Cideng", day: "Senin" });
     Object.assign(navigator, { share: undefined, canShare: undefined });
-    const openSpy = vi.spyOn(window, "open").mockImplementation(() => {});
+    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
     render(<LaporanPasar sales={todayCidengSales as never} />);
     await act(async () => {
       fireEvent.click(screen.getByText("Bagikan"));

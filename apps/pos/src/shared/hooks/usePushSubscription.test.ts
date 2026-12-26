@@ -16,11 +16,11 @@ import { usePushSubscription } from "./usePushSubscription";
 
 beforeEach(() => {
   vi.clearAllMocks();
-  delete navigator.serviceWorker;
+  delete (navigator as any).serviceWorker;
 });
 
 afterEach(() => {
-  delete navigator.serviceWorker;
+  delete (navigator as any).serviceWorker;
 });
 
 describe("usePushSubscription", () => {

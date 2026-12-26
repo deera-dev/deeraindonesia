@@ -40,7 +40,7 @@ const productMulti = {
 };
 const warnaPanelMulti = { product: productMulti, variant };
 
-const baseProps = {
+const baseProps: any = {
   warnaPanel,
   selectedWarna: {},
   location: "gudang",
@@ -53,24 +53,24 @@ const baseProps = {
 
 describe("WarnaPanel", () => {
   it("returns null when warnaPanel=null", () => {
-    const { container } = render(<WarnaPanel as as never never {...baseProps} warnaPanel={null} />);
+    const { container } = render(<WarnaPanel {...baseProps} warnaPanel={null} />);
     expect(container).toBeEmptyDOMElement();
   });
 
   it("shows product kode and size", () => {
-    render(<WarnaPanel as as never never {...baseProps} />);
+    render(<WarnaPanel {...baseProps} />);
     expect(screen.getByRole("dialog", { name: "D-01 · Midi" })).toBeInTheDocument();
   });
 
   it("shows all warna options", () => {
-    render(<WarnaPanel as as never never {...baseProps} />);
+    render(<WarnaPanel {...baseProps} />);
     expect(screen.getByText("HITAM")).toBeInTheDocument();
     expect(screen.getByText("MERAH")).toBeInTheDocument();
   });
 
   it("calls onClose when backdrop clicked", () => {
     const onClose = vi.fn();
-    render(<WarnaPanel as as never never {...baseProps} onClose={onClose} />);
+    render(<WarnaPanel {...baseProps} onClose={onClose} />);
     const backdrop = document.querySelector(".aurum-modal-scrim")!;
     fireEvent.click(backdrop);
     expect(onClose).toHaveBeenCalled();
@@ -78,55 +78,45 @@ describe("WarnaPanel", () => {
 
   it("calls onClose when × button clicked", () => {
     const onClose = vi.fn();
-    render(<WarnaPanel as as never never {...baseProps} onClose={onClose} />);
+    render(<WarnaPanel {...baseProps} onClose={onClose} />);
     fireEvent.click(screen.getByLabelText("Tutup"));
     expect(onClose).toHaveBeenCalled();
   });
 
   it("calls onSelectAll when Seri Penuh clicked", () => {
     const onSelectAll = vi.fn();
-    render(<WarnaPanel as as never never {...baseProps} onSelectAll={onSelectAll} />);
+    render(<WarnaPanel {...baseProps} onSelectAll={onSelectAll} />);
     fireEvent.click(screen.getByText(/Seri Penuh/));
     expect(onSelectAll).toHaveBeenCalled();
   });
 
   it("calls onReset when Reset clicked", () => {
     const onReset = vi.fn();
-    render(<WarnaPanel as as never never {...baseProps} onReset={onReset} />);
+    render(<WarnaPanel {...baseProps} onReset={onReset} />);
     fireEvent.click(screen.getByText("Reset"));
     expect(onReset).toHaveBeenCalled();
   });
 
   it("calls onSetWarna when warna checkbox button clicked", () => {
     const onSetWarna = vi.fn();
-    render(<WarnaPanel as as never never {...baseProps} onSetWarna={onSetWarna} />);
+    render(<WarnaPanel {...baseProps} onSetWarna={onSetWarna} />);
     fireEvent.click(screen.getAllByRole("button").find((b) => b.textContent.includes("HITAM"))!);
     expect(onSetWarna).toHaveBeenCalledWith("HITAM", 1);
   });
 
   it("konfirmasi button disabled when nothing selected", () => {
-    render(<WarnaPanel as as never never {...baseProps} selectedWarna={{}} />);
+    render(<WarnaPanel {...baseProps} selectedWarna={{}} />);
     expect(screen.getByText("Tambah ke Keranjang")).toBeDisabled();
   });
 
   it("konfirmasi button enabled when something selected", () => {
-    render(<WarnaPanel as as never never {...baseProps} selectedWarna={{ HITAM: 2 }} />);
+    render(<WarnaPanel {...baseProps} selectedWarna={{ HITAM: 2 }} />);
     expect(screen.getByText("Tambah ke Keranjang")).not.toBeDisabled();
   });
 
   it("calls onConfirm when Tambah ke Keranjang clicked", () => {
     const onConfirm = vi.fn();
-    render(
-      <WarnaPanel
-        as
-        as
-        never
-        never
-        {...baseProps}
-        selectedWarna={{ HITAM: 1 }}
-        onConfirm={onConfirm}
-      />,
-    );
+    render(<WarnaPanel {...baseProps} selectedWarna={{ HITAM: 1 }} onConfirm={onConfirm} />);
     fireEvent.click(screen.getByText("Tambah ke Keranjang"));
     expect(onConfirm).toHaveBeenCalledWith();
   });
@@ -134,26 +124,16 @@ describe("WarnaPanel", () => {
   it("Lanjut Pilih Produk memanggil onConfirm({ lanjut: true }) dan disabled tanpa pilihan", () => {
     const onConfirm = vi.fn();
     const { rerender } = render(
-      <WarnaPanel as as never never {...baseProps} selectedWarna={{}} onConfirm={onConfirm} />,
+      <WarnaPanel {...baseProps} selectedWarna={{}} onConfirm={onConfirm} />,
     );
     expect(screen.getByText("Lanjut Pilih Produk")).toBeDisabled();
-    rerender(
-      <WarnaPanel
-        as
-        as
-        never
-        never
-        {...baseProps}
-        selectedWarna={{ HITAM: 1 }}
-        onConfirm={onConfirm}
-      />,
-    );
+    rerender(<WarnaPanel {...baseProps} selectedWarna={{ HITAM: 1 }} onConfirm={onConfirm} />);
     fireEvent.click(screen.getByText("Lanjut Pilih Produk"));
     expect(onConfirm).toHaveBeenCalledWith({ lanjut: true });
   });
 
   it("shows qty stepper when warna is selected", () => {
-    render(<WarnaPanel as as never never {...baseProps} selectedWarna={{ HITAM: 2 }} />);
+    render(<WarnaPanel {...baseProps} selectedWarna={{ HITAM: 2 }} />);
     expect(screen.getByLabelText("Kurangi")).toBeInTheDocument();
     expect(screen.getByLabelText("Tambah")).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
@@ -161,43 +141,30 @@ describe("WarnaPanel", () => {
 
   it("shows habis label when stok=0", () => {
     const productNoStok = { ...product, _stokMap: { HITAM: 0, MERAH: 3 } };
-    render(
-      <WarnaPanel
-        as
-        as
-        never
-        never
-        {...baseProps}
-        warnaPanel={{ product: productNoStok, variant }}
-      />,
-    );
+    render(<WarnaPanel {...baseProps} warnaPanel={{ product: productNoStok, variant }} />);
     expect(screen.getByText("habis")).toBeInTheDocument();
   });
 
   it("shows total amount when warna selected", () => {
-    render(<WarnaPanel as as never never {...baseProps} selectedWarna={{ HITAM: 2, MERAH: 1 }} />);
+    render(<WarnaPanel {...baseProps} selectedWarna={{ HITAM: 2, MERAH: 1 }} />);
     expect(screen.getByText(/300000/)).toBeInTheDocument();
     expect(screen.getByText("3 pcs dipilih")).toBeInTheDocument();
   });
 
   it("shows location label", () => {
-    render(<WarnaPanel as as never never {...baseProps} />);
+    render(<WarnaPanel {...baseProps} />);
     expect(screen.getByText(/Gudang/)).toBeInTheDocument();
   });
 
   describe("mode gabungan", () => {
     it("does not render per-location steppers when gabungan=false (regression)", () => {
-      render(<WarnaPanel as as never never {...baseProps} selectedWarna={{ HITAM: 2 }} />);
+      render(<WarnaPanel {...baseProps} selectedWarna={{ HITAM: 2 }} />);
       expect(screen.queryByText("GD · 5 pcs")).not.toBeInTheDocument();
     });
 
     it("shows per-location stok when a warna is selected", () => {
       render(
         <WarnaPanel
-          as
-          as
-          never
-          never
           {...baseProps}
           warnaPanel={warnaPanelMulti}
           gabungan={true}
@@ -261,10 +228,6 @@ describe("WarnaPanel", () => {
     it("+ button on a location stepper is disabled at that location's own stok cap", () => {
       render(
         <WarnaPanel
-          as
-          as
-          never
-          never
           {...baseProps}
           warnaPanel={warnaPanelMulti}
           gabungan={true}

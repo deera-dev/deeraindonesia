@@ -295,7 +295,7 @@ describe("PelangganRiwayatModal — buyer belum terdaftar (tanpa id)", () => {
 
   it("renders sales returned by useSalesByBuyerName", () => {
     vi.mocked(useSalesByBuyerName).mockReturnValue({
-      sales: [{ ...sale1, id: "s9", buyer_name: "HJ MIMI TEGAL" }],
+      sales: [{ ...sale1, id: "s9", buyer_name: "HJ MIMI TEGAL" } as never],
       loading: false,
       error: null,
       reload: vi.fn(),

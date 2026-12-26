@@ -49,13 +49,13 @@ describe("effectiveQty / breakdownOf / setBreakdownLocQty", () => {
 describe("withLocationQty", () => {
   it("changes a plain item's qty at one location", () => {
     const next = withLocationQty([simple], 0, null, "gudang", 3, "gudang");
-    expect(next[0]).toMatchObject({ qty: 3, breakdown: [{ location: "gudang", qty: 3 }] });
+    expect(next![0]).toMatchObject({ qty: 3, breakdown: [{ location: "gudang", qty: 3 }] });
   });
 
   it("changes one colour", () => {
     const next = withLocationQty([warna], 0, "HITAM", "gudang", 4, "gudang");
-    expect(next[0].warna[0]).toMatchObject({ nama: "HITAM", qty: 4 });
-    expect(next[0].warna[1]).toEqual({ nama: "MERAH", qty: 2 });
+    expect((next![0] as any).warna[0]).toMatchObject({ nama: "HITAM", qty: 4 });
+    expect((next![0] as any).warna[1]).toEqual({ nama: "MERAH", qty: 2 });
   });
 
   it("asks to remove when the total reaches 0", () => {
@@ -87,7 +87,7 @@ describe("withoutPending / pendingRemoveFor", () => {
 
   it("removes a colour, and the item when it was its last colour", () => {
     const one = withoutPending([warna], { kind: "warna", itemIdx: 0, warnaName: "HITAM" } as never);
-    expect(one[0].warna).toEqual([{ nama: "MERAH", qty: 2 }]);
+    expect((one[0] as any).warna).toEqual([{ nama: "MERAH", qty: 2 }]);
     const lastColour = { ...warna, warna: [{ nama: "HITAM", qty: 1 }] };
     expect(
       withoutPending([simple, lastColour], {

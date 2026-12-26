@@ -23,7 +23,7 @@ describe("fetchProductPhotos / fetchKolasePilihanByKode", () => {
     vi.mocked(invoke).mockResolvedValueOnce({ data: { data: { "D-01": "a.jpg" } }, error: null });
     expect(await fetchProductPhotos(["D-01"])).toEqual([{ kode: "D-01" }]);
     expect(await fetchKolasePilihanByKode(["D-01"])).toEqual({ "D-01": "a.jpg" });
-    expect(vi.mocked(invoke).mock.calls.map((c) => c[1].body)).toEqual([
+    expect(vi.mocked(invoke).mock.calls.map((c) => (c as any)[1].body)).toEqual([
       { action: "product-photos", input: { kodes: ["D-01"] } },
       { action: "kolase", input: { kodes: ["D-01"] } },
     ]);

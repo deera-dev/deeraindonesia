@@ -35,10 +35,7 @@ describe("ProductList", () => {
   it("shows loading text when loading=true", () => {
     render(
       <ProductList
-        as
-        as
-        never
-        never
+        gabungan={false}
         products={[]}
         showPhotos={false}
         location="gudang"
@@ -52,10 +49,7 @@ describe("ProductList", () => {
   it("shows empty message when no products", () => {
     render(
       <ProductList
-        as
-        as
-        never
-        never
+        gabungan={false}
         products={[]}
         showPhotos={false}
         location="gudang"
@@ -69,10 +63,7 @@ describe("ProductList", () => {
   it("renders product in teks mode", () => {
     render(
       <ProductList
-        as
-        as
-        never
-        never
+        gabungan={false}
         products={[p1]}
         showPhotos={false}
         location="gudang"
@@ -86,10 +77,7 @@ describe("ProductList", () => {
   it("renders product in foto mode", () => {
     render(
       <ProductList
-        as
-        as
-        never
-        never
+        gabungan={false}
         products={[p1]}
         showPhotos={true}
         location="gudang"
@@ -104,10 +92,7 @@ describe("ProductList", () => {
     const onAddItem = vi.fn();
     render(
       <ProductList
-        as
-        as
-        never
-        never
+        gabungan={false}
         products={[p1]}
         showPhotos={false}
         location="gudang"
@@ -123,10 +108,7 @@ describe("ProductList", () => {
     const onAddItem = vi.fn();
     render(
       <ProductList
-        as
-        as
-        never
-        never
+        gabungan={false}
         products={[p1]}
         showPhotos={true}
         location="gudang"
@@ -143,10 +125,7 @@ describe("ProductList", () => {
     const onAddItem = vi.fn();
     render(
       <ProductList
-        as
-        as
-        never
-        never
+        gabungan={false}
         products={[p1NoStok]}
         showPhotos={false}
         location="gudang"
@@ -162,10 +141,7 @@ describe("ProductList", () => {
   it("shows Habis when stok=0 (teks mode)", () => {
     render(
       <ProductList
-        as
-        as
-        never
-        never
+        gabungan={false}
         products={[p1NoStok]}
         showPhotos={false}
         location="gudang"
@@ -179,10 +155,7 @@ describe("ProductList", () => {
   it("shows warna count badge when product has warna", () => {
     render(
       <ProductList
-        as
-        as
-        never
-        never
+        gabungan={false}
         products={[p1]}
         showPhotos={false}
         location="gudang"
@@ -196,10 +169,7 @@ describe("ProductList", () => {
   it("shows image in foto mode", () => {
     render(
       <ProductList
-        as
-        as
-        never
-        never
+        gabungan={false}
         products={[p1]}
         showPhotos={true}
         location="gudang"
@@ -213,10 +183,7 @@ describe("ProductList", () => {
   it("never shows HPP to the cashier in teks mode", () => {
     render(
       <ProductList
-        as
-        as
-        never
-        never
+        gabungan={false}
         products={[p1]}
         showPhotos={false}
         location="gudang"
