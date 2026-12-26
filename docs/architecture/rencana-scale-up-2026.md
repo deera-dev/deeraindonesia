@@ -199,6 +199,7 @@ Setelan bersama (`createAppQueryClient`): `staleTime` 30 detik,
 | Backup database | Jalan tiap malam 02:00 WIB | Uji **pulihkan** backup ke project percobaan sekali, catat langkahnya di `docs/operations/backup-database.md` | P1 |
 | POS offline | Hanya jalan kalau tab tidak tertutup | Bagian 4 nomor 3 | P1 |
 | Uji hari pasar | Belum terjadwal | Daftar cek singkat untuk Senin/Kamis (Cideng) dan Jumat (Tegalgubug): transaksi, retur, keep, struk, sinkron stok | P1 |
+| Tes dengan database | Belum ada | `docs/operations/tes-lokal.md`: Supabase lokal + data contoh + tes browser Transfer (26 Des 2026). Berikutnya: tambah alur kasir POS dan gajian | P1 |
 | Tes otomatis | Ada di semua app, jalan di CI | Tambah tes "lebih dari 1000 baris" dan tes alur lintas app di M8 | P2 |
 
 ---
@@ -223,14 +224,14 @@ Setelan bersama (`createAppQueryClient`): `staleTime` 30 detik,
 - ✅ `get_buku_potongan` versi cepat diterapkan di production (6 detik → 0,16 detik, hasil dicek sama persis sebelum diterapkan; migrasi `20261226_get_buku_potongan_cepat.sql`).
 - ✅ 14 index foreign key diterapkan di production (`20261226_index_foreign_key.sql`).
 - ✅ Studio dipecah per halaman + thumbnail kecil (#317).
-- 🔲 `analytics_production` belum ditulis ulang.
+- ✅ `analytics_production` diukur ulang: 0,19 detik untuk semua tanggal. Angka lama (rata-rata 2 detik, paling lama 8 detik) kemungkinan dari versi fungsi sebelumnya atau saat database sedang sibuk. Tidak perlu ditulis ulang sekarang, cukup dipantau.
 
 **P0 (secepatnya, karena bisa salah data atau gagal):**
 
 1. Helper `fetchAllRows` + pakai di 6 tempat bagian 2.1 (refactor, lalu PR
    ke `master` setelah Denny setuju, karena POS dan Admin live juga kena).
-2. Tulis ulang `get_buku_potongan` dan `analytics_production` (file migrasi
-   disiapkan, hasil dicek sama, diterapkan setelah Denny setuju).
+2. Tulis ulang `get_buku_potongan` (sudah, 26 Des 2026). `analytics_production`
+   cukup dipantau.
 
 **P1 (minggu-minggu ini):**
 
