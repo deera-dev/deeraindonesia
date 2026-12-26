@@ -6,14 +6,14 @@ const share = vi.fn();
 const toastError = vi.fn();
 vi.mock("@deera/shared/hooks/useBackButtonClose", () => ({ useBackButtonClose: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({
-  toast: { error: (...a) => toastError(...a) },
+  toast: { error: (...a: any[]) => (toastError as any)(...a) },
 }));
 vi.mock("../hooks", async () => {
-  const utils = await vi.importActual("../utils");
+  const utils = await vi.importActual<Record<string, unknown>>("../utils");
   return {
-    useSuratJalan: (sale) => utils.buildSuratJalanData(sale),
-    downloadSuratJalan: (...a) => download(...a),
-    shareSuratJalan: (...a) => share(...a),
+    useSuratJalan: (sale: any) => (utils as any).buildSuratJalanData(sale),
+    downloadSuratJalan: (...a: any[]) => (download as any)(...a),
+    shareSuratJalan: (...a: any[]) => (share as any)(...a),
     suratJalanLogoUrls: { mark: "/mark.png", word: "/word.png" },
   };
 });

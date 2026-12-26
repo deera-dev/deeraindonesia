@@ -78,7 +78,7 @@ describe("StrukContent", () => {
     it("rekening container uses justify-content: space-between so columns aren't cramped", () => {
       const { container } = render(<StrukContent sale={saleMock} />);
       const noRekening = screen.getByText("2060425542");
-      const row = noRekening.parentElement.parentElement;
+      const row = noRekening.parentElement!.parentElement;
       expect(row).toHaveStyle({ display: "flex", justifyContent: "space-between" });
     });
 
@@ -86,7 +86,7 @@ describe("StrukContent", () => {
       render(<StrukContent sale={saleMock} />);
       const firstCol = screen.getByText("2060425542").parentElement;
       const secondCol = screen.getByText("7145047978").parentElement;
-      expect(firstCol.style.borderLeft).toBe("medium");
+      expect(firstCol!.style.borderLeft).toBe("medium");
       expect(secondCol).toHaveStyle({ borderLeft: "1px dashed #000" });
     });
 
@@ -158,14 +158,14 @@ describe("StrukContent", () => {
     it("value tanggal pakai font size lebih kecil (13px, bukan default 15px)", () => {
       render(<StrukContent sale={{ ...saleMock, created_at: "2026-08-13T23:42:00" }} />);
       const tanggalLabel = screen.getByText("TANGGAL");
-      const tanggalValue = tanggalLabel.parentElement.lastElementChild;
+      const tanggalValue = tanggalLabel.parentElement!.lastElementChild;
       expect(tanggalValue).toHaveStyle({ fontSize: "13px" });
     });
 
     it("renders '-' when created_at is missing", () => {
       render(<StrukContent sale={{ ...saleMock, created_at: null }} />);
       const tanggalLabel = screen.getByText("TANGGAL");
-      expect(tanggalLabel.parentElement.lastElementChild).toHaveTextContent("-");
+      expect(tanggalLabel.parentElement!.lastElementChild).toHaveTextContent("-");
     });
   });
 
@@ -174,7 +174,7 @@ describe("StrukContent", () => {
       const { container } = render(<StrukContent sale={{ ...saleMock, discount: 0 }} />);
       const totalLabel = screen.getByText("TOTAL");
       const totalRow = totalLabel.parentElement;
-      const dividerBeforeTotal = totalRow.previousElementSibling;
+      const dividerBeforeTotal = totalRow!.previousElementSibling;
       expect(dividerBeforeTotal).toHaveStyle({ borderTop: "2px solid #000" });
     });
 
@@ -182,7 +182,7 @@ describe("StrukContent", () => {
       render(<StrukContent sale={{ ...saleMock, discount: 5000 }} />);
       const totalLabel = screen.getByText("TOTAL");
       const totalRow = totalLabel.parentElement;
-      const dividerBeforeTotal = totalRow.previousElementSibling;
+      const dividerBeforeTotal = totalRow!.previousElementSibling;
       expect(dividerBeforeTotal).toHaveStyle({ borderTop: "2px solid #000" });
     });
   });
@@ -330,7 +330,7 @@ describe("StrukContent — transaksi yang sudah diretur", () => {
 
 describe("StrukContent — Keep (belum dibayar)", () => {
   it("TIDAK ada cap BELUM LUNAS di struk walau sale.belum_lunas (flag hanya utk aplikasi)", () => {
-    render(<StrukContent sale={{ ...saleMock, belum_lunas: true }} />);
+    render(<StrukContent sale={{ ...saleMock, belum_lunas: true } as never} />);
     expect(screen.queryByText(/BELUM LUNAS/i)).not.toBeInTheDocument();
   });
 });
