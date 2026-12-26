@@ -142,7 +142,7 @@ export function returRows(db: SupabaseClient, raw: unknown) {
   const kode = optionalText(asRaw(raw).kode);
   return readAllPages<Row>((from, to) => {
     let q = db.from("sales").select("id, items").eq("type", "retur");
-    if (kode) q = q.contains("items", [{ kode }]);
+    if (kode) q = q.contains("items", JSON.stringify([{ kode }]));
     return q.order("id").range(from, to);
   });
 }
