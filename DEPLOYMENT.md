@@ -128,12 +128,35 @@ Selain itu tiap `apps/*/vercel.json` memakai `ignoreCommand: bash ../../scripts/
 
 - **Preview (branch selain production) dilewati** — lapisan cadangan; penanda `[preview]` di
   pesan commit tidak berlaku lagi karena preview sudah dimatikan oleh `git.deploymentEnabled`.
+  Pengecualian: branch `refactor` (versi `-dev`, lihat di bawah) tetap build kalau app itu berubah
+  sejak deploy `refactor` terakhir, atau kalau belum pernah ada deploy `refactor`.
 - **Production** hanya build app yang benar-benar berubah sejak deploy production terakhir
   (`VERCEL_GIT_PREVIOUS_SHA`; fallback `HEAD^`): folder app itu, `packages/shared`, atau
   `package-lock.json`. Perubahan test (`*.test.js(x)`, `test/`) dan `.md` tidak memicu build.
 - Pesan commit dengan `[skip deploy]` melewati deploy production sama sekali.
 - Kumpulkan beberapa perubahan dalam satu PR lalu merge sekali, jangan push langsung ke
   production berkali-kali — satu merge = maksimal satu build per app.
+
+### Versi refactor di subdomain `-dev`
+
+Isi branch `refactor` bisa dicoba di alamat terpisah, tanpa mengganggu app live dari `master`:
+
+| App     | Alamat dev               | Project Vercel     |
+| ------- | ------------------------ | ------------------ |
+| Admin   | admin-dev.deera.id       | deera-admin        |
+| POS     | pos-dev.deera.id         | deera-pos          |
+| Finance | finance-dev.deera.id     | deera-finance      |
+| Catalog | catalog-dev.deera.id     | deera-catalog      |
+| Studio  | ai-dev.deera.id          | deera-studio-dev   |
+
+- Domain ini dipasang di project Vercel dengan **git branch `refactor`**, jadi selalu menunjuk ke
+  deploy `refactor` terbaru.
+- Push ke `refactor` **tidak** deploy otomatis (preview Vercel dimatikan supaya kuota 100
+  deploy/hari aman). Deploy `-dev` dijalankan manual lewat API/dashboard Vercel
+  ("Create Deployment" → branch `refactor`) untuk tiap app; `vercel-ignore.sh` melewati app yang
+  tidak berubah.
+- Versi `-dev` memakai **database production yang sama**: simpan/hapus mengubah data asli.
+- DNS `deera.id` dikelola di Domainesia; tiap subdomain `-dev` butuh record `CNAME` ke Vercel.
 
 ---
 
