@@ -6,6 +6,29 @@
 > dari kode di branch `refactor`; database production TIDAK disentuh.
 > Tidak ada yang dihapus atau diubah perilakunya tanpa persetujuan Denny.
 
+## Status 2026-12-26 (ringkas)
+
+- Semua temuan §2.1 sampai §2.3 sudah beres: penulisan multi-langkah
+  lewat RPC atomik, kasbon lewat `finance-kasbon`, identitas dari
+  `auth.uid()`. App Finance tidak lagi baca atau tulis tabel langsung dari
+  browser; yang ada hanya Edge Function `finance-*` dan RPC atomik gajian.
+- Stok masuk dari Finishing juga tercatat di Riwayat Perubahan Admin
+  (`product_history`, aksi `stok-masuk-finishing`), migrasi
+  `20261225_finishing_stok_riwayat.sql`, diterapkan 2026-12-25 (Denny setuju).
+- Rencana UX Finance (`docs/product/ux-finance-plan.md`) selesai di kode:
+  kerangka 5 menu + tombol Akun (#256), daftar 6 tim gajian (#259), stok
+  Finishing lewat tombol (#262), Tambahan tersimpan otomatis (#264), istilah
+  baru (#269), konfirmasi nonaktif karyawan + filter Petty Cash + potongan
+  gaji di Kasbon (#273), Beranda "Perlu Tindakan" (#277), vendor CMT dari
+  daftar Admin (#280), rapikan per halaman (#283, #284, #285).
+- Semua `confirm()` sudah diganti dialog konfirmasi Aurum (#253), semua
+  form memakai `Modal` Aurum, tombol memakai `Button` Aurum.
+- Peringatan Biome Finance: 4 (semua `useExhaustiveDependencies` yang
+  disengaja). Test 1254 lulus. Test masih `.jsx` sampai M8 (keputusan Denny
+  "1C").
+- Belum: dicoba Denny di HP dan komputer (tema terang dan gelap); label
+  `stok-masuk-finishing` di `ACTION_META` Admin (area sesi Admin).
+
 ## 1. Ukuran & kondisi awal
 
 - 82 file sumber `.js/.jsx` (±9.000 baris), 79 file test, 1143 test hijau.
@@ -149,8 +172,8 @@ dijalankan dua kali. File ini belum diterapkan ke DB (tidak perlu).
    Catalog dan Studio, yang test-nya juga masih `.jsx`).
 4. ✅ TanStack Router (ganti `react-router-dom`), pola sama dengan Catalog:
    `src/router.tsx` + `RouterProvider`. URL dan halaman tidak berubah.
-5. Butuh persetujuan Denny: ganti `confirm()`
-   (§4), RPC atomik (§2.1–2.3, setelah backup jalan).
+5. ✅ `confirm()` diganti dialog Aurum (#253), RPC atomik §2.1–2.3 aktif
+   di produksi (Denny setuju, backup dicek).
 6. 🟡 Aurum (Denny setuju 2026-12-19, setelah semua halaman pindah ke Edge
    Function/RPC). Tailwind Finance sekarang memakai warna `aurum-*` dan font
    `font-display`/`font-body` (Fraunces/Manrope dari Google Fonts), sama
@@ -167,9 +190,10 @@ dijalankan dua kali. File ini belum diterapkan ke DB (tidak perlu).
    `font-body tabular-nums`. Tombol aksen/hapus memakai `aurum-on-accent`
    (dulu `text-black`/`text-white`, kontrasnya tidak cocok dengan indigo).
    Kartu PNG yang dibagikan (`GajianShareCard`, `PettycashShareCard`) sengaja
-   tetap warna lama karena itu dokumen gambar. Belum: memakai komponen
-   `components/aurum/*` (Button, Modal, dst.), dan tema bawaan masih ikut
-   setelan HP (`packages/shared/features/theme`), belum dipaksa terang.
+   tetap warna lama karena itu dokumen gambar. Komponen `components/aurum/*`
+   (AppShell, PageHeader, Button, Modal, ConfirmDialog, Tabs, StatusBadge)
+   sudah dipakai di semua halaman (rencana UX, §Status di atas). Tema
+   bawaan masih ikut setelan HP (`packages/shared/features/theme`).
 7. 🟡 Edge Function pertama: `supabase/functions/finance-config` (baca dan
    simpan tarif di halaman Pengaturan, aksi `list` dan `save`, cek isi tarif
    di server). File dan test sudah ada, **belum di-deploy**. Halaman
@@ -210,7 +234,8 @@ dijalankan dua kali. File ini belum diterapkan ke DB (tidak perlu).
 
 Dicek dari kode, belum dicoba langsung oleh kasir/staff.
 
-- **Umpan balik (prinsip 4)**: 11 tombol hapus/finalisasi memakai
+- **Umpan balik (prinsip 4)**: ✅ sudah diganti dialog Aurum yang menyebut
+  apa yang dihapus (#253). Catatan asal: 11 tombol hapus/finalisasi memakai
   `confirm()` bawaan browser (`KasbonPage`, `PettycashPage`,
   `PengaturanPage`, `GajianListPage`, `TabPotong`, `TabJahit`, `TabQC`,
   `TabCmt`, `TabKreatif`, `TabFinishing`, `TabRingkasan`). `CLAUDE.md` §13
@@ -218,7 +243,9 @@ Dicek dari kode, belum dicoba langsung oleh kasir/staff.
   asing. Pesan `"Hapus?"` di 5 tab gajian juga tidak menyebut apa yang
   dihapus. Usulan: satu modal konfirmasi (Aurum `Modal` + `Button`
   `danger`) yang menyebut nama barisnya.
-- **Copywriting (prinsip 7)**: 20 pesan error menampilkan pesan teknis
+- **Copywriting (prinsip 7)**: ✅ pesan error lewat `shared/lib/errors.ts`
+  `errorText` (koneksi, sesi habis, izin, data dobel, waktu habis), istilah
+  sesuai daftar pedoman §6.1 (#269). Catatan asal: 20 pesan error menampilkan pesan teknis
   mentah (`"Gagal: " + err.message`), jadi staff bisa melihat teks bahasa
   Inggris dari Supabase. Usulan: terjemahkan error umum (koneksi putus,
   data dobel, tidak punya akses) jadi kalimat yang bilang apa yang harus
