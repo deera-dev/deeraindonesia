@@ -1,9 +1,17 @@
+import { fetchAllRows } from "@deera/shared/lib/fetchAllRows";
 import { supabase } from "@deera/shared/lib/supabase";
 
 export function fetchBepSources() {
   return Promise.all([
     supabase.from("lokasi_pasar_biaya").select("*"),
-    supabase.from("sales").select("date, location, type, items").order("date", { ascending: true }),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("sales")
+        .select("date, location, type, items")
+        .order("date", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
     supabase.from("hpp_template").select("total_hpp"),
     supabase.from("bahan_pembelian").select("total_harga, jatuh_tempo").eq("status_bayar", "belum"),
     supabase
