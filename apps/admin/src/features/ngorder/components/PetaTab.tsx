@@ -1,15 +1,11 @@
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
-import { type LatLng, loadGoogleMaps } from "@deera/shared/lib/geocode";
-import { useEffect, useMemo, useRef, useState } from "react";
+import type { LatLng } from "@deera/shared/lib/geocode";
+import { useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePelangganPins } from "../../pelanggan";
 import {
   buildGmapsDirUrl,
-  clusterPoints,
-  distinctDaerahList,
-  filterToko,
-  tokoWithLocation,
   useAutoGeocodeToko,
   useMapStyles,
   useMigrateLegacyRencana,
@@ -27,7 +23,8 @@ import PetaInfoWindow from "./PetaInfoWindow";
 import PetaMap from "./PetaMap";
 import PetaMapControls from "./PetaMapControls";
 import PetaTopBar from "./PetaTopBar";
-import { type ActiveMarker, CLUSTER_MAX_ZOOM, hasLoc, type MarkerItem } from "./petaPins";
+import { type ActiveMarker, hasLoc, type MarkerItem } from "./petaPins";
+import { useGoogleMapsLoader, usePetaClusters, usePetaData } from "./usePetaData";
 import { usePetaLokasi } from "./usePetaLokasi";
 
 export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
@@ -36,11 +33,10 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
   const setTokoLocation = useSetTokoLocationMutation();
   const rencana = usePetaRencana();
   useMigrateLegacyRencana(tokoList, rencana);
-  const { daerah: filterDaerah, approach, search, setFilter } = usePetaFilter();
-
+  const filter = usePetaFilter();
+  const { setFilter } = filter;
+  const { maps, mapsError } = useGoogleMapsLoader();
   const mapStyle = useMapStyles();
-  const [maps, setMaps] = useState<typeof google.maps | null>(null);
-  const [mapsError, setMapsError] = useState<string | null>(null);
   const [showPelanggan, setShowPelanggan] = useState(false);
   const [activeMarker, setActiveMarker] = useState<ActiveMarker | null>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
@@ -50,42 +46,17 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
   const [modal, setModal] = useState<NgorderModal>(null);
   const [moveTarget, setMoveTarget] = useState<Toko | null>(null);
 
-  useEffect(() => {
-    loadGoogleMaps()
-      .then((g) => setMaps(g))
-      .catch((err: unknown) => setMapsError(friendlyError("memuat Google Maps", err)));
-  }, []);
-
   const geocodeProgress = useAutoGeocodeToko(tokoList, !!maps && tokoList.length > 0);
-  const tokoById = useMemo(() => new Map(tokoList.map((t) => [t.id, t])), [tokoList]);
-  const daerahOptions = useMemo(() => distinctDaerahList(tokoList), [tokoList]);
-  const filteredToko = useMemo(
-    () => filterToko(tokoList, { search, daerah: filterDaerah, approach }),
-    [tokoList, search, filterDaerah, approach],
-  );
-  const selected = useMemo(() => {
-    const map = new Map<string, Toko>();
-    rencana.rows.forEach((r) => {
-      const t = tokoById.get(r.toko_id);
-      if (t) map.set(t.id, t);
-    });
-    return map;
-  }, [rencana.rows, tokoById]);
-  const visibleToko = useMemo(() => {
-    const ids = new Set(filteredToko.map((t) => t.id));
-    return tokoWithLocation([
-      ...filteredToko,
-      ...[...selected.values()].filter((t) => !ids.has(t.id)),
-    ]);
-  }, [filteredToko, selected]);
-  const routeStops = useMemo(
-    () =>
-      [...selected.values()].filter(hasLoc).filter((t) => {
-        const st = rencana.byToko.get(t.id)?.status;
-        return st !== "selesai" && st !== "batal";
-      }),
-    [selected, rencana.byToko],
-  );
+  const {
+    tokoById,
+    daerahOptions,
+    filteredToko,
+    selected,
+    visibleToko,
+    routeStops,
+    noLocCount,
+    statusByToko,
+  } = usePetaData(tokoList, rencana, filter);
   const {
     userPoint,
     locating,
@@ -114,11 +85,6 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
         ? new Map(nearestShown.map((t) => [t.id, t]))
         : null,
     [nearestMode, nearestShown],
-  );
-  const noLocCount = tokoList.length - tokoWithLocation(tokoList).length;
-  const statusByToko = useMemo(
-    () => new Map(rencana.rows.map((r) => [r.toko_id, r.status])),
-    [rencana.rows],
   );
 
   function toggleSelect(t: Toko) {
@@ -179,29 +145,7 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
     m.fitBounds(b, 60);
   }
 
-  const clusters = useMemo(() => {
-    const toko: MarkerItem[] = visibleToko.filter(hasLoc).map((t) => ({
-      kind: "toko",
-      id: t.id,
-      lat: t.lat,
-      lng: t.lng,
-      data: t,
-    }));
-    const pel: MarkerItem[] = showPelanggan
-      ? pelangganPins.map((p) => ({
-          kind: "pelanggan",
-          id: p.id,
-          lat: p.lat as number,
-          lng: p.lng as number,
-          data: p,
-        }))
-      : [];
-    const forced = toko.filter((p) => selected.has(p.id));
-    const rest = [...toko.filter((p) => !selected.has(p.id)), ...pel];
-    const single = (p: MarkerItem) => ({ lat: p.lat, lng: p.lng, items: [p] });
-    const groups = zoom > CLUSTER_MAX_ZOOM ? rest.map(single) : clusterPoints(rest, zoom);
-    return [...forced.map(single), ...groups];
-  }, [visibleToko, pelangganPins, showPelanggan, selected, zoom]);
+  const clusters = usePetaClusters({ visibleToko, pelangganPins, showPelanggan, selected, zoom });
 
   const straightRouteLine =
     route && !route.directionsResult
