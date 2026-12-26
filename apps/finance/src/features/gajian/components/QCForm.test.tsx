@@ -125,7 +125,7 @@ describe("QCForm — auto-isi Jumlah QC dari total Finishing (permintaan Denny 2
     render(<QCForm gajianId="g1" karyawanList={[]} onSave={vi.fn()} onClose={vi.fn()} />);
     const qtyInput = screen.getByLabelText("Jumlah QC (pcs)");
     expect((qtyInput as HTMLInputElement).value).toBe("35");
-    expect(screen.getByText(/Otomatis dari total Finishing periode ini/)).toBeInTheDocument();
+    expect(screen.getByText(/Dari Finishing/)).toBeInTheDocument();
     expect(screen.getByText(/35 pcs/)).toBeInTheDocument();
   });
 
@@ -158,7 +158,7 @@ describe("QCForm — auto-isi Jumlah QC dari total Finishing (permintaan Denny 2
     const qtyInput = screen.getByLabelText("Jumlah QC (pcs)");
     expect((qtyInput as HTMLInputElement).value).toBe("");
     expect((qtyInput as HTMLInputElement).placeholder).toBe("0");
-    expect(screen.queryByText(/Otomatis dari total Finishing/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Dari Finishing/)).not.toBeInTheDocument();
   });
 
   it("mode EDIT (entri sudah ada): TIDAK auto-isi dari Finishing, placeholder tetap angka lama", () => {
@@ -175,7 +175,7 @@ describe("QCForm — auto-isi Jumlah QC dari total Finishing (permintaan Denny 2
     const qtyInput = screen.getByLabelText("Jumlah QC (pcs)");
     expect((qtyInput as HTMLInputElement).value).toBe("");
     expect((qtyInput as HTMLInputElement).placeholder).toBe("7");
-    expect(screen.queryByText(/Otomatis dari total Finishing/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Dari Finishing/)).not.toBeInTheDocument();
   });
 
   it("saat kirim TANPA diedit, payload memakai angka otomatis dari Finishing", async () => {
@@ -212,12 +212,12 @@ describe("QCForm — auto-isi Jumlah QC dari total Finishing (permintaan Denny 2
       loading: false,
     });
     render(<QCForm gajianId="g1" karyawanList={[]} onSave={vi.fn()} onClose={vi.fn()} />);
-    expect(screen.getByText(/Setoran CMT periode ini/)).toHaveTextContent("117 pcs");
+    expect(screen.getByText(/Setoran CMT:/)).toHaveTextContent("117 pcs");
     expect(screen.getByLabelText("Jumlah QC (pcs)")).toHaveValue(555);
   });
 
   it("hides the CMT info when the period has no CMT setoran", () => {
     render(<QCForm gajianId="g1" karyawanList={[]} onSave={vi.fn()} onClose={vi.fn()} />);
-    expect(screen.queryByText(/Setoran CMT periode ini/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Setoran CMT:/)).not.toBeInTheDocument();
   });
 });

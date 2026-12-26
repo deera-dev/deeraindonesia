@@ -35,7 +35,6 @@ export default function PettycashPage() {
     if (
       !(await askConfirm({
         title: "Hapus entri petty cash ini?",
-        message: "Data yang dihapus tidak bisa dikembalikan.",
         confirmLabel: "Ya, Hapus",
         danger: true,
       }))

@@ -25,7 +25,6 @@ export default function TabCmt({ gajianId }: { gajianId: string }) {
     if (
       !(await askConfirm({
         title: "Hapus entri gaji ini?",
-        message: "Data yang dihapus tidak bisa dikembalikan.",
         confirmLabel: "Ya, Hapus",
         danger: true,
       }))

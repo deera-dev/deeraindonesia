@@ -84,9 +84,9 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Memuat...")).toBeInTheDocument();
   });
 
-  it("shows this week's saturday in the subtitle", () => {
+  it("has no subtitle under Beranda", () => {
     renderPage();
-    expect(screen.getByText("Minggu ini: Sabtu 2026-07-04")).toBeInTheDocument();
+    expect(screen.queryByText(/Minggu ini/)).toBeNull();
   });
 
   it("passes the action list and wires its buttons", () => {
