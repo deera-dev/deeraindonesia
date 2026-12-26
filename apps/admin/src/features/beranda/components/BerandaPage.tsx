@@ -1,26 +1,11 @@
 import { Badge, EmptyState, PageHeader } from "@deera/shared/components/aurum";
-import { DAY_NAMES, LOCATION_LABELS } from "@deera/shared/lib/marketDay";
+import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { Link, useNavigate } from "@tanstack/react-router";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
 import ProfileMenu from "../../../shared/components/ProfileMenu";
 import { useBeranda } from "../hooks";
 import { fmtRupiah } from "../utils";
-
-const BULAN = [
-  "Januari",
-  "Februari",
-  "Maret",
-  "April",
-  "Mei",
-  "Juni",
-  "Juli",
-  "Agustus",
-  "September",
-  "Oktober",
-  "November",
-  "Desember",
-];
 
 const CEPAT = [
   { to: "/stok/produk", label: "Cari produk" },
@@ -37,13 +22,11 @@ export default function BerandaPage() {
   const today = new Date();
   const b = useBeranda(today);
   const navigate = useNavigate();
-  const tanggal = `${DAY_NAMES[today.getDay()]}, ${today.getDate()} ${BULAN[today.getMonth()]}`;
 
   return (
     <main className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">
       <PageHeader
         title="Hari ini"
-        description={tanggal}
         menu={
           <div className="md:hidden">
             <ProfileMenu />

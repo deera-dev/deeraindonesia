@@ -62,7 +62,7 @@ export default function HistoryPage() {
       <HistoryDetailModal item={modalItem} onClose={() => setModalItem(null)} />
 
       <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
-        <PageHeader title="Riwayat Perubahan" description="Siapa mengubah apa dan kapan." />
+        <PageHeader title="Riwayat Perubahan" />
 
         <div className="px-4 py-3 md:px-8 space-y-2">
           <PeriodPicker value={period} onChange={setPeriod} />

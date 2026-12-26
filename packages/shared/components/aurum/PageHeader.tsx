@@ -2,21 +2,23 @@ import type { ReactNode } from "react";
 
 export interface PageHeaderProps {
   title: string;
+  /** @deprecated Tidak ditampilkan lagi. Penjelasan pindah ke InfoTip. */
   description?: string;
+  count?: number;
   onBack?: () => void;
   action?: ReactNode;
   menu?: ReactNode;
 }
 
-export function PageHeader({ title, description, onBack, action, menu }: PageHeaderProps) {
+export function PageHeader({ title, count, onBack, action, menu }: PageHeaderProps) {
   return (
-    <header className="flex items-start gap-3 px-4 pt-4 pb-3 bg-aurum-bg border-b border-aurum-border">
+    <header className="flex items-center gap-3 px-4 py-2 min-h-14 bg-aurum-bg border-b border-aurum-border">
       {onBack && (
         <button
           type="button"
           onClick={onBack}
           aria-label="Kembali"
-          className="-ml-2 mt-0.5 w-11 h-11 shrink-0 flex items-center justify-center rounded-full text-aurum-text-muted hover:bg-aurum-surface-raised hover:text-aurum-text"
+          className="-ml-2 w-11 h-11 shrink-0 flex items-center justify-center rounded-full text-aurum-text-muted hover:bg-aurum-surface-raised hover:text-aurum-text"
         >
           <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
             <path
@@ -30,10 +32,12 @@ export function PageHeader({ title, description, onBack, action, menu }: PageHea
           </svg>
         </button>
       )}
-      <div className="flex-1 min-w-0">
-        <h1 className="font-display text-2xl leading-tight text-aurum-text">{title}</h1>
-        {description && (
-          <p className="font-body text-sm text-aurum-text-muted mt-1">{description}</p>
+      <div className="flex-1 min-w-0 flex items-center gap-2">
+        <h1 className="font-display text-xl leading-tight text-aurum-text truncate">{title}</h1>
+        {count !== undefined && count > 0 && (
+          <span className="shrink-0 min-w-6 px-2 py-0.5 rounded-full text-xs font-semibold text-center tabular-nums bg-aurum-accent-soft text-aurum-accent">
+            {count}
+          </span>
         )}
       </div>
       {(action || menu) && (

@@ -73,3 +73,9 @@ html.dark {
   --shadow-modal: 0 32px 64px -24px rgba(0, 0, 0, 0.6);
   --shadow-glow-accent: 0 0 0 1px rgba(139, 143, 240, 0.45), 0 10px 28px -8px rgba(139, 143, 240, 0.5);
 }
+
+@media (max-width: 767px) {
+  :root:has([data-aurum-bottom-nav]) {
+    --aurum-nav-h: calc(4rem + env(safe-area-inset-bottom));
+  }
+}

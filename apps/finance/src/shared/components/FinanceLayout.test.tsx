@@ -19,7 +19,7 @@ describe("FinanceLayout", () => {
     expect(screen.getByText("isi")).toBeInTheDocument();
   });
 
-  it("shows subtitle, header action and the profile button", () => {
+  it("hides the subtitle, shows header action and the profile button", () => {
     render(
       <FinanceLayout
         title="Beranda"
@@ -29,7 +29,7 @@ describe("FinanceLayout", () => {
         <p />
       </FinanceLayout>,
     );
-    expect(screen.getByText("Minggu 27 Des")).toBeInTheDocument();
+    expect(screen.queryByText("Minggu 27 Des")).toBeNull();
     expect(screen.getByText("+ Tambah")).toBeInTheDocument();
     expect(screen.getByText("Akun")).toBeInTheDocument();
   });

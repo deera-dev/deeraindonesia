@@ -159,10 +159,10 @@ describe("PasarRestockPage", () => {
     expect(screen.getByText(/1 pcs sudah di transfer pending ke Cideng/)).toBeInTheDocument();
   });
 
-  it("judul Persiapan Pasar dengan penjelasan satu kalimat", () => {
+  it("judul Persiapan Pasar tanpa subjudul", () => {
     renderPage();
     expect(screen.getByRole("heading", { name: "Persiapan Pasar" })).toBeInTheDocument();
-    expect(screen.getByText(/stok menipis dan produk tidak bergerak/)).toBeInTheDocument();
+    expect(screen.queryByText(/stok menipis dan produk tidak bergerak/)).toBeNull();
   });
 
   it("menampilkan tanda Baru kalau produksi masih dalam window PRODUK_BARU_DAYS, tidak kalau sudah lama/tidak ada tanggal", async () => {

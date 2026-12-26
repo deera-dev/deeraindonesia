@@ -25,7 +25,7 @@ export default function NotifikasiPage() {
       <div className="sticky top-0 z-20">
         <PageHeader
           title="Notifikasi"
-          description={unreadCount > 0 ? `${unreadCount} belum dibaca` : "Semua sudah dibaca."}
+          count={unreadCount}
           onBack={() => router.history.back()}
           action={
             <button

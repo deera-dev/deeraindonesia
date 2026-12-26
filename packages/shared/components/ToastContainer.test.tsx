@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useToastStore } from "../features/toast/store";
 import ToastContainer from "./ToastContainer";
 
@@ -51,6 +51,17 @@ describe("ToastContainer", () => {
 
     fireEvent.click(screen.getByText("Klik saya"));
 
+    expect(useToastStore.getState().toasts).toEqual([]);
+  });
+
+  it("tombol aksi memanggil onClick dan menutup toast tanpa memicu klik toast", () => {
+    const onClick = vi.fn();
+    useToastStore.setState({
+      toasts: [{ id: 9, type: "success", msg: "Dihapus", action: { label: "Batalkan", onClick } }],
+    });
+    render(<ToastContainer />);
+    fireEvent.click(screen.getByRole("button", { name: "Batalkan" }));
+    expect(onClick).toHaveBeenCalledOnce();
     expect(useToastStore.getState().toasts).toEqual([]);
   });
 });

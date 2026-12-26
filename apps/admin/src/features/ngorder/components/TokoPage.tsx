@@ -37,7 +37,7 @@ export default function TokoPage() {
           : "min-h-screen pb-24 md:pb-6"
       }`}
     >
-      <PageHeader title="Ngorder" description="Cari toko di peta dan atur jadwal kunjungan tim." />
+      <PageHeader title="Ngorder" />
       <Tabs<Tab> label="Bagian Ngorder" tabs={TABS} value={tab} onChange={setTab} />
 
       {petaMounted && (

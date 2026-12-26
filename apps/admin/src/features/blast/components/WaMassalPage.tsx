@@ -7,10 +7,7 @@ import BlastPanel from "./BlastPanel";
 export default function WaMassalPage() {
   return (
     <main className="min-h-screen bg-aurum-bg text-aurum-text pb-24 md:pb-6 md:pl-64">
-      <PageHeader
-        title={ISTILAH_ADMIN.blast}
-        description="Kirim pesan WhatsApp ke banyak toko atau pelanggan, satu per satu dari HP."
-      />
+      <PageHeader title={ISTILAH_ADMIN.blast} />
       <BlastPanel />
       <AdminSidebar />
       <AdminBottomNav />

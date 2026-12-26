@@ -29,6 +29,18 @@ describe("toast singleton", () => {
     expect(push).toHaveBeenCalledWith("warn", "Perhatian");
   });
 
+  it("toast.undo menampilkan aksi Batalkan selama 6 detik", () => {
+    const onUndo = vi.fn();
+    toast.undo("Transfer dihapus", onUndo);
+    const [type, msg, opts] = push.mock.calls[0];
+    expect(type).toBe("success");
+    expect(msg).toBe("Transfer dihapus");
+    expect(opts.duration).toBe(6000);
+    expect(opts.action.label).toBe("Batalkan");
+    opts.action.onClick();
+    expect(onUndo).toHaveBeenCalledOnce();
+  });
+
   it("re-export useToastStore tersedia untuk komponen (ToastContainer)", () => {
     expect(useToastStore.getState()).toBe(fakeState);
   });
