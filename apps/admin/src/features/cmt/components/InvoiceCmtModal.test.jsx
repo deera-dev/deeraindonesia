@@ -1,27 +1,21 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const download = vi.fn();
+const share = vi.fn();
+const toastError = vi.fn();
+vi.mock("@deera/shared/lib/suratJalanPdf", () => ({
+  SURAT_JALAN_GREEN: "#1A472A",
+  SURAT_JALAN_LOGOS: { mark: { src: "/m.png" }, word: { src: "/w.png" } },
+  downloadSuratJalanPdf: (...a) => download(...a),
+  shareSuratJalanPdf: (...a) => share(...a),
+}));
+vi.mock("@deera/shared/features/toast/hooks", () => ({
+  toast: { error: (...a) => toastError(...a) },
+}));
+
 import InvoiceCmtModal from "./InvoiceCmtModal";
-
-vi.mock("html-to-image", () => ({
-  toPng: vi.fn(),
-}));
-
-const pdfSaveMock = vi.fn();
-const pdfOutputMock = vi.fn(() => new Blob(["pdf"], { type: "application/pdf" }));
-const pdfAddImageMock = vi.fn();
-vi.mock("jspdf", () => ({
-  jsPDF: vi.fn().mockImplementation(function () {
-    return {
-      addImage: pdfAddImageMock,
-      save: pdfSaveMock,
-      output: pdfOutputMock,
-    };
-  }),
-}));
-
-import { toPng } from "html-to-image";
 
 const GROUP = {
   kirimNo: "CMT-20261210-597",
@@ -60,14 +54,6 @@ describe("InvoiceCmtModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     onClose = vi.fn();
-    toPng.mockResolvedValue("data:image/png;base64,TESTDATA");
-  });
-
-  afterEach(() => {
-    try {
-      Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
-      Object.defineProperty(navigator, "canShare", { configurable: true, value: undefined });
-    } catch (_) {}
   });
 
   it("group null -> tidak render apapun", () => {
@@ -77,7 +63,7 @@ describe("InvoiceCmtModal", () => {
 
   it("menampilkan nomor invoice, vendor, rincian, total upah, kasbon dipotong, total ditransfer", () => {
     render(<InvoiceCmtModal group={GROUP} kasbonRows={KASBON} onClose={onClose} />);
-    expect(screen.getAllByText("INV-CMT-20261210-597").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/INV-CMT-20261210-597/).length).toBeGreaterThan(0);
     expect(screen.getByText("Pak Ebot")).toBeInTheDocument();
     expect(screen.getByText("D-112-TEN")).toBeInTheDocument();
     expect(screen.getByText("HITAM")).toBeInTheDocument();
@@ -86,7 +72,7 @@ describe("InvoiceCmtModal", () => {
     expect(screen.getByText("-Rp 100.000")).toBeInTheDocument();
     expect(screen.getByText("Total akan ditransfer")).toBeInTheDocument();
     expect(screen.getByText("Rp 550.000")).toBeInTheDocument();
-    expect(screen.getByText("Belum dibayar")).toBeInTheDocument();
+    expect(screen.getByText("BELUM DIBAYAR")).toBeInTheDocument();
     expect(screen.queryByText(/perkiraan/)).toBeNull();
   });
 
@@ -94,15 +80,15 @@ describe("InvoiceCmtModal", () => {
     render(<InvoiceCmtModal group={GROUP} kasbonRows={KASBON} onClose={onClose} />);
     expect(screen.getByText("Sudah dibayar")).toBeInTheDocument();
     expect(screen.queryByText(/kasbon/i)).toBeNull();
-    expect(screen.queryByText("Sisa sudah dibayar")).toBeNull();
+    expect(screen.queryByText(/Sisa sudah dibayar/)).toBeNull();
   });
 
   it("sudah dibayar lebih besar dari upah -> sisanya tampil untuk invoice berikutnya", () => {
     const besar = [{ ...KASBON[0], sisa: 800000 }];
     render(<InvoiceCmtModal group={GROUP} kasbonRows={besar} onClose={onClose} />);
-    expect(screen.getByText("Sisa sudah dibayar")).toBeInTheDocument();
-    expect(screen.getByText("Rp 150.000")).toBeInTheDocument();
-    expect(screen.getByText("dipotong di invoice berikutnya")).toBeInTheDocument();
+    expect(
+      screen.getByText("Sisa sudah dibayar: Rp 150.000 (dipotong di invoice berikutnya)"),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/kasbon/i)).toBeNull();
   });
 
@@ -114,7 +100,7 @@ describe("InvoiceCmtModal", () => {
   it("tanpa kasbon -> tidak ada baris Sudah dibayar maupun sisanya, tidak ada kata kasbon", () => {
     render(<InvoiceCmtModal group={GROUP} kasbonRows={[]} onClose={onClose} />);
     expect(screen.queryByText("Sudah dibayar")).toBeNull();
-    expect(screen.queryByText("Sisa sudah dibayar")).toBeNull();
+    expect(screen.queryByText(/Sisa sudah dibayar/)).toBeNull();
     expect(screen.queryByText(/kasbon/i)).toBeNull();
   });
 
@@ -128,7 +114,7 @@ describe("InvoiceCmtModal", () => {
       />,
     );
     expect(screen.getByText("Total ditransfer")).toBeInTheDocument();
-    expect(screen.getByText(/^LUNAS/)).toBeInTheDocument();
+    expect(screen.getByText(/^LUNAS · 14 Desember 2026/)).toBeInTheDocument();
   });
 
   it("baris yang belum disetor diberi tanda perkiraan", () => {
@@ -155,35 +141,35 @@ describe("InvoiceCmtModal", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("tombol Unduh PDF memanggil toPng lalu jsPDF.save dgn nama file invoice", async () => {
+  it("tombol Unduh PDF membuat PDF vektor dgn nama file invoice", async () => {
     const user = userEvent.setup();
-    render(<InvoiceCmtModal group={GROUP} onClose={onClose} />);
+    render(<InvoiceCmtModal group={GROUP} kasbonRows={KASBON} onClose={onClose} />);
     await user.click(screen.getByText("Unduh PDF"));
-    await waitFor(() => expect(pdfSaveMock).toHaveBeenCalledTimes(1));
-    expect(toPng).toHaveBeenCalledTimes(1);
-    expect(pdfAddImageMock).toHaveBeenCalledTimes(1);
-    expect(pdfSaveMock.mock.calls[0][0]).toBe(
-      "Invoice CMT Pak Ebot - D-112-TEN - Deera Indonesia.pdf",
-    );
+    await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
+    const [spec, fname] = download.mock.calls[0];
+    expect(fname).toBe("Invoice CMT Pak Ebot - D-112-TEN - Deera Indonesia.pdf");
+    expect(spec.title).toBe("INVOICE");
+    expect(spec.no).toBe("INV-CMT-20261210-597");
+    expect(spec.total.value).toBe("Rp 650.000");
   });
 
-  it("tombol Bagikan PDF pakai navigator.share saat tersedia", async () => {
-    const shareMock = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "share", { configurable: true, value: shareMock });
-    Object.defineProperty(navigator, "canShare", { configurable: true, value: () => true });
-
+  it("tombol Bagikan PDF mengirim teks ringkas dan judul nama invoice", async () => {
     const user = userEvent.setup();
     render(<InvoiceCmtModal group={GROUP} kasbonRows={KASBON} onClose={onClose} />);
     await user.click(screen.getByText("Bagikan PDF"));
-    await waitFor(() => expect(shareMock).toHaveBeenCalledTimes(1));
-    expect(shareMock.mock.calls[0][0].text).toContain("Total ditransfer: Rp 550.000");
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    const [, fname, text, title] = share.mock.calls[0];
+    expect(fname).toBe("Invoice CMT Pak Ebot - D-112-TEN - Deera Indonesia.pdf");
+    expect(text).toContain("Total ditransfer: Rp 550.000");
+    expect(title).toBe("Invoice CMT Pak Ebot - D-112-TEN - Deera Indonesia");
   });
 
-  it("tombol Bagikan PDF fallback ke jsPDF.save saat navigator.share tidak ada", async () => {
-    Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+  it("PDF gagal dibuat -> muncul pesan error", async () => {
+    download.mockRejectedValueOnce(new Error("x"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
     const user = userEvent.setup();
     render(<InvoiceCmtModal group={GROUP} onClose={onClose} />);
-    await user.click(screen.getByText("Bagikan PDF"));
-    await waitFor(() => expect(pdfSaveMock).toHaveBeenCalledTimes(1));
+    await user.click(screen.getByText("Unduh PDF"));
+    await waitFor(() => expect(toastError).toHaveBeenCalled());
   });
 });

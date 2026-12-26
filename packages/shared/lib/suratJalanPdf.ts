@@ -19,8 +19,19 @@ export interface SuratJalanColumn {
 }
 
 export type SuratJalanRow =
-  | { group: string; right?: string; cells?: undefined }
-  | { group?: undefined; right?: undefined; cells: Record<string, string | number> };
+  | { group: string; right?: string; extra?: Record<string, string>; cells?: undefined }
+  | {
+      group?: undefined;
+      right?: undefined;
+      extra?: undefined;
+      cells: Record<string, string | number>;
+    };
+
+export interface SuratJalanSummaryLine {
+  label: string;
+  value: string;
+  tone?: "minus" | "strong";
+}
 
 export interface SuratJalanBox {
   title: string;
@@ -38,6 +49,8 @@ export interface SuratJalanSpec {
   qtyKey: string;
   rows: SuratJalanRow[];
   total: { label: string; value: string };
+  summary?: SuratJalanSummaryLine[];
+  footnotes?: string[];
   stamp?: string;
   remark?: string;
   signatures: { title: string; name?: string; sub?: string }[];
@@ -72,6 +85,7 @@ const ZEBRA: Rgb = [248, 250, 248];
 const LINE: Rgb = [214, 220, 215];
 const MUTED: Rgb = [110, 110, 110];
 const INK: Rgb = [26, 26, 26];
+const MINUS: Rgb = [180, 83, 9];
 const WHITE: Rgb = [255, 255, 255];
 
 const BADGE: Record<string, { fill: Rgb; text: Rgb }> = {
@@ -248,17 +262,20 @@ function drawTableHead(doc: Doc, cols: Col[], y: number): number {
 
 function drawGroupRow(
   doc: Doc,
+  cols: Col[],
   qtyCol: Col | undefined,
-  row: { group: string; right?: string },
+  row: { group: string; right?: string; extra?: Record<string, string> },
   y: number,
 ): number {
   setColor(doc, "fill", TINT);
   doc.rect(M, y, W, ROW_H, "F");
   font(doc, "bold", 10.5, GREEN);
   doc.text(row.group, M + 3, y + 5.4);
-  if (row.right && qtyCol) {
-    font(doc, "bold", 9.5, GREEN);
-    cellText(doc, qtyCol, row.right, y + 5.4);
+  font(doc, "bold", 9.5, GREEN);
+  if (row.right && qtyCol) cellText(doc, qtyCol, row.right, y + 5.4);
+  for (const col of cols) {
+    const text = row.extra?.[col.key];
+    if (text) cellText(doc, col, text, y + 5.4);
   }
   return y + ROW_H;
 }
@@ -303,7 +320,32 @@ function drawTotal(doc: Doc, spec: SuratJalanSpec, cols: Col[], qtyCol: Col, y: 
   doc.text(spec.total.label, labelCol.x + 3, y + 6.5);
   font(doc, "bold", 12, GREEN);
   doc.text(spec.total.value, qtyCol.x + qtyCol.w - 3, y + 6.8, { align: "right" });
-  y += 17;
+  y += 10;
+  for (const line of spec.summary ?? []) {
+    const strong = line.tone === "strong";
+    if (strong) {
+      setColor(doc, "fill", GREEN);
+      doc.rect(M, y, W, 10, "F");
+    } else {
+      setColor(doc, "draw", LINE);
+      doc.setLineWidth(0.2);
+      doc.line(M, y + 8, RIGHT, y + 8);
+    }
+    const ty = y + (strong ? 6.6 : 5.4);
+    const rgb = strong ? WHITE : line.tone === "minus" ? MINUS : INK;
+    font(doc, strong ? "bold" : "normal", strong ? 10.5 : 10, rgb);
+    doc.text(line.label, labelCol.x + 3, ty);
+    font(doc, "bold", strong ? 12 : 10, rgb);
+    doc.text(line.value, qtyCol.x + qtyCol.w - 3, ty, { align: "right" });
+    y += strong ? 10 : 8;
+  }
+  y += 7;
+  for (const line of spec.footnotes ?? []) {
+    font(doc, "normal", 9, MUTED);
+    doc.text(line, M, y);
+    y += 5;
+  }
+  if (spec.footnotes?.length) y += 1;
   for (const line of [spec.stamp, spec.remark].filter((l): l is string => !!l)) {
     font(doc, line === spec.stamp ? "bold" : "italic", 9, line === spec.stamp ? GREEN : MUTED);
     doc.text(line, M, y);
@@ -313,9 +355,11 @@ function drawTotal(doc: Doc, spec: SuratJalanSpec, cols: Col[], qtyCol: Col, y: 
 }
 
 function drawSignatures(doc: Doc, signatures: SuratJalanSpec["signatures"], y: number) {
-  const slot = W / signatures.length;
+  const slots = Math.max(signatures.length, 2);
+  const slot = W / slots;
+  const first = slots - signatures.length;
   signatures.forEach((s, i) => {
-    const cx = M + slot * i + slot / 2;
+    const cx = M + slot * (first + i) + slot / 2;
     font(doc, "normal", 10, MUTED);
     doc.text(s.title, cx, y, { align: "center" });
     setColor(doc, "draw", INK);
@@ -360,7 +404,7 @@ export function drawSuratJalanDoc(doc: Doc, spec: SuratJalanSpec, logos: Logos |
       y = drawTableHead(doc, cols, M + 5);
     }
     if (row.group !== undefined) {
-      y = drawGroupRow(doc, qtyCol, row, y);
+      y = drawGroupRow(doc, cols, qtyCol, row, y);
       stripe = 0;
     } else {
       stripe += 1;
@@ -373,7 +417,11 @@ export function drawSuratJalanDoc(doc: Doc, spec: SuratJalanSpec, logos: Logos |
       );
     }
   }
-  const extra = (spec.stamp ? 6 : 0) + (spec.remark ? 6 : 0);
+  const extra =
+    (spec.stamp ? 6 : 0) +
+    (spec.remark ? 6 : 0) +
+    (spec.summary ?? []).reduce((s, l) => s + (l.tone === "strong" ? 10 : 8), 0) +
+    (spec.footnotes?.length ? spec.footnotes.length * 5 + 1 : 0);
   if (y + SIGN_H + extra > BOTTOM) {
     doc.addPage();
     y = M + 5;
@@ -395,12 +443,17 @@ export async function downloadSuratJalanPdf(spec: SuratJalanSpec, fileName: stri
   return "downloaded";
 }
 
-export async function shareSuratJalanPdf(spec: SuratJalanSpec, fileName: string, text?: string) {
+export async function shareSuratJalanPdf(
+  spec: SuratJalanSpec,
+  fileName: string,
+  text?: string,
+  title = `Surat Jalan ${spec.no}`,
+) {
   const doc = await createSuratJalanPdf(spec);
   const file = new File([doc.output("blob")], fileName, { type: "application/pdf" });
   if (navigator.share && navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: `Surat Jalan ${spec.no}`, text });
+      await navigator.share({ files: [file], title, text });
       return "shared";
     } catch (err) {
       if ((err as { name?: string })?.name === "AbortError") return "aborted";

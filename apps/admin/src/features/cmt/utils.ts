@@ -321,7 +321,7 @@ export function nextUpahDariVendor(
   return state;
 }
 
-function fmtTanggalPanjang(iso: string | null | undefined): string {
+function fmtTanggalPanjang(iso: string | Date | null | undefined): string {
   if (!iso) return "-";
   return new Date(iso).toLocaleDateString("id-ID", {
     day: "2-digit",
@@ -381,5 +381,99 @@ export function buildSuratJalanCmtSpec(
       { title: "Penerima", name: String(group.namaVendor ?? "").toUpperCase() },
     ],
     totalQty,
+  };
+}
+
+function fmtRp(n: number | string | null | undefined): string {
+  return `Rp ${(Number(n) || 0).toLocaleString("id-ID")}`;
+}
+
+export function buildInvoiceCmtSpec(
+  group: Pick<KirimGroup, "kirimNo" | "namaVendor" | "tanggalKirim" | "tanggalSetor"> & {
+    rows: CmtJahitKirimRow[] | null | undefined;
+  },
+  inv: ReturnType<typeof buildInvoiceCmt>,
+  today: Date = new Date(),
+): SuratJalanSpec {
+  const invoiceNo = `INV-${group.kirimNo}`;
+  const rows: SuratJalanRow[] = [];
+  for (const kg of groupRowsByKode(inv.lines)) {
+    rows.push({
+      group: kg.kode,
+      right: fmtRp(kg.totalQty * inv.hargaUpah),
+      extra: { qty: `${kg.totalQty} pcs` },
+    });
+    for (const r of kg.rows) {
+      rows.push({
+        cells: {
+          size: `    ${String(r.size ?? "").toUpperCase()}`,
+          warna: r.warna && r.warna !== "_" ? String(r.warna).toUpperCase() : "—",
+          qty: `${r.qty}${r.sudahSetor ? "" : "*"}`,
+          subtotal: fmtRp(r.subtotal),
+        },
+      });
+    }
+  }
+  const catatan = group.rows?.[0]?.catatan;
+  return {
+    no: invoiceNo,
+    title: "INVOICE",
+    subtitle: `Upah CMT Jahit · ${invoiceNo}`,
+    badge: inv.dibayar
+      ? {
+          label: `LUNAS${inv.tanggalBayar ? ` · ${fmtTanggalPanjang(inv.tanggalBayar)}` : ""}`,
+          tone: "approved",
+        }
+      : { label: "BELUM DIBAYAR", tone: "pending" },
+    boxes: [
+      {
+        title: "KEPADA (VENDOR CMT)",
+        lines: [group.namaVendor || "-", `No. kirim: ${group.kirimNo}`],
+      },
+      {
+        title: "TANGGAL",
+        lines: [
+          ["Invoice", fmtTanggalPanjang(today)],
+          ["Kirim", fmtTanggalPanjang(group.tanggalKirim)],
+          group.tanggalSetor ? ["Setor", fmtTanggalPanjang(group.tanggalSetor)] : null,
+        ],
+      },
+    ],
+    note: catatan ? { title: "KETERANGAN", text: catatan } : null,
+    columns: [
+      { key: "size", label: "KODE / UKURAN", w: 70, totalLabel: true },
+      { key: "warna", label: "WARNA", w: 45, style: "muted" },
+      { key: "qty", label: "QTY", w: 25, align: "right", style: "bold" },
+      { key: "subtotal", label: "SUBTOTAL", w: 40, align: "right" },
+    ],
+    qtyKey: "subtotal",
+    rows,
+    total: {
+      label: `TOTAL UPAH (${inv.totalQty} pcs × ${fmtRp(inv.hargaUpah)})`,
+      value: fmtRp(inv.totalModal),
+    },
+    summary: [
+      ...(inv.kasbonDipakai > 0
+        ? [
+            {
+              label: "Sudah dibayar",
+              value: `-${fmtRp(inv.kasbonDipakai)}`,
+              tone: "minus" as const,
+            },
+          ]
+        : []),
+      {
+        label: inv.dibayar ? "Total ditransfer" : "Total akan ditransfer",
+        value: fmtRp(inv.totalTransfer),
+        tone: "strong",
+      },
+    ],
+    footnotes: [
+      inv.adaPerkiraan ? "* Belum disetor, memakai jumlah kirim (perkiraan)." : "",
+      inv.sisaKasbonSetelah > 0
+        ? `Sisa sudah dibayar: ${fmtRp(inv.sisaKasbonSetelah)} (dipotong di invoice berikutnya)`
+        : "",
+    ].filter(Boolean),
+    signatures: [{ title: "Hormat kami", name: "DEERA INDONESIA" }],
   };
 }
