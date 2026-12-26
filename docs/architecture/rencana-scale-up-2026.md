@@ -217,6 +217,14 @@ Setelan bersama (`createAppQueryClient`): `staleTime` 30 detik,
 
 ## 7. Urutan kerja
 
+**Status 26 Des 2026 (siang):**
+
+- ✅ Helper `fetchAllRows` dipakai di Buku Potongan, Stok Opname, Benarkan Stok Massal, sinkron stok POS dan Laporan BEP POS (`refactor` #320; `master` #322 menunggu merge Denny).
+- ✅ `get_buku_potongan` versi cepat diterapkan di production (6 detik → 0,16 detik, hasil dicek sama persis sebelum diterapkan; migrasi `20261226_get_buku_potongan_cepat.sql`).
+- ✅ 14 index foreign key diterapkan di production (`20261226_index_foreign_key.sql`).
+- ✅ Studio dipecah per halaman + thumbnail kecil (#317).
+- 🔲 `analytics_production` belum ditulis ulang.
+
 **P0 (secepatnya, karena bisa salah data atau gagal):**
 
 1. Helper `fetchAllRows` + pakai di 6 tempat bagian 2.1 (refactor, lalu PR
