@@ -30,23 +30,23 @@ export const STATUS_META: Record<string, StatusMetaEntry> = {
   },
   planning: {
     label: "Belum Dibuat",
-    cls: "bg-sky-500/10 text-sky-600 border border-sky-500/30",
+    cls: "bg-aurum-accent/10 text-aurum-accent border border-aurum-accent/30",
   },
   draft: {
     label: "Menunggu Approval",
-    cls: "bg-skin-raised text-skin-text3 border border-skin-bdr",
+    cls: "bg-aurum-surface-raised text-aurum-text-muted border border-aurum-border",
   },
   approved: {
     label: "Disetujui",
-    cls: "bg-emerald-500/10 text-emerald-600 border border-emerald-500/30",
+    cls: "bg-aurum-success/10 text-aurum-success border border-aurum-success/30",
   },
   ditahan: {
     label: "Ditahan",
-    cls: "bg-amber-500/10 text-amber-600 border border-amber-500/30",
+    cls: "bg-aurum-warning/10 text-aurum-warning border border-aurum-warning/30",
   },
   rejected: {
     label: "Ditolak",
-    cls: "bg-red-500/10 text-red-500 border border-red-500/30",
+    cls: "bg-aurum-danger/10 text-aurum-danger border border-aurum-danger/30",
   },
 };
 
