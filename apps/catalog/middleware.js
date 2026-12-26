@@ -45,7 +45,7 @@ export default async function middleware(request) {
 
   try {
     const apiUrl =
-      `${supabaseUrl}/rest/v1/products` +
+      `${supabaseUrl}/rest/v1/products_public` +
       `?kode=eq.${encodeURIComponent(kode)}&select=kode,nama,bahan,image,variants,warna,detail&limit=1`;
 
     const res = await fetch(apiUrl, {
@@ -132,7 +132,7 @@ export async function renderCatalog() {
   if (!supabaseUrl || !supabaseAnonKey) return next();
   try {
     const res = await fetch(
-      `${supabaseUrl}/rest/v1/products?select=kode,nama,bahan,image&image=not.is.null&order=position.asc&limit=500`,
+      `${supabaseUrl}/rest/v1/products_public?select=kode,nama,bahan,image&image=not.is.null&order=position.asc&limit=500`,
       { headers: { apikey: supabaseAnonKey, Authorization: `Bearer ${supabaseAnonKey}` } },
     );
     if (!res.ok) return next();
