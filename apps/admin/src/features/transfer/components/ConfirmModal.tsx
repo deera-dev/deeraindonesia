@@ -12,6 +12,7 @@ interface ConfirmConfig {
   icon: string;
   iconBg: string;
   headerBg: string;
+  headerText: string;
   confirmText: string;
   confirmCls: string;
   cancelText: string;
@@ -36,6 +37,7 @@ const CONFIG: Record<ConfirmType, ConfirmConfig> = {
     icon: "✓",
     iconBg: "bg-aurum-success-soft text-aurum-success",
     headerBg: "bg-aurum-success",
+    headerText: "text-white",
     confirmText: "Setuju",
     confirmCls: "bg-aurum-success hover:bg-aurum-success/90 text-white",
     cancelText: "Batal",
@@ -56,6 +58,7 @@ const CONFIG: Record<ConfirmType, ConfirmConfig> = {
     icon: "✗",
     iconBg: "bg-aurum-danger-soft text-aurum-danger",
     headerBg: "bg-aurum-danger",
+    headerText: "text-white",
     confirmText: "Tolak",
     confirmCls: "bg-aurum-danger hover:bg-aurum-danger/90 text-white",
     cancelText: "Batal",
@@ -72,6 +75,7 @@ const CONFIG: Record<ConfirmType, ConfirmConfig> = {
     icon: "🗑",
     iconBg: "bg-aurum-danger-soft text-aurum-danger",
     headerBg: "bg-aurum-surface-raised",
+    headerText: "text-aurum-text",
     confirmText: "Hapus",
     confirmCls: "bg-aurum-danger hover:bg-aurum-danger/90 text-white",
     cancelText: "Batal",
@@ -82,6 +86,7 @@ const CONFIG: Record<ConfirmType, ConfirmConfig> = {
     icon: "📄",
     iconBg: "bg-aurum-accent-soft text-aurum-accent",
     headerBg: "bg-aurum-surface-raised",
+    headerText: "text-aurum-text",
     confirmText: "Simpan",
     confirmCls: "bg-aurum-accent hover:bg-aurum-accent-hover text-aurum-on-accent",
     cancelText: "Ubah",
@@ -150,11 +155,11 @@ export default function ConfirmModal({
 
       <div className="relative bg-aurum-surface w-full max-w-sm mx-auto border-2 border-aurum-border shadow-2xl overflow-hidden">
         <div className={`${cfg.headerBg} px-4 py-3 flex items-center justify-between`}>
-          <span className="text-sm text-white font-medium">{cfg.title}</span>
+          <span className={`text-sm font-semibold ${cfg.headerText}`}>{cfg.title}</span>
           <button
             aria-label="Tutup"
             onClick={onCancel}
-            className="text-white/60 hover:text-white transition text-xl"
+            className={`${cfg.headerText} opacity-60 hover:opacity-100 transition text-xl`}
           >
             ✕
           </button>
