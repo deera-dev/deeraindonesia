@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TestRouter } from "../../../shared/testing/TestRouter";
 
 vi.mock("@deera/shared/components/BackToTop", () => ({ default: () => null }));
 vi.mock("../../../shared/components/AdminBottomNav", () => ({ default: () => <nav>Nav</nav> }));
@@ -158,20 +159,12 @@ describe("TransferPage", () => {
     expect(screen.queryByTestId("transfer-form")).not.toBeInTheDocument();
   });
 
-  it("FormSave → membuka ConfirmModal type=surat_jalan", async () => {
+  it("FormSave langsung membuka SuratJalan tanpa konfirmasi dan memanggil reload", async () => {
     render(<TransferPage />);
     await userEvent.click(screen.getByRole("button", { name: "Transfer Baru" }));
     await userEvent.click(screen.getByText("FormSave"));
-    await waitFor(() => expect(screen.getByTestId("confirm-modal")).toBeInTheDocument());
-    expect(screen.getByTestId("confirm-modal").dataset.type).toBe("surat_jalan");
-  });
-
-  it("handleConfirm surat_jalan: membuka SuratJalan dan memanggil reload", async () => {
-    render(<TransferPage />);
-    await userEvent.click(screen.getByRole("button", { name: "Transfer Baru" }));
-    await userEvent.click(screen.getByText("FormSave"));
-    await userEvent.click(screen.getByText("ConfirmOK"));
     await waitFor(() => expect(screen.getByTestId("surat-jalan")).toBeInTheDocument());
+    expect(screen.queryByTestId("confirm-modal")).not.toBeInTheDocument();
     expect(transfersState.reload).toHaveBeenCalled();
   });
 
@@ -179,7 +172,6 @@ describe("TransferPage", () => {
     render(<TransferPage />);
     await userEvent.click(screen.getByRole("button", { name: "Transfer Baru" }));
     await userEvent.click(screen.getByText("FormSave"));
-    await userEvent.click(screen.getByText("ConfirmOK"));
     await userEvent.click(screen.getByText("SuratClose"));
     expect(screen.queryByTestId("surat-jalan")).not.toBeInTheDocument();
   });
@@ -252,13 +244,12 @@ describe("TransferPage", () => {
     });
   });
 
-  it("CardDuplicate lalu FormSave → membuka ConfirmModal type=surat_jalan (transfer baru, bukan update)", async () => {
+  it("CardDuplicate lalu FormSave → langsung membuka SuratJalan (transfer baru, bukan update)", async () => {
     transfersState.transfers = [makeTransfer()];
     render(<TransferPage />);
     await userEvent.click(screen.getByText("CardDuplicate"));
     await userEvent.click(screen.getByText("FormSave"));
-    await waitFor(() => expect(screen.getByTestId("confirm-modal")).toBeInTheDocument());
-    expect(screen.getByTestId("confirm-modal").dataset.type).toBe("surat_jalan");
+    await waitFor(() => expect(screen.getByTestId("surat-jalan")).toBeInTheDocument());
   });
 
   // BUG FIX (November 2026) — laporan admin: "Edit Transfer" malah bikin
@@ -306,5 +297,14 @@ describe("TransferPage", () => {
     expect(screen.getByRole("heading", { name: "Transfer Stok" })).toBeInTheDocument();
     expect(screen.getByText("Belum ada transfer")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Pengiriman" })).not.toBeInTheDocument();
+  });
+
+  it("?baru=1 dari Beranda langsung membuka form transfer", () => {
+    render(
+      <TestRouter initialEntries={["/stok/transfer?baru=1"]}>
+        <TransferPage />
+      </TestRouter>,
+    );
+    expect(screen.getByTestId("transfer-form")).toBeInTheDocument();
   });
 });

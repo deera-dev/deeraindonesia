@@ -145,40 +145,6 @@ describe("ConfirmModal", () => {
     expect(onConfirm).toHaveBeenCalledWith();
   });
 
-  it("surat_jalan: menampilkan tombol Simpan dan daftar item", () => {
-    render(
-      <ConfirmModal
-        type="surat_jalan"
-        transfer={transfer as never}
-        onConfirm={vi.fn()}
-        onCancel={vi.fn()}
-      />,
-    );
-    expect(screen.getByText("Simpan")).toBeInTheDocument();
-    expect(screen.getAllByText(/Gudang/).length).toBeGreaterThan(0);
-  });
-
-  it("surat_jalan: item > 5 tampil '+ N item lainnya'", () => {
-    const bigTransfer = {
-      ...transfer,
-      items: Array.from({ length: 7 }, (_, i) => ({
-        kode: `D-0${i}-OSK`,
-        size: "Midi",
-        warna: "",
-        qty: 1,
-      })),
-    };
-    render(
-      <ConfirmModal
-        type="surat_jalan"
-        transfer={bigTransfer as never}
-        onConfirm={vi.fn()}
-        onCancel={vi.fn()}
-      />,
-    );
-    expect(screen.getByText(/\+ 2 item lainnya/)).toBeInTheDocument();
-  });
-
   it("memanggil onCancel saat klik backdrop", async () => {
     const onCancel = vi.fn();
     const { container } = render(

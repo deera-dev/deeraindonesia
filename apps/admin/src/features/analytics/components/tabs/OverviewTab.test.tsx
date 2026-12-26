@@ -75,12 +75,11 @@ describe("OverviewTab (Ringkasan Penjualan, redesign 2026-07)", () => {
     ).toBeInTheDocument();
   });
 
-  it("section 'Angka Penting' dan 'Sorotan' punya deskripsi 1 kalimat", () => {
+  it("section 'Angka Penting' dan 'Sorotan' tanpa paragraf penjelasan", () => {
     render(<OverviewTab />);
     expect(screen.getByText("Angka Penting")).toBeInTheDocument();
-    expect(screen.getByText(/Ringkasan penjualan pada periode/)).toBeInTheDocument();
     expect(screen.getByText("Sorotan")).toBeInTheDocument();
-    expect(screen.getByText(/performa terbaik pada periode ini/)).toBeInTheDocument();
+    expect(screen.queryByText(/Ringkasan penjualan pada periode/)).toBeNull();
   });
 
   it("renders Sorotan produk pakai KODE (D-01-OSK/D-02-SFN), BUKAN nama (Gamis A/Gamis B)", () => {

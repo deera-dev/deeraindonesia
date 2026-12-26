@@ -119,18 +119,9 @@ describe("InventoryTab", () => {
     expect(screen.getByText(/Kritis · 2,1 hari cover/)).toBeInTheDocument();
   });
 
-  it("every visible/collapsed section has a description", () => {
+  it("tanpa paragraf penjelasan di bawah judul bagian", () => {
     render(<InventoryTab />);
-    expect(screen.getByText(/Nilai dan kecepatan perputaran seluruh stok/)).toBeInTheDocument();
-    expect(screen.getByText(/Sebaran kondisi stok Anda/)).toBeInTheDocument();
-    expect(screen.getByText(/Produk yang sebaiknya segera ditambah stoknya/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/Produk yang belum pernah terjual, atau sudah lama sekali/),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Produk dengan stok jauh lebih banyak/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/Produk yang perlu perhatian karena tidak bergerak/),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/Nilai dan kecepatan perputaran seluruh stok/)).toBeNull();
   });
 
   it("no ellipsis/truncate/overflow-hidden anywhere in rendered output", () => {

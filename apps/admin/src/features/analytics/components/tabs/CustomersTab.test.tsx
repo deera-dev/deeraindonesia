@@ -83,11 +83,9 @@ describe("CustomersTab", () => {
     expect(screen.getByText(/Pelanggan yang sudah belanja lebih dari sekali/)).toBeInTheDocument();
   });
 
-  it("every section has a description", () => {
+  it("tanpa paragraf penjelasan di bawah judul bagian", () => {
     render(<CustomersTab />);
-    expect(screen.getByText(/Gambaran singkat pelanggan Anda/)).toBeInTheDocument();
-    expect(screen.getByText(/Pelanggan dengan penjualan, keuntungan/)).toBeInTheDocument();
-    expect(screen.getByText(/Daftar lengkap seluruh pelanggan/)).toBeInTheDocument();
+    expect(screen.queryByText(/Gambaran singkat pelanggan Anda/)).toBeNull();
   });
 
   it("shows anonymous transparency note when anonymousTransactionCount > 0", () => {

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { FORECAST_RESTOCK_HORIZON_PERIODS_DEFAULT, TREND_GRANULARITIES } from "../../constants";
+import { TREND_GRANULARITIES } from "../../constants";
 import { useAnalyticsForecast } from "../../hooks";
 import type { ForecastSeries } from "../../schema";
 import { fmtDate, fmtNumber, fmtPeriode, fmtRp } from "../../utils";
@@ -12,10 +12,6 @@ import TrendChart from "../shared/TrendChart";
 
 function granularityLabel(value: string) {
   return TREND_GRANULARITIES.find((g) => g.value === value)?.label ?? value;
-}
-
-function SectionDescription({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">{children}</p>;
 }
 
 function MethodCard({
@@ -46,7 +42,6 @@ function MethodCard({
 
 function ForecastSeriesSection({
   title,
-  description,
   note,
   forecast,
   granularity,
@@ -55,7 +50,6 @@ function ForecastSeriesSection({
   lookbackPeriods,
 }: {
   title: string;
-  description?: ReactNode;
   note?: ReactNode;
   forecast: ForecastSeries;
   granularity: string;
@@ -71,7 +65,6 @@ function ForecastSeriesSection({
   return (
     <section>
       <h2 className={sectionTitleCls}>{title}</h2>
-      {description && <SectionDescription>{description}</SectionDescription>}
       {note && <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">{note}</p>}
       <TrendChart
         data={chartData}
@@ -156,10 +149,6 @@ export default function ForecastTab() {
     <div className="space-y-7 sm:space-y-8">
       <section>
         <h2 className={sectionTitleCls}>Tentang Prediksi Ini</h2>
-        <SectionDescription>
-          Perkiraan penjualan ke depan berdasarkan histori transaksi, bukan tebakan — dihitung pakai
-          rumus matematika sederhana, bukan AI.
-        </SectionDescription>
         {meta.nextPeriodeLabel && (
           <p className="text-xs text-aurum-text-muted">
             Prediksi berlaku untuk periode berikutnya, mulai {fmtDate(meta.nextPeriodeLabel)}.
@@ -233,10 +222,6 @@ export default function ForecastTab() {
             Prediksi Permintaan per Produk
           </h2>
         </summary>
-        <SectionDescription>
-          5 produk teratas — memakai perkiraan yang paling mengikuti tren terbaru. Urutan mengikuti
-          kode produk, bukan ranking permintaan.
-        </SectionDescription>
         <BarList
           items={demandWithForecast}
           valueFormatter={(v) => `${fmtNumber(v)} pcs`}
@@ -251,11 +236,6 @@ export default function ForecastTab() {
 
       <section>
         <h2 className={sectionTitleCls}>Saran Restock Berdasarkan Prediksi</h2>
-        <SectionDescription>
-          Perkiraan kebutuhan order untuk {fmtNumber(FORECAST_RESTOCK_HORIZON_PERIODS_DEFAULT)}{" "}
-          periode ke depan, dari kecepatan jual aktual + stok saat ini — bukan dari Buku Potongan.
-          Hanya produk dengan histori cukup yang tampil di sini.
-        </SectionDescription>
         <BarList
           items={restockBars}
           valueFormatter={(v) => `${fmtNumber(v)} pcs disarankan`}

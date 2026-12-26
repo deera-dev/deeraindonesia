@@ -40,7 +40,6 @@ import {
   sortRows,
 } from "../utils";
 import AllLocCountSheet from "./AllLocCountSheet";
-import GuideCard from "./GuideCard";
 import JadwalTab from "./JadwalTab";
 import OverflowConfirm from "./OverflowConfirm";
 import ProductCountSheet from "./ProductCountSheet";
@@ -74,8 +73,7 @@ export default function StokOpnamePage() {
   const planOverflow = usePlanOpnameOverflow();
   const checkSemua = useCheckStokSemua();
   const [confirmAsk, setConfirmAsk] = useState<ConfirmAsk | null>(null);
-  const { loc, counted, guideDismissed, setLoc, markCounted, resetCounted, dismissGuide } =
-    useStokOpnameSession();
+  const { loc, counted, setLoc, markCounted, resetCounted } = useStokOpnameSession();
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("semua");
@@ -362,14 +360,7 @@ export default function StokOpnamePage() {
       </header>
 
       <div className="px-4 py-4 md:px-8 xl:px-10 2xl:px-12">
-        {!guideDismissed && <GuideCard onDismiss={dismissGuide} />}
-
-        {!loc && (
-          <p className="text-center text-sm text-aurum-text-muted py-12">
-            Pilih lokasi di atas dulu. Semua hitungan berlaku untuk satu lokasi saja, jadi tidak ada
-            risiko salah kolom.
-          </p>
-        )}
+        {!loc && <p className="text-center text-sm text-aurum-text-muted py-12">Pilih lokasi.</p>}
 
         {loc && loc !== "semua" && view === "jadwal" && (
           <JadwalTab
