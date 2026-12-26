@@ -29,6 +29,17 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+describe("PetaCariToko - Modal Aurum", () => {
+  it("tampil sebagai dialog, kolom cari langsung fokus, Tutup memanggil onClose", () => {
+    const onClose = vi.fn();
+    render(<PetaCariToko tokoList={[]} center={null} onClose={onClose} />);
+    expect(screen.getByRole("dialog", { name: "Cari Toko di Google" })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/toko gamis Tegal/)).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+});
+
 describe("PetaCariToko - hint link pendek", () => {
   it("tampil default, diganti pesan error begitu link gagal dibaca", async () => {
     resolveLinkMutateAsync.mockRejectedValue(
