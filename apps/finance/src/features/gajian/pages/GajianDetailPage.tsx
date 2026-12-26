@@ -1,6 +1,6 @@
 import { StatusBadge } from "@deera/shared/components/aurum";
-import { useNavigate, useParams } from "@tanstack/react-router";
-import { type ComponentType, useState } from "react";
+import { useNavigate, useParams, useRouter, useSearch } from "@tanstack/react-router";
+import { type ComponentType, useRef } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { fmtTanggalPendek } from "../../../shared/lib/format";
 import { useKaryawanAktif } from "../../karyawan";
@@ -41,7 +41,22 @@ export default function GajianDetailPage() {
   const navigate = useNavigate();
   const { gajian, loading } = useGajianDetail(id);
   const { karyawan: karyawanList } = useKaryawanAktif();
-  const [section, setSection] = useState<GajianSection | null>(null);
+  const router = useRouter();
+  const { bagian } = useSearch({ strict: false }) as { bagian?: string };
+  const section = bagian && bagian in SECTION_COMPONENTS ? (bagian as GajianSection) : null;
+  const openedHere = useRef(false);
+  const openSection = (next: GajianSection) => {
+    openedHere.current = true;
+    navigate({ to: "/gajian/$id", params: { id }, search: { bagian: next } });
+  };
+  const closeSection = () => {
+    if (openedHere.current) {
+      openedHere.current = false;
+      router.history.back();
+    } else {
+      navigate({ to: "/gajian/$id", params: { id }, search: {}, replace: true });
+    }
+  };
 
   if (loading || !gajian) {
     return (
@@ -65,7 +80,7 @@ export default function GajianDetailPage() {
 
   return (
     <FinanceLayout
-      onBack={() => (section ? setSection(null) : navigate({ to: "/gajian" }))}
+      onBack={() => (section ? closeSection() : navigate({ to: "/gajian" }))}
       title={
         section
           ? section === "Tambahan" || section === "Ringkasan"
@@ -86,7 +101,7 @@ export default function GajianDetailPage() {
           {SectionComponent ? (
             <SectionComponent gajianId={id} karyawanList={karyawanList} gajian={gajian} />
           ) : (
-            <GajianLangkah gajianId={id} onOpen={setSection} />
+            <GajianLangkah gajianId={id} onOpen={openSection} />
           )}
         </div>
 

@@ -54,6 +54,8 @@ const gajianListRoute = createRoute({
 const gajianDetailRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/gajian/$id",
+  validateSearch: (search: Record<string, unknown>): { bagian?: string } =>
+    typeof search.bagian === "string" ? { bagian: search.bagian } : {},
   component: protectedPage(
     lazyRouteComponent(() => import("./features/gajian"), "GajianDetailPage"),
   ),

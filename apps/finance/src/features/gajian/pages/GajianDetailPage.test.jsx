@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: vi.fn(() => vi.fn()),
   useParams: vi.fn(),
+  useSearch: vi.fn(() => ({})),
+  useRouter: vi.fn(),
 }));
 vi.mock("../../pengaturan", () => ({
   FinanceConfigError: () => <div data-testid="FinanceConfigError" />,
@@ -70,16 +72,19 @@ vi.mock("../hooks", () => ({
   })),
 }));
 
-import { useNavigate, useParams } from "@tanstack/react-router";
+import { useNavigate, useParams, useRouter, useSearch } from "@tanstack/react-router";
 import { useGajianDetail } from "../hooks";
 import GajianDetailPage from "./GajianDetailPage";
 
-function renderPage(id = "g1") {
+function renderPage(id = "g1", search = {}) {
   const navigate = vi.fn();
+  const back = vi.fn();
   useNavigate.mockReturnValue(navigate);
   useParams.mockReturnValue({ id });
-  render(<GajianDetailPage />);
-  return { navigate };
+  useSearch.mockReturnValue(search);
+  useRouter.mockReturnValue({ history: { back } });
+  const view = render(<GajianDetailPage />);
+  return { navigate, back, view };
 }
 
 beforeEach(() => vi.clearAllMocks());
@@ -108,20 +113,52 @@ describe("GajianDetailPage", () => {
     expect(screen.queryByTestId("TabPotong")).toBeNull();
   });
 
-  it("opens a team and shows its title, with the period under it", () => {
-    renderPage();
+  it("opening a team puts it in the address so the phone back button returns to the steps", () => {
+    const { navigate } = renderPage();
     fireEvent.click(screen.getByText("buka Jahit"));
+    expect(navigate).toHaveBeenCalledWith({
+      to: "/gajian/$id",
+      params: { id: "g1" },
+      search: { bagian: "Jahit" },
+    });
+  });
+
+  it("shows the team from the address, with its title and the period under it", () => {
+    renderPage("g1", { bagian: "Jahit" });
     expect(screen.getByTestId("TabJahit")).toBeInTheDocument();
     expect(screen.getByText("Tim Jahit")).toBeInTheDocument();
     expect(screen.getByTestId("TabRingkasan")).toBeInTheDocument();
   });
 
-  it("back from a team returns to the step list, back again leaves to /gajian", () => {
-    const { navigate } = renderPage();
-    fireEvent.click(screen.getByText("buka Potong"));
-    fireEvent.click(screen.getByText("Kembali"));
+  it("ignores an unknown section in the address", () => {
+    renderPage("g1", { bagian: "Lain" });
     expect(screen.getByTestId("GajianLangkah")).toBeInTheDocument();
-    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("back from a team opened here goes one step back in history", () => {
+    const { navigate, back, view } = renderPage();
+    fireEvent.click(screen.getByText("buka Potong"));
+    useSearch.mockReturnValue({ bagian: "Potong" });
+    view.rerender(<GajianDetailPage />);
+    fireEvent.click(screen.getByText("Kembali"));
+    expect(back).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it("back from a team opened by link replaces the address with the step list", () => {
+    const { navigate, back } = renderPage("g1", { bagian: "Potong" });
+    fireEvent.click(screen.getByText("Kembali"));
+    expect(back).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith({
+      to: "/gajian/$id",
+      params: { id: "g1" },
+      search: {},
+      replace: true,
+    });
+  });
+
+  it("back from the step list leaves to /gajian", () => {
+    const { navigate } = renderPage();
     fireEvent.click(screen.getByText("Kembali"));
     expect(navigate).toHaveBeenCalledWith({ to: "/gajian" });
   });
@@ -141,14 +178,12 @@ describe("GajianDetailPage", () => {
   });
 
   it("Ringkasan section shows only one TabRingkasan (no duplicate side panel)", () => {
-    renderPage();
-    fireEvent.click(screen.getByText("buka Ringkasan"));
+    renderPage("g1", { bagian: "Ringkasan" });
     expect(screen.getAllByTestId("TabRingkasan")).toHaveLength(1);
   });
 
   it("Tambahan section has no side Ringkasan panel", () => {
-    renderPage();
-    fireEvent.click(screen.getByText("buka Tambahan"));
+    renderPage("g1", { bagian: "Tambahan" });
     expect(screen.getByTestId("TabTambahan")).toBeInTheDocument();
     expect(screen.queryByTestId("TabRingkasan")).not.toBeInTheDocument();
   });

@@ -114,7 +114,8 @@ export default function BerandaPage() {
                     {fmtRupiah(b.penjualanKemarin.omzet)}
                   </p>
                   <p className="font-body text-xs text-aurum-text-muted tabular-nums">
-                    {b.penjualanKemarin.pcs} pcs · {b.penjualanKemarin.transaksi} transaksi
+                    {b.penjualanKemarin.pcs.toLocaleString("id-ID")} pcs ·{" "}
+                    {b.penjualanKemarin.transaksi.toLocaleString("id-ID")} transaksi
                   </p>
                 </>
               ) : (
@@ -130,7 +131,9 @@ export default function BerandaPage() {
                   {(["gudang", "cideng", "tegalgubug"] as const).map((loc) => (
                     <li key={loc} className="flex justify-between font-body text-sm tabular-nums">
                       <span>{LOCATION_LABELS[loc]}</span>
-                      <span className="font-semibold">{b.stok[loc]} pcs</span>
+                      <span className="font-semibold">
+                        {b.stok[loc].toLocaleString("id-ID")} pcs
+                      </span>
                     </li>
                   ))}
                 </ul>
