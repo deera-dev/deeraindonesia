@@ -8,13 +8,12 @@
 
 > 🔵 **Sedang ada rewrite stack besar-besaran (mulai Nov 2026)** — TypeScript,
 > TanStack Router/Query, Zod, Biome, BFF via Supabase Edge Functions, design
-> system baru "Aurum", + app ke-5 `apps/studio`. Dokumen ini (CLAUDE.md) masih
-> mendeskripsikan stack LAMA untuk app yang belum dimigrasi. **Baca
+> system baru "Aurum", + app ke-5 `apps/studio`. Semua app sudah TypeScript +
+> TanStack Router; Edge Functions dan Aurum masih berjalan per app. **Baca
 > [`docs/decisions/stack-rewrite-2026.md`](docs/decisions/stack-rewrite-2026.md)
-> DULU** untuk tau app mana sudah dimigrasi, aturan kerja yang sudah
-> disepakati, keputusan final yang jangan dibahas ulang, dan risiko yang
-> belum beres — sebelum menganggap bagian manapun di bawah ini sebagai
-> kebenaran terkini untuk app yang sedang/sudah dimigrasi.
+> DULU** untuk status tiap milestone, aturan kerja yang sudah disepakati,
+> keputusan final yang jangan dibahas ulang, dan risiko yang belum beres.
+> Kalau isi dokumen ini bertentangan dengan kode, kode yang benar.
 
 ---
 
@@ -124,7 +123,7 @@ cuma "apakah ini lulus test?".
 ## 1. Gambaran Proyek
 
 **Deera Indonesia** adalah sistem manajemen bisnis fashion (gamis/mukena) berbasis
-web yang terdiri dari **4 aplikasi terpisah** dalam satu monorepo npm workspaces:
+web yang terdiri dari **5 aplikasi terpisah** dalam satu monorepo npm workspaces:
 
 | App     | Path             | URL                | Deskripsi                            |
 | ------- | ---------------- | ------------------ | ------------------------------------ |
@@ -132,6 +131,7 @@ web yang terdiri dari **4 aplikasi terpisah** dalam satu monorepo npm workspaces
 | Admin   | `apps/admin`    | admin.deera.id     | Panel manajemen internal             |
 | POS     | `apps/pos`      | pos.deera.id       | Point of Sale, offline-first         |
 | Finance | `apps/finance`  | finance.deera.id   | Keuangan & penggajian internal       |
+| Studio  | `apps/studio`   | —                  | Foto produk dengan AI                |
 
 Shared code berada di `packages/shared` dan di-import sebagai `@deera/shared`.
 
@@ -140,13 +140,16 @@ Shared code berada di `packages/shared` dan di-import sebagai `@deera/shared`.
 ## 2. Tech Stack
 
 ```
-Frontend   : React 19 + Vite + Tailwind CSS v3
-Routing    : React Router v7 (BrowserRouter, Routes, Route, NavLink)
+Bahasa     : TypeScript strict (file test sebagian besar masih .js/.jsx)
+Frontend   : React 19 + Vite + Tailwind CSS v3 (Studio: v4)
+Routing    : TanStack Router, code-based, di apps/<app>/src/router.tsx
+Design     : Aurum (kelas aurum-* + komponen @deera/shared/components/aurum)
 Data fetch : TanStack Query v5 (satu-satunya mekanisme fetch/cache dari Supabase)
 State      : Zustand v5 (satu-satunya mekanisme state client: draft, filter, modal, tab)
 Backend    : Supabase (PostgreSQL + Auth + Realtime + RLS)
 Storage    : Cloudinary (gambar produk)
 Offline    : Dexie (IndexedDB wrapper, khusus POS — TIDAK pakai TanStack Query, lihat §8)
+Lint       : Biome
 Monorepo   : npm workspaces, Vertical Slice Architecture (lihat §4)
 Deploy     : Vercel (per-app)
 ```
@@ -161,20 +164,21 @@ npm run dev:catalog
 npm run dev:admin
 npm run dev:pos
 npm run dev:finance
+npm run dev:studio
 
 # Build satu app
 npm run build:catalog
 npm run build:admin
 npm run build:pos
-
-# Build Finance
 npm run build:finance
+npm run build:studio
 
 # Build semua
 npm run build:all
 ```
 
-> Test: Vitest + RTL per workspace (`npm run test`, lihat §7). Tidak ada linter. Tidak ada TypeScript.
+> Test: Vitest + RTL per workspace (`npm run test`, lihat §7).
+> Lint: `npm run lint` (Biome). Typecheck: `npx tsc --noEmit -p apps/<app>` (atau `-p packages/shared`).
 
 ---
 
@@ -189,63 +193,50 @@ sendiri dalam satu folder.
 ```
 deeraindonesia/
 ├── apps/
-│   ├── <app>/                      # catalog | admin | pos | finance
+│   ├── <app>/                      # catalog | admin | pos | finance | studio
 │   │   └── src/
-│   │       ├── App.jsx             # Routes saja — import hanya dari ./features/*/index.js
-│   │       ├── main.jsx            # Entry point: QueryClientProvider + render
+│   │       ├── App.tsx             # RouterProvider saja
+│   │       ├── router.tsx          # Daftar route (TanStack Router) — import halaman dari ./features/*/index.ts
+│   │       ├── main.tsx            # Entry point: QueryClientProvider + render
 │   │       ├── features/
 │   │       │   └── <nama-fitur>/
-│   │       │       ├── api.js          # Supabase mentah, pure async — "modul level-rendah"
-│   │       │       ├── queries.js       # useQuery/useMutation (TanStack Query) membungkus api.js
-│   │       │       ├── store.js          # (opsional) Zustand — HANYA jika ada state client asli
-│   │       │       ├── hooks.js            # PUBLIC SURFACE — komponen WAJIB import dari sini
-│   │       │       ├── utils.js             # (opsional) pure helpers: fmtRp, fmtDate, dll
-│   │       │       ├── components/            # <Fitur>Page.jsx, <Fitur>Card.jsx, <Fitur>Form.jsx
-│   │       │       └── index.js                # barrel: re-export hooks publik + komponen Page
+│   │       │       ├── api.ts          # Supabase mentah, pure async — "modul level-rendah"
+│   │       │       ├── queries.ts       # useQuery/useMutation (TanStack Query) membungkus api.ts
+│   │       │       ├── store.ts          # (opsional) Zustand — HANYA jika ada state client asli
+│   │       │       ├── hooks.ts            # PUBLIC SURFACE — komponen WAJIB import dari sini
+│   │       │       ├── utils.ts             # (opsional) pure helpers: fmtRp, fmtDate, dll
+│   │       │       ├── components/            # <Fitur>Page.tsx, <Fitur>Card.tsx, <Fitur>Form.tsx
+│   │       │       └── index.ts                # barrel: re-export hooks publik + komponen Page
 │   │       └── shared/              # lintas-fitur milik app INI SENDIRI (bukan business logic)
 │   │           └── components/        # AppBottomNav, ProtectedRoute, AppHeader, Layout
 │   │
 │   └── pos/src/                    # struktur sama + 2 folder TAMBAHAN (sengaja TIDAK dipindah):
-│       ├── hooks/useProducts.js    # offline-first hook — INTI sync, lihat §8 & ARCHITECTURE.md §9-11
-│       └── lib/{db.js,sync.js}     # Dexie schema + syncStok/syncProducts (Promise lock + transaction atomik)
+│       ├── hooks/useProducts.ts    # offline-first hook — INTI sync, lihat §8 & docs/architecture/architecture.md §9-11
+│       └── lib/{db.ts,sync.ts}     # Dexie schema + syncStok/syncProducts (Promise lock + transaction atomik)
 │
 ├── packages/
 │   └── shared/                     # @deera/shared — "shared kernel" lintas-app
 │       ├── features/
-│       │   ├── auth/        { api.js, hooks.js }              # signIn, signOut, useAuth
-│       │   ├── products/    { api.js, queries.js, hooks.js }   # ganti module-level cache lama
-│       │   ├── transfers/   { api.js, queries.js, hooks.js }
-│       │   ├── stok/        { api.js, queries.js, hooks.js }   # useStokByLocation
-│       │   ├── theme/       { store.js, hooks.js }              # Zustand, no server data
-│       │   └── toast/       { store.js, hooks.js }               # Zustand pub-sub
+│       │   ├── auth/        { api.ts, hooks.ts }              # signIn, signOut, useAuth
+│       │   ├── products/    { api.ts, queries.ts, hooks.ts }   # ganti module-level cache lama
+│       │   ├── transfers/   { api.ts, queries.ts, hooks.ts }
+│       │   ├── stok/        { api.ts, queries.ts, hooks.ts }   # useStokByLocation
+│       │   ├── theme/       { store.ts, hooks.ts }              # Zustand, no server data
+│       │   └── toast/       { store.ts, hooks.ts }               # Zustand pub-sub
 │       ├── lib/
-│       │   ├── supabase.js       # singleton client — satu-satunya titik akses Supabase mentah
-│       │   ├── queryClient.js     # factory createAppQueryClient(), dipakai semua app main.jsx
-│       │   ├── constants.js, marketDay.js, storeInfo.js, cloudinary.js, waFormat.js, bepUtils.js
-│       └── components/             # BackToTop.jsx, ThemeToggle.jsx, ToastContainer.jsx
+│       │   ├── supabase.ts       # singleton client — satu-satunya titik akses Supabase mentah
+│       │   ├── queryClient.ts     # factory createAppQueryClient(), dipakai semua app main.tsx
+│       │   ├── constants.ts, marketDay.ts, storeInfo.ts, cloudinary.ts, waFormat.ts, bepUtils.ts
+│       └── components/             # BackToTop, ThemeToggle, ToastContainer, ... + aurum/ (Button, Modal, Tabs, PageHeader, dst)
 │
 ├── supabase/
-└── supabase-migration-*.sql
+│   ├── migrations/                 # Migration SQL (YYYYMMDD_nama.sql)
+│   └── functions/                  # Edge Functions
 ```
 
-**Contoh isi `features/` nyata per app** (lihat `ARCHITECTURE.md` §11.7 untuk
-daftar dan catatan migrasi lengkap):
-
-- `apps/admin/src/features/`: `auth`, `produk`, `stok-opname`, `transfer`,
-  `buku-potongan`, `history`, `produksi-bahan`, `produksi-hpp`,
-  `produksi-record`, `produksi-laporan`, `produksi-sampel`.
-- `apps/pos/src/features/`: `kasir`, `laporan`, `pelanggan`, `riwayat`,
-  `penjualan` (CRUD sale — **pengecualian**, tidak dibungkus
-  `useQuery`/`useMutation`, lihat §8).
-- `apps/finance/src/features/`: `auth`, `dashboard`, `karyawan`, `gajian`,
-  `kas`, `kasbon`, `pettycash`, `pengaturan`.
-- `apps/catalog/src/features/`: `product-catalog`, `product-detail`.
-
-**Catatan fitur produksi-laporan** (`apps/admin/src/features/produksi-laporan/`):
-- `useProduksiBatchesTotal()` — hook all-time stats (total batch, baju, modal).
-- `fmtRpShort()` — format angka besar: ≥1M→"Rp X,X jt", ≥1B→"Rp X,X M".
-- `hargaJualAvg` dihitung di ProduksiLaporanPage via `useProducts()` + `useMemo` (join batches × product variants).
-- StatCard adaptif: `text-lg` jika value > 8 karakter, `text-2xl` jika pendek.
+**Daftar fitur per app**: lihat folder `apps/<app>/src/features/` (sumber
+kebenaran, jangan disalin ke sini). Pengecualian penting: `apps/pos/src/features/penjualan`
+(CRUD sale) sengaja tidak dibungkus `useQuery`/`useMutation`, lihat §8.
 
 **Dependency Inversion — aturan yang WAJIB dipatuhi di semua fitur:**
 
@@ -253,125 +244,43 @@ daftar dan catatan migrasi lengkap):
 Komponen UI (Page, Card, Form)
       │  HANYA boleh import dari
       ▼
-features/<fitur>/hooks.js  (atau index.js)   ← abstraksi, public surface
+features/<fitur>/hooks.ts  (atau index.ts)   ← abstraksi, public surface
       │  yang di dalamnya membungkus
       ▼
-features/<fitur>/queries.js  +  store.js     ← implementasi (TanStack Query, Zustand)
+features/<fitur>/queries.ts  +  store.ts     ← implementasi (TanStack Query, Zustand)
       │  yang di dalamnya memanggil
       ▼
-features/<fitur>/api.js                      ← Supabase mentah, modul level-rendah
+features/<fitur>/api.ts                      ← Supabase mentah, modul level-rendah
 ```
 
 Komponen **TIDAK PERNAH** import `supabase`, Zustand store, atau Dexie
-langsung — selalu lewat `hooks.js` fitur tersebut. `api.js` boleh diimpor
-oleh `api.js` fitur LAIN (komposisi lintas-fitur di layer yang sama, misal
-`features/produk/api.js` memanggil `features/history/api.js` untuk audit
+langsung — selalu lewat `hooks.ts` fitur tersebut. `api.ts` boleh diimpor
+oleh `api.ts` fitur LAIN (komposisi lintas-fitur di layer yang sama, misal
+`features/produk/api.ts` memanggil `features/history/api.ts` untuk audit
 log) — itu bukan pelanggaran, karena keduanya sama-sama "modul level-rendah".
-Yang dilarang adalah komponen (modul level-tinggi) memanggil `api.js`
-(modul level-rendah) secara langsung, melompati `hooks.js`.
+Yang dilarang adalah komponen (modul level-tinggi) memanggil `api.ts`
+(modul level-rendah) secara langsung, melompati `hooks.ts`.
 
 ---
 
 ## 5. Routing
 
-### apps/admin
+Semua app memakai **TanStack Router** code-based. Daftar route ada di
+`apps/<app>/src/router.tsx` — itu sumber kebenarannya, jangan salin daftarnya
+ke dokumen ini.
 
-Route base adalah `/` — **tidak ada prefix `/admin`**. Tiap halaman diimpor
-dari barrel `index.js` fiturnya masing-masing (`./features/<fitur>`), bukan
-dari folder `pages/` datar lagi.
-
-```jsx
-// apps/admin/src/App.jsx
-import ProtectedRoute from "./shared/components/ProtectedRoute";
-import { LoginPage } from "./features/auth";
-import { AdminPage } from "./features/produk";
-import { HistoryPage } from "./features/history";
-import { TransferPage } from "./features/transfer";
-import { StokOpnamePage } from "./features/stok-opname";
-import { BukuPotonganPage } from "./features/buku-potongan";
-import { ProduksiBahanPage } from "./features/produksi-bahan";
-import { ProduksiRecordPage } from "./features/produksi-record";
-import { ProduksiHPPPage } from "./features/produksi-hpp";
-import { ProduksiLaporanPage } from "./features/produksi-laporan";
-import { ProduksiSampelPage } from "./features/produksi-sampel";
-
-<Routes>
-  <Route path="/login" element={<LoginPage />} />
-  <Route index element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
-  <Route path="/history" element={<ProtectedRoute><HistoryPage /></ProtectedRoute>} />
-  <Route path="/transfer" element={<ProtectedRoute><TransferPage /></ProtectedRoute>} />
-  <Route path="/stok-opname" element={<ProtectedRoute><StokOpnamePage /></ProtectedRoute>} />
-  <Route path="/buku-potongan" element={<ProtectedRoute><BukuPotonganPage /></ProtectedRoute>} />
-
-  {/* Modul Produksi */}
-  <Route path="/produksi" element={<Navigate to="/produksi/bahan" replace />} />
-  <Route path="/produksi/bahan" element={<ProtectedRoute><ProduksiBahanPage /></ProtectedRoute>} />
-  <Route path="/produksi/record" element={<ProtectedRoute><ProduksiRecordPage /></ProtectedRoute>} />
-  <Route path="/produksi/hpp" element={<ProtectedRoute><ProduksiHPPPage /></ProtectedRoute>} />
-  <Route path="/produksi/laporan" element={<ProtectedRoute><ProduksiLaporanPage /></ProtectedRoute>} />
-  <Route path="/produksi/sampel" element={<ProtectedRoute><ProduksiSampelPage /></ProtectedRoute>} />
-
-  <Route path="*" element={<Navigate to="/" replace />} />
-</Routes>
-```
-
-### apps/pos
-
-Navigasi menggunakan **React Router** (bukan state) agar URL dipertahankan saat refresh.
-
-```jsx
-// apps/pos/src/App.jsx
-import { KasirPage } from "./features/kasir";
-import { LaporanPage } from "./features/laporan";
-import { PelangganPage } from "./features/pelanggan";
-import { RiwayatPage } from "./features/riwayat";
-
-<Routes>
-  <Route index element={<KasirPage location={location} onSaleCreated={...} />} />
-  <Route path="/laporan" element={<LaporanPage key={laporanKey} location={location} />} />
-  <Route path="/pelanggan" element={<PelangganPage />} />
-  <Route path="/riwayat" element={<RiwayatPage />} />
-  <Route path="*" element={<Navigate to="/" replace />} />
-</Routes>
-```
-
-`PosBottomNav` (`./shared/components/PosBottomNav.jsx`) menggunakan `NavLink`
-dengan `end` prop untuk pencocokan route yang tepat.
-
-### apps/finance
-
-Sama seperti admin — route base `/`, halaman dari barrel fitur. Satu hal
-khusus: `/gajian/:id` adalah route dinamis (detail per periode gajian).
-
-```jsx
-// apps/finance/src/App.jsx
-<Routes>
-  <Route path="/login" element={<LoginPage />} />
-  <Route index element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
-  <Route path="/karyawan" element={<ProtectedRoute><KaryawanPage /></ProtectedRoute>} />
-  <Route path="/gajian" element={<ProtectedRoute><GajianListPage /></ProtectedRoute>} />
-  <Route path="/gajian/:id" element={<ProtectedRoute><GajianDetailPage /></ProtectedRoute>} />
-  <Route path="/kas" element={<ProtectedRoute><KasPage /></ProtectedRoute>} />
-  <Route path="/kasbon" element={<ProtectedRoute><KasbonPage /></ProtectedRoute>} />
-  <Route path="/pettycash" element={<ProtectedRoute><PettycashPage /></ProtectedRoute>} />
-  <Route path="/pengaturan" element={<ProtectedRoute><PengaturanPage /></ProtectedRoute>} />
-  <Route path="*" element={<Navigate to="/" replace />} />
-</Routes>
-```
-
-### apps/catalog
-
-Publik, tidak ada `ProtectedRoute`. `/` redirect ke `/catalog`.
-
-```jsx
-// apps/catalog/src/App.jsx
-<Routes>
-  <Route path="/" element={<Navigate to="/catalog" replace />} />
-  <Route path="/catalog" element={<CatalogPage />} />
-  <Route path="/code/:kode" element={<ProductDetailPage />} />
-  <Route path="*" element={<Navigate to="/catalog" replace />} />
-</Routes>
-```
+- **Admin**: base route `/`, **tanpa prefix `/admin`**. Halaman diimpor dari
+  barrel fitur dan di-lazy-load per route. Halaman yang butuh login dibungkus
+  `ProtectedRoute`. Test komponen yang butuh router memakai
+  `apps/admin/src/shared/testing/TestRouter.tsx`.
+- **POS**: navigasi lewat route (`/`, `/penjualan`, `/pelanggan`, `/laporan`,
+  `/riwayat`), bukan state tab, supaya URL bertahan saat refresh. Sengaja
+  **tanpa lazy load** supaya semua halaman tetap bisa dibuka saat offline.
+- **Finance**: base route `/`; `/gajian/$id` adalah route dinamis detail satu
+  periode gajian.
+- **Catalog**: publik, tanpa login. `/` diarahkan ke `/catalog`;
+  `/code/$kode` untuk detail produk.
+- **Studio**: butuh login; menu model, pose, preset, dan hasil foto.
 
 ---
 
@@ -436,7 +345,7 @@ supabase_id      uuid   -- untuk reconcile offline→online
 Retur disimpan sbg baris `sales` terpisah (`type: "retur"`). Item retur membawa `retur_dari`
 (client_ref / id transaksi asal) dan baris retur ikut `pelanggan_id` transaksi asal. Transaksi asal
 TIDAK diubah di database; tampilannya (riwayat pelanggan, Laporan, struk, surat jalan, share foto)
-dikurangi retur lewat `buildReturView` (`apps/pos/src/shared/lib/returUtils.js`). Retur lama tanpa
+dikurangi retur lewat `buildReturView` (`apps/pos/src/shared/lib/returUtils.ts`). Retur lama tanpa
 `retur_dari` dicocokkan ke transaksi terakhir pembeli yang sama yang memuat barang tsb.
 
 #### `transfers`
@@ -606,7 +515,7 @@ Kolom `is_repeat boolean`, `repeat_dari_id uuid` (products.id),
 `supabase/migrations/20261008_sampel_repeat.sql`. Repeat = model mengikuti
 PRODUK JADI (tabel `products`, punya kode), BUKAN sampel approved: dipilih di
 PlanningForm (`RepeatPicker`), lalu di-approve langsung lewat tombol "Approve
-Repeat" (`approveRepeat` di `features/produksi-sampel/api.js`) TANPA
+Repeat" (`approveRepeat` di `features/produksi-sampel/api.ts`) TANPA
 upload foto sampel baru — foto produk (image + detail) disalin ke
 `sampel.foto`. Kalau ada perubahan, pakai alur biasa (✓ Tandai Sudah Dibuat +
 foto sampel ulang). Work Order: catatan dibuat poin tanpa nama, foto komentar
@@ -616,8 +525,8 @@ dicetak sbg "Foto Referensi" berlabel A, B, C (`buildWoNotes`).
 Semua logika (terlaris, cepat habis, paling untung, margin tertinggi, hampir
 habis, terbaru, kurang jalan) ada di database (`supabase/migrations/20261016_product_badges.sql`);
 mengembalikan jsonb `{kode: kunci}`, satu kategori = satu produk. Frontend hanya
-memanggil `fetchProductBadges` (`features/produk/api.js`) → `useProductBadges`
-dan menampilkan border/ikon dari `BADGE_META` (`features/produk/utils.js`). JANGAN
+memanggil `fetchProductBadges` (`features/produk/api.ts`) → `useProductBadges`
+dan menampilkan border/ikon dari `BADGE_META` (`features/produk/utils.ts`). JANGAN
 hitung lencana di frontend.
 
 #### Tabel bahan
@@ -632,24 +541,24 @@ hitung lencana di frontend.
 
 ### Arsitektur Fitur (Vertical Slice)
 
-**Page component = lean orchestrator.** `<Fitur>Page.jsx` di
+**Page component = lean orchestrator.** `<Fitur>Page.tsx` di
 `features/<fitur>/components/` hanya merangkai hook (`useFooQuery`,
 `useFooDraftStore`, dst) + handler + render. Logic fetching/caching ada di
-`queries.js`, logic state client ada di `store.js`, logic Supabase mentah
-ada di `api.js`. Page TIDAK PERNAH memanggil `supabase.from(...)` langsung.
+`queries.ts`, logic state client ada di `store.ts`, logic Supabase mentah
+ada di `api.ts`. Page TIDAK PERNAH memanggil `supabase.from(...)` langsung.
 
 ```
 features/foo/
-  api.js          ← fetchFoo(), createFoo() — pure async, no React, no hooks
-  queries.js       ← useFooQuery(), useCreateFooMutation() — bungkus api.js dgn TanStack Query
-  store.js          ← useFooDraftStore — Zustand, HANYA kalau ada state client asli
-  hooks.js            ← export gabungan queries.js + store.js — SATU-SATUNYA yang diimpor komponen
-  utils.js             ← pure helpers (fmtRp, fmtDate, constants) — sama seperti pola lama
+  api.ts          ← fetchFoo(), createFoo() — pure async, no React, no hooks
+  queries.ts       ← useFooQuery(), useCreateFooMutation() — bungkus api.ts dgn TanStack Query
+  store.ts          ← useFooDraftStore — Zustand, HANYA kalau ada state client asli
+  hooks.ts            ← export gabungan queries.ts + store.ts — SATU-SATUNYA yang diimpor komponen
+  utils.ts             ← pure helpers (fmtRp, fmtDate, constants) — sama seperti pola lama
   components/
-    FooPage.jsx          ← orchestrator: panggil hooks.js, render FooCard/FooForm
-    FooCard.jsx           ← tampilan satu item
-    FooForm.jsx            ← form input
-  index.js                  ← barrel: export Page + hooks publik untuk App.jsx
+    FooPage.tsx          ← orchestrator: panggil hooks.ts, render FooCard/FooForm
+    FooCard.tsx           ← tampilan satu item
+    FooForm.tsx            ← form input
+  index.ts                  ← barrel: export Page + hooks publik untuk router.tsx
 ```
 
 Target maksimum per file: **~200 baris** (tetap berlaku, sekarang lebih
@@ -657,65 +566,66 @@ mudah dijaga karena fetching/state sudah keluar dari file Page).
 
 ### Dependency Inversion (WAJIB, lihat juga §4)
 
-- Komponen (`components/*.jsx`) **HANYA** boleh `import` dari
-  `features/<fitur-sendiri>/hooks.js` atau `index.js` fitur lain.
-- Komponen **TIDAK PERNAH** `import` dari `api.js`, `store.js`, atau
-  `queries.js` siapa pun (termasuk fiturnya sendiri) — selalu lewat
-  `hooks.js`.
-- `api.js` BOLEH `import` dari `api.js` fitur lain (komposisi lintas-fitur
-  di layer yang sama — contoh nyata: `features/produk/api.js`,
-  `features/stok-opname/api.js`, dan `features/produksi-*/api.js` semuanya
+- Komponen (`components/*.tsx`) **HANYA** boleh `import` dari
+  `features/<fitur-sendiri>/hooks.ts` atau `index.ts` fitur lain.
+- Komponen **TIDAK PERNAH** `import` dari `api.ts`, `store.ts`, atau
+  `queries.ts` siapa pun (termasuk fiturnya sendiri) — selalu lewat
+  `hooks.ts`.
+- `api.ts` BOLEH `import` dari `api.ts` fitur lain (komposisi lintas-fitur
+  di layer yang sama — contoh nyata: `features/produk/api.ts`,
+  `features/stok-opname/api.ts`, dan `features/produksi-*/api.ts` semuanya
   `import { logHistory } from "../history/api"` untuk audit log).
-- Fitur boleh TIDAK punya `api.js`/`queries.js` sendiri kalau seluruh
+- Fitur boleh TIDAK punya `api.ts`/`queries.ts` sendiri kalau seluruh
   datanya sudah disediakan fitur lain — contoh nyata:
-  `apps/admin/src/features/transfer/hooks.js` tidak punya `api.js` sama
+  `apps/admin/src/features/transfer/hooks.ts` tidak punya `api.ts` sama
   sekali, isinya cuma membungkus Zustand draft store, sementara data CRUD
   transfer diimpor langsung dari
   `@deera/shared/features/transfers/hooks`. Ini tetap valid karena
-  komponen tetap hanya menyentuh `hooks.js` (milik sendiri atau fitur lain)
-  — tidak pernah melompat ke `api.js`/Supabase langsung.
+  komponen tetap hanya menyentuh `hooks.ts` (milik sendiri atau fitur lain)
+  — tidak pernah melompat ke `api.ts`/Supabase langsung.
 
 ### Styling
 
-- Tailwind CSS utility classes. Tidak ada file CSS global selain `index.css`.
-- **Skin theme system**: kelas `bg-skin-*`, `text-skin-*`, `border-skin-*`
-  di-define di `tailwind.config.js` tiap app. Dark mode via class strategy.
-- **Warna = theme, bukan hex.** Palet **Emerald & Gold** : dark = asphalt `#17181B`/kartu `#212226` (netral, tanpa tint hijau), teks krem, CTA emas `#D6B263`; light = sage `#F2F4EC`, CTA emerald `#1F5A3E` teks krem. Token ada di `packages/shared/styles/index.css`
-  (CSS variable light `:root` / dark `html.dark`) dan dipetakan di `tailwind.config.js`:
-  `bg-skin-page|card|raised`, `text-skin-text|text2|text3`, aksen `bg-skin-accent`
-  (+ `hover:bg-skin-accent-hover`, `text-skin-on-accent` di atas tombol aksen),
-  teks emas `text-skin-accent-text`, bar header modal `bg-skin-header`, tombol netral
-  `bg-skin-neutral`. Status memakai kelas Tailwind biasa yang sudah di-remap ke theme
-  (`packages/shared/tailwind.status.js`): `emerald|green` = berhasil, `amber` = peringatan,
-  `red` = bahaya, `sky` = info (shade 300-700; tint 50-200 tetap bawaan).
-  **JANGAN** tulis `bg-[#CAB170]` / hex lain di className; nilai JS (chart, style inline)
-  pakai `THEME` dari `@deera/shared/lib/themeColors`. Pengecualian yang disengaja (literal):
-  dokumen cetak/PNG (struk, surat jalan, WO, share card), ikon/canvas Google Maps,
-  hijau WhatsApp `#25D366`, scrim `bg-black/xx`.
-- Font: `font-headline` (serif display) dan `font-editorial` (editorial sans).
+- Tailwind CSS utility classes. Dark mode via class strategy (`html.dark`).
+- **Design system Aurum.** Token warna/font ada di `packages/shared/styles/aurum-tokens.css`
+  (light `:root`, dark `html.dark`) dan dipetakan ke kelas `aurum-*` di Tailwind tiap app:
+  `bg-aurum-bg|surface|surface-raised`, `border-aurum-border`, `text-aurum-text|text-muted`,
+  aksen `bg-aurum-accent` (+ `hover:bg-aurum-accent-hover`, `text-aurum-on-accent`),
+  status `aurum-success|warning|danger` (+ varian `-soft` untuk latar). Status warna
+  tidak pernah sendirian — selalu dengan ikon atau label.
+- Pakai komponen bersama `@deera/shared/components/aurum` (Button dengan `loading`,
+  Modal, ConfirmDialog, Tabs, PageHeader, Badge/StatusBadge, EmptyState/ErrorState, dst)
+  sebelum membuat versi sendiri.
+- **Warna = token, bukan hex.** **JANGAN** tulis `bg-[#...]` / hex di className; nilai JS
+  (chart, style inline) pakai `THEME` dari `@deera/shared/lib/themeColors`. Pengecualian
+  yang disengaja (literal): dokumen cetak/PNG (struk, surat jalan, WO, share card),
+  ikon/canvas Google Maps, hijau WhatsApp `#25D366`, scrim `bg-black/xx`.
+- Kelas lama `skin-*` (token di `packages/shared/styles/index.css`) hanya tersisa di
+  sebagian halaman Admin dan sedang dihapus. Jangan dipakai di kode baru.
+- Font: `font-display` (Fraunces) dan `font-body` (Manrope).
 
 ### React, Zustand, TanStack Query
 
 - Function components dengan hooks. Tidak ada class components.
-- File `.jsx` untuk komponen, `.js` untuk `api`/`queries`/`store`/`hooks`/`utils`.
+- File `.tsx` untuk komponen, `.ts` untuk `api`/`queries`/`store`/`hooks`/`utils`.
 - `useState` LOKAL (tidak dibagi ke komponen lain, tidak persist) tetap
   `useState` biasa — Zustand bukan pengganti semua `useState`.
 - State yang dibagi antar komponen dalam satu fitur, atau yang perlu
   persist (draft form, filter, tab aktif, modal visibility) → Zustand
-  `store.js`, diekspos lewat `hooks.js`.
+  `store.ts`, diekspos lewat `hooks.ts`.
 - Draft yang perlu tahan reload (`stok_opname_draft_v1`, `transfer_draft_v1`,
   dst) → Zustand `persist` middleware, BUKAN `localStorage.setItem/getItem`
   manual di komponen.
 - Semua data dari Supabase → TanStack Query (`useQuery`/`useMutation` di
-  `queries.js`). Tidak ada lagi `useEffect` + `supabase.from(...).select()`
+  `queries.ts`). Tidak ada lagi `useEffect` + `supabase.from(...).select()`
   manual di komponen, dan tidak ada lagi cache module-level manual.
 - Mutation WAJIB `invalidateQueries` ke query key terkait setelah sukses.
 - **Pengecualian yang disengaja** (jangan "perbaiki" ini — lihat
-  `ARCHITECTURE.md` §11.6 untuk alasan lengkap):
-  - Inti offline-sync POS (`apps/pos/src/lib/sync.js`, `lib/db.js`,
-    `hooks/useProducts.js`) — TIDAK pakai TanStack Query, tetap Dexie +
+  `docs/architecture/architecture.md` §11.6 untuk alasan lengkap):
+  - Inti offline-sync POS (`apps/pos/src/lib/sync.ts`, `lib/db.ts`,
+    `hooks/useProducts.ts`) — TIDAK pakai TanStack Query, tetap Dexie +
     Promise lock + transaction atomik seperti sebelumnya.
-  - `apps/pos/src/features/penjualan/hooks.js` (CRUD sale) — sengaja TIDAK
+  - `apps/pos/src/features/penjualan/hooks.ts` (CRUD sale) — sengaja TIDAK
     dibungkus `useQuery`/`useMutation` karena butuh urutan write yang
     strict (server-write-harus-sukses-sebelum-local-write) dan logika
     anti-resurrection yang berisiko kalau diserahkan ke model
@@ -729,9 +639,9 @@ Ini bukan opsional — test suite adalah bagian dari definisi "selesai".
 - **Tambah fitur baru** → tambah test file baru (`api.test.js`,
   `hooks.test.js`, `utils.test.js`, `components/<Nama>.test.jsx`) di
   dalam folder fitur yang sama.
-- **Edit logika** di `api.js`, `queries.js`, `hooks.js`, atau `utils.js`
+- **Edit logika** di `api.ts`, `queries.ts`, `hooks.ts`, atau `utils.ts`
   → update atau tambah test case yang mencerminkan perilaku baru.
-- **Edit komponen** (`*.jsx`) → update test komponen terkait agar mock +
+- **Edit komponen** (`*.tsx`) → update test komponen terkait agar mock +
   assertion tetap akurat.
 - **Hapus / rename export** → hapus atau rename test yang merujuk export
   tersebut.
@@ -758,30 +668,30 @@ hasilnya akan salah environment (node, bukan jsdom).
 ### Import Path
 
 ```js
-// Shared package — selalu lewat hooks.js fitur, bukan path lama
+// Shared package — selalu lewat hooks.ts fitur, bukan path lama
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { useProductsQuery } from "@deera/shared/features/products/hooks";
-import { supabase } from "@deera/shared/lib/supabase"; // HANYA boleh dari api.js, tidak pernah dari komponen
+import { supabase } from "@deera/shared/lib/supabase"; // HANYA boleh dari api.ts, tidak pernah dari komponen
 
 // Lokal (dalam satu app) — barrel fitur lain
-import { ProduksiRecordPage } from "../produksi-record"; // dari App.jsx
-import { logHistory } from "../history/hooks";            // dari api.js fitur lain (lihat §7 Dependency Inversion)
+import { ProduksiRecordPage } from "../produksi-record"; // dari router.tsx
+import { logHistory } from "../history/hooks";            // dari api.ts fitur lain (lihat §7 Dependency Inversion)
 
 // Dalam fitur sendiri
-import { useTransferDraftStore } from "./store";          // hanya dari hooks.js, TIDAK dari komponen
+import { useTransferDraftStore } from "./store";          // hanya dari hooks.ts, TIDAK dari komponen
 ```
 
 ### Naming
 
 - Komponen: PascalCase (`ProductForm`, `BatchCard`, `TransferPage`)
 - Fitur (folder): kebab-case (`produksi-bahan`, `stok-opname`, `product-detail`)
-- File layer fitur: selalu nama tetap `api.js`, `queries.js`, `store.js`,
-  `hooks.js`, `utils.js`, `index.js` — jangan diberi nama lain supaya
+- File layer fitur: selalu nama tetap `api.ts`, `queries.ts`, `store.ts`,
+  `hooks.ts`, `utils.ts`, `index.ts` — jangan diberi nama lain supaya
   konsisten dicari di semua fitur.
 - Hooks/store export: camelCase dengan prefix `use` (`useProductsQuery`,
   `useTransferDraftStore`, `useCreateTransferMutation`)
 - Utils: camelCase dengan suffix `Utils` kalau berdiri sendiri di luar
-  fitur (`bepUtils.js`), atau langsung `utils.js` di dalam folder fitur.
+  fitur (`bepUtils.ts`), atau langsung `utils.ts` di dalam folder fitur.
 
 ---
 
@@ -795,7 +705,7 @@ import { useTransferDraftStore } from "./store";          // hanya dari hooks.js
   stamp, modal "Visit Us") dan `features/product-detail/` (`/code/:kode`).
 - Produk: `useProductsQuery()` dari `@deera/shared/features/products/hooks`
   (TanStack Query, ganti module-level cache lama). Sold-out:
-  `useSoldOutSet()` di `features/product-catalog/hooks.js`.
+  `useSoldOutSet()` di `features/product-catalog/hooks.ts`.
 - Modal "Visit Us": `useVisitUsModalStore` (Zustand + `persist`, key
   `deera-catalog-visit-us`) — bukan `localStorage` manual lagi.
 - Gambar via Cloudinary dengan auto-format (WebP/AVIF).
@@ -805,31 +715,30 @@ import { useTransferDraftStore } from "./store";          // hanya dari hooks.js
 ### apps/admin
 
 - **Auth required** — semua route protected via `ProtectedRoute`
-  (`shared/components/ProtectedRoute.jsx`).
-- SPA dengan React Router v7. Base route `/` (tanpa prefix `/admin`).
+  (`shared/components/ProtectedRoute.tsx`).
+- SPA dengan TanStack Router. Base route `/` (tanpa prefix `/admin`).
 - Fitur: lihat folder `apps/admin/src/features/` (sumber kebenaran).
 - Produk mendukung **upload video** via Cloudinary — field `video` di tabel `products`.
-- WA share dari ProductCard (`shareProductViaWA` di `features/produk/utils.js`): coba video dulu, lalu foto, lalu teks-only. BUKAN dari ProductDetailModal.
+- WA share dari ProductCard (`shareProductViaWA` di `features/produk/utils.ts`): coba video dulu, lalu foto, lalu teks-only. BUKAN dari ProductDetailModal.
 - HPPShareModal diwire di ProduksiHPPPage via `onShare` prop pada HPPCard — tombol "↑" di setiap HPPCard.
 - **Audit log**: setiap perubahan produk, transfer, stok, produksi dicatat
   ke `product_history` lewat `logHistory()` — diekspor dari
-  `features/history/api.js` (dipanggil dari `api.js` fitur lain) dan dari
-  `features/history/hooks.js` (dipanggil dari komponen, lihat §7).
+  `features/history/api.ts` (dipanggil dari `api.ts` fitur lain) dan dari
+  `features/history/hooks.ts` (dipanggil dari komponen, lihat §7).
 - Draft autosave (stok opname, transfer) lewat Zustand `persist` di
-  `store.js` masing-masing fitur, BUKAN `localStorage` manual.
+  `store.ts` masing-masing fitur, BUKAN `localStorage` manual.
 - Tema gelap/terang via `@deera/shared/features/theme/hooks` (Zustand + persist).
-- Navigasi bawah via `shared/components/AdminBottomNav.jsx` (NavLink-based).
+- Navigasi bawah via `shared/components/AdminBottomNav.tsx`; isi menu di `shared/nav.ts` (`NAV_GROUPS`).
 
 ### apps/pos
 
 - **Offline-first** — IndexedDB via Dexie sebagai cache lokal. Bagian ini
   **TIDAK** ikut migrasi TanStack Query — lihat §7 "Pengecualian yang
-  disengaja" dan `ARCHITECTURE.md` §9–11.6 untuk alasan lengkap.
+  disengaja" dan `docs/architecture/architecture.md` §9–11.6 untuk alasan lengkap.
 - Auth required (Supabase Auth).
 - Fitur: lihat `apps/pos/src/features/`; `penjualan` (CRUD sale) termasuk pengecualian non-TanStack-Query.
-- **Routing**: React Router v7, route `/`, `/laporan`, `/pelanggan`,
-  `/riwayat`. `PosBottomNav` (`shared/components/`) pakai `NavLink` —
-  refresh tidak reset ke tab default.
+- **Routing**: TanStack Router (lihat §5). Menu di `shared/components/PosNav.tsx`
+  pakai `Link` — refresh tidak reset ke halaman default.
 - Sync strategy (tidak berubah dari sebelum refactor):
   1. Load dari IndexedDB (cache) → tampil segera
   2. Sync dari Supabase → update IndexedDB → re-render
@@ -840,16 +749,16 @@ import { useTransferDraftStore } from "./store";          // hanya dari hooks.js
   stok berubah dalam SATU transaksi database. Jangan insert `sales` lalu `apply_stok_adjustments`
   terpisah — kalau langkah kedua gagal, stok server tidak berkurang (stok kelebihan). Kirim/batal keep
   (stok saja) wajib online dan error server diteruskan ke kasir.
-- **KRITIS**: `syncStok()` di `lib/sync.js` menggunakan:
+- **KRITIS**: `syncStok()` di `lib/sync.ts` menggunakan:
   - Shared Promise lock (cegah fetch ganda)
   - Dexie transaction atomik untuk clear+bulkPut (cegah race condition)
-- Lokasi pasar otomatis berdasarkan hari (`marketDay.js`).
-- Struk (`shared/components/Struk.jsx` + `StrukContent.jsx`): print via
+- Lokasi pasar otomatis berdasarkan hari (`marketDay.ts`).
+- Struk (`shared/components/Struk.tsx` + `StrukContent.tsx`): print via
   `window.print`, download PNG via `html-to-image` (toPng, pixelRatio 3),
   share via Web Share API / WA fallback, print Bluetooth via
-  `shared/hooks/useTsplPrinter.js`.
+  `shared/hooks/useTsplPrinter.ts`.
   Tombol **Print** mencetak GAMBAR struk (`printImageBle`): struk di-capture jadi PNG →
-  raster 1-bit (Dithering/Biner) → TSPL `BITMAP` (`shared/lib/tsplImage.js`) → BLE dengan
+  raster 1-bit (Dithering/Biner) → TSPL `BITMAP` (`shared/lib/tsplImage.ts`) → BLE dengan
   `writeBleFast` (write-without-response, paket 180 byte, auto-turun kalau ditolak).
   Percepatan cetak gambar: hanya pita berisi yang dikirim (`buildImageTspl({trim:true})`
   / `findBands`), koneksi BLE dipakai ulang (putus otomatis 60 dtk idle) dan printer
@@ -862,20 +771,20 @@ import { useTransferDraftStore } from "./store";          // hanya dari hooks.js
 ### apps/finance
 
 - **Auth required** — `ProtectedRoute` dari `shared/components/`.
-- SPA dengan React Router v7. Base route `/`.
+- SPA dengan TanStack Router. Base route `/`.
 - Fitur (lihat `apps/finance/src/features/`): `auth`, `dashboard`, `karyawan`, `gajian` (terbesar — 18
   komponen: form per tim Potong/Jahit/CMT/Finishing/QC/Kreatif + tab
-  Ringkasan + share PNG/WA), `kas`, `kasbon`, `pettycash`, `pengaturan`.
+  Ringkasan + share PNG/WA), `kasbon`, `pettycash`, `pengaturan`.
 - `/gajian/:id` adalah route dinamis untuk halaman detail satu periode
   gajian (`GajianDetailPage`).
-- Navigasi bawah via `shared/components/FinanceBottomNav.jsx`, layout
-  konsisten lewat `shared/components/FinanceLayout.jsx`.
+- Navigasi bawah via `shared/components/FinanceBottomNav.tsx`, layout
+  konsisten lewat `shared/components/FinanceLayout.tsx`.
 
 ---
 
 ## 9. Business Logic Penting
 
-### Lokasi Pasar (marketDay.js)
+### Lokasi Pasar (marketDay.ts)
 
 ```
 Senin (1), Kamis (4) → Cideng
@@ -909,7 +818,7 @@ Gamis Jumbo (LD 120, PB 140)
 Edit/hapus hanya untuk status: pending.
 ```
 
-**Transfer Tanpa Warna** (`TransferForm.jsx`, tab "Per Warna" / "Tanpa Warna
+**Transfer Tanpa Warna** (`TransferForm.tsx`, tab "Per Warna" / "Tanpa Warna
 (Total)" — SELALU tampil, termasuk saat edit/duplicate, dan BOLEH DICAMPUR
 dalam satu transfer yang sama, bukan mode eksklusif): dipakai utk kirim
 stok ke pasar (Cideng/Tegalgubug) tanpa perlu breakdown per-warna di sisi
@@ -930,7 +839,7 @@ warna `_` LAMA tanpa flag `aggregate` (sisa Stok Opname yang belum dibagi
 warna) tetap lewat jalur exact-match satu baris seperti sebelumnya — tidak
 ada perubahan perilaku. Saat ada penjualan di lokasi tujuan dgn warna real
 dan stok warna itu sendiri kurang, POS otomatis ambil sisanya dari stok `_`
-ini (`splitPendingAdjustments`, `apps/pos/src/features/penjualan/hooks.js`,
+ini (`splitPendingAdjustments`, `apps/pos/src/features/penjualan/hooks.ts`,
 sudah ada sebelum fitur ini) — jadi stok "tanpa warna" otomatis "dapat
 warna" saat terjual.
 
@@ -947,7 +856,7 @@ warna" saat terjual.
 
 - Konfigurasi default di tabel `hpp_config` (harga kancing satuan, upah jahit default, dll)
 - Template per produk di `hpp_template`, tersimpan dengan snapshot config saat dibuat
-- Qty bahan dihitung via konversi satuan: `calcQtyPerBaju()` di `hppUtils.js`
+- Qty bahan dihitung via konversi satuan: `calcQtyPerBaju()` di `hppUtils.ts`
 - Satuan ukur bisa berbeda dari satuan beli (cm vs meter, dsb)
 
 ### Stok Opname
@@ -957,19 +866,19 @@ warna" saat terjual.
 - Pilih **lokasi dulu** (Gudang/Cideng/Tegal); semua hitungan berlaku untuk satu lokasi.
 - Daftar produk menampilkan total di lokasi itu + status ○ belum / ✓ sudah / ⚠ selisih
   dan progres "N/total dihitung". Status dipersist di Zustand `stok_opname_session_v1`
-  (`store.js`), bisa di-reset lewat "Mulai sesi baru".
+  (`store.ts`), bisa di-reset lewat "Mulai sesi baru".
 - Tap produk → `ProductCountSheet` (modal penuh): per ukuran isi angka tiap warna, ATAU
   isi **Total dulu, warna menyusul**. Kolom kosong = belum dihitung (nilai sistem tetap).
   Sisa yang belum dibagi ke warna disimpan di baris `warna = "_"` (produk berwarna) dan
   ditandai "⚠ belum masukin warna"; mengisi warna belakangan mengurangi sisa itu
-  (`computeSizeCount` di `utils.js`).
+  (`computeSizeCount` di `utils.ts`).
 - Langkah "Periksa" menampilkan selisih (sistem → hitung) sebelum **Simpan**; tiap produk
   disimpan sendiri lewat `saveStokOpname` (upsert `stok_warna`) — tidak ada draft besar.
 - Panduan 3 langkah (`GuideCard`) untuk anggota tim baru, bisa ditutup.
 - Setelah simpan, Supabase Realtime mengirim notifikasi ke POS → debounce 600ms → sync stok.
 - POS: stok efektif sebuah warna = stok sendiri + sisa `_` yang masih bebas
   (`getEffectiveStokWarna`); saat transaksi, kekurangan stok warna diambil dari `_` lewat
-  `splitPendingAdjustments` (features/penjualan/hooks.js) → tercatat sbg `stok_adjustments`
+  `splitPendingAdjustments` (features/penjualan/hooks.ts) → tercatat sbg `stok_adjustments`
   warna `_`, jadi edit/hapus transaksi otomatis benar. Mode gabungan 3 lokasi &
   EditSaleModal belum memakai stok efektif.
 
@@ -996,31 +905,28 @@ di daftar maupun di layar "Periksa sebelum simpan".
 
 | File                                                              | Keterangan                                              |
 | ------------------------------------------------------------------ | -------------------------------------------------------- |
-| `apps/pos/src/lib/sync.js`                                        | syncStok() dengan Dexie transaction + Promise lock — **TIDAK disentuh refactor** |
-| `apps/pos/src/hooks/useProducts.js`                               | Offline-first hook, debounce realtime — **TIDAK disentuh refactor** |
-| `apps/pos/src/lib/db.js`                                          | Dexie schema, stok_warna key: `[kode+size+warna]` — **TIDAK disentuh refactor** |
-| `apps/pos/src/features/penjualan/hooks.js`                        | CRUD sale — **sengaja TIDAK** pakai useQuery/useMutation, lihat §7 |
-| `apps/pos/src/shared/components/StrukContent.jsx`                 | Konten visual struk (di-capture ke PNG)                 |
-| `packages/shared/features/transfers/{api,queries,hooks}.js`        | Transfer CRUD (TanStack Query) — dipakai langsung oleh `apps/admin/src/features/transfer/` |
-| `apps/admin/src/features/history/api.js`                            | logHistory() — diimpor `api.js` fitur lain utk audit log  |
-| `apps/admin/src/features/history/hooks.js`                          | logHistory() + useHistory() + useDeleteHistory() — public surface utk komponen |
-| `apps/admin/src/features/history/utils.js`                          | ACTION_META, getMeta, groupByDate                         |
-| `apps/admin/src/features/produksi-hpp/utils.js`                     | calcQtyPerBaju, fetchConfig, calcTotal                     |
-| `packages/shared/lib/constants.js`                                 | SIZE_PRESETS, buildKode, formatHarga                       |
-| `packages/shared/lib/marketDay.js`                                  | Logika lokasi pasar per hari                                |
-| `packages/shared/lib/storeInfo.js`                                  | Info toko (nama, WA, rekening)                               |
-| `packages/shared/lib/queryClient.js`                                | Factory `createAppQueryClient()` — dipakai semua `main.jsx`  |
-| `apps/finance/src/features/gajian/components/*.jsx`                 | 6+ form tim gajian + tab Ringkasan + share ringkasan PNG/WA   |
-| `apps/finance/src/features/kas/api.js`                              | Pencatatan kas + upload foto struk                             |
-| `apps/admin/src/features/transfer/components/TransferForm.jsx`      | Seri penuh, accordion ringkasan; draft autosave via `../store.js` |
-| `apps/admin/src/features/transfer/store.js`                         | Zustand draft transfer, `persist` key `transfer_draft_v1`        |
-| `apps/admin/src/features/stok-opname/store.js`                      | Zustand sesi stok opname (lokasi + produk sudah dihitung), `persist` key `stok_opname_session_v1` |
-| `apps/admin/src/features/produksi-hpp/components/ProduksiHPPPage.jsx` | Template HPP + Kalkulator cepat (slider)                          |
-| `apps/admin/src/features/produksi-hpp/components/HPPShareModal.jsx`    | Share HPP sebagai PNG — di-trigger dari HPPCard (onShare)           |
-| `apps/admin/src/features/produksi-hpp/components/HPPShareCard.jsx`     | Card HPP untuk di-capture ke PNG (aggregate bahan, no subtotal)     |
-| `apps/admin/src/features/produk/utils.js`                               | `shareProductViaWA(product)` — coba video dulu, lalu foto            |
-| `apps/admin/src/features/produksi-laporan/utils.js`                     | `fmtRpShort()`, `calcRingkasan()`, `calcBahanUsage()`                |
-| `apps/admin/src/features/produksi-laporan/components/StatCard.jsx`      | StatCard adaptif: teks lebih kecil jika value > 8 karakter           |
+| `apps/pos/src/lib/sync.ts`                                        | syncStok() dengan Dexie transaction + Promise lock — **TIDAK disentuh refactor** |
+| `apps/pos/src/hooks/useProducts.ts`                               | Offline-first hook, debounce realtime — **TIDAK disentuh refactor** |
+| `apps/pos/src/lib/db.ts`                                          | Dexie schema, stok_warna key: `[kode+size+warna]` — **TIDAK disentuh refactor** |
+| `apps/pos/src/features/penjualan/hooks.ts`                        | CRUD sale — **sengaja TIDAK** pakai useQuery/useMutation, lihat §7 |
+| `apps/pos/src/shared/components/StrukContent.tsx`                 | Konten visual struk (di-capture ke PNG)                 |
+| `packages/shared/features/transfers/{api,queries,hooks}.ts`        | Transfer CRUD (TanStack Query) — dipakai langsung oleh `apps/admin/src/features/transfer/` |
+| `apps/admin/src/features/history/api.ts`                            | logHistory() — diimpor `api.ts` fitur lain utk audit log  |
+| `apps/admin/src/features/history/hooks.ts`                          | logHistory() + useHistory() + useDeleteHistory() — public surface utk komponen |
+| `apps/admin/src/features/history/utils.ts`                          | ACTION_META, getMeta, groupByDate                         |
+| `apps/admin/src/features/produksi-hpp/utils.ts`                     | calcQtyPerBaju, fetchConfig, calcTotal                     |
+| `packages/shared/lib/constants.ts`                                 | SIZE_PRESETS, buildKode, formatHarga                       |
+| `packages/shared/lib/marketDay.ts`                                  | Logika lokasi pasar per hari                                |
+| `packages/shared/lib/storeInfo.ts`                                  | Info toko (nama, WA, rekening)                               |
+| `packages/shared/lib/queryClient.ts`                                | Factory `createAppQueryClient()` — dipakai semua `main.tsx`  |
+| `apps/finance/src/features/gajian/components/*.tsx`                 | 6+ form tim gajian + tab Ringkasan + share ringkasan PNG/WA   |
+| `apps/admin/src/features/transfer/components/TransferForm.tsx`      | Seri penuh, accordion ringkasan; draft autosave via `../store.ts` |
+| `apps/admin/src/features/transfer/store.ts`                         | Zustand draft transfer, `persist` key `transfer_draft_v1`        |
+| `apps/admin/src/features/stok-opname/store.ts`                      | Zustand sesi stok opname (lokasi + produk sudah dihitung), `persist` key `stok_opname_session_v1` |
+| `apps/admin/src/features/produksi-hpp/components/ProduksiHPPPage.tsx` | Template HPP + Kalkulator cepat (slider)                          |
+| `apps/admin/src/features/produksi-hpp/components/HPPShareModal.tsx`    | Share HPP sebagai PNG — di-trigger dari HPPCard (onShare)           |
+| `apps/admin/src/features/produksi-hpp/components/HPPShareCard.tsx`     | Card HPP untuk di-capture ke PNG (aggregate bahan, no subtotal)     |
+| `apps/admin/src/features/produk/utils.ts`                               | `shareProductViaWA(product)` — coba video dulu, lalu foto            |
 
 ---
 
@@ -1064,16 +970,16 @@ ALTER PUBLICATION supabase_realtime ADD TABLE stok_warna;
 - **Jangan** panggil `db.stok_warna.clear()` dan `db.stok_warna.bulkPut()` sebagai dua await terpisah — selalu bungkus dalam `db.transaction("rw", ...)`.
 - **Jangan** tambah stok langsung di ProductForm — gunakan halaman Stok Opname.
 - **Jangan** gunakan CSS grid atau `<table>` untuk konten yang perlu responsif di mobile — gunakan flex wrap.
-- **Jangan** simpan state ke `localStorage` MANUAL (`setItem`/`getItem` langsung) di komponen React — kalau perlu persist, gunakan Zustand `store.js` + middleware `persist` fitur tersebut (lihat §7). `useState` murni tanpa persist tetap boleh.
+- **Jangan** simpan state ke `localStorage` MANUAL (`setItem`/`getItem` langsung) di komponen React — kalau perlu persist, gunakan Zustand `store.ts` + middleware `persist` fitur tersebut (lihat §7). `useState` murni tanpa persist tetap boleh.
 - **Jangan** gunakan prefix route `/admin` di apps/admin — base route sudah `/`.
-- **Jangan** gunakan state tab di POS — navigasi halaman via React Router (`/`, `/laporan`, `/pelanggan`, `/riwayat`).
-- **Jangan** taruh logika bisnis (fetch Supabase, kalkulasi) di komponen Page — fetch ada di `api.js`/`queries.js`, kalkulasi murni di `utils.js` fitur tersebut.
-- **Jangan** import `api.js`, `store.js`, atau `queries.js` siapa pun langsung dari komponen — komponen HANYA boleh import dari `hooks.js` atau `index.js` fitur (Dependency Inversion, lihat §4 & §7).
-- **Jangan** bungkus inti offline-sync POS (`lib/sync.js`, `lib/db.js`, `hooks/useProducts.js`) atau `features/penjualan` dengan TanStack Query — ini pengecualian yang disengaja, lihat §7 dan `ARCHITECTURE.md` §11.6.
+- **Jangan** gunakan state tab di POS — navigasi halaman via route (`/`, `/penjualan`, `/pelanggan`, `/laporan`, `/riwayat`).
+- **Jangan** taruh logika bisnis (fetch Supabase, kalkulasi) di komponen Page — fetch ada di `api.ts`/`queries.ts`, kalkulasi murni di `utils.ts` fitur tersebut.
+- **Jangan** import `api.ts`, `store.ts`, atau `queries.ts` siapa pun langsung dari komponen — komponen HANYA boleh import dari `hooks.ts` atau `index.ts` fitur (Dependency Inversion, lihat §4 & §7).
+- **Jangan** bungkus inti offline-sync POS (`lib/sync.ts`, `lib/db.ts`, `hooks/useProducts.ts`) atau `features/penjualan` dengan TanStack Query — ini pengecualian yang disengaja, lihat §7 dan `docs/architecture/architecture.md` §11.6.
 - **Jangan** gunakan `toISOString()` untuk menyimpan/membandingkan tanggal lokal — gunakan `localDateStr()` (getFullYear/getMonth/getDate).
 - **Jangan** simpan `const` di antara import — deklarasikan setelah semua import selesai.
 - **Jangan** pre-populate field tambahan manual gajian dari `manual_overrides` — init dengan `useState("")`.
-- **Jangan** share produk ke WA dari ProductDetailModal atau ProductShareModal — share dilakukan dari ProductCard (ikon WA) via `shareProductViaWA` di `features/produk/utils.js`.
+- **Jangan** share produk ke WA dari ProductDetailModal atau ProductShareModal — share dilakukan dari ProductCard (ikon WA) via `shareProductViaWA` di `features/produk/utils.ts`.
 - **Jangan** hitung subtotal bahan per-item di HPPShareCard — gunakan pendekatan agregat: `biayaBahan = total_hpp − sum(non_bahan_costs)` untuk menghindari inflasi dari motif qty.
 - **Jangan** gunakan Windows file tools (`Edit`/`Write`) untuk menulis file apapun ke path Linux mount — ini menyebabkan **silent truncation**. Selalu tulis via Python atau bash heredoc, verifikasi dengan `tail -5`. Gunakan `./scripts/check-truncation.sh` untuk scan massal.
 
@@ -1089,30 +995,30 @@ ALTER PUBLICATION supabase_realtime ADD TABLE stok_warna;
 # 1. Buat folder fitur
 mkdir -p apps/<app>/src/features/<nama-fitur>/components
 
-# 2. api.js — Supabase mentah, pure async, TIDAK ada import React
-# 3. queries.js — bungkus api.js dengan useQuery/useMutation + queryKeys
-# 4. store.js  — (opsional) Zustand, HANYA kalau ada state client asli
-# 5. hooks.js  — re-export dari queries.js (+ store.js) — public surface
-# 6. utils.js  — (opsional) pure helpers
-# 7. components/<Fitur>Page.jsx — orchestrator, hanya panggil hooks.js
-# 8. index.js  — barrel: export { default as <Fitur>Page } + hooks publik
+# 2. api.ts — Supabase mentah, pure async, TIDAK ada import React
+# 3. queries.ts — bungkus api.ts dengan useQuery/useMutation + queryKeys
+# 4. store.ts  — (opsional) Zustand, HANYA kalau ada state client asli
+# 5. hooks.ts  — re-export dari queries.ts (+ store.ts) — public surface
+# 6. utils.ts  — (opsional) pure helpers
+# 7. components/<Fitur>Page.tsx — orchestrator, hanya panggil hooks.ts
+# 8. index.ts  — barrel: export { default as <Fitur>Page } + hooks publik
 
-# 9. Daftarkan route di App.jsx, import HANYA dari index.js fitur:
+# 9. Daftarkan route di src/router.tsx, import HANYA dari index.ts fitur:
 #    import { <Fitur>Page } from "./features/<nama-fitur>";
 
-# 10. Tambahkan link di shared/components/<App>BottomNav.jsx jika perlu
+# 10. Tambahkan link di shared/components/<App>BottomNav.tsx jika perlu
 ```
 
 Lihat fitur existing yang representatif sebagai referensi konkret:
 `apps/admin/src/features/produksi-bahan/` (fitur lengkap dengan api/queries/
 hooks/utils/banyak komponen) atau `apps/admin/src/features/transfer/`
-(fitur yang sengaja tanpa `api.js` sendiri karena delegasi ke
+(fitur yang sengaja tanpa `api.ts` sendiri karena delegasi ke
 `@deera/shared/features/transfers`, lihat §7).
 
-### Menggunakan TanStack Query di `queries.js`
+### Menggunakan TanStack Query di `queries.ts`
 
 ```js
-// features/foo/queries.js
+// features/foo/queries.ts
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchFoo, createFoo } from "./api";
 
@@ -1131,10 +1037,10 @@ export function useCreateFooMutation() {
 }
 ```
 
-### Menggunakan Zustand untuk Draft Autosave di `store.js`
+### Menggunakan Zustand untuk Draft Autosave di `store.ts`
 
 ```js
-// features/foo/store.js
+// features/foo/store.ts
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -1151,23 +1057,23 @@ export const useFooDraftStore = create(
 ```
 
 Komponen TIDAK PERNAH `import { useFooDraftStore } from "./store"` langsung
-— wajib lewat `hooks.js` (lihat contoh nyata
-`apps/admin/src/features/transfer/hooks.js` dan
-`apps/admin/src/features/stok-opname/store.js`).
+— wajib lewat `hooks.ts` (lihat contoh nyata
+`apps/admin/src/features/transfer/hooks.ts` dan
+`apps/admin/src/features/stok-opname/store.ts`).
 
 ### Menambah Audit Log
 
 `logHistory` dipanggil dari dua tempat berbeda tergantung pemanggilnya:
 
 ```js
-// Dari api.js fitur LAIN (layer yang sama — komposisi lintas-fitur):
+// Dari api.ts fitur LAIN (layer yang sama — komposisi lintas-fitur):
 import { logHistory } from "../history/api";
 
 // Dari KOMPONEN (lewat public surface, Dependency Inversion):
-import { logHistory } from "../../history/hooks"; // atau "../../history" (index.js)
+import { logHistory } from "../../history/hooks"; // atau "../../history" (index.ts)
 
 await logHistory({
-  action: "nama-aksi", // string identifier (lihat ACTION_META di features/history/utils.js)
+  action: "nama-aksi", // string identifier (lihat ACTION_META di features/history/utils.ts)
   category: "produk", // "produk" | "transfer" | "stok" | "produksi"
   kode: produk.kode,
   nama: produk.nama,
@@ -1185,16 +1091,16 @@ Semua modal menggunakan **pola full-screen di mobile** (bottom-sheet, tapi mengi
 <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
   <div className="absolute inset-0" onClick={onClose} />
   {/* Container: h-[100dvh] di mobile, max-h di desktop */}
-  <div className="relative bg-skin-card w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl">
+  <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
     {/* Header — flex-shrink-0 agar tidak ikut scroll */}
-    <div className="flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt flex-shrink-0">
+    <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
       <h2>...</h2>
       <button onClick={onClose}>×</button>
     </div>
     {/* Body — scrollable */}
     <div className="flex-1 overflow-y-auto p-4">{/* content */}</div>
     {/* Footer actions — flex-shrink-0 */}
-    <div className="flex-shrink-0 border-t border-skin-bdr p-4 flex gap-2">...</div>
+    <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">...</div>
   </div>
 </div>
 ```
@@ -1219,38 +1125,35 @@ const scrollRef = useRef(null);
 
 ### Menambah Halaman Baru di Admin
 
-```jsx
+```tsx
 // 1. Buat fitur baru (lihat "Menambah Fitur Baru" di atas):
-//    apps/admin/src/features/nama-halaman/{api,queries,hooks,utils}.js
-//    + components/NamaHalamanPage.jsx + index.js
+//    apps/admin/src/features/nama-halaman/{api,queries,hooks,utils}.ts
+//    + components/NamaHalamanPage.tsx + index.ts
 
-// 2. Daftarkan route di App.jsx, import dari barrel fitur
-//    (tanpa prefix /admin):
-import { NamaHalamanPage } from "./features/nama-halaman";
+// 2. Daftarkan route di apps/admin/src/router.tsx (tanpa prefix /admin),
+//    lazy-load dari barrel fitur, lalu masukkan ke routeTree:
+const namaHalamanRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/nama-halaman",
+  component: protectedPage(
+    lazyRouteComponent(() => import("./features/nama-halaman"), "NamaHalamanPage"),
+  ),
+});
 
-<Route
-  path="/nama-halaman"
-  element={
-    <ProtectedRoute>
-      <NamaHalamanPage />
-    </ProtectedRoute>
-  }
-/>
-
-// 3. Tambahkan link di apps/admin/src/shared/components/AdminBottomNav.jsx jika perlu
+// 3. Tambahkan ke menu di apps/admin/src/shared/nav.ts (NAV_GROUPS) jika perlu
 ```
 
 ### Menambah Sub-Komponen di Fitur Produksi
 
 ```
 apps/admin/src/features/produksi-<modul>/
-  api.js                 ← fetch/insert/update/delete Supabase utk modul ini
-  queries.js               ← useQuery/useMutation
-  hooks.js                   ← public surface
-  utils.js                     ← fmtRp, fmtDate, inputCls, labelCls, dll
+  api.ts                 ← fetch/insert/update/delete Supabase utk modul ini
+  queries.ts               ← useQuery/useMutation
+  hooks.ts                   ← public surface
+  utils.ts                     ← fmtRp, fmtDate, inputCls, labelCls, dll
   components/
-    <Modul>Page.jsx               ← orchestrator
-    <Modul>Card.jsx                ← tampilan satu item (expandable)
-    <Modul>Form.jsx                 ← form add/edit
-  index.js
+    <Modul>Page.tsx               ← orchestrator
+    <Modul>Card.tsx                ← tampilan satu item (expandable)
+    <Modul>Form.tsx                 ← form add/edit
+  index.ts
 ```
