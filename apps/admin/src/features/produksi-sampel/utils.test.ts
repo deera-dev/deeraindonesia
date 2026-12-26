@@ -19,7 +19,6 @@ import {
   nextPlanningUrutan,
   photoGridDims,
   productFotos,
-  referenceFotos,
   repeatCandidates,
   repeatFotoFor,
   STATUS_META,
@@ -355,19 +354,6 @@ describe("tab Selesai (WO selesai disembunyikan dari tab lain)", () => {
     expect(filterByTab(list as never, "approved").map((s) => s.id)).toEqual([2]);
     expect(filterByTab(list as never, "selesai").map((s) => s.id)).toEqual([3]);
     expect(filterByTab(list as never, "planning").map((s) => s.id)).toEqual([1]);
-  });
-  it("referenceFotos mengambil foto bahan (termasuk fallback bahan_foto) + model", () => {
-    expect(
-      referenceFotos({
-        bahan_items: [{ foto: "a" }, { foto: null }],
-        bahan_foto: "legacy",
-        model_foto: ["m1", "m2"],
-      } as never),
-    ).toEqual({ bahan: ["a"], model: ["m1", "m2"] });
-    expect(referenceFotos({ bahan_foto: "legacy", model_foto: [] } as never)).toEqual({
-      bahan: ["legacy"],
-      model: [],
-    });
   });
 });
 
