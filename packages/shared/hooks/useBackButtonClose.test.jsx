@@ -108,6 +108,29 @@ describe("useBackButtonClose", () => {
     expect(onCloseChild).not.toHaveBeenCalled();
   });
 
+  it("picker yang ditutup lewat pilihan tidak menutup form induk walau ada entry lain di antaranya", async () => {
+    const onClosePage = vi.fn();
+    renderHook(() => useBackButtonClose(true, onClosePage));
+    renderHook(() => useBackButtonClose(true, vi.fn()));
+    const middleState = window.history.state;
+    const { unmount: unmountPicker } = renderHook(() => useBackButtonClose(true, vi.fn()));
+
+    unmountPicker();
+    await Promise.resolve();
+    window.history.replaceState(middleState, "");
+    firePopState();
+
+    expect(onClosePage).not.toHaveBeenCalled();
+  });
+
+  it("entry guard dari halaman lama (sebelum reload) tidak menahan tombol back", () => {
+    const onClose = vi.fn();
+    renderHook(() => useBackButtonClose(true, onClose));
+    window.history.replaceState({ __modalBackGuard: true, __modalBackGuardId: 9999 }, "");
+    firePopState();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("BUG: kalau penutupan modal JUGA memicu push history lain (mis. navigasi <Link>) sebelum unmount, cleanup TIDAK memanggil history.back (tidak membatalkan navigasi itu)", async () => {
     const onClose = vi.fn();
     const { unmount } = renderHook(() => useBackButtonClose(true, onClose));
