@@ -60,7 +60,7 @@ describe("RiwayatSelisihModal", () => {
     useSalesDetailByKodeMock.mockReturnValue({ data: [], isLoading: false });
     const onClose = vi.fn();
     render(<RiwayatSelisihModal kode="D-01" nama="Gamis A" selisih={1} onClose={onClose} />);
-    fireEvent.click(screen.getByText("Tutup"));
+    fireEvent.click(screen.getAllByRole("button", { name: "Tutup" })[0]);
     expect(onClose).toHaveBeenCalled();
   });
 });
