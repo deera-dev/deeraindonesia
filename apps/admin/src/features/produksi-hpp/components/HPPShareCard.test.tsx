@@ -27,31 +27,31 @@ const baseTpl = {
 
 describe("HPPShareCard", () => {
   it("renders kode_produk and Total HPP (nilai kanonikal dari DB)", () => {
-    render(<HPPShareCard tpl={baseTpl} produk={null} />);
+    render(<HPPShareCard tpl={baseTpl as never} produk={null} />);
     expect(screen.getByText("D-07-OSK")).toBeInTheDocument();
     expect(screen.getByText(/112\.300/)).toBeInTheDocument();
   });
 
   it("menampilkan baris Poin Denny dan Poin Haikal di seksi Biaya Lain", () => {
-    render(<HPPShareCard tpl={baseTpl} produk={null} />);
+    render(<HPPShareCard tpl={baseTpl as never} produk={null} />);
     expect(screen.getByText("Poin Denny")).toBeInTheDocument();
     expect(screen.getByText("Poin Haikal")).toBeInTheDocument();
   });
 
   it("menampilkan seluruh komponen non-bahan (bukan cuma upah/bordir/studio/kancing)", () => {
-    render(<HPPShareCard tpl={baseTpl} produk={null} />);
+    render(<HPPShareCard tpl={baseTpl as never} produk={null} />);
     for (const label of ["Plastik", "Hangtag", "Tali Hangtag", "Merk", "Pin", "Kain Keras"]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
   });
 
   it("Total Biaya Bahan TIDAK lagi ter-inflasi oleh Poin/kemasan (bug lama: biayaLain tidak lengkap)", () => {
-    render(<HPPShareCard tpl={baseTpl} produk={null} />);
+    render(<HPPShareCard tpl={baseTpl as never} produk={null} />);
     expect(screen.getByText(/30\.000/)).toBeInTheDocument();
   });
 
   it("Total Biaya Bahan + seluruh Biaya Lain = Total HPP (tidak ada double counting / kehilangan nilai)", () => {
-    const { container } = render(<HPPShareCard tpl={baseTpl} produk={null} />);
+    const { container } = render(<HPPShareCard tpl={baseTpl as never} produk={null} />);
     const text = container.textContent;
     expect(text).toContain("30.000");
     expect(text).toContain("112.300");
@@ -63,19 +63,19 @@ describe("HPPShareCard", () => {
       config_snapshot: { ...baseTpl.config_snapshot, poin_denny: 15000, poin_haikal: 15000 },
       total_hpp: 122300,
     };
-    render(<HPPShareCard tpl={tplCustom} produk={null} />);
+    render(<HPPShareCard tpl={tplCustom as never} produk={null} />);
     expect(screen.getAllByText(/15\.000/).length).toBeGreaterThanOrEqual(2);
   });
 
   it("fallback ke config default saat config_snapshot null (template lama sebelum field ini ada)", () => {
     const tplNoSnapshot = { ...baseTpl, config_snapshot: null };
-    render(<HPPShareCard tpl={tplNoSnapshot} produk={null} />);
+    render(<HPPShareCard tpl={tplNoSnapshot as never} produk={null} />);
     expect(screen.getByText("Poin Denny")).toBeInTheDocument();
     expect(screen.getByText("Poin Haikal")).toBeInTheDocument();
   });
 
   it("menampilkan daftar bahan", () => {
-    render(<HPPShareCard tpl={baseTpl} produk={null} />);
+    render(<HPPShareCard tpl={baseTpl as never} produk={null} />);
     expect(screen.getByText("Wolfis")).toBeInTheDocument();
   });
 
@@ -92,18 +92,18 @@ describe("HPPShareCard", () => {
         },
       ],
     };
-    render(<HPPShareCard tpl={tplMixedSatuan} produk={null} />);
+    render(<HPPShareCard tpl={tplMixedSatuan as never} produk={null} />);
     expect(screen.getByText(/yard\/baju/)).toBeInTheDocument();
     expect(screen.queryByText(/cm\/baju/)).not.toBeInTheDocument();
   });
 
   it("menampilkan catatan jika ada", () => {
-    render(<HPPShareCard tpl={{ ...baseTpl, catatan: "motif custom" }} produk={null} />);
+    render(<HPPShareCard tpl={{ ...baseTpl, catatan: "motif custom" } as never} produk={null} />);
     expect(screen.getByText("motif custom")).toBeInTheDocument();
   });
 
   it("menampilkan nama produk jika diberikan", () => {
-    render(<HPPShareCard tpl={baseTpl} produk={{ nama: "Gamis Oskelin" }} />);
+    render(<HPPShareCard tpl={baseTpl as never} produk={{ nama: "Gamis Oskelin" } as never} />);
     expect(screen.getByText("Gamis Oskelin")).toBeInTheDocument();
   });
 });

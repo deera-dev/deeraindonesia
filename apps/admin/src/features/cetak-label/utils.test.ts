@@ -26,7 +26,7 @@ describe("cetak-label utils", () => {
     expect(labelUrl("D-59-DMD")).toBe("https://deera.id/q/D-59-DMD");
   });
   it("buildLabelRows: default qty = produksi per ukuran", () => {
-    expect(buildLabelRows({ Midi: 45, Gamis: "10" })).toEqual([
+    expect(buildLabelRows({ Midi: 45, Gamis: "10" } as never)).toEqual([
       { size: "Midi", produced: 45, qty: 45 },
       { size: "Gamis", produced: 10, qty: 10 },
     ]);
@@ -37,7 +37,7 @@ describe("cetak-label utils", () => {
     expect(clampCopies("-3")).toBe(0);
     expect(clampCopies("abc")).toBe(0);
     expect(clampCopies("99999")).toBe(999);
-    expect(totalCopies([{ qty: 2 }, { qty: 3 }])).toBe(5);
+    expect(totalCopies([{ qty: 2 } as never, { qty: 3 } as never])).toBe(5);
   });
   it("buildLabelJob: SIZE 40x30, bitmap sekali, PRINT 1,N", () => {
     const bitmap = { widthBytes: 40, height: 240, bytes: new Uint8Array(40 * 240).fill(0xff) };

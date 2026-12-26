@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const writeBleFast = vi.fn().mockResolvedValue();
+const writeBleFast = vi.fn().mockResolvedValue(undefined);
 const disconnectPrinter = vi.fn();
 const scheduleIdleDisconnect = vi.fn();
 vi.mock("@deera/shared/lib/blePrinter", () => ({
-  writeBleFast: (...a) => writeBleFast(...a),
+  writeBleFast: (...a: any[]) => (writeBleFast as any)(...a),
   bleConnect: vi.fn().mockResolvedValue({ char: {} }),
-  scheduleIdleDisconnect: (...a) => scheduleIdleDisconnect(...a),
-  disconnectPrinter: (...a) => disconnectPrinter(...a),
+  scheduleIdleDisconnect: (...a: any[]) => (scheduleIdleDisconnect as any)(...a),
+  disconnectPrinter: (...a: any[]) => (disconnectPrinter as any)(...a),
 }));
 function opaqueBlackImage(w, h) {
   const data = new Uint8ClampedArray(w * h * 4);
