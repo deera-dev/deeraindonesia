@@ -7,6 +7,7 @@ import { AURUM } from "../../../shared/lib/aurumColors";
 import { localDateStr } from "../../../shared/lib/localDate";
 import { effectiveQty, itemProfit } from "../../../shared/lib/salesUtils";
 import { fetchPasarHistorySales } from "../hooks";
+import LaporanPasarShareSheet from "./LaporanPasarShareSheet";
 
 interface ProdSummary {
   kode: string;
@@ -75,7 +76,8 @@ function StatCard({
 }
 
 export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
-  const reportRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const [sheetOn, setSheetOn] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [mode, setMode] = useState<"hari-ini" | "history">("hari-ini");
@@ -283,15 +285,22 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
     return lines.join("\n");
   }
 
+  async function captureSheet(pixelRatio: number) {
+    setSheetOn(true);
+    try {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      if (!sheetRef.current) throw new Error("Lembar laporan belum siap");
+      return await toPng(sheetRef.current, { quality: 1, pixelRatio, backgroundColor: "#ffffff" });
+    } finally {
+      setSheetOn(false);
+    }
+  }
+
   async function handleDownload() {
-    if (!reportRef.current || downloading) return;
+    if (downloading) return;
     setDownloading(true);
     try {
-      const dataUrl = await toPng(reportRef.current, {
-        quality: 1,
-        pixelRatio: 2.5,
-        backgroundColor: "#ffffff",
-      });
+      const dataUrl = await captureSheet(2.5);
       const a = document.createElement("a");
       a.href = dataUrl;
       a.download = `laporan-pasar-${loc}-${today}.png`;
@@ -307,13 +316,9 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
     setSharing(true);
     const text = buildShareText();
     try {
-      if (navigator.canShare && reportRef.current) {
+      if (navigator.canShare) {
         try {
-          const dataUrl = await toPng(reportRef.current, {
-            quality: 1,
-            pixelRatio: 2,
-            backgroundColor: "#ffffff",
-          });
+          const dataUrl = await captureSheet(2);
           const res = await fetch(dataUrl);
           const blob = await res.blob();
           const file = new File([blob], `laporan-pasar-${loc}.png`, { type: "image/png" });
@@ -435,7 +440,29 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
             </button>
           </div>
 
-          <div ref={reportRef} className="space-y-3 bg-aurum-surface p-1 rounded">
+          {sheetOn && (
+            <div
+              aria-hidden="true"
+              style={{ position: "fixed", left: -10000, top: 0, pointerEvents: "none" }}
+            >
+              <LaporanPasarShareSheet
+                ref={sheetRef}
+                data={{
+                  locLabel,
+                  dateLabel,
+                  transaksi: lokasiFilt.length,
+                  omset,
+                  keuntungan,
+                  marginPct,
+                  totalRetur,
+                  returCount: returFilt.length,
+                  topProds,
+                }}
+              />
+            </div>
+          )}
+
+          <div className="space-y-3 bg-aurum-surface p-1 rounded">
             <div className="border-2 border-aurum-accent/40 bg-aurum-accent/5 px-4 py-2.5">
               <p className="text-xs font-bold text-aurum-accent uppercase tracking-[0.12em]">
                 Laporan Hari Pasar · {locLabel}

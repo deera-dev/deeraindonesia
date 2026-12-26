@@ -257,3 +257,40 @@ export function DocNote({ title, children }: { title?: string; children: ReactNo
     </div>
   );
 }
+
+export function DocStats({ children }: { children: ReactNode }) {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>{children}</div>
+  );
+}
+
+export function DocStat({
+  label,
+  value,
+  sub,
+}: {
+  label: string;
+  value: ReactNode;
+  sub?: ReactNode;
+}) {
+  return (
+    <div style={{ flex: "1 1 45%", border: `1px solid ${DOC.line}` }}>
+      <div
+        style={{
+          background: DOC.tint,
+          color: DOC.green,
+          fontSize: 9,
+          fontWeight: 700,
+          letterSpacing: "0.04em",
+          padding: "4px 8px",
+        }}
+      >
+        {label.toUpperCase()}
+      </div>
+      <div style={{ padding: "6px 8px" }}>
+        <div style={{ fontSize: 15, fontWeight: 700 }}>{value}</div>
+        {sub && <div style={{ fontSize: 10, color: DOC.muted }}>{sub}</div>}
+      </div>
+    </div>
+  );
+}

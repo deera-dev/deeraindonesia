@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -9,6 +10,7 @@ vi.mock("html-to-image", () => ({
   toPng: vi.fn().mockResolvedValue("data:image/png;base64,abc"),
 }));
 
+import { toPng } from "html-to-image";
 import LaporanKeuangan from "./KeuanganReport";
 
 const sales = [
@@ -31,6 +33,17 @@ const sales = [
 ];
 
 describe("KeuanganReport", () => {
+  it("Simpan PNG memotret lembar laporan gaya surat jalan, lalu lembarnya dilepas", async () => {
+    HTMLAnchorElement.prototype.click = vi.fn();
+    const user = userEvent.setup();
+    render(<LaporanKeuangan sales={sales} />);
+    expect(screen.queryByText("LAPORAN KEUANGAN")).toBeNull();
+    await user.click(screen.getByText("Simpan PNG"));
+    await waitFor(() => expect(toPng).toHaveBeenCalled());
+    expect(toPng.mock.calls[0][0]).toHaveTextContent("LAPORAN KEUANGAN");
+    await waitFor(() => expect(screen.queryByText("LAPORAN KEUANGAN")).toBeNull());
+  });
+
   it("renders Omset section", () => {
     render(<LaporanKeuangan sales={sales} />);
     expect(screen.getAllByText(/Omset|omset/i)[0]).toBeInTheDocument();

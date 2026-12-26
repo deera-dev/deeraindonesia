@@ -15,6 +15,8 @@ import {
   DocPair,
   DocRow,
   DocSheet,
+  DocStat,
+  DocStats,
   DocTableHead,
   DocTotal,
 } from "./DocSheet";
@@ -67,6 +69,18 @@ describe("DocSheet", () => {
       expect(screen.getAllByText(t).length).toBeGreaterThan(0);
     }
     expect(screen.getByText(/deera\.id/)).toBeInTheDocument();
+  });
+
+  it("kotak angka dengan dan tanpa keterangan", () => {
+    render(
+      <DocStats>
+        <DocStat label="Omset" value="Rp 1" sub="2 transaksi" />
+        <DocStat label="Retur" value="—" />
+      </DocStats>,
+    );
+    expect(screen.getByText("OMSET")).toBeInTheDocument();
+    expect(screen.getByText("2 transaksi")).toBeInTheDocument();
+    expect(screen.getByText("RETUR")).toBeInTheDocument();
   });
 
   it("tanpa subjudul dan nomor tetap tampil", () => {
