@@ -175,14 +175,57 @@ describe("createKirimCmtJahit", () => {
     user,
   };
 
-  function mockSuccessChains(insertReturn = { data: [{ id: "kirim1" }], error: null }) {
+  function makeCheckChain(rows) {
+    return {
+      select: vi.fn().mockReturnThis(),
+      in: vi.fn().mockResolvedValue({ data: rows, error: null }),
+    };
+  }
+
+  function mockSuccessChains(insertReturn = { data: [{ id: "kirim1" }], error: null }, checkRows) {
     const insertChain = makeInsertSelectChain(insertReturn);
     const linkChain = makeUpdateInChain({ error: null });
-    supabase.from.mockImplementation((table) =>
-      table === "cmt_jahit_kirim" ? insertChain : linkChain,
-    );
-    return { insertChain, linkChain };
+    let checkChain = null;
+    supabase.from.mockImplementation((table) => {
+      if (table === "cmt_jahit_kirim") return insertChain;
+      if (!checkChain) {
+        checkChain = makeCheckChain(checkRows ?? []);
+        if (!checkRows)
+          checkChain.in.mockImplementation((_col, cardIds) =>
+            Promise.resolve({
+              data: cardIds.map((id) => ({ id, status: "belum_assign", cmt_jahit_kirim_id: null })),
+              error: null,
+            }),
+          );
+        return checkChain;
+      }
+      return linkChain;
+    });
+    return { insertChain, linkChain, getCheckChain: () => checkChain };
   }
+
+  it("tolak kalau ada kartu yang sudah diterima tim jahit sendiri, tanpa insert", async () => {
+    const { insertChain, getCheckChain } = mockSuccessChains(undefined, [
+      { id: "c1", status: "ready_finishing", cmt_jahit_kirim_id: null },
+    ]);
+
+    await expect(createKirimCmtJahit(baseArgs)).rejects.toThrow(/diterima tim jahit sendiri/);
+    expect(getCheckChain().select).toHaveBeenCalledWith("id, status, cmt_jahit_kirim_id");
+    expect(getCheckChain().in).toHaveBeenCalledWith("id", ["c1"]);
+    expect(insertChain.insert).not.toHaveBeenCalled();
+  });
+
+  it("tolak kalau kartu sudah tertaut ke kirim CMT lain atau sudah tidak ada, tanpa insert", async () => {
+    let chains = mockSuccessChains(undefined, [
+      { id: "c1", status: "belum_assign", cmt_jahit_kirim_id: "lama" },
+    ]);
+    await expect(createKirimCmtJahit(baseArgs)).rejects.toThrow(/sudah dikirim ke CMT/);
+    expect(chains.insertChain.insert).not.toHaveBeenCalled();
+
+    chains = mockSuccessChains(undefined, []);
+    await expect(createKirimCmtJahit(baseArgs)).rejects.toThrow(/sudah tidak ada/);
+    expect(chains.insertChain.insert).not.toHaveBeenCalled();
+  });
 
   it("throws kalau nama vendor kosong", async () => {
     await expect(createKirimCmtJahit({ ...baseArgs, namaVendor: "" })).rejects.toThrow("vendor");
@@ -297,18 +340,13 @@ describe("createKirimCmtJahit", () => {
   });
 
   it("throws kalau insert gagal", async () => {
-    supabase.from.mockReturnValue(
-      makeInsertSelectChain({ data: null, error: new Error("db down") }),
-    );
+    mockSuccessChains({ data: null, error: new Error("db down") });
     await expect(createKirimCmtJahit(baseArgs)).rejects.toThrow("db down");
   });
 
   it("throws kalau tautkan jahit_cards gagal", async () => {
-    supabase.from.mockImplementation((table) =>
-      table === "cmt_jahit_kirim"
-        ? makeInsertSelectChain({ data: [{ id: "kirim1" }], error: null })
-        : makeUpdateInChain({ error: new Error("link fail") }),
-    );
+    const { linkChain } = mockSuccessChains();
+    linkChain.in.mockResolvedValue({ error: new Error("link fail") });
     await expect(createKirimCmtJahit(baseArgs)).rejects.toThrow("link fail");
   });
 });

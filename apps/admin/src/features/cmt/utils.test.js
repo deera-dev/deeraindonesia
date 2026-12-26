@@ -21,6 +21,8 @@ import {
   findCmtVendor,
   latestUpahByVendor,
   nextUpahDariVendor,
+  potonganSudahDiterima,
+  pisahPotonganCmt,
 } from "./utils";
 
 describe("newSetoranFullItem / newBahanItem", () => {
@@ -662,5 +664,23 @@ describe("buildSuratJalanCmtSpec", () => {
     expect(s.note).toBeNull();
     expect(s.rows).toEqual([]);
     expect(s.signatures[1].name).toBe("");
+  });
+});
+
+describe("potonganSudahDiterima / pisahPotonganCmt", () => {
+  it("ready_finishing & done = sudah diterima; belum_assign & on_progress = masih bisa dikirim", () => {
+    expect(potonganSudahDiterima({ status: "ready_finishing" })).toBe(true);
+    expect(potonganSudahDiterima({ status: "done" })).toBe(true);
+    expect(potonganSudahDiterima({ status: "belum_assign" })).toBe(false);
+    expect(potonganSudahDiterima({ status: "on_progress" })).toBe(false);
+    expect(potonganSudahDiterima(null)).toBe(false);
+  });
+
+  it("memisahkan kartu yang bisa dikirim ke CMT dari yang sudah diterima tim sendiri", () => {
+    const a = { id: "a", status: "belum_assign" };
+    const b = { id: "b", status: "ready_finishing" };
+    const c = { id: "c", status: "on_progress" };
+    expect(pisahPotonganCmt([a, b, c])).toEqual({ bisaDikirim: [a, c], sudahDiterima: [b] });
+    expect(pisahPotonganCmt(null)).toEqual({ bisaDikirim: [], sudahDiterima: [] });
   });
 });

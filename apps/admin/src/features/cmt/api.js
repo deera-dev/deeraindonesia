@@ -1,7 +1,7 @@
 import { supabase } from "@deera/shared/lib/supabase";
 import { displayName } from "@deera/shared/features/auth/api";
 import { logHistory } from "../history/api";
-import { groupCardsByKodeSizeWarna, mergeCmtVendors } from "./utils";
+import { groupCardsByKodeSizeWarna, mergeCmtVendors, potonganSudahDiterima } from "./utils";
 
 export function generateKirimNo() {
   const now = new Date();
@@ -19,16 +19,13 @@ export async function fetchCmtJahitKirim() {
   return data ?? [];
 }
 
-// Buku potongan (jahit_cards) yang masih bisa dikirim ke CMT utk kode ini
-// -- belum pernah dikirim ke CMT (cmt_jahit_kirim_id kosong) & belum
-// selesai/diserap jadi stok. Admin TIDAK pilih warna/qty manual lagi --
-// semua warna & qty WAJIB ikut apa yang sudah tercatat di sini (lihat
-// KirimForm.jsx).
+// Kartu yang sudah diterima tim jahit sendiri ikut dikembalikan supaya
+// KirimForm bisa menjelaskan kenapa tidak bisa dikirim (pisahPotonganCmt).
 export async function fetchAvailablePotonganByKode(kode) {
   if (!kode) return [];
   const { data, error } = await supabase
     .from("jahit_cards")
-    .select("id, kode_produk, nama_produk, size, warna, qty")
+    .select("id, kode_produk, nama_produk, size, warna, qty, status")
     .eq("kode_produk", kode)
     .is("cmt_jahit_kirim_id", null)
     .neq("status", "done")
@@ -57,6 +54,23 @@ export async function updateHargaUpahKirim({ kirimNo, hargaUpah }) {
   }).catch(() => {});
 }
 
+async function pastikanPotonganBisaDikirim(cardIds) {
+  const { data, error } = await supabase
+    .from("jahit_cards")
+    .select("id, status, cmt_jahit_kirim_id")
+    .in("id", cardIds);
+  if (error) throw error;
+  const rows = data ?? [];
+  if (rows.some(potonganSudahDiterima))
+    throw new Error(
+      "Sebagian potongan sudah diterima tim jahit sendiri, jadi tidak bisa dikirim ke CMT. Tutup form ini lalu pilih kodenya lagi.",
+    );
+  if (rows.some((r) => r.cmt_jahit_kirim_id) || rows.length < new Set(cardIds).size)
+    throw new Error(
+      "Sebagian potongan sudah dikirim ke CMT atau sudah tidak ada. Tutup form ini lalu pilih kodenya lagi.",
+    );
+}
+
 export async function createKirimCmtJahit({
   namaVendor,
   tanggalKirim,
@@ -68,6 +82,8 @@ export async function createKirimCmtJahit({
 }) {
   if (!namaVendor?.trim()) throw new Error("Nama vendor wajib diisi.");
   if (!cards?.length) throw new Error("Tambahkan minimal 1 produk.");
+
+  await pastikanPotonganBisaDikirim(cards.map((c) => c.id));
 
   const groups = groupCardsByKodeSizeWarna(cards);
   const kirimNo = generateKirimNo();
