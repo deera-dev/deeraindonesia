@@ -4,6 +4,7 @@ import { ImageIcon, Upload } from "lucide-react";
 import { useRef } from "react";
 import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
 import { FieldHint } from "../../../shared/components/ui/Field";
+import { InfoTip } from "../../../shared/components/ui/InfoTip";
 import { useBrandPin, useReplaceBrandPin } from "../hooks";
 
 export function BrandPinPanel() {
@@ -29,11 +30,13 @@ export function BrandPinPanel() {
         <CardTitle>Pin Brand</CardTitle>
       </CardHeader>
       <CardBody className="flex flex-col gap-4">
-        <FieldHint>
-          Foto pin asli ini ikut dikirim ke AI setiap generate foto produk, supaya bentuk pin di
-          hasil foto sama persis dengan aslinya. AI juga dilarang menambah logo atau tulisan lain.
-          Pakai foto pin saja dengan latar polos.
-        </FieldHint>
+        <div className="flex items-start gap-2">
+          <FieldHint className="mt-0">Foto pin, latar polos.</FieldHint>
+          <InfoTip label="Tentang pin brand">
+            Foto ini ikut dikirim ke AI tiap generate supaya bentuk pin sama persis. AI tidak
+            menambah logo atau tulisan lain. Tanpa foto pin, generate tetap jalan tanpa pin.
+          </InfoTip>
+        </div>
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex h-32 w-72 items-center justify-center overflow-hidden rounded-lg border border-aurum-border bg-aurum-surface-raised">
             {loading ? (
@@ -60,9 +63,6 @@ export function BrandPinPanel() {
             {url ? "Ganti Foto Pin" : "Upload Foto Pin"}
           </Button>
         </div>
-        <p className="text-xs text-aurum-text-muted">
-          Kalau belum ada foto pin, generate tetap jalan tanpa pin.
-        </p>
       </CardBody>
     </Card>
   );

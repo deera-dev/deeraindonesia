@@ -65,7 +65,7 @@ export function FreeformForm({
             onChange={(e) => setPrompt(e.target.value)}
             placeholder="Contoh: poster minimalis kopi hitam di atas meja kayu, cahaya pagi dari jendela, gaya majalah"
           />
-          <FieldHint>Bahasa apa saja bisa, tapi bahasa Inggris biasanya lebih tepat.</FieldHint>
+          <FieldHint>Bahasa Inggris biasanya lebih tepat.</FieldHint>
         </div>
         <div className="max-w-xs">
           <Label htmlFor="freeform-aspect">Rasio gambar</Label>
@@ -85,9 +85,6 @@ export function FreeformForm({
           <p className="mb-1 text-sm text-aurum-text">
             Foto referensi (opsional, maks {REFERENCE_SLOTS})
           </p>
-          <FieldHint className="mb-2 mt-0">
-            Kosongkan kalau mau gambar dari teks saja, atau lampirkan foto sebagai acuan.
-          </FieldHint>
           <div className="flex flex-wrap gap-3">
             {SLOTS.map((i) => (
               <div key={i} className="w-24">

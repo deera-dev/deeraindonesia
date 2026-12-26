@@ -66,10 +66,7 @@ export function LineupPanel({ set, onClose }: { set: GenerationSet; onClose: () 
           <X className="h-4 w-4" />
         </button>
       </div>
-      <p className="text-xs text-aurum-text-muted">
-        Upload foto asli tiap warna (boleh foto flat lay biasa). Urutan di sini jadi urutan dari
-        kiri ke kanan, dan nama warna ditulis di bawah foto.
-      </p>
+      <p className="text-xs text-aurum-text-muted">Urutan = kiri ke kanan.</p>
       <div className="flex flex-wrap gap-3">
         {colors.map((c, i) => (
           <div key={c.warna} className="flex w-32 flex-col gap-1">
@@ -165,7 +162,7 @@ export function LineupPanel({ set, onClose }: { set: GenerationSet; onClose: () 
       {running && (
         <p className="flex items-center gap-2 text-xs text-aurum-text-muted">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          Lineup sedang dibuat, biasanya 1 sampai 2 menit. Jangan tutup halaman ini dulu.
+          Membuat lineup (±1-2 menit). Jangan tutup halaman ini.
         </p>
       )}
       {state.status === "failed" && (

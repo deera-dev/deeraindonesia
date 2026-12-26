@@ -32,10 +32,6 @@ export default function ContentPage() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl text-aurum-text">Konten</h1>
-          <p className="mt-1 text-sm text-aurum-text-muted">
-            Buat konten Instagram dari foto produk, atur jadwalnya, lalu salin caption atau posting
-            langsung ke Instagram.
-          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {!planning && (

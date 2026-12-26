@@ -108,10 +108,13 @@ waktu. Ada tombol "Unduh" per foto.
 
 ### 3.4 Konten
 
-Alur bertahap yang sama: produk → foto (alat foto: poster, foto marketing,
-foto gabungan) → format → caption → simpan. Tombol di kartu konten
-bertulisan: "Ubah", "Salin Caption", "Posting ke Instagram" (hanya kalau
-sudah tersambung), hapus di "⋯".
+Revisi 26 Des 2026: satu panel tanpa langkah. Pilih produk, lalu Format, Tema,
+foto (foto utama sudah terpilih) dan alat foto (Poster, Marketing, Gabungan)
+tampil di bawahnya. Caption dan catatan dilipat; kalau caption masih kosong,
+tombol "Buat Caption & Simpan" membuat caption AI lalu menyimpan draft
+sekaligus. Ketukan: ±8 → ±4. Tombol di kartu konten bertulisan: "Ubah",
+"Salin Caption", "Posting ke Instagram" (hanya kalau sudah tersambung), hapus
+di "⋯".
 
 ---
 
