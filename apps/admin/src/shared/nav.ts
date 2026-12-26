@@ -157,5 +157,4 @@ export const OLD_PATHS: Record<string, string> = {
   "/analytics": "/laporan/dasbor",
   "/trafik": "/laporan/katalog",
   "/history": "/laporan/riwayat",
-  "/penjualan/wa-massal": "/penjualan/ngorder?tab=blast",
 };

@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { geocodeAddressMulti, type LatLng } from "@deera/shared/lib/geocode";
@@ -110,8 +111,8 @@ export default function TokoFormModal({
         className="relative bg-aurum-surface w-full max-w-md h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl"
       >
         <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
-          <h2 className="font-body text-sm text-aurum-text">
-            {initial ? "Edit Toko" : "Tambah Toko"}
+          <h2 className="font-display text-xl text-aurum-text">
+            {initial ? "Ubah Toko" : "Tambah Toko"}
           </h2>
           <button
             aria-label="Tutup"
@@ -301,25 +302,20 @@ export default function TokoFormModal({
               placeholder="Mis. jam buka, preferensi model, kesan detail kunjungan, dll (opsional)"
             />
           </div>
-          {error && <p className="text-xs text-red-500 font-body">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-aurum-danger font-body">
+              {error}
+            </p>
+          )}
         </div>
 
         <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="flex-1 py-3 font-body text-sm border-2 border-aurum-border text-aurum-text transition disabled:opacity-40"
-          >
+          <Button variant="outline" className="flex-1" onClick={onClose} disabled={saving}>
             Batal
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="flex-1 py-3 font-body text-sm text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-40"
-          >
-            {saving ? "Menyimpan..." : "Simpan"}
-          </button>
+          </Button>
+          <Button type="submit" className="flex-1" loading={saving}>
+            Simpan Toko
+          </Button>
         </div>
       </form>
     </div>
