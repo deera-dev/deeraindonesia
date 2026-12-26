@@ -11,7 +11,7 @@ import {
   useUpahVendor,
 } from "../hooks";
 import type { JahitCardAvailable } from "../schema";
-import { findCmtVendor } from "../utils";
+import { bisaDikirimCmt, findCmtVendor } from "../utils";
 import VendorInput from "./VendorInput";
 
 interface Block {
@@ -58,7 +58,7 @@ export default function KirimForm({ onClose }: { onClose: () => void }) {
     }
   }
 
-  const allCards = blocks.flatMap((b) => b.cards ?? []);
+  const allCards = blocks.flatMap((b) => (b.cards ?? []).filter(bisaDikirimCmt));
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -181,18 +181,27 @@ export default function KirimForm({ onClose }: { onClose: () => void }) {
                   {b.fetching && (
                     <p className="text-[11px] text-aurum-text-muted/70">Memuat buku potongan...</p>
                   )}
-                  {!b.fetching && b.cards != null && b.cards.length === 0 && (
+                  {!b.fetching && b.cards != null && !b.cards.some(bisaDikirimCmt) && (
                     <p className="text-[11px] text-aurum-warning">
                       Tidak ada potongan tersedia untuk kode ini.
                     </p>
                   )}
                   {!b.fetching && b.cards != null && b.cards.length > 0 && (
                     <div className="space-y-0.5 text-[11px] text-aurum-text-muted">
-                      {b.cards.map((c) => (
-                        <p key={c.id}>
-                          {c.size} · {c.warna === "_" ? "(tanpa warna)" : c.warna} — {c.qty} pcs
-                        </p>
-                      ))}
+                      {b.cards.map((c) =>
+                        bisaDikirimCmt(c) ? (
+                          <p key={c.id}>
+                            {c.size} · {c.warna === "_" ? "(tanpa warna)" : c.warna} — {c.qty} pcs
+                          </p>
+                        ) : (
+                          <p key={c.id} className="text-aurum-text-muted/60">
+                            <span className="line-through">
+                              {c.size} · {c.warna === "_" ? "(tanpa warna)" : c.warna} — {c.qty} pcs
+                            </span>{" "}
+                            · sudah diterima tim jahit sendiri, tidak ikut dikirim ke CMT
+                          </p>
+                        ),
+                      )}
                     </div>
                   )}
 

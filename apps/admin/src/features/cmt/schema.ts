@@ -28,6 +28,7 @@ export interface JahitCardAvailable {
   size: string;
   warna: string;
   qty: number;
+  status?: string;
 }
 
 export interface CmtSetoranFullRow {

@@ -38,7 +38,7 @@ export async function availablePotongan(db: SupabaseClient, raw: unknown) {
   if (typeof kode !== "string" || !kode) return [];
   const { data, error } = await db
     .from("jahit_cards")
-    .select("id, kode_produk, nama_produk, size, warna, qty")
+    .select("id, kode_produk, nama_produk, size, warna, qty, status")
     .eq("kode_produk", kode)
     .is("cmt_jahit_kirim_id", null)
     .neq("status", "done")
@@ -71,7 +71,7 @@ export async function createKirim(db: SupabaseClient, raw: unknown) {
   const groups = Array.isArray(r.groups) ? r.groups : [];
   if (groups.length === 0) throw new Error("Tambahkan minimal 1 produk.");
   const kirimNo = text(r.kirimNo, "No kirim tidak ada.");
-  await rpc(db, "create_kirim_cmt_jahit", {
+  const args = {
     p_kirim_no: kirimNo,
     p_nama_vendor: text(r.namaVendor, "Nama vendor wajib diisi."),
     p_tanggal_kirim: date(r.tanggalKirim),
@@ -79,8 +79,28 @@ export async function createKirim(db: SupabaseClient, raw: unknown) {
     p_harga_upah: Number(r.hargaUpah) || 0,
     p_catatan: r.catatan || null,
     p_groups: groups,
-  });
+  };
+  await assertCardsBisaDikirim(db, groups);
+  await rpc(db, "create_kirim_cmt_jahit", args);
   return { kirim_no: kirimNo };
+}
+
+async function assertCardsBisaDikirim(db: SupabaseClient, groups: unknown[]) {
+  const cardIds = [...new Set(groups.flatMap((g) => ids(asRaw(g).cardIds)))];
+  if (cardIds.length === 0) return;
+  const { data, error } = await db
+    .from("jahit_cards")
+    .select("id, status, cmt_jahit_kirim_id")
+    .in("id", cardIds);
+  check(error);
+  const blocked = ((data ?? []) as Row[]).some(
+    (c) => c.status !== "belum_assign" || c.cmt_jahit_kirim_id != null,
+  );
+  if (blocked) {
+    throw new Error(
+      "Sebagian potongan sudah diterima tim jahit sendiri atau sudah dikirim, jadi tidak bisa dikirim ke CMT. Tutup lalu buka lagi form Kirim.",
+    );
+  }
 }
 
 export async function setorKirim(db: SupabaseClient, raw: unknown) {

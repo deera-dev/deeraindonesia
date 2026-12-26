@@ -107,6 +107,37 @@ describe("KirimForm", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("potongan yang sudah diterima tim jahit sendiri tampil dicoret dan tidak ikut dikirim", async () => {
+    mockFetchPotongan.mockResolvedValueOnce([CARDS[0], { ...CARDS[1], status: "ready_finishing" }]);
+    render(<KirimForm onClose={vi.fn()} />);
+    await pickKode();
+    expect(await screen.findByText(/sudah diterima tim jahit sendiri/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByText("Nama Vendor *").nextSibling, {
+      target: { value: "Vendor A" },
+    });
+    fireEvent.click(screen.getByText("Kirim"));
+
+    await waitFor(() => expect(mockCreateKirim).toHaveBeenCalled());
+    expect(mockCreateKirim.mock.calls[0][0].cards).toEqual([CARDS[0]]);
+  });
+
+  it("semua potongan sudah diterima tim jahit sendiri -> pesan peringatan, tidak bisa kirim", async () => {
+    mockFetchPotongan.mockResolvedValueOnce(
+      CARDS.map((c) => ({ ...c, status: "ready_finishing" })),
+    );
+    render(<KirimForm onClose={vi.fn()} />);
+    await pickKode();
+    expect(await screen.findByText(/Tidak ada potongan tersedia/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByText("Nama Vendor *").nextSibling, {
+      target: { value: "Vendor A" },
+    });
+    fireEvent.click(screen.getByText("Kirim"));
+    expect(mockToast.error).toHaveBeenCalled();
+    expect(mockCreateKirim).not.toHaveBeenCalled();
+  });
+
   it("vendor lama dipilih (beda huruf besar) -> nama vendor tersimpan dipakai, lokasi ikut disimpan", async () => {
     mockVendors = [{ nama: "Pak Ebot", lokasi: "Cideng" }];
     const onClose = vi.fn();

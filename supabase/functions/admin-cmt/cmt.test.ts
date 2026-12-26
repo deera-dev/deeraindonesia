@@ -43,7 +43,7 @@ describe("kiriman CMT jahit", () => {
   });
 
   it("creates a kiriman from groups", async () => {
-    const { db, raw } = fakeDb([{}]);
+    const { db, raw, calls } = fakeDb([{ data: [{ id: "c1", status: "belum_assign" }] }, {}]);
     const groups = [{ kode_produk: "D-01", cardIds: ["c1"] }];
     expect(
       await createKirim(db, {
@@ -61,6 +61,23 @@ describe("kiriman CMT jahit", () => {
         p_estimasi_selesai: null,
       }),
     );
+    expect(opArgs(calls[0], "in")).toEqual([["id", ["c1"]]]);
+  });
+
+  it.each([
+    { status: "ready_finishing", cmt_jahit_kirim_id: null },
+    { status: "belum_assign", cmt_jahit_kirim_id: "k9" },
+  ])("rejects potongan sudah diterima atau sudah dikirim (%o)", async (card) => {
+    const { db, raw } = fakeDb([{ data: [{ id: "c1", ...card }] }]);
+    await expect(
+      createKirim(db, {
+        kirimNo: "CMT-1",
+        namaVendor: "Bu Sri",
+        tanggalKirim: "2026-12-26",
+        groups: [{ kode_produk: "D-01", cardIds: ["c1"] }],
+      }),
+    ).rejects.toThrow("sudah diterima tim jahit sendiri");
+    expect(raw.rpc).not.toHaveBeenCalled();
   });
 
   it("rejects a kiriman without vendor or groups", async () => {
