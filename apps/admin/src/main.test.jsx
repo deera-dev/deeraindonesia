@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@deera/shared/hooks/useAppVersion", () => ({
+  useAppVersion: () => ({ updateAvailable: false }),
+}));
 vi.mock("./App", () => ({ default: () => null }));
 vi.mock("@deera/shared/lib/queryClient", () => ({
   createAppQueryClient: () => ({
