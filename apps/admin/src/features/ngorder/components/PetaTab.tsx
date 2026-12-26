@@ -1,4 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import {
   computeOptimizedRoute,
   type LatLng,
@@ -157,7 +158,7 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
   useEffect(() => {
     loadGoogleMaps()
       .then((g) => setMaps(g))
-      .catch((err: unknown) => setMapsError((err as Error).message ?? "Gagal memuat Google Maps"));
+      .catch((err: unknown) => setMapsError(friendlyError("memuat Google Maps", err)));
   }, []);
 
   const autoLocatedRef = useRef(false);
@@ -287,7 +288,7 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
       setNearestMode(fromRencana ? "rencana" : "semua");
       setNearest(ranked);
     } catch (err) {
-      toast.error((err as Error).message ?? "Gagal menghitung toko terdekat.");
+      toast.error(friendlyError("menghitung toko terdekat", err));
     } finally {
       setRankingNearest(false);
     }
@@ -319,9 +320,8 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
     try {
       setRoute(await computeOptimizedRoute(start, toOrder));
     } catch (err) {
-      toast.error(
-        `Rute Google Maps gagal (${(err as Error).message ?? "error"}) - pakai estimasi garis lurus.`,
-      );
+      console.error("[rute ngorder]", err);
+      toast.error("Rute Google Maps gagal dimuat. Urutan memakai perkiraan jarak lurus.");
       setRoute({
         ...nearestNeighborRoute(toOrder, start),
         directionsResult: null,
@@ -369,12 +369,12 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
     : null;
 
   const fab =
-    "w-11 h-11 rounded-full bg-skin-card backdrop-blur shadow-lg flex items-center justify-center text-skin-text hover:text-skin-accent-text transition";
+    "w-11 h-11 rounded-full bg-aurum-surface backdrop-blur shadow-lg flex items-center justify-center text-aurum-text hover:text-aurum-accent transition";
   const chip = (active: boolean) =>
     `flex-shrink-0 px-3.5 py-2 text-xs font-semibold rounded-full shadow-md backdrop-blur transition ${
       active
-        ? "bg-skin-accent text-skin-on-accent"
-        : "bg-skin-card text-skin-text2 hover:text-skin-text"
+        ? "bg-aurum-accent text-aurum-on-accent"
+        : "bg-aurum-surface text-aurum-text hover:text-aurum-text"
     }`;
 
   return (
@@ -382,11 +382,11 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
       <div className="absolute inset-0">
         {mapsError && (
           <div className="h-full flex items-center justify-center text-sm text-red-600 text-center px-4">
-            Gagal memuat Google Maps: {mapsError}
+            {mapsError}
           </div>
         )}
         {!mapsError && !maps && (
-          <div className="h-full flex items-center justify-center text-sm text-skin-text3">
+          <div className="h-full flex items-center justify-center text-sm text-aurum-text-muted">
             Memuat peta...
           </div>
         )}
@@ -410,10 +410,8 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
                     lng: e.latLng.lng(),
                     source: "manual",
                   })
-                  .then(() => toast.success(`Pin ${t.nama} dipindahkan ✓`))
-                  .catch((err: unknown) =>
-                    toast.error("Gagal memindahkan pin: " + ((err as Error)?.message ?? err)),
-                  );
+                  .then(() => toast.success(`Pin ${t.nama} dipindahkan.`))
+                  .catch((err: unknown) => toast.error(friendlyError("memindahkan pin", err)));
                 return;
               }
               setActiveMarker(null);
@@ -507,7 +505,7 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
                       mapPaneName="overlayLayer"
                       getPixelPositionOffset={() => ({ x: 18, y: -30 })}
                     >
-                      <div className="pointer-events-none whitespace-nowrap text-[11px] font-semibold text-skin-text drop-shadow-[0_0_3px_rgba(255,255,255,0.95)] dark:drop-shadow-[0_0_3px_rgba(0,0,0,0.9)]">
+                      <div className="pointer-events-none whitespace-nowrap text-xs font-semibold text-aurum-text drop-shadow-[0_0_3px_rgba(255,255,255,0.95)] dark:drop-shadow-[0_0_3px_rgba(0,0,0,0.9)]">
                         {t.nama}
                       </div>
                     </OverlayViewF>
@@ -543,7 +541,7 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
                   {activeMarker.kind === "pelanggan" && isApproxPin(activeMarker.data) && (
                     <p className="text-amber-600">Lokasi perkiraan</p>
                   )}
-                  <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1 text-[11px] font-semibold uppercase">
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1 text-xs font-semibold">
                     {activeMarker.kind === "toko" && (
                       <button
                         type="button"
@@ -646,7 +644,7 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
             value={filterDaerah}
             onChange={(e) => setFilter({ daerah: e.target.value })}
             aria-label="Filter daerah"
-            className="flex-shrink-0 bg-skin-card backdrop-blur shadow-md rounded-full px-3.5 py-2 text-xs font-semibold text-skin-text focus:outline-none"
+            className="flex-shrink-0 bg-aurum-surface backdrop-blur shadow-md rounded-full px-3.5 py-2 text-xs font-semibold text-aurum-text focus:outline-none"
           >
             <option value="">Semua daerah</option>
             {daerahOptions.map((d) => (
@@ -687,18 +685,18 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
           >
             + Tambah manual
           </button>
-          <span className="flex-shrink-0 [&>button]:rounded-full [&>button]:shadow-md [&>button]:bg-skin-card [&>button]:border-0 [&>button]:py-2 [&>button]:px-3.5 [&>button]:font-semibold [&>button]:normal-case [&>button]:tracking-normal">
+          <span className="flex-shrink-0 [&>button]:rounded-full [&>button]:shadow-md [&>button]:bg-aurum-surface [&>button]:border-0 [&>button]:py-2 [&>button]:px-3.5 [&>button]:font-semibold [&>button]:normal-case [&>button]:tracking-normal">
             <PetaGeocodeControls tokoList={tokoList} />
           </span>
         </div>
 
         {(search || approach) && (
-          <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-2xl shadow-lg bg-skin-card text-xs text-skin-text2">
+          <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-2xl shadow-lg bg-aurum-surface text-xs text-aurum-text">
             <span>
               Filter aktif:{" "}
               {[
                 search && `"${search}"`,
-                approach && (approach === "sudah" ? "sudah di-approach" : "belum di-approach"),
+                approach && (approach === "sudah" ? "sudah didatangi" : "belum didatangi"),
               ]
                 .filter(Boolean)
                 .join(" · ")}
@@ -706,7 +704,7 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
             <button
               type="button"
               onClick={() => setFilter({ search: "", approach: "" })}
-              className="font-semibold uppercase text-skin-accent-text"
+              className="font-semibold text-aurum-accent"
             >
               Hapus
             </button>
@@ -714,21 +712,21 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
         )}
 
         {geocodeProgress && (
-          <div className="px-4 py-2 rounded-2xl shadow-lg bg-skin-card text-xs text-skin-text2">
+          <div className="px-4 py-2 rounded-2xl shadow-lg bg-aurum-surface text-xs text-aurum-text">
             Menaruh toko yang belum ada titiknya ke peta... {geocodeProgress.done}/
             {geocodeProgress.total}
           </div>
         )}
 
         {moveTarget && (
-          <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl shadow-lg bg-skin-card text-xs text-skin-text">
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl shadow-lg bg-aurum-surface text-xs text-aurum-text">
             <span>
               Ketuk lokasi baru di peta untuk <strong>{moveTarget.nama}</strong>.
             </span>
             <button
               type="button"
               onClick={() => setMoveTarget(null)}
-              className="font-semibold uppercase text-skin-accent-text"
+              className="font-semibold text-aurum-accent"
             >
               Batal
             </button>
@@ -779,7 +777,7 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
       </div>
 
       {showLegend && (
-        <div className="absolute right-16 bottom-28 rounded-2xl shadow-lg bg-skin-card backdrop-blur p-3 space-y-1.5 text-[11px] text-skin-text2">
+        <div className="absolute right-16 bottom-28 rounded-2xl shadow-lg bg-aurum-surface backdrop-blur p-3 space-y-1.5 text-xs text-aurum-text">
           <LegendItem src={PIN.user} label="Anda" />
           <LegendItem src={PIN.belum} label="Belum didatangi" />
           <LegendItem src={PIN.tertarik} label="Tertarik" />
@@ -796,7 +794,7 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
 
       <div className="absolute bottom-3 inset-x-3 flex flex-col gap-2 pointer-events-none [&>*]:pointer-events-auto">
         {nearestShown.length > 0 && !showDaftar && (
-          <div className="max-h-[40vh] overflow-y-auto rounded-2xl shadow-xl bg-skin-card [&>div]:px-0 [&>div>div]:border-0">
+          <div className="max-h-[40vh] overflow-y-auto rounded-2xl shadow-xl bg-aurum-surface [&>div]:px-0 [&>div>div]:border-0">
             <PetaTerdekat
               items={nearestShown}
               mode={nearestMode}
@@ -813,20 +811,20 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
           <button
             type="button"
             onClick={() => openSheet()}
-            className="flex-1 min-w-0 flex items-center justify-between gap-3 rounded-full shadow-xl bg-skin-card px-5 py-3 text-left"
+            className="flex-1 min-w-0 flex items-center justify-between gap-3 rounded-full shadow-xl bg-aurum-surface px-5 py-3 text-left"
           >
-            <span className="min-w-0 text-sm font-semibold text-skin-text truncate">
+            <span className="min-w-0 text-sm font-semibold text-aurum-text truncate">
               {visibleToko.length} toko di peta
               {selected.size > 0 && (
-                <span className="text-skin-accent-text"> · {selected.size} rencana</span>
+                <span className="text-aurum-accent"> · {selected.size} rencana</span>
               )}
               {noLocCount > 0 && (
-                <span className="block text-[11px] font-normal text-amber-600">
+                <span className="block text-xs font-normal text-amber-600">
                   {noLocCount} toko belum ada titik
                 </span>
               )}
             </span>
-            <span className="text-xs font-semibold text-skin-text3 uppercase tracking-wide">
+            <span className="text-xs font-semibold text-aurum-text-muted tracking-wide">
               Daftar ▲
             </span>
           </button>
@@ -835,14 +833,14 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
               type="button"
               onClick={handleHitungRute}
               disabled={computingRoute}
-              className="flex-shrink-0 rounded-full shadow-xl bg-skin-accent hover:bg-skin-accent-hover text-skin-on-accent px-5 py-3 text-sm font-semibold disabled:opacity-50 transition"
+              className="flex-shrink-0 rounded-full shadow-xl bg-aurum-accent hover:bg-aurum-accent-hover text-aurum-on-accent px-5 py-3 text-sm font-semibold disabled:opacity-50 transition"
             >
               {computingRoute ? "Menghitung..." : `Rute (${routeStops.length})`}
             </button>
           )}
         </div>
         {route && (
-          <div className="flex items-center justify-between gap-3 rounded-2xl shadow-xl bg-skin-card px-4 py-2.5 text-xs text-skin-text2">
+          <div className="flex items-center justify-between gap-3 rounded-2xl shadow-xl bg-aurum-surface px-4 py-2.5 text-xs text-aurum-text">
             <span>
               ≈ {route.totalKm.toFixed(1)} km
               {route.directionsResult
@@ -854,7 +852,7 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
                 href={gmapsUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="font-semibold text-skin-accent-text"
+                className="font-semibold text-aurum-accent"
               >
                 Buka di Google Maps
               </a>

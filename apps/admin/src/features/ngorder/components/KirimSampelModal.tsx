@@ -1,6 +1,7 @@
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
 import { useCreateKirimanMutation } from "../hooks";
 import type { SampelKirimanItem, Toko } from "../schema";
@@ -51,23 +52,21 @@ export default function KirimSampelModal({
       toast.success(`${selectedKodes.size} sampel dicatat terkirim ke ${toko.nama}.`);
       onCreated?.();
     } catch (err) {
-      setError((err as Error).message ?? "Gagal menyimpan.");
+      setError(friendlyError("menyimpan kiriman sampel", err));
     }
   }
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={createMutation.isPending ? undefined : onClose} />
-      <div className="relative bg-skin-card w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt flex-shrink-0">
-          <h2 className="font-editorial text-sm tracking-[0.2em] uppercase text-skin-text truncate">
-            Kirim Sampel — {toko.nama}
-          </h2>
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
+          <h2 className="font-body text-sm text-aurum-text truncate">Kirim Sampel — {toko.nama}</h2>
           <button
             aria-label="Tutup"
             onClick={onClose}
             disabled={createMutation.isPending}
-            className="text-skin-text3 hover:text-skin-text text-2xl w-8 h-8 flex items-center justify-center disabled:opacity-40 flex-shrink-0"
+            className="text-aurum-text-muted hover:text-aurum-text text-2xl w-8 h-8 flex items-center justify-center disabled:opacity-40 flex-shrink-0"
           >
             ×
           </button>
@@ -75,18 +74,16 @@ export default function KirimSampelModal({
 
         <div className="px-4 pt-3 pb-2 flex-shrink-0 grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-editorial tracking-[0.08em] uppercase text-skin-text3 mb-1">
-              Tanggal
-            </label>
+            <label className="block text-xs font-body text-aurum-text-muted mb-1">Tanggal</label>
             <input
               type="date"
               value={tanggal}
               onChange={(e) => setTanggal(e.target.value)}
-              className="w-full bg-skin-page border border-skin-bdr px-3 py-2.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition"
+              className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
             />
           </div>
           <div>
-            <label className="block text-xs font-editorial tracking-[0.08em] uppercase text-skin-text3 mb-1">
+            <label className="block text-xs font-body text-aurum-text-muted mb-1">
               Catatan (opsional)
             </label>
             <input
@@ -94,7 +91,7 @@ export default function KirimSampelModal({
               value={catatan}
               onChange={(e) => setCatatan(e.target.value)}
               placeholder="Mis. dibawa Budi"
-              className="w-full bg-skin-page border border-skin-bdr px-3 py-2.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition"
+              className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
             />
           </div>
         </div>
@@ -108,13 +105,13 @@ export default function KirimSampelModal({
           />
         </div>
 
-        <div className="flex-shrink-0 border-t border-skin-bdr p-4 space-y-2">
-          {error && <p className="text-xs text-red-500 font-editorial">{error}</p>}
+        <div className="flex-shrink-0 border-t border-aurum-border p-4 space-y-2">
+          {error && <p className="text-xs text-red-500 font-body">{error}</p>}
           <button
             type="button"
             onClick={handleSubmit}
             disabled={createMutation.isPending}
-            className="w-full py-3 font-editorial text-sm tracking-[0.2em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-40"
+            className="w-full py-3 font-body text-sm text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-40"
           >
             {createMutation.isPending
               ? "Menyimpan..."

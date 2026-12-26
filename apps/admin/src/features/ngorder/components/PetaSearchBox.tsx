@@ -51,9 +51,7 @@ export default function PetaSearchBox({
         setItems([]);
         if (!errToastedRef.current) {
           errToastedRef.current = true;
-          toast.error(
-            'Pencarian gagal - aktifkan "Places API (New)" di Google Cloud untuk key ini.',
-          );
+          toast.error("Pencarian toko gagal. Coba lagi, atau tempel link Google Maps tokonya.");
         }
       }
     }, 350);
@@ -86,8 +84,8 @@ export default function PetaSearchBox({
         placeholder="Cari alamat / tempat..."
         className={
           floating
-            ? "w-full bg-skin-card backdrop-blur shadow-lg rounded-full pl-4 pr-12 py-3 text-sm text-skin-text placeholder:text-skin-text3 focus:outline-none focus:ring-2 focus:ring-skin-accent transition"
-            : "w-full bg-skin-card border border-skin-bdr pl-3 pr-11 py-2 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition"
+            ? "w-full bg-aurum-surface backdrop-blur shadow-lg rounded-full pl-4 pr-12 py-3 text-sm text-aurum-text placeholder:text-aurum-text-muted focus:outline-none focus:ring-2 focus:ring-aurum-accent transition"
+            : "w-full bg-aurum-surface border border-aurum-border pl-3 pr-11 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
         }
       />
       <button
@@ -96,7 +94,7 @@ export default function PetaSearchBox({
         disabled={locating}
         title="Pakai lokasi saya"
         aria-label="Pakai lokasi saya"
-        className="absolute right-0 top-0 h-full w-11 flex items-center justify-center text-skin-text3 hover:text-skin-accent-text disabled:opacity-40 transition"
+        className="absolute right-0 top-0 h-full w-11 flex items-center justify-center text-aurum-text-muted hover:text-aurum-accent disabled:opacity-40 transition"
       >
         <svg
           viewBox="0 0 24 24"
@@ -111,14 +109,14 @@ export default function PetaSearchBox({
         </svg>
       </button>
       {open && items.length > 0 && (
-        <ul className="absolute z-20 left-0 right-0 mt-2 bg-skin-card border border-skin-bdr shadow-xl rounded-2xl overflow-hidden max-h-60 overflow-y-auto">
+        <ul className="absolute z-20 left-0 right-0 mt-2 bg-aurum-surface border border-aurum-border shadow-xl rounded-2xl overflow-hidden max-h-60 overflow-y-auto">
           {items.map((it) => (
             <li key={it.id}>
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => pick(it)}
-                className="w-full text-left px-3 py-2 text-sm text-skin-text hover:bg-skin-bg2 border-b border-skin-bdr-lt last:border-0"
+                className="w-full text-left px-3 py-2 text-sm text-aurum-text hover:bg-aurum-surface-raised border-b border-aurum-border last:border-0"
               >
                 {it.text}
               </button>

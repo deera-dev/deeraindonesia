@@ -1,3 +1,4 @@
+import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { Check, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Input, Label } from "../../../shared/components/ui/Field";
@@ -63,7 +64,13 @@ export function ProductPicker({
                 }`}
               >
                 {p.image ? (
-                  <img src={p.image} alt="" className="h-10 w-10 rounded object-cover" />
+                  <img
+                    src={cldUrl(p.image, { width: 80 })}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="h-10 w-10 rounded object-cover"
+                  />
                 ) : (
                   <span className="h-10 w-10 rounded bg-surface-2" />
                 )}

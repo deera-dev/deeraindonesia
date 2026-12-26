@@ -1,4 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { type LatLng, loadGoogleMaps } from "@deera/shared/lib/geocode";
 import { GoogleMap, Marker } from "@react-google-maps/api";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -46,7 +47,7 @@ export default function TokoPinPicker({
   useEffect(() => {
     loadGoogleMaps()
       .then(setMaps)
-      .catch((err: unknown) => setError((err as Error).message ?? "Gagal memuat Google Maps"));
+      .catch((err: unknown) => setError(friendlyError("memuat Google Maps", err)));
   }, []);
 
   useEffect(() => {
@@ -79,14 +80,14 @@ export default function TokoPinPicker({
         onLocate={handleLocate}
         locating={locating}
       />
-      <div className="h-[220px] border border-skin-bdr overflow-hidden">
+      <div className="h-[220px] border border-aurum-border overflow-hidden">
         {error && (
           <div className="h-full flex items-center justify-center text-xs text-red-500 px-3 text-center">
             {error}
           </div>
         )}
         {!error && !maps && (
-          <div className="h-full flex items-center justify-center text-xs text-skin-text3">
+          <div className="h-full flex items-center justify-center text-xs text-aurum-text-muted">
             Memuat peta...
           </div>
         )}
@@ -114,7 +115,7 @@ export default function TokoPinPicker({
           </GoogleMap>
         )}
       </div>
-      <p className="text-[11px] text-skin-text4">
+      <p className="text-xs text-aurum-text-muted">
         Cari alamat, ketuk peta, atau geser pin untuk menentukan titik.
       </p>
     </div>
