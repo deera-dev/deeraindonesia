@@ -8,7 +8,10 @@ vi.mock("@deera/shared/lib/constants", () => ({
 
 import ProyeksiUtangBahan from "./ProyeksiUtangBahan";
 
-const emptyProyeksi = { skedul: [] as unknown[], bulanKekurangan: null as unknown };
+const emptyProyeksi = {
+  skedul: [] as unknown[] as unknown[],
+  bulanKekurangan: null as unknown as unknown,
+};
 
 describe("ProyeksiUtangBahan", () => {
   it("renders without crashing with empty skedul", () => {

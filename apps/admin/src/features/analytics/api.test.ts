@@ -59,7 +59,7 @@ const EMPTY_PRODUCTS = {
   },
 };
 
-const EMPTY_MARKETS = { markets: [] as unknown[] };
+const EMPTY_MARKETS = { markets: [] as unknown[] as unknown[] };
 
 const EMPTY_MARKET_DETAIL = {
   revenue: 0,

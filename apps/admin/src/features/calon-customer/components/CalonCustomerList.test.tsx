@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: toastMock }));
 
-const listState = { data: [] as unknown[], isLoading: false };
+const listState = { data: [] as unknown[] as unknown[], isLoading: false };
 const deleteMock = vi.fn();
 const createMock = vi.fn();
 vi.mock("../hooks", () => ({
