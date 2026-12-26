@@ -1,19 +1,6 @@
-// Background interaktif global — canvas grid yang warp ke arah cursor +
-// ripple tiap klik (dipasang di AppShell, lihat components/layout/AppShell.tsx,
-// jadi aktif di SEMUA halaman kerja: dashboard, generate, history, dst).
-//
-// Diadaptasi dari komponen kinetic-grid pihak ketiga, 2 perubahan dari versi
-// asli supaya nyatu dgn desain Deera Studio yang sudah ada (globals.css):
-// 1. Warna default diganti dari biru generic -> emas brand Deera (gold/
-//    gold-soft), "monochrome" tetap disediakan sbg alternatif netral.
-// 2. Canvas TIDAK fillRect bg solid lagi — dibiarkan transparan supaya
-//    radial-gradient glow (amber+violet) & grain di body (globals.css)
-//    tetap kelihatan di baliknya. Grid ini jadi LAPISAN TAMBAHAN di atas
-//    depth yang sudah ada, bukan pengganti flat solid color.
 import { ReactNode, useCallback, useEffect, useRef } from "react";
 import { cn } from "../../lib/utils";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
 interface Point {
   x: number;
   y: number;
@@ -26,8 +13,7 @@ interface Ripple {
   born: number;
 }
 
-// ─── Constants ────────────────────────────────────────────────────────────────
-const CELL_SIZE = 55; // Desktop-ish size. Will dictate cols/rows
+const CELL_SIZE = 55;
 const INFLUENCE_RADIUS = 260;
 const MAX_WARP = 24;
 const DOT_SPACING = 28;
@@ -36,7 +22,6 @@ const LINE_BASE = { r: 255, g: 255, b: 255, a: 0.13 };
 const NODE_BASE_RADIUS = 1.8;
 const NODE_ACTIVE_RADIUS = 3.2;
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
 function lerpN(a: number, b: number, t: number) {
   return a + (b - a) * t;
 }
@@ -52,7 +37,6 @@ function lerpColor(
   return `rgba(${r},${g},${b},${a.toFixed(3)})`;
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
 export default function KineticGrid({
   children,
   className,
@@ -69,7 +53,6 @@ export default function KineticGrid({
   const rafRef = useRef<number>(0);
   const sizeRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
 
-  // ── Warp ────────────────────────────────────────────────────────────────────
   const getWarpedPoint = useCallback(
     (
       gx: number,
@@ -81,7 +64,6 @@ export default function KineticGrid({
       cols: number,
       rows: number,
     ): { pt: Point; proximity: number } => {
-      // Edge pin — smoothly locks boundary rows/cols in place
       const edgeMargin = 1.5;
       const colPin = Math.min(col / edgeMargin, (cols - 1 - col) / edgeMargin, 1);
       const rowPin = Math.min(row / edgeMargin, (rows - 1 - row) / edgeMargin, 1);
@@ -92,7 +74,6 @@ export default function KineticGrid({
       const dist = Math.sqrt(dx * dx + dy * dy);
       const proximity = Math.max(0, 1 - dist / INFLUENCE_RADIUS) * pinFactor;
 
-      // Ripple displacement
       let rx = 0,
         ry = 0;
       for (const r of ripples) {
@@ -110,7 +91,6 @@ export default function KineticGrid({
         }
       }
 
-      // Cursor warp with bell falloff
       if (dist < INFLUENCE_RADIUS && dist > 0 && pinFactor > 0) {
         const t = dist / INFLUENCE_RADIUS;
         const eased = t < 0.01 ? 0 : (1 - t) * (1 - t) * Math.min(1, dist / 60);
@@ -129,7 +109,6 @@ export default function KineticGrid({
     [],
   );
 
-  // ── Draw ────────────────────────────────────────────────────────────────────
   const draw = useCallback(
     (now: number) => {
       const canvas = canvasRef.current;
@@ -142,7 +121,6 @@ export default function KineticGrid({
 
       const theme = {
         default: {
-          // Emas brand Deera (--color-gold / --color-gold-soft di globals.css)
           lineActive: { r: 217, g: 162, b: 78, a: 0.9 },
           nodeActive: { r: 232, g: 187, b: 120, a: 1.0 },
           glow: "217,162,78",
@@ -157,11 +135,7 @@ export default function KineticGrid({
       }[globalColor ?? "default"];
 
       ctx.clearRect(0, 0, W, H);
-      // TIDAK fillRect bg solid (beda dari versi asli) — canvas dibiarkan
-      // transparan supaya radial-gradient + grain body (globals.css) tetap
-      // kelihatan di baliknya.
 
-      // Static background dot texture
       ctx.fillStyle = "rgba(255,255,255,0.05)";
       for (let x = DOT_SPACING / 2; x < W; x += DOT_SPACING) {
         for (let y = DOT_SPACING / 2; y < H; y += DOT_SPACING) {
@@ -171,17 +145,14 @@ export default function KineticGrid({
         }
       }
 
-      // Update ripples
       for (let i = ripples.length - 1; i >= 0; i--) {
         const r = ripples[i]!;
         const age = (now - r.born) / 1000;
-        // FIX: Ensure radius is never negative
         r.radius = Math.max(0, age * 400);
         r.opacity = Math.max(0, 1 - age * 1.2);
         if (r.opacity <= 0) ripples.splice(i, 1);
       }
 
-      // ── Build warped grid ─────────────────────────────────────────────────
       const cols = Math.max(2, Math.ceil(W / CELL_SIZE)) + 1;
       const rows = Math.max(2, Math.ceil(H / CELL_SIZE)) + 1;
       const cellW = W / (cols - 1);
@@ -208,10 +179,9 @@ export default function KineticGrid({
         }
       }
 
-      // ── Grid lines ────────────────────────────────────────────────────────
       const drawSeg = (p1: Point, p2: Point, pr1: number, pr2: number) => {
         const avg = (pr1 + pr2) / 2;
-        const t = avg * avg * (3 - 2 * avg); // smoothstep
+        const t = avg * avg * (3 - 2 * avg);
         ctx.beginPath();
         ctx.moveTo(p1.x, p1.y);
         ctx.lineTo(p2.x, p2.y);
@@ -227,15 +197,13 @@ export default function KineticGrid({
         for (let row = 0; row < rows - 1; row++)
           drawSeg(pts[row]![col]!, pts[row + 1]![col]!, prox[row]![col]!, prox[row + 1]![col]!);
 
-      // ── Intersection nodes ────────────────────────────────────────────────
       for (let row = 0; row < rows; row++) {
         for (let col = 0; col < cols; col++) {
           const p = pts[row]![col]!;
           const pr = prox[row]![col]!;
-          const t = pr * pr * (3 - 2 * pr); // smoothstep
+          const t = pr * pr * (3 - 2 * pr);
           const r = lerpN(NODE_BASE_RADIUS, NODE_ACTIVE_RADIUS, t);
 
-          // Outer glow ring for active nodes
           if (t > 0.3) {
             const glowR = r + lerpN(0, 6, (t - 0.3) / 0.7);
             const grd = ctx.createRadialGradient(p.x, p.y, r * 0.5, p.x, p.y, glowR);
@@ -247,7 +215,6 @@ export default function KineticGrid({
             ctx.fill();
           }
 
-          // Node fill
           ctx.beginPath();
           ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
           ctx.fillStyle = lerpColor({ r: 255, g: 255, b: 255, a: 0.2 }, theme.nodeActive, t);
@@ -255,9 +222,7 @@ export default function KineticGrid({
         }
       }
 
-      // ── Ripple rings ──────────────────────────────────────────────────────
       for (const r of ripples) {
-        // FIX: Ensure radius is positive before drawing arc
         const safeRadius = Math.max(0, r.radius);
         ctx.beginPath();
         ctx.arc(r.x, r.y, safeRadius, 0, Math.PI * 2);
@@ -269,7 +234,6 @@ export default function KineticGrid({
     [getWarpedPoint, globalColor],
   );
 
-  // ── Animation loop ──────────────────────────────────────────────────────────
   const animate = useCallback(
     (now: number) => {
       const m = mouseRef.current;
@@ -282,7 +246,6 @@ export default function KineticGrid({
     [draw],
   );
 
-  // ── Setup ───────────────────────────────────────────────────────────────────
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -327,7 +290,6 @@ export default function KineticGrid({
     };
   }, [animate]);
 
-  // ── Render ──────────────────────────────────────────────────────────────────
   return (
     <div className={cn("relative w-full min-h-screen overflow-hidden bg-transparent", className)}>
       <canvas ref={canvasRef} className="fixed inset-0 w-full h-full z-0 pointer-events-none" />

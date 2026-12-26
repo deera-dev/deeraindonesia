@@ -102,7 +102,6 @@ body {
   color: var(--color-text);
 }
 
-/* Scrollbar — tipis, amber redup */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
@@ -124,14 +123,6 @@ input[type="radio"] {
   accent-color: var(--color-gold);
 }
 
-/* REVISI Agustus 2026 v2 (bug dilaporkan admin: dropdown <select> nyaris
-   tidak kelihatan) — popup <option> native browser TIDAK ikut CSS custom
-   properties/Tailwind di elemen <select>-nya, dia render pakai warna
-   system/OS default (putih di kebanyakan browser Windows), jadi teks abu
-   gelap di atas putih nyaris tidak kebaca kalau user berharap tema gelap.
-   Chrome/Edge/Firefox modern MENDUKUNG styling background-color/color
-   langsung di <option> (walau tidak semua properti lain ikut) — cukup utk
-   memperbaiki kontras tanpa perlu bikin komponen dropdown custom. */
 select option {
   background-color: var(--color-ink-2);
   color: var(--color-text);
@@ -141,7 +132,6 @@ select option:hover {
   background-color: var(--color-surface-3);
 }
 
-/* Autofill browser jangan matahin tema gelap */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus {
@@ -150,18 +140,6 @@ input:-webkit-autofill:focus {
   transition: background-color 9999s ease-in-out 0s;
 }
 
-/* Safe-area utk bottom nav & top logout button MENGAMBANG (position:fixed)
-   di mobile (lihat AppShell.tsx) — geser posisi elemen, BUKAN padding,
-   supaya device dgn notch/dynamic island/home-indicator tetap dapat jarak
-   aman tanpa elemen jadi lebih tebal. */
-@supports (padding: max(0px)) {
-  .nav-bottom-safe {
-    bottom: max(0.75rem, calc(env(safe-area-inset-bottom) + 0.25rem));
-  }
-  .nav-top-safe {
-    top: max(0.75rem, calc(env(safe-area-inset-top) + 0.25rem));
-  }
-}
 
 @keyframes fade-in-up {
   from {

@@ -106,7 +106,6 @@ export function ModelCard({ model }: { model: AiModel }) {
     <Card className="overflow-hidden">
       <div className="aspect-square w-full bg-surface-2">
         {model.thumbnail_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={cldUrl(model.thumbnail_url, { width: 400 })}
             alt={model.name}

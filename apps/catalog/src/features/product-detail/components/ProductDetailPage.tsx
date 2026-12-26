@@ -186,8 +186,6 @@ export default function ProductDetail() {
         ]
       : []),
   ];
-  // Only read when media.length > 0 (guarded in the JSX below), so media[0]
-  // is always defined at the point of actual use.
   const activeMedia = (media[activeIndex] ?? media[0])!;
 
   const variants = product.variants ?? [];

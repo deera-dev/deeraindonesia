@@ -11,9 +11,6 @@ import "@deera/shared/styles/aurum-components.css";
 import "./catalog-animations.css";
 import App from "./App";
 
-// Catalog has no light/dark toggle - it's always dark, so it always
-// carries the shared dark class (html.dark reads the dark token set in
-// both packages/shared/styles/index.css and aurum-tokens.css).
 document.documentElement.classList.add("dark");
 
 installErrorReporting("catalog");

@@ -14,8 +14,6 @@ export function initGTM(id: string): boolean {
   return true;
 }
 
-export const isGTMReady = (): boolean => ready;
-
 export function gtmPageView(path: string): void {
   if (!ready) return;
   window.dataLayer?.push({

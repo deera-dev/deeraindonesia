@@ -154,7 +154,6 @@ export function PoseCard({ pose }: { pose: AiPose }) {
   return (
     <Card className="overflow-hidden">
       <div className="aspect-[3/4] w-full bg-surface-2">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={pose.reference_image_url}
           alt={pose.name}
