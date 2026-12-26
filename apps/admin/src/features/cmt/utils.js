@@ -6,6 +6,17 @@ export function newBahanItem() {
   return { nama_bahan: "", kode_bahan: "", satuan: "yard", jumlah: "" };
 }
 
+export function potonganSudahDiterima(card) {
+  return card?.status === "ready_finishing" || card?.status === "done";
+}
+
+export function pisahPotonganCmt(cards) {
+  const bisaDikirim = [];
+  const sudahDiterima = [];
+  for (const c of cards ?? []) (potonganSudahDiterima(c) ? sudahDiterima : bisaDikirim).push(c);
+  return { bisaDikirim, sudahDiterima };
+}
+
 // Gabungkan kartu buku potongan (jahit_cards) yang dipilih utk dikirim ke
 // CMT per kode+size+warna — beberapa kartu (misal dari 2 batch berbeda)
 // bisa punya kombinasi kode+size+warna yang sama, qty-nya dijumlah jadi

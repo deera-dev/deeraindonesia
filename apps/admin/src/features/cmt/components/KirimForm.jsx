@@ -9,12 +9,12 @@ import {
   useSaveCmtVendor,
   useUpahVendor,
 } from "../hooks";
-import { findCmtVendor } from "../utils";
+import { findCmtVendor, pisahPotonganCmt } from "../utils";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import VendorInput from "./VendorInput";
 
 function newBlock() {
-  return { kode_produk: "", nama_produk: "", cards: null, fetching: false };
+  return { kode_produk: "", nama_produk: "", cards: null, diterima: [], fetching: false };
 }
 
 export default function KirimForm({ onClose }) {
@@ -39,15 +39,15 @@ export default function KirimForm({ onClose }) {
 
   async function handleKodeChange(i, kode) {
     const produk = products?.find((p) => p.kode === kode);
-    setBlock(i, { kode_produk: kode, nama_produk: produk?.nama ?? "", cards: null });
+    setBlock(i, { kode_produk: kode, nama_produk: produk?.nama ?? "", cards: null, diterima: [] });
     if (!produk) return;
     setBlock(i, { fetching: true });
     try {
-      const cards = await fetchPotongan(kode);
-      setBlock(i, { cards, fetching: false });
+      const { bisaDikirim, sudahDiterima } = pisahPotonganCmt(await fetchPotongan(kode));
+      setBlock(i, { cards: bisaDikirim, diterima: sudahDiterima, fetching: false });
     } catch (err) {
       toast.error("Gagal ambil buku potongan: " + err.message);
-      setBlock(i, { cards: [], fetching: false });
+      setBlock(i, { cards: [], diterima: [], fetching: false });
     }
   }
 
@@ -174,7 +174,7 @@ export default function KirimForm({ onClose }) {
                   {b.fetching && (
                     <p className="text-[11px] text-skin-text4">Memuat buku potongan...</p>
                   )}
-                  {!b.fetching && b.cards != null && b.cards.length === 0 && (
+                  {!b.fetching && b.cards != null && b.cards.length === 0 && b.diterima.length === 0 && (
                     <p className="text-[11px] text-amber-500">
                       Tidak ada potongan tersedia untuk kode ini.
                     </p>
@@ -182,6 +182,20 @@ export default function KirimForm({ onClose }) {
                   {!b.fetching && b.cards?.length > 0 && (
                     <div className="space-y-0.5 text-[11px] text-skin-text3">
                       {b.cards.map((c) => (
+                        <p key={c.id}>
+                          {c.size} · {c.warna === "_" ? "(tanpa warna)" : c.warna} — {c.qty} pcs
+                        </p>
+                      ))}
+                    </div>
+                  )}
+
+                  {!b.fetching && b.diterima.length > 0 && (
+                    <div
+                      data-testid={`kirim-diterima-${i}`}
+                      className="space-y-0.5 text-[11px] text-amber-500"
+                    >
+                      <p>Sudah diterima tim jahit sendiri, jadi tidak bisa dikirim ke CMT:</p>
+                      {b.diterima.map((c) => (
                         <p key={c.id}>
                           {c.size} · {c.warna === "_" ? "(tanpa warna)" : c.warna} — {c.qty} pcs
                         </p>
