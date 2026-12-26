@@ -70,45 +70,31 @@ function pickProduct() {
   fireEvent.click(screen.getByRole("button", { name: /D-01-OSK/ }));
 }
 
-function next() {
-  fireEvent.click(screen.getByRole("button", { name: "Lanjut" }));
-}
-
 describe("NewPostPanel", () => {
-  it("starts at the product step and holds Lanjut until a product is chosen", () => {
+  it("shows everything on one page once a product is chosen", () => {
     render(<NewPostPanel onClose={vi.fn()} />);
-    expect(screen.getByRole("list", { name: "Langkah buat konten" })).toBeInTheDocument();
-    expect(screen.getByText("Pilih produk dulu.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Lanjut" })).toBeDisabled();
-    expect(screen.queryByLabelText("Caption")).toBeNull();
+    expect(screen.queryByRole("list", { name: "Langkah buat konten" })).toBeNull();
+    expect(screen.getByText("Belum: produk")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Buat Caption & Simpan" })).toBeDisabled();
+    expect(screen.queryByLabelText("Format")).toBeNull();
     pickProduct();
-    expect(screen.getByRole("button", { name: "Lanjut" })).toBeEnabled();
+    expect(screen.getByLabelText("Format")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Utama" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Buat Caption & Simpan" })).toBeEnabled();
   });
 
-  it("walks format, photo and caption steps, then saves the draft", async () => {
+  it("makes the caption and saves the draft with one press", async () => {
     const onClose = vi.fn();
     mockGenerate.mockResolvedValueOnce({ caption: "Caption AI", hashtags: ["#gamis"] });
     render(<NewPostPanel onClose={onClose} />);
     pickProduct();
-    next();
     fireEvent.change(screen.getByLabelText("Format"), { target: { value: "carousel" } });
     fireEvent.change(screen.getByLabelText("Tema"), { target: { value: "promo" } });
-    next();
     fireEvent.click(screen.getByRole("button", { name: "Detail 1" }));
-    next();
-    fireEvent.change(screen.getByLabelText(/Catatan tambahan/), {
+    fireEvent.change(screen.getByLabelText(/Catatan untuk AI/), {
       target: { value: "diskon 10%" },
     });
-    expect(screen.getByRole("button", { name: "Simpan sebagai Draft" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Buat Caption dengan AI" }));
-    await waitFor(() => expect(screen.getByLabelText("Caption")).toHaveValue("Caption AI"));
-    expect(mockGenerate).toHaveBeenCalledWith({
-      productKode: "D-01-OSK",
-      theme: "promo",
-      contentType: "carousel",
-      extraNotes: "diskon 10%",
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Simpan sebagai Draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Buat Caption & Simpan" }));
     await waitFor(() =>
       expect(mockCreate).toHaveBeenCalledWith({
         productKode: "D-01-OSK",
@@ -120,48 +106,52 @@ describe("NewPostPanel", () => {
         extraNotes: "diskon 10%",
       }),
     );
+    expect(mockGenerate).toHaveBeenCalledWith({
+      productKode: "D-01-OSK",
+      theme: "promo",
+      contentType: "carousel",
+      extraNotes: "diskon 10%",
+    });
     expect(mockToast.success).toHaveBeenCalledWith("Draft konten tersimpan");
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("previews the AI caption before saving", async () => {
+    mockGenerate.mockResolvedValueOnce({ caption: "Caption AI", hashtags: [] });
+    render(<NewPostPanel onClose={vi.fn()} />);
+    pickProduct();
+    fireEvent.click(screen.getByRole("button", { name: "Buat Caption dengan AI" }));
+    await waitFor(() => expect(screen.getByLabelText("Caption")).toHaveValue("Caption AI"));
+    fireEvent.click(screen.getByRole("button", { name: "Simpan Draft" }));
+    await waitFor(() => expect(mockCreate).toHaveBeenCalled());
+    expect(mockGenerate).toHaveBeenCalledTimes(1);
   });
 
   it("keeps one photo for a single feed post and allows a hand-written caption", async () => {
     render(<NewPostPanel onClose={vi.fn()} />);
     pickProduct();
-    next();
-    next();
     fireEvent.click(screen.getByRole("button", { name: "Detail 1" }));
-    next();
     fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "Tulisan sendiri" } });
-    fireEvent.click(screen.getByRole("button", { name: "Simpan sebagai Draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Simpan Draft" }));
     await waitFor(() =>
       expect(mockCreate).toHaveBeenCalledWith(
         expect.objectContaining({ imageUrls: ["b.jpg"], contentType: "feed_single" }),
       ),
     );
+    expect(mockGenerate).not.toHaveBeenCalled();
   });
 
-  it("goes back a step with Kembali", () => {
-    render(<NewPostPanel onClose={vi.fn()} />);
-    pickProduct();
-    next();
-    expect(screen.getByLabelText("Format")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Kembali" }));
-    expect(screen.queryByRole("button", { name: "Kembali" })).toBeNull();
-  });
-
-  it("shows errors from AI and saving", async () => {
+  it("does not save when the AI caption fails, and shows save errors", async () => {
     mockGenerate.mockRejectedValueOnce(new Error("Kredit fal.ai habis."));
     mockCreate.mockRejectedValueOnce(new Error("Gagal simpan"));
     const onClose = vi.fn();
     render(<NewPostPanel onClose={onClose} />);
     pickProduct();
-    next();
-    next();
-    next();
-    fireEvent.click(screen.getByRole("button", { name: "Buat Caption dengan AI" }));
+    fireEvent.click(screen.getByRole("button", { name: "Buat Caption & Simpan" }));
     await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Kredit fal.ai habis."));
+    expect(mockCreate).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "Halo" } });
-    fireEvent.click(screen.getByRole("button", { name: "Simpan sebagai Draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Simpan Draft" }));
     await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Gagal simpan"));
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -179,8 +169,6 @@ describe("NewPostPanel poster", () => {
     mockPoster.mockResolvedValueOnce({ url: "https://img/poster.png" });
     render(<NewPostPanel onClose={vi.fn()} />);
     pickProduct();
-    next();
-    next();
     fireEvent.click(screen.getByRole("button", { name: "Poster" }));
     fireEvent.change(screen.getByLabelText("Judul baris 1"), { target: { value: "Anggun" } });
     fireEvent.click(screen.getByRole("button", { name: "Buat Poster" }));
@@ -204,8 +192,6 @@ describe("NewPostPanel marketing photo", () => {
   it("replaces the source photo with the marketing photo", async () => {
     render(<NewPostPanel onClose={vi.fn()} />);
     pickProduct();
-    next();
-    next();
     fireEvent.click(screen.getByRole("button", { name: "Marketing" }));
     fireEvent.change(screen.getByLabelText("Arahan suasana foto 1"), {
       target: { value: "a sunlit courtyard" },
@@ -224,8 +210,6 @@ describe("NewPostPanel group photo", () => {
   it("opens the group photo panel with the chosen product", () => {
     render(<NewPostPanel onClose={vi.fn()} />);
     pickProduct();
-    next();
-    next();
     fireEvent.click(screen.getByRole("button", { name: "Gabungan" }));
     expect(screen.getByText("Foto gabungan beberapa produk")).toBeInTheDocument();
     expect(screen.getByText("Pilih minimal 2 produk yang punya foto utama.")).toBeInTheDocument();
@@ -239,12 +223,9 @@ describe("NewPostPanel reel", () => {
     mockGenerate.mockResolvedValueOnce({ caption: "Halo", hashtags: [] });
     render(<NewPostPanel onClose={vi.fn()} />);
     pickProduct();
-    next();
     fireEvent.change(screen.getByLabelText("Format"), { target: { value: "reel" } });
-    next();
-    next();
     fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "Halo reel" } });
-    fireEvent.click(screen.getByRole("button", { name: "Simpan sebagai Draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Simpan Draft" }));
     await waitFor(() => expect(mockCreate).toHaveBeenCalled());
     expect(mockCreate.mock.calls[0][0]).toMatchObject({
       contentType: "reel",

@@ -278,26 +278,17 @@ export function formatRupiah(value: number): string {
   return `Rp ${value.toLocaleString("id-ID")}`;
 }
 
-export const NEW_POST_STEPS = ["Produk", "Format & tema", "Foto", "Caption & simpan"] as const;
-
 export type NewPostDraft = {
   hasProduct: boolean;
   photoCount: number;
   contentType: ContentType;
   hasVideo: boolean;
-  caption: string;
 };
 
-export function newPostProblems(draft: NewPostDraft, step: number): string[] {
-  if (step === 0) return draft.hasProduct ? [] : ["Pilih produk dulu."];
-  if (step === 2) {
-    const problems: string[] = [];
-    if (draft.photoCount === 0) problems.push("Pilih minimal satu foto.");
-    if (draft.contentType === "reel" && !draft.hasVideo) {
-      problems.push("Buat video dulu sebelum menyimpan Reel.");
-    }
-    return problems;
-  }
-  if (step === 3) return draft.caption.trim() ? [] : ["Tulis caption, atau buat dengan AI."];
-  return [];
+export function newPostMissing(draft: NewPostDraft): string[] {
+  const missing: string[] = [];
+  if (!draft.hasProduct) return ["produk"];
+  if (draft.photoCount === 0) missing.push("foto");
+  if (draft.contentType === "reel" && !draft.hasVideo) missing.push("video Reel");
+  return missing;
 }
