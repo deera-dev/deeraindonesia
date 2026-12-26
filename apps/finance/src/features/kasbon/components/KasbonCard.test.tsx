@@ -25,10 +25,7 @@ describe("KasbonCard", () => {
   it("renders karyawan nama", () => {
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={kBelum as never}
         onEdit={vi.fn()}
         onCicilan={vi.fn()}
@@ -41,10 +38,7 @@ describe("KasbonCard", () => {
   it("renders keterangan", () => {
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={kBelum as never}
         onEdit={vi.fn()}
         onCicilan={vi.fn()}
@@ -57,10 +51,7 @@ describe("KasbonCard", () => {
   it("renders sisa amount", () => {
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={kBelum as never}
         onEdit={vi.fn()}
         onCicilan={vi.fn()}
@@ -73,10 +64,7 @@ describe("KasbonCard", () => {
   it("renders status badge belum", () => {
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={kBelum as never}
         onEdit={vi.fn()}
         onCicilan={vi.fn()}
@@ -89,10 +77,7 @@ describe("KasbonCard", () => {
   it("renders status badge lunas", () => {
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={kLunas as never}
         onEdit={vi.fn()}
         onCicilan={vi.fn()}
@@ -105,10 +90,7 @@ describe("KasbonCard", () => {
   it("shows + Bayar Cicilan button when status != lunas", () => {
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={kBelum as never}
         onEdit={vi.fn()}
         onCicilan={vi.fn()}
@@ -121,10 +103,7 @@ describe("KasbonCard", () => {
   it("hides + Bayar Cicilan when status = lunas", () => {
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={kLunas as never}
         onEdit={vi.fn()}
         onCicilan={vi.fn()}
@@ -138,10 +117,7 @@ describe("KasbonCard", () => {
     const onCicilan = vi.fn();
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={kBelum as never}
         onEdit={vi.fn()}
         onCicilan={onCicilan}
@@ -156,10 +132,7 @@ describe("KasbonCard", () => {
     const onEdit = vi.fn();
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={kBelum as never}
         onEdit={onEdit}
         onCicilan={vi.fn()}
@@ -174,10 +147,7 @@ describe("KasbonCard", () => {
     const onDelete = vi.fn();
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={kBelum as never}
         onEdit={vi.fn()}
         onCicilan={vi.fn()}
@@ -192,10 +162,7 @@ describe("KasbonCard", () => {
   it("shows riwayat on Riwayat button click", () => {
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={kBelum as never}
         onEdit={vi.fn()}
         onCicilan={vi.fn()}
@@ -210,10 +177,7 @@ describe("KasbonCard", () => {
     const kEmpty = { ...kBelum, cicilan: [], tambahan: [] };
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={kEmpty as never}
         onEdit={vi.fn()}
         onCicilan={vi.fn()}
@@ -227,10 +191,7 @@ describe("KasbonCard", () => {
   it("shows persen terbayar = 30%", () => {
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={kBelum as never}
         onEdit={vi.fn()}
         onCicilan={vi.fn()}
@@ -246,10 +207,7 @@ describe("KasbonCard — karyawan null → '—' fallback", () => {
     const k = { ...kBelum, karyawan: null };
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={k as never}
         onEdit={vi.fn()}
         onCicilan={vi.fn()}
@@ -265,10 +223,7 @@ describe("KasbonCard — jumlah=0 → persen=0 branch", () => {
     const k = { ...kBelum, jumlah: 0, sisa: 0 };
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={k as never}
         onEdit={vi.fn()}
         onCicilan={vi.fn()}
@@ -284,10 +239,7 @@ describe("KasbonCard — keterangan null → no keterangan paragraph", () => {
     const k = { ...kBelum, keterangan: null };
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={k as never}
         onEdit={vi.fn()}
         onCicilan={vi.fn()}
@@ -306,10 +258,7 @@ describe("KasbonCard — tambahan entries (jenis=tambah branch)", () => {
     };
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={kWithTambahan as never}
         onEdit={vi.fn()}
         onCicilan={vi.fn()}
@@ -329,10 +278,7 @@ describe("KasbonCard — cicilan without keterangan (falsy branch)", () => {
     };
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={kNoKet as never}
         onEdit={vi.fn()}
         onCicilan={vi.fn()}
@@ -352,10 +298,7 @@ describe("KasbonCard — potongan dari gajian", () => {
     };
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={kGaji as never}
         onEdit={vi.fn()}
         onCicilan={vi.fn()}
@@ -371,10 +314,7 @@ describe("KasbonCard — potongan dari gajian", () => {
   it("keeps the bayar label for a manual payment", () => {
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={kBelum as never}
         onEdit={vi.fn()}
         onCicilan={vi.fn()}
@@ -450,10 +390,7 @@ describe("KasbonCard — cicilan=null and tambahan=null (?? [] branches)", () =>
     const k = { ...kBelum, cicilan: null };
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={k as never}
         onEdit={vi.fn()}
         onCicilan={vi.fn()}
@@ -467,10 +404,7 @@ describe("KasbonCard — cicilan=null and tambahan=null (?? [] branches)", () =>
     const k = { ...kBelum, tambahan: null };
     render(
       <KasbonCard
-        as
-        as
-        never
-        never
+        onEditRiwayat={vi.fn()}
         k={k as never}
         onEdit={vi.fn()}
         onCicilan={vi.fn()}

@@ -29,7 +29,9 @@ describe("CmtForm — pilihan vendor dari Admin", () => {
     render(<CmtForm gajianId="g1" onSave={vi.fn()} onClose={vi.fn()} />);
     const input = screen.getByLabelText("Nama Vendor");
     expect(input).toHaveAttribute("list", "cmt-vendor-list");
-    const options = [...document.querySelectorAll("#cmt-vendor-list option")].map((o) => o.value);
+    const options = [...document.querySelectorAll("#cmt-vendor-list option")].map(
+      (o) => (o as HTMLInputElement).value,
+    );
     expect(options).toEqual(["CMT BUDI", "CMT SARI"]);
     fireEvent.change(input, { target: { value: "VENDOR BARU" } });
     expect(input).toHaveValue("VENDOR BARU");
@@ -43,7 +45,9 @@ describe("CmtForm", () => {
   });
 
   it("renders Edit CMT title when initial provided", () => {
-    render(<CmtForm gajianId="g1" initial={{ id: "c1" }} onSave={vi.fn()} onClose={vi.fn()} />);
+    render(
+      <CmtForm gajianId="g1" initial={{ id: "c1" } as never} onSave={vi.fn()} onClose={vi.fn()} />,
+    );
     expect(screen.getByText("Edit CMT")).toBeInTheDocument();
   });
 

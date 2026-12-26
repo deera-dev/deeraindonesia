@@ -166,7 +166,7 @@ describe("KasbonForm — field interactions", () => {
     );
     const dateInput = document.querySelector('input[type="date"]')!;
     fireEvent.change(dateInput, { target: { value: "2026-06-15" } });
-    expect(dateInput.value).toBe("2026-06-15");
+    expect((dateInput as HTMLInputElement).value).toBe("2026-06-15");
   });
 
   it("changes keterangan field", () => {
@@ -180,7 +180,7 @@ describe("KasbonForm — field interactions", () => {
     );
     const ketInput = document.querySelector('input[type="text"]')!;
     fireEvent.change(ketInput, { target: { value: "keperluan darurat" } });
-    expect(ketInput.value).toBe("keperluan darurat");
+    expect((ketInput as HTMLInputElement).value).toBe("keperluan darurat");
   });
 
   it("calls onClose when backdrop clicked", () => {
@@ -333,7 +333,9 @@ describe("KasbonForm — tanggal default lokal (WIB)", () => {
         onClose={vi.fn()}
       />,
     );
-    expect(document.querySelector('input[type="date"]').value).toBe("2026-12-12");
+    expect((document.querySelector('input[type="date"]') as HTMLInputElement).value).toBe(
+      "2026-12-12",
+    );
   });
 });
 
@@ -364,7 +366,7 @@ describe("KasbonForm — Aurum buttons", () => {
 
     const busy = await screen.findByText("Menyimpan...");
     expect(busy.closest("button")).toBeDisabled();
-    expect(busy.closest("button").querySelector(".aurum-spinner")).not.toBeNull();
+    expect(busy.closest("button")!.querySelector(".aurum-spinner")).not.toBeNull();
     expect(screen.getByText("Batal").closest("button")).toBeDisabled();
 
     finish();

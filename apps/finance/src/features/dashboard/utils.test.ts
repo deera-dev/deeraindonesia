@@ -27,7 +27,7 @@ describe("buildPerluTindakan", () => {
     expect(buildPerluTindakan(list, SABTU, 0)).toEqual([
       { key: "pettycash", kind: "pettycash-habis", saldo: 0 },
     ]);
-    expect(buildPerluTindakan(list, SABTU, -5000)[0].saldo).toBe(-5000);
+    expect((buildPerluTindakan(list, SABTU, -5000)[0] as any).saldo).toBe(-5000);
     expect(buildPerluTindakan(list, SABTU, 1)).toEqual([]);
   });
 });
@@ -39,7 +39,7 @@ describe("gajianSebelum", () => {
       { id: "g3", tanggal_sabtu: "2026-06-20" },
       { id: "g2", tanggal_sabtu: "2026-06-27" },
     ];
-    expect(gajianSebelum(list as never, SABTU).id).toBe("g2");
+    expect(gajianSebelum(list as never, SABTU)!.id).toBe("g2");
   });
 
   it("returns null when there is none", () => {

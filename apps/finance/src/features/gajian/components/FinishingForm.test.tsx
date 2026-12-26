@@ -182,7 +182,7 @@ describe("FinishingForm — wajib pilih karyawan (finishing = 1 orang tetap)", (
         onClose={vi.fn()}
       />,
     );
-    expect(document.querySelector("select").value).toBe("k1");
+    expect(document.querySelector("select")!.value).toBe("k1");
   });
 });
 
@@ -326,7 +326,7 @@ describe("FinishingForm — Kancing per pcs otomatis dari Template HPP (perminta
     fireEvent.change(jumlahInput, { target: { value: "10" } });
 
     const kancingInput = screen.getByTestId("kancing-per-pcs-0");
-    expect(kancingInput.placeholder).toBe("5");
+    expect((kancingInput as HTMLInputElement).placeholder).toBe("5");
 
     fireEvent.change(document.querySelector("select") as never, { target: { value: "k1" } });
     fireEvent.submit(document.querySelector("form") as never);
@@ -345,7 +345,7 @@ describe("FinishingForm — Kancing per pcs otomatis dari Template HPP (perminta
       />,
     );
     fireEvent.change(screen.getByTestId("produk-input-0"), { target: { value: "D-99-XXX" } });
-    expect(screen.getByTestId("kancing-per-pcs-0").placeholder).toBe("0");
+    expect((screen.getByTestId("kancing-per-pcs-0") as HTMLInputElement).placeholder).toBe("0");
   });
 
   it("admin ketik manual -> nilai manual MENANG, bukan fallback HPP", async () => {

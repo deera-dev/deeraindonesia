@@ -37,7 +37,7 @@ describe("fetchFinanceConfig", () => {
   it("ignores unknown keys", async () => {
     vi.mocked(invokeAction).mockResolvedValue([{ key: "unknown_key", nilai: 99 }]);
     const config = await fetchFinanceConfig();
-    expect(config.unknown_key).toBeUndefined();
+    expect((config as any).unknown_key).toBeUndefined();
   });
   it("throws instead of using defaults when the read fails", async () => {
     vi.mocked(invokeAction).mockRejectedValue(new Error("Tarif gaji belum bisa dimuat."));

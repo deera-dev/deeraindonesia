@@ -96,7 +96,7 @@ describe("CicilanModal — field interactions", () => {
     render(<CicilanModal kasbon={kasbon as never} onClose={vi.fn()} onSave={vi.fn()} />);
     const dateInput = document.querySelector('input[type="date"]')!;
     fireEvent.change(dateInput, { target: { value: "2026-06-20" } });
-    expect(dateInput.value).toBe("2026-06-20");
+    expect((dateInput as HTMLInputElement).value).toBe("2026-06-20");
   });
 
   it("changes keterangan field and submits with non-null keterangan", async () => {
@@ -156,6 +156,8 @@ describe("CicilanModal — tanggal default lokal (WIB)", () => {
 
   it("jam 03.00 WIB pakai tanggal hari ini, bukan kemarin", () => {
     render(<CicilanModal kasbon={kasbon as never} onClose={vi.fn()} onSave={vi.fn()} />);
-    expect(document.querySelector('input[type="date"]').value).toBe("2026-12-12");
+    expect((document.querySelector('input[type="date"]') as HTMLInputElement).value).toBe(
+      "2026-12-12",
+    );
   });
 });

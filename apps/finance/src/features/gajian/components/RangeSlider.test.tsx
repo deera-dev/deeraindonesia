@@ -28,8 +28,8 @@ describe("RangeSlider", () => {
     );
     const input = document.querySelector('input[type="range"]')!;
     expect(input).toBeInTheDocument();
-    expect(input.min).toBe("2000");
-    expect(input.max).toBe("8000");
+    expect((input as HTMLInputElement).min).toBe("2000");
+    expect((input as HTMLInputElement).max).toBe("8000");
   });
 
   it("calls onChange when range input changes (setelah unlock)", () => {
@@ -102,7 +102,7 @@ describe("RangeSlider — Kunci/Unlock (permintaan Denny 2026-09)", () => {
   it("mulai dalam status TERKUNCI secara default", () => {
     render(<RangeSlider label="L" value={4000} min={2000} max={8000} onChange={vi.fn()} />);
     const input = document.querySelector('input[type="range"]')!;
-    expect(input.disabled).toBe(true);
+    expect((input as HTMLInputElement).disabled).toBe(true);
     expect(screen.getByText("Ubah")).toBeInTheDocument();
   });
 
@@ -118,7 +118,7 @@ describe("RangeSlider — Kunci/Unlock (permintaan Denny 2026-09)", () => {
       />,
     );
     const chip = screen.getByText("4k");
-    expect(chip.disabled).toBe(true);
+    expect((chip as HTMLInputElement).disabled).toBe(true);
   });
 
   it("mengubah slider TIDAK memanggil onChange selama masih terkunci", () => {
@@ -158,8 +158,8 @@ describe("RangeSlider — Kunci/Unlock (permintaan Denny 2026-09)", () => {
     );
     unlock();
     const input = document.querySelector('input[type="range"]')!;
-    expect(input.disabled).toBe(false);
-    expect(screen.getByText("4k").disabled).toBe(false);
+    expect((input as HTMLInputElement).disabled).toBe(false);
+    expect((screen.getByText("4k") as HTMLInputElement).disabled).toBe(false);
     expect(screen.getByText("Kunci")).toBeInTheDocument();
   });
 
@@ -168,7 +168,7 @@ describe("RangeSlider — Kunci/Unlock (permintaan Denny 2026-09)", () => {
     unlock();
     fireEvent.click(screen.getByText("Kunci"));
     const input = document.querySelector('input[type="range"]')!;
-    expect(input.disabled).toBe(true);
+    expect((input as HTMLInputElement).disabled).toBe(true);
     expect(screen.getByText("Ubah")).toBeInTheDocument();
   });
 });

@@ -43,33 +43,33 @@ describe("main.jsx side-effects", () => {
   });
 
   it("registers an input event listener in capture phase", () => {
-    const entry = capturedListeners.find((h) => h.type === "input");
+    const entry = capturedListeners.find((h) => (h as any).type === "input");
     expect(entry).toBeDefined();
-    expect(entry!.opts).toBe(true);
+    expect((entry! as any).opts).toBe(true);
   });
 
   it("auto-uppercase handler converts lowercase to uppercase", () => {
-    const entry = capturedListeners.find((h) => h.type === "input");
+    const entry = capturedListeners.find((h) => (h as any).type === "input");
     const input = document.createElement("input");
     input.type = "text";
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "hello");
-    expect(() => entry!.handler({ target: input })).not.toThrow();
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "hello");
+    expect(() => (entry! as any).handler({ target: input })).not.toThrow();
   });
 
   it("auto-uppercase handler is a no-op for non-text inputs", () => {
-    const entry = capturedListeners.find((h) => h.type === "input");
+    const entry = capturedListeners.find((h) => (h as any).type === "input");
     const input = document.createElement("input");
     input.type = "number";
     input.value = "42";
-    expect(() => entry!.handler({ target: input })).not.toThrow();
+    expect(() => (entry! as any).handler({ target: input })).not.toThrow();
   });
 
   it("auto-uppercase handler is a no-op when value is already uppercase", () => {
-    const entry = capturedListeners.find((h) => h.type === "input");
+    const entry = capturedListeners.find((h) => (h as any).type === "input");
     const input = document.createElement("input");
     input.type = "text";
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "HELLO");
-    expect(() => entry!.handler({ target: input })).not.toThrow();
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "HELLO");
+    expect(() => (entry! as any).handler({ target: input })).not.toThrow();
   });
 
   it("installs error reporting for finance", () => {

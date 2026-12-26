@@ -111,7 +111,7 @@ describe("KaryawanForm — field changes and edit mode", () => {
   it("changes tim field", () => {
     renderForm();
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "potong" } });
-    expect(screen.getByRole("combobox").value).toBe("potong");
+    expect((screen.getByRole("combobox") as HTMLInputElement).value).toBe("potong");
   });
 
   it("changes no_rekening field", () => {
@@ -119,7 +119,9 @@ describe("KaryawanForm — field changes and edit mode", () => {
     fireEvent.change(screen.getByPlaceholderText("Nomor rekening bank"), {
       target: { value: "99887766" },
     });
-    expect(screen.getByPlaceholderText("Nomor rekening bank").value).toBe("99887766");
+    expect((screen.getByPlaceholderText("Nomor rekening bank") as HTMLInputElement).value).toBe(
+      "99887766",
+    );
   });
 
   it("changes nama_bank field", () => {
@@ -127,7 +129,9 @@ describe("KaryawanForm — field changes and edit mode", () => {
     fireEvent.change(screen.getByPlaceholderText("BCA / BNI / Mandiri / ..."), {
       target: { value: "BNI" },
     });
-    expect(screen.getByPlaceholderText("BCA / BNI / Mandiri / ...").value).toBe("BNI");
+    expect(
+      (screen.getByPlaceholderText("BCA / BNI / Mandiri / ...") as HTMLInputElement).value,
+    ).toBe("BNI");
   });
 
   it("calls saveKaryawan with no_rekening value when field is non-empty", async () => {
@@ -177,7 +181,9 @@ describe("KaryawanForm — Aurum buttons", () => {
     );
     const { onSave } = renderForm();
     fireEvent.change(screen.getByPlaceholderText("NAMA LENGKAP"), { target: { value: "SITI" } });
-    expect(screen.getByText("Simpan").closest("button").getAttribute("form")).toBe("karyawan-form");
+    expect(screen.getByText("Simpan").closest("button")!.getAttribute("form")).toBe(
+      "karyawan-form",
+    );
     fireEvent.submit(document.querySelector("form#karyawan-form") as never);
     const busy = await screen.findByText("Menyimpan...");
     expect(busy.closest("button")).toBeDisabled();

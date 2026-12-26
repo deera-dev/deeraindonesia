@@ -541,7 +541,7 @@ describe("pettycashTerpakaiFromSaldo", () => {
   it("menangani null/undefined tanpa error → 0", () => {
     expect(pettycashTerpakaiFromSaldo(null)).toBe(0);
     expect(pettycashTerpakaiFromSaldo(undefined)).toBe(0);
-    expect(pettycashTerpakaiFromSaldo()).toBe(0);
+    expect(pettycashTerpakaiFromSaldo(undefined as never)).toBe(0);
   });
 });
 
@@ -561,7 +561,7 @@ describe("calcTotalRequest", () => {
 describe("generateWAText", () => {
   it("includes GAJIAN DEERA heading", () => {
     const text = generateWAText({
-      gajian: { tanggal_sabtu: "2026-07-04", status: "draft" },
+      gajian: { tanggal_sabtu: "2026-07-04", status: "draft" } as never,
       totals: { potong: 100000, jahit: 0, finishing: 0, qa: 0, kreatif: 0, cmt: 0, gaji: 100000 },
       perKaryawan: [],
       tambahan: [],
@@ -587,7 +587,7 @@ describe("generateWAText", () => {
         tambahan: [],
         kasbon_deductions: [],
         total_request: 500000,
-      },
+      } as never,
       totals: null,
       perKaryawan: [],
       tambahan: [],
@@ -599,7 +599,7 @@ describe("generateWAText", () => {
   });
   it("includes per-karyawan section when perKaryawan provided", () => {
     const text = generateWAText({
-      gajian: { tanggal_sabtu: "2026-07-04", status: "draft" },
+      gajian: { tanggal_sabtu: "2026-07-04", status: "draft" } as never,
       totals: { potong: 100000, jahit: 0, finishing: 0, qa: 0, kreatif: 0, cmt: 0, gaji: 100000 },
       perKaryawan: [["BUDI", { total: 100000, rincian: [], no_rekening: "001", nama_bank: "BCA" }]],
       tambahan: [],
@@ -1187,7 +1187,7 @@ describe("buildTimProgress", () => {
       potong: [{ karyawan_id: "a" }, { karyawan_id: "a" }, { karyawan_id: "b" }],
       qc: [{ karyawan_id: "c" }],
       cmt: [{}, {}],
-      finishing: { items: [{ jumlah: 5 }, { jumlah: 0 }, { jumlah: "3" }] },
+      finishing: { items: [{ jumlah: 5 }, { jumlah: 0 }, { jumlah: "3" }] } as never,
       totals: { potong: 100, jahit: 0, finishing: 40, qa: 25, kreatif: 0, cmt: 70, gaji: 235 },
     });
     const byKey = Object.fromEntries(res.map((t) => [t.key, t]));

@@ -156,7 +156,7 @@ describe("mutation hooks return functions", () => {
   ];
   for (const [name, hook] of cases) {
     it(`${name} returns function`, () => {
-      const { result } = renderHook(() => hook(), { wrapper: w() });
+      const { result } = renderHook(() => (hook as () => unknown)(), { wrapper: w() });
       expect(typeof result.current).toBe("function");
     });
   }
@@ -175,7 +175,9 @@ describe("useSyncPendingCmtIntoGajian", () => {
     const { result } = renderHook(() => useSyncPendingCmtIntoGajian(), { wrapper: w() });
     expect(typeof result.current.syncPendingCmt).toBe("function");
     expect(result.current.syncing).toBe(false);
-    await expect(result.current.syncPendingCmt({ gajianId: "g1", group: {} })).resolves.toBe("gc1");
+    await expect(
+      result.current.syncPendingCmt({ gajianId: "g1", group: {} as never }),
+    ).resolves.toBe("gc1");
   });
 });
 
@@ -304,7 +306,7 @@ describe("useFinalizeGajian", () => {
   it("memanggil finalize dgn payload yg benar", async () => {
     const { result } = renderHook(() => useFinalizeGajian(), { wrapper: w() });
     await result.current(gajian, {
-      totals: { gaji: 100000 },
+      totals: { gaji: 100000 } as never,
       pettycash: 2895800,
       tambahan: [],
       kasbon: [{ id: "kb1" } as never],
@@ -326,7 +328,7 @@ describe("useFinalizeGajian", () => {
   it("potong kasbon dan isi petty cash dikerjakan server dalam satu langkah, bukan dari browser", async () => {
     const { result } = renderHook(() => useFinalizeGajian(), { wrapper: w() });
     await result.current(gajian, {
-      totals: {},
+      totals: {} as never,
       pettycash: 1000,
       tambahan: [],
       kasbon: [{ id: "kb1" } as never],
@@ -341,7 +343,7 @@ describe("useFinalizeGajian", () => {
     const { result } = renderHook(() => useFinalizeGajian(), { wrapper: w() });
     await expect(
       result.current(gajian, {
-        totals: {},
+        totals: {} as never,
         pettycash: 0,
         tambahan: [],
         kasbon: [],

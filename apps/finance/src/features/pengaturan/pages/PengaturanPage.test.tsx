@@ -48,7 +48,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockSaveConfig.mockResolvedValue(undefined);
   mockAskConfirm.mockResolvedValue(true);
-  vi.mocked(hooksModule.useFinanceConfig).mockReturnValue({ config: mockConfig, loading: false });
+  vi.mocked(hooksModule.useFinanceConfig).mockReturnValue({
+    config: mockConfig as never,
+    loading: false,
+  } as never);
   vi.mocked(hooksModule.useSaveFinanceConfig).mockReturnValue(mockSaveConfig);
 });
 
@@ -65,7 +68,10 @@ describe("PengaturanPage", () => {
   });
 
   it("shows loading state while config loads", () => {
-    vi.mocked(hooksModule.useFinanceConfig).mockReturnValueOnce({ config: {}, loading: true });
+    vi.mocked(hooksModule.useFinanceConfig).mockReturnValueOnce({
+      config: {} as never,
+      loading: true,
+    } as never);
     render(<PengaturanPage />);
     expect(screen.getByText("Memuat...")).toBeInTheDocument();
   });
@@ -73,7 +79,7 @@ describe("PengaturanPage", () => {
   it("shows the tarif error instead of the form when config fails to load", () => {
     const retry = vi.fn();
     vi.mocked(hooksModule.useFinanceConfig).mockReturnValue({
-      config: mockConfig,
+      config: mockConfig as never,
       loading: false,
       failed: true,
       retrying: false,
@@ -144,9 +150,9 @@ describe("PengaturanPage — additional branches", () => {
 
   it("fmtRp(0) shown when config value is 0 (Number(val)||0 branch)", async () => {
     vi.mocked(hooksModule.useFinanceConfig).mockReturnValue({
-      config: { tarif_qc: 0, tarif_video: 0 },
+      config: { tarif_qc: 0, tarif_video: 0 } as never,
       loading: false,
-    });
+    } as never);
     render(<PengaturanPage />);
     await waitFor(() => expect(screen.getAllByText("Rp0").length).toBeGreaterThan(0));
   });
@@ -160,9 +166,9 @@ describe("PengaturanPage — additional branches", () => {
 
   it("val ?? DEFAULT branch: missing key falls back to DEFAULT", async () => {
     vi.mocked(hooksModule.useFinanceConfig).mockReturnValue({
-      config: {},
+      config: {} as never,
       loading: false,
-    });
+    } as never);
     render(<PengaturanPage />);
     await waitFor(() => expect(screen.getAllByText("Rp1000").length).toBeGreaterThan(0));
   });

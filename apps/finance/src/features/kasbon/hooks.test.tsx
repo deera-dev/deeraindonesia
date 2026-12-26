@@ -116,7 +116,7 @@ describe("returned lambda calls — cover inner lambda bodies", () => {
 
   it("useUpdateKasbonJumlah lambda calls mutateAsync", () => {
     const { result } = renderHook(() => useUpdateKasbonJumlah(), { wrapper: w() });
-    result.current({ initial: { id: "kb1" }, jumlah: 100 });
+    result.current({ initial: { id: "kb1" } as never, jumlah: 100 } as never);
   });
 
   it("useDeleteKasbon lambda calls mutateAsync", () => {
@@ -126,11 +126,16 @@ describe("returned lambda calls — cover inner lambda bodies", () => {
 
   it("usePayCicilan lambda calls mutateAsync", () => {
     const { result } = renderHook(() => usePayCicilan(), { wrapper: w() });
-    result.current({ kasbon: { id: "kb1" }, jumlah: 50 });
+    result.current({ kasbon: { id: "kb1" } as never, jumlah: 50 } as never);
   });
 
   it("useUpdateKasbonRiwayatItem lambda calls mutateAsync", () => {
     const { result } = renderHook(() => useUpdateKasbonRiwayatItem(), { wrapper: w() });
-    result.current({ kasbon: { id: "kb1" }, jenis: "tambah", index: 0, jumlah: 100 });
+    result.current({
+      kasbon: { id: "kb1" } as never,
+      jenis: "tambah",
+      index: 0,
+      jumlah: 100,
+    } as never);
   });
 });

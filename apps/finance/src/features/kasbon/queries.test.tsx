@@ -112,9 +112,9 @@ describe("mutation mutateAsync — mutationFn and onSuccess lambdas", () => {
     const { result } = renderHook(() => useUpdateKasbonJumlahMutation(), { wrapper: wrapper() });
     await act(async () => {
       await result.current.mutateAsync({
-        initial: { id: "kb1", jumlah: 100, sisa: 50 },
+        initial: { id: "kb1", jumlah: 100, sisa: 50 } as never,
         jumlah: 100,
-      });
+      } as never);
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
   });

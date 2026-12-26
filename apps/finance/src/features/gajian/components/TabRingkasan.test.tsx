@@ -162,7 +162,7 @@ describe("TabRingkasan (hanya melihat data)", () => {
     fireEvent.click(screen.getByText("Kunci Gajian"));
     const busy = await screen.findByText("Memproses...");
     expect(busy.closest("button")).toBeDisabled();
-    expect(busy.closest("button").querySelector(".aurum-spinner")).not.toBeNull();
+    expect(busy.closest("button")!.querySelector(".aurum-spinner")).not.toBeNull();
     finish();
     await waitFor(() => expect(mockToast.success).toHaveBeenCalled());
   });

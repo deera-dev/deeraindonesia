@@ -98,7 +98,7 @@ const karyawanList = [{ id: "k1", nama: "Budi", tim: "jahit" }];
 const defaultProps = {
   gajianId: "g1",
   initial: null,
-  karyawanList,
+  karyawanList: karyawanList as never,
   onSave: vi.fn(),
   onClose: vi.fn(),
 };
@@ -109,7 +109,7 @@ beforeEach(() => {
 });
 
 function renderForm(props = {}) {
-  return render(<JahitForm as as never never {...defaultProps} {...props} />);
+  return render(<JahitForm {...defaultProps} {...props} />);
 }
 
 describe("JahitForm — create mode", () => {
@@ -288,7 +288,7 @@ describe("JahitForm — permak interactions", () => {
     fireEvent.click(screen.getByText("+ Tambah permak"));
     const input = screen.getByPlaceholderText("Deskripsi permak");
     fireEvent.change(input, { target: { value: "Kancing baju" } });
-    expect(input.value).toBe("Kancing baju");
+    expect((input as HTMLInputElement).value).toBe("Kancing baju");
   });
 
   it("can type jumlah in permak row", () => {
@@ -296,7 +296,7 @@ describe("JahitForm — permak interactions", () => {
     fireEvent.click(screen.getByText("+ Tambah permak"));
     const jumlahInputs = document.querySelectorAll("input[type='number']");
     fireEvent.change(jumlahInputs[1], { target: { value: "5" } });
-    expect(jumlahInputs[1].value).toBe("5");
+    expect((jumlahInputs[1] as HTMLInputElement).value).toBe("5");
   });
 });
 
@@ -320,7 +320,7 @@ describe("JahitForm — manual tambahan", () => {
     fireEvent.click(screen.getByText("+ Tambahan Manual"));
     const input = screen.getByPlaceholderText("Alasan tambahan manual");
     fireEvent.change(input, { target: { value: "Lembur" } });
-    expect(input.value).toBe("Lembur");
+    expect((input as HTMLInputElement).value).toBe("Lembur");
   });
 });
 
@@ -386,7 +386,7 @@ describe("JahitForm — payload coverage (lines 62-71, 148, 190, 221)", () => {
     fireEvent.click(screen.getByText("+ Tambah permak"));
     const numberInputs = document.querySelectorAll("input[type='number']");
     fireEvent.change(numberInputs[2], { target: { value: "7000" } });
-    expect(numberInputs[2].value).toBe("7000");
+    expect((numberInputs[2] as HTMLInputElement).value).toBe("7000");
   });
 
   it("manual nominal onChange fires setManualJumlah (line 221)", () => {
@@ -395,7 +395,7 @@ describe("JahitForm — payload coverage (lines 62-71, 148, 190, 221)", () => {
     const numberInputs = document.querySelectorAll("input[type='number']");
     const nominalInput = numberInputs[numberInputs.length - 1];
     fireEvent.change(nominalInput, { target: { value: "50000" } });
-    expect(nominalInput.value).toBe("50000");
+    expect((nominalInput as HTMLInputElement).value).toBe("50000");
   });
 });
 
@@ -428,7 +428,7 @@ describe("JahitForm — auto-isi upah dari upah_jahit produksi_batch", () => {
     renderForm();
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-01-OSK" } });
     const slider = screen.getAllByTestId("slider-Upah / pcs")[0];
-    expect(slider.value).toBe("27000");
+    expect((slider as HTMLInputElement).value).toBe("27000");
   });
 
   it("keeps existing/default upah when kode has no upah_jahit data (map returns undefined)", () => {
@@ -436,16 +436,16 @@ describe("JahitForm — auto-isi upah dari upah_jahit produksi_batch", () => {
     renderForm();
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-01-OSK" } });
     const slider = screen.getAllByTestId("slider-Upah / pcs")[0];
-    expect(slider.value).toBe("20000");
+    expect((slider as HTMLInputElement).value).toBe("20000");
   });
 
   it("auto-filled upah is still editable manually afterwards", () => {
     renderForm();
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-01-OSK" } });
     const slider = screen.getAllByTestId("slider-Upah / pcs")[0];
-    expect(slider.value).toBe("27000");
+    expect((slider as HTMLInputElement).value).toBe("27000");
     fireEvent.change(slider, { target: { value: "31000" } });
-    expect(slider.value).toBe("31000");
+    expect((slider as HTMLInputElement).value).toBe("31000");
   });
 
   it("does not override upah when upah_jahit is 0 (treated as not-set)", () => {
@@ -453,7 +453,7 @@ describe("JahitForm — auto-isi upah dari upah_jahit produksi_batch", () => {
     renderForm();
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-01-OSK" } });
     const slider = screen.getAllByTestId("slider-Upah / pcs")[0];
-    expect(slider.value).toBe("20000");
+    expect((slider as HTMLInputElement).value).toBe("20000");
   });
 });
 
@@ -465,7 +465,7 @@ describe("JahitForm — prioritas upah dari riwayat gaji_jahit + catatan beda (p
     renderForm();
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-01-OSK" } });
     const slider = screen.getAllByTestId("slider-Upah / pcs")[0];
-    expect(slider.value).toBe("25000");
+    expect((slider as HTMLInputElement).value).toBe("25000");
   });
 
   it("fallback ke estimasi batch produksi kalau kode belum pernah dibayar (tidak ada di riwayat)", () => {
@@ -473,7 +473,7 @@ describe("JahitForm — prioritas upah dari riwayat gaji_jahit + catatan beda (p
     renderForm();
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-01-OSK" } });
     const slider = screen.getAllByTestId("slider-Upah / pcs")[0];
-    expect(slider.value).toBe("27000");
+    expect((slider as HTMLInputElement).value).toBe("27000");
   });
 
   it("tidak menampilkan catatan selama upah slider masih sama dengan riwayat", () => {

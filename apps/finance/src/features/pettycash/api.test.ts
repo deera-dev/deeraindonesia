@@ -56,7 +56,7 @@ describe("savePettycash", () => {
   it("treats undefined editing as a new entry", async () => {
     vi.mocked(invokeAction).mockResolvedValue({ ok: true });
     await savePettycash({ payload, editing: undefined });
-    expect(vi.mocked(invokeAction).mock.calls[0][2].id).toBeNull();
+    expect((vi.mocked(invokeAction).mock.calls[0]![2] as any).id).toBeNull();
   });
 
   it("passes on the error", async () => {

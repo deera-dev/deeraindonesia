@@ -28,7 +28,9 @@ describe("BuatPeriodeModal", () => {
 
   it("pre-fills today Saturday as tanggal", () => {
     render(<BuatPeriodeModal onClose={vi.fn()} onSave={vi.fn()} />);
-    expect(document.querySelector('input[type="date"]').value).toBe("2026-07-04");
+    expect((document.querySelector('input[type="date"]') as HTMLInputElement).value).toBe(
+      "2026-07-04",
+    );
   });
 
   it("calls createGajianPeriode and onSave(id) on submit", async () => {
@@ -80,7 +82,7 @@ describe("BuatPeriodeModal — Aurum buttons", () => {
     );
     const onSave = vi.fn();
     render(<BuatPeriodeModal onClose={vi.fn()} onSave={onSave} />);
-    expect(screen.getByText("Buat").closest("button").getAttribute("form")).toBe(
+    expect(screen.getByText("Buat").closest("button")!.getAttribute("form")).toBe(
       "buat-periode-form",
     );
     fireEvent.submit(document.querySelector("form#buat-periode-form") as never);

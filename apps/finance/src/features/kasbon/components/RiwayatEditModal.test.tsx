@@ -75,9 +75,13 @@ describe("RiwayatEditModal", () => {
         onSave={vi.fn()}
       />,
     );
-    expect(document.querySelector('input[type="date"]').value).toBe("2026-11-03");
-    expect(document.querySelector('input[type="number"]').value).toBe("50000");
-    expect(document.querySelector('input[type="text"]').value).toBe("kopi");
+    expect((document.querySelector('input[type="date"]') as HTMLInputElement).value).toBe(
+      "2026-11-03",
+    );
+    expect((document.querySelector('input[type="number"]') as HTMLInputElement).value).toBe(
+      "50000",
+    );
+    expect((document.querySelector('input[type="text"]') as HTMLInputElement).value).toBe("kopi");
   });
 
   it("shows error when jumlah is 0 on submit", async () => {

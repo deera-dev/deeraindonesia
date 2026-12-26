@@ -17,7 +17,7 @@ vi.mock("@deera/shared/lib/supabase", () => {
   ]) {
     chain[m] = vi.fn().mockReturnValue(chain);
   }
-  chain.then = (resolve) => resolve({ data: null, error: null });
+  (chain as any).then = (resolve) => resolve({ data: null, error: null });
   return { supabase: { from: vi.fn().mockReturnValue(chain), rpc: vi.fn(), _chain: chain } };
 });
 
@@ -287,7 +287,7 @@ describe("saveFinishing", () => {
   it("update path, returns id record yang diedit", async () => {
     vi.mocked(invokeAction).mockResolvedValue({ id: "gf-2" });
     const id = await saveFinishing({ payload: {}, editingId: "gf-2" });
-    expect(vi.mocked(invokeAction).mock.calls[0][2].id).toBe("gf-2");
+    expect((vi.mocked(invokeAction).mock.calls[0]![2] as any).id).toBe("gf-2");
     expect(id).toBe("gf-2");
   });
 
@@ -927,7 +927,7 @@ describe("applyFinishingStockIntake", () => {
       gajianFinishingId: "gf-1",
     });
 
-    expect(loggedInput().rows[0].cmtKirimId).toBe("cmt1");
+    expect((loggedInput() as any).rows[0].cmtKirimId).toBe("cmt1");
     expect(intakeRows()).toEqual([expect.objectContaining({ cmtKirimId: "cmt1" })]);
   });
 
@@ -1007,8 +1007,8 @@ describe("gajian writes go through atomic RPCs", () => {
   it("shows the server's own message for a raised exception", async () => {
     vi.mocked(supabase.rpc).mockResolvedValue({
       data: null,
-      error: { code: "P0001", message: "Periode dengan tanggal Sabtu ini sudah ada." },
-    });
+      error: { code: "P0001", message: "Periode dengan tanggal Sabtu ini sudah ada." } as never,
+    } as never);
     await expect(createGajianPeriode("2026-07-04")).rejects.toThrow(
       "Periode dengan tanggal Sabtu ini sudah ada.",
     );
@@ -1016,7 +1016,7 @@ describe("gajian writes go through atomic RPCs", () => {
 
   it("passes other errors on unchanged", async () => {
     const err = { code: "42501", message: "permission denied" };
-    vi.mocked(supabase.rpc).mockResolvedValue({ data: null, error: err });
+    vi.mocked(supabase.rpc).mockResolvedValue({ data: null, error: err as never } as never);
     await expect(deleteGajianPeriode("g1")).rejects.toBe(err);
   });
 
@@ -1031,7 +1031,7 @@ describe("gajian writes go through atomic RPCs", () => {
     vi.setSystemTime(new Date(2026, 6, 4, 3, 0, 0));
     vi.mocked(supabase.rpc).mockResolvedValue({ data: {}, error: null } as never);
     await finalizeGajian("g1", {
-      totals: { gaji: 100 },
+      totals: { gaji: 100 } as never,
       pettycash: 5000,
       tambahan: [{ label: "x", jumlah: 1 }],
       kasbonDeductions: [{ kasbon_id: "kb1", jumlah: 10 } as never],

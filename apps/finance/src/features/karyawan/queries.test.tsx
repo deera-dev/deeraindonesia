@@ -56,7 +56,7 @@ describe("useSaveKaryawanMutation", () => {
   it("calls saveKaryawan and invalidates queries on success", async () => {
     const { result } = renderHook(() => useSaveKaryawanMutation(), { wrapper: wrapper() });
     await act(async () => {
-      await result.current.mutateAsync({ payload: { nama: "X" }, editing: null });
+      await result.current.mutateAsync({ payload: { nama: "X" } as never, editing: null });
     });
     expect(saveKaryawan).toHaveBeenCalledWith({ payload: { nama: "X" }, editing: null });
   });

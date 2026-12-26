@@ -110,7 +110,10 @@ describe("QCForm — pilih produk by kode", () => {
 
 describe("QCForm — auto-isi Jumlah QC dari total Finishing (permintaan Denny 2026-09)", () => {
   function mockFinishingItems(items) {
-    vi.mocked(useFinishing).mockReturnValue({ record: { id: "f1", items }, loading: false });
+    vi.mocked(useFinishing).mockReturnValue({
+      record: { id: "f1", items } as never,
+      loading: false,
+    });
   }
 
   it("TAMBAH baru: jumlah QC otomatis terisi total SEMUA kode Finishing digabung (20+5+10=35)", () => {
@@ -121,7 +124,7 @@ describe("QCForm — auto-isi Jumlah QC dari total Finishing (permintaan Denny 2
     ]);
     render(<QCForm gajianId="g1" karyawanList={[]} onSave={vi.fn()} onClose={vi.fn()} />);
     const qtyInput = screen.getByLabelText("Jumlah QC (pcs)");
-    expect(qtyInput.value).toBe("35");
+    expect((qtyInput as HTMLInputElement).value).toBe("35");
     expect(screen.getByText(/Otomatis dari total Finishing periode ini/)).toBeInTheDocument();
     expect(screen.getByText(/35 pcs/)).toBeInTheDocument();
   });
@@ -137,9 +140,9 @@ describe("QCForm — auto-isi Jumlah QC dari total Finishing (permintaan Denny 2
       />,
     );
     const qtyInput = screen.getByLabelText("Jumlah QC (pcs)");
-    expect(qtyInput.value).toBe("20");
+    expect((qtyInput as HTMLInputElement).value).toBe("20");
     fireEvent.change(qtyInput, { target: { value: "18" } });
-    expect(qtyInput.value).toBe("18");
+    expect((qtyInput as HTMLInputElement).value).toBe("18");
     const karyawanSelect = [...document.querySelectorAll("select")].find((s) =>
       s.innerHTML.includes("RINI"),
     );
@@ -153,8 +156,8 @@ describe("QCForm — auto-isi Jumlah QC dari total Finishing (permintaan Denny 2
   it("belum ada data Finishing sama sekali: TIDAK auto-isi, tetap kosong dgn placeholder 0", () => {
     render(<QCForm gajianId="g1" karyawanList={[]} onSave={vi.fn()} onClose={vi.fn()} />);
     const qtyInput = screen.getByLabelText("Jumlah QC (pcs)");
-    expect(qtyInput.value).toBe("");
-    expect(qtyInput.placeholder).toBe("0");
+    expect((qtyInput as HTMLInputElement).value).toBe("");
+    expect((qtyInput as HTMLInputElement).placeholder).toBe("0");
     expect(screen.queryByText(/Otomatis dari total Finishing/)).not.toBeInTheDocument();
   });
 
@@ -163,15 +166,15 @@ describe("QCForm — auto-isi Jumlah QC dari total Finishing (permintaan Denny 2
     render(
       <QCForm
         gajianId="g1"
-        initial={{ id: "qc1", jumlah_pcs: 7, karyawan_id: "k1" }}
+        initial={{ id: "qc1", jumlah_pcs: 7, karyawan_id: "k1" } as never}
         karyawanList={[{ id: "k1", nama: "RINI", tim: "qc" } as never]}
         onSave={vi.fn()}
         onClose={vi.fn()}
       />,
     );
     const qtyInput = screen.getByLabelText("Jumlah QC (pcs)");
-    expect(qtyInput.value).toBe("");
-    expect(qtyInput.placeholder).toBe("7");
+    expect((qtyInput as HTMLInputElement).value).toBe("");
+    expect((qtyInput as HTMLInputElement).placeholder).toBe("7");
     expect(screen.queryByText(/Otomatis dari total Finishing/)).not.toBeInTheDocument();
   });
 
@@ -201,7 +204,7 @@ describe("QCForm — auto-isi Jumlah QC dari total Finishing (permintaan Denny 2
 
   it("shows CMT setoran of the period as info without adding it to the QC amount", () => {
     vi.mocked(useFinishing).mockReturnValue({
-      record: { items: [{ jumlah: 555 }] },
+      record: { items: [{ jumlah: 555 }] } as never,
       loading: false,
     });
     vi.mocked(useCmt).mockReturnValue({

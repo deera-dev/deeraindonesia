@@ -67,7 +67,7 @@ describe("KaryawanCard", () => {
     const { container } = render(
       <KaryawanCard k={kNonAktif} onEdit={vi.fn()} onToggleAktif={vi.fn()} />,
     );
-    expect(container.firstChild!.className).toContain("opacity-50");
+    expect((container.firstChild! as HTMLInputElement).className).toContain("opacity-50");
   });
 });
 

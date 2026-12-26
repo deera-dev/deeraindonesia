@@ -170,7 +170,9 @@ describe("PettycashForm — tanggal default lokal (WIB)", () => {
 
   it("jam 03.00 WIB pakai tanggal hari ini, bukan kemarin", () => {
     render(<PettycashForm onSave={vi.fn()} onClose={vi.fn()} />);
-    expect(document.querySelector('input[type="date"]').value).toBe("2026-12-12");
+    expect((document.querySelector('input[type="date"]') as HTMLInputElement).value).toBe(
+      "2026-12-12",
+    );
   });
 });
 
@@ -187,7 +189,7 @@ describe("PettycashForm — Aurum buttons", () => {
     fireEvent.change(document.querySelector('input[type="number"]') as never, {
       target: { value: "50000" },
     });
-    expect(screen.getByText("Simpan").closest("button").getAttribute("form")).toBe(
+    expect(screen.getByText("Simpan").closest("button")!.getAttribute("form")).toBe(
       "pettycash-form",
     );
     fireEvent.submit(document.querySelector("form#pettycash-form") as never);

@@ -4,7 +4,8 @@
     "noImplicitAny": false,
     "noUncheckedIndexedAccess": false,
     "noUnusedLocals": false,
-    "noUnusedParameters": false
+    "noUnusedParameters": false,
+    "types": ["vite/client", "node"]
   },
   "include": ["src"],
   "exclude": []

@@ -81,7 +81,10 @@ import TabFinishing from "./TabFinishing";
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(useFinishing).mockReturnValue({ record: DEFAULT_FINISHING_RECORD, loading: false });
+  vi.mocked(useFinishing).mockReturnValue({
+    record: DEFAULT_FINISHING_RECORD as never,
+    loading: false,
+  });
   mockDeleteFinishing.mockResolvedValue(undefined);
   mockAskConfirm.mockResolvedValue(true);
 });
@@ -129,7 +132,7 @@ describe("TabFinishing", () => {
             lubang_qty: 20,
           },
         ],
-      },
+      } as never,
       loading: false,
     });
     render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList as never} />);
@@ -150,7 +153,7 @@ describe("TabFinishing", () => {
             lubang_qty: 20,
           },
         ],
-      },
+      } as never,
       loading: false,
     });
     render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList as never} />);
@@ -223,7 +226,7 @@ describe("TabFinishing — stok Gudang tidak berubah diam-diam (keputusan F3)", 
 
   it("tombol tidak tampil kalau belum ada record atau semua jumlah 0", () => {
     vi.mocked(useFinishing).mockReturnValueOnce({
-      record: { id: "f1", total_upah: 0, items: [{ nama_produk: "D-07-OSK", jumlah: 0 }] },
+      record: { id: "f1", total_upah: 0, items: [{ nama_produk: "D-07-OSK", jumlah: 0 }] } as never,
       loading: false,
     });
     render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList as never} />);

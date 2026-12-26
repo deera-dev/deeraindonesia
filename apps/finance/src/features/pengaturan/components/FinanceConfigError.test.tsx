@@ -37,7 +37,7 @@ describe("FinanceConfigError", () => {
     render(<FinanceConfigError />);
     expect(screen.getByText("Mencoba...").closest("button")).toBeDisabled();
     expect(
-      screen.getByText("Mencoba...").closest("button").querySelector(".aurum-spinner"),
+      screen.getByText("Mencoba...").closest("button")!.querySelector(".aurum-spinner"),
     ).not.toBeNull();
   });
 });

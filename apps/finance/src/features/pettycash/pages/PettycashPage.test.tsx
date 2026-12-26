@@ -318,7 +318,9 @@ describe("PettycashPage — filter bulan dan jenis saling bebas", () => {
     });
     fireEvent.click(screen.getByText("Isi Ulang"));
     fireEvent.click(screen.getByText("Semua"));
-    expect(document.querySelector('input[type="month"]').value).toBe("2020-01");
+    expect((document.querySelector('input[type="month"]') as HTMLInputElement).value).toBe(
+      "2020-01",
+    );
     expect(screen.getByText("Pilih bulan")).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -361,6 +363,8 @@ describe("PettycashPage — filter bulan lokal (WIB)", () => {
   it("jam 03.00 WIB pakai tanggal hari ini, bukan kemarin", () => {
     render(<PettycashPage />);
     fireEvent.click(screen.getByText("Pilih bulan"));
-    expect(document.querySelector('input[type="month"]').value).toBe("2027-01");
+    expect((document.querySelector('input[type="month"]') as HTMLInputElement).value).toBe(
+      "2027-01",
+    );
   });
 });

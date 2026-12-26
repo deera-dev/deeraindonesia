@@ -460,12 +460,12 @@ describe("mutations fire and cover callbacks", () => {
   });
   it("useSaveGajianRequestMutation fires mutationFn + onSuccess", async () => {
     const { result } = renderHook(() => useSaveGajianRequestMutation(), { wrapper: wrapper() });
-    result.current.mutate({ gajianId: "g1", payload: {} });
+    result.current.mutate({ gajianId: "g1", payload: {} as never });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
   });
   it("useFinalizeGajianMutation fires mutationFn + onSuccess", async () => {
     const { result } = renderHook(() => useFinalizeGajianMutation(), { wrapper: wrapper() });
-    result.current.mutate({ gajianId: "g1", payload: {} });
+    result.current.mutate({ gajianId: "g1", payload: {} as never });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
   });
   it("useSavePotongMutation fires mutationFn + onSuccess", async () => {
@@ -532,7 +532,7 @@ describe("mutations fire and cover callbacks", () => {
     const { result } = renderHook(() => useSyncPendingCmtIntoGajianMutation(), {
       wrapper: wrapper(),
     });
-    result.current.mutate({ gajianId: "g1", group: {} });
+    result.current.mutate({ gajianId: "g1", group: {} as never });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
   });
 });

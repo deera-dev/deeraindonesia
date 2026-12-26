@@ -94,7 +94,7 @@ describe("updateKasbonJumlah", () => {
       jumlah: 100,
       tanggal: "2026-07-01",
     });
-    expect(vi.mocked(invokeAction).mock.calls[0][2].keterangan).toBeNull();
+    expect((vi.mocked(invokeAction).mock.calls[0]![2] as any).keterangan).toBeNull();
   });
 });
 
@@ -174,7 +174,7 @@ describe("updateKasbonRiwayatItem", () => {
       tanggal: "2026-07-01",
       jumlah: 1,
     });
-    expect(vi.mocked(invokeAction).mock.calls[0][2].keterangan).toBeNull();
+    expect((vi.mocked(invokeAction).mock.calls[0]![2] as any).keterangan).toBeNull();
   });
 });
 

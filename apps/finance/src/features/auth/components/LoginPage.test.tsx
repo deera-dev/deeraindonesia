@@ -55,7 +55,7 @@ describe("LoginPage", () => {
   });
 
   it("shows error on failed signIn", async () => {
-    vi.mocked(signIn).mockResolvedValue({ error: { message: "invalid" } });
+    vi.mocked(signIn).mockResolvedValue({ error: { message: "invalid" } as never } as never);
     renderLogin();
     fireEvent.submit(screen.getByRole("button", { name: /Masuk/i }).closest("form")!);
     await waitFor(() =>
@@ -84,7 +84,7 @@ describe("LoginPage", () => {
   });
 
   it("redirects when user is already logged in", () => {
-    vi.mocked(useAuth).mockReturnValue({ user: { email: "a@b.com" }, loading: false });
+    vi.mocked(useAuth).mockReturnValue({ user: { email: "a@b.com" }, loading: false } as never);
     renderLogin();
     expect(screen.queryByRole("button", { name: /Masuk/i })).toBeNull();
   });

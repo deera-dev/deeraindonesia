@@ -18,7 +18,7 @@ function wrap(ui, path = "/") {
 
 describe("ProtectedRoute", () => {
   it("renders children when user is authenticated", async () => {
-    vi.mocked(useAuth).mockReturnValue({ user: { email: "u@u.com" }, loading: false });
+    vi.mocked(useAuth).mockReturnValue({ user: { email: "u@u.com" }, loading: false } as never);
     await wrap(
       <ProtectedRoute>
         <div>SECRET</div>

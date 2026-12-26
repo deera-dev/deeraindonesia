@@ -28,11 +28,11 @@ describe("StatCard", () => {
 
   it("adds cursor-pointer class when onClick provided", () => {
     const { container } = render(<StatCard label="L" value="V" onClick={vi.fn()} />);
-    expect(container.firstChild!.className).toContain("cursor-pointer");
+    expect((container.firstChild! as HTMLInputElement).className).toContain("cursor-pointer");
   });
 
   it("does not add cursor-pointer when no onClick", () => {
     const { container } = render(<StatCard label="L" value="V" />);
-    expect(container.firstChild!.className).not.toContain("cursor-pointer");
+    expect((container.firstChild! as HTMLInputElement).className).not.toContain("cursor-pointer");
   });
 });

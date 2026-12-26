@@ -188,9 +188,12 @@ describe("TabTambahan", () => {
     values = baseValues({ kasbon: [{ id: "k1", sisa: 100000, karyawan: { nama: "Budi" } }] });
     render(<TabTambahan gajianId="g1" gajian={gajianDraft as never} />);
     expect(screen.getByText("Budi")).toBeInTheDocument();
-    fireEvent.change(screen.getAllByPlaceholderText("0").find((el) => el.max === "100000")!, {
-      target: { value: "20000" },
-    });
+    fireEvent.change(
+      screen.getAllByPlaceholderText("0").find((el) => (el as HTMLInputElement).max === "100000")!,
+      {
+        target: { value: "20000" },
+      },
+    );
     expect(setters.setKasbonDeds).toHaveBeenCalled();
   });
 

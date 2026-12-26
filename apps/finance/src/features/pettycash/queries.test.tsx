@@ -52,7 +52,7 @@ describe("mutation hooks — mutateAsync + onSuccess + invalidate", () => {
   it("useSavePettycashMutation runs mutationFn and invalidates", async () => {
     const { result } = renderHook(() => useSavePettycashMutation(), { wrapper: wrapper() });
     await act(async () => {
-      await result.current.mutateAsync({ payload: { jenis: "isi" }, editing: null });
+      await result.current.mutateAsync({ payload: { jenis: "isi" } as never, editing: null });
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
   });

@@ -40,7 +40,7 @@ afterEach(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(useAuth).mockReturnValue({ user: { email: "u@u.com" }, loading: false });
+  vi.mocked(useAuth).mockReturnValue({ user: { email: "u@u.com" }, loading: false } as never);
 });
 
 describe("App routing", () => {
