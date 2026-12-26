@@ -82,6 +82,11 @@ Laporan audit, investigasi, dan verifikasi coverage — sifatnya retrospektif/te
 | [test-coverage-report.md](reports/test-coverage-report.md) | Verifikasi coverage test seluruh workspace. |
 | [investigasi-hpp-poin.md](reports/investigasi-hpp-poin.md) | Investigasi komponen Poin yang hilang dari Total HPP. |
 | [sinkronisasi-stok-bahan.md](reports/sinkronisasi-stok-bahan.md) | Investigasi sinkronisasi pemakaian bahan dengan produksi batch. |
+| [audit-report-m4-admin.md](reports/audit-report-m4-admin.md) | Audit M4 Admin sebelum porting (19 Nov 2026): 24 fitur + cek RLS di database. |
+| [ux-audit-m4-admin.md](reports/ux-audit-m4-admin.md) | Audit 7 Prinsip UX Admin (M4): tombol ikon, elemen yang bisa diklik, pesan error. |
+| [audit-report-m5-finance.md](reports/audit-report-m5-finance.md) | Audit M5 Finance sebelum porting (12 Des 2026). |
+| [audit-report-m6-pos.md](reports/audit-report-m6-pos.md) | Audit M6 POS sebelum porting (24 Des 2026), termasuk temuan stok yang tidak berkurang. |
+| [audit-report-m7-studio.md](reports/audit-report-m7-studio.md) | Audit M7 Studio bagian AI (12 Des 2026). |
 
 ## decisions/
 
@@ -91,6 +96,16 @@ Dokumen keputusan final yang menggantikan/menuntaskan draft rencana sebelumnya.
 |---|---|
 | [migration-plan.md](decisions/migration-plan.md) | Migration Plan FINAL — hasil review adversarial atas `migration-roadmap.md`, menggantikan prioritas & desain di dalamnya. |
 | [stack-rewrite-2026.md](decisions/stack-rewrite-2026.md) | **Baca ini dulu kalau melanjutkan rewrite stack (TS/TanStack/Zod/Edge Functions/Aurum/+app Studio)** — status tiap milestone, aturan kerja tetap, keputusan final yang jangan dibahas ulang, dan daftar risiko yang belum beres. |
+
+## reference/
+
+Teks sumber asli yang dijadikan acuan, disimpan apa adanya (bukan ringkasan).
+
+| Dokumen | Ringkasan |
+|---|---|
+| [coding-principles.md](reference/coding-principles.md) | Prinsip kerja umum (think before coding, simplicity first, surgical changes, goal-driven). |
+| [coding-principles-examples.md](reference/coding-principles-examples.md) | Contoh kode untuk prinsip kerja umum. |
+| [target-stack-readme.md](reference/target-stack-readme.md) | Arsitektur target ("doubleco") yang jadi acuan rewrite stack. |
 
 ## operations/
 
