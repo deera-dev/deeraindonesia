@@ -1,4 +1,4 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, EmptyState } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { useConfirm } from "../../../shared/confirm/hooks";
@@ -56,12 +56,10 @@ export default function TabFinishing({
       <p className="font-body text-[11px] text-aurum-text-muted/70 mb-3">1 entri per periode</p>
 
       {!record ? (
-        <div className="text-center py-8">
-          <p className="text-sm text-aurum-text-muted mb-3">Belum ada data finishing.</p>
-          <Button variant="outline" size="sm" onClick={() => setShowForm(true)}>
-            + Input Finishing
-          </Button>
-        </div>
+        <EmptyState
+          message="Belum ada data finishing."
+          action={{ label: "+ Input Finishing", onClick: () => setShowForm(true) }}
+        />
       ) : (
         <div className="bg-aurum-surface-raised p-3 space-y-2">
           <div className="flex items-center justify-between">

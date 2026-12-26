@@ -1,4 +1,4 @@
-import { Button, StatusBadge } from "@deera/shared/components/aurum";
+import { Button, EmptyState, StatusBadge } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useNavigate } from "@tanstack/react-router";
 import { type MouseEvent, useState } from "react";
@@ -60,12 +60,10 @@ export default function GajianListPage() {
       {loading ? (
         <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
       ) : gajianList.length === 0 ? (
-        <div className="text-center py-12">
-          <p className="text-sm text-aurum-text-muted mb-4">Belum ada periode gajian.</p>
-          <Button size="sm" onClick={() => setShowBuat(true)}>
-            Buat Periode Pertama
-          </Button>
-        </div>
+        <EmptyState
+          message="Belum ada periode gajian."
+          action={{ label: "Buat Periode Pertama", onClick: () => setShowBuat(true) }}
+        />
       ) : (
         <div className="space-y-2 md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-3 md:space-y-0 md:items-start">
           {gajianList.map((g) => (
