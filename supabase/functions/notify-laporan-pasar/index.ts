@@ -6,6 +6,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 // @deno-types="npm:@types/web-push"
 import webpush from "npm:web-push";
+import { denyUnlessRole } from "../_shared/caller.ts";
 
 function getMarketInfo(wibDay: number): { loc: string; label: string } | null {
   if (wibDay === 1 || wibDay === 4) return { loc: "cideng", label: "Cideng" };
@@ -21,6 +22,9 @@ console.info("notify-laporan-pasar: ready");
 
 export default {
   fetch: async (req: Request): Promise<Response> => {
+    const denied = denyUnlessRole(req, ["service_role"], {});
+    if (denied) return denied;
+
     // Buat Supabase admin client (service role — bypass RLS)
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,

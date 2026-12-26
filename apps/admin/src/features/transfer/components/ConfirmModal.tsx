@@ -1,7 +1,7 @@
 import type { Transfer, TransferItem } from "@deera/shared/features/transfers/schema";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 const LOC_LABELS: Record<string, string | undefined> = LOCATION_LABELS;
 
@@ -15,7 +15,7 @@ interface ConfirmConfig {
   confirmText: string;
   confirmCls: string;
   cancelText: string;
-  desc: (t: Transfer) => string;
+  desc: (t: Transfer) => ReactNode;
   hasReason?: boolean;
 }
 
@@ -41,7 +41,14 @@ const CONFIG: Record<ConfirmType, ConfirmConfig> = {
     cancelText: "Batal",
     desc: (t: Transfer) => {
       const totalQty = (t.items ?? []).reduce(sumQty, 0);
-      return `Stok akan <strong>dipindah sekarang</strong> dari <strong>${LOC_LABELS[t.from_location]}</strong> ke <strong>${LOC_LABELS[t.to_location]}</strong>. Total <strong>${totalQty} pcs</strong>. Aksi ini tidak bisa dibatalkan.`;
+      return (
+        <>
+          Stok akan <strong>dipindah sekarang</strong> dari{" "}
+          <strong>{LOC_LABELS[t.from_location]}</strong> ke{" "}
+          <strong>{LOC_LABELS[t.to_location]}</strong>. Total <strong>{totalQty} pcs</strong>. Aksi
+          ini tidak bisa dibatalkan.
+        </>
+      );
     },
   },
   reject: {
@@ -52,8 +59,12 @@ const CONFIG: Record<ConfirmType, ConfirmConfig> = {
     confirmText: "Tolak",
     confirmCls: "bg-aurum-danger hover:bg-aurum-danger/90 text-white",
     cancelText: "Batal",
-    desc: (t: Transfer) =>
-      `Transfer <strong>${t.transfer_no}</strong> akan ditolak. Stok tidak berubah. Masukkan alasan penolakan (opsional):`,
+    desc: (t: Transfer) => (
+      <>
+        Transfer <strong>{t.transfer_no}</strong> akan ditolak. Stok tidak berubah. Masukkan alasan
+        penolakan (opsional):
+      </>
+    ),
     hasReason: true,
   },
   delete: {
@@ -76,14 +87,28 @@ const CONFIG: Record<ConfirmType, ConfirmConfig> = {
     cancelText: "Ubah",
     desc: (t: Transfer) => {
       const totalQty = (t.items ?? []).reduce(sumQty, 0);
-      const rows = (t.items ?? [])
-        .slice(0, 5)
-        .map(
-          (i: TransferItem) => `${i.kode} ${i.size}${i.warna ? ` (${i.warna})` : ""}: ${i.qty} pcs`,
-        )
-        .join("<br/>");
-      const more = (t.items ?? []).length > 5 ? `<br/>+ ${t.items.length - 5} item lainnya` : "";
-      return `Dari <strong>${LOC_LABELS[t.from_location]}</strong> ke <strong>${LOC_LABELS[t.to_location]}</strong>.<br/>Total <strong>${totalQty} pcs</strong>.<br/><br/>${rows}${more}`;
+      const items = t.items ?? [];
+      return (
+        <>
+          Dari <strong>{LOC_LABELS[t.from_location]}</strong> ke{" "}
+          <strong>{LOC_LABELS[t.to_location]}</strong>.
+          <br />
+          Total <strong>{totalQty} pcs</strong>.
+          <br />
+          <br />
+          {items.slice(0, 5).map((i: TransferItem, idx: number) => (
+            <span key={`${i.kode}-${i.size}-${i.warna}-${idx}`}>
+              {idx > 0 && <br />}
+              {`${i.kode} ${i.size}${i.warna ? ` (${i.warna})` : ""}: ${i.qty} pcs`}
+            </span>
+          ))}
+          {items.length > 5 && (
+            <>
+              <br />+ {items.length - 5} item lainnya
+            </>
+          )}
+        </>
+      );
     },
   },
 };
@@ -150,10 +175,7 @@ export default function ConfirmModal({
             </div>
           </div>
 
-          <p
-            className="text-sm text-aurum-text leading-relaxed mb-4"
-            dangerouslySetInnerHTML={{ __html: cfg.desc(transfer) }}
-          />
+          <p className="text-sm text-aurum-text leading-relaxed mb-4">{cfg.desc(transfer)}</p>
 
           {(type === "approve" || type === "surat_jalan") && (
             <div className="bg-aurum-surface-raised border border-aurum-border px-4 py-3 flex items-center justify-between mb-4 text-sm">

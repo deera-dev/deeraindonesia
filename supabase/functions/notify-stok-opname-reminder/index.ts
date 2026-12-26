@@ -13,6 +13,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 // @deno-types="npm:@types/web-push"
 import webpush from "npm:web-push";
+import { denyUnlessRole } from "../_shared/caller.ts";
 
 const INTERVAL_DAYS = 14;
 const STATE_KEY = "stok-opname-reminder";
@@ -21,6 +22,9 @@ console.info("notify-stok-opname-reminder: ready");
 
 export default {
   fetch: async (req: Request): Promise<Response> => {
+    const denied = denyUnlessRole(req, ["service_role"], {});
+    if (denied) return denied;
+
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
