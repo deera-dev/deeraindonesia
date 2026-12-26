@@ -12,7 +12,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
 });
 
 const signInMock = vi.fn();
-const authState = { user: null as unknown as unknown, loading: false };
+const authState = { user: null as unknown, loading: false };
 vi.mock("@deera/shared/features/auth/hooks", () => ({
   signIn: (...args) => signInMock(...args),
   useAuth: () => authState,
