@@ -4,9 +4,13 @@ import { createQueryWrapper } from "../../../../test/helpers/renderWithProviders
 import { createTestQueryClient } from "../../../../test/helpers/queryClient";
 
 const fetchProducts = vi.fn();
-vi.mock("./api", () => ({ fetchProducts: (...args) => fetchProducts(...args) }));
+const fetchPublicProducts = vi.fn();
+vi.mock("./api", () => ({
+  fetchProducts: (...args) => fetchProducts(...args),
+  fetchPublicProducts: (...args) => fetchPublicProducts(...args),
+}));
 
-const { useProductsQuery, useInvalidateProducts, productKeys } = await import("./queries");
+const { useProductsQuery, usePublicProductsQuery, useInvalidateProducts, productKeys } = await import("./queries");
 
 describe("useProductsQuery", () => {
   beforeEach(() => {
@@ -39,5 +43,24 @@ describe("useInvalidateProducts", () => {
     result.current();
 
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: productKeys.all });
+  });
+});
+
+describe("usePublicProductsQuery", () => {
+  beforeEach(() => {
+    fetchPublicProducts.mockReset();
+  });
+
+  it("memanggil fetchPublicProducts dengan query key terpisah dari data admin", async () => {
+    const data = [{ kode: "D-07-OSK" }];
+    fetchPublicProducts.mockResolvedValue(data);
+
+    const { result } = renderHook(() => usePublicProductsQuery(), {
+      wrapper: createQueryWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toBe(data);
+    expect(productKeys.public).toEqual(["products", "public"]);
   });
 });

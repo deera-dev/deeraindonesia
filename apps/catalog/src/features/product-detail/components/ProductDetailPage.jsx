@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { WhatsApp } from "../../../shared/components/WhatsApp";
-import { useProduct, useProducts } from "@deera/shared/features/products/hooks";
+import { usePublicProduct, usePublicProducts } from "@deera/shared/features/products/hooks";
 import { cldUrl, cldVideoPoster } from "@deera/shared/lib/cloudinary";
 import { shareProductViaWA, getAdjacentKodes, buildProductSeo } from "../utils";
 import useDocumentMeta from "../../../shared/hooks/useDocumentMeta";
@@ -76,8 +76,8 @@ function HeroImage({ src, blurSrc, alt, priority, onClick, fit = "cover" }) {
 
 export default function ProductDetail() {
   const { kode } = useParams();
-  const { product, loading, error } = useProduct(kode);
-  const { products } = useProducts();
+  const { product, loading, error } = usePublicProduct(kode);
+  const { products } = usePublicProducts();
   const soldOutSet = useSoldOutSet();
   const limitedStokSet = useLimitedStokSet();
   const baruSet = useBaruSet();

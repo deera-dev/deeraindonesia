@@ -6,7 +6,7 @@ import VisitUsModal from "./VisitUsModal";
 import SearchModal from "./SearchModal";
 import FilterModal from "./FilterModal";
 import GrosirInfoModal from "./GrosirInfoModal";
-import { useProducts } from "@deera/shared/features/products/hooks";
+import { usePublicProducts } from "@deera/shared/features/products/hooks";
 import {
   useSoldOutSet,
   useLimitedStokSet,
@@ -22,7 +22,7 @@ import { sortCatalogProducts, filterByAttributes } from "../utils";
 import { useFavorites } from "../../favorites/hooks";
 
 export default function CatalogPage() {
-  const { products, loading, error } = useProducts();
+  const { products, loading, error } = usePublicProducts();
   const soldOutSet = useSoldOutSet();
   const limitedStokSet = useLimitedStokSet();
   const baruSet = useBaruSet();

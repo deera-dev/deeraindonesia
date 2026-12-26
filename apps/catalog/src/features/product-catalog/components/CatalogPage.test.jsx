@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 
 const productsState = { products: undefined, loading: false, error: null };
 vi.mock("@deera/shared/features/products/hooks", () => ({
-  useProducts: () => productsState,
+  usePublicProducts: () => productsState,
 }));
 
 let soldOutSetValue = new Set();

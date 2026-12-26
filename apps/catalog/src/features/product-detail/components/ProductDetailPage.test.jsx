@@ -8,12 +8,12 @@ const receivedKode = [];
 let lastKode;
 
 vi.mock("@deera/shared/features/products/hooks", () => ({
-  useProduct: (kode) => {
+  usePublicProduct: (kode) => {
     lastKode = kode;
     receivedKode.push(kode);
     return productState;
   },
-  useProducts: () => productsListState,
+  usePublicProducts: () => productsListState,
 }));
 
 const trackEvent = vi.fn();
@@ -97,7 +97,7 @@ afterEach(() => {
 });
 
 describe("ProductDetailPage", () => {
-  it("memanggil useProduct dengan kode dari URL param", () => {
+  it("memanggil usePublicProduct dengan kode dari URL param", () => {
     productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi" };
     renderAt("D-07-OSK");
     expect(lastKode).toBe("D-07-OSK");
