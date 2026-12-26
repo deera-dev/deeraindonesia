@@ -35,15 +35,17 @@ vi.mock("../hooks", () => ({
   useProdukList: vi.fn(() => ({ produkList: [{ kode: "D-07-OSK", nama: "Gamis" }] })),
   useSaveQC: vi.fn(() => mockSaveQC),
   useFinishing: vi.fn(() => ({ record: null, loading: false })),
+  useCmt: vi.fn(() => ({ rows: [], loading: false })),
 }));
 
-import { useFinishing } from "../hooks";
+import { useCmt, useFinishing } from "../hooks";
 import QCForm from "./QCForm";
 
 beforeEach(() => {
   vi.clearAllMocks();
   mockSaveQC.mockResolvedValue(undefined);
   useFinishing.mockReturnValue({ record: null, loading: false });
+  useCmt.mockReturnValue({ rows: [], loading: false });
 });
 
 describe("QCForm", () => {
@@ -170,5 +172,18 @@ describe("QCForm — auto-isi Jumlah QC dari total Finishing (permintaan Denny 2
     await waitFor(() => expect(mockSaveQC).toHaveBeenCalled());
     const { payload } = mockSaveQC.mock.calls[0][0];
     expect(payload.jumlah_pcs).toBe(35);
+  });
+
+  it("shows CMT setoran of the period as info without adding it to the QC amount", () => {
+    useFinishing.mockReturnValue({ record: { items: [{ jumlah: 555 }] }, loading: false });
+    useCmt.mockReturnValue({ rows: [{ jumlah_terima: 100 }, { jumlah_terima: 17 }], loading: false });
+    render(<QCForm gajianId="g1" karyawanList={[]} onSave={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText(/Setoran CMT periode ini/)).toHaveTextContent("117 pcs");
+    expect(screen.getByLabelText("Jumlah QC (pcs)")).toHaveValue(555);
+  });
+
+  it("hides the CMT info when the period has no CMT setoran", () => {
+    render(<QCForm gajianId="g1" karyawanList={[]} onSave={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.queryByText(/Setoran CMT periode ini/)).not.toBeInTheDocument();
   });
 });

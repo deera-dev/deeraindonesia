@@ -58,6 +58,7 @@ import {
   buildJahitContributionsByKode,
   buildJahitCardSync,
   sumFinishingItemsJumlah,
+  sumCmtJumlahTerima,
   autoSelectIfSingle,
 } from "./utils";
 
@@ -226,6 +227,16 @@ describe("calcUpahKreatif", () => {
     expect(calcUpahKreatif({ jumlah_video: 1, jumlah_foto: 2, jumlah_logo: 0 }, cfg)).toBe(
       1 * 100000 + 2 * 20000,
     );
+  });
+});
+
+describe("sumCmtJumlahTerima", () => {
+  it("sums jumlah_terima and falls back to jumlah_kirim", () => {
+    expect(sumCmtJumlahTerima([{ jumlah_terima: 100 }, { jumlah_kirim: 17 }, { jumlah_terima: "3" }])).toBe(120);
+  });
+  it("returns 0 for empty or missing rows", () => {
+    expect(sumCmtJumlahTerima([])).toBe(0);
+    expect(sumCmtJumlahTerima(null)).toBe(0);
   });
 });
 
