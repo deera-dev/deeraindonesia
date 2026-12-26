@@ -1,3 +1,4 @@
+import { Modal } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import ProductCodeCard from "../../produk/components/ProductCodeCard";
 import { useMarkTargetMutation } from "../hooks";
@@ -62,27 +63,13 @@ export default function BlastCampaignDetail({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
-          <div className="min-w-0">
-            <h2 className="font-display text-xl text-aurum-text truncate">{campaign.nama}</h2>
-            <p className="text-xs text-aurum-text-muted mt-0.5">
-              {progress.terkirim}/{progress.total} terkirim
-              {progress.dilewati > 0 ? ` · ${progress.dilewati} dilewati` : ""}
-            </p>
-          </div>
-          <button
-            aria-label="Tutup"
-            onClick={onClose}
-            className="text-aurum-text-muted hover:text-aurum-text text-2xl w-8 h-8 flex items-center justify-center flex-shrink-0"
-          >
-            ×
-          </button>
-        </div>
-
-        <div className="h-1.5 bg-aurum-bg flex-shrink-0">
+    <>
+      <Modal open size="wide" title={campaign.nama} onClose={onClose}>
+        <p className="text-sm text-aurum-text-muted mb-3">
+          {progress.terkirim}/{progress.total} terkirim
+          {progress.dilewati > 0 ? ` · ${progress.dilewati} dilewati` : ""}
+        </p>
+        <div className="h-1.5 rounded-full overflow-hidden bg-aurum-bg mb-3">
           <div
             className="h-full bg-[#25D366] transition-all"
             style={{
@@ -94,19 +81,17 @@ export default function BlastCampaignDetail({
         </div>
 
         {preparingPhotos && (
-          <p className="px-4 py-2 text-xs text-aurum-text-muted font-body border-b border-aurum-border flex-shrink-0">
-            Menyiapkan foto produk...
-          </p>
+          <p className="pb-3 text-sm text-aurum-text-muted font-body">Menyiapkan foto produk...</p>
         )}
         {!preparingPhotos && productFiles && productFiles.length > 0 && (
-          <p className="px-4 py-2 text-xs text-aurum-text-muted font-body border-b border-aurum-border flex-shrink-0">
+          <p className="pb-3 text-sm text-aurum-text-muted font-body">
             {productFiles.length} foto produk akan ikut terkirim bersama pesan.
           </p>
         )}
 
-        <div className="flex-1 overflow-y-auto divide-y divide-aurum-border">
+        <div className="-mx-5 divide-y divide-aurum-border">
           {targets.map((t) => (
-            <div key={t.id} className="flex items-center gap-3 px-4 py-3">
+            <div key={t.id} className="flex items-center gap-3 px-5 py-3">
               <div className="min-w-0 flex-1">
                 <p className="font-body text-base font-semibold text-aurum-text truncate">
                   {t.nama}
@@ -148,7 +133,7 @@ export default function BlastCampaignDetail({
             </div>
           ))}
         </div>
-      </div>
+      </Modal>
 
       {blastProducts.length > 0 && (
         <div style={{ position: "fixed", top: 0, left: -9999, pointerEvents: "none" }}>
@@ -164,6 +149,6 @@ export default function BlastCampaignDetail({
           ))}
         </div>
       )}
-    </div>
+    </>
   );
 }
