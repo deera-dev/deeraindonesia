@@ -69,12 +69,9 @@ describe("ProductsTab", () => {
     expect(screen.getByText("Stok")).toBeInTheDocument();
   });
 
-  it("every section has a short description", () => {
+  it("tanpa paragraf penjelasan di bawah judul bagian", () => {
     render(<ProductsTab />);
-    expect(screen.getByText(/Produk dengan penjualan, keuntungan/)).toBeInTheDocument();
-    expect(screen.getByText(/Harga jual dan modal/)).toBeInTheDocument();
-    expect(screen.getByText(/Rata-rata jumlah produk terjual per hari/)).toBeInTheDocument();
-    expect(screen.getByText(/Kondisi stok produk Anda saat ini/)).toBeInTheDocument();
+    expect(screen.queryByText(/Harga jual dan modal/)).toBeNull();
   });
 
   it("Harga and Kecepatan Terjual sections are collapsed <details> (progressive disclosure)", () => {

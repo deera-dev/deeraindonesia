@@ -237,13 +237,10 @@ describe("AdvancedTab", () => {
     ).toBeInTheDocument();
   });
 
-  it("every group has a description", () => {
+  it("tanpa paragraf penjelasan di bawah judul bagian", () => {
     render(<AdvancedTab />);
-    expect(
-      screen.getByText(/Empat angka ringkas untuk memahami kesehatan bisnis/),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Membandingkan 2 periode kalender PENUH terakhir/)).toBeInTheDocument();
-    expect(screen.getByText(/Kapan pelanggan Anda paling banyak belanja/)).toBeInTheDocument();
+    expect(screen.queryByText(/Empat angka ringkas untuk memahami kesehatan bisnis/)).toBeNull();
+    expect(screen.queryByText(/Kapan pelanggan Anda paling banyak belanja/)).toBeNull();
   });
 
   it("no ellipsis/truncate/overflow-hidden anywhere in rendered output", () => {

@@ -18,10 +18,6 @@ function fmtPct1(v: MetricValue) {
   return `${v}%`;
 }
 
-function SectionDescription({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">{children}</p>;
-}
-
 function InnerLabel({ children }: { children: ReactNode }) {
   return <h4 className="text-xs font-semibold text-aurum-text mb-2">{children}</h4>;
 }
@@ -130,9 +126,6 @@ export default function AdvancedTab() {
     <div className="space-y-7 sm:space-y-8">
       <section>
         <h2 className={sectionTitleCls}>Angka Penting</h2>
-        <SectionDescription>
-          Empat angka ringkas untuk memahami kesehatan bisnis secara umum.
-        </SectionDescription>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
           <KpiCard
             label="Tingkat Retur"
@@ -162,10 +155,6 @@ export default function AdvancedTab() {
 
       <details className="group">
         <AccordionHeader>Perbandingan Periode</AccordionHeader>
-        <SectionDescription>
-          Membandingkan 2 periode kalender PENUH terakhir (relatif ke hari ini, tidak mengikuti
-          filter tanggal di atas).
-        </SectionDescription>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3">
           <PeriodComparisonCard
             label="Minggu ke Minggu"
@@ -187,9 +176,6 @@ export default function AdvancedTab() {
 
       <details className="group">
         <AccordionHeader>Produk Naik &amp; Turun</AccordionHeader>
-        <SectionDescription>
-          Membandingkan penjualan periode aktif terhadap periode sebelumnya dengan panjang sama.
-        </SectionDescription>
         <div className="space-y-4 sm:space-y-5">
           <div>
             <InnerLabel>Produk Meningkat</InnerLabel>
@@ -214,9 +200,6 @@ export default function AdvancedTab() {
 
       <details className="group">
         <AccordionHeader>Kontribusi Penjualan</AccordionHeader>
-        <SectionDescription>
-          Produk mana yang paling menyumbang penjualan dan keuntungan Anda.
-        </SectionDescription>
 
         <div className="space-y-6">
           <div>
@@ -243,10 +226,6 @@ export default function AdvancedTab() {
 
           <div>
             <h3 className={subTitleCls}>Penjualan per Jenis Bahan</h3>
-            <SectionDescription>
-              Dikelompokkan berdasarkan bahan produk (proxy kategori — belum ada sistem kategori
-              tersendiri).
-            </SectionDescription>
             <Leaderboard
               items={productMix}
               labelKey="bahan"
@@ -258,11 +237,11 @@ export default function AdvancedTab() {
 
           <div>
             <h3 className={subTitleCls}>Produk Paling Berpengaruh</h3>
-            <SectionDescription>
+            <p className="text-sm text-aurum-text-muted mb-3">
               {pareto.totalProducts > 0
-                ? `${fmtNumber(pareto.productsFor80Pct)} dari ${fmtNumber(pareto.totalProducts)} produk menyumbang 80% total penjualan periode ini.`
-                : "Belum ada penjualan pada periode ini."}
-            </SectionDescription>
+                ? `${fmtNumber(pareto.productsFor80Pct)} dari ${fmtNumber(pareto.totalProducts)} produk menyumbang 80% penjualan.`
+                : "Belum ada penjualan."}
+            </p>
             <Leaderboard
               items={paretoItems}
               valueFormatter={(v) => `${v}%`}
@@ -272,12 +251,6 @@ export default function AdvancedTab() {
 
           <div>
             <h3 className={subTitleCls}>Kelompok Produk Penting</h3>
-            <SectionDescription>
-              Kelompok A = 0-{abcClassification.thresholds.aMaxCumulativePct}% penjualan kumulatif
-              teratas (produk paling penting), B = sampai{" "}
-              {abcClassification.thresholds.bMaxCumulativePct}%, C = sisanya (ekor panjang).
-              Dihitung dari ranking Produk Paling Berpengaruh di atas.
-            </SectionDescription>
             <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
               <KpiCard
                 label="Kelompok A"
@@ -302,10 +275,6 @@ export default function AdvancedTab() {
 
       <details className="group">
         <AccordionHeader>Penyumbang Penjualan Terbesar</AccordionHeader>
-        <SectionDescription>
-          Seberapa besar penjualan Anda bergantung pada segelintir produk, pelanggan, atau cabang
-          saja.
-        </SectionDescription>
 
         <div className="space-y-6">
           <div>
@@ -331,9 +300,6 @@ export default function AdvancedTab() {
 
           <div>
             <h3 className={subTitleCls}>Cabang Penyumbang Penjualan Terbesar</h3>
-            <SectionDescription>
-              Persentase kontribusi penjualan per cabang terhadap total penjualan pada filter aktif.
-            </SectionDescription>
             <Leaderboard
               items={marketConcentrationItems}
               labelKey="location"
@@ -347,10 +313,6 @@ export default function AdvancedTab() {
 
       <details className="group">
         <AccordionHeader>Pelanggan Baru vs Lama</AccordionHeader>
-        <SectionDescription>
-          Perbandingan penjualan dari pelanggan yang baru pertama kali belanja dan yang sudah pernah
-          belanja sebelumnya.
-        </SectionDescription>
         <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
           <KpiCard
             label="Penjualan dari Pelanggan Baru"
@@ -374,10 +336,6 @@ export default function AdvancedTab() {
 
       <details className="group">
         <AccordionHeader>Waktu Penjualan</AccordionHeader>
-        <SectionDescription>
-          Kapan pelanggan Anda paling banyak belanja — per hari, per jam, dan hari kerja vs akhir
-          pekan.
-        </SectionDescription>
         <div className="space-y-4 sm:space-y-5">
           <div>
             <InnerLabel>Performa per Hari</InnerLabel>
@@ -407,12 +365,6 @@ export default function AdvancedTab() {
 
       <details className="group">
         <AccordionHeader>Risiko Keuntungan</AccordionHeader>
-        <SectionDescription>
-          Produk yang dijual rugi (persentase keuntungan negatif) dan produk dengan persentase
-          keuntungan rendah (di bawah {fmtPct1(marginRisk.lowMarginThresholdPct)}) — beda dari
-          Persentase Keuntungan Tertinggi/Terendah di halaman Produk (ranking umum), di sini fokus
-          produk berisiko.
-        </SectionDescription>
         <div className="space-y-4 sm:space-y-5">
           <div>
             <InnerLabel>Rugi (Persentase Keuntungan Negatif)</InnerLabel>

@@ -10,7 +10,7 @@ import { fmtRupiah } from "../utils";
 
 const CEPAT = [
   { to: "/stok/hitung", label: "Hitung stok" },
-  { to: "/stok/transfer", label: "Buat transfer" },
+  { to: "/stok/transfer", label: "Buat transfer", search: { baru: 1 } },
   { to: "/produksi/jahit", label: "Terima jahitan" },
 ];
 
@@ -97,6 +97,7 @@ export default function BerandaPage() {
               <Link
                 key={c.to}
                 to={c.to}
+                search={"search" in c ? c.search : undefined}
                 className="flex-1 min-w-[140px] min-h-11 flex items-center justify-center rounded-xl bg-aurum-accent text-aurum-on-accent font-body text-sm font-semibold px-3 py-3 hover:bg-aurum-accent-hover"
               >
                 {c.label}

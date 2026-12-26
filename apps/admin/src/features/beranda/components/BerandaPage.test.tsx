@@ -88,7 +88,7 @@ describe("BerandaPage", () => {
     );
     expect(screen.getByRole("link", { name: "Buat transfer" })).toHaveAttribute(
       "href",
-      "/stok/transfer",
+      "/stok/transfer?baru=1",
     );
     expect(screen.getByRole("link", { name: "Terima jahitan" })).toHaveAttribute(
       "href",

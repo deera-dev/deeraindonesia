@@ -104,11 +104,11 @@ describe("ForecastTab", () => {
     expect(details!.textContent).toMatch(/lookback \(Moving Average\) 8 periode/);
   });
 
-  it("has a plain-language description instead of jargon by default", () => {
+  it("tanpa paragraf penjelasan panjang", () => {
     render(<ForecastTab />);
     expect(
-      screen.getByText(/Perkiraan penjualan ke depan berdasarkan histori transaksi/),
-    ).toBeInTheDocument();
+      screen.queryByText(/Perkiraan penjualan ke depan berdasarkan histori transaksi/),
+    ).toBeNull();
   });
 
   it("renders Prediksi Penjualan (Rupiah) dan Prediksi Keuntungan terbuka langsung (tidak collapsed)", () => {

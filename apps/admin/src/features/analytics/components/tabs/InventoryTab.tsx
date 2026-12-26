@@ -15,10 +15,6 @@ function fmtCoverDays(v: MetricValue) {
   return `${fmtDecimal(v)} hari cover`;
 }
 
-function SectionDescription({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">{children}</p>;
-}
-
 function DetailsHeader({ children }: { children: ReactNode }) {
   return (
     <summary className="cursor-pointer select-none list-none">
@@ -81,9 +77,6 @@ export default function InventoryTab() {
     <div className="space-y-7 sm:space-y-8">
       <section>
         <h2 className={sectionTitleCls}>Ringkasan Persediaan</h2>
-        <SectionDescription>
-          Nilai dan kecepatan perputaran seluruh stok yang Anda miliki saat ini.
-        </SectionDescription>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
           <KpiCard
             label="Nilai Persediaan"
@@ -108,9 +101,6 @@ export default function InventoryTab() {
 
       <section>
         <h2 className={sectionTitleCls}>Kesehatan Stok</h2>
-        <SectionDescription>
-          Sebaran kondisi stok Anda berdasarkan kecepatan terjual dan usia stok.
-        </SectionDescription>
         <div className="grid grid-cols-3 gap-2.5 sm:gap-3 text-center">
           <div className="min-w-0">
             <p className={statLabelCls}>Tidak Bergerak</p>
@@ -141,10 +131,6 @@ export default function InventoryTab() {
 
       <section>
         <h2 className={sectionTitleCls}>Saran Tambah Stok</h2>
-        <SectionDescription>
-          Produk yang sebaiknya segera ditambah stoknya, dihitung dari kecepatan jual aktual (bukan
-          dari Buku Potongan).
-        </SectionDescription>
         <div className="space-y-4 sm:space-y-5">
           <div>
             <h3 className={subTitleCls}>Saran Restock</h3>
@@ -167,9 +153,6 @@ export default function InventoryTab() {
 
       <details className="group">
         <DetailsHeader>Stok Tidak Bergerak</DetailsHeader>
-        <SectionDescription>
-          Produk yang belum pernah terjual, atau sudah lama sekali tidak terjual.
-        </SectionDescription>
         <div className="space-y-4 sm:space-y-5">
           <div>
             <h3 className={subTitleCls}>Belum Pernah Terjual</h3>
@@ -192,9 +175,6 @@ export default function InventoryTab() {
 
       <details className="group">
         <DetailsHeader>Stok Berlebih &amp; Kurang</DetailsHeader>
-        <SectionDescription>
-          Produk dengan stok jauh lebih banyak atau lebih sedikit dari kebutuhan penjualan.
-        </SectionDescription>
         <div className="space-y-4 sm:space-y-5">
           <div>
             <h3 className={subTitleCls}>Stok Berlebih</h3>
@@ -218,9 +198,6 @@ export default function InventoryTab() {
 
       <details className="group">
         <DetailsHeader>Indikator Risiko Stok</DetailsHeader>
-        <SectionDescription>
-          Produk yang perlu perhatian karena tidak bergerak atau stoknya hampir habis.
-        </SectionDescription>
         <Leaderboard
           items={riskItems}
           valueFormatter={(v) => v}

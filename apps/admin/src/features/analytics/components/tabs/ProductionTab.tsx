@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { PRODUCTION_LOW_SELL_THROUGH_PCT } from "../../constants";
 import { useAnalyticsProduction, useTagihanJatuhTempo } from "../../hooks";
 import type { TagihanItem } from "../../schema";
@@ -9,10 +9,6 @@ import KpiCard from "../shared/KpiCard";
 import LoadingState from "../shared/LoadingState";
 
 const JENIS_LABELS: Record<string, string> = { motif: "Bahan Motif", tambahan: "Bahan Tambahan" };
-
-function SectionDescription({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">{children}</p>;
-}
 
 function JatuhTempoBadge({
   jatuh_tempo,
@@ -97,9 +93,6 @@ export default function ProductionTab() {
     <div className="space-y-7 sm:space-y-8">
       <section>
         <h2 className={sectionTitleCls}>Ringkasan Produksi</h2>
-        <SectionDescription>
-          Biaya dan hasil produksi pada periode yang dipilih di filter atas.
-        </SectionDescription>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
           <KpiCard label="Total Batch" value={ringkasan.totalBatch} sub="batch produksi" />
           <KpiCard label="Total Baju" value={ringkasan.totalBaju} sub="potong diproduksi" accent />
@@ -140,9 +133,6 @@ export default function ProductionTab() {
 
       <section>
         <h2 className={sectionTitleCls}>Batch Produksi</h2>
-        <SectionDescription>
-          Rincian per batch — ketuk untuk lihat komponen biaya dan performa penjualan.
-        </SectionDescription>
         {batches.length === 0 ? (
           <p className="text-sm text-aurum-text-muted text-center py-5">
             Tidak ada batch produksi pada periode ini.
@@ -307,10 +297,6 @@ export default function ProductionTab() {
             Pemakaian Bahan
           </h2>
         </summary>
-        <SectionDescription>
-          Total kain yang dipakai pada periode ini, dipecah bahan motif (kain utama bercorak) dan
-          bahan tambahan (pelapis/kombinasi).
-        </SectionDescription>
         {bahanUsage.length === 0 ? (
           <p className="text-sm text-aurum-text-muted text-center py-5">
             Tidak ada pemakaian bahan pada periode ini.
@@ -360,9 +346,6 @@ export default function ProductionTab() {
             Total Produksi (Semua Waktu)
           </h2>
         </summary>
-        <SectionDescription>
-          Akumulasi seluruh batch produksi sejak awal — TIDAK mengikuti filter tanggal di atas.
-        </SectionDescription>
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
           <KpiCard label="Total Batch" value={totalAllTime.totalBatch} sub="batch" />
           <KpiCard label="Total Baju" value={totalAllTime.totalBaju} sub="potong" accent />
@@ -383,9 +366,6 @@ export default function ProductionTab() {
             </span>
           )}
         </h2>
-        <SectionDescription>
-          Utang bahan (beli/pinjam) yang jatuh tempo pada periode filter di atas.
-        </SectionDescription>
         {tagihan.length === 0 ? (
           <p className="text-sm text-aurum-text-muted text-center py-5">
             Tidak ada tagihan jatuh tempo pada periode ini.

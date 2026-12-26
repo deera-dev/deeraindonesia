@@ -10,6 +10,7 @@ import {
   useTransfers,
 } from "@deera/shared/features/transfers/hooks";
 import type { Transfer, TransferStatus } from "@deera/shared/features/transfers/schema";
+import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
@@ -23,7 +24,6 @@ import TransferForm from "./TransferForm";
 interface ConfirmState {
   type: ConfirmType;
   transfer: Transfer;
-  pendingData: { savedTransfer: Transfer } | null;
 }
 
 const STATUS_TABS: { key: TransferStatus; label: string }[] = [
@@ -59,7 +59,10 @@ export default function TransferPage() {
   const [datePreset, setDatePreset] = useState("month");
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
-  const [showForm, setShowForm] = useState(false);
+  const router = useRouter({ warn: false });
+  const [showForm, setShowForm] = useState(
+    () => (router?.state.location.search as { baru?: unknown } | undefined)?.baru !== undefined,
+  );
   const [editTarget, setEditTarget] = useState<Transfer | null>(null);
   const [duplicateSeed, setDuplicateSeed] = useState<TransferSeed | null>(null);
   const [suratJalan, setSuratJalan] = useState<Transfer | null>(null);
@@ -78,19 +81,15 @@ export default function TransferPage() {
     toast.success(text);
   }
 
-  function openConfirm(
-    type: ConfirmType,
-    transfer: Transfer,
-    pendingData: ConfirmState["pendingData"] = null,
-  ) {
-    setConfirm({ type, transfer, pendingData });
+  function openConfirm(type: ConfirmType, transfer: Transfer) {
+    setConfirm({ type, transfer });
   }
 
   async function handleConfirm(data?: { reason: string }) {
     if (!confirm) return;
     setConfirmLoading(true);
     try {
-      const { type, transfer, pendingData } = confirm;
+      const { type, transfer } = confirm;
 
       if (type === "approve") {
         await approveHook(transfer);
@@ -107,11 +106,6 @@ export default function TransferPage() {
         setConfirm(null);
         showMsg("Transfer dihapus.");
         reload();
-      } else if (type === "surat_jalan") {
-        setConfirm(null);
-        setSuratJalan(pendingData!.savedTransfer);
-        showMsg(`Surat jalan ${pendingData!.savedTransfer.transfer_no} berhasil dibuat.`);
-        reload();
       }
     } catch (err) {
       toast.error((err as Error).message);
@@ -120,10 +114,16 @@ export default function TransferPage() {
     }
   }
 
+  function openSuratJalan(transfer: Transfer) {
+    setSuratJalan(transfer);
+    showMsg(`Surat jalan ${transfer.transfer_no} berhasil dibuat.`);
+    reload();
+  }
+
   function handleFormSaved(transfer: Transfer) {
     setShowForm(false);
     setEditTarget(null);
-    openConfirm("surat_jalan", transfer, { savedTransfer: transfer });
+    openSuratJalan(transfer);
   }
 
   function handleDuplicate(transfer: Transfer) {
@@ -142,7 +142,7 @@ export default function TransferPage() {
 
   function handleDuplicateSaved(transfer: Transfer) {
     setDuplicateSeed(null);
-    openConfirm("surat_jalan", transfer, { savedTransfer: transfer });
+    openSuratJalan(transfer);
   }
 
   const pendingCount = usePendingTransferCount();
@@ -218,24 +218,6 @@ export default function TransferPage() {
       </header>
 
       <>
-        <div className="mx-4 mt-4 mb-2 md:mx-8 xl:mx-10 2xl:mx-12 bg-aurum-accent-soft border border-aurum-accent px-4 py-3 text-xs text-aurum-text leading-relaxed">
-          <p className="font-semibold mb-1">Cara kerja:</p>
-          <p>1. Buat transfer → pilih barang dari stok nyata → surat jalan digenerate</p>
-          <p>2. Share surat jalan via WA ke penerima barang</p>
-          <p>
-            3. Setelah barang diterima → <strong>Approve</strong> → stok langsung berubah
-          </p>
-        </div>
-
-        {/* BUG FIX (November 2026, laporan admin: tombol BackToTop
-              menutupi icon hapus kartu transfer terakhir) — BackToTop
-              (packages/shared/components/BackToTop.jsx) melayang 88-136px
-              dari bawah layar utk clear AdminBottomNav, tapi <main> di
-              bawah cuma reservasi pb-20 (80px) — kurang utk clear BackToTop
-              juga. pb-24 TAMBAHAN di sini (bukan ganti pb-20 <main>, itu
-              konvensi dipakai 8 halaman admin lain) memberi jarak ekstra
-              khusus di bawah daftar transfer ini, supaya kartu terakhir
-              (icon hapusnya) tidak pernah ketiban BackToTop. */}
         <div className="px-4 py-4 pb-24 md:pb-4 md:px-8 xl:px-10 2xl:px-12 space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-3 xl:grid-cols-3 2xl:grid-cols-4">
           {loading && (
             <p className="text-center text-sm text-aurum-text-muted py-12">Memuat data...</p>

@@ -11,7 +11,6 @@ import {
   LOCS,
   SIZE_ORDER,
 } from "../utils";
-import DiffSummary from "./DiffSummary";
 import ProductPhotoBanner from "./ProductPhotoBanner";
 import SizeCountSection from "./SizeCountSection";
 
@@ -39,7 +38,6 @@ export default function ProductCountSheet({
   useBackButtonClose(true, () => tryClose());
   const [entries, setEntries] = useState<Record<string, string>>({});
   const [totals, setTotals] = useState<Record<string, string>>({});
-  const [step, setStep] = useState<"isi" | "periksa">("isi");
   const [saving, setSaving] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -70,18 +68,21 @@ export default function ProductCountSheet({
   const changesKey = JSON.stringify(changes.map((c) => [c.row.id, c.next]));
   useEffect(() => {
     let cancelled = false;
-    if (step !== "periksa" || !onPreviewOverflow || changes.length === 0) {
+    if (!onPreviewOverflow || changes.length === 0 || anyOver) {
       setOverflowPlan(null);
       return undefined;
     }
-    onPreviewOverflow(buildChanged(changes, loc))
-      .then((plan) => !cancelled && setOverflowPlan(plan?.overflow ? plan : null))
-      .catch(() => !cancelled && setOverflowPlan(null));
+    const timer = setTimeout(() => {
+      onPreviewOverflow(buildChanged(changes, loc))
+        .then((plan) => !cancelled && setOverflowPlan(plan?.overflow ? plan : null))
+        .catch(() => !cancelled && setOverflowPlan(null));
+    }, 500);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, changesKey, loc]);
+  }, [changesKey, loc, anyOver]);
   const gudangTake = (overflowPlan?.sizes ?? []).reduce((s, z) => s + Number(z.take_total || 0), 0);
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
@@ -113,7 +114,7 @@ export default function ProductCountSheet({
       onClose={tryClose}
       footer={
         <div className="w-full space-y-2">
-          {step === "periksa" && changes.length > 0 && (
+          {changes.length > 0 && (
             <p className="text-sm text-aurum-text text-center">
               Stok {locLabel} berubah:{" "}
               <b>
@@ -122,7 +123,7 @@ export default function ProductCountSheet({
               </b>
             </p>
           )}
-          {step === "periksa" && overflowPlan && (
+          {overflowPlan && (
             <div
               data-testid="overflow-info"
               className="text-xs px-2 py-1.5 border border-aurum-accent/40 bg-aurum-accent/10 text-aurum-accent space-y-0.5"
@@ -146,7 +147,7 @@ export default function ProductCountSheet({
               )}
             </div>
           )}
-          {step === "periksa" && cmp && (
+          {changes.length > 0 && cmp && (
             <p
               data-testid="buku-compare"
               className={`text-xs text-center px-2 py-1.5 border ${
@@ -161,29 +162,19 @@ export default function ProductCountSheet({
             </p>
           )}
           <div className="flex gap-2">
-            {step === "isi" ? (
-              <Button className="flex-1" onClick={() => setStep("periksa")} disabled={anyOver}>
-                Periksa
+            <Button
+              variant={hasNext ? "outline" : "primary"}
+              className="flex-1"
+              onClick={() => submit(false)}
+              loading={saving}
+              disabled={anyOver}
+            >
+              Simpan
+            </Button>
+            {hasNext && (
+              <Button className="flex-1" onClick={() => submit(true)} disabled={saving || anyOver}>
+                Simpan & berikutnya
               </Button>
-            ) : (
-              <>
-                <Button variant="outline" onClick={() => setStep("isi")} disabled={saving}>
-                  Kembali
-                </Button>
-                <Button className="flex-1" onClick={() => submit(false)} loading={saving}>
-                  Simpan
-                </Button>
-                {hasNext && (
-                  <Button
-                    variant="outline"
-                    className="flex-1"
-                    onClick={() => submit(true)}
-                    disabled={saving}
-                  >
-                    Simpan & berikutnya
-                  </Button>
-                )}
-              </>
             )}
           </div>
         </div>
@@ -191,8 +182,7 @@ export default function ProductCountSheet({
     >
       <div ref={bodyRef} onKeyDown={handleKeyDown} className="-m-5">
         <p className="px-4 pt-3 pb-2 text-sm text-aurum-text-muted">
-          {product.nama} · <b>{locLabel}</b> ·{" "}
-          {step === "isi" ? "Langkah 1/2: isi hitungan" : "Langkah 2/2: periksa"}
+          {product.nama} · <b>{locLabel}</b>
         </p>
         <ProductPhotoBanner image={product.image} kode={product.kode} />
         <div className="divide-y divide-aurum-border">
@@ -208,30 +198,26 @@ export default function ProductCountSheet({
               </button>
             </div>
           )}
-          {step === "isi" ? (
-            sizes.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-aurum-text-muted/70 italic">
-                Belum ada data stok untuk produk ini.
-              </p>
-            ) : (
-              sizes.map((size) => (
-                <SizeCountSection
-                  key={size}
-                  kode={product.kode}
-                  size={size}
-                  sizeRows={bySize(size)}
-                  loc={loc}
-                  entries={entries}
-                  totalRaw={totals[size] ?? ""}
-                  dikerjakan={dikerjakanMap[dikerjakanKey(product.kode, size)] ?? 0}
-                  buku={buku}
-                  onEntry={(id, v) => setEntries((p) => ({ ...p, [String(id)]: v }))}
-                  onTotal={(sz, v) => setTotals((p) => ({ ...p, [sz]: v }))}
-                />
-              ))
-            )
+          {sizes.length === 0 ? (
+            <p className="px-4 py-6 text-sm text-aurum-text-muted/70 italic">
+              Belum ada data stok untuk produk ini.
+            </p>
           ) : (
-            <DiffSummary changes={changes} />
+            sizes.map((size) => (
+              <SizeCountSection
+                key={size}
+                kode={product.kode}
+                size={size}
+                sizeRows={bySize(size)}
+                loc={loc}
+                entries={entries}
+                totalRaw={totals[size] ?? ""}
+                dikerjakan={dikerjakanMap[dikerjakanKey(product.kode, size)] ?? 0}
+                buku={buku}
+                onEntry={(id, v) => setEntries((p) => ({ ...p, [String(id)]: v }))}
+                onTotal={(sz, v) => setTotals((p) => ({ ...p, [sz]: v }))}
+              />
+            ))
           )}
         </div>
       </div>

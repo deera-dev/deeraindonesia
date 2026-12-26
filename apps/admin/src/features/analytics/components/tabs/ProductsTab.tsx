@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { useAnalyticsProducts } from "../../hooks";
 import { fmtDecimal, fmtNumber, fmtPercent, fmtRpShort } from "../../utils";
 import { sectionTitleCls, subTitleCls } from "../shared/classNames";
@@ -10,10 +9,6 @@ const fmtQtyPcs = (v: MetricValue) => `${fmtNumber(v)} pcs`;
 const fmtQtyPerHari = (v: MetricValue) => `${fmtDecimal(v, 2)} pcs/hari`;
 const fmtHariCover = (v: MetricValue) => `${fmtDecimal(v, 1)} hari`;
 const marginColor = (v: MetricValue) => (Number(v) < 0 ? "text-red-500" : "text-aurum-accent");
-
-function SectionDescription({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">{children}</p>;
-}
 
 export default function ProductsTab() {
   const { leaderboard, harga, movement, inventory, loading, error, refetch } =
@@ -40,9 +35,6 @@ export default function ProductsTab() {
     <div className="space-y-7 sm:space-y-8">
       <section>
         <h2 className={sectionTitleCls}>Produk Terbaik</h2>
-        <SectionDescription>
-          Produk dengan penjualan, keuntungan, dan persentase keuntungan terbaik pada periode ini.
-        </SectionDescription>
         <div className="space-y-4 sm:space-y-5">
           <div>
             <h3 className={subTitleCls}>Produk Terlaris</h3>
@@ -96,9 +88,6 @@ export default function ProductsTab() {
             Harga
           </h2>
         </summary>
-        <SectionDescription>
-          Harga jual dan modal dari transaksi aktual pada periode ini, bukan harga katalog.
-        </SectionDescription>
         <div className="space-y-4 sm:space-y-5">
           <div>
             <h3 className={subTitleCls}>Harga Jual Tertinggi</h3>
@@ -142,9 +131,6 @@ export default function ProductsTab() {
             Kecepatan Terjual
           </h2>
         </summary>
-        <SectionDescription>
-          Rata-rata jumlah produk terjual per hari pada periode ini.
-        </SectionDescription>
         <div className="space-y-4 sm:space-y-5">
           <div>
             <h3 className={subTitleCls}>Paling Cepat Terjual</h3>
@@ -167,7 +153,6 @@ export default function ProductsTab() {
 
       <section>
         <h2 className={sectionTitleCls}>Stok</h2>
-        <SectionDescription>Kondisi stok produk Anda saat ini.</SectionDescription>
         <div className="space-y-4 sm:space-y-5">
           <div>
             <h3 className={subTitleCls}>Stok Terbanyak</h3>

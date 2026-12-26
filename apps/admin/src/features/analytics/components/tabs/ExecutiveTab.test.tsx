@@ -144,10 +144,10 @@ describe("ExecutiveTab (Ringkasan Bisnis, redesign 2026-07)", () => {
     expect(screen.getByText("Data belum cukup")).toBeInTheDocument();
   });
 
-  it("renders Kesehatan Bisnis dengan deskripsi section", () => {
+  it("renders Kesehatan Bisnis tanpa paragraf penjelasan", () => {
     render(<ExecutiveTab />);
     expect(screen.getByText("Kesehatan Bisnis")).toBeInTheDocument();
-    expect(screen.getByText(/hijau berarti sehat/)).toBeInTheDocument();
+    expect(screen.queryByText(/hijau berarti sehat/)).toBeNull();
     expect(screen.getByText("Naik 25%")).toBeInTheDocument();
   });
 
@@ -260,11 +260,9 @@ describe("ExecutiveTab (Ringkasan Bisnis, redesign 2026-07)", () => {
     expect(screen.getByText(/Cukup untuk sekitar 45 hari/)).toBeInTheDocument();
   });
 
-  it("SETIAP section punya deskripsi 1-2 kalimat (instruksi eksplisit redesign)", () => {
+  it("judul bagian tanpa paragraf penjelasan", () => {
     render(<ExecutiveTab />);
-    expect(screen.getByText(/Angka paling penting pada periode/)).toBeInTheDocument();
-    expect(screen.getByText(/Apa yang sebaiknya Anda lakukan sekarang/)).toBeInTheDocument();
-    expect(screen.getByText(/Produk yang berpotensi merugikan/)).toBeInTheDocument();
+    expect(screen.queryByText(/Angka paling penting pada periode/)).toBeNull();
   });
 
   it("no ellipsis/truncate/overflow-hidden anywhere in rendered output", () => {
