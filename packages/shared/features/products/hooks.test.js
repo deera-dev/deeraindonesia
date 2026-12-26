@@ -3,13 +3,15 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { createQueryWrapper } from "../../../../test/helpers/renderWithProviders";
 
 const useProductsQuery = vi.fn();
+const usePublicProductsQuery = vi.fn();
 const useInvalidateProducts = vi.fn();
 vi.mock("./queries", () => ({
   useProductsQuery: (...args) => useProductsQuery(...args),
+  usePublicProductsQuery: (...args) => usePublicProductsQuery(...args),
   useInvalidateProducts: (...args) => useInvalidateProducts(...args),
 }));
 
-const { useProducts, useProduct } = await import("./hooks");
+const { useProducts, useProduct, usePublicProducts, usePublicProduct } = await import("./hooks");
 
 describe("useProducts", () => {
   beforeEach(() => {
@@ -79,5 +81,50 @@ describe("useProduct", () => {
 
     expect(result.current.product).toBeNull();
     expect(result.current.loading).toBe(true);
+  });
+});
+
+describe("usePublicProducts", () => {
+  beforeEach(() => {
+    usePublicProductsQuery.mockReset();
+  });
+
+  it("mengembalikan { products, loading, error } dari query publik", () => {
+    usePublicProductsQuery.mockReturnValue({ data: [{ kode: "D-07-OSK" }], isLoading: false, error: null });
+
+    const { result } = renderHook(() => usePublicProducts(), { wrapper: createQueryWrapper() });
+
+    expect(result.current.products).toEqual([{ kode: "D-07-OSK" }]);
+    expect(result.current.loading).toBe(false);
+  });
+
+  it("fallback products ke null saat masih loading", () => {
+    usePublicProductsQuery.mockReturnValue({ data: undefined, isLoading: true, error: null });
+
+    const { result } = renderHook(() => usePublicProducts(), { wrapper: createQueryWrapper() });
+
+    expect(result.current.products).toBeNull();
+  });
+});
+
+describe("usePublicProduct", () => {
+  it("mencari produk berdasarkan kode dari data publik", () => {
+    usePublicProductsQuery.mockReturnValue({
+      data: [{ kode: "A" }, { kode: "B" }],
+      isLoading: false,
+      error: null,
+    });
+
+    const { result } = renderHook(() => usePublicProduct("B"), { wrapper: createQueryWrapper() });
+
+    expect(result.current.product).toEqual({ kode: "B" });
+  });
+
+  it("mengembalikan null saat kode tidak ada", () => {
+    usePublicProductsQuery.mockReturnValue({ data: [{ kode: "A" }], isLoading: false, error: null });
+
+    const { result } = renderHook(() => usePublicProduct("Z"), { wrapper: createQueryWrapper() });
+
+    expect(result.current.product).toBeNull();
   });
 });

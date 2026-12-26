@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 
 const productsState = { products: [], loading: false };
 vi.mock("@deera/shared/features/products/hooks", () => ({
-  useProducts: () => productsState,
+  usePublicProducts: () => productsState,
 }));
 
 const favState = { favoriteKodes: new Set(), toggle: vi.fn(), clear: vi.fn(), count: 0 };

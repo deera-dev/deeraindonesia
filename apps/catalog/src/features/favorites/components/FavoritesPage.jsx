@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useProducts } from "@deera/shared/features/products/hooks";
+import { usePublicProducts } from "@deera/shared/features/products/hooks";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { useFavorites } from "../hooks";
 import { shareFavoritesViaWA } from "../utils";
 import FavoriteButton from "./FavoriteButton";
 
 export default function FavoritesPage() {
-  const { products, loading } = useProducts();
+  const { products, loading } = usePublicProducts();
   const { favoriteKodes, toggle, clear, count } = useFavorites();
   const [sharing, setSharing] = useState(false);
 

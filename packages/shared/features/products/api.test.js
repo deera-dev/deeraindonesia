@@ -4,7 +4,7 @@ import { createSupabaseMock, makeBuilder, resetSupabaseMock } from "../../../../
 const supabaseMock = createSupabaseMock();
 vi.mock("../../lib/supabase", () => ({ supabase: supabaseMock }));
 
-const { fetchProducts } = await import("./api");
+const { fetchProducts, fetchPublicProducts } = await import("./api");
 
 describe("fetchProducts", () => {
   beforeEach(() => {
@@ -34,5 +34,34 @@ describe("fetchProducts", () => {
     supabaseMock.from.mockReturnValueOnce(makeBuilder({ data: null, error }));
 
     await expect(fetchProducts()).rejects.toThrow("network down");
+  });
+});
+
+describe("fetchPublicProducts", () => {
+  beforeEach(() => {
+    resetSupabaseMock(supabaseMock);
+  });
+
+  it("membaca view products_public supaya hpp tidak ikut terkirim ke publik", async () => {
+    const data = [{ kode: "D-07-OSK" }];
+    supabaseMock.from.mockReturnValueOnce(makeBuilder({ data, error: null }));
+
+    const result = await fetchPublicProducts();
+
+    expect(supabaseMock.from).toHaveBeenCalledWith("products_public");
+    expect(supabaseMock.from).not.toHaveBeenCalledWith("products");
+    expect(result).toBe(data);
+  });
+
+  it("mengembalikan array kosong saat data null", async () => {
+    supabaseMock.from.mockReturnValueOnce(makeBuilder({ data: null, error: null }));
+
+    expect(await fetchPublicProducts()).toEqual([]);
+  });
+
+  it("melempar error saat supabase mengembalikan error", async () => {
+    supabaseMock.from.mockReturnValueOnce(makeBuilder({ data: null, error: new Error("network down") }));
+
+    await expect(fetchPublicProducts()).rejects.toThrow("network down");
   });
 });
