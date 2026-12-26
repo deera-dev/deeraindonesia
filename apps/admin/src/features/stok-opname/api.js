@@ -1,10 +1,13 @@
+import { fetchAllRows } from "@deera/shared/lib/fetchAllRows";
 import { supabase } from "@deera/shared/lib/supabase";
 import { logHistory } from "../history/api";
 import { isSyntheticStokId, parseSyntheticStokId } from "./utils";
 
 export async function fetchAllStokWarna() {
-  const { data } = await supabase.from("stok_warna").select("*");
-  return data ?? [];
+  const { data } = await fetchAllRows((from, to) =>
+    supabase.from("stok_warna").select("*").order("id").range(from, to),
+  );
+  return data;
 }
 
 export async function fetchJahitDikerjakan() {
