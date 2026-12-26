@@ -31,7 +31,7 @@ const spec = {
 
 describe("SuratJalanPreview", () => {
   it("menampilkan isi spec", () => {
-    render(<SuratJalanPreview spec={spec} />);
+    render(<SuratJalanPreview spec={spec as never} />);
     for (const t of [
       "SURAT JALAN",
       "Delivery Order",
@@ -57,15 +57,17 @@ describe("SuratJalanPreview", () => {
   it("judul, badge, keterangan, stamp dan catatan", () => {
     render(
       <SuratJalanPreview
-        spec={{
-          ...spec,
-          title: "JUDUL",
-          subtitle: "Sub",
-          badge: { label: "DISETUJUI", tone: "approved" },
-          note: { title: "KETERANGAN", text: "Pagi" },
-          stamp: "Disetujui oleh X",
-          remark: "Mohon cek",
-        }}
+        spec={
+          {
+            ...spec,
+            title: "JUDUL",
+            subtitle: "Sub",
+            badge: { label: "DISETUJUI", tone: "approved" },
+            note: { title: "KETERANGAN", text: "Pagi" },
+            stamp: "Disetujui oleh X",
+            remark: "Mohon cek",
+          } as never
+        }
       />,
     );
     for (const t of [
@@ -82,7 +84,7 @@ describe("SuratJalanPreview", () => {
   });
 
   it("badge tone tidak dikenal tetap tampil", () => {
-    render(<SuratJalanPreview spec={{ ...spec, badge: { label: "LAIN", tone: "x" } }} />);
+    render(<SuratJalanPreview spec={{ ...spec, badge: { label: "LAIN", tone: "x" } } as never} />);
     expect(screen.getByText("LAIN")).toBeInTheDocument();
   });
 });
@@ -96,9 +98,9 @@ describe("SuratJalanPreview ringkasan", () => {
           title: "INVOICE",
           boxes: [{ title: "KEPADA", lines: ["VENDOR"] }],
           columns: [
-            { key: "size", label: "KODE" },
-            { key: "qty", label: "QTY", align: "right" },
-            { key: "subtotal", label: "SUBTOTAL", align: "right" },
+            { key: "size", label: "KODE" } as never,
+            { key: "qty", label: "QTY", align: "right" } as never,
+            { key: "subtotal", label: "SUBTOTAL", align: "right" } as never,
           ],
           qtyKey: "subtotal",
           rows: [{ group: "D-01", right: "Rp 10.000", extra: { qty: "2 pcs" } }],

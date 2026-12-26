@@ -11,17 +11,17 @@ const ROWS = [
 
 describe("PettycashShareCard", () => {
   it("kop gaya surat jalan, periode, saldo dan transaksi", () => {
-    const ref = React.createRef();
+    const ref = React.createRef<HTMLDivElement>();
     render(
       <PettycashShareCard
-        ref={ref}
-        rows={ROWS}
+        ref={ref as never}
+        rows={ROWS as never}
         fromDate="2026-12-01"
         toDate="2026-12-31"
         saldo={474000}
       />,
     );
-    expect(ref.current.style.width).toBe("320px");
+    expect(ref.current!.style.width).toBe("320px");
     expect(screen.getByText("PETTY CASH")).toBeInTheDocument();
     expect(screen.getByText("Laporan internal Deera Indonesia")).toBeInTheDocument();
     expect(screen.getByText("Saldo Sekarang")).toBeInTheDocument();

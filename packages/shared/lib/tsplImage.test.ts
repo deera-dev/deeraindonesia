@@ -11,7 +11,7 @@ import {
   splitRows,
 } from "./tsplImage";
 
-const text = (u8) => Array.from(u8, (b) => String.fromCharCode(b)).join("");
+const text = (u8) => Array.from(u8, (b) => String.fromCharCode(b as never)).join("");
 
 describe("rgbaToGray", () => {
   it("hitam/putih/transparan (transparan = putih)", () => {
@@ -65,7 +65,7 @@ describe("buildImageTspl", () => {
   const bitmap = { widthBytes: 78, height: 20, bytes: new Uint8Array(78 * 20).fill(0xaa) };
 
   it("continuous: satu job, header SIZE/GAP/CLS + BITMAP + data + PRINT", () => {
-    const out = buildImageTspl(bitmap, { paperWidthMm: "78", gapMm: 0 });
+    const out = buildImageTspl(bitmap, { paperWidthMm: "78", gapMm: 0 } as never);
     const t = text(out);
     expect(t).toContain("SIZE 78 mm,4 mm");
     expect(t).toContain("GAP 0 mm,0 mm");
@@ -77,7 +77,9 @@ describe("buildImageTspl", () => {
 
   it("gapped: dipotong per label 150mm (1200 baris), tiap potongan label lengkap", () => {
     const tall = { widthBytes: 2, height: 2500, bytes: new Uint8Array(2 * 2500) };
-    const t = text(buildImageTspl(tall, { paperWidthMm: "78", gapMm: 2, labelHeightMm: 150 }));
+    const t = text(
+      buildImageTspl(tall, { paperWidthMm: "78", gapMm: 2, labelHeightMm: 150 } as never),
+    );
     expect((t.match(/PRINT 1,1/g) || []).length).toBe(3);
     expect(t).toContain("BITMAP 0,0,2,1200,0,");
     expect(t).toContain("BITMAP 0,0,2,100,0,");
@@ -111,8 +113,8 @@ describe("trim pita kosong (kirim lebih cepat)", () => {
 
   it("buildImageTspl trim: hanya BITMAP pita berisi, x/y/lebar benar, byte lebih sedikit", () => {
     const b = make();
-    const full = buildImageTspl(b, { paperWidthMm: "78" });
-    const out = buildImageTspl(b, { paperWidthMm: "78", trim: true });
+    const full = buildImageTspl(b, { paperWidthMm: "78" } as never);
+    const out = buildImageTspl(b, { paperWidthMm: "78", trim: true } as never);
     const t = text(out);
     expect(t).toContain("BITMAP 8,2,1,3,0,");
     expect(t).toContain("BITMAP 0,20,4,2,0,");
@@ -128,7 +130,7 @@ describe("trim pita kosong (kirim lebih cepat)", () => {
       bytes: new Uint8Array(32).fill(0xff),
       whiteByte: 0xff,
     };
-    const t = text(buildImageTspl(blank, { paperWidthMm: "78", trim: true }));
+    const t = text(buildImageTspl(blank, { paperWidthMm: "78", trim: true } as never));
     expect(t).not.toContain("BITMAP");
     expect(t).toContain("CLS");
     expect(t).toContain("PRINT 1,1");
@@ -151,7 +153,7 @@ describe("struk panjang dipecah (buffer halaman printer terbatas)", () => {
     const b = makeBitmap(100);
     const segs = splitRows(b.bytes, 4, 100, 40);
     expect(segs[0][0]).toBe(0);
-    expect(segs.at(-1)[1]).toBe(100);
+    expect(segs.at(-1)![1]).toBe(100);
     for (let i = 0; i < segs.length; i++) {
       expect(segs[i][1] - segs[i][0]).toBeLessThanOrEqual(40);
       if (i > 0) expect(segs[i][0]).toBe(segs[i - 1][1]);
@@ -174,7 +176,7 @@ describe("struk panjang dipecah (buffer halaman printer terbatas)", () => {
       bytes: new Uint8Array(78 * rows).fill(0xff),
       whiteByte: 0xff,
     };
-    const t = text(buildImageTspl(bitmap, { paperWidthMm: "78", gapMm: 0, trim: true }));
+    const t = text(buildImageTspl(bitmap, { paperWidthMm: "78", gapMm: 0, trim: true } as never));
     const jobs = t.match(/PRINT 1,1/g) || [];
     expect(jobs.length).toBeGreaterThanOrEqual(3);
     const heights = [...t.matchAll(/SIZE 78 mm,(\d+) mm/g)].map((m) => Number(m[1]));
@@ -183,7 +185,7 @@ describe("struk panjang dipecah (buffer halaman printer terbatas)", () => {
   });
 
   it("struk kecil tetap satu job", () => {
-    const t = text(buildImageTspl(makeBitmap(100, 78), { paperWidthMm: "78" }));
+    const t = text(buildImageTspl(makeBitmap(100, 78), { paperWidthMm: "78" } as never));
     expect((t.match(/PRINT 1,1/g) || []).length).toBe(1);
   });
 
@@ -195,12 +197,12 @@ describe("struk panjang dipecah (buffer halaman printer terbatas)", () => {
       bytes: new Uint8Array(78 * rows).fill(0xff),
       whiteByte: 0xff,
     };
-    const t = text(buildImageTspl(bitmap, { paperWidthMm: "78", trim: true }));
+    const t = text(buildImageTspl(bitmap, { paperWidthMm: "78", trim: true } as never));
     const jobs = (t.match(/PRINT 1,1/g) || []).length;
     expect((t.match(/SET TEAR OFF/g) || []).length).toBe(jobs - 1);
     expect((t.match(/SET TEAR ON/g) || []).length).toBe(1);
     expect(t.lastIndexOf("SET TEAR ON")).toBeGreaterThan(t.lastIndexOf("SET TEAR OFF"));
-    const small = text(buildImageTspl(makeBitmap(100, 78), { paperWidthMm: "78" }));
+    const small = text(buildImageTspl(makeBitmap(100, 78), { paperWidthMm: "78" } as never));
     expect(small).not.toContain("TEAR");
   });
 });
