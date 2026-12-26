@@ -28,7 +28,7 @@ dapat `aria-label="Tutup"`, 1 tombol hapus foto di `PlanningForm` dapat
 dengan `onClick` tanpa `role`/`tabIndex` — tidak bisa dijangkau keyboard:
 
 - `shared/components/PhotoLightbox.tsx:28`, `shared/components/OverflowMenu.tsx:37`
-- `pelanggan/components/PelangganDetailModal.tsx:55`, `pelanggan/components/PelangganPage.tsx:98`
+- ~~`pelanggan/components/PelangganDetailModal.tsx:55`~~ ✅ sudah `<button>`, ~~`pelanggan/components/PelangganPage.tsx:98`~~ ✅ sudah tidak ada
 - `produksi-bahan/components/BahanCard.tsx:70`
 - `history/components/HistoryPage.tsx:148`, `:201`
 - `stok-opname/components/ProductPhotoBanner.tsx:35`
@@ -47,19 +47,54 @@ atau tambah `role="button" tabIndex={0}` + `onKeyDown` Enter/Spasi.
 Pesan error mentah (`error.message` dari Supabase/PostgREST, bisa
 berbahasa Inggris/teknis) tampil langsung ke staff:
 
-- `pelanggan/components/PelangganPage.tsx:135`
-- `history/components/HistoryPage.tsx:44`, `:121`
+- ~~`pelanggan/components/PelangganPage.tsx:135`~~ ✅ sudah tidak ada
+- ~~`history/components/HistoryPage.tsx:44`, `:121`~~ ✅ `friendlyError` (PR #350)
 - `pasar-restock/components/PasarRestockPage.tsx:326`
 - `produk/components/AdminPage.tsx:126`, `:217`
 - `buku-potongan/components/BukuPotonganPage.tsx:97`
-- `trafik-katalog/components/TrafikKatalogPage.tsx:93`
-- `notifikasi/components/NotifikasiPage.tsx:43`
+- ~~`trafik-katalog/components/TrafikKatalogPage.tsx:93`~~ ✅ (PR #349)
+- ~~`notifikasi/components/NotifikasiPage.tsx:43`~~ ✅ (PR #349)
 
 Saran (sesuai README Aurum "bilang apa yang salah & cara benerinnya"):
 satu helper bersama, mis. `friendlyError(err, "memuat data pelanggan")`
 → "Gagal memuat data pelanggan. Periksa koneksi internet lalu coba lagi.",
 detail teknis tetap ke `console.error`. Belum dikerjakan karena kalimat
 per tempat sebaiknya disetujui dulu.
+
+## Tahap 6: modal Aurum di Ngorder, Pengiriman, Pelanggan, Blast, Stok Opname
+
+> 2026-12-26. Cek per prinsip untuk halaman yang dikerjakan di PR #373–#387.
+> Masih dari kode dan test, belum dicek di browser.
+
+Modal yang tadinya dibuat sendiri sekarang memakai `Modal` Aurum:
+
+- **Ngorder**: Detail Toko, Kirim Sampel, Form Toko, Catatan Kunjungan, Cari Toko.
+- **Jadwal**: Detail dan Form Jadwal.
+- **Pengiriman**: Form dan Daftar Penerima.
+- **Pelanggan**: Detail Pelanggan.
+- **Blast**: Template dan Detail Kampanye.
+- **Stok Opname**: Riwayat Selisih, Lembar Hitung per Produk, Lembar Hitung Semua Lokasi.
+
+| # | Prinsip | Hasil |
+| - | ------- | ----- |
+| 1 | Berpusat pada pengguna | perlu dicek di HP. Lembar hitung Stok Opname tetap menjaga alur kasir/staf: Enter pindah kolom, dan peringatan "belum disimpan" muncul sebelum lembar ditutup. |
+| 2 | Intuitif | Semua modal sekarang sama bentuknya: judul di atas, tombol aksi di footer, dan tombol Tutup di pojok yang sama. |
+| 3 | Navigasi konsisten | ✅ Esc, klik scrim, dan tombol Tutup bekerja sama di semua modal. Modal bertumpuk (Kirim Sampel di atas Detail Toko, Form Jadwal di atas Detail Jadwal) menutup yang paling atas dulu. Tombol back HP tetap lewat `useBackButtonClose`. |
+| 4 | Umpan balik cepat | ✅ Tombol simpan memakai `Button` dengan `loading`, menggantikan teks "Menyimpan…" buatan sendiri. Modal tidak bisa ditutup selama menyimpan, di Form Toko, Form Jadwal, Template Blast, dan Kirim Sampel. |
+| 5 | Kecepatan | tidak berubah. |
+| 6 | Aksesibilitas | ✅ Ada `role="dialog"` + `aria-label` judul. Fokus terkunci di dalam modal dan kembali ke tombol pembuka setelah ditutup. Beberapa kolom input diberi label `htmlFor` dan tinggi 44px. |
+| 7 | Copywriting | Judul dan teks tombol tidak berubah. |
+
+**Perbaikan kecil:** tanggal awal Kirim Sampel kini memakai tanggal lokal, bukan
+`toISOString`. Sebelumnya, sebelum jam 07.00 WIB yang terisi tanggal kemarin.
+
+**Sengaja belum diubah:**
+
+- `SuratJalanPengiriman`, pratinjau surat jalan untuk cetak/PNG.
+- Foto layar penuh di `ProductPhotoBanner`.
+
+**Masih ada:** `PengirimanForm` menampilkan `err.message` mentah saat gagal
+simpan. Perlu diganti dengan `friendlyError`.
 
 ## Cara mengulang pemindaian
 
