@@ -1,3 +1,4 @@
+import { EmptyState } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { useConfirm } from "../../../shared/confirm/hooks";
@@ -55,7 +56,7 @@ export default function TabJahit({
       {loading ? (
         <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
       ) : rows.length === 0 ? (
-        <p className="text-sm text-aurum-text-muted text-center py-8">Belum ada entri.</p>
+        <EmptyState message="Belum ada entri." />
       ) : (
         <div className="space-y-2 mb-3 md:grid md:grid-cols-2 2xl:grid-cols-3 md:gap-2 md:space-y-0">
           {rows.map((r) => (

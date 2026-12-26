@@ -1,4 +1,4 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, EmptyState } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { ArrowDown, ArrowUp, TriangleAlert } from "lucide-react";
 import { useState } from "react";
@@ -169,9 +169,7 @@ export default function PettycashPage() {
       {loading ? (
         <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
       ) : filtered.length === 0 ? (
-        <p className="text-sm text-aurum-text-muted text-center py-8">
-          Tidak ada transaksi petty cash.
-        </p>
+        <EmptyState message="Tidak ada transaksi petty cash." />
       ) : (
         <div className="space-y-2 md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-3 md:space-y-0">
           {filtered.map((r) => (

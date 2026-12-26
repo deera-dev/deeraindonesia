@@ -1,4 +1,4 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, EmptyState } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
@@ -95,7 +95,7 @@ export default function KaryawanPage() {
       {loading ? (
         <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
       ) : filtered.length === 0 ? (
-        <p className="text-sm text-aurum-text-muted text-center py-8">Tidak ada karyawan.</p>
+        <EmptyState message="Tidak ada karyawan." />
       ) : (
         <div className="space-y-5">
           {Object.entries(byTim).map(([tim, list]) => (
