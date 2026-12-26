@@ -134,7 +134,7 @@ export default function PenjualanPage() {
             </div>
             {summary.pending > 0 && (
               <p className="text-sm text-aurum-warning">
-                {summary.pending} transaksi belum terkirim. Otomatis terkirim saat ada internet.
+                {summary.pending} transaksi belum terkirim, terkirim otomatis saat ada internet.
               </p>
             )}
           </div>

@@ -285,12 +285,12 @@ describe("PelangganRiwayatModal — buyer belum terdaftar (tanpa id)", () => {
 
   it("says the customer is not registered yet", () => {
     render(<PelangganRiwayatModal pelanggan={buyer} onClose={vi.fn()} />);
-    expect(screen.getByText(/Belum terdaftar sebagai pelanggan/)).toBeInTheDocument();
+    expect(screen.getByText(/Belum terdaftar/)).toBeInTheDocument();
   });
 
   it("does not say so for a registered pelanggan", () => {
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
-    expect(screen.queryByText(/Belum terdaftar sebagai pelanggan/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Belum terdaftar/)).not.toBeInTheDocument();
   });
 
   it("renders sales returned by useSalesByBuyerName", () => {

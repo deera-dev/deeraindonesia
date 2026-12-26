@@ -41,7 +41,7 @@ describe("DataStatus", () => {
     const onSync = vi.fn();
     render(<DataStatus sync={{ ...base, failedCount: 2, onSync }} />);
     fireEvent.click(screen.getByRole("button", { name: /2 belum terkirim/ }));
-    expect(screen.getByText(/belum sampai ke server/)).toBeInTheDocument();
+    expect(screen.getByText(/Ketuk Kirim ulang/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Kirim ulang" }));
     expect(onSync).toHaveBeenCalled();
   });

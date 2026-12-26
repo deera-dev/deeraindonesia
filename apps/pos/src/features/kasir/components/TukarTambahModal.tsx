@@ -61,9 +61,6 @@ export default function TukarTambahModal({
   return (
     <Modal open title="Tukar Tambah" onClose={onClose}>
       <div className="space-y-3 font-body">
-        <p className="text-sm text-aurum-text-muted">
-          Pilih transaksi lama yang mau diretur, lalu lanjut belanja baru.
-        </p>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Periode">
           {PRESETS.map((p) => (
             <button

@@ -127,8 +127,7 @@ export default function SaleDetail({
           })}
           {shown.retur_info && (
             <p className="text-sm text-aurum-warning">
-              Sudah diretur {shown.retur_info.pcs} pcs · Rp {formatHarga(shown.retur_info.total)},
-              sudah dipotong dari total.
+              Diretur {shown.retur_info.pcs} pcs · Rp {formatHarga(shown.retur_info.total)}
             </p>
           )}
         </div>

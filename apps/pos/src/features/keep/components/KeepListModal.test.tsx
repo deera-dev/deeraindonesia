@@ -102,7 +102,7 @@ describe("KeepListModal — status aktif vs terkirim", () => {
   it("klik Kirim -> konfirmasi -> Ya, Kirim -> panggil kirimKeep dgn keep itu", async () => {
     render(<KeepListModal onClose={vi.fn()} onEdit={vi.fn()} />);
     fireEvent.click(within(rowOf("BUDI") as never).getByText("Kirim"));
-    expect(await screen.findByText(/sudah dikirim atau diambil pembeli/)).toBeInTheDocument();
+    expect(await screen.findByText(/Stok langsung berkurang/)).toBeInTheDocument();
     fireEvent.click(screen.getByText("Ya, Kirim"));
     await waitFor(() => expect(kirimKeepMock).toHaveBeenCalledWith(aktifKeep));
   });
@@ -112,9 +112,7 @@ describe("KeepListModal — status aktif vs terkirim", () => {
     const onPaid = vi.fn();
     render(<KeepListModal onClose={vi.fn()} onEdit={vi.fn()} onPaid={onPaid} />);
     fireEvent.click(within(rowOf("SITI") as never).getByText("Bayar"));
-    expect(
-      await screen.findByText(/stok sudah dikurangi sejak ditandai terkirim/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/^Bayar Rp/)).toBeInTheDocument();
     fireEvent.click(screen.getByText("Ya, Bayar"));
     await waitFor(() => expect(payKeepMock).toHaveBeenCalledWith(terkirimKeep));
     await waitFor(() => expect(onPaid).toHaveBeenCalled());
