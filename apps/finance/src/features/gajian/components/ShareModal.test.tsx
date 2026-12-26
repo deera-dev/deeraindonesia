@@ -15,7 +15,7 @@ vi.mock("../utils", () => ({
 vi.mock("./GajianShareCard", () => ({
   default: React.forwardRef(function GajianShareCard(props, ref) {
     return (
-      <div ref={ref} data-testid="share-card">
+      <div ref={ref as never} data-testid="share-card">
         ShareCard
       </div>
     );
@@ -33,15 +33,15 @@ const totals = { gaji: 5000000 };
 
 beforeEach(() => {
   vi.clearAllMocks();
-  navigator.clipboard.writeText.mockResolvedValue(undefined);
+  vi.mocked(navigator.clipboard.writeText).mockResolvedValue(undefined);
 });
 
 describe("ShareModal", () => {
   it("renders Bagikan Ringkasan title", () => {
     render(
       <ShareModal
-        gajian={gajian}
-        totals={totals}
+        gajian={gajian as never}
+        totals={totals as never}
         gajianId="g1"
         tambahan={[]}
         pettycash="0"
@@ -56,8 +56,8 @@ describe("ShareModal", () => {
   it("renders wa text in default teks tab", () => {
     render(
       <ShareModal
-        gajian={gajian}
-        totals={totals}
+        gajian={gajian as never}
+        totals={totals as never}
         gajianId="g1"
         tambahan={[]}
         pettycash="0"
@@ -73,8 +73,8 @@ describe("ShareModal", () => {
     const onClose = vi.fn();
     render(
       <ShareModal
-        gajian={gajian}
-        totals={totals}
+        gajian={gajian as never}
+        totals={totals as never}
         gajianId="g1"
         tambahan={[]}
         pettycash="0"
@@ -91,8 +91,8 @@ describe("ShareModal", () => {
     const onClose = vi.fn();
     render(
       <ShareModal
-        gajian={gajian}
-        totals={totals}
+        gajian={gajian as never}
+        totals={totals as never}
         gajianId="g1"
         tambahan={[]}
         pettycash="0"
@@ -101,15 +101,15 @@ describe("ShareModal", () => {
         onClose={onClose}
       />,
     );
-    fireEvent.click(document.querySelector(".aurum-modal-scrim"));
+    fireEvent.click(document.querySelector(".aurum-modal-scrim") as never);
     expect(onClose).toHaveBeenCalled();
   });
 
   it("copies wa text when Salin Teks clicked", async () => {
     render(
       <ShareModal
-        gajian={gajian}
-        totals={totals}
+        gajian={gajian as never}
+        totals={totals as never}
         gajianId="g1"
         tambahan={[]}
         pettycash="0"
@@ -127,8 +127,8 @@ describe("ShareModal", () => {
     const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
     render(
       <ShareModal
-        gajian={gajian}
-        totals={totals}
+        gajian={gajian as never}
+        totals={totals as never}
         gajianId="g1"
         tambahan={[]}
         pettycash="0"
@@ -145,8 +145,8 @@ describe("ShareModal", () => {
   it("switches to gambar tab", () => {
     render(
       <ShareModal
-        gajian={gajian}
-        totals={totals}
+        gajian={gajian as never}
+        totals={totals as never}
         gajianId="g1"
         tambahan={[]}
         pettycash="0"
@@ -162,8 +162,8 @@ describe("ShareModal", () => {
   it("shows Unduh PNG button in gambar tab", () => {
     render(
       <ShareModal
-        gajian={gajian}
-        totals={totals}
+        gajian={gajian as never}
+        totals={totals as never}
         gajianId="g1"
         tambahan={[]}
         pettycash="0"
@@ -179,7 +179,7 @@ describe("ShareModal", () => {
   it("attaches Beli Gas/Persiapan ATK to perKaryawan via attachGasAtkToPerKaryawan", async () => {
     const { attachGasAtkToPerKaryawan, findTambahanByLabel, BELI_GAS_LABEL, PERSIAPAN_ATK_LABEL } =
       await import("../utils");
-    findTambahanByLabel.mockImplementation((tambahan, label) =>
+    vi.mocked(findTambahanByLabel).mockImplementation((tambahan, label) =>
       label === BELI_GAS_LABEL
         ? { label, jumlah: 100000 }
         : label === PERSIAPAN_ATK_LABEL
@@ -188,8 +188,8 @@ describe("ShareModal", () => {
     );
     render(
       <ShareModal
-        gajian={gajian}
-        totals={totals}
+        gajian={gajian as never}
+        totals={totals as never}
         gajianId="g1"
         tambahan={[]}
         pettycash="0"
@@ -210,8 +210,8 @@ describe("ShareModal — tab switching back to teks", () => {
   it("clicking Teks WA tab while on gambar switches back", async () => {
     render(
       <ShareModal
-        gajian={gajian}
-        totals={totals}
+        gajian={gajian as never}
+        totals={totals as never}
         gajianId="g1"
         tambahan={[]}
         pettycash="0"
@@ -233,8 +233,8 @@ describe("ShareModal — downloadImage", () => {
     const { toPng } = await import("html-to-image");
     render(
       <ShareModal
-        gajian={gajian}
-        totals={totals}
+        gajian={gajian as never}
+        totals={totals as never}
         gajianId="g1"
         tambahan={[]}
         pettycash="0"
@@ -245,7 +245,7 @@ describe("ShareModal — downloadImage", () => {
     );
     fireEvent.click(screen.getByRole("tab", { name: "Gambar" }));
     const fakeLink = { href: "", download: "", click: vi.fn() };
-    const createSpy = vi.spyOn(document, "createElement").mockReturnValueOnce(fakeLink);
+    const createSpy = vi.spyOn(document, "createElement").mockReturnValueOnce(fakeLink as never);
     fireEvent.click(screen.getByText("Unduh Gambar"));
     await waitFor(() => expect(toPng).toHaveBeenCalled());
     createSpy.mockRestore();
@@ -254,15 +254,15 @@ describe("ShareModal — downloadImage", () => {
   it("shows Memproses while generating", async () => {
     const { toPng } = await import("html-to-image");
     let resolveCapture;
-    toPng.mockReturnValueOnce(
+    vi.mocked(toPng).mockReturnValueOnce(
       new Promise((res) => {
         resolveCapture = res;
       }),
     );
     render(
       <ShareModal
-        gajian={gajian}
-        totals={totals}
+        gajian={gajian as never}
+        totals={totals as never}
         gajianId="g1"
         tambahan={[]}
         pettycash="0"
@@ -280,12 +280,12 @@ describe("ShareModal — downloadImage", () => {
 
 describe("ShareModal — shareImage", () => {
   beforeEach(() => {
-    global.fetch = vi.fn().mockResolvedValue({
+    globalThis.fetch = vi.fn().mockResolvedValue({
       blob: vi.fn().mockResolvedValue(new Blob(["img"], { type: "image/png" })),
     });
   });
   afterEach(() => {
-    global.fetch = undefined;
+    (globalThis.fetch as any) = undefined;
   });
 
   it("calls navigator.share when canShare returns true", async () => {
@@ -296,8 +296,8 @@ describe("ShareModal — shareImage", () => {
     });
     render(
       <ShareModal
-        gajian={gajian}
-        totals={totals}
+        gajian={gajian as never}
+        totals={totals as never}
         gajianId="g1"
         tambahan={[]}
         pettycash="0"
@@ -318,8 +318,8 @@ describe("ShareModal — shareImage", () => {
     Object.assign(navigator, { canShare: vi.fn().mockReturnValue(false), share: undefined });
     render(
       <ShareModal
-        gajian={gajian}
-        totals={totals}
+        gajian={gajian as never}
+        totals={totals as never}
         gajianId="g1"
         tambahan={[]}
         pettycash="0"
@@ -330,7 +330,7 @@ describe("ShareModal — shareImage", () => {
     );
     fireEvent.click(screen.getByRole("tab", { name: "Gambar" }));
     const fakeLink = { href: "", download: "", click: vi.fn() };
-    const createSpy = vi.spyOn(document, "createElement").mockReturnValueOnce(fakeLink);
+    const createSpy = vi.spyOn(document, "createElement").mockReturnValueOnce(fakeLink as never);
     fireEvent.click(screen.getByText("Bagikan Gambar"));
     await waitFor(() => expect(toPng).toHaveBeenCalled());
     createSpy.mockRestore();
@@ -346,8 +346,8 @@ describe("ShareModal — shareImage", () => {
     });
     render(
       <ShareModal
-        gajian={gajian}
-        totals={totals}
+        gajian={gajian as never}
+        totals={totals as never}
         gajianId="g1"
         tambahan={[]}
         pettycash="0"

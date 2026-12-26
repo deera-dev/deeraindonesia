@@ -8,7 +8,7 @@ function gsV0Blocks(out) {
     if (out[i] === 0x1d && out[i + 1] === 0x76 && out[i + 2] === 0x30 && out[i + 3] === 0x00) {
       const widthBytes = out[i + 4] | (out[i + 5] << 8);
       const rows = out[i + 6] | (out[i + 7] << 8);
-      blocks.push({ at: i, widthBytes, rows, dataBytes: widthBytes * rows });
+      blocks.push({ at: i, widthBytes, rows, dataBytes: widthBytes * rows } as never);
     }
   }
   return blocks;
@@ -17,7 +17,7 @@ function gsV0Blocks(out) {
 // ESC J n ("print and feed paper n dots") — dipakai utk ngisi jarak kosong
 // antar section struk hasil trim findBands, lihat feedForBlankRows.
 function escJFeeds(out) {
-  const feeds = [];
+  const feeds: number[] = [];
   for (let i = 0; i + 3 <= out.length; i++) {
     if (out[i] === 0x1b && out[i + 1] === 0x4a) feeds.push(out[i + 2]);
   }
@@ -54,7 +54,7 @@ describe("buildImageEscPos", () => {
     const out = buildImageEscPos(bitmap, { feedLines: 0 });
     const blocks = gsV0Blocks(out);
     expect(blocks.length).toBeGreaterThan(0);
-    const header = out.subarray(blocks[0].at, blocks[0].at + 8);
+    const header = out.subarray((blocks[0] as any).at, (blocks[0] as any).at + 8);
     expect(header[4]).toBe(widthBytes & 0xff);
     expect(header[5]).toBe((widthBytes >> 8) & 0xff);
     expect(header[6]).toBe(height & 0xff);
@@ -69,7 +69,7 @@ describe("buildImageEscPos", () => {
     const out = buildImageEscPos(bitmap);
     const blocks = gsV0Blocks(out);
     expect(blocks.length).toBeGreaterThanOrEqual(3);
-    expect(blocks.reduce((s, b) => s + b.dataBytes, 0)).toBe(widthBytes * rows);
+    expect(blocks.reduce((s, b) => s + (b as any).dataBytes, 0)).toBe(widthBytes * rows);
   });
 
   it("struk kecil (satu band konten) tetap satu blok GS v 0", () => {
@@ -103,9 +103,9 @@ describe("buildImageEscPos - trim baris kosong (kirim lebih cepat)", () => {
     const out = buildImageEscPos(bitmap, { feedLines: 0 });
     const blocks = gsV0Blocks(out);
     expect(blocks.length).toBe(2);
-    expect(blocks[0].rows).toBe(5);
-    expect(blocks[1].rows).toBe(5);
-    expect(blocks.reduce((s, b) => s + b.dataBytes, 0)).toBe(4 * 10); // cuma 2×5 baris isi, bukan 25 baris total
+    expect((blocks[0] as any).rows).toBe(5);
+    expect((blocks[1] as any).rows).toBe(5);
+    expect(blocks.reduce((s, b) => s + (b as any).dataBytes, 0)).toBe(4 * 10); // cuma 2×5 baris isi, bukan 25 baris total
     expect(escJFeeds(out)).toEqual([10, 10, 10]); // 3 gap kosong, masing2 persis 10 dots
   });
 
@@ -155,14 +155,14 @@ describe("buildImageEscPos - trim baris kosong (kirim lebih cepat)", () => {
     const out = buildImageEscPos(bitmap, { trim: false, feedLines: 0 });
     const blocks = gsV0Blocks(out);
     expect(blocks.length).toBe(1);
-    expect(blocks[0].rows).toBe(50);
+    expect((blocks[0] as any).rows).toBe(50);
   });
 });
 
 // ESC $ nL nH ("set absolute print position") — dipakai sebelum tiap blok
 // GS v0 kalau cropColumns aktif, lihat buildAbsolutePosition.
 function escDollarPositions(out) {
-  const positions = [];
+  const positions: number[] = [];
   for (let i = 0; i + 4 <= out.length; i++) {
     if (out[i] === 0x1b && out[i + 1] === 0x24) positions.push(out[i + 2] | (out[i + 3] << 8));
   }
@@ -190,7 +190,7 @@ describe("buildImageEscPos - cropColumns (eksperimen pangkas kiri-kanan)", () =>
     const bitmap = makeColBand(10, 6, { bx0: 3, bx1: 5 });
     const out = buildImageEscPos(bitmap, { feedLines: 0 });
     expect(escDollarPositions(out)).toEqual([]);
-    expect(gsV0Blocks(out)[0].widthBytes).toBe(10);
+    expect((gsV0Blocks(out)[0] as any).widthBytes).toBe(10);
   });
 
   it("cropColumns: true -> ESC $ diposisikan ke bx0*8, lebar GS v0 dipangkas ke lebar kontennya saja", () => {
@@ -199,15 +199,18 @@ describe("buildImageEscPos - cropColumns (eksperimen pangkas kiri-kanan)", () =>
     expect(escDollarPositions(out)).toEqual([3 * 8]);
     const blocks = gsV0Blocks(out);
     expect(blocks.length).toBe(1);
-    expect(blocks[0].widthBytes).toBe(2); // bx1(5) - bx0(3)
-    expect(blocks[0].rows).toBe(6);
+    expect((blocks[0] as any).widthBytes).toBe(2); // bx1(5) - bx0(3)
+    expect((blocks[0] as any).rows).toBe(6);
   });
 
   it("cropColumns: true -> data yg dikirim persis kolom kontennya saja, urutan per baris tetap benar", () => {
     const bitmap = makeColBand(10, 3, { bx0: 3, bx1: 5, fillA: 0xaa, fillB: 0xbb });
     const out = buildImageEscPos(bitmap, { feedLines: 0, cropColumns: true });
     const block = gsV0Blocks(out)[0];
-    const data = out.subarray(block.at + 8, block.at + 8 + block.dataBytes);
+    const data = out.subarray(
+      (block as any).at + 8,
+      (block as any).at + 8 + (block as any).dataBytes,
+    );
     expect(Array.from(data)).toEqual([0xaa, 0xbb, 0xaa, 0xbb, 0xaa, 0xbb]); // 3 baris × [fillA, fillB]
   });
 
@@ -227,6 +230,6 @@ describe("buildImageEscPos - cropColumns (eksperimen pangkas kiri-kanan)", () =>
     };
     const out = buildImageEscPos(bitmap, { feedLines: 0, cropColumns: true });
     expect(escDollarPositions(out)).toEqual([0]);
-    expect(gsV0Blocks(out)[0].widthBytes).toBe(4);
+    expect((gsV0Blocks(out)[0] as any).widthBytes).toBe(4);
   });
 });
