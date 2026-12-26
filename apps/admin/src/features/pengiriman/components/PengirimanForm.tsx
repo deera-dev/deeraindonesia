@@ -1,5 +1,6 @@
 import { Button, Modal } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useEffect, useRef, useState } from "react";
 import { searchPelanggan } from "../../pelanggan";
 import type { Pelanggan } from "../../pelanggan/schema";
@@ -175,7 +176,7 @@ export default function PengirimanForm({
       }
       onSaved(saved);
     } catch (err: unknown) {
-      setError((err as Error).message ?? "Gagal menyimpan pengiriman.");
+      setError(friendlyError("menyimpan pengiriman", err));
     } finally {
       setSaving(false);
     }
@@ -199,7 +200,10 @@ export default function PengirimanForm({
     >
       <form id="pengiriman-form" onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="bg-aurum-danger-soft border border-aurum-danger/30 text-aurum-danger text-sm px-3 py-2">
+          <div
+            role="alert"
+            className="bg-aurum-danger-soft border border-aurum-danger/30 text-aurum-danger text-sm px-3 py-2"
+          >
             {error}
           </div>
         )}

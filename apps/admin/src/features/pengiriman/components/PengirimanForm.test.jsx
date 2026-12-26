@@ -118,7 +118,8 @@ describe("PengirimanForm", () => {
   it("menampilkan pesan error saat create gagal (tidak memanggil onSaved)", async () => {
     const user = userEvent.setup();
     const onSaved = vi.fn();
-    createPengirimanMock.mockRejectedValue(new Error("Nama ekspedisi wajib diisi."));
+    createPengirimanMock.mockRejectedValue(new Error("Failed to fetch"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
 
     render(<PengirimanForm onClose={() => {}} onSaved={onSaved} />);
     await user.type(getInputByPlaceholder("Nama penerima barang"), "Budi");
@@ -128,7 +129,9 @@ describe("PengirimanForm", () => {
     await user.click(screen.getByText("Simpan"));
 
     await waitFor(() =>
-      expect(screen.getByText("Nama ekspedisi wajib diisi.")).toBeInTheDocument(),
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Gagal menyimpan pengiriman. Periksa internet lalu coba lagi.",
+      ),
     );
     expect(onSaved).not.toHaveBeenCalled();
   });
