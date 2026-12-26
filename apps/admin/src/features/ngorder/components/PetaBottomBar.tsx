@@ -73,9 +73,7 @@ export default function PetaBottomBar({
               </span>
             )}
           </span>
-          <span className="text-xs font-semibold text-aurum-text-muted tracking-wide">
-            Daftar ▲
-          </span>
+          <span className="text-xs font-semibold text-aurum-text-muted">Daftar ▲</span>
         </button>
         {routeStopCount > 0 && (
           <button

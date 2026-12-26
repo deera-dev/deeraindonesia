@@ -52,7 +52,9 @@ describe("RencanaList", () => {
       />,
     );
 
-    expect(screen.getByText("Sedang dikunjungi")).toBeInTheDocument();
+    expect(screen.getByText("Sedang dikunjungi").closest(".aurum-badge")).toHaveClass(
+      "aurum-badge--info",
+    );
     expect(screen.getByText("Ketemu owner")).toBeInTheDocument();
     expect(screen.getByText("Warna maroon")).toBeInTheDocument();
     expect(screen.getByText("Dipilih Denny")).toBeInTheDocument();

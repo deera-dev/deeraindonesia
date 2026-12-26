@@ -1,3 +1,4 @@
+import { Badge, type BadgeProps } from "@deera/shared/components/aurum";
 import SosmedLinks from "../../../shared/components/SosmedLinks";
 import {
   buildGmapsPlaceUrl,
@@ -8,11 +9,11 @@ import {
 } from "../hooks";
 import type { JarakInfo, KunjunganStatus, Toko, TokoKunjungan } from "../schema";
 
-const STATUS_BADGE: Record<KunjunganStatus, string> = {
-  rencana: "border border-aurum-border text-aurum-text-muted",
-  berlangsung: "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400",
-  selesai: "bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-400",
-  batal: "bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400",
+const STATUS_TONE: Record<KunjunganStatus, NonNullable<BadgeProps["status"]>> = {
+  rencana: "neutral",
+  berlangsung: "info",
+  selesai: "success",
+  batal: "danger",
 };
 
 export default function RencanaList({
@@ -71,11 +72,9 @@ export default function RencanaList({
                   </p>
                 )}
               </button>
-              <span
-                className={`flex-shrink-0 text-xs font-body px-1.5 py-0.5 rounded ${STATUS_BADGE[r.status] ?? ""}`}
-              >
+              <Badge status={STATUS_TONE[r.status] ?? "neutral"} className="flex-shrink-0">
                 {KUNJUNGAN_STATUS_LABEL[r.status] ?? r.status}
-              </span>
+              </Badge>
             </div>
 
             <div className="pl-9 space-y-1">

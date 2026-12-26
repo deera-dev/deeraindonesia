@@ -1,3 +1,4 @@
+import { Badge, type BadgeProps } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { geocodeAddressMulti } from "@deera/shared/lib/geocode";
@@ -12,9 +13,9 @@ import {
 } from "../hooks";
 import type { Kesan, Toko } from "../schema";
 
-const KESAN_BADGE: Record<Kesan, string> = {
-  tertarik: "bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-400",
-  belum_tertarik: "bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400",
+const KESAN_TONE: Record<Kesan, NonNullable<BadgeProps["status"]>> = {
+  tertarik: "success",
+  belum_tertarik: "danger",
 };
 
 export default function PetaTokoChecklist({
@@ -90,21 +91,15 @@ export default function PetaTokoChecklist({
                 </p>
               </button>
               <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                <span className="text-xs font-body px-1.5 py-0.5 border border-aurum-border text-aurum-text-muted">
+                <Badge status="neutral">
                   {STATUS_APPROACH_LABEL[t.status_approach] ?? t.status_approach}
-                </span>
+                </Badge>
                 {t.kesan && (
-                  <span
-                    className={`text-xs font-body px-1.5 py-0.5 rounded ${KESAN_BADGE[t.kesan] ?? ""}`}
-                  >
+                  <Badge status={KESAN_TONE[t.kesan] ?? "neutral"}>
                     {KESAN_LABEL[t.kesan] ?? t.kesan}
-                  </span>
+                  </Badge>
                 )}
-                {!hasLoc && (
-                  <span className="text-xs font-body px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400">
-                    Belum ada titik
-                  </span>
-                )}
+                {!hasLoc && <Badge status="warning">Belum ada titik</Badge>}
               </div>
               <SosmedLinks items={parseSosmed(t.media_sosial, t.nama)} className="mt-1">
                 {gmaps && (
