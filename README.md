@@ -180,5 +180,4 @@ Semua app memakai design system **Aurum**: token warna dan font di
 PageHeader, dst). Font: Fraunces (`font-display`) dan Manrope (`font-body`).
 Dark mode via `class` strategy — toggle via `@deera/shared/features/theme`.
 
-Kelas lama `skin-*` masih tersisa di beberapa halaman Admin dan akan dihapus
-setelah halaman itu pindah ke Aurum.
+Kelas lama `skin-*` sudah dihapus dari semua app.

@@ -50,32 +50,8 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ── Skin tokens — light: Emerald & Gold (selaras latar bg-mobile/bg-desktop) ── */
+/* ── Status tokens — light ── */
 :root {
-  --skin-page: #f2f4ec;             /* sage pucat */
-  --skin-card: #ffffff;
-  --skin-raised: #e8ede2;
-  --skin-input: #f7f8f2;
-  --skin-gold: #f4ecd2;             /* tint aksen (emas lembut) */
-  --skin-gold-deep: #e6d6a0;
-  --skin-bdr: #d3dccb;
-  --skin-bdr-lt: #e4eadd;
-  --skin-bdr-gold: #d9c27d;
-  --skin-text: #13261b;
-  --skin-text2: #4a5f52;
-  --skin-text3: #7d9084;
-  --skin-text4: #bccabf;
-  --skin-hover-gold: #f4ecd2;
-  --skin-active-gold: #e6d6a0;
-  --skin-divider: #e4eadd;
-  /* Light: tombol/CTA = emerald #1F5A3E, teks krem; emas = sorotan. (triplet RGB agar mendukung /opacity) */
-  --skin-accent: 31 90 62;          /* #1F5A3E tombol CTA */
-  --skin-accent-hover: 22 70 47;    /* #16462F */
-  --skin-accent-text: 31 90 62;     /* #1F5A3E teks/link aksen di latar terang */
-  --skin-on-accent: 247 241 220;    /* #F7F1DC krem */
-  --skin-header: 15 42 29;          /* #0F2A1D bar header modal */
-  --skin-neutral: 74 95 82;         /* #4A5F52 tombol netral */
-  --skin-neutral-hover: 15 42 29;
   /* Status */
   --st-success: 47 125 84;   /* #2F7D54 */
   --st-warning: 183 121 31;  /* #B7791F */
@@ -83,31 +59,8 @@ body {
   --st-info: 47 111 159;     /* #2F6F9F */
 }
 
-/* ── Skin tokens — dark: asphalt netral + emas krem ── */
+/* ── Status tokens — dark ── */
 html.dark {
-  --skin-page: #17181b;
-  --skin-card: #212226;
-  --skin-raised: #2a2c31;
-  --skin-input: #212226;
-  --skin-gold: #2a2c31;             /* tint aksen */
-  --skin-gold-deep: #383a40;
-  --skin-bdr: #383a40;
-  --skin-bdr-lt: #2b2d32;
-  --skin-bdr-gold: #6b5a30;
-  --skin-text: #f1efe8;             /* krem */
-  --skin-text2: #c2c2bd;
-  --skin-text3: #8d8e8f;
-  --skin-text4: #55575b;
-  --skin-hover-gold: #2a2c31;
-  --skin-active-gold: #383a40;
-  --skin-divider: #2b2d32;
-  --skin-accent: 214 178 99;         /* #D6B263 emas: tombol/CTA */
-  --skin-accent-hover: 228 195 118;  /* #E4C376 */
-  --skin-accent-text: 232 205 130;   /* #E8CD82 teks/link aksen di latar gelap */
-  --skin-on-accent: 23 24 27;        /* #17181B teks gelap di atas emas */
-  --skin-header: 38 40 45;           /* #26282D */
-  --skin-neutral: 56 58 64;          /* #383A40 */
-  --skin-neutral-hover: 74 77 84;
   --st-success: 111 190 140; /* #6FBE8C */
   --st-warning: 232 184 78;  /* #E8B84E */
   --st-danger: 236 105 115;  /* #EC6973 */
@@ -215,10 +168,10 @@ input[type="number"] {
   border: 3px solid transparent;
   border-radius: var(--r-card, 12px);
   background:
-    linear-gradient(var(--skin-card), var(--skin-card)) padding-box,
+    linear-gradient(rgb(var(--surface)), rgb(var(--surface))) padding-box,
     var(--rar-grad) border-box;
 }
-.rar-common { border-radius: var(--r-card, 12px); border-width: 2px; border-style: dashed; border-color: #94a3b8; background: var(--skin-card); }
+.rar-common { border-radius: var(--r-card, 12px); border-width: 2px; border-style: dashed; border-color: #94a3b8; background: rgb(var(--surface)); }
 .rar-uncommon { --rar-grad: linear-gradient(135deg, #34d399, #0d9488); --rar-glow: rgba(20,184,166,.45); box-shadow: 0 0 8px var(--rar-glow); }
 .rar-rare { --rar-grad: linear-gradient(135deg, #38bdf8, #6366f1); --rar-glow: rgba(99,102,241,.5); box-shadow: 0 0 10px var(--rar-glow); }
 .rar-epic {

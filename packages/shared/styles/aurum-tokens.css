@@ -3,8 +3,7 @@
    retrofitting an app needs no new theme-switch mechanism. Solid colors
    are space-separated RGB triples (not hex) so both plain CSS (wrapped
    in rgb(...)) and Tailwind's color-opacity modifiers (rgb(var(--x) /
-   <alpha-value>)) can read the same variable — same convention as
-   packages/shared/styles/index.css's --skin-* tokens. */
+   <alpha-value>)) can read the same variable. */
 
 :root {
   --bg: 247 244 237;
