@@ -107,6 +107,16 @@ describe("BerandaPage", () => {
     expect(screen.getByText("Tegalgubug")).toBeInTheDocument();
   });
 
+  it("angka ribuan memakai titik", () => {
+    state.value = base({
+      penjualanKemarin: { omzet: 6000000, pcs: 1040, transaksi: 1200 },
+      stok: { gudang: 5600, cideng: 2240, tegalgubug: 1120 },
+    });
+    renderPage();
+    expect(screen.getByText("5.600 pcs")).toBeInTheDocument();
+    expect(screen.getByText("1.040 pcs · 1.200 transaksi")).toBeInTheDocument();
+  });
+
   it("penjualan kosong ditulis Belum ada data", () => {
     state.value = base({ penjualanKemarin: null });
     renderPage();
