@@ -68,21 +68,19 @@ export default function ScanKartuModal({
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4">
-      <div className="relative bg-skin-card w-full max-w-sm border-2 border-skin-bdr p-4">
+      <div className="relative bg-aurum-surface w-full max-w-sm border-2 border-aurum-border p-4">
         <div className="flex items-center justify-between mb-3">
-          <p className="font-editorial text-sm tracking-[0.15em] uppercase text-skin-text2">
-            Scan Kartu Jahit
-          </p>
+          <p className="font-body text-sm text-aurum-text">Scan Kartu Jahit</p>
           <button
             type="button"
             onClick={onClose}
-            className="text-skin-text3 hover:text-skin-text text-xl leading-none"
+            className="text-aurum-text-muted hover:text-aurum-text text-xl leading-none"
           >
             ×
           </button>
         </div>
         {error ? (
-          <p role="alert" className="text-sm text-red-500">
+          <p role="alert" className="text-sm text-aurum-danger">
             {error}
           </p>
         ) : (
@@ -94,7 +92,7 @@ export default function ScanKartuModal({
             aria-label="Kamera scan barcode"
           />
         )}
-        <p className="mt-3 text-[11px] text-skin-text3 text-center">
+        <p className="mt-3 text-[11px] text-aurum-text-muted text-center">
           Arahkan kamera ke barcode di kartu jahit fisik.
         </p>
       </div>
