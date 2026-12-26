@@ -14,6 +14,8 @@ const CHAIN_OPS = [
   "gte",
   "lte",
   "order",
+  "range",
+  "in",
   "single",
 ];
 
