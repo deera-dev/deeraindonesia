@@ -13,6 +13,7 @@ import { searchPelanggan, addPelanggan } from "../pelanggan";
 import { useAuth, displayName } from "@deera/shared/features/auth/hooks";
 import { useTransactionNotification } from "../../shared/hooks/useTransactionNotification";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { localDateStr } from "../../shared/lib/localDate";
 
 function breakdownArrToMap(breakdown) {
   if (!Array.isArray(breakdown)) return {};
@@ -427,7 +428,7 @@ export function useCheckout({
       const now = new Date();
       if (exchange) {
         struk = {
-          date: now.toISOString().split("T")[0],
+          date: localDateStr(now),
           created_at: now.toISOString(),
           type: "tukar_tambah",
           location,
@@ -445,7 +446,7 @@ export function useCheckout({
         };
       } else {
         struk = {
-          date: now.toISOString().split("T")[0],
+          date: localDateStr(now),
           created_at: now.toISOString(),
           type: "sale",
           location,

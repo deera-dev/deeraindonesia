@@ -5,6 +5,7 @@ import { formatHarga } from "@deera/shared/lib/constants";
 import { supabase } from "@deera/shared/lib/supabase";
 import { effectiveQty, itemProfit } from "../../../shared/lib/salesUtils";
 import { THEME } from "@deera/shared/lib/themeColors";
+import { localDateStr } from "../../../shared/lib/localDate";
 
 function calcRingkasan(rows, loc) {
   const lokasiFilt = rows.filter((s) => s.location === loc && s.type !== "retur");
@@ -61,13 +62,13 @@ export default function LaporanPasar({ sales }) {
   const { loc, label: locLabel, day } = getTodayInfo();
   const isMarketDay = loc !== "gudang";
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = localDateStr();
   const todaySales = sales.filter((s) => (s.date ?? s.created_at?.split("T")[0]) === today);
 
   const loadHistory = useCallback(async () => {
     setHistLoading(true);
     try {
-      const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+      const since = localDateStr(new Date(Date.now() - 90 * 24 * 60 * 60 * 1000));
       const { data } = await supabase
         .from("sales")
         .select("id, date, created_at, type, location, total, items, discount")

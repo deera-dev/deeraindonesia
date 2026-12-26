@@ -21,9 +21,10 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { PelangganRiwayatModal } from "../../pelanggan";
 import { buildReturView } from "../../../shared/lib/returUtils";
+import { localDateStr } from "../../../shared/lib/localDate";
 
 export default function Laporan({ location }) {
-  const today = new Date().toISOString().split("T")[0];
+  const today = localDateStr();
 
   const [filter, setFilter] = useState("today");
   const [customDate, setCustomDate] = useState(today);
