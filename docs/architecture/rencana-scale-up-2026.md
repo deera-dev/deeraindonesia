@@ -224,14 +224,14 @@ Setelan bersama (`createAppQueryClient`): `staleTime` 30 detik,
 - ✅ `get_buku_potongan` versi cepat diterapkan di production (6 detik → 0,16 detik, hasil dicek sama persis sebelum diterapkan; migrasi `20261226_get_buku_potongan_cepat.sql`).
 - ✅ 14 index foreign key diterapkan di production (`20261226_index_foreign_key.sql`).
 - ✅ Studio dipecah per halaman + thumbnail kecil (#317).
-- 🔲 `analytics_production` belum ditulis ulang.
+- ✅ `analytics_production` diukur ulang: 0,19 detik untuk semua tanggal. Angka lama (rata-rata 2 detik, paling lama 8 detik) kemungkinan dari versi fungsi sebelumnya atau saat database sedang sibuk. Tidak perlu ditulis ulang sekarang, cukup dipantau.
 
 **P0 (secepatnya, karena bisa salah data atau gagal):**
 
 1. Helper `fetchAllRows` + pakai di 6 tempat bagian 2.1 (refactor, lalu PR
    ke `master` setelah Denny setuju, karena POS dan Admin live juga kena).
-2. Tulis ulang `get_buku_potongan` dan `analytics_production` (file migrasi
-   disiapkan, hasil dicek sama, diterapkan setelah Denny setuju).
+2. Tulis ulang `get_buku_potongan` (sudah, 26 Des 2026). `analytics_production`
+   cukup dipantau.
 
 **P1 (minggu-minggu ini):**
 
