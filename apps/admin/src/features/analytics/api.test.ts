@@ -1,11 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeBuilder } from "../../../../../test/helpers/supabaseMock";
 
-vi.mock("@deera/shared/lib/supabase", () => ({
-  supabase: { rpc: vi.fn(), from: vi.fn() },
-}));
+vi.mock("@deera/shared/lib/edgeFunction", () => ({ invokeEdgeFunction: vi.fn() }));
 
-import { supabase } from "@deera/shared/lib/supabase";
+import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
 import {
   fetchAnalyticsAdvanced,
   fetchAnalyticsCustomers,
@@ -20,7 +17,27 @@ import {
   fetchTagihanJatuhTempo,
 } from "./api";
 
-beforeEach(() => vi.clearAllMocks());
+const rpc = vi.fn();
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  rpc.mockReset();
+  vi.mocked(invokeEdgeFunction).mockImplementation(async (_fn, _action, input) => {
+    const { view, args } = input as { view: string; args: unknown };
+    const { data, error } = (await rpc(`analytics_${view}`, args)) ?? {};
+    if (error) throw error;
+    return data;
+  });
+});
+
+it("memanggil laporan lewat edge function admin-laporan", async () => {
+  rpc.mockResolvedValueOnce({ data: null, error: null });
+  await fetchAnalyticsMarkets({ fromDate: "2026-07-01", toDate: "2026-07-31" });
+  expect(invokeEdgeFunction).toHaveBeenCalledWith("admin-laporan", "analytics", {
+    view: "markets",
+    args: { p_from: "2026-07-01", p_to: "2026-07-31", p_kode: null },
+  });
+});
 
 const EMPTY_OVERVIEW = {
   kpi: {
@@ -164,7 +181,7 @@ const EMPTY_FORECAST = {
 
 describe("fetchAnalyticsOverview", () => {
   it("memanggil rpc('analytics_overview') dengan p_from/p_to/p_location/p_kode", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: EMPTY_OVERVIEW, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: EMPTY_OVERVIEW, error: null } as never);
 
     await fetchAnalyticsOverview({
       fromDate: "2024-01-01",
@@ -173,7 +190,7 @@ describe("fetchAnalyticsOverview", () => {
       kode: "D-01",
     });
 
-    expect(supabase.rpc).toHaveBeenCalledWith("analytics_overview", {
+    expect(rpc).toHaveBeenCalledWith("analytics_overview", {
       p_from: "2024-01-01",
       p_to: "2024-01-31",
       p_location: "cideng",
@@ -182,11 +199,11 @@ describe("fetchAnalyticsOverview", () => {
   });
 
   it("location/kode undefined dikirim sebagai null (bukan undefined)", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: EMPTY_OVERVIEW, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: EMPTY_OVERVIEW, error: null } as never);
 
     await fetchAnalyticsOverview({ fromDate: "2024-01-01", toDate: "2024-01-31" });
 
-    expect(supabase.rpc).toHaveBeenCalledWith("analytics_overview", {
+    expect(rpc).toHaveBeenCalledWith("analytics_overview", {
       p_from: "2024-01-01",
       p_to: "2024-01-31",
       p_location: null,
@@ -213,7 +230,7 @@ describe("fetchAnalyticsOverview", () => {
       marketSummary: [{ location: "cideng", revenue: 1000000, profit: 200000, qty: 10 }],
       trend: { granularity: "day", buckets: [], topProductTrend: [], marketTrend: [] },
     };
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: rpcResult, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: rpcResult, error: null } as never);
 
     const result = await fetchAnalyticsOverview({ fromDate: "2024-01-01", toDate: "2024-01-31" });
 
@@ -221,7 +238,7 @@ describe("fetchAnalyticsOverview", () => {
   });
 
   it("data null -> fallback ke struktur kosong (bukan error)", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: null, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: null, error: null } as never);
 
     const result = await fetchAnalyticsOverview({ fromDate: "2024-01-01", toDate: "2024-01-31" });
 
@@ -229,7 +246,7 @@ describe("fetchAnalyticsOverview", () => {
   });
 
   it("RPC error -> tetap fallback ke struktur kosong TANPA melempar", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({
+    rpc.mockResolvedValueOnce({
       data: null,
       error: new Error("rpc gagal"),
     } as never);
@@ -242,7 +259,7 @@ describe("fetchAnalyticsOverview", () => {
 
 describe("fetchAnalyticsTrend", () => {
   it("memanggil rpc('analytics_trend') dengan seluruh parameter termasuk granularity", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({
+    rpc.mockResolvedValueOnce({
       data: { granularity: "week", buckets: [], topProductTrend: [], marketTrend: [] },
       error: null,
     } as never);
@@ -255,7 +272,7 @@ describe("fetchAnalyticsTrend", () => {
       granularity: "week",
     });
 
-    expect(supabase.rpc).toHaveBeenCalledWith("analytics_trend", {
+    expect(rpc).toHaveBeenCalledWith("analytics_trend", {
       p_from: "2024-01-01",
       p_to: "2024-03-31",
       p_location: null,
@@ -265,14 +282,14 @@ describe("fetchAnalyticsTrend", () => {
   });
 
   it("granularity undefined -> fallback ke 'day' sebagai parameter RPC", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({
+    rpc.mockResolvedValueOnce({
       data: { granularity: "day", buckets: [], topProductTrend: [], marketTrend: [] },
       error: null,
     } as never);
 
     await fetchAnalyticsTrend({ fromDate: "2024-01-01", toDate: "2024-01-31" });
 
-    expect(supabase.rpc).toHaveBeenCalledWith(
+    expect(rpc).toHaveBeenCalledWith(
       "analytics_trend",
       expect.objectContaining({ p_granularity: "day" }),
     );
@@ -287,7 +304,7 @@ describe("fetchAnalyticsTrend", () => {
       ],
       marketTrend: [{ location: "cideng", points: [{ periode: "2024-01-01", revenue: 100000 }] }],
     };
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: rpcResult, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: rpcResult, error: null } as never);
 
     const result = await fetchAnalyticsTrend({
       fromDate: "2024-01-01",
@@ -299,7 +316,7 @@ describe("fetchAnalyticsTrend", () => {
   });
 
   it("data null -> fallback ke struktur kosong dengan granularity yang diminta", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: null, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: null, error: null } as never);
 
     const result = await fetchAnalyticsTrend({
       fromDate: "2024-01-01",
@@ -318,7 +335,7 @@ describe("fetchAnalyticsTrend", () => {
 
 describe("fetchAnalyticsProducts", () => {
   it("memanggil rpc('analytics_products') dengan seluruh parameter termasuk p_low_stock_cover_days", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: EMPTY_PRODUCTS, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: EMPTY_PRODUCTS, error: null } as never);
 
     await fetchAnalyticsProducts({
       fromDate: "2024-01-01",
@@ -328,7 +345,7 @@ describe("fetchAnalyticsProducts", () => {
       lowStockCoverDays: 7,
     });
 
-    expect(supabase.rpc).toHaveBeenCalledWith("analytics_products", {
+    expect(rpc).toHaveBeenCalledWith("analytics_products", {
       p_from: "2024-01-01",
       p_to: "2024-01-31",
       p_location: "cideng",
@@ -338,11 +355,11 @@ describe("fetchAnalyticsProducts", () => {
   });
 
   it("location/kode undefined dikirim sebagai null, lowStockCoverDays undefined fallback ke 7", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: EMPTY_PRODUCTS, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: EMPTY_PRODUCTS, error: null } as never);
 
     await fetchAnalyticsProducts({ fromDate: "2024-01-01", toDate: "2024-01-31" });
 
-    expect(supabase.rpc).toHaveBeenCalledWith("analytics_products", {
+    expect(rpc).toHaveBeenCalledWith("analytics_products", {
       p_from: "2024-01-01",
       p_to: "2024-01-31",
       p_location: null,
@@ -377,7 +394,7 @@ describe("fetchAnalyticsProducts", () => {
         tidakAdaPenjualanPeriode: [{ kode: "D-04-CTN", value: 5 }],
       },
     };
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: rpcResult, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: rpcResult, error: null } as never);
 
     const result = await fetchAnalyticsProducts({ fromDate: "2024-01-01", toDate: "2024-01-31" });
 
@@ -385,7 +402,7 @@ describe("fetchAnalyticsProducts", () => {
   });
 
   it("data null -> fallback ke struktur kosong (bukan error)", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: null, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: null, error: null } as never);
 
     const result = await fetchAnalyticsProducts({ fromDate: "2024-01-01", toDate: "2024-01-31" });
 
@@ -393,7 +410,7 @@ describe("fetchAnalyticsProducts", () => {
   });
 
   it("RPC error -> tetap fallback ke struktur kosong TANPA melempar", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({
+    rpc.mockResolvedValueOnce({
       data: null,
       error: new Error("rpc gagal"),
     } as never);
@@ -406,11 +423,11 @@ describe("fetchAnalyticsProducts", () => {
 
 describe("fetchAnalyticsMarkets", () => {
   it("memanggil rpc('analytics_markets') dengan p_from/p_to/p_kode TANPA p_location", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: EMPTY_MARKETS, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: EMPTY_MARKETS, error: null } as never);
 
     await fetchAnalyticsMarkets({ fromDate: "2024-01-01", toDate: "2024-01-31", kode: "D-01" });
 
-    expect(supabase.rpc).toHaveBeenCalledWith("analytics_markets", {
+    expect(rpc).toHaveBeenCalledWith("analytics_markets", {
       p_from: "2024-01-01",
       p_to: "2024-01-31",
       p_kode: "D-01",
@@ -418,20 +435,20 @@ describe("fetchAnalyticsMarkets", () => {
   });
 
   it("TIDAK PERNAH mengirim p_location — RPC ini sengaja tidak menerima parameter itu", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: EMPTY_MARKETS, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: EMPTY_MARKETS, error: null } as never);
 
     await fetchAnalyticsMarkets({ fromDate: "2024-01-01", toDate: "2024-01-31", kode: null });
 
-    const callArgs = vi.mocked(supabase.rpc).mock.calls[0][1];
+    const callArgs = rpc.mock.calls[0][1];
     expect(callArgs).not.toHaveProperty("p_location");
   });
 
   it("kode undefined dikirim sebagai null", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: EMPTY_MARKETS, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: EMPTY_MARKETS, error: null } as never);
 
     await fetchAnalyticsMarkets({ fromDate: "2024-01-01", toDate: "2024-01-31" });
 
-    expect(supabase.rpc).toHaveBeenCalledWith("analytics_markets", {
+    expect(rpc).toHaveBeenCalledWith("analytics_markets", {
       p_from: "2024-01-01",
       p_to: "2024-01-31",
       p_kode: null,
@@ -446,7 +463,7 @@ describe("fetchAnalyticsMarkets", () => {
         { location: "tegalgubug", revenue: 0, profit: 0, qty: 0, customer: 0 },
       ],
     };
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: rpcResult, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: rpcResult, error: null } as never);
 
     const result = await fetchAnalyticsMarkets({
       fromDate: "2024-01-01",
@@ -458,7 +475,7 @@ describe("fetchAnalyticsMarkets", () => {
   });
 
   it("data null -> fallback ke struktur kosong (bukan error)", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: null, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: null, error: null } as never);
 
     const result = await fetchAnalyticsMarkets({
       fromDate: "2024-01-01",
@@ -470,7 +487,7 @@ describe("fetchAnalyticsMarkets", () => {
   });
 
   it("RPC error -> tetap fallback ke struktur kosong TANPA melempar", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({
+    rpc.mockResolvedValueOnce({
       data: null,
       error: new Error("rpc gagal"),
     } as never);
@@ -483,7 +500,7 @@ describe("fetchAnalyticsMarkets", () => {
 
 describe("fetchAnalyticsMarketDetail", () => {
   it("memanggil rpc('analytics_market_detail') dengan p_market/p_from/p_to/p_kode", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({
+    rpc.mockResolvedValueOnce({
       data: EMPTY_MARKET_DETAIL,
       error: null,
     } as never);
@@ -495,7 +512,7 @@ describe("fetchAnalyticsMarketDetail", () => {
       kode: "D-01",
     });
 
-    expect(supabase.rpc).toHaveBeenCalledWith("analytics_market_detail", {
+    expect(rpc).toHaveBeenCalledWith("analytics_market_detail", {
       p_market: "cideng",
       p_from: "2024-01-01",
       p_to: "2024-01-31",
@@ -504,7 +521,7 @@ describe("fetchAnalyticsMarketDetail", () => {
   });
 
   it("kode undefined dikirim sebagai null", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({
+    rpc.mockResolvedValueOnce({
       data: EMPTY_MARKET_DETAIL,
       error: null,
     } as never);
@@ -515,7 +532,7 @@ describe("fetchAnalyticsMarketDetail", () => {
       toDate: "2024-01-31",
     });
 
-    expect(supabase.rpc).toHaveBeenCalledWith("analytics_market_detail", {
+    expect(rpc).toHaveBeenCalledWith("analytics_market_detail", {
       p_market: "gudang",
       p_from: "2024-01-01",
       p_to: "2024-01-31",
@@ -537,7 +554,7 @@ describe("fetchAnalyticsMarketDetail", () => {
         marketTrend: [],
       },
     };
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: rpcResult, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: rpcResult, error: null } as never);
 
     const result = await fetchAnalyticsMarketDetail({
       market: "cideng",
@@ -549,7 +566,7 @@ describe("fetchAnalyticsMarketDetail", () => {
   });
 
   it("data null -> fallback ke struktur kosong (bukan error)", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: null, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: null, error: null } as never);
 
     const result = await fetchAnalyticsMarketDetail({
       market: "cideng",
@@ -561,7 +578,7 @@ describe("fetchAnalyticsMarketDetail", () => {
   });
 
   it("RPC error -> tetap fallback ke struktur kosong TANPA melempar", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({
+    rpc.mockResolvedValueOnce({
       data: null,
       error: new Error("rpc gagal"),
     } as never);
@@ -578,7 +595,7 @@ describe("fetchAnalyticsMarketDetail", () => {
 
 describe("fetchAnalyticsCustomers", () => {
   it("memanggil rpc('analytics_customers') dengan p_from/p_to/p_location/p_kode", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: EMPTY_CUSTOMERS, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: EMPTY_CUSTOMERS, error: null } as never);
 
     await fetchAnalyticsCustomers({
       fromDate: "2024-01-01",
@@ -587,7 +604,7 @@ describe("fetchAnalyticsCustomers", () => {
       kode: "D-01",
     });
 
-    expect(supabase.rpc).toHaveBeenCalledWith("analytics_customers", {
+    expect(rpc).toHaveBeenCalledWith("analytics_customers", {
       p_from: "2024-01-01",
       p_to: "2024-01-31",
       p_location: "cideng",
@@ -596,11 +613,11 @@ describe("fetchAnalyticsCustomers", () => {
   });
 
   it("location/kode undefined dikirim sebagai null (bukan undefined)", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: EMPTY_CUSTOMERS, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: EMPTY_CUSTOMERS, error: null } as never);
 
     await fetchAnalyticsCustomers({ fromDate: "2024-01-01", toDate: "2024-01-31" });
 
-    expect(supabase.rpc).toHaveBeenCalledWith("analytics_customers", {
+    expect(rpc).toHaveBeenCalledWith("analytics_customers", {
       p_from: "2024-01-01",
       p_to: "2024-01-31",
       p_location: null,
@@ -634,7 +651,7 @@ describe("fetchAnalyticsCustomers", () => {
         },
       ],
     };
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: rpcResult, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: rpcResult, error: null } as never);
 
     const result = await fetchAnalyticsCustomers({ fromDate: "2024-01-01", toDate: "2024-01-31" });
 
@@ -642,7 +659,7 @@ describe("fetchAnalyticsCustomers", () => {
   });
 
   it("data null -> fallback ke struktur kosong (bukan error)", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: null, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: null, error: null } as never);
 
     const result = await fetchAnalyticsCustomers({ fromDate: "2024-01-01", toDate: "2024-01-31" });
 
@@ -650,7 +667,7 @@ describe("fetchAnalyticsCustomers", () => {
   });
 
   it("RPC error -> tetap fallback ke struktur kosong TANPA melempar", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({
+    rpc.mockResolvedValueOnce({
       data: null,
       error: new Error("rpc gagal"),
     } as never);
@@ -663,7 +680,7 @@ describe("fetchAnalyticsCustomers", () => {
 
 describe("fetchAnalyticsAdvanced (Phase 6 + Phase 6 Extension)", () => {
   it("memanggil rpc('analytics_advanced') dengan p_from/p_to/p_location/p_kode/p_low_margin_threshold (default 0.1)", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: EMPTY_ADVANCED, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: EMPTY_ADVANCED, error: null } as never);
 
     await fetchAnalyticsAdvanced({
       fromDate: "2024-01-01",
@@ -672,7 +689,7 @@ describe("fetchAnalyticsAdvanced (Phase 6 + Phase 6 Extension)", () => {
       kode: "D-01",
     });
 
-    expect(supabase.rpc).toHaveBeenCalledWith("analytics_advanced", {
+    expect(rpc).toHaveBeenCalledWith("analytics_advanced", {
       p_from: "2024-01-01",
       p_to: "2024-01-31",
       p_location: "cideng",
@@ -682,11 +699,11 @@ describe("fetchAnalyticsAdvanced (Phase 6 + Phase 6 Extension)", () => {
   });
 
   it("location/kode undefined dikirim sebagai null (bukan undefined)", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: EMPTY_ADVANCED, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: EMPTY_ADVANCED, error: null } as never);
 
     await fetchAnalyticsAdvanced({ fromDate: "2024-01-01", toDate: "2024-01-31" });
 
-    expect(supabase.rpc).toHaveBeenCalledWith("analytics_advanced", {
+    expect(rpc).toHaveBeenCalledWith("analytics_advanced", {
       p_from: "2024-01-01",
       p_to: "2024-01-31",
       p_location: null,
@@ -696,7 +713,7 @@ describe("fetchAnalyticsAdvanced (Phase 6 + Phase 6 Extension)", () => {
   });
 
   it("meneruskan lowMarginThreshold custom apa adanya (Phase 6 Extension)", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: EMPTY_ADVANCED, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: EMPTY_ADVANCED, error: null } as never);
 
     await fetchAnalyticsAdvanced({
       fromDate: "2024-01-01",
@@ -704,7 +721,7 @@ describe("fetchAnalyticsAdvanced (Phase 6 + Phase 6 Extension)", () => {
       lowMarginThreshold: 0.15,
     });
 
-    expect(supabase.rpc).toHaveBeenCalledWith(
+    expect(rpc).toHaveBeenCalledWith(
       "analytics_advanced",
       expect.objectContaining({ p_low_margin_threshold: 0.15 }),
     );
@@ -772,7 +789,7 @@ describe("fetchAnalyticsAdvanced (Phase 6 + Phase 6 Extension)", () => {
         weekend: { revenue: 1000000, profit: 200000, qty: 10, transaksi: 5 },
       },
     };
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: rpcResult, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: rpcResult, error: null } as never);
 
     const result = await fetchAnalyticsAdvanced({ fromDate: "2024-01-01", toDate: "2024-01-31" });
 
@@ -783,7 +800,7 @@ describe("fetchAnalyticsAdvanced (Phase 6 + Phase 6 Extension)", () => {
   });
 
   it("data null -> fallback ke struktur kosong (bukan error), termasuk field Phase 6 Extension", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: null, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: null, error: null } as never);
 
     const result = await fetchAnalyticsAdvanced({ fromDate: "2024-01-01", toDate: "2024-01-31" });
 
@@ -793,7 +810,7 @@ describe("fetchAnalyticsAdvanced (Phase 6 + Phase 6 Extension)", () => {
   });
 
   it("RPC error -> tetap fallback ke struktur kosong TANPA melempar", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({
+    rpc.mockResolvedValueOnce({
       data: null,
       error: new Error("rpc gagal"),
     } as never);
@@ -806,7 +823,7 @@ describe("fetchAnalyticsAdvanced (Phase 6 + Phase 6 Extension)", () => {
 
 describe("fetchAnalyticsInventory (Phase 7)", () => {
   it("memanggil rpc('analytics_inventory') dengan seluruh parameter (threshold default kalau tidak diisi)", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: EMPTY_INVENTORY, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: EMPTY_INVENTORY, error: null } as never);
 
     await fetchAnalyticsInventory({
       fromDate: "2024-01-01",
@@ -815,7 +832,7 @@ describe("fetchAnalyticsInventory (Phase 7)", () => {
       kode: "D-01",
     });
 
-    expect(supabase.rpc).toHaveBeenCalledWith("analytics_inventory", {
+    expect(rpc).toHaveBeenCalledWith("analytics_inventory", {
       p_from: "2024-01-01",
       p_to: "2024-01-31",
       p_location: "cideng",
@@ -829,7 +846,7 @@ describe("fetchAnalyticsInventory (Phase 7)", () => {
   });
 
   it("meneruskan threshold custom apa adanya", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: EMPTY_INVENTORY, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: EMPTY_INVENTORY, error: null } as never);
 
     await fetchAnalyticsInventory({
       fromDate: "2024-01-01",
@@ -841,7 +858,7 @@ describe("fetchAnalyticsInventory (Phase 7)", () => {
       restockTargetDays: 14,
     });
 
-    expect(supabase.rpc).toHaveBeenCalledWith("analytics_inventory", {
+    expect(rpc).toHaveBeenCalledWith("analytics_inventory", {
       p_from: "2024-01-01",
       p_to: "2024-01-31",
       p_location: null,
@@ -873,7 +890,7 @@ describe("fetchAnalyticsInventory (Phase 7)", () => {
       restockPriority: [{ kode: "D-04-CTN", value: 250000 }],
       stockRiskIndicator: [{ kode: "D-01-OSK", value: null, category: "dead" }],
     };
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: rpcResult, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: rpcResult, error: null } as never);
 
     const result = await fetchAnalyticsInventory({ fromDate: "2024-01-01", toDate: "2024-01-31" });
 
@@ -881,7 +898,7 @@ describe("fetchAnalyticsInventory (Phase 7)", () => {
   });
 
   it("data null -> fallback ke struktur kosong (bukan error)", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: null, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: null, error: null } as never);
 
     const result = await fetchAnalyticsInventory({ fromDate: "2024-01-01", toDate: "2024-01-31" });
 
@@ -889,7 +906,7 @@ describe("fetchAnalyticsInventory (Phase 7)", () => {
   });
 
   it("RPC error -> tetap fallback ke struktur kosong TANPA melempar", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({
+    rpc.mockResolvedValueOnce({
       data: null,
       error: new Error("rpc gagal"),
     } as never);
@@ -902,7 +919,7 @@ describe("fetchAnalyticsInventory (Phase 7)", () => {
 
 describe("fetchAnalyticsForecast (Phase 8)", () => {
   it("memanggil rpc('analytics_forecast') dengan seluruh parameter (default kalau tidak diisi)", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: EMPTY_FORECAST, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: EMPTY_FORECAST, error: null } as never);
 
     await fetchAnalyticsForecast({
       fromDate: "2024-01-01",
@@ -911,7 +928,7 @@ describe("fetchAnalyticsForecast (Phase 8)", () => {
       kode: "D-01",
     });
 
-    expect(supabase.rpc).toHaveBeenCalledWith("analytics_forecast", {
+    expect(rpc).toHaveBeenCalledWith("analytics_forecast", {
       p_from: "2024-01-01",
       p_to: "2024-03-31",
       p_location: "cideng",
@@ -924,7 +941,7 @@ describe("fetchAnalyticsForecast (Phase 8)", () => {
   });
 
   it("meneruskan granularity/alpha/lookbackPeriods/restockHorizonPeriods custom apa adanya", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: EMPTY_FORECAST, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: EMPTY_FORECAST, error: null } as never);
 
     await fetchAnalyticsForecast({
       fromDate: "2024-01-01",
@@ -935,7 +952,7 @@ describe("fetchAnalyticsForecast (Phase 8)", () => {
       restockHorizonPeriods: 3,
     });
 
-    expect(supabase.rpc).toHaveBeenCalledWith("analytics_forecast", {
+    expect(rpc).toHaveBeenCalledWith("analytics_forecast", {
       p_from: "2024-01-01",
       p_to: "2024-03-31",
       p_location: null,
@@ -948,11 +965,11 @@ describe("fetchAnalyticsForecast (Phase 8)", () => {
   });
 
   it("location/kode undefined dikirim sebagai null (bukan undefined)", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: EMPTY_FORECAST, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: EMPTY_FORECAST, error: null } as never);
 
     await fetchAnalyticsForecast({ fromDate: "2024-01-01", toDate: "2024-01-31" });
 
-    expect(supabase.rpc).toHaveBeenCalledWith(
+    expect(rpc).toHaveBeenCalledWith(
       "analytics_forecast",
       expect.objectContaining({ p_location: null, p_kode: null }),
     );
@@ -1011,7 +1028,7 @@ describe("fetchAnalyticsForecast (Phase 8)", () => {
         },
       ],
     };
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: rpcResult, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: rpcResult, error: null } as never);
 
     const result = await fetchAnalyticsForecast({ fromDate: "2024-01-01", toDate: "2024-03-31" });
 
@@ -1019,7 +1036,7 @@ describe("fetchAnalyticsForecast (Phase 8)", () => {
   });
 
   it("data null -> fallback ke struktur kosong dengan ma/wma/es null (bukan 0)", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: null, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: null, error: null } as never);
 
     const result = await fetchAnalyticsForecast({ fromDate: "2024-01-01", toDate: "2024-01-31" });
 
@@ -1030,7 +1047,7 @@ describe("fetchAnalyticsForecast (Phase 8)", () => {
   });
 
   it("RPC error -> tetap fallback ke struktur kosong TANPA melempar", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({
+    rpc.mockResolvedValueOnce({
       data: null,
       error: new Error("rpc gagal"),
     } as never);
@@ -1060,7 +1077,7 @@ const EMPTY_PRODUCTION = {
 
 describe("fetchAnalyticsProduction", () => {
   it("memanggil rpc('analytics_production') dengan p_from/p_to/p_kode (TANPA p_location)", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: EMPTY_PRODUCTION, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: EMPTY_PRODUCTION, error: null } as never);
 
     await fetchAnalyticsProduction({
       fromDate: "2026-05-01",
@@ -1068,7 +1085,7 @@ describe("fetchAnalyticsProduction", () => {
       kode: "D-93-SWI",
     });
 
-    expect(supabase.rpc).toHaveBeenCalledWith("analytics_production", {
+    expect(rpc).toHaveBeenCalledWith("analytics_production", {
       p_from: "2026-05-01",
       p_to: "2026-07-31",
       p_kode: "D-93-SWI",
@@ -1076,11 +1093,11 @@ describe("fetchAnalyticsProduction", () => {
   });
 
   it("kode undefined dikirim sebagai null", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: EMPTY_PRODUCTION, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: EMPTY_PRODUCTION, error: null } as never);
 
     await fetchAnalyticsProduction({ fromDate: "2026-05-01", toDate: "2026-07-31" });
 
-    expect(supabase.rpc).toHaveBeenCalledWith("analytics_production", {
+    expect(rpc).toHaveBeenCalledWith("analytics_production", {
       p_from: "2026-05-01",
       p_to: "2026-07-31",
       p_kode: null,
@@ -1104,7 +1121,7 @@ describe("fetchAnalyticsProduction", () => {
       bahanUsageByJenis: [{ jenis: "motif", satuan: "yard", jumlah: 1427.76 }],
       dataQuality: { batchesMissingHpp: 0, batchesTotal: 1 },
     };
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: rpcResult, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: rpcResult, error: null } as never);
 
     const result = await fetchAnalyticsProduction({ fromDate: "2026-05-01", toDate: "2026-07-31" });
 
@@ -1112,7 +1129,7 @@ describe("fetchAnalyticsProduction", () => {
   });
 
   it("data null -> fallback ke struktur kosong (bukan error)", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: null, error: null } as never);
+    rpc.mockResolvedValueOnce({ data: null, error: null } as never);
 
     const result = await fetchAnalyticsProduction({ fromDate: "2026-05-01", toDate: "2026-07-31" });
 
@@ -1120,7 +1137,7 @@ describe("fetchAnalyticsProduction", () => {
   });
 
   it("RPC error -> tetap fallback ke struktur kosong TANPA melempar", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({
+    rpc.mockResolvedValueOnce({
       data: null,
       error: new Error("rpc gagal"),
     } as never);
@@ -1132,26 +1149,20 @@ describe("fetchAnalyticsProduction", () => {
 });
 
 describe("fetchTagihanJatuhTempo", () => {
-  function mockBeliPinjam(beliRows, pinjamRows) {
-    vi.mocked(supabase.from as any).mockImplementation((table) => {
-      if (table === "bahan_pembelian") return makeBuilder({ data: beliRows, error: null });
-      if (table === "bahan_pinjam") return makeBuilder({ data: pinjamRows, error: null });
-      return makeBuilder({ data: null, error: null });
-    });
-  }
-
-  it("query bahan_pembelian & bahan_pinjam dengan status_bayar=belum + rentang jatuh_tempo", async () => {
-    mockBeliPinjam([], []);
+  it("minta tagihan belum lunas dalam rentang jatuh tempo", async () => {
+    vi.mocked(invokeEdgeFunction).mockResolvedValueOnce({ beli: [], pinjam: [] });
 
     await fetchTagihanJatuhTempo({ fromDate: "2026-07-01", toDate: "2026-07-31" });
 
-    expect(supabase.from).toHaveBeenCalledWith("bahan_pembelian");
-    expect(supabase.from).toHaveBeenCalledWith("bahan_pinjam");
+    expect(invokeEdgeFunction).toHaveBeenCalledWith("admin-laporan", "tagihan-jatuh-tempo", {
+      fromDate: "2026-07-01",
+      toDate: "2026-07-31",
+    });
   });
 
   it("menggabungkan hasil beli(_type:'beli') + pinjam(_type:'pinjam'), diurut jatuh_tempo terdekat", async () => {
-    mockBeliPinjam(
-      [
+    vi.mocked(invokeEdgeFunction).mockResolvedValueOnce({
+      beli: [
         {
           id: "b1",
           jatuh_tempo: "2026-07-20",
@@ -1160,7 +1171,7 @@ describe("fetchTagihanJatuhTempo", () => {
           status_bayar: "belum",
         },
       ],
-      [
+      pinjam: [
         {
           id: "p1",
           jatuh_tempo: "2026-07-10",
@@ -1169,7 +1180,7 @@ describe("fetchTagihanJatuhTempo", () => {
           status_bayar: "belum",
         },
       ],
-    );
+    });
 
     const result = await fetchTagihanJatuhTempo({ fromDate: "2026-07-01", toDate: "2026-07-31" });
 
@@ -1178,10 +1189,8 @@ describe("fetchTagihanJatuhTempo", () => {
     expect(result[1]).toMatchObject({ id: "b1", _type: "beli" });
   });
 
-  it("data null dari kedua tabel -> array kosong (bukan error)", async () => {
-    vi.mocked(supabase.from).mockImplementation(
-      () => makeBuilder({ data: null, error: null }) as never,
-    );
+  it("daftar kosong dari server -> array kosong (bukan error)", async () => {
+    vi.mocked(invokeEdgeFunction).mockResolvedValueOnce({ beli: [], pinjam: [] });
 
     const result = await fetchTagihanJatuhTempo({ fromDate: "2026-07-01", toDate: "2026-07-31" });
 

@@ -1,3 +1,4 @@
+import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
 import { supabase } from "@deera/shared/lib/supabase";
 import type { HistoryEntry, HistoryFilter, LogHistoryInput } from "./schema";
 
@@ -29,35 +30,22 @@ export async function fetchHistory({
   dateTo = null,
   category = "all",
 }: HistoryFilter = {}): Promise<HistoryEntry[]> {
-  let q = supabase
-    .from("product_history")
-    .select("*")
-    .order("changed_at", { ascending: false })
-    .limit(500);
-
-  if (category && category !== "all") {
-    q = q.eq("category", category);
-  }
-  if (dateFrom) q = q.gte("changed_at", `${dateFrom}T00:00:00`);
-  if (dateTo) q = q.lte("changed_at", `${dateTo}T23:59:59`);
-
-  const { data, error } = await q;
-  if (error) throw error;
-  return data ?? [];
+  return (
+    (await invokeEdgeFunction<HistoryEntry[]>("admin-laporan", "history-list", {
+      dateFrom,
+      dateTo,
+      category,
+    })) ?? []
+  );
 }
 
 export async function fetchHistoryByKode(kode: string | null | undefined): Promise<HistoryEntry[]> {
   if (!kode) return [];
-  const { data, error } = await supabase
-    .from("product_history")
-    .select("*")
-    .eq("kode", kode)
-    .order("changed_at", { ascending: true });
-  if (error) throw error;
-  return data ?? [];
+  return (
+    (await invokeEdgeFunction<HistoryEntry[]>("admin-laporan", "history-by-kode", { kode })) ?? []
+  );
 }
 
 export async function deleteHistoryEntry(id: string): Promise<void> {
-  const { error } = await supabase.from("product_history").delete().eq("id", id);
-  if (error) throw error;
+  await invokeEdgeFunction("admin-laporan", "history-delete", { id });
 }

@@ -1,4 +1,4 @@
-import { supabase } from "@deera/shared/lib/supabase";
+import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
 import type {
   AnalyticsAdvanced,
   AnalyticsCustomers,
@@ -13,6 +13,12 @@ import type {
   TrendData,
 } from "./schema";
 
+function analyticsView<T>(view: string, args: Record<string, unknown>): Promise<T | null> {
+  return invokeEdgeFunction<T | null>("admin-laporan", "analytics", { view, args }).catch(
+    () => null,
+  );
+}
+
 export async function fetchAnalyticsOverview({
   fromDate,
   toDate,
@@ -24,7 +30,7 @@ export async function fetchAnalyticsOverview({
   location?: string | null;
   kode?: string | null;
 }): Promise<AnalyticsOverview> {
-  const { data } = await supabase.rpc("analytics_overview", {
+  const data = await analyticsView<AnalyticsOverview>("overview", {
     p_from: fromDate,
     p_to: toDate,
     p_location: location ?? null,
@@ -65,7 +71,7 @@ export async function fetchAnalyticsTrend({
   kode?: string | null;
   granularity?: string;
 }): Promise<TrendData> {
-  const { data } = await supabase.rpc("analytics_trend", {
+  const data = await analyticsView<TrendData>("trend", {
     p_from: fromDate,
     p_to: toDate,
     p_location: location ?? null,
@@ -108,7 +114,7 @@ export async function fetchAnalyticsProducts({
   kode?: string | null;
   lowStockCoverDays?: number;
 }): Promise<AnalyticsProducts> {
-  const { data } = await supabase.rpc("analytics_products", {
+  const data = await analyticsView<AnalyticsProducts>("products", {
     p_from: fromDate,
     p_to: toDate,
     p_location: location ?? null,
@@ -127,7 +133,7 @@ export async function fetchAnalyticsMarkets({
   toDate: string;
   kode?: string | null;
 }): Promise<AnalyticsMarkets> {
-  const { data } = await supabase.rpc("analytics_markets", {
+  const data = await analyticsView<AnalyticsMarkets>("markets", {
     p_from: fromDate,
     p_to: toDate,
     p_kode: kode ?? null,
@@ -146,7 +152,7 @@ export async function fetchAnalyticsMarketDetail({
   toDate: string;
   kode?: string | null;
 }): Promise<AnalyticsMarketDetail> {
-  const { data } = await supabase.rpc("analytics_market_detail", {
+  const data = await analyticsView<AnalyticsMarketDetail>("market_detail", {
     p_market: market,
     p_from: fromDate,
     p_to: toDate,
@@ -188,7 +194,7 @@ export async function fetchAnalyticsCustomers({
   location?: string | null;
   kode?: string | null;
 }): Promise<AnalyticsCustomers> {
-  const { data } = await supabase.rpc("analytics_customers", {
+  const data = await analyticsView<AnalyticsCustomers>("customers", {
     p_from: fromDate,
     p_to: toDate,
     p_location: location ?? null,
@@ -248,7 +254,7 @@ export async function fetchAnalyticsAdvanced({
   kode?: string | null;
   lowMarginThreshold?: number;
 }): Promise<AnalyticsAdvanced> {
-  const { data } = await supabase.rpc("analytics_advanced", {
+  const data = await analyticsView<AnalyticsAdvanced>("advanced", {
     p_from: fromDate,
     p_to: toDate,
     p_location: location ?? null,
@@ -298,7 +304,7 @@ export async function fetchAnalyticsInventory({
   deadStockDays?: number;
   restockTargetDays?: number;
 }): Promise<AnalyticsInventory> {
-  const { data } = await supabase.rpc("analytics_inventory", {
+  const data = await analyticsView<AnalyticsInventory>("inventory", {
     p_from: fromDate,
     p_to: toDate,
     p_location: location ?? null,
@@ -348,7 +354,7 @@ export async function fetchAnalyticsForecast({
   lookbackPeriods?: number;
   restockHorizonPeriods?: number;
 }): Promise<AnalyticsForecast> {
-  const { data } = await supabase.rpc("analytics_forecast", {
+  const data = await analyticsView<AnalyticsForecast>("forecast", {
     p_from: fromDate,
     p_to: toDate,
     p_location: location ?? null,
@@ -387,7 +393,7 @@ export async function fetchAnalyticsProduction({
   toDate: string;
   kode?: string | null;
 }): Promise<AnalyticsProduction> {
-  const { data } = await supabase.rpc("analytics_production", {
+  const data = await analyticsView<AnalyticsProduction>("production", {
     p_from: fromDate,
     p_to: toDate,
     p_kode: kode ?? null,
@@ -402,23 +408,11 @@ export async function fetchTagihanJatuhTempo({
   fromDate: string;
   toDate: string;
 }): Promise<TagihanItem[]> {
-  const [{ data: beli }, { data: pinjam }] = await Promise.all([
-    supabase
-      .from("bahan_pembelian")
-      .select("*")
-      .eq("status_bayar", "belum")
-      .gte("jatuh_tempo", fromDate)
-      .lte("jatuh_tempo", toDate)
-      .order("jatuh_tempo"),
-    supabase
-      .from("bahan_pinjam")
-      .select("*")
-      .eq("status_bayar", "belum")
-      .gte("jatuh_tempo", fromDate)
-      .lte("jatuh_tempo", toDate)
-      .order("jatuh_tempo"),
-  ]);
-
+  const { beli, pinjam } = await invokeEdgeFunction<{ beli: TagihanItem[]; pinjam: TagihanItem[] }>(
+    "admin-laporan",
+    "tagihan-jatuh-tempo",
+    { fromDate, toDate },
+  );
   return [
     ...(beli ?? []).map((r) => ({ ...r, _type: "beli" as const })),
     ...(pinjam ?? []).map((r) => ({ ...r, _type: "pinjam" as const })),
