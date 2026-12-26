@@ -96,6 +96,18 @@ describe("createBatch / updateBatch", () => {
     );
   });
 
+  it("sends every RPC argument, even when the form leaves catatan and batch no empty", async () => {
+    const { db, raw } = fakeDb([{ data: { id: "b1" } }, {}]);
+    await createBatch(db, { kode: "A", nama: "Gamis", tanggal: "2026-12-26", sizes: [] });
+    const created = raw.rpc.mock.calls[0][1];
+    expect(Object.values(created)).not.toContain(undefined);
+    expect(created).toMatchObject({ p_catatan: null, p_batch_no: null });
+    await updateBatch(db, { initial: { id: "b1", kode_produk: "A" }, kode: "A", sizes: [] });
+    const updated = raw.rpc.mock.calls[1][1];
+    expect(Object.values(updated)).not.toContain(undefined);
+    expect(updated).toMatchObject({ p_catatan: null, p_bahan_dipakai: [], p_total_kain: 0 });
+  });
+
   it("passes fallback product fields to update_produksi_batch and surfaces errors", async () => {
     const { db, raw } = fakeDb([{}, { error: { message: "gagal" } }]);
     await updateBatch(db, {
