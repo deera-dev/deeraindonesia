@@ -67,6 +67,9 @@ describe("fmtNumber", () => {
     expect(fmtNumber(null)).toBe("0");
     expect(fmtNumber(undefined)).toBe("0");
   });
+  it("rounds forecast decimals to whole pieces", () => {
+    expect(fmtNumber(229.584)).toBe("230");
+  });
 });
 
 describe("fmtPercent", () => {
@@ -354,7 +357,7 @@ describe("buildBiggestOpportunity", () => {
     const result = buildBiggestOpportunity(restockForecast);
     expect(result[0]).toEqual({
       kode: "D-02-SFN",
-      detail: "Demand 20 pcs, stok 2 pcs — sarankan order 25 pcs",
+      detail: "Perkiraan permintaan 20 pcs, stok 2 pcs — sarankan order 25 pcs",
     });
   });
 
@@ -462,6 +465,19 @@ describe("buildExecutiveInsights", () => {
       advanced: { ...fullContext.advanced, periodComparison: { mom: null } },
     });
     expect(withoutMom.some((i) => i.includes("Penjualan bulan lalu"))).toBe(false);
+  });
+
+  it("insight MoM tidak bilang 'stabil 0%' kalau bulan sebelumnya belum ada penjualan", () => {
+    const insights = buildExecutiveInsights({
+      ...fullContext,
+      advanced: {
+        ...fullContext.advanced,
+        periodComparison: { mom: { pctChange: 0, previousRevenue: 0, currentRevenue: 24000000 } },
+      },
+    });
+    const mom = insights.find((i) => i.includes("Penjualan bulan lalu"));
+    expect(mom).toContain("belum bisa dibandingkan");
+    expect(mom).not.toContain("stabil");
   });
 
   it("insight Stok Tidak Bergerak HANYA muncul kalau count > 0", () => {
