@@ -12,9 +12,6 @@ const {
   fetchPelangganList,
   fetchSalesByPelanggan,
   searchPelanggan,
-  findPelangganByNama,
-  createPelanggan,
-  updatePelangganInfo,
   fetchPelangganPins,
   fetchPelangganNeedingGeocode,
   fetchPelangganNamaNeedingGeocode,
@@ -69,103 +66,6 @@ describe("searchPelanggan", () => {
   it("melempar error dari Supabase", async () => {
     supabaseMock.from.mockReturnValueOnce(makeBuilder({ data: null, error: new Error("gagal") }));
     await expect(searchPelanggan("x")).rejects.toThrow("gagal");
-  });
-});
-
-describe("findPelangganByNama", () => {
-  it("mengembalikan null tanpa query saat nama kosong", async () => {
-    expect(await findPelangganByNama("")).toBeNull();
-    expect(await findPelangganByNama(null as never)).toBeNull();
-    expect(supabaseMock.from).not.toHaveBeenCalled();
-  });
-
-  it("query ilike exact-ish nama, limit 1, maybeSingle", async () => {
-    const builder = makeBuilder({ data: { id: "p1", nama: "Budi Santoso" }, error: null });
-    supabaseMock.from.mockReturnValueOnce(builder);
-
-    const result = await findPelangganByNama("Budi Santoso");
-
-    expect(builder.ilike).toHaveBeenCalledWith("nama", "Budi Santoso");
-    expect(builder.limit).toHaveBeenCalledWith(1);
-    expect(builder.maybeSingle).toHaveBeenCalled();
-    expect(result).toEqual({ id: "p1", nama: "Budi Santoso" });
-  });
-
-  it("mengembalikan null saat tidak ketemu (data null)", async () => {
-    supabaseMock.from.mockReturnValueOnce(makeBuilder({ data: null, error: null }));
-    expect(await findPelangganByNama("Tidak Ada")).toBeNull();
-  });
-
-  it("melempar error dari Supabase", async () => {
-    supabaseMock.from.mockReturnValueOnce(makeBuilder({ data: null, error: new Error("gagal") }));
-    await expect(findPelangganByNama("Budi")).rejects.toThrow("gagal");
-  });
-});
-
-describe("createPelanggan", () => {
-  it("melempar error saat nama kosong", async () => {
-    await expect(createPelanggan({ nama: "" })).rejects.toThrow("Nama pelanggan wajib diisi.");
-    await expect(createPelanggan({ nama: "   " })).rejects.toThrow("Nama pelanggan wajib diisi.");
-    expect(supabaseMock.from).not.toHaveBeenCalled();
-  });
-
-  it("insert dengan payload ter-trim & field kosong jadi null", async () => {
-    const builder = makeBuilder({ data: { id: "p-new" }, error: null });
-    supabaseMock.from.mockReturnValueOnce(builder);
-
-    const result = await createPelanggan({
-      nama: "  Budi  ",
-      no_hp: "",
-      alamat: undefined,
-      ekspedisi_biasa: "  JNE ",
-    });
-
-    expect(supabaseMock.from).toHaveBeenCalledWith("pelanggan");
-    expect(builder.insert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        nama: "Budi",
-        no_hp: null,
-        alamat: null,
-        ekspedisi_biasa: "JNE",
-      }),
-    );
-    expect(result).toEqual({ id: "p-new" });
-  });
-
-  it("melempar error dari Supabase", async () => {
-    supabaseMock.from.mockReturnValueOnce(
-      makeBuilder({ data: null, error: new Error("gagal insert") }),
-    );
-    await expect(createPelanggan({ nama: "Budi" })).rejects.toThrow("gagal insert");
-  });
-});
-
-describe("updatePelangganInfo", () => {
-  it("melempar error saat id kosong", async () => {
-    await expect(updatePelangganInfo(null as never, {})).rejects.toThrow(
-      "id pelanggan wajib diisi.",
-    );
-    expect(supabaseMock.from).not.toHaveBeenCalled();
-  });
-
-  it("hanya menimpa field yang truthy di patch (tidak mengosongkan data lama)", async () => {
-    const builder = makeBuilder({ data: { id: "p1" }, error: null });
-    supabaseMock.from.mockReturnValueOnce(builder);
-
-    await updatePelangganInfo("p1", { no_hp: "0812", alamat: "", ekspedisi_biasa: undefined });
-
-    const payload = builder.update.mock.calls[0][0];
-    expect(payload.no_hp).toBe("0812");
-    expect(payload).not.toHaveProperty("alamat");
-    expect(payload).not.toHaveProperty("ekspedisi_biasa");
-    expect(builder.eq).toHaveBeenCalledWith("id", "p1");
-  });
-
-  it("melempar error dari Supabase", async () => {
-    supabaseMock.from.mockReturnValueOnce(
-      makeBuilder({ data: null, error: new Error("gagal update") }),
-    );
-    await expect(updatePelangganInfo("p1", { no_hp: "0812" })).rejects.toThrow("gagal update");
   });
 });
 

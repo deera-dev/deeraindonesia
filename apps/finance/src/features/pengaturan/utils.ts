@@ -1,18 +1,3 @@
-export const TARIF_POTONG = {
-  pola: 50_000,
-  sampel: 100_000,
-};
-
-export const TARIF_FINISHING_PER_PCS = 2_500;
-export const TARIF_KANCING = 150;
-export const TARIF_QA = 500;
-
-export const TARIF_KREATIF = {
-  video: 50_000,
-  foto_seri: 30_000,
-  logo: 20_000,
-};
-
 export type FinanceConfigKey =
   | "tarif_pola"
   | "tarif_sampel"
