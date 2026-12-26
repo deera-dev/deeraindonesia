@@ -1,4 +1,12 @@
-import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import {
+  Badge,
+  type BadgeProps,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+} from "@deera/shared/components/aurum";
+import { toast } from "@deera/shared/features/toast/hooks";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useEffect, useState } from "react";
 import {
   useCampaignDetailQuery,
@@ -9,20 +17,24 @@ import {
 import type { BlastCampaign } from "../schema";
 import BlastCampaignDetail from "./BlastCampaignDetail";
 
-const STATUS_LABEL: Record<string, string> = {
-  draft: "Draft",
-  berjalan: "Berjalan",
-  selesai: "Selesai",
+const STATUS: Record<string, { label: string; tone: NonNullable<BadgeProps["status"]> }> = {
+  draft: { label: "Draf", tone: "neutral" },
+  berjalan: { label: "Berjalan", tone: "info" },
+  selesai: { label: "Selesai", tone: "success" },
 };
 
-export default function BlastHistoryList({ autoOpenId }: { autoOpenId?: string | null } = {}) {
+export default function BlastHistoryList({
+  autoOpenId,
+  onCreateNew,
+}: {
+  autoOpenId?: string | null;
+  onCreateNew?: () => void;
+} = {}) {
   const { data: campaigns = [], isLoading } = useCampaignsQuery();
   const { data: counts = {} } = useTargetCountsQuery();
   const deleteMutation = useDeleteCampaignMutation();
   const [openCampaignId, setOpenCampaignId] = useState<string | null>(autoOpenId ?? null);
   const [confirmDelete, setConfirmDelete] = useState<BlastCampaign | null>(null);
-
-  useBackButtonClose(!!confirmDelete, () => setConfirmDelete(null));
 
   useEffect(() => {
     if (autoOpenId) setOpenCampaignId(autoOpenId);
@@ -30,49 +42,56 @@ export default function BlastHistoryList({ autoOpenId }: { autoOpenId?: string |
 
   const { data: detail } = useCampaignDetailQuery(openCampaignId ?? "");
 
+  async function handleDelete() {
+    if (!confirmDelete) return;
+    try {
+      await deleteMutation.mutateAsync(confirmDelete.id);
+      setConfirmDelete(null);
+    } catch (err) {
+      toast.error(friendlyError("menghapus WA massal", err));
+    }
+  }
+
   return (
     <div className="flex-1 overflow-y-auto">
-      {isLoading && <p className="text-sm text-skin-text4 py-8 text-center">Memuat...</p>}
+      {isLoading && (
+        <p className="font-body text-base text-aurum-text-muted py-8 text-center">Memuat...</p>
+      )}
       {!isLoading && campaigns.length === 0 && (
-        <p className="text-sm text-skin-text4 py-8 text-center">
-          Belum ada blast. Buat lewat tab "Buat Baru".
-        </p>
+        <EmptyState
+          message="Belum ada WA massal yang dibuat."
+          action={onCreateNew ? { label: "Buat WA Massal", onClick: onCreateNew } : undefined}
+        />
       )}
 
-      <div className="divide-y divide-skin-bdr-lt">
+      <div className="divide-y divide-aurum-border">
         {campaigns.map((c) => {
           const cnt = counts[c.id] ?? { total: 0, terkirim: 0, dilewati: 0, pending: 0 };
+          const st = STATUS[c.status] ?? { label: c.status, tone: "neutral" as const };
           return (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => setOpenCampaignId(c.id)}
-              className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-skin-page transition"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-skin-text truncate">{c.nama}</p>
-                <p className="text-xs text-skin-text3 mt-0.5">
+            <div key={c.id} className="flex items-center gap-2 px-4 py-3">
+              <button
+                type="button"
+                onClick={() => setOpenCampaignId(c.id)}
+                className="min-w-0 flex-1 text-left"
+              >
+                <p className="font-body text-base font-semibold text-aurum-text truncate">
+                  {c.nama}
+                </p>
+                <p className="text-sm text-aurum-text-muted mt-0.5">
                   {(c.product_kodes ?? []).length > 0
                     ? `${(c.product_kodes ?? []).length} produk · `
                     : ""}
                   {cnt.terkirim}/{cnt.total} terkirim
                 </p>
-              </div>
-              <span className="text-[11px] font-editorial tracking-[0.08em] uppercase text-skin-text3 flex-shrink-0">
-                {STATUS_LABEL[c.status] ?? c.status}
-              </span>
-              <span
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setConfirmDelete(c);
-                }}
-                role="button"
-                tabIndex={-1}
-                className="text-xs text-skin-text3 hover:text-red-500 underline flex-shrink-0"
-              >
+              </button>
+              <Badge status={st.tone} className="flex-shrink-0">
+                {st.label}
+              </Badge>
+              <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(c)}>
                 Hapus
-              </span>
-            </button>
+              </Button>
+            </div>
           );
         })}
       </div>
@@ -85,34 +104,16 @@ export default function BlastHistoryList({ autoOpenId }: { autoOpenId?: string |
         />
       )}
 
-      {confirmDelete && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
-          <div className="bg-skin-card border-2 border-skin-bdr max-w-sm w-full p-5">
-            <p className="text-sm text-skin-text">
-              Hapus blast <strong>{confirmDelete.nama}</strong> beserta seluruh riwayat targetnya?
-            </p>
-            <div className="flex gap-2 mt-4">
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(null)}
-                className="flex-1 py-2.5 font-editorial text-xs tracking-[0.15em] uppercase border-2 border-skin-bdr text-skin-text2"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  await deleteMutation.mutateAsync(confirmDelete.id);
-                  setConfirmDelete(null);
-                }}
-                className="flex-1 py-2.5 font-editorial text-xs tracking-[0.15em] uppercase text-white bg-red-500 hover:bg-red-600"
-              >
-                Hapus
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={!!confirmDelete}
+        title="Hapus WA massal ini?"
+        message={`${confirmDelete?.nama ?? ""} dan catatan siapa saja yang sudah dikirimi akan dihapus. Pesan yang sudah terkirim di WhatsApp tidak ikut terhapus.`}
+        confirmLabel="Hapus"
+        danger
+        loading={deleteMutation.isPending}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </div>
   );
 }
