@@ -20,9 +20,6 @@ vi.mock("../components/LaporanRingkasan", () => ({
     </div>
   ),
 }));
-vi.mock("../components/LaporanKeuangan", () => ({
-  default: () => <div data-testid="keuangan" />,
-}));
 vi.mock("../components/LaporanStok", () => ({
   default: () => <div data-testid="stok" />,
 }));
@@ -31,9 +28,6 @@ vi.mock("../components/LaporanPembeli", () => ({
 }));
 vi.mock("../components/LaporanPasar", () => ({
   default: () => <div data-testid="pasar" />,
-}));
-vi.mock("../components/LaporanBep", () => ({
-  default: () => <div data-testid="bep" />,
 }));
 
 import { useSalesReport } from "../../penjualan";
@@ -80,8 +74,6 @@ describe("LaporanPage", () => {
       "Pasar",
       "Stok",
       "Pembeli",
-      "Keuangan",
-      "BEP",
     ]);
     expect(screen.getByRole("tab", { name: "Ringkasan" })).toHaveAttribute("aria-selected", "true");
   });
@@ -95,7 +87,6 @@ describe("LaporanPage", () => {
     ["Pasar", "pasar"],
     ["Stok", "stok"],
     ["Pembeli", "pembeli"],
-    ["Keuangan", "keuangan"],
   ])("switches to %s", (name, testId) => {
     render(<LaporanPage location="gudang" />);
     fireEvent.click(screen.getByRole("tab", { name }));
@@ -103,11 +94,12 @@ describe("LaporanPage", () => {
     expect(screen.getByRole("heading", { name: "Laporan" })).toBeInTheDocument();
   });
 
-  it("hides the period on BEP, which has its own", () => {
+  it("tanpa BEP dan Keuangan untuk kasir, tab lama kembali ke Ringkasan", () => {
+    useLaporanSubTabStore.setState({ subTab: "bep" as never });
     render(<LaporanPage location="gudang" />);
-    fireEvent.click(screen.getByRole("tab", { name: "BEP" }));
-    expect(screen.getByTestId("bep")).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Periode" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "BEP" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Keuangan" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("ringkasan")).toBeInTheDocument();
   });
 
   it("asks for today's sales first, then the chosen period", () => {

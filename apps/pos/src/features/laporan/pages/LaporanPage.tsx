@@ -9,8 +9,6 @@ import BackToTop from "@deera/shared/components/BackToTop";
 import { useRef, useState } from "react";
 import type { LocalSale } from "../../../lib/db";
 import { useSalesReport } from "../../penjualan";
-import LaporanBep from "../components/LaporanBep";
-import LaporanKeuangan from "../components/LaporanKeuangan";
 import LaporanPasar from "../components/LaporanPasar";
 import LaporanPembeli from "../components/LaporanPembeli";
 import LaporanRingkasan from "../components/LaporanRingkasan";
@@ -26,7 +24,9 @@ export default function Laporan({
 }) {
   const [period, setPeriod] = useState<Period>(() => periodRange("hari-ini"));
   const { subTab: storedTab, setSubTab: setStoredTab } = useLaporanSubTab();
-  const tab: LaporanTab = storedTab === "transaksi" ? "ringkasan" : storedTab;
+  const tab: LaporanTab = LAPORAN_TABS.some((t) => t.value === storedTab)
+    ? (storedTab as LaporanTab)
+    : "ringkasan";
   const navigate = (next: LaporanSubTab) => {
     if (next === "transaksi") onOpenPenjualan?.();
     else setStoredTab(next);
@@ -42,21 +42,15 @@ export default function Laporan({
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden bg-aurum-bg">
       <PageHeader title="Laporan" />
-      <div className="overflow-x-auto flex-shrink-0">
-        <div className="min-w-[480px]">
-          <Tabs tabs={LAPORAN_TABS} value={tab} onChange={navigate} label="Jenis laporan" />
-        </div>
+      <div className="flex-shrink-0">
+        <Tabs tabs={LAPORAN_TABS} value={tab} onChange={navigate} label="Jenis laporan" />
       </div>
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto">
-        {tab !== "bep" && (
-          <div className="px-4 py-3 border-b border-aurum-border bg-aurum-surface">
-            <PeriodPicker value={period} onChange={setPeriod} />
-          </div>
-        )}
-        {tab === "bep" ? (
-          <LaporanBep />
-        ) : loading ? (
+        <div className="px-4 py-3 border-b border-aurum-border bg-aurum-surface">
+          <PeriodPicker value={period} onChange={setPeriod} />
+        </div>
+        {loading ? (
           <p className="text-center text-base text-aurum-text-muted py-16">Memuat laporan...</p>
         ) : (
           <>
@@ -64,7 +58,6 @@ export default function Laporan({
             {tab === "pasar" && <LaporanPasar sales={sales} />}
             {tab === "stok" && <LaporanStok sales={sales} />}
             {tab === "pembeli" && <LaporanPembeli sales={sales} />}
-            {tab === "keuangan" && <LaporanKeuangan sales={sales} />}
           </>
         )}
       </div>
