@@ -1,4 +1,4 @@
-import { Button, ConfirmDialog } from "@deera/shared/components/aurum";
+import { Button, ConfirmDialog, Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
@@ -120,67 +120,64 @@ export default function BlastTemplatePicker({ onPick }: { onPick: (pesan: string
         )}
       </div>
 
-      {editing && (
-        <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div className="absolute inset-0" onClick={saving ? undefined : () => setEditing(null)} />
-          <div className="relative bg-aurum-surface w-full max-w-md h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
-            <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
-              <h3 className="font-display text-xl text-aurum-text">
-                {editing === "new" ? "Template Baru" : "Ubah Template"}
-              </h3>
-              <button
-                type="button"
-                aria-label="Tutup"
-                onClick={() => setEditing(null)}
-                disabled={saving}
-                className="text-aurum-text-muted hover:text-aurum-text text-2xl w-8 h-8 flex items-center justify-center disabled:opacity-40"
-              >
-                ×
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              <div>
-                <label className="block text-xs font-body text-aurum-text-muted mb-1">
-                  Nama Template
-                </label>
-                <input
-                  type="text"
-                  value={formNama}
-                  onChange={(e) => setFormNama(e.target.value)}
-                  placeholder="Mis. Follow-up Belum Direspon"
-                  className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-body text-aurum-text-muted mb-1">
-                  Isi Pesan
-                </label>
-                <textarea
-                  value={formPesan}
-                  onChange={(e) => setFormPesan(e.target.value)}
-                  rows={10}
-                  className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition font-mono"
-                />
-              </div>
-              {error && <p className="text-xs text-aurum-danger font-body">{error}</p>}
-            </div>
-            <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">
-              <Button
-                variant="outline"
-                size="lg"
-                className="flex-1"
-                onClick={() => setEditing(null)}
-                disabled={saving}
-              >
-                Batal
-              </Button>
-              <Button size="lg" className="flex-1" onClick={handleSaveForm} loading={saving}>
-                Simpan Template
-              </Button>
-            </div>
+      <Modal
+        open={!!editing}
+        title={editing === "new" ? "Template Baru" : "Ubah Template"}
+        onClose={() => {
+          if (!saving) setEditing(null);
+        }}
+        footer={
+          <div className="flex gap-2 w-full">
+            <Button
+              variant="outline"
+              size="lg"
+              className="flex-1"
+              onClick={() => setEditing(null)}
+              disabled={saving}
+            >
+              Batal
+            </Button>
+            <Button size="lg" className="flex-1" onClick={handleSaveForm} loading={saving}>
+              Simpan Template
+            </Button>
           </div>
+        }
+      >
+        <div className="space-y-3">
+          <div>
+            <label
+              htmlFor="blast-template-nama"
+              className="block text-sm font-body text-aurum-text-muted mb-1"
+            >
+              Nama Template
+            </label>
+            <input
+              id="blast-template-nama"
+              type="text"
+              value={formNama}
+              onChange={(e) => setFormNama(e.target.value)}
+              placeholder="Mis. Follow-up Belum Direspon"
+              className="w-full h-11 rounded-lg bg-aurum-bg border border-aurum-border px-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="blast-template-pesan"
+              className="block text-sm font-body text-aurum-text-muted mb-1"
+            >
+              Isi Pesan
+            </label>
+            <textarea
+              id="blast-template-pesan"
+              value={formPesan}
+              onChange={(e) => setFormPesan(e.target.value)}
+              rows={10}
+              className="w-full rounded-lg bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition font-mono"
+            />
+          </div>
+          {error && <p className="text-sm text-aurum-danger font-body">{error}</p>}
         </div>
-      )}
+      </Modal>
 
       <ConfirmDialog
         open={!!confirmDelete}
