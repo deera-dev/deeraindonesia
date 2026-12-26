@@ -35,7 +35,7 @@ const sale = {
 
 describe("buildSuratJalanRows", () => {
   it("menggabungkan kode+ukuran yang sama, memberi nomor urut, tanpa harga", () => {
-    const rows = buildSuratJalanRows(sale);
+    const rows = buildSuratJalanRows(sale as never);
     expect(rows).toEqual([
       { no: 1, kode: "D-07-OSK", size: "MIDI", qty: 6 },
       { no: 2, kode: "D-82-SFN", size: "GAMIS", qty: 5 },
@@ -53,7 +53,7 @@ describe("buildSuratJalanRows", () => {
 
 describe("helper", () => {
   it("totalPcs menjumlah qty", () => {
-    expect(totalPcs([{ qty: 2 }, { qty: 3 }])).toBe(5);
+    expect(totalPcs([{ qty: 2 } as never, { qty: 3 } as never])).toBe(5);
   });
 
   it("formatTanggal memakai bulan Indonesia", () => {
@@ -61,7 +61,7 @@ describe("helper", () => {
   });
 
   it("suratJalanNo dari tanggal lokal + 4 huruf id", () => {
-    expect(suratJalanNo(sale)).toBe("SJ-20261220-AB12");
+    expect(suratJalanNo(sale as never)).toBe("SJ-20261220-AB12");
     expect(suratJalanNo({ created_at: "2026-01-05T10:00:00", supabase_id: "x-9z" })).toBe(
       "SJ-20260105-X9Z",
     );
@@ -82,7 +82,7 @@ describe("helper", () => {
 
 describe("buildSuratJalanData", () => {
   it("menyusun data header dan total", () => {
-    const d = buildSuratJalanData(sale);
+    const d = buildSuratJalanData(sale as never);
     expect(d).toMatchObject({
       no: "SJ-20261220-AB12",
       tanggal: "20 Desember 2026",

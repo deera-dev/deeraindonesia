@@ -16,7 +16,7 @@ function fakeDoc() {
     rect: vi.fn(),
     addImage: vi.fn(),
     splitTextToSize: vi.fn((t) => [t]),
-    text: vi.fn((t) => texts.push(t)),
+    text: vi.fn((t) => texts.push(t as never)),
     addPage: vi.fn(() => {
       pages += 1;
     }),
@@ -38,7 +38,7 @@ const rows = (n) =>
 
 describe("buildSuratJalanSpec", () => {
   it("isi kotak, baris, total dan tanda tangan tanpa harga", () => {
-    const s = buildSuratJalanSpec({ ...base, rows: rows(2), total: 4 });
+    const s = buildSuratJalanSpec({ ...base, rows: rows(2), total: 4 } as never);
     expect(s.no).toBe("SJ-20261220-AB12");
     expect(s.boxes[0].lines).toEqual(["TOKO", "0812"]);
     expect(s.boxes[1].lines[2]).toEqual(["Dikirim dari", "Gudang"]);
@@ -56,10 +56,10 @@ describe("buildSuratJalanSpec", () => {
       staff: "",
       rows: [{ no: 1, kode: "A", size: "", qty: 1 }],
       total: 1,
-    });
+    } as never);
     expect(s.boxes[0].lines[0]).toBe("-");
     expect(s.boxes[1].lines[2]).toBeNull();
-    expect(s.rows[0].cells.size).toBe("-");
+    expect((s.rows as any)[0].cells.size).toBe("-");
     expect(s.signatures[1]).toEqual({ title: "Hormat kami", name: "Deera Indonesia", sub: "" });
   });
 });
@@ -71,7 +71,7 @@ describe("drawSuratJalan", () => {
       mark: { dataUrl: "a", width: 1, height: 1 },
       word: { dataUrl: "b", width: 1, height: 1 },
     };
-    drawSuratJalan(doc, { ...base, rows: rows(2), total: 4 }, logos);
+    drawSuratJalan(doc as never, { ...base, rows: rows(2), total: 4 } as never, logos);
     expect(doc.texts).toContain("SURAT JALAN");
     expect(doc.texts).toContain("D-1");
     expect(doc.texts).toContain("4 pcs");
