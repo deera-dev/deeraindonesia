@@ -31,7 +31,7 @@ describe("fetchAllStokWarna", () => {
     const rows = [{ id: "1", kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 5 }];
     supabaseMock.from.mockReturnValue(makeBuilder({ data: rows, error: null }));
 
-    expect(await fetchAllStokWarna()).toBe(rows);
+    expect(await fetchAllStokWarna()).toEqual(rows);
   });
 
   it("mengembalikan [] saat data null", async () => {

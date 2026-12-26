@@ -1,4 +1,5 @@
 export { default as BlastPanel } from "./components/BlastPanel";
+export { default as WaMassalPage } from "./components/WaMassalPage";
 export {
   applyTemplatePlaceholders,
   buildWaLink,

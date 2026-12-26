@@ -33,7 +33,7 @@ describe("KunjunganModal", () => {
     fireEvent.change(screen.getByPlaceholderText(/warna maroon/), {
       target: { value: "Size jumbo" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Simpan Catatan" }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(onSave).toHaveBeenCalledWith(row, {
@@ -56,7 +56,7 @@ describe("KunjunganModal", () => {
         onClose={onClose}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Simpan Catatan" }));
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(onClose).not.toHaveBeenCalled();
   });

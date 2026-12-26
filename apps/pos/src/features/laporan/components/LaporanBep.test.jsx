@@ -124,6 +124,7 @@ describe("LaporanBep — load error", () => {
     const chain = {
       select: vi.fn().mockReturnThis(),
       order: vi.fn().mockReturnThis(),
+      range: vi.fn().mockResolvedValue({ data: [], error: null }),
       eq: vi.fn().mockReturnThis(),
       then: (res) =>
         Promise.resolve({ data: null, error: { message: "DB unavailable" } }).then(res),

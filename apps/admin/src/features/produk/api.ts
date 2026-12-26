@@ -1,5 +1,6 @@
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
+import { fetchAllRows } from "@deera/shared/lib/fetchAllRows";
 import { uploadMedia } from "@deera/shared/lib/mediaUpload";
 import { supabase } from "@deera/shared/lib/supabase";
 import { logHistory } from "../history/api";
@@ -384,8 +385,11 @@ export interface PolaBukuPotongan {
 }
 
 export async function fetchPolaBukuPotongan(kode?: string | null): Promise<PolaBukuPotongan> {
-  let expected = supabase.from("expected_stok").select("kode, size, warna, expected_qty");
-  if (kode) expected = expected.eq("kode", kode);
+  const expected = fetchAllRows<ExpectedStokRow>((from, to) => {
+    let q = supabase.from("expected_stok").select("kode, size, warna, expected_qty");
+    if (kode) q = q.eq("kode", kode);
+    return q.order("id").range(from, to);
+  });
   const [expRes, soldRes, dikirimRes] = await Promise.all([
     expected,
     supabase.rpc("get_sold_summary_by_variant"),
