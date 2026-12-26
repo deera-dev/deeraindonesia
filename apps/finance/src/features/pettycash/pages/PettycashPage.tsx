@@ -79,9 +79,7 @@ export default function PettycashPage() {
   return (
     <FinanceLayout title="Petty Cash" headerAction={headerAction}>
       <div className="bg-aurum-surface border-2 border-aurum-accent px-4 py-4 mb-4 text-center">
-        <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
-          Saldo Petty Cash Sekarang
-        </p>
+        <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">Saldo</p>
         <p
           className={`font-body tabular-nums text-2xl leading-none mt-1 ${saldo >= 0 ? "text-aurum-accent" : "text-aurum-danger"}`}
         >
@@ -133,7 +131,7 @@ export default function PettycashPage() {
       <div className="grid grid-cols-2 gap-2 mb-4">
         <div className="bg-aurum-surface border border-aurum-border px-3 py-3 text-center">
           <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
-            Isi Ulang ({semuaBulan ? "semua periode" : "periode ini"})
+            Total Isi Ulang
           </p>
           <p className="font-body tabular-nums text-aurum-success text-base leading-none mt-1">
             {fmtRp(periodeIsi)}
@@ -141,7 +139,7 @@ export default function PettycashPage() {
         </div>
         <div className="bg-aurum-surface border border-aurum-border px-3 py-3 text-center">
           <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
-            Pengeluaran ({semuaBulan ? "semua periode" : "periode ini"})
+            Total Pengeluaran
           </p>
           <p className="font-body tabular-nums text-aurum-danger text-base leading-none mt-1">
             {fmtRp(periodeKeluar)}
