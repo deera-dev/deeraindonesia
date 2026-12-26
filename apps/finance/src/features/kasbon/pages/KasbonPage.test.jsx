@@ -78,6 +78,21 @@ beforeEach(() => {
   mockAskConfirm.mockResolvedValue(true);
 });
 
+describe("KasbonPage — tab status", () => {
+  it("shows the status filter as shared tabs, Belum Lunas first", () => {
+    render(<KasbonPage />);
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((t) => t.textContent?.replace(/\d+$/, ""))).toEqual([
+      "Belum Lunas",
+      "Lunas",
+      "Semua",
+    ]);
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(tabs[2]);
+    expect(screen.getAllByRole("tab")[2]).toHaveAttribute("aria-selected", "true");
+  });
+});
+
 describe("KasbonPage", () => {
   it("renders title", () => {
     render(<KasbonPage />);

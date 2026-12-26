@@ -1,4 +1,4 @@
-import { Button, EmptyState } from "@deera/shared/components/aurum";
+import { Button, EmptyState, Tabs } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
@@ -28,7 +28,7 @@ export default function KasbonPage() {
     index: number;
     entry: KasbonRiwayat;
   } | null>(null);
-  const [filterStatus, setFilterStatus] = useState("belum");
+  const [filterStatus, setFilterStatus] = useState<"belum" | "lunas" | "semua">("belum");
 
   const askConfirm = useConfirm();
 
@@ -80,20 +80,21 @@ export default function KasbonPage() {
         </div>
       </div>
 
-      <div className="flex gap-2 mb-4">
-        {["belum", "lunas", "semua"].map((s) => (
-          <button
-            key={s}
-            onClick={() => setFilterStatus(s)}
-            className={`flex-1 py-2 font-body text-[11px] tracking-[0.12em] uppercase border transition ${
-              filterStatus === s
-                ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
-                : "border-aurum-border text-aurum-text-muted"
-            }`}
-          >
-            {s === "belum" ? "Belum Lunas" : s === "lunas" ? "Lunas" : "Semua"}
-          </button>
-        ))}
+      <div className="mb-4">
+        <Tabs
+          label="Status kasbon"
+          value={filterStatus}
+          onChange={setFilterStatus}
+          tabs={[
+            {
+              value: "belum",
+              label: "Belum Lunas",
+              count: rows.filter((r) => r.status === "belum").length,
+            },
+            { value: "lunas", label: "Lunas" },
+            { value: "semua", label: "Semua" },
+          ]}
+        />
       </div>
 
       {loading ? (
