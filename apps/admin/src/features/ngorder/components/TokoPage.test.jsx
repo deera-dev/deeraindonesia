@@ -6,7 +6,6 @@ const searchState = { value: {} };
 vi.mock("@tanstack/react-router", () => ({ useSearch: () => searchState.value }));
 vi.mock("../../../shared/components/AdminBottomNav", () => ({ default: () => null }));
 vi.mock("../../../shared/components/AdminSidebar", () => ({ default: () => null }));
-vi.mock("../../blast", () => ({ BlastPanel: () => <div>BlastPanel</div> }));
 vi.mock("../../ngorder-jadwal", () => ({ JadwalTab: () => <div>JadwalTab</div> }));
 vi.mock("./PetaTab", () => ({ default: () => <div>PetaTab</div> }));
 vi.mock("../hooks", () => ({
@@ -21,17 +20,21 @@ beforeEach(() => {
 });
 
 describe("TokoPage", () => {
+  it("peta tampil di bawah judul dan tab, jadi tab Jadwal dan WA Massal tetap bisa diketuk", () => {
+    render(<TokoPage />);
+    const area = screen.getByTestId("peta-area");
+    expect(area).toHaveClass("relative", "flex-1");
+    expect(screen.getByRole("tablist").compareDocumentPosition(area)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Jadwal" }));
+    expect(screen.getByText("JadwalTab")).toBeInTheDocument();
+    expect(screen.getByTestId("peta-area")).toHaveClass("hidden");
+  });
+
   it("tanpa query membuka tab Peta", () => {
     render(<TokoPage />);
     expect(screen.getByText("PetaTab")).toBeVisible();
-    expect(screen.queryByText("BlastPanel")).not.toBeInTheDocument();
-  });
-
-  it("?tab=blast langsung membuka Blast", () => {
-    searchState.value = { tab: "blast" };
-    render(<TokoPage />);
-    expect(screen.getByText("BlastPanel")).toBeInTheDocument();
-    expect(screen.queryByText("PetaTab")).not.toBeInTheDocument();
   });
 
   it("?tab=jadwal langsung membuka Jadwal", () => {
@@ -46,9 +49,9 @@ describe("TokoPage", () => {
     expect(screen.getByText("PetaTab")).toBeInTheDocument();
   });
 
-  it("klik tab Blast berpindah tab", () => {
+  it("judul Ngorder dengan penjelasan satu kalimat dan tab Peta dan Jadwal", () => {
     render(<TokoPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Blast" }));
-    expect(screen.getByText("BlastPanel")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Ngorder" })).toBeInTheDocument();
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Peta", "Jadwal"]);
   });
 });

@@ -1,3 +1,4 @@
+export { default as TokoFormModal } from "./components/TokoFormModal";
 export { default as TokoPage } from "./components/TokoPage";
 export {
   buildGeocodeQueries,

@@ -1,4 +1,7 @@
+import { Button, ConfirmDialog } from "@deera/shared/components/aurum";
+import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
 import {
   useCreateMessageTemplateMutation,
@@ -22,7 +25,6 @@ export default function BlastTemplatePicker({ onPick }: { onPick: (pesan: string
 
   const saving = createMutation.isPending || updateMutation.isPending;
   useBackButtonClose(!!editing, () => !saving && setEditing(null));
-  useBackButtonClose(!!confirmDelete, () => setConfirmDelete(null));
 
   function openNew() {
     setFormNama("");
@@ -50,59 +52,69 @@ export default function BlastTemplatePicker({ onPick }: { onPick: (pesan: string
       }
       setEditing(null);
     } catch (err: unknown) {
-      setError((err as Error).message ?? "Gagal menyimpan template.");
+      setError(friendlyError("menyimpan template", err));
+    }
+  }
+
+  async function handleDelete() {
+    if (!confirmDelete) return;
+    try {
+      await deleteMutation.mutateAsync(confirmDelete.id);
+      setConfirmDelete(null);
+    } catch (err) {
+      toast.error(friendlyError("menghapus template", err));
     }
   }
 
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-editorial tracking-[0.08em] uppercase text-skin-text3">
-          Template Pesan
-        </p>
+        <p className="text-xs font-body text-aurum-text-muted">Template Pesan</p>
         <button
           type="button"
           onClick={openNew}
-          className="text-xs font-editorial tracking-[0.08em] uppercase text-skin-accent-text hover:text-skin-accent-text underline"
+          className="text-xs font-body text-aurum-accent hover:text-aurum-accent underline"
         >
           + Template Baru
         </button>
       </div>
 
-      {isLoading && <p className="text-xs text-skin-text4">Memuat template...</p>}
+      {isLoading && <p className="text-xs text-aurum-text-muted">Memuat template...</p>}
 
       <div className="flex flex-col gap-1.5 max-h-40 overflow-y-auto pr-1">
         {templates.map((tpl) => (
           <div
             key={tpl.id}
-            className="flex items-center gap-2 border border-skin-bdr-lt px-3 py-2 hover:border-skin-accent transition"
+            className="flex items-center gap-2 border border-aurum-border px-3 py-2 hover:border-aurum-accent transition"
           >
             <button
               type="button"
               onClick={() => onPick(tpl.pesan)}
               className="min-w-0 flex-1 text-left"
             >
-              <p className="text-sm text-skin-text font-semibold truncate">{tpl.nama}</p>
-              <p className="text-xs text-skin-text4 truncate">{tpl.pesan.replace(/\n/g, " ")}</p>
+              <p className="text-sm text-aurum-text font-semibold truncate">{tpl.nama}</p>
+              <p className="text-xs text-aurum-text-muted truncate">
+                {tpl.pesan.replace(/\n/g, " ")}
+              </p>
             </button>
             <button
               type="button"
               onClick={() => openEdit(tpl)}
-              className="flex-shrink-0 text-xs text-skin-text3 hover:text-skin-accent-text underline"
+              className="flex-shrink-0 text-xs text-aurum-text-muted hover:text-aurum-accent underline"
             >
-              Edit
+              Ubah
             </button>
             <button
               type="button"
               onClick={() => setConfirmDelete(tpl)}
-              className="flex-shrink-0 text-xs text-skin-text3 hover:text-red-500 underline"
+              className="flex-shrink-0 text-xs text-aurum-text-muted hover:text-aurum-danger underline"
             >
               Hapus
             </button>
           </div>
         ))}
         {!isLoading && templates.length === 0 && (
-          <p className="text-xs text-skin-text4 py-2">
+          <p className="text-xs text-aurum-text-muted py-2">
             Belum ada template. Buat lewat "+ Template Baru".
           </p>
         )}
@@ -111,22 +123,24 @@ export default function BlastTemplatePicker({ onPick }: { onPick: (pesan: string
       {editing && (
         <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
           <div className="absolute inset-0" onClick={saving ? undefined : () => setEditing(null)} />
-          <div className="relative bg-skin-card w-full max-w-md h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl">
-            <div className="flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt flex-shrink-0">
-              <h3 className="font-editorial text-sm tracking-[0.2em] uppercase text-skin-text">
-                {editing === "new" ? "Template Baru" : "Edit Template"}
+          <div className="relative bg-aurum-surface w-full max-w-md h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+            <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
+              <h3 className="font-display text-xl text-aurum-text">
+                {editing === "new" ? "Template Baru" : "Ubah Template"}
               </h3>
               <button
+                type="button"
+                aria-label="Tutup"
                 onClick={() => setEditing(null)}
                 disabled={saving}
-                className="text-skin-text3 hover:text-skin-text text-2xl w-8 h-8 flex items-center justify-center disabled:opacity-40"
+                className="text-aurum-text-muted hover:text-aurum-text text-2xl w-8 h-8 flex items-center justify-center disabled:opacity-40"
               >
                 ×
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               <div>
-                <label className="block text-xs font-editorial tracking-[0.08em] uppercase text-skin-text3 mb-1">
+                <label className="block text-xs font-body text-aurum-text-muted mb-1">
                   Nama Template
                 </label>
                 <input
@@ -134,72 +148,50 @@ export default function BlastTemplatePicker({ onPick }: { onPick: (pesan: string
                   value={formNama}
                   onChange={(e) => setFormNama(e.target.value)}
                   placeholder="Mis. Follow-up Belum Direspon"
-                  className="w-full bg-skin-page border border-skin-bdr px-3 py-2.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition"
+                  className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
                 />
               </div>
               <div>
-                <label className="block text-xs font-editorial tracking-[0.08em] uppercase text-skin-text3 mb-1">
+                <label className="block text-xs font-body text-aurum-text-muted mb-1">
                   Isi Pesan
                 </label>
                 <textarea
                   value={formPesan}
                   onChange={(e) => setFormPesan(e.target.value)}
                   rows={10}
-                  className="w-full bg-skin-page border border-skin-bdr px-3 py-2.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition font-mono"
+                  className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition font-mono"
                 />
               </div>
-              {error && <p className="text-xs text-red-500 font-editorial">{error}</p>}
+              {error && <p className="text-xs text-aurum-danger font-body">{error}</p>}
             </div>
-            <div className="flex-shrink-0 border-t border-skin-bdr p-4 flex gap-2">
-              <button
-                type="button"
+            <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">
+              <Button
+                variant="outline"
+                size="lg"
+                className="flex-1"
                 onClick={() => setEditing(null)}
                 disabled={saving}
-                className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase border-2 border-skin-bdr text-skin-text2 transition disabled:opacity-40"
               >
                 Batal
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveForm}
-                disabled={saving}
-                className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-40"
-              >
-                {saving ? "Menyimpan..." : "Simpan"}
-              </button>
+              </Button>
+              <Button size="lg" className="flex-1" onClick={handleSaveForm} loading={saving}>
+                Simpan Template
+              </Button>
             </div>
           </div>
         </div>
       )}
 
-      {confirmDelete && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
-          <div className="bg-skin-card border-2 border-skin-bdr max-w-sm w-full p-5">
-            <p className="text-sm text-skin-text">
-              Hapus template <strong>{confirmDelete.nama}</strong>?
-            </p>
-            <div className="flex gap-2 mt-4">
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(null)}
-                className="flex-1 py-2.5 font-editorial text-xs tracking-[0.15em] uppercase border-2 border-skin-bdr text-skin-text2"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  await deleteMutation.mutateAsync(confirmDelete.id);
-                  setConfirmDelete(null);
-                }}
-                className="flex-1 py-2.5 font-editorial text-xs tracking-[0.15em] uppercase text-white bg-red-500 hover:bg-red-600"
-              >
-                Hapus
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={!!confirmDelete}
+        title="Hapus template ini?"
+        message={`Template ${confirmDelete?.nama ?? ""} akan dihapus. WA massal yang sudah dibuat tidak berubah.`}
+        confirmLabel="Hapus"
+        danger
+        loading={deleteMutation.isPending}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </div>
   );
 }

@@ -301,18 +301,54 @@ describe("syncProducts", () => {
   });
 });
 
+function makeStokChain(rangeImpl) {
+  const c = {
+    select: vi.fn().mockReturnThis(),
+    order: vi.fn().mockReturnThis(),
+    range: vi.fn(rangeImpl),
+  };
+  return c;
+}
+
 describe("syncStok", () => {
   it("fetches stok_warna and stores atomically", async () => {
     const rows = [
       { kode: "D-01", size: "Midi", warna: "HITAM", gudang: 10, cideng: 2, tegalgubug: 0 },
     ];
-    supabase.from.mockReturnValue(makeChain("select", { data: rows, error: null }));
+    supabase.from.mockReturnValue(
+      makeStokChain(() => Promise.resolve({ data: rows, error: null })),
+    );
     expect(await syncStok()).toEqual(rows);
     expect(await db.stok_warna.toArray()).toHaveLength(1);
   });
 
+  it("reads every page when stok_warna has more than 1000 rows", async () => {
+    const all = Array.from({ length: 2300 }, (_, i) => ({
+      kode: `D-${i}`,
+      size: "Midi",
+      warna: "_",
+      gudang: 1,
+      cideng: 0,
+      tegalgubug: 0,
+    }));
+    const chain = makeStokChain((from, to) =>
+      Promise.resolve({ data: all.slice(from, to + 1), error: null }),
+    );
+    supabase.from.mockReturnValue(chain);
+    expect(await syncStok()).toHaveLength(2300);
+    expect(await db.stok_warna.count()).toBe(2300);
+    expect(chain.order).toHaveBeenCalledWith("id");
+    expect(chain.range.mock.calls).toEqual([
+      [0, 999],
+      [1000, 1999],
+      [2000, 2999],
+    ]);
+  });
+
   it("returns [] when data null", async () => {
-    supabase.from.mockReturnValue(makeChain("select", { data: null, error: null }));
+    supabase.from.mockReturnValue(
+      makeStokChain(() => Promise.resolve({ data: null, error: null })),
+    );
     expect(await syncStok()).toEqual([]);
   });
 
@@ -321,7 +357,7 @@ describe("syncStok", () => {
     const slow = new Promise((r) => {
       resolve = r;
     });
-    supabase.from.mockReturnValue({ select: vi.fn().mockReturnValue(slow) });
+    supabase.from.mockReturnValue(makeStokChain(() => slow));
     const p1 = syncStok();
     const p2 = syncStok();
     resolve({ data: [], error: null });
@@ -329,12 +365,21 @@ describe("syncStok", () => {
     expect(supabase.from).toHaveBeenCalledTimes(1);
   });
 
-  it("throws and warns on error", async () => {
+  it("throws and warns on error, leaving local stock untouched", async () => {
+    await db.stok_warna.put({
+      kode: "D-01",
+      size: "Midi",
+      warna: "HITAM",
+      gudang: 4,
+      cideng: 0,
+      tegalgubug: 0,
+    });
     supabase.from.mockReturnValue(
-      makeChain("select", { data: null, error: { message: "stok fail" } }),
+      makeStokChain(() => Promise.resolve({ data: null, error: { message: "stok fail" } })),
     );
     const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
     await expect(syncStok()).rejects.toMatchObject({ message: "stok fail" });
+    expect(await db.stok_warna.count()).toBe(1);
     spy.mockRestore();
   });
 });
@@ -1088,7 +1133,7 @@ describe("initSync", () => {
   it("calls syncProducts syncStok syncPelanggan and flushPendingSales", async () => {
     supabase.from
       .mockReturnValueOnce(makeDoubleOrderChain({ data: [], error: null }))
-      .mockReturnValueOnce(makeChain("select", { data: [], error: null }))
+      .mockReturnValueOnce(makeStokChain(() => Promise.resolve({ data: [], error: null })))
       .mockReturnValueOnce(makeChain("order", { data: [], error: null }));
     await initSync();
     expect(supabase.from).toHaveBeenCalledTimes(3);

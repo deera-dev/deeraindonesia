@@ -13,6 +13,7 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 // @ts-ignore — npm: prefix untuk Deno
 import webPush from "npm:web-push@3";
+import { denyUnlessRole } from "../_shared/caller.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -21,6 +22,8 @@ const corsHeaders = {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const denied = denyUnlessRole(req, ["authenticated", "service_role"], corsHeaders);
+  if (denied) return denied;
 
   try {
     const { sale, createdBy } = await req.json();

@@ -1,3 +1,4 @@
+import { Button, EmptyState, ErrorState } from "@deera/shared/components/aurum";
 import { useMemo, useState } from "react";
 import type { Toko } from "../../ngorder/schema";
 import { fmtTanggalRange, localDateStr, tripsInMonth, tripsOnDate, useTripsQuery } from "../hooks";
@@ -14,7 +15,7 @@ export default function JadwalTab({
   tokoList: Toko[];
   daerahOptions: string[];
 }) {
-  const { data: trips = [], isLoading, isError, error } = useTripsQuery();
+  const { data: trips = [], isLoading, isError } = useTripsQuery();
   const now = new Date();
   const [cursor, setCursor] = useState({ year: now.getFullYear(), month: now.getMonth() });
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -49,10 +50,7 @@ export default function JadwalTab({
   return (
     <div className="px-4 pt-4 md:px-8 xl:px-10 2xl:px-12 space-y-3">
       {isError && (
-        <p className="text-sm text-red-500 text-center">
-          Gagal memuat jadwal ({(error as Error)?.message ?? "error"}). Pastikan migrasi
-          20261004_ngorder_jadwal.sql sudah dijalankan.
-        </p>
+        <ErrorState message="Jadwal gagal dimuat. Periksa internet lalu buka lagi halaman ini." />
       )}
 
       <JadwalKalender
@@ -68,26 +66,28 @@ export default function JadwalTab({
       />
 
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-editorial tracking-[0.08em] uppercase text-skin-text3">
+        <p className="font-body text-sm font-semibold text-aurum-text">
           {selectedDate ? fmtTanggalRange(selectedDate, selectedDate) : "Jadwal bulan ini"}
         </p>
-        <button
-          type="button"
-          onClick={() => openForm()}
-          className="px-3 py-2 text-xs font-editorial tracking-[0.1em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition"
-        >
-          + Jadwal{selectedDate ? " di Tanggal Ini" : ""}
-        </button>
+        <Button size="sm" onClick={() => openForm()}>
+          + Buat Jadwal{selectedDate ? " di Tanggal Ini" : ""}
+        </Button>
       </div>
 
-      {isLoading && <p className="text-sm text-skin-text4 py-6 text-center">Memuat...</p>}
-      {!isLoading && !isError && shown.length === 0 && (
-        <p className="text-sm text-skin-text4 py-6 text-center">
-          {selectedDate ? "Tidak ada jadwal di tanggal ini." : "Belum ada jadwal di bulan ini."}
+      {isLoading && (
+        <p className="font-body text-base text-aurum-text-muted py-6 text-center">
+          Memuat jadwal...
         </p>
       )}
+      {!isLoading && !isError && shown.length === 0 && (
+        <EmptyState
+          message={
+            selectedDate ? "Tidak ada jadwal di tanggal ini." : "Belum ada jadwal di bulan ini."
+          }
+        />
+      )}
       {shown.length > 0 && (
-        <div className="divide-y divide-skin-bdr-lt border border-skin-bdr-lt bg-skin-card xl:divide-y-0 xl:border-0 xl:bg-transparent xl:grid xl:grid-cols-2 2xl:grid-cols-3 xl:gap-3">
+        <div className="grid grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-3">
           {shown.map((t) => (
             <TripCard key={t.id} trip={t} onOpen={setOpenId} />
           ))}

@@ -15,6 +15,7 @@ import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // @deno-types="npm:@types/web-push"
 import webpush from "npm:web-push";
+import { denyUnlessRole } from "../_shared/caller.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -31,6 +32,8 @@ serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
+  const denied = denyUnlessRole(req, ["authenticated", "service_role"], corsHeaders);
+  if (denied) return denied;
 
   try {
     const { transfer, createdBy } = (await req.json()) as {

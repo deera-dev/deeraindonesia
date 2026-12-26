@@ -12,7 +12,7 @@ export interface SosmedItem {
 const LABEL: Record<Platform, string> = { instagram: "IG", tiktok: "TikTok", facebook: "FB" };
 const CLS: Record<Platform, string> = {
   instagram: "text-pink-500",
-  tiktok: "text-skin-text2",
+  tiktok: "text-aurum-text",
   facebook: "text-sky-500",
 };
 

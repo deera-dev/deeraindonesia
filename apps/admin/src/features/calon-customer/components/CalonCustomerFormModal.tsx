@@ -1,4 +1,6 @@
+import { Button, Input, Modal } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useEffect, useState } from "react";
 import { useCreateCalonCustomerMutation, useUpdateCalonCustomerMutation } from "../hooks";
 import type { CalonCustomer } from "../schema";
@@ -74,99 +76,66 @@ export default function CalonCustomerFormModal({
       onSaved?.(row);
       onClose();
     } catch (err: unknown) {
-      setError((err as Error)?.message ?? "Gagal menyimpan.");
+      setError(friendlyError("menyimpan calon pelanggan", err));
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={saving ? undefined : onClose} />
-      <form
-        onSubmit={handleSubmit}
-        className="relative bg-skin-card w-full max-w-md h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl"
-      >
-        <div className="flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt flex-shrink-0">
-          <h2 className="font-editorial text-sm tracking-[0.2em] uppercase text-skin-text">
-            {initial ? "Edit Calon Customer" : "Tambah Calon Customer"}
-          </h2>
-          <button
-            aria-label="Tutup"
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="text-skin-text3 hover:text-skin-text text-2xl w-8 h-8 flex items-center justify-center disabled:opacity-40"
-          >
-            ×
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
-          {canPickContact && !initial && (
-            <button
-              type="button"
-              onClick={handlePickContact}
-              className="w-full py-2.5 font-editorial text-xs tracking-[0.15em] uppercase border-2 border-skin-accent text-skin-accent-text hover:bg-skin-accent/10 transition"
-            >
-              Ambil dari Kontak HP
-            </button>
-          )}
-          <div>
-            <label className="block text-xs font-editorial tracking-[0.08em] uppercase text-skin-text3 mb-1">
-              Nama *
-            </label>
-            <input
-              type="text"
-              value={nama}
-              onChange={(e) => setNama(e.target.value)}
-              className="w-full bg-skin-page border border-skin-bdr px-3 py-2.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition"
-              placeholder="Nama calon customer"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-editorial tracking-[0.08em] uppercase text-skin-text3 mb-1">
-              No. HP
-            </label>
-            <input
-              type="text"
-              value={noHp ?? ""}
-              onChange={(e) => setNoHp(e.target.value)}
-              className="w-full bg-skin-page border border-skin-bdr px-3 py-2.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition"
-              placeholder="08xxxxxxxxxx"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-editorial tracking-[0.08em] uppercase text-skin-text3 mb-1">
-              Catatan
-            </label>
-            <textarea
-              value={catatan ?? ""}
-              onChange={(e) => setCatatan(e.target.value)}
-              rows={3}
-              className="w-full bg-skin-page border border-skin-bdr px-3 py-2.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition resize-none"
-              placeholder="Mis. sumber kontak, minat produk, dll (opsional)"
-            />
-          </div>
-          {error && <p className="text-xs text-red-500 font-editorial">{error}</p>}
-        </div>
-
-        <div className="flex-shrink-0 border-t border-skin-bdr p-4 flex gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase border-2 border-skin-bdr text-skin-text2 transition disabled:opacity-40"
-          >
+    <Modal
+      open
+      title={initial ? "Ubah Calon Pelanggan" : "Tambah Calon Pelanggan"}
+      onClose={saving ? () => {} : onClose}
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={saving}>
             Batal
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-40"
-          >
-            {saving ? "Menyimpan..." : "Simpan"}
-          </button>
+          </Button>
+          <Button type="submit" form="calon-customer-form" loading={saving}>
+            Simpan Calon
+          </Button>
+        </>
+      }
+    >
+      <form id="calon-customer-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
+        {canPickContact && !initial && (
+          <Button variant="outline" onClick={handlePickContact}>
+            Ambil dari Kontak HP
+          </Button>
+        )}
+        <Input
+          label="Nama"
+          value={nama}
+          onChange={(e) => setNama(e.target.value)}
+          placeholder="Nama calon pelanggan"
+          error={error && !nama.trim() ? error : undefined}
+        />
+        <Input
+          label="No HP"
+          type="tel"
+          inputMode="tel"
+          value={noHp ?? ""}
+          onChange={(e) => setNoHp(e.target.value)}
+          placeholder="08xxxxxxxxxx"
+        />
+        <div className="aurum-field">
+          <label className="aurum-field__label" htmlFor="calon-catatan">
+            Catatan (boleh kosong)
+          </label>
+          <textarea
+            id="calon-catatan"
+            value={catatan ?? ""}
+            onChange={(e) => setCatatan(e.target.value)}
+            rows={3}
+            className="aurum-field__input resize-none"
+            placeholder="Mis. sumber kontak atau produk yang diminati"
+          />
         </div>
+        {error && nama.trim() && (
+          <p role="alert" className="font-body text-sm text-aurum-danger">
+            {error}
+          </p>
+        )}
       </form>
-    </div>
+    </Modal>
   );
 }

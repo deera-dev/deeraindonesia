@@ -21,11 +21,11 @@ export default function DeleteConfirmModal({
 
       <div className="relative bg-aurum-surface w-full max-w-sm mx-auto border-2 border-aurum-border shadow-2xl overflow-hidden">
         <div className="bg-aurum-surface-raised px-4 py-3 flex items-center justify-between">
-          <span className="text-sm text-white font-medium">Hapus Pengiriman</span>
+          <span className="text-sm text-aurum-text font-semibold">Hapus Pengiriman</span>
           <button
             aria-label="Tutup"
             onClick={onCancel}
-            className="text-white/60 hover:text-white transition text-xl"
+            className="text-aurum-text-muted hover:text-aurum-text transition text-xl"
           >
             ✕
           </button>

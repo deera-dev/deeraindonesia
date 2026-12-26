@@ -95,7 +95,7 @@ export function useProductBadgesQuery(days = 30) {
   return useQuery({
     queryKey: ["produk", "badges", days],
     queryFn: () => fetchProductBadges(days),
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 }
 

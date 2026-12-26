@@ -377,6 +377,31 @@ describe("HPPForm — sibling auto-include in edit mode", () => {
     expect(screen.getByText("D-08-SFN")).toBeInTheDocument();
   });
 
+  it("ringkasan HPP / baju per produk selalu tampil di atas tombol simpan, sama dgn rincian", () => {
+    render(
+      <HPPForm
+        initial={baseTpl}
+        products={products}
+        config={config}
+        bahanOptions={bahanOptions}
+        siblingKodes={["D-08-SFN"]}
+        templates={[baseTpl, siblingTplSaved]}
+        onSave={onSave}
+        onCancel={onCancel}
+      />,
+    );
+    const ringkasan = screen.getByLabelText("Ringkasan HPP");
+    expect(within(ringkasan).getByText(/D-07-OSK:/)).toBeInTheDocument();
+    expect(within(ringkasan).getByText(/D-08-SFN:/)).toBeInTheDocument();
+    const rincian = screen
+      .getAllByText("HPP / Baju")
+      .map((el) => el.nextElementSibling.textContent);
+    const ringkas = within(ringkasan)
+      .getAllByText(/^Rp/)
+      .map((el) => el.textContent);
+    expect(ringkas).toEqual(rincian);
+  });
+
   it("a sibling with a saved template shows its own saved upah_jahit instead of zeros", async () => {
     const user = userEvent.setup();
     render(

@@ -1,4 +1,6 @@
+import { Button } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
 import {
   localDateStr,
@@ -12,8 +14,8 @@ import type { Trip, TripStatus } from "../schema";
 import ChipInput from "./ChipInput";
 
 const INPUT =
-  "w-full bg-skin-page border border-skin-bdr px-3 py-2.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition";
-const LABEL = "block text-xs font-editorial tracking-[0.08em] uppercase text-skin-text3 mb-1";
+  "w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition";
+const LABEL = "block text-sm font-body font-semibold text-aurum-text mb-1";
 
 export default function TripFormModal({
   initial = null,
@@ -69,7 +71,7 @@ export default function TripFormModal({
       onSaved?.(row);
       onClose();
     } catch (err) {
-      setError((err as Error).message ?? "Gagal menyimpan.");
+      setError(friendlyError("menyimpan jadwal", err));
     }
   }
 
@@ -78,18 +80,18 @@ export default function TripFormModal({
       <div className="absolute inset-0" onClick={saving ? undefined : onClose} />
       <form
         onSubmit={handleSubmit}
-        className="relative bg-skin-card w-full max-w-md h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl"
+        className="relative bg-aurum-surface w-full max-w-md h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl"
       >
-        <div className="flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt flex-shrink-0">
-          <h2 className="font-editorial text-sm tracking-[0.2em] uppercase text-skin-text">
-            {initial ? "Edit Jadwal" : "Jadwal Baru"}
+        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
+          <h2 className="font-display text-xl text-aurum-text">
+            {initial ? "Ubah Jadwal" : "Buat Jadwal"}
           </h2>
           <button
             aria-label="Tutup"
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="text-skin-text3 hover:text-skin-text text-2xl w-8 h-8"
+            className="text-aurum-text-muted hover:text-aurum-text text-2xl w-8 h-8"
           >
             ×
           </button>
@@ -97,7 +99,7 @@ export default function TripFormModal({
 
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           <div>
-            <label className={LABEL}>Nama Jadwal *</label>
+            <label className={LABEL}>Nama Jadwal</label>
             <input
               value={nama}
               onChange={(e) => setNama(e.target.value)}
@@ -178,25 +180,20 @@ export default function TripFormModal({
               className={INPUT + " resize-none"}
             />
           </div>
-          {error && <p className="text-xs text-red-500 font-editorial">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-aurum-danger font-body">
+              {error}
+            </p>
+          )}
         </div>
 
-        <div className="flex-shrink-0 border-t border-skin-bdr p-4 flex gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase border-2 border-skin-bdr text-skin-text2 disabled:opacity-40"
-          >
+        <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">
+          <Button variant="outline" className="flex-1" onClick={onClose} disabled={saving}>
             Batal
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-40"
-          >
-            {saving ? "Menyimpan..." : "Simpan"}
-          </button>
+          </Button>
+          <Button type="submit" className="flex-1" loading={saving}>
+            Simpan Jadwal
+          </Button>
         </div>
       </form>
     </div>

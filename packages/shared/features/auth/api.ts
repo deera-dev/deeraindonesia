@@ -1,4 +1,5 @@
 import type { User } from "@supabase/supabase-js";
+import { invokeEdgeFunction } from "../../lib/edgeFunction";
 import { supabase } from "../../lib/supabase";
 
 const DOMAIN = "@deera.id";
@@ -47,26 +48,12 @@ export async function getCurrentUser(): Promise<User | null> {
   return user;
 }
 
-/**
- * Still calls Supabase directly (not the deployed `profiles` Edge
- * Function at supabase/functions/profiles/) - same deferred-cutover
- * reasoning as fetchProducts() in features/products/api.ts: no network
- * path in this sandbox to invoke and verify a live Edge Function's HTTP
- * response, so the actual client cutover waits for M2/a real browser
- * check. Already best-effort (errors swallowed) either way.
- */
 export async function upsertProfile(user: User | null | undefined): Promise<void> {
   if (!user?.id || !user?.email) return;
   try {
-    await supabase.from("profiles").upsert(
-      {
-        id: user.id,
-        email: user.email,
-        full_name: user.user_metadata?.full_name || toUsername(user.email),
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "id" },
-    );
+    await invokeEdgeFunction("profiles", "upsert", {
+      full_name: user.user_metadata?.full_name || toUsername(user.email),
+    });
   } catch {}
 }
 

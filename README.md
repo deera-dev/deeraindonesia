@@ -1,6 +1,6 @@
 # Deera Indonesia — Monorepo
 
-Sistem manajemen bisnis fashion (gamis/mukena) Deera Indonesia — **4 aplikasi** dalam satu monorepo npm workspaces.
+Sistem manajemen bisnis fashion (gamis/mukena) Deera Indonesia — **5 aplikasi** dalam satu monorepo npm workspaces.
 
 | App         | Path             | URL                  | Deskripsi                                    |
 | ----------- | ---------------- | -------------------- | -------------------------------------------- |
@@ -8,6 +8,7 @@ Sistem manajemen bisnis fashion (gamis/mukena) Deera Indonesia — **4 aplikasi*
 | **Admin**   | `apps/admin`     | admin.deera.id       | Manajemen produk, stok, transfer, produksi   |
 | **POS**     | `apps/pos`       | pos.deera.id         | Kasir offline-first, laporan, pelanggan      |
 | **Finance** | `apps/finance`   | finance.deera.id     | Gajian, kas, kasbon, pettycash               |
+| **Studio**  | `apps/studio`    | —                    | Foto produk dengan AI (model, pose, preset)  |
 
 Kode bersama (Supabase client, auth, produk, stok, tema, toast) ada di `packages/shared` dan diimpor sebagai `@deera/shared`.
 
@@ -24,12 +25,14 @@ npm run dev:catalog
 npm run dev:admin
 npm run dev:pos
 npm run dev:finance
+npm run dev:studio
 
 # Build satu app
 npm run build:catalog
 npm run build:admin
 npm run build:pos
 npm run build:finance
+npm run build:studio
 
 # Build semua sekaligus
 npm run build:all
@@ -41,12 +44,14 @@ npm run build:all
 
 | Layer     | Teknologi                                              |
 | --------- | ------------------------------------------------------ |
-| Frontend  | React 19 + Vite + Tailwind CSS v3                      |
-| Routing   | React Router v7                                        |
+| Bahasa    | TypeScript (strict)                                    |
+| Frontend  | React 19 + Vite + Tailwind CSS (v3; Studio v4)         |
+| Routing   | TanStack Router                                        |
 | Data      | TanStack Query v5 (fetch/cache) + Zustand v5 (state)   |
 | Backend   | Supabase (PostgreSQL + Auth + Realtime + RLS)           |
 | Offline   | Dexie.js (IndexedDB, khusus POS)                       |
 | Gambar    | Cloudinary CDN (auto WebP/AVIF)                        |
+| Lint      | Biome                                                  |
 | Monorepo  | npm workspaces + Vertical Slice Architecture           |
 | Deploy    | Vercel (per-app)                                       |
 
@@ -60,14 +65,17 @@ deeraindonesia/
 │   ├── catalog/     # Katalog publik (tanpa login)
 │   ├── admin/       # Panel manajemen (butuh login)
 │   ├── pos/         # Kasir offline-first (butuh login)
-│   └── finance/     # Keuangan & gajian (butuh login)
+│   ├── finance/     # Keuangan & gajian (butuh login)
+│   └── studio/      # Foto produk AI (butuh login)
 ├── packages/
-│   └── shared/      # @deera/shared — auth, produk, stok, tema, toast
+│   └── shared/      # @deera/shared — auth, produk, stok, tema, toast, komponen Aurum
 ├── scripts/
-│   └── check-truncation.sh   # Deteksi file JS/JSX yang truncated/rusak
+│   └── check-truncation.sh   # Deteksi file sumber yang truncated/rusak
 ├── .husky/
 │   └── pre-commit            # Blok commit jika ada file truncated, lalu lint-staged (Biome)
-├── supabase-migration-*.sql  # Migration Supabase (jalankan manual)
+├── supabase/
+│   ├── migrations/           # Migration SQL
+│   └── functions/            # Edge Functions
 ├── CLAUDE.md                 # Panduan kodebase untuk AI assistant
 └── README.md
 ```
@@ -76,13 +84,13 @@ Setiap app menggunakan **Vertical Slice Architecture** — kode dikelompokkan pe
 
 ```
 apps/<app>/src/features/<nama-fitur>/
-  api.js        ← Supabase mentah, pure async
-  queries.js    ← TanStack Query (useQuery/useMutation)
-  store.js      ← Zustand (state client, opsional)
-  hooks.js      ← PUBLIC SURFACE — komponen hanya import dari sini
-  utils.js      ← Pure helpers
-  components/   ← Page, Card, Form
-  index.js      ← Barrel export
+  api.ts        ← Supabase mentah, pure async
+  queries.ts    ← TanStack Query (useQuery/useMutation)
+  store.ts      ← Zustand (state client, opsional)
+  hooks.ts      ← PUBLIC SURFACE — komponen hanya import dari sini
+  utils.ts      ← Pure helpers
+  components/   ← Page, Card, Form (.tsx)
+  index.ts      ← Barrel export
 ```
 
 ---
@@ -124,6 +132,7 @@ npm run test:pos
 npm run test:finance
 npm run test:catalog
 npm run test:shared
+npm run test:studio
 
 # Semua workspace sekaligus
 npm run test
@@ -136,11 +145,11 @@ Setiap workspace punya `vitest.config.js` dan `test/setup.js` sendiri.
 
 ## Cek Integritas File (Anti-Truncation)
 
-File JS/JSX yang ditulis via Windows file tool ke Linux mount bisa **silent truncated**.
+File sumber yang ditulis via Windows file tool ke Linux mount bisa **silent truncated**.
 Gunakan script ini untuk mendeteksi file rusak sebelum deploy:
 
 ```bash
-# Scan semua file JS/JSX
+# Scan semua file sumber
 ./scripts/check-truncation.sh
 
 # Scan hanya file yang di-git-add (otomatis dijalankan saat pre-commit)
@@ -155,29 +164,21 @@ truncated/broken, sebelum `lint-staged` (Biome) berjalan.
 
 ## SQL Migrations
 
-Jalankan di **Supabase Dashboard → SQL Editor → Run** sesuai urutan:
-
-```
-supabase-migration-rls-fix.sql
-supabase-migration-discount-and-sold-out.sql
-supabase-migration-push-subscriptions-fix-*.sql
-supabase-migration-video-column.sql
-```
+File migration ada di `supabase/migrations/`, diberi nama dengan tanggal
+(`YYYYMMDD_nama.sql`) dan dijalankan berurutan. Edge Functions ada di
+`supabase/functions/`.
 
 ---
 
-## Design System
+## Design System (Aurum)
 
-| Token          | Nilai                         |
-| -------------- | ----------------------------- |
-| Primary (gold) | `#CAB170`                     |
-| Gold dark      | `#A8925A`                     |
-| Background     | `#F9F7F4` (light)             |
-| Border         | `#E8E3DC` · 2px               |
-| Text utama     | `#1A1918`                     |
-| Text sekunder  | `#6B6560`                     |
-| Font headline  | Braise (serif display)        |
-| Font editorial | TheFabricant (editorial sans) |
-
-Skin theme via Tailwind config (`bg-skin-*`, `text-skin-*`, `border-skin-*`).
+Semua app memakai design system **Aurum**: token warna dan font di
+`packages/shared/styles/aurum-tokens.css` (tema terang di `:root`, gelap di
+`html.dark`), kelas Tailwind `aurum-*` (`bg-aurum-surface`, `text-aurum-text`,
+`border-aurum-border`, `bg-aurum-accent`, dst), dan komponen bersama di
+`packages/shared/components/aurum` (Button, Modal, ConfirmDialog, Tabs,
+PageHeader, dst). Font: Fraunces (`font-display`) dan Manrope (`font-body`).
 Dark mode via `class` strategy — toggle via `@deera/shared/features/theme`.
+
+Kelas lama `skin-*` masih tersisa di beberapa halaman Admin dan akan dihapus
+setelah halaman itu pindah ke Aurum.

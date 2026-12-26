@@ -54,19 +54,19 @@ describe("getMeta", () => {
   it("mengembalikan meta untuk aksi yang dikenal", () => {
     const m = getMeta("tambah");
     expect(m.label).toBe("Tambah Produk");
-    expect(m.color).toBe("rgb(var(--st-success))");
+    expect(m.color).toBe("rgb(var(--success))");
   });
 
   it("mengembalikan fallback untuk aksi tidak dikenal", () => {
     const m = getMeta("unknown-action");
     expect(m.label).toBe("unknown-action");
-    expect(m.color).toBe("rgb(var(--skin-accent))");
+    expect(m.color).toBe("rgb(var(--accent))");
     expect(m.badgeCls).toBeTypeOf("string");
   });
 
   it("undefined action → label undefined, fallback color", () => {
     const m = getMeta(undefined);
-    expect(m.color).toBe("rgb(var(--skin-accent))");
+    expect(m.color).toBe("rgb(var(--accent))");
   });
 });
 

@@ -536,3 +536,14 @@ describe("parseGoogleMapsUrlLocal", () => {
     expect(parseGoogleMapsUrlLocal(null)).toBeNull();
   });
 });
+
+import { STATUS_APPROACH_LABEL } from "./utils";
+
+describe("STATUS_APPROACH_LABEL", () => {
+  it("memakai bahasa sehari-hari, bukan di-approach", () => {
+    expect(STATUS_APPROACH_LABEL).toEqual({
+      belum: "Belum didatangi",
+      sudah: "Sudah didatangi",
+    });
+  });
+});

@@ -1,6 +1,106 @@
+const SHELL_CACHE = "deera-pos-shell-v1";
+const SHELL_URL = "/";
+const NETWORK_TIMEOUT_MS = 4000;
+const ASSET_RE = /\/assets\/[^"'()\s]+/g;
+const CHUNK_RE = /["'`]\.\/([\w.-]+\.(?:js|css))["'`]/g;
 
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+function assetUrls(text, fromAsset = false) {
+  const urls = text.match(ASSET_RE) ?? [];
+  if (fromAsset) for (const m of text.matchAll(CHUNK_RE)) urls.push(`/assets/${m[1]}`);
+  return [...new Set(urls)];
+}
+
+function isHtml(res) {
+  return (res.headers.get("content-type") ?? "").includes("text/html");
+}
+
+async function refreshShell() {
+  const res = await fetch(SHELL_URL, { cache: "no-store" });
+  if (!res.ok || !isHtml(res)) return;
+  const cache = await caches.open(SHELL_CACHE);
+  const queue = assetUrls(await res.clone().text());
+  const wanted = new Set(queue);
+  while (queue.length) {
+    const url = queue.shift();
+    let asset = await cache.match(url);
+    if (!asset) {
+      const fetched = await fetch(url);
+      if (!fetched.ok || isHtml(fetched)) continue;
+      await cache.put(url, fetched.clone());
+      asset = fetched;
+    }
+    if (!/\.(js|css)$/.test(url)) continue;
+    for (const inner of assetUrls(await asset.text(), true)) {
+      if (wanted.has(inner)) continue;
+      wanted.add(inner);
+      queue.push(inner);
+    }
+  }
+  await cache.put(SHELL_URL, res);
+  for (const req of await cache.keys()) {
+    const path = new URL(req.url).pathname;
+    if (path.startsWith("/assets/") && !wanted.has(path)) await cache.delete(req);
+  }
+}
+
+function withTimeout(promise, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timeout")), ms);
+    promise.then(
+      (v) => { clearTimeout(timer); resolve(v); },
+      (e) => { clearTimeout(timer); reject(e); },
+    );
+  });
+}
+
+async function handleNavigation(event) {
+  const network = fetch(event.request);
+  try {
+    const res = await withTimeout(network, NETWORK_TIMEOUT_MS);
+    if (res.ok) event.waitUntil(refreshShell().catch(() => {}));
+    return res;
+  } catch {
+    const cached = await caches.match(SHELL_URL);
+    return cached ?? network;
+  }
+}
+
+async function handleAsset(request) {
+  const cached = await caches.match(request);
+  if (cached) return cached;
+  const res = await fetch(request);
+  if (res.ok && !isHtml(res)) {
+    const cache = await caches.open(SHELL_CACHE);
+    await cache.put(request, res.clone());
+  }
+  return res;
+}
+
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+  event.waitUntil(refreshShell().catch(() => {}));
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("deera-pos-") && k !== SHELL_CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (request.mode === "navigate") {
+    event.respondWith(handleNavigation(event));
+    return;
+  }
+  if (url.pathname.startsWith("/assets/")) event.respondWith(handleAsset(request));
+});
 
 self.addEventListener("push", (event) => {
   let data = {};
