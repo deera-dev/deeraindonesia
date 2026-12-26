@@ -7,7 +7,7 @@
 ## 1. Stack Deployment
 
 ```
-Hosting    : Vercel (3 project terpisah)
+Hosting    : Vercel (1 project per app; Catalog, Admin, POS, Finance punya vercel.json)
 Database   : Supabase (1 project, shared semua app)
 CDN Gambar : Cloudinary
 ```
@@ -24,6 +24,8 @@ CDN Gambar : Cloudinary
    - Catalog: `apps/catalog`
    - Admin: `apps/admin`
    - POS: `apps/pos`
+   - Finance: `apps/finance`
+   - Studio: `apps/studio` (belum ada `vercel.json` di repo)
 4. **Framework Preset:** Vite
 5. **Build Command:** `npm run build`
 6. **Output Directory:** `dist`
@@ -35,6 +37,7 @@ CDN Gambar : Cloudinary
 - Catalog: `catalog.deera.id` (atau domain sesuai preferensi)
 - Admin: `admin.deera.id`
 - POS: `pos.deera.id`
+- Finance: `finance.deera.id`
 
 ---
 
@@ -138,7 +141,7 @@ Selain itu tiap `apps/*/vercel.json` memakai `ignoreCommand: bash ../../scripts/
 
 Saat ada perubahan schema:
 
-1. Buat file SQL baru: `supabase-migration-{nama-fitur}.sql`
+1. Buat file SQL baru di `supabase/migrations/` dengan nama `YYYYMMDD_nama-fitur.sql`
 2. Jalankan di Supabase Dashboard → SQL Editor → Run
 3. Commit file SQL ke repository (sebagai dokumentasi)
 
@@ -173,7 +176,7 @@ Dan di Vercel, set environment berbeda untuk Preview vs Production.
 
 | Masalah                        | Penyebab                     | Solusi                                                 |
 | ------------------------------ | ---------------------------- | ------------------------------------------------------ |
-| POS stok tidak update          | Realtime tidak dikonfigurasi | Jalankan `supabase-migration-realtime-and-history.sql` |
+| POS stok tidak update          | Realtime tidak dikonfigurasi | Jalankan SQL di CLAUDE.md §12 (Realtime `stok_warna`)   |
 | Upload gambar gagal            | Cloudinary env tidak di-set  | Cek `VITE_CLOUDINARY_*` di Vercel                      |
 | Login gagal di admin           | Supabase URL/key salah       | Cek `VITE_SUPABASE_*` di Vercel                        |
 | Produk tidak muncul di catalog | Produk tidak punya foto      | Tambah foto via admin                                  |
@@ -183,6 +186,9 @@ Dan di Vercel, set environment berbeda untuk Preview vs Production.
 ---
 
 ## 10. Backup Data
+
+Backup harian lewat GitHub Actions (setup secret dan cara restore): lihat
+[`docs/operations/backup-database.md`](docs/operations/backup-database.md).
 
 ### Manual Backup Database
 

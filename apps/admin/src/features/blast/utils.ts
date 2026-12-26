@@ -38,3 +38,26 @@ export function calcProgress(targets: BlastTarget[] | null | undefined) {
   const selesai = total > 0 && pending === 0;
   return { total, terkirim, dilewati, pending, selesai };
 }
+
+interface TargetContact {
+  nama: string;
+  no_hp?: string | null;
+  daerah?: string | null;
+  status_approach?: string | null;
+}
+
+export function filterTargets<T extends TargetContact>(
+  list: T[],
+  { tab, search, belumSaja }: { tab: string; search: string; belumSaja: boolean },
+): T[] {
+  const q = search.trim().toLowerCase();
+  return list.filter((c) => {
+    if (tab === "toko" && belumSaja && c.status_approach === "sudah") return false;
+    if (!q) return true;
+    return (
+      c.nama.toLowerCase().includes(q) ||
+      (c.no_hp ?? "").toLowerCase().includes(q) ||
+      (tab === "toko" && (c.daerah ?? "").toLowerCase().includes(q))
+    );
+  });
+}

@@ -1,5 +1,6 @@
 import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { Loader2, Wand2 } from "lucide-react";
 import { useState } from "react";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
@@ -56,7 +57,11 @@ export function SceneSlot({
   return (
     <div className="flex gap-3 rounded-lg border border-border p-2">
       {shownUrl ? (
-        <img src={shownUrl} alt={label} className="h-28 w-20 shrink-0 rounded object-cover" />
+        <img
+          src={cldUrl(shownUrl, { width: 160 })}
+          alt={label}
+          className="h-28 w-20 shrink-0 rounded object-cover"
+        />
       ) : (
         <div className="h-28 w-20 shrink-0 rounded border border-dashed border-border" />
       )}

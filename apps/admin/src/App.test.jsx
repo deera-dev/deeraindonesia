@@ -44,6 +44,7 @@ vi.mock("./features/pasar-restock", () => ({
 
 vi.mock("./features/pelanggan", () => ({ PelangganPage: () => <div>PelangganPage</div> }));
 vi.mock("./features/ngorder", () => ({ TokoPage: () => <div>TokoPage</div> }));
+vi.mock("./features/blast", () => ({ WaMassalPage: () => <div>WaMassalPage</div> }));
 vi.mock("./features/trafik-katalog", () => ({
   TrafikKatalogPage: () => <div>TrafikKatalogPage</div>,
 }));
@@ -151,10 +152,16 @@ describe("App routing", () => {
     expect(router.state.location.href).toBe("/stok/ekspedisi");
   });
 
-  it("WA Massal membuka tab Blast di Ngorder", async () => {
+  it("WA Massal punya halaman sendiri", async () => {
     await renderAtPath("/penjualan/wa-massal");
-    expect(await screen.findByText("TokoPage")).toBeInTheDocument();
-    expect(router.state.location.href).toBe("/penjualan/ngorder?tab=blast");
+    expect(await screen.findByText("WaMassalPage")).toBeInTheDocument();
+    expect(router.state.location.href).toBe("/penjualan/wa-massal");
+  });
+
+  it("link lama tab Blast di Ngorder diarahkan ke WA Massal", async () => {
+    await renderAtPath("/ngorder?tab=blast");
+    expect(await screen.findByText("WaMassalPage")).toBeInTheDocument();
+    expect(router.state.location.href).toBe("/penjualan/wa-massal");
   });
 
   it("path yang tidak dikenal kembali ke /", async () => {

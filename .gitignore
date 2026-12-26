@@ -10,6 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+coverage/
 supabase/.branches
 supabase/.temp
 *.local
@@ -32,3 +33,6 @@ supabase-migration*.sql
 *.njsproj
 *.sln
 *.sw?
+
+# Test coverage reports
+coverage

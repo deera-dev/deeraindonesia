@@ -1,11 +1,9 @@
-import { useProducts } from "@deera/shared/features/products/hooks";
-import type { Product } from "@deera/shared/features/products/schema";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
-import { useEffect, useRef, useState } from "react";
 import ProductCodeCard from "../../produk/components/ProductCodeCard";
 import { useMarkTargetMutation } from "../hooks";
 import type { BlastCampaign, BlastTarget, BlastTargetStatus } from "../schema";
 import { applyTemplatePlaceholders, buildWaLink, calcProgress } from "../utils";
+import { firstUkuranBerharga, useBlastFotoProduk } from "./useBlastFotoProduk";
 
 const STATUS_LABEL: Record<BlastTargetStatus, string> = {
   pending: "Menunggu",
@@ -13,28 +11,10 @@ const STATUS_LABEL: Record<BlastTargetStatus, string> = {
   dilewati: "Dilewati",
 };
 const STATUS_COLOR: Record<BlastTargetStatus, string> = {
-  pending: "text-skin-text3",
+  pending: "text-aurum-text-muted",
   terkirim: "text-[#25D366]",
-  dilewati: "text-skin-text4",
+  dilewati: "text-aurum-text-muted",
 };
-
-function firstUkuranBerharga(product: Product): string | null {
-  const variants = (product.variants ?? []).filter((v) => v.harga > 0);
-  return variants[0]?.size ?? null;
-}
-
-function waitForCardImages(el: HTMLElement | null): Promise<void[]> {
-  const imgs = el ? el.querySelectorAll("img") : [];
-  return Promise.all(
-    Array.from(imgs).map((img) => {
-      if (img.complete) return Promise.resolve();
-      return new Promise<void>((resolve) => {
-        img.addEventListener("load", () => resolve(), { once: true });
-        img.addEventListener("error", () => resolve(), { once: true });
-      });
-    }),
-  );
-}
 
 export default function BlastCampaignDetail({
   campaign,
@@ -49,44 +29,10 @@ export default function BlastCampaignDetail({
   const markMutation = useMarkTargetMutation(campaign.id);
   const progress = calcProgress(targets);
 
-  const { products = [] } = useProducts();
-  const blastProducts = (campaign.product_kodes ?? [])
-    .map((kode) => (products ?? []).find((p) => p.kode === kode))
-    .filter((p): p is Product => !!p);
-
-  const [productFiles, setProductFiles] = useState<File[] | null>(null);
-  const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (blastProducts.length === 0) {
-      setProductFiles([]);
-      return;
-    }
-    setProductFiles(null);
-    (async () => {
-      const { toPng } = await import("html-to-image");
-      await Promise.all(cardRefs.current.map((el) => (el ? waitForCardImages(el) : null)));
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      const files: File[] = [];
-      for (let i = 0; i < blastProducts.length; i++) {
-        const el = cardRefs.current[i];
-        if (!el) continue;
-        try {
-          const dataUrl = await toPng(el, { pixelRatio: 3 });
-          const blob = await (await fetch(dataUrl)).blob();
-          files.push(new File([blob], `${blastProducts[i]!.kode}.png`, { type: "image/png" }));
-        } catch {}
-      }
-      if (!cancelled) setProductFiles(files);
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [campaign.id, blastProducts.length]);
-
-  const preparingPhotos = blastProducts.length > 0 && productFiles === null;
+  const { blastProducts, productFiles, preparingPhotos, cardRefs } = useBlastFotoProduk(
+    campaign.id,
+    campaign.product_kodes ?? [],
+  );
 
   async function handleKirim(target: BlastTarget) {
     const message = applyTemplatePlaceholders(campaign.message, target);
@@ -118,13 +64,11 @@ export default function BlastCampaignDetail({
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-skin-card w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt flex-shrink-0">
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
           <div className="min-w-0">
-            <h2 className="font-editorial text-sm tracking-[0.2em] uppercase text-skin-text truncate">
-              {campaign.nama}
-            </h2>
-            <p className="text-xs text-skin-text3 mt-0.5">
+            <h2 className="font-display text-xl text-aurum-text truncate">{campaign.nama}</h2>
+            <p className="text-xs text-aurum-text-muted mt-0.5">
               {progress.terkirim}/{progress.total} terkirim
               {progress.dilewati > 0 ? ` · ${progress.dilewati} dilewati` : ""}
             </p>
@@ -132,13 +76,13 @@ export default function BlastCampaignDetail({
           <button
             aria-label="Tutup"
             onClick={onClose}
-            className="text-skin-text3 hover:text-skin-text text-2xl w-8 h-8 flex items-center justify-center flex-shrink-0"
+            className="text-aurum-text-muted hover:text-aurum-text text-2xl w-8 h-8 flex items-center justify-center flex-shrink-0"
           >
             ×
           </button>
         </div>
 
-        <div className="h-1.5 bg-skin-page flex-shrink-0">
+        <div className="h-1.5 bg-aurum-bg flex-shrink-0">
           <div
             className="h-full bg-[#25D366] transition-all"
             style={{
@@ -150,25 +94,27 @@ export default function BlastCampaignDetail({
         </div>
 
         {preparingPhotos && (
-          <p className="px-4 py-2 text-xs text-skin-text3 font-editorial border-b border-skin-bdr-lt flex-shrink-0">
+          <p className="px-4 py-2 text-xs text-aurum-text-muted font-body border-b border-aurum-border flex-shrink-0">
             Menyiapkan foto produk...
           </p>
         )}
         {!preparingPhotos && productFiles && productFiles.length > 0 && (
-          <p className="px-4 py-2 text-xs text-skin-text3 font-editorial border-b border-skin-bdr-lt flex-shrink-0">
+          <p className="px-4 py-2 text-xs text-aurum-text-muted font-body border-b border-aurum-border flex-shrink-0">
             {productFiles.length} foto produk akan ikut terkirim bersama pesan.
           </p>
         )}
 
-        <div className="flex-1 overflow-y-auto divide-y divide-skin-bdr-lt">
+        <div className="flex-1 overflow-y-auto divide-y divide-aurum-border">
           {targets.map((t) => (
             <div key={t.id} className="flex items-center gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-skin-text truncate">{t.nama}</p>
-                <p className="text-xs text-skin-text3 truncate">{t.no_hp || "- tanpa no HP -"}</p>
-                <p
-                  className={`text-[11px] font-editorial tracking-[0.05em] uppercase mt-0.5 ${STATUS_COLOR[t.status]}`}
-                >
+                <p className="font-body text-base font-semibold text-aurum-text truncate">
+                  {t.nama}
+                </p>
+                <p className="text-sm text-aurum-text-muted truncate">
+                  {t.no_hp || "Belum ada no HP"}
+                </p>
+                <p className={`text-sm font-body mt-0.5 ${STATUS_COLOR[t.status]}`}>
                   {STATUS_LABEL[t.status]}
                 </p>
               </div>
@@ -177,7 +123,7 @@ export default function BlastCampaignDetail({
                   <button
                     type="button"
                     onClick={() => handleLewati(t)}
-                    className="px-3 py-2 text-xs font-editorial tracking-[0.08em] uppercase border border-skin-bdr text-skin-text3 hover:text-skin-text transition"
+                    className="min-h-11 px-3 rounded-lg text-sm font-body border border-aurum-border text-aurum-text hover:border-aurum-accent transition"
                   >
                     Lewati
                   </button>
@@ -185,18 +131,18 @@ export default function BlastCampaignDetail({
                     type="button"
                     onClick={() => handleKirim(t)}
                     disabled={!t.no_hp || preparingPhotos}
-                    className="px-4 py-2 text-xs font-editorial tracking-[0.08em] uppercase text-white bg-[#25D366] hover:bg-[#20bb5a] transition disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="min-h-11 px-4 rounded-lg text-sm font-semibold font-body text-white bg-[#25D366] hover:bg-[#20bb5a] transition disabled:opacity-40 disabled:cursor-not-allowed"
                   >
-                    Kirim
+                    Kirim WA
                   </button>
                 </div>
               ) : (
                 <button
                   type="button"
                   onClick={() => handleUndo(t)}
-                  className="px-3 py-2 text-xs font-editorial tracking-[0.08em] uppercase text-skin-text3 hover:text-red-500 underline flex-shrink-0"
+                  className="min-h-11 px-3 text-sm font-body text-aurum-text-muted hover:text-aurum-text underline flex-shrink-0"
                 >
-                  Batal
+                  Kembalikan
                 </button>
               )}
             </div>

@@ -1,10 +1,11 @@
+import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import {
   fetchPlaceDetails,
   type LatLng,
   type PlaceDetailsResult,
-  type PlaceSearchResult,
   type QuotaError,
   searchPlacesText,
 } from "@deera/shared/lib/geocode";
@@ -19,12 +20,7 @@ import {
   useSetTokoLocationMutation,
 } from "../hooks";
 import type { ResolvedMapsLink, Toko } from "../schema";
-
-type CariResult = Omit<PlaceSearchResult, "place"> & {
-  place: PlaceSearchResult["place"] | null;
-  fromLink?: boolean;
-  mapsUrl?: string;
-};
+import CariTokoRow, { type CariResult } from "./CariTokoRow";
 
 export default function PetaCariToko({
   tokoList,
@@ -108,7 +104,7 @@ export default function PetaCariToko({
       toast.error(
         (err as QuotaError)?.quotaExceeded
           ? (err as Error).message
-          : 'Pencarian gagal - pastikan "Places API (New)" aktif di Google Cloud.',
+          : "Pencarian toko gagal. Coba lagi, atau tempel link Google Maps tokonya.",
       );
     } finally {
       setSearching(false);
@@ -134,7 +130,7 @@ export default function PetaCariToko({
       setAddedIds((prev) => new Set(prev).add(item.id));
       toast.success(`"${item.nama}" ditambahkan.`);
     } catch (err) {
-      toast.error((err as Error).message ?? "Gagal menambah toko.");
+      toast.error(friendlyError("menambah toko", err));
     } finally {
       setAddingId(null);
     }
@@ -143,16 +139,14 @@ export default function PetaCariToko({
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-skin-card w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt flex-shrink-0">
-          <h2 className="font-editorial text-sm tracking-[0.2em] uppercase text-skin-text">
-            Cari Toko di Google
-          </h2>
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
+          <h2 className="font-display text-xl text-aurum-text">Cari Toko di Google</h2>
           <button
             aria-label="Tutup"
             type="button"
             onClick={onClose}
-            className="text-skin-text3 hover:text-skin-text text-2xl w-8 h-8"
+            className="text-aurum-text-muted hover:text-aurum-text text-2xl w-8 h-8"
           >
             ×
           </button>
@@ -160,85 +154,50 @@ export default function PetaCariToko({
 
         <form
           onSubmit={handleSearch}
-          className="flex gap-2 p-4 border-b border-skin-bdr-lt flex-shrink-0"
+          className="flex gap-2 p-4 border-b border-aurum-border flex-shrink-0"
         >
           <input
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Mis. toko gamis Tegal, atau tempel link Google Maps"
-            className="flex-1 min-w-0 bg-skin-page border border-skin-bdr px-3 py-2 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition"
+            aria-label="Cari toko atau tempel link Google Maps"
+            className="flex-1 min-w-0 min-h-11 rounded-lg bg-aurum-bg border border-aurum-border px-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition"
           />
-          <button
-            type="submit"
-            disabled={query.trim().length < 3 || searching}
-            className="px-4 py-2 text-xs font-editorial tracking-[0.05em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-40"
-          >
-            {searching ? "..." : "Cari"}
-          </button>
+          <Button type="submit" disabled={query.trim().length < 3} loading={searching}>
+            Cari
+          </Button>
         </form>
 
         {linkError ? (
-          <p className="px-4 py-2 text-xs text-red-500 border-b border-skin-bdr-lt flex-shrink-0">
+          <p
+            role="alert"
+            className="px-4 py-2 text-sm text-aurum-danger border-b border-aurum-border flex-shrink-0"
+          >
             {linkError}
           </p>
         ) : (
-          <p className="px-4 py-2 text-[11px] text-skin-text4 border-b border-skin-bdr-lt flex-shrink-0">
-            Link pendek seperti share.google kadang ditolak Google kalau dibaca dari server — kalau
-            gagal, buka link itu di browser HP dulu, lalu tempel URL hasilnya (yang diawali
-            google.com/maps/...).
+          <p className="px-4 py-2 text-xs text-aurum-text-muted border-b border-aurum-border flex-shrink-0">
+            Bisa juga tempel link Google Maps. Link pendek seperti share.google kadang ditolak
+            Google. Kalau gagal, buka link itu di browser HP dulu, lalu tempel alamat lengkapnya.
           </p>
         )}
 
-        <div className="flex-1 overflow-y-auto divide-y divide-skin-bdr-lt">
+        <div className="flex-1 overflow-y-auto divide-y divide-aurum-border">
           {results && results.length === 0 && (
-            <p className="text-sm text-skin-text4 py-8 text-center">Tidak ada hasil.</p>
+            <p className="text-sm text-aurum-text-muted py-8 text-center">Tidak ada hasil.</p>
           )}
-          {(results ?? []).map((r) => {
-            const exists = addedIds.has(r.id) || isDuplicateToko(r, tokoList);
-            return (
-              <div key={r.id} className="flex items-center gap-3 px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-skin-text truncate">{r.nama}</p>
-                  <p className="text-xs text-skin-text3 line-clamp-2">
-                    {r.alamat || (r.fromLink ? `${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}` : "")}
-                  </p>
-                  {r.fromLink && (
-                    <p className="text-[11px] text-amber-600 mt-0.5">
-                      Dari link - tidak ketemu di pencarian Google, alamat/no HP isi manual nanti
-                      {r.mapsUrl && (
-                        <>
-                          {" · "}
-                          <a
-                            href={r.mapsUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="underline"
-                          >
-                            Cek di Maps
-                          </a>
-                        </>
-                      )}
-                    </p>
-                  )}
-                </div>
-                {exists ? (
-                  <span className="flex-shrink-0 text-xs text-skin-text4">
-                    {addedIds.has(r.id) ? "✓ Ditambah" : "Sudah ada"}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => handleAdd(r)}
-                    disabled={addingId != null}
-                    className="flex-shrink-0 px-3 py-1.5 text-xs font-editorial tracking-[0.05em] uppercase border border-skin-accent text-skin-accent-text hover:bg-skin-accent hover:text-white transition disabled:opacity-40"
-                  >
-                    {addingId === r.id ? "..." : "Tambah"}
-                  </button>
-                )}
-              </div>
-            );
-          })}
+          {(results ?? []).map((r) => (
+            <CariTokoRow
+              key={r.id}
+              result={r}
+              added={addedIds.has(r.id)}
+              exists={addedIds.has(r.id) || isDuplicateToko(r, tokoList)}
+              adding={addingId === r.id}
+              disabled={addingId != null}
+              onAdd={() => handleAdd(r)}
+            />
+          ))}
         </div>
       </div>
     </div>

@@ -15,5 +15,6 @@ export {
   buildWaLink,
   calcProgress,
   composeBlastMessage,
+  filterTargets,
   normalizePhone,
 } from "./utils";

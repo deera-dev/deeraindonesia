@@ -149,10 +149,9 @@ export function calcTotal({
 }
 
 export const fieldCls =
-  "px-3 py-2.5 bg-skin-input border border-skin-bdr text-skin-text text-sm focus:outline-none focus:border-skin-accent transition";
+  "px-3 py-2.5 bg-aurum-surface border border-aurum-border text-aurum-text text-sm focus:outline-none focus:border-aurum-accent transition";
 export const fieldFullCls = `w-full ${fieldCls}`;
-export const labelCls =
-  "block text-xs font-editorial tracking-[0.15em] uppercase text-skin-text3 mb-1";
+export const labelCls = "block text-xs font-body text-aurum-text-muted mb-1";
 
 export const HPP_TABS = [
   { key: "template", label: "Template HPP" },

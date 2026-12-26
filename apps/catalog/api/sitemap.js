@@ -16,7 +16,7 @@ export default async function handler() {
     const key = process.env.VITE_SUPABASE_ANON_KEY;
     if (base && key) {
       const res = await fetch(
-        `${base}/rest/v1/products?select=kode,created_at&image=not.is.null&order=position.asc&limit=2000`,
+        `${base}/rest/v1/products_public?select=kode,created_at&image=not.is.null&order=position.asc&limit=2000`,
         {
           headers: { apikey: key, Authorization: `Bearer ${key}` },
         },

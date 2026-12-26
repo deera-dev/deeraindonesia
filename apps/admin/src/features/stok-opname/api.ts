@@ -1,4 +1,5 @@
 import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
+import { fetchAllRows } from "@deera/shared/lib/fetchAllRows";
 import { supabase } from "@deera/shared/lib/supabase";
 import type {
   BukuPotonganData,
@@ -17,8 +18,10 @@ import type {
 import { isSyntheticStokId, parseSyntheticStokId } from "./utils";
 
 export async function fetchAllStokWarna(): Promise<StokWarnaRow[]> {
-  const { data } = await supabase.from("stok_warna").select("*");
-  return data ?? [];
+  const { data } = await fetchAllRows<StokWarnaRow>((from, to) =>
+    supabase.from("stok_warna").select("*").order("id").range(from, to),
+  );
+  return data;
 }
 
 export async function fetchJahitDikerjakan(): Promise<JahitDikerjakanRow[]> {

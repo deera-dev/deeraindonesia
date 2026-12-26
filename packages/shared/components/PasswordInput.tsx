@@ -31,7 +31,7 @@ export default function PasswordInput({
         onClick={() => setVisible((v) => !v)}
         tabIndex={-1}
         aria-label={visible ? "Sembunyikan password" : "Tampilkan password"}
-        className="absolute inset-y-0 right-0 flex items-center px-3.5 text-skin-text3 hover:text-skin-text2 transition"
+        className="absolute inset-y-0 right-0 flex items-center px-3.5 text-aurum-text-muted hover:text-aurum-text transition"
       >
         {visible ? (
           <svg
