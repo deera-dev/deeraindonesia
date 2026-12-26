@@ -158,7 +158,7 @@ Rencana:
 3. **POS offline yang benar** (P1): `public/sw.js` POS sekarang hanya untuk
    notifikasi, tidak menyimpan file aplikasi. Akibatnya POS tidak bisa
    dibuka ulang tanpa sinyal. Tambahkan cache file aplikasi di service
-   worker (mis. `vite-plugin-pwa`, mode precache). Setelah itu POS **boleh**
+   worker (sudah, tanpa library tambahan, lihat Status di bagian 7). Setelah itu POS **boleh**
    dipecah per halaman (Laporan + `recharts` terpisah) tanpa merusak offline.
    Perlu uji di hari pasar.
 4. **Catalog** (P2): halaman publik memuat Supabase lengkap (login,
@@ -220,10 +220,11 @@ Setelan bersama (`createAppQueryClient`): `staleTime` 30 detik,
 
 **Status 26 Des 2026 (siang):**
 
-- ✅ Helper `fetchAllRows` dipakai di Buku Potongan, Stok Opname, Benarkan Stok Massal, sinkron stok POS dan Laporan BEP POS (`refactor` #320; `master` #322 menunggu merge Denny).
+- ✅ Helper `fetchAllRows` dipakai di Buku Potongan, Stok Opname, Benarkan Stok Massal, sinkron stok POS dan Laporan BEP POS (`refactor` #320; `master` #322 sudah di-merge).
 - ✅ `get_buku_potongan` versi cepat diterapkan di production (6 detik → 0,16 detik, hasil dicek sama persis sebelum diterapkan; migrasi `20261226_get_buku_potongan_cepat.sql`).
 - ✅ 14 index foreign key diterapkan di production (`20261226_index_foreign_key.sql`).
 - ✅ Studio dipecah per halaman + thumbnail kecil (#317).
+- ✅ POS bisa dibuka ulang tanpa sinyal: `public/sw.js` sekarang menyimpan halaman, skrip, css, font, dan potongan skrip (PDF) di HP; buka halaman pakai internet dulu (tunggu 4 detik), kalau gagal pakai simpanan. Dites di browser lokal mode offline: kasir tetap tampil dengan produk dari IndexedDB. Belum dites di HP kasir di pasar.
 - ✅ `analytics_production` diukur ulang: 0,19 detik untuk semua tanggal. Angka lama (rata-rata 2 detik, paling lama 8 detik) kemungkinan dari versi fungsi sebelumnya atau saat database sedang sibuk. Tidak perlu ditulis ulang sekarang, cukup dipantau.
 
 **P0 (secepatnya, karena bisa salah data atau gagal):**
