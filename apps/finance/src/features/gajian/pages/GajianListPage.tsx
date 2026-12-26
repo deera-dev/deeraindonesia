@@ -33,7 +33,7 @@ export default function GajianListPage() {
     const isFinal = g.status === "final";
     const ok = await askConfirm({
       title: `Hapus periode Sabtu ${fmtTanggalPendek(g.tanggal_sabtu)}?`,
-      message: `${isFinal ? "Periode ini sudah final. " : ""}Semua data gaji dalam periode ini ikut terhapus dan tidak bisa dikembalikan.`,
+      message: `${isFinal ? "Sudah final. " : ""}Semua data gaji periode ini ikut terhapus.`,
       confirmLabel: "Ya, Hapus",
       danger: true,
     });

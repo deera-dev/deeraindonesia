@@ -167,20 +167,19 @@ export default function QCForm({
           />
           {!isEdit && totalFinishingPcs > 0 && (
             <p className="text-[11px] text-aurum-text-muted/70 font-body">
-              Otomatis dari total Finishing periode ini:{" "}
+              Dari Finishing:{" "}
               <span className="font-body tabular-nums text-aurum-text-muted">
                 {totalFinishingPcs} pcs
-              </span>{" "}
-              — bisa diedit.
+              </span>
             </p>
           )}
           {totalCmtPcs > 0 && (
             <p className="text-[11px] text-aurum-text-muted/70 font-body">
-              Setoran CMT periode ini:{" "}
+              Setoran CMT:{" "}
               <span className="font-body tabular-nums text-aurum-text-muted">
                 {totalCmtPcs} pcs
-              </span>
-              . Tidak otomatis masuk, tambahkan sendiri yang sudah di-QC.
+              </span>{" "}
+              (isi manual)
             </p>
           )}
           {rPcs > 0 && (

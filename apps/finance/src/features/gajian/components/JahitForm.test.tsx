@@ -578,9 +578,7 @@ describe("JahitForm — scan kartu jahit (barcode)", () => {
     fireEvent.click(screen.getByText("Scan kartu"));
     fireEvent.click(screen.getByText("SimulateScan"));
 
-    await waitFor(() =>
-      expect(screen.getByText(/sudah pernah ditandai selesai/)).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByText(/sudah pernah digajikan/)).toBeInTheDocument());
   });
 
   it("menampilkan toast error kalau kartu tidak ditemukan", async () => {

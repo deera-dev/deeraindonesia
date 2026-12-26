@@ -36,7 +36,6 @@ export default function KasbonPage() {
     if (
       !(await askConfirm({
         title: "Hapus kasbon ini?",
-        message: "Data yang dihapus tidak bisa dikembalikan.",
         confirmLabel: "Ya, Hapus",
         danger: true,
       }))

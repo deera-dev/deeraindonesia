@@ -39,7 +39,7 @@ export default function DashboardPage() {
     gajianMingguIni ? bukaGajian(gajianMingguIni.id) : buatGajianMingguIni();
 
   return (
-    <FinanceLayout title="Beranda" subtitle={`Minggu ini: Sabtu ${fmtTanggalPendek(sabtuIni)}`}>
+    <FinanceLayout title="Beranda">
       {loading ? (
         <p className="text-sm text-aurum-text-muted text-center py-12">Memuat...</p>
       ) : (

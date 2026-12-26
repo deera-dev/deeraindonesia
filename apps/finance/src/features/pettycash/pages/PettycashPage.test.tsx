@@ -334,16 +334,12 @@ describe("PettycashPage — filter bulan dan jenis saling bebas", () => {
     expect(screen.getByText("beli kertas")).toBeInTheDocument();
   });
 
-  it("label ringkasan 'semua periode' saat Semua bulan", () => {
+  it("label ringkasan pendek, tanpa keterangan periode", () => {
     render(<PettycashPage />);
-    expect(screen.getByText(/Isi Ulang \(semua periode\)/)).toBeInTheDocument();
-    expect(screen.getByText(/Pengeluaran \(semua periode\)/)).toBeInTheDocument();
-  });
-
-  it("label ringkasan 'periode ini' saat bulan dipilih", () => {
-    render(<PettycashPage />);
+    expect(screen.getByText("Total Pengeluaran")).toBeInTheDocument();
+    expect(screen.queryByText(/semua periode|periode ini/)).toBeNull();
     fireEvent.click(screen.getByText("Pilih bulan"));
-    expect(screen.getByText(/Isi Ulang \(periode ini\)/)).toBeInTheDocument();
+    expect(screen.queryByText(/periode ini/)).toBeNull();
   });
 });
 

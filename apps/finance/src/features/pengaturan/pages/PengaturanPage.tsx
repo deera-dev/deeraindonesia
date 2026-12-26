@@ -58,7 +58,7 @@ export default function PengaturanPage() {
     if (
       !(await askConfirm({
         title: "Kembalikan semua tarif ke awal?",
-        message: "Semua tarif diganti ke nilai default. Tarif yang sudah diubah akan hilang.",
+        message: "Tarif yang sudah diubah akan hilang.",
         confirmLabel: "Ya, Reset",
         danger: true,
       }))

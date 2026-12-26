@@ -23,7 +23,7 @@ describe("FinanceConfigError", () => {
     const retry = vi.fn();
     vi.mocked(useFinanceConfig).mockReturnValue({ failed: true, retrying: false, retry } as never);
     render(<FinanceConfigError />);
-    expect(screen.getByRole("alert")).toHaveTextContent("hitungan gaji di sini bisa salah");
+    expect(screen.getByRole("alert")).toHaveTextContent("hitungan bisa salah");
     fireEvent.click(screen.getByText("Coba Lagi"));
     expect(retry).toHaveBeenCalled();
   });

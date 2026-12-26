@@ -39,7 +39,6 @@ export default function TabKreatif({
     if (
       !(await askConfirm({
         title: "Hapus entri gaji ini?",
-        message: "Data yang dihapus tidak bisa dikembalikan.",
         confirmLabel: "Ya, Hapus",
         danger: true,
       }))

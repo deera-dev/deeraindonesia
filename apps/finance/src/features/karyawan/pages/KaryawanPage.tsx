@@ -27,8 +27,7 @@ export default function KaryawanPage() {
       k.aktif &&
       !(await askConfirm({
         title: `Nonaktifkan ${k.nama}?`,
-        message:
-          "Karyawan nonaktif tidak muncul lagi di pilihan gajian dan kasbon. Bisa diaktifkan lagi kapan saja.",
+        message: "Tidak muncul lagi di gajian dan kasbon. Bisa diaktifkan lagi.",
         confirmLabel: "Ya, Nonaktifkan",
         danger: true,
       }))

@@ -339,8 +339,7 @@ export default function JahitForm({
                         className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
                         aria-hidden="true"
                       />
-                      Kartu ini sudah pernah ditandai selesai/digajikan sebelumnya — cek dulu
-                      sebelum simpan.
+                      Kartu ini sudah pernah digajikan. Cek dulu.
                     </p>
                   )}
                   {rKartuNum(it, "jumlah") > 0 && (

@@ -15,8 +15,7 @@ export default function FinanceConfigError() {
           className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
           aria-hidden="true"
         />
-        Tarif gaji belum terbaca, jadi hitungan gaji di sini bisa salah. Periksa internet lalu tekan
-        Coba Lagi.
+        Tarif gaji belum terbaca, hitungan bisa salah.
       </p>
       <Button variant="danger" size="sm" onClick={retry} loading={retrying}>
         {retrying ? "Mencoba..." : "Coba Lagi"}
