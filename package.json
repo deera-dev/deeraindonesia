@@ -43,7 +43,7 @@
     "coverage:pos": "vitest run --config apps/pos/vitest.config.js --coverage",
     "coverage:finance": "vitest run --config apps/finance/vitest.config.js --coverage",
     "coverage:studio": "vitest run --config apps/studio/vitest.config.js --coverage",
-    "prepare": "husky"
+    "prepare": "husky || true"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.4",
