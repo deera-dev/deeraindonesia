@@ -1,5 +1,6 @@
 import { Badge, Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { Check, Palette, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
@@ -164,8 +165,10 @@ function BackgroundPresetCard({ preset }: { preset: BackgroundPreset }) {
       {preset.reference_image_url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={preset.reference_image_url}
+          src={cldUrl(preset.reference_image_url, { width: 480 })}
           alt={preset.name}
+          loading="lazy"
+          decoding="async"
           className="h-28 w-full object-cover"
         />
       ) : (

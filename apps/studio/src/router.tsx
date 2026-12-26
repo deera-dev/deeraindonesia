@@ -2,19 +2,36 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Navigate,
   Outlet,
   useNavigate,
 } from "@tanstack/react-router";
+import type { ComponentType } from "react";
 import { LoginPage } from "./features/auth";
-import { ContentPage } from "./features/content";
-import { DashboardPage } from "./features/dashboard";
-import { FreeformPage } from "./features/freeform";
-import { GeneratePage } from "./features/generate";
-import { GenerationSetPage, HistoryPage } from "./features/history";
-import { ModelsPage } from "./features/models";
-import { PresetsPage } from "./features/presets";
 import ProtectedRoute from "./shared/components/ProtectedRoute";
+
+const DashboardPage = lazyRouteComponent(() => import("./features/dashboard"), "DashboardPage");
+const ModelsPage = lazyRouteComponent(() => import("./features/models"), "ModelsPage");
+const PresetsPage = lazyRouteComponent(() => import("./features/presets"), "PresetsPage");
+const HistoryPage = lazyRouteComponent(() => import("./features/history"), "HistoryPage");
+const GenerationSetPage = lazyRouteComponent(
+  () => import("./features/history"),
+  "GenerationSetPage",
+);
+const GeneratePage = lazyRouteComponent(() => import("./features/generate"), "GeneratePage");
+const FreeformPage = lazyRouteComponent(() => import("./features/freeform"), "FreeformPage");
+const ContentPage = lazyRouteComponent(() => import("./features/content"), "ContentPage");
+
+function protectedPage(Page: ComponentType) {
+  return function ProtectedPage() {
+    return (
+      <ProtectedRoute>
+        <Page />
+      </ProtectedRoute>
+    );
+  };
+}
 
 function RootComponent() {
   return <Outlet />;
@@ -34,21 +51,13 @@ const loginRoute = createRoute({
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  component: () => (
-    <ProtectedRoute>
-      <DashboardPage />
-    </ProtectedRoute>
-  ),
+  component: protectedPage(DashboardPage),
 });
 
 const modelsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/models",
-  component: () => (
-    <ProtectedRoute>
-      <ModelsPage />
-    </ProtectedRoute>
-  ),
+  component: protectedPage(ModelsPage),
 });
 
 const oldPosesRoute = createRoute({
@@ -60,21 +69,13 @@ const oldPosesRoute = createRoute({
 const presetsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/presets",
-  component: () => (
-    <ProtectedRoute>
-      <PresetsPage />
-    </ProtectedRoute>
-  ),
+  component: protectedPage(PresetsPage),
 });
 
 const historyRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/hasil-foto",
-  component: () => (
-    <ProtectedRoute>
-      <HistoryPage />
-    </ProtectedRoute>
-  ),
+  component: protectedPage(HistoryPage),
 });
 
 const generationSetRoute = createRoute({
@@ -122,21 +123,13 @@ function GenerateRouteComponent() {
 const freeformRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/generate-bebas",
-  component: () => (
-    <ProtectedRoute>
-      <FreeformPage />
-    </ProtectedRoute>
-  ),
+  component: protectedPage(FreeformPage),
 });
 
 const contentRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/content",
-  component: () => (
-    <ProtectedRoute>
-      <ContentPage />
-    </ProtectedRoute>
-  ),
+  component: protectedPage(ContentPage),
 });
 
 const routeTree = rootRoute.addChildren([
