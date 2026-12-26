@@ -5,8 +5,8 @@ const download = vi.fn(() => Promise.resolve("downloaded"));
 const share = vi.fn(() => Promise.resolve("shared"));
 vi.mock("@deera/shared/lib/suratJalanPdf", () => ({
   SURAT_JALAN_LOGOS: { mark: { src: "/m.png" }, word: { src: "/w.png" } },
-  downloadSuratJalanPdf: (...a) => download(...a),
-  shareSuratJalanPdf: (...a) => share(...a),
+  downloadSuratJalanPdf: (...a: any[]) => (download as any)(...a),
+  shareSuratJalanPdf: (...a: any[]) => (share as any)(...a),
   drawSuratJalanDoc: vi.fn(),
 }));
 
@@ -42,14 +42,14 @@ describe("surat jalan hooks", () => {
 
   it("unduh memakai nama file transaksi", async () => {
     expect(await downloadSuratJalan(data)).toBe("downloaded");
-    expect(download.mock.calls[0][0].no).toBe("SJ-1");
-    expect(download.mock.calls[0][1]).toBe("Surat-Jalan-SJ-1.pdf");
+    expect((download.mock.calls[0] as any[])[0].no).toBe("SJ-1");
+    expect((download.mock.calls[0] as any[])[1]).toBe("Surat-Jalan-SJ-1.pdf");
   });
 
   it("bagikan menyertakan teks ringkas", async () => {
     expect(await shareSuratJalan(data)).toBe("shared");
-    expect(share.mock.calls[0][2]).toBe("Surat Jalan SJ-1\nTOKO\nTotal: 3 pcs");
+    expect((share.mock.calls[0] as any[])[2]).toBe("Surat Jalan SJ-1\nTOKO\nTotal: 3 pcs");
     await shareSuratJalan({ ...data, buyer: "" });
-    expect(share.mock.calls[1][2]).toBe("Surat Jalan SJ-1\nTotal: 3 pcs");
+    expect((share.mock.calls[1] as any[])[2]).toBe("Surat Jalan SJ-1\nTotal: 3 pcs");
   });
 });

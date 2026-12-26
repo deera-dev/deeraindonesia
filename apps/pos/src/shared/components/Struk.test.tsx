@@ -70,14 +70,14 @@ beforeEach(() => {
 async function mockPrinter(extra = {}) {
   const printImageBle = vi.fn().mockResolvedValue(true);
   const { useTsplPrinter } = await import("../hooks/useTsplPrinter");
-  useTsplPrinter.mockReturnValue({
+  vi.mocked(useTsplPrinter).mockReturnValue({
     printImageBle,
     busy: false,
     error: null,
     clearError: vi.fn(),
     progress: null,
     ...extra,
-  });
+  } as never);
   return { printImageBle };
 }
 
@@ -105,7 +105,7 @@ describe("Struk", () => {
     const onClose = vi.fn();
     const { container } = render(<Struk sale={saleMock} onClose={onClose} />);
     fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
-    fireEvent.click(container.querySelector(".absolute.inset-0"));
+    fireEvent.click(container.querySelector(".absolute.inset-0") as never);
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
@@ -125,7 +125,7 @@ describe("Struk", () => {
     const link = { href: "", download: "", click: vi.fn() };
     const createEl = vi
       .spyOn(document, "createElement")
-      .mockImplementation((tag, opts) => (tag === "a" ? link : realCreate(tag, opts)));
+      .mockImplementation((tag, opts) => (tag === "a" ? (link as any) : realCreate(tag, opts)));
     fireEvent.click(screen.getByRole("button", { name: "Unduh Gambar" }));
     await waitFor(() => expect(link.click).toHaveBeenCalled());
     expect(toPng).toHaveBeenCalled();
@@ -135,7 +135,7 @@ describe("Struk", () => {
   it("shows a toast when download fails", async () => {
     const { toPng } = await import("html-to-image");
     const { act } = await import("@testing-library/react");
-    toPng.mockRejectedValueOnce(new Error("canvas error"));
+    vi.mocked(toPng).mockRejectedValueOnce(new Error("canvas error"));
     render(<Struk sale={saleMock} onClose={vi.fn()} />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Unduh Gambar" }));
@@ -146,7 +146,7 @@ describe("Struk", () => {
   });
 
   it("sends with the phone's share menu when available", async () => {
-    global.fetch = vi.fn().mockResolvedValue({
+    globalThis.fetch = vi.fn().mockResolvedValue({
       blob: vi.fn().mockResolvedValue(new Blob(["data"], { type: "image/png" })),
     });
     Object.assign(navigator, {
@@ -156,14 +156,14 @@ describe("Struk", () => {
     render(<Struk sale={saleMock} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Kirim" }));
     await waitFor(() => expect(navigator.share).toHaveBeenCalled());
-    global.fetch = undefined;
+    (globalThis.fetch as any) = undefined;
   });
 
   it("falls back to WhatsApp Web without a share menu", async () => {
-    global.fetch = vi.fn().mockResolvedValue({
+    globalThis.fetch = vi.fn().mockResolvedValue({
       blob: vi.fn().mockResolvedValue(new Blob(["data"], { type: "image/png" })),
     });
-    const openSpy = vi.spyOn(window, "open").mockImplementation(() => {});
+    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
     render(<Struk sale={saleMock} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Kirim" }));
     await waitFor(
@@ -171,7 +171,7 @@ describe("Struk", () => {
       { timeout: 2000 },
     );
     openSpy.mockRestore();
-    global.fetch = undefined;
+    (globalThis.fetch as any) = undefined;
   });
 
   it("keeps the paper full width on a phone with a black background", () => {

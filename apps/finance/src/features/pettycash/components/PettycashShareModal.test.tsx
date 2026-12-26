@@ -8,8 +8,8 @@ vi.mock("@deera/shared/components/ScaleToFitPreview", () => ({
   default: ({ children }) => children,
 }));
 vi.mock("./PettycashShareCard", () => ({
-  default: React.forwardRef(({ rows }, ref) => (
-    <div ref={ref} data-testid="share-card">
+  default: React.forwardRef(({ rows }: any, ref) => (
+    <div ref={ref as never} data-testid="share-card">
       {rows.length}
     </div>
   )),
@@ -31,14 +31,14 @@ beforeEach(() => {
 
 describe("PettycashShareModal", () => {
   it("shows the title and only this month's transactions by default", () => {
-    render(<PettycashShareModal rows={rows} saldo={0} onClose={vi.fn()} />);
+    render(<PettycashShareModal rows={rows as never} saldo={0} onClose={vi.fn()} />);
     expect(screen.getByText("Bagikan Petty Cash")).toBeInTheDocument();
     expect(screen.getByText("1 transaksi ditemukan")).toBeInTheDocument();
   });
 
   it("calls onClose from the close button", () => {
     const onClose = vi.fn();
-    render(<PettycashShareModal rows={rows} saldo={0} onClose={onClose} />);
+    render(<PettycashShareModal rows={rows as never} saldo={0} onClose={onClose} />);
     fireEvent.click(screen.getByLabelText("Tutup"));
     expect(onClose).toHaveBeenCalled();
   });
@@ -50,7 +50,7 @@ describe("PettycashShareModal", () => {
         finish = () => resolve("data:image/png;base64,AAAA");
       }),
     );
-    render(<PettycashShareModal rows={rows} saldo={0} onClose={vi.fn()} />);
+    render(<PettycashShareModal rows={rows as never} saldo={0} onClose={vi.fn()} />);
     fireEvent.click(screen.getByText("Unduh Gambar"));
     const busy = await screen.findByText("Memproses...");
     expect(busy.closest("button")).toBeDisabled();

@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../lib/tsplImage", async (importOriginal) => ({
-  ...(await importOriginal()),
+  ...(await importOriginal<Record<string, unknown>>()),
   dataUrlToGray: vi.fn(async () => ({ gray: new Uint8Array(16 * 4).fill(255), w: 16, h: 4 })),
 }));
 
@@ -18,7 +18,7 @@ function makeChar(props = { writeWithoutResponse: true, write: true }, failOver 
   const writes = [];
   const fn = vi.fn(async (chunk) => {
     if (chunk.length > failOver) throw new Error("GATT: value too long");
-    writes.push(chunk.length);
+    writes.push(chunk.length as never);
   });
   return {
     properties: props,
@@ -40,14 +40,14 @@ describe("writeBleFast", () => {
   });
 
   it("paket ditolak -> ukuran dibagi dua sampai diterima, tanpa kehilangan byte", async () => {
-    const c = makeChar({ writeWithoutResponse: true }, 50);
+    const c = makeChar({ writeWithoutResponse: true } as never, 50);
     await writeBleFast(c, new Uint8Array(500));
     expect(Math.max(...c.writes)).toBeLessThanOrEqual(50);
     expect(c.writes.reduce((a, b) => a + b, 0)).toBe(500);
   });
 
   it("gagal bahkan di 20 byte -> lempar error", async () => {
-    const c = makeChar({ writeWithoutResponse: true }, 5);
+    const c = makeChar({ writeWithoutResponse: true } as never, 5);
     await expect(writeBleFast(c, new Uint8Array(100))).rejects.toThrow("too long");
   });
 
@@ -69,7 +69,7 @@ describe("writeBleFast", () => {
   it("onProgress dipanggil hingga 1", async () => {
     const c = makeChar();
     const seen = [];
-    await writeBleFast(c, new Uint8Array(400), { onProgress: (p) => seen.push(p) });
+    await writeBleFast(c, new Uint8Array(400), { onProgress: (p) => seen.push(p as never) });
     expect(seen.at(-1)).toBe(1);
   });
 
@@ -137,18 +137,18 @@ describe("writeBleFast", () => {
 });
 
 describe("useTsplPrinter.printImageBle", () => {
-  const origBt = navigator.bluetooth;
+  const origBt = (navigator as any).bluetooth;
   beforeEach(() => {
     vi.spyOn(console, "log").mockImplementation(() => {});
   });
   afterEach(() => {
-    if (origBt === undefined) delete navigator.bluetooth;
-    else navigator.bluetooth = origBt;
+    if (origBt === undefined) delete (navigator as any).bluetooth;
+    else (navigator as any).bluetooth = origBt;
     vi.restoreAllMocks();
   });
 
   it("tanpa Web Bluetooth -> error & false", async () => {
-    delete navigator.bluetooth;
+    delete (navigator as any).bluetooth;
     const { result } = renderHook(() => useTsplPrinter());
     let ok;
     await act(async () => {
@@ -165,7 +165,7 @@ describe("useTsplPrinter.printImageBle", () => {
       device: { gatt: { disconnect } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -196,7 +196,7 @@ describe("useTsplPrinter.printImageBle", () => {
       id: "dev-1",
       gatt: { connect: async () => server },
     }));
-    navigator.bluetooth = { requestDevice };
+    (navigator as any).bluetooth = { requestDevice };
     const { result } = renderHook(() => useTsplPrinter());
     for (let i = 0; i < 2; i++) {
       await act(async () => {
@@ -216,7 +216,7 @@ describe("useTsplPrinter.printImageBle", () => {
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
     const requestDevice = vi.fn();
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice,
       getDevices: vi.fn(async () => [{ id: "dev-9", gatt: { connect: async () => server } }]),
     };
@@ -232,7 +232,7 @@ describe("useTsplPrinter.printImageBle", () => {
   });
 
   it("pengguna batal memilih perangkat (NotFoundError) -> false tanpa pesan error", async () => {
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => {
         const e = new Error("cancel");
         e.name = "NotFoundError";
@@ -255,7 +255,7 @@ describe("useTsplPrinter.printImageBle", () => {
       throw e;
     });
     const server = { device: { gatt: { disconnect: vi.fn() } }, getPrimaryService };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -277,7 +277,7 @@ describe("useTsplPrinter.printImageBle", () => {
       throw e;
     });
     const server = { device: { gatt: { disconnect: vi.fn() } }, getPrimaryService };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -291,7 +291,7 @@ describe("useTsplPrinter.printImageBle", () => {
   });
 
   it("printer cuma punya service ISSC/Microchip Transparent UART (49535343-...) -> tetap konek & print, pakai characteristic yang writable (bukan yang notify-only)", async () => {
-    const notifyOnlyChar = makeChar({ notify: true });
+    const notifyOnlyChar = makeChar({ notify: true } as never);
     const writableChar = makeChar({ write: true, writeWithoutResponse: true });
     const getPrimaryService = vi.fn(async (uuid) => {
       if (uuid.startsWith("49535343")) {
@@ -302,7 +302,7 @@ describe("useTsplPrinter.printImageBle", () => {
       throw e;
     });
     const server = { device: { gatt: { disconnect: vi.fn() } }, getPrimaryService };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -318,19 +318,19 @@ describe("useTsplPrinter.printImageBle", () => {
 });
 
 describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
-  const origBt = navigator.bluetooth;
+  const origBt = (navigator as any).bluetooth;
   beforeEach(() => {
     vi.spyOn(console, "log").mockImplementation(() => {});
   });
   afterEach(() => {
-    if (origBt === undefined) delete navigator.bluetooth;
-    else navigator.bluetooth = origBt;
+    if (origBt === undefined) delete (navigator as any).bluetooth;
+    else (navigator as any).bluetooth = origBt;
     vi.restoreAllMocks();
     disconnectPrinter();
   });
 
   function makeCapturingChar() {
-    const chunks = [];
+    const chunks: Uint8Array[] = [];
     const fn = vi.fn(async (chunk) => {
       chunks.push(new Uint8Array(chunk));
     });
@@ -340,12 +340,12 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
       writeValueWithResponse: fn,
       writeValue: fn,
       get sent() {
-        const total = chunks.reduce((n, c) => n + c.length, 0);
+        const total = chunks.reduce((n, c) => n + (c as any).length, 0);
         const out = new Uint8Array(total);
         let off = 0;
         for (const c of chunks) {
           out.set(c, off);
-          off += c.length;
+          off += (c as any).length;
         }
         return out;
       },
@@ -358,7 +358,7 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
       device: { gatt: { disconnect: vi.fn() } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -372,13 +372,17 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
   it("protocol: 'escpos' -> kirim perintah ESC/POS (ESC @ lalu GS v 0), bukan teks TSPL", async () => {
     // Gambar putih polos (mock default) kena trim habis (lihat escposImage.js)
     // — pakai gambar gelap di sini spesifik biar ada blok GS v0 utk dicek.
-    dataUrlToGray.mockResolvedValueOnce({ gray: new Uint8Array(16 * 4).fill(0), w: 16, h: 4 });
+    vi.mocked(dataUrlToGray).mockResolvedValueOnce({
+      gray: new Uint8Array(16 * 4).fill(0),
+      w: 16,
+      h: 4,
+    });
     const char = makeCapturingChar();
     const server = {
       device: { gatt: { disconnect: vi.fn() } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -408,13 +412,13 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
   }
 
   it("cropColumns tidak diisi (default) -> TIDAK ada ESC $ sama sekali, ringkasan timing tidak menyebut 'crop'", async () => {
-    dataUrlToGray.mockResolvedValueOnce(makeNarrowBandGray());
+    vi.mocked(dataUrlToGray).mockResolvedValueOnce(makeNarrowBandGray());
     const char = makeCapturingChar();
     const server = {
       device: { gatt: { disconnect: vi.fn() } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -431,13 +435,13 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
   });
 
   it("cropColumns: true -> ESC $ muncul diposisikan ke kolom kontennya, ringkasan timing menyebut 'crop'", async () => {
-    dataUrlToGray.mockResolvedValueOnce(makeNarrowBandGray());
+    vi.mocked(dataUrlToGray).mockResolvedValueOnce(makeNarrowBandGray());
     const char = makeCapturingChar();
     const server = {
       device: { gatt: { disconnect: vi.fn() } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -458,13 +462,17 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
   });
 
   it("cropColumns: true pada protocol TSPL -> diabaikan (opsi ini khusus ESC/POS, tidak pernah dikirim ke buildImageTspl)", async () => {
-    dataUrlToGray.mockResolvedValueOnce({ gray: new Uint8Array(16 * 4).fill(0), w: 16, h: 4 });
+    vi.mocked(dataUrlToGray).mockResolvedValueOnce({
+      gray: new Uint8Array(16 * 4).fill(0),
+      w: 16,
+      h: 4,
+    });
     const char = makeChar();
     const server = {
       device: { gatt: { disconnect: vi.fn() } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -490,7 +498,7 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
       device: { gatt: { disconnect: vi.fn() } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -509,7 +517,7 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
       device: { gatt: { disconnect: vi.fn() } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -525,7 +533,7 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
       device: { gatt: { disconnect: vi.fn() } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -545,7 +553,7 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
       device: { gatt: { disconnect: vi.fn() } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -566,7 +574,7 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
       device: { gatt: { disconnect } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -588,7 +596,7 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
       device: { gatt: { disconnect } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -601,7 +609,11 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
   });
 
   it("protocol: 'escpos' dgn ackEvery:8 -> fire-and-forget utk sebagian besar paket, tapi tiap 8 paket paksa writeValueWithResponse sbg titik sinkron", async () => {
-    dataUrlToGray.mockResolvedValueOnce({ gray: new Uint8Array(800 * 20).fill(0), w: 800, h: 20 });
+    vi.mocked(dataUrlToGray).mockResolvedValueOnce({
+      gray: new Uint8Array(800 * 20).fill(0),
+      w: 800,
+      h: 20,
+    });
     const withoutResp = vi.fn(async () => {});
     const withResp = vi.fn(async () => {});
     const char = {
@@ -613,7 +625,7 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
       device: { gatt: { disconnect: vi.fn() } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -640,7 +652,7 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
     // Paket harus > 128 biar ada minimal 1 titik sinkron yg kena diuji —
     // gambar gelap besar (800x300) ~2014B/180B ≈ 167 paket utk kasus lama
     // (20 baris) cuma ~12 paket, kurang dari 128.
-    dataUrlToGray.mockResolvedValueOnce({
+    vi.mocked(dataUrlToGray).mockResolvedValueOnce({
       gray: new Uint8Array(800 * 300).fill(0),
       w: 800,
       h: 300,
@@ -656,7 +668,7 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
       device: { gatt: { disconnect: vi.fn() } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -674,7 +686,11 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
   });
 
   it("opsi ackEvery eksplisit -> dipakai apa adanya, BUKAN ACK_EVERY_DEFAULT (mis. ackEvery:1 -> SEMUA paket jadi titik sinkron)", async () => {
-    dataUrlToGray.mockResolvedValueOnce({ gray: new Uint8Array(800 * 20).fill(0), w: 800, h: 20 });
+    vi.mocked(dataUrlToGray).mockResolvedValueOnce({
+      gray: new Uint8Array(800 * 20).fill(0),
+      w: 800,
+      h: 20,
+    });
     const withoutResp = vi.fn(async () => {});
     const withResp = vi.fn(async () => {});
     const char = {
@@ -686,7 +702,7 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
       device: { gatt: { disconnect: vi.fn() } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -704,13 +720,17 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
   });
 
   it("ringkasan timing (ditampilkan ke admin) menyebut ackEvery yang dipakai, utk protocol ESC/POS", async () => {
-    dataUrlToGray.mockResolvedValueOnce({ gray: new Uint8Array(16 * 4).fill(255), w: 16, h: 4 });
+    vi.mocked(dataUrlToGray).mockResolvedValueOnce({
+      gray: new Uint8Array(16 * 4).fill(255),
+      w: 16,
+      h: 4,
+    });
     const char = makeChar();
     const server = {
       device: { gatt: { disconnect: vi.fn() } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -729,13 +749,17 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
   // overhead per-paket, satu2nya cara ngurangin itu adalah paket lebih
   // besar (lebih sedikit panggilan writeValue*).
   it("opsi chunkSize eksplisit -> dipakai apa adanya, BUKAN default 180 (paket maksimal ikut nilai yg di-override)", async () => {
-    dataUrlToGray.mockResolvedValueOnce({ gray: new Uint8Array(800 * 20).fill(0), w: 800, h: 20 });
+    vi.mocked(dataUrlToGray).mockResolvedValueOnce({
+      gray: new Uint8Array(800 * 20).fill(0),
+      w: 800,
+      h: 20,
+    });
     const char = makeChar();
     const server = {
       device: { gatt: { disconnect: vi.fn() } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -752,13 +776,17 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
   });
 
   it("ringkasan timing (ditampilkan ke admin) menyebut ukuran paket yang dipakai, utk protocol ESC/POS", async () => {
-    dataUrlToGray.mockResolvedValueOnce({ gray: new Uint8Array(16 * 4).fill(255), w: 16, h: 4 });
+    vi.mocked(dataUrlToGray).mockResolvedValueOnce({
+      gray: new Uint8Array(16 * 4).fill(255),
+      w: 16,
+      h: 4,
+    });
     const char = makeChar();
     const server = {
       device: { gatt: { disconnect: vi.fn() } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -773,13 +801,17 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
   });
 
   it("protocol default 'tspl' -> chunkSize tanpa override tetap FAST_CHUNK_START (180), tidak terpengaruh", async () => {
-    dataUrlToGray.mockResolvedValueOnce({ gray: new Uint8Array(800 * 20).fill(0), w: 800, h: 20 });
+    vi.mocked(dataUrlToGray).mockResolvedValueOnce({
+      gray: new Uint8Array(800 * 20).fill(0),
+      w: 800,
+      h: 20,
+    });
     const char = makeChar();
     const server = {
       device: { gatt: { disconnect: vi.fn() } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -792,7 +824,11 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
   });
 
   it("protocol default 'tspl' -> tetap pakai write-without-response (tidak dipaksa pakai ack)", async () => {
-    dataUrlToGray.mockResolvedValueOnce({ gray: new Uint8Array(800 * 20).fill(0), w: 800, h: 20 });
+    vi.mocked(dataUrlToGray).mockResolvedValueOnce({
+      gray: new Uint8Array(800 * 20).fill(0),
+      w: 800,
+      h: 20,
+    });
     const withoutResp = vi.fn(async () => {});
     const withResp = vi.fn(async () => {});
     const char = {
@@ -804,7 +840,7 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
       device: { gatt: { disconnect: vi.fn() } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());
@@ -818,13 +854,17 @@ describe("useTsplPrinter.printImageBle - pilihan protocol", () => {
   });
 
   it("protocol: 'escpos' -> tetap paket default (180B) — 512B sempat dicoba lalu dibatalkan krn bikin GATT disconnect di printer admin", async () => {
-    dataUrlToGray.mockResolvedValueOnce({ gray: new Uint8Array(800 * 20).fill(0), w: 800, h: 20 });
+    vi.mocked(dataUrlToGray).mockResolvedValueOnce({
+      gray: new Uint8Array(800 * 20).fill(0),
+      w: 800,
+      h: 20,
+    });
     const char = makeChar();
     const server = {
       device: { gatt: { disconnect: vi.fn() } },
       getPrimaryService: async () => ({ getCharacteristics: async () => [char] }),
     };
-    navigator.bluetooth = {
+    (navigator as any).bluetooth = {
       requestDevice: vi.fn(async () => ({ gatt: { connect: async () => server } })),
     };
     const { result } = renderHook(() => useTsplPrinter());

@@ -66,22 +66,6 @@ export function filterByTab(sampels: Sampel[] | null | undefined, tab: string): 
   return list.filter((s) => s.status === (tab as SampelStatus));
 }
 
-export interface ReferenceFotos {
-  bahan: string[];
-  model: string[];
-}
-
-export function referenceFotos(sampel: Sampel | null | undefined): ReferenceFotos {
-  const items = sampel?.bahan_items ?? [];
-  const bahan = items.length
-    ? items.map((b, i) => b?.foto ?? (i === 0 ? sampel?.bahan_foto : null))
-    : [sampel?.bahan_foto];
-  return {
-    bahan: bahan.filter((f): f is string => !!f),
-    model: (sampel?.model_foto ?? []).filter((f): f is string => !!f),
-  };
-}
-
 export function buildNomor(): string {
   const d = new Date();
   const ymd = d.toISOString().slice(0, 10).replace(/-/g, "");

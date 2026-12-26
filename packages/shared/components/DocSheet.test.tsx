@@ -24,9 +24,9 @@ import {
 
 describe("DocSheet", () => {
   it("kop, isi dan footer gaya surat jalan", () => {
-    const ref = React.createRef();
+    const ref = React.createRef<HTMLDivElement>();
     render(
-      <DocSheet ref={ref} title="LAPORAN" subtitle="Desember" no="NO-1" width={400}>
+      <DocSheet ref={ref as never} title="LAPORAN" subtitle="Desember" no="NO-1" width={400}>
         <DocBox title="INFO">
           <DocPair label="Tanggal" value="1 Des" color="red" />
           <DocPair label="Catatan" value="-" strong={false} />
@@ -48,7 +48,7 @@ describe("DocSheet", () => {
         <DocNote>tanpa judul</DocNote>
       </DocSheet>,
     );
-    expect(ref.current.style.width).toBe("400px");
+    expect(ref.current!.style.width).toBe("400px");
     expect(screen.getByAltText("DEERA")).toHaveAttribute("src", "/w.png");
     for (const t of [
       "LAPORAN",

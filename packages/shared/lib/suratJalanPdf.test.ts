@@ -7,8 +7,8 @@ vi.mock("jspdf", () => ({
     constructor(opts) {
       ctor(opts);
       Object.assign(this, fakeDoc());
-      this.save = save;
-      this.output = () => new Blob(["pdf"], { type: "application/pdf" });
+      (this as any).save = save;
+      (this as any).output = () => new Blob(["pdf"], { type: "application/pdf" });
     }
   },
 }));
@@ -85,7 +85,7 @@ function spec(overrides = {}) {
 describe("drawSuratJalanDoc", () => {
   it("menggambar kop, kotak info, baris grup, isi, total, tanda tangan dan footer", () => {
     const doc = fakeDoc();
-    drawSuratJalanDoc(doc, spec(), logos);
+    drawSuratJalanDoc(doc as never, spec() as never, logos);
     expect(doc.addImage).toHaveBeenCalledTimes(2);
     for (const t of [
       "SURAT JALAN",
@@ -113,7 +113,7 @@ describe("drawSuratJalanDoc", () => {
   it("judul, badge status, keterangan, stamp dan catatan bisa diatur", () => {
     const doc = fakeDoc();
     drawSuratJalanDoc(
-      doc,
+      doc as never,
       spec({
         title: "JUDUL",
         subtitle: "Sub",
@@ -121,7 +121,7 @@ describe("drawSuratJalanDoc", () => {
         note: { title: "KETERANGAN", text: "Kiriman pagi" },
         stamp: "Disetujui oleh KASIR",
         remark: "Mohon cek",
-      }),
+      }) as never,
       logos,
     );
     for (const t of [
@@ -140,7 +140,7 @@ describe("drawSuratJalanDoc", () => {
   it("baris grup dgn kolom tambahan, ringkasan dan catatan kaki", () => {
     const doc = fakeDoc();
     drawSuratJalanDoc(
-      doc,
+      doc as never,
       spec({
         rows: [{ group: "D-01", right: "3 pcs", extra: { size: "SERI" } }],
         summary: [
@@ -148,7 +148,7 @@ describe("drawSuratJalanDoc", () => {
           { label: "Total ditransfer", value: "Rp 2", tone: "strong" },
         ],
         footnotes: ["* Perkiraan."],
-      }),
+      }) as never,
       logos,
     );
     for (const t of [
@@ -165,27 +165,35 @@ describe("drawSuratJalanDoc", () => {
 
   it("satu tanda tangan digambar di sisi kanan", () => {
     const doc = fakeDoc();
-    drawSuratJalanDoc(doc, spec({ signatures: [{ title: "Hormat kami", name: "DEERA" }] }), logos);
+    drawSuratJalanDoc(
+      doc as never,
+      spec({ signatures: [{ title: "Hormat kami", name: "DEERA" }] }) as never,
+      logos,
+    );
     const call = doc.text.mock.calls.find((c) => c[0] === "Hormat kami");
-    expect(call[1]).toBeGreaterThan(105);
+    expect((call as any[])[1]).toBeGreaterThan(105);
   });
 
   it("badge dengan tone tidak dikenal tetap digambar", () => {
     const doc = fakeDoc();
-    drawSuratJalanDoc(doc, spec({ badge: { label: "LAIN", tone: "x" } }));
+    drawSuratJalanDoc(
+      doc as never,
+      spec({ badge: { label: "LAIN", tone: "x" } }) as never,
+      undefined as never,
+    );
     expect(doc.texts).toContain("LAIN");
   });
 
   it("tanpa logo memakai tulisan DEERA", () => {
     const doc = fakeDoc();
-    drawSuratJalanDoc(doc, spec());
+    drawSuratJalanDoc(doc as never, spec() as never, undefined as never);
     expect(doc.addImage).not.toHaveBeenCalled();
     expect(doc.texts).toContain("DEERA");
   });
 
   it("hanya logo gambar tetap menulis DEERA", () => {
     const doc = fakeDoc();
-    drawSuratJalanDoc(doc, spec(), { mark: logos.mark, word: null });
+    drawSuratJalanDoc(doc as never, spec() as never, { mark: logos.mark, word: null });
     expect(doc.addImage).toHaveBeenCalledTimes(1);
     expect(doc.texts).toContain("DEERA");
   });
@@ -195,7 +203,7 @@ describe("drawSuratJalanDoc", () => {
     const rows = Array.from({ length: 60 }, (_, i) =>
       i % 10 === 0 ? { group: `G-${i}` } : { cells: { kode: `K-${i}`, size: "MIDI", qty: "1" } },
     );
-    drawSuratJalanDoc(doc, spec({ rows, qtyKey: "tidak-ada" }), logos);
+    drawSuratJalanDoc(doc as never, spec({ rows, qtyKey: "tidak-ada" }) as never, logos);
     const pages = doc.getNumberOfPages();
     expect(pages).toBeGreaterThan(1);
     expect(doc.texts.filter((t) => t === "KODE").length).toBe(pages);
@@ -207,7 +215,7 @@ describe("drawSuratJalanDoc", () => {
     const rows = Array.from({ length: 20 }, (_, i) => ({
       cells: { kode: `K-${i}`, size: "M", qty: "1" },
     }));
-    drawSuratJalanDoc(doc, spec({ rows, stamp: "s", remark: "r" }), logos);
+    drawSuratJalanDoc(doc as never, spec({ rows, stamp: "s", remark: "r" }) as never, logos);
     expect(doc.addPage).toHaveBeenCalledTimes(1);
   });
 });
@@ -215,8 +223,8 @@ describe("drawSuratJalanDoc", () => {
 describe("aksi PDF", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    delete navigator.share;
-    delete navigator.canShare;
+    delete (navigator as any).share;
+    delete (navigator as any).canShare;
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       blob: () => Promise.resolve(new Blob(["png"], { type: "image/png" })),
@@ -227,17 +235,19 @@ describe("aksi PDF", () => {
     const l = await loadSuratJalanLogos();
     expect(fetch).toHaveBeenCalledWith(SURAT_JALAN_LOGOS.mark.src);
     expect(fetch).toHaveBeenCalledWith(SURAT_JALAN_LOGOS.word.src);
-    expect(l.mark.dataUrl).toMatch(/^data:image\/png;base64,/);
+    expect(l.mark!.dataUrl).toMatch(/^data:image\/png;base64,/);
     expect(l.word).toMatchObject({ width: 720, height: 262 });
   });
 
   it("logo gagal dimuat tidak menggagalkan PDF", async () => {
-    fetch.mockResolvedValueOnce({ ok: false }).mockRejectedValueOnce(new Error("offline"));
+    vi.mocked(fetch)
+      .mockResolvedValueOnce({ ok: false } as never)
+      .mockRejectedValueOnce(new Error("offline"));
     expect(await loadSuratJalanLogos()).toEqual({ mark: null, word: null });
   });
 
   it("PDF A4 potret dan dikompres", async () => {
-    await createSuratJalanPdf(spec());
+    await createSuratJalanPdf(spec() as never);
     expect(ctor).toHaveBeenCalledWith({
       unit: "mm",
       format: "a4",
@@ -247,24 +257,24 @@ describe("aksi PDF", () => {
   });
 
   it("unduh menyimpan file", async () => {
-    expect(await downloadSuratJalanPdf(spec(), "a.pdf")).toBe("downloaded");
+    expect(await downloadSuratJalanPdf(spec() as never, "a.pdf")).toBe("downloaded");
     expect(save).toHaveBeenCalledWith("a.pdf");
   });
 
   it("bagikan lewat menu share", async () => {
-    navigator.share = vi.fn().mockResolvedValue();
+    navigator.share = vi.fn().mockResolvedValue(undefined);
     navigator.canShare = vi.fn().mockReturnValue(true);
-    expect(await shareSuratJalanPdf(spec(), "a.pdf", "teks")).toBe("shared");
-    const arg = navigator.share.mock.calls[0][0];
-    expect(arg.files[0]).toMatchObject({ name: "a.pdf", type: "application/pdf" });
+    expect(await shareSuratJalanPdf(spec() as never, "a.pdf", "teks")).toBe("shared");
+    const arg = vi.mocked(navigator.share).mock.calls[0][0];
+    expect(arg!.files![0]).toMatchObject({ name: "a.pdf", type: "application/pdf" });
     expect(arg).toMatchObject({ title: "Surat Jalan SJ-1", text: "teks" });
   });
 
   it("judul share bisa diganti", async () => {
-    navigator.share = vi.fn().mockResolvedValue();
+    navigator.share = vi.fn().mockResolvedValue(undefined);
     navigator.canShare = vi.fn().mockReturnValue(true);
-    await shareSuratJalanPdf(spec(), "a.pdf", "teks", "Invoice X");
-    expect(navigator.share.mock.calls[0][0].title).toBe("Invoice X");
+    await shareSuratJalanPdf(spec() as never, "a.pdf", "teks", "Invoice X");
+    expect((vi.mocked(navigator.share).mock.calls[0]![0] as any).title).toBe("Invoice X");
   });
 
   it("batal share bukan error, error lain diteruskan", async () => {
@@ -272,13 +282,13 @@ describe("aksi PDF", () => {
     navigator.share = vi
       .fn()
       .mockRejectedValue(Object.assign(new Error("x"), { name: "AbortError" }));
-    expect(await shareSuratJalanPdf(spec(), "a.pdf", "t")).toBe("aborted");
+    expect(await shareSuratJalanPdf(spec() as never, "a.pdf", "t")).toBe("aborted");
     navigator.share = vi.fn().mockRejectedValue(new Error("rusak"));
-    await expect(shareSuratJalanPdf(spec(), "a.pdf", "t")).rejects.toThrow("rusak");
+    await expect(shareSuratJalanPdf(spec() as never, "a.pdf", "t")).rejects.toThrow("rusak");
   });
 
   it("tanpa menu share langsung diunduh", async () => {
-    expect(await shareSuratJalanPdf(spec(), "a.pdf", "t")).toBe("downloaded");
+    expect(await shareSuratJalanPdf(spec() as never, "a.pdf", "t")).toBe("downloaded");
     expect(save).toHaveBeenCalledWith("a.pdf");
   });
 });
