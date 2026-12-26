@@ -1,6 +1,7 @@
 import { Button } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { formatHarga } from "@deera/shared/lib/constants";
+import { getMarketLocation } from "@deera/shared/lib/marketDay";
 import { ShoppingBag } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { useProducts } from "../../../hooks/useProducts";
@@ -124,11 +125,15 @@ export default function Kasir({
   }
 
   async function handleKeep() {
-    if (!cart.editingKeep) {
-      setConfirmKeepLocation(true);
+    if (cart.editingKeep) {
+      await doSimpanKeep();
       return;
     }
-    await doSimpanKeep();
+    if (location === getMarketLocation()) {
+      await doSimpanKeep(location);
+      return;
+    }
+    setConfirmKeepLocation(true);
   }
 
   async function doSimpanKeep(locationOverride?: PosLocation) {
