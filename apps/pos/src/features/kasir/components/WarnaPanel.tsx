@@ -36,7 +36,7 @@ export default function WarnaPanel({
   gabungan?: boolean;
   selectedBreakdown?: Record<string, LocationQtyMap>;
   onClose: () => void;
-  onConfirm: (opts?: { lanjut?: boolean }) => void;
+  onConfirm: () => void;
   onSelectAll: () => void;
   onReset: () => void;
   onSetWarna: (warna: string, qty: number) => void;
@@ -64,25 +64,14 @@ export default function WarnaPanel({
               {totalDipilih > 0 ? `Rp ${formatHarga(totalRp)}` : "—"}
             </span>
           </div>
-          <div className="flex flex-col gap-2">
-            <Button
-              variant="outline"
-              size="lg"
-              className="w-full"
-              onClick={() => onConfirm({ lanjut: true })}
-              disabled={totalDipilih === 0}
-            >
-              Lanjut Pilih Produk
-            </Button>
-            <Button
-              size="lg"
-              className="w-full"
-              onClick={() => onConfirm()}
-              disabled={totalDipilih === 0}
-            >
-              Tambah ke Keranjang
-            </Button>
-          </div>
+          <Button
+            size="lg"
+            className="w-full"
+            onClick={() => onConfirm()}
+            disabled={totalDipilih === 0}
+          >
+            Tambah ke Keranjang
+          </Button>
         </div>
       }
     >

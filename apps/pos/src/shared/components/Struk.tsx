@@ -3,7 +3,7 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { toPng } from "html-to-image";
-import { type CSSProperties, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { defaultPaperWidthFor, paperWidthsFor, useTsplPrinter } from "../hooks/useTsplPrinter";
 import { type PrinterSettings, readPrinterSettings } from "../lib/printerSettings";
 import PrinterSettingsModal from "./PrinterSettingsModal";
@@ -21,8 +21,17 @@ function modalWidthPx(dots: number) {
   return Math.round(dots * PREVIEW_PX_PER_DOT);
 }
 
-export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClose: () => void }) {
+export default function Struk({
+  sale,
+  onClose,
+  autoPrint = false,
+}: {
+  sale: StrukSale | null;
+  onClose: () => void;
+  autoPrint?: boolean;
+}) {
   useBackButtonClose(!!sale, onClose);
+  const autoPrintStarted = useRef(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [btMsg, setBtMsg] = useState("");
@@ -41,6 +50,16 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
     clearError,
   } = useTsplPrinter();
   const [capturing, setCapturing] = useState(false);
+
+  useEffect(() => {
+    if (!autoPrint || !sale || autoPrintStarted.current) return;
+    autoPrintStarted.current = true;
+    handleBtPrint().then((ok) => {
+      if (!ok) return;
+      toast.success("Struk dicetak.");
+      onClose();
+    });
+  });
 
   if (!sale) return null;
   const isRetur = sale.type === "retur";
@@ -95,7 +114,7 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
     }
   }
 
-  async function handleBtPrint() {
+  async function handleBtPrint(): Promise<boolean> {
     clearError();
     setBtMsg("");
     let dataUrl;
@@ -105,7 +124,7 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
     } catch (err) {
       setBtMsg("");
       toast.error(friendlyError("menyiapkan gambar struk", err));
-      return;
+      return false;
     } finally {
       setCapturing(false);
     }
@@ -117,6 +136,7 @@ export default function Struk({ sale, onClose }: { sale: StrukSale | null; onClo
       ...(protocol === "escpos" ? { cropColumns } : {}),
     });
     if (ok) setBtMsg("Struk terkirim ke printer.");
+    return !!ok;
   }
 
   return (

@@ -1,10 +1,12 @@
 import { Button } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { formatHarga } from "@deera/shared/lib/constants";
+import { ShoppingBag } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { useProducts } from "../../../hooks/useProducts";
 import type { LocalPelanggan } from "../../../lib/db";
 import Struk from "../../../shared/components/Struk";
+import { hasSavedPrinter } from "../../../shared/lib/printerSettings";
 import type { PosLocation, PosProduct } from "../../../shared/types";
 import {
   KeepListModal,
@@ -48,6 +50,7 @@ export default function Kasir({
     () => cart.editingKeep?.pelanggan_id ?? null,
   );
   const [struk, setStruk] = useState<KasirStruk | KeepStruk | null>(null);
+  const [strukAutoPrint, setStrukAutoPrint] = useState(false);
 
   const [exchange, setExchange] = useState<ExchangeInput | null>(null);
   const [showTukarTambah, setShowTukarTambah] = useState(false);
@@ -84,6 +87,7 @@ export default function Kasir({
   });
 
   const netTotal = exchange ? cart.total - exchange.total : cart.total;
+  const autoPrint = hasSavedPrinter();
 
   const filtered = useMemo(() => {
     const sorted = [...products].sort((a, b) =>
@@ -110,6 +114,7 @@ export default function Kasir({
     const result = await bayar();
     if (result) {
       if (keepId) await tandaiKeepLunas(keepId);
+      setStrukAutoPrint(autoPrint);
       setStruk(result);
       setBuyerName("");
       setBuyerHp("");
@@ -118,13 +123,6 @@ export default function Kasir({
     }
   }
 
-  // Saran admin (November 2026): dropdown "Pasar" dipakai dobel utk "saya
-  // lagi di mana sekarang" DAN "keep ini utk lokasi mana" — abis lihat/edit
-  // keep lokasi lain, gampang lupa balikin sebelum bikin keep BARU, alhasil
-  // stok lokasi yang SALAH yang berkurang nanti pas keep itu dibayar. Keep
-  // BARU wajib konfirmasi lokasi tujuannya dulu (KeepLocationModal, satu
-  // tap) — mode EDIT keep tidak perlu, lokasinya sudah disinkronkan saat
-  // keep dimuat ke cart (lihat handleEditKeep).
   async function handleKeep() {
     if (!cart.editingKeep) {
       setConfirmKeepLocation(true);
@@ -136,6 +134,7 @@ export default function Kasir({
   async function doSimpanKeep(locationOverride?: PosLocation) {
     const result = await simpanKeep(locationOverride ? { location: locationOverride } : undefined);
     if (result) {
+      setStrukAutoPrint(false);
       setStruk(result);
       setBuyerName("");
       setBuyerHp("");
@@ -177,9 +176,7 @@ export default function Kasir({
     <div className="flex flex-col flex-1 overflow-hidden relative">
       {syncError && navigator.onLine && (
         <div className="bg-aurum-danger-soft border-b border-aurum-danger/40 px-4 py-2 flex-shrink-0">
-          <p className="text-sm text-aurum-danger">
-            Stok belum diperbarui dari server, jadi mungkin belum akurat.
-          </p>
+          <p className="text-sm text-aurum-danger">Stok belum terbaru, mungkin kurang akurat.</p>
         </div>
       )}
 
@@ -247,8 +244,7 @@ export default function Kasir({
       {cart.editingKeep ? (
         <div className="bg-aurum-accent-soft border-b border-aurum-accent/40 px-3 py-2 flex-shrink-0 flex items-center justify-between gap-2">
           <span className="text-sm text-aurum-accent min-w-0 truncate">
-            Mengubah keep {cart.editingKeep.buyer_name || "(tanpa nama)"}. Ketuk Simpan Keep atau
-            Bayar.
+            Ubah keep {cart.editingKeep.buyer_name || "(tanpa nama)"}
           </span>
           <button
             type="button"
@@ -274,15 +270,7 @@ export default function Kasir({
             Batal
           </button>
         </div>
-      ) : (
-        cart.gabungan && (
-          <div className="bg-aurum-accent-soft border-b border-aurum-accent/40 px-4 py-2 flex-shrink-0">
-            <p className="text-sm text-aurum-accent">
-              Stok Semua Lokasi aktif: kekurangan stok bisa diambil dari lokasi lain.
-            </p>
-          </div>
-        )
-      )}
+      ) : null}
 
       <div className="flex flex-1 overflow-hidden">
         <div
@@ -348,45 +336,38 @@ export default function Kasir({
             onKeep={handleKeep}
             savingKeep={savingKeep}
             keepLabel={cart.editingKeep ? "Simpan Keep" : "Keep"}
+            bayarLabel={autoPrint ? "Bayar & Print" : "Bayar"}
             exchange={exchange}
           />
         </div>
       </div>
 
       {!cart.showCart && cart.totalItems > 0 && (
-        <div className="md:hidden fixed bottom-20 right-4 z-40 flex items-center gap-2">
+        <div className="md:hidden fixed inset-x-3 bottom-20 z-40 flex items-stretch gap-2">
           <button
-            onClick={() => setConfirmClear(true)}
-            title="Kosongkan keranjang"
-            aria-label="Kosongkan keranjang"
-            className="bg-aurum-surface text-aurum-danger border-2 border-aurum-danger w-12 h-12 rounded-full shadow-xl flex items-center justify-center flex-shrink-0"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polyline points="3 6 5 6 21 6" />
-              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-              <path d="M10 11v6" />
-              <path d="M14 11v6" />
-              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-            </svg>
-          </button>
-          <button
+            type="button"
+            data-testid="open-cart-btn"
+            aria-label="Buka keranjang"
             onClick={() => cart.setShowCart(true)}
-            className="bg-aurum-accent text-aurum-on-accent px-5 py-4 shadow-xl flex items-center gap-3 text-base"
+            className="flex-1 min-w-0 min-h-[52px] bg-aurum-surface text-aurum-text border-2 border-aurum-accent px-3 shadow-xl flex items-center gap-2 text-left"
           >
-            <span className="font-medium">Keranjang</span>
-            <span className="bg-aurum-surface text-aurum-accent font-bold px-2.5 py-0.5 rounded-full text-base font-body">
+            <ShoppingBag size={20} aria-hidden="true" className="flex-shrink-0 text-aurum-accent" />
+            <span className="bg-aurum-accent text-aurum-on-accent font-bold px-2 py-0.5 rounded-full text-sm flex-shrink-0">
               {cart.totalItems}
             </span>
-            <span className="text-xl leading-none">Rp {formatHarga(netTotal)}</span>
+            <span className="text-base font-semibold truncate">Rp {formatHarga(netTotal)}</span>
           </button>
+          {!cart.editingKeep && !exchange && (
+            <Button
+              size="lg"
+              data-testid="quick-bayar-btn"
+              onClick={handleBayar}
+              loading={saving}
+              className="flex-shrink-0 shadow-xl"
+            >
+              {autoPrint ? "Bayar & Print" : "Bayar"}
+            </Button>
+          )}
         </div>
       )}
 
@@ -447,7 +428,7 @@ export default function Kasir({
         />
       )}
 
-      {struk && <Struk sale={struk} onClose={() => setStruk(null)} />}
+      {struk && <Struk sale={struk} autoPrint={strukAutoPrint} onClose={() => setStruk(null)} />}
 
       <BackToTop scrollEl={productListRef} className="left-4" threshold={150} />
     </div>
