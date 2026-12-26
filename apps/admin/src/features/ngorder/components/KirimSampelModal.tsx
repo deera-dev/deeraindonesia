@@ -1,3 +1,4 @@
+import { Button } from "@deera/shared/components/aurum";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
@@ -61,7 +62,9 @@ export default function KirimSampelModal({
       <div className="absolute inset-0" onClick={createMutation.isPending ? undefined : onClose} />
       <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
         <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
-          <h2 className="font-body text-sm text-aurum-text truncate">Kirim Sampel — {toko.nama}</h2>
+          <h2 className="font-display text-xl text-aurum-text truncate">
+            Kirim Sampel ke {toko.nama}
+          </h2>
           <button
             aria-label="Tutup"
             onClick={onClose}
@@ -106,17 +109,14 @@ export default function KirimSampelModal({
         </div>
 
         <div className="flex-shrink-0 border-t border-aurum-border p-4 space-y-2">
-          {error && <p className="text-xs text-red-500 font-body">{error}</p>}
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={createMutation.isPending}
-            className="w-full py-3 font-body text-sm text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-40"
-          >
-            {createMutation.isPending
-              ? "Menyimpan..."
-              : `Catat Kirim (${selectedKodes.size} produk)`}
-          </button>
+          {error && (
+            <p role="alert" className="text-sm text-aurum-danger font-body">
+              {error}
+            </p>
+          )}
+          <Button className="w-full" onClick={handleSubmit} loading={createMutation.isPending}>
+            Catat Kirim ({selectedKodes.size} produk)
+          </Button>
         </div>
       </div>
     </div>

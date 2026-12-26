@@ -1,3 +1,4 @@
+import { Button, Tabs } from "@deera/shared/components/aurum";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useState } from "react";
@@ -45,15 +46,15 @@ function ItemRow({
             type="button"
             disabled={busy}
             onClick={() => onMarkTidakDipilih(item)}
-            className="px-2.5 py-1.5 text-xs font-body border border-current rounded disabled:opacity-40"
+            className="min-h-11 px-3 text-sm font-body border border-current rounded-lg disabled:opacity-40"
           >
-            Tidak Diambil
+            Tidak diambil
           </button>
           <button
             type="button"
             disabled={busy}
             onClick={() => onMarkDipilih(item)}
-            className="px-2.5 py-1.5 text-xs font-body bg-current rounded disabled:opacity-40"
+            className="min-h-11 px-3 text-sm font-semibold font-body bg-current rounded-lg disabled:opacity-40"
           >
             <span className="text-white">Diambil</span>
           </button>
@@ -63,9 +64,9 @@ function ItemRow({
           type="button"
           disabled={busy}
           onClick={() => onUndo(item)}
-          className="flex-shrink-0 text-xs underline opacity-70 hover:opacity-100 disabled:opacity-30"
+          className="flex-shrink-0 min-h-11 px-2 text-sm underline opacity-70 hover:opacity-100 disabled:opacity-30"
         >
-          Batal
+          Kembalikan
         </button>
       )}
     </div>
@@ -106,34 +107,17 @@ export default function TokoDetailModal({
       <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
         <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
           <div className="min-w-0">
-            <h2 className="font-display text-lg text-aurum-text truncate">{toko.nama}</h2>
+            <h2 className="font-display text-xl text-aurum-text truncate">{toko.nama}</h2>
             <SosmedLinks items={parseSosmed(toko.media_sosial, toko.nama)} />
             <p className="text-xs text-aurum-text-muted mt-0.5">
-              Dikirim: {summary.counts.dikirim} · Dipilih: {summary.counts.dipilih} · Tidak Dipilih:{" "}
+              Dikirim: {summary.counts.dikirim} · Diambil: {summary.counts.dipilih} · Tidak diambil:{" "}
               {summary.counts.tidakDipilih}
               {summary.counts.pending > 0 ? ` · Menunggu: ${summary.counts.pending}` : ""}
             </p>
           </div>
           <div className="flex items-center gap-3 flex-shrink-0">
-            {onEdit && (
-              <button
-                type="button"
-                onClick={() => onEdit(toko)}
-                className="text-xs font-body text-aurum-accent underline"
-              >
-                Edit
-              </button>
-            )}
-            {onDelete && (
-              <button
-                type="button"
-                onClick={() => onDelete(toko)}
-                className="text-xs font-body text-aurum-text-muted hover:text-red-500 underline"
-              >
-                Hapus
-              </button>
-            )}
             <button
+              type="button"
               aria-label="Tutup"
               onClick={onClose}
               className="text-aurum-text-muted hover:text-aurum-text text-2xl w-8 h-8 flex items-center justify-center"
@@ -143,27 +127,21 @@ export default function TokoDetailModal({
           </div>
         </div>
 
-        <div className="px-4 pt-3 flex-shrink-0 flex gap-2 border-b border-aurum-border">
-          {(
-            [
-              { key: "kunjungan", label: "Kunjungan" },
-              { key: "riwayat", label: `Sampel (${summary.counts.dikirim})` },
-              { key: "belum-dikirim", label: `Belum Dikirim (${summary.counts.belumDikirim})` },
-            ] satisfies { key: DetailTab; label: string }[]
-          ).map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setTab(t.key)}
-              className={`px-3 py-2 text-xs font-body border-b-2 transition ${
-                tab === t.key
-                  ? "border-aurum-accent text-aurum-accent"
-                  : "border-transparent text-aurum-text-muted hover:text-aurum-text"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+        <div className="flex-shrink-0">
+          <Tabs<DetailTab>
+            label="Bagian detail toko"
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { value: "kunjungan", label: "Kunjungan" },
+              { value: "riwayat", label: "Sampel", count: summary.counts.dikirim },
+              {
+                value: "belum-dikirim",
+                label: "Belum Dikirim",
+                count: summary.counts.belumDikirim,
+              },
+            ]}
+          />
         </div>
 
         <div className="flex-1 overflow-y-auto">
@@ -214,14 +192,20 @@ export default function TokoDetailModal({
           )}
         </div>
 
-        <div className="flex-shrink-0 border-t border-aurum-border p-4">
-          <button
-            type="button"
-            onClick={() => setShowKirim(true)}
-            className="w-full py-3 font-body text-sm text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition"
-          >
+        <div className="flex-shrink-0 border-t border-aurum-border p-3 flex flex-wrap items-center gap-2">
+          {onDelete && (
+            <Button variant="ghost" size="sm" onClick={() => onDelete(toko)}>
+              Hapus
+            </Button>
+          )}
+          {onEdit && (
+            <Button variant="outline" size="sm" onClick={() => onEdit(toko)}>
+              Ubah Toko
+            </Button>
+          )}
+          <Button className="flex-1" onClick={() => setShowKirim(true)}>
             + Kirim Sampel
-          </button>
+          </Button>
         </div>
       </div>
 
