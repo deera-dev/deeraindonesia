@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildInvoiceCmt,
   buildInvoiceCmtName,
+  buildInvoiceCmtSpec,
   buildSuratJalanCmtName,
   buildSuratJalanCmtSpec,
   calcKasbonOutstandingByVendor,
@@ -667,5 +668,81 @@ describe("buildSuratJalanCmtSpec", () => {
     expect(s.note).toBeNull();
     expect(s.rows).toEqual([]);
     expect(s.signatures[1].name).toBe("");
+  });
+});
+
+describe("buildInvoiceCmtSpec", () => {
+  const group = {
+    kirimNo: "CMT-9",
+    namaVendor: "Pak Ebot",
+    tanggalKirim: "2026-12-10",
+    tanggalSetor: "2026-12-13",
+    hargaUpah: 26000,
+    rows: [
+      {
+        id: "1",
+        kode_produk: "A",
+        size: "Midi",
+        warna: "HITAM",
+        qty: 14,
+        qty_setor: 14,
+        catatan: "Rapi",
+      },
+      { id: "2", kode_produk: "A", size: "Midi", warna: "_", qty: 12, qty_setor: null },
+    ],
+  };
+  const today = new Date(2026, 11, 26);
+
+  it("angka sama dengan invoice lama, kasbon jadi Sudah dibayar", () => {
+    const kasbon = [{ nama_vendor: "Pak Ebot", sisa: 1000000, status: "belum" }];
+    const inv = buildInvoiceCmt(group, kasbon);
+    const s = buildInvoiceCmtSpec(group, inv, today);
+    expect(s.no).toBe("INV-CMT-9");
+    expect(s.title).toBe("INVOICE");
+    expect(s.badge).toEqual({ label: "BELUM DIBAYAR", tone: "pending" });
+    expect(s.boxes[0].lines).toEqual(["Pak Ebot", "No. kirim: CMT-9"]);
+    expect(s.boxes[1].lines[0]).toEqual(["Invoice", "26 Desember 2026"]);
+    expect(s.boxes[1].lines[2]).toEqual(["Setor", "13 Desember 2026"]);
+    expect(s.note).toEqual({ title: "KETERANGAN", text: "Rapi" });
+    expect(s.rows[0]).toEqual({ group: "A", right: "Rp 676.000", extra: { qty: "26 pcs" } });
+    expect(s.rows[1].cells).toEqual({
+      size: "    MIDI",
+      warna: "HITAM",
+      qty: "14",
+      subtotal: "Rp 364.000",
+    });
+    expect(s.rows[2].cells).toMatchObject({ warna: "—", qty: "12*" });
+    expect(s.total).toEqual({ label: "TOTAL UPAH (26 pcs × Rp 26.000)", value: "Rp 676.000" });
+    expect(s.summary).toEqual([
+      { label: "Sudah dibayar", value: "-Rp 676.000", tone: "minus" },
+      { label: "Total akan ditransfer", value: "Rp 0", tone: "strong" },
+    ]);
+    expect(s.footnotes).toEqual([
+      "* Belum disetor, memakai jumlah kirim (perkiraan).",
+      "Sisa sudah dibayar: Rp 324.000 (dipotong di invoice berikutnya)",
+    ]);
+    expect(s.signatures).toEqual([{ title: "Hormat kami", name: "DEERA INDONESIA" }]);
+  });
+
+  it("lunas tanpa kasbon, tanpa tanggal setor dan catatan", () => {
+    const g = {
+      ...group,
+      tanggalSetor: null,
+      dibayarLangsungAt: "2026-12-14T03:00:00Z",
+      rows: [{ ...group.rows[0], catatan: null }],
+    };
+    const s = buildInvoiceCmtSpec(g, buildInvoiceCmt(g, [], { dibayar: true }), today);
+    expect(s.badge).toEqual({ label: "LUNAS · 14 Desember 2026", tone: "approved" });
+    expect(s.boxes[1].lines[2]).toBeNull();
+    expect(s.note).toBeNull();
+    expect(s.summary).toEqual([{ label: "Total ditransfer", value: "Rp 364.000", tone: "strong" }]);
+    expect(s.footnotes).toEqual([]);
+  });
+
+  it("lunas tanpa tanggal bayar dan tanpa nama vendor", () => {
+    const g = { ...group, namaVendor: "", rows: [] };
+    const s = buildInvoiceCmtSpec(g, buildInvoiceCmt(g, [], { dibayar: true }), today);
+    expect(s.badge.label).toBe("LUNAS");
+    expect(s.boxes[0].lines[0]).toBe("-");
   });
 });

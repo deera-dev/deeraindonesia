@@ -37,6 +37,33 @@ function Line({
   );
 }
 
+function GroupRow({
+  spec,
+  row,
+}: {
+  spec: SuratJalanSpec;
+  row: { group: string; right?: string; extra?: Record<string, string> };
+}) {
+  const qtyKey = spec.columns.some((c) => c.key === spec.qtyKey)
+    ? spec.qtyKey
+    : spec.columns[spec.columns.length - 1]?.key;
+  const valueOf = (key: string) => (key === qtyKey ? row.right : row.extra?.[key]);
+  const firstValue = spec.columns.findIndex((c, i) => i > 0 && valueOf(c.key));
+  const span = firstValue > 0 ? firstValue : spec.columns.length;
+  return (
+    <tr style={{ background: TINT, color: GREEN, fontWeight: 700 }}>
+      <td colSpan={span} style={cell}>
+        {row.group}
+      </td>
+      {spec.columns.slice(span).map((c) => (
+        <td key={c.key} style={{ ...cell, textAlign: c.align ?? "left" }}>
+          {valueOf(c.key)}
+        </td>
+      ))}
+    </tr>
+  );
+}
+
 export default function SuratJalanPreview({ spec }: { spec: SuratJalanSpec }) {
   return (
     <div
@@ -138,12 +165,7 @@ export default function SuratJalanPreview({ spec }: { spec: SuratJalanSpec }) {
         <tbody>
           {spec.rows.map((row, i) =>
             row.group !== undefined ? (
-              <tr key={i} style={{ background: TINT, color: GREEN, fontWeight: 700 }}>
-                <td colSpan={spec.columns.length - 1} style={cell}>
-                  {row.group}
-                </td>
-                <td style={{ ...cell, textAlign: "right" }}>{row.right}</td>
-              </tr>
+              <GroupRow key={i} spec={spec} row={row} />
             ) : (
               <tr key={i}>
                 {spec.columns.map((c) => (
@@ -178,6 +200,28 @@ export default function SuratJalanPreview({ spec }: { spec: SuratJalanSpec }) {
         <span>{spec.total.label}</span>
         <span>{spec.total.value}</span>
       </div>
+      {(spec.summary ?? []).map((l) => (
+        <div
+          key={l.label}
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            padding: "6px 8px",
+            fontWeight: l.tone === "strong" ? 700 : 400,
+            background: l.tone === "strong" ? GREEN : undefined,
+            color: l.tone === "strong" ? "#fff" : l.tone === "minus" ? "#B45309" : undefined,
+            borderBottom: l.tone === "strong" ? undefined : "1px solid #ddd",
+          }}
+        >
+          <span>{l.label}</span>
+          <strong>{l.value}</strong>
+        </div>
+      ))}
+      {(spec.footnotes ?? []).map((t) => (
+        <div key={t} style={{ marginTop: 6, fontSize: 10, color: "#666" }}>
+          {t}
+        </div>
+      ))}
       {[spec.stamp, spec.remark]
         .filter((t): t is string => !!t)
         .map((t) => (
@@ -195,6 +239,7 @@ export default function SuratJalanPreview({ spec }: { spec: SuratJalanSpec }) {
         ))}
 
       <div style={{ display: "flex", marginTop: 16 }}>
+        {spec.signatures.length === 1 && <div style={{ flex: 1 }} />}
         {spec.signatures.map((s) => (
           <Fragment key={s.title}>
             <div style={{ flex: 1, textAlign: "center" }}>

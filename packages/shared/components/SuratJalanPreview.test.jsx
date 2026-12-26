@@ -86,3 +86,44 @@ describe("SuratJalanPreview", () => {
     expect(screen.getByText("LAIN")).toBeInTheDocument();
   });
 });
+
+describe("SuratJalanPreview ringkasan", () => {
+  it("baris grup dgn kolom tambahan, ringkasan, catatan kaki dan satu tanda tangan", () => {
+    render(
+      <SuratJalanPreview
+        spec={{
+          no: "INV-1",
+          title: "INVOICE",
+          boxes: [{ title: "KEPADA", lines: ["VENDOR"] }],
+          columns: [
+            { key: "size", label: "KODE" },
+            { key: "qty", label: "QTY", align: "right" },
+            { key: "subtotal", label: "SUBTOTAL", align: "right" },
+          ],
+          qtyKey: "subtotal",
+          rows: [{ group: "D-01", right: "Rp 10.000", extra: { qty: "2 pcs" } }],
+          total: { label: "TOTAL UPAH", value: "Rp 10.000" },
+          summary: [
+            { label: "Sudah dibayar", value: "-Rp 4.000", tone: "minus" },
+            { label: "Total ditransfer", value: "Rp 6.000", tone: "strong" },
+          ],
+          footnotes: ["* Perkiraan."],
+          signatures: [{ title: "Hormat kami", name: "DEERA" }],
+        }}
+      />,
+    );
+    for (const t of [
+      "INVOICE",
+      "2 pcs",
+      "Rp 10.000",
+      "Sudah dibayar",
+      "-Rp 4.000",
+      "Total ditransfer",
+      "Rp 6.000",
+      "* Perkiraan.",
+      "Hormat kami",
+    ]) {
+      expect(screen.getAllByText(t).length).toBeGreaterThan(0);
+    }
+  });
+});

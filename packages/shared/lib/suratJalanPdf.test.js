@@ -131,6 +131,39 @@ describe("drawSuratJalanDoc", () => {
     }
   });
 
+  it("baris grup dgn kolom tambahan, ringkasan dan catatan kaki", () => {
+    const doc = fakeDoc();
+    drawSuratJalanDoc(
+      doc,
+      spec({
+        rows: [{ group: "D-01", right: "3 pcs", extra: { size: "SERI" } }],
+        summary: [
+          { label: "Sudah dibayar", value: "-Rp 1", tone: "minus" },
+          { label: "Total ditransfer", value: "Rp 2", tone: "strong" },
+        ],
+        footnotes: ["* Perkiraan."],
+      }),
+      logos,
+    );
+    for (const t of [
+      "SERI",
+      "Sudah dibayar",
+      "-Rp 1",
+      "Total ditransfer",
+      "Rp 2",
+      "* Perkiraan.",
+    ]) {
+      expect(doc.texts).toContain(t);
+    }
+  });
+
+  it("satu tanda tangan digambar di sisi kanan", () => {
+    const doc = fakeDoc();
+    drawSuratJalanDoc(doc, spec({ signatures: [{ title: "Hormat kami", name: "DEERA" }] }), logos);
+    const call = doc.text.mock.calls.find((c) => c[0] === "Hormat kami");
+    expect(call[1]).toBeGreaterThan(105);
+  });
+
   it("badge dengan tone tidak dikenal tetap digambar", () => {
     const doc = fakeDoc();
     drawSuratJalanDoc(doc, spec({ badge: { label: "LAIN", tone: "x" } }));
@@ -219,6 +252,13 @@ describe("aksi PDF", () => {
     const arg = navigator.share.mock.calls[0][0];
     expect(arg.files[0]).toMatchObject({ name: "a.pdf", type: "application/pdf" });
     expect(arg).toMatchObject({ title: "Surat Jalan SJ-1", text: "teks" });
+  });
+
+  it("judul share bisa diganti", async () => {
+    navigator.share = vi.fn().mockResolvedValue();
+    navigator.canShare = vi.fn().mockReturnValue(true);
+    await shareSuratJalanPdf(spec(), "a.pdf", "teks", "Invoice X");
+    expect(navigator.share.mock.calls[0][0].title).toBe("Invoice X");
   });
 
   it("batal share bukan error, error lain diteruskan", async () => {
