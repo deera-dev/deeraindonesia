@@ -144,15 +144,8 @@ export function useSetWoSelesaiMutation() {
 export function useSaveBatchDecisionsMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      decisions,
-      sampelMap,
-      userEmail,
-    }: {
-      decisions: DecisionsMap;
-      sampelMap: SampelMap;
-      userEmail: string | null | undefined;
-    }) => saveBatchDecisions(decisions, sampelMap, userEmail),
+    mutationFn: ({ decisions, sampelMap }: { decisions: DecisionsMap; sampelMap: SampelMap }) =>
+      saveBatchDecisions(decisions, sampelMap),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: produksiSampelKeys.all });
     },

@@ -82,8 +82,7 @@ export function useSaveBatchDecisions() {
   return (
     decisions: Parameters<typeof mutateAsync>[0]["decisions"],
     sampelMap: Parameters<typeof mutateAsync>[0]["sampelMap"],
-    userEmail: Parameters<typeof mutateAsync>[0]["userEmail"],
-  ) => mutateAsync({ decisions, sampelMap, userEmail });
+  ) => mutateAsync({ decisions, sampelMap });
 }
 
 export function useDeleteSampel() {
