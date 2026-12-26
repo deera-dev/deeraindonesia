@@ -94,15 +94,6 @@ export default function JadwalTab({
         </div>
       )}
 
-      {formOpen && (
-        <TripFormModal
-          initial={editing}
-          daerahOptions={daerahOptions}
-          defaultDate={selectedDate}
-          onClose={() => setFormOpen(false)}
-          onSaved={(row) => !editing && setOpenId(row.id)}
-        />
-      )}
       {openId && (
         <TripDetailModal
           tripId={openId}
@@ -110,6 +101,15 @@ export default function JadwalTab({
           onClose={() => setOpenId(null)}
           onEdit={openForm}
           onOpen={setOpenId}
+        />
+      )}
+      {formOpen && (
+        <TripFormModal
+          initial={editing}
+          daerahOptions={daerahOptions}
+          defaultDate={selectedDate}
+          onClose={() => setFormOpen(false)}
+          onSaved={(row) => !editing && setOpenId(row.id)}
         />
       )}
     </div>

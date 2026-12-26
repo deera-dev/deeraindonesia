@@ -81,4 +81,11 @@ describe("TripDetailModal", () => {
       ),
     );
   });
+
+  it("tampil sebagai Modal Aurum dan Tutup memanggil onClose", () => {
+    const p = renderModal();
+    expect(screen.getByRole("dialog", { name: "Ngorder Pantura" })).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Tutup" })[0]);
+    expect(p.onClose).toHaveBeenCalled();
+  });
 });
