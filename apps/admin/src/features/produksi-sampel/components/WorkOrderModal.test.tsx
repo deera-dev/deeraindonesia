@@ -352,6 +352,18 @@ describe("WorkOrderModal — Catatan Approve + tombol Salin (diskusi sudah dilak
     expect(screen.getByTestId("wo-photo-page").querySelector('img[alt^="Foto "]')).toBeNull();
   });
 
+  it("Foto Referensi default hanya menghitung foto yang tidak ikut dicetak", () => {
+    const model_foto = Array.from({ length: 5 }, (_, i) => `https://cloud/m${i}.jpg`);
+    setup({ model_foto });
+    const picker = screen.getByTestId("ref-picker");
+    expect(within(picker).getByText("5/6 dipilih")).toBeInTheDocument();
+    for (let i = 1; i <= 5; i++) {
+      expect(within(picker).getByAltText(`referensi ${i}`).closest("button")).toHaveClass(
+        "border-aurum-accent",
+      );
+    }
+  });
+
   it("klik Salin menyalin notesText ke clipboard dan label berubah jadi ✓ Tersalin", async () => {
     setup();
     fireEvent.click(screen.getByText("Salin"));
