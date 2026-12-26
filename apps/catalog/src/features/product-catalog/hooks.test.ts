@@ -1,10 +1,10 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const soldOutQueryState = { data: undefined };
-const limitedStokQueryState = { data: undefined };
-const baruQueryState = { data: undefined };
-const terlarisQueryState = { data: undefined };
+const soldOutQueryState = { data: undefined as unknown };
+const limitedStokQueryState = { data: undefined as unknown };
+const baruQueryState = { data: undefined as unknown };
+const terlarisQueryState = { data: undefined as unknown };
 vi.mock("./queries", () => ({
   useSoldOutKodesQuery: () => soldOutQueryState,
   useLimitedStokKodesQuery: () => limitedStokQueryState,
@@ -31,15 +31,15 @@ const searchState = {
 };
 const filterState = {
   open: false,
-  bahan: null,
-  ukuran: null,
+  bahan: null as string | null,
+  ukuran: null as string | null,
   show: vi.fn(),
   close: vi.fn(),
   setBahan: vi.fn(),
   setUkuran: vi.fn(),
   reset: vi.fn(),
 };
-const scrollState = { lastActiveKode: null, setLastActiveKode: vi.fn() };
+const scrollState = { lastActiveKode: null as unknown, setLastActiveKode: vi.fn() };
 const grosirState = { open: false, show: vi.fn(), close: vi.fn() };
 vi.mock("./store", () => ({
   useVisitUsModalStore: (selector) => selector(modalState),

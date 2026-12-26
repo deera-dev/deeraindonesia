@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithRouter } from "../../../../../../test/helpers/renderWithRouter.jsx";
 
-const productsState = { products: [], loading: false };
+const productsState = { products: [] as unknown[], loading: false };
 vi.mock("../../../shared/products/hooks", () => ({
   useProducts: () => productsState,
 }));

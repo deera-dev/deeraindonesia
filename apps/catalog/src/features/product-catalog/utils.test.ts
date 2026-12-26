@@ -57,23 +57,23 @@ describe("filterProducts", () => {
   ];
 
   it("mengembalikan array kosong saat query kosong/whitespace", () => {
-    expect(filterProducts(products, "")).toEqual([]);
-    expect(filterProducts(products, "   ")).toEqual([]);
-    expect(filterProducts(products, undefined)).toEqual([]);
+    expect(filterProducts(products as never, "")).toEqual([]);
+    expect(filterProducts(products as never, "   ")).toEqual([]);
+    expect(filterProducts(products as never, undefined as never)).toEqual([]);
   });
 
   it("match by kode (case-insensitive, substring)", () => {
-    const result = filterProducts(products, "d-07");
+    const result = filterProducts(products as never, "d-07");
     expect(result).toEqual([products[0]]);
   });
 
   it("match by nama (case-insensitive, substring)", () => {
-    const result = filterProducts(products, "aisyah");
+    const result = filterProducts(products as never, "aisyah");
     expect(result.map((p) => p.kode)).toEqual(["D-08-SFN", "D-09-OSK"]);
   });
 
   it("mengembalikan array kosong saat tidak ada match", () => {
-    expect(filterProducts(products, "zzz")).toEqual([]);
+    expect(filterProducts(products as never, "zzz")).toEqual([]);
   });
 
   it("fallback ke array kosong saat products null/undefined", () => {
@@ -85,17 +85,17 @@ describe("filterProducts", () => {
 describe("sortCatalogProducts", () => {
   it("hanya mengembalikan produk yang punya image", () => {
     const result = sortCatalogProducts([
-      { kode: "A", image: "a.jpg", created_at: "2026-01-01" },
-      { kode: "B", image: null, created_at: "2026-02-01" },
+      { kode: "A", image: "a.jpg", created_at: "2026-01-01" } as never,
+      { kode: "B", image: null, created_at: "2026-02-01" } as never,
     ]);
     expect(result.map((p) => p.kode)).toEqual(["A"]);
   });
 
   it("urut created_at desc, created_at null/undefined dianggap kosong (di akhir)", () => {
     const result = sortCatalogProducts([
-      { kode: "A", image: "a.jpg", created_at: "2026-01-01" },
-      { kode: "B", image: "b.jpg", created_at: undefined },
-      { kode: "C", image: "c.jpg", created_at: "2026-03-01" },
+      { kode: "A", image: "a.jpg", created_at: "2026-01-01" } as never,
+      { kode: "B", image: "b.jpg", created_at: undefined } as never,
+      { kode: "C", image: "c.jpg", created_at: "2026-03-01" } as never,
     ]);
     expect(result.map((p) => p.kode)).toEqual(["C", "A", "B"]);
   });
@@ -107,17 +107,17 @@ describe("sortCatalogProducts", () => {
 
   it("created_at sama -> tiebreak nama A-Z (permintaan Denny 2026-08)", () => {
     const result = sortCatalogProducts([
-      { kode: "A", nama: "Zamrud", image: "a.jpg", created_at: "2026-01-01" },
-      { kode: "B", nama: "Amanda", image: "b.jpg", created_at: "2026-01-01" },
-      { kode: "C", nama: "Kaila", image: "c.jpg", created_at: "2026-01-01" },
+      { kode: "A", nama: "Zamrud", image: "a.jpg", created_at: "2026-01-01" } as never,
+      { kode: "B", nama: "Amanda", image: "b.jpg", created_at: "2026-01-01" } as never,
+      { kode: "C", nama: "Kaila", image: "c.jpg", created_at: "2026-01-01" } as never,
     ]);
     expect(result.map((p) => p.kode)).toEqual(["B", "C", "A"]);
   });
 
   it("created_at beda tetap prioritas utama, nama hanya tiebreak", () => {
     const result = sortCatalogProducts([
-      { kode: "A", nama: "Amanda", image: "a.jpg", created_at: "2026-01-01" },
-      { kode: "B", nama: "Zamrud", image: "b.jpg", created_at: "2026-02-01" },
+      { kode: "A", nama: "Amanda", image: "a.jpg", created_at: "2026-01-01" } as never,
+      { kode: "B", nama: "Zamrud", image: "b.jpg", created_at: "2026-02-01" } as never,
     ]);
     expect(result.map((p) => p.kode)).toEqual(["B", "A"]);
   });
@@ -132,12 +132,12 @@ describe("getFilterOptions", () => {
   ];
 
   it("mengembalikan bahan unik terurut alfabet", () => {
-    const { bahanList } = getFilterOptions(products);
+    const { bahanList } = getFilterOptions(products as never);
     expect(bahanList).toEqual(["Ceruti", "Sifon"]);
   });
 
   it("mengembalikan ukuran unik terurut alfabet dari variants[].size", () => {
-    const { ukuranList } = getFilterOptions(products);
+    const { ukuranList } = getFilterOptions(products as never);
     expect(ukuranList).toEqual(["Gamis Jumbo", "Midi"]);
   });
 
@@ -155,22 +155,25 @@ describe("filterByAttributes", () => {
   ];
 
   it("tanpa filter aktif mengembalikan semua produk apa adanya", () => {
-    expect(filterByAttributes(products, {})).toEqual(products);
-    expect(filterByAttributes(products)).toEqual(products);
+    expect(filterByAttributes(products as never, {})).toEqual(products);
+    expect(filterByAttributes(products as never)).toEqual(products);
   });
 
   it("filter by bahan saja", () => {
-    const result = filterByAttributes(products, { bahan: "Ceruti" });
+    const result = filterByAttributes(products as never, { bahan: "Ceruti" });
     expect(result.map((p) => p.kode)).toEqual(["A", "C"]);
   });
 
   it("filter by ukuran saja", () => {
-    const result = filterByAttributes(products, { ukuran: "Gamis Jumbo" });
+    const result = filterByAttributes(products as never, { ukuran: "Gamis Jumbo" });
     expect(result.map((p) => p.kode)).toEqual(["B", "C"]);
   });
 
   it("filter by bahan DAN ukuran sekaligus (AND)", () => {
-    const result = filterByAttributes(products, { bahan: "Ceruti", ukuran: "Gamis Jumbo" });
+    const result = filterByAttributes(products as never, {
+      bahan: "Ceruti",
+      ukuran: "Gamis Jumbo",
+    });
     expect(result.map((p) => p.kode)).toEqual(["C"]);
   });
 
@@ -214,7 +217,7 @@ describe("countSeriWarna", () => {
   });
 
   it("mengabaikan warna kosong & placeholder '_'", () => {
-    expect(countSeriWarna({ warna: ["HITAM", "", "_", null] })).toBe(1);
+    expect(countSeriWarna({ warna: ["HITAM", "", "_", null as never] })).toBe(1);
   });
 
   it("mengembalikan 0 saat produk/warna tidak ada", () => {

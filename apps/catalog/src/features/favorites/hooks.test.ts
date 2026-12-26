@@ -1,7 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const favState = { kodes: [], toggle: vi.fn(), clear: vi.fn() };
+const favState = { kodes: [] as unknown[], toggle: vi.fn(), clear: vi.fn() };
 vi.mock("./store", () => ({
   useFavoritesStore: (selector) => selector(favState),
 }));
