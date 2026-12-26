@@ -273,6 +273,15 @@ describe("PettycashPage — Semua filter reset", () => {
 });
 
 describe("PettycashPage — filter bulan dan jenis saling bebas", () => {
+  it("shows the type filter as shared tabs", () => {
+    render(<PettycashPage />);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
+      "Semua",
+      "Isi Ulang",
+      "Pengeluaran",
+    ]);
+  });
+
   it("awalnya tampil semua bulan, jadi transaksi bulan lain tetap muncul", () => {
     render(<PettycashPage />);
     expect(screen.getByText("Semua bulan")).toHaveAttribute("aria-pressed", "true");

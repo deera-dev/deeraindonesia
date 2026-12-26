@@ -1,4 +1,4 @@
-import { Button, EmptyState } from "@deera/shared/components/aurum";
+import { Button, EmptyState, Tabs } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { ArrowDown, ArrowUp, TriangleAlert } from "lucide-react";
 import { useState } from "react";
@@ -22,7 +22,7 @@ export default function PettycashPage() {
   const [showForm, setShowForm] = useState(false);
   const [editTarget, setEditTarget] = useState<Pettycash | null>(null);
   const [showShare, setShowShare] = useState(false);
-  const [filterJenis, setFilterJenis] = useState("semua");
+  const [filterJenis, setFilterJenis] = useState<"semua" | "isi" | "keluar">("semua");
   const [filterBulan, setFilterBulan] = useState(() => localDateStr().slice(0, 7));
   const [semuaBulan, setSemuaBulan] = useState(true);
 
@@ -118,24 +118,17 @@ export default function PettycashPage() {
         )}
       </div>
 
-      <div className="flex items-center gap-2 mb-3 flex-wrap" role="group" aria-label="Jenis">
-        {["semua", "isi", "keluar"].map((j) => (
-          <button
-            key={j}
-            type="button"
-            aria-pressed={filterJenis === j}
-            onClick={() => setFilterJenis(j)}
-            className={chipCls(filterJenis === j)}
-          >
-            {j === "isi" && (
-              <ArrowDown className="inline w-3.5 h-3.5 mr-1 -mt-0.5" aria-hidden="true" />
-            )}
-            {j === "keluar" && (
-              <ArrowUp className="inline w-3.5 h-3.5 mr-1 -mt-0.5" aria-hidden="true" />
-            )}
-            {j === "semua" ? "Semua" : j === "isi" ? "Isi Ulang" : "Pengeluaran"}
-          </button>
-        ))}
+      <div className="mb-3">
+        <Tabs
+          label="Jenis transaksi"
+          value={filterJenis}
+          onChange={setFilterJenis}
+          tabs={[
+            { value: "semua", label: "Semua" },
+            { value: "isi", label: "Isi Ulang" },
+            { value: "keluar", label: "Pengeluaran" },
+          ]}
+        />
       </div>
 
       <div className="grid grid-cols-2 gap-2 mb-4">
