@@ -30,23 +30,26 @@ export default function MarketsTab() {
     <div className="space-y-7 sm:space-y-8">
       <section>
         <h2 className={sectionTitleCls}>Ringkasan per Cabang</h2>
-        <p className="text-xs text-skin-text4 -mt-1.5 mb-1">
+        <p className="text-xs text-aurum-text-muted -mt-1.5 mb-1">
           Perbandingan penjualan tiap cabang/lokasi penjualan Anda.
         </p>
-        <p className="text-xs text-skin-text4 mb-3">
+        <p className="text-xs text-aurum-text-muted mb-3">
           Filter Pasar pada Global Filter tidak berlaku di halaman ini — seluruh cabang selalu
           ditampilkan.
         </p>
 
         {markets.length === 0 ? (
-          <p className="text-sm text-skin-text3 text-center py-6">Belum ada data cabang.</p>
+          <p className="text-sm text-aurum-text-muted text-center py-6">Belum ada data cabang.</p>
         ) : (
           <div className="space-y-2.5">
             {markets.map((m) => {
               const isExpanded = expandedLocation === m.location;
               return (
-                <div key={m.location} className="bg-skin-card border border-skin-bdr p-3 sm:p-4">
-                  <p className="font-semibold text-skin-text text-sm sm:text-base mb-2 break-words">
+                <div
+                  key={m.location}
+                  className="bg-aurum-surface border border-aurum-border p-3 sm:p-4"
+                >
+                  <p className="font-semibold text-aurum-text text-sm sm:text-base mb-2 break-words">
                     {(LOCATION_LABELS as Record<string, string>)[m.location] ?? m.location}
                   </p>
 
@@ -57,7 +60,7 @@ export default function MarketsTab() {
                     </div>
                     <div className="min-w-0">
                       <p className={statLabelCls}>Keuntungan</p>
-                      <p className="text-sm sm:text-base font-bold text-skin-accent-text mt-1 break-words">
+                      <p className="text-sm sm:text-base font-bold text-aurum-accent mt-1 break-words">
                         {fmtRpShort(m.profit)}
                       </p>
                     </div>
@@ -74,13 +77,13 @@ export default function MarketsTab() {
                   <button
                     onClick={() => setExpandedLocation(isExpanded ? null : m.location)}
                     aria-expanded={isExpanded}
-                    className="w-full mt-3 py-2 text-xs font-editorial tracking-[0.15em] uppercase border border-skin-bdr text-skin-text3 hover:text-skin-text hover:border-skin-accent transition"
+                    className="w-full mt-3 py-2 text-xs font-editorial tracking-[0.15em] uppercase border border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-accent transition"
                   >
                     {isExpanded ? "Tutup Detail" : "Lihat Detail"}
                   </button>
 
                   {isExpanded && (
-                    <div className="mt-3 pt-3 border-t border-skin-bdr-lt">
+                    <div className="mt-3 pt-3 border-t border-aurum-border">
                       <MarketDetailPanel market={m.location} />
                     </div>
                   )}

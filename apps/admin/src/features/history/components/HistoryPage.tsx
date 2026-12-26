@@ -51,24 +51,24 @@ export default function HistoryPage() {
   }
 
   return (
-    <main className="min-h-screen bg-skin-page text-skin-text pb-20 md:pb-6 md:pl-64">
+    <main className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">
       <HistoryDetailModal item={modalItem} onClose={() => setModalItem(null)} />
 
-      <header className="sticky top-0 z-30 bg-skin-card border-b-2 border-skin-bdr shadow-sm">
+      <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
         <div className="flex items-center justify-between gap-4 px-4 py-4 md:px-8">
           <div>
-            <h1 className="font-headline text-skin-accent-text text-2xl leading-none">DEERA</h1>
-            <p className="mt-1 font-editorial text-xs tracking-[0.2em] text-skin-text3 uppercase">
+            <h1 className="font-headline text-aurum-accent text-2xl leading-none">DEERA</h1>
+            <p className="mt-1 font-editorial text-xs tracking-[0.2em] text-aurum-text-muted uppercase">
               Riwayat & Audit
             </p>
           </div>
         </div>
 
-        <div className="border-t border-skin-bdr-lt px-4 py-2.5 flex items-center gap-2 flex-wrap">
+        <div className="border-t border-aurum-border px-4 py-2.5 flex items-center gap-2 flex-wrap">
           <select
             value={datePreset}
             onChange={(e) => setDatePreset(e.target.value)}
-            className="px-3 py-1.5 text-xs font-semibold tracking-wide border border-skin-bdr bg-skin-card text-skin-text focus:outline-none focus:border-skin-accent transition cursor-pointer"
+            className="px-3 py-1.5 text-xs font-semibold tracking-wide border border-aurum-border bg-aurum-surface text-aurum-text focus:outline-none focus:border-aurum-accent transition cursor-pointer"
           >
             <option value="today">Hari Ini</option>
             <option value="week">7 Hari Terakhir</option>
@@ -80,7 +80,7 @@ export default function HistoryPage() {
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="px-3 py-1.5 text-xs font-semibold tracking-wide border border-skin-bdr bg-skin-card text-skin-text focus:outline-none focus:border-skin-accent transition cursor-pointer"
+            className="px-3 py-1.5 text-xs font-semibold tracking-wide border border-aurum-border bg-aurum-surface text-aurum-text focus:outline-none focus:border-aurum-accent transition cursor-pointer"
           >
             <option value="all">Semua Kategori</option>
             <option value="produk">Produk</option>
@@ -91,24 +91,24 @@ export default function HistoryPage() {
           </select>
 
           {!loading && (
-            <span className="ml-auto text-xs text-skin-text4">{history.length} entri</span>
+            <span className="ml-auto text-xs text-aurum-text-muted">{history.length} entri</span>
           )}
         </div>
 
         {datePreset === "custom" && (
-          <div className="border-t border-skin-bdr-lt px-4 py-2 flex items-center gap-2 flex-wrap">
+          <div className="border-t border-aurum-border px-4 py-2 flex items-center gap-2 flex-wrap">
             <input
               type="date"
               value={customFrom}
               onChange={(e) => setCustomFrom(e.target.value)}
-              className="bg-skin-page border border-skin-bdr px-2 py-1.5 text-xs text-skin-text focus:outline-none focus:border-skin-accent"
+              className="bg-aurum-bg border border-aurum-border px-2 py-1.5 text-xs text-aurum-text focus:outline-none focus:border-aurum-accent"
             />
-            <span className="text-skin-text4 text-xs">—</span>
+            <span className="text-aurum-text-muted text-xs">—</span>
             <input
               type="date"
               value={customTo}
               onChange={(e) => setCustomTo(e.target.value)}
-              className="bg-skin-page border border-skin-bdr px-2 py-1.5 text-xs text-skin-text focus:outline-none focus:border-skin-accent"
+              className="bg-aurum-bg border border-aurum-border px-2 py-1.5 text-xs text-aurum-text focus:outline-none focus:border-aurum-accent"
             />
           </div>
         )}
@@ -116,7 +116,7 @@ export default function HistoryPage() {
 
       <div className="px-4 py-6 md:px-8 xl:px-10 2xl:px-12">
         {loading && (
-          <p className="font-editorial text-sm text-skin-text3 text-center py-20">
+          <p className="font-editorial text-sm text-aurum-text-muted text-center py-20">
             Memuat riwayat...
           </p>
         )}
@@ -124,7 +124,7 @@ export default function HistoryPage() {
           <p className="font-editorial text-sm text-red-500 py-8 text-center">{error.message}</p>
         )}
         {!loading && !error && history.length === 0 && (
-          <p className="font-editorial text-sm text-skin-text3 text-center py-20">
+          <p className="font-editorial text-sm text-aurum-text-muted text-center py-20">
             Belum ada riwayat untuk periode ini
           </p>
         )}
@@ -134,10 +134,10 @@ export default function HistoryPage() {
           groups.map((group) => (
             <div key={group.key} className="mb-8">
               <div className="flex items-center gap-3 mb-3">
-                <span className="font-editorial text-[11px] tracking-[0.15em] uppercase text-skin-text3 flex-shrink-0">
+                <span className="font-editorial text-[11px] tracking-[0.15em] uppercase text-aurum-text-muted flex-shrink-0">
                   {group.label}
                 </span>
-                <div className="flex-1 h-px bg-skin-bdr-lt" />
+                <div className="flex-1 h-px bg-aurum-border" />
               </div>
 
               <div className="flex flex-col gap-1 xl:grid xl:grid-cols-2 2xl:grid-cols-3 xl:gap-2">
@@ -151,7 +151,7 @@ export default function HistoryPage() {
                     <div
                       key={item.id}
                       onClick={hasDiff ? () => setModalItem(item) : undefined}
-                      className={`flex items-stretch bg-skin-card border border-skin-bdr overflow-hidden transition ${hasDiff ? "cursor-pointer active:bg-skin-page" : ""}`}
+                      className={`flex items-stretch bg-aurum-surface border border-aurum-border overflow-hidden transition ${hasDiff ? "cursor-pointer active:bg-aurum-bg" : ""}`}
                     >
                       <div className="w-1 flex-shrink-0" style={{ backgroundColor: meta.color }} />
 
@@ -164,27 +164,27 @@ export default function HistoryPage() {
                         <div className="flex-1 min-w-0">
                           {item.action?.startsWith("pelanggan-") ? (
                             <>
-                              <p className="font-headline text-skin-accent-text text-base leading-tight truncate">
+                              <p className="font-headline text-aurum-accent text-base leading-tight truncate">
                                 {item.nama || snapshot?.nama || "—"}
                               </p>
-                              <p className="font-editorial text-xs text-skin-text3 truncate mt-0.5">
+                              <p className="font-editorial text-xs text-aurum-text-muted truncate mt-0.5">
                                 {[snapshot?.no_hp, snapshot?.alamat].filter(Boolean).join(" · ") ||
                                   "—"}
                               </p>
                             </>
                           ) : (
                             <>
-                              <p className="font-headline text-skin-accent-text text-base leading-tight truncate">
+                              <p className="font-headline text-aurum-accent text-base leading-tight truncate">
                                 {item.kode}
                               </p>
-                              <p className="font-editorial text-xs text-skin-text3 truncate mt-0.5">
+                              <p className="font-editorial text-xs text-aurum-text-muted truncate mt-0.5">
                                 {item.nama || snapshot?.nama || "—"}
                               </p>
                             </>
                           )}
                           {summarizeHistory(item) && (
                             <p
-                              className="font-editorial text-[11px] text-skin-text2 mt-1 line-clamp-2"
+                              className="font-editorial text-[11px] text-aurum-text mt-1 line-clamp-2"
                               data-testid="history-detail"
                             >
                               {summarizeHistory(item)}
@@ -192,11 +192,11 @@ export default function HistoryPage() {
                           )}
                         </div>
                         <div className="flex-shrink-0 text-right hidden sm:block">
-                          <p className="font-editorial text-xs text-skin-text2 tabular-nums">
+                          <p className="font-editorial text-xs text-aurum-text tabular-nums">
                             {formatTime(item.changed_at)}
                           </p>
                           {item.user_name && (
-                            <p className="font-editorial text-[10px] text-skin-text3 mt-0.5 truncate max-w-[90px]">
+                            <p className="font-editorial text-[10px] text-aurum-text-muted mt-0.5 truncate max-w-[90px]">
                               {item.user_name}
                             </p>
                           )}
@@ -205,7 +205,7 @@ export default function HistoryPage() {
                           <button
                             onClick={(e) => requestDelete(item.id, e)}
                             disabled={isDeleting}
-                            className="w-8 h-8 flex items-center justify-center text-skin-text4 hover:text-red-500 active:text-red-500 transition disabled:opacity-40 text-base"
+                            className="w-8 h-8 flex items-center justify-center text-aurum-text-muted hover:text-red-500 active:text-red-500 transition disabled:opacity-40 text-base"
                             title="Hapus"
                           >
                             {isDeleting ? "·" : "×"}
@@ -214,7 +214,7 @@ export default function HistoryPage() {
                       </div>
 
                       {hasDiff && (
-                        <div className="flex-shrink-0 flex items-center px-2.5 border-l border-skin-bdr-lt text-skin-text4 text-xs">
+                        <div className="flex-shrink-0 flex items-center px-2.5 border-l border-aurum-border text-aurum-text-muted text-xs">
                           →
                         </div>
                       )}
@@ -229,17 +229,17 @@ export default function HistoryPage() {
       {confirmDeleteId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
           <div className="absolute inset-0" onClick={() => setConfirmDeleteId(null)} />
-          <div className="relative bg-skin-card border-2 border-red-500/40 p-6 w-full max-w-sm space-y-4">
+          <div className="relative bg-aurum-surface border-2 border-red-500/40 p-6 w-full max-w-sm space-y-4">
             <p className="font-editorial text-sm tracking-[0.15em] uppercase text-red-400">
               Hapus Entri Riwayat
             </p>
-            <p className="text-sm text-skin-text2">
+            <p className="text-sm text-aurum-text">
               Entri riwayat ini akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.
             </p>
             <div className="flex gap-2">
               <button
                 onClick={() => setConfirmDeleteId(null)}
-                className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase border-2 border-skin-bdr text-skin-text2 transition"
+                className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase border-2 border-aurum-border text-aurum-text transition"
               >
                 Batal
               </button>

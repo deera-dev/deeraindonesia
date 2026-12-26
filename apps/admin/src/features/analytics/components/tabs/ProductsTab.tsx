@@ -9,10 +9,10 @@ import LoadingState from "../shared/LoadingState";
 const fmtQtyPcs = (v: MetricValue) => `${fmtNumber(v)} pcs`;
 const fmtQtyPerHari = (v: MetricValue) => `${fmtDecimal(v, 2)} pcs/hari`;
 const fmtHariCover = (v: MetricValue) => `${fmtDecimal(v, 1)} hari`;
-const marginColor = (v: MetricValue) => (Number(v) < 0 ? "text-red-500" : "text-skin-accent-text");
+const marginColor = (v: MetricValue) => (Number(v) < 0 ? "text-red-500" : "text-aurum-accent");
 
 function SectionDescription({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-skin-text4 -mt-1.5 mb-3">{children}</p>;
+  return <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">{children}</p>;
 }
 
 export default function ProductsTab() {

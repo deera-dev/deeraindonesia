@@ -99,7 +99,7 @@ describe("TrendsTab", () => {
   it("active granularity button has highlighted style", () => {
     useAnalyticsFilter.mockReturnValue({ granularity: "week", setGranularity });
     render(<TrendsTab />);
-    expect(screen.getByText("Mingguan").className).toContain("bg-skin-accent");
+    expect(screen.getByText("Mingguan").className).toContain("bg-aurum-accent");
   });
 
   it("shows hint text soal klik legend untuk toggle series", () => {

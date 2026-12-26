@@ -11,7 +11,7 @@ import LoadingState from "../shared/LoadingState";
 const JENIS_LABELS: Record<string, string> = { motif: "Bahan Motif", tambahan: "Bahan Tambahan" };
 
 function SectionDescription({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-skin-text4 -mt-1.5 mb-3">{children}</p>;
+  return <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">{children}</p>;
 }
 
 function JatuhTempoBadge({
@@ -34,7 +34,7 @@ function JatuhTempoBadge({
   if (d <= 30) {
     return <span className="text-[10px] font-semibold uppercase text-amber-600">{d}h lagi</span>;
   }
-  return <span className="text-[10px] text-skin-text3">{d}h lagi</span>;
+  return <span className="text-[10px] text-aurum-text-muted">{d}h lagi</span>;
 }
 
 export default function ProductionTab() {
@@ -144,7 +144,7 @@ export default function ProductionTab() {
           Rincian per batch — ketuk untuk lihat komponen biaya dan performa penjualan.
         </SectionDescription>
         {batches.length === 0 ? (
-          <p className="text-sm text-skin-text3 text-center py-5">
+          <p className="text-sm text-aurum-text-muted text-center py-5">
             Tidak ada batch produksi pada periode ini.
           </p>
         ) : (
@@ -155,78 +155,82 @@ export default function ProductionTab() {
                 const lowSellThrough =
                   b.sellThroughPct > 0 && b.sellThroughPct < PRODUCTION_LOW_SELL_THROUGH_PCT;
                 return (
-                  <div key={b.id} className="bg-skin-card border border-skin-bdr">
+                  <div key={b.id} className="bg-aurum-surface border border-aurum-border">
                     <div
                       className="p-3 flex items-center justify-between gap-3 cursor-pointer"
                       onClick={() => setExpandedBatch(isOpen ? null : b.id)}
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-sm text-skin-text">{b.kodeProduk}</p>
-                        <p className="text-xs text-skin-text3">
+                        <p className="font-semibold text-sm text-aurum-text">{b.kodeProduk}</p>
+                        <p className="text-xs text-aurum-text-muted">
                           {b.batchNo} · {fmtDate(b.tanggalProduksi)} · {b.totalKain} baju
                         </p>
                       </div>
                       <div className="text-right shrink-0">
                         {b.hppPerItem > 0 ? (
                           <>
-                            <p className="text-sm font-semibold text-skin-accent-text">
+                            <p className="text-sm font-semibold text-aurum-accent">
                               {fmtRp(b.hppPerItem)}
-                              <span className="text-[10px] font-normal text-skin-text3">/baju</span>
+                              <span className="text-[10px] font-normal text-aurum-text-muted">
+                                /baju
+                              </span>
                             </p>
                             <p
-                              className={`text-[10px] ${lowSellThrough ? "text-amber-600" : "text-skin-text3"}`}
+                              className={`text-[10px] ${lowSellThrough ? "text-amber-600" : "text-aurum-text-muted"}`}
                             >
                               {fmtDecimal(b.sellThroughPct, 1)}% terjual
                             </p>
                           </>
                         ) : (
-                          <p className="text-xs text-skin-text4">belum ada HPP</p>
+                          <p className="text-xs text-aurum-text-muted">belum ada HPP</p>
                         )}
                       </div>
-                      <span className="text-skin-text3 text-xs ml-1">{isOpen ? "▴" : "▾"}</span>
+                      <span className="text-aurum-text-muted text-xs ml-1">
+                        {isOpen ? "▴" : "▾"}
+                      </span>
                     </div>
                     {isOpen && (
-                      <div className="border-t border-skin-bdr-lt px-3 py-3 space-y-3">
+                      <div className="border-t border-aurum-border px-3 py-3 space-y-3">
                         <div>
                           <h3 className={subTitleCls}>Komponen Biaya</h3>
                           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
-                            <div className="bg-skin-page px-2 py-1.5">
-                              <p className="text-skin-text3 uppercase text-[10px] tracking-wide">
+                            <div className="bg-aurum-bg px-2 py-1.5">
+                              <p className="text-aurum-text-muted uppercase text-[10px] tracking-wide">
                                 Bahan
                               </p>
-                              <p className="font-semibold text-skin-text">
+                              <p className="font-semibold text-aurum-text">
                                 {fmtRp(b.costBreakdown.bahan)}
                               </p>
                             </div>
-                            <div className="bg-skin-page px-2 py-1.5">
-                              <p className="text-skin-text3 uppercase text-[10px] tracking-wide">
+                            <div className="bg-aurum-bg px-2 py-1.5">
+                              <p className="text-aurum-text-muted uppercase text-[10px] tracking-wide">
                                 Jahit
                               </p>
-                              <p className="font-semibold text-skin-text">
+                              <p className="font-semibold text-aurum-text">
                                 {fmtRp(b.costBreakdown.jahit)}
                               </p>
                             </div>
-                            <div className="bg-skin-page px-2 py-1.5">
-                              <p className="text-skin-text3 uppercase text-[10px] tracking-wide">
+                            <div className="bg-aurum-bg px-2 py-1.5">
+                              <p className="text-aurum-text-muted uppercase text-[10px] tracking-wide">
                                 Bordir
                               </p>
-                              <p className="font-semibold text-skin-text">
+                              <p className="font-semibold text-aurum-text">
                                 {fmtRp(b.costBreakdown.bordir)}
                               </p>
                             </div>
-                            <div className="bg-skin-page px-2 py-1.5">
-                              <p className="text-skin-text3 uppercase text-[10px] tracking-wide">
+                            <div className="bg-aurum-bg px-2 py-1.5">
+                              <p className="text-aurum-text-muted uppercase text-[10px] tracking-wide">
                                 Studio
                               </p>
-                              <p className="font-semibold text-skin-text">
+                              <p className="font-semibold text-aurum-text">
                                 {fmtRp(b.costBreakdown.studio)}
                               </p>
                             </div>
-                            <div className="bg-skin-page px-2 py-1.5">
-                              <p className="text-skin-text3 uppercase text-[10px] tracking-wide">
+                            <div className="bg-aurum-bg px-2 py-1.5">
+                              <p className="text-aurum-text-muted uppercase text-[10px] tracking-wide">
                                 Lainnya
                               </p>
-                              <p className="font-semibold text-skin-text">
+                              <p className="font-semibold text-aurum-text">
                                 {fmtRp(b.costBreakdown.lainnya)}
                               </p>
                             </div>
@@ -235,28 +239,28 @@ export default function ProductionTab() {
                         <div>
                           <h3 className={subTitleCls}>Performa Penjualan</h3>
                           <div className="grid grid-cols-2 gap-2 text-xs">
-                            <div className="bg-skin-page px-2 py-1.5">
-                              <p className="text-skin-text3 uppercase text-[10px] tracking-wide">
+                            <div className="bg-aurum-bg px-2 py-1.5">
+                              <p className="text-aurum-text-muted uppercase text-[10px] tracking-wide">
                                 Terjual Sejak Produksi
                               </p>
-                              <p className="font-semibold text-skin-text">
+                              <p className="font-semibold text-aurum-text">
                                 {b.unitsSoldSinceProduksi} pcs
                               </p>
                             </div>
-                            <div className="bg-skin-page px-2 py-1.5">
-                              <p className="text-skin-text3 uppercase text-[10px] tracking-wide">
+                            <div className="bg-aurum-bg px-2 py-1.5">
+                              <p className="text-aurum-text-muted uppercase text-[10px] tracking-wide">
                                 Harga Jual Realisasi
                               </p>
-                              <p className="font-semibold text-skin-text">
+                              <p className="font-semibold text-aurum-text">
                                 {b.avgHargaJualRealized > 0 ? fmtRp(b.avgHargaJualRealized) : "—"}
                               </p>
                             </div>
-                            <div className="bg-skin-page px-2 py-1.5 col-span-2">
-                              <p className="text-skin-text3 uppercase text-[10px] tracking-wide">
+                            <div className="bg-aurum-bg px-2 py-1.5 col-span-2">
+                              <p className="text-aurum-text-muted uppercase text-[10px] tracking-wide">
                                 Keuntungan Realisasi / Baju
                               </p>
                               <p
-                                className={`font-semibold ${b.marginRealizedPerItem < 0 ? "text-red-500" : "text-skin-accent-text"}`}
+                                className={`font-semibold ${b.marginRealizedPerItem < 0 ? "text-red-500" : "text-aurum-accent"}`}
                               >
                                 {b.unitsSoldSinceProduksi > 0
                                   ? fmtRp(b.marginRealizedPerItem)
@@ -266,16 +270,18 @@ export default function ProductionTab() {
                           </div>
                         </div>
                         {b.modal > 0 && (
-                          <div className="flex justify-between items-center px-3 py-2 border border-skin-accent">
-                            <span className="text-[10px] font-editorial tracking-[0.15em] uppercase text-skin-text3">
+                          <div className="flex justify-between items-center px-3 py-2 border border-aurum-accent">
+                            <span className="text-[10px] font-editorial tracking-[0.15em] uppercase text-aurum-text-muted">
                               Modal Batch Ini
                             </span>
-                            <span className="font-bold text-sm text-skin-accent-text">
+                            <span className="font-bold text-sm text-aurum-accent">
                               {fmtRp(b.modal)}
                             </span>
                           </div>
                         )}
-                        {b.catatan && <p className="text-xs text-skin-text3 italic">{b.catatan}</p>}
+                        {b.catatan && (
+                          <p className="text-xs text-aurum-text-muted italic">{b.catatan}</p>
+                        )}
                       </div>
                     )}
                   </div>
@@ -283,13 +289,11 @@ export default function ProductionTab() {
               })}
             </div>
             {ringkasan.totalModal > 0 && (
-              <div className="flex justify-between items-center px-3 py-2.5 border border-skin-accent mt-2">
-                <span className="text-xs font-editorial tracking-[0.15em] uppercase text-skin-text3">
+              <div className="flex justify-between items-center px-3 py-2.5 border border-aurum-accent mt-2">
+                <span className="text-xs font-editorial tracking-[0.15em] uppercase text-aurum-text-muted">
                   Total Modal Periode Ini
                 </span>
-                <span className="font-bold text-skin-accent-text">
-                  {fmtRp(ringkasan.totalModal)}
-                </span>
+                <span className="font-bold text-aurum-accent">{fmtRp(ringkasan.totalModal)}</span>
               </div>
             )}
           </>
@@ -308,7 +312,7 @@ export default function ProductionTab() {
           bahan tambahan (pelapis/kombinasi).
         </SectionDescription>
         {bahanUsage.length === 0 ? (
-          <p className="text-sm text-skin-text3 text-center py-5">
+          <p className="text-sm text-aurum-text-muted text-center py-5">
             Tidak ada pemakaian bahan pada periode ini.
           </p>
         ) : (
@@ -323,24 +327,24 @@ export default function ProductionTab() {
                 />
               ))}
             </div>
-            <div className="bg-skin-card border border-skin-bdr divide-y divide-skin-bdr-lt">
+            <div className="bg-aurum-surface border border-aurum-border divide-y divide-aurum-border">
               {bahanUsage.map((r, i) => (
                 <div key={i} className="flex items-center justify-between px-4 py-2.5 gap-3">
                   <div className="flex items-center gap-2 min-w-0">
-                    <p className="text-sm text-skin-text2 truncate">{r.nama}</p>
+                    <p className="text-sm text-aurum-text truncate">{r.nama}</p>
                     <span
                       className={`shrink-0 text-[10px] px-1.5 py-0.5 border uppercase font-bold tracking-wide ${
                         r.jenis === "motif"
-                          ? "border-skin-accent/40 text-skin-accent-text bg-skin-accent/10"
-                          : "border-skin-bdr text-skin-text3"
+                          ? "border-aurum-accent/40 text-aurum-accent bg-aurum-accent/10"
+                          : "border-aurum-border text-aurum-text-muted"
                       }`}
                     >
                       {JENIS_LABELS[r.jenis] ?? r.jenis}
                     </span>
                   </div>
-                  <p className="text-sm font-semibold text-skin-text shrink-0">
+                  <p className="text-sm font-semibold text-aurum-text shrink-0">
                     {fmtDecimal(r.jumlah, 2)}{" "}
-                    <span className="text-skin-text3 font-normal">{r.satuan}</span>
+                    <span className="text-aurum-text-muted font-normal">{r.satuan}</span>
                   </p>
                 </div>
               ))}
@@ -383,7 +387,7 @@ export default function ProductionTab() {
           Utang bahan (beli/pinjam) yang jatuh tempo pada periode filter di atas.
         </SectionDescription>
         {tagihan.length === 0 ? (
-          <p className="text-sm text-skin-text3 text-center py-5">
+          <p className="text-sm text-aurum-text-muted text-center py-5">
             Tidak ada tagihan jatuh tempo pada periode ini.
           </p>
         ) : (
@@ -391,29 +395,29 @@ export default function ProductionTab() {
             {tagihan.map((t) => (
               <div
                 key={t.id}
-                className="bg-skin-card border border-skin-bdr p-3 flex items-start justify-between gap-3"
+                className="bg-aurum-surface border border-aurum-border p-3 flex items-start justify-between gap-3"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <p className="font-semibold text-sm text-skin-text">{t.nama_bahan}</p>
-                    <span className="text-[10px] px-1.5 py-0.5 border border-skin-bdr text-skin-text3 uppercase">
+                    <p className="font-semibold text-sm text-aurum-text">{t.nama_bahan}</p>
+                    <span className="text-[10px] px-1.5 py-0.5 border border-aurum-border text-aurum-text-muted uppercase">
                       {t._type === "pinjam" ? "Pinjam" : "Beli"}
                     </span>
                   </div>
                   {(t.dari_siapa || t.nama_pemberi) && (
-                    <p className="text-xs text-skin-text3">
+                    <p className="text-xs text-aurum-text-muted">
                       dari: {t.dari_siapa ?? t.nama_pemberi}
                     </p>
                   )}
-                  <p className="text-xs text-skin-text3 mt-0.5">
-                    JT: <span className="text-skin-text2">{fmtDate(t.jatuh_tempo)}</span>
+                  <p className="text-xs text-aurum-text-muted mt-0.5">
+                    JT: <span className="text-aurum-text">{fmtDate(t.jatuh_tempo)}</span>
                     <span className="ml-2">
                       {Number(t.jumlah)} {t.satuan}
                     </span>
                   </p>
                 </div>
                 <div className="text-right shrink-0 space-y-1">
-                  <p className="font-bold text-skin-accent-text">{fmtRp(t.total_harga)}</p>
+                  <p className="font-bold text-aurum-accent">{fmtRp(t.total_harga)}</p>
                   <JatuhTempoBadge jatuh_tempo={t.jatuh_tempo} status_bayar={t.status_bayar} />
                 </div>
               </div>

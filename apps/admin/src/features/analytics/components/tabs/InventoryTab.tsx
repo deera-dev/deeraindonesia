@@ -16,7 +16,7 @@ function fmtCoverDays(v: MetricValue) {
 }
 
 function SectionDescription({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-skin-text4 -mt-1.5 mb-3">{children}</p>;
+  return <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">{children}</p>;
 }
 
 function DetailsHeader({ children }: { children: ReactNode }) {

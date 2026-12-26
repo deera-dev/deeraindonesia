@@ -19,11 +19,11 @@ function fmtPct1(v: MetricValue) {
 }
 
 function SectionDescription({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-skin-text4 -mt-1.5 mb-3">{children}</p>;
+  return <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">{children}</p>;
 }
 
 function InnerLabel({ children }: { children: ReactNode }) {
-  return <h4 className="text-xs font-semibold text-skin-text2 mb-2">{children}</h4>;
+  return <h4 className="text-xs font-semibold text-aurum-text mb-2">{children}</h4>;
 }
 
 function AccordionHeader({ children }: { children: ReactNode }) {
@@ -365,7 +365,7 @@ export default function AdvancedTab() {
           />
         </div>
         {newVsReturning.anonymousRevenue > 0 && (
-          <p className="text-xs text-skin-text4 mt-3">
+          <p className="text-xs text-aurum-text-muted mt-3">
             {fmtRp(newVsReturning.anonymousRevenue)} dari transaksi tanpa nama pembeli tidak
             termasuk di atas.
           </p>

@@ -1,10 +1,13 @@
-const pulseBase = "animate-pulse bg-skin-bdr-lt rounded-sm";
+const pulseBase = "animate-pulse bg-aurum-border rounded-sm";
 
 function KpiSkeleton() {
   return (
     <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
       {Array.from({ length: 4 }).map((_, i) => (
-        <div key={i} className="bg-skin-card border border-skin-bdr p-3 sm:p-4 flex flex-col gap-2">
+        <div
+          key={i}
+          className="bg-aurum-surface border border-aurum-border p-3 sm:p-4 flex flex-col gap-2"
+        >
           <div className={`${pulseBase} h-2.5 w-2/3`} />
           <div className={`${pulseBase} h-6 w-1/2`} />
         </div>
@@ -15,7 +18,7 @@ function KpiSkeleton() {
 
 function ListSkeleton({ rows = 4 }: { rows?: number }) {
   return (
-    <div className="bg-skin-card border border-skin-bdr divide-y divide-skin-bdr-lt">
+    <div className="bg-aurum-surface border border-aurum-border divide-y divide-aurum-border">
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="flex items-center justify-between gap-3 px-3 py-2.5">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">

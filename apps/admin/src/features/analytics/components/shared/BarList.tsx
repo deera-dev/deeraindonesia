@@ -15,7 +15,7 @@ export default function BarList({
   emptyMessage?: string;
 }) {
   if (!items.length) {
-    return <p className="text-sm text-skin-text3 text-center py-5">{emptyMessage}</p>;
+    return <p className="text-sm text-aurum-text-muted text-center py-5">{emptyMessage}</p>;
   }
 
   const max = Math.max(1, ...items.map((it) => Math.abs(Number(it.value) || 0)));
@@ -28,15 +28,18 @@ export default function BarList({
         return (
           <div key={`${String(it.label)}-${i}`} className="min-w-0">
             <div className="flex items-baseline justify-between gap-2 mb-0.5">
-              <span className="text-xs font-semibold text-skin-text3 break-words">
+              <span className="text-xs font-semibold text-aurum-text-muted break-words">
                 {String(it.label ?? "")}
               </span>
-              <span className="flex-shrink-0 text-xs font-bold text-skin-text">
+              <span className="flex-shrink-0 text-xs font-bold text-aurum-text">
                 {valueFormatter(value)}
               </span>
             </div>
-            <div className="h-1.5 bg-skin-bdr-lt rounded-sm">
-              <div className="h-full bg-skin-accent rounded-sm" style={{ width: `${widthPct}%` }} />
+            <div className="h-1.5 bg-aurum-border rounded-sm">
+              <div
+                className="h-full bg-aurum-accent rounded-sm"
+                style={{ width: `${widthPct}%` }}
+              />
             </div>
           </div>
         );

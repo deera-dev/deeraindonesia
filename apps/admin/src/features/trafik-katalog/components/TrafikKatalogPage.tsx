@@ -21,9 +21,9 @@ const TODAY = localDateStr();
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="bg-skin-card border border-skin-bdr p-3">
-      <p className="text-[10px] uppercase tracking-wide text-skin-text3">{label}</p>
-      <p className="text-2xl font-bold text-skin-text tabular-nums">{value}</p>
+    <div className="bg-aurum-surface border border-aurum-border p-3">
+      <p className="text-[10px] uppercase tracking-wide text-aurum-text-muted">{label}</p>
+      <p className="text-2xl font-bold text-aurum-text tabular-nums">{value}</p>
     </div>
   );
 }
@@ -37,11 +37,11 @@ export default function TrafikKatalogPage() {
   const bars = dailyBars(stats?.daily);
 
   return (
-    <div className="min-h-screen bg-skin-page md:pl-64 pb-24 md:pb-8">
+    <div className="min-h-screen bg-aurum-bg md:pl-64 pb-24 md:pb-8">
       <AdminSidebar />
-      <header className="sticky top-0 z-20 bg-skin-card border-b-2 border-skin-bdr px-4 py-3 md:px-8 space-y-2">
+      <header className="sticky top-0 z-20 bg-aurum-surface border-b-2 border-aurum-border px-4 py-3 md:px-8 space-y-2">
         <div className="flex items-center gap-3">
-          <h1 className="font-headline text-skin-accent-text text-xl">Trafik Katalog</h1>
+          <h1 className="font-headline text-aurum-accent text-xl">Trafik Katalog</h1>
           <div
             className="ml-auto flex flex-wrap justify-end gap-1"
             role="group"
@@ -52,7 +52,7 @@ export default function TrafikKatalogPage() {
                 key={p.key}
                 onClick={() => setPreset(p.key)}
                 aria-pressed={preset === p.key}
-                className={`px-3 py-1.5 text-xs border ${preset === p.key ? "bg-skin-accent text-skin-on-accent border-skin-accent" : "border-skin-bdr text-skin-text2"}`}
+                className={`px-3 py-1.5 text-xs border ${preset === p.key ? "bg-aurum-accent text-aurum-on-accent border-aurum-accent" : "border-aurum-border text-aurum-text"}`}
               >
                 {p.label}
               </button>
@@ -60,7 +60,7 @@ export default function TrafikKatalogPage() {
             <button
               onClick={() => setPreset("custom")}
               aria-pressed={preset === "custom"}
-              className={`px-3 py-1.5 text-xs border ${preset === "custom" ? "bg-skin-accent text-skin-on-accent border-skin-accent" : "border-skin-bdr text-skin-text2"}`}
+              className={`px-3 py-1.5 text-xs border ${preset === "custom" ? "bg-aurum-accent text-aurum-on-accent border-aurum-accent" : "border-aurum-border text-aurum-text"}`}
             >
               Rentang tanggal
             </button>
@@ -73,23 +73,23 @@ export default function TrafikKatalogPage() {
               value={custom.start}
               max={custom.end || TODAY}
               onChange={(e) => setCustom((c) => ({ ...c, start: e.target.value }))}
-              className="bg-skin-page border border-skin-bdr px-2 py-1 text-xs text-skin-text focus:outline-none focus:border-skin-accent"
+              className="bg-aurum-bg border border-aurum-border px-2 py-1 text-xs text-aurum-text focus:outline-none focus:border-aurum-accent"
             />
-            <span className="text-skin-text3 text-xs">–</span>
+            <span className="text-aurum-text-muted text-xs">–</span>
             <input
               type="date"
               value={custom.end}
               min={custom.start}
               max={TODAY}
               onChange={(e) => setCustom((c) => ({ ...c, end: e.target.value }))}
-              className="bg-skin-page border border-skin-bdr px-2 py-1 text-xs text-skin-text focus:outline-none focus:border-skin-accent"
+              className="bg-aurum-bg border border-aurum-border px-2 py-1 text-xs text-aurum-text focus:outline-none focus:border-aurum-accent"
             />
           </div>
         )}
       </header>
 
       <main className="px-4 py-4 md:px-8 space-y-6 max-w-3xl">
-        {loading && <p className="text-sm text-skin-text3 py-10 text-center">Memuat…</p>}
+        {loading && <p className="text-sm text-aurum-text-muted py-10 text-center">Memuat…</p>}
         {error && <p className="text-sm text-red-500">Gagal memuat: {error.message}</p>}
         {stats && (
           <>
@@ -100,15 +100,15 @@ export default function TrafikKatalogPage() {
             </div>
 
             <div
-              className="border border-skin-bdr-lt px-3 py-2 text-xs text-skin-text3 space-y-1"
+              className="border border-aurum-border px-3 py-2 text-xs text-aurum-text-muted space-y-1"
               data-testid="internal-note"
             >
               <p>
-                <span className="text-skin-text2 font-medium">Tim internal tidak dihitung:</span>{" "}
+                <span className="text-aurum-text font-medium">Tim internal tidak dihitung:</span>{" "}
                 {stats.internal?.sessions ?? 0} kunjungan · {stats.internal?.visitors ?? 0}{" "}
                 perangkat
               </p>
-              <p className="text-skin-text4">
+              <p className="text-aurum-text-muted">
                 HP yang pernah login admin/POS/finance otomatis dikenali sebagai tim. Kalau katalog
                 dibuka dari aplikasi Instagram/TikTok, buka{" "}
                 <a href={INTERNAL_MARK_URL} target="_blank" rel="noreferrer" className="underline">
@@ -119,24 +119,24 @@ export default function TrafikKatalogPage() {
             </div>
 
             <section>
-              <h2 className="text-xs uppercase tracking-wide text-skin-text3 mb-2">
+              <h2 className="text-xs uppercase tracking-wide text-aurum-text-muted mb-2">
                 Sumber kunjungan
               </h2>
               {channels.length === 0 && (
-                <p className="text-sm text-skin-text4">
+                <p className="text-sm text-aurum-text-muted">
                   Belum ada data. Data mulai terkumpul sejak pelacakan dipasang.
                 </p>
               )}
               <div className="space-y-2">
                 {channels.map((c) => (
                   <div key={c.channel} data-testid="channel-row">
-                    <div className="flex justify-between text-sm text-skin-text">
+                    <div className="flex justify-between text-sm text-aurum-text">
                       <span>{channelLabel(c.channel)}</span>
                       <span className="tabular-nums">
                         {c.sessions} · {pct(c.sessions, stats.sessions)}%
                       </span>
                     </div>
-                    <div className="h-2 bg-skin-raised">
+                    <div className="h-2 bg-aurum-surface-raised">
                       <div
                         className="h-2"
                         style={{
@@ -152,7 +152,7 @@ export default function TrafikKatalogPage() {
 
             {bars.length > 0 && (
               <section>
-                <h2 className="text-xs uppercase tracking-wide text-skin-text3 mb-2">
+                <h2 className="text-xs uppercase tracking-wide text-aurum-text-muted mb-2">
                   Kunjungan per hari
                 </h2>
                 <div className="flex items-end gap-1 h-24" data-testid="daily-bars">
@@ -160,12 +160,12 @@ export default function TrafikKatalogPage() {
                     <div
                       key={d.date}
                       title={`${fmtDay(d.date)}: ${d.sessions} kunjungan`}
-                      className="flex-1 max-w-[28px] bg-skin-accent"
+                      className="flex-1 max-w-[28px] bg-aurum-accent"
                       style={{ height: `${d.h}%` }}
                     />
                   ))}
                 </div>
-                <div className="flex justify-between text-[10px] text-skin-text4 mt-1">
+                <div className="flex justify-between text-[10px] text-aurum-text-muted mt-1">
                   <span>{fmtDay(bars[0]!.date)}</span>
                   {bars.length > 1 && <span>{fmtDay(bars[bars.length - 1]!.date)}</span>}
                 </div>
@@ -173,17 +173,17 @@ export default function TrafikKatalogPage() {
             )}
 
             <section>
-              <h2 className="text-xs uppercase tracking-wide text-skin-text3 mb-2">
+              <h2 className="text-xs uppercase tracking-wide text-aurum-text-muted mb-2">
                 Situs / sumber teratas
               </h2>
-              <div className="divide-y divide-skin-bdr-lt border border-skin-bdr-lt">
+              <div className="divide-y divide-aurum-border border border-aurum-border">
                 {(stats.by_source ?? []).map((s, i) => (
                   <div
                     key={`${s.source}-${i}`}
                     className="flex justify-between gap-2 px-3 py-2 text-sm"
                   >
-                    <span className="truncate text-skin-text">{sourceLabel(s)}</span>
-                    <span className="text-skin-text3 text-xs flex-shrink-0">
+                    <span className="truncate text-aurum-text">{sourceLabel(s)}</span>
+                    <span className="text-aurum-text-muted text-xs flex-shrink-0">
                       {channelLabel(s.channel)} · {s.sessions}
                     </span>
                   </div>
@@ -193,23 +193,23 @@ export default function TrafikKatalogPage() {
 
             {(stats.by_location ?? []).length > 0 && (
               <section>
-                <h2 className="text-xs uppercase tracking-wide text-skin-text3 mb-2">
+                <h2 className="text-xs uppercase tracking-wide text-aurum-text-muted mb-2">
                   Lokasi pengunjung
                 </h2>
-                <div className="divide-y divide-skin-bdr-lt border border-skin-bdr-lt">
+                <div className="divide-y divide-aurum-border border border-aurum-border">
                   {stats.by_location.map((loc, i) => (
                     <div
                       key={`${loc.city}-${loc.region}-${i}`}
                       className="flex justify-between gap-2 px-3 py-2 text-sm"
                     >
-                      <span className="truncate text-skin-text">{locationLabel(loc)}</span>
-                      <span className="text-skin-text3 text-xs flex-shrink-0 tabular-nums">
+                      <span className="truncate text-aurum-text">{locationLabel(loc)}</span>
+                      <span className="text-aurum-text-muted text-xs flex-shrink-0 tabular-nums">
                         {loc.sessions} · {pct(loc.sessions, stats.sessions)}%
                       </span>
                     </div>
                   ))}
                 </div>
-                <p className="text-[10px] text-skin-text4 mt-1">
+                <p className="text-[10px] text-aurum-text-muted mt-1">
                   Berdasarkan alamat IP pengunjung (akurat level kota/provinsi, bukan titik GPS
                   persis).
                 </p>
@@ -217,17 +217,17 @@ export default function TrafikKatalogPage() {
             )}
 
             <section>
-              <h2 className="text-xs uppercase tracking-wide text-skin-text3 mb-2">
+              <h2 className="text-xs uppercase tracking-wide text-aurum-text-muted mb-2">
                 Produk paling sering dibuka
               </h2>
-              <div className="divide-y divide-skin-bdr-lt border border-skin-bdr-lt">
+              <div className="divide-y divide-aurum-border border border-aurum-border">
                 {(stats.top_products ?? []).map((p) => (
                   <div
                     key={p.kode}
                     className="flex items-center justify-between gap-2 px-3 py-2 text-sm"
                   >
-                    <span className="font-mono text-skin-text">{p.kode}</span>
-                    <span className="text-xs text-skin-text3 tabular-nums">
+                    <span className="font-mono text-aurum-text">{p.kode}</span>
+                    <span className="text-xs text-aurum-text-muted tabular-nums">
                       {p.views} dilihat{p.qr ? ` · QR ${p.qr}` : ""}
                       {p.google ? ` · Google ${p.google}` : ""}
                       {p.ai ? ` · AI ${p.ai}` : ""}

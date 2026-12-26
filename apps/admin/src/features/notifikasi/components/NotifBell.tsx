@@ -11,7 +11,7 @@ export default function NotifBell({ className = "" }: NotifBellProps) {
     <Link
       to="/notifikasi"
       aria-label={unreadCount > 0 ? `Notifikasi, ${unreadCount} belum dibaca` : "Notifikasi"}
-      className={`relative inline-flex items-center justify-center w-11 h-11 border-2 border-skin-bdr text-skin-text3 hover:text-skin-accent-text hover:border-skin-accent transition ${className}`}
+      className={`relative inline-flex items-center justify-center w-11 h-11 border-2 border-aurum-border text-aurum-text-muted hover:text-aurum-accent hover:border-aurum-accent transition ${className}`}
     >
       <svg
         width="20"

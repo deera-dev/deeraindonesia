@@ -44,16 +44,16 @@ export default function TrendsTab() {
 
   return (
     <div className="space-y-6">
-      <div className="flex border border-skin-bdr">
+      <div className="flex border border-aurum-border">
         {TREND_GRANULARITIES.map(({ value, label }) => (
           <button
             key={value}
             onClick={() => setGranularity(value)}
             aria-pressed={granularity === value}
-            className={`flex-1 py-2 sm:py-2.5 font-editorial text-[11px] sm:text-xs tracking-[0.1em] sm:tracking-[0.15em] uppercase transition border-r last:border-r-0 border-skin-bdr ${
+            className={`flex-1 py-2 sm:py-2.5 font-editorial text-[11px] sm:text-xs tracking-[0.1em] sm:tracking-[0.15em] uppercase transition border-r last:border-r-0 border-aurum-border ${
               granularity === value
-                ? "bg-skin-accent text-skin-on-accent"
-                : "text-skin-text3 hover:text-skin-text bg-skin-card"
+                ? "bg-aurum-accent text-aurum-on-accent"
+                : "text-aurum-text-muted hover:text-aurum-text bg-aurum-surface"
             }`}
           >
             {label}
@@ -71,10 +71,10 @@ export default function TrendsTab() {
       ) : (
         <section>
           <h2 className={sectionTitleCls}>Penjualan · Keuntungan · Jumlah Terjual</h2>
-          <p className="text-xs text-skin-text4 -mt-1.5 mb-3">
+          <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">
             Grafik naik-turun penjualan dari waktu ke waktu.
           </p>
-          <p className="text-[11px] text-skin-text4 mb-3">
+          <p className="text-[11px] text-aurum-text-muted mb-3">
             Klik label pada legend untuk menampilkan/menyembunyikan satu garis.
           </p>
           <TrendChart data={data} series={series} height={280} />
