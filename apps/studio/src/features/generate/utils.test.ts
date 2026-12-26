@@ -16,9 +16,13 @@ import {
   stepProblems,
 } from "./utils";
 
-function formWith(patch = {}) {
+function formWith(patch: Record<string, unknown> = {}) {
   const f = initialForm();
-  return { ...f, ...patch, productImages: { ...f.productImages, ...(patch.productImages ?? {}) } };
+  return {
+    ...f,
+    ...patch,
+    productImages: { ...f.productImages, ...((patch.productImages as object) ?? {}) },
+  };
 }
 
 describe("estimate", () => {

@@ -70,7 +70,7 @@ describe("computeStats", () => {
           set({ total_cost: 999999, video_cost: 5000 }),
           set({ id: "s2", created_at: lastMonth, video_cost: 7000 }),
         ],
-        generations: [gen(2700), gen(2700, thisMonth, 3000), gen(2700, lastMonth)],
+        generations: [gen(2700), gen(2700, thisMonth, 3000 as never), gen(2700, lastMonth)],
         costLogs: [
           { feature: "text_gen_caption", cost_usd: 1, created_at: thisMonth },
           { feature: "text_gen_caption", cost_usd: 1, created_at: lastMonth },
@@ -179,7 +179,7 @@ describe("computeStats", () => {
       label: "Set foto D-01-OSK",
       tone: "success",
     });
-    expect(recent.at(-1).key).toBe("set-s0");
+    expect(recent.at(-1)!.key).toBe("set-s0");
     expect(recent.some((r) => r.key === "post-p2")).toBe(false);
   });
 
@@ -204,6 +204,6 @@ describe("ungeneratedItem", () => {
       sub: "D-01, D-02",
       to: "/generate",
     });
-    expect(ungeneratedItem(["A", "B", "C", "D"]).sub).toBe("A, B, C, dan lainnya");
+    expect(ungeneratedItem(["A", "B", "C", "D"])!.sub).toBe("A, B, C, dan lainnya");
   });
 });

@@ -97,7 +97,9 @@ describe("ProductSection", () => {
     expect(api.selectProduct).toHaveBeenCalledWith(state.products[0]);
     rerender(
       <ProductSection
-        api={{ ...api, form: { ...api.form, productKode: "D-07-OSK", productWarna: "HITAM" } }}
+        api={
+          { ...api, form: { ...api.form, productKode: "D-07-OSK", productWarna: "HITAM" } } as never
+        }
       />,
     );
     expect(screen.getByText(/Terpilih/)).toBeInTheDocument();

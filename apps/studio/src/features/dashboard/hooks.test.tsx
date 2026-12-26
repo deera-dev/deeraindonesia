@@ -23,8 +23,8 @@ import { useDashboardQuery } from "./queries";
 describe("useDashboard", () => {
   it("computes stats from the loaded data", () => {
     const { result } = renderHook(() => useDashboard());
-    expect(result.current.stats.costThisMonth).toBe(17900);
-    expect(result.current.stats.activeModels).toBe(2);
+    expect(result.current.stats!.costThisMonth).toBe(17900);
+    expect(result.current.stats!.activeModels).toBe(2);
   });
 
   it("returns null stats while loading", () => {

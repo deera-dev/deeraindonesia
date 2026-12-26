@@ -53,7 +53,7 @@ describe("useGenerationSetsQuery", () => {
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(fetchGenerationSets).toHaveBeenCalledWith({ search: "D-01", page: 2 });
-    expect(result.current.data.total).toBe(1);
+    expect(result.current.data!.total).toBe(1);
   });
 });
 
@@ -149,7 +149,7 @@ describe("product photo queries", () => {
   it("lists never-generated products", async () => {
     const { result } = renderHook(() => useUngeneratedProductsQuery(), { wrapper: wrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data[0].kode).toBe("D-09");
+    expect(result.current.data![0].kode).toBe("D-09");
   });
 
   it("opens a product set and refreshes both lists", async () => {

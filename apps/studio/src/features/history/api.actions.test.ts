@@ -126,7 +126,9 @@ describe("regenerateGeneration", () => {
       referenceImageUrls: [],
       background: { mode: "preset", presetId: "p1" },
     });
-    expect(vi.mocked(supabase.functions.invoke).mock.calls[0][1].body.input).toEqual({
+    expect(
+      (vi.mocked(supabase.functions.invoke).mock.calls[0]![1]!.body as { input: unknown }).input,
+    ).toEqual({
       generationId: "g1",
       referenceImageUrls: [],
       backgroundMode: "preset",

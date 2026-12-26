@@ -130,7 +130,7 @@ describe("useVideoGeneration", () => {
       });
     });
     await waitFor(() => expect(result.current.state.status).toBe("completed"));
-    expect(result.current.state.videoUrl).toBe("https://v.mp4");
+    expect((result.current.state as { videoUrl?: string }).videoUrl).toBe("https://v.mp4");
     expect(mockCheckVideo.mock.calls[1][0]).toEqual({
       clipJobs: [job({ status: "completed", clipUrl: "https://c.mp4" })],
       mergeRequestId: "m1",
@@ -157,14 +157,14 @@ describe("useVideoGeneration", () => {
       });
     });
     await waitFor(() => expect(result.current.state.status).toBe("failed"));
-    expect(result.current.state.error).toBe("Klip ditolak.");
+    expect((result.current.state as { error?: string }).error).toBe("Klip ditolak.");
   });
 });
 
 describe("useInstagramStatus", () => {
   it("is connected only when the server says so", () => {
     expect(renderHook(() => useInstagramStatus()).result.current.connected).toBe(true);
-    mockIgStatus.mockReturnValueOnce({ data: undefined });
+    mockIgStatus.mockReturnValueOnce({ data: undefined } as never);
     expect(renderHook(() => useInstagramStatus()).result.current.connected).toBe(false);
   });
 });

@@ -31,8 +31,8 @@ import {
   updateContentPost,
 } from "./api";
 
-const ai = supabase._ai;
-const data = supabase._data;
+const ai = (supabase as unknown as Record<string, unknown>)._ai as ReturnType<typeof vi.fn>;
+const data = (supabase as unknown as Record<string, unknown>)._data as ReturnType<typeof vi.fn>;
 const respond = (value) => data.mockResolvedValueOnce({ data: { data: value }, error: null });
 const fail = (message) =>
   data.mockResolvedValueOnce({

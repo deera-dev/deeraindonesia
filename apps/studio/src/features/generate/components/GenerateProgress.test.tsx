@@ -9,7 +9,7 @@ vi.mock("../hooks", async () => {
 
 import { GenerateProgress } from "./GenerateProgress";
 
-const gen = (patch = {}) => ({
+const gen = (patch: Record<string, unknown> = {}) => ({
   id: patch.id,
   image_role: "utama",
   status: "processing",

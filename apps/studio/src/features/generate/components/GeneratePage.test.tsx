@@ -12,7 +12,7 @@ vi.mock("@tanstack/react-router", () => ({
   useRouterState: () => "/generate",
   useNavigate: () => mockNavigate,
 }));
-let problems = [];
+let problems: string[] = [];
 vi.mock("../hooks", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {

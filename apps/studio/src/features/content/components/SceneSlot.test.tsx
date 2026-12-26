@@ -87,7 +87,7 @@ describe("SceneSlot", () => {
     mockResult.value = {
       result: { id: "m1", status: "completed", output_image_url: "https://img/m.png" },
       error: null,
-    };
+    } as never;
     const { onUse } = renderSlot();
     fireEvent.click(screen.getByRole("button", { name: "Buat Foto" }));
     fireEvent.click(await screen.findByRole("button", { name: "Pakai Foto Ini" }));
@@ -104,7 +104,7 @@ describe("SceneSlot", () => {
     mockResult.value = {
       result: { id: "m1", status: "failed", output_image_url: null, error_message: "Saldo habis." },
       error: null,
-    };
+    } as never;
     renderSlot();
     fireEvent.click(screen.getByRole("button", { name: "Buat Foto" }));
     expect(await screen.findByText("Foto gagal dibuat. Saldo habis.")).toBeInTheDocument();

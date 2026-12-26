@@ -40,7 +40,7 @@ beforeEach(() => {
 
 describe("SummarySection", () => {
   it("shows the estimate and disables the button when steps are missing", () => {
-    render(<SummarySection api={{ form: initialForm() }} onStarted={vi.fn()} />);
+    render(<SummarySection api={{ form: initialForm() } as never} onStarted={vi.fn()} />);
     expect(screen.getByText("2 foto")).toBeInTheDocument();
     expect(screen.getByText("• Pilih model.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Generate" })).toBeDisabled();
@@ -50,7 +50,7 @@ describe("SummarySection", () => {
     mockConfirm.mockResolvedValue(true);
     mockStart.mockResolvedValue({ generationSetId: "s1" });
     const onStarted = vi.fn();
-    render(<SummarySection api={{ form: readyForm() }} onStarted={onStarted} />);
+    render(<SummarySection api={{ form: readyForm() } as never} onStarted={onStarted} />);
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
     await waitFor(() => expect(onStarted).toHaveBeenCalledWith("s1"));
     expect(mockConfirm.mock.calls[0][0].description).toContain("Rp 5.370");
@@ -60,7 +60,7 @@ describe("SummarySection", () => {
 
   it("does nothing when cancelled", async () => {
     mockConfirm.mockResolvedValue(false);
-    render(<SummarySection api={{ form: readyForm() }} onStarted={vi.fn()} />);
+    render(<SummarySection api={{ form: readyForm() } as never} onStarted={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
     await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
     expect(mockStart).not.toHaveBeenCalled();
@@ -69,7 +69,7 @@ describe("SummarySection", () => {
   it("shows the error message", async () => {
     mockConfirm.mockResolvedValue(true);
     mockStart.mockRejectedValue(new Error("Model ini belum punya Pose Belakang."));
-    render(<SummarySection api={{ form: readyForm() }} onStarted={vi.fn()} />);
+    render(<SummarySection api={{ form: readyForm() } as never} onStarted={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith("Model ini belum punya Pose Belakang."),

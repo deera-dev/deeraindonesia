@@ -207,12 +207,12 @@ describe("PostCard Instagram", () => {
 
   it("shows reel progress and Instagram errors", () => {
     ig.connected = true;
-    ig.state = { status: "processing", containerId: "c1" };
+    ig.state = { status: "processing", containerId: "c1" } as never;
     const { unmount } = render(<PostCard post={post() as never} />);
     expect(screen.getByText(/Instagram sedang memproses video Reel/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Posting ke Instagram/ })).toBeDisabled();
     unmount();
-    ig.state = { status: "failed", error: "Instagram menolak: Invalid image" };
+    ig.state = { status: "failed", error: "Instagram menolak: Invalid image" } as never;
     render(<PostCard post={post({ error_message: "lama" }) as never} />);
     expect(screen.getByText("Instagram menolak: Invalid image")).toBeInTheDocument();
     expect(screen.queryByText("lama")).toBeNull();

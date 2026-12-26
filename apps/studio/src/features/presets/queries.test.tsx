@@ -127,7 +127,7 @@ describe("brand pin queries", () => {
   it("reads the pin", async () => {
     const { result } = renderHook(() => useBrandPinQuery(), { wrapper: wrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data.url).toBe("https://res/pin.jpg");
+    expect(result.current.data!.url).toBe("https://res/pin.jpg");
   });
 
   it("stores the new pin after a replace", async () => {

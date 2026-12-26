@@ -38,7 +38,7 @@ describe("ProtectedRoute", () => {
   });
 
   it("renders children when authenticated", async () => {
-    vi.mocked(useAuth).mockReturnValue({ user: { email: "a@b.com" }, loading: false });
+    vi.mocked(useAuth).mockReturnValue({ user: { email: "a@b.com" }, loading: false } as never);
     await renderAt("/");
     expect(screen.getByText("Protected Content")).toBeInTheDocument();
   });

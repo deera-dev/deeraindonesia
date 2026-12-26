@@ -118,16 +118,16 @@ describe("LineupPanel", () => {
   });
 
   it("shows progress, failure and the finished lineup", () => {
-    lineup.state = { status: "processing", requestId: "r1", style: "hanger" };
+    lineup.state = { status: "processing", requestId: "r1", style: "hanger" } as never;
     const { unmount } = render(<LineupPanel set={set as never} onClose={vi.fn()} />);
     expect(screen.getByText(/Lineup sedang dibuat/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Buat Lineup Warna" })).toBeDisabled();
     unmount();
-    lineup.state = { status: "failed", error: "Saldo habis." };
+    lineup.state = { status: "failed", error: "Saldo habis." } as never;
     const second = render(<LineupPanel set={set as never} onClose={vi.fn()} />);
     expect(screen.getByText("Lineup gagal dibuat. Saldo habis.")).toBeInTheDocument();
     second.unmount();
-    lineup.state = { status: "completed", imageUrl: "https://img/l.png" };
+    lineup.state = { status: "completed", imageUrl: "https://img/l.png" } as never;
     renderPanel();
     expect(screen.getByAltText("Hasil lineup warna")).toHaveAttribute("src", "https://img/l.png");
     expect(screen.getByRole("button", { name: "Buat Ulang Lineup" })).toBeEnabled();

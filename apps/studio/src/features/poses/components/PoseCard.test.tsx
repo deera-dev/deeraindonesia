@@ -57,7 +57,7 @@ describe("PoseCard", () => {
   });
 
   it("shows Pose Belakang badge when is_back_view is true", () => {
-    render(<PoseCard pose={{ ...pose, is_back_view: true }} />);
+    render(<PoseCard pose={{ ...pose, is_back_view: true } as never} />);
     expect(screen.getByText("Pose Belakang")).toBeInTheDocument();
   });
 
@@ -79,7 +79,7 @@ describe("PoseCard", () => {
   });
 
   it("unmarks back view", async () => {
-    render(<PoseCard pose={{ ...pose, is_back_view: true }} />);
+    render(<PoseCard pose={{ ...pose, is_back_view: true } as never} />);
     fireEvent.click(screen.getByText("Batal Tandai"));
     await waitFor(() =>
       expect(mockSetBackView).toHaveBeenCalledWith({ id: "p1", model_id: "m1", value: false }),

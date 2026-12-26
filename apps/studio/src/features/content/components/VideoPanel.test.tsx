@@ -71,16 +71,16 @@ describe("VideoPanel", () => {
       status: "processing",
       clipJobs: [{ status: "completed" }, { status: "queued" }],
       mergeRequestId: null,
-    };
+    } as never;
     const { rerender } = render(<VideoPanel photos={photos} onVideo={vi.fn()} />);
     expect(screen.getByText(/Membuat klip video 1 dari 2/)).toBeInTheDocument();
-    videoState = { ...videoState, mergeRequestId: "m1" };
+    videoState = { ...videoState, mergeRequestId: "m1" } as never;
     rerender(<VideoPanel photos={photos} onVideo={vi.fn()} />);
     expect(screen.getByText("Menggabungkan klip jadi 1 video...")).toBeInTheDocument();
   });
 
   it("hands the finished video up and can start over", () => {
-    videoState = { status: "completed", videoUrl: "https://v.mp4", clipJobs: [] };
+    videoState = { status: "completed", videoUrl: "https://v.mp4", clipJobs: [] } as never;
     const onVideo = vi.fn();
     const { container } = render(<VideoPanel photos={photos} onVideo={onVideo} />);
     expect(onVideo).toHaveBeenCalledWith("https://v.mp4");
@@ -90,7 +90,7 @@ describe("VideoPanel", () => {
   });
 
   it("shows a failed video", () => {
-    videoState = { status: "failed", error: "Klip ditolak." };
+    videoState = { status: "failed", error: "Klip ditolak." } as never;
     render(<VideoPanel photos={photos} onVideo={vi.fn()} />);
     expect(screen.getByText("Klip ditolak.")).toBeInTheDocument();
   });

@@ -90,7 +90,7 @@ describe("RegeneratePanel", () => {
     mockRegenerate.mockResolvedValueOnce({ generationSetId: "s1" });
     render(
       <RegeneratePanel
-        gen={{ ...gen, output_image_url: "https://img/old.png" }}
+        gen={{ ...gen, output_image_url: "https://img/old.png" } as never}
         setId="s1"
         onClose={vi.fn()}
       />,
