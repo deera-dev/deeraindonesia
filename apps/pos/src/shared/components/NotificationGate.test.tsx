@@ -103,7 +103,7 @@ describe("NotificationGate — denied", () => {
       </NotificationGate>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Saya sudah mengizinkan, cek lagi" }));
-    expect(screen.getByText(/Ulangi langkah di atas/)).toBeInTheDocument();
+    expect(screen.getByText(/Coba langkah di atas lagi/)).toBeInTheDocument();
   });
 
   it("opens POS once permission was granted in settings", () => {

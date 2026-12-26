@@ -83,7 +83,7 @@ export default function PelangganRiwayatModal({
             )}
             {!isRegistered && (
               <p className="text-sm text-aurum-warning">
-                Belum terdaftar sebagai pelanggan, jadi riwayat dicocokkan dari nama pembeli saja.
+                Belum terdaftar, riwayat dicocokkan dari nama.
               </p>
             )}
             {!loading && !error && sales.length > 0 && (
