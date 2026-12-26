@@ -31,15 +31,6 @@ export interface ProductHistoryRow {
   changed_at: string;
 }
 
-export interface LogActivityInput {
-  action: string;
-  category?: string;
-  kode?: string;
-  nama?: string;
-  snapshot?: unknown;
-  before?: unknown;
-}
-
 export interface SaleRiwayatItem {
   _id: string;
   _type: "sale";

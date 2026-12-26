@@ -1,18 +1,12 @@
-import { supabase } from "@deera/shared/lib/supabase";
+import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
 import type { StokAdjustment } from "../../shared/types";
 import type { CreateKeepInput, KeepFields, KeepOrder } from "./schema";
 import { localDateStr } from "./utils";
 
-const TABLE = "keep_orders";
+const FN = "pos-keep";
 
-export async function fetchKeepOrders(): Promise<KeepOrder[]> {
-  const { data, error } = await supabase
-    .from(TABLE)
-    .select("*")
-    .in("status", ["aktif", "terkirim"])
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  return (data ?? []) as KeepOrder[];
+export function fetchKeepOrders(): Promise<KeepOrder[]> {
+  return invokeEdgeFunction<KeepOrder[]>(FN, "list");
 }
 
 export async function createKeepOrder({
@@ -24,29 +18,19 @@ export async function createKeepOrder({
   pelangganId,
   location,
   catatan,
-  user,
 }: CreateKeepInput): Promise<KeepOrder> {
   if (!items?.length) throw new Error("Keranjang kosong, tidak ada yang bisa di-keep.");
-  const now = new Date();
-  const payload = {
-    date: localDateStr(now),
-    created_at: now.toISOString(),
-    updated_at: now.toISOString(),
-    location: location ?? null,
-    buyer_name: buyerName?.trim() || null,
-    buyer_hp: buyerHp?.trim() || null,
-    pelanggan_id: pelangganId || null,
+  return invokeEdgeFunction<KeepOrder>(FN, "create", {
+    date: localDateStr(new Date()),
     items,
-    discount: discount ?? 0,
     total: total ?? 0,
-    catatan: catatan?.trim() || null,
-    status: "aktif",
-    created_by_email: user?.email ?? null,
-    created_by_name: user?.name ?? null,
-  };
-  const { data, error } = await supabase.from(TABLE).insert(payload).select().single();
-  if (error) throw error;
-  return data as KeepOrder;
+    discount: discount ?? 0,
+    buyerName,
+    buyerHp,
+    pelangganId,
+    location: location ?? null,
+    catatan,
+  });
 }
 
 export async function updateKeepOrder(
@@ -55,50 +39,39 @@ export async function updateKeepOrder(
 ): Promise<KeepOrder> {
   if (!id) throw new Error("id keep wajib diisi.");
   if (!items?.length) throw new Error("Keranjang kosong, tidak ada yang bisa di-keep.");
-  const { data, error } = await supabase
-    .from(TABLE)
-    .update({
-      updated_at: new Date().toISOString(),
-      location: location ?? null,
-      buyer_name: buyerName?.trim() || null,
-      buyer_hp: buyerHp?.trim() || null,
-      pelanggan_id: pelangganId || null,
-      items,
-      discount: discount ?? 0,
-      total: total ?? 0,
-    })
-    .eq("id", id)
-    .eq("status", "aktif")
-    .select()
-    .single();
-  if (error) throw error;
-  return data as KeepOrder;
+  return invokeEdgeFunction<KeepOrder>(FN, "update", {
+    id,
+    items,
+    total: total ?? 0,
+    discount: discount ?? 0,
+    buyerName,
+    buyerHp,
+    pelangganId,
+    location: location ?? null,
+  });
 }
 
-async function setStatus(
-  id: string,
-  status: KeepOrder["status"],
-  extra: Record<string, unknown> = {},
-): Promise<KeepOrder> {
+function requireId(id: string) {
   if (!id) throw new Error("id keep wajib diisi.");
-  const { data, error } = await supabase
-    .from(TABLE)
-    .update({ status, updated_at: new Date().toISOString(), ...extra })
-    .eq("id", id)
-    .select()
-    .single();
-  if (error) throw error;
-  return data as KeepOrder;
 }
 
-export const markKeepPaid = (id: string) =>
-  setStatus(id, "lunas", { paid_at: new Date().toISOString() });
-export const cancelKeep = (id: string) => setStatus(id, "batal");
-export const markKeepTerkirim = (
+export async function markKeepPaid(id: string): Promise<KeepOrder> {
+  requireId(id);
+  return invokeEdgeFunction<KeepOrder>(FN, "mark-paid", { id });
+}
+
+export async function cancelKeep(id: string): Promise<KeepOrder> {
+  requireId(id);
+  return invokeEdgeFunction<KeepOrder>(FN, "cancel", { id });
+}
+
+export async function markKeepTerkirim(
   id: string,
   { stokAdjustments }: { stokAdjustments?: StokAdjustment[] | null },
-) =>
-  setStatus(id, "terkirim", {
-    delivered_at: new Date().toISOString(),
-    stok_adjustments: stokAdjustments ?? [],
+): Promise<KeepOrder> {
+  requireId(id);
+  return invokeEdgeFunction<KeepOrder>(FN, "mark-delivered", {
+    id,
+    stokAdjustments: stokAdjustments ?? [],
   });
+}
