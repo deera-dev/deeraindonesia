@@ -60,4 +60,16 @@ describe("KunjunganModal", () => {
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it("tampil sebagai Modal Aurum dan Tutup memanggil onClose", () => {
+    const onClose = vi.fn();
+    const row = { id: "k1", toko_id: "t1", status: "berlangsung" };
+    render(
+      <KunjunganModal row={row} toko={toko} onSave={vi.fn()} saving={false} onClose={onClose} />,
+    );
+    expect(screen.getByRole("dialog", { name: "Toko A" })).toBeInTheDocument();
+    expect(screen.getByText("TEGAL")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    expect(onClose).toHaveBeenCalled();
+  });
 });
