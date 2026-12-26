@@ -7,8 +7,7 @@ const data = {
   dateLabel: "Senin, 28 Desember 2026",
   transaksi: 4,
   omset: 750000,
-  keuntungan: 210000,
-  marginPct: 28,
+  pcs: 8,
   totalRetur: 50000,
   returCount: 1,
   topProds: [
@@ -21,13 +20,10 @@ describe("LaporanPasarShareSheet", () => {
   it("angka hari pasar dan top produk dengan kop gaya surat jalan", () => {
     render(<LaporanPasarShareSheet data={data} />);
     expect(screen.getByText("LAPORAN PASAR")).toBeInTheDocument();
-    expect(
-      screen.getByText("Laporan Hari Pasar · Cideng · Senin, 28 Desember 2026"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Cideng · Senin, 28 Desember 2026")).toBeInTheDocument();
     for (const t of [
       "Rp 750.000",
-      "Rp 210.000",
-      "Margin 28%",
+      "8 pcs",
       "4",
       "Rp 50.000",
       "1 retur",
@@ -39,15 +35,13 @@ describe("LaporanPasarShareSheet", () => {
     }
   });
 
-  it("tanpa transaksi menampilkan pesan, tanpa retur dan untung tampil kosong", () => {
+  it("tanpa transaksi menampilkan pesan, tanpa retur tampil kosong", () => {
     const { rerender } = render(<LaporanPasarShareSheet data={{ ...data, transaksi: 0 }} />);
     expect(screen.getByText("Belum ada transaksi di Cideng hari ini")).toBeInTheDocument();
     rerender(
-      <LaporanPasarShareSheet
-        data={{ ...data, keuntungan: 0, totalRetur: 0, returCount: 0, topProds: [] }}
-      />,
+      <LaporanPasarShareSheet data={{ ...data, totalRetur: 0, returCount: 0, topProds: [] }} />,
     );
-    expect(screen.getAllByText("—").length).toBe(2);
+    expect(screen.getAllByText("—").length).toBe(1);
     expect(screen.getByText("tidak ada")).toBeInTheDocument();
     expect(screen.queryByText("TOP PRODUK TERJUAL")).toBeNull();
   });

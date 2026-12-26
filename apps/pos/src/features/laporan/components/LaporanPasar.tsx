@@ -5,7 +5,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import type { LocalSale } from "../../../lib/db";
 import { AURUM } from "../../../shared/lib/aurumColors";
 import { localDateStr } from "../../../shared/lib/localDate";
-import { effectiveQty, itemProfit } from "../../../shared/lib/salesUtils";
+import { effectiveQty } from "../../../shared/lib/salesUtils";
 import { fetchPasarHistorySales } from "../hooks";
 import LaporanPasarShareSheet from "./LaporanPasarShareSheet";
 
@@ -25,16 +25,13 @@ function calcRingkasan(rows: LocalSale[], loc: string) {
   const lokasiFilt = rows.filter((s) => s.location === loc && s.type !== "retur");
   const returFilt = rows.filter((s) => s.location === loc && s.type === "retur");
   const omset = lokasiFilt.reduce((s, t) => s + (t.total ?? 0), 0);
-  const keuntungan = lokasiFilt.reduce(
-    (s, t) => s + (t.items ?? []).reduce((ss, item) => ss + itemProfit(item), 0),
-    0,
-  );
   const totalRetur = returFilt.reduce((s, t) => s + (t.total ?? 0), 0);
-  const marginPct = omset > 0 ? Math.round((keuntungan / omset) * 100) : 0;
+  let pcs = 0;
   const prodMap: Record<string, ProdSummary> = {};
   for (const sale of lokasiFilt) {
     for (const item of sale.items ?? []) {
       const qty = effectiveQty(item);
+      pcs += qty;
       if (!prodMap[item.kode]) prodMap[item.kode] = { kode: item.kode, qty: 0, omset: 0 };
       const prod = prodMap[item.kode] as ProdSummary;
       prod.qty += qty;
@@ -44,7 +41,7 @@ function calcRingkasan(rows: LocalSale[], loc: string) {
   const topProds = Object.values(prodMap)
     .sort((a, b) => b.qty - a.qty)
     .slice(0, 5);
-  return { lokasiFilt, returFilt, omset, keuntungan, totalRetur, marginPct, topProds };
+  return { lokasiFilt, returFilt, omset, pcs, totalRetur, topProds };
 }
 
 function StatCard({
@@ -85,7 +82,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
   const [histLoading, setHistLoading] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
 
-  const { loc, label: locLabel, day } = getTodayInfo();
+  const { loc, label: locLabel } = getTodayInfo();
   const isMarketDay = loc !== "gudang";
 
   const today = localDateStr();
@@ -172,12 +169,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
                 <div className="border-t border-aurum-border px-4 pb-4 pt-3 space-y-3">
                   <div className="grid grid-cols-2 gap-2">
                     <StatCard label="Omset" value={`Rp ${formatHarga(r.omset)}`} color="gold" />
-                    <StatCard
-                      label="Keuntungan"
-                      value={r.keuntungan > 0 ? `Rp ${formatHarga(r.keuntungan)}` : "—"}
-                      sub={`Margin ${r.marginPct}%`}
-                      color="green"
-                    />
+                    <StatCard label="Barang" value={`${r.pcs} pcs`} color="neutral" />
                     <StatCard
                       label="Transaksi"
                       value={String(r.lokasiFilt.length)}
@@ -247,10 +239,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
               Bukan Hari Pasar
             </p>
             <p className="text-xs text-aurum-text-muted/70 mt-1">
-              Hari ini ({day}) tidak ada jadwal pasar.
-            </p>
-            <p className="text-xs text-aurum-text-muted/70 mt-0.5">
-              Pasar aktif: Senin &amp; Kamis (Cideng), Jumat (Tegalgubug)
+              Senin &amp; Kamis Cideng, Jumat Tegalgubug
             </p>
           </div>
         )}
@@ -258,8 +247,10 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
     );
   }
 
-  const { lokasiFilt, returFilt, omset, keuntungan, totalRetur, marginPct, topProds } =
-    calcRingkasan(todaySales, loc);
+  const { lokasiFilt, returFilt, omset, pcs, totalRetur, topProds } = calcRingkasan(
+    todaySales,
+    loc,
+  );
   const allLocSales = todaySales.filter((s) => s.location === loc);
 
   function buildShareText() {
@@ -274,7 +265,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
       dateStr,
       "",
       `Omset     : Rp ${formatHarga(omset)}`,
-      `Keuntungan: Rp ${formatHarga(keuntungan)} (${marginPct}%)`,
+      `Barang    : ${pcs} pcs`,
       `Transaksi : ${lokasiFilt.length}`,
     ];
     if (totalRetur > 0) lines.push(`Retur     : Rp ${formatHarga(totalRetur)}`);
@@ -452,8 +443,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
                   dateLabel,
                   transaksi: lokasiFilt.length,
                   omset,
-                  keuntungan,
-                  marginPct,
+                  pcs,
                   totalRetur,
                   returCount: returFilt.length,
                   topProds,
@@ -463,13 +453,6 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
           )}
 
           <div className="space-y-3 bg-aurum-surface p-1 rounded">
-            <div className="border-2 border-aurum-accent/40 bg-aurum-accent/5 px-4 py-2.5">
-              <p className="text-xs font-bold text-aurum-accent uppercase tracking-[0.12em]">
-                Laporan Hari Pasar · {locLabel}
-              </p>
-              <p className="text-xs text-aurum-text-muted mt-0.5">{dateLabel}</p>
-            </div>
-
             {lokasiFilt.length === 0 ? (
               <div className="py-10 text-center">
                 <p className="text-sm text-aurum-text-muted/70">
@@ -480,12 +463,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
               <>
                 <div className="grid grid-cols-2 gap-3">
                   <StatCard label="Omset" value={`Rp ${formatHarga(omset)}`} color="gold" />
-                  <StatCard
-                    label="Keuntungan"
-                    value={keuntungan > 0 ? `Rp ${formatHarga(keuntungan)}` : "—"}
-                    sub={`Margin ${marginPct}%`}
-                    color="green"
-                  />
+                  <StatCard label="Barang" value={`${pcs} pcs`} color="neutral" />
                   <StatCard label="Transaksi" value={String(lokasiFilt.length)} color="neutral" />
                   <StatCard
                     label="Retur"
