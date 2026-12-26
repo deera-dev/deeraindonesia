@@ -5,8 +5,8 @@ import { useState } from "react";
 import { useMoveStokLokasi } from "../hooks";
 
 const inputCls =
-  "w-full bg-skin-card border-2 border-skin-bdr px-4 py-3 text-skin-text text-base focus:outline-none focus:border-skin-accent disabled:opacity-40 transition";
-const labelCls = "block text-sm tracking-[0.2em] text-skin-text2 mb-2 uppercase";
+  "w-full bg-aurum-surface border-2 border-aurum-border px-4 py-3 text-aurum-text text-base focus:outline-none focus:border-aurum-accent disabled:opacity-40 transition";
+const labelCls = "block text-sm text-aurum-text mb-2";
 
 export interface PindahStokLokasiModalProps {
   onClose: () => void;
@@ -54,10 +54,10 @@ export default function PindahStokLokasiModal({ onClose, onDone }: PindahStokLok
 
       <form
         onSubmit={handleSubmit}
-        className="relative bg-skin-card w-full max-w-lg mx-auto border-t-2 md:border-2 border-skin-bdr shadow-xl flex flex-col h-[100dvh] md:h-auto md:max-h-[90dvh]"
+        className="relative bg-aurum-surface w-full max-w-lg mx-auto border-t-2 md:border-2 border-aurum-border shadow-xl flex flex-col h-[100dvh] md:h-auto md:max-h-[90dvh]"
       >
-        <div className="flex-shrink-0 flex items-center justify-between px-5 py-4 border-b-2 border-skin-bdr">
-          <h2 className="text-skin-accent-text text-2xl leading-none font-headline">
+        <div className="flex-shrink-0 flex items-center justify-between px-5 py-4 border-b-2 border-aurum-border">
+          <h2 className="text-aurum-accent text-2xl leading-none font-display">
             Pindahkan Stok Lokasi
           </h2>
           <button
@@ -65,14 +65,14 @@ export default function PindahStokLokasiModal({ onClose, onDone }: PindahStokLok
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="w-10 h-10 flex items-center justify-center text-skin-text3 hover:text-red-500 transition text-2xl disabled:opacity-40"
+            className="w-10 h-10 flex items-center justify-center text-aurum-text-muted hover:text-aurum-danger transition text-2xl disabled:opacity-40"
           >
             ×
           </button>
         </div>
 
         <div className="overflow-y-auto flex-1 px-5 py-6">
-          <div className="mb-5 px-4 py-3 bg-amber-50 border border-amber-300 text-sm text-amber-800 leading-relaxed">
+          <div className="mb-5 px-4 py-3 bg-aurum-warning-soft border border-aurum-warning/30 text-sm text-aurum-warning leading-relaxed">
             ⚠ Seluruh stok (semua produk, ukuran, warna) di lokasi asal akan dipindahkan ke lokasi
             tujuan dan lokasi asal akan menjadi 0. Aksi ini tidak bisa dibatalkan.
           </div>
@@ -116,13 +116,15 @@ export default function PindahStokLokasiModal({ onClose, onDone }: PindahStokLok
               ))}
             </select>
             {sameLocation && (
-              <p className="mt-2 text-sm text-red-600">Lokasi asal dan tujuan tidak boleh sama.</p>
+              <p className="mt-2 text-sm text-aurum-danger">
+                Lokasi asal dan tujuan tidak boleh sama.
+              </p>
             )}
           </div>
 
           <div className="mb-5">
             <label className={labelCls} htmlFor="pindah-stok-confirm">
-              Ketik <span className="text-skin-accent-text">PINDAH</span> untuk konfirmasi
+              Ketik <span className="text-aurum-accent">PINDAH</span> untuk konfirmasi
             </label>
             <input
               id="pindah-stok-confirm"
@@ -152,17 +154,17 @@ export default function PindahStokLokasiModal({ onClose, onDone }: PindahStokLok
           </div>
 
           {errMsg && (
-            <p className="mt-4 text-sm text-red-600 bg-red-50 border border-red-200 px-4 py-3">
+            <p className="mt-4 text-sm text-aurum-danger bg-aurum-danger-soft border border-aurum-danger/30 px-4 py-3">
               {errMsg}
             </p>
           )}
         </div>
 
-        <div className="flex-shrink-0 border-t-2 border-skin-bdr p-4 flex gap-3">
+        <div className="flex-shrink-0 border-t-2 border-aurum-border p-4 flex gap-3">
           <button
             type="submit"
             disabled={!canSubmit || saving}
-            className="flex-1 py-4 bg-red-600 text-white text-base tracking-[0.2em] uppercase hover:bg-red-700 transition disabled:opacity-40"
+            className="flex-1 py-4 bg-aurum-danger text-white text-base hover:bg-aurum-danger/90 transition disabled:opacity-40"
           >
             {saving ? "Memindahkan..." : "Pindahkan Stok"}
           </button>
@@ -170,7 +172,7 @@ export default function PindahStokLokasiModal({ onClose, onDone }: PindahStokLok
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="px-8 py-4 border-2 border-skin-bdr text-base tracking-[0.2em] uppercase text-skin-text3 hover:text-skin-text hover:border-skin-text transition disabled:opacity-40"
+            className="px-8 py-4 border-2 border-aurum-border text-base text-aurum-text-muted hover:text-aurum-text hover:border-aurum-text transition disabled:opacity-40"
           >
             Batal
           </button>
