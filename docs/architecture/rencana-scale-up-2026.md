@@ -25,7 +25,7 @@ bundle) dan database production (cuma dibaca, tidak ada yang diubah).
 | 2 | Fungsi database `get_buku_potongan` rata-rata 2,4 detik, paling lama 7,2 detik | Batas waktu query untuk user login adalah **8 detik**. Sedikit lagi data bertambah, halaman Stok Opname / Buku Potongan akan gagal | P0 |
 | 3 | `analytics_production` rata-rata 2 detik, paling lama 8 detik | Sama: sudah menyentuh batas 8 detik | P0 |
 | 4 | POS satu file JavaScript 1,35 MB dan tidak bisa dibuka ulang saat offline | HP kasir di pasar harus unduh semuanya sekaligus; kalau halaman ter-refresh tanpa sinyal, POS tidak terbuka | P1 |
-| 5 | Studio belum dipecah per halaman (870 KB sekaligus) dan gambar riwayat dimuat ukuran asli | Studio terasa lambat dibuka dan boros kuota internet | P1 |
+| 5 | Studio belum dipecah per halaman (870 KB sekaligus) dan sebagian gambar dimuat ukuran asli | Studio terasa lambat dibuka dan boros kuota internet | P1 |
 
 ---
 
@@ -172,10 +172,10 @@ Rencana:
 
 `cldUrl()` (`packages/shared/lib/cloudinary.ts`) sudah menambahkan
 `f_auto,q_auto` dan lebar. Admin (71 pemakaian) dan Catalog (23) sudah
-memakainya. **Studio belum sama sekali** (22 `<img>` memuat gambar ukuran
-asli di grid riwayat, model, preset). Perbaikan: pakai `cldUrl(url,
-{ width })` sesuai ukuran tampil + `loading="lazy"` (P1, aman, gambar
-non-Cloudinary otomatis dibiarkan).
+memakainya. Studio memakai thumbnail sendiri di Hasil Foto, tapi 7 tempat
+lain (kartu model, preset, pilihan foto konten) masih memuat ukuran asli.
+Perbaikan: `cldUrl(url, { width })` sesuai ukuran tampil + `loading="lazy"`
+(P1, aman, gambar non-Cloudinary otomatis dibiarkan).
 
 ### 4.2 Cache TanStack Query
 
