@@ -78,9 +78,11 @@ describe("TagihanShareCard", () => {
     expect(swissRow).not.toHaveTextContent("Beli 30 April 2026 · 600 yard");
   });
 
-  it("menampilkan footer deera.id", () => {
+  it("memakai kop gaya surat jalan dan footer deera.id", () => {
     render(<TagihanShareCard groups={GROUPS} />);
-    expect(screen.getByText("deera.id")).toBeInTheDocument();
+    expect(screen.getByText("TAGIHAN BAHAN")).toBeInTheDocument();
+    expect(screen.getByAltText("DEERA")).toBeInTheDocument();
+    expect(screen.getByText(/deera\.id/)).toBeInTheDocument();
   });
 
   it("tidak error saat groups kosong", () => {
@@ -93,6 +95,6 @@ describe("TagihanShareCard", () => {
     const ref = React.createRef();
     render(<TagihanShareCard ref={ref} groups={GROUPS} />);
     expect(ref.current).toBeInstanceOf(HTMLDivElement);
-    expect(ref.current.style.background).toBe("rgb(15, 11, 7)");
+    expect(ref.current.style.background).toBe("rgb(255, 255, 255)");
   });
 });
