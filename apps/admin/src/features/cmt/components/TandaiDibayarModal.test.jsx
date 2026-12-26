@@ -101,7 +101,9 @@ describe("TandaiDibayarModal", () => {
     fireEvent.click(screen.getByText("Konfirmasi Dibayar"));
 
     await vi.waitFor(() =>
-      expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining("gagal jaringan")),
+      expect(mockToast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal menandai sudah dibayar"),
+      ),
     );
     expect(onClose).not.toHaveBeenCalled();
   });

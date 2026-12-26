@@ -27,21 +27,23 @@ export default function ConfigRow({
     <button
       type="button"
       onClick={() => onOpenEdit(row)}
-      className="w-full flex items-center justify-between gap-3 px-3 py-3 text-left hover:bg-skin-raised transition"
+      className="w-full flex items-center justify-between gap-3 px-3 py-3 text-left hover:bg-aurum-surface-raised transition"
     >
       <div className="min-w-0">
-        <p className="text-sm text-skin-text2">{row.label}</p>
-        {row.keterangan && <p className="text-xs text-skin-text3 truncate">{row.keterangan}</p>}
+        <p className="text-sm text-aurum-text">{row.label}</p>
+        {row.keterangan && (
+          <p className="text-xs text-aurum-text-muted truncate">{row.keterangan}</p>
+        )}
         {tanggal && (
-          <p className="text-[10px] text-skin-text4 mt-0.5">
+          <p className="text-[10px] text-aurum-text-muted/70 mt-0.5">
             Diubah {tanggal}
             {row.updated_by ? ` · ${row.updated_by}` : ""}
           </p>
         )}
       </div>
       <div className="flex items-center gap-2 shrink-0">
-        <span className="text-sm font-semibold text-skin-accent-text">{fmtRp(row.nilai)}</span>
-        <span className="text-skin-text4">›</span>
+        <span className="text-sm font-semibold text-aurum-accent">{fmtRp(row.nilai)}</span>
+        <span className="text-aurum-text-muted/70">›</span>
       </div>
     </button>
   );

@@ -1,3 +1,4 @@
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import type { FormEvent } from "react";
 import { useState } from "react";
 import type { BahanItemRow } from "../schema";
@@ -67,7 +68,7 @@ export default function PembelianBulkForm({
         })),
       );
     } catch (e) {
-      setErr((e as Error).message);
+      setErr(friendlyError("menyimpan pembelian bahan", e));
     } finally {
       setSaving(false);
     }
@@ -95,7 +96,7 @@ export default function PembelianBulkForm({
             onChange={(e) => setJatuhTempo(e.target.value)}
             required
           />
-          <p className="text-xs text-skin-text3 mt-1">Default: 4 bulan dari tanggal terima</p>
+          <p className="text-xs text-aurum-text-muted mt-1">Default: 4 bulan dari tanggal terima</p>
         </div>
         <div>
           <label className={labelCls}>Catatan (berlaku untuk semua bahan)</label>
@@ -111,13 +112,13 @@ export default function PembelianBulkForm({
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <p className="text-xs font-editorial tracking-[0.15em] uppercase text-skin-text3">
+          <p className="text-xs font-body text-aurum-text-muted">
             Daftar Bahan <span className="normal-case">({rows.length})</span>
           </p>
           <button
             type="button"
             onClick={addRow}
-            className="text-xs font-editorial tracking-[0.15em] uppercase text-skin-accent-text hover:text-skin-accent-text transition"
+            className="text-xs font-body text-aurum-accent hover:text-aurum-accent transition"
           >
             + Tambah Baris
           </button>
@@ -126,14 +127,17 @@ export default function PembelianBulkForm({
         {rows.map((row, idx) => {
           const subtotal = Math.round((Number(row.jumlah) || 0) * (Number(row.harga_satuan) || 0));
           return (
-            <div key={row._id} className="border border-skin-bdr p-3 space-y-2.5 bg-skin-raised">
+            <div
+              key={row._id}
+              className="border border-aurum-border p-3 space-y-2.5 bg-aurum-surface-raised"
+            >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-skin-text2">Bahan {idx + 1}</span>
+                <span className="text-xs font-semibold text-aurum-text">Bahan {idx + 1}</span>
                 {rows.length > 1 && (
                   <button
                     type="button"
                     onClick={() => removeRow(row._id)}
-                    className="text-red-400 hover:text-red-600 text-xl leading-none transition"
+                    className="text-aurum-danger hover:text-aurum-danger text-xl leading-none transition"
                   >
                     ×
                   </button>
@@ -180,8 +184,8 @@ export default function PembelianBulkForm({
               </div>
               {subtotal > 0 && (
                 <div className="flex justify-between text-xs px-0.5">
-                  <span className="text-skin-text3">Subtotal</span>
-                  <span className="font-semibold text-skin-accent-text">{fmtRp(subtotal)}</span>
+                  <span className="text-aurum-text-muted">Subtotal</span>
+                  <span className="font-semibold text-aurum-accent">{fmtRp(subtotal)}</span>
                 </div>
               )}
               <div>
@@ -197,28 +201,26 @@ export default function PembelianBulkForm({
       </div>
 
       {grandTotal > 0 && (
-        <div className="flex justify-between items-center px-3 py-2.5 border-2 border-skin-accent">
-          <span className="text-xs font-editorial tracking-[0.15em] uppercase text-skin-text3">
-            Total Keseluruhan
-          </span>
-          <span className="font-bold text-skin-accent-text">{fmtRp(grandTotal)}</span>
+        <div className="flex justify-between items-center px-3 py-2.5 border-2 border-aurum-accent">
+          <span className="text-xs font-body text-aurum-text-muted">Total Keseluruhan</span>
+          <span className="font-bold text-aurum-accent">{fmtRp(grandTotal)}</span>
         </div>
       )}
 
-      {err && <p className="text-sm text-red-500">{err}</p>}
+      {err && <p className="text-sm text-aurum-danger">{err}</p>}
 
       <div className="flex gap-2 pt-1">
         <button
           type="button"
           onClick={onCancel}
-          className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase border-2 border-skin-bdr text-skin-text2 transition"
+          className="flex-1 py-3 font-body text-sm border-2 border-aurum-border text-aurum-text transition"
         >
           Batal
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-60"
+          className="flex-1 py-3 font-body text-sm text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-60"
         >
           {saving ? "Menyimpan..." : `Simpan (${rows.filter((r) => r.nama_bahan).length})`}
         </button>

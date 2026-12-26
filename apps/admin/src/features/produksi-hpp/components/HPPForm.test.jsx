@@ -448,10 +448,10 @@ describe("HPPForm — sibling auto-include in edit mode", () => {
     );
     const primaryCard = screen
       .getByText("D-07-OSK")
-      .closest(".border.border-skin-bdr.bg-skin-raised");
+      .closest(".border.border-aurum-border.bg-aurum-surface-raised");
     const siblingCard = screen
       .getByText("D-08-SFN")
-      .closest(".border.border-skin-bdr.bg-skin-raised");
+      .closest(".border.border-aurum-border.bg-aurum-surface-raised");
     expect(within(primaryCard).queryByText("×")).not.toBeInTheDocument();
     expect(within(siblingCard).getByText("×")).toBeInTheDocument();
   });
@@ -472,7 +472,7 @@ describe("HPPForm — sibling auto-include in edit mode", () => {
     );
     const siblingCard = screen
       .getByText("D-08-SFN")
-      .closest(".border.border-skin-bdr.bg-skin-raised");
+      .closest(".border.border-aurum-border.bg-aurum-surface-raised");
     await user.click(within(siblingCard).getByText("×"));
     expect(screen.queryByText("D-08-SFN")).not.toBeInTheDocument();
     expect(screen.getByText("D-07-OSK")).toBeInTheDocument();

@@ -80,7 +80,9 @@ describe("RiwayatModal", () => {
     render(<RiwayatModal sampel={sampel} onClose={vi.fn()} />);
     await user.click(screen.getByTitle("Tandai penting"));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("network fail")),
+      expect(toast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal mengubah tanda penting"),
+      ),
     );
   });
 });

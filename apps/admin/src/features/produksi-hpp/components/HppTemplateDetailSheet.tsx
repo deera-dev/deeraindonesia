@@ -46,7 +46,7 @@ export default function HppTemplateDetailSheet({
           <button
             type="button"
             onClick={() => onShare(tpl)}
-            className="w-full py-3.5 flex items-center justify-center gap-2 font-editorial text-sm tracking-[0.15em] uppercase text-white bg-[#25D366] hover:bg-[#1eb558] transition"
+            className="w-full py-3.5 flex items-center justify-center gap-2 font-body text-sm text-white bg-[#25D366] hover:bg-[#1eb558] transition"
           >
             <WhatsApp className="w-4 h-4" />
             Bagikan ke WhatsApp
@@ -56,21 +56,17 @@ export default function HppTemplateDetailSheet({
     >
       <div className="space-y-4">
         {Number(gelaran) > 1 && (
-          <p className="text-xs text-skin-accent-text">Gelaran: {gelaran} produk per potong</p>
+          <p className="text-xs text-aurum-accent">Gelaran: {gelaran} produk per potong</p>
         )}
 
-        <div className="border-2 border-skin-accent bg-skin-gold p-3 flex items-center justify-between">
-          <span className="text-xs font-editorial tracking-[0.15em] uppercase text-skin-accent-text">
-            Total HPP
-          </span>
-          <span className="text-xl font-bold text-skin-accent-text">{fmtRp(tpl.total_hpp)}</span>
+        <div className="border-2 border-aurum-accent bg-aurum-accent-soft p-3 flex items-center justify-between">
+          <span className="text-xs font-body text-aurum-accent">Total HPP</span>
+          <span className="text-xl font-bold text-aurum-accent">{fmtRp(tpl.total_hpp)}</span>
         </div>
 
         {(tpl.bahan_items ?? []).length > 0 && (
           <div>
-            <p className="text-xs font-editorial tracking-[0.15em] uppercase text-skin-text3 mb-2">
-              Bahan
-            </p>
+            <p className="text-xs font-body text-aurum-text-muted mb-2">Bahan</p>
             {tpl.bahan_items.map((b, i) => {
               const nBaju = Math.max(Number(b.untuk_n_baju) || 1, 1);
               const qpb = Number(b.qty_per_baju) || calcQtyPerBaju(b);
@@ -83,31 +79,31 @@ export default function HppTemplateDetailSheet({
               return (
                 <div
                   key={i}
-                  className="py-1.5 border-b border-skin-bdr-lt last:border-0 space-y-0.5"
+                  className="py-1.5 border-b border-aurum-border last:border-0 space-y-0.5"
                 >
                   <div className="flex justify-between text-xs">
-                    <span className="text-skin-text2 font-medium">
+                    <span className="text-aurum-text font-medium">
                       {b.nama_bahan}
-                      <span className="ml-1 text-skin-text3 font-normal">
+                      <span className="ml-1 text-aurum-text-muted font-normal">
                         ({isMotif ? "motif" : "tambahan"})
                       </span>
                     </span>
-                    <span className="text-skin-accent-text font-semibold">{fmtRp(subtotal)}</span>
+                    <span className="text-aurum-accent font-semibold">{fmtRp(subtotal)}</span>
                   </div>
                   {isMotif && warnaQtys.length > 0 ? (
-                    <div className="space-y-0.5 pl-1 border-l-2 border-skin-bdr">
+                    <div className="space-y-0.5 pl-1 border-l-2 border-aurum-border">
                       {warnaQtys.map((w, wi) => (
-                        <p key={wi} className="text-xs text-skin-text3">
+                        <p key={wi} className="text-xs text-aurum-text-muted">
                           {w.warna || `Warna ${wi + 1}`}: {fmt4(Number(w.qty) / nBaju)}{" "}
                           {b.satuan_ukur || b.satuan}/baju
                         </p>
                       ))}
-                      <p className="text-xs text-skin-text3">
+                      <p className="text-xs text-aurum-text-muted">
                         {fmt4(qpb)} {b.satuan}/baju × {fmtRp(b.harga_satuan)}/{b.satuan}
                       </p>
                     </div>
                   ) : (
-                    <p className="text-xs text-skin-text3">
+                    <p className="text-xs text-aurum-text-muted">
                       {fmt4(qpb)} {b.satuan}/baju × {fmtRp(b.harga_satuan)}/{b.satuan}
                     </p>
                   )}
@@ -119,13 +115,11 @@ export default function HppTemplateDetailSheet({
 
         {biayaLain.length > 0 && (
           <div>
-            <p className="text-xs font-editorial tracking-[0.15em] uppercase text-skin-text3 mb-2">
-              Biaya Lain
-            </p>
+            <p className="text-xs font-body text-aurum-text-muted mb-2">Biaya Lain</p>
             <div className="space-y-1 text-xs">
               {biayaLain.map((b) => (
                 <div key={b.label} className="flex justify-between">
-                  <span className="text-skin-text3">{b.label}</span>
+                  <span className="text-aurum-text-muted">{b.label}</span>
                   <span>{fmtRp(b.val)}</span>
                 </div>
               ))}
@@ -135,10 +129,8 @@ export default function HppTemplateDetailSheet({
 
         {tpl.catatan && (
           <div>
-            <p className="text-xs font-editorial tracking-[0.15em] uppercase text-skin-text3 mb-1">
-              Catatan
-            </p>
-            <p className="text-xs text-skin-text2">{tpl.catatan}</p>
+            <p className="text-xs font-body text-aurum-text-muted mb-1">Catatan</p>
+            <p className="text-xs text-aurum-text">{tpl.catatan}</p>
           </div>
         )}
       </div>

@@ -16,11 +16,11 @@ const SORT_OPTIONS = [
   { value: "hpp-terendah", label: "HPP/pcs: Terendah" },
 ];
 
-const labelCls = "block mb-2 font-editorial text-xs tracking-[0.15em] text-skin-text3 uppercase";
+const labelCls = "block mb-2 font-body text-xs text-aurum-text-muted";
 const selectCls =
-  "w-full px-4 py-3 text-sm font-editorial border-2 border-skin-bdr bg-skin-card text-skin-text focus:outline-none focus:border-skin-accent transition cursor-pointer";
+  "w-full px-4 py-3 text-sm font-body border-2 border-aurum-border bg-aurum-surface text-aurum-text focus:outline-none focus:border-aurum-accent transition cursor-pointer";
 const numberCls =
-  "w-full px-3 py-3 text-sm font-editorial border-2 border-skin-bdr bg-skin-card text-skin-text focus:outline-none focus:border-skin-accent transition";
+  "w-full px-3 py-3 text-sm font-body border-2 border-aurum-border bg-aurum-surface text-aurum-text focus:outline-none focus:border-aurum-accent transition";
 const dateCls = numberCls;
 
 export default function BatchFilterModal({
@@ -43,15 +43,13 @@ export default function BatchFilterModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-skin-card w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt flex-shrink-0">
-          <h2 className="font-editorial text-sm tracking-[0.2em] uppercase text-skin-text">
-            Filter Catatan Produksi
-          </h2>
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
+          <h2 className="font-body text-sm text-aurum-text">Filter Catatan Produksi</h2>
           <button
             aria-label="Tutup"
             onClick={onClose}
-            className="text-skin-text3 hover:text-skin-text text-2xl w-8 h-8 flex items-center justify-center"
+            className="text-aurum-text-muted hover:text-aurum-text text-2xl w-8 h-8 flex items-center justify-center"
           >
             ×
           </button>
@@ -67,7 +65,7 @@ export default function BatchFilterModal({
                 onChange={(e) => onChange({ tanggalMin: e.target.value })}
                 className={dateCls}
               />
-              <span className="text-skin-text4 flex-shrink-0">—</span>
+              <span className="text-aurum-text-muted/70 flex-shrink-0">—</span>
               <input
                 type="date"
                 value={draft.tanggalMax}
@@ -88,7 +86,7 @@ export default function BatchFilterModal({
                 onChange={(e) => onChange({ potongMin: e.target.value })}
                 className={numberCls}
               />
-              <span className="text-skin-text4 flex-shrink-0">—</span>
+              <span className="text-aurum-text-muted/70 flex-shrink-0">—</span>
               <input
                 type="number"
                 inputMode="numeric"
@@ -111,7 +109,7 @@ export default function BatchFilterModal({
                 onChange={(e) => onChange({ hppMin: e.target.value })}
                 className={numberCls}
               />
-              <span className="text-skin-text4 flex-shrink-0">—</span>
+              <span className="text-aurum-text-muted/70 flex-shrink-0">—</span>
               <input
                 type="number"
                 inputMode="numeric"
@@ -134,7 +132,7 @@ export default function BatchFilterModal({
                 onChange={(e) => onChange({ upahJahitMin: e.target.value })}
                 className={numberCls}
               />
-              <span className="text-skin-text4 flex-shrink-0">—</span>
+              <span className="text-aurum-text-muted/70 flex-shrink-0">—</span>
               <input
                 type="number"
                 inputMode="numeric"
@@ -177,16 +175,16 @@ export default function BatchFilterModal({
           </div>
         </div>
 
-        <div className="flex-shrink-0 border-t border-skin-bdr p-4 flex gap-2">
+        <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">
           <button
             onClick={onReset}
-            className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase border-2 border-skin-bdr text-skin-text2 transition"
+            className="flex-1 py-3 font-body text-sm border-2 border-aurum-border text-aurum-text transition"
           >
             Reset
           </button>
           <button
             onClick={onApply}
-            className="flex-1 py-3 font-editorial text-sm tracking-[0.2em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition"
+            className="flex-1 py-3 font-body text-sm text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition"
           >
             Terapkan ({previewCount})
           </button>

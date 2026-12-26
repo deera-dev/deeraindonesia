@@ -131,10 +131,6 @@ beforeEach(() => {
   mockUseGajiCmtFinalizedIds.mockReturnValue(new Set());
   mockBatalKirim.mockResolvedValue(undefined);
   mockVendors = [];
-  vi.stubGlobal(
-    "confirm",
-    vi.fn(() => true),
-  );
 });
 
 describe("CmtJahitTab", () => {
@@ -175,22 +171,20 @@ describe("CmtJahitTab", () => {
     expect(screen.getAllByText("CMT-1").length).toBeGreaterThan(0);
   });
 
-  it("onBatal dari card (confirm true) memanggil batalKirim dgn id baris yg belum selesai", async () => {
+  it("onBatal dari card (konfirmasi Ya) memanggil batalKirim dgn id baris yg belum selesai", async () => {
     render(<CmtJahitTab />);
     fireEvent.click(screen.getByText("Batalkan"));
+    fireEvent.click(screen.getByRole("button", { name: "Ya, Batalkan" }));
     await vi.waitFor(() =>
       expect(mockBatalKirim).toHaveBeenCalledWith({ kirimNo: "CMT-1", ids: ["r1"] }),
     );
     expect(mockToast.success).toHaveBeenCalled();
   });
 
-  it("onBatal dari card (confirm false) tidak memanggil batalKirim", () => {
-    vi.stubGlobal(
-      "confirm",
-      vi.fn(() => false),
-    );
+  it("onBatal dari card (konfirmasi dibatalkan) tidak memanggil batalKirim", () => {
     render(<CmtJahitTab />);
     fireEvent.click(screen.getByText("Batalkan"));
+    fireEvent.click(screen.getByRole("button", { name: "Kembali" }));
     expect(mockBatalKirim).not.toHaveBeenCalled();
   });
 
@@ -198,8 +192,11 @@ describe("CmtJahitTab", () => {
     mockBatalKirim.mockRejectedValueOnce(new Error("gagal jaringan"));
     render(<CmtJahitTab />);
     fireEvent.click(screen.getByText("Batalkan"));
+    fireEvent.click(screen.getByRole("button", { name: "Ya, Batalkan" }));
     await vi.waitFor(() =>
-      expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining("gagal jaringan")),
+      expect(mockToast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal membatalkan pengiriman"),
+      ),
     );
   });
 

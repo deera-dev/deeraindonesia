@@ -85,7 +85,7 @@ describe("BahanForm — pembelian mode", () => {
     await user.type(screen.getByPlaceholderText("Cth: Wolfis, Sifon, Katun"), "Wolfis");
     await user.type(screen.getAllByPlaceholderText("0")[0], "5");
     await user.click(screen.getByText("Tambah"));
-    await waitFor(() => expect(screen.getByText("Server error")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/Gagal menyimpan data bahan/)).toBeInTheDocument());
   });
 
   it("updates jatuh_tempo when tanggal changes", () => {

@@ -39,7 +39,7 @@ describe("SetorModal", () => {
     const onClose = vi.fn();
     render(<SetorModal group={GROUP} onClose={onClose} />);
     fireEvent.change(screen.getByTestId("setor-qty-r1"), { target: { value: "9" } });
-    fireEvent.click(screen.getByText("Konfirmasi Setor"));
+    fireEvent.click(screen.getByText("Simpan Terima dari CMT"));
 
     await vi.waitFor(() => expect(mockSetorKirim).toHaveBeenCalled());
     const args = mockSetorKirim.mock.calls[0][0];
@@ -55,9 +55,11 @@ describe("SetorModal", () => {
   it("gagal submit -> toast.error", async () => {
     mockSetorKirim.mockRejectedValueOnce(new Error("gagal jaringan"));
     render(<SetorModal group={GROUP} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByText("Konfirmasi Setor"));
+    fireEvent.click(screen.getByText("Simpan Terima dari CMT"));
     await vi.waitFor(() =>
-      expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining("gagal jaringan")),
+      expect(mockToast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal menyimpan setoran CMT"),
+      ),
     );
   });
 

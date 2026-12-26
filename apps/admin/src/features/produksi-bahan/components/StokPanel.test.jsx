@@ -58,7 +58,7 @@ describe("StokPanel", () => {
     });
     render(<StokPanel />);
     const sisa = screen.getByText("-2.00");
-    expect(sisa.className).toContain("red");
+    expect(sisa.className).toContain("danger");
   });
 
   it("applies amber color class for zero stok", () => {
@@ -68,7 +68,7 @@ describe("StokPanel", () => {
     });
     render(<StokPanel />);
     const sisa = screen.getByText("0.00");
-    expect(sisa.className).toContain("amber");
+    expect(sisa.className).toContain("warning");
   });
 
   it("shows Masuk and Keluar values", () => {

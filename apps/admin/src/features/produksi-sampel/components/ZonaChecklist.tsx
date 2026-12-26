@@ -5,7 +5,7 @@ import { isZonaAktif, MOTIF_OPTIONS, WO_ZONA } from "../utils";
 import ZonaCropModal from "./ZonaCropModal";
 
 const MOTIF_CAPSULE_CLS: Record<string, string> = {
-  motif: "bg-amber-500 border-amber-500 text-white",
+  motif: "bg-aurum-warning border-aurum-warning text-white",
   polos: "bg-slate-600 border-slate-600 text-white",
 };
 
@@ -49,7 +49,7 @@ export default function ZonaChecklist({
 
   return (
     <div>
-      <p className="font-editorial text-[10px] tracking-[0.15em] uppercase text-skin-text3 mb-1.5">
+      <p className="font-body text-[10px] text-aurum-text-muted mb-1.5">
         Catatan Potong per Bagian
       </p>
       <div className="space-y-2">
@@ -68,7 +68,7 @@ export default function ZonaChecklist({
                     type="button"
                     onClick={() => !disabled && setCropZonaKey(z.key)}
                     disabled={disabled}
-                    className="relative w-full h-full border-2 border-skin-accent overflow-hidden"
+                    className="relative w-full h-full border-2 border-aurum-accent overflow-hidden"
                     title="Ganti potongan foto"
                   >
                     <img
@@ -100,7 +100,7 @@ export default function ZonaChecklist({
                       type="button"
                       onClick={() => setCropZonaKey(z.key)}
                       disabled={disabled}
-                      className="w-full h-full border border-dashed border-skin-bdr text-skin-text4 text-[9px] uppercase tracking-tight flex items-center justify-center text-center leading-tight px-0.5 hover:border-skin-accent hover:text-skin-accent-text transition disabled:opacity-40"
+                      className="w-full h-full border border-dashed border-aurum-border text-aurum-text-muted/70 text-[9px] tracking-tight flex items-center justify-center text-center leading-tight px-0.5 hover:border-aurum-accent hover:text-aurum-accent transition disabled:opacity-40"
                     >
                       + Foto
                     </button>
@@ -117,7 +117,7 @@ export default function ZonaChecklist({
                     disabled={disabled}
                     title={aktif ? "Sembunyikan dari cetak A4" : "Tampilkan di cetak A4"}
                     className={`w-7 h-4 rounded-full flex items-center shrink-0 transition-colors disabled:opacity-40 ${
-                      aktif ? "bg-skin-accent" : "bg-skin-bdr"
+                      aktif ? "bg-aurum-accent" : "bg-aurum-border"
                     }`}
                   >
                     <span
@@ -126,9 +126,7 @@ export default function ZonaChecklist({
                       }`}
                     />
                   </button>
-                  <p className="text-[10px] font-editorial uppercase tracking-[0.1em] text-skin-text2 flex-1 min-w-0">
-                    {z.label}
-                  </p>
+                  <p className="text-[10px] font-body text-aurum-text flex-1 min-w-0">{z.label}</p>
                   <div className="flex gap-1" data-testid={`zona-motif-${z.key}`}>
                     {MOTIF_OPTIONS.map((opt) => {
                       const active = entry.motif === opt.key;
@@ -138,10 +136,10 @@ export default function ZonaChecklist({
                           type="button"
                           onClick={() => setMotif(z.key, opt.key)}
                           disabled={disabled}
-                          className={`px-2.5 py-0.5 rounded-full border-2 text-[10px] font-bold uppercase tracking-wide transition disabled:opacity-40 ${
+                          className={`px-2.5 py-0.5 rounded-full border-2 text-[10px] font-bold tracking-wide transition disabled:opacity-40 ${
                             active
                               ? MOTIF_CAPSULE_CLS[opt.key]
-                              : "border-skin-bdr text-skin-text3 hover:border-skin-accent"
+                              : "border-aurum-border text-aurum-text-muted hover:border-aurum-accent"
                           }`}
                         >
                           {opt.label}
@@ -156,7 +154,7 @@ export default function ZonaChecklist({
                   onChange={(e) => setCatatan(z.key, e.target.value)}
                   disabled={disabled}
                   placeholder="Sama seperti foto patokan"
-                  className="w-full px-2 py-1.5 bg-skin-raised border border-skin-bdr text-sm text-skin-text placeholder:text-skin-text4 focus:outline-none focus:border-skin-accent transition resize-none disabled:opacity-40"
+                  className="w-full px-2 py-1.5 bg-aurum-surface-raised border border-aurum-border text-sm text-aurum-text placeholder:text-aurum-text-muted/70 focus:outline-none focus:border-aurum-accent transition resize-none disabled:opacity-40"
                 />
               </div>
             </div>

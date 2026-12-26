@@ -1,4 +1,5 @@
 import { toast } from "@deera/shared/features/toast/hooks";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useEffect, useState } from "react";
 import { useUpdateHargaUpahKirim, useUpdateQtyKirimCmtJahit } from "../hooks";
 import type { KirimGroup, TandaiDibayarTarget } from "../schema";
@@ -62,7 +63,7 @@ export default function CmtJahitCard({
       await updateHargaUpah({ kirimNo: group.kirimNo, hargaUpah: hargaDraft });
       toast.success("Upah/pcs disimpan.");
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(friendlyError("menyimpan harga upah", err));
     }
   }
 
@@ -75,29 +76,29 @@ export default function CmtJahitCard({
       toast.success("Qty kirim diperbarui.");
       setEditingQty(false);
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(friendlyError("menyimpan jumlah kirim", err));
     }
   }
 
   return (
-    <div className="bg-skin-card border border-skin-bdr p-3 space-y-2">
+    <div className="bg-aurum-surface border border-aurum-border p-3 space-y-2">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-semibold text-sm text-skin-text truncate">{group.namaVendor}</p>
-          <p className="text-[11px] text-skin-text4">
+          <p className="font-semibold text-sm text-aurum-text truncate">{group.namaVendor}</p>
+          <p className="text-[11px] text-aurum-text-muted/70">
             {group.kirimNo} · kirim {group.tanggalKirim}
             {group.estimasiSelesai ? ` · estimasi ${group.estimasiSelesai}` : ""}
           </p>
           {lokasiVendor && (
-            <p className="text-[11px] text-skin-text3 truncate">Lokasi: {lokasiVendor}</p>
+            <p className="text-[11px] text-aurum-text-muted truncate">Lokasi: {lokasiVendor}</p>
           )}
         </div>
         <div className="shrink-0 flex flex-col items-end gap-1">
-          <span className="text-[9px] font-editorial tracking-[0.08em] uppercase px-1.5 py-0.5 border bg-skin-raised text-skin-text3 border-skin-bdr">
+          <span className="text-[9px] font-body px-1.5 py-0.5 border bg-aurum-surface-raised text-aurum-text-muted border-aurum-border">
             {statusLabel(group.status)}
           </span>
           {dibayar && (
-            <span className="text-[9px] font-editorial tracking-[0.08em] uppercase px-1.5 py-0.5 border border-emerald-600 bg-emerald-50 text-emerald-700">
+            <span className="text-[9px] font-body px-1.5 py-0.5 border border-aurum-success bg-aurum-success-soft text-aurum-success">
               Sudah Dibayar
             </span>
           )}
@@ -105,7 +106,7 @@ export default function CmtJahitCard({
             <button
               type="button"
               onClick={() => onEdit(group)}
-              className="text-[10px] font-editorial tracking-[0.08em] uppercase text-skin-accent-text"
+              className="text-[10px] font-body text-aurum-accent"
             >
               Edit
             </button>
@@ -115,19 +116,19 @@ export default function CmtJahitCard({
 
       <div className="space-y-0.5">
         <div className="flex items-center justify-between">
-          <p className="text-[10px] text-skin-text4 uppercase tracking-[0.06em]">Rincian</p>
+          <p className="text-[10px] text-aurum-text-muted/70">Rincian</p>
           {editableRows.length > 0 && (
             <button
               type="button"
               onClick={() => setEditingQty((v) => !v)}
-              className="text-[10px] font-editorial tracking-[0.08em] uppercase text-skin-accent-text"
+              className="text-[10px] font-body text-aurum-accent"
             >
               {editingQty ? "Batal Edit" : "Edit Qty"}
             </button>
           )}
         </div>
         {group.rows.map((r) => (
-          <div key={r.id} className="flex items-center gap-2 text-[11px] text-skin-text3">
+          <div key={r.id} className="flex items-center gap-2 text-[11px] text-aurum-text-muted">
             <span className="flex-1">
               {r.kode_produk} · {r.size} · {r.warna === "_" ? "(tanpa warna)" : r.warna}
               {r.qty_setor != null && ` (setor ${r.qty_setor})`}
@@ -140,7 +141,7 @@ export default function CmtJahitCard({
                 data-testid={`qty-edit-${r.id}`}
                 value={qtyDraft[r.id] ?? ""}
                 onChange={(e) => setQtyDraft((p) => ({ ...p, [r.id]: e.target.value }))}
-                className="w-16 shrink-0 border border-skin-bdr bg-skin-card px-1.5 py-0.5 text-xs text-skin-text"
+                className="w-16 shrink-0 border border-aurum-border bg-aurum-surface px-1.5 py-0.5 text-xs text-aurum-text"
               />
             ) : (
               <span className="shrink-0">{r.qty} pcs</span>
@@ -152,7 +153,7 @@ export default function CmtJahitCard({
             type="button"
             onClick={handleSaveQty}
             disabled={savingQty}
-            className="w-full mt-1 py-1.5 text-[11px] font-editorial tracking-[0.08em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-50"
+            className="w-full mt-1 py-1.5 text-[11px] font-body text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
           >
             {savingQty ? "Menyimpan..." : "Simpan Qty"}
           </button>
@@ -160,7 +161,10 @@ export default function CmtJahitCard({
       </div>
 
       <div className="flex items-center gap-2">
-        <label htmlFor={`upah-${group.kirimNo}`} className="text-[11px] text-skin-text3 shrink-0">
+        <label
+          htmlFor={`upah-${group.kirimNo}`}
+          className="text-[11px] text-aurum-text-muted shrink-0"
+        >
           Upah/pcs
         </label>
         <input
@@ -170,24 +174,24 @@ export default function CmtJahitCard({
           value={hargaDraft}
           onChange={(e) => setHargaDraft(e.target.value)}
           placeholder="Belum sepakat harga? Kosongkan dulu"
-          className="w-28 border border-skin-bdr bg-skin-card px-2 py-1 text-xs text-skin-text"
+          className="w-28 border border-aurum-border bg-aurum-surface px-2 py-1 text-xs text-aurum-text"
         />
         {dirty && (
           <button
             type="button"
             onClick={handleSaveHarga}
             disabled={saving}
-            className="shrink-0 px-2.5 py-1 text-[11px] font-editorial tracking-[0.08em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-50"
+            className="shrink-0 px-2.5 py-1 text-[11px] font-body text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
           >
             {saving ? "..." : "Simpan"}
           </button>
         )}
       </div>
       {totalModal > 0 && (
-        <div className="text-[11px] text-skin-text3 space-y-0.5">
+        <div className="text-[11px] text-aurum-text-muted space-y-0.5">
           <p>
             Perkiraan total modal:{" "}
-            <span className="font-semibold text-skin-accent-text">
+            <span className="font-semibold text-aurum-accent">
               {totalModal.toLocaleString("id-ID")}
             </span>
           </p>
@@ -195,11 +199,11 @@ export default function CmtJahitCard({
             <>
               <p>
                 Dikurangi kasbon:{" "}
-                <span className="text-amber-600">-{kasbonDipakai.toLocaleString("id-ID")}</span>
+                <span className="text-aurum-warning">-{kasbonDipakai.toLocaleString("id-ID")}</span>
               </p>
               <p>
                 Total dibayar bersih:{" "}
-                <span className="font-bold text-skin-accent-text">
+                <span className="font-bold text-aurum-accent">
                   {totalBersih.toLocaleString("id-ID")}
                 </span>
               </p>
@@ -210,10 +214,14 @@ export default function CmtJahitCard({
 
       {group.status !== "batal" && (
         <div className="flex items-center justify-between gap-2 text-[11px]">
-          <span className="text-skin-text3">
+          <span className="text-aurum-text-muted">
             Kasbon belum lunas:{" "}
             <span
-              className={kasbonOutstanding > 0 ? "font-semibold text-amber-600" : "text-skin-text4"}
+              className={
+                kasbonOutstanding > 0
+                  ? "font-semibold text-aurum-warning"
+                  : "text-aurum-text-muted/70"
+              }
             >
               {kasbonOutstanding.toLocaleString("id-ID")}
             </span>
@@ -222,7 +230,7 @@ export default function CmtJahitCard({
             <button
               type="button"
               onClick={() => setShowKasbonForm(true)}
-              className="shrink-0 text-[10px] font-editorial tracking-[0.08em] uppercase text-skin-accent-text"
+              className="shrink-0 text-[10px] font-body text-aurum-accent"
             >
               + Kasbon
             </button>
@@ -237,7 +245,7 @@ export default function CmtJahitCard({
         <button
           type="button"
           onClick={() => onSuratJalan(group)}
-          className="flex-1 py-2 text-xs font-editorial tracking-[0.1em] uppercase border border-skin-bdr text-skin-text2"
+          className="flex-1 py-2 text-xs font-body border border-aurum-border text-aurum-text"
         >
           Surat Jalan
         </button>
@@ -245,7 +253,7 @@ export default function CmtJahitCard({
           <button
             type="button"
             onClick={() => onInvoice?.(group)}
-            className="flex-1 py-2 text-xs font-editorial tracking-[0.1em] uppercase border border-skin-bdr text-skin-text2"
+            className="flex-1 py-2 text-xs font-body border border-aurum-border text-aurum-text"
           >
             Invoice
           </button>
@@ -256,14 +264,14 @@ export default function CmtJahitCard({
           <button
             type="button"
             onClick={() => onSetor(group)}
-            className="flex-1 py-2 text-xs font-editorial tracking-[0.1em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition"
+            className="flex-1 py-2 text-xs font-body text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition"
           >
-            Setor
+            Terima dari CMT
           </button>
           <button
             type="button"
             onClick={() => onBatal(group)}
-            className="flex-1 py-2 text-xs font-editorial tracking-[0.1em] uppercase border border-skin-bdr text-skin-text2"
+            className="flex-1 py-2 text-xs font-body border border-aurum-border text-aurum-text"
           >
             Batalkan
           </button>
@@ -273,7 +281,7 @@ export default function CmtJahitCard({
         <button
           type="button"
           onClick={() => onTandaiDibayar?.({ group, totalModal, kasbonDipakai, totalBersih })}
-          className="w-full py-2 text-xs font-editorial tracking-[0.1em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition"
+          className="w-full py-2 text-xs font-body text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition"
         >
           Tandai Dibayar
         </button>

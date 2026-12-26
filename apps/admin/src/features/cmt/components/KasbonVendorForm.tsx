@@ -1,6 +1,7 @@
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { localDateStr } from "@deera/shared/lib/bepUtils";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
 import { useCreateCmtKasbon } from "../hooks";
 
@@ -24,15 +25,13 @@ export default function KasbonVendorForm({
       toast.success(`Kasbon ${namaVendor} dicatat.`);
       onDone();
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(friendlyError("menyimpan kasbon vendor", err));
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-2 border border-skin-bdr-lt p-2.5">
-      <p className="text-[10px] text-skin-text4 uppercase tracking-[0.06em]">
-        Kasbon baru · {namaVendor}
-      </p>
+    <form onSubmit={handleSubmit} className="space-y-2 border border-aurum-border p-2.5">
+      <p className="text-[10px] text-aurum-text-muted/70">Kasbon baru · {namaVendor}</p>
       <div className="flex gap-2">
         <input
           type="number"
@@ -42,7 +41,7 @@ export default function KasbonVendorForm({
           aria-label="Jumlah kasbon"
           value={jumlah}
           onChange={(e) => setJumlah(e.target.value)}
-          className="flex-1 min-w-0 border border-skin-bdr bg-skin-card px-2.5 py-1.5 text-sm text-skin-text"
+          className="flex-1 min-w-0 border border-aurum-border bg-aurum-surface px-2.5 py-1.5 text-sm text-aurum-text"
         />
         <input
           type="date"
@@ -50,7 +49,7 @@ export default function KasbonVendorForm({
           aria-label="Tanggal kasbon"
           value={tanggal}
           onChange={(e) => setTanggal(e.target.value)}
-          className="flex-1 min-w-0 border border-skin-bdr bg-skin-card px-2.5 py-1.5 text-sm text-skin-text"
+          className="flex-1 min-w-0 border border-aurum-border bg-aurum-surface px-2.5 py-1.5 text-sm text-aurum-text"
         />
       </div>
       <input
@@ -58,20 +57,20 @@ export default function KasbonVendorForm({
         placeholder="Keterangan (opsional)"
         value={keterangan}
         onChange={(e) => setKeterangan(e.target.value)}
-        className="w-full border border-skin-bdr bg-skin-card px-2.5 py-1.5 text-sm text-skin-text"
+        className="w-full border border-aurum-border bg-aurum-surface px-2.5 py-1.5 text-sm text-aurum-text"
       />
       <div className="flex gap-2">
         <button
           type="button"
           onClick={onDone}
-          className="flex-1 py-2 text-xs font-editorial tracking-[0.08em] uppercase border border-skin-bdr text-skin-text2"
+          className="flex-1 py-2 text-xs font-body border border-aurum-border text-aurum-text"
         >
           Batal
         </button>
         <button
           type="submit"
           disabled={creating}
-          className="flex-1 py-2 text-xs font-editorial tracking-[0.08em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition disabled:opacity-50"
+          className="flex-1 py-2 text-xs font-body text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
         >
           {creating ? "Menyimpan..." : "Simpan Kasbon"}
         </button>

@@ -40,14 +40,12 @@ export default function ReceiveCardModal({
       <div className="absolute inset-0" onClick={onClose} />
       <form
         onSubmit={handleSubmit}
-        className="relative bg-skin-card w-full max-w-sm h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl"
+        className="relative bg-aurum-surface w-full max-w-sm h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl"
       >
-        <div className="shrink-0 flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt">
+        <div className="shrink-0 flex items-center justify-between px-4 py-4 border-b border-aurum-border">
           <div>
-            <h2 className="font-editorial text-sm tracking-[0.18em] uppercase text-skin-text2">
-              Terima Setoran Kartu
-            </h2>
-            <p className="text-[11px] text-skin-text3 mt-0.5">
+            <h2 className="font-body text-sm text-aurum-text">Terima Jahitan</h2>
+            <p className="text-[11px] text-aurum-text-muted mt-0.5">
               {card.kode_produk} · {card.size} · {cardWarnaLabel(card.warna)} · rencana {card.qty}{" "}
               pcs
             </p>
@@ -56,7 +54,7 @@ export default function ReceiveCardModal({
             aria-label="Tutup"
             type="button"
             onClick={onClose}
-            className="text-skin-text3 hover:text-skin-text text-xl leading-none transition"
+            className="text-aurum-text-muted hover:text-aurum-text text-xl leading-none transition"
           >
             ×
           </button>
@@ -64,18 +62,16 @@ export default function ReceiveCardModal({
 
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
           <div className="space-y-1">
-            <label className="block text-xs font-editorial tracking-[0.15em] uppercase text-skin-text3 mb-1">
-              Penjahit
-            </label>
+            <label className="block text-xs font-body text-aurum-text-muted mb-1">Penjahit</label>
             {karyawanList.length === 0 ? (
-              <p className="text-xs text-skin-text3">
+              <p className="text-xs text-aurum-text-muted">
                 Belum ada karyawan tim Jahit yang aktif. Tambahkan dulu di Finance &rarr; Karyawan.
               </p>
             ) : (
               <select
                 value={karyawanId}
                 onChange={(e) => setKaryawanId(e.target.value)}
-                className="w-full px-3 py-2.5 bg-skin-input border border-skin-bdr text-skin-text text-sm focus:outline-none focus:border-skin-accent transition"
+                className="w-full px-3 py-2.5 bg-aurum-surface border border-aurum-border text-aurum-text text-sm focus:outline-none focus:border-aurum-accent transition"
               >
                 <option value="">— Pilih penjahit —</option>
                 {karyawanList.map((k) => (
@@ -88,7 +84,7 @@ export default function ReceiveCardModal({
           </div>
 
           <div className="space-y-1">
-            <label className="block text-xs font-editorial tracking-[0.15em] uppercase text-skin-text3 mb-1">
+            <label className="block text-xs font-body text-aurum-text-muted mb-1">
               Jumlah Diterima (pcs)
             </label>
             <input
@@ -96,29 +92,29 @@ export default function ReceiveCardModal({
               min="0"
               value={jumlah}
               onChange={(e) => setJumlah(e.target.value)}
-              className="w-full px-3 py-2.5 bg-skin-input border border-skin-bdr text-skin-text text-sm focus:outline-none focus:border-skin-accent transition"
+              className="w-full px-3 py-2.5 bg-aurum-surface border border-aurum-border text-aurum-text text-sm focus:outline-none focus:border-aurum-accent transition"
             />
             {beda && (
-              <p className="text-[11px] text-amber-500">
+              <p className="text-[11px] text-aurum-warning">
                 ⚠ Beda dari rencana ({card.qty} pcs) — kartu akan disimpan dengan jumlah ini.
               </p>
             )}
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-skin-bdr-lt px-4 py-4 flex gap-2">
+        <div className="shrink-0 border-t border-aurum-border px-4 py-4 flex gap-2">
           <button
             type="button"
             onClick={onClose}
             disabled={receiving}
-            className="flex-1 py-2.5 border border-skin-bdr text-xs font-editorial tracking-[0.12em] uppercase text-skin-text3 hover:text-skin-text transition disabled:opacity-40"
+            className="flex-1 py-2.5 border border-aurum-border text-xs font-body text-aurum-text-muted hover:text-aurum-text transition disabled:opacity-40"
           >
             Batal
           </button>
           <button
             type="submit"
             disabled={receiving || !karyawanId || jumlahNum <= 0}
-            className="flex-[2] py-2.5 bg-skin-accent text-skin-on-accent text-xs font-editorial tracking-[0.15em] uppercase hover:bg-skin-accent-hover disabled:opacity-50 transition"
+            className="flex-[2] py-2.5 bg-aurum-accent text-aurum-on-accent text-xs font-body hover:bg-aurum-accent-hover disabled:opacity-50 transition"
           >
             {receiving ? "Menyimpan..." : "Konfirmasi Terima"}
           </button>

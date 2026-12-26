@@ -165,7 +165,9 @@ describe("KirimForm", () => {
     });
     fireEvent.click(screen.getByText("Kirim"));
     await waitFor(() =>
-      expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining("gagal jaringan")),
+      expect(mockToast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal menyimpan pengiriman ke CMT"),
+      ),
     );
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -175,7 +177,9 @@ describe("KirimForm", () => {
     render(<KirimForm onClose={vi.fn()} />);
     await pickKode();
     await waitFor(() =>
-      expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining("db down")),
+      expect(mockToast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal mengambil buku potongan"),
+      ),
     );
   });
 

@@ -35,10 +35,10 @@ export default function KalkulatorBahanRow({
     <button
       type="button"
       onClick={() => onJenis(value)}
-      className={`px-3 py-1.5 text-[11px] font-editorial tracking-[0.1em] uppercase transition ${
+      className={`px-3 py-1.5 text-[11px] font-body transition ${
         row.jenis === value
-          ? "bg-skin-accent text-skin-on-accent"
-          : "text-skin-text3 hover:text-skin-text"
+          ? "bg-aurum-accent text-aurum-on-accent"
+          : "text-aurum-text-muted hover:text-aurum-text"
       }`}
     >
       {label}
@@ -46,18 +46,18 @@ export default function KalkulatorBahanRow({
   );
 
   return (
-    <div className="border border-skin-bdr p-3 space-y-2" data-testid="kalkulator-bahan-row">
+    <div className="border border-aurum-border p-3 space-y-2" data-testid="kalkulator-bahan-row">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex border border-skin-bdr">
+        <div className="flex border border-aurum-border">
           {jenisBtn("motif", "Motif")}
           {jenisBtn("polos", "Polos")}
         </div>
-        <label className="flex items-center gap-1.5 text-[11px] text-skin-text2 cursor-pointer">
+        <label className="flex items-center gap-1.5 text-[11px] text-aurum-text cursor-pointer">
           <input
             type="checkbox"
             checked={row.cari}
             onChange={(e) => onChange({ cari: e.target.checked })}
-            className="accent-skin-accent"
+            className="accent-aurum-accent"
           />
           Cari harga maksimal
         </label>
@@ -66,7 +66,7 @@ export default function KalkulatorBahanRow({
             type="button"
             onClick={onRemove}
             aria-label="Hapus bahan"
-            className="text-red-400 hover:text-red-600 text-xl leading-none"
+            className="text-aurum-danger hover:text-aurum-danger text-xl leading-none"
           >
             ×
           </button>
@@ -87,7 +87,7 @@ export default function KalkulatorBahanRow({
         </div>
         <div className="flex-1">
           {row.cari ? (
-            <div className="px-3 py-2 text-xs text-skin-accent-text border border-dashed border-skin-accent/50">
+            <div className="px-3 py-2 text-xs text-aurum-accent border border-dashed border-aurum-accent/50">
               harga dicari
             </div>
           ) : (
@@ -103,7 +103,7 @@ export default function KalkulatorBahanRow({
           )}
         </div>
       </div>
-      <p className="text-[10px] text-skin-text4">
+      <p className="text-[10px] text-aurum-text-muted/70">
         {stat
           ? `Rata-rata ${stat.n} bahan ${row.jenis}: ${stat.avg} yard${stat.avgHarga ? `, ${fmtRp(stat.avgHarga)} / yard` : ""} (rentang ${stat.min}–${stat.max}).`
           : `Belum ada data ${row.jenis} di template HPP — isi manual.`}

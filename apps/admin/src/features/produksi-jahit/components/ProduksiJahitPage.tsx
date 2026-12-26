@@ -1,5 +1,8 @@
+import { Button } from "@deera/shared/components/aurum";
 import ScanKartuModal from "@deera/shared/components/ScanKartuModal";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
+import { ScanLine } from "lucide-react";
 import { useMemo, useState } from "react";
 import ProduksiLayout from "../../../shared/components/ProduksiLayout";
 import {
@@ -54,7 +57,7 @@ export default function ProduksiJahitPage() {
       }
       setReceiveTarget(card);
     } catch (err) {
-      toast.error("Gagal ambil data kartu: " + (err as Error).message);
+      toast.error(friendlyError("mengambil data kartu", err));
     }
   }
 
@@ -81,7 +84,7 @@ export default function ProduksiJahitPage() {
       toast.success(`Kartu diterima dari ${karyawanNama}.`);
       setReceiveTarget(null);
     } catch (err) {
-      toast.error("Gagal terima setoran: " + (err as Error).message);
+      toast.error(friendlyError("menerima jahitan", err));
     }
   }
 
@@ -89,7 +92,7 @@ export default function ProduksiJahitPage() {
     try {
       await unassignCard({ cardId: card.id, kode: card.kode_produk, nama: card.nama_produk });
     } catch (err) {
-      toast.error("Gagal batalkan terima: " + (err as Error).message);
+      toast.error(friendlyError("membatalkan terima jahitan", err));
     }
   }
 
@@ -98,7 +101,7 @@ export default function ProduksiJahitPage() {
       await markCardDone({ cardId: card.id, kode: card.kode_produk, nama: card.nama_produk });
       toast.success(`${card.kode_produk} ditandai selesai.`);
     } catch (err) {
-      toast.error("Gagal tandai selesai: " + (err as Error).message);
+      toast.error(friendlyError("menandai selesai", err));
     }
   }
 
@@ -114,7 +117,7 @@ export default function ProduksiJahitPage() {
       toast.success(`${group.kode}: ${group.cards.length} kartu ditandai selesai.`);
       setGroupDoneTarget(null);
     } catch (err) {
-      toast.error("Gagal tandai selesai: " + (err as Error).message);
+      toast.error(friendlyError("menandai selesai", err));
     }
   }
 
@@ -126,48 +129,47 @@ export default function ProduksiJahitPage() {
   };
 
   return (
-    <ProduksiLayout headerAction={null}>
-      <div className="">
-        <button
-          type="button"
-          onClick={() => setScannerOpen(true)}
-          className="w-full mb-4 py-3 text-sm font-editorial tracking-[0.15em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition"
-        >
-          📷 Scan & Terima Setoran
-        </button>
-
+    <ProduksiLayout
+      headerAction={
+        <Button onClick={() => setScannerOpen(true)}>
+          <ScanLine size={18} aria-hidden />
+          Scan Kartu & Terima Jahitan
+        </Button>
+      }
+    >
+      <div>
         {!loading && cards.length > 0 && (
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari kode, nama, warna, penjahit..."
-            className="w-full mb-4 h-11 bg-skin-card border-2 border-skin-bdr px-4 text-base text-skin-text focus:outline-none focus:border-skin-accent transition font-editorial placeholder:text-skin-text4"
+            className="w-full mb-4 h-11 bg-aurum-surface border-2 border-aurum-border px-4 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition font-body placeholder:text-aurum-text-muted/70"
           />
         )}
 
         {loading ? (
-          <p className="text-sm text-skin-text3 text-center py-8">Memuat...</p>
+          <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
         ) : cards.length === 0 ? (
-          <p className="text-sm text-skin-text3 text-center py-8">
+          <p className="text-sm text-aurum-text-muted text-center py-8">
             Belum ada kartu Jahit. Kartu terbuat otomatis saat batch produksi baru dibuat.
           </p>
         ) : (
           <>
-            <div className="flex md:hidden border-b border-skin-bdr-lt mb-3">
+            <div className="flex md:hidden border-b border-aurum-border mb-3">
               {STATUS_COLUMNS.map(({ key, label }) => (
                 <button
                   key={key}
                   type="button"
                   onClick={() => setActiveStatus(key)}
-                  className={`flex-1 min-w-0 py-2.5 text-center font-editorial text-[10px] tracking-[0.1em] uppercase transition border-b-2 truncate ${
+                  className={`flex-1 min-w-0 py-2.5 text-center font-body text-[10px] transition border-b-2 truncate ${
                     activeStatus === key
-                      ? "border-skin-accent text-skin-accent-text"
-                      : "border-transparent text-skin-text3 hover:text-skin-text"
+                      ? "border-aurum-accent text-aurum-accent"
+                      : "border-transparent text-aurum-text-muted hover:text-aurum-text"
                   }`}
                 >
                   {label}{" "}
-                  <span className="text-skin-text4">
+                  <span className="text-aurum-text-muted/70">
                     ({(groups as Record<string, JahitCard[]>)[key]?.length ?? 0})
                   </span>
                 </button>

@@ -35,8 +35,8 @@ function mkId() {
 }
 
 const fieldCls =
-  "w-full px-3 py-2 bg-skin-raised border border-skin-bdr text-sm text-skin-text font-editorial placeholder:text-skin-text4 focus:outline-none focus:border-skin-accent transition";
-const labelCls = "block font-editorial text-xs tracking-[0.15em] text-skin-text2 mb-1 uppercase";
+  "w-full px-3 py-2 bg-aurum-surface-raised border border-aurum-border text-sm text-aurum-text font-body placeholder:text-aurum-text-muted/70 focus:outline-none focus:border-aurum-accent transition";
+const labelCls = "block font-body text-xs text-aurum-text mb-1";
 
 function FotoGrid({
   fotos,
@@ -57,7 +57,7 @@ function FotoGrid({
       {fotos.map((f) => (
         <div
           key={f.id}
-          className="relative aspect-[3/4] border border-skin-bdr overflow-hidden bg-skin-raised"
+          className="relative aspect-[3/4] border border-aurum-border overflow-hidden bg-aurum-surface-raised"
         >
           <img
             src={f.preview ?? f.url}
@@ -67,7 +67,7 @@ function FotoGrid({
 
           {f.type === "compressing" && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/40">
-              <p className="text-[9px] text-white bg-black/50 px-1.5 py-0.5 font-editorial animate-pulse">
+              <p className="text-[9px] text-white bg-black/50 px-1.5 py-0.5 font-body animate-pulse">
                 Compressing...
               </p>
             </div>
@@ -77,25 +77,25 @@ function FotoGrid({
             <div className="absolute bottom-0 left-0 right-0">
               <div className="h-1 bg-black/30">
                 <div
-                  className="h-full bg-skin-accent transition-all duration-150"
+                  className="h-full bg-aurum-accent transition-all duration-150"
                   style={{ width: `${f.pct}%` }}
                 />
               </div>
-              <p className="text-center text-[9px] text-white bg-black/50 py-0.5 font-editorial">
+              <p className="text-center text-[9px] text-white bg-black/50 py-0.5 font-body">
                 {f.pct}%
               </p>
             </div>
           )}
 
           {f.type === "done" && (
-            <div className="absolute top-1 left-1 w-4 h-4 bg-emerald-500 flex items-center justify-center rounded-sm">
+            <div className="absolute top-1 left-1 w-4 h-4 bg-aurum-success flex items-center justify-center rounded-sm">
               <span className="text-white text-[9px] leading-none">✓</span>
             </div>
           )}
 
           {f.type === "error" && (
-            <div className="absolute inset-0 flex items-center justify-center bg-red-500/20 p-1">
-              <p className="text-[9px] text-red-400 font-editorial text-center leading-tight">
+            <div className="absolute inset-0 flex items-center justify-center bg-aurum-danger/20 p-1">
+              <p className="text-[9px] text-aurum-danger font-body text-center leading-tight">
                 {f.errMsg || "Gagal upload"}
               </p>
             </div>
@@ -105,7 +105,7 @@ function FotoGrid({
             <button
               type="button"
               onClick={() => onRemove(f.id)}
-              className="absolute top-0.5 right-0.5 w-5 h-5 bg-red-500 text-white text-xs flex items-center justify-center hover:bg-red-600 transition"
+              className="absolute top-0.5 right-0.5 w-5 h-5 bg-aurum-danger text-white text-xs flex items-center justify-center hover:bg-aurum-danger transition"
             >
               ×
             </button>
@@ -113,9 +113,9 @@ function FotoGrid({
         </div>
       ))}
 
-      <label className="flex aspect-[3/4] items-center justify-center border-2 border-dashed border-skin-bdr hover:border-skin-accent cursor-pointer flex-col gap-1 text-skin-text3 hover:text-skin-accent-text transition">
+      <label className="flex aspect-[3/4] items-center justify-center border-2 border-dashed border-aurum-border hover:border-aurum-accent cursor-pointer flex-col gap-1 text-aurum-text-muted hover:text-aurum-accent transition">
         <span className="text-2xl leading-none">+</span>
-        <span className="font-editorial text-[10px] tracking-[0.1em] uppercase">Foto</span>
+        <span className="font-body text-[10px]">Foto</span>
         <input type="file" accept="image/*" multiple onChange={handleInput} className="hidden" />
       </label>
     </div>
@@ -181,16 +181,14 @@ function EntryCard({
   onRemove: (entryId: string) => void;
 }) {
   return (
-    <div className="border border-skin-bdr bg-skin-raised/30 p-4 space-y-4">
+    <div className="border border-aurum-border bg-aurum-surface-raised/30 p-4 space-y-4">
       <div className="flex items-center justify-between">
-        <span className="font-editorial text-[10px] tracking-[0.2em] uppercase text-skin-text3">
-          Sampel {index + 1}
-        </span>
+        <span className="font-body text-[10px] text-aurum-text-muted">Sampel {index + 1}</span>
         {total > 1 && (
           <button
             type="button"
             onClick={() => onRemove(entry.id)}
-            className="text-xs text-red-400 hover:text-red-500 font-editorial tracking-[0.08em] uppercase transition"
+            className="text-xs text-aurum-danger hover:text-aurum-danger font-body transition"
           >
             Hapus
           </button>
@@ -223,7 +221,7 @@ function EntryCard({
         <div className="flex items-center justify-between">
           <label className={labelCls + " mb-0"}>Foto</label>
           {entry.fotos.some((f) => f.type === "uploading" || f.type === "compressing") && (
-            <span className="text-[9px] text-skin-accent-text font-editorial animate-pulse">
+            <span className="text-[9px] text-aurum-accent font-body animate-pulse">
               Mengupload...
             </span>
           )}
@@ -380,7 +378,7 @@ export default function SampelForm({
               <div className="flex items-center justify-between">
                 <label className={labelCls + " mb-0"}>Foto Sampel</label>
                 {editUploading && (
-                  <span className="text-[9px] text-skin-accent-text font-editorial animate-pulse">
+                  <span className="text-[9px] text-aurum-accent font-body animate-pulse">
                     Mengupload...
                   </span>
                 )}
@@ -409,7 +407,7 @@ export default function SampelForm({
             <button
               type="button"
               onClick={() => setEntries((prev) => [...prev, makeEntry(prev.length)])}
-              className="w-full py-2.5 border-2 border-dashed border-skin-bdr text-xs font-editorial tracking-[0.15em] uppercase text-skin-text3 hover:border-skin-accent hover:text-skin-accent-text transition"
+              className="w-full py-2.5 border-2 border-dashed border-aurum-border text-xs font-body text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition"
             >
               + Sampel Lagi
             </button>
@@ -417,16 +415,16 @@ export default function SampelForm({
         )}
       </div>
 
-      <div className="shrink-0 border-t border-skin-bdr-lt">
+      <div className="shrink-0 border-t border-aurum-border">
         {isUploading && (
-          <div className="px-4 py-2 bg-skin-accent/5 border-b border-skin-accent/20 flex items-center gap-2">
-            <div className="flex-1 h-1 bg-skin-bdr rounded-full overflow-hidden">
+          <div className="px-4 py-2 bg-aurum-accent/5 border-b border-aurum-accent/20 flex items-center gap-2">
+            <div className="flex-1 h-1 bg-aurum-border rounded-full overflow-hidden">
               <div
-                className="h-full bg-skin-accent animate-pulse rounded-full"
+                className="h-full bg-aurum-accent animate-pulse rounded-full"
                 style={{ width: "60%" }}
               />
             </div>
-            <span className="text-[10px] text-skin-accent-text font-editorial shrink-0">
+            <span className="text-[10px] text-aurum-accent font-body shrink-0">
               {uploadingCount} foto sedang diproses...
             </span>
           </div>
@@ -436,14 +434,14 @@ export default function SampelForm({
             type="button"
             onClick={onCancel}
             disabled={saving}
-            className="flex-1 py-2.5 border border-skin-bdr text-xs font-editorial tracking-[0.12em] uppercase text-skin-text3 hover:text-skin-text transition disabled:opacity-40"
+            className="flex-1 py-2.5 border border-aurum-border text-xs font-body text-aurum-text-muted hover:text-aurum-text transition disabled:opacity-40"
           >
             Batal
           </button>
           <button
             type="submit"
             disabled={saving || !canSubmit}
-            className="flex-[2] py-2.5 bg-skin-accent text-skin-on-accent text-xs font-editorial tracking-[0.15em] uppercase hover:bg-skin-accent-hover disabled:opacity-50 transition"
+            className="flex-[2] py-2.5 bg-aurum-accent text-aurum-on-accent text-xs font-body hover:bg-aurum-accent-hover disabled:opacity-50 transition"
           >
             {saving ? "Menyimpan..." : "Simpan"}
           </button>

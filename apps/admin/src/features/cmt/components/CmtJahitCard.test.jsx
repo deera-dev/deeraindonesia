@@ -64,7 +64,7 @@ describe("CmtJahitCard", () => {
     render(
       <CmtJahitCard group={GROUP({})} onSetor={vi.fn()} onBatal={vi.fn()} onSuratJalan={vi.fn()} />,
     );
-    expect(screen.getByText("Setor")).toBeInTheDocument();
+    expect(screen.getByText("Terima dari CMT")).toBeInTheDocument();
     expect(screen.getByText("Batalkan")).toBeInTheDocument();
   });
 
@@ -77,7 +77,7 @@ describe("CmtJahitCard", () => {
         onSuratJalan={vi.fn()}
       />,
     );
-    expect(screen.queryByText("Setor")).toBeNull();
+    expect(screen.queryByText("Terima dari CMT")).toBeNull();
     expect(screen.queryByText("Batalkan")).toBeNull();
   });
 
@@ -159,7 +159,9 @@ describe("CmtJahitCard", () => {
     fireEvent.change(screen.getByLabelText("Upah/pcs"), { target: { value: "7000" } });
     fireEvent.click(screen.getByText("Simpan"));
     await waitFor(() =>
-      expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining("gagal jaringan")),
+      expect(mockToast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal menyimpan harga upah"),
+      ),
     );
   });
 
@@ -226,7 +228,9 @@ describe("CmtJahitCard", () => {
     fireEvent.click(screen.getByText("Edit Qty"));
     fireEvent.click(screen.getByText("Simpan Qty"));
     await waitFor(() =>
-      expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining("gagal jaringan")),
+      expect(mockToast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal menyimpan jumlah kirim"),
+      ),
     );
     expect(screen.getByText("Batal Edit")).toBeInTheDocument();
   });

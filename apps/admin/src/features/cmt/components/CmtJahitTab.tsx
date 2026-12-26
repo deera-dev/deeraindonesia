@@ -1,4 +1,6 @@
+import { ConfirmDialog } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
 import {
   useBatalKirimCmtJahit,
@@ -45,16 +47,23 @@ export default function CmtJahitTab() {
   );
   const { aktif, riwayat } = useMemo(() => splitGroupsByStatus(groups), [groups]);
 
-  async function handleBatal(group: KirimGroup) {
-    if (!confirm(`Batalkan pengiriman ${group.kirimNo} ke ${group.namaVendor}?`)) return;
+  const [batalTarget, setBatalTarget] = useState<KirimGroup | null>(null);
+  const [membatalkan, setMembatalkan] = useState(false);
+
+  async function handleBatal() {
+    if (!batalTarget) return;
+    setMembatalkan(true);
     try {
       await batalKirim({
-        kirimNo: group.kirimNo,
-        ids: group.rows.filter((r) => r.status !== "selesai").map((r) => r.id),
+        kirimNo: batalTarget.kirimNo,
+        ids: batalTarget.rows.filter((r) => r.status !== "selesai").map((r) => r.id),
       });
       toast.success("Pengiriman dibatalkan.");
+      setBatalTarget(null);
     } catch (err) {
-      toast.error("Gagal: " + (err as Error).message);
+      toast.error(friendlyError("membatalkan pengiriman", err));
+    } finally {
+      setMembatalkan(false);
     }
   }
 
@@ -63,7 +72,7 @@ export default function CmtJahitTab() {
       <button
         type="button"
         onClick={() => setShowForm(true)}
-        className="w-full mb-4 py-3 text-sm font-editorial tracking-[0.15em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition"
+        className="w-full mb-4 py-3 text-sm font-body text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition"
       >
         + Kirim Potongan ke CMT
       </button>
@@ -71,14 +80,16 @@ export default function CmtJahitTab() {
       <KasbonVendorSection />
 
       {loading ? (
-        <p className="text-sm text-skin-text3 text-center py-8">Memuat...</p>
+        <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
       ) : groups.length === 0 ? (
-        <p className="text-sm text-skin-text3 text-center py-8">Belum ada pengiriman ke CMT.</p>
+        <p className="text-sm text-aurum-text-muted text-center py-8">
+          Belum ada pengiriman ke CMT.
+        </p>
       ) : (
         <div className="space-y-4">
           <div className="space-y-3">
             {aktif.length === 0 ? (
-              <p className="text-sm text-skin-text3 text-center py-4">
+              <p className="text-sm text-aurum-text-muted text-center py-4">
                 Tidak ada pengiriman aktif.
               </p>
             ) : (
@@ -87,7 +98,7 @@ export default function CmtJahitTab() {
                   key={g.kirimNo}
                   group={g}
                   onSetor={setSetorTarget}
-                  onBatal={handleBatal}
+                  onBatal={setBatalTarget}
                   onSuratJalan={setSuratJalanTarget}
                   onInvoice={setInvoiceTarget}
                   onEdit={setEditTarget}
@@ -101,18 +112,18 @@ export default function CmtJahitTab() {
           </div>
 
           {riwayat.length > 0 && (
-            <div className="border-t border-skin-bdr-lt pt-3">
+            <div className="border-t border-aurum-border pt-3">
               <button
                 type="button"
                 onClick={() => setShowRiwayat((v) => !v)}
                 className="w-full flex items-center justify-between mb-3"
               >
-                <span className="text-xs text-skin-text3 uppercase tracking-[0.12em] font-semibold">
+                <span className="text-xs text-aurum-text-muted font-semibold">
                   Riwayat (Selesai & Dibatalkan) · {riwayat.length}
                 </span>
                 <span
                   aria-hidden="true"
-                  className={`text-skin-text3 text-[10px] transition-transform ${showRiwayat ? "rotate-180" : ""}`}
+                  className={`text-aurum-text-muted text-[10px] transition-transform ${showRiwayat ? "rotate-180" : ""}`}
                 >
                   ▾
                 </span>
@@ -124,7 +135,7 @@ export default function CmtJahitTab() {
                       key={g.kirimNo}
                       group={g}
                       onSetor={setSetorTarget}
-                      onBatal={handleBatal}
+                      onBatal={setBatalTarget}
                       onSuratJalan={setSuratJalanTarget}
                       onInvoice={setInvoiceTarget}
                       onEdit={setEditTarget}
@@ -164,6 +175,21 @@ export default function CmtJahitTab() {
           onClose={() => setDibayarTarget(null)}
         />
       )}
+      <ConfirmDialog
+        open={batalTarget !== null}
+        title="Batalkan pengiriman?"
+        message={
+          batalTarget
+            ? `Pengiriman ${batalTarget.kirimNo} ke ${batalTarget.namaVendor} akan dibatalkan.`
+            : ""
+        }
+        confirmLabel="Ya, Batalkan"
+        cancelLabel="Kembali"
+        danger
+        loading={membatalkan}
+        onConfirm={handleBatal}
+        onCancel={() => setBatalTarget(null)}
+      />
     </div>
   );
 }
