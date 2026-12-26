@@ -1,30 +1,32 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const rpc = vi.fn();
-vi.mock("@deera/shared/lib/supabase", () => ({ supabase: { rpc: (...a) => rpc(...a) } }));
+const invoke = vi.fn();
+vi.mock("@deera/shared/lib/edgeFunction", () => ({
+  invokeEdgeFunction: (...a) => invoke(...a),
+}));
 
 import { fetchPasarRestock } from "./api";
 
-beforeEach(() => rpc.mockReset());
+beforeEach(() => invoke.mockReset());
 
 describe("fetchPasarRestock", () => {
-  it("memanggil RPC get_pasar_restock dengan pasar tujuan & target", async () => {
-    rpc.mockResolvedValue({
-      data: { restock: [{ kode: "D-01" }], tidak_bergerak: [] },
-      error: null,
-    });
+  it("meminta data ke admin-stok dengan pasar tujuan & target", async () => {
+    invoke.mockResolvedValue({ restock: [{ kode: "D-01" }], tidak_bergerak: [] });
     await expect(fetchPasarRestock("cideng", 2)).resolves.toEqual({
       restock: [{ kode: "D-01" }],
       tidak_bergerak: [],
     });
-    expect(rpc).toHaveBeenCalledWith("get_pasar_restock", { p_market: "cideng", p_target: 2 });
+    expect(invoke).toHaveBeenCalledWith("admin-stok", "pasar-restock", {
+      market: "cideng",
+      target: 2,
+    });
   });
-  it("tanpa market -> kosong tanpa memanggil RPC", async () => {
+  it("tanpa market -> kosong tanpa memanggil server", async () => {
     await expect(fetchPasarRestock(null, 2)).resolves.toEqual({ restock: [], tidak_bergerak: [] });
-    expect(rpc).not.toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalled();
   });
-  it("melempar error dari RPC", async () => {
-    rpc.mockResolvedValue({ data: null, error: new Error("x") });
+  it("melempar error dari server", async () => {
+    invoke.mockRejectedValueOnce(new Error("x"));
     await expect(fetchPasarRestock("cideng", 3)).rejects.toThrow("x");
   });
 });

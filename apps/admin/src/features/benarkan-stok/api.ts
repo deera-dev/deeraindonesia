@@ -1,4 +1,4 @@
-import { supabase } from "@deera/shared/lib/supabase";
+import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
 import {
   applyKoreksiStok,
   fetchDikirimByKode,
@@ -32,33 +32,15 @@ export type BenarkanApplyItem = Pick<
   "id" | "kode" | "size" | "nama" | "stok" | "target"
 > & { targetWarna?: Record<string, number> | null };
 
-const PAGE = 1000;
 const PARALEL = 6;
 
-async function fetchSemua<T>(table: string, columns: string, orderBy: string): Promise<T[]> {
-  const out: T[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await supabase
-      .from(table)
-      .select(columns)
-      .order(orderBy)
-      .range(from, from + PAGE - 1);
-    if (error) throw error;
-    out.push(...((data ?? []) as T[]));
-    if (!data || data.length < PAGE) break;
-  }
-  return out;
-}
-
 export async function fetchBenarkanStokData(): Promise<BenarkanStokData> {
-  const [products, stokRows, batches, pola, returRows] = await Promise.all([
-    fetchSemua<BenarkanProduct>("products", "kode, nama, image, variants", "kode"),
-    fetchSemua<StokRowFull>(
-      "stok_warna",
-      "kode, size, warna, gudang, cideng, tegalgubug, ngorder, updated_at",
-      "id",
-    ),
-    fetchSemua<ProduksiBatchRow>("produksi_batch", "kode_produk, sizes", "id"),
+  const [{ products, stokRows, batches }, pola, returRows] = await Promise.all([
+    invokeEdgeFunction<{
+      products: BenarkanProduct[];
+      stokRows: StokRowFull[];
+      batches: ProduksiBatchRow[];
+    }>("admin-stok", "benarkan-sumber"),
     fetchPolaBukuPotongan(),
     fetchReturRows(),
   ]);
