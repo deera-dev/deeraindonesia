@@ -12,6 +12,7 @@ Desain arsitektur teknis — sumber kebenaran untuk *mengapa* struktur kodebase 
 |---|---|
 | [architecture.md](architecture/architecture.md) | Arsitektur teknis keseluruhan monorepo (Zustand + TanStack Query + Vertical Slice Architecture). |
 | [analytics-architecture-plan.md](architecture/analytics-architecture-plan.md) | Desain arsitektur modul Analytics (BI) `apps/admin` — audit skema, RPC, roadmap bertahap. |
+| [rencana-scale-up-2026.md](architecture/rencana-scale-up-2026.md) | Rencana scale up: batas 1000 baris, query berat, ukuran unduhan tiap app, keandalan, struktur kode (diukur 26 Des 2026). |
 
 ## implementation/analytics/
 
