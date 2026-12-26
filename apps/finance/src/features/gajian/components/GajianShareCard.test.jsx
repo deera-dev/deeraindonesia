@@ -60,7 +60,8 @@ describe("GajianShareCard (draft mode)", () => {
         totalRequest={4500000}
       />,
     );
-    expect(screen.getByText("Ringkasan Gajian")).toBeInTheDocument();
+    expect(screen.getByText("RINGKASAN GAJIAN")).toBeInTheDocument();
+    expect(screen.getByAltText("DEERA")).toBeInTheDocument();
   });
 
   it("renders tanggal_sabtu", () => {
@@ -170,7 +171,7 @@ describe("GajianShareCard (draft mode)", () => {
     expect(screen.getByText(/Kasbon BUDI/)).toBeInTheDocument();
   });
 
-  it("adds border-top separator only when tim berganti antar karyawan berurutan", () => {
+  it("garis pemisah hanya saat tim berganti antar karyawan berurutan", () => {
     const perKaryawanMultiTim = [
       ["POTONG1", { total: 10000, tim: "potong", rincian: [] }],
       ["JAHIT1", { total: 20000, tim: "jahit", rincian: [] }],
@@ -187,12 +188,10 @@ describe("GajianShareCard (draft mode)", () => {
         totalRequest={4500000}
       />,
     );
-    const potong1 = screen.getByText("POTONG1").closest("div").parentElement;
-    const jahit1 = screen.getByText("JAHIT1").closest("div").parentElement;
-    const fin1 = screen.getByText("FIN1").closest("div").parentElement;
-    expect(potong1.style.borderTop).toBe("1px solid rgb(202, 177, 112)");
-    expect(jahit1.style.borderTop).toBe("1px solid rgb(202, 177, 112)");
-    expect(fin1.style.borderTop).toBe("1px solid rgb(202, 177, 112)");
+    const rows = screen.getAllByTestId("gajian-karyawan");
+    expect(rows[0].style.borderTop).toBe("");
+    expect(rows[1].style.borderTop).toBe("2px solid rgb(26, 71, 42)");
+    expect(rows[2].style.borderTop).toBe("2px solid rgb(26, 71, 42)");
     expect(screen.getByText("+ Beli Gas")).toBeInTheDocument();
   });
 

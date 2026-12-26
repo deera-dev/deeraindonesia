@@ -1,3 +1,12 @@
+import {
+  DOC,
+  DocLine,
+  DocPair,
+  DocRow,
+  DocSheet,
+  DocTableHead,
+  DocTotal,
+} from "@deera/shared/components/DocSheet";
 import { forwardRef } from "react";
 import { fmtRp, fmtTanggal } from "../../../shared/lib/format";
 import type {
@@ -52,257 +61,113 @@ const GajianShareCard = forwardRef<HTMLDivElement, GajianShareCardProps>(functio
   const hasTambahan = pc > 0 || tambs.length > 0 || kasbs.length > 0;
 
   return (
-    <div
+    <DocSheet
       ref={ref}
-      style={{
-        width: 420,
-        minWidth: 420,
-        background: "#18120a",
-        color: "#e8dcc8",
-        padding: 28,
-        fontFamily: "Georgia, serif",
-      }}
+      width={420}
+      title="RINGKASAN GAJIAN"
+      subtitle={fmtTanggal(gajian.tanggal_sabtu)}
     >
-      <div style={{ textAlign: "center", marginBottom: 20 }}>
-        <p
-          style={{
-            color: "#CAB170",
-            fontSize: 11,
-            letterSpacing: 3,
-            textTransform: "uppercase",
-            margin: 0,
-          }}
-        >
-          Deera Indonesia
-        </p>
-        <p style={{ fontSize: 20, fontWeight: 600, margin: "4px 0 0" }}>Ringkasan Gajian</p>
-        <p style={{ fontSize: 12, color: "#a89a82", margin: "2px 0 0" }}>
-          {fmtTanggal(gajian.tanggal_sabtu)}
-        </p>
-        {isFinal && (
-          <span
-            style={{
-              display: "inline-block",
-              marginTop: 8,
-              fontSize: 10,
-              letterSpacing: 1,
-              color: "#34d399",
-              border: "1px solid #34d399",
-              borderRadius: 999,
-              padding: "2px 10px",
-            }}
-          >
-            FINAL
-          </span>
-        )}
-      </div>
-
-      <div
-        style={{
-          borderTop: "1px solid #3a2f1f",
-          borderBottom: "1px solid #3a2f1f",
-          padding: "14px 0",
-          marginBottom: 14,
-        }}
-      >
-        <p
-          style={{
-            fontSize: 11,
-            letterSpacing: 2,
-            textTransform: "uppercase",
-            color: "#CAB170",
-            margin: "0 0 8px",
-          }}
-        >
-          Rincian Per Tim
-        </p>
-        {timRows.map(([label, val]) => (
-          <div
-            key={label}
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              fontSize: 13,
-              padding: "3px 0",
-            }}
-          >
-            <span style={{ color: "#a89a82" }}>{label}</span>
-            <span>{fmtRp(val ?? 0)}</span>
-          </div>
-        ))}
+      {isFinal && (
         <div
           style={{
-            display: "flex",
-            justifyContent: "space-between",
-            fontSize: 14,
+            background: "#E8F5E9",
+            color: DOC.plus,
+            textAlign: "center",
             fontWeight: 700,
-            marginTop: 8,
-            paddingTop: 8,
-            borderTop: "1px solid #3a2f1f",
+            fontSize: 10,
+            letterSpacing: 1,
+            padding: 5,
+            marginBottom: 10,
           }}
         >
-          <span>Total Gaji</span>
-          <span style={{ color: "#CAB170" }}>{fmtRp(totalGaji)}</span>
+          FINAL
         </div>
-      </div>
+      )}
+
+      <DocTableHead left="RINCIAN PER TIM" right="JUMLAH" />
+      {timRows.map(([label, val], i) => (
+        <DocRow key={label} zebra={i % 2 === 1}>
+          <DocPair label={label} value={fmtRp(val ?? 0)} />
+        </DocRow>
+      ))}
+      <DocTotal label="Total Gaji" value={fmtRp(totalGaji)} />
 
       {hasTambahan && (
-        <div style={{ borderBottom: "1px solid #3a2f1f", paddingBottom: 14, marginBottom: 14 }}>
-          <p
-            style={{
-              fontSize: 11,
-              letterSpacing: 2,
-              textTransform: "uppercase",
-              color: "#CAB170",
-              margin: "0 0 8px",
-            }}
-          >
-            Tambahan &amp; Potongan
-          </p>
+        <div style={{ marginTop: 12 }}>
+          <DocTableHead left="TAMBAHAN & POTONGAN" right="JUMLAH" />
           {pc > 0 && (
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                fontSize: 13,
-                padding: "3px 0",
-              }}
-            >
-              <span style={{ color: "#a89a82" }}>+ Petty Cash</span>
-              <span>{fmtRp(pc)}</span>
-            </div>
+            <DocRow>
+              <DocPair label="+ Petty Cash" value={fmtRp(pc)} />
+            </DocRow>
           )}
           {tambs.map((t, i) => (
-            <div
-              key={i}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                fontSize: 13,
-                padding: "3px 0",
-              }}
-            >
-              <span style={{ color: "#a89a82" }}>+ {t.label || "Tambahan"}</span>
-              <span>{fmtRp(t.jumlah)}</span>
-            </div>
+            <DocRow key={`t${i}`}>
+              <DocPair label={`+ ${t.label || "Tambahan"}`} value={fmtRp(t.jumlah)} />
+            </DocRow>
           ))}
           {kasbs.map((k, i) => (
-            <div
-              key={i}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                fontSize: 13,
-                padding: "3px 0",
-              }}
-            >
-              <span style={{ color: "#f87171" }}>− Kasbon {k.nama || ""}</span>
-              <span style={{ color: "#f87171" }}>−{fmtRp(k.jumlah)}</span>
-            </div>
+            <DocRow key={`k${i}`}>
+              <DocPair
+                label={<span style={{ color: DOC.minus }}>− Kasbon {k.nama || ""}</span>}
+                value={`−${fmtRp(k.jumlah)}`}
+                color={DOC.minus}
+              />
+            </DocRow>
           ))}
         </div>
       )}
 
-      <div
-        style={{
-          background: "#241a0e",
-          border: "1px solid #CAB170",
-          borderRadius: 4,
-          padding: "12px 14px",
-          marginBottom: 16,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <span
-          style={{ fontSize: 13, color: "#CAB170", letterSpacing: 1, textTransform: "uppercase" }}
-        >
-          Total Mingguan
-        </span>
-        <span style={{ fontSize: 18, fontWeight: 700, color: "#CAB170" }}>{fmtRp(treq)}</span>
+      <div style={{ marginTop: 12 }}>
+        <DocTotal label="Total Mingguan" value={fmtRp(treq)} strong />
       </div>
 
       {perKaryawan.length > 0 && (
-        <div style={{ marginBottom: 8 }}>
-          <p
-            style={{
-              fontSize: 11,
-              letterSpacing: 2,
-              textTransform: "uppercase",
-              color: "#CAB170",
-              margin: "0 0 10px",
-            }}
-          >
-            Rincian Per Karyawan
-          </p>
+        <div style={{ marginTop: 12 }}>
+          <DocTableHead left="RINCIAN PER KARYAWAN" right="TRANSFER" />
           {perKaryawan.map(([nama, data], i) => {
             const potongan = dedByNama[nama] ?? 0;
             const transfer = Math.max(data.total - potongan, 0);
-            const isNewGroup = i === 0 || perKaryawan[i - 1]?.[1].tim !== data.tim;
+            const isNewGroup = i > 0 && perKaryawan[i - 1]?.[1].tim !== data.tim;
             return (
               <div
                 key={nama}
-                style={{
-                  marginBottom: 12,
-                  paddingBottom: 10,
-                  borderBottom: "1px solid #2a2014",
-                  ...(isNewGroup && { borderTop: "1px solid #CAB170", paddingTop: 10 }),
-                }}
+                data-testid="gajian-karyawan"
+                style={isNewGroup ? { borderTop: `2px solid ${DOC.green}` } : undefined}
               >
-                <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ fontWeight: 600, fontSize: 14 }}>{nama}</span>
-                  <span style={{ fontWeight: 700, fontSize: 14, color: "#CAB170" }}>
-                    {fmtRp(transfer)}
-                  </span>
-                </div>
-                {(data.nama_bank || data.no_rekening) && (
-                  <p style={{ fontSize: 11, color: "#a89a82", margin: "2px 0 0" }}>
-                    {[data.nama_bank, data.no_rekening].filter(Boolean).join(" · ")}
-                  </p>
-                )}
-                {potongan > 0 && (
-                  <p style={{ fontSize: 11, color: "#f87171", margin: "2px 0 0" }}>
-                    {fmtRp(data.total)} − Kasbon {fmtRp(potongan)}
-                  </p>
-                )}
-                {data.rincian.length > 0 && (
-                  <div style={{ marginTop: 6, paddingTop: 6, borderTop: "1px dashed #2a2014" }}>
-                    {data.rincian.map((r, i) => (
-                      <div
-                        key={i}
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          fontSize: 11,
-                          color: "#a89a82",
-                          padding: "1px 0",
-                        }}
-                      >
-                        <span>{r.label}</span>
-                        <span>{fmtRp(r.sub)}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <DocRow zebra={i % 2 === 1}>
+                  <DocLine left={nama} right={fmtRp(transfer)} color={DOC.green} />
+                  {(data.nama_bank || data.no_rekening) && (
+                    <DocLine
+                      sub
+                      left={[data.nama_bank, data.no_rekening].filter(Boolean).join(" · ")}
+                    />
+                  )}
+                  {potongan > 0 && (
+                    <DocLine
+                      sub
+                      left={
+                        <span style={{ color: DOC.minus }}>
+                          {fmtRp(data.total)} − Kasbon {fmtRp(potongan)}
+                        </span>
+                      }
+                    />
+                  )}
+                  {data.rincian.length > 0 && (
+                    <div
+                      style={{ marginTop: 4, paddingTop: 3, borderTop: `1px dashed ${DOC.line}` }}
+                    >
+                      {data.rincian.map((r, j) => (
+                        <DocLine key={j} sub left={r.label} right={fmtRp(r.sub)} />
+                      ))}
+                    </div>
+                  )}
+                </DocRow>
               </div>
             );
           })}
         </div>
       )}
-
-      <p
-        style={{
-          textAlign: "center",
-          fontSize: 10,
-          color: "#6b5d47",
-          marginTop: 16,
-          marginBottom: 0,
-        }}
-      >
-        {fmtTanggal(gajian.tanggal_sabtu)} · Deera Indonesia
-      </p>
-    </div>
+    </DocSheet>
   );
 });
 
