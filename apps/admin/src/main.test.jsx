@@ -16,6 +16,18 @@ vi.mock("@deera/shared/lib/queryClient", () => ({
   }),
 }));
 vi.mock("@deera/shared/styles/index.css", () => ({}));
+vi.mock("@deera/shared/styles/rounded.css", () => ({}));
+vi.mock("@deera/shared/styles/aurum-tokens.css", () => ({}));
+vi.mock("@deera/shared/styles/aurum-components.css", () => ({}));
+const mockRender = vi.fn();
+const mockCreateRoot = vi.fn(() => ({ render: mockRender }));
+vi.mock("react-dom/client", () => ({ createRoot: mockCreateRoot }));
+const mockInstall = vi.fn();
+const mockRootOptions = { onUncaughtError: vi.fn() };
+vi.mock("@deera/shared/lib/errorReporting", () => ({
+  installErrorReporting: mockInstall,
+  reactRootErrorOptions: mockRootOptions,
+}));
 
 function applyUppercase(el) {
   if (!(el instanceof HTMLInputElement) || el.type !== "text") return;
@@ -86,5 +98,17 @@ describe("main.jsx bootstrap", () => {
     document.body.appendChild(div);
     await expect(import("./main")).resolves.toBeDefined();
     document.body.removeChild(div);
+  });
+});
+
+describe("main bootstrap", () => {
+  it("installs admin error reporting and passes its root options to createRoot", async () => {
+    const root = document.createElement("div");
+    root.id = "root";
+    document.body.appendChild(root);
+    await import("./main");
+    expect(mockInstall).toHaveBeenCalledWith("admin");
+    expect(mockCreateRoot).toHaveBeenCalledWith(root, mockRootOptions);
+    expect(mockRender).toHaveBeenCalled();
   });
 });
