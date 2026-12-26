@@ -1,18 +1,25 @@
-import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { Button, ConfirmDialog, EmptyState, FilterBar } from "@deera/shared/components/aurum";
+import { toast } from "@deera/shared/features/toast/hooks";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
 import { useCalonCustomerListQuery, useDeleteCalonCustomerMutation } from "../hooks";
 import type { CalonCustomer } from "../schema";
 import CalonCustomerFormModal from "./CalonCustomerFormModal";
 
-export default function CalonCustomerList() {
+export interface CalonCustomerListProps {
+  adding?: boolean;
+  onAddingChange?: (open: boolean) => void;
+}
+
+export default function CalonCustomerList({
+  adding = false,
+  onAddingChange,
+}: CalonCustomerListProps) {
   const { data: list = [], isLoading } = useCalonCustomerListQuery();
   const deleteMutation = useDeleteCalonCustomerMutation();
   const [search, setSearch] = useState("");
-  const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<CalonCustomer | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<CalonCustomer | null>(null);
-
-  useBackButtonClose(!!confirmDelete, () => setConfirmDelete(null));
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -22,103 +29,86 @@ export default function CalonCustomerList() {
     );
   }, [list, search]);
 
+  const formOpen = adding || !!editing;
+  const closeForm = () => {
+    setEditing(null);
+    onAddingChange?.(false);
+  };
+
+  async function handleDelete() {
+    if (!confirmDelete) return;
+    try {
+      await deleteMutation.mutateAsync(confirmDelete.id);
+      toast.success(`${confirmDelete.nama} dihapus dari calon pelanggan.`);
+      setConfirmDelete(null);
+    } catch (err) {
+      toast.error(friendlyError("menghapus calon pelanggan", err));
+    }
+  }
+
+  if (isLoading) {
+    return <p className="font-body text-base text-aurum-text-muted py-12 text-center">Memuat...</p>;
+  }
+
   return (
-    <div className="space-y-3">
-      <div className="flex gap-2">
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari nama atau no HP..."
-          className="flex-1 bg-skin-card border border-skin-bdr px-3 py-2.5 text-sm text-skin-text focus:outline-none focus:border-skin-accent transition"
-        />
-        <button
-          type="button"
-          onClick={() => {
-            setEditing(null);
-            setFormOpen(true);
-          }}
-          className="px-4 py-2.5 font-editorial text-sm tracking-[0.1em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition whitespace-nowrap"
-        >
-          + Tambah
-        </button>
-      </div>
-
-      {isLoading && <p className="text-sm text-skin-text4 py-8 text-center">Memuat...</p>}
-      {!isLoading && filtered.length === 0 && (
-        <p className="text-sm text-skin-text4 py-8 text-center">
-          Belum ada calon customer. Tambahkan lewat tombol "+ Tambah".
-        </p>
+    <div className="space-y-4">
+      {list.length > 0 && (
+        <FilterBar search={search} onSearch={setSearch} placeholder="Cari nama atau no HP" />
       )}
 
-      <div className="divide-y divide-skin-bdr-lt border border-skin-bdr-lt bg-skin-card xl:divide-y-0 xl:border-0 xl:bg-transparent xl:grid xl:grid-cols-2 2xl:grid-cols-3 xl:gap-3">
-        {filtered.map((c) => (
-          <div
-            key={c.id}
-            className="flex items-center gap-3 px-4 py-3 xl:bg-skin-card xl:border xl:border-skin-bdr"
-          >
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-skin-text truncate">{c.nama}</p>
-              <p className="text-xs text-skin-text3 truncate">{c.no_hp || "- no HP -"}</p>
-              {c.catatan && <p className="text-xs text-skin-text4 truncate mt-0.5">{c.catatan}</p>}
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setEditing(c);
-                setFormOpen(true);
-              }}
-              className="text-xs font-editorial tracking-[0.08em] uppercase text-skin-accent-text hover:text-skin-accent-text underline flex-shrink-0"
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(c)}
-              className="text-xs font-editorial tracking-[0.08em] uppercase text-skin-text3 hover:text-red-500 underline flex-shrink-0"
-            >
-              Hapus
-            </button>
-          </div>
-        ))}
-      </div>
-
-      {formOpen && (
-        <CalonCustomerFormModal
-          initial={editing}
-          onClose={() => setFormOpen(false)}
-          onSaved={() => setFormOpen(false)}
+      {list.length === 0 && (
+        <EmptyState
+          message="Belum ada calon pelanggan. Catat orang yang tertarik supaya bisa dihubungi lagi."
+          action={{ label: "+ Tambah Calon", onClick: () => onAddingChange?.(true) }}
         />
       )}
+      {list.length > 0 && filtered.length === 0 && (
+        <EmptyState message="Calon pelanggan tidak ditemukan." />
+      )}
 
-      {confirmDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
-          <div className="bg-skin-card border-2 border-skin-bdr max-w-sm w-full p-5">
-            <p className="text-sm text-skin-text">
-              Hapus calon customer <strong>{confirmDelete.nama}</strong>?
-            </p>
-            <div className="flex gap-2 mt-4">
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(null)}
-                className="flex-1 py-2.5 font-editorial text-xs tracking-[0.15em] uppercase border-2 border-skin-bdr text-skin-text2"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  await deleteMutation.mutateAsync(confirmDelete.id);
-                  setConfirmDelete(null);
-                }}
-                className="flex-1 py-2.5 font-editorial text-xs tracking-[0.15em] uppercase text-white bg-red-500 hover:bg-red-600"
-              >
+      {filtered.length > 0 && (
+        <div className="grid grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-3">
+          {filtered.map((c) => (
+            <div
+              key={c.id}
+              className="flex items-center gap-3 rounded-lg px-4 py-3 bg-aurum-surface border border-aurum-border"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="font-body text-base font-semibold text-aurum-text truncate">
+                  {c.nama}
+                </p>
+                <p className="text-sm text-aurum-text-muted truncate">
+                  {c.no_hp || "Belum ada no HP"}
+                </p>
+                {c.catatan && (
+                  <p className="text-sm text-aurum-text-muted truncate mt-0.5">{c.catatan}</p>
+                )}
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setEditing(c)}>
+                Ubah
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(c)}>
                 Hapus
-              </button>
+              </Button>
             </div>
-          </div>
+          ))}
         </div>
       )}
+
+      {formOpen && (
+        <CalonCustomerFormModal initial={editing} onClose={closeForm} onSaved={closeForm} />
+      )}
+
+      <ConfirmDialog
+        open={!!confirmDelete}
+        title="Hapus calon pelanggan?"
+        message={`${confirmDelete?.nama ?? ""} akan dihapus dari daftar calon pelanggan. Riwayat WA Massal yang sudah terkirim tidak ikut terhapus.`}
+        confirmLabel="Hapus"
+        danger
+        loading={deleteMutation.isPending}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </div>
   );
 }
