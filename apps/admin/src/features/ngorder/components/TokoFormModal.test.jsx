@@ -59,4 +59,12 @@ describe("TokoFormModal", () => {
       expect(updateMock).toHaveBeenCalledWith(expect.objectContaining({ id: "t9" })),
     );
   });
+
+  it("tampil sebagai Modal Aurum dan Tutup memanggil onClose", () => {
+    const onClose = vi.fn();
+    render(<TokoFormModal onClose={onClose} />);
+    expect(screen.getByRole("dialog", { name: "Tambah Toko" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    expect(onClose).toHaveBeenCalled();
+  });
 });
