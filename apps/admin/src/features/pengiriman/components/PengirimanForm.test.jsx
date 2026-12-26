@@ -133,23 +133,24 @@ describe("PengirimanForm", () => {
     expect(onSaved).not.toHaveBeenCalled();
   });
 
-  it("memanggil onClose saat tombol Batal atau ✕ diklik", async () => {
+  it("Modal Aurum: memanggil onClose saat tombol Batal atau Tutup diklik", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     render(<PengirimanForm onClose={onClose} onSaved={() => {}} />);
+    expect(screen.getByRole("dialog", { name: "Pengiriman Baru" })).toBeInTheDocument();
 
-    await user.click(screen.getByText("✕"));
+    await user.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalledTimes(1);
 
     await user.click(screen.getByText("Batal"));
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
-  it("memanggil onClose saat backdrop diklik", async () => {
+  it("memanggil onClose saat scrim diklik", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     const { container } = render(<PengirimanForm onClose={onClose} onSaved={() => {}} />);
-    const backdrop = container.querySelector(".absolute.inset-0");
+    const backdrop = container.querySelector(".aurum-modal-scrim");
     await user.click(backdrop);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
