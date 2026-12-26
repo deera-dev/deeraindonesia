@@ -10,16 +10,8 @@ vi.mock("@deera/shared/lib/marketDay", () => ({
   getTodayInfo: vi.fn(() => ({ loc: "gudang", label: "Gudang", day: "Rabu" })),
 }));
 
-vi.mock("@deera/shared/lib/supabase", () => ({
-  supabase: {
-    from: vi.fn().mockReturnValue({
-      select: vi.fn().mockReturnThis(),
-      in: vi.fn().mockReturnThis(),
-      gte: vi.fn().mockReturnThis(),
-      lt: vi.fn().mockReturnThis(),
-      order: vi.fn().mockResolvedValue({ data: [], error: null }),
-    }),
-  },
+vi.mock("../hooks", () => ({
+  fetchPasarHistorySales: vi.fn().mockResolvedValue([]),
 }));
 
 vi.mock("html-to-image", () => ({
@@ -32,7 +24,7 @@ vi.mock("../../../shared/lib/salesUtils", () => ({
 }));
 
 import { getTodayInfo } from "@deera/shared/lib/marketDay";
-import { supabase } from "@deera/shared/lib/supabase";
+import { fetchPasarHistorySales } from "../hooks";
 import LaporanPasar from "./LaporanPasar";
 
 const today = new Date().toISOString().split("T")[0];
@@ -56,25 +48,10 @@ const todayCidengSales = [
   },
 ];
 
-const defaultBuilder = {
-  select: vi.fn().mockReturnThis(),
-  in: vi.fn().mockReturnThis(),
-  gte: vi.fn().mockReturnThis(),
-  lt: vi.fn().mockReturnThis(),
-  order: vi.fn().mockResolvedValue({ data: [], error: null }),
-};
-
 beforeEach(() => {
   vi.clearAllMocks();
   getTodayInfo.mockReturnValue({ loc: "gudang", label: "Gudang", day: "Rabu" });
-  vi.mocked(supabase.from).mockReturnValue({
-    ...defaultBuilder,
-    select: vi.fn().mockReturnThis(),
-    in: vi.fn().mockReturnThis(),
-    gte: vi.fn().mockReturnThis(),
-    lt: vi.fn().mockReturnThis(),
-    order: vi.fn().mockResolvedValue({ data: [], error: null }),
-  });
+  fetchPasarHistorySales.mockResolvedValue([]);
 });
 
 describe("LaporanPasar", () => {
@@ -182,13 +159,7 @@ describe("LaporanPasar", () => {
 
   it("shows loading state while history is being fetched", async () => {
     getTodayInfo.mockReturnValue({ loc: "cideng", label: "Cideng", day: "Senin" });
-    vi.mocked(supabase.from).mockReturnValue({
-      select: vi.fn().mockReturnThis(),
-      in: vi.fn().mockReturnThis(),
-      gte: vi.fn().mockReturnThis(),
-      lt: vi.fn().mockReturnThis(),
-      order: vi.fn().mockReturnValue(new Promise(() => {})),
-    });
+    fetchPasarHistorySales.mockReturnValue(new Promise(() => {}));
     render(<LaporanPasar sales={[]} />);
     fireEvent.click(screen.getByText("History"));
     expect(screen.getByText("Memuat history...")).toBeInTheDocument();
@@ -197,26 +168,18 @@ describe("LaporanPasar", () => {
   it("shows history entries when data is loaded", async () => {
     getTodayInfo.mockReturnValue({ loc: "cideng", label: "Cideng", day: "Senin" });
     const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
-    vi.mocked(supabase.from).mockReturnValue({
-      select: vi.fn().mockReturnThis(),
-      in: vi.fn().mockReturnThis(),
-      gte: vi.fn().mockReturnThis(),
-      lt: vi.fn().mockReturnThis(),
-      order: vi.fn().mockResolvedValue({
-        data: [
-          {
-            id: "h1",
-            date: yesterday,
-            location: "cideng",
-            type: "sale",
-            total: 100000,
-            created_at: yesterday + "T10:00:00Z",
-            items: [{ kode: "D-01", harga: 100000, hpp: 70000, qty: 1, warna: null }],
-            discount: 0,
-          },
-        ],
-      }),
-    });
+    fetchPasarHistorySales.mockResolvedValue([
+      {
+        id: "h1",
+        date: yesterday,
+        location: "cideng",
+        type: "sale",
+        total: 100000,
+        created_at: yesterday + "T10:00:00Z",
+        items: [{ kode: "D-01", harga: 100000, hpp: 70000, qty: 1, warna: null }],
+        discount: 0,
+      },
+    ]);
     render(<LaporanPasar sales={[]} />);
     fireEvent.click(screen.getByText("History"));
     await waitFor(() => expect(screen.getByText("Cideng")).toBeInTheDocument());
@@ -225,26 +188,18 @@ describe("LaporanPasar", () => {
   it("expands history entry when card header clicked", async () => {
     getTodayInfo.mockReturnValue({ loc: "cideng", label: "Cideng", day: "Senin" });
     const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
-    vi.mocked(supabase.from).mockReturnValue({
-      select: vi.fn().mockReturnThis(),
-      in: vi.fn().mockReturnThis(),
-      gte: vi.fn().mockReturnThis(),
-      lt: vi.fn().mockReturnThis(),
-      order: vi.fn().mockResolvedValue({
-        data: [
-          {
-            id: "h1",
-            date: yesterday,
-            location: "cideng",
-            type: "sale",
-            total: 100000,
-            created_at: yesterday + "T10:00:00Z",
-            items: [{ kode: "D-01", harga: 100000, hpp: 70000, qty: 2, warna: null }],
-            discount: 0,
-          },
-        ],
-      }),
-    });
+    fetchPasarHistorySales.mockResolvedValue([
+      {
+        id: "h1",
+        date: yesterday,
+        location: "cideng",
+        type: "sale",
+        total: 100000,
+        created_at: yesterday + "T10:00:00Z",
+        items: [{ kode: "D-01", harga: 100000, hpp: 70000, qty: 2, warna: null }],
+        discount: 0,
+      },
+    ]);
     render(<LaporanPasar sales={[]} />);
     fireEvent.click(screen.getByText("History"));
     await waitFor(() => expect(screen.getByText("Cideng")).toBeInTheDocument());
@@ -255,26 +210,18 @@ describe("LaporanPasar", () => {
   it("collapses history entry when clicked again", async () => {
     getTodayInfo.mockReturnValue({ loc: "cideng", label: "Cideng", day: "Senin" });
     const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
-    vi.mocked(supabase.from).mockReturnValue({
-      select: vi.fn().mockReturnThis(),
-      in: vi.fn().mockReturnThis(),
-      gte: vi.fn().mockReturnThis(),
-      lt: vi.fn().mockReturnThis(),
-      order: vi.fn().mockResolvedValue({
-        data: [
-          {
-            id: "h1",
-            date: yesterday,
-            location: "cideng",
-            type: "sale",
-            total: 100000,
-            created_at: yesterday + "T10:00:00Z",
-            items: [{ kode: "D-01", harga: 100000, hpp: 70000, qty: 1, warna: null }],
-            discount: 0,
-          },
-        ],
-      }),
-    });
+    fetchPasarHistorySales.mockResolvedValue([
+      {
+        id: "h1",
+        date: yesterday,
+        location: "cideng",
+        type: "sale",
+        total: 100000,
+        created_at: yesterday + "T10:00:00Z",
+        items: [{ kode: "D-01", harga: 100000, hpp: 70000, qty: 1, warna: null }],
+        discount: 0,
+      },
+    ]);
     render(<LaporanPasar sales={[]} />);
     fireEvent.click(screen.getByText("History"));
     await waitFor(() => expect(screen.getByText("Cideng")).toBeInTheDocument());

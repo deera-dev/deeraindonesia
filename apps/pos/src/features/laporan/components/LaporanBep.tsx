@@ -125,7 +125,6 @@ function BiayaPasarModal({
           sewa_lapak_per_tahun:
             Number(form[loc]!.sewa_lapak_per_tahun) ||
             (DEFAULT_BIAYA_PASAR as DefaultBiaya)[loc]!.sewa_lapak_per_tahun,
-          updated_at: new Date().toISOString(),
         };
         await upsertBiayaPasar(payload);
       }

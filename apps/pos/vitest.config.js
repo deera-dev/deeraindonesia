@@ -12,6 +12,10 @@ export default mergeConfig(
     test: {
       name: "pos",
       environment: "jsdom",
+      include: [
+        "src/**/*.{test,spec}.{js,jsx,ts,tsx}",
+        "../../supabase/functions/pos-*/**/*.test.ts",
+      ],
       css: true,
       setupFiles: [
         path.resolve(__dirname, "../../test/setup.js"),
