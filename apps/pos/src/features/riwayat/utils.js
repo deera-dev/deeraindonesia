@@ -1,3 +1,4 @@
+import { localDateStr } from "../../shared/lib/localDate";
 
 export const ACTION_META = {
   sale: {
@@ -119,17 +120,17 @@ export const DATE_PRESETS = [
 
 export function presetToDates(preset) {
   const now = new Date();
-  const today = now.toISOString().split("T")[0];
+  const today = localDateStr(now);
   if (preset === "today") return { dateFrom: today, dateTo: today };
   if (preset === "week") {
     const d = new Date(now);
     d.setDate(d.getDate() - 6);
-    return { dateFrom: d.toISOString().split("T")[0], dateTo: today };
+    return { dateFrom: localDateStr(d), dateTo: today };
   }
   if (preset === "month") {
     const d = new Date(now);
     d.setDate(d.getDate() - 29);
-    return { dateFrom: d.toISOString().split("T")[0], dateTo: today };
+    return { dateFrom: localDateStr(d), dateTo: today };
   }
   return { dateFrom: null, dateTo: null };
 }
