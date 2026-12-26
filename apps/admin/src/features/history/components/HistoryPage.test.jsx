@@ -29,8 +29,9 @@ vi.mock("@deera/shared/features/toast/hooks", () => ({
 
 const historyState = { history: [], loading: false, error: null, reload: vi.fn() };
 const deleteHistoryMock = vi.fn();
+const useHistoryMock = vi.fn(() => historyState);
 vi.mock("../hooks", () => ({
-  useHistory: () => historyState,
+  useHistory: (...a) => useHistoryMock(...a),
   useDeleteHistory: () => deleteHistoryMock,
 }));
 
@@ -68,14 +69,15 @@ describe("HistoryPage", () => {
   });
 
   it("menampilkan pesan error saat error tersedia", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     historyState.error = new Error("Gagal fetch");
     render(<HistoryPage />);
-    expect(screen.getByText(/Gagal fetch/)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Gagal memuat riwayat.");
   });
 
   it("menampilkan pesan kosong saat history empty", () => {
     render(<HistoryPage />);
-    expect(screen.getByText(/belum ada riwayat/i)).toBeInTheDocument();
+    expect(screen.getByText(/belum ada perubahan di periode ini/i)).toBeInTheDocument();
   });
 
   it("menampilkan jumlah entri saat tidak loading", () => {
@@ -125,13 +127,12 @@ describe("HistoryPage", () => {
     expect(screen.queryByText(/hapus entri riwayat/i)).not.toBeInTheDocument();
   });
 
-  it("menutup confirm modal saat backdrop diklik", async () => {
+  it("menutup konfirmasi hapus saat Batal diklik", async () => {
     historyState.history = [makeEntry()];
     render(<HistoryPage />);
     await userEvent.click(screen.getAllByTitle("Hapus")[0]);
-    const confirmModal = screen.getByText(/hapus entri riwayat/i).closest(".fixed");
-    const backdrop = confirmModal.querySelector(".absolute.inset-0");
-    await userEvent.click(backdrop);
+    expect(screen.getByText(/hapus entri riwayat/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Batal" }));
     expect(screen.queryByText(/hapus entri riwayat/i)).not.toBeInTheDocument();
   });
 
@@ -159,21 +160,25 @@ describe("HistoryPage", () => {
   });
 
   it("handleConfirmDelete gagal: toast.error dipanggil", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     deleteHistoryMock.mockRejectedValue(new Error("koneksi putus"));
     historyState.history = [makeEntry()];
     render(<HistoryPage />);
     await userEvent.click(screen.getAllByTitle("Hapus")[0]);
     await userEvent.click(screen.getByText("Hapus"));
     await waitFor(() =>
-      expect(toastErrorMock).toHaveBeenCalledWith(expect.stringContaining("koneksi putus")),
+      expect(toastErrorMock).toHaveBeenCalledWith(
+        expect.stringContaining("Gagal menghapus riwayat"),
+      ),
     );
   });
 
-  it("memperlihatkan custom date inputs saat preset=custom dipilih", async () => {
+  it("periode default 7 hari, ganti ke Hari ini mengirim tanggal yang sama", async () => {
     render(<HistoryPage />);
-    const presetSelect = screen.getByDisplayValue("30 Hari Terakhir");
-    await userEvent.selectOptions(presetSelect, "custom");
-    expect(screen.getAllByDisplayValue("")[0]).toHaveAttribute("type", "date");
+    expect(screen.getByRole("button", { name: "7 hari" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Hari ini" }));
+    const last = useHistoryMock.mock.calls.at(-1)[0];
+    expect(last.dateFrom).toBe(last.dateTo);
   });
 
   it("entry tanpa snapshot/before tidak clickable (tidak ada cursor-pointer atau modal dibuka)", async () => {
