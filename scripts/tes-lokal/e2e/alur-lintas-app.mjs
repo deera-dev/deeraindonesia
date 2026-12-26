@@ -71,6 +71,7 @@ await langkah("1. Admin: catat batch produksi (produk + target stok)", async () 
     kode: KODE,
     nama: "Gamis Alur E2E",
     bahan: "E2E",
+    batchNo: `PROD-E2E-${Date.now()}`,
     tanggal: TANGGAL,
     totalKain: 10,
     activeVariants: [{ size: "Midi", ld: 110, pb: 130 }],
@@ -112,7 +113,7 @@ const item = { kode: KODE, nama: "Gamis Alur E2E", size: "Midi", warna: "HITAM",
 let saleRef = "";
 
 await langkah("4. POS: jual 2 pcs di cideng", async () => {
-  saleRef = `e2e-${Date.now()}`;
+  saleRef = crypto.randomUUID();
   await rpc("create_sale_with_stok", {
     p_sale: {
       date: TANGGAL,
@@ -145,7 +146,7 @@ await langkah("5. POS: retur 1 pcs", async () => {
       discount: 0,
       total: 150000,
       stok_adjustments: [{ kode: KODE, size: "Midi", warna: "HITAM", location: "cideng", delta: 1 }],
-      client_ref: `${saleRef}-retur`,
+      client_ref: crypto.randomUUID(),
     },
     p_apply_stok: true,
   });
@@ -176,7 +177,7 @@ await langkah("6. POS: keep 1 pcs tidak mengurangi stok, lalu dibayar", async ()
       discount: 0,
       total: 150000,
       stok_adjustments: [{ kode: KODE, size: "Midi", warna: "HITAM", location: "cideng", delta: -1 }],
-      client_ref: `${saleRef}-keep`,
+      client_ref: crypto.randomUUID(),
     },
     p_apply_stok: true,
   });
