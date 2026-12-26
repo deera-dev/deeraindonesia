@@ -31,12 +31,6 @@
   border-radius: var(--r-card);
 }
 
-/* Sheet bawah (border-t-2 tanpa versi desktop): sudut atas membulat. */
-:where([class*="bg-skin-card"][class*="border-t-2"]):not([class*="md:border-2"]):not([class*="100dvh"]):not([class*="fixed"]):not([class*="inset-"]) {
-  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
-  overflow: hidden;
-}
-
 /* Modal/sheet yang di desktop jadi kotak di tengah (md:border-2): semua sudut
    membulat di layar md ke atas; di HP tetap penuh layar. */
 @media (min-width: 768px) {

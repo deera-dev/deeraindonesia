@@ -600,8 +600,7 @@ mudah dijaga karena fetching/state sudah keluar dari file Page).
   (chart, style inline) pakai `THEME` dari `@deera/shared/lib/themeColors`. Pengecualian
   yang disengaja (literal): dokumen cetak/PNG (struk, surat jalan, WO, share card),
   ikon/canvas Google Maps, hijau WhatsApp `#25D366`, scrim `bg-black/xx`.
-- Kelas lama `skin-*` (token di `packages/shared/styles/index.css`) hanya tersisa di
-  sebagian halaman Admin dan sedang dihapus. Jangan dipakai di kode baru.
+- Kelas lama `skin-*` sudah dihapus dari semua app (token dan kelasnya tidak ada lagi).
 - Font: `font-display` (Fraunces) dan `font-body` (Manrope).
 
 ### React, Zustand, TanStack Query

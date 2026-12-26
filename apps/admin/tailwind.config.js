@@ -1,4 +1,4 @@
-import { accentColors, statusColors } from "../../packages/shared/tailwind.status.js";
+import { statusColors } from "../../packages/shared/tailwind.status.js";
 
 export default {
   darkMode: "class",
@@ -40,25 +40,6 @@ export default {
           "danger-soft": "var(--danger-soft)",
           warning: "rgb(var(--warning) / <alpha-value>)",
           "warning-soft": "var(--warning-soft)",
-        },
-        skin: {
-          page: "var(--skin-page)",
-          card: "var(--skin-card)",
-          raised: "var(--skin-raised)",
-          input: "var(--skin-input)",
-          gold: "var(--skin-gold)",
-          "gold-deep": "var(--skin-gold-deep)",
-          bdr: "var(--skin-bdr)",
-          "bdr-lt": "var(--skin-bdr-lt)",
-          "bdr-gold": "var(--skin-bdr-gold)",
-          text: "var(--skin-text)",
-          text2: "var(--skin-text2)",
-          text3: "var(--skin-text3)",
-          text4: "var(--skin-text4)",
-          "hover-gold": "var(--skin-hover-gold)",
-          "active-gold": "var(--skin-active-gold)",
-          divider: "var(--skin-divider)",
-          ...accentColors,
         },
       },
       keyframes: {
