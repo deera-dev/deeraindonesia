@@ -6,20 +6,25 @@ import { type FormEvent, useState } from "react";
 import SosmedLinks from "../../../shared/components/SosmedLinks";
 import { buildGmapsPlaceUrl, KUNJUNGAN_STATUS_LABEL, parseSosmed } from "../hooks";
 import type { Kesan, KunjunganPatch, KunjunganStatus, Toko, TokoKunjungan } from "../schema";
+import ChoicePills, { type ChoiceOption, KESAN_OPTIONS } from "./ChoicePills";
 
-const STATUS_OPTIONS: KunjunganStatus[] = ["rencana", "berlangsung", "selesai", "batal"];
-
-const STATUS_ACTIVE: Record<KunjunganStatus, string> = {
-  rencana: "bg-aurum-surface-raised text-aurum-text border border-aurum-border",
-  berlangsung: "bg-amber-500 text-white",
-  selesai: "bg-green-600 text-white",
-  batal: "bg-red-500 text-white",
-};
-
-const KESAN_OPTIONS: { key: Kesan | ""; label: string; active: string }[] = [
-  { key: "", label: "Belum tahu", active: "bg-aurum-text-muted text-aurum-bg" },
-  { key: "tertarik", label: "Tertarik", active: "bg-green-600 text-white" },
-  { key: "belum_tertarik", label: "Belum tertarik", active: "bg-red-500 text-white" },
+const STATUS_PILIHAN: ChoiceOption<KunjunganStatus>[] = [
+  {
+    value: "rencana",
+    label: KUNJUNGAN_STATUS_LABEL.rencana,
+    activeClass: "bg-aurum-surface-raised text-aurum-text border border-aurum-border",
+  },
+  {
+    value: "berlangsung",
+    label: KUNJUNGAN_STATUS_LABEL.berlangsung,
+    activeClass: "bg-amber-500 text-white",
+  },
+  {
+    value: "selesai",
+    label: KUNJUNGAN_STATUS_LABEL.selesai,
+    activeClass: "bg-green-600 text-white",
+  },
+  { value: "batal", label: KUNJUNGAN_STATUS_LABEL.batal, activeClass: "bg-red-500 text-white" },
 ];
 
 const inputCls =
@@ -97,46 +102,20 @@ export default function KunjunganModal({
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          <div>
-            <span className={labelCls}>Status kunjungan</span>
-            <div className="flex flex-wrap gap-2">
-              {STATUS_OPTIONS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={status === s}
-                  onClick={() => setStatus(s)}
-                  className={`px-3 py-2 text-xs font-semibold rounded-full transition ${
-                    status === s
-                      ? STATUS_ACTIVE[s]
-                      : "bg-aurum-bg text-aurum-text border border-aurum-border"
-                  }`}
-                >
-                  {KUNJUNGAN_STATUS_LABEL[s]}
-                </button>
-              ))}
-            </div>
-          </div>
+          <ChoicePills<KunjunganStatus>
+            label="Status kunjungan"
+            options={STATUS_PILIHAN}
+            value={status}
+            onChange={setStatus}
+          />
 
           <div>
-            <span className={labelCls}>Kesan toko</span>
-            <div className="flex flex-wrap gap-2">
-              {KESAN_OPTIONS.map((k) => (
-                <button
-                  key={k.key || "none"}
-                  type="button"
-                  aria-pressed={kesan === k.key}
-                  onClick={() => setKesan(k.key)}
-                  className={`px-3 py-2 text-xs font-semibold rounded-full transition ${
-                    kesan === k.key
-                      ? k.active
-                      : "bg-aurum-bg text-aurum-text border border-aurum-border"
-                  }`}
-                >
-                  {k.label}
-                </button>
-              ))}
-            </div>
+            <ChoicePills<Kesan | "">
+              label="Kesan toko"
+              options={KESAN_OPTIONS}
+              value={kesan}
+              onChange={setKesan}
+            />
             {status === "selesai" && (
               <p className="text-xs text-aurum-text-muted mt-1.5">
                 Toko otomatis ditandai "Sudah didatangi" beserta kesannya.

@@ -1,4 +1,4 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, Input } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { geocodeAddressMulti, type LatLng } from "@deera/shared/lib/geocode";
@@ -10,7 +10,44 @@ import {
   useUpdateTokoMutation,
 } from "../hooks";
 import type { Kesan, StatusApproach, Toko } from "../schema";
+import ChoicePills, { type ChoiceOption, KESAN_OPTIONS } from "./ChoicePills";
 import TokoPinPicker from "./TokoPinPicker";
+
+const STATUS_APPROACH_OPTIONS: ChoiceOption<StatusApproach>[] = [
+  { value: "belum", label: "Belum didatangi", activeClass: "bg-aurum-text-muted text-aurum-bg" },
+  { value: "sudah", label: "Sudah didatangi" },
+];
+
+function TextArea({
+  label,
+  value,
+  onChange,
+  rows,
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  rows: number;
+  placeholder?: string;
+}) {
+  const id = `toko-${label.toLowerCase().replace(/[^a-z]+/g, "-")}`;
+  return (
+    <div className="aurum-field">
+      <label className="aurum-field__label" htmlFor={id}>
+        {label}
+      </label>
+      <textarea
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        rows={rows}
+        placeholder={placeholder}
+        className="aurum-field__input resize-none"
+      />
+    </div>
+  );
+}
 
 export default function TokoFormModal({
   initial = null,
@@ -125,184 +162,93 @@ export default function TokoFormModal({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
-          <div>
-            <label className="block text-xs font-body text-aurum-text-muted mb-1">
-              Nama Toko *
-            </label>
-            <input
-              type="text"
-              value={nama}
-              onChange={(e) => setNama(e.target.value)}
-              placeholder="Mis. UD Putra Toserba"
-              className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
-            />
-          </div>
+        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          <Input
+            label="Nama Toko"
+            value={nama}
+            onChange={(e) => setNama(e.target.value)}
+            placeholder="Mis. UD Putra Toserba"
+            error={error && !nama.trim() ? error : undefined}
+          />
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-body text-aurum-text-muted mb-1">Daerah</label>
-              <input
-                type="text"
-                list="toko-daerah-options"
-                value={daerah}
-                onChange={(e) => setDaerah(e.target.value)}
-                placeholder="Mis. Sidoarjo"
-                className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
-              />
-              <datalist id="toko-daerah-options">
-                {daerahOptions.map((d) => (
-                  <option key={d} value={d} />
-                ))}
-              </datalist>
-            </div>
-            <div>
-              <label className="block text-xs font-body text-aurum-text-muted mb-1">No. HP</label>
-              <input
-                type="text"
-                value={noHp}
-                onChange={(e) => setNoHp(e.target.value)}
-                placeholder="08xxxxxxxxxx"
-                className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-body text-aurum-text-muted mb-1">Alamat</label>
-            <textarea
-              value={alamat}
-              onChange={(e) => setAlamat(e.target.value)}
-              rows={2}
-              className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition resize-none"
+            <Input
+              label="Daerah"
+              list="toko-daerah-options"
+              value={daerah}
+              onChange={(e) => setDaerah(e.target.value)}
+              placeholder="Mis. Sidoarjo"
+            />
+            <Input
+              label="No HP"
+              type="tel"
+              inputMode="tel"
+              value={noHp}
+              onChange={(e) => setNoHp(e.target.value)}
+              placeholder="08xxxxxxxxxx"
             />
           </div>
+          <datalist id="toko-daerah-options">
+            {daerahOptions.map((d) => (
+              <option key={d} value={d} />
+            ))}
+          </datalist>
+
+          <TextArea label="Alamat" value={alamat} onChange={setAlamat} rows={2} />
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-body text-aurum-text-muted">
+              <span className="text-sm font-semibold font-body text-aurum-text">
                 Titik di Peta {pin ? "· sudah ditandai" : ""}
-              </label>
-              <button
-                type="button"
-                onClick={() => setPinOpen((v) => !v)}
-                className="text-xs font-body text-aurum-accent underline"
-              >
-                {pinOpen ? "Tutup" : pin ? "Ubah" : "Tandai"}
-              </button>
+              </span>
+              <Button variant="ghost" size="sm" onClick={() => setPinOpen((v) => !v)}>
+                {pinOpen ? "Tutup Peta" : pin ? "Ubah Titik" : "Tandai Titik"}
+              </Button>
             </div>
             {pinOpen && <TokoPinPicker value={pin} onChange={handlePinChange} />}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-body text-aurum-text-muted mb-1">
-                Nama Kontak
-              </label>
-              <input
-                type="text"
-                value={kontakNama}
-                onChange={(e) => setKontakNama(e.target.value)}
-                className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-body text-aurum-text-muted mb-1">
-                Media Sosial
-              </label>
-              <input
-                type="text"
-                value={mediaSosial}
-                onChange={(e) => setMediaSosial(e.target.value)}
-                placeholder="Mis. IG @namatoko, TikTok @namatoko"
-                className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-body text-aurum-text-muted mb-1">
-              Sudah didatangi?
-            </label>
-            <div className="flex border border-aurum-border overflow-hidden">
-              <button
-                type="button"
-                onClick={() => {
-                  setStatusApproach("belum");
-                  setKesan("");
-                }}
-                className={`flex-1 py-2.5 text-sm font-medium transition ${
-                  statusApproach === "belum"
-                    ? "bg-aurum-text-muted text-aurum-bg"
-                    : "bg-aurum-bg text-aurum-text"
-                }`}
-              >
-                Belum didatangi
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatusApproach("sudah")}
-                className={`flex-1 py-2.5 text-sm font-medium transition border-l border-aurum-border ${
-                  statusApproach === "sudah"
-                    ? "bg-aurum-accent text-aurum-on-accent"
-                    : "bg-aurum-bg text-aurum-text"
-                }`}
-              >
-                Sudah didatangi
-              </button>
-            </div>
-          </div>
-
-          {statusApproach === "sudah" && (
-            <div>
-              <label className="block text-xs font-body text-aurum-text-muted mb-1">
-                Kesan Mereka
-              </label>
-              <div className="flex border border-aurum-border overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => setKesan("")}
-                  className={`flex-1 py-2.5 text-xs font-medium transition ${
-                    !kesan ? "bg-aurum-text-muted text-aurum-bg" : "bg-aurum-bg text-aurum-text"
-                  }`}
-                >
-                  Belum Tahu
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setKesan("tertarik")}
-                  className={`flex-1 py-2.5 text-xs font-medium transition border-l border-aurum-border ${
-                    kesan === "tertarik" ? "bg-green-600 text-white" : "bg-aurum-bg text-aurum-text"
-                  }`}
-                >
-                  Tertarik
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setKesan("belum_tertarik")}
-                  className={`flex-1 py-2.5 text-xs font-medium transition border-l border-aurum-border ${
-                    kesan === "belum_tertarik"
-                      ? "bg-red-500 text-white"
-                      : "bg-aurum-bg text-aurum-text"
-                  }`}
-                >
-                  Belum Tertarik
-                </button>
-              </div>
-            </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-body text-aurum-text-muted mb-1">Catatan</label>
-            <textarea
-              value={catatan}
-              onChange={(e) => setCatatan(e.target.value)}
-              rows={3}
-              className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition resize-none"
-              placeholder="Mis. jam buka, preferensi model, kesan detail kunjungan, dll (opsional)"
+            <Input
+              label="Nama Kontak"
+              value={kontakNama}
+              onChange={(e) => setKontakNama(e.target.value)}
+            />
+            <Input
+              label="Media Sosial"
+              value={mediaSosial}
+              onChange={(e) => setMediaSosial(e.target.value)}
+              placeholder="Mis. IG @namatoko"
             />
           </div>
-          {error && (
+
+          <ChoicePills<StatusApproach>
+            label="Sudah didatangi?"
+            options={STATUS_APPROACH_OPTIONS}
+            value={statusApproach}
+            onChange={(v) => {
+              setStatusApproach(v);
+              if (v === "belum") setKesan("");
+            }}
+          />
+
+          {statusApproach === "sudah" && (
+            <ChoicePills<Kesan | "">
+              label="Kesan mereka"
+              options={KESAN_OPTIONS}
+              value={kesan}
+              onChange={setKesan}
+            />
+          )}
+
+          <TextArea
+            label="Catatan (boleh kosong)"
+            value={catatan}
+            onChange={setCatatan}
+            rows={3}
+            placeholder="Mis. jam buka atau model yang disukai"
+          />
+          {error && nama.trim() && (
             <p role="alert" className="text-sm text-aurum-danger font-body">
               {error}
             </p>
