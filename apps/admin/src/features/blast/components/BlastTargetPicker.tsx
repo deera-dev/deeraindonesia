@@ -1,21 +1,13 @@
 import { Tabs } from "@deera/shared/components/aurum";
 import { ISTILAH_ADMIN } from "@deera/shared/lib/istilah";
-import type { ComponentType } from "react";
 import { useMemo, useState } from "react";
-import { useCalonCustomerListQuery } from "../../calon-customer";
-import CalonCustomerFormModal from "../../calon-customer/components/CalonCustomerFormModal";
+import { CalonCustomerFormModal, useCalonCustomerListQuery } from "../../calon-customer";
 import type { CalonCustomer } from "../../calon-customer/schema";
-import TokoFormModalRaw from "../../ngorder/components/TokoFormModal";
-import { distinctDaerahList, useTokoListQuery } from "../../ngorder/hooks";
+import { distinctDaerahList, TokoFormModal, useTokoListQuery } from "../../ngorder";
 import type { Toko } from "../../ngorder/schema";
 import { usePelangganList } from "../../pelanggan";
 import type { Pelanggan } from "../../pelanggan/schema";
-
-const TokoFormModal = TokoFormModalRaw as unknown as ComponentType<{
-  daerahOptions: string[];
-  onClose: () => void;
-  onSaved: (row: { id: string; nama: string; no_hp: string | null }) => void;
-}>;
+import { filterTargets } from "../hooks";
 
 const SOURCE_EMPTY: Record<string, string> = {
   toko: "Belum ada toko Ngorder",
@@ -56,18 +48,10 @@ export default function BlastTargetPicker({
   const list: Array<Toko | Pelanggan | CalonCustomer> =
     tab === "toko" ? tokoList : tab === "pelanggan" ? pelangganList : calonList;
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return list.filter((c) => {
-      if (tab === "toko" && belumSaja && (c as Toko).status_approach === "sudah") return false;
-      if (!q) return true;
-      return (
-        c.nama.toLowerCase().includes(q) ||
-        (c.no_hp ?? "").toLowerCase().includes(q) ||
-        (tab === "toko" && ((c as Toko).daerah ?? "").toLowerCase().includes(q))
-      );
-    });
-  }, [list, search, tab, belumSaja]);
+  const filtered = useMemo(
+    () => filterTargets(list, { tab, search, belumSaja }),
+    [list, search, tab, belumSaja],
+  );
 
   function keyFor(c: Toko | Pelanggan | CalonCustomer) {
     return `${tab}:${c.id}`;
@@ -180,7 +164,7 @@ export default function BlastTargetPicker({
                   {c.nama}
                 </span>
                 <span className="block text-xs text-aurum-text-muted truncate">
-                  {c.no_hp || "- no HP -"}
+                  {c.no_hp || "Belum ada no HP"}
                   {tab === "toko" && (c as Toko).daerah ? ` · ${(c as Toko).daerah}` : ""}
                 </span>
               </span>

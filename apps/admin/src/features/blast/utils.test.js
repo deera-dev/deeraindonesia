@@ -93,3 +93,32 @@ describe("applyTemplatePlaceholders", () => {
     expect(applyTemplatePlaceholders("Halo {{nama}}", null)).toBe("Halo {{nama}}");
   });
 });
+
+import { filterTargets } from "./utils";
+
+describe("filterTargets", () => {
+  const TOKO = [
+    { id: "a", nama: "Toko Mawar", no_hp: "0811", daerah: "Tegal", status_approach: "belum" },
+    { id: "b", nama: "Toko Melati", no_hp: "", daerah: "Brebes", status_approach: "sudah" },
+  ];
+
+  it("cari nama, no HP, atau daerah untuk toko", () => {
+    expect(filterTargets(TOKO, { tab: "toko", search: "brebes", belumSaja: false })).toEqual([
+      TOKO[1],
+    ]);
+    expect(filterTargets(TOKO, { tab: "toko", search: "0811", belumSaja: false })).toEqual([
+      TOKO[0],
+    ]);
+  });
+
+  it("Belum didatangi hanya menyaring toko", () => {
+    expect(filterTargets(TOKO, { tab: "toko", search: "", belumSaja: true })).toEqual([TOKO[0]]);
+    expect(filterTargets(TOKO, { tab: "calon", search: "", belumSaja: true })).toHaveLength(2);
+  });
+
+  it("daerah tidak ikut dicari selain di tab toko", () => {
+    expect(filterTargets(TOKO, { tab: "pelanggan", search: "tegal", belumSaja: false })).toEqual(
+      [],
+    );
+  });
+});
