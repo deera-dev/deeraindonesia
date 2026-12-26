@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockFinalizeMutateAsync = vi.fn();
@@ -78,7 +77,6 @@ vi.mock("../pettycash/hooks", () => ({
 import { act } from "@testing-library/react";
 import {
   useApplyFinishingStockIntake,
-  useCmt,
   useCmtVendorList,
   useCreateGajianPeriode,
   useDeleteCmt,
@@ -93,11 +91,9 @@ import {
   useGajianDetail,
   useGajianList,
   useGajianTotals,
-  useJahit,
   useKancingHppMap,
   useKaryawanIdsInGajian,
   useKasbonForGajian,
-  useKreatif,
   useLoadFinishingReconciliation,
   usePendingCmtSetoran,
   usePerKaryawanRincian,
@@ -105,7 +101,6 @@ import {
   usePotong,
   useProdukList,
   useProduksiTotalMap,
-  useQC,
   useRingkasanDraftField,
   useRingkasanDraftMeta,
   useRingkasanValues,

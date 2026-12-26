@@ -1,4 +1,3 @@
-import React from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./pages/KasbonPage", () => ({ default: vi.fn(() => null) }));

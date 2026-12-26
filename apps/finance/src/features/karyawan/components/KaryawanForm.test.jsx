@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
@@ -132,7 +131,7 @@ describe("KaryawanForm — field changes and edit mode", () => {
   });
 
   it("calls saveKaryawan with no_rekening value when field is non-empty", async () => {
-    const { onSave } = renderForm();
+    renderForm();
     fireEvent.change(screen.getByPlaceholderText("NAMA LENGKAP"), { target: { value: "ANI" } });
     fireEvent.change(screen.getByPlaceholderText("Nomor rekening bank"), {
       target: { value: "12345" },
