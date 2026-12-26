@@ -28,8 +28,8 @@ describe("DeleteConfirmModal", () => {
         loading={false}
       />,
     );
-    expect(screen.getByText("KRM-1")).toBeInTheDocument();
-    expect(screen.getByText("Budi")).toBeInTheDocument();
+    expect(screen.getByText("Hapus pengiriman KRM-1?")).toBeInTheDocument();
+    expect(screen.getByText(/ke Budi akan dihapus permanen/)).toBeInTheDocument();
   });
 
   it("memanggil onConfirm saat tombol Hapus diklik", async () => {
@@ -59,12 +59,12 @@ describe("DeleteConfirmModal", () => {
       />,
     );
     await user.click(screen.getByText("Batal"));
-    await user.click(screen.getByText("✕"));
-    await user.click(container.querySelector(".absolute.inset-0"));
+    await user.click(screen.getByRole("button", { name: "Tutup" }));
+    await user.click(container.querySelector(".aurum-modal-scrim"));
     expect(onCancel).toHaveBeenCalledTimes(3);
   });
 
-  it("menampilkan 'Menghapus...' & disable tombol saat loading", () => {
+  it("disable tombol saat loading", () => {
     render(
       <DeleteConfirmModal
         pengiriman={pengiriman}
@@ -73,8 +73,7 @@ describe("DeleteConfirmModal", () => {
         loading={true}
       />,
     );
-    expect(screen.getByText("Menghapus...")).toBeInTheDocument();
-    expect(screen.getByText("Menghapus...")).toBeDisabled();
-    expect(screen.getByText("Batal")).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Hapus/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Batal" })).toBeDisabled();
   });
 });

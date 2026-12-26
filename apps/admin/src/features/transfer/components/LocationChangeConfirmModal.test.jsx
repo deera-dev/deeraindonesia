@@ -45,8 +45,8 @@ describe("LocationChangeConfirmModal", () => {
       />,
     );
     await user.click(screen.getByText("Batal"));
-    await user.click(screen.getByText("✕"));
-    await user.click(container.querySelector(".absolute.inset-0"));
+    await user.click(screen.getByRole("button", { name: "Tutup" }));
+    await user.click(container.querySelector(".aurum-modal-scrim"));
     expect(onCancel).toHaveBeenCalledTimes(3);
   });
 });
