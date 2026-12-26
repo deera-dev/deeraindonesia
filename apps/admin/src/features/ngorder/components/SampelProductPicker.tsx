@@ -39,20 +39,21 @@ export default function SampelProductPicker({
   }
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="px-4 pt-3 pb-2 space-y-2 flex-shrink-0">
+    <div className="-mx-5">
+      <div className="sticky -top-5 z-10 bg-aurum-surface px-5 pt-3 pb-2 space-y-2 border-b border-aurum-border">
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Cari kode atau nama produk..."
-          className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
+          aria-label="Cari produk"
+          className="w-full h-11 rounded-lg bg-aurum-bg border border-aurum-border px-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition"
         />
         <p className="text-xs text-aurum-text-muted font-body">
           {selectedKodes.size} produk dipilih
         </p>
       </div>
-      <div className="flex-1 overflow-y-auto divide-y divide-aurum-border">
+      <div className="divide-y divide-aurum-border">
         {filtered.map((p) => {
           const isSelected = selectedKodes.has(p.kode);
           const existingStatus = statusByKode?.get(p.kode)?.status;
