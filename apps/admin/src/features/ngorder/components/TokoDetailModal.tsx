@@ -45,7 +45,7 @@ function ItemRow({
             type="button"
             disabled={busy}
             onClick={() => onMarkTidakDipilih(item)}
-            className="px-2.5 py-1.5 text-xs font-editorial tracking-[0.05em] uppercase border border-current rounded disabled:opacity-40"
+            className="px-2.5 py-1.5 text-xs font-body border border-current rounded disabled:opacity-40"
           >
             Tidak Diambil
           </button>
@@ -53,7 +53,7 @@ function ItemRow({
             type="button"
             disabled={busy}
             onClick={() => onMarkDipilih(item)}
-            className="px-2.5 py-1.5 text-xs font-editorial tracking-[0.05em] uppercase bg-current rounded disabled:opacity-40"
+            className="px-2.5 py-1.5 text-xs font-body bg-current rounded disabled:opacity-40"
           >
             <span className="text-white">Diambil</span>
           </button>
@@ -103,12 +103,12 @@ export default function TokoDetailModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-skin-card w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-skin-bdr shadow-xl">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-skin-bdr-lt flex-shrink-0">
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
           <div className="min-w-0">
-            <h2 className="font-headline text-lg text-skin-text truncate">{toko.nama}</h2>
+            <h2 className="font-display text-lg text-aurum-text truncate">{toko.nama}</h2>
             <SosmedLinks items={parseSosmed(toko.media_sosial, toko.nama)} />
-            <p className="text-xs text-skin-text3 mt-0.5">
+            <p className="text-xs text-aurum-text-muted mt-0.5">
               Dikirim: {summary.counts.dikirim} · Dipilih: {summary.counts.dipilih} · Tidak Dipilih:{" "}
               {summary.counts.tidakDipilih}
               {summary.counts.pending > 0 ? ` · Menunggu: ${summary.counts.pending}` : ""}
@@ -119,7 +119,7 @@ export default function TokoDetailModal({
               <button
                 type="button"
                 onClick={() => onEdit(toko)}
-                className="text-xs font-editorial tracking-[0.08em] uppercase text-skin-accent-text underline"
+                className="text-xs font-body text-aurum-accent underline"
               >
                 Edit
               </button>
@@ -128,7 +128,7 @@ export default function TokoDetailModal({
               <button
                 type="button"
                 onClick={() => onDelete(toko)}
-                className="text-xs font-editorial tracking-[0.08em] uppercase text-skin-text3 hover:text-red-500 underline"
+                className="text-xs font-body text-aurum-text-muted hover:text-red-500 underline"
               >
                 Hapus
               </button>
@@ -136,14 +136,14 @@ export default function TokoDetailModal({
             <button
               aria-label="Tutup"
               onClick={onClose}
-              className="text-skin-text3 hover:text-skin-text text-2xl w-8 h-8 flex items-center justify-center"
+              className="text-aurum-text-muted hover:text-aurum-text text-2xl w-8 h-8 flex items-center justify-center"
             >
               ×
             </button>
           </div>
         </div>
 
-        <div className="px-4 pt-3 flex-shrink-0 flex gap-2 border-b border-skin-bdr-lt">
+        <div className="px-4 pt-3 flex-shrink-0 flex gap-2 border-b border-aurum-border">
           {(
             [
               { key: "kunjungan", label: "Kunjungan" },
@@ -155,10 +155,10 @@ export default function TokoDetailModal({
               key={t.key}
               type="button"
               onClick={() => setTab(t.key)}
-              className={`px-3 py-2 text-xs font-editorial tracking-[0.08em] uppercase border-b-2 transition ${
+              className={`px-3 py-2 text-xs font-body border-b-2 transition ${
                 tab === t.key
-                  ? "border-skin-accent text-skin-accent-text"
-                  : "border-transparent text-skin-text3 hover:text-skin-text"
+                  ? "border-aurum-accent text-aurum-accent"
+                  : "border-transparent text-aurum-text-muted hover:text-aurum-text"
               }`}
             >
               {t.label}
@@ -170,13 +170,13 @@ export default function TokoDetailModal({
           {tab === "kunjungan" && <KunjunganRiwayat tokoId={toko.id} />}
 
           {isLoading && tab !== "kunjungan" && (
-            <p className="text-sm text-skin-text4 py-8 text-center">Memuat...</p>
+            <p className="text-sm text-aurum-text-muted py-8 text-center">Memuat...</p>
           )}
 
           {!isLoading && tab === "riwayat" && (
-            <div className="divide-y divide-skin-bdr-lt">
+            <div className="divide-y divide-aurum-border">
               {ordered.length === 0 && (
-                <p className="text-sm text-skin-text4 py-8 text-center px-4">
+                <p className="text-sm text-aurum-text-muted py-8 text-center px-4">
                   Belum pernah kirim sampel ke toko ini. Mulai lewat "+ Kirim Sampel".
                 </p>
               )}
@@ -194,19 +194,19 @@ export default function TokoDetailModal({
           )}
 
           {!isLoading && tab === "belum-dikirim" && (
-            <div className="divide-y divide-skin-bdr-lt">
+            <div className="divide-y divide-aurum-border">
               {summary.belumDikirim.length === 0 && (
-                <p className="text-sm text-skin-text4 py-8 text-center px-4">
+                <p className="text-sm text-aurum-text-muted py-8 text-center px-4">
                   Semua produk katalog sudah pernah dikirim ke toko ini.
                 </p>
               )}
               {summary.belumDikirim.map((p) => (
                 <div key={p.kode} className="flex items-center gap-3 px-4 py-2.5">
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-skin-text truncate">
+                    <span className="block text-sm font-semibold text-aurum-text truncate">
                       {p.kode}
                     </span>
-                    <span className="block text-xs text-skin-text3 truncate">{p.nama}</span>
+                    <span className="block text-xs text-aurum-text-muted truncate">{p.nama}</span>
                   </span>
                 </div>
               ))}
@@ -214,11 +214,11 @@ export default function TokoDetailModal({
           )}
         </div>
 
-        <div className="flex-shrink-0 border-t border-skin-bdr p-4">
+        <div className="flex-shrink-0 border-t border-aurum-border p-4">
           <button
             type="button"
             onClick={() => setShowKirim(true)}
-            className="w-full py-3 font-editorial text-sm tracking-[0.2em] uppercase text-skin-on-accent bg-skin-accent hover:bg-skin-accent-hover transition"
+            className="w-full py-3 font-body text-sm text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition"
           >
             + Kirim Sampel
           </button>
