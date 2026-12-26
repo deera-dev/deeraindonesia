@@ -227,7 +227,7 @@ deeraindonesia/
 │       │   ├── supabase.ts       # singleton client — satu-satunya titik akses Supabase mentah
 │       │   ├── queryClient.ts     # factory createAppQueryClient(), dipakai semua app main.tsx
 │       │   ├── constants.ts, marketDay.ts, storeInfo.ts, cloudinary.ts, waFormat.ts, bepUtils.ts
-│       └── components/             # BackToTop, ThemeToggle, ToastContainer, ... + aurum/ (Button, Modal, Tabs, PageHeader, dst)
+│       └── components/             # BackToTop, ToastContainer, ... + aurum/ (Button, Modal, Tabs, PageHeader, dst)
 │
 ├── supabase/
 │   ├── migrations/                 # Migration SQL (YYYYMMDD_nama.sql)
