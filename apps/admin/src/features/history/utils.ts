@@ -236,23 +236,6 @@ export function getMeta(action: string): ActionMeta {
   );
 }
 
-export function presetToDates(preset: string): { dateFrom: string | null; dateTo: string | null } {
-  const now = new Date();
-  const today = now.toISOString().split("T")[0]!;
-  if (preset === "today") return { dateFrom: today, dateTo: today };
-  if (preset === "week") {
-    const d = new Date(now);
-    d.setDate(d.getDate() - 6);
-    return { dateFrom: d.toISOString().split("T")[0]!, dateTo: today };
-  }
-  if (preset === "month") {
-    const d = new Date(now);
-    d.setDate(d.getDate() - 29);
-    return { dateFrom: d.toISOString().split("T")[0]!, dateTo: today };
-  }
-  return { dateFrom: null, dateTo: null };
-}
-
 export function formatTime(iso: string | null | undefined): string {
   if (!iso) return "";
   return new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });

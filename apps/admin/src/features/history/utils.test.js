@@ -5,7 +5,6 @@ import {
   formatTime,
   getMeta,
   groupByDate,
-  presetToDates,
   summarizeHistory,
 } from "./utils";
 
@@ -67,37 +66,6 @@ describe("getMeta", () => {
   it("undefined action → label undefined, fallback color", () => {
     const m = getMeta(undefined);
     expect(m.color).toBe("rgb(var(--accent))");
-  });
-});
-
-describe("presetToDates", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-06-30T10:00:00"));
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("today → dateFrom & dateTo = today", () => {
-    expect(presetToDates("today")).toEqual({ dateFrom: "2026-06-30", dateTo: "2026-06-30" });
-  });
-
-  it("week → dateFrom = 6 hari lalu, dateTo = today", () => {
-    const r = presetToDates("week");
-    expect(r.dateTo).toBe("2026-06-30");
-    expect(r.dateFrom).toBe("2026-06-24");
-  });
-
-  it("month → dateFrom = 29 hari lalu, dateTo = today", () => {
-    const r = presetToDates("month");
-    expect(r.dateTo).toBe("2026-06-30");
-    expect(r.dateFrom).toBe("2026-06-01");
-  });
-
-  it("unknown/null → dateFrom & dateTo null", () => {
-    expect(presetToDates("all")).toEqual({ dateFrom: null, dateTo: null });
-    expect(presetToDates(null)).toEqual({ dateFrom: null, dateTo: null });
   });
 });
 
