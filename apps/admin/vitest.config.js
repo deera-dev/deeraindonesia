@@ -17,7 +17,7 @@ export default mergeConfig(
       include: [
         "src/**/*.{test,spec}.{js,jsx,ts,tsx}",
         "api/**/*.test.js",
-        "../../supabase/functions/admin-*/**/*.test.ts",
+        "../../supabase/functions/{admin-*,produk-crud,stok-opname-crud}/**/*.test.ts",
       ],
       coverage: {
         provider: "v8",
