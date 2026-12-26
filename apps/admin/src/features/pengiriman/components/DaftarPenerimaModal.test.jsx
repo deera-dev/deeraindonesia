@@ -87,13 +87,13 @@ describe("DaftarPenerimaModal", () => {
     expect(onPick).toHaveBeenCalledWith(lengkap1);
   });
 
-  it("memanggil onClose saat ✕ atau backdrop diklik", async () => {
+  it("memanggil onClose saat tombol Tutup atau scrim diklik", async () => {
     const onClose = vi.fn();
     const user = userEvent.setup();
     const { container } = render(<DaftarPenerimaModal onPick={() => {}} onClose={onClose} />);
 
-    await user.click(screen.getByText("✕"));
-    await user.click(container.querySelector(".absolute.inset-0"));
+    await user.click(screen.getByRole("button", { name: "Tutup" }));
+    await user.click(container.querySelector(".aurum-modal-scrim"));
 
     expect(onClose).toHaveBeenCalledTimes(2);
   });
