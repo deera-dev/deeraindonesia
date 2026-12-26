@@ -1,3 +1,4 @@
+import { EmptyState, Modal } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useMemo, useState } from "react";
 import { usePelangganList } from "../../pelanggan";
@@ -25,63 +26,41 @@ export default function DaftarPenerimaModal({
   }, [pelanggan, query]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={onClose} />
+    <Modal open title="Daftar Penerima" onClose={onClose}>
+      <p className="text-sm text-aurum-text-muted mb-3">
+        Penerima dengan nama, no. HP, alamat & ekspedisi lengkap
+      </p>
+      <input
+        type="text"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Cari nama, no. HP, atau ekspedisi..."
+        aria-label="Cari penerima"
+        className="w-full h-11 rounded-lg border border-aurum-border bg-aurum-bg text-aurum-text px-3 text-base focus:outline-none focus:border-aurum-accent mb-3"
+      />
 
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
-          <div>
-            <h2 className="font-display text-aurum-accent text-lg">Daftar Penerima</h2>
-            <p className="text-[11px] text-aurum-text-muted/70 mt-0.5">
-              Penerima dengan nama, no. HP, alamat & ekspedisi lengkap
-            </p>
-          </div>
+      {loading && <p className="text-center text-sm text-aurum-text-muted py-12">Memuat data...</p>}
+
+      {!loading && daftarLengkap.length === 0 && (
+        <EmptyState message="Belum ada penerima dengan data lengkap (nama, no. HP, alamat, dan ekspedisi)." />
+      )}
+
+      <div className="-mx-5 border-t border-aurum-border">
+        {daftarLengkap.map((p) => (
           <button
-            aria-label="Tutup"
-            onClick={onClose}
-            className="text-aurum-text-muted hover:text-aurum-text transition text-xl leading-none"
+            key={p.id}
+            type="button"
+            onClick={() => onPick(p)}
+            className="w-full text-left px-5 py-3 hover:bg-aurum-accent-soft border-b border-aurum-border transition"
           >
-            ✕
-          </button>
-        </div>
-
-        <div className="px-4 py-3 border-b border-aurum-border flex-shrink-0">
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari nama, no. HP, atau ekspedisi..."
-            className="w-full border border-aurum-border bg-aurum-bg text-aurum-text px-3 py-2.5 text-sm focus:outline-none focus:border-aurum-accent"
-          />
-        </div>
-
-        <div className="flex-1 overflow-y-auto">
-          {loading && (
-            <p className="text-center text-sm text-aurum-text-muted py-12">Memuat data...</p>
-          )}
-
-          {!loading && daftarLengkap.length === 0 && (
-            <p className="text-center text-sm text-aurum-text-muted/70 py-12 px-6">
-              Belum ada penerima dengan data lengkap (nama, no. HP, alamat, dan ekspedisi).
+            <p className="text-sm font-semibold text-aurum-text">{p.nama}</p>
+            <p className="text-xs text-aurum-text-muted mt-0.5">
+              {p.no_hp} · {p.ekspedisi_biasa}
             </p>
-          )}
-
-          {daftarLengkap.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => onPick(p)}
-              className="w-full text-left px-4 py-3 hover:bg-aurum-accent-soft border-b border-aurum-border transition"
-            >
-              <p className="text-sm font-semibold text-aurum-text">{p.nama}</p>
-              <p className="text-xs text-aurum-text-muted mt-0.5">
-                {p.no_hp} · {p.ekspedisi_biasa}
-              </p>
-              <p className="text-xs text-aurum-text-muted/70 mt-0.5 truncate">{p.alamat}</p>
-            </button>
-          ))}
-        </div>
+            <p className="text-xs text-aurum-text-muted mt-0.5 truncate">{p.alamat}</p>
+          </button>
+        ))}
       </div>
-    </div>
+    </Modal>
   );
 }

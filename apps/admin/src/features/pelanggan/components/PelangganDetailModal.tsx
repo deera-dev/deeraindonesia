@@ -1,3 +1,4 @@
+import { Modal } from "@deera/shared/components/aurum";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
@@ -79,36 +80,24 @@ export default function PelangganDetailModal({
   const defaultOpen = totalTransaksi <= 3;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
-        <div className="flex items-start justify-between gap-3 px-4 py-4 border-b border-aurum-border flex-shrink-0">
-          <div className="min-w-0">
-            <h2 className="font-display text-xl text-aurum-text truncate">{pelanggan?.nama}</h2>
-            {pelanggan?.no_hp && (
-              <a
-                href={`tel:${pelanggan.no_hp}`}
-                className="text-sm text-aurum-accent hover:underline mt-0.5 block"
-              >
-                {pelanggan.no_hp}
-              </a>
-            )}
-            {!loading && (
-              <p className="text-xs text-aurum-text-muted mt-1">
-                {totalTransaksi} transaksi &middot; {fmtRp(totalOmzet)} bersih
-              </p>
-            )}
-          </div>
-          <button
-            aria-label="Tutup"
-            onClick={onClose}
-            className="flex-shrink-0 text-aurum-text-muted hover:text-aurum-text text-2xl w-8 h-8 flex items-center justify-center"
-          >
-            ×
-          </button>
+    <>
+      <Modal open size="wide" title={pelanggan?.nama || "Pelanggan"} onClose={onClose}>
+        <div className="mb-4">
+          {pelanggan?.no_hp && (
+            <a
+              href={`tel:${pelanggan.no_hp}`}
+              className="text-sm text-aurum-accent hover:underline block"
+            >
+              {pelanggan.no_hp}
+            </a>
+          )}
+          {!loading && (
+            <p className="text-xs text-aurum-text-muted mt-1">
+              {totalTransaksi} transaksi &middot; {fmtRp(totalOmzet)} bersih
+            </p>
+          )}
         </div>
-
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        <div className="space-y-3">
           {loading && (
             <p className="text-center text-sm text-aurum-text-muted py-10 font-body">
               Memuat riwayat belanja...
@@ -174,7 +163,7 @@ export default function PelangganDetailModal({
               );
             })}
         </div>
-      </div>
+      </Modal>
 
       <PhotoLightbox
         images={lightboxImage ? [cldUrl(lightboxImage, { width: 1000 })] : []}
@@ -182,6 +171,6 @@ export default function PelangganDetailModal({
         onClose={() => setLightboxImage(null)}
         onNavigate={() => {}}
       />
-    </div>
+    </>
   );
 }
