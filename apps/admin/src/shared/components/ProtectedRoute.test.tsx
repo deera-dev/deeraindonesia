@@ -12,7 +12,7 @@ import ProtectedRoute from "./ProtectedRoute";
 
 describe("ProtectedRoute", () => {
   it("renders null while loading", () => {
-    useAuth.mockReturnValue({ user: null, loading: true });
+    vi.mocked(useAuth).mockReturnValue({ user: null, loading: true });
     const { container } = render(
       <MemoryRouter>
         <ProtectedRoute>
@@ -25,7 +25,7 @@ describe("ProtectedRoute", () => {
   });
 
   it("redirects to /login when not authenticated", () => {
-    useAuth.mockReturnValue({ user: null, loading: false });
+    vi.mocked(useAuth).mockReturnValue({ user: null, loading: false });
     render(
       <MemoryRouter initialEntries={["/dashboard"]}>
         <ProtectedRoute>
@@ -37,7 +37,7 @@ describe("ProtectedRoute", () => {
   });
 
   it("renders children when authenticated", () => {
-    useAuth.mockReturnValue({ user: { email: "a@b.com" }, loading: false });
+    vi.mocked(useAuth).mockReturnValue({ user: { email: "a@b.com" } as never, loading: false });
     render(
       <MemoryRouter>
         <ProtectedRoute>

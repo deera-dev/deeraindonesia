@@ -40,7 +40,7 @@ describe("OverflowMenu", () => {
     const { container } = render(<OverflowMenu items={makeItems(vi.fn(), vi.fn())} />);
     await user.click(screen.getByLabelText("Menu lainnya"));
     expect(screen.getByText("Edit")).toBeInTheDocument();
-    await user.click(container.querySelector(".fixed.inset-0"));
+    await user.click(container.querySelector(".fixed.inset-0") as never);
     expect(screen.queryByText("Edit")).not.toBeInTheDocument();
   });
 

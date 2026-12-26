@@ -23,7 +23,7 @@ function renderHub(group) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  usePendingTransferCount.mockReturnValue(0);
+  vi.mocked(usePendingTransferCount).mockReturnValue(0);
 });
 
 describe("GroupHubPage", () => {
@@ -42,7 +42,7 @@ describe("GroupHubPage", () => {
   });
 
   it("angka transfer menunggu tampil di Transfer Stok", () => {
-    usePendingTransferCount.mockReturnValue(4);
+    vi.mocked(usePendingTransferCount).mockReturnValue(4);
     renderHub("stok");
     expect(screen.getByRole("link", { name: /Transfer Stok/ })).toHaveTextContent("4");
   });

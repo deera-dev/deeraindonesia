@@ -20,7 +20,7 @@ function renderNav(pathname = "/") {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  usePendingTransferCount.mockReturnValue(0);
+  vi.mocked(usePendingTransferCount).mockReturnValue(0);
 });
 
 describe("AdminBottomNav — 5 kelompok", () => {
@@ -55,7 +55,7 @@ describe("AdminBottomNav — 5 kelompok", () => {
   });
 
   it("angka transfer menunggu tampil di Produk & Stok", () => {
-    usePendingTransferCount.mockReturnValue(12);
+    vi.mocked(usePendingTransferCount).mockReturnValue(12);
     renderNav();
     expect(screen.getByRole("link", { name: /Produk & Stok/ })).toHaveTextContent("9+");
   });

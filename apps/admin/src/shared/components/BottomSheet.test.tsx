@@ -62,7 +62,7 @@ describe("BottomSheet", () => {
         <p>Isi</p>
       </BottomSheet>,
     );
-    await user.click(container.querySelector(".absolute.inset-0"));
+    await user.click(container.querySelector(".absolute.inset-0") as never);
     expect(onClose).toHaveBeenCalled();
   });
 });

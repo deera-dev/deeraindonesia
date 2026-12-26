@@ -22,7 +22,7 @@ function renderSidebar(pathname = "/") {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  usePendingTransferCount.mockReturnValue(0);
+  vi.mocked(usePendingTransferCount).mockReturnValue(0);
 });
 
 describe("AdminSidebar", () => {
@@ -63,13 +63,13 @@ describe("AdminSidebar", () => {
   });
 
   it("angka transfer menunggu tampil di Transfer Stok", () => {
-    usePendingTransferCount.mockReturnValue(3);
+    vi.mocked(usePendingTransferCount).mockReturnValue(3);
     renderSidebar();
     expect(screen.getByRole("link", { name: /Transfer Stok/ })).toHaveTextContent("3");
   });
 
   it("angka tetap terlihat di judul kelompok saat dilipat", () => {
-    usePendingTransferCount.mockReturnValue(3);
+    vi.mocked(usePendingTransferCount).mockReturnValue(3);
     renderSidebar();
     const btn = screen.getByRole("button", { name: /Produk & Stok/ });
     fireEvent.click(btn);

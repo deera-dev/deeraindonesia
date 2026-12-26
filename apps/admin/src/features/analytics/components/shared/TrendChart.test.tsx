@@ -3,7 +3,7 @@ import React from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("recharts", async () => {
-  const actual = await vi.importActual("recharts");
+  const actual = await vi.importActual<Record<string, unknown>>("recharts");
   return {
     ...actual,
     ResponsiveContainer: ({ children, width = 600, height = 300 }) => (
@@ -28,7 +28,7 @@ const SERIES = [
 
 describe("TrendChart", () => {
   it("shows empty-state message when data kosong", () => {
-    render(<TrendChart data={[]} series={SERIES} />);
+    render(<TrendChart data={[]} series={SERIES as never} />);
     expect(screen.getByText(/Belum ada data/)).toBeInTheDocument();
   });
 
@@ -38,20 +38,20 @@ describe("TrendChart", () => {
   });
 
   it("renders svg chart with one line per series", () => {
-    const { container } = render(<TrendChart data={DATA} series={SERIES} />);
+    const { container } = render(<TrendChart data={DATA} series={SERIES as never} />);
     expect(container.querySelector("svg")).toBeInTheDocument();
     expect(container.querySelectorAll(".recharts-line")).toHaveLength(3);
   });
 
   it("renders legend labels for each series", () => {
-    render(<TrendChart data={DATA} series={SERIES} />);
+    render(<TrendChart data={DATA} series={SERIES as never} />);
     expect(screen.getByText("Revenue")).toBeInTheDocument();
     expect(screen.getByText("Profit")).toBeInTheDocument();
     expect(screen.getByText("Qty Terjual")).toBeInTheDocument();
   });
 
   it("clicking a legend item hides that series' line (toggle)", () => {
-    const { container } = render(<TrendChart data={DATA} series={SERIES} />);
+    const { container } = render(<TrendChart data={DATA} series={SERIES as never} />);
     expect(container.querySelectorAll(".recharts-line")).toHaveLength(3);
 
     fireEvent.click(screen.getByText("Qty Terjual"));
@@ -62,7 +62,7 @@ describe("TrendChart", () => {
   });
 
   it("renders dual Y-axis when ada series di kedua yAxisId (left & right)", () => {
-    const { container } = render(<TrendChart data={DATA} series={SERIES} />);
+    const { container } = render(<TrendChart data={DATA} series={SERIES as never} />);
     expect(container.querySelectorAll(".recharts-yAxis")).toHaveLength(2);
   });
 
@@ -87,8 +87,8 @@ describe("TrendChart", () => {
   });
 
   it("respects custom height prop", () => {
-    const { container } = render(<TrendChart data={DATA} series={SERIES} height={180} />);
+    const { container } = render(<TrendChart data={DATA} series={SERIES as never} height={180} />);
     const wrapper = container.firstChild;
-    expect(wrapper.style.height).toBe("180px");
+    expect((wrapper! as HTMLInputElement).style.height).toBe("180px");
   });
 });
