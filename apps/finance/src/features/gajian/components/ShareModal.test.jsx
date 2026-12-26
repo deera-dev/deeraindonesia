@@ -248,6 +248,10 @@ describe("ShareModal — downloadImage", () => {
     const createSpy = vi.spyOn(document, "createElement").mockReturnValueOnce(fakeLink);
     fireEvent.click(screen.getByText("Unduh Gambar"));
     await waitFor(() => expect(toPng).toHaveBeenCalled());
+    expect(toPng).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ backgroundColor: "#ffffff" }),
+    );
     createSpy.mockRestore();
   });
 
