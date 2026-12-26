@@ -28,7 +28,7 @@ describe("LoadingState", () => {
   });
 
   it("does not throw for unknown variant, falls back to list", () => {
-    const { container } = render(<LoadingState variant="unknown-variant" />);
+    const { container } = render(<LoadingState variant={"unknown-variant" as never} />);
     expect(container.querySelectorAll(".divide-y > div").length).toBeGreaterThan(0);
   });
 });

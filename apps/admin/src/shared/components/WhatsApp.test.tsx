@@ -6,7 +6,7 @@ import { WhatsApp } from "./WhatsApp";
 describe("WhatsApp", () => {
   it("renders an svg element", () => {
     const { container } = render(<WhatsApp />);
-    const svg = container.querySelector("svg");
+    const svg = container.querySelector("svg")!;
     expect(svg).toBeInTheDocument();
   });
 
@@ -17,7 +17,7 @@ describe("WhatsApp", () => {
 
   it("has currentColor fill", () => {
     const { container } = render(<WhatsApp />);
-    const svg = container.querySelector("svg");
+    const svg = container.querySelector("svg")!;
     expect(svg.getAttribute("fill")).toBe("currentColor");
   });
 });
