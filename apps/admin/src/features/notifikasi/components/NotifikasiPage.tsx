@@ -1,4 +1,6 @@
-import { useNavigate } from "@tanstack/react-router";
+import { EmptyState, ErrorState, PageHeader } from "@deera/shared/components/aurum";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import AdminBottomNav from "../../../shared/components/AdminBottomNav";
 import AdminSidebar from "../../../shared/components/AdminSidebar";
 import { useMarkNotificationRead, useMarkNotificationsSeen, useNotifications } from "../hooks";
@@ -7,6 +9,7 @@ import { fmtRelative } from "../utils";
 
 export default function NotifikasiPage() {
   const navigate = useNavigate();
+  const router = useRouter();
   const { notifications, unreadCount, loading, error } = useNotifications();
   const { markSeen, marking } = useMarkNotificationsSeen();
   const markRead = useMarkNotificationRead();
@@ -19,30 +22,31 @@ export default function NotifikasiPage() {
   return (
     <div className="min-h-screen bg-aurum-bg md:pl-64 pb-24 md:pb-8">
       <AdminSidebar />
-      <header className="sticky top-0 z-20 bg-aurum-surface border-b-2 border-aurum-border px-4 py-3 md:px-8 flex items-center gap-3">
-        <h1 className="font-headline text-aurum-accent text-xl">Notifikasi</h1>
-        {unreadCount > 0 && (
-          <span className="text-xs font-editorial px-2 py-0.5 rounded-full bg-aurum-accent text-aurum-on-accent">
-            {unreadCount} baru
-          </span>
-        )}
-        <button
-          type="button"
-          onClick={markSeen}
-          disabled={marking || unreadCount === 0}
-          className="ml-auto text-xs font-editorial px-3 py-1.5 border border-aurum-border text-aurum-text hover:border-aurum-accent disabled:opacity-40"
-        >
-          Tandai semua dibaca
-        </button>
-      </header>
+      <div className="sticky top-0 z-20">
+        <PageHeader
+          title="Notifikasi"
+          description={unreadCount > 0 ? `${unreadCount} belum dibaca` : "Semua sudah dibaca."}
+          onBack={() => router.history.back()}
+          action={
+            <button
+              type="button"
+              onClick={markSeen}
+              disabled={marking || unreadCount === 0}
+              className="min-h-11 text-sm font-body px-3 border border-aurum-border text-aurum-text hover:border-aurum-accent disabled:opacity-40"
+            >
+              Tandai semua dibaca
+            </button>
+          }
+        />
+      </div>
 
       <div className="px-4 py-4 md:px-8 max-w-3xl mx-auto space-y-2">
         {loading && (
           <p className="text-center text-sm text-aurum-text-muted py-16">Memuat notifikasi...</p>
         )}
-        {error && <p className="text-center text-sm text-red-500 py-8">{error.message}</p>}
+        {error && <ErrorState message={friendlyError("memuat notifikasi", error)} />}
         {!loading && !error && notifications.length === 0 && (
-          <p className="text-center text-sm text-aurum-text-muted py-16">Belum ada notifikasi</p>
+          <EmptyState message="Belum ada notifikasi." />
         )}
         {notifications.map((n) => (
           <button
