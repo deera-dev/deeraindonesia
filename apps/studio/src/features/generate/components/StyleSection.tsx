@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { Label, Select } from "../../../shared/components/ui/Field";
 import { cn } from "../../../shared/lib/utils";
 import { useAccessoryPresets, useBackgroundPresets } from "../../presets";
@@ -68,7 +69,7 @@ export function StyleSection({ api }: { api: GenerateFormApi }) {
           {categories.map((cat) => (
             <div key={cat}>
               <p className="mb-1 text-xs text-aurum-text-muted">{CATEGORY_LABELS[cat] ?? cat}</p>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {activeAccessories
                   .filter((a) => a.category === cat)
                   .map((a) => {
@@ -80,12 +81,16 @@ export function StyleSection({ api }: { api: GenerateFormApi }) {
                         aria-pressed={on}
                         onClick={() => api.toggleAccessory(a.id)}
                         className={cn(
-                          "min-h-10 rounded-full px-4 text-sm font-semibold transition-colors",
+                          "flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] px-3 text-left text-sm font-semibold transition-colors",
                           on
                             ? "bg-aurum-dock text-white"
                             : "bg-aurum-bg text-aurum-text-muted hover:text-aurum-text",
                         )}
                       >
+                        <Check
+                          className={cn("h-4 w-4 shrink-0", on ? "text-aurum-lime" : "opacity-0")}
+                          aria-hidden="true"
+                        />
                         {a.name}
                       </button>
                     );

@@ -1,4 +1,4 @@
-import { type TabItem, Tabs } from "@deera/shared/components/aurum";
+import { type ChipItem, OneLineChips } from "@deera/shared/components/aurum";
 import { useState } from "react";
 import { AccessoryPresetsSection } from "./AccessoryPresetsSection";
 import { BackgroundPresetsSection } from "./BackgroundPresetsSection";
@@ -6,7 +6,7 @@ import { BrandPinPanel } from "./BrandPinPanel";
 
 type GayaTab = "background" | "accessory" | "pin";
 
-const TABS: TabItem<GayaTab>[] = [
+const TABS: ChipItem<GayaTab>[] = [
   { value: "background", label: "Background" },
   { value: "accessory", label: "Aksesoris" },
   { value: "pin", label: "Pin Brand" },
@@ -22,7 +22,7 @@ export default function PresetsPage() {
       </div>
 
       <div className="mb-6">
-        <Tabs tabs={TABS} value={tab} onChange={setTab} label="Jenis gaya" />
+        <OneLineChips mode="radio" items={TABS} value={tab} onChange={setTab} label="Jenis gaya" />
       </div>
 
       {tab === "background" && <BackgroundPresetsSection />}
