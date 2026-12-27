@@ -9,6 +9,7 @@ import {
   resetBrandPinCache,
   uploadBrandPin,
 } from "./brand-pin.ts";
+import { setUsesPin } from "./brand-pin-clauses.ts";
 import {
   applyCorrection,
   type BackgroundOverride,
@@ -212,7 +213,7 @@ async function generateSet(supabase: SupabaseClient, raw: unknown) {
     loadIdentityPool(supabase, request.modelId),
     loadAccessoryFragments(supabase, request.accessoryPresetIds),
     supabase.from("ai_background_presets").select("*").eq("is_active", true),
-    getBrandPinUrl(cloudinaryConfig()),
+    request.usePin ? getBrandPinUrl(cloudinaryConfig()) : Promise.resolve(null),
   ]);
   const presets = (presetsResult.data ?? []).map(toPreset);
   const background = composeBackground({
@@ -239,7 +240,7 @@ async function generateSet(supabase: SupabaseClient, raw: unknown) {
       background_preset_id: background.presetId ?? null,
       background_description: background.description,
       accessory_preset_ids: request.accessoryPresetIds,
-      product_images: request.productImages,
+      product_images: { ...request.productImages, usePin: request.usePin },
       product_warna: request.productWarna ?? null,
       status: "processing",
     })
@@ -298,6 +299,7 @@ async function addSeri(supabase: SupabaseClient, raw: unknown) {
       "Set ini tidak punya foto produk tersimpan, jadi warna seri tidak bisa ditambah.",
     );
   }
+  await saveUsePin(supabase, request.setId, images, request.usePin);
   const backPose = await requireBackPose(supabase, set.model_id as string);
 
   const planned = planSeriGenerations(request.seriEntries, backPose.id as string).map((g) => ({
@@ -397,7 +399,7 @@ async function loadPassContext(
             .eq("id", set.background_preset_id)
             .maybeSingle()
         : Promise.resolve({ data: null }),
-      getBrandPinUrl(cloudinaryConfig()),
+      setUsesPin(set.product_images) ? getBrandPinUrl(cloudinaryConfig()) : Promise.resolve(null),
     ]);
   const utamaPoseUrl = poseUrls.get(set.pose_id);
   if (!utamaPoseUrl) return null;
@@ -445,6 +447,22 @@ async function withBackgroundOverride(
   };
 }
 
+async function saveUsePin(
+  supabase: SupabaseClient,
+  setId: string,
+  images: ProductImagesShape,
+  usePin: boolean | undefined,
+): Promise<ProductImagesShape> {
+  if (usePin === undefined || usePin === setUsesPin(images)) return images;
+  const next = { ...images, usePin };
+  const { error } = await supabase
+    .from("ai_generation_sets")
+    .update({ product_images: next })
+    .eq("id", setId);
+  if (error) throw new Error(`Pilihan pin gagal disimpan: ${error.message}`);
+  return next;
+}
+
 async function loadSet(supabase: SupabaseClient, setId: string): Promise<SetRow> {
   const { data, error } = await supabase
     .from("ai_generation_sets")
@@ -472,10 +490,14 @@ async function regenerate(supabase: SupabaseClient, raw: unknown) {
   }
 
   const setId = gen.generation_set_id;
-  const set = await loadSet(supabase, setId);
-  if (set.status === "queued" || set.status === "processing") {
+  const loadedSet = await loadSet(supabase, setId);
+  if (loadedSet.status === "queued" || loadedSet.status === "processing") {
     throw new Error("Set ini masih diproses. Tunggu sampai selesai, lalu generate ulang fotonya.");
   }
+  const set: SetRow = {
+    ...loadedSet,
+    product_images: await saveUsePin(supabase, setId, loadedSet.product_images, request.usePin),
+  };
 
   const previousResultUrl = gen.output_image_url;
   const refine = refineTarget(request, previousResultUrl);
@@ -502,7 +524,9 @@ async function regenerate(supabase: SupabaseClient, raw: unknown) {
 
   await supabase.from("ai_generation_sets").update({ status: "processing" }).eq("id", setId);
   if (refine) {
-    const brandPinUrl = await getBrandPinUrl(cloudinaryConfig());
+    const brandPinUrl = setUsesPin(set.product_images)
+      ? await getBrandPinUrl(cloudinaryConfig())
+      : null;
     await submitRefine(
       supabase,
       gen.id,

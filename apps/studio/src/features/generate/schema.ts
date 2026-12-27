@@ -34,6 +34,7 @@ export interface GenerateForm {
   backgroundMode: BackgroundMode;
   backgroundPresetId: string;
   accessoryPresetIds: string[];
+  usePin: boolean;
 }
 
 export interface GenerateSetPayload {
@@ -46,6 +47,7 @@ export interface GenerateSetPayload {
   productImages: Partial<Record<ImageSlotKey, string>> & { front: string };
   productWarna?: string;
   seriEntries: { warna: string; image: string }[];
+  usePin: boolean;
 }
 
 export const startResultSchema = z.object({ generationSetId: z.string() });

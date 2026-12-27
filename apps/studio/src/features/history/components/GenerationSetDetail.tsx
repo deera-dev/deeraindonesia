@@ -14,6 +14,7 @@ import {
   isRunning,
   STATUS_LABELS,
   STATUS_TONE,
+  setUsesPin,
   sortGenerations,
   useProductPhotos,
 } from "../hooks";
@@ -108,6 +109,7 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
                 key={regenGen.id}
                 gen={regenGen}
                 setId={set.id}
+                initialUsePin={setUsesPin(set)}
                 onClose={() => setPanel(null)}
               />
             )}

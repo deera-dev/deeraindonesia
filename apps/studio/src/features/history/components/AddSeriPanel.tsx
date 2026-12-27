@@ -6,6 +6,7 @@ import { useState } from "react";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { Input } from "../../../shared/components/ui/Field";
 import { ImageUploadField } from "../../../shared/components/ui/ImageUploadField";
+import { PinCheckbox } from "../../../shared/components/ui/PinCheckbox";
 import {
   COST_PER_PHOTO,
   canAddSeriDraft,
@@ -14,12 +15,14 @@ import {
   MAX_ADD_SERI,
   readySeriEntries,
   type SeriDraft,
+  setUsesPin,
   useAddSeri,
 } from "../hooks";
 
 export function AddSeriPanel({ set, onClose }: { set: GenerationSet; onClose: () => void }) {
   const [drafts, setDrafts] = useState<SeriDraft[]>([]);
   const [warna, setWarna] = useState("");
+  const [usePin, setUsePin] = useState(() => setUsesPin(set));
   const { addSeri, adding } = useAddSeri();
   const navigate = useNavigate();
   const ready = readySeriEntries(drafts);
@@ -39,7 +42,7 @@ export function AddSeriPanel({ set, onClose }: { set: GenerationSet; onClose: ()
     });
     if (!ok) return;
     try {
-      await addSeri({ setId: set.id, seriEntries: ready });
+      await addSeri({ setId: set.id, seriEntries: ready, usePin });
       toast.success("Warna seri sedang dibuat. Progresnya bisa dilihat di sini.");
       navigate({ to: "/generate", search: { set: set.id } });
     } catch (err) {
@@ -109,6 +112,7 @@ export function AddSeriPanel({ set, onClose }: { set: GenerationSet; onClose: ()
           </div>
         ))}
       </div>
+      <PinCheckbox className="mb-3" checked={usePin} onChange={setUsePin} />
       <Button type="button" loading={adding} disabled={ready.length === 0} onClick={handleSubmit}>
         Buat Foto Seri
       </Button>

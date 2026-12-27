@@ -32,6 +32,7 @@ export function useGenerateForm() {
     selectProduct: (product: ProductOption) =>
       patch({ productKode: product.kode, productWarna: product.warna?.[0] ?? "", seriEntries: [] }),
     setProductWarna: (productWarna: string) => patch({ productWarna }),
+    setUsePin: (usePin: boolean) => patch({ usePin }),
     setImage: (key: ImageSlotKey, url: string | null) =>
       setForm((f) => ({ ...f, productImages: { ...f.productImages, [key]: url } })),
     addSeri: (warna: string) =>

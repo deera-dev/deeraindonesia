@@ -72,9 +72,29 @@ describe("AddSeriPanel", () => {
     expect(mockAddSeri).toHaveBeenCalledWith({
       setId: "s1",
       seriEntries: [{ warna: "Navy", image: "https://img/Navy.jpg" }],
+      usePin: false,
     });
     expect(mockNavigate).toHaveBeenCalledWith({ to: "/generate", search: { set: "s1" } });
     expect(mockToast.success).toHaveBeenCalled();
+  });
+
+  it("starts the pin choice from the set and sends a change", async () => {
+    mockConfirm.mockResolvedValueOnce(true);
+    mockAddSeri.mockResolvedValueOnce({ generationSetId: "s1" });
+    render(
+      <AddSeriPanel
+        set={{ ...set, product_images: { usePin: true } } as never}
+        onClose={vi.fn()}
+      />,
+    );
+    const box = screen.getByRole("checkbox", { name: /Pakai pin DEERA/ });
+    expect(box).toBeChecked();
+    fireEvent.click(box);
+    addWarna("Navy");
+    fireEvent.click(screen.getByText("Upload Navy"));
+    fireEvent.click(screen.getByRole("button", { name: "Buat Foto Seri" }));
+    await waitFor(() => expect(mockAddSeri).toHaveBeenCalled());
+    expect(mockAddSeri.mock.calls[0][0].usePin).toBe(false);
   });
 
   it("does nothing when the confirm is cancelled", async () => {

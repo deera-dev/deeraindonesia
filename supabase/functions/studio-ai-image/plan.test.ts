@@ -45,7 +45,13 @@ describe("parseGenerateSetRequest", () => {
       productImages: { front: "https://x/front.jpg", back: "https://x/back.jpg" },
       productWarna: undefined,
       seriEntries: [{ warna: "MAROON", image: "https://x/maroon.jpg" }],
+      usePin: false,
     });
+  });
+
+  it("keeps usePin only when it is exactly true", () => {
+    expect(parseGenerateSetRequest({ ...valid, usePin: true }).usePin).toBe(true);
+    expect(parseGenerateSetRequest({ ...valid, usePin: "true" }).usePin).toBe(false);
   });
 
   it("requires the front photo", () => {
@@ -106,6 +112,14 @@ describe("parseAddSeriRequest", () => {
         seriEntries: [{ warna: " navy ", image: "https://x/n.jpg" }],
       }),
     ).toEqual({ setId: SET, seriEntries: [{ warna: "navy", image: "https://x/n.jpg" }] });
+  });
+
+  it("passes an explicit usePin choice", () => {
+    const entries = [{ warna: "navy", image: "https://x/n.jpg" }];
+    expect(parseAddSeriRequest({ setId: SET, seriEntries: entries, usePin: true }).usePin).toBe(
+      true,
+    );
+    expect(parseAddSeriRequest({ setId: SET, seriEntries: entries }).usePin).toBeUndefined();
   });
 
   it("requires at least one entry", () => {
@@ -394,6 +408,11 @@ describe("parseRegenerateRequest", () => {
       referenceImageUrls: [],
       lockGarment: false,
     });
+  });
+
+  it("passes an explicit usePin choice", () => {
+    expect(parseRegenerateRequest({ generationId: GEN, usePin: false }).usePin).toBe(false);
+    expect(parseRegenerateRequest({ generationId: GEN }).usePin).toBeUndefined();
   });
 
   it("accepts a note with references", () => {

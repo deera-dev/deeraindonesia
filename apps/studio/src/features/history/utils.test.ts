@@ -14,6 +14,7 @@ import {
   recommendedPresetId,
   roleLabel,
   sanitizeSearch,
+  setUsesPin,
   sortGenerations,
   totalPages,
 } from "./utils";
@@ -168,5 +169,14 @@ describe("downloadFileName", () => {
         { image_role: "seri", variant_warna: "Hijau Botol" },
       ),
     ).toBe("sampel-12-seri-hijau-botol.jpg");
+  });
+});
+
+describe("setUsesPin", () => {
+  it("is true only when the set saved usePin true", () => {
+    expect(setUsesPin({ product_images: { usePin: true } })).toBe(true);
+    expect(setUsesPin({ product_images: { usePin: false } })).toBe(false);
+    expect(setUsesPin({ product_images: null })).toBe(false);
+    expect(setUsesPin({})).toBe(false);
   });
 });

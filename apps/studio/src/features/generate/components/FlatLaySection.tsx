@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { ImageUploadField } from "../../../shared/components/ui/ImageUploadField";
+import { PinCheckbox } from "../../../shared/components/ui/PinCheckbox";
 import { type GenerateFormApi, IMAGE_SLOTS } from "../hooks";
 import { Section } from "./Section";
 
@@ -36,6 +37,7 @@ export function FlatLaySection({ api }: { api: GenerateFormApi }) {
         </summary>
         <div className="mt-3 flex flex-wrap gap-4">{DETAIL_SLOTS.map(slot)}</div>
       </details>
+      <PinCheckbox className="mt-4" checked={api.form.usePin} onChange={api.setUsePin} />
     </Section>
   );
 }

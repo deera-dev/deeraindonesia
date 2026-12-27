@@ -130,7 +130,9 @@ describe("buildPayload", () => {
       productImages: { front: "f", back: "b" },
       productWarna: "HITAM",
       seriEntries: [{ warna: "MERAH", image: "r" }],
+      usePin: false,
     });
+    expect(buildPayload({ ...f, usePin: true }).usePin).toBe(true);
   });
 
   it("drops product kode in sampel mode and adds the preset id", () => {
