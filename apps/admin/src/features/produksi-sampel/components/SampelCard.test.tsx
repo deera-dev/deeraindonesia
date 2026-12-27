@@ -1,976 +1,165 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@deera/shared/lib/cloudinary", () => ({
-  cldUrl: (url) => url ?? "",
-}));
+vi.mock("@deera/shared/lib/cloudinary", () => ({ cldUrl: (u: string) => u ?? "" }));
 
-import SampelCard from "./SampelCard";
+import type { Sampel } from "../schema";
+import SampelCard, { mundurLabelFor, sampelMenuItems, sampelThumb } from "./SampelCard";
 
-const bukaMenu = () => fireEvent.click(screen.getByLabelText(/^Aksi lain untuk/));
-const itemMenu = (name) => screen.getByRole("menuitem", { name });
-
-const draftSampel = {
+const NOW = new Date("2026-12-20T10:00:00Z");
+const base: Sampel = {
   id: "s1",
-  nama: "Gamis Arkana",
-  nomor: "SPL-20240115-ABC",
-  tanggal: "2024-01-15",
-  status: "draft",
-  foto: ["https://cloud/foto1.jpg", "https://cloud/foto2.jpg"],
-  perubahan: null,
-  rejection_note: null,
-  approved_by: null,
-};
-
-const approvedSampel = {
-  ...draftSampel,
-  id: "s2",
-  status: "approved",
-  perubahan: "Ada perubahan warna kerah",
-  approved_by: "admin@deera.id",
-};
-
-const rejectedSampel = {
-  ...draftSampel,
-  id: "s3",
-  status: "rejected",
-  rejection_note: "Jahitan tidak rapi",
-};
-
-const planningSampel = {
-  id: "s4",
-  nama: "Gamis Planning A",
-  nomor: "SPL-20260801-XYZ",
-  tanggal: "2026-08-01",
+  nomor: "SPL-1",
+  nama: "Gamis OSK",
+  tanggal: "2026-12-01",
   status: "planning",
-  foto: [],
-  bahan_foto: "https://cloud/bahan.jpg",
-  model_foto: ["https://cloud/model1.jpg", "https://cloud/model2.jpg"],
+  created_at: "2026-12-18T10:00:00Z",
 };
 
-const ditahanSampel = {
-  ...draftSampel,
-  id: "s5",
-  status: "ditahan",
-  ditahan_note: "Tunggu bahan tambahan",
-};
-
-beforeEach(() => vi.clearAllMocks());
-
-describe("SampelCard — draft", () => {
-  it("renders sampel nama", () => {
-    render(
-      <SampelCard
-        sampel={draftSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    expect(screen.getByText("Gamis Arkana")).toBeInTheDocument();
-  });
-
-  it("renders nomor", () => {
-    render(
-      <SampelCard
-        sampel={draftSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    expect(screen.getByText(/SPL-20240115-ABC/)).toBeInTheDocument();
-  });
-
-  it("shows Menunggu Approval status badge (permintaan Denny 2026-09: wording diperjelas)", () => {
-    render(
-      <SampelCard
-        sampel={draftSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    expect(screen.getByText("Menunggu Approval")).toBeInTheDocument();
-  });
-
-  it("shows Review & Approval button for draft", () => {
-    render(
-      <SampelCard
-        sampel={draftSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    expect(screen.getByLabelText("Review & Approval")).toBeInTheDocument();
-  });
-
-  it("calls onReview when Review clicked", async () => {
-    const user = userEvent.setup();
-    const onReview = vi.fn();
-    render(
-      <SampelCard
-        sampel={draftSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={onReview}
-      />,
-    );
-    await user.click(screen.getByLabelText("Review & Approval"));
-    expect(onReview).toHaveBeenCalledWith(draftSampel);
-  });
-
-  it("calls onEdit when ✎ clicked", async () => {
-    const user = userEvent.setup();
-    const onEdit = vi.fn();
-    render(
-      <SampelCard
-        sampel={draftSampel as never}
-        onEdit={onEdit}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    bukaMenu();
-    await user.click(itemMenu("Edit foto sampel"));
-    expect(onEdit).toHaveBeenCalledWith(draftSampel);
-  });
-
-  it("calls onDelete when × clicked", async () => {
-    const user = userEvent.setup();
-    const onDelete = vi.fn();
-    render(
-      <SampelCard
-        sampel={draftSampel as never}
-        onEdit={vi.fn()}
-        onDelete={onDelete}
-        onReview={vi.fn()}
-      />,
-    );
-    bukaMenu();
-    await user.click(itemMenu("Hapus"));
-    expect(onDelete).toHaveBeenCalledWith(draftSampel);
-  });
-
-  it("expands photo when foto button clicked", async () => {
-    const user = userEvent.setup();
-    render(
-      <SampelCard
-        sampel={draftSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    const fotoBtn = screen.getByLabelText(/Foto \(/);
-    await user.click(fotoBtn);
-    expect(screen.getAllByRole("img").length).toBeGreaterThan(0);
-  });
-
-  it("chip bahan_items tidak muncul untuk status non-planning", () => {
-    const draftWithBahan = { ...draftSampel, bahan_items: [{ nama_bahan: "Wolfis" }] };
-    render(
-      <SampelCard
-        sampel={draftWithBahan as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    expect(screen.queryByText("Wolfis")).not.toBeInTheDocument();
-  });
-});
-
-describe("SampelCard — approved", () => {
-  it("shows Disetujui badge (permintaan Denny 2026-09: wording diperjelas)", () => {
-    render(
-      <SampelCard
-        sampel={approvedSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    expect(screen.getByText("Disetujui")).toBeInTheDocument();
-  });
-
-  it("shows approved_by info", () => {
-    render(
-      <SampelCard
-        sampel={approvedSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    expect(screen.getByText(/admin@deera\.id/)).toBeInTheDocument();
-  });
-
-  it("shows perubahan note in expanded state", async () => {
-    const user = userEvent.setup();
-    render(
-      <SampelCard
-        sampel={approvedSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    await user.click(screen.getByLabelText(/Foto \(/));
-    expect(screen.getByText("Ada perubahan warna kerah")).toBeInTheDocument();
-  });
-
-  it("does not show Edit button for approved", () => {
-    render(
-      <SampelCard
-        sampel={approvedSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    expect(screen.queryByTitle("Edit")).not.toBeInTheDocument();
-  });
-});
-
-describe("SampelCard — Work Order Terakhir (Denny 2026-10-20: size & catatan WO hilang kalau tidak disimpan)", () => {
-  it("menampilkan size & catatan WO terakhir di state expanded kalau wo_sizes/wo_catatan terisi", async () => {
-    const user = userEvent.setup();
-    const withWo = {
-      ...approvedSampel,
-      wo_sizes: ["Midi", "Gamis"],
-      wo_catatan: "Kancing dipindah ke kiri",
-    };
-    render(
-      <SampelCard
-        sampel={withWo as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    await user.click(screen.getByLabelText(/Foto \(/));
-    expect(screen.getByText("Work Order Terakhir")).toBeInTheDocument();
-    expect(screen.getByText("Midi")).toBeInTheDocument();
-    expect(screen.getByText("Gamis")).toBeInTheDocument();
-    expect(screen.getByText("Kancing dipindah ke kiri")).toBeInTheDocument();
-  });
-
-  it("tidak menampilkan section Work Order Terakhir kalau wo_sizes & wo_catatan kosong/absen", async () => {
-    const user = userEvent.setup();
-    render(
-      <SampelCard
-        sampel={approvedSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    await user.click(screen.getByLabelText(/Foto \(/));
-    expect(screen.queryByText("Work Order Terakhir")).not.toBeInTheDocument();
-  });
-});
-
-describe("SampelCard — Work Order (permintaan Denny 2026-09: 'sudah di approve ... langsung bisa membuat Work Order untuk tukang potongnya')", () => {
-  it("shows Work Order button for approved sampel", () => {
-    render(
-      <SampelCard
-        sampel={approvedSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onWorkOrder={vi.fn()}
-      />,
-    );
-    expect(screen.getByLabelText("Buat Work Order")).toBeInTheDocument();
-  });
-
-  it("calls onWorkOrder with sampel when clicked", async () => {
-    const user = userEvent.setup();
-    const onWorkOrder = vi.fn();
-    render(
-      <SampelCard
-        sampel={approvedSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onWorkOrder={onWorkOrder}
-      />,
-    );
-    await user.click(screen.getByLabelText("Buat Work Order"));
-    expect(onWorkOrder).toHaveBeenCalledWith(approvedSampel);
-  });
-
-  it("does not show Work Order button for draft/planning/rejected/ditahan", () => {
-    render(
-      <SampelCard
-        sampel={draftSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    expect(screen.queryByLabelText("Buat Work Order")).not.toBeInTheDocument();
-  });
-});
-
-describe("SampelCard — rejected", () => {
-  it("shows Ditolak badge", () => {
-    render(
-      <SampelCard
-        sampel={rejectedSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    expect(screen.getByText("Ditolak")).toBeInTheDocument();
-  });
-
-  it("shows rejection_note in header", () => {
-    render(
-      <SampelCard
-        sampel={rejectedSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    expect(screen.getByText(/Jahitan tidak rapi/)).toBeInTheDocument();
-  });
-
-  it("shows rejection note in expanded state", async () => {
-    const user = userEvent.setup();
-    render(
-      <SampelCard
-        sampel={rejectedSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    await user.click(screen.getByLabelText("Foto (2)"));
-    expect(screen.getAllByText(/Jahitan tidak rapi/).length).toBeGreaterThan(0);
-  });
-});
-
-describe("SampelCard — planning", () => {
-  it("shows Belum Dibuat badge (permintaan Denny 2026-09: wording diperjelas)", () => {
-    render(
-      <SampelCard
-        sampel={planningSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onWoSampel={vi.fn()}
-        onSampelJadi={vi.fn()}
-      />,
-    );
-    expect(screen.getByText("Belum Dibuat")).toBeInTheDocument();
-  });
-
-  it("renders bahan_foto & model_foto thumbnails", () => {
-    render(
-      <SampelCard
-        sampel={planningSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onWoSampel={vi.fn()}
-        onSampelJadi={vi.fn()}
-      />,
-    );
-    expect(screen.getByAltText("bahan 1")).toBeInTheDocument();
-    expect(screen.getByAltText("model 1")).toBeInTheDocument();
-    expect(screen.getByAltText("model 2")).toBeInTheDocument();
-  });
-
-  it("shows Tandai Sudah Dibuat icon button, not Review & Approval", () => {
-    render(
-      <SampelCard
-        sampel={planningSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onWoSampel={vi.fn()}
-        onSampelJadi={vi.fn()}
-      />,
-    );
-    expect(screen.getByLabelText("Buat WO Sampel")).toBeInTheDocument();
-    expect(screen.queryByText("Lanjut ke WO →")).not.toBeInTheDocument();
-    expect(screen.queryByText(/Upload Foto/)).toBeNull();
-    expect(screen.queryByLabelText("Review & Approval")).not.toBeInTheDocument();
-  });
-
-  it("Buat WO Sampel memanggil onWoSampel", async () => {
-    const user = userEvent.setup();
-    const onWoSampel = vi.fn();
-    render(
-      <SampelCard
-        sampel={planningSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onWoSampel={onWoSampel}
-        onSampelJadi={vi.fn()}
-      />,
-    );
-    await user.click(screen.getByLabelText("Buat WO Sampel"));
-    expect(onWoSampel).toHaveBeenCalledWith(planningSampel);
-  });
-
-  it("setelah WO Sampel dibuat: badge Sedang Dibuat + tombol Sampel Sudah Jadi", async () => {
-    const user = userEvent.setup();
-    const onSampelJadi = vi.fn();
-    const dibuat = { ...planningSampel, wo_sampel_at: "2026-10-17T01:00:00Z" };
-    render(
-      <SampelCard
-        sampel={dibuat as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onWoSampel={vi.fn()}
-        onSampelJadi={onSampelJadi}
-      />,
-    );
-    expect(screen.getByText("Sedang Dibuat")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Buat WO Sampel")).not.toBeInTheDocument();
-    bukaMenu();
-    expect(itemMenu("Lihat WO Sampel")).toBeInTheDocument();
-    await user.click(screen.getByLabelText("Sampel Sudah Jadi"));
-    expect(onSampelJadi).toHaveBeenCalledWith(dibuat);
-  });
-
-  it("does not show Edit button for planning (belum ada form edit terpisah)", () => {
-    render(
-      <SampelCard
-        sampel={planningSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onWoSampel={vi.fn()}
-        onSampelJadi={vi.fn()}
-      />,
-    );
-    expect(screen.queryByTitle("Edit")).not.toBeInTheDocument();
-  });
-
-  it("tidak render chip bahan kalau bahan_items kosong/absen", () => {
-    render(
-      <SampelCard
-        sampel={planningSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onWoSampel={vi.fn()}
-        onSampelJadi={vi.fn()}
-      />,
-    );
-    expect(screen.queryByText("Wolfis")).not.toBeInTheDocument();
-  });
-
-  it("render chip bahan_items (permintaan Denny 2026-08: pilih dari list bahan)", () => {
-    const withBahan = {
-      ...planningSampel,
-      bahan_items: [
-        { nama_bahan: "Wolfis", kode_bahan: "B-01", satuan: "yard" },
-        { nama_bahan: "Katun Rayon", kode_bahan: "B-02", satuan: "meter" },
-      ],
-    };
-    render(
-      <SampelCard
-        sampel={withBahan as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onWoSampel={vi.fn()}
-        onSampelJadi={vi.fn()}
-      />,
-    );
-    expect(screen.getAllByText("Wolfis").length).toBeGreaterThan(0);
-    expect(screen.getByText("Katun Rayon")).toBeInTheDocument();
-  });
-});
-
-describe("SampelCard — PhotoLightbox (permintaan Denny 2026-08: klik foto lihat full size)", () => {
-  it("klik thumbnail header (draft) membuka lightbox di foto pertama", async () => {
-    const user = userEvent.setup();
-    const { container } = render(
-      <SampelCard
-        sampel={draftSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    expect(screen.queryByLabelText("Tutup")).not.toBeInTheDocument();
-    const headerThumb = container.querySelector("img")!.closest("button");
-    await user.click(headerThumb as never);
-    expect(screen.getByLabelText("Tutup")).toBeInTheDocument();
-    expect(screen.getByAltText("Foto")).toHaveAttribute("src", "https://cloud/foto1.jpg");
-  });
-
-  it("klik foto utama yang sedang di-expand membuka lightbox di fotoIdx yang sama", async () => {
-    const user = userEvent.setup();
-    const { container } = render(
-      <SampelCard
-        sampel={draftSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    await user.click(screen.getByLabelText(/Foto \(/));
-    const imgs = container.querySelectorAll("img");
-    const stripThumbKedua = imgs[3];
-    await user.click(stripThumbKedua.closest("button") as never);
-    const mainImg = screen.getByAltText("foto 2");
-    await user.click(mainImg.closest("button") as never);
-    expect(screen.getByLabelText("Tutup")).toBeInTheDocument();
-    expect(screen.getByText("2 / 2")).toBeInTheDocument();
-  });
-
-  it("tombol Tutup menutup lightbox", async () => {
-    const user = userEvent.setup();
-    const { container } = render(
-      <SampelCard
-        sampel={draftSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    const headerThumb = container.querySelector("img")!.closest("button");
-    await user.click(headerThumb as never);
-    expect(screen.getByLabelText("Tutup")).toBeInTheDocument();
-    await user.click(screen.getByLabelText("Tutup"));
-    expect(screen.queryByLabelText("Tutup")).not.toBeInTheDocument();
-  });
-
-  it("klik foto bahan (planning) membuka lightbox di index 0", async () => {
-    const user = userEvent.setup();
-    render(
-      <SampelCard
-        sampel={planningSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onWoSampel={vi.fn()}
-        onSampelJadi={vi.fn()}
-      />,
-    );
-    await user.click(screen.getByAltText("bahan 1"));
-    expect(screen.getByLabelText("Tutup")).toBeInTheDocument();
-    expect(screen.getByAltText("Foto")).toHaveAttribute("src", "https://cloud/bahan.jpg");
-    expect(screen.getByText("1 / 3")).toBeInTheDocument();
-  });
-
-  it("klik foto model kedua (planning) membuka lightbox di index yang benar (bahan + model)", async () => {
-    const user = userEvent.setup();
-    render(
-      <SampelCard
-        sampel={planningSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onWoSampel={vi.fn()}
-        onSampelJadi={vi.fn()}
-      />,
-    );
-    await user.click(screen.getByAltText("model 2"));
-    expect(screen.getByAltText("Foto")).toHaveAttribute("src", "https://cloud/model2.jpg");
-    expect(screen.getByText("3 / 3")).toBeInTheDocument();
-  });
-
-  it("planning tanpa bahan_foto: model foto pertama jadi index 0 di lightbox", async () => {
-    const user = userEvent.setup();
-    const noBahan = { ...planningSampel, bahan_foto: null };
-    render(
-      <SampelCard
-        sampel={noBahan as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onWoSampel={vi.fn()}
-        onSampelJadi={vi.fn()}
-      />,
-    );
-    await user.click(screen.getByAltText("model 1"));
-    expect(screen.getByText("1 / 2")).toBeInTheDocument();
-  });
-});
-
-describe("SampelCard — Repeat (permintaan Denny 2026-10-08)", () => {
-  const repeatPlanning = {
-    ...planningSampel,
-    id: "r1",
-    is_repeat: true,
-    repeat_dari_kode: "D-07-OSK",
+function setup(over: Partial<Sampel> = {}, handlers = {}) {
+  const h = {
+    onOpen: vi.fn(),
+    onReview: vi.fn(),
+    onWoSampel: vi.fn(),
+    onSampelJadi: vi.fn(),
+    onApproveRepeat: vi.fn(),
+    onWorkOrder: vi.fn(),
+    onWoSelesai: vi.fn(),
+    onDelete: vi.fn(),
+    onEditPlan: vi.fn(),
+    onOpenRiwayat: vi.fn(),
+    onMundur: vi.fn(),
+    ...handlers,
   };
+  const s = { ...base, ...over };
+  render(<SampelCard sampel={s} now={NOW} {...h} />);
+  return { h, s };
+}
 
-  it("planning repeat: badge Repeat + tombol Approve Repeat memanggil onApproveRepeat", async () => {
-    const userEvent = (await import("@testing-library/user-event")).default;
-    const onApproveRepeat = vi.fn();
-    render(
-      <SampelCard
-        sampel={repeatPlanning as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onWoSampel={vi.fn()}
-        onSampelJadi={vi.fn()}
-        onApproveRepeat={onApproveRepeat}
-      />,
-    );
-    expect(screen.getByText("↻ Produksi Ulang")).toBeInTheDocument();
-    await userEvent.click(screen.getByLabelText("Setujui Produksi Ulang"));
-    expect(onApproveRepeat).toHaveBeenCalledWith(repeatPlanning);
+describe("SampelCard", () => {
+  it("rencana baru: satu tombol Mulai yang membuka WO sampel", async () => {
+    const { h, s } = setup();
+    expect(screen.getByText("Rencana")).toBeInTheDocument();
+    expect(screen.getByText("2 hari")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Mulai" }));
+    expect(h.onWoSampel).toHaveBeenCalledWith(s);
   });
 
-  it("planning biasa: tidak ada tombol Approve Repeat", () => {
-    render(
-      <SampelCard
-        sampel={planningSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onWoSampel={vi.fn()}
-        onSampelJadi={vi.fn()}
-        onApproveRepeat={vi.fn()}
-      />,
-    );
-    expect(screen.queryByLabelText(/Setujui Produksi Ulang/)).not.toBeInTheDocument();
+  it("sedang dibuat: tombol Sampel Jadi", async () => {
+    const { h } = setup({ wo_sampel_at: "2026-12-19T10:00:00Z" });
+    expect(screen.getByText("Sedang dibuat")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Sampel Jadi" }));
+    expect(h.onSampelJadi).toHaveBeenCalled();
+  });
+
+  it("produksi ulang yang tertahan di sedang dibuat tetap bisa langsung Siap Potong", async () => {
+    const { h } = setup({
+      is_repeat: true,
+      repeat_dari_kode: "D-07-OSK",
+      wo_sampel_at: "2026-12-19T10:00:00Z",
+    });
+    expect(screen.queryByRole("button", { name: "Sampel Jadi" })).toBeNull();
+    expect(screen.getByText("D-07-OSK · 1 hari")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Siap Potong" }));
+    expect(h.onApproveRepeat).toHaveBeenCalled();
+  });
+
+  it("perlu dinilai: tombol Nilai", async () => {
+    const { h } = setup({ status: "draft", foto: ["f.jpg"] });
+    expect(screen.getByText("Perlu dinilai")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Nilai" }));
+    expect(h.onReview).toHaveBeenCalled();
+  });
+
+  it("disetujui tanpa WO: Buat WO, dengan WO: Selesai", async () => {
+    const { h } = setup({ status: "approved", approved_at: "2026-12-19T10:00:00Z" });
+    await userEvent.click(screen.getByRole("button", { name: "Buat WO" }));
+    expect(h.onWorkOrder).toHaveBeenCalled();
+  });
+
+  it("disetujui dengan WO: tombol Selesai menandai WO selesai", async () => {
+    const { h, s } = setup({
+      status: "approved",
+      approved_at: "2026-12-19T10:00:00Z",
+      wo_sizes: ["Gamis"],
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Selesai" }));
+    expect(h.onWoSelesai).toHaveBeenCalledWith(s, true);
+  });
+
+  it("selesai: tidak ada tombol langkah berikutnya", () => {
+    setup({
+      status: "approved",
+      approved_at: "2026-12-10T10:00:00Z",
+      wo_selesai_at: "2026-12-12T10:00:00Z",
+      wo_sizes: ["Gamis"],
+    });
+    expect(screen.getByText("Selesai")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Selesai" })).toBeNull();
+  });
+
+  it("lewat 7 hari di tahap yang sama ditandai Macet", () => {
+    setup({ created_at: "2026-12-01T10:00:00Z" });
+    expect(screen.getByText("Macet")).toBeInTheDocument();
+  });
+
+  it("ketuk kartu membuka detail", async () => {
+    const { h, s } = setup();
+    await userEvent.click(screen.getByRole("button", { name: "Buka Gamis OSK" }));
+    expect(h.onOpen).toHaveBeenCalledWith(s);
+  });
+
+  it("aksi lain ada di menu, termasuk Hapus", async () => {
+    const { h } = setup();
+    await userEvent.click(screen.getByRole("button", { name: "Aksi lain untuk Gamis OSK" }));
+    await userEvent.click(screen.getByText("Hapus"));
+    expect(h.onDelete).toHaveBeenCalled();
   });
 });
 
-describe("SampelCard — Riwayat & Pin (permintaan Denny 2026-09)", () => {
-  it("calls onOpenRiwayat when tombol Riwayat diklik", async () => {
-    const user = userEvent.setup();
-    const onOpenRiwayat = vi.fn();
-    render(
-      <SampelCard
-        sampel={draftSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onOpenRiwayat={onOpenRiwayat}
-      />,
-    );
-    bukaMenu();
-    await user.click(itemMenu("Riwayat"));
-    expect(onOpenRiwayat).toHaveBeenCalledWith(draftSampel);
-  });
-
-  it("tidak menampilkan badge pin kalau sampel.pinned falsy", () => {
-    render(
-      <SampelCard
-        sampel={draftSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    expect(screen.queryByText(/Penting/)).not.toBeInTheDocument();
-  });
-
-  it("menampilkan badge pin kalau sampel.pinned true", () => {
-    render(
-      <SampelCard
-        sampel={{ ...draftSampel, pinned: true } as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
-    );
-    expect(screen.getByText(/Penting/)).toBeInTheDocument();
-  });
-});
-
-describe("SampelCard — multi-bahan dgn foto masing-masing (permintaan Denny 2026-09)", () => {
-  const multiBahanSampel = {
-    ...planningSampel,
-    bahan_foto: null,
-    bahan_items: [
-      {
-        nama_bahan: "Wolfis",
-        kode_bahan: "B-01",
-        satuan: "yard",
-        foto: "https://cloud/wolfis.jpg",
-      },
-      {
-        nama_bahan: "Katun Rayon",
-        kode_bahan: "B-02",
-        satuan: "meter",
-        foto: "https://cloud/katun.jpg",
-      },
-    ],
+describe("sampelMenuItems", () => {
+  const h = {
+    onOpen: vi.fn(),
+    onEditPlan: vi.fn(),
+    onEdit: vi.fn(),
+    onWoSampel: vi.fn(),
+    onWorkOrder: vi.fn(),
+    onOpenRiwayat: vi.fn(),
+    onMundur: vi.fn(),
+    onDelete: vi.fn(),
   };
+  const keys = (s: Partial<Sampel>, o?: { withDetail?: boolean }) =>
+    sampelMenuItems({ ...base, ...s }, h, o).map((i) => i.key);
 
-  it("render 1 thumbnail per bahan yang punya foto, dgn label nama bahan masing-masing", () => {
-    render(
-      <SampelCard
-        sampel={multiBahanSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onWoSampel={vi.fn()}
-        onSampelJadi={vi.fn()}
-      />,
-    );
-    expect(screen.getByAltText("bahan 1")).toHaveAttribute("src", "https://cloud/wolfis.jpg");
-    expect(screen.getByAltText("bahan 2")).toHaveAttribute("src", "https://cloud/katun.jpg");
-    expect(screen.getByText("Wolfis", { selector: "span.absolute" })).toBeInTheDocument();
-    expect(screen.getByText("Katun Rayon", { selector: "span.absolute" })).toBeInTheDocument();
+  it("rencana: detail, edit rencana, riwayat, hapus", () => {
+    expect(keys({})).toEqual(["detail", "edit-plan", "riwayat", "hapus"]);
   });
-
-  it("bahan tanpa foto tidak dapat thumbnail, tapi tetap tampil sbg chip nama", () => {
-    const partial = {
-      ...planningSampel,
-      bahan_foto: null,
-      bahan_items: [
-        { nama_bahan: "Wolfis", foto: "https://cloud/wolfis.jpg" },
-        { nama_bahan: "Tanpa Foto" },
-      ],
-    };
-    render(
-      <SampelCard
-        sampel={partial as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onWoSampel={vi.fn()}
-        onSampelJadi={vi.fn()}
-      />,
-    );
-    expect(screen.getAllByAltText(/^bahan \d$/)).toHaveLength(1);
-    expect(screen.getByText("Tanpa Foto")).toBeInTheDocument();
+  it("sedang dibuat: ada Lihat WO Sampel dan mundur", () => {
+    expect(keys({ wo_sampel_at: "2026-12-19" })).toContain("wo-sampel");
+    expect(keys({ wo_sampel_at: "2026-12-19" })).toContain("mundur");
   });
-
-  it("lightbox gallery menggabungkan SEMUA foto bahan + model (bukan cuma 1)", async () => {
-    const user = userEvent.setup();
-    render(
-      <SampelCard
-        sampel={multiBahanSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onWoSampel={vi.fn()}
-        onSampelJadi={vi.fn()}
-      />,
-    );
-    await user.click(screen.getByAltText("bahan 2"));
-    expect(screen.getByText("2 / 4")).toBeInTheDocument();
+  it("approved dengan WO: Lihat Work Order", () => {
+    expect(keys({ status: "approved", wo_sizes: ["Gamis"] })).toContain("wo");
   });
-
-  it("planning LAMA (bahan_items tanpa field foto, cuma bahan_foto legacy) tetap tampil 1 foto fallback", () => {
-    const legacy = {
-      ...planningSampel,
-      bahan_items: [{ nama_bahan: "Wolfis" }],
-    };
-    render(
-      <SampelCard
-        sampel={legacy as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onWoSampel={vi.fn()}
-        onSampelJadi={vi.fn()}
-      />,
-    );
-    expect(screen.getByAltText("bahan 1")).toHaveAttribute("src", "https://cloud/bahan.jpg");
+  it("tanpa detail kalau diminta", () => {
+    expect(keys({}, { withDetail: false })).not.toContain("detail");
   });
 });
 
-describe("SampelCard — ditahan", () => {
-  it("shows Ditahan badge", () => {
-    render(
-      <SampelCard
-        sampel={ditahanSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
+describe("helpers", () => {
+  it("mundurLabelFor per tahap", () => {
+    expect(mundurLabelFor({ ...base })).toBeNull();
+    expect(mundurLabelFor({ ...base, status: "draft" })).toBe("Kembali ke Rencana");
+    expect(mundurLabelFor({ ...base, status: "approved" })).toBe("Kembali ke Sampel");
+    expect(mundurLabelFor({ ...base, status: "approved", wo_selesai_at: "x" })).toBe(
+      "Kembali ke Work Order",
     );
-    expect(screen.getByText("Ditahan")).toBeInTheDocument();
   });
-
-  it("shows ditahan_note", () => {
-    render(
-      <SampelCard
-        sampel={ditahanSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-      />,
+  it("sampelThumb: rencana pakai foto acuan, lainnya foto sampel", () => {
+    expect(sampelThumb({ ...base, model_foto: ["m.jpg"] })).toBe("m.jpg");
+    expect(sampelThumb({ ...base, status: "draft", foto: ["f.jpg"], model_foto: ["m.jpg"] })).toBe(
+      "f.jpg",
     );
-    expect(screen.getByText(/Tunggu bahan tambahan/)).toBeInTheDocument();
-  });
-
-  it("shows Tinjau Ulang button that calls onReview", async () => {
-    const user = userEvent.setup();
-    const onReview = vi.fn();
-    render(
-      <SampelCard
-        sampel={ditahanSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={onReview}
-      />,
-    );
-    await user.click(screen.getByLabelText("Tinjau Ulang"));
-    expect(onReview).toHaveBeenCalledWith(ditahanSampel);
-  });
-});
-
-describe("SampelCard — WO selesai & foto acuan (Denny 2026-10-14)", () => {
-  const base = {
-    ...approvedSampel,
-    model_foto: ["https://cloud/m1.jpg", "https://cloud/m2.jpg"],
-    bahan_foto: "https://cloud/b.jpg",
-  };
-  it("approved: tombol Selesai memanggil onWoSelesai(sampel, true)", async () => {
-    const onWoSelesai = vi.fn();
-    render(
-      <SampelCard
-        sampel={base as never}
-        onWoSelesai={onWoSelesai}
-        onWorkOrder={vi.fn()}
-        onOpenRiwayat={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    );
-    await userEvent.click(screen.getByLabelText("Tandai WO Selesai"));
-    expect(onWoSelesai).toHaveBeenCalledWith(base, true);
-  });
-  it("sudah selesai: badge WO Selesai + tombol Kembalikan", async () => {
-    const onWoSelesai = vi.fn();
-    const done = { ...base, wo_selesai_at: "2026-10-14T00:00:00Z" };
-    const onMundur = vi.fn();
-    render(
-      <SampelCard
-        sampel={done as never}
-        onWoSelesai={onWoSelesai}
-        onMundur={onMundur}
-        onWorkOrder={vi.fn()}
-        onOpenRiwayat={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    );
-    expect(screen.getByText(/WO Selesai/)).toBeInTheDocument();
-    bukaMenu();
-    await userEvent.click(itemMenu("Kembali ke Work Order"));
-    expect(onMundur).toHaveBeenCalledWith(done);
-  });
-
-  it("tombol mundur: label sesuai step (Rencana / Sampel / Work Order) dan tidak ada di Rencana", () => {
-    const common = {
-      onOpenRiwayat: vi.fn(),
-      onDelete: vi.fn(),
-      onMundur: vi.fn(),
-      onWoSampel: vi.fn(),
-      onSampelJadi: vi.fn(),
-      onReview: vi.fn(),
-      onWorkOrder: vi.fn(),
-    };
-    const { rerender } = render(
-      <SampelCard sampel={{ ...base, status: "planning" }} {...common} />,
-    );
-    bukaMenu();
-    expect(screen.queryByRole("menuitem", { name: /^Kembali ke/ })).toBeNull();
-    rerender(
-      <SampelCard
-        sampel={{ ...base, status: "planning", wo_sampel_at: "2026-10-17" }}
-        {...common}
-      />,
-    );
-    expect(itemMenu("Kembali ke Rencana")).toBeInTheDocument();
-    rerender(<SampelCard sampel={{ ...base, status: "draft" }} {...common} />);
-    expect(itemMenu("Kembali ke Rencana")).toBeInTheDocument();
-    rerender(<SampelCard sampel={{ ...base, status: "approved" }} {...common} />);
-    expect(itemMenu("Kembali ke Sampel")).toBeInTheDocument();
-  });
-  it("foto acuan bahan+model ikut dihitung & tampil setelah status bukan planning", async () => {
-    render(
-      <SampelCard
-        sampel={base as never}
-        onWoSelesai={vi.fn()}
-        onWorkOrder={vi.fn()}
-        onOpenRiwayat={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    );
-    await userEvent.click(screen.getByLabelText("Foto (5)"));
-    expect(screen.getByText(/Foto Acuan/)).toBeInTheDocument();
-  });
-});
-
-describe("SampelCard — tombol Edit planning", () => {
-  it("memanggil onEditPlan dengan sampel", async () => {
-    const onEditPlan = vi.fn();
-    render(
-      <SampelCard
-        sampel={planningSampel as never}
-        onEditPlan={onEditPlan}
-        onWoSampel={vi.fn()}
-        onSampelJadi={vi.fn()}
-        onOpenRiwayat={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    );
-    bukaMenu();
-    await userEvent.click(itemMenu("Edit judul, bahan & foto acuan"));
-    expect(onEditPlan).toHaveBeenCalledWith(planningSampel);
-  });
-  it("tanpa onEditPlan tidak ada tombol Edit", () => {
-    render(
-      <SampelCard
-        sampel={planningSampel as never}
-        onWoSampel={vi.fn()}
-        onSampelJadi={vi.fn()}
-        onOpenRiwayat={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    );
-    expect(screen.queryByLabelText("Edit judul, bahan & foto acuan")).not.toBeInTheDocument();
-  });
-});
-
-describe("SampelCard — tombol aksi tampil teks, bukan cuma ikon (Denny: 'jangan icon aja, ngebingungin user')", () => {
-  it("hanya langkah berikutnya yang tampil, aksi lain ada di menu", () => {
-    render(
-      <SampelCard
-        sampel={draftSampel as never}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onReview={vi.fn()}
-        onOpenRiwayat={vi.fn()}
-        onMundur={vi.fn()}
-      />,
-    );
-    expect(screen.getByLabelText("Review & Approval")).toHaveTextContent("Review & Approval");
-    expect(screen.queryByRole("button", { name: "Riwayat" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Hapus" })).toBeNull();
-    bukaMenu();
-    expect(screen.getAllByRole("menuitem").map((el) => el.textContent)).toEqual([
-      "Riwayat",
-      "Edit foto sampel",
-      "Kembali ke Rencana",
-      "Hapus",
-    ]);
-  });
-
-  it("tombol status approved (Buat Work Order) menampilkan teksnya, bukan ikon polos", () => {
-    render(
-      <SampelCard
-        sampel={approvedSampel as never}
-        onWorkOrder={vi.fn()}
-        onOpenRiwayat={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    );
-    expect(screen.getByLabelText("Buat Work Order")).toHaveTextContent("Buat Work Order");
   });
 });

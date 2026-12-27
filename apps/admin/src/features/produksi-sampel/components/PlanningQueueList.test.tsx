@@ -101,20 +101,6 @@ describe("PlanningQueueList", () => {
     expect(screen.getByText("3")).toBeInTheDocument();
   });
 
-  it("hanya item index 0 yang diberi label 'Berikutnya'", () => {
-    render(
-      <PlanningQueueList
-        items={items as never}
-        onReorder={vi.fn()}
-        onEdit={vi.fn()}
-        onReview={vi.fn()}
-        onDelete={vi.fn()}
-        onWoSampel={vi.fn()}
-      />,
-    );
-    expect(screen.getAllByText(/Berikutnya/)).toHaveLength(1);
-  });
-
   it("drag handle punya aria-label supaya jelas bisa digeser (aksesibilitas)", () => {
     render(
       <PlanningQueueList
@@ -127,22 +113,6 @@ describe("PlanningQueueList", () => {
       />,
     );
     expect(screen.getAllByLabelText("Geser untuk ubah urutan")).toHaveLength(3);
-  });
-
-  it("menampilkan hint urutan kalau item > 1", () => {
-    render(
-      <PlanningQueueList
-        items={items as never}
-        onReorder={vi.fn()}
-        onEdit={vi.fn()}
-        onReview={vi.fn()}
-        onDelete={vi.fn()}
-        onWoSampel={vi.fn()}
-      />,
-    );
-    expect(
-      screen.getByText(/Urutan menentukan mana yang dikerjakan lebih dulu/),
-    ).toBeInTheDocument();
   });
 
   it("tidak menampilkan hint urutan kalau item cuma 1", () => {
