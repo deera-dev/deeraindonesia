@@ -185,6 +185,7 @@ export function buildPrompt(input: NanoBananaGenerateInput): string {
     noExtraLogoClause({
       hasPin: Boolean(input.brandPinReferenceUrl),
       hasBackdropMark: Boolean(input.backgroundReferenceImageUrl),
+      isBackView: input.isBackView,
     }),
     "",
     input.isBackView

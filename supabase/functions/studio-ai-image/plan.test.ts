@@ -259,6 +259,14 @@ describe("buildPassInput", () => {
     expect(input.isBackView).toBe(true);
   });
 
+  it("never sends the pin photo for a back view", () => {
+    const input = buildPassInput(
+      { image_role: "angle", pose_id: BACK, variant_warna: null, variant_product_images: null },
+      { ...ctx, brandPinUrl: "https://x/pin.jpg" },
+    );
+    expect(input.brandPinReferenceUrl).toBeUndefined();
+  });
+
   it("adds the target color photo for seri", () => {
     const input = buildPassInput(
       {

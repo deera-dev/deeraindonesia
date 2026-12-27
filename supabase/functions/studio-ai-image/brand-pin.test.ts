@@ -8,10 +8,12 @@ import {
   uploadBrandPin,
 } from "./brand-pin.ts";
 import {
+  BACK_VIEW_NO_PIN_TEXT,
   finalLogoCheck,
   noExtraLogoClause,
   PIN_CLAUSE,
   pinIntroClause,
+  REFINE_PIN_NOTE,
   refineNoLogoClause,
   setUsesPin,
 } from "./brand-pin-clauses.ts";
@@ -56,6 +58,19 @@ describe("brand pin clauses", () => {
     );
     expect(noExtraLogoClause({ hasPin: true, hasBackdropMark: false })).not.toContain(
       "Do not add any pin, brooch",
+    );
+  });
+
+  it("keeps the pin on the front or a cuff, never on the back", () => {
+    expect(PIN_CLAUSE).toMatch(/only ever on the FRONT .* or on a sleeve CUFF, never on the back/);
+    expect(REFINE_PIN_NOTE).toContain("shows a pin on the back, remove it");
+  });
+
+  it("forbids a pin on the back in a back view", () => {
+    const back = noExtraLogoClause({ hasPin: false, hasBackdropMark: false, isBackView: true });
+    expect(back.endsWith(BACK_VIEW_NO_PIN_TEXT)).toBe(true);
+    expect(noExtraLogoClause({ hasPin: true, hasBackdropMark: false })).not.toContain(
+      "This is a back view",
     );
   });
 

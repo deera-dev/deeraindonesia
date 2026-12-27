@@ -394,7 +394,7 @@ export function buildPassInput(gen: PassGeneration, ctx: PassContext): NanoBanan
     accessoryPromptFragments: ctx.accessoryPromptFragments,
     isColorVariant: isSeriRole,
     isBackView,
-    brandPinReferenceUrl: ctx.brandPinUrl,
+    brandPinReferenceUrl: isBackView ? undefined : ctx.brandPinUrl,
   };
 }
 
