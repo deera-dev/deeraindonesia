@@ -12,8 +12,6 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
 import GroupChips from "../../../shared/components/GroupChips";
 import { useDeleteHistory, useHistory } from "../hooks";
 import type { HistoryEntry, HistorySnapshot } from "../schema";
@@ -208,8 +206,6 @@ export default function HistoryPage() {
         onConfirm={handleConfirmDelete}
         onCancel={() => setConfirmDeleteId(null)}
       />
-      <AdminSidebar />
-      <AdminBottomNav />
       <BackToTop />
     </main>
   );

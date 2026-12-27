@@ -12,8 +12,6 @@ import {
 import type { Transfer, TransferStatus } from "@deera/shared/features/transfers/schema";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
 import GroupChips from "../../../shared/components/GroupChips";
 import ConfirmModal, { type ConfirmType } from "./ConfirmModal";
 import SuratJalan from "./SuratJalan";
@@ -285,8 +283,6 @@ export default function TransferPage() {
         )}
       </>
 
-      <AdminSidebar />
-      <AdminBottomNav />
       <BackToTop />
     </main>
   );

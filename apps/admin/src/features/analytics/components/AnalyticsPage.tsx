@@ -1,8 +1,6 @@
 import { PageHeader } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
 import GroupChips from "../../../shared/components/GroupChips";
 import { ANALYTICS_SECTION_GROUPS, DEFAULT_ANALYTICS_SECTION } from "../constants";
 import GlobalFilterBar from "./GlobalFilterBar";
@@ -49,8 +47,6 @@ export default function AnalyticsPage() {
         {activeTab === "production" && <ProductionTab />}
       </div>
 
-      <AdminSidebar />
-      <AdminBottomNav />
       <BackToTop />
     </main>
   );

@@ -3,8 +3,6 @@ import BackToTop from "@deera/shared/components/BackToTop";
 import { ISTILAH_ADMIN } from "@deera/shared/lib/istilah";
 import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
 import GroupChips from "../../../shared/components/GroupChips";
 import { CalonCustomerList, useCalonCustomerListQuery } from "../../calon-customer";
 import { usePelangganList } from "../hooks";
@@ -63,8 +61,6 @@ export default function PelangganPage() {
       {selected && <PelangganDetailModal pelanggan={selected} onClose={() => setSelected(null)} />}
 
       <BackToTop />
-      <AdminSidebar />
-      <AdminBottomNav />
     </main>
   );
 }

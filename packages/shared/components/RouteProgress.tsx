@@ -1,5 +1,5 @@
 import { useRouterState } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const SHOW_DELAY_MS = 120;
 
@@ -23,8 +23,19 @@ export function RouteProgressBar({ active }: { active: boolean }) {
   );
 }
 
+export function useScrollTopOnPageChange(pathname: string) {
+  const last = useRef(pathname);
+  useLayoutEffect(() => {
+    if (last.current === pathname) return;
+    last.current = pathname;
+    window.scrollTo(0, 0);
+  }, [pathname]);
+}
+
 export function RouteProgress() {
   const active = useRouterState({ select: (s) => s.status === "pending" || s.isLoading });
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  useScrollTopOnPageChange(pathname);
   return <RouteProgressBar active={active} />;
 }
 

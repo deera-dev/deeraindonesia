@@ -1,8 +1,6 @@
-import { AppShell, PageHeader } from "@deera/shared/components/aurum";
+import { PageHeader } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import type { ReactNode } from "react";
-import FinanceBottomNav from "./FinanceBottomNav";
-import FinanceSidebar from "./FinanceSidebar";
 import ProfileMenu from "./ProfileMenu";
 
 interface FinanceLayoutProps {
@@ -21,7 +19,7 @@ export default function FinanceLayout({
   onBack,
 }: FinanceLayoutProps) {
   return (
-    <AppShell sidebar={<FinanceSidebar />} bottomNav={<FinanceBottomNav />}>
+    <>
       <PageHeader
         title={title}
         description={subtitle}
@@ -31,6 +29,6 @@ export default function FinanceLayout({
       />
       <div className="px-3 py-4 md:px-8 md:py-6 xl:px-10 2xl:px-12">{children}</div>
       <BackToTop />
-    </AppShell>
+    </>
   );
 }

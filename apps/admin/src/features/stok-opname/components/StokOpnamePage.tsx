@@ -6,8 +6,6 @@ import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
 import GroupChips from "../../../shared/components/GroupChips";
 import OverflowMenu from "../../../shared/components/OverflowMenu";
 import { PindahStokLokasiModal } from "../../pindah-stok-lokasi";
@@ -493,8 +491,6 @@ export default function StokOpnamePage() {
           onDone={() => setShowPindahStok(false)}
         />
       )}
-      <AdminSidebar />
-      <AdminBottomNav />
       {confirmAsk && (
         <OverflowConfirm
           kode={openKode as string}

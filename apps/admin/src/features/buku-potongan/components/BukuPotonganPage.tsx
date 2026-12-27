@@ -4,8 +4,6 @@ import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
 import CocokkanStokHeader from "../../../shared/components/CocokkanStokHeader";
 import { useBukuPotonganData, useSaveExpectedStok } from "../hooks";
 import type { ExpectedStokRow } from "../schema";
@@ -256,8 +254,6 @@ export default function BukuPotonganPage() {
         </div>
       </div>
 
-      <AdminSidebar />
-      <AdminBottomNav />
       <BackToTop />
     </main>
   );

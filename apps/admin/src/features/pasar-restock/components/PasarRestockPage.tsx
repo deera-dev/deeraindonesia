@@ -5,8 +5,6 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
 import GroupChips from "../../../shared/components/GroupChips";
 import PhotoLightbox from "../../../shared/components/PhotoLightbox";
 import { useCreateTransfer, usePasarRestock, useTargetSeriQty } from "../hooks";
@@ -464,8 +462,6 @@ export default function PasarRestockPage() {
       </div>
 
       <BackToTop />
-      <AdminSidebar />
-      <AdminBottomNav />
 
       <PhotoLightbox
         images={lightboxImage ? [cldUrl(lightboxImage, { width: 1400 })] : []}

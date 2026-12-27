@@ -13,6 +13,7 @@ export default function GroupChips() {
 function Chips() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const router = useRouter();
   const badges = useNavBadges();
   const group = NAV_GROUPS.find((g) => g.pages.length > 0 && isGroupActive(g, pathname));
   if (!group) return null;
@@ -24,6 +25,9 @@ function Chips() {
         label={`Halaman ${group.label}`}
         value={current?.to ?? null}
         onChange={(to) => navigate({ to })}
+        onIntent={(to) => {
+          router.preloadRoute({ to }).catch(() => {});
+        }}
         items={group.pages.map((p) => ({
           value: p.to,
           label: p.label,

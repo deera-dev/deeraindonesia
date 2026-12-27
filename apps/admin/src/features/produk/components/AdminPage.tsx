@@ -11,8 +11,6 @@ import { supabase } from "@deera/shared/lib/supabase";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { Download, Filter, Plus, Share2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
 import GroupChips from "../../../shared/components/GroupChips";
 import ProfileMenu from "../../../shared/components/ProfileMenu";
 import { logHistory } from "../../history/hooks";
@@ -522,8 +520,6 @@ export default function AdminPage() {
         </div>
       )}
       <BackToTop />
-      <AdminSidebar />
-      <AdminBottomNav />
     </main>
   );
 }

@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
-import { AppShell } from "../../../shared/components/AppShell";
 import { useGenerationSet } from "../hooks";
 import { GenerationSetDetail } from "./GenerationSetDetail";
 
@@ -8,7 +7,7 @@ export default function GenerationSetPage({ setId }: { setId: string }) {
   const { set, loading, error } = useGenerationSet(setId);
 
   return (
-    <AppShell>
+    <>
       <Link
         to="/hasil-foto"
         className="mb-4 inline-flex items-center gap-1 text-sm text-aurum-text-muted hover:text-aurum-text"
@@ -29,6 +28,6 @@ export default function GenerationSetPage({ setId }: { setId: string }) {
       ) : (
         <GenerationSetDetail key={set.id} set={set} />
       )}
-    </AppShell>
+    </>
   );
 }

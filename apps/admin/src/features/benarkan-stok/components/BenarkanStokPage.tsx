@@ -3,8 +3,6 @@ import BackToTop from "@deera/shared/components/BackToTop";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
 import CocokkanStokHeader from "../../../shared/components/CocokkanStokHeader";
 import type { BenarkanHasil } from "../api";
 import { useApplyBenarkanStokMassal, useBenarkanStokList } from "../hooks";
@@ -212,8 +210,6 @@ export default function BenarkanStokPage() {
         />
       )}
       <BackToTop />
-      <AdminSidebar />
-      <AdminBottomNav />
     </main>
   );
 }

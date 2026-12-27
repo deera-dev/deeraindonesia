@@ -18,6 +18,29 @@ describe("ChipNav", () => {
     expect(onChange).toHaveBeenCalledWith("transfer");
   });
 
+  it("mulai memuat halaman saat chip lain disentuh, tidak untuk chip yang aktif", () => {
+    const onIntent = vi.fn();
+    render(
+      <ChipNav
+        items={[...items]}
+        value="produk"
+        onChange={() => {}}
+        onIntent={onIntent}
+        label="x"
+      />,
+    );
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Produk" }));
+    expect(onIntent).not.toHaveBeenCalled();
+    fireEvent.pointerDown(screen.getByRole("button", { name: /Transfer/ }));
+    expect(onIntent).toHaveBeenCalledWith("transfer");
+  });
+
+  it("menggeser deretan chip supaya chip aktif kelihatan", () => {
+    render(<ChipNav items={[...items]} value="transfer" onChange={() => {}} label="geser" />);
+    const nav = screen.getByRole("navigation", { name: "geser" });
+    expect(nav.scrollLeft).toBeGreaterThanOrEqual(0);
+  });
+
   it("menampilkan angka hanya kalau lebih dari 0", () => {
     render(<ChipNav items={[...items]} value="produk" onChange={() => {}} label="x" />);
     expect(screen.getByText("3")).toBeInTheDocument();

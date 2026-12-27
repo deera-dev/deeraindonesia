@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from "react";
+import { type KeyboardEvent, useLayoutEffect, useRef } from "react";
 
 export interface ChipItem<T extends string> {
   value: T;
@@ -45,11 +45,29 @@ function arrowMove<T extends string>(
   if (next) onChange(next.value);
 }
 
-export type ChipNavProps<T extends string> = ChipRowProps<T>;
+export interface ChipNavProps<T extends string> extends ChipRowProps<T> {
+  onIntent?: (value: T) => void;
+}
 
-export function ChipNav<T extends string>({ items, value, onChange, label }: ChipNavProps<T>) {
+export function ChipNav<T extends string>({
+  items,
+  value,
+  onChange,
+  label,
+  onIntent,
+}: ChipNavProps<T>) {
+  const navRef = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !active) return;
+    nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+  }, [value]);
+
   return (
     <nav
+      ref={navRef}
       aria-label={label}
       className="flex flex-wrap gap-1.5 px-4 py-2 bg-aurum-bg border-b border-aurum-border"
     >
@@ -61,6 +79,7 @@ export function ChipNav<T extends string>({ items, value, onChange, label }: Chi
             type="button"
             aria-current={active ? "page" : undefined}
             onClick={() => onChange(it.value)}
+            onPointerDown={onIntent && !active ? () => onIntent(it.value) : undefined}
             className={chipClass(active)}
           >
             {it.label}

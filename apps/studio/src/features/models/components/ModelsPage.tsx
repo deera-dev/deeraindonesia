@@ -1,5 +1,4 @@
 import { UserRound } from "lucide-react";
-import { AppShell } from "../../../shared/components/AppShell";
 import { Card } from "../../../shared/components/ui/Card";
 import { ModelPoses } from "../../poses";
 import { useModels } from "../hooks";
@@ -10,7 +9,7 @@ export default function ModelsPage() {
   const { models, loading } = useModels();
 
   return (
-    <AppShell>
+    <>
       <div className="mb-6">
         <h1 className="font-display text-2xl text-aurum-text">Model &amp; Pose</h1>
       </div>
@@ -43,6 +42,6 @@ export default function ModelsPage() {
           ))
         )}
       </div>
-    </AppShell>
+    </>
   );
 }

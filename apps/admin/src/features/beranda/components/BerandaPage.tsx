@@ -2,8 +2,6 @@ import { Badge, EmptyState, PageHeader } from "@deera/shared/components/aurum";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
 import ProfileMenu from "../../../shared/components/ProfileMenu";
 import { useBeranda } from "../hooks";
 import { fmtRupiah } from "../utils";
@@ -184,8 +182,6 @@ export default function BerandaPage() {
           </section>
         )}
       </div>
-      <AdminSidebar />
-      <AdminBottomNav />
     </main>
   );
 }

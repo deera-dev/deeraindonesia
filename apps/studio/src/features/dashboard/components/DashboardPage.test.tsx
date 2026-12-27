@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithRouter } from "../../../../../../test/helpers/renderWithRouter.jsx";
 
@@ -80,11 +80,10 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Memuat...")).toBeInTheDocument();
   });
 
-  it("tombol Keluar memanggil signOut", async () => {
+  it("tidak memasang menu sendiri; tombol Keluar ada di kerangka aplikasi", async () => {
     mockUseDashboard.mockReturnValue({ stats: null, loading: true, error: null });
     await render();
-    fireEvent.click(screen.getByRole("button", { name: "Keluar" }));
-    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Keluar" })).toBeNull();
   });
 
   it("menampilkan pesan kalau gagal memuat", async () => {
