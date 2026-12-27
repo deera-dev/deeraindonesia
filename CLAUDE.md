@@ -729,6 +729,13 @@ import { useTransferDraftStore } from "./store";          // hanya dari hooks.ts
   `store.ts` masing-masing fitur, BUKAN `localStorage` manual.
 - Tema gelap/terang via `@deera/shared/features/theme/hooks` (Zustand + persist).
 - Navigasi bawah via `shared/components/AdminBottomNav.tsx`; isi menu di `shared/nav.ts` (`NAV_GROUPS`).
+- **Laporan > Dasbor = Kota Deera** (`features/analytics/components/kota/`): satu kota mini 3D (three.js, dimuat
+  lazy hanya di halaman ini) menggantikan deretan tab. Sentuh bangunan → kamera mendekat, kartu angka + isi tab lama
+  muncul di bawah: Lapak → Pasar, Gudang → Persediaan, gedung → Produk, rumah → Pelanggan, potong dan jahit →
+  Produksi, garis → Tren, donat → Ringkasan Penjualan, Kantor → Ringkasan Bisnis/Analisis Lanjutan, papan →
+  Prediksi, Bank → halaman BEP/Keuangan, truk → Transfer, etalase → Pengunjung Katalog, arsip → Riwayat. Data dari
+  `useKotaData` (view analytics yang sudah ada). Sakelar 3D + Jeda di `useKota3dStore` (persist `deera-laporan-3d`);
+  3D mati atau HP tanpa WebGL → daftar ringan tanpa memuat three.js. Render hanya saat kanvas terlihat.
 
 ### apps/pos
 

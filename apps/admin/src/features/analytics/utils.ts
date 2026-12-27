@@ -16,10 +16,13 @@ import type {
   AnalyticsOverview,
   BusinessHealthItem,
   ForecastHistoryPoint,
+  MarketSummaryRow,
   OpportunityItem,
+  OverviewKpi,
   PrioritizedQuickActions,
   RestockForecastItem,
   RiskItem,
+  TrendBucket,
 } from "./schema";
 
 export function fmtRp(n: number | string | null | undefined): string {
@@ -437,4 +440,222 @@ export function buildPrioritizedQuickActions({
   }
 
   return { tinggi, sedang, rendah };
+}
+
+const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+
+export interface KotaMarket {
+  key: string;
+  label: string;
+  revenue: number;
+  profit: number;
+  qty: number;
+  customer: number;
+  margin: number;
+  days: number;
+  perDay: number;
+  share: number;
+}
+
+export interface KotaDay {
+  periode: string;
+  revenue: number;
+}
+
+export interface KotaData {
+  kpi: OverviewKpi;
+  markets: KotaMarket[];
+  gudang: KotaMarket | null;
+  products: { kode: string; qty: number }[];
+  stock: {
+    value: number;
+    sku: number;
+    critical: number;
+    low: number;
+    overstock: number;
+    dead: number;
+    daysOfInventory: number;
+    restockKode: string | null;
+    overstockKode: string | null;
+  };
+  customers: { total: number; baru: number; langganan: number; avgOrder: number };
+  production: { batch: number; baju: number; hppAvg: number; sellThrough: number; modal: number };
+  days: KotaDay[];
+  avgDaily: number;
+  bestDay: KotaDay | null;
+  lastDay: KotaDay | null;
+  quietWeekday: string | null;
+  pendingTransfers: number;
+  tagihan: { count: number; total: number };
+}
+
+export function hariDari(periode: string): string {
+  const [y, m, d] = periode.split("-").map(Number);
+  if (!y || !m || !d) return "";
+  return HARI[new Date(y, m - 1, d).getDay()] ?? "";
+}
+
+export function fmtHariTanggal(periode: string | null | undefined): string {
+  if (!periode) return "-";
+  const [y, m, d] = periode.split("-").map(Number);
+  if (!y || !m || !d) return periode;
+  const dt = new Date(y, m - 1, d);
+  return `${HARI[dt.getDay()]!.slice(0, 3)} ${d} ${dt.toLocaleDateString("id-ID", { month: "short" })}`;
+}
+
+function pointsOf(item: Record<string, unknown>): { periode: string; revenue: number }[] {
+  const pts = Array.isArray(item.points) ? (item.points as Record<string, unknown>[]) : [item];
+  return pts
+    .filter((p) => typeof p.periode === "string")
+    .map((p) => ({
+      periode: p.periode as string,
+      revenue: Number(p.revenue ?? p.value) || 0,
+    }));
+}
+
+export function buildKotaData(src: {
+  kpi: OverviewKpi;
+  marketSummary: MarketSummaryRow[];
+  buckets: TrendBucket[];
+  marketTrend: Array<Record<string, unknown>>;
+  terlaris: Array<{ kode: string; value?: unknown }>;
+  inventory: {
+    summary: { totalInventoryValue: number; totalSkuWithStock: number; daysOfInventory: number };
+    stockHealth: { critical: number; low: number; overstock: number; dead: number };
+    restockPriority: Array<{ kode: string }>;
+    overstock: Array<{ kode: string }>;
+  };
+  customers: { customerBaru: number; repeatCustomer: number; avgOrder: number };
+  production: {
+    totalBatch: number;
+    totalBaju: number;
+    hppAvg: number;
+    avgSellThroughPct: number;
+    totalModal: number;
+  };
+  pendingTransfers: number;
+  tagihan: Array<{ total_harga?: number }>;
+  labelOf: (loc: string) => string;
+}): KotaData {
+  const daysWithSales = new Map<string, Set<string>>();
+  for (const item of src.marketTrend) {
+    const loc = String(item.location ?? "");
+    const set = daysWithSales.get(loc) ?? new Set<string>();
+    for (const p of pointsOf(item)) if (p.revenue > 0) set.add(p.periode);
+    daysWithSales.set(loc, set);
+  }
+  const totalRevenue = src.marketSummary.reduce((s, m) => s + (Number(m.revenue) || 0), 0);
+  const all: KotaMarket[] = src.marketSummary.map((m) => {
+    const revenue = Number(m.revenue) || 0;
+    const profit = Number(m.profit) || 0;
+    const days = daysWithSales.get(m.location)?.size ?? 0;
+    return {
+      key: m.location,
+      label: src.labelOf(m.location),
+      revenue,
+      profit,
+      qty: Number(m.qty) || 0,
+      customer: Number(m.customer) || 0,
+      margin: revenue > 0 ? profit / revenue : 0,
+      days,
+      perDay: days > 0 ? revenue / days : 0,
+      share: totalRevenue > 0 ? revenue / totalRevenue : 0,
+    };
+  });
+  const days: KotaDay[] = src.buckets
+    .filter((b) => typeof b.periode === "string")
+    .map((b) => ({ periode: b.periode, revenue: Number(b.revenue) || 0 }))
+    .sort((a, b) => a.periode.localeCompare(b.periode));
+  const active = days.filter((d) => d.revenue > 0);
+  const avgDaily = days.length ? days.reduce((s, d) => s + d.revenue, 0) / days.length : 0;
+  const bestDay = active.reduce<KotaDay | null>(
+    (a, d) => (!a || d.revenue > a.revenue ? d : a),
+    null,
+  );
+  const byWeekday = new Map<string, number[]>();
+  for (const d of days) {
+    const h = hariDari(d.periode);
+    byWeekday.set(h, [...(byWeekday.get(h) ?? []), d.revenue]);
+  }
+  let quietWeekday: string | null = null;
+  let quietAvg = Number.POSITIVE_INFINITY;
+  if (days.length >= 14) {
+    for (const [h, vals] of byWeekday) {
+      const a = vals.reduce((s, v) => s + v, 0) / vals.length;
+      if (a < quietAvg) {
+        quietAvg = a;
+        quietWeekday = h;
+      }
+    }
+  }
+  return {
+    kpi: src.kpi,
+    markets: all.filter((m) => m.key !== "gudang").sort((a, b) => b.revenue - a.revenue),
+    gudang: all.find((m) => m.key === "gudang") ?? null,
+    products: src.terlaris.slice(0, 5).map((p) => ({ kode: p.kode, qty: Number(p.value) || 0 })),
+    stock: {
+      value: src.inventory.summary.totalInventoryValue,
+      sku: src.inventory.summary.totalSkuWithStock,
+      critical: src.inventory.stockHealth.critical,
+      low: src.inventory.stockHealth.low,
+      overstock: src.inventory.stockHealth.overstock,
+      dead: src.inventory.stockHealth.dead,
+      daysOfInventory: src.inventory.summary.daysOfInventory,
+      restockKode: src.inventory.restockPriority[0]?.kode ?? null,
+      overstockKode: src.inventory.overstock[0]?.kode ?? null,
+    },
+    customers: {
+      total: src.kpi.totalCustomer,
+      baru: src.customers.customerBaru,
+      langganan: src.customers.repeatCustomer,
+      avgOrder: src.customers.avgOrder || src.kpi.aov,
+    },
+    production: {
+      batch: src.production.totalBatch,
+      baju: src.production.totalBaju,
+      hppAvg: src.production.hppAvg,
+      sellThrough: src.production.avgSellThroughPct,
+      modal: src.production.totalModal,
+    },
+    days,
+    avgDaily,
+    bestDay,
+    lastDay: days[days.length - 1] ?? null,
+    quietWeekday,
+    pendingTransfers: src.pendingTransfers,
+    tagihan: {
+      count: src.tagihan.length,
+      total: src.tagihan.reduce((s, t) => s + (Number(t.total_harga) || 0), 0),
+    },
+  };
+}
+
+export function buildKotaInsights(d: KotaData): string[] {
+  const out: string[] = [];
+  const ramai = d.markets[0];
+  const untung = [...d.markets].sort((a, b) => b.profit - a.profit)[0];
+  if (ramai && untung && ramai.key !== untung.key) {
+    out.push(
+      `${ramai.label} paling ramai, ${fmtRpShort(ramai.revenue)}, tapi ${untung.label} paling untung dengan margin ${fmtPercent(untung.margin)}.`,
+    );
+  } else if (ramai) {
+    out.push(
+      `${ramai.label} paling ramai sekaligus paling untung, ${fmtRpShort(ramai.revenue)} dengan margin ${fmtPercent(ramai.margin)}.`,
+    );
+  }
+  if (d.stock.restockKode) {
+    out.push(
+      `${d.stock.restockKode} paling perlu ditambah stoknya. Ada ${fmtNumber(d.stock.critical)} produk yang stoknya kritis.`,
+    );
+  }
+  if (d.stock.overstockKode && d.stock.overstock > 0) {
+    out.push(
+      `${fmtNumber(d.stock.overstock)} produk stoknya numpuk, paling banyak ${d.stock.overstockKode}.`,
+    );
+  }
+  if (d.quietWeekday) out.push(`Hari paling sepi rata-rata ${d.quietWeekday}.`);
+  if (d.pendingTransfers > 0) {
+    out.push(`${fmtNumber(d.pendingTransfers)} surat jalan masih menunggu disetujui.`);
+  }
+  return out.slice(0, 3);
 }
