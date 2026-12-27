@@ -76,10 +76,10 @@ export function ModelPoseSection({ api }: { api: GenerateFormApi }) {
                     aria-pressed={selected}
                     onClick={() => api.setPose(pose.id)}
                     className={cn(
-                      "relative w-28 overflow-hidden rounded-lg border text-left transition-colors",
+                      "relative w-28 overflow-hidden rounded-[var(--radius-md)] border-2 bg-aurum-bg text-left transition-colors",
                       selected
-                        ? "border-aurum-accent ring-2 ring-aurum-accent/30"
-                        : "border-aurum-border hover:border-aurum-accent/50",
+                        ? "border-aurum-text"
+                        : "border-transparent hover:border-aurum-border-strong",
                     )}
                   >
                     <img
@@ -87,13 +87,13 @@ export function ModelPoseSection({ api }: { api: GenerateFormApi }) {
                       alt={pose.name}
                       className="aspect-[3/4] w-full object-cover"
                     />
-                    <span className="block truncate px-2 py-1 text-xs text-aurum-text">
+                    <span className="block truncate px-2 py-1.5 text-xs font-semibold text-aurum-text">
                       {pose.name}
                       {pose.is_back_view ? " (Belakang)" : ""}
                     </span>
                     {selected && (
-                      <span className="absolute right-1 top-1 rounded-full bg-aurum-accent p-0.5 text-aurum-bg">
-                        <Check className="h-3 w-3" />
+                      <span className="absolute right-1.5 top-1.5 rounded-full bg-aurum-lime p-1 text-aurum-on-tile">
+                        <Check className="h-3.5 w-3.5" />
                       </span>
                     )}
                   </button>

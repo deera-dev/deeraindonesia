@@ -14,14 +14,14 @@ export function OptionsSection({ api }: { api: GenerateFormApi }) {
       <details className="group">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
           <span className="min-w-0">
-            <span className="block font-display text-base text-aurum-text">Gaya & Seri</span>
+            <span className="block font-display text-lg text-aurum-text">Gaya & Seri</span>
             <span className="block truncate text-xs text-aurum-text-muted">
               {optionsSummary(api.form, bgName)}
             </span>
           </span>
           <ChevronDown className="h-4 w-4 flex-shrink-0 text-aurum-text-muted transition-transform group-open:rotate-180" />
         </summary>
-        <div className="flex flex-col gap-6 border-t border-aurum-border p-4">
+        <div className="flex flex-col gap-6 px-4 pt-2 pb-4">
           <StyleSection api={api} />
           <SeriSection api={api} />
         </div>

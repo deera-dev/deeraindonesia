@@ -20,7 +20,7 @@ export function ProductSection({ api }: { api: GenerateFormApi }) {
 
   return (
     <Section title="Produk">
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="mb-4 inline-flex flex-wrap gap-1 rounded-full bg-aurum-bg p-1">
         {MODES.map((m) => (
           <button
             key={m.value}
@@ -28,10 +28,10 @@ export function ProductSection({ api }: { api: GenerateFormApi }) {
             aria-pressed={form.pickerMode === m.value}
             onClick={() => api.setPickerMode(m.value)}
             className={cn(
-              "rounded-lg border px-3 py-1.5 text-sm transition-colors",
+              "min-h-10 rounded-full px-4 text-sm font-semibold transition-colors",
               form.pickerMode === m.value
-                ? "border-aurum-accent text-aurum-accent"
-                : "border-aurum-border text-aurum-text-muted hover:text-aurum-text",
+                ? "bg-aurum-dock text-white"
+                : "text-aurum-text-muted hover:text-aurum-text",
             )}
           >
             {m.label}
@@ -42,19 +42,18 @@ export function ProductSection({ api }: { api: GenerateFormApi }) {
       {form.pickerMode === "produk" && (
         <>
           <div className="relative mb-3 max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-aurum-text-muted" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-aurum-text-muted" />
             <Input
               aria-label="Cari produk"
               placeholder="Cari kode atau nama produk"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
+              className="rounded-full pl-10"
             />
           </div>
           {selected && (
             <p className="mb-2 text-sm text-aurum-text">
-              Terpilih: <span className="text-aurum-accent-hover">{selected.kode}</span> ·{" "}
-              {selected.nama}
+              Terpilih: <span className="font-bold">{selected.kode}</span> · {selected.nama}
             </p>
           )}
           {error ? (
@@ -66,7 +65,7 @@ export function ProductSection({ api }: { api: GenerateFormApi }) {
               {searching ? "Mencari produk..." : "Produk tidak ditemukan."}
             </p>
           ) : (
-            <div className="flex max-h-72 flex-wrap gap-2 overflow-y-auto">
+            <div className="grid max-h-80 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3 lg:grid-cols-4">
               {products.map((p) => (
                 <button
                   key={p.kode}
@@ -77,24 +76,24 @@ export function ProductSection({ api }: { api: GenerateFormApi }) {
                     api.selectProduct(p);
                   }}
                   className={cn(
-                    "flex w-44 items-center gap-2 rounded-lg border p-2 text-left transition-colors",
+                    "flex min-w-0 items-center gap-2 rounded-[var(--radius-md)] border-2 p-2 text-left transition-colors",
                     form.productKode === p.kode
-                      ? "border-aurum-accent bg-aurum-accent/[0.06]"
-                      : "border-aurum-border hover:border-aurum-accent/50",
+                      ? "border-aurum-text bg-aurum-lime text-aurum-on-tile"
+                      : "border-transparent bg-aurum-bg hover:border-aurum-border-strong",
                   )}
                 >
                   {p.image ? (
                     <img
                       src={p.image}
                       alt=""
-                      className="h-10 w-10 flex-shrink-0 rounded object-cover"
+                      className="h-11 w-11 flex-shrink-0 rounded-[var(--radius-sm)] object-cover"
                     />
                   ) : (
-                    <span className="h-10 w-10 flex-shrink-0 rounded bg-white/[0.05]" />
+                    <span className="h-11 w-11 flex-shrink-0 rounded-[var(--radius-sm)] bg-aurum-surface" />
                   )}
                   <span className="min-w-0">
-                    <span className="block text-xs font-medium text-aurum-text">{p.kode}</span>
-                    <span className="block truncate text-xs text-aurum-text-muted">{p.nama}</span>
+                    <span className="block text-xs font-bold">{p.kode}</span>
+                    <span className="block truncate text-xs opacity-70">{p.nama}</span>
                   </span>
                 </button>
               ))}
