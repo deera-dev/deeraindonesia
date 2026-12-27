@@ -92,11 +92,12 @@ export function SceneSlot({
             Foto gagal dibuat. {result.error_message ?? "Coba buat lagi."}
           </p>
         )}
-        <div className="flex flex-wrap gap-2">
+        <div className="grid gap-2">
           <Button
             type="button"
             size="sm"
             variant="outline"
+            className="w-full"
             loading={starting}
             disabled={disabled || !scene.trim() || running}
             onClick={handleGenerate}
@@ -105,7 +106,7 @@ export function SceneSlot({
             {outputUrl ? "Buat Ulang" : "Buat Foto"}
           </Button>
           {outputUrl && (
-            <Button type="button" size="sm" onClick={() => onUse(outputUrl)}>
+            <Button type="button" size="sm" className="w-full" onClick={() => onUse(outputUrl)}>
               Pakai Foto Ini
             </Button>
           )}

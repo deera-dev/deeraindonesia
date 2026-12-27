@@ -45,6 +45,11 @@ const preset = {
   created_at: "2026-01-01",
 };
 
+function pick(item) {
+  fireEvent.click(screen.getByRole("button", { name: "Aksi Lounge Marmer" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: item }));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   mockUseBackgroundPresets.mockReturnValue({ presets: [preset], loading: false });
@@ -90,7 +95,7 @@ describe("BackgroundPresetsSection", () => {
 
   it("toggles active status", async () => {
     render(<BackgroundPresetsSection />);
-    fireEvent.click(screen.getByText("Nonaktifkan"));
+    pick("Nonaktifkan");
     await waitFor(() =>
       expect(mockUpdate).toHaveBeenCalledWith({ id: "bg1", patch: { is_active: false } }),
     );
@@ -98,20 +103,14 @@ describe("BackgroundPresetsSection", () => {
 
   it("deletes after confirm", async () => {
     render(<BackgroundPresetsSection />);
-    const deleteButton = screen
-      .getAllByRole("button")
-      .find((b) => b.querySelector("svg.lucide-trash2"));
-    fireEvent.click(deleteButton as never);
+    pick("Hapus");
     await waitFor(() => expect(mockDelete).toHaveBeenCalledWith("bg1"));
     expect(mockToast.success).toHaveBeenCalledWith("Gaya dihapus");
   });
 
   it("enters edit mode, changes name, and saves with re-parsed tags", async () => {
     render(<BackgroundPresetsSection />);
-    const pencilButtons = screen
-      .getAllByRole("button")
-      .filter((b) => b.querySelector("svg.lucide-pencil"));
-    fireEvent.click(pencilButtons[0]);
+    pick("Ubah");
     fireEvent.change(document.getElementById("edit-bg-name-bg1") as never, {
       target: { value: "Lounge Baru" },
     });

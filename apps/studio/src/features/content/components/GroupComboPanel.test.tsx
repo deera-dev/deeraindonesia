@@ -66,7 +66,7 @@ describe("GroupComboPanel", () => {
     renderPanel();
     expect(screen.getByText("Pilih minimal 2 produk yang punya foto utama.")).toBeInTheDocument();
     expect(screen.getByText("Foto gabungan 1 - off")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Buat Alur Cerita dari AI" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Buat Alur Cerita" })).toBeDisabled();
   });
 
   it("adds products, warns about a product without a photo, and removes it again", () => {
@@ -103,7 +103,7 @@ describe("GroupComboPanel", () => {
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: /D-02/ }));
     fireEvent.change(screen.getByLabelText("Jumlah foto"), { target: { value: "2" } });
-    fireEvent.click(screen.getByRole("button", { name: "Buat Alur Cerita dari AI" }));
+    fireEvent.click(screen.getByRole("button", { name: "Buat Alur Cerita" }));
     await waitFor(() =>
       expect(screen.getByText("Foto gabungan 2 Tertawa laughing on")).toBeInTheDocument(),
     );
@@ -120,7 +120,7 @@ describe("GroupComboPanel", () => {
     mockGroup.mockRejectedValueOnce(new Error("Alur cerita gagal dibuat. Coba lagi."));
     const { onClose } = renderPanel();
     fireEvent.click(screen.getByRole("button", { name: /D-02/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Buat Alur Cerita dari AI" }));
+    fireEvent.click(screen.getByRole("button", { name: "Buat Alur Cerita" }));
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith("Alur cerita gagal dibuat. Coba lagi."),
     );

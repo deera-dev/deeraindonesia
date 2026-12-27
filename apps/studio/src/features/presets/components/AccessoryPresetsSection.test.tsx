@@ -41,6 +41,11 @@ const preset = {
   created_at: "2026-01-01",
 };
 
+function pick(item) {
+  fireEvent.click(screen.getByRole("button", { name: "Aksi Clutch Emas" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: item }));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   mockUseAccessoryPresets.mockReturnValue({ presets: [preset], loading: false });
@@ -83,7 +88,7 @@ describe("AccessoryPresetsSection", () => {
 
   it("toggles active status", async () => {
     render(<AccessoryPresetsSection />);
-    fireEvent.click(screen.getByText("Nonaktifkan"));
+    pick("Nonaktifkan");
     await waitFor(() =>
       expect(mockUpdate).toHaveBeenCalledWith({ id: "acc1", patch: { is_active: false } }),
     );
@@ -91,20 +96,14 @@ describe("AccessoryPresetsSection", () => {
 
   it("deletes after confirm", async () => {
     render(<AccessoryPresetsSection />);
-    const deleteButton = screen
-      .getAllByRole("button")
-      .find((b) => b.querySelector("svg.lucide-trash2"));
-    fireEvent.click(deleteButton as never);
+    pick("Hapus");
     await waitFor(() => expect(mockDelete).toHaveBeenCalledWith("acc1"));
     expect(mockToast.success).toHaveBeenCalledWith("Gaya dihapus");
   });
 
   it("enters edit mode and saves", async () => {
     render(<AccessoryPresetsSection />);
-    const pencilButtons = screen
-      .getAllByRole("button")
-      .filter((b) => b.querySelector("svg.lucide-pencil"));
-    fireEvent.click(pencilButtons[0]);
+    pick("Ubah");
     fireEvent.change(document.getElementById("edit-acc-name-acc1") as never, {
       target: { value: "Clutch Baru" },
     });

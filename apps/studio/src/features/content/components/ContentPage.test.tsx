@@ -56,7 +56,7 @@ describe("ContentPage", () => {
     mockUseContentPosts.mockReturnValue(page([{ id: "p1", product_kode: "D-01" }], 15));
     render(<ContentPage />);
     expect(screen.getByText("D-01")).toBeInTheDocument();
-    expect(screen.getByText("15 konten · halaman 1 dari 2")).toBeInTheDocument();
+    expect(screen.getByText("1 / 2 · 15 konten")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Berikutnya/ }));
     expect(mockUseContentPosts).toHaveBeenLastCalledWith("", 1);
   });

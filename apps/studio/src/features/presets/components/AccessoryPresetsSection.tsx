@@ -1,8 +1,9 @@
 import { Badge, Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
-import { Check, ImageIcon, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, ImageIcon, Plus, X } from "lucide-react";
 import { useState } from "react";
+import { MoreMenu } from "../../../shared/components/MoreMenu";
 import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { Input, Label, Select, Textarea } from "../../../shared/components/ui/Field";
@@ -163,22 +164,22 @@ function AccessoryPresetCard({ preset }: { preset: AccessoryPreset }) {
         <Badge status="info" className="mb-2">
           {ACCESSORY_CATEGORIES.find((c) => c.value === preset.category)?.label}
         </Badge>
-        <div className="mb-1 font-medium text-aurum-text">{preset.name}</div>
-        <div className="mb-3">
+        <div className="mb-1 flex items-start justify-between gap-2">
+          <span className="min-w-0 font-bold text-aurum-text">{preset.name}</span>
+          <MoreMenu
+            label={`Aksi ${preset.name}`}
+            title={preset.name}
+            items={[
+              { label: preset.is_active ? "Nonaktifkan" : "Aktifkan", onSelect: toggleActive },
+              { label: "Ubah", onSelect: startEdit },
+              { label: "Hapus", onSelect: handleDelete, danger: true },
+            ]}
+          />
+        </div>
+        <div>
           <Badge status={preset.is_active ? "success" : "neutral"}>
             {preset.is_active ? "Aktif" : "Nonaktif"}
           </Badge>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={toggleActive}>
-            {preset.is_active ? "Nonaktifkan" : "Aktifkan"}
-          </Button>
-          <Button variant="outline" size="sm" onClick={startEdit}>
-            <Pencil className="h-3.5 w-3.5" />
-          </Button>
-          <Button variant="danger" size="sm" onClick={handleDelete}>
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
         </div>
       </CardBody>
     </Card>

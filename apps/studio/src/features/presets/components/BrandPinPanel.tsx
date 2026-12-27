@@ -37,7 +37,7 @@ export function BrandPinPanel() {
             menambah logo atau tulisan lain. Tanpa foto pin, generate tetap jalan tanpa pin.
           </InfoTip>
         </div>
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-col items-start gap-4">
           <div className="flex h-32 w-72 max-w-full items-center justify-center overflow-hidden rounded-[var(--radius-sm)] bg-aurum-bg">
             {loading ? (
               <span className="text-sm text-aurum-text-muted">Memuat...</span>

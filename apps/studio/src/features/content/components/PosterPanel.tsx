@@ -184,23 +184,25 @@ export function PosterPanel({
           </label>
         )}
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 flex gap-2">
         <Button
           type="button"
+          className="flex-1"
           loading={creating}
           disabled={!hasHeadline || (busy && !creating)}
           onClick={handleRender}
         >
-          {previewUrl ? "Buat Ulang Poster" : "Buat Poster"}
+          {previewUrl ? "Buat Ulang" : "Buat Poster"}
         </Button>
         {previewUrl && (
           <Button
             type="button"
             variant="outline"
+            className="flex-1"
             disabled={creating}
             onClick={() => onUse(previewUrl)}
           >
-            Pakai sebagai Foto
+            Pakai Foto
           </Button>
         )}
       </div>

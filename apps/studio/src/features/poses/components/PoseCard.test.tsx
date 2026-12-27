@@ -22,6 +22,11 @@ vi.mock("../hooks", () => ({
 
 import { PoseCard } from "./PoseCard";
 
+function pick(item) {
+  fireEvent.click(screen.getByRole("button", { name: "Aksi Berdiri Depan" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: item }));
+}
+
 const pose = {
   id: "p1",
   model_id: "m1",
@@ -53,17 +58,17 @@ describe("PoseCard", () => {
 
   it("does not show Pose Belakang badge when is_back_view is false", () => {
     render(<PoseCard pose={pose as never} />);
-    expect(screen.queryByText("Pose Belakang")).not.toBeInTheDocument();
+    expect(screen.queryByText("Belakang")).not.toBeInTheDocument();
   });
 
   it("shows Pose Belakang badge when is_back_view is true", () => {
     render(<PoseCard pose={{ ...pose, is_back_view: true } as never} />);
-    expect(screen.getByText("Pose Belakang")).toBeInTheDocument();
+    expect(screen.getByText("Belakang")).toBeInTheDocument();
   });
 
   it("toggles active status", async () => {
     render(<PoseCard pose={pose as never} />);
-    fireEvent.click(screen.getByText("Nonaktifkan"));
+    pick("Nonaktifkan");
     await waitFor(() =>
       expect(mockUpdatePose).toHaveBeenCalledWith({ id: "p1", patch: { is_active: false } }),
     );
@@ -71,7 +76,7 @@ describe("PoseCard", () => {
 
   it("marks as back view via setBackView with model_id", async () => {
     render(<PoseCard pose={pose as never} />);
-    fireEvent.click(screen.getByText("Tandai Belakang"));
+    pick("Tandai Belakang");
     await waitFor(() =>
       expect(mockSetBackView).toHaveBeenCalledWith({ id: "p1", model_id: "m1", value: true }),
     );
@@ -80,7 +85,7 @@ describe("PoseCard", () => {
 
   it("unmarks back view", async () => {
     render(<PoseCard pose={{ ...pose, is_back_view: true } as never} />);
-    fireEvent.click(screen.getByText("Batal Tandai"));
+    pick("Batal Tandai");
     await waitFor(() =>
       expect(mockSetBackView).toHaveBeenCalledWith({ id: "p1", model_id: "m1", value: false }),
     );
@@ -88,16 +93,14 @@ describe("PoseCard", () => {
 
   it("deletes after confirm", async () => {
     render(<PoseCard pose={pose as never} />);
-    const buttons = screen.getAllByRole("button");
-    fireEvent.click(buttons[buttons.length - 1]);
+    pick("Hapus");
     await waitFor(() => expect(mockDeletePose).toHaveBeenCalledWith("p1"));
     expect(mockToast.success).toHaveBeenCalledWith("Pose dihapus");
   });
 
   it("enters edit mode and saves", async () => {
     render(<PoseCard pose={pose as never} />);
-    const buttons = screen.getAllByRole("button");
-    fireEvent.click(buttons[buttons.length - 2]); // pencil button
+    pick("Ubah");
     fireEvent.change(screen.getByLabelText("Nama Pose"), { target: { value: "Berdiri Baru" } });
     fireEvent.click(screen.getByText("Simpan"));
     await waitFor(() =>
