@@ -20,7 +20,7 @@ const LANGKAH_CHROME = [
 
 function Langkah({ judul, items }: { judul: string; items: string[] }) {
   return (
-    <div className="bg-aurum-surface border border-transparent rounded-xl px-4 py-3">
+    <div className="bg-aurum-surface border border-transparent rounded-[22px] px-4 py-3">
       <p className="font-semibold text-sm text-aurum-text mb-2">{judul}</p>
       <ol className="space-y-1.5 text-sm text-aurum-text list-decimal pl-5">
         {items.map((t) => (

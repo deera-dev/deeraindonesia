@@ -28,7 +28,7 @@ export default function SaleRow({
   const canRetur = !!onRetur && !isRetur && salePcs(shown) > 0;
 
   return (
-    <div className="bg-aurum-surface border border-transparent rounded-xl">
+    <div className="bg-aurum-surface border border-transparent rounded-[22px]">
       <button
         type="button"
         onClick={() => onOpen(sale)}
