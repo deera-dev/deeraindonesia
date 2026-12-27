@@ -167,7 +167,7 @@ export default function BukuPotonganPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari kode atau nama produk..."
+            placeholder="Cari produk"
             className="flex-1 min-w-0 bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
           />
           <div className="flex-1 min-w-0">

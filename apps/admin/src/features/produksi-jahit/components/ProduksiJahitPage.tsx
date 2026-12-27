@@ -133,7 +133,7 @@ export default function ProduksiJahitPage() {
       headerAction={
         <Button onClick={() => setScannerOpen(true)}>
           <ScanLine size={18} aria-hidden />
-          Scan Kartu & Terima Jahitan
+          Scan Kartu
         </Button>
       }
     >
