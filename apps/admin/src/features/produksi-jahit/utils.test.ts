@@ -1,26 +1,77 @@
 import { describe, expect, it } from "vitest";
 import {
+  ageTone,
+  BELUM_DIBAGIKAN,
+  cardAgeDays,
   cardWarnaLabel,
   filterCards,
+  groupByPenjahit,
   groupByStatus,
   groupCardsByKode,
+  initials,
   jahitCardScanUrl,
   parseJahitQr,
-  STATUS_COLUMNS,
   statusLabel,
 } from "./utils";
 
-describe("STATUS_COLUMNS", () => {
-  it("memiliki 2 bucket: belum diterima & siap finishing", () => {
-    expect(STATUS_COLUMNS.map((c) => c.key)).toEqual(["belum_diterima", "ready_finishing"]);
+describe("statusLabel", () => {
+  it("memakai kata Di penjahit, Disetor, Selesai", () => {
+    expect(statusLabel("ready_finishing")).toBe("Disetor");
+    expect(statusLabel("belum_assign")).toBe("Di penjahit");
+    expect(statusLabel("done")).toBe("Selesai");
   });
 });
 
-describe("statusLabel", () => {
-  it("mengembalikan label bucket yang benar", () => {
-    expect(statusLabel("ready_finishing")).toBe("Siap Finishing");
-    expect(statusLabel("belum_assign")).toBe("Belum Diterima");
-    expect(statusLabel("on_progress")).toBe("Belum Diterima");
+describe("groupByPenjahit", () => {
+  it("Belum dibagikan di atas, lalu per penjahit urut nama, dengan total pcs", () => {
+    const g = groupByPenjahit([
+      { id: "1", karyawan_id: "k2", karyawan_nama: "Yanti", qty: 5 },
+      { id: "2", karyawan_id: null, qty: 10 },
+      { id: "3", karyawan_id: "k1", karyawan_nama: "Sri", qty: 20 },
+      { id: "4", karyawan_id: "k1", karyawan_nama: "Sri", qty: 20 },
+    ] as never);
+    expect(g.map((x) => [x.key, x.nama, x.cards.length, x.totalQty])).toEqual([
+      [BELUM_DIBAGIKAN, "Belum dibagikan", 1, 10],
+      ["k1", "Sri", 2, 40],
+      ["k2", "Yanti", 1, 5],
+    ]);
+  });
+});
+
+describe("umur kartu", () => {
+  const now = new Date("2026-12-20T00:00:00Z");
+  it("dihitung dari dibagikan, atau dari setor kalau sudah disetor", () => {
+    expect(
+      cardAgeDays(
+        {
+          status: "belum_assign",
+          assigned_at: "2026-12-16T00:00:00Z",
+          created_at: "2026-12-01T00:00:00Z",
+        } as never,
+        now,
+      ),
+    ).toBe(4);
+    expect(
+      cardAgeDays({ status: "belum_assign", created_at: "2026-12-01T00:00:00Z" } as never, now),
+    ).toBe(19);
+    expect(
+      cardAgeDays(
+        { status: "ready_finishing", moved_to_finishing_at: "2026-12-19T00:00:00Z" } as never,
+        now,
+      ),
+    ).toBe(1);
+    expect(cardAgeDays({ status: "belum_assign" } as never, now)).toBeNull();
+  });
+  it("warna umur: kuning lewat 14 hari, merah lewat 30", () => {
+    expect(ageTone(14)).toBe("neutral");
+    expect(ageTone(15)).toBe("warning");
+    expect(ageTone(31)).toBe("danger");
+    expect(ageTone(null)).toBe("neutral");
+  });
+  it("initials", () => {
+    expect(initials("Sri Wahyuni")).toBe("SW");
+    expect(initials("yanti")).toBe("Y");
+    expect(initials(" ")).toBe("?");
   });
 });
 

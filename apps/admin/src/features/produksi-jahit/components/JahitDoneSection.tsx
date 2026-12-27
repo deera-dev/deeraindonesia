@@ -6,11 +6,14 @@ import { cardWarnaLabel, fmtDate, groupCardsByKode } from "../utils";
 export default function JahitDoneSection({
   onPrint,
   onPrintGroup,
+  embedded = false,
 }: {
   onPrint?: (card: JahitCard) => void;
   onPrintGroup?: (cards: JahitCard[]) => void;
+  embedded?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [toggled, setOpen] = useState(false);
+  const open = embedded || toggled;
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [search, setSearch] = useState("");
@@ -19,20 +22,22 @@ export default function JahitDoneSection({
   const groups = useMemo(() => groupCardsByKode(cards), [cards]);
 
   return (
-    <div className="mt-4 bg-aurum-surface-raised border border-aurum-border">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between px-4 py-3"
-      >
-        <span className="font-body text-[11px] text-aurum-text">Arsip Selesai</span>
-        <span aria-hidden className="text-aurum-text-muted text-xs">
-          {open ? "▾ Tutup" : "▸ Buka"}
-        </span>
-      </button>
+    <div className={embedded ? "" : "mt-4 bg-aurum-surface-raised border border-aurum-border"}>
+      {!embedded && (
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="w-full flex items-center justify-between px-4 py-3"
+        >
+          <span className="font-body text-[11px] text-aurum-text">Arsip Selesai</span>
+          <span aria-hidden className="text-aurum-text-muted text-xs">
+            {open ? "▾ Tutup" : "▸ Buka"}
+          </span>
+        </button>
+      )}
 
       {open && (
-        <div className="border-t border-aurum-border p-3 space-y-3">
+        <div className={embedded ? "space-y-3" : "border-t border-aurum-border p-3 space-y-3"}>
           <div className="flex flex-wrap items-center gap-2">
             <input
               type="date"

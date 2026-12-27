@@ -25,6 +25,7 @@ export async function cards(db: SupabaseClient) {
     .from("jahit_cards")
     .select(CARD_SELECT)
     .neq("status", "done")
+    .is("cmt_jahit_kirim_id", null)
     .order("created_at", { ascending: false });
   check(error);
   return data ?? [];
@@ -142,9 +143,47 @@ export async function renameBatchCards(db: SupabaseClient, raw: unknown) {
   return { ok: true };
 }
 
+export async function assignCards(db: SupabaseClient, raw: unknown) {
+  const r = asRaw(raw);
+  const ids = Array.isArray(r.cardIds) ? r.cardIds.filter((x) => typeof x === "string") : [];
+  if (ids.length === 0) throw new Error("Pilih kartu jahit dulu.");
+  const karyawanId =
+    r.karyawanId == null || r.karyawanId === ""
+      ? null
+      : text(r.karyawanId, "Penjahit tidak valid.");
+  const now = new Date().toISOString();
+  const { error } = await db
+    .from("jahit_cards")
+    .update({
+      karyawan_id: karyawanId,
+      karyawan_nama: karyawanId ? String(r.karyawanNama ?? "") : null,
+      assigned_at: karyawanId ? now : null,
+      updated_at: now,
+    })
+    .in("id", ids)
+    .eq("status", "belum_assign");
+  check(error);
+  await logHistory(db, {
+    action: "jahit-bagikan",
+    category: "produksi",
+    ...produk(raw),
+    snapshot: { karyawan: karyawanId ? r.karyawanNama : null, kartu: ids.length },
+  });
+  return { ok: true };
+}
+
 export async function receiveCard(db: SupabaseClient, raw: unknown) {
   const r = asRaw(raw);
+  const id = cardId(raw);
   const now = new Date().toISOString();
+  const { data: current, error: readError } = await db
+    .from("jahit_cards")
+    .select("karyawan_id, assigned_at")
+    .eq("id", id)
+    .maybeSingle();
+  check(readError);
+  const cur = (current ?? {}) as Row;
+  const sameKaryawan = cur.karyawan_id && cur.karyawan_id === r.karyawanId;
   const { error } = await db
     .from("jahit_cards")
     .update({
@@ -152,12 +191,12 @@ export async function receiveCard(db: SupabaseClient, raw: unknown) {
       karyawan_nama: r.karyawanNama,
       qty: r.qty,
       status: "ready_finishing",
-      assigned_at: now,
+      assigned_at: sameKaryawan && cur.assigned_at ? cur.assigned_at : now,
       moved_to_progress_at: now,
       moved_to_finishing_at: now,
       updated_at: now,
     })
-    .eq("id", cardId(raw));
+    .eq("id", id);
   check(error);
   await logHistory(db, {
     action: "jahit-terima-setoran",
@@ -173,14 +212,12 @@ export async function unassignCard(db: SupabaseClient, raw: unknown) {
     .from("jahit_cards")
     .update({
       status: "belum_assign",
-      karyawan_id: null,
-      karyawan_nama: null,
-      assigned_at: null,
       moved_to_progress_at: null,
       moved_to_finishing_at: null,
       updated_at: new Date().toISOString(),
     })
-    .eq("id", cardId(raw));
+    .eq("id", cardId(raw))
+    .eq("status", "ready_finishing");
   check(error);
   await logHistory(db, {
     action: "jahit-batal-terima",

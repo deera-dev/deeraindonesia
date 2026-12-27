@@ -1,12 +1,9 @@
 import type { JahitCard, JahitCardStatus, KodeGroup } from "./schema";
 
-export const STATUS_COLUMNS = [
-  { key: "belum_diterima", label: "Belum Diterima" },
-  { key: "ready_finishing", label: "Siap Finishing" },
-];
-
 export function statusLabel(status: JahitCardStatus | string | null | undefined): string {
-  return status === "ready_finishing" ? "Siap Finishing" : "Belum Diterima";
+  if (status === "ready_finishing") return "Disetor";
+  if (status === "done") return "Selesai";
+  return "Di penjahit";
 }
 
 export function groupByStatus(cards: JahitCard[] | null | undefined): {
@@ -21,6 +18,58 @@ export function groupByStatus(cards: JahitCard[] | null | undefined): {
     (c?.status === "ready_finishing" ? groups.ready_finishing : groups.belum_diterima).push(c);
   }
   return groups;
+}
+
+export interface PenjahitGroup {
+  key: string;
+  nama: string;
+  cards: JahitCard[];
+  totalQty: number;
+}
+
+export const BELUM_DIBAGIKAN = "_";
+
+export function groupByPenjahit(cards: JahitCard[] | null | undefined): PenjahitGroup[] {
+  const map = new Map<string, PenjahitGroup>();
+  for (const c of cards ?? []) {
+    const key = c.karyawan_id ?? BELUM_DIBAGIKAN;
+    const g = map.get(key) ?? {
+      key,
+      nama: c.karyawan_id ? (c.karyawan_nama ?? "Penjahit") : "Belum dibagikan",
+      cards: [],
+      totalQty: 0,
+    };
+    g.cards.push(c);
+    g.totalQty += Number(c.qty) || 0;
+    map.set(key, g);
+  }
+  return [...map.values()].sort((a, b) => {
+    if (a.key === BELUM_DIBAGIKAN) return -1;
+    if (b.key === BELUM_DIBAGIKAN) return 1;
+    return a.nama.localeCompare(b.nama, "id");
+  });
+}
+
+export function cardAgeDays(card: JahitCard, now: Date = new Date()): number | null {
+  const at =
+    card.status === "ready_finishing"
+      ? card.moved_to_finishing_at
+      : (card.assigned_at ?? card.created_at);
+  if (!at) return null;
+  const ms = now.getTime() - new Date(at).getTime();
+  return Number.isNaN(ms) ? null : Math.max(0, Math.floor(ms / 86_400_000));
+}
+
+export function ageTone(days: number | null): "danger" | "warning" | "neutral" {
+  if (days == null) return "neutral";
+  if (days > 30) return "danger";
+  if (days > 14) return "warning";
+  return "neutral";
+}
+
+export function initials(nama: string): string {
+  const parts = nama.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?";
 }
 
 export function fmtDate(iso: string | null | undefined): string {

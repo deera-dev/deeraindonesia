@@ -1,4 +1,5 @@
 import {
+  useAssignCardsMutation,
   useDoneJahitCardsQuery,
   useJahitCardsQuery,
   useKaryawanJahitQuery,
@@ -62,5 +63,13 @@ export function useMarkCardsDone() {
   return {
     markCardsDone: (params: Parameters<typeof mutateAsync>[0]) => mutateAsync(params),
     marking: isPending,
+  };
+}
+
+export function useAssignCards() {
+  const { mutateAsync, isPending } = useAssignCardsMutation();
+  return {
+    assign: (params: Parameters<typeof mutateAsync>[0]) => mutateAsync(params),
+    assigning: isPending,
   };
 }

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  assignCards,
   fetchDoneJahitCards,
   fetchJahitCardById,
   fetchJahitCards,
@@ -86,6 +87,16 @@ export function useMarkCardsDoneMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: jahitCardsKeys.all });
       queryClient.invalidateQueries({ queryKey: ["jahit-cards-done"] });
+    },
+  });
+}
+
+export function useAssignCardsMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: assignCards,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: jahitCardsKeys.all });
     },
   });
 }
