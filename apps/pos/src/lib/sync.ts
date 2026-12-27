@@ -68,12 +68,16 @@ export function syncStok() {
   return _syncStokPromise;
 }
 
-export async function applyStokToSupabase(adjustments: StokAdjustment[] | null | undefined) {
-  if (!adjustments?.length) return;
-  const { error } = await supabase.rpc("apply_stok_adjustments", {
+export async function applyStokToSupabase(
+  adjustments: StokAdjustment[] | null | undefined,
+): Promise<StokAdjustment[]> {
+  if (!adjustments?.length) return [];
+  const { data, error } = await supabase.rpc("apply_stok_adjustments", {
     p_adjustments: adjustments,
   });
   if (error) throw error;
+  const applied = (data as { applied?: unknown } | null)?.applied;
+  return Array.isArray(applied) ? (applied as StokAdjustment[]) : adjustments;
 }
 
 async function applyStokBestEffort(adjustments: StokAdjustment[] | null | undefined) {

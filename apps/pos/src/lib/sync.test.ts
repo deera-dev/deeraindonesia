@@ -407,6 +407,16 @@ describe("applyStokToSupabase", () => {
     expect(supabase.rpc).toHaveBeenCalledWith("apply_stok_adjustments", { p_adjustments: adjs });
   });
 
+  it("mengembalikan jumlah yang benar-benar dipotong server", async () => {
+    const adjs = [{ kode: "D-01", size: "Midi", warna: "HITAM", location: "gudang", delta: -3 }];
+    const applied = [{ ...adjs[0], delta: -1, delta_diminta: -3 }];
+    vi.mocked(supabase.rpc).mockResolvedValueOnce({
+      data: { success: true, applied },
+      error: null,
+    } as never);
+    await expect(applyStokToSupabase(adjs)).resolves.toEqual(applied);
+  });
+
   it("melempar error dari RPC supaya pemanggil tahu stok server gagal berubah", async () => {
     vi.mocked(supabase.rpc).mockResolvedValueOnce({
       data: null,
@@ -429,7 +439,7 @@ describe("applyStokToSupabase", () => {
   });
 
   it("does nothing for empty array", async () => {
-    await expect(applyStokToSupabase([])).resolves.toBeUndefined();
+    await expect(applyStokToSupabase([])).resolves.toEqual([]);
     expect(supabase.rpc).not.toHaveBeenCalled();
   });
 });
