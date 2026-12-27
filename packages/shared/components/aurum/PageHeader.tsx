@@ -12,7 +12,7 @@ export interface PageHeaderProps {
 
 export function PageHeader({ title, count, onBack, action, menu }: PageHeaderProps) {
   return (
-    <header className="flex items-center gap-3 px-4 py-2 min-h-14 bg-aurum-bg border-b border-aurum-border">
+    <header className="flex items-center gap-3 px-4 pt-3 pb-2 min-h-14 bg-aurum-bg">
       {onBack && (
         <button
           type="button"
@@ -33,7 +33,7 @@ export function PageHeader({ title, count, onBack, action, menu }: PageHeaderPro
         </button>
       )}
       <div className="flex-1 min-w-0 flex items-center gap-2">
-        <h1 className="font-display text-xl leading-tight text-aurum-text truncate">{title}</h1>
+        <h1 className="font-display text-[22px] leading-tight text-aurum-text truncate">{title}</h1>
         {count !== undefined && count > 0 && (
           <span className="shrink-0 min-w-6 px-2 py-0.5 rounded-full text-xs font-semibold text-center tabular-nums bg-aurum-accent-soft text-aurum-accent">
             {count}
