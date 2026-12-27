@@ -250,7 +250,7 @@ describe("CatalogPage", () => {
     limitedStokSetValue = new Set(["A"]);
     await renderPage();
     expect(screen.getAllByText("Baru").length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Terlaris Minggu Ini/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Terlaris 7 Hari/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Stok Terbatas").length).toBeGreaterThan(0);
   });
 

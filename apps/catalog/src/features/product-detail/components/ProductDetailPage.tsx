@@ -126,9 +126,7 @@ export default function ProductDetail() {
   if (error)
     return (
       <main className="flex flex-col items-center justify-center w-full min-h-screen bg-aurum-bg px-7 text-center">
-        <p className="font-body text-aurum-text/60 text-lg tracking-[0.2em]">
-          Produk belum bisa dimuat
-        </p>
+        <p className="font-body text-aurum-text/60 text-lg tracking-[0.2em]">Produk gagal dimuat</p>
         <p className="mt-3 font-body text-aurum-text/30 text-base">
           Periksa internet lalu coba lagi.
         </p>

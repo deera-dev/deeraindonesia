@@ -241,7 +241,7 @@ export default function Struk({
                 Print
               </Button>
               <Button variant="outline" onClick={handleDownload} loading={busy}>
-                Unduh Gambar
+                Unduh
               </Button>
               <Button variant="outline" onClick={handleShare} disabled={busy}>
                 Kirim

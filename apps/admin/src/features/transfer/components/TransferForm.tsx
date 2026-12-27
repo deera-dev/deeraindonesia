@@ -639,7 +639,7 @@ export default function TransferForm({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari kode, ukuran, warna..."
-              className="flex-1 bg-aurum-bg border border-aurum-border px-3 py-2 text-xs text-aurum-text focus:outline-none focus:border-aurum-accent transition"
+              className="flex-1 min-w-0 bg-aurum-bg border border-aurum-border px-3 py-2 text-xs text-aurum-text focus:outline-none focus:border-aurum-accent transition"
             />
             {totalQty > 0 && (
               <span className="shrink-0 text-xs font-bold text-aurum-accent">{totalQty} pcs</span>

@@ -34,13 +34,15 @@ export default function RiwayatCard({ item }: { item: RiwayatItem }) {
               item.nama || item.kode || "–"
             )}
           </p>
-          <p className="text-xs text-aurum-text-muted mt-0.5">
-            {item.user_name && <span className="mr-2">{item.user_name}</span>}
-            {formatTime(item.changed_at)}
+          <p className="flex flex-wrap gap-x-2 text-xs text-aurum-text-muted mt-0.5">
+            {item.user_name && <span className="whitespace-nowrap">{item.user_name}</span>}
+            <span className="whitespace-nowrap">{formatTime(item.changed_at)}</span>
             {item._type === "sale" && item.location && (
-              <span className="ml-2 capitalize">{item.location}</span>
+              <span className="capitalize whitespace-nowrap">{item.location}</span>
             )}
-            {locBreakdown && <span className="ml-2 text-aurum-accent">{locBreakdown}</span>}
+            {locBreakdown && (
+              <span className="whitespace-nowrap text-aurum-accent">{locBreakdown}</span>
+            )}
           </p>
         </div>
 

@@ -258,13 +258,13 @@ describe("EditSaleModal", () => {
 
   it("shows harga input when Ubah harga clicked", () => {
     render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={vi.fn()} />);
-    fireEvent.click(screen.getByText("Ubah harga"));
+    fireEvent.click(screen.getByText("Ubah"));
     expect(screen.getByDisplayValue("100000")).toBeInTheDocument();
   });
 
   it("saves updated harga when ✓ button clicked", () => {
     render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={vi.fn()} />);
-    fireEvent.click(screen.getByText("Ubah harga"));
+    fireEvent.click(screen.getByText("Ubah"));
     fireEvent.change(screen.getByDisplayValue("100000"), { target: { value: "150000" } });
     fireEvent.click(screen.getByText("✓"));
     expect(screen.getByText("Rp 150000 /pcs")).toBeInTheDocument();
@@ -272,7 +272,7 @@ describe("EditSaleModal", () => {
 
   it("saves harga on Enter key press", () => {
     render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={vi.fn()} />);
-    fireEvent.click(screen.getByText("Ubah harga"));
+    fireEvent.click(screen.getByText("Ubah"));
     const input = screen.getByDisplayValue("100000");
     fireEvent.change(input, { target: { value: "90000" } });
     fireEvent.keyDown(input, { key: "Enter" });
@@ -281,23 +281,23 @@ describe("EditSaleModal", () => {
 
   it("cancels harga edit on Escape key", () => {
     render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={vi.fn()} />);
-    fireEvent.click(screen.getByText("Ubah harga"));
+    fireEvent.click(screen.getByText("Ubah"));
     fireEvent.keyDown(screen.getByDisplayValue("100000"), { key: "Escape" });
-    expect(screen.getByText("Ubah harga")).toBeInTheDocument();
+    expect(screen.getByText("Ubah")).toBeInTheDocument();
     expect(screen.queryByDisplayValue("100000")).not.toBeInTheDocument();
   });
 
   it("cancels harga edit on cancel ✕ button", () => {
     render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={vi.fn()} />);
-    fireEvent.click(screen.getByText("Ubah harga"));
+    fireEvent.click(screen.getByText("Ubah"));
     const closeButtons = screen.getAllByText("✕");
     fireEvent.click(closeButtons[closeButtons.length - 1]);
-    expect(screen.getByText("Ubah harga")).toBeInTheDocument();
+    expect(screen.getByText("Ubah")).toBeInTheDocument();
   });
 
   it("does not update harga when invalid value entered", () => {
     render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={vi.fn()} />);
-    fireEvent.click(screen.getByText("Ubah harga"));
+    fireEvent.click(screen.getByText("Ubah"));
     fireEvent.change(screen.getByDisplayValue("100000"), { target: { value: "" } });
     fireEvent.click(screen.getByText("✓"));
     expect(screen.getByText("Rp 100000 /pcs")).toBeInTheDocument();

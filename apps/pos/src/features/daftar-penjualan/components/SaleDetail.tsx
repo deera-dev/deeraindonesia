@@ -89,7 +89,7 @@ export default function SaleDetail({
       <div className="space-y-5 font-body">
         <div className="flex flex-wrap gap-2">
           {isRetur && <Badge status="warning">Retur</Badge>}
-          {sale.status === "pending" && <Badge status="warning">Belum terkirim</Badge>}
+          {sale.status === "pending" && <Badge status="warning">Belum kirim</Badge>}
           {sale.status === "error" && <Badge status="danger">Gagal kirim</Badge>}
           {sale.status === "synced" && <Badge status="success">Tersimpan di server</Badge>}
         </div>
@@ -175,7 +175,7 @@ export default function SaleDetail({
             <Action icon={Pencil} label="Ubah" onClick={run(actions.onEdit)} />
           )}
           {actions.onBuyer && sale.buyer_name && (
-            <Action icon={UserRound} label="Riwayat Pembeli" onClick={run(actions.onBuyer)} />
+            <Action icon={UserRound} label="Pembeli" onClick={run(actions.onBuyer)} />
           )}
           {actions.onDelete && (
             <Action icon={Trash2} label="Hapus" onClick={run(actions.onDelete)} danger />

@@ -144,7 +144,7 @@ describe("CatalogSlide — badge Terlaris/Baru/Stok Terbatas/Video/Foto", () => 
 
   it("render badge Terlaris sesuai label periode", async () => {
     await renderSlide({ model: baseModel, isLast: false, terlarisPeriode: "7d" });
-    expect(screen.getAllByText(/Terlaris Minggu Ini/).length).toBe(2);
+    expect(screen.getAllByText(/Terlaris 7 Hari/).length).toBe(2);
   });
 
   it("render badge Stok Terbatas saat prop limitedStok=true", async () => {

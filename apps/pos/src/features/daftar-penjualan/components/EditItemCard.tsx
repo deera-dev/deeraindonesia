@@ -148,9 +148,9 @@ export default function EditItemCard({
             <p className="text-sm text-aurum-text font-bold">= Rp {formatHarga(line)}</p>
             <button
               onClick={onStartEditHarga}
-              className="text-xs text-aurum-accent border border-aurum-accent/40 bg-aurum-accent-soft px-2 py-1 hover:bg-aurum-accent/20 transition"
+              className="text-xs text-aurum-accent border border-aurum-accent/40 bg-aurum-accent-soft px-2 py-1 whitespace-nowrap hover:bg-aurum-accent/20 transition"
             >
-              Ubah harga
+              Ubah
             </button>
           </div>
         </div>

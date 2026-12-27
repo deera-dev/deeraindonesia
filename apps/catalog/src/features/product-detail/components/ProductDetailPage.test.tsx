@@ -113,7 +113,7 @@ describe("ProductDetailPage", () => {
   it("menampilkan pesan error saat error tersedia", async () => {
     productState.error = { message: "Network down" };
     await renderAt();
-    expect(screen.getByText("Produk belum bisa dimuat")).toBeInTheDocument();
+    expect(screen.getByText("Produk gagal dimuat")).toBeInTheDocument();
     expect(screen.getByText("Periksa internet lalu coba lagi.")).toBeInTheDocument();
     expect(screen.queryByText("Network down")).toBeNull();
     expect(screen.getByRole("button", { name: "Coba Lagi" })).toBeInTheDocument();
@@ -519,7 +519,7 @@ describe("ProductDetailPage — status ketersediaan", () => {
     productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
     terlarisMapValue = new Map([["D-07-OSK", "30d"]]);
     await renderAt();
-    expect(screen.getByText(/Terlaris Bulan Ini/)).toBeInTheDocument();
+    expect(screen.getByText(/Terlaris 30 Hari/)).toBeInTheDocument();
   });
 });
 

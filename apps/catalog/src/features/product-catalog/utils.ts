@@ -77,8 +77,8 @@ export function pickBestPeriode(
 }
 
 export const TERLARIS_LABELS: Record<string, string> = {
-  "7d": "Terlaris Minggu Ini",
-  "30d": "Terlaris Bulan Ini",
+  "7d": "Terlaris 7 Hari",
+  "30d": "Terlaris 30 Hari",
   "90d": "Terlaris 3 Bulan",
   all: "Terlaris",
 };
