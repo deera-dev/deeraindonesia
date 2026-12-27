@@ -69,6 +69,7 @@ export interface ActiveVariant {
 }
 
 export interface BatchEntry {
+  sampelId?: string | null;
   kode: string;
   nama: string;
   bahan?: string | null;
@@ -89,6 +90,7 @@ export interface BatchEntry {
 export type BatchEntryInput = Omit<BatchEntry, "batchNo" | "tanggal">;
 
 export interface SharedBatchFields {
+  sampelId?: string | null;
   batchNo: string;
   tanggal: string;
   catatan?: string | null;

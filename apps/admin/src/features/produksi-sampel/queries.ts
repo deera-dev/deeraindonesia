@@ -3,6 +3,7 @@ import {
   approveRepeat,
   createPlanning,
   deleteSampel,
+  fetchSampelProduksi,
   fetchSampels,
   logWorkOrder,
   markSampelDibuat,
@@ -27,6 +28,14 @@ import type {
 export const produksiSampelKeys = {
   all: ["produksi-sampel"],
 };
+
+export function useSampelProduksiQuery(id: string | null | undefined) {
+  return useQuery({
+    queryKey: [...produksiSampelKeys.all, "produksi", id],
+    queryFn: () => fetchSampelProduksi(id as string),
+    enabled: !!id,
+  });
+}
 
 export function useSampelsQuery() {
   return useQuery({ queryKey: produksiSampelKeys.all, queryFn: fetchSampels });

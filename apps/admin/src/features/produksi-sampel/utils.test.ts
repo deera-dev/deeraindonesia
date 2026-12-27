@@ -523,7 +523,7 @@ describe("alur Rencana baru: tab, umur, macet, langkah berikutnya", () => {
     expect(step({ status: "draft" })).toBe("Nilai");
     expect(step({ status: "ditahan" })).toBe("Nilai Ulang");
     expect(step({ status: "approved" })).toBe("Buat WO");
-    expect(step({ status: "approved", wo_sizes: ["Gamis"] })).toBe("Selesai");
+    expect(step({ status: "approved", wo_sizes: ["Gamis"] })).toBe("Mulai Potong");
     expect(step({ status: "approved", wo_selesai_at: "x" })).toBeNull();
     expect(step({ status: "rejected" })).toBeNull();
     expect(stageLabel(S({ is_repeat: true }))).toBe("Produksi ulang");

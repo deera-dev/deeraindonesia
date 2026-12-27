@@ -6,6 +6,7 @@ import {
   useMarkSampelDibuatMutation,
   useMundurStepMutation,
   useReorderPlanningMutation,
+  useSampelProduksiQuery,
   useSampelsQuery,
   useSaveBatchDecisionsMutation,
   useSaveWoDraftMutation,
@@ -114,4 +115,9 @@ export function useWoDraft(sampelId: string | null | undefined) {
     saveDraft: (patch: Record<string, unknown>) => sampelId && saveDraftFn(sampelId, patch),
     clearDraft: () => sampelId && clearDraftFn(sampelId),
   };
+}
+
+export function useSampelProduksi(id: string | null | undefined) {
+  const { data } = useSampelProduksiQuery(id);
+  return data ?? null;
 }

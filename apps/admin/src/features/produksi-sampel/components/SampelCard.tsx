@@ -27,6 +27,7 @@ export interface SampelCardHandlers {
   onOpenRiwayat?: SampelAction;
   onWorkOrder?: SampelAction;
   onWoSelesai?: (sampel: Sampel, selesai: boolean) => void;
+  onPotong?: SampelAction;
   onMundur?: SampelAction;
 }
 
@@ -84,6 +85,18 @@ export function sampelMenuItems(
   if (sampel.status === "approved" && (sampel.wo_sizes?.length ?? 0) > 0 && h.onWorkOrder) {
     items.push({ key: "wo", label: "Lihat Work Order", onClick: () => h.onWorkOrder?.(sampel) });
   }
+  if (
+    sampel.status === "approved" &&
+    !isWoSelesai(sampel) &&
+    (sampel.wo_sizes?.length ?? 0) > 0 &&
+    h.onWoSelesai
+  ) {
+    items.push({
+      key: "selesai",
+      label: "Tandai sudah dipotong",
+      onClick: () => h.onWoSelesai?.(sampel, true),
+    });
+  }
   if (h.onOpenRiwayat) {
     items.push({ key: "riwayat", label: "Riwayat", onClick: () => h.onOpenRiwayat?.(sampel) });
   }
@@ -108,7 +121,7 @@ export function runNextStep(key: NextStepKey, sampel: Sampel, h: SampelCardHandl
   else if (key === "jadi") h.onSampelJadi?.(sampel);
   else if (key === "nilai") h.onReview?.(sampel);
   else if (key === "wo") h.onWorkOrder?.(sampel);
-  else if (key === "selesai") h.onWoSelesai?.(sampel, true);
+  else if (key === "potong") h.onPotong?.(sampel);
 }
 
 export default function SampelCard({

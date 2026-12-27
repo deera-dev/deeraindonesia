@@ -7,6 +7,7 @@ import type {
   ReorderUpdate,
   Sampel,
   SampelMap,
+  SampelProduksi,
   WoSizeEntry,
   ZonaCatatan,
 } from "./schema";
@@ -157,3 +158,6 @@ export async function logWorkOrder({
 export async function deleteSampel(id: string): Promise<void> {
   await produksi("sampel-delete", { id });
 }
+
+export const fetchSampelProduksi = (id: string) =>
+  produksi<SampelProduksi>("sampel-produksi", { id });

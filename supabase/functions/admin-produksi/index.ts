@@ -65,6 +65,7 @@ const handler = createActionHandler<SupabaseClient>(
     "sampel-wo-draft": signedIn(sampel.woDraft),
     "sampel-wo-log": signedIn(sampel.woLog),
     "sampel-delete": signedIn(sampel.remove),
+    "sampel-produksi": signedIn(sampel.produksiOf),
   },
   getClient,
 );

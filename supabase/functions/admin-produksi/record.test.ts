@@ -96,6 +96,23 @@ describe("createBatch / updateBatch", () => {
     );
   });
 
+  it("links the new batch to its rencana and fills the rencana's product code", async () => {
+    const { db, calls } = fakeDb([{ data: { id: "b1" } }, {}, {}]);
+    await createBatch(db, { kode: "D-07-OSK", nama: "Gamis", sizes: [], sampelId: "s1" });
+    expect(calls[0]!.table).toBe("produksi_batch");
+    expect(opArgs(calls[0], "update")).toEqual([[{ sampel_id: "s1" }]]);
+    expect(opArgs(calls[0], "eq")).toEqual([["id", "b1"]]);
+    expect(calls[1]!.table).toBe("sampel");
+    expect(opArgs(calls[1], "update")).toEqual([[{ kode_produk: "D-07-OSK" }]]);
+    expect(opArgs(calls[1], "is")).toEqual([["kode_produk", null]]);
+  });
+
+  it("still returns the batch when linking fails (column not there yet)", async () => {
+    const { db, calls } = fakeDb([{ data: { id: "b1" } }, { error: { message: "no column" } }]);
+    expect(await createBatch(db, { kode: "A", sizes: [], sampelId: "s1" })).toEqual({ id: "b1" });
+    expect(calls).toHaveLength(1);
+  });
+
   it("sends every RPC argument, even when the form leaves catatan and batch no empty", async () => {
     const { db, raw } = fakeDb([{ data: { id: "b1" } }, {}]);
     await createBatch(db, { kode: "A", nama: "Gamis", tanggal: "2026-12-26", sizes: [] });

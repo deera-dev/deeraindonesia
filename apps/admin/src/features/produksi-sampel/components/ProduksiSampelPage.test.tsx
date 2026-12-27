@@ -65,6 +65,9 @@ const card = ({ sampel, ...h }: any) => (
     <button type="button" onClick={() => h.onApproveRepeat(sampel)}>
       Siap-{sampel.id}
     </button>
+    <button type="button" onClick={() => h.onPotong(sampel)}>
+      Potong-{sampel.id}
+    </button>
   </div>
 );
 vi.mock("./SampelCard", () => ({ default: (p: any) => card(p) }));
@@ -120,6 +123,19 @@ vi.mock("./ReviewSampelModal", () => ({
 vi.mock("./SampelDetailModal", () => ({
   default: ({ sampel }: any) => <div>Detail:{sampel.nama}</div>,
 }));
+vi.mock("../../produksi-record", () => ({
+  BatchForm: ({ prefill, onSave }: any) => (
+    <div>
+      <span>
+        Batch:{prefill.sampelId}:{prefill.kode ?? "-"}:{prefill.nama}:{prefill.sizes.join(",")}:
+        {prefill.warna.join(",")}
+      </span>
+      <button type="button" onClick={onSave}>
+        SimpanBatch
+      </button>
+    </div>
+  ),
+}));
 vi.mock("./WorkOrderModal", () => ({ default: () => <div>WO</div> }));
 vi.mock("./RiwayatModal", () => ({ default: () => <div>Riwayat</div> }));
 vi.mock("./RepeatApproveModal", () => ({ default: () => <div>RepeatModal</div> }));
@@ -150,7 +166,14 @@ const data = [
     bahan_items: [{ nama_bahan: "Sifon" }],
   }),
   S({ id: "n1", nama: "Nilai Satu", status: "draft" }),
-  S({ id: "a1", nama: "Siap Satu", status: "approved" }),
+  S({
+    id: "a1",
+    nama: "Siap Satu",
+    status: "approved",
+    wo_sizes: ["Gamis"],
+    is_repeat: true,
+    repeat_dari_kode: "D-07-OSK",
+  }),
   S({ id: "x1", nama: "Selesai Satu", status: "approved", wo_selesai_at: "2026-12-19T00:00:00Z" }),
   S({ id: "t1", nama: "Tahan Satu", status: "ditahan" }),
 ];
@@ -158,7 +181,11 @@ const data = [
 beforeEach(() => {
   vi.clearAllMocks();
   mockUseSampels.mockReturnValue({ sampels: data, loading: false });
-  mockUseProducts.mockReturnValue({ products: [{ id: "p7", kode: "D-07-OSK", image: "p7.jpg" }] });
+  mockUseProducts.mockReturnValue({
+    products: [
+      { id: "p7", kode: "D-07-OSK", nama: "Gamis OSK", image: "p7.jpg", warna: ["HITAM"] },
+    ],
+  });
   m.createPlanning.mockResolvedValue({
     id: "new1",
     nomor: "SPL-N",
@@ -264,6 +291,19 @@ describe("ProduksiSampelPage", () => {
     await userEvent.click(screen.getByRole("tab", { name: /Potong/ }));
     await userEvent.click(screen.getByText("Selesai-a1"));
     await waitFor(() => expect(m.setWoSelesai).toHaveBeenCalled());
+  });
+
+  it("Mulai Potong membuka form batch terisi dari rencana, simpan menandai sudah dipotong", async () => {
+    m.setWoSelesai.mockResolvedValue(undefined);
+    render(<ProduksiSampelPage />);
+    await userEvent.click(screen.getByRole("tab", { name: /Potong/ }));
+    await userEvent.click(screen.getByText("Potong-a1"));
+    expect(screen.getByText("Batch:a1:D-07-OSK:Gamis OSK:Gamis:HITAM")).toBeInTheDocument();
+    await userEvent.click(screen.getByText("SimpanBatch"));
+    await waitFor(() =>
+      expect(m.setWoSelesai).toHaveBeenCalledWith(expect.objectContaining({ id: "a1" }), true),
+    );
+    expect(screen.getByRole("tab", { name: /Selesai/ })).toHaveAttribute("aria-selected", "true");
   });
 
   it("hapus lewat dialog konfirmasi", async () => {

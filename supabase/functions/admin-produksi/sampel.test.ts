@@ -5,6 +5,7 @@ import {
   createPlanning,
   mundurStep,
   previousStepPatch,
+  produksiOf,
   reorderPlanning,
   update,
   woLog,
@@ -111,5 +112,34 @@ describe("batchDecisions", () => {
     const { db, raw } = fakeDb([]);
     await batchDecisions(db, { decisions: [{ id: "s1", choice: null }] });
     expect(raw.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("produksiOf", () => {
+  it("sums the jahit cards of the batches linked to a rencana", async () => {
+    const { db, calls } = fakeDb([
+      { data: [{ id: "b1", batch_no: "B-1", total_kain: 40 }] },
+      {
+        data: [
+          { qty: 20, status: "done" },
+          { qty: 10, status: "ready_finishing" },
+          { qty: 6, status: "belum_assign", cmt_jahit_kirim_id: "k" },
+          { qty: 4, status: "belum_assign" },
+        ],
+      },
+    ]);
+    const out = await produksiOf(db, { id: "s1" });
+    expect(opArgs(calls[0], "eq")).toEqual([["sampel_id", "s1"]]);
+    expect(opArgs(calls[1], "in")).toEqual([["batch_id", ["b1"]]]);
+    expect(out.jahit).toEqual({ total: 40, disetor: 10, selesai: 20, diCmt: 6 });
+    expect(out.batches).toHaveLength(1);
+  });
+
+  it("returns nothing when there is no batch or the column is missing", async () => {
+    const { db } = fakeDb([{ error: { message: "no column" } }]);
+    expect(await produksiOf(db, { id: "s1" })).toEqual({
+      batches: [],
+      jahit: { total: 0, disetor: 0, selesai: 0, diCmt: 0 },
+    });
   });
 });

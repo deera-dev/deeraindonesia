@@ -13,6 +13,7 @@ import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { type ComponentType, type ReactNode, useState } from "react";
 import ProduksiLayoutRaw from "../../../shared/components/ProduksiLayout";
+import { BatchForm, type BatchPrefill } from "../../produksi-record";
 import {
   useApproveRepeat,
   useCreatePlanning,
@@ -99,6 +100,7 @@ export default function ProduksiSampelPage() {
   const [saving, setSaving] = useState(false);
   const [historyTarget, setHistoryTarget] = useState<Sampel | null>(null);
   const [workOrderTarget, setWorkOrderTarget] = useState<Sampel | null>(null);
+  const [potongTarget, setPotongTarget] = useState<Sampel | null>(null);
   useBackButtonClose(!!deleteTarget, () => !saving && setDeleteTarget(null));
 
   async function handleSave(data: SampelFormData, urls: string[]) {
@@ -317,6 +319,33 @@ export default function ProduksiSampelPage() {
     }
   }
 
+  function potongPrefill(sp: Sampel): BatchPrefill {
+    const kode = sp.repeat_dari_kode ?? sp.kode_produk ?? null;
+    const product = kode
+      ? (products as Array<ProductLike & { warna?: string[] | null }>).find((p) => p.kode === kode)
+      : undefined;
+    return {
+      sampelId: sp.id,
+      kode,
+      kodeBahan: sp.bahan_items?.find((b) => b?.kode_bahan)?.kode_bahan ?? null,
+      nama: product?.nama || sp.nama,
+      sizes: sp.wo_sizes ?? [],
+      warna: product?.warna ?? [],
+    };
+  }
+
+  async function handleBatchSaved() {
+    const sp = potongTarget;
+    setPotongTarget(null);
+    if (!sp) return;
+    try {
+      await setWoSelesai(sp, true);
+      setTab("selesai");
+    } catch (err) {
+      toast.error(friendlyError("menandai sudah dipotong", err));
+    }
+  }
+
   async function handleDelete() {
     setSaving(true);
     try {
@@ -369,6 +398,7 @@ export default function ProduksiSampelPage() {
     onOpenRiwayat: setHistoryTarget,
     onWorkOrder: setWorkOrderTarget,
     onWoSelesai: handleWoSelesai,
+    onPotong: setPotongTarget,
   };
   const section = (label: string, items: Sampel[]) =>
     items.length > 0 && (
@@ -576,6 +606,18 @@ export default function ProduksiSampelPage() {
 
       {historySampel && (
         <RiwayatModal sampel={historySampel} onClose={() => setHistoryTarget(null)} />
+      )}
+
+      {potongTarget && (
+        <FormModal title="Mulai Potong" onClose={() => setPotongTarget(null)}>
+          <div className="h-full overflow-y-auto">
+            <BatchForm
+              prefill={potongPrefill(potongTarget)}
+              onSave={handleBatchSaved}
+              onCancel={() => setPotongTarget(null)}
+            />
+          </div>
+        </FormModal>
       )}
 
       {workOrderTarget && (

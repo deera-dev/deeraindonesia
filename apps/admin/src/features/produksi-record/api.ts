@@ -53,6 +53,7 @@ async function saveEntry({
   tukangPotongId,
   tukangPotongNama,
   bahanList,
+  sampelId,
 }: BatchEntry): Promise<SaveEntryResult> {
   const data = await produksi<{ id: string } | null>("batch-create", {
     kode,
@@ -69,6 +70,7 @@ async function saveEntry({
     upahJahit,
     tukangPotongId,
     tukangPotongNama,
+    ...(sampelId ? { sampelId } : {}),
   });
 
   let jahitCardsError: unknown = null;

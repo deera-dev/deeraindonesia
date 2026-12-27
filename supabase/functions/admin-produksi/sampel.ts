@@ -247,3 +247,30 @@ export async function remove(db: SupabaseClient, raw: unknown) {
   if (error) throw new Error(error.message);
   return { ok: true };
 }
+
+export async function produksiOf(db: SupabaseClient, raw: unknown) {
+  const id = sampelId(asRaw(raw).id);
+  const empty = { batches: [] as Row[], jahit: { total: 0, disetor: 0, selesai: 0, diCmt: 0 } };
+  const { data: batches, error } = await db
+    .from("produksi_batch")
+    .select("id, batch_no, kode_produk, total_kain, tanggal_produksi")
+    .eq("sampel_id", id)
+    .order("tanggal_produksi", { ascending: true });
+  if (error || !batches?.length) return empty;
+  const { data: cards } = await db
+    .from("jahit_cards")
+    .select("qty, status, cmt_jahit_kirim_id")
+    .in(
+      "batch_id",
+      batches.map((b: Row) => b.id),
+    );
+  const jahit = { ...empty.jahit };
+  for (const c of (cards ?? []) as Row[]) {
+    const q = Number(c.qty) || 0;
+    jahit.total += q;
+    if (c.status === "done") jahit.selesai += q;
+    else if (c.status === "ready_finishing") jahit.disetor += q;
+    else if (c.cmt_jahit_kirim_id) jahit.diCmt += q;
+  }
+  return { batches, jahit };
+}

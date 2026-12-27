@@ -448,6 +448,7 @@ bahan_dipakai    jsonb   -- [{nama_bahan, kode_bahan, satuan, jumlah}]
 hpp_snapshot     jsonb
 hpp_per_item     integer
 catatan          text
+sampel_id        uuid    -- rencana asal (tombol "Mulai Potong"), nullable
 created_at       timestamptz
 ```
 
@@ -849,10 +850,14 @@ warna" saat terjual.
 ### Workflow Produksi
 
 ```
-1. Buat HPP Template di tab "Template HPP" (ProduksiHPP)
-2. Buat batch produksi di ProduksiRecord → upsert produk + expected_stok
-3. Stok aktual diisi via Stok Opname setelah barang jadi
-4. Harga jual diisi via Edit Produk di halaman Admin
+1. Rencana & Sampel: "+ Rencana" pilih Model Baru (Mulai → Sampel Jadi → Nilai → Buat WO)
+   atau Produksi Ulang (langsung disetujui, masuk tab Potong)
+2. "Mulai Potong" membuka form batch terisi dari rencana; simpan → batch dengan sampel_id,
+   kartu jahit terbuat, rencana pindah ke Selesai. Batch juga bisa dibuat langsung di Batch Produksi
+3. Jahit Tim Sendiri: kartu dibagikan ke penjahit (jahit-assign, karyawan_id + assigned_at, status
+   tetap belum_assign), lalu disetor (status ready_finishing). Kartu yang dikirim ke CMT
+   (cmt_jahit_kirim_id) tidak tampil di papan ini. Scan kartu memilih sendiri: Bagikan atau Setor
+4. Stok aktual diisi via Stok Opname setelah barang jadi; harga jual via Edit Produk
 ```
 
 ### Kalkulasi HPP

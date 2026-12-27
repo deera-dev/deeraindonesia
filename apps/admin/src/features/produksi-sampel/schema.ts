@@ -95,3 +95,14 @@ export interface TimelineEntry<T extends HistoryEntryLike = HistoryEntryLike> {
   at: string;
   raw: T;
 }
+
+export interface SampelProduksi {
+  batches: Array<{
+    id: string;
+    batch_no: string;
+    kode_produk: string;
+    total_kain: number;
+    tanggal_produksi: string | null;
+  }>;
+  jahit: { total: number; disetor: number; selesai: number; diCmt: number };
+}
