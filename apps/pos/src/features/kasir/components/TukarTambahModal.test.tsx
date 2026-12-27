@@ -187,8 +187,8 @@ describe("TukarTambahModal", () => {
 
   it("klik backdrop memanggil onClose", async () => {
     const onClose = vi.fn();
-    const { container } = render(<TukarTambahModal onClose={onClose} onConfirm={vi.fn()} />);
-    await userEvent.click(container.querySelector(".aurum-modal-scrim") as never);
+    render(<TukarTambahModal onClose={onClose} onConfirm={vi.fn()} />);
+    await userEvent.click(document.querySelector(".aurum-modal-scrim") as never);
     expect(onClose).toHaveBeenCalled();
   });
 

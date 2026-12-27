@@ -52,10 +52,8 @@ describe("HistoryDetailModal", () => {
 
   it("memanggil onClose saat klik backdrop", async () => {
     const onClose = vi.fn();
-    const { container } = render(
-      <HistoryDetailModal item={makeItem() as never} onClose={onClose} />,
-    );
-    const backdrop = container.querySelector(".aurum-modal-scrim")!;
+    render(<HistoryDetailModal item={makeItem() as never} onClose={onClose} />);
+    const backdrop = document.querySelector(".aurum-modal-scrim")!;
     await userEvent.click(backdrop);
     expect(onClose).toHaveBeenCalled();
   });

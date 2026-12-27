@@ -312,6 +312,9 @@
   color: rgb(var(--text));
   font-family: var(--font-body);
 }
+.aurum-modal__body:last-child {
+  padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
+}
 .aurum-modal__footer {
   padding: var(--space-3) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom));
   border-top: 1px solid rgb(var(--border));

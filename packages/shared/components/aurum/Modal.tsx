@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -68,7 +69,7 @@ export function Modal({ open, title, onClose, children, footer, size = "default"
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div className="aurum-modal-overlay" role="presentation">
       <div className="aurum-modal-scrim" onClick={onClose} />
       <div
@@ -95,6 +96,7 @@ export function Modal({ open, title, onClose, children, footer, size = "default"
         <div className="aurum-modal__body">{children}</div>
         {footer && <div className="aurum-modal__footer">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
