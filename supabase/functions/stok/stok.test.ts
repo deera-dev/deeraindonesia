@@ -14,7 +14,21 @@ describe("stokByLocation", () => {
     expect(calls[0]?.table).toBe("stok_warna");
     expect(opArgs(calls[0], "select")[0]?.[0]).toContain("ngorder");
     expect(opArgs(calls[0], "gt")[0]).toEqual(["ngorder", 0]);
-    expect(opArgs(calls[0], "order").map((a) => a[0])).toEqual(["kode", "size"]);
+    expect(opArgs(calls[0], "order").map((a) => a[0])).toEqual(["kode", "size", "id"]);
+  });
+
+  it("reads past the 1000-row limit page by page", async () => {
+    const page1 = Array.from({ length: 1000 }, (_, i) => ({ id: String(i), kode: "D-01-OSK" }));
+    const page2 = [{ id: "1000", kode: "D-99-OSK" }];
+    const { db, calls } = fakeDb([
+      { data: page1, error: null },
+      { data: page2, error: null },
+    ]);
+    const rows = await stokByLocation(db, { location: "gudang" });
+    expect(rows).toHaveLength(1001);
+    expect(rows.at(-1)?.kode).toBe("D-99-OSK");
+    expect(opArgs(calls[0], "range")[0]).toEqual([0, 999]);
+    expect(opArgs(calls[1], "range")[0]).toEqual([1000, 1999]);
   });
 
   it("refuses an unknown location before touching the table", async () => {
