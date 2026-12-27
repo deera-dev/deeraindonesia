@@ -204,8 +204,8 @@ describe("pickBestPeriode", () => {
 
 describe("TERLARIS_LABELS", () => {
   it("punya label untuk semua periode yang dikembalikan RPC get_terlaris_kodes", () => {
-    expect(TERLARIS_LABELS["7d"]).toBe("Terlaris Minggu Ini");
-    expect(TERLARIS_LABELS["30d"]).toBe("Terlaris Bulan Ini");
+    expect(TERLARIS_LABELS["7d"]).toBe("Terlaris 7 Hari");
+    expect(TERLARIS_LABELS["30d"]).toBe("Terlaris 30 Hari");
     expect(TERLARIS_LABELS["90d"]).toBe("Terlaris 3 Bulan");
     expect(TERLARIS_LABELS.all).toBe("Terlaris");
   });

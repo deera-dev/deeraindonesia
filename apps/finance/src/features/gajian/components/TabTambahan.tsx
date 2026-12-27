@@ -84,7 +84,7 @@ export default function TabTambahan({
   }
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_340px] lg:grid-cols-2 items-start">
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_340px] lg:grid-cols-2 items-start">
       <div className="space-y-4">
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
@@ -165,19 +165,19 @@ export default function TabTambahan({
                   value={it.label}
                   onChange={(e) => setTamb(i, "label", e.target.value)}
                   placeholder="Keterangan"
-                  className={inputCls}
+                  className={inputCls + " min-w-0 flex-1"}
                 />
                 <input
                   type="number"
                   value={it.jumlah ?? ""}
                   onChange={(e) => setTamb(i, "jumlah", e.target.value)}
                   placeholder="Rp"
-                  className={inputCls + " w-32"}
+                  className={inputCls.replace("w-full", "w-28 shrink-0")}
                 />
                 <button
                   type="button"
                   onClick={() => setTambahan((p) => p.filter((_, idx) => idx !== i))}
-                  className="text-aurum-danger text-sm px-1"
+                  className="shrink-0 text-aurum-danger text-sm px-1"
                 >
                   ×
                 </button>
@@ -192,7 +192,7 @@ export default function TabTambahan({
             <div className="space-y-2 mt-2">
               {kasbon.map((kb) => (
                 <div key={kb.id} className="flex items-center gap-2">
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0">
                     <p className="font-body text-sm text-aurum-text">{kb.karyawan?.nama ?? "—"}</p>
                     <p className="font-body text-[11px] text-aurum-text-muted/70">
                       Sisa: <span className="font-body tabular-nums">{fmtRp(kb.sisa)}</span>
@@ -205,7 +205,7 @@ export default function TabTambahan({
                     value={kasbonDeds[kb.id] ?? ""}
                     onChange={(e) => setKasbonDeds((p) => ({ ...p, [kb.id]: e.target.value }))}
                     placeholder="0"
-                    className={inputCls + " w-32"}
+                    className={inputCls.replace("w-full", "w-28 shrink-0")}
                   />
                 </div>
               ))}

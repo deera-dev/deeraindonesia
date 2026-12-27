@@ -21,7 +21,7 @@ export default function HppSection({ hpp, onHpp, activeSet, hargaMap, saving }: 
           onChange={(e) => onHpp(e.target.value.replace(/\D/g, ""))}
           disabled={saving}
           placeholder="150000"
-          className="flex-1 bg-aurum-surface border border-aurum-border px-4 py-3 text-aurum-text text-base text-right focus:outline-none focus:border-aurum-accent disabled:opacity-40 transition"
+          className="flex-1 min-w-0 bg-aurum-surface border border-aurum-border px-4 py-3 text-aurum-text text-base text-right focus:outline-none focus:border-aurum-accent disabled:opacity-40 transition"
         />
       </div>
       {hpp && activeSet.size > 0 && (

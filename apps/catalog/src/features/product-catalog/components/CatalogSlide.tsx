@@ -42,7 +42,7 @@ function InfoBadges({ terlarisLabel, baru, limitedStok, hasVideo, detailCount }:
   return (
     <div className="flex flex-wrap gap-2">
       {terlarisLabel && (
-        <span className="animate-chip-in inline-flex items-center gap-1 px-2.5 py-1 font-body text-[10px] tracking-[0.2em] text-aurum-bg bg-aurum-warning uppercase">
+        <span className="animate-chip-in inline-flex items-center gap-1 px-2.5 py-1 font-body text-[10px] tracking-[0.2em] whitespace-nowrap text-aurum-bg bg-aurum-warning uppercase">
           <Flame className="w-3 h-3" aria-hidden="true" />
           {terlarisLabel}
         </span>
@@ -249,14 +249,14 @@ export default function CatalogSlide({
               />
             </div>
           </div>
+          <div className="relative w-fit">
+            {soldOut && <SoldOutStamp className="-top-3 right-1 sm:-top-4 sm:right-2" />}
+            <p className="font-display text-aurum-accent text-4xl leading-none whitespace-nowrap sm:text-5xl md:text-6xl">
+              {model.kode}
+            </p>
+          </div>
           <div className="flex items-end justify-between gap-4">
             <div className="min-w-0">
-              <div className="relative w-fit">
-                {soldOut && <SoldOutStamp className="-top-3 right-1 sm:-top-4 sm:right-2" />}
-                <p className="font-display text-aurum-accent text-4xl leading-none sm:text-5xl md:text-6xl">
-                  {model.kode}
-                </p>
-              </div>
               <p className="mt-3 font-display text-aurum-text/60 text-2xl leading-tight sm:text-3xl">
                 {model.nama}
               </p>

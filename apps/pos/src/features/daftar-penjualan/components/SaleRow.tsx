@@ -54,7 +54,7 @@ export default function SaleRow({
       </button>
       <div className="flex items-center gap-2 px-4 pb-3">
         {isRetur && <Badge status="warning">Retur</Badge>}
-        {sale.status === "pending" && <Badge status="warning">Belum terkirim</Badge>}
+        {sale.status === "pending" && <Badge status="warning">Belum kirim</Badge>}
         {sale.status === "error" && <Badge status="danger">Gagal kirim</Badge>}
         {(sale.edit_history ?? []).length > 0 && <Badge status="neutral">Diubah</Badge>}
         <div className="ml-auto flex items-center gap-2">

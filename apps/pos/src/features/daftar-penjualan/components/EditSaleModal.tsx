@@ -197,7 +197,7 @@ export default function EditSaleModal({
                 value={discount}
                 onChange={(e) => setDiscount(e.target.value.replace(/\D/g, ""))}
                 placeholder="0"
-                className="flex-1 bg-aurum-bg border border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
+                className="flex-1 min-w-0 bg-aurum-bg border border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
               />
             </div>
           </section>

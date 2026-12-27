@@ -109,9 +109,9 @@ describe("Struk", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
-  it("shows Print, Unduh Gambar and Kirim, and no printer options inside", () => {
+  it("shows Print, Unduh and Kirim, and no printer options inside", () => {
     render(<Struk sale={saleMock} onClose={vi.fn()} />);
-    for (const name of ["Print", "Unduh Gambar", "Kirim"]) {
+    for (const name of ["Print", "Unduh", "Kirim"]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
     }
     expect(screen.queryByText("Halus")).not.toBeInTheDocument();
@@ -126,7 +126,7 @@ describe("Struk", () => {
     const createEl = vi
       .spyOn(document, "createElement")
       .mockImplementation((tag, opts) => (tag === "a" ? (link as any) : realCreate(tag, opts)));
-    fireEvent.click(screen.getByRole("button", { name: "Unduh Gambar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Unduh" }));
     await waitFor(() => expect(link.click).toHaveBeenCalled());
     expect(toPng).toHaveBeenCalled();
     createEl.mockRestore();
@@ -138,7 +138,7 @@ describe("Struk", () => {
     vi.mocked(toPng).mockRejectedValueOnce(new Error("canvas error"));
     render(<Struk sale={saleMock} onClose={vi.fn()} />);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Unduh Gambar" }));
+      fireEvent.click(screen.getByRole("button", { name: "Unduh" }));
     });
     expect(toast.error).toHaveBeenCalledWith(
       expect.stringContaining("Gagal mengunduh gambar struk"),

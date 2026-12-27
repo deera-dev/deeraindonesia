@@ -27,12 +27,15 @@ export function AppVersionInfo({ app, className }: AppVersionInfoProps) {
     <div
       className={["font-body text-xs text-aurum-text-muted", className].filter(Boolean).join(" ")}
     >
-      <p>
-        Versi app ini:{" "}
-        <span className="text-aurum-text">{formatVersion(current.version, current.builtAt)}</span>
+      <p className="flex justify-between gap-2">
+        <span>Versi ini</span>
+        <span className="text-aurum-text whitespace-nowrap">
+          {formatVersion(current.version, current.builtAt)}
+        </span>
       </p>
-      <p>
-        Versi terbaru: <span className="text-aurum-text">{productionText}</span>
+      <p className="flex justify-between gap-2">
+        <span>Terbaru</span>
+        <span className="text-aurum-text whitespace-nowrap">{productionText}</span>
       </p>
       {updateAvailable && (
         <Button size="sm" className="mt-2 w-full" onClick={reloadApp}>

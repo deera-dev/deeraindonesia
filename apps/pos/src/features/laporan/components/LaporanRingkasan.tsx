@@ -69,14 +69,16 @@ export default function LaporanRingkasan({
         </div>
 
         <div className="px-4 py-3.5 border-b border-aurum-border space-y-3">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="col-span-2">
+              <Stat
+                label="Omset"
+                value={omset > 0 ? `Rp ${formatHarga(omset)}` : "—"}
+                accent="text-aurum-accent"
+              />
+            </div>
             <Stat label="Transaksi" value={realSales.length} />
             <Stat label="Pcs Terjual" value={totalPcs} />
-            <Stat
-              label="Omset"
-              value={omset > 0 ? `Rp ${formatHarga(omset)}` : "—"}
-              accent="text-aurum-accent"
-            />
           </div>
         </div>
 

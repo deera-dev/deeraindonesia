@@ -147,9 +147,7 @@ describe("PelangganRiwayatModal", () => {
     }
     expect(within(dialog).queryByRole("button", { name: "Ubah" })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: "Hapus" })).not.toBeInTheDocument();
-    expect(
-      within(dialog).queryByRole("button", { name: "Riwayat Pembeli" }),
-    ).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Pembeli" })).not.toBeInTheDocument();
   });
 
   it("only offers Struk for a retur", () => {
