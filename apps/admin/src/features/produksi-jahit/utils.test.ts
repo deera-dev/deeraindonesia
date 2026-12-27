@@ -8,6 +8,7 @@ import {
   groupByPenjahit,
   groupByStatus,
   groupCardsByKode,
+  groupCardsByWarna,
   initials,
   jahitCardScanUrl,
   parseJahitQr,
@@ -235,5 +236,19 @@ describe("groupCardsByKode", () => {
   it("qty non-numerik/undefined dianggap 0 di totalQty", () => {
     const cards = [{ id: "c1", kode_produk: "D-01" }];
     expect(groupCardsByKode(cards as never)[0].totalQty).toBe(0);
+  });
+});
+
+describe("groupCardsByWarna", () => {
+  it("menggabung kartu per kode dan warna dengan daftar ukuran", () => {
+    const rows = groupCardsByWarna([
+      { id: "a", kode_produk: "D-07", size: "Gamis", warna: "HITAM", qty: 20 },
+      { id: "b", kode_produk: "D-07", size: "Midi", warna: "HITAM", qty: 5 },
+      { id: "c", kode_produk: "D-07", size: "Gamis", warna: "MERAH", qty: 10 },
+    ] as never);
+    expect(rows.map((r) => [r.warna, r.sizes, r.totalQty, r.cards.length])).toEqual([
+      ["HITAM", ["Gamis", "Midi"], 25, 2],
+      ["MERAH", ["Gamis"], 10, 1],
+    ]);
   });
 });
