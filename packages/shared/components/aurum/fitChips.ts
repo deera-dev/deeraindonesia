@@ -54,7 +54,10 @@ export function useFitChips(active: number, key: string) {
     }
     const calc = () => {
       const { items, more, gap } = sizes.current;
-      const next = fitChips(items, more, gap, row.clientWidth, active);
+      const cs = getComputedStyle(row);
+      const pad =
+        (Number.parseFloat(cs.paddingLeft) || 0) + (Number.parseFloat(cs.paddingRight) || 0);
+      const next = fitChips(items, more, gap, row.clientWidth - pad, active);
       setShown((prev) => (String(prev) === String(next) ? prev : next));
     };
     calc();

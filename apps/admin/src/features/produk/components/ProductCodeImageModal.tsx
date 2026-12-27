@@ -1,3 +1,4 @@
+import { OneLineChips } from "@deera/shared/components/aurum";
 import type { Product } from "@deera/shared/features/products/schema";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useRef, useState } from "react";
@@ -73,21 +74,14 @@ export default function ProductCodeImageModal({ product, onClose }: ProductCodeI
         </div>
 
         {!kolase && variants.length > 1 && (
-          <div className="flex items-center gap-2 flex-wrap px-4 py-3 border-b border-aurum-border flex-shrink-0">
-            {variants.map((v) => (
-              <button
-                key={v.size}
-                type="button"
-                onClick={() => setSelectedSize(v.size)}
-                className={`px-3 py-1.5 text-xs font-semibold transition border ${
-                  selectedSize === v.size
-                    ? "bg-aurum-accent text-aurum-on-accent border-aurum-accent"
-                    : "border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-accent"
-                }`}
-              >
-                {v.size}
-              </button>
-            ))}
+          <div className="px-4 py-3 border-b border-aurum-border flex-shrink-0">
+            <OneLineChips
+              mode="pressed"
+              label="Ukuran"
+              value={selectedSize}
+              onChange={setSelectedSize}
+              items={variants.map((v) => ({ value: v.size, label: v.size }))}
+            />
           </div>
         )}
 

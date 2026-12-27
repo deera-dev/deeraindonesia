@@ -1,4 +1,4 @@
-import { Button, Modal } from "@deera/shared/components/aurum";
+import { Button, Modal, OneLineChips } from "@deera/shared/components/aurum";
 import { useState } from "react";
 import { LABEL_TYPES, type PrintAlgorithm, paperWidthsFor } from "../hooks/useTsplPrinter";
 import {
@@ -24,23 +24,13 @@ function Choice({
   return (
     <div className="space-y-1.5">
       <p className="text-sm font-semibold text-aurum-text">{label}</p>
-      <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
-        {options.map(([key, text]) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={value === key}
-            onClick={() => onChange(key)}
-            className={`min-h-[44px] px-4 rounded-full border text-sm font-semibold transition ${
-              value === key
-                ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
-                : "bg-aurum-surface border-aurum-border text-aurum-text hover:border-aurum-accent"
-            }`}
-          >
-            {text}
-          </button>
-        ))}
-      </div>
+      <OneLineChips
+        mode="pressed"
+        label={label}
+        value={value}
+        onChange={onChange}
+        items={options.map(([key, text]) => ({ value: key, label: text }))}
+      />
     </div>
   );
 }
