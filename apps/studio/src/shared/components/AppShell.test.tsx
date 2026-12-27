@@ -9,6 +9,11 @@ vi.mock("@deera/shared/features/auth/hooks", () => ({
   signOut: () => signOut(),
 }));
 
+const toggleTheme = vi.fn();
+vi.mock("@deera/shared/features/theme/hooks", () => ({
+  useTheme: () => ({ isDark: false, toggleTheme: () => toggleTheme() }),
+}));
+
 import { AppShell } from "./AppShell";
 
 function renderAt(path) {
@@ -83,5 +88,22 @@ describe("AppShell Studio", () => {
     const keluar = screen.getAllByRole("button", { name: "Keluar" });
     fireEvent.click(keluar[keluar.length - 1]);
     expect(signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the first letter as the account button and switches the theme", async () => {
+    await renderAt("/");
+    const account = screen.getByRole("button", { name: "Akun" });
+    expect(account).toHaveTextContent("T");
+    fireEvent.click(account);
+    const dark = screen.getAllByRole("button", { name: "Mode gelap" });
+    fireEvent.click(dark[dark.length - 1]);
+    expect(toggleTheme).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts the phone menu in the floating dock", async () => {
+    await renderAt("/content");
+    const items = document.querySelectorAll(".aurum-dock .aurum-dock__item");
+    expect(items).toHaveLength(5);
+    expect(document.querySelector('.aurum-dock [aria-current="page"]')).toHaveTextContent("Konten");
   });
 });

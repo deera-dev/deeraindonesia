@@ -3,17 +3,14 @@ import { cn } from "../../lib/utils";
 export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) {
   return (
     <label
-      className={cn(
-        "mb-1.5 block text-xs font-bold uppercase tracking-[0.08em] text-aurum-text-muted",
-        className,
-      )}
+      className={cn("mb-1.5 block text-sm font-semibold text-aurum-text", className)}
       {...props}
     />
   );
 }
 
 const fieldBase =
-  "w-full rounded-[var(--radius-sm)] border border-aurum-border-strong bg-aurum-surface-raised px-3 py-2.5 text-sm text-aurum-text placeholder:text-aurum-text-muted transition-colors focus:border-aurum-accent focus:outline-none focus:ring-[3px] focus:ring-aurum-accent-soft disabled:opacity-50";
+  "min-h-11 w-full rounded-[var(--radius-sm)] border border-transparent bg-aurum-bg px-4 py-2.5 text-base text-aurum-text placeholder:text-aurum-text-muted transition-colors focus:border-aurum-text focus:outline-none focus:ring-[3px] focus:ring-aurum-accent-soft disabled:opacity-50 sm:text-sm";
 
 export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(fieldBase, className)} {...props} />;
