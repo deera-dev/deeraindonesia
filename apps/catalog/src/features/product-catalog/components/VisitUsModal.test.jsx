@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render as rtlRender, screen, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import VisitUsModal from "./VisitUsModal";
+
+const render = (ui) => rtlRender(ui, { wrapper: MemoryRouter });
 
 describe("VisitUsModal", () => {
   it("tidak render apa pun saat open=false", () => {
@@ -13,6 +16,15 @@ describe("VisitUsModal", () => {
     expect(screen.getByText("Visit Us")).toBeInTheDocument();
     expect(screen.getByText("Pasar Tasik Cideng")).toBeInTheDocument();
     expect(screen.getByText("Pasar Sandang Tegalgubug")).toBeInTheDocument();
+  });
+
+  it("links each market to its own page and closes the modal", () => {
+    const onClose = vi.fn();
+    render(<VisitUsModal open={true} onClose={onClose} />);
+    const links = screen.getAllByRole("link", { name: /Info lapak/ });
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/pasar/tasik-cideng", "/pasar/tegalgubug"]);
+    fireEvent.click(links[0]);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("klik backdrop memanggil onClose", () => {

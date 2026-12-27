@@ -1,5 +1,6 @@
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { sortCatalogProducts } from "../product-catalog/utils";
+import { buildProductMeta, lowestPrice } from "../../shared/lib/seo";
 
 const CATALOG_BASE_URL = "https://catalog.deera.id";
 
@@ -128,20 +129,15 @@ export function getAdjacentKodes(products, kode) {
   };
 }
 
-const SITE = "https://deera.id";
-
 export function buildProductSeo(product) {
   if (!product) return {};
-  const prices = (product.variants ?? []).map((v) => Number(v.harga)).filter((n) => n > 0);
-  const low = prices.length ? Math.min(...prices) : null;
-  const url = `${SITE}/code/${encodeURIComponent(product.kode)}`;
+  const { title, description, label, url } = buildProductMeta(product);
+  const low = lowestPrice(product);
   const images = [product.image, ...(Array.isArray(product.detail) ? product.detail : [])].filter(Boolean).slice(0, 5);
-  const warna = Array.isArray(product.warna) && product.warna.length ? ` Tersedia ${product.warna.length} warna.` : "";
-  const description = `${product.nama}${product.bahan ? ` (${product.bahan})` : ""} — koleksi gamis & busana muslim premium Deera Indonesia.${warna}${low ? ` Mulai Rp ${low.toLocaleString("id-ID")}.` : ""}`;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: `${product.nama} (${product.kode})`,
+    name: `${label} (${product.kode})`,
     sku: product.kode,
     description,
     brand: { "@type": "Brand", name: "Deera Indonesia" },
@@ -151,5 +147,5 @@ export function buildProductSeo(product) {
       ? { offers: { "@type": "Offer", url, priceCurrency: "IDR", price: String(low), itemCondition: "https://schema.org/NewCondition" } }
       : {}),
   };
-  return { title: `${product.kode} — ${product.nama} | Deera Indonesia`, description, canonical: url, image: product.image || undefined, jsonLd };
+  return { title, description, canonical: url, image: product.image || undefined, jsonLd };
 }
