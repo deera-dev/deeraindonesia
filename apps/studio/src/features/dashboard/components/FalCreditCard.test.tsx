@@ -20,8 +20,8 @@ describe("FalCreditCard", () => {
     });
     render(<FalCreditCard />);
     expect(screen.getByText("$12.40")).toBeInTheDocument();
-    expect(screen.getByText(/Sekitar Rp 221\.960/)).toBeInTheDocument();
-    expect(screen.getByText(/menurut fal\.ai: \$3\.25/)).toBeInTheDocument();
+    expect(screen.getByText(/±Rp 221\.960/)).toBeInTheDocument();
+    expect(screen.getByText(/bulan ini \$3\.25/)).toBeInTheDocument();
   });
 
   it("shows loading and the reason it can't be read", () => {

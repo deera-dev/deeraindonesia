@@ -18,9 +18,7 @@ export function SeriSection({ api }: { api: GenerateFormApi }) {
 
   return (
     <div>
-      <p className="mb-1 text-xs font-medium uppercase tracking-wider text-aurum-text-muted">
-        Seri warna (opsional)
-      </p>
+      <p className="mb-1 text-sm font-semibold text-aurum-text">Seri warna (opsional)</p>
       <p className="mb-2 text-xs text-aurum-text-muted">
         +2 foto per warna, maks {MAX_SERI} warna.
       </p>

@@ -60,9 +60,7 @@ export function StyleSection({ api }: { api: GenerateFormApi }) {
         )}
       </div>
 
-      <p className="mb-2 text-xs font-medium uppercase tracking-wider text-aurum-text-muted">
-        Aksesoris (opsional)
-      </p>
+      <p className="mb-2 text-sm font-semibold text-aurum-text">Aksesoris (opsional)</p>
       {activeAccessories.length === 0 ? (
         <p className="text-sm text-aurum-text-muted">Belum ada aksesoris aktif.</p>
       ) : (
@@ -82,10 +80,10 @@ export function StyleSection({ api }: { api: GenerateFormApi }) {
                         aria-pressed={on}
                         onClick={() => api.toggleAccessory(a.id)}
                         className={cn(
-                          "rounded-full border px-3 py-1 text-xs transition-colors",
+                          "min-h-10 rounded-full px-4 text-sm font-semibold transition-colors",
                           on
-                            ? "border-aurum-accent bg-aurum-accent/10 text-aurum-accent-hover"
-                            : "border-aurum-border text-aurum-text-muted hover:text-aurum-text",
+                            ? "bg-aurum-dock text-white"
+                            : "bg-aurum-bg text-aurum-text-muted hover:text-aurum-text",
                         )}
                       >
                         {a.name}

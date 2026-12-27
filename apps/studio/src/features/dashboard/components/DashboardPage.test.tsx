@@ -64,6 +64,7 @@ const render = () =>
       "/hasil-foto/$setId": () => null,
       "/content": () => null,
       "/generate": () => null,
+      "/generate-bebas": () => null,
     },
   });
 
@@ -134,12 +135,25 @@ describe("DashboardPage", () => {
     ).toBeTruthy();
   });
 
-  it("has a quick button to start Generate", async () => {
+  it("shows the four work tiles even while loading", async () => {
     mockUseDashboard.mockReturnValue({ stats: null, loading: true, error: null });
     await render();
-    expect(screen.getByRole("link", { name: "Generate Foto Produk" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Generate Produk" })).toHaveAttribute(
       "href",
       "/generate",
     );
+    expect(screen.getByRole("link", { name: "Generate Bebas" })).toHaveAttribute(
+      "href",
+      "/generate-bebas",
+    );
+    expect(screen.getByRole("link", { name: "Hasil Foto" })).toHaveAttribute("href", "/hasil-foto");
+    expect(screen.getByRole("link", { name: "Konten" })).toHaveAttribute("href", "/content");
+  });
+
+  it("counts the items in Perlu tindakan", async () => {
+    mockUseDashboard.mockReturnValue({ stats, loading: false, error: null });
+    await render();
+    const panel = screen.getByRole("region", { name: "Perlu tindakan" });
+    expect(panel).toHaveTextContent("Perlu tindakan1");
   });
 });

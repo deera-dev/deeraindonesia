@@ -62,7 +62,7 @@ export function RegeneratePanel({
   }
 
   return (
-    <div className="mb-4 rounded-lg border border-aurum-border p-3">
+    <div className="mb-4 rounded-[var(--radius-md)] bg-aurum-surface p-4">
       <div className="mb-3 flex items-center justify-between">
         <p className="text-sm text-aurum-text">Generate Ulang: {label}</p>
         <button

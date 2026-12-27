@@ -54,7 +54,7 @@ export function LineupPanel({ set, onClose }: { set: GenerationSet; onClose: () 
   }
 
   return (
-    <div className="mb-4 flex flex-col gap-3 rounded-lg border border-aurum-border p-3">
+    <div className="mb-4 flex flex-col gap-3 rounded-[var(--radius-md)] bg-aurum-surface p-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-aurum-text">Lineup Warna: semua warna dalam satu foto</p>
         <button
@@ -172,7 +172,7 @@ export function LineupPanel({ set, onClose }: { set: GenerationSet; onClose: () 
         <img
           src={state.imageUrl}
           alt="Hasil lineup warna"
-          className="w-56 rounded border border-aurum-border"
+          className="w-56 max-w-full rounded-[var(--radius-sm)]"
         />
       )}
       <Button

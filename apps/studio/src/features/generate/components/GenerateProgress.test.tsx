@@ -55,7 +55,12 @@ describe("GenerateProgress", () => {
       ],
     };
     render(<GenerateProgress setId="s1" onNew={vi.fn()} onFinished={vi.fn()} />);
-    expect(screen.getByText("Sedang membuat foto: 1 dari 2 selesai.")).toBeInTheDocument();
+    expect(screen.getByText("Sedang membuat foto")).toBeInTheDocument();
+    expect(screen.getByText("1/2")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Foto selesai" })).toHaveAttribute(
+      "aria-valuenow",
+      "1",
+    );
     expect(screen.getByAltText("Utama")).toHaveAttribute("src", "thumb.jpg");
     expect(screen.getByText("Menunggu giliran")).toBeInTheDocument();
   });

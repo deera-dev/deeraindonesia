@@ -18,7 +18,9 @@ export default function GeneratePage({ setId, onSetIdChange }: GeneratePageProps
 
   return (
     <>
-      <h1 className="mb-6 font-display text-2xl text-aurum-text">Generate Produk</h1>
+      <h1 className="mb-4 font-display text-[26px] leading-tight text-aurum-text">
+        Generate Produk
+      </h1>
 
       {setId ? (
         <GenerateProgress
@@ -29,7 +31,7 @@ export default function GeneratePage({ setId, onSetIdChange }: GeneratePageProps
           }
         />
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
           <ProductSection api={api} />
           <FlatLaySection api={api} />
           <ModelPoseSection api={api} />

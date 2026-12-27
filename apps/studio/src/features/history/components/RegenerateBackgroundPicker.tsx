@@ -22,7 +22,7 @@ export function RegenerateBackgroundPicker({ value, onChange }: Props) {
   return (
     <div className="mt-3">
       <p className="mb-1 text-sm text-aurum-text">Background</p>
-      <div className="flex max-w-sm gap-2">
+      <div className="flex max-w-sm gap-1 rounded-full bg-aurum-bg p-1">
         {(["auto", "preset"] as const).map((mode) => (
           <button
             key={mode}
@@ -30,10 +30,10 @@ export function RegenerateBackgroundPicker({ value, onChange }: Props) {
             aria-pressed={value.mode === mode}
             onClick={() => pickMode(mode)}
             className={cn(
-              "flex-1 rounded-md border px-3 py-1.5 text-sm transition-colors",
+              "min-h-10 flex-1 rounded-full px-3 text-sm font-semibold transition-colors",
               value.mode === mode
-                ? "border-aurum-accent/60 bg-aurum-accent/5 text-aurum-text"
-                : "border-aurum-border-strong text-aurum-text-muted hover:text-aurum-text",
+                ? "bg-aurum-dock text-white"
+                : "text-aurum-text-muted hover:text-aurum-text",
             )}
           >
             {mode === "auto" ? "Auto" : "Preset"}
