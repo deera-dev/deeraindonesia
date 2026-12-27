@@ -31,7 +31,10 @@
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { createActionHandler } from "../_shared/actions.ts";
 import {
+  deleteBlockReason,
   deriveDefaultImageIds,
+  mergeWarnaImages,
+  parseDeleteInput,
   parseTransferInput,
   REPUBLISH_FAILED,
   REPUBLISH_INCOMPLETE,
@@ -131,7 +134,7 @@ async function publish(supabase: SupabaseClient, input: PublishInput) {
 
   const { data: set } = await supabase
     .from("ai_generation_sets")
-    .select("id, product_kode")
+    .select("id, product_kode, published_image_urls")
     .eq("id", input.generationSetId)
     .single();
   if (!set) throw new Error("Generation set tidak ditemukan");
@@ -190,18 +193,19 @@ async function publish(supabase: SupabaseClient, input: PublishInput) {
     ),
   ]);
 
-  // Merge ke warna_images yang sudah ada (bukan overwrite total) supaya
-  // publish satu-dua warna baru tidak menghapus warna lain yang sudah
-  // pernah dipublish sebelumnya.
-  let mergedWarnaImages: Record<string, { image: string }> | undefined;
-  if (seriUploads.length > 0) {
-    mergedWarnaImages = {
-      ...((product.warna_images as Record<string, { image: string }> | null) ?? {}),
-    };
-    for (const u of seriUploads) {
-      mergedWarnaImages[u.warna] = { image: u.url };
-    }
-  }
+  // Publish ulang menimpa warna yang sama; warna yang dulu dipasang set ini
+  // tapi fotonya sudah dihapus ikut dibuang (lihat mergeWarnaImages).
+  const previousFromSet =
+    (set.published_image_urls as { warna_images?: Record<string, string> } | null)?.warna_images ??
+    null;
+  const mergedWarnaImages =
+    seriUploads.length > 0 || (previousFromSet && Object.keys(previousFromSet).length > 0)
+      ? mergeWarnaImages(
+          product.warna_images as Record<string, { image: string }> | null,
+          previousFromSet,
+          seriUploads,
+        )
+      : undefined;
 
   const { error: updateError } = await supabase
     .from("products")
@@ -304,8 +308,30 @@ async function transfer(supabase: SupabaseClient, raw: unknown) {
   }
 }
 
+async function deleteGeneration(supabase: SupabaseClient, raw: unknown) {
+  const { generationId } = parseDeleteInput(raw);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Unauthorized");
+
+  const { data: gen } = await supabase
+    .from("ai_generations")
+    .select("id, image_role, status")
+    .eq("id", generationId)
+    .single();
+  if (!gen) throw new Error("Foto tidak ditemukan");
+  const reason = deleteBlockReason(gen);
+  if (reason) throw new Error(reason);
+
+  const { error } = await supabase.from("ai_generations").delete().eq("id", generationId);
+  if (error) throw new Error("Gagal hapus foto");
+  return { deleted: generationId };
+}
+
 const handler = createActionHandler(
   {
+    deleteGeneration: (input, { supabase }) => deleteGeneration(supabase, input),
     publish: (input, { supabase }) => publish(supabase, input as PublishInput),
     transfer: (input, { supabase }) => transfer(supabase, input),
   },

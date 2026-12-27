@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canAddSeriDraft,
+  canDelete,
   canRegenerate,
   collagePhotos,
   isRunning,
@@ -105,6 +106,18 @@ describe("add seri helpers", () => {
     expect(isRunning("processing")).toBe(true);
     expect(isRunning("completed")).toBe(false);
     expect(isRunning("failed")).toBe(false);
+  });
+});
+
+describe("canDelete", () => {
+  it("allows deleting finished or failed photos except utama in a finished set", () => {
+    expect(canDelete({ image_role: "kolase_pilihan", status: "completed" }, "completed")).toBe(
+      true,
+    );
+    expect(canDelete({ image_role: "seri", status: "failed" }, "partial")).toBe(true);
+    expect(canDelete({ image_role: "utama", status: "completed" }, "completed")).toBe(false);
+    expect(canDelete({ image_role: "angle", status: "processing" }, "completed")).toBe(false);
+    expect(canDelete({ image_role: "angle", status: "completed" }, "processing")).toBe(false);
   });
 });
 

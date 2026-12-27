@@ -79,6 +79,16 @@ export function publishGenerationSet(input: {
   );
 }
 
+export function deleteGeneration(generationId: string): Promise<{ deleted: string }> {
+  return invokeAction(
+    "studio-publish",
+    "deleteGeneration",
+    { generationId },
+    z.object({ deleted: z.string() }),
+    "Gagal hapus foto. Coba lagi.",
+  );
+}
+
 export function transferGenerationSet(input: {
   generationSetId: string;
   newKode: string;

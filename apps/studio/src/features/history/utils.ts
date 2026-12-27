@@ -224,6 +224,14 @@ export function canRegenerate(
   return gen.status === "completed" || gen.status === "failed";
 }
 
+export function canDelete(
+  gen: Pick<Generation, "image_role" | "status">,
+  setStatus: GenerationSetStatus,
+): boolean {
+  if (isRunning(setStatus)) return false;
+  return gen.image_role !== "utama" && gen.status !== "queued" && gen.status !== "processing";
+}
+
 export function regenerateConfirmText(
   gen: Pick<Generation, "image_role">,
   note: string,

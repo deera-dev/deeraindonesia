@@ -1,21 +1,27 @@
 import { Badge, type ChipItem, OneLineChips } from "@deera/shared/components/aurum";
+import { toast } from "@deera/shared/features/toast/hooks";
 import { Link } from "@tanstack/react-router";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { useState } from "react";
+import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { downloadImage } from "../../../shared/lib/download";
 import {
+  canDelete,
   canRegenerate,
   collagePhotos,
   displayLabel,
   downloadFileName,
   formatDate,
   formatRp,
+  type Generation,
   type GenerationSet,
   isRunning,
+  roleLabel,
   STATUS_LABELS,
   STATUS_TONE,
   setUsesPin,
   sortGenerations,
+  useDeleteGeneration,
   useProductPhotos,
 } from "../hooks";
 import { AddSeriPanel } from "./AddSeriPanel";
@@ -47,6 +53,26 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
   const regenGen =
     panel?.kind === "regen" && !running ? gens.find((g) => g.id === panel.id) : undefined;
   const backToPhotos = () => setTab("foto");
+  const { deleteGeneration, deletingId } = useDeleteGeneration();
+
+  async function handleDelete(gen: Generation) {
+    const ok = await confirmDialog({
+      title: `Hapus foto ${roleLabel(gen.image_role)}?`,
+      description: set.published_at
+        ? "Foto ini dihapus dari set. Katalog belum berubah sampai kamu tekan Pasang Ulang."
+        : "Foto ini dihapus dari set dan tidak bisa dikembalikan.",
+      confirmLabel: "Ya, hapus",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await deleteGeneration(gen.id);
+      if (panel?.kind === "regen" && panel.id === gen.id) setPanel(null);
+      toast.success("Foto dihapus");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal hapus foto");
+    }
+  }
 
   return (
     <div>
@@ -136,6 +162,8 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
                             ? () => setPanel({ kind: "regen", id: gen.id })
                             : undefined
                         }
+                        onDelete={canDelete(gen, set.status) ? () => handleDelete(gen) : undefined}
+                        deleting={deletingId === gen.id}
                       />
                     </div>
                   );

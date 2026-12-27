@@ -51,3 +51,36 @@ export const REPUBLISH_INCOMPLETE =
   "Ada foto yang belum selesai digenerate. Publish ulang otomatis dilewati, publish manual setelah semua foto selesai.";
 export const REPUBLISH_FAILED =
   "Publish ulang otomatis gagal. Publish manual dari halaman History.";
+
+export type WarnaImages = Record<string, { image: string }>;
+
+export function mergeWarnaImages(
+  existing: WarnaImages | null | undefined,
+  previousFromSet: Record<string, string> | null | undefined,
+  uploads: { warna: string; url: string }[],
+): WarnaImages {
+  const merged: WarnaImages = { ...(existing ?? {}) };
+  const now = new Set(uploads.map((u) => u.warna));
+  for (const [warna, url] of Object.entries(previousFromSet ?? {})) {
+    if (!now.has(warna) && merged[warna]?.image === url) delete merged[warna];
+  }
+  for (const u of uploads) merged[u.warna] = { image: u.url };
+  return merged;
+}
+
+export function deleteBlockReason(gen: { image_role: string; status: string }): string | null {
+  if (gen.image_role === "utama") {
+    return "Foto utama tidak bisa dihapus. Generate ulang saja kalau hasilnya kurang pas.";
+  }
+  if (gen.status === "queued" || gen.status === "processing") {
+    return "Foto ini masih diproses. Tunggu selesai dulu.";
+  }
+  return null;
+}
+
+export function parseDeleteInput(raw: unknown): { generationId: string } {
+  const input = (raw ?? {}) as Record<string, unknown>;
+  const generationId = typeof input.generationId === "string" ? input.generationId.trim() : "";
+  if (!generationId) throw new Error("generationId wajib diisi");
+  return { generationId };
+}

@@ -8,6 +8,7 @@ import { supabase } from "@deera/shared/lib/supabase";
 import {
   addSeriToSet,
   createCollage,
+  deleteGeneration,
   finishLineup,
   publishGenerationSet,
   regenerateGeneration,
@@ -32,6 +33,20 @@ describe("publishGenerationSet", () => {
       body: { action: "publish", input: { generationSetId: "s1", imageIds } },
     });
     expect(res.publishedAt).toBe("2026-01-01");
+  });
+});
+
+describe("deleteGeneration", () => {
+  it("calls the deleteGeneration action", async () => {
+    vi.mocked(supabase.functions.invoke).mockResolvedValueOnce({
+      data: { data: { deleted: "g1" } },
+      error: null,
+    });
+    const res = await deleteGeneration("g1");
+    expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-publish", {
+      body: { action: "deleteGeneration", input: { generationId: "g1" } },
+    });
+    expect(res.deleted).toBe("g1");
   });
 });
 
