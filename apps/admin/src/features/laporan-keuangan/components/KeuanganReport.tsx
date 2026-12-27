@@ -10,7 +10,7 @@ import KeuanganShareSheet from "./KeuanganShareSheet";
 import KeuCard from "./KeuCard";
 
 const actionCls =
-  "flex-1 flex items-center justify-center gap-2 py-2.5 border-2 border-aurum-border text-sm font-semibold text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent disabled:opacity-40 disabled:pointer-events-none transition uppercase tracking-[0.08em]";
+  "flex-1 flex items-center justify-center gap-2 py-2.5 border border-aurum-border text-sm font-semibold text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent disabled:opacity-40 disabled:pointer-events-none transition uppercase tracking-[0.08em]";
 
 export default function KeuanganReport({ sales }: { sales: KeuanganSale[] }) {
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -161,21 +161,15 @@ export default function KeuanganReport({ sales }: { sales: KeuanganSale[] }) {
         {showWeekly && (
           <div className="bg-aurum-surface border-2 border-aurum-accent/40">
             <div className="px-4 py-3 border-b border-aurum-border bg-aurum-accent-soft">
-              <p className="text-sm text-aurum-accent uppercase tracking-[0.1em] font-semibold">
-                Ringkasan Mingguan
-              </p>
+              <p className="text-sm text-aurum-accent font-semibold">Ringkasan Mingguan</p>
             </div>
             <div className="grid grid-cols-2 divide-x divide-aurum-border border-b border-aurum-border">
               <div className="px-4 py-3 text-center">
-                <p className="text-xs text-aurum-text-muted uppercase tracking-wider mb-1">
-                  Rata-rata/Minggu
-                </p>
+                <p className="text-xs text-aurum-text-muted mb-1">Rata-rata/Minggu</p>
                 <p className="font-body text-lg text-aurum-accent">{fmtSigned(rataMingguan)}</p>
               </div>
               <div className="px-4 py-3 text-center">
-                <p className="text-xs text-aurum-text-muted uppercase tracking-wider mb-1">
-                  Minggu Terbaik
-                </p>
+                <p className="text-xs text-aurum-text-muted mb-1">Minggu Terbaik</p>
                 <p
                   className={`font-body text-lg ${
                     bestWeek && bestWeek.omset < 0 ? "text-aurum-danger" : "text-aurum-success"
@@ -220,11 +214,9 @@ export default function KeuanganReport({ sales }: { sales: KeuanganSale[] }) {
         )}
 
         {days.length > 0 && (
-          <div className="bg-aurum-surface border-2 border-aurum-border">
+          <div className="bg-aurum-surface border border-transparent">
             <div className="px-4 py-3 border-b border-aurum-border">
-              <p className="text-sm text-aurum-text-muted uppercase tracking-[0.1em] font-semibold">
-                Omset per Hari
-              </p>
+              <p className="text-sm text-aurum-text-muted font-semibold">Omset per Hari</p>
             </div>
             <div className="divide-y divide-aurum-border">
               {days.map(([date, data]) => {

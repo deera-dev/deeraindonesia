@@ -71,7 +71,7 @@ export default function CalonCustomerList({
           {filtered.map((c) => (
             <div
               key={c.id}
-              className="flex items-center gap-3 rounded-lg px-4 py-3 bg-aurum-surface border border-aurum-border"
+              className="flex items-center gap-3 rounded-lg px-4 py-3 bg-aurum-surface border border-transparent"
             >
               <div className="min-w-0 flex-1">
                 <p className="font-body text-base font-semibold text-aurum-text truncate">

@@ -41,28 +41,22 @@ export default function LaporanStok({ sales }: { sales: LocalSale[] }) {
   return (
     <div className="p-4 space-y-4">
       <div className="grid grid-cols-2 gap-3">
-        <div className="bg-aurum-surface border-2 border-aurum-border px-4 py-4 text-center">
-          <p className="text-xs text-aurum-text-muted uppercase tracking-[0.1em] font-semibold">
-            Stok Keluar
-          </p>
+        <div className="bg-aurum-surface border border-transparent px-4 py-4 text-center">
+          <p className="text-xs text-aurum-text-muted font-semibold">Stok Keluar</p>
           <p className="text-3xl font-bold text-aurum-accent mt-1 font-body">{totalKeluar}</p>
           <p className="text-xs text-aurum-text-muted mt-0.5">pcs terjual</p>
         </div>
-        <div className="bg-aurum-surface border-2 border-aurum-border px-4 py-4 text-center">
-          <p className="text-xs text-aurum-text-muted uppercase tracking-[0.1em] font-semibold">
-            Stok Masuk
-          </p>
+        <div className="bg-aurum-surface border border-transparent px-4 py-4 text-center">
+          <p className="text-xs text-aurum-text-muted font-semibold">Stok Masuk</p>
           <p className="text-3xl font-bold text-orange-500 mt-1">{totalMasuk}</p>
           <p className="text-xs text-aurum-text-muted mt-0.5">pcs dari retur</p>
         </div>
       </div>
 
       {keluarList.length > 0 && (
-        <div className="bg-aurum-surface border-2 border-aurum-border">
+        <div className="bg-aurum-surface border border-transparent">
           <div className="px-4 py-3 border-b border-aurum-border flex items-center justify-between">
-            <p className="text-sm text-aurum-text-muted uppercase tracking-[0.1em] font-semibold">
-              Stok Keluar — Ranking
-            </p>
+            <p className="text-sm text-aurum-text-muted font-semibold">Stok Keluar — Ranking</p>
             <p className="text-xs text-aurum-text-muted">{keluarList.length} varian</p>
           </div>
           <div className="divide-y divide-aurum-border">
@@ -73,9 +67,7 @@ export default function LaporanStok({ sales }: { sales: LocalSale[] }) {
                 </span>
                 <div className="flex-1 min-w-0">
                   <p className="text-base font-bold text-aurum-text">{row.kode}</p>
-                  <p className="text-sm text-aurum-text-muted uppercase tracking-wide">
-                    {row.size}
-                  </p>
+                  <p className="text-sm text-aurum-text-muted">{row.size}</p>
                 </div>
                 <span className="text-xl font-bold text-aurum-text flex-shrink-0">
                   {row.qty} <span className="text-sm font-normal text-aurum-text-muted">pcs</span>
@@ -89,18 +81,14 @@ export default function LaporanStok({ sales }: { sales: LocalSale[] }) {
       {masukList.length > 0 && (
         <div className="bg-aurum-surface border-2 border-orange-200">
           <div className="px-4 py-3 border-b border-orange-100">
-            <p className="text-sm text-orange-700 uppercase tracking-[0.1em] font-semibold">
-              Stok Masuk (Retur)
-            </p>
+            <p className="text-sm text-orange-700 font-semibold">Stok Masuk (Retur)</p>
           </div>
           <div className="divide-y divide-orange-100">
             {masukList.map((row, idx) => (
               <div key={idx} className="flex items-center px-4 py-3 gap-3">
                 <div className="flex-1 min-w-0">
                   <p className="text-base font-bold text-aurum-text">{row.kode}</p>
-                  <p className="text-sm text-aurum-text-muted uppercase tracking-wide">
-                    {row.size}
-                  </p>
+                  <p className="text-sm text-aurum-text-muted">{row.size}</p>
                 </div>
                 <span className="text-xl font-bold text-orange-500 flex-shrink-0">
                   {row.qty} <span className="text-sm font-normal text-aurum-text-muted">pcs</span>

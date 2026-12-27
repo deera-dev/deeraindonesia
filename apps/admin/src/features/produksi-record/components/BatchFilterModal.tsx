@@ -18,9 +18,9 @@ const SORT_OPTIONS = [
 
 const labelCls = "block mb-2 font-body text-xs text-aurum-text-muted";
 const selectCls =
-  "w-full px-4 py-3 text-sm font-body border-2 border-aurum-border bg-aurum-surface text-aurum-text focus:outline-none focus:border-aurum-accent transition cursor-pointer";
+  "w-full px-4 py-3 text-sm font-body border border-aurum-border bg-aurum-surface text-aurum-text focus:outline-none focus:border-aurum-accent transition cursor-pointer";
 const numberCls =
-  "w-full px-3 py-3 text-sm font-body border-2 border-aurum-border bg-aurum-surface text-aurum-text focus:outline-none focus:border-aurum-accent transition";
+  "w-full px-3 py-3 text-sm font-body border border-aurum-border bg-aurum-surface text-aurum-text focus:outline-none focus:border-aurum-accent transition";
 const dateCls = numberCls;
 
 export default function BatchFilterModal({
@@ -43,7 +43,7 @@ export default function BatchFilterModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border border-aurum-border shadow-xl">
         <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
           <h2 className="font-body text-sm text-aurum-text">Filter Catatan Produksi</h2>
           <button
@@ -178,7 +178,7 @@ export default function BatchFilterModal({
         <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">
           <button
             onClick={onReset}
-            className="flex-1 py-3 font-body text-sm border-2 border-aurum-border text-aurum-text transition"
+            className="flex-1 py-3 font-body text-sm border border-aurum-border text-aurum-text transition"
           >
             Reset
           </button>

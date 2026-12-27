@@ -118,7 +118,7 @@ function RestockCard({
   onOpenImage: (image: string) => void;
 }) {
   return (
-    <div className="bg-aurum-surface border border-aurum-border p-3 space-y-2 h-full">
+    <div className="bg-aurum-surface border border-transparent p-3 space-y-2 h-full">
       <div className="flex items-center gap-2">
         <ProductThumb image={image} kode={card.kode} onOpen={onOpenImage} />
         <p className="font-semibold text-sm text-aurum-text flex items-center gap-1.5">
@@ -232,7 +232,7 @@ function TidakBergerakCard({
   onOpenImage: (image: string) => void;
 }) {
   return (
-    <div className="bg-aurum-surface border border-aurum-border p-3 space-y-2 h-full">
+    <div className="bg-aurum-surface border border-transparent p-3 space-y-2 h-full">
       <div className="flex items-center gap-2">
         <ProductThumb image={image} kode={card.kode} onOpen={onOpenImage} />
         <p className="font-semibold text-sm text-aurum-text">{card.kode}</p>

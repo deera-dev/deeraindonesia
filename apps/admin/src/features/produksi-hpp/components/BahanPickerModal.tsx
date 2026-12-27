@@ -23,7 +23,7 @@ export default function BahanPickerModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-sm h-[100dvh] md:h-auto md:max-h-[85dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+      <div className="relative bg-aurum-surface w-full max-w-sm h-[100dvh] md:h-auto md:max-h-[85dvh] flex flex-col border-t-2 md:border border-aurum-border shadow-xl">
         <div className="p-4 border-b border-aurum-border">
           <p className="font-body text-xs text-aurum-text mb-2">Pilih Bahan</p>
           <input

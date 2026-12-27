@@ -33,7 +33,7 @@ export default function BatchCard({
   }
 
   return (
-    <div className="bg-aurum-surface border border-aurum-border">
+    <div className="bg-aurum-surface border border-transparent">
       <div className="p-4 space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">

@@ -803,7 +803,7 @@ export default function BatchForm({
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 py-3 font-body text-sm border-2 border-aurum-border text-aurum-text hover:border-aurum-text transition"
+            className="flex-1 py-3 font-body text-sm border border-aurum-border text-aurum-text hover:border-aurum-text transition"
           >
             Batal
           </button>

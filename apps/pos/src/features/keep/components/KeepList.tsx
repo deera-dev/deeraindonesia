@@ -128,7 +128,7 @@ export default function KeepList({
                   Rp {formatHarga(k.total)}
                 </p>
               </div>
-              <div className="flex items-center gap-4 text-xs font-semibold tracking-[0.08em] uppercase">
+              <div className="flex items-center gap-4 text-xs font-semibold">
                 {k.status === "terkirim" ? (
                   <button
                     type="button"

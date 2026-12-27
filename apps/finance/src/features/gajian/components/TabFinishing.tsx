@@ -92,7 +92,7 @@ export default function TabFinishing({
       )}
 
       {record && stokItems.length > 0 && (
-        <div className="mt-4 rounded-lg border border-aurum-border bg-aurum-surface p-4 space-y-3">
+        <div className="mt-4 rounded-lg border border-transparent bg-aurum-surface p-4 space-y-3">
           <p className="font-body text-sm font-semibold text-aurum-text">Stok Gudang</p>
           <p className="font-body text-sm tabular-nums text-aurum-text-muted">
             {stokItems.length} produk · {stokPcs} pcs

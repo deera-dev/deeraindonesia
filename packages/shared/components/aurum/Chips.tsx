@@ -17,7 +17,7 @@ const chipClass = (active: boolean) =>
   `inline-flex items-center gap-1.5 min-h-10 px-3 rounded-full border font-body text-sm font-semibold whitespace-nowrap transition ${
     active
       ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
-      : "bg-aurum-surface border-aurum-border text-aurum-text hover:border-aurum-border-strong"
+      : "bg-aurum-surface border-transparent text-aurum-text hover:border-aurum-border-strong"
   }`;
 
 function Count({ n, active }: { n?: number; active: boolean }) {
@@ -69,7 +69,7 @@ export function ChipNav<T extends string>({
     <nav
       ref={navRef}
       aria-label={label}
-      className="flex flex-wrap gap-1.5 px-4 py-2 bg-aurum-bg border-b border-aurum-border"
+      className="flex flex-wrap gap-1.5 px-4 pt-1 pb-2 bg-aurum-bg"
     >
       {items.map((it) => {
         const active = it.value === value;

@@ -205,7 +205,7 @@ export default function ProduksiHPPPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Cari kode atau nama produk..."
-                  className="flex-1 min-w-0 h-11 bg-aurum-surface border-2 border-aurum-border px-4 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition font-body placeholder:text-aurum-text-muted/70"
+                  className="flex-1 min-w-0 h-11 bg-aurum-surface border border-aurum-border px-4 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition font-body placeholder:text-aurum-text-muted/70"
                 />
                 {hasActiveFilter && (
                   <button
@@ -291,7 +291,7 @@ export default function ProduksiHPPPage() {
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
           <div className="absolute inset-0" onClick={closeForm} />
-          <div className="relative bg-aurum-surface w-full max-w-lg h-[95dvh] flex flex-col border-2 border-aurum-border shadow-xl">
+          <div className="relative bg-aurum-surface w-full max-w-lg h-[95dvh] flex flex-col border border-aurum-border shadow-xl">
             <div className="shrink-0 flex items-center justify-between px-4 py-4 border-b border-aurum-border">
               <h2 className="font-body text-sm text-aurum-text">
                 {editing

@@ -54,11 +54,11 @@ export default function BuyerInput({
         onFocus={() => suggestions.length > 0 && setOpen(true)}
         disabled={disabled}
         placeholder="Nama pembeli (opsional)"
-        className="w-full bg-aurum-bg border-2 border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
+        className="w-full bg-aurum-bg border border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
       />
 
       {open && (
-        <div className="absolute bottom-full left-0 right-0 bg-aurum-surface border-2 border-aurum-border border-b-0 shadow-lg z-20 max-h-48 overflow-y-auto">
+        <div className="absolute bottom-full left-0 right-0 bg-aurum-surface border border-transparent border-b-0 shadow-lg z-20 max-h-48 overflow-y-auto">
           {suggestions.map((p) => (
             <button
               key={p.id}

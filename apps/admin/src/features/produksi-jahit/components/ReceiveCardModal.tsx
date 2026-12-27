@@ -40,7 +40,7 @@ export default function ReceiveCardModal({
       <div className="absolute inset-0" onClick={onClose} />
       <form
         onSubmit={handleSubmit}
-        className="relative bg-aurum-surface w-full max-w-sm h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl"
+        className="relative bg-aurum-surface w-full max-w-sm h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border border-aurum-border shadow-xl"
       >
         <div className="shrink-0 flex items-center justify-between px-4 py-4 border-b border-aurum-border">
           <div>

@@ -50,7 +50,7 @@ export default function TrendsTab() {
             key={value}
             onClick={() => setGranularity(value)}
             aria-pressed={granularity === value}
-            className={`flex-1 py-2 sm:py-2.5 font-editorial text-[11px] sm:text-xs tracking-[0.1em] sm:tracking-[0.15em] uppercase transition border-r last:border-r-0 border-aurum-border ${
+            className={`flex-1 py-2 sm:py-2.5 font-editorial text-[11px] sm:text-xs sm:tracking-[0.15em] transition border-r last:border-r-0 border-aurum-border ${
               granularity === value
                 ? "bg-aurum-accent text-aurum-on-accent"
                 : "text-aurum-text-muted hover:text-aurum-text bg-aurum-surface"

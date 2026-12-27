@@ -122,7 +122,7 @@ export default function OverviewTab() {
             {marketSummary.map((m) => (
               <div
                 key={m.location}
-                className="bg-aurum-surface border border-aurum-border p-3 sm:p-4"
+                className="bg-aurum-surface border border-transparent p-3 sm:p-4"
               >
                 <p className="font-semibold text-aurum-text text-sm sm:text-base mb-2 break-words">
                   {(LOCATION_LABELS as Record<string, string>)[m.location] ?? m.location}

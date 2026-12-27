@@ -31,13 +31,13 @@ export function FilterBar({
           onChange={(e) => onSearch(e.target.value)}
           placeholder={placeholder}
           aria-label={placeholder}
-          className="flex-1 min-w-0 h-11 px-3 rounded-lg border border-aurum-border bg-aurum-surface font-body text-base text-aurum-text placeholder:text-aurum-text-muted focus:outline-none focus:border-aurum-accent"
+          className="flex-1 min-w-0 h-12 px-5 rounded-full border border-transparent bg-aurum-surface font-body text-base text-aurum-text placeholder:text-aurum-text-muted focus:outline-none focus:border-aurum-accent"
         />
         {onOpenFilter && (
           <button
             type="button"
             onClick={onOpenFilter}
-            className="h-11 px-4 shrink-0 rounded-lg border border-aurum-border bg-aurum-surface font-body text-sm font-semibold text-aurum-text hover:border-aurum-accent"
+            className="h-12 px-5 shrink-0 rounded-full border border-transparent bg-aurum-surface font-body text-sm font-bold text-aurum-text hover:border-aurum-accent"
           >
             Filter
             {activeFilters.length > 0 && (

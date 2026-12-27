@@ -160,7 +160,7 @@ export default function WarnaSection({
           }}
           disabled={saving}
           placeholder="Hitam, Putih, Navy... (Enter untuk tambah)"
-          className="flex-1 bg-aurum-surface border-2 border-aurum-border px-4 py-3 text-aurum-text text-base focus:outline-none focus:border-aurum-accent disabled:opacity-40 transition placeholder:text-aurum-text-muted/70"
+          className="flex-1 bg-aurum-surface border border-aurum-border px-4 py-3 text-aurum-text text-base focus:outline-none focus:border-aurum-accent disabled:opacity-40 transition placeholder:text-aurum-text-muted/70"
         />
         <button
           type="button"

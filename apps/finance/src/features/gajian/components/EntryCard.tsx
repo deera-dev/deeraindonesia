@@ -11,7 +11,7 @@ interface EntryCardProps {
 
 export default function EntryCard({ nama, sub, amount, onEdit, onDelete }: EntryCardProps) {
   return (
-    <div className="flex items-center justify-between gap-3 bg-aurum-surface border border-aurum-border px-4 py-3">
+    <div className="flex items-center justify-between gap-3 bg-aurum-surface border border-transparent px-4 py-3">
       <div className="min-w-0">
         <p className="font-body text-sm text-aurum-text truncate">{nama}</p>
         {sub && <p className="font-body text-xs text-aurum-text-muted truncate">{sub}</p>}

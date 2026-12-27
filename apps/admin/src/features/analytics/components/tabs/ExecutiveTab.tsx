@@ -100,9 +100,7 @@ function PriorityGroup({
     <div className={`bg-aurum-surface border ${meta.border} p-3`}>
       <div className="flex items-center gap-2 mb-2">
         <span className={`w-2 h-2 rounded-full ${meta.dot}`} />
-        <p className="text-[11px] font-editorial tracking-[0.15em] uppercase text-aurum-text-muted">
-          {meta.title}
-        </p>
+        <p className="text-[11px] font-editorial text-aurum-text-muted">{meta.title}</p>
       </div>
       <ul className="space-y-2">
         {items.map((it, i) => (
@@ -193,7 +191,7 @@ export default function ExecutiveTab() {
           />
         </div>
         <details className="mt-3 group">
-          <summary className="cursor-pointer select-none text-xs font-editorial tracking-[0.12em] uppercase text-aurum-text-muted hover:text-aurum-text transition list-none flex items-center gap-1.5">
+          <summary className="cursor-pointer select-none text-xs font-editorial text-aurum-text-muted hover:text-aurum-text transition list-none flex items-center gap-1.5">
             <span className="inline-block transition-transform group-open:rotate-90">›</span>
             Lihat Detail Angka Lainnya
           </summary>
@@ -211,7 +209,7 @@ export default function ExecutiveTab() {
 
       <section>
         <h2 className={sectionTitleCls}>Kesehatan Bisnis</h2>
-        <div className="bg-aurum-surface border border-aurum-border divide-y divide-aurum-border">
+        <div className="bg-aurum-surface border border-transparent divide-y divide-aurum-border">
           {businessHealth.map((h, i) => (
             <ListRow
               key={i}
@@ -250,7 +248,7 @@ export default function ExecutiveTab() {
             Tidak ada risiko signifikan terdeteksi.
           </p>
         ) : (
-          <div className="bg-aurum-surface border border-aurum-border divide-y divide-aurum-border">
+          <div className="bg-aurum-surface border border-transparent divide-y divide-aurum-border">
             {biggestRisk.map((r, i) => (
               <ListRow
                 key={i}
@@ -270,7 +268,7 @@ export default function ExecutiveTab() {
             Belum ada rekomendasi restock dari perkiraan penjualan pada periode ini.
           </p>
         ) : (
-          <div className="bg-aurum-surface border border-aurum-border divide-y divide-aurum-border">
+          <div className="bg-aurum-surface border border-transparent divide-y divide-aurum-border">
             {biggestOpportunity.map((o, i) => (
               <ListRow key={i} title={o.kode} detail={o.detail} dotClassName="bg-emerald-500" />
             ))}

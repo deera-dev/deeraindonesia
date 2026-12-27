@@ -62,7 +62,7 @@ export default function ProductBukuCard({
   const hasChanged = rows.some((r) => changed[rowKey(r.kode, r.size, r.warna)] !== undefined);
 
   return (
-    <div className="bg-aurum-surface border border-aurum-border overflow-hidden">
+    <div className="bg-aurum-surface border border-transparent overflow-hidden">
       <button
         onClick={() => onToggle(product.kode)}
         className="w-full min-h-[72px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-aurum-bg transition"

@@ -129,7 +129,7 @@ export default function PettycashPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-2 mb-4">
-        <div className="bg-aurum-surface border border-aurum-border px-3 py-3 text-center">
+        <div className="bg-aurum-surface border border-transparent px-3 py-3 text-center">
           <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
             Total Isi Ulang
           </p>
@@ -137,7 +137,7 @@ export default function PettycashPage() {
             {fmtRp(periodeIsi)}
           </p>
         </div>
-        <div className="bg-aurum-surface border border-aurum-border px-3 py-3 text-center">
+        <div className="bg-aurum-surface border border-transparent px-3 py-3 text-center">
           <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
             Total Pengeluaran
           </p>
@@ -163,7 +163,7 @@ export default function PettycashPage() {
       ) : (
         <div className="space-y-2 md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-3 md:space-y-0">
           {filtered.map((r) => (
-            <div key={r.id} className="bg-aurum-surface border border-aurum-border p-4">
+            <div key={r.id} className="bg-aurum-surface border border-transparent p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 mb-0.5">

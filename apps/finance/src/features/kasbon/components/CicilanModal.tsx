@@ -67,9 +67,7 @@ export default function CicilanModal({ kasbon, onClose, onSave }: CicilanModalPr
     >
       <form id="cicilan-form" onSubmit={handleSubmit} className="space-y-4">
         <div className="bg-aurum-accent-soft border border-aurum-accent p-3 flex items-center justify-between">
-          <span className="font-body text-xs text-aurum-text-muted uppercase tracking-wide">
-            Sisa Kasbon
-          </span>
+          <span className="font-body text-xs text-aurum-text-muted">Sisa Kasbon</span>
           <span className="font-body tabular-nums text-aurum-accent text-lg leading-none">
             {fmtRp(kasbon.sisa)}
           </span>

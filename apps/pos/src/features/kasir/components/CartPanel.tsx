@@ -235,9 +235,7 @@ function DiskonInput({
   return (
     <div className="bg-aurum-surface border border-aurum-border p-3 space-y-2.5">
       <div className="flex items-center justify-between">
-        <span className="text-xs text-aurum-text-muted uppercase tracking-[0.12em] font-semibold">
-          Diskon
-        </span>
+        <span className="text-xs text-aurum-text-muted font-semibold">Diskon</span>
         <button
           onClick={onRemove}
           className="text-xs text-aurum-text-muted/70 hover:text-aurum-danger transition"

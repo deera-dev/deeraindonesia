@@ -69,7 +69,7 @@ export default function ProductCard({
 
   return (
     <article
-      className={`${bm ? bm.frame : "bg-aurum-surface border-2 border-aurum-border hover:border-aurum-accent"} transition cursor-pointer flex flex-col overflow-hidden`}
+      className={`${bm ? bm.frame : "bg-aurum-surface border border-aurum-border hover:border-aurum-accent"} transition cursor-pointer flex flex-col overflow-hidden`}
       data-badge={badge ?? undefined}
       onClick={onTap}
     >

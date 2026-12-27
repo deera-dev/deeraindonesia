@@ -10,7 +10,7 @@ export default {
       fontFamily: {
         display: ["Plus Jakarta Sans Variable", "ui-sans-serif", "system-ui", "sans-serif"],
         body: ["Plus Jakarta Sans Variable", "ui-sans-serif", "system-ui", "sans-serif"],
-        editorial: ["TheFabricant", "sans-serif"],
+        editorial: ["Plus Jakarta Sans Variable", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       colors: {
         aurum: {

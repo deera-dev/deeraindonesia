@@ -133,7 +133,7 @@ export default function KreatifForm({
           <button
             type="button"
             onClick={() => setShowManual((v) => !v)}
-            className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs tracking-[0.12em] uppercase text-aurum-text-muted"
+            className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs text-aurum-text-muted"
           >
             Tambahan Manual
             <span>{showManual ? "−" : "+"}</span>

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useMoveStokLokasi } from "../hooks";
 
 const inputCls =
-  "w-full bg-aurum-surface border-2 border-aurum-border px-4 py-3 text-aurum-text text-base focus:outline-none focus:border-aurum-accent disabled:opacity-40 transition";
+  "w-full bg-aurum-surface border border-aurum-border px-4 py-3 text-aurum-text text-base focus:outline-none focus:border-aurum-accent disabled:opacity-40 transition";
 const labelCls = "block text-sm text-aurum-text mb-2";
 
 export interface PindahStokLokasiModalProps {
@@ -54,7 +54,7 @@ export default function PindahStokLokasiModal({ onClose, onDone }: PindahStokLok
 
       <form
         onSubmit={handleSubmit}
-        className="relative bg-aurum-surface w-full max-w-lg mx-auto border-t-2 md:border-2 border-aurum-border shadow-xl flex flex-col h-[100dvh] md:h-auto md:max-h-[90dvh]"
+        className="relative bg-aurum-surface w-full max-w-lg mx-auto border-t-2 md:border border-aurum-border shadow-xl flex flex-col h-[100dvh] md:h-auto md:max-h-[90dvh]"
       >
         <div className="flex-shrink-0 flex items-center justify-between px-5 py-4 border-b-2 border-aurum-border">
           <h2 className="text-aurum-accent text-2xl leading-none font-display">
@@ -172,7 +172,7 @@ export default function PindahStokLokasiModal({ onClose, onDone }: PindahStokLok
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="px-8 py-4 border-2 border-aurum-border text-base text-aurum-text-muted hover:text-aurum-text hover:border-aurum-text transition disabled:opacity-40"
+            className="px-8 py-4 border border-aurum-border text-base text-aurum-text-muted hover:text-aurum-text hover:border-aurum-text transition disabled:opacity-40"
           >
             Batal
           </button>

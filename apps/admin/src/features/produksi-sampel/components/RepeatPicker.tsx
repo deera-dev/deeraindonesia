@@ -28,7 +28,7 @@ export default function RepeatPicker({
   return (
     <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border border-aurum-border shadow-xl">
         <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
           <h2 className="font-body text-sm text-aurum-text">Pilih Produk Acuan</h2>
           <button

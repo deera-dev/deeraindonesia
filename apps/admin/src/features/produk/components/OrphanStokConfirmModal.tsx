@@ -21,7 +21,7 @@ export default function OrphanStokConfirmModal({
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 backdrop-blur-sm px-4">
       <div className="absolute inset-0" onClick={onCancel} />
 
-      <div className="relative bg-aurum-surface w-full max-w-sm mx-auto border-2 border-aurum-border shadow-2xl overflow-hidden">
+      <div className="relative bg-aurum-surface w-full max-w-sm mx-auto border border-aurum-border shadow-2xl overflow-hidden">
         <div className="bg-aurum-danger px-4 py-3 flex items-center justify-between">
           <span className="text-sm text-white font-medium">Stok Akan Hilang</span>
           <button

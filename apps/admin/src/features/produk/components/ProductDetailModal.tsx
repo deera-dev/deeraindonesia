@@ -487,7 +487,7 @@ export default function ProductDetailModal({
 
       <div
         data-badge={badge ?? undefined}
-        className={`relative w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col shadow-xl ${bm ? `${bm.frame} overflow-hidden max-md:!rounded-none` : "bg-aurum-surface border-t-2 md:border-2 border-aurum-border"}`}
+        className={`relative w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col shadow-xl ${bm ? `${bm.frame} overflow-hidden max-md:!rounded-none` : "bg-aurum-surface border-t-2 md:border border-aurum-border"}`}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b-2 border-aurum-border flex-shrink-0">
           <h3 className="text-2xl text-aurum-accent leading-none font-display">{p.kode}</h3>

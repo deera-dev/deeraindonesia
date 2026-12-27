@@ -19,7 +19,7 @@ export default function JahitCard({
   const tukangPotong = card.produksi_batch?.tukang_potong_nama;
 
   return (
-    <div className="bg-aurum-surface border border-aurum-border p-3 space-y-2">
+    <div className="bg-aurum-surface border border-transparent p-3 space-y-2">
       <div className="flex items-start justify-between gap-2">
         {showKode ? (
           <div className="min-w-0">

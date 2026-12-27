@@ -367,7 +367,7 @@ export default function JahitForm({
             <button
               type="button"
               onClick={() => setScannerOpen(true)}
-              className="inline-flex items-center gap-1.5 font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
+              className="inline-flex items-center gap-1.5 font-body text-xs text-aurum-accent hover:text-aurum-accent transition"
             >
               <ScanLine className="w-4 h-4" aria-hidden="true" />
               Scan kartu
@@ -375,7 +375,7 @@ export default function JahitForm({
             <button
               type="button"
               onClick={() => setKartus((p) => [...p, newKartu() as KartuDraft])}
-              className="font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
+              className="font-body text-xs text-aurum-accent hover:text-aurum-accent transition"
             >
               + Tambah kartu manual
             </button>
@@ -436,7 +436,7 @@ export default function JahitForm({
           <button
             type="button"
             onClick={() => setPermaks((p) => [...p, newPermak()])}
-            className="mt-2 font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
+            className="mt-2 font-body text-xs text-aurum-accent hover:text-aurum-accent transition"
           >
             + Tambah permak
           </button>

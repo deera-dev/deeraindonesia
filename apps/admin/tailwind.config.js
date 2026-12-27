@@ -10,9 +10,9 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        headline: ["Braise", "serif"],
+        headline: ["Plus Jakarta Sans Variable", "ui-sans-serif", "system-ui", "sans-serif"],
         script: ["Hallrack", "cursive"],
-        editorial: ["TheFabricant", "sans-serif"],
+        editorial: ["Plus Jakarta Sans Variable", "ui-sans-serif", "system-ui", "sans-serif"],
         display: ["Plus Jakarta Sans Variable", "ui-sans-serif", "system-ui", "sans-serif"],
         body: ["Plus Jakarta Sans Variable", "ui-sans-serif", "system-ui", "sans-serif"],
       },

@@ -29,7 +29,7 @@ export default function Riwayat() {
               key={c.value}
               type="button"
               onClick={() => setCategory(c.value)}
-              className={`flex-shrink-0 px-3 py-1.5 text-xs tracking-[0.08em] uppercase font-semibold border transition ${
+              className={`flex-shrink-0 px-3 py-1.5 text-xs font-semibold border transition ${
                 category === c.value
                   ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
                   : "border-aurum-border text-aurum-text-muted hover:text-aurum-text"
@@ -57,7 +57,7 @@ export default function Riwayat() {
           groups.map((group) => (
             <div key={group.key}>
               <div className="sticky top-0 z-10 px-4 py-2 bg-aurum-bg/90 backdrop-blur-sm border-b border-aurum-border">
-                <p className="text-xs font-semibold tracking-[0.15em] uppercase text-aurum-text-muted">
+                <p className="text-xs font-semibold text-aurum-text-muted">
                   {group.label}
                   <span className="ml-2 text-aurum-text-muted/70 normal-case tracking-normal font-normal">
                     ({group.items.length} aktivitas)

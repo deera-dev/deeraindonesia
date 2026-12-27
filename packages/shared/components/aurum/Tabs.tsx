@@ -26,7 +26,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: TabsPro
       role="tablist"
       aria-label={label}
       onKeyDown={move}
-      className="flex border-b border-aurum-border bg-aurum-bg"
+      className="flex gap-1 p-1 mx-4 my-2 rounded-full bg-aurum-surface"
     >
       {tabs.map((t) => {
         const active = t.value === value;
@@ -38,15 +38,17 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: TabsPro
             aria-selected={active}
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(t.value)}
-            className={`flex-1 min-h-11 px-3 font-body text-sm font-semibold border-b-2 -mb-px transition ${
+            className={`flex-1 min-w-0 min-h-11 px-2 rounded-full font-body text-sm font-bold leading-tight transition ${
               active
-                ? "border-aurum-accent text-aurum-accent"
-                : "border-transparent text-aurum-text-muted hover:text-aurum-text"
+                ? "bg-aurum-accent text-aurum-on-accent"
+                : "text-aurum-text-muted hover:text-aurum-text"
             }`}
           >
             {t.label}
             {t.count !== undefined && t.count > 0 && (
-              <span className="ml-1.5 inline-block min-w-5 px-1.5 rounded-full text-xs bg-aurum-accent-soft text-aurum-accent tabular-nums">
+              <span
+                className={`ml-1.5 inline-block min-w-5 px-1.5 rounded-full text-xs tabular-nums ${active ? "bg-aurum-lime text-aurum-on-tile" : "bg-aurum-accent-soft text-aurum-accent"}`}
+              >
                 {t.count}
               </span>
             )}
