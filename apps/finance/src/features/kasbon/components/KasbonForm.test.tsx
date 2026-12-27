@@ -75,6 +75,28 @@ describe("KasbonForm — new", () => {
     await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Jumlah harus lebih dari 0."));
   });
 
+  it("shows error when jumlah is above Rp 100.000.000", async () => {
+    render(
+      <KasbonForm
+        karyawanList={kList as never}
+        existingRows={existingRows}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    const select = document.querySelector("select")!;
+    fireEvent.change(select, { target: { value: "k1" } });
+    const numInput = document.querySelector('input[type="number"]')!;
+    fireEvent.change(numInput, { target: { value: "100000001" } });
+    fireEvent.submit(document.querySelector("form") as never);
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith(
+        "Jumlah terlalu besar. Maksimal Rp 100.000.000 per kasbon.",
+      ),
+    );
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
   it("calls createOrAccumulate on valid submit", async () => {
     const onSave = vi.fn();
     render(

@@ -11,9 +11,14 @@ function text(value: unknown, message: string): string {
   return value.trim();
 }
 
+const MAKS_KASBON = 100_000_000;
+
 function amount(value: unknown, message: string): number {
   if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) {
     throw new Error(message);
+  }
+  if (value > MAKS_KASBON) {
+    throw new Error("Jumlah terlalu besar. Maksimal Rp 100.000.000 per kasbon.");
   }
   return value;
 }

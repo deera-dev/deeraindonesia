@@ -748,6 +748,10 @@ import { useTransferDraftStore } from "./store";          // hanya dari hooks.ts
   stok berubah dalam SATU transaksi database. Jangan insert `sales` lalu `apply_stok_adjustments`
   terpisah — kalau langkah kedua gagal, stok server tidak berkurang (stok kelebihan). Kirim/batal keep
   (stok saja) wajib online dan error server diteruskan ke kasir.
+  `stok_adjustments` yang tersimpan = potongan yang benar-benar terjadi (`apply_stok_adjustments_tercatat`,
+  permintaan asli di `delta_diminta`), jadi hapus/edit mengembalikan jumlah itu saja. Kalau stok warna
+  kurang, server mengambil dari warna lain kode+ukuran yang sama di lokasi itu (stok terbanyak dulu,
+  `warna_diminta` = warna di nota). Server menolak qty < 1 (`pos_cek_qty`).
 - **KRITIS**: `syncStok()` di `lib/sync.ts` menggunakan:
   - Shared Promise lock (cegah fetch ganda)
   - Dexie transaction atomik untuk clear+bulkPut (cegah race condition)

@@ -45,6 +45,10 @@ export default function KasbonForm({
       toast.error("Jumlah harus lebih dari 0.");
       return;
     }
+    if (effJumlah > 100_000_000) {
+      toast.error("Jumlah terlalu besar. Maksimal Rp 100.000.000 per kasbon.");
+      return;
+    }
 
     setSaving(true);
     try {
