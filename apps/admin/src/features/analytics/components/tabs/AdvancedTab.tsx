@@ -135,18 +135,18 @@ export default function AdvancedTab() {
             warn={kpi.returnRate > 0}
           />
           <KpiCard
-            label="Persentase Keuntungan Keseluruhan"
+            label="% Untung Total"
             value={fmtPercent(kpi.overallMarginPct)}
             hint="Rata-rata persentase keuntungan dari seluruh penjualan."
             accent
           />
           <KpiCard
-            label="Rata-rata Barang per Transaksi"
+            label="Barang/Transaksi"
             value={`${fmtDecimal(kpi.avgBasketSize)} pcs`}
             sub="per transaksi"
           />
           <KpiCard
-            label="Rata-rata Jenis Produk per Transaksi"
+            label="Model/Transaksi"
             value={fmtDecimal(kpi.avgItemPerTransaksi)}
             sub="kode produk berbeda"
           />
@@ -291,7 +291,7 @@ export default function AdvancedTab() {
                 sub="dari total penjualan"
               />
               <KpiCard
-                label="Pelanggan Paling Berkontribusi"
+                label="Pelanggan Utama"
                 value={fmtPct1(customerConcentration.top5Pct)}
                 sub={`dari ${fmtNumber(customerConcentration.totalIdentifiedCustomers)} pelanggan bernama`}
               />
@@ -315,13 +315,13 @@ export default function AdvancedTab() {
         <AccordionHeader>Pelanggan Baru vs Lama</AccordionHeader>
         <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
           <KpiCard
-            label="Penjualan dari Pelanggan Baru"
+            label="Omset Pelanggan Baru"
             value={fmtRpShort(newVsReturning.newRevenue)}
             sub={`${fmtNumber(newVsReturning.newCustomerCount)} pelanggan baru`}
             accent
           />
           <KpiCard
-            label="Penjualan dari Pelanggan Lama"
+            label="Omset Pelanggan Lama"
             value={fmtRpShort(newVsReturning.returningRevenue)}
             sub={`${fmtNumber(newVsReturning.returningCustomerCount)} pelanggan lama`}
           />

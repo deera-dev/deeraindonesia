@@ -130,9 +130,9 @@ describe("ForecastTab", () => {
 
   it("renders 3 kartu perkiraan (Perkiraan Stabil/Menyesuaikan/Tren Terbaru) untuk tiap-tiap 4 section forecast", () => {
     render(<ForecastTab />);
-    expect(screen.getAllByText("Perkiraan Stabil").length).toBe(4);
-    expect(screen.getAllByText("Perkiraan Menyesuaikan").length).toBe(4);
-    expect(screen.getAllByText("Perkiraan Tren Terbaru").length).toBe(4);
+    expect(screen.getAllByText("Stabil").length).toBe(4);
+    expect(screen.getAllByText("Menyesuaikan").length).toBe(4);
+    expect(screen.getAllByText("Tren Terbaru").length).toBe(4);
   });
 
   it("customerForecast dengan ma/wma/es null -> menampilkan 'Data belum cukup' (BUKAN 0)", () => {

@@ -110,7 +110,7 @@ export default function SetorModal({ group, onClose }: { group: KirimGroup; onCl
               disabled={submitting}
               className="flex-1 py-3 text-sm font-body text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
             >
-              {submitting ? "Menyimpan..." : "Simpan Terima dari CMT"}
+              {submitting ? "Menyimpan..." : "Simpan Setoran"}
             </button>
           </div>
         </form>

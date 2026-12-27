@@ -16,7 +16,7 @@ import PinjamBulkForm from "./PinjamBulkForm";
 describe("PinjamBulkForm", () => {
   it("renders with arah masuk selected by default", () => {
     render(<PinjamBulkForm onSave={(() => {}) as never} onCancel={() => {}} />);
-    expect(screen.getByText(/Pihak lain meminjamkan ke Deera/)).toBeInTheDocument();
+    expect(screen.getByText(/Deera dipinjami/)).toBeInTheDocument();
   });
 
   it("shows Nama Pemberi field when arah=masuk", () => {

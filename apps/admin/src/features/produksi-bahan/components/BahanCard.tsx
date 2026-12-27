@@ -68,7 +68,7 @@ export default function BahanCard({
             {menuOpen && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
-                <div className="absolute right-0 top-9 z-50 bg-aurum-surface border border-transparent shadow-lg w-40 py-1">
+                <div className="absolute right-0 top-9 z-50 bg-aurum-surface border border-transparent shadow-lg w-max min-w-40 py-1">
                   <button
                     onClick={() => {
                       setMenuOpen(false);

@@ -29,9 +29,9 @@ export default function NotifikasiPage() {
               type="button"
               onClick={markSeen}
               disabled={marking || unreadCount === 0}
-              className="min-h-11 text-sm font-body px-3 border border-aurum-border text-aurum-text hover:border-aurum-accent disabled:opacity-40"
+              className="min-h-11 whitespace-nowrap text-sm font-body px-3 border border-aurum-border text-aurum-text hover:border-aurum-accent disabled:opacity-40"
             >
-              Tandai semua dibaca
+              Tandai dibaca
             </button>
           }
         />

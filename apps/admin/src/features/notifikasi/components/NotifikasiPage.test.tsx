@@ -64,7 +64,7 @@ describe("NotifikasiPage", () => {
   });
   it("tandai semua dibaca", () => {
     render(<NotifikasiPage />);
-    fireEvent.click(screen.getByText("Tandai semua dibaca"));
+    fireEvent.click(screen.getByText("Tandai dibaca"));
     expect(markSeen).toHaveBeenCalled();
   });
 });

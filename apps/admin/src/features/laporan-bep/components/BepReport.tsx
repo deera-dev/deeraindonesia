@@ -311,7 +311,7 @@ export default function BepReport() {
                 value={`${fmtPcs(targetMingguIni.targetProduksiPcs)} pcs`}
               />
               <StatCard
-                label="Modal Kalau Produksi Baru"
+                label="Modal Produksi Baru"
                 value={fmtRp(targetMingguIni.modalBahanDibutuhkan)}
               />
             </div>
@@ -335,7 +335,7 @@ export default function BepReport() {
                 value={`${fmtPcs(targetProduksi.targetProduksiPcs)} pcs`}
               />
               <StatCard
-                label="Modal Kalau Produksi Baru"
+                label="Modal Produksi Baru"
                 value={fmtRp(targetProduksi.modalBahanDibutuhkan)}
               />
             </div>
@@ -346,10 +346,10 @@ export default function BepReport() {
               {targetProduksi.pcsKejarUtang > 0
                 ? ` Ditambah ${fmtPcs(targetProduksi.pcsKejarUtang)} pcs porsi cicilan kejar utang bahan — pace mingguan yang sama dengan target minggu ini, supaya utang yang sama tidak ditagih dua kali.`
                 : " Belum perlu tambahan porsi kejar utang bahan — tren jualan saat ini sudah diperkirakan cukup sampai jatuh tempo terdekat."}{" "}
-              Boleh dari mana saja (tidak harus di pasar). &quot;Modal Kalau Produksi Baru&quot;
-              HANYA berlaku kalau pcs sebanyak itu harus dibuat baru (bukan dari stok yang sudah
-              ada), dihitung dari rata-rata HPP {hppRataRata > 0 ? fmtRp(hppRataRata) : "—"}/pcs
-              (semua Template HPP yang sudah dibuat).
+              Boleh dari mana saja (tidak harus di pasar). &quot;Modal Produksi Baru&quot; HANYA
+              berlaku kalau pcs sebanyak itu harus dibuat baru (bukan dari stok yang sudah ada),
+              dihitung dari rata-rata HPP {hppRataRata > 0 ? fmtRp(hppRataRata) : "—"}/pcs (semua
+              Template HPP yang sudah dibuat).
             </p>
           </div>
 
@@ -359,12 +359,12 @@ export default function BepReport() {
             </p>
             <div className="grid grid-cols-2 gap-2">
               <StatCard
-                label="Pcs Terjual/Minggu"
+                label="Terjual/Minggu"
                 value={`${fmtPcs(kebutuhanBahan.pcsPerMinggu)} pcs`}
                 sub="rata-rata, semua lokasi"
               />
               <StatCard
-                label="Modal Bahan Dibutuhkan"
+                label="Modal Bahan"
                 value={fmtRp(kebutuhanBahan.modalBahanMingguan)}
                 accent="text-aurum-accent"
               />

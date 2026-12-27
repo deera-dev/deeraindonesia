@@ -30,21 +30,21 @@ export function buildPerluTindakan(c: {
   if (c.transferMenunggu > 0)
     items.push({
       key: "transfer",
-      label: `${c.transferMenunggu} transfer menunggu disetujui`,
+      label: `${c.transferMenunggu} transfer perlu disetujui`,
       to: "/stok/transfer",
       status: "warning",
     });
   if (c.jahitBelumDiterima > 0)
     items.push({
       key: "jahit",
-      label: `${c.jahitBelumDiterima} setoran jahit belum diterima`,
+      label: `${c.jahitBelumDiterima} jahitan belum diterima`,
       to: "/produksi/jahit",
       status: "warning",
     });
   if (c.tagihanSegera > 0)
     items.push({
       key: "tagihan",
-      label: `${c.tagihanSegera} tagihan bahan jatuh tempo minggu ini`,
+      label: `${c.tagihanSegera} tagihan bahan minggu ini`,
       to: "/produksi/bahan",
       status: "warning",
     });
@@ -58,14 +58,14 @@ export function buildPerluTindakan(c: {
   if (c.hitungStokGudang > 0)
     items.push({
       key: "hitung",
-      label: `${c.hitungStokGudang} produk sudah waktunya dihitung di Gudang`,
+      label: `Hitung ${c.hitungStokGudang} produk di Gudang`,
       to: "/stok/hitung",
       status: "info",
     });
   if (c.pasarBesok)
     items.push({
       key: "pasar",
-      label: `Besok ke pasar ${c.pasarBesok}, siapkan barangnya`,
+      label: `Siapkan barang ke ${c.pasarBesok}`,
       to: "/stok/pasar",
       status: "info",
     });

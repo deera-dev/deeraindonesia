@@ -71,23 +71,23 @@ function ForecastSeriesSection({
         series={[{ dataKey: "value", label: title, color, formatter }]}
         height={220}
       />
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-3 mt-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mt-3">
         <MethodCard
-          label="Perkiraan Stabil"
+          label="Stabil"
           value={forecast.ma}
           formatter={formatter}
           sub={`rata-rata ${fmtNumber(lookbackPeriods)} periode terakhir`}
           hint="Rata-rata sederhana dari beberapa periode terakhir."
         />
         <MethodCard
-          label="Perkiraan Menyesuaikan"
+          label="Menyesuaikan"
           value={forecast.wma}
           formatter={formatter}
           sub="periode terbaru lebih diutamakan"
           hint="Mirip rata-rata, tapi periode terbaru lebih berpengaruh."
         />
         <MethodCard
-          label="Perkiraan Tren Terbaru"
+          label="Tren Terbaru"
           value={forecast.es}
           formatter={formatter}
           sub="paling mengikuti perubahan terbaru"

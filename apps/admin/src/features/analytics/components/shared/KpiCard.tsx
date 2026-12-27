@@ -11,12 +11,12 @@ interface KpiCardProps {
 
 function KpiCard({ label, value, sub, hint, accent, warn }: KpiCardProps) {
   return (
-    <div className="bg-aurum-surface border border-aurum-border p-3 sm:p-4 min-w-0 flex flex-col gap-1">
-      <p className="text-[10px] sm:text-xs font-editorial tracking-[0.12em] sm:tracking-[0.15em] uppercase text-aurum-text-muted leading-[1.15] break-words">
+    <div className="bg-aurum-surface border border-transparent rounded-[22px] p-3.5 sm:p-4 min-w-0 flex flex-col gap-1">
+      <p className="text-xs sm:text-sm font-bold text-aurum-text-muted leading-[1.15] break-words">
         {label}
       </p>
       <p
-        className={`text-2xl sm:text-3xl font-bold leading-tight break-words ${
+        className={`text-2xl sm:text-3xl font-extrabold leading-tight tabular-nums break-words ${
           accent ? "text-aurum-accent" : warn ? "text-amber-500" : "text-aurum-text"
         }`}
       >

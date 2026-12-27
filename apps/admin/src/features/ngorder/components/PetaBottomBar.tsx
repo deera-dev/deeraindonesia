@@ -63,17 +63,19 @@ export default function PetaBottomBar({
           className="flex-1 min-w-0 flex items-center justify-between gap-3 rounded-full shadow-xl bg-aurum-surface px-5 py-3 text-left"
         >
           <span className="min-w-0 text-sm font-semibold text-aurum-text truncate">
-            {visibleCount} toko di peta
+            {visibleCount} toko
             {selected.size > 0 && (
               <span className="text-aurum-accent"> · {selected.size} rencana</span>
             )}
             {noLocCount > 0 && (
               <span className="block text-xs font-normal text-amber-600">
-                {noLocCount} toko belum ada titik
+                {noLocCount} belum ada titik
               </span>
             )}
           </span>
-          <span className="text-xs font-semibold text-aurum-text-muted">Daftar ▲</span>
+          <span className="flex-shrink-0 whitespace-nowrap text-xs font-semibold text-aurum-text-muted">
+            Daftar ▲
+          </span>
         </button>
         {routeStopCount > 0 && (
           <button

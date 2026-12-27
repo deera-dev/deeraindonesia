@@ -32,9 +32,9 @@ function setup(props = {}) {
 describe("PetaBottomBar", () => {
   it("ringkasan jumlah toko, rencana dan toko tanpa titik membuka daftar", () => {
     const p = setup();
-    expect(screen.getByText(/12 toko di peta/)).toBeInTheDocument();
-    expect(screen.getByText("3 toko belum ada titik")).toBeInTheDocument();
-    fireEvent.click(screen.getByText(/12 toko di peta/));
+    expect(screen.getByText(/12 toko/)).toBeInTheDocument();
+    expect(screen.getByText("3 belum ada titik")).toBeInTheDocument();
+    fireEvent.click(screen.getByText(/12 toko/));
     expect(p.onOpenSheet).toHaveBeenCalled();
   });
 
