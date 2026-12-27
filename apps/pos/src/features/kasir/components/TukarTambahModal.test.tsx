@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const salesState = { sales: [] as unknown[], loading: false };
+const salesState = { sales: [] as unknown[], returs: [] as unknown[], loading: false };
 vi.mock("../../penjualan", () => ({
   useSalesReport: vi.fn(() => salesState),
 }));
@@ -45,6 +45,7 @@ function makeSale(overrides = {}) {
 
 beforeEach(() => {
   salesState.sales = [];
+  salesState.returs = [];
   salesState.loading = false;
   lastReturModalProps = null;
 });
@@ -113,6 +114,45 @@ describe("TukarTambahModal", () => {
     await userEvent.click(screen.getByText("SITI"));
     expect(screen.getByTestId("retur-modal")).toBeInTheDocument();
     expect(lastReturModalProps!.sale.buyer_name).toBe("SITI");
+  });
+
+  it("hanya menawarkan barang yang belum diretur", async () => {
+    salesState.sales = [
+      makeSale({
+        buyer_name: "SITI",
+        total: 300000,
+        items: [{ kode: "D-01", size: "Midi", warna: "HITAM", harga: 150000, qty: 2 }],
+      }),
+      makeSale({
+        id: "s2",
+        buyer_name: "HABIS",
+        items: [{ kode: "D-02", size: "Midi", warna: "HITAM", harga: 150000, qty: 1 }],
+      }),
+    ];
+    salesState.returs = [
+      makeSale({
+        id: "r1",
+        type: "retur",
+        buyer_name: "SITI",
+        total: 150000,
+        items: [
+          { kode: "D-01", size: "Midi", warna: "HITAM", harga: 150000, qty: 1, retur_dari: "s1" },
+        ],
+      }),
+      makeSale({
+        id: "r2",
+        type: "retur",
+        buyer_name: "HABIS",
+        items: [
+          { kode: "D-02", size: "Midi", warna: "HITAM", harga: 150000, qty: 1, retur_dari: "s2" },
+        ],
+      }),
+    ];
+    render(<TukarTambahModal onClose={vi.fn()} onConfirm={vi.fn()} />);
+    expect(screen.queryByText("HABIS")).not.toBeInTheDocument();
+    expect(screen.getByText("Rp 150.000")).toBeInTheDocument();
+    await userEvent.click(screen.getByText("SITI"));
+    expect(lastReturModalProps!.sale.items[0].qty).toBe(1);
   });
 
   it("ReturClose kembali ke langkah 1 (daftar transaksi)", async () => {
