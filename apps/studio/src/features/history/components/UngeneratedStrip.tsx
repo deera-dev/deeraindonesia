@@ -35,7 +35,7 @@ export function UngeneratedStrip({ query, onOpened }: Props) {
       <p className="mb-2 text-xs text-aurum-text-muted">
         Pilih produk untuk membuat kolase dari foto yang sudah ada di produk itu.
       </p>
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex flex-wrap gap-2">
         {matches.slice(0, UNGENERATED_SHOWN).map((p) => (
           <button
             key={p.kode}

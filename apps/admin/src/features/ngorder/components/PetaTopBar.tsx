@@ -64,7 +64,7 @@ export default function PetaTopBar({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={onOpenRencana} className={chip(rencanaCount > 0)}>
           Rencana ({rencanaCount})
         </button>

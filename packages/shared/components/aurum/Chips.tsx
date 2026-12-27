@@ -14,7 +14,7 @@ interface ChipRowProps<T extends string> {
 }
 
 const chipClass = (active: boolean) =>
-  `shrink-0 inline-flex items-center gap-1.5 min-h-11 px-4 rounded-full border font-body text-sm font-semibold whitespace-nowrap transition ${
+  `inline-flex items-center gap-1.5 min-h-10 px-3 rounded-full border font-body text-sm font-semibold whitespace-nowrap transition ${
     active
       ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
       : "bg-aurum-surface border-aurum-border text-aurum-text hover:border-aurum-border-strong"
@@ -51,7 +51,7 @@ export function ChipNav<T extends string>({ items, value, onChange, label }: Chi
   return (
     <nav
       aria-label={label}
-      className="flex gap-2 overflow-x-auto px-4 py-2 bg-aurum-bg border-b border-aurum-border [scrollbar-width:none]"
+      className="flex flex-wrap gap-1.5 px-4 py-2 bg-aurum-bg border-b border-aurum-border"
     >
       {items.map((it) => {
         const active = it.value === value;

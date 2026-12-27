@@ -297,7 +297,7 @@ export default function AdminPage() {
                   </p>
                 )}
                 <div
-                  className="mt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap -mx-1 px-1"
+                  className="mt-3 flex flex-wrap items-center gap-1.5"
                   data-testid="badge-legend"
                 >
                   <button

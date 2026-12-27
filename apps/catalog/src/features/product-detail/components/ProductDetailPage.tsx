@@ -530,7 +530,7 @@ export default function ProductDetail() {
               </div>
 
               {media.length > 1 && (
-                <div className="shrink-0 flex gap-1.5 lg:gap-2 overflow-x-auto px-3 py-2 lg:px-4 lg:py-4 bg-aurum-bg scrollbar-none">
+                <div className="shrink-0 flex flex-wrap gap-1.5 lg:gap-2 px-3 py-2 lg:px-4 lg:py-4 bg-aurum-bg">
                   {media.map((m, i) => (
                     <button
                       key={i}

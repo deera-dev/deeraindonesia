@@ -538,7 +538,7 @@ export default function ProductDetailModal({
                 className="w-full h-auto max-h-80 object-contain bg-aurum-surface-raised"
               />
               {photos.length > 1 && (
-                <div className="flex gap-2 overflow-x-auto">
+                <div className="flex flex-wrap gap-2">
                   {photos.map((u, i) => (
                     <button
                       key={u + i}
