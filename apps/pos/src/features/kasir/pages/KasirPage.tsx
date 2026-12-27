@@ -185,7 +185,7 @@ export default function Kasir({
         </div>
       )}
 
-      <div className="bg-aurum-surface border-b border-aurum-border px-3 py-2.5 flex flex-wrap items-center gap-2 flex-shrink-0">
+      <div className="bg-aurum-bg px-3 pt-1 pb-1 flex flex-wrap items-center gap-2 flex-shrink-0">
         {!cart.editingKeep && !exchange && (
           <>
             <Button
@@ -215,7 +215,7 @@ export default function Kasir({
           Stok Semua Lokasi
         </Button>
         <div
-          className="ml-auto flex gap-0.5 border border-aurum-border p-0.5 rounded-full"
+          className="ml-auto flex gap-0.5 bg-aurum-surface p-1 rounded-full"
           role="group"
           aria-label="Tampilan produk"
         >
@@ -281,13 +281,13 @@ export default function Kasir({
         <div
           className={`flex flex-col flex-1 min-w-0 ${cart.showCart ? "hidden md:flex" : "flex"}`}
         >
-          <div className="px-3 py-2.5 border-b border-aurum-border bg-aurum-surface flex-shrink-0">
+          <div className="px-3 pt-3 pb-1 bg-aurum-bg flex-shrink-0">
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari kode, bahan, warna..."
-              className="w-full bg-aurum-bg border border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
+              className="w-full bg-aurum-surface rounded-full px-5 py-3 min-h-12 text-base text-aurum-text focus:outline-none focus:ring-2 focus:ring-aurum-accent transition placeholder:text-aurum-text-muted"
             />
           </div>
           <div ref={productListRef} className="flex-1 overflow-y-auto">
@@ -303,7 +303,7 @@ export default function Kasir({
         </div>
 
         <div
-          className={`flex flex-col w-full md:w-80 lg:w-96 border-l-2 border-aurum-border flex-shrink-0 ${
+          className={`flex flex-col w-full md:w-80 lg:w-96 md:border-l border-aurum-border flex-shrink-0 ${
             cart.showCart ? "flex" : "hidden md:flex"
           }`}
         >
@@ -354,10 +354,10 @@ export default function Kasir({
             data-testid="open-cart-btn"
             aria-label="Buka keranjang"
             onClick={() => cart.setShowCart(true)}
-            className="flex-1 min-w-0 min-h-[52px] bg-aurum-surface text-aurum-text border-2 border-aurum-accent px-3 shadow-xl flex items-center gap-2 text-left"
+            className="flex-1 min-w-0 min-h-[56px] rounded-full bg-aurum-dock text-white px-4 shadow-xl flex items-center gap-2 text-left"
           >
-            <ShoppingBag size={20} aria-hidden="true" className="flex-shrink-0 text-aurum-accent" />
-            <span className="bg-aurum-accent text-aurum-on-accent font-bold px-2 py-0.5 rounded-full text-sm flex-shrink-0">
+            <ShoppingBag size={20} aria-hidden="true" className="flex-shrink-0 text-aurum-lime" />
+            <span className="bg-aurum-lime text-aurum-on-tile font-bold px-2 py-0.5 rounded-full text-sm flex-shrink-0">
               {cart.totalItems}
             </span>
             <span className="text-base font-semibold truncate">Rp {formatHarga(netTotal)}</span>
@@ -365,6 +365,7 @@ export default function Kasir({
           {!cart.editingKeep && !exchange && (
             <Button
               size="lg"
+              variant="highlight"
               data-testid="quick-bayar-btn"
               onClick={handleBayar}
               loading={saving}
