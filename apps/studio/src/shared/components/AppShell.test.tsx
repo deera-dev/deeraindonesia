@@ -53,9 +53,9 @@ describe("AppShell Studio", () => {
   it("shows Model & Pose and Gaya tabs inside Bahan Foto", async () => {
     await renderAt("/models");
     const tabs = screen.getByRole("navigation", { name: "Bahan Foto" });
-    const links = within(tabs).getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual(["Model & Pose", "Gaya"]);
-    expect(within(tabs).getByRole("link", { name: "Model & Pose" })).toHaveAttribute(
+    const chips = within(tabs).getAllByRole("button");
+    expect(chips.map((l) => l.textContent)).toEqual(["Model & Pose", "Gaya"]);
+    expect(within(tabs).getByRole("button", { name: "Model & Pose" })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -64,11 +64,11 @@ describe("AppShell Studio", () => {
   it("shows Generate Produk and Generate Bebas tabs inside Generate", async () => {
     await renderAt("/generate-bebas");
     const tabs = screen.getByRole("navigation", { name: "Generate" });
-    expect(within(tabs).getByRole("link", { name: "Generate Bebas" })).toHaveAttribute(
+    expect(within(tabs).getByRole("button", { name: "Generate Bebas" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    expect(within(tabs).getByRole("link", { name: "Generate Produk" })).not.toHaveAttribute(
+    expect(within(tabs).getByRole("button", { name: "Generate Produk" })).not.toHaveAttribute(
       "aria-current",
     );
   });

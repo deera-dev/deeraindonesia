@@ -1,4 +1,4 @@
-import { Badge, type TabItem, Tabs } from "@deera/shared/components/aurum";
+import { Badge, type ChipItem, OneLineChips } from "@deera/shared/components/aurum";
 import { Link } from "@tanstack/react-router";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { useState } from "react";
@@ -36,7 +36,7 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
   const { photos: productPhotos } = useProductPhotos(set.product_kode);
   const canCollage = !running && collagePhotos(gens).length + productPhotos.length >= 2;
 
-  const tabs: TabItem<DetailTab>[] = [
+  const tabs: ChipItem<DetailTab>[] = [
     { value: "foto", label: "Foto" },
     ...(running ? [] : [{ value: "seri" as const, label: "Warna Seri" }]),
     ...(canCollage ? [{ value: "kolase" as const, label: "Kolase" }] : []),
@@ -75,7 +75,13 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
       </div>
 
       <div className="mb-4">
-        <Tabs tabs={tabs} value={activeTab} onChange={setTab} label="Bagian hasil foto" />
+        <OneLineChips
+          mode="radio"
+          items={tabs}
+          value={activeTab}
+          onChange={setTab}
+          label="Bagian hasil foto"
+        />
       </div>
 
       <div role="tabpanel" aria-label={tabs.find((t) => t.value === activeTab)?.label}>
