@@ -125,50 +125,49 @@ export default function SampelCard({
     .join(" · ");
 
   return (
-    <div className="bg-aurum-surface rounded-[22px] p-3 flex items-center gap-3">
-      <button
-        type="button"
-        onClick={() => handlers.onOpen?.(sampel)}
-        aria-label={`Buka ${sampel.nama}`}
-        className="flex-1 min-w-0 flex items-center gap-3 text-left"
-      >
-        {thumb ? (
-          <img
-            src={cldUrl(thumb, { width: 96, height: 128, crop: "fill" })}
-            className="shrink-0 w-12 h-16 rounded-xl object-cover bg-aurum-surface-raised"
-            alt=""
-          />
-        ) : (
-          <span className="shrink-0 w-12 h-16 rounded-xl bg-aurum-surface-raised" aria-hidden />
-        )}
-        <span className="flex-1 min-w-0 flex flex-col gap-1">
-          <span className="font-body font-bold text-sm text-aurum-text break-words">
-            {sampel.nama}
-          </span>
-          {info && <span className="font-body text-xs text-aurum-text-muted">{info}</span>}
-          <span>
-            {macet ? (
-              <Badge status="danger">Macet</Badge>
-            ) : (
-              <Badge status={STAGE_TONE[stage] ?? "neutral"}>{stage}</Badge>
-            )}
-          </span>
-        </span>
-      </button>
-      {step && (
-        <Button
-          size="sm"
-          variant={step.key === "siap" ? "highlight" : "primary"}
-          onClick={() => runNextStep(step.key, sampel, handlers)}
-          className="shrink-0"
+    <div className="bg-aurum-surface rounded-[22px] p-3 flex flex-col gap-2">
+      <div className="flex items-start gap-2">
+        <button
+          type="button"
+          onClick={() => handlers.onOpen?.(sampel)}
+          aria-label={`Buka ${sampel.nama}`}
+          className="flex-1 min-w-0 flex items-start gap-3 text-left"
         >
-          {step.label}
-        </Button>
-      )}
-      <OverflowMenu
-        label={`Aksi lain untuk ${sampel.nama}`}
-        items={sampelMenuItems(sampel, handlers)}
-      />
+          {thumb ? (
+            <img
+              src={cldUrl(thumb, { width: 96, height: 128, crop: "fill" })}
+              className="shrink-0 w-11 h-14 rounded-xl object-cover bg-aurum-surface-raised"
+              alt=""
+            />
+          ) : (
+            <span className="shrink-0 w-11 h-14 rounded-xl bg-aurum-surface-raised" aria-hidden />
+          )}
+          <span className="flex-1 min-w-0 flex flex-col gap-0.5 pt-0.5">
+            <span className="font-body font-bold text-sm text-aurum-text">{sampel.nama}</span>
+            {info && <span className="font-body text-xs text-aurum-text-muted">{info}</span>}
+          </span>
+        </button>
+        <OverflowMenu
+          label={`Aksi lain untuk ${sampel.nama}`}
+          items={sampelMenuItems(sampel, handlers)}
+        />
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        {macet ? (
+          <Badge status="danger">Macet</Badge>
+        ) : (
+          <Badge status={STAGE_TONE[stage] ?? "neutral"}>{stage}</Badge>
+        )}
+        {step && (
+          <Button
+            size="sm"
+            variant={step.key === "siap" ? "highlight" : "primary"}
+            onClick={() => runNextStep(step.key, sampel, handlers)}
+          >
+            {step.label}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

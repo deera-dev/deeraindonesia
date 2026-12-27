@@ -182,7 +182,7 @@ describe("ProduksiSampelPage", () => {
 
   it("tab Siap Potong hanya yang disetujui dan belum selesai", async () => {
     render(<ProduksiSampelPage />);
-    await userEvent.click(screen.getByRole("tab", { name: /Siap Potong/ }));
+    await userEvent.click(screen.getByRole("tab", { name: /Potong/ }));
     expect(screen.getByText("Siap Satu")).toBeInTheDocument();
     expect(screen.queryByText("Selesai Satu")).toBeNull();
     expect(screen.queryByText("Rencana Satu")).toBeNull();
@@ -216,10 +216,7 @@ describe("ProduksiSampelPage", () => {
     expect(arg.sampel.id).toBe("new1");
     expect(arg.foto).toEqual(["p7.jpg"]);
     expect(toast.success).toHaveBeenCalledWith("Produksi ulang siap dipotong");
-    expect(screen.getByRole("tab", { name: /Siap Potong/ })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    expect(screen.getByRole("tab", { name: /Potong/ })).toHaveAttribute("aria-selected", "true");
   });
 
   it("gagal simpan rencana memunculkan pesan error", async () => {
@@ -264,7 +261,7 @@ describe("ProduksiSampelPage", () => {
 
   it("Selesai menandai WO selesai", async () => {
     render(<ProduksiSampelPage />);
-    await userEvent.click(screen.getByRole("tab", { name: /Siap Potong/ }));
+    await userEvent.click(screen.getByRole("tab", { name: /Potong/ }));
     await userEvent.click(screen.getByText("Selesai-a1"));
     await waitFor(() => expect(m.setWoSelesai).toHaveBeenCalled());
   });

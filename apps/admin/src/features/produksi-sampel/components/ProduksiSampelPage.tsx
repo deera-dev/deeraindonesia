@@ -341,7 +341,7 @@ export default function ProduksiSampelPage() {
     filterByBahan(bySearch(filterRencanaTab(sampels, t)), bahanFilter);
   const tabs: TabItem<RencanaTab>[] = [
     { value: "sampel", label: "Sampel", count: filterRencanaTab(sampels, "sampel").length },
-    { value: "siap", label: "Siap Potong", count: filterRencanaTab(sampels, "siap").length },
+    { value: "siap", label: "Potong", count: filterRencanaTab(sampels, "siap").length },
     { value: "selesai", label: "Selesai" },
     { value: "ditahan", label: "Ditahan", count: filterRencanaTab(sampels, "ditahan").length },
     { value: "rejected", label: "Ditolak" },
