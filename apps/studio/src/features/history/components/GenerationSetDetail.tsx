@@ -49,7 +49,7 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-4 flex flex-col items-start gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-[26px] leading-tight text-aurum-text">
             {displayLabel(set)}
@@ -88,9 +88,9 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
         {activeTab === "foto" && (
           <>
             {running && (
-              <div className="aurum-tile aurum-tile--lime mb-4 flex flex-wrap items-center gap-3 text-sm font-semibold">
+              <div className="aurum-tile aurum-tile--lime mb-4 flex items-center gap-3 text-sm font-semibold">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Set ini belum selesai.
+                Belum selesai
                 <Link
                   to="/generate"
                   search={{ set: set.id }}

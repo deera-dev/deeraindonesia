@@ -68,11 +68,12 @@ export function PhotoTools({
   }
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="grid grid-cols-3 gap-2">
       <Button
         type="button"
         variant="outline"
         size="sm"
+        className="!h-16 !flex-col !gap-1 !px-1"
         disabled={photos.length === 0}
         onClick={() => setTool("poster")}
       >
@@ -83,13 +84,20 @@ export function PhotoTools({
         type="button"
         variant="outline"
         size="sm"
+        className="!h-16 !flex-col !gap-1 !px-1"
         disabled={photos.length === 0}
         onClick={() => setTool("marketing")}
       >
         <Wand2 className="h-4 w-4" />
         Marketing
       </Button>
-      <Button type="button" variant="outline" size="sm" onClick={() => setTool("combo")}>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="!h-16 !flex-col !gap-1 !px-1"
+        onClick={() => setTool("combo")}
+      >
         <Users className="h-4 w-4" />
         Gabungan
       </Button>

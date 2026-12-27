@@ -1,7 +1,7 @@
 import { Badge, Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
-import { Copy, Loader2, Pencil, Send } from "lucide-react";
+import { Copy, Loader2, Send } from "lucide-react";
 import { useState } from "react";
 import { MoreMenu } from "../../../shared/components/MoreMenu";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
@@ -131,13 +131,7 @@ export function PostCard({ post }: { post: ContentPost }) {
         )}
 
         {!editing && (
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {!published && (
-              <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-                <Pencil className="h-4 w-4" aria-hidden="true" />
-                Ubah
-              </Button>
-            )}
+          <div className="mt-3 flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={handleCopy}>
               <Copy className="h-4 w-4" aria-hidden="true" />
               Salin
@@ -151,13 +145,17 @@ export function PostCard({ post }: { post: ContentPost }) {
             {!published && (
               <MoreMenu
                 label={`Aksi lain ${post.product_kode}`}
-                items={[{ label: "Hapus", onSelect: handleDelete, danger: true }]}
+                title={post.product_kode}
+                items={[
+                  { label: "Ubah", onSelect: () => setEditing(true) },
+                  { label: "Hapus", onSelect: handleDelete, danger: true },
+                ]}
               />
             )}
           </div>
         )}
 
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+        <div className="mt-2 flex items-center gap-2">
           {published ? (
             post.published_at && (
               <span className="text-xs text-aurum-text-muted">

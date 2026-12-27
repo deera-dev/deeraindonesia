@@ -20,6 +20,11 @@ vi.mock("../hooks", () => ({
 
 import { ModelCard } from "./ModelCard";
 
+function pick(name, item) {
+  fireEvent.click(screen.getByRole("button", { name: `Aksi ${name}` }));
+  fireEvent.click(screen.getByRole("menuitem", { name: item }));
+}
+
 const model = {
   id: "m1",
   name: "Model A",
@@ -56,7 +61,7 @@ describe("ModelCard", () => {
 
   it("toggles active status", async () => {
     render(<ModelCard model={model} />);
-    fireEvent.click(screen.getByText("Nonaktifkan"));
+    pick("Model A", "Nonaktifkan");
     await waitFor(() =>
       expect(mockUpdateModel).toHaveBeenCalledWith({ id: "m1", patch: { is_active: false } }),
     );
@@ -64,9 +69,7 @@ describe("ModelCard", () => {
 
   it("enters edit mode and saves", async () => {
     render(<ModelCard model={model} />);
-    const buttons = screen.getAllByRole("button");
-    const editButton = buttons[1]; // outline pencil button
-    fireEvent.click(editButton);
+    pick("Model A", "Ubah");
     const nameInput = screen.getByLabelText("Nama Model");
     fireEvent.change(nameInput, { target: { value: "Model B" } });
     fireEvent.click(screen.getByText("Simpan"));
@@ -81,8 +84,7 @@ describe("ModelCard", () => {
 
   it("cancels edit mode without saving", () => {
     render(<ModelCard model={model} />);
-    const buttons = screen.getAllByRole("button");
-    fireEvent.click(buttons[1]);
+    pick("Model A", "Ubah");
     fireEvent.click(screen.getByText("Batal"));
     expect(screen.getByText("Model A")).toBeInTheDocument();
     expect(mockUpdateModel).not.toHaveBeenCalled();
@@ -91,16 +93,15 @@ describe("ModelCard", () => {
   it("shows Nonaktif badge when model is inactive", () => {
     render(<ModelCard model={{ ...model, is_active: false }} />);
     expect(screen.getByText("Nonaktif")).toBeInTheDocument();
-    expect(screen.getByText("Aktifkan")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Aksi Model A" }));
+    expect(screen.getByRole("menuitem", { name: "Aktifkan" })).toBeInTheDocument();
   });
 });
 
 describe("ModelCard — delete flow", () => {
   it("calls deleteModel when confirmed", async () => {
     render(<ModelCard model={model} />);
-    const buttons = screen.getAllByRole("button");
-    const deleteButton = buttons[buttons.length - 1];
-    fireEvent.click(deleteButton);
+    pick("Model A", "Hapus");
     await waitFor(() => expect(mockDeleteModel).toHaveBeenCalledWith("m1"));
     expect(mockToast.success).toHaveBeenCalledWith("Model dihapus");
   });
@@ -108,9 +109,7 @@ describe("ModelCard — delete flow", () => {
   it("does not delete when not confirmed", async () => {
     mockConfirmDialog.mockResolvedValueOnce(false);
     render(<ModelCard model={model} />);
-    const buttons = screen.getAllByRole("button");
-    const deleteButton = buttons[buttons.length - 1];
-    fireEvent.click(deleteButton);
+    pick("Model A", "Hapus");
     await waitFor(() => expect(mockConfirmDialog).toHaveBeenCalled());
     expect(mockDeleteModel).not.toHaveBeenCalled();
   });

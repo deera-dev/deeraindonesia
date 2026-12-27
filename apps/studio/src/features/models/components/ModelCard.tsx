@@ -1,8 +1,9 @@
 import { Badge, Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
-import { Check, Pencil, Trash2, UserRound, X } from "lucide-react";
+import { Check, UserRound, X } from "lucide-react";
 import { useState } from "react";
+import { MoreMenu } from "../../../shared/components/MoreMenu";
 import { Card, CardBody } from "../../../shared/components/ui/Card";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { Input, Label } from "../../../shared/components/ui/Field";
@@ -120,22 +121,22 @@ export function ModelCard({ model }: { model: AiModel }) {
         )}
       </div>
       <CardBody>
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <span className="font-medium text-aurum-text">{model.name}</span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="min-w-0 font-bold text-aurum-text">{model.name}</span>
+          <MoreMenu
+            label={`Aksi ${model.name}`}
+            title={model.name}
+            items={[
+              { label: model.is_active ? "Nonaktifkan" : "Aktifkan", onSelect: toggleActive },
+              { label: "Ubah", onSelect: startEdit },
+              { label: "Hapus", onSelect: handleDelete, danger: true },
+            ]}
+          />
+        </div>
+        <div className="mt-1">
           <Badge status={model.is_active ? "success" : "neutral"}>
             {model.is_active ? "Aktif" : "Nonaktif"}
           </Badge>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={toggleActive}>
-            {model.is_active ? "Nonaktifkan" : "Aktifkan"}
-          </Button>
-          <Button variant="outline" size="sm" onClick={startEdit}>
-            <Pencil className="h-3.5 w-3.5" />
-          </Button>
-          <Button variant="danger" size="sm" onClick={handleDelete}>
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
         </div>
       </CardBody>
     </Card>

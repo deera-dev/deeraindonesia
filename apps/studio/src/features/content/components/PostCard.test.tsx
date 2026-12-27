@@ -65,7 +65,8 @@ describe("PostCard", () => {
 
   it("edits caption and hashtags", async () => {
     render(<PostCard post={post() as never} />);
-    fireEvent.click(screen.getByRole("button", { name: "Ubah" }));
+    fireEvent.click(screen.getByRole("button", { name: "Aksi lain D-01-OSK" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Ubah" }));
     fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "Caption baru" } });
     fireEvent.change(screen.getByLabelText(/Hashtag/), { target: { value: "#a b #c" } });
     fireEvent.click(screen.getByRole("button", { name: "Simpan Perubahan" }));
@@ -83,7 +84,8 @@ describe("PostCard", () => {
   it("fills caption and hashtags from AI without saving", async () => {
     mockGenerate.mockResolvedValueOnce({ caption: "Caption AI", hashtags: ["#gamis", "#deera"] });
     render(<PostCard post={post() as never} />);
-    fireEvent.click(screen.getByRole("button", { name: "Ubah" }));
+    fireEvent.click(screen.getByRole("button", { name: "Aksi lain D-01-OSK" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Ubah" }));
     fireEvent.click(screen.getByRole("button", { name: "Buat dengan AI" }));
     await waitFor(() => expect(screen.getByLabelText("Caption")).toHaveValue("Caption AI"));
     expect(mockGenerate).toHaveBeenCalledWith({
@@ -101,7 +103,8 @@ describe("PostCard", () => {
   it("keeps the old caption when AI fails", async () => {
     mockGenerate.mockRejectedValueOnce(new Error("Produk tidak ditemukan."));
     render(<PostCard post={post() as never} />);
-    fireEvent.click(screen.getByRole("button", { name: "Ubah" }));
+    fireEvent.click(screen.getByRole("button", { name: "Aksi lain D-01-OSK" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Ubah" }));
     fireEvent.click(screen.getByRole("button", { name: "Buat dengan AI" }));
     await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Produk tidak ditemukan."));
     expect(screen.getByLabelText("Caption")).toHaveValue("Caption lama");
@@ -110,7 +113,8 @@ describe("PostCard", () => {
   it("shows the error when saving fails and keeps the editor open", async () => {
     mockSave.mockRejectedValueOnce(new Error("Caption tidak boleh kosong."));
     render(<PostCard post={post() as never} />);
-    fireEvent.click(screen.getByRole("button", { name: "Ubah" }));
+    fireEvent.click(screen.getByRole("button", { name: "Aksi lain D-01-OSK" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Ubah" }));
     fireEvent.click(screen.getByRole("button", { name: "Simpan Perubahan" }));
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith("Caption tidak boleh kosong."),
@@ -169,7 +173,7 @@ describe("PostCard", () => {
         post={post({ status: "published", published_at: "2026-12-02T03:00:00Z" }) as never}
       />,
     );
-    expect(screen.queryByRole("button", { name: "Ubah" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Aksi lain D-01-OSK" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Aksi lain/ })).toBeNull();
     expect(screen.queryByLabelText(/Jadwal posting/)).toBeNull();
     expect(screen.getByRole("button", { name: "Salin" })).toBeInTheDocument();

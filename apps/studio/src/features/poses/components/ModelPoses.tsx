@@ -11,17 +11,22 @@ export function ModelPoses({ modelId, modelName }: { modelId: string; modelName:
 
   return (
     <section aria-label={`Pose ${modelName}`} className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-medium text-aurum-text">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="min-w-0 text-sm font-medium text-aurum-text">
           {loading ? `Pose ${modelName}` : `Pose ${modelName} (${poses.length})`}
         </h2>
-        <Button variant="outline" size="sm" onClick={() => setAdding((v) => !v)}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="flex-shrink-0"
+          onClick={() => setAdding((v) => !v)}
+        >
           {adding ? (
             <X className="h-4 w-4" aria-hidden="true" />
           ) : (
             <Plus className="h-4 w-4" aria-hidden="true" />
           )}
-          {adding ? "Tutup" : "Tambah Pose"}
+          {adding ? "Tutup" : "Tambah"}
         </Button>
       </div>
 

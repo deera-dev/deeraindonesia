@@ -179,7 +179,7 @@ describe("NewPostPanel poster", () => {
       productCode: "D-01-OSK",
       colors: [],
     });
-    fireEvent.click(screen.getByRole("button", { name: "Pakai sebagai Foto" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pakai Foto" }));
     expect(screen.getByRole("button", { name: "Poster 1" })).toHaveAttribute(
       "aria-pressed",
       "true",
