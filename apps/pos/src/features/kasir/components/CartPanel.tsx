@@ -264,7 +264,7 @@ function DiskonInput({
           value={diskonInput}
           onChange={(e) => onInputChange(e.target.value.replace(/\D/g, ""))}
           placeholder={diskonMode === "rp" ? "Jumlah diskon" : "Persentase"}
-          className="flex-1 bg-aurum-surface border border-aurum-border px-3 py-2.5 text-base text-aurum-text text-right focus:outline-none focus:border-aurum-accent transition"
+          className="flex-1 min-w-0 bg-aurum-surface border border-aurum-border px-3 py-2.5 text-base text-aurum-text text-right focus:outline-none focus:border-aurum-accent transition"
         />
       </div>
       {diskon > 0 && (

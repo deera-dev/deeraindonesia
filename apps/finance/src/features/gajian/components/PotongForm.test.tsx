@@ -86,7 +86,7 @@ describe("PotongForm", () => {
     );
   });
 
-  it("keeps the window open for the next person with Simpan & tambah lagi", async () => {
+  it("keeps the window open for the next person with Simpan & Lanjut", async () => {
     const onSave = vi.fn();
     const onSaveNext = vi.fn();
     render(
@@ -99,12 +99,12 @@ describe("PotongForm", () => {
       />,
     );
     fireEvent.change(screen.getByTestId("karyawan-select"), { target: { value: "k1" } });
-    fireEvent.click(screen.getByText("Simpan & tambah lagi"));
+    fireEvent.click(screen.getByText("Simpan & Lanjut"));
     await waitFor(() => expect(onSaveNext).toHaveBeenCalled());
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  it("hides Simpan & tambah lagi when editing", () => {
+  it("hides Simpan & Lanjut when editing", () => {
     render(
       <PotongForm
         gajianId="g1"
@@ -115,7 +115,7 @@ describe("PotongForm", () => {
         onClose={vi.fn()}
       />,
     );
-    expect(screen.queryByText("Simpan & tambah lagi")).toBeNull();
+    expect(screen.queryByText("Simpan & Lanjut")).toBeNull();
     expect(screen.getByText("Batal")).toBeInTheDocument();
   });
 });

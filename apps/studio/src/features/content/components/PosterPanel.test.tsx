@@ -60,8 +60,8 @@ describe("PosterPanel", () => {
       colors: ["HITAM", "NAVY"],
       bottomCaption: undefined,
     });
-    expect(screen.getByRole("button", { name: "Buat Ulang Poster" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Pakai sebagai Foto" }));
+    expect(screen.getByRole("button", { name: "Buat Ulang" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Pakai Foto" }));
     expect(onUse).toHaveBeenCalledWith("https://img/poster.png");
   });
 

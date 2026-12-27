@@ -40,7 +40,7 @@ describe("SaleDetail", () => {
       "Surat Jalan",
       "Retur",
       "Ubah",
-      "Riwayat Pembeli",
+      "Pembeli",
       "Hapus",
     ]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
@@ -50,7 +50,7 @@ describe("SaleDetail", () => {
   it("leaves out actions that are not given", () => {
     render(<SaleDetail sale={sale} onClose={vi.fn()} onStruk={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Struk" })).toBeInTheDocument();
-    for (const name of ["Kirim Foto", "Surat Jalan", "Retur", "Ubah", "Hapus", "Riwayat Pembeli"]) {
+    for (const name of ["Kirim Foto", "Surat Jalan", "Retur", "Ubah", "Hapus", "Pembeli"]) {
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
     }
   });

@@ -53,7 +53,7 @@ function fillRequiredFields() {
   fireEvent.change(screen.getByPlaceholderText("— Pilih/cari kode —"), {
     target: { value: "D-02-SFN" },
   });
-  fireEvent.change(screen.getByText("Upah/pcs (opsional — bisa diisi nanti)").nextSibling!, {
+  fireEvent.change(screen.getByText("Upah/pcs (boleh nanti)").nextSibling!, {
     target: { value: "10000" },
   });
   const selects = document.querySelectorAll("select");

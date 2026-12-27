@@ -112,8 +112,8 @@ export default function SizeCountSection({
       {c.hasColors && (
         <div className="flex items-center justify-between gap-3 mb-2 px-3 py-2 bg-aurum-accent-soft border border-aurum-accent">
           <label className="text-sm font-medium text-aurum-text">
-            Total dihitung{" "}
-            <span className="text-xs text-aurum-text-muted">(boleh dulu, warna menyusul)</span>
+            Total dihitung
+            <span className="block text-xs text-aurum-text-muted">Warna boleh menyusul</span>
           </label>
           <CountStepper
             label={`Total dihitung ${size}`}

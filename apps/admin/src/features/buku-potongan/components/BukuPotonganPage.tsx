@@ -1,4 +1,4 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, OneLineActions } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
@@ -162,36 +162,29 @@ export default function BukuPotonganPage() {
           </p>
         )}
 
-        <div className="border-t border-aurum-border px-4 py-2 flex items-center gap-2 flex-wrap">
+        <div className="border-t border-aurum-border px-4 py-2 flex items-center gap-2">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari kode atau nama produk..."
-            className="flex-1 min-w-[160px] bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
+            className="flex-1 min-w-0 bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
           />
-          <button
-            onClick={() => setOnlySelisih((v) => !v)}
-            className={`px-3 py-2 text-xs font-semibold transition border flex-shrink-0 ${
-              onlySelisih
-                ? "bg-aurum-danger text-white border-aurum-danger"
-                : "border-aurum-border text-aurum-text-muted hover:border-aurum-danger hover:text-aurum-danger"
-            }`}
-          >
-            Hanya Selisih
-          </button>
-          <button
-            onClick={expandAll}
-            className="px-3 py-2 text-xs font-semibold transition border border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-text flex-shrink-0"
-          >
-            Buka Semua
-          </button>
-          <button
-            onClick={collapseAll}
-            className="px-3 py-2 text-xs font-semibold transition border border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-text flex-shrink-0"
-          >
-            Tutup Semua
-          </button>
+          <div className="flex-1 min-w-0">
+            <OneLineActions
+              label="Tampilan target produksi"
+              items={[
+                {
+                  key: "selisih",
+                  label: "Hanya Selisih",
+                  pressed: onlySelisih,
+                  onClick: () => setOnlySelisih((v) => !v),
+                },
+                { key: "buka", label: "Buka Semua", onClick: expandAll },
+                { key: "tutup", label: "Tutup Semua", onClick: collapseAll },
+              ]}
+            />
+          </div>
         </div>
       </header>
 

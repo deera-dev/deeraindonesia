@@ -72,8 +72,8 @@ describe("CustomersTab", () => {
   it("renders 4 Ringkasan Pelanggan KPI cards with simplified Indonesian labels", () => {
     render(<CustomersTab />);
     expect(screen.getByText("Pelanggan Baru")).toBeInTheDocument();
-    expect(screen.getByText("Pelanggan Kembali")).toBeInTheDocument();
-    expect(screen.getByText("Rata-rata Nilai Transaksi")).toBeInTheDocument();
+    expect(screen.getByText("Pelanggan Ulang")).toBeInTheDocument();
+    expect(screen.getByText("Rata-rata Belanja")).toBeInTheDocument();
     expect(screen.getByText("Nilai Pelanggan")).toBeInTheDocument();
   });
 

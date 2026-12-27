@@ -8,6 +8,7 @@ export interface ActionItem {
   label: ReactNode;
   onClick: () => void;
   pressed?: boolean;
+  danger?: boolean;
   disabled?: boolean;
   count?: number;
   testId?: string;
@@ -64,7 +65,7 @@ export function OneLineActions({
             aria-pressed={it.pressed === undefined ? undefined : it.pressed}
             disabled={it.disabled}
             onClick={it.onClick}
-            className={`${chipClassName(!!it.pressed)} flex-none whitespace-nowrap inline-flex items-center gap-1.5 disabled:opacity-50`}
+            className={`${chipClassName(!!it.pressed)} ${it.danger ? "!text-aurum-danger" : ""} flex-none whitespace-nowrap inline-flex items-center gap-1.5 disabled:opacity-50`}
           >
             {it.label}
             <Count n={it.count} active={!!it.pressed} />
@@ -96,7 +97,7 @@ export function OneLineActions({
                 setSheet(false);
                 it.onClick();
               }}
-              className="flex items-center justify-between gap-3 min-h-12 px-4 py-3 rounded-2xl text-left font-body text-base font-semibold text-aurum-text hover:bg-aurum-surface-raised disabled:opacity-50"
+              className={`flex items-center justify-between gap-3 min-h-12 px-4 py-3 rounded-2xl text-left font-body text-base font-semibold hover:bg-aurum-surface-raised disabled:opacity-50 ${it.danger ? "text-aurum-danger" : "text-aurum-text"}`}
             >
               <span>{it.label}</span>
               <Count n={it.count} active={false} />

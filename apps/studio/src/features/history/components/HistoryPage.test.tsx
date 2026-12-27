@@ -165,7 +165,7 @@ describe("HistoryPage", () => {
   it("shows pagination and disables the edges", () => {
     mockUseGenerationSets.mockReturnValue(page([set()], 25));
     render(<HistoryPage />);
-    expect(screen.getByText("25 hasil foto · halaman 1 dari 3")).toBeInTheDocument();
+    expect(screen.getByText("1 / 3 · 25 hasil foto")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Sebelumnya/ })).toBeDisabled();
   });
 });

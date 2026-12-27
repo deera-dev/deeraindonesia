@@ -114,7 +114,7 @@ export function GroupComboPanel({
           {withoutPhoto.join(", ")} belum punya foto utama, jadi tidak ikut digabung.
         </p>
       )}
-      <div className="flex flex-wrap items-end gap-2">
+      <div className="flex items-end gap-2">
         <div>
           <Label htmlFor="group-scene-count">Jumlah foto</Label>
           <Select
@@ -133,12 +133,13 @@ export function GroupComboPanel({
           type="button"
           size="sm"
           variant="outline"
+          className="flex-1"
           loading={suggestingGroup}
           disabled={group.length < 2}
           onClick={handleStoryboard}
         >
           {!suggestingGroup && <Sparkles className="h-3.5 w-3.5" />}
-          Buat Alur Cerita dari AI
+          Buat Alur Cerita
         </Button>
       </div>
       {!ready && (

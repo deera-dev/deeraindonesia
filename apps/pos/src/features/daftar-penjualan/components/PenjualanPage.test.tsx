@@ -112,7 +112,7 @@ describe("PenjualanPage", () => {
   it("shows the sale with only Struk and more actions", () => {
     render(<PenjualanPage />);
     expect(screen.getByText("BUDI")).toBeInTheDocument();
-    expect(screen.getAllByText("Belum terkirim").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Belum kirim").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Struk" }));
     expect(screen.getByTestId("struk")).toHaveTextContent("s1");
   });
@@ -125,14 +125,7 @@ describe("PenjualanPage", () => {
 
   it("opens the detail with every action in one place", () => {
     openDetail();
-    for (const label of [
-      "Kirim Foto",
-      "Surat Jalan",
-      "Retur",
-      "Ubah",
-      "Hapus",
-      "Riwayat Pembeli",
-    ]) {
+    for (const label of ["Kirim Foto", "Surat Jalan", "Retur", "Ubah", "Hapus", "Pembeli"]) {
       expect(
         within(screen.getByRole("dialog")).getByRole("button", { name: label }),
       ).toBeInTheDocument();
@@ -212,7 +205,7 @@ describe("PenjualanPage", () => {
 
   it("opens the buyer history with the registered customer", () => {
     openDetail();
-    fireEvent.click(screen.getByRole("button", { name: "Riwayat Pembeli" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pembeli" }));
     expect(screen.getByTestId("riwayat-id")).toHaveTextContent("p1");
     expect(screen.getByTestId("riwayat-nama")).toHaveTextContent("BUDI");
   });

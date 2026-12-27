@@ -52,8 +52,8 @@ export function CalendarPanel({ onClose }: { onClose: () => void }) {
         </button>
       </CardHeader>
       <CardBody className="flex flex-col gap-3">
-        <div className="flex flex-wrap gap-3">
-          <div className="min-w-40">
+        <div className="grid grid-cols-2 gap-3">
+          <div>
             <Label htmlFor="calendar-month">Bulan</Label>
             <Input
               id="calendar-month"
@@ -63,7 +63,7 @@ export function CalendarPanel({ onClose }: { onClose: () => void }) {
               onChange={(e) => setMonth(e.target.value)}
             />
           </div>
-          <div className="min-w-40">
+          <div>
             <Label htmlFor="calendar-per-week">Konten per minggu</Label>
             <Select
               id="calendar-per-week"

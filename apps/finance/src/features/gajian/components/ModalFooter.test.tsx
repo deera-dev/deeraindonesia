@@ -25,10 +25,10 @@ describe("ModalFooter", () => {
     expect(screen.getByText("Batal").closest("button")).toBeDisabled();
   });
 
-  it("swaps Batal for Simpan & tambah lagi when withNext is set", () => {
+  it("swaps Batal for Simpan & Lanjut when withNext is set", () => {
     render(<ModalFooter formId="f" onCancel={vi.fn()} saving={false} withNext />);
     expect(screen.queryByText("Batal")).toBeNull();
-    const next = screen.getByText("Simpan & tambah lagi").closest("button");
+    const next = screen.getByText("Simpan & Lanjut").closest("button");
     expect(next).toHaveAttribute("type", "submit");
     expect(next).toHaveAttribute("form", "f");
     expect(next).toHaveAttribute("data-next", "1");
@@ -48,7 +48,7 @@ describe("ModalFooter", () => {
         <ModalFooter formId="f" onCancel={vi.fn()} saving={false} withNext />
       </>,
     );
-    fireEvent.click(screen.getByText("Simpan & tambah lagi"));
+    fireEvent.click(screen.getByText("Simpan & Lanjut"));
     fireEvent.click(screen.getByText("Simpan"));
     expect(seen).toEqual([true, false]);
   });

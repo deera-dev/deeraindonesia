@@ -35,7 +35,7 @@ export default function ProyeksiUtangBahan({
           <div className="grid grid-cols-2 gap-2">
             <div className="bg-aurum-surface-raised border border-aurum-border px-3 py-2.5 space-y-0.5">
               <p className="text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
-                Total Utang Belum Lunas
+                Utang Belum Lunas
               </p>
               <p className="font-body text-base leading-tight text-aurum-danger">
                 {fmtRp(proyeksi.totalUtang)}
@@ -43,7 +43,7 @@ export default function ProyeksiUtangBahan({
             </div>
             <div className="bg-aurum-surface-raised border border-aurum-border px-3 py-2.5 space-y-0.5">
               <p className="text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
-                Tren Saldo Bersih/Minggu
+                Saldo Bersih/Minggu
               </p>
               <p
                 className={`font-body text-base leading-tight ${

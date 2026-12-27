@@ -33,7 +33,7 @@ describe("ModelPoses", () => {
     mockUsePoses.mockReturnValue({ poses: [], loading: false });
     render(<ModelPoses modelId="m1" modelName="Aisyah" />);
     expect(screen.queryByTestId("form-m1")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Tambah Pose" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tambah" }));
     expect(screen.getByTestId("form-m1")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(screen.queryByTestId("form-m1")).toBeNull();

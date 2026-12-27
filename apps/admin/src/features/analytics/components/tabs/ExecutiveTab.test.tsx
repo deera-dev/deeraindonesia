@@ -116,8 +116,8 @@ describe("ExecutiveTab (Ringkasan Bisnis, redesign 2026-07)", () => {
     render(<ExecutiveTab />);
     expect(screen.getByText("Total Penjualan")).toBeInTheDocument();
     expect(screen.getByText("Keuntungan")).toBeInTheDocument();
-    expect(screen.getByText("Persentase Keuntungan")).toBeInTheDocument();
-    expect(screen.getByText("Pertumbuhan Bulanan")).toBeInTheDocument();
+    expect(screen.getByText("% Untung")).toBeInTheDocument();
+    expect(screen.getByText("Naik per Bulan")).toBeInTheDocument();
     expect(screen.getByText("+25%")).toBeInTheDocument();
   });
 
@@ -132,7 +132,7 @@ describe("ExecutiveTab (Ringkasan Bisnis, redesign 2026-07)", () => {
     expect(screen.getByText("Lihat Detail Angka Lainnya")).toBeInTheDocument();
     const details = container.querySelector("details")!;
     expect(details).not.toHaveAttribute("open");
-    expect(screen.getByText("Pelanggan Kembali")).toBeInTheDocument();
+    expect(screen.getByText("Pelanggan Ulang")).toBeInTheDocument();
   });
 
   it("kpi.growthMomPct null -> 'Data belum cukup' (BUKAN 0%/NaN)", () => {
@@ -227,7 +227,7 @@ describe("ExecutiveTab (Ringkasan Bisnis, redesign 2026-07)", () => {
   it("renders Prediksi Singkat sebagai 1 kartu naratif (BUKAN 3 KpiCard terpisah)", () => {
     render(<ExecutiveTab />);
     expect(screen.getByText("Prediksi Singkat")).toBeInTheDocument();
-    expect(screen.getByText("Perkiraan Penjualan Berikutnya")).toBeInTheDocument();
+    expect(screen.getByText("Perkiraan Berikutnya")).toBeInTheDocument();
     expect(screen.getByText(/Keuntungan sekitar/)).toBeInTheDocument();
   });
 

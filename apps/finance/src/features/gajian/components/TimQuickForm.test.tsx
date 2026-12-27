@@ -52,7 +52,7 @@ describe("TimQuickForm", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("opens an empty form again after Simpan & tambah lagi", () => {
+  it("opens an empty form again after Simpan & Lanjut", () => {
     const onClose = vi.fn();
     render(<TimQuickForm tim="Potong" gajianId="g1" karyawanList={[]} onClose={onClose} />);
     const first = screen.getByTestId("PotongForm").getAttribute("data-mount");

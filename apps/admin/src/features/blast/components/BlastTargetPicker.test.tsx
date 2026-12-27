@@ -48,7 +48,7 @@ describe("BlastTargetPicker", () => {
 
   it("Pilih Semua memilih semua yang tampil", () => {
     const p = setup();
-    fireEvent.click(screen.getByRole("button", { name: "Pilih Semua" }));
+    fireEvent.click(screen.getByRole("button", { name: "Semua" }));
     expect(p.onSelectMany).toHaveBeenCalledWith([
       expect.objectContaining({ key: "toko:a" }),
       expect.objectContaining({ key: "toko:b" }),
@@ -57,10 +57,10 @@ describe("BlastTargetPicker", () => {
 
   it("tombol tambah menyebut jenisnya dan membuka form yang sesuai", () => {
     setup();
-    fireEvent.click(screen.getByRole("button", { name: "+ Tambah Toko" }));
+    fireEvent.click(screen.getByRole("button", { name: "+ Toko" }));
     expect(screen.getByText("Form Toko")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Calon Pelanggan" }));
-    fireEvent.click(screen.getByRole("button", { name: "+ Tambah Calon" }));
+    fireEvent.click(screen.getByRole("button", { name: "+ Calon" }));
     expect(screen.getByText("Form Calon")).toBeInTheDocument();
   });
 });

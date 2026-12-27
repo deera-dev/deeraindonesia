@@ -91,7 +91,7 @@ export default function InventoryTab() {
             hint="Perkiraan berapa hari stok masih cukup jika penjualan tetap seperti sekarang."
           />
           <KpiCard
-            label="Kecepatan Perputaran Stok"
+            label="Perputaran Stok"
             value={`${fmtDecimal(summary.inventoryTurnover)}x`}
             sub="periode filter"
             hint="Seberapa sering stok terjual habis dan diisi ulang pada periode ini."
@@ -123,7 +123,7 @@ export default function InventoryTab() {
             <p className={statValueCls}>{fmtNumber(stockHealth.overstock)}</p>
           </div>
           <div className="min-w-0">
-            <p className={statLabelCls}>Tanpa Gerak (Periode Ini)</p>
+            <p className={statLabelCls}>Tidak Laku</p>
             <p className={statValueCls}>{fmtNumber(stockHealth.noMovementPeriod)}</p>
           </div>
         </div>

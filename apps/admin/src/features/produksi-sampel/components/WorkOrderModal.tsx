@@ -787,19 +787,19 @@ export default function WorkOrderModal({
   return (
     <div className="fixed inset-0 z-[60] bg-aurum-surface">
       <div className="relative w-full h-[100dvh] flex flex-col overflow-hidden">
-        <div className="flex-shrink-0 bg-aurum-surface-raised px-4 py-3 flex items-center justify-between">
-          <div>
-            <span className="text-sm text-aurum-text font-semibold">
+        <div className="flex-shrink-0 bg-aurum-surface-raised px-4 py-3 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <span className="block text-sm text-aurum-text font-semibold">
               {isSampelWo ? "Work Order Sampel" : "Work Order"}
             </span>
-            <span className="ml-2 text-xs text-aurum-accent font-mono">{sampel.nomor}</span>
+            <span className="block text-xs text-aurum-accent font-mono">{sampel.nomor}</span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-shrink-0 items-center gap-3">
             <button
               type="button"
               onClick={handleSaveDraft}
               disabled={savingDraft}
-              className="text-[10px] text-aurum-accent border border-aurum-accent/50 hover:border-aurum-accent px-2.5 py-1.5 transition disabled:opacity-40"
+              className="whitespace-nowrap text-xs text-aurum-accent border border-aurum-accent/50 hover:border-aurum-accent px-3 py-1.5 transition disabled:opacity-40"
             >
               {savingDraft ? "Menyimpan..." : "Simpan Draft"}
             </button>

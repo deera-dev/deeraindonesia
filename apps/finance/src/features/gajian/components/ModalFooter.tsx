@@ -30,7 +30,7 @@ export function ModalFooter({
           data-next="1"
           disabled={saving}
         >
-          Simpan & tambah lagi
+          Simpan & Lanjut
         </Button>
       ) : (
         <Button variant="outline" className="flex-1" onClick={onCancel} disabled={saving}>

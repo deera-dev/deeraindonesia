@@ -1,7 +1,8 @@
 import { Badge, Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { Check, Pencil, RotateCcw, Trash2, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useState } from "react";
+import { MoreMenu } from "../../../shared/components/MoreMenu";
 import { Card, CardBody } from "../../../shared/components/ui/Card";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { Input, Label, Select, Textarea } from "../../../shared/components/ui/Field";
@@ -161,38 +162,33 @@ export function PoseCard({ pose }: { pose: AiPose }) {
         />
       </div>
       <CardBody>
-        <div className="mb-1 font-medium text-aurum-text">{pose.name}</div>
+        <div className="mb-1 flex items-start justify-between gap-2">
+          <span className="min-w-0 font-bold text-aurum-text">{pose.name}</span>
+          <MoreMenu
+            label={`Aksi ${pose.name}`}
+            title={pose.name}
+            items={[
+              { label: pose.is_active ? "Nonaktifkan" : "Aktifkan", onSelect: toggleActive },
+              {
+                label: pose.is_back_view ? "Batal Tandai" : "Tandai Belakang",
+                onSelect: toggleBackView,
+              },
+              { label: "Ubah", onSelect: startEdit },
+              { label: "Hapus", onSelect: handleDelete, danger: true },
+            ]}
+          />
+        </div>
         <div className="mb-2 text-xs text-aurum-text-muted">
           {SOURCE_OPTIONS.find((o) => o.value === pose.source)?.label}
         </div>
         {pose.description && (
           <p className="mb-3 text-xs text-aurum-text-muted">{pose.description}</p>
         )}
-        <div className="mb-3 flex flex-wrap gap-1.5">
+        <div className="flex gap-1.5">
           <Badge status={pose.is_active ? "success" : "neutral"}>
             {pose.is_active ? "Aktif" : "Nonaktif"}
           </Badge>
-          {pose.is_back_view && <Badge status="info">Pose Belakang</Badge>}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={toggleActive}>
-            {pose.is_active ? "Nonaktifkan" : "Aktifkan"}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={toggleBackView}
-            title="Foto referensi ASLI belakang model — dipakai otomatis utk foto Angle di generate-set"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            {pose.is_back_view ? "Batal Tandai" : "Tandai Belakang"}
-          </Button>
-          <Button variant="outline" size="sm" onClick={startEdit}>
-            <Pencil className="h-3.5 w-3.5" />
-          </Button>
-          <Button variant="danger" size="sm" onClick={handleDelete}>
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
+          {pose.is_back_view && <Badge status="info">Belakang</Badge>}
         </div>
       </CardBody>
     </Card>

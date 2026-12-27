@@ -97,9 +97,7 @@ export default function PinjamBulkForm({
             }`}
           >
             <span className="block font-bold mb-0.5">↓ Masuk</span>
-            <span className="text-[10px] normal-case font-normal opacity-80">
-              Pihak lain meminjamkan ke Deera
-            </span>
+            <span className="text-[10px] normal-case font-normal opacity-80">Deera dipinjami</span>
           </button>
           <button
             type="button"
@@ -112,7 +110,7 @@ export default function PinjamBulkForm({
           >
             <span className="block font-bold mb-0.5">↑ Keluar</span>
             <span className="text-[10px] normal-case font-normal opacity-80">
-              Deera meminjamkan ke pihak lain
+              Deera meminjamkan
             </span>
           </button>
         </div>

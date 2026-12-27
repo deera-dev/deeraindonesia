@@ -178,7 +178,7 @@ export default function EditAddProduct({
                     type="number"
                     value={harga}
                     onChange={(e) => setHarga(e.target.value)}
-                    className="flex-1 bg-aurum-bg border border-aurum-border px-2 py-1.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent"
+                    className="flex-1 min-w-0 bg-aurum-bg border border-aurum-border px-2 py-1.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent"
                   />
                 </div>
               </div>

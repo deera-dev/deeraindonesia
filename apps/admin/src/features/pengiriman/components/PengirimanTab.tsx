@@ -1,3 +1,4 @@
+import { OneLineChips } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
@@ -100,27 +101,21 @@ export default function PengirimanTab() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap mt-3">
-          {[
-            { key: "today", label: "Hari Ini" },
-            { key: "week", label: "7 Hari" },
-            { key: "month", label: "Bulan Ini" },
-            { key: "custom", label: "Custom" },
-          ].map((p) => (
-            <button
-              key={p.key}
-              onClick={() => setDatePreset(p.key)}
-              className={`px-3 py-1 text-xs font-semibold transition border ${
-                datePreset === p.key
-                  ? "bg-aurum-accent text-aurum-on-accent border-aurum-accent"
-                  : "border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-accent"
-              }`}
-            >
-              {p.label}
-            </button>
-          ))}
+        <div className="space-y-2 mt-3">
+          <OneLineChips
+            mode="pressed"
+            label="Rentang tanggal"
+            value={datePreset}
+            onChange={setDatePreset}
+            items={[
+              { value: "today", label: "Hari Ini" },
+              { value: "week", label: "7 Hari" },
+              { value: "month", label: "Bulan Ini" },
+              { value: "custom", label: "Custom" },
+            ]}
+          />
           {datePreset === "custom" && (
-            <div className="flex items-center gap-1.5 ml-1">
+            <div className="flex items-center gap-1.5">
               <input
                 type="date"
                 value={customFrom}

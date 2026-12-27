@@ -31,8 +31,8 @@ afterEach(() => vi.useRealTimers());
 describe("AppVersionInfo", () => {
   it("shows both versions and a reload button when production is newer", () => {
     render(<AppVersionInfo app="pos" />);
-    expect(screen.getByText(/Versi app ini/)).toHaveTextContent("aaa1111");
-    expect(screen.getByText(/Versi terbaru/)).toHaveTextContent("bbb2222");
+    expect(screen.getByText("Versi ini").parentElement).toHaveTextContent("aaa1111");
+    expect(screen.getByText("Terbaru").parentElement).toHaveTextContent("bbb2222");
     fireEvent.click(screen.getByRole("button", { name: "Muat Ulang" }));
     expect(reload).toHaveBeenCalledOnce();
   });

@@ -87,9 +87,9 @@ export default function ContentPage() {
             <PostCard key={post.id} post={post} />
           ))}
           {pages > 1 && (
-            <div className="mt-1 flex flex-wrap items-center justify-between gap-3 text-xs text-aurum-text-muted">
+            <div className="mt-1 flex items-center justify-between gap-3 text-xs text-aurum-text-muted">
               <span>
-                {total} konten · halaman {page + 1} dari {pages}
+                {page + 1} / {pages} · {total} konten
               </span>
               <div className="flex items-center gap-2">
                 <Button
@@ -97,20 +97,20 @@ export default function ContentPage() {
                   variant="outline"
                   size="sm"
                   disabled={page === 0}
+                  aria-label="Sebelumnya"
                   onClick={() => setPage((p) => Math.max(0, p - 1))}
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                  Sebelumnya
+                  <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   disabled={page >= pages - 1}
+                  aria-label="Berikutnya"
                   onClick={() => setPage((p) => Math.min(pages - 1, p + 1))}
                 >
-                  Berikutnya
-                  <ChevronRight className="h-3.5 w-3.5" />
+                  <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
             </div>
