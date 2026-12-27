@@ -40,7 +40,7 @@ export default function PriceEditor({
       </button>
       <button
         onClick={onCancel}
-        className="h-11 w-11 border-2 border-aurum-border text-xl text-aurum-text flex-shrink-0 flex items-center justify-center"
+        className="h-11 w-11 border border-aurum-border text-xl text-aurum-text flex-shrink-0 flex items-center justify-center"
         aria-label="Batal"
       >
         ✕

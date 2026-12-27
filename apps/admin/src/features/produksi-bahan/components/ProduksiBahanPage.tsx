@@ -135,13 +135,13 @@ export default function ProduksiBahanPage() {
               placeholder="Cari nama bahan, kode..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="flex-1 min-w-0 h-11 px-4 bg-aurum-surface border-2 border-aurum-border text-aurum-text text-sm focus:outline-none focus:border-aurum-accent transition"
+              className="flex-1 min-w-0 h-11 px-4 bg-aurum-surface border border-aurum-border text-aurum-text text-sm focus:outline-none focus:border-aurum-accent transition"
             />
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value as StatusBayar | "semua")}
               aria-label="Filter status"
-              className="h-11 px-3 bg-aurum-surface border-2 border-aurum-border text-aurum-text text-sm focus:outline-none focus:border-aurum-accent transition shrink-0"
+              className="h-11 px-3 bg-aurum-surface border border-aurum-border text-aurum-text text-sm focus:outline-none focus:border-aurum-accent transition shrink-0"
             >
               <option value="semua">Semua Status</option>
               <option value="belum">Belum Lunas</option>
@@ -151,7 +151,7 @@ export default function ProduksiBahanPage() {
               onClick={() => setShowMerge(true)}
               title="Deteksi dan gabung entri duplikat"
               aria-label="Gabung duplikat"
-              className="h-11 w-11 flex items-center justify-center bg-aurum-surface border-2 border-aurum-border text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition shrink-0"
+              className="h-11 w-11 flex items-center justify-center bg-aurum-surface border border-transparent text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition shrink-0"
             >
               <Merge size={20} aria-hidden />
             </button>
@@ -212,7 +212,7 @@ export default function ProduksiBahanPage() {
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
           <div className="absolute inset-0" onClick={() => setDeleteTarget(null)} />
-          <div className="relative bg-aurum-surface border-2 border-aurum-border p-6 w-full max-w-sm space-y-4">
+          <div className="relative bg-aurum-surface border border-transparent p-6 w-full max-w-sm space-y-4">
             <p className="font-body text-sm text-aurum-text">Hapus Data</p>
             <p className="text-sm text-aurum-text">
               Hapus <strong>{deleteTarget.nama_bahan}</strong>? Data tidak bisa dikembalikan.
@@ -220,7 +220,7 @@ export default function ProduksiBahanPage() {
             <div className="flex gap-2">
               <button
                 onClick={() => setDeleteTarget(null)}
-                className="flex-1 py-3 font-body text-sm border-2 border-aurum-border text-aurum-text transition"
+                className="flex-1 py-3 font-body text-sm border border-aurum-border text-aurum-text transition"
               >
                 Batal
               </button>

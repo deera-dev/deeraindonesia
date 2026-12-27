@@ -53,7 +53,7 @@ export default function CmtFullTab() {
             {kirimRows.map((r) => (
               <div
                 key={r.id}
-                className="bg-aurum-surface border border-aurum-border p-3 space-y-1.5"
+                className="bg-aurum-surface border border-transparent p-3 space-y-1.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -107,7 +107,7 @@ export default function CmtFullTab() {
             {setoranRows.map((r) => (
               <div
                 key={r.id}
-                className="bg-aurum-surface border border-aurum-border p-3 space-y-1.5"
+                className="bg-aurum-surface border border-transparent p-3 space-y-1.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">

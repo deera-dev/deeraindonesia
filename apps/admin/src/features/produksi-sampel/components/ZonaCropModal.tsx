@@ -84,7 +84,7 @@ export default function ZonaCropModal({
   return (
     <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onCancel} />
-      <div className="relative bg-aurum-surface w-full max-w-lg mx-auto border-t-2 md:border-2 border-aurum-border shadow-2xl flex flex-col h-[100dvh] md:h-auto md:max-h-[90dvh]">
+      <div className="relative bg-aurum-surface w-full max-w-lg mx-auto border-t-2 md:border border-aurum-border shadow-2xl flex flex-col h-[100dvh] md:h-auto md:max-h-[90dvh]">
         <div className="flex-shrink-0 flex items-center justify-between px-4 py-3 border-b-2 border-aurum-border">
           <h3 className="text-aurum-accent text-lg font-display leading-none">
             Potongan Foto — {zonaLabel}
@@ -108,7 +108,7 @@ export default function ZonaCropModal({
                     key={p}
                     type="button"
                     onClick={() => setUrl(p)}
-                    className="w-16 h-20 border-2 border-aurum-border hover:border-aurum-accent overflow-hidden"
+                    className="w-16 h-20 border border-aurum-border hover:border-aurum-accent overflow-hidden"
                   >
                     <img
                       src={cldUrl(p, { width: 128, height: 160, crop: "fill" })}

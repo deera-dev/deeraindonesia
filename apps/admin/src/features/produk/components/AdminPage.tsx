@@ -266,7 +266,7 @@ export default function AdminPage() {
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Cari kode, nama, bahan..."
-                    className="flex-1 min-w-0 h-11 bg-aurum-surface border-2 border-aurum-border px-4 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition font-body placeholder:text-aurum-text-muted/70"
+                    className="flex-1 min-w-0 h-11 bg-aurum-surface border border-aurum-border px-4 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition font-body placeholder:text-aurum-text-muted/70"
                   />
                   <div className="flex items-center gap-2">
                     <button
@@ -274,7 +274,7 @@ export default function AdminPage() {
                       onClick={() => setBulkShareOpen(true)}
                       aria-label="Bagikan"
                       title="Bagikan"
-                      className="flex-shrink-0 w-11 h-11 flex items-center justify-center bg-aurum-surface border-2 border-aurum-border text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition"
+                      className="flex-shrink-0 w-11 h-11 flex items-center justify-center bg-aurum-surface border border-transparent text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition"
                     >
                       <Share2 size={20} aria-hidden />
                     </button>
@@ -283,7 +283,7 @@ export default function AdminPage() {
                       onClick={() => setBulkSaveImageOpen(true)}
                       aria-label="Unduh"
                       title="Unduh"
-                      className="flex-shrink-0 w-11 h-11 flex items-center justify-center bg-aurum-surface border-2 border-aurum-border text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition"
+                      className="flex-shrink-0 w-11 h-11 flex items-center justify-center bg-aurum-surface border border-transparent text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition"
                     >
                       <Download size={20} aria-hidden />
                     </button>
@@ -504,7 +504,7 @@ export default function AdminPage() {
               <button
                 onClick={() => setDeleteTarget(null)}
                 disabled={deleting}
-                className="flex-1 py-3 font-body text-sm border-2 border-aurum-border text-aurum-text transition disabled:opacity-60"
+                className="flex-1 py-3 font-body text-sm border border-aurum-border text-aurum-text transition disabled:opacity-60"
               >
                 Batal
               </button>

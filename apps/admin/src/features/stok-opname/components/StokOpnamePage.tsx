@@ -268,7 +268,7 @@ export default function StokOpnamePage() {
             aria-label="Lokasi"
             value={loc ?? ""}
             onChange={(e) => setLoc(e.target.value)}
-            className="w-full bg-aurum-surface border-2 border-aurum-border px-3 py-2 text-sm font-bold text-aurum-text focus:outline-none focus:border-aurum-accent"
+            className="w-full bg-aurum-surface border border-aurum-border px-3 py-2 text-sm font-bold text-aurum-text focus:outline-none focus:border-aurum-accent"
           >
             <option value="" disabled>
               Pilih lokasi

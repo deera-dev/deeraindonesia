@@ -50,7 +50,7 @@ export function PeriodPicker({ value, onChange }: PeriodPickerProps) {
             className={`min-h-11 px-4 rounded-full font-body text-sm font-semibold border transition ${
               value.preset === p.value
                 ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
-                : "bg-aurum-surface border-aurum-border text-aurum-text hover:border-aurum-accent"
+                : "bg-aurum-surface border-transparent text-aurum-text hover:border-aurum-accent"
             }`}
           >
             {p.label}

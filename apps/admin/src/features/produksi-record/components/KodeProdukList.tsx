@@ -22,7 +22,7 @@ export default function KodeProdukList({
         return (
           <div
             key={entry._key}
-            className="border border-aurum-border bg-aurum-surface-raised p-3 space-y-2"
+            className="border border-transparent bg-aurum-surface-raised p-3 space-y-2"
           >
             <div className="flex items-center gap-2">
               <span className="text-sm text-aurum-text-muted shrink-0">D -</span>

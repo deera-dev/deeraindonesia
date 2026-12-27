@@ -25,7 +25,7 @@ export default function TindakanList({
 }: TindakanListProps) {
   if (items.length === 0) {
     return (
-      <div className="flex items-center gap-2 bg-aurum-surface border border-aurum-border p-4">
+      <div className="flex items-center gap-2 bg-aurum-surface border border-transparent p-4">
         <CircleCheck className="w-5 h-5 text-aurum-success shrink-0" aria-hidden="true" />
         <p className="font-body text-sm text-aurum-text">
           Tidak ada yang perlu dikerjakan sekarang.

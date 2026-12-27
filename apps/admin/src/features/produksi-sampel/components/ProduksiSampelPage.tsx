@@ -70,7 +70,7 @@ function FormModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[92dvh] flex flex-col border-2 border-aurum-border shadow-xl">
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[92dvh] flex flex-col border border-aurum-border shadow-xl">
         <div className="shrink-0 flex items-center justify-between px-4 py-4 border-b border-aurum-border">
           <h2 className="font-body text-sm text-aurum-text">{title}</h2>
           <button
@@ -278,7 +278,7 @@ function BatchApprovalModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[92dvh] flex flex-col border-2 border-aurum-border shadow-xl">
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[92dvh] flex flex-col border border-aurum-border shadow-xl">
         <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-aurum-border">
           <div>
             <h2 className="font-body text-sm text-aurum-text">
@@ -650,7 +650,7 @@ export default function ProduksiSampelPage() {
         const activeIdx = STEPS.findIndex((s) => s.key === filter);
         const allOn = filter === "all";
         return (
-          <div className="flex flex-col-reverse md:flex-row md:items-stretch mb-3 bg-aurum-surface border border-aurum-border rounded-2xl p-2 gap-2">
+          <div className="flex flex-col-reverse md:flex-row md:items-stretch mb-3 bg-aurum-surface border border-transparent rounded-2xl p-2 gap-2">
             <button
               type="button"
               onClick={() => setFilter("all")}

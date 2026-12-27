@@ -202,7 +202,7 @@ export default function SampelCard({
   ];
 
   return (
-    <div className="bg-aurum-surface border border-aurum-border">
+    <div className="bg-aurum-surface border border-transparent">
       <div className="p-4 space-y-2">
         <div className="flex items-start gap-3">
           {thumbUrl && (

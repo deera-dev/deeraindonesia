@@ -104,7 +104,7 @@ export default function HistoryPage() {
           groups.map((group) => (
             <div key={group.key} className="mb-8">
               <div className="flex items-center gap-3 mb-3">
-                <span className="font-editorial text-[11px] tracking-[0.15em] uppercase text-aurum-text-muted flex-shrink-0">
+                <span className="font-editorial text-[11px] text-aurum-text-muted flex-shrink-0">
                   {group.label}
                 </span>
                 <div className="flex-1 h-px bg-aurum-border" />

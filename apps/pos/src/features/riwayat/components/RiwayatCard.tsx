@@ -9,7 +9,7 @@ export default function RiwayatCard({ item }: { item: RiwayatItem }) {
   const locBreakdown = item._type === "sale" ? formatSaleLocationBreakdown(item) : null;
 
   return (
-    <div className="border border-aurum-border bg-aurum-surface">
+    <div className="border border-transparent bg-aurum-surface">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -81,7 +81,7 @@ function SaleDetail({ item }: { item: SaleRiwayatItem }) {
       {(item.items ?? []).length > 0 && (
         <table className="w-full text-xs">
           <thead>
-            <tr className="text-aurum-text-muted uppercase tracking-wider">
+            <tr className="text-aurum-text-muted">
               <th className="text-left pb-1 font-medium">Produk</th>
               <th className="text-center pb-1 font-medium">Uk</th>
               <th className="text-center pb-1 font-medium">Qty</th>
@@ -203,7 +203,7 @@ function HistoryDetail({ item }: { item: HistoryRiwayatItem }) {
 
       return (
         <div className="text-xs space-y-2">
-          <p className="text-aurum-text-muted uppercase tracking-wide font-semibold">Perubahan</p>
+          <p className="text-aurum-text-muted font-semibold">Perubahan</p>
           {!hasAnyChange && (
             <p className="text-aurum-text-muted/70 italic">Tidak ada perubahan terdeteksi.</p>
           )}

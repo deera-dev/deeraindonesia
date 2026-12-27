@@ -20,7 +20,7 @@ export default function ProyeksiUtangBahan({
   proyeksi: ReturnType<typeof computeProyeksiUtangVsSaldo>;
 }) {
   return (
-    <div className="bg-aurum-surface border border-aurum-border px-4 py-3 space-y-2">
+    <div className="bg-aurum-surface border border-transparent px-4 py-3 space-y-2">
       <p className="text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
         Proyeksi Utang Bahan vs Saldo BEP
       </p>

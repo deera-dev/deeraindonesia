@@ -45,7 +45,7 @@ body {
   padding: 0;
   overscroll-behavior: none;
   background-color: #000;
-  font-family: "TheFabricant", sans-serif;
+  font-family: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

@@ -69,7 +69,7 @@ export default function KaryawanPage() {
             <button
               key={t.value}
               onClick={() => setFilterTim(t.value)}
-              className={`px-3 py-1.5 font-body text-[11px] tracking-[0.12em] uppercase border transition ${
+              className={`px-3 py-1.5 font-body text-[11px] border transition ${
                 filterTim === t.value
                   ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
                   : "border-aurum-border text-aurum-text-muted hover:border-aurum-text"
@@ -81,7 +81,7 @@ export default function KaryawanPage() {
         </div>
         <button
           onClick={() => setShowNonAktif((v) => !v)}
-          className={`px-3 py-1.5 font-body text-[11px] tracking-[0.12em] uppercase border transition ${
+          className={`px-3 py-1.5 font-body text-[11px] border transition ${
             showNonAktif
               ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
               : "border-aurum-border text-aurum-text-muted"

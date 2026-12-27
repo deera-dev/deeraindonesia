@@ -48,7 +48,7 @@ export default function MergeDupeModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border border-aurum-border shadow-xl">
         <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border shrink-0">
           <h2 className="font-body text-sm text-aurum-text">Gabung Duplikat · {tableLabel}</h2>
           <button
@@ -93,7 +93,7 @@ export default function MergeDupeModal({
 
           {step === "result" && groups.length === 0 && (
             <div className="flex flex-col items-center py-10 space-y-3">
-              <div className="w-12 h-12 rounded-full bg-aurum-surface-raised border-2 border-aurum-border flex items-center justify-center">
+              <div className="w-12 h-12 rounded-full bg-aurum-surface-raised border border-aurum-border flex items-center justify-center">
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -186,7 +186,7 @@ export default function MergeDupeModal({
           <div className="shrink-0 px-4 py-4 border-t border-aurum-border flex gap-2">
             <button
               onClick={onClose}
-              className="flex-1 py-3 font-body text-sm border-2 border-aurum-border text-aurum-text transition hover:border-aurum-text"
+              className="flex-1 py-3 font-body text-sm border border-aurum-border text-aurum-text transition hover:border-aurum-text"
             >
               Batal
             </button>

@@ -98,7 +98,7 @@ export default function PengaturanPage() {
                   const val = values[key] ?? DEFAULT_FINANCE_CONFIG[key];
                   const isDirty = !!dirty[key];
                   return (
-                    <div key={key} className="bg-aurum-surface border border-aurum-border p-4">
+                    <div key={key} className="bg-aurum-surface border border-transparent p-4">
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex-1 space-y-1.5">
                           <label className={`${labelCls} flex items-center gap-2`}>

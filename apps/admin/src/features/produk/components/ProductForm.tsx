@@ -12,7 +12,7 @@ import SizeSection from "./SizeSection";
 import WarnaSection from "./WarnaSection";
 
 const inputCls =
-  "w-full bg-aurum-surface border-2 border-aurum-border px-4 py-3 text-aurum-text text-base focus:outline-none focus:border-aurum-accent disabled:opacity-40 disabled:bg-aurum-bg placeholder:text-aurum-text-muted/70 transition";
+  "w-full bg-aurum-surface border border-aurum-border px-4 py-3 text-aurum-text text-base focus:outline-none focus:border-aurum-accent disabled:opacity-40 disabled:bg-aurum-bg placeholder:text-aurum-text-muted/70 transition";
 const labelCls = "block text-sm text-aurum-text mb-2";
 
 type ProductFormProduct = Pick<
@@ -229,7 +229,7 @@ export default function ProductForm({
 
       <form
         onSubmit={handleSubmit}
-        className="relative bg-aurum-surface w-full max-w-2xl mx-auto border-t-2 md:border-2 border-aurum-border shadow-xl flex flex-col h-[100dvh] md:h-auto md:max-h-[90dvh]"
+        className="relative bg-aurum-surface w-full max-w-2xl mx-auto border-t-2 md:border border-aurum-border shadow-xl flex flex-col h-[100dvh] md:h-auto md:max-h-[90dvh]"
       >
         <div className="flex-shrink-0 flex items-center justify-between px-5 py-4 border-b-2 border-aurum-border">
           <h2 className="text-aurum-accent text-2xl leading-none font-display flex items-center gap-2">
@@ -264,7 +264,7 @@ export default function ProductForm({
                 disabled={saving}
                 placeholder="72"
                 maxLength={4}
-                className="w-24 bg-aurum-surface border-2 border-aurum-border px-3 py-3 text-aurum-text text-base text-center focus:outline-none focus:border-aurum-accent disabled:opacity-40 transition"
+                className="w-24 bg-aurum-surface border border-aurum-border px-3 py-3 text-aurum-text text-base text-center focus:outline-none focus:border-aurum-accent disabled:opacity-40 transition"
               />
               <span className="text-aurum-text-muted text-base">-</span>
               <input
@@ -274,7 +274,7 @@ export default function ProductForm({
                 disabled={saving}
                 placeholder="JTB"
                 maxLength={5}
-                className="w-28 bg-aurum-surface border-2 border-aurum-border px-3 py-3 text-aurum-text text-base text-center focus:outline-none focus:border-aurum-accent disabled:opacity-40 transition"
+                className="w-28 bg-aurum-surface border border-aurum-border px-3 py-3 text-aurum-text text-base text-center focus:outline-none focus:border-aurum-accent disabled:opacity-40 transition"
               />
             </div>
             {generatedKode && (
@@ -375,7 +375,7 @@ export default function ProductForm({
                     playsInline
                   />
                 ) : (
-                  <div className="flex items-center gap-3 border-2 border-aurum-border p-3 text-sm text-aurum-text">
+                  <div className="flex items-center gap-3 border border-aurum-border p-3 text-sm text-aurum-text">
                     <span>▶</span>
                     <span className="truncate">{videoFile.file.name}</span>
                     {videoFile.sizeMB != null && (
@@ -449,7 +449,7 @@ export default function ProductForm({
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="px-8 py-4 border-2 border-aurum-border text-base text-aurum-text-muted hover:text-aurum-text hover:border-aurum-text transition disabled:opacity-40"
+              className="px-8 py-4 border border-aurum-border text-base text-aurum-text-muted hover:text-aurum-text hover:border-aurum-text transition disabled:opacity-40"
             >
               Batal
             </button>

@@ -128,7 +128,7 @@ export default function CustomersTab() {
             {ranking.map((c, i) => (
               <div
                 key={c.pelangganId}
-                className="bg-aurum-surface border border-aurum-border p-3 sm:p-4"
+                className="bg-aurum-surface border border-transparent p-3 sm:p-4"
               >
                 <div className="flex items-center gap-2 mb-2.5">
                   <span className="flex-shrink-0 w-5 h-5 rounded-full bg-aurum-bg text-aurum-text-muted text-[10px] font-bold flex items-center justify-center">

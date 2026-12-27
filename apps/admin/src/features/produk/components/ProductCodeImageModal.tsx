@@ -59,7 +59,7 @@ export default function ProductCodeImageModal({ product, onClose }: ProductCodeI
   return (
     <div className="fixed inset-0 z-[60] flex md:items-center md:justify-center bg-black/70 backdrop-blur-sm">
       <div className="absolute inset-0 hidden md:block" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full h-full md:h-auto md:max-w-sm md:max-h-[90vh] flex flex-col md:border-2 border-aurum-border shadow-2xl">
+      <div className="relative bg-aurum-surface w-full h-full md:h-auto md:max-w-sm md:max-h-[90vh] flex flex-col md:border border-aurum-border shadow-2xl">
         <div className="flex items-center justify-between px-4 py-3 border-b border-aurum-border flex-shrink-0">
           <h3 className="font-display text-lg text-aurum-text">Simpan Gambar</h3>
           <button

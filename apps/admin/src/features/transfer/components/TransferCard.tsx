@@ -67,7 +67,7 @@ export default function TransferCard({
   const isCreator = currentUser?.email === transfer.created_by;
 
   return (
-    <div className="bg-aurum-surface border border-aurum-border overflow-hidden">
+    <div className="bg-aurum-surface border border-transparent overflow-hidden">
       <div className="px-4 py-3 flex items-start justify-between gap-3 border-b border-aurum-border">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">

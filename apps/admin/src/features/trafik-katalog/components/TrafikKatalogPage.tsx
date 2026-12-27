@@ -22,7 +22,7 @@ const TODAY = localDateStr();
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="bg-aurum-surface border border-aurum-border p-3">
+    <div className="bg-aurum-surface border border-transparent p-3">
       <p className="text-[10px] uppercase tracking-wide text-aurum-text-muted">{label}</p>
       <p className="text-2xl font-bold text-aurum-text tabular-nums">{value}</p>
     </div>
@@ -116,9 +116,7 @@ export default function TrafikKatalogPage() {
             </div>
 
             <section>
-              <h2 className="text-xs uppercase tracking-wide text-aurum-text-muted mb-2">
-                Sumber kunjungan
-              </h2>
+              <h2 className="text-xs text-aurum-text-muted mb-2">Sumber kunjungan</h2>
               {channels.length === 0 && (
                 <p className="text-sm text-aurum-text-muted">
                   Belum ada data. Data mulai terkumpul sejak pelacakan dipasang.
@@ -149,9 +147,7 @@ export default function TrafikKatalogPage() {
 
             {bars.length > 0 && (
               <section>
-                <h2 className="text-xs uppercase tracking-wide text-aurum-text-muted mb-2">
-                  Kunjungan per hari
-                </h2>
+                <h2 className="text-xs text-aurum-text-muted mb-2">Kunjungan per hari</h2>
                 <div className="flex items-end gap-1 h-24" data-testid="daily-bars">
                   {bars.map((d) => (
                     <div
@@ -170,9 +166,7 @@ export default function TrafikKatalogPage() {
             )}
 
             <section>
-              <h2 className="text-xs uppercase tracking-wide text-aurum-text-muted mb-2">
-                Situs / sumber teratas
-              </h2>
+              <h2 className="text-xs text-aurum-text-muted mb-2">Situs / sumber teratas</h2>
               <div className="divide-y divide-aurum-border border border-aurum-border">
                 {(stats.by_source ?? []).map((s, i) => (
                   <div
@@ -190,9 +184,7 @@ export default function TrafikKatalogPage() {
 
             {(stats.by_location ?? []).length > 0 && (
               <section>
-                <h2 className="text-xs uppercase tracking-wide text-aurum-text-muted mb-2">
-                  Lokasi pengunjung
-                </h2>
+                <h2 className="text-xs text-aurum-text-muted mb-2">Lokasi pengunjung</h2>
                 <div className="divide-y divide-aurum-border border border-aurum-border">
                   {stats.by_location.map((loc, i) => (
                     <div
@@ -214,9 +206,7 @@ export default function TrafikKatalogPage() {
             )}
 
             <section>
-              <h2 className="text-xs uppercase tracking-wide text-aurum-text-muted mb-2">
-                Produk paling sering dibuka
-              </h2>
+              <h2 className="text-xs text-aurum-text-muted mb-2">Produk paling sering dibuka</h2>
               <div className="divide-y divide-aurum-border border border-aurum-border">
                 {(stats.top_products ?? []).map((p) => (
                   <div

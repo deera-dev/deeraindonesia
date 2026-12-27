@@ -143,7 +143,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
           return (
             <div
               key={`${g.date}|${g.location}`}
-              className="bg-aurum-surface border border-aurum-border"
+              className="bg-aurum-surface border border-transparent"
             >
               <button
                 type="button"
@@ -221,7 +221,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
               key={m}
               type="button"
               onClick={() => setMode(m)}
-              className={`flex-1 py-2 font-body text-xs tracking-[0.12em] uppercase border transition ${
+              className={`flex-1 py-2 font-body text-xs border transition ${
                 mode === m
                   ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
                   : "border-aurum-border text-aurum-text-muted"
@@ -235,9 +235,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
           historyView
         ) : (
           <div className="flex flex-col items-center justify-center py-16 px-8 text-center">
-            <p className="text-sm font-semibold text-aurum-text-muted uppercase tracking-[0.12em]">
-              Bukan Hari Pasar
-            </p>
+            <p className="text-sm font-semibold text-aurum-text-muted">Bukan Hari Pasar</p>
             <p className="text-xs text-aurum-text-muted/70 mt-1">
               Senin &amp; Kamis Cideng, Jumat Tegalgubug
             </p>
@@ -347,7 +345,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
             key={m}
             type="button"
             onClick={() => setMode(m)}
-            className={`flex-1 py-2 font-body text-xs tracking-[0.12em] uppercase border transition ${
+            className={`flex-1 py-2 font-body text-xs border transition ${
               mode === m
                 ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
                 : "border-aurum-border text-aurum-text-muted"
@@ -379,9 +377,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
               </svg>
             </div>
             <div>
-              <p className="text-sm font-bold text-aurum-accent uppercase tracking-[0.1em]">
-                Pasar {locLabel}
-              </p>
+              <p className="text-sm font-bold text-aurum-accent">Pasar {locLabel}</p>
               <p className="text-xs text-aurum-text-muted">{dateLabel}</p>
             </div>
           </div>
@@ -391,7 +387,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
               type="button"
               onClick={handleDownload}
               disabled={downloading || allLocSales.length === 0}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 border-2 border-aurum-border text-sm font-semibold text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent disabled:opacity-40 disabled:pointer-events-none transition uppercase tracking-[0.08em]"
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 border border-aurum-border text-sm font-semibold text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent disabled:opacity-40 disabled:pointer-events-none transition"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -412,7 +408,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
               type="button"
               onClick={handleShare}
               disabled={sharing || allLocSales.length === 0}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 border-2 border-aurum-border text-sm font-semibold text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent disabled:opacity-40 disabled:pointer-events-none transition uppercase tracking-[0.08em]"
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 border border-aurum-border text-sm font-semibold text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent disabled:opacity-40 disabled:pointer-events-none transition"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -474,9 +470,9 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
                 </div>
 
                 {topProds.length > 0 && (
-                  <div className="bg-aurum-surface border-2 border-aurum-border">
+                  <div className="bg-aurum-surface border border-transparent">
                     <div className="px-4 py-2 border-b border-aurum-border">
-                      <p className="text-xs font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
+                      <p className="text-xs font-semibold text-aurum-text-muted">
                         Top Produk Terjual
                       </p>
                     </div>

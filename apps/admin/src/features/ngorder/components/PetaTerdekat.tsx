@@ -26,7 +26,7 @@ export default function PetaTerdekat({
   const isRencana = mode === "rencana";
   return (
     <div className="px-4">
-      <div className="border border-aurum-border bg-aurum-surface">
+      <div className="border border-transparent bg-aurum-surface">
         <div className="flex items-center justify-between px-4 py-2 border-b border-aurum-border">
           <span className="text-xs font-body text-aurum-text-muted">
             {isRencana ? "Rencana terdekat" : "Toko terdekat"}

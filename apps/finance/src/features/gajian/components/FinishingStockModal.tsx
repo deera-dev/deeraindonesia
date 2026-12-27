@@ -386,7 +386,7 @@ export default function FinishingStockModal({
                   <button
                     type="button"
                     onClick={() => addManualRow(state.kode as string)}
-                    className="font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
+                    className="font-body text-xs text-aurum-accent hover:text-aurum-accent transition"
                   >
                     + Tambah baris manual
                   </button>

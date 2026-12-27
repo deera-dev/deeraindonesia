@@ -41,7 +41,7 @@ export default function JadwalTab({ products, loc, onPilihKode }: JadwalTabProps
             <button
               type="button"
               onClick={() => onPilihKode(d.kode)}
-              className="w-full flex items-center justify-between gap-3 px-4 py-3 bg-aurum-surface border border-aurum-border text-left hover:border-aurum-accent transition"
+              className="w-full flex items-center justify-between gap-3 px-4 py-3 bg-aurum-surface border border-transparent text-left hover:border-aurum-accent transition"
             >
               <div className="min-w-0">
                 <p className="font-mono text-sm font-bold text-aurum-text">{d.kode}</p>

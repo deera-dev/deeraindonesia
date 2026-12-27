@@ -81,7 +81,7 @@ export default function CmtJahitCard({
   }
 
   return (
-    <div className="bg-aurum-surface border border-aurum-border p-3 space-y-2">
+    <div className="bg-aurum-surface border border-transparent p-3 space-y-2">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-semibold text-sm text-aurum-text truncate">{group.namaVendor}</p>
@@ -141,7 +141,7 @@ export default function CmtJahitCard({
                 data-testid={`qty-edit-${r.id}`}
                 value={qtyDraft[r.id] ?? ""}
                 onChange={(e) => setQtyDraft((p) => ({ ...p, [r.id]: e.target.value }))}
-                className="w-16 shrink-0 border border-aurum-border bg-aurum-surface px-1.5 py-0.5 text-xs text-aurum-text"
+                className="w-16 shrink-0 border border-transparent bg-aurum-surface px-1.5 py-0.5 text-xs text-aurum-text"
               />
             ) : (
               <span className="shrink-0">{r.qty} pcs</span>
@@ -174,7 +174,7 @@ export default function CmtJahitCard({
           value={hargaDraft}
           onChange={(e) => setHargaDraft(e.target.value)}
           placeholder="Belum sepakat harga? Kosongkan dulu"
-          className="w-28 border border-aurum-border bg-aurum-surface px-2 py-1 text-xs text-aurum-text"
+          className="w-28 border border-transparent bg-aurum-surface px-2 py-1 text-xs text-aurum-text"
         />
         {dirty && (
           <button

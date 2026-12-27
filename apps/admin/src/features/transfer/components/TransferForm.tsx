@@ -469,7 +469,7 @@ export default function TransferForm({
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="relative bg-aurum-surface w-full max-w-lg mx-auto border-t-2 md:border-2 border-aurum-border shadow-2xl h-[100dvh] md:h-[95dvh] flex flex-col">
+      <div className="relative bg-aurum-surface w-full max-w-lg mx-auto border-t-2 md:border border-aurum-border shadow-2xl h-[100dvh] md:h-[95dvh] flex flex-col">
         <div className="flex-shrink-0 bg-aurum-surface-raised px-4 py-3 flex items-center justify-between">
           <span className="text-sm text-aurum-text font-semibold">
             {isEdit

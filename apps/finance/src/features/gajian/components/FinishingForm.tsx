@@ -326,7 +326,7 @@ export default function FinishingForm({
         <button
           type="button"
           onClick={() => setItems((p) => [...p, newProduk()])}
-          className="font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
+          className="font-body text-xs text-aurum-accent hover:text-aurum-accent transition"
         >
           + Tambah Produk
         </button>

@@ -188,7 +188,7 @@ export default function ImageSection({
   }
 
   const btnSmall =
-    "px-2 py-1 font-body text-xs bg-aurum-surface border-2 border-aurum-border disabled:opacity-30 text-aurum-text hover:text-aurum-accent hover:border-aurum-accent transition";
+    "px-2 py-1 font-body text-xs bg-aurum-surface border border-aurum-border disabled:opacity-30 text-aurum-text hover:text-aurum-accent hover:border-aurum-accent transition";
 
   return (
     <>
@@ -205,7 +205,7 @@ export default function ImageSection({
                   : cldUrl(mainImage.url, { width: 400 })
               }
               alt="Preview"
-              className="object-cover w-full h-full border-2 border-aurum-border"
+              className="object-cover w-full h-full border border-aurum-border"
             />
             <StatusBadge status={mainImage.type === "file" ? mainImage.status : undefined} />
             <button
@@ -253,7 +253,7 @@ export default function ImageSection({
                   : cldUrl(seriWarnaImage.url, { width: 400 })
               }
               alt="Preview"
-              className="object-cover w-full h-full border-2 border-aurum-border"
+              className="object-cover w-full h-full border border-aurum-border"
             />
             <StatusBadge
               status={seriWarnaImage.type === "file" ? seriWarnaImage.status : undefined}
@@ -308,10 +308,10 @@ export default function ImageSection({
               <img
                 src={img.type === "file" ? img.preview : cldUrl(img.url, { width: 300 })}
                 alt={`Detail ${idx + 1}`}
-                className="object-cover w-full h-full border-2 border-aurum-border"
+                className="object-cover w-full h-full border border-aurum-border"
               />
               <StatusBadge status={img.type === "file" ? img.status : undefined} />
-              <div className="absolute top-1 left-1 px-1.5 py-0.5 font-body text-xs bg-aurum-surface border border-aurum-border text-aurum-text">
+              <div className="absolute top-1 left-1 px-1.5 py-0.5 font-body text-xs bg-aurum-surface border border-transparent text-aurum-text">
                 {idx + 1}
               </div>
               <button

@@ -55,12 +55,10 @@ export default function LaporanRingkasan({
 
   return (
     <div className="p-4 space-y-3">
-      <div className="relative bg-aurum-surface border border-aurum-border overflow-hidden">
+      <div className="relative bg-aurum-surface border border-transparent overflow-hidden">
         <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-aurum-accent/0 via-aurum-accent/60 to-aurum-accent/0" />
         <div className="px-4 py-3 border-b border-aurum-border flex items-center justify-between">
-          <p className="font-body text-[11px] text-aurum-text-muted uppercase tracking-[0.18em] font-semibold">
-            Transaksi
-          </p>
+          <p className="font-body text-[11px] text-aurum-text-muted font-semibold">Transaksi</p>
           <button
             type="button"
             onClick={() => onNavigate("transaksi")}

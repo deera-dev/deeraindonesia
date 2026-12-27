@@ -63,7 +63,7 @@ export default function CartItem({
 
         <button
           onClick={onRemove}
-          className="w-11 h-11 border-2 border-aurum-border flex items-center justify-center text-aurum-text-muted/70 hover:border-aurum-danger hover:text-aurum-danger transition text-2xl leading-none flex-shrink-0"
+          className="w-11 h-11 border border-aurum-border flex items-center justify-center text-aurum-text-muted/70 hover:border-aurum-danger hover:text-aurum-danger transition text-2xl leading-none flex-shrink-0"
           aria-label="Hapus item"
         >
           ×
@@ -94,7 +94,7 @@ export default function CartItem({
           <div className="flex items-center gap-3">
             <button
               onClick={() => onUpdateQty(-1)}
-              className="w-12 h-12 border-2 border-aurum-border text-2xl text-aurum-text hover:border-aurum-danger hover:text-aurum-danger transition flex items-center justify-center"
+              className="w-12 h-12 border border-aurum-border text-2xl text-aurum-text hover:border-aurum-danger hover:text-aurum-danger transition flex items-center justify-center"
               aria-label="Kurangi"
             >
               −
@@ -102,7 +102,7 @@ export default function CartItem({
             <span className="text-xl font-bold text-aurum-text w-8 text-center">{item.qty}</span>
             <button
               onClick={() => onUpdateQty(+1)}
-              className="w-12 h-12 border-2 border-aurum-border text-2xl text-aurum-text hover:border-aurum-accent hover:text-aurum-accent transition flex items-center justify-center"
+              className="w-12 h-12 border border-aurum-border text-2xl text-aurum-text hover:border-aurum-accent hover:text-aurum-accent transition flex items-center justify-center"
               aria-label="Tambah"
             >
               +
@@ -124,7 +124,7 @@ export default function CartItem({
         {item.warna && (
           <button
             onClick={onEditWarna}
-            className="text-sm text-aurum-accent hover:text-aurum-accent transition uppercase tracking-[0.08em] py-1 px-2"
+            className="text-sm text-aurum-accent hover:text-aurum-accent transition py-1 px-2"
           >
             Ubah Warna
           </button>
