@@ -11,6 +11,7 @@ describe("productLabel", () => {
     [{ kode: "D-2-OSK", nama: "Gamis Oskar", variants: [{ size: "Gamis" }] }, "Gamis Oskar"],
     [{ kode: "D-121-TUL", nama: "D-121-TUL", bahan: "TULLE", variants: midi }, "Gamis Midi Tulle"],
     [{ kode: "D-121-TUL", nama: "D-121-TUL", bahan: null, variants: midi }, "Gamis Midi"],
+    [{ kode: "D-3-SLK", nama: "Aisha by DEERA", variants: midi }, "Gamis Midi Aisha by DEERA"],
     [{ kode: "M-1", nama: "MUKENA SILK" }, "Mukena Silk"],
   ])("builds a readable label from %o", (product, expected) => {
     expect(productLabel(product)).toBe(expected);

@@ -10,6 +10,7 @@ function sameText(a, b) {
 }
 
 function titleCase(text) {
+  if (text !== text.toUpperCase()) return text;
   return text.toLowerCase().replace(/(^|[\s(/-])(\p{L})/gu, (_, before, letter) => before + letter.toUpperCase());
 }
 
@@ -31,8 +32,8 @@ export function garmentType(product) {
 
 export function productLabel(product) {
   const source = [product.nama, product.bahan].find((text) => text && !sameText(text, product.kode));
-  const extra = (source ?? "").replace(GARMENT_WORDS, " ").replace(/\s+/g, " ").trim();
-  return [garmentType(product), titleCase(extra)].filter(Boolean).join(" ");
+  const extra = titleCase(source ?? "").replace(GARMENT_WORDS, " ").replace(/\s+/g, " ").trim();
+  return [garmentType(product), extra].filter(Boolean).join(" ");
 }
 
 export function productUrl(kode) {
