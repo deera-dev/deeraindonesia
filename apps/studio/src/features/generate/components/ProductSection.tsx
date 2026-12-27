@@ -91,10 +91,7 @@ export function ProductSection({ api }: { api: GenerateFormApi }) {
                   ) : (
                     <span className="h-11 w-11 flex-shrink-0 rounded-[var(--radius-sm)] bg-aurum-surface" />
                   )}
-                  <span className="min-w-0">
-                    <span className="block text-xs font-bold">{p.kode}</span>
-                    <span className="block truncate text-xs opacity-70">{p.nama}</span>
-                  </span>
+                  <span className="text-sm font-bold">{p.kode}</span>
                 </button>
               ))}
             </div>

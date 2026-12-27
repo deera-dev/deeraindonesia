@@ -34,6 +34,9 @@ export function HistorySetRow({ set }: { set: GenerationSet }) {
             aria-hidden="true"
           />
         )}
+        <span className="absolute left-2 top-2">
+          <Badge status={STATUS_TONE[set.status]}>{STATUS_LABELS[set.status]}</Badge>
+        </span>
         {set.published_at && (
           <span className="absolute right-2 top-2 rounded-full bg-aurum-lime p-1 text-aurum-on-tile">
             <CheckCircle2 aria-label="Sudah terpasang di katalog" className="h-3.5 w-3.5" />
@@ -41,11 +44,8 @@ export function HistorySetRow({ set }: { set: GenerationSet }) {
         )}
       </div>
       <div className="min-w-0 px-1 pb-1">
-        <div className="truncate text-sm font-bold text-aurum-text">{label}</div>
-        <div className="mt-1 flex flex-wrap items-center justify-between gap-1">
-          <span className="text-xs text-aurum-text-muted">{formatDate(set.created_at)}</span>
-          <Badge status={STATUS_TONE[set.status]}>{STATUS_LABELS[set.status]}</Badge>
-        </div>
+        <div className="text-sm font-bold text-aurum-text">{label}</div>
+        <div className="text-xs text-aurum-text-muted">{formatDate(set.created_at)}</div>
       </div>
     </Link>
   );

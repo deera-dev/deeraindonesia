@@ -16,9 +16,9 @@ export const SET_POLL_MS = 5000;
 
 export const ROLE_LABELS: Record<string, string> = {
   utama: "Utama",
-  angle: "Angle (Belakang)",
-  seri: "Seri Warna",
-  seri_angle: "Seri Warna (Belakang)",
+  angle: "Belakang",
+  seri: "Seri",
+  seri_angle: "Seri Belakang",
   kolase_gabungan: "Kolase Gabungan",
   kolase_detail: "Kolase Detail",
   kolase_warna: "Lineup Warna",

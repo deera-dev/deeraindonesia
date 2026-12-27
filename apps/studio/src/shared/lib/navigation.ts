@@ -16,6 +16,7 @@ export interface NavLinkItem {
 
 export interface NavSection extends NavLinkItem {
   icon: NavIcon;
+  short?: string;
   pages: NavLinkItem[];
 }
 
@@ -30,11 +31,12 @@ export const NAV_SECTIONS: NavSection[] = [
       { to: "/generate-bebas", label: "Generate Bebas" },
     ],
   },
-  { to: "/hasil-foto", label: "Hasil Foto", icon: "photos", pages: [] },
+  { to: "/hasil-foto", label: "Hasil Foto", short: "Hasil", icon: "photos", pages: [] },
   { to: "/content", label: "Konten", icon: "content", pages: [] },
   {
     to: "/models",
     label: "Bahan Foto",
+    short: "Bahan",
     icon: "library",
     pages: [
       { to: "/models", label: "Model & Pose" },

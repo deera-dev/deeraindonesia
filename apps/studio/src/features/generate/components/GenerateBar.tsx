@@ -45,7 +45,10 @@ export function GenerateBar({
     <div className="sticky bottom-[calc(var(--aurum-nav-h,0px)+0.5rem)] z-20 mt-2 flex items-center justify-between gap-3 rounded-[var(--radius-lg)] bg-aurum-dock py-2 pr-2 pl-5 text-white shadow-[var(--shadow-md)] md:bottom-4">
       <p className="min-w-0 text-sm">
         {missing.length > 0 ? (
-          <span className="text-white/80">Belum: {missing.join(", ")}</span>
+          <span className="text-white/80">
+            Belum: {missing[0]}
+            {missing.length > 1 ? ` +${missing.length - 1}` : ""}
+          </span>
         ) : (
           <span className="font-bold">
             {photos} foto · <span className="text-aurum-lime">{formatRp(cost)}</span>

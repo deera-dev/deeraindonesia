@@ -9,7 +9,7 @@ import { NewPostPanel } from "./NewPostPanel";
 import { PostCard } from "./PostCard";
 
 function tileCls(tone: "lime" | "sky"): string {
-  return `aurum-tile aurum-tile--${tone} flex min-h-[104px] flex-col justify-between gap-3 text-left font-extrabold leading-tight transition-transform active:scale-[0.98]`;
+  return `aurum-tile aurum-tile--${tone} flex min-h-[104px] flex-col justify-between gap-3 whitespace-nowrap text-left font-extrabold transition-transform active:scale-[0.98]`;
 }
 
 export default function ContentPage() {
@@ -40,7 +40,7 @@ export default function ContentPage() {
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/60">
                 <Plus className="h-5 w-5" aria-hidden="true" />
               </span>
-              Buat Konten Baru
+              Buat Konten
             </button>
           )}
           {!planning && (
@@ -48,7 +48,7 @@ export default function ContentPage() {
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/60">
                 <CalendarDays className="h-5 w-5" aria-hidden="true" />
               </span>
-              Jadwal Sebulan
+              Jadwal
             </button>
           )}
         </div>

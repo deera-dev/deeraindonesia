@@ -73,17 +73,17 @@ describe("ContentPage", () => {
   it("opens and closes the new post panel", () => {
     mockUseContentPosts.mockReturnValue(page([]));
     render(<ContentPage />);
-    fireEvent.click(screen.getByRole("button", { name: /Buat Konten Baru/ }));
-    expect(screen.queryByRole("button", { name: /Buat Konten Baru/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Buat Konten/ }));
+    expect(screen.queryByRole("button", { name: /Buat Konten/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "panel baru" }));
-    expect(screen.getByRole("button", { name: /Buat Konten Baru/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Buat Konten/ })).toBeInTheDocument();
   });
   it("opens and closes the monthly schedule panel", () => {
     mockUseContentPosts.mockReturnValue(page([]));
     render(<ContentPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Jadwal Sebulan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Jadwal" }));
     expect(screen.getByText("Jadwal Konten Sebulan")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Jadwal Sebulan" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Jadwal" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Tutup jadwal" }));
     expect(screen.queryByText("Jadwal Konten Sebulan")).toBeNull();
   });

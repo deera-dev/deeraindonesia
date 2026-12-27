@@ -65,7 +65,7 @@ export function CostBreakdownPanel({ stats }: { stats: DashboardStats }) {
 
 const ATTENTION_ACTION: Record<AttentionItem["to"], string> = {
   "/hasil-foto/$setId": "Lihat",
-  "/content": "Buka Konten",
+  "/content": "Buka",
   "/generate": "Generate",
 };
 
@@ -130,22 +130,26 @@ export function AttentionPanel({ items }: { items: AttentionItem[] }) {
 function ActivityRow({ item, now }: { item: ActivityItem; now: Date }) {
   const body = (
     <>
-      <div className="flex min-w-0 items-center gap-2">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-aurum-bg">
         {item.kind === "generate" ? (
-          <ImageIcon className="h-3.5 w-3.5 shrink-0 text-aurum-text-muted" />
+          <ImageIcon className="h-4 w-4 text-aurum-text-muted" />
         ) : (
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-aurum-text-muted" />
+          <Sparkles className="h-4 w-4 text-aurum-text-muted" />
         )}
-        <span className="truncate text-aurum-text">{item.label}</span>
-        <Badge status={item.tone}>{item.sub}</Badge>
-      </div>
-      <span className="shrink-0 text-xs text-aurum-text-muted">{timeAgo(item.createdAt, now)}</span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-aurum-text">{item.label}</span>
+        <span className="mt-0.5 flex items-center gap-2">
+          <Badge status={item.tone}>{item.sub}</Badge>
+          <span className="text-xs text-aurum-text-muted">{timeAgo(item.createdAt, now)}</span>
+        </span>
+      </span>
     </>
   );
   return (
     <Link
       to={item.kind === "generate" ? "/hasil-foto" : "/content"}
-      className="flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm transition-colors hover:bg-aurum-surface-raised"
+      className="flex items-center gap-3 rounded-[var(--radius-sm)] px-2 py-2 text-sm transition-colors hover:bg-aurum-bg"
     >
       {body}
     </Link>

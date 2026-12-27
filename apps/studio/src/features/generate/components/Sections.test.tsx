@@ -197,9 +197,7 @@ describe("OptionsSection", () => {
         }
       />,
     );
-    expect(
-      screen.getByText("Background Lounge Marmer · 1 aksesoris · 1 seri warna"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Lounge Marmer · 1 aksesoris · 1 seri")).toBeInTheDocument();
   });
 });
 

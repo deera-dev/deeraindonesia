@@ -44,7 +44,7 @@ beforeEach(() => {
 describe("GenerateBar", () => {
   it("lists what is missing in one short line and disables Generate", () => {
     render(<GenerateBar api={{ form: initialForm() } as never} onStarted={vi.fn()} />);
-    expect(screen.getByText("Belum: produk, foto depan, model, pose")).toBeInTheDocument();
+    expect(screen.getByText("Belum: produk +3")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Generate" })).toBeDisabled();
   });
 
