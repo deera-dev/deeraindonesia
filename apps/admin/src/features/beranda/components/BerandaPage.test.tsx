@@ -61,14 +61,14 @@ describe("BerandaPage", () => {
       tindakan: [
         {
           key: "transfer",
-          label: "2 transfer menunggu disetujui",
+          label: "2 transfer perlu disetujui",
           to: "/stok/transfer",
           status: "warning",
         },
       ],
     });
     renderPage();
-    expect(screen.getByRole("link", { name: /2 transfer menunggu disetujui/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /2 transfer perlu disetujui/ })).toHaveAttribute(
       "href",
       "/stok/transfer",
     );

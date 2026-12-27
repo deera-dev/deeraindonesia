@@ -101,7 +101,7 @@ describe("ProductionTab", () => {
     expect(screen.getByText("Ringkasan Produksi")).toBeInTheDocument();
     expect(screen.getAllByText("Total Batch").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Total Baju").length).toBeGreaterThan(0);
-    expect(screen.getByText("Sell-Through Rata-rata")).toBeInTheDocument();
+    expect(screen.getByText("Rata-rata Terjual")).toBeInTheDocument();
     expect(screen.getByText("42,2%")).toBeInTheDocument();
   });
 

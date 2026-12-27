@@ -139,7 +139,7 @@ export default function CmtFullTab() {
       {showSetoranForm && <SetoranFullForm onClose={() => setShowSetoranForm(false)} />}
       <ConfirmDialog
         open={hapusId !== null}
-        title="Hapus catatan pengiriman bahan?"
+        title="Hapus kiriman bahan?"
         message="Catatan ini akan dihapus dari daftar bahan yang dikirim ke vendor."
         confirmLabel="Ya, Hapus"
         danger

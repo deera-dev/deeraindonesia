@@ -60,7 +60,7 @@ export default function TokoDetailModal({
             )}
             {onEdit && (
               <Button variant="outline" size="sm" onClick={() => onEdit(toko)}>
-                Ubah Toko
+                Ubah
               </Button>
             )}
             <Button className="flex-1" onClick={() => setShowKirim(true)}>

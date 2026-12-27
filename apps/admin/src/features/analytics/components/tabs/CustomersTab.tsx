@@ -48,13 +48,13 @@ export default function CustomersTab() {
             hint="Pelanggan yang baru pertama kali belanja pada periode ini."
           />
           <KpiCard
-            label="Pelanggan Kembali"
+            label="Pelanggan Ulang"
             value={fmtNumber(insight.repeatCustomer)}
             sub="sepanjang waktu"
             hint="Pelanggan yang sudah belanja lebih dari sekali."
           />
           <KpiCard
-            label="Rata-rata Nilai Transaksi"
+            label="Rata-rata Belanja"
             value={fmtRpShort(insight.avgOrder)}
             sub="per transaksi bernama"
             hint="Rata-rata besar belanja pelanggan setiap kali transaksi."

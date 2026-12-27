@@ -24,11 +24,11 @@ describe("buildPerluTindakan", () => {
     });
     expect(items.map((i) => i.key)).toEqual(["transfer", "sampel", "pasar"]);
     expect(items[0]).toMatchObject({
-      label: "2 transfer menunggu disetujui",
+      label: "2 transfer perlu disetujui",
       to: "/stok/transfer",
       status: "warning",
     });
-    expect(items[2]?.label).toBe("Besok ke pasar Cideng, siapkan barangnya");
+    expect(items[2]?.label).toBe("Siapkan barang ke Cideng");
   });
 
   it("tiap kartu menuju halamannya", () => {

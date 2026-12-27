@@ -43,7 +43,7 @@ export default function OverflowMenu({
           />
           <div
             role="menu"
-            className="absolute right-0 top-full mt-1 z-50 min-w-[140px] bg-aurum-surface border border-transparent shadow-lg py-1"
+            className="absolute right-0 top-full mt-1 z-50 w-max min-w-[140px] max-w-[calc(100vw-2rem)] bg-aurum-surface border border-transparent shadow-lg py-1"
           >
             {items.map((item) => (
               <button

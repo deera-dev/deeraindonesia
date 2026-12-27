@@ -63,7 +63,7 @@ describe("OverviewTab (Ringkasan Penjualan, redesign 2026-07)", () => {
     expect(screen.getByText("Produk Terjual")).toBeInTheDocument();
     expect(screen.getByText("Jumlah Transaksi")).toBeInTheDocument();
     expect(screen.getByText("Jumlah Pelanggan")).toBeInTheDocument();
-    expect(screen.getByText("Rata-rata Nilai Transaksi")).toBeInTheDocument();
+    expect(screen.getByText("Rata-rata Belanja")).toBeInTheDocument();
   });
 
   it("KPI utama punya hint penjelasan istilah (owner tidak perlu bertanya 'ini angka apa')", () => {

@@ -105,9 +105,9 @@ describe("AdvancedTab", () => {
     render(<AdvancedTab />);
     expect(screen.getByText("Angka Penting")).toBeInTheDocument();
     expect(screen.getByText("Tingkat Retur")).toBeInTheDocument();
-    expect(screen.getByText("Persentase Keuntungan Keseluruhan")).toBeInTheDocument();
-    expect(screen.getByText("Rata-rata Barang per Transaksi")).toBeInTheDocument();
-    expect(screen.getByText("Rata-rata Jenis Produk per Transaksi")).toBeInTheDocument();
+    expect(screen.getByText("% Untung Total")).toBeInTheDocument();
+    expect(screen.getByText("Barang/Transaksi")).toBeInTheDocument();
+    expect(screen.getByText("Model/Transaksi")).toBeInTheDocument();
   });
 
   it("Angka Penting is the only section NOT collapsed; the other 7 groups are <details>", () => {
@@ -175,7 +175,7 @@ describe("AdvancedTab", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("62.1%")).toBeInTheDocument();
     expect(screen.getByText("81.4%")).toBeInTheDocument();
-    expect(screen.getByText("Pelanggan Paling Berkontribusi")).toBeInTheDocument();
+    expect(screen.getByText("Pelanggan Utama")).toBeInTheDocument();
     expect(screen.getByText("40.2%")).toBeInTheDocument();
   });
 
@@ -189,8 +189,8 @@ describe("AdvancedTab", () => {
   it("renders Pelanggan Baru vs Lama KPI cards + catatan transaksi tanpa nama", () => {
     render(<AdvancedTab />);
     expect(screen.getByText("Pelanggan Baru vs Lama")).toBeInTheDocument();
-    expect(screen.getByText("Penjualan dari Pelanggan Baru")).toBeInTheDocument();
-    expect(screen.getByText("Penjualan dari Pelanggan Lama")).toBeInTheDocument();
+    expect(screen.getByText("Omset Pelanggan Baru")).toBeInTheDocument();
+    expect(screen.getByText("Omset Pelanggan Lama")).toBeInTheDocument();
     expect(screen.getByText(/transaksi tanpa nama pembeli tidak termasuk/)).toBeInTheDocument();
   });
 

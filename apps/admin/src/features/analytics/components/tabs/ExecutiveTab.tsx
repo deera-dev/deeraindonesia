@@ -180,12 +180,12 @@ export default function ExecutiveTab() {
             warn={kpi.profit > 0}
           />
           <KpiCard
-            label="Persentase Keuntungan"
+            label="% Untung"
             value={fmtPercent(kpi.marginPct)}
             hint="Berapa persen dari penjualan yang menjadi keuntungan."
           />
           <KpiCard
-            label="Pertumbuhan Bulanan"
+            label="Naik per Bulan"
             value={fmtSignedPct(kpi.growthMomPct)}
             hint="Perbandingan penjualan bulan ini vs bulan lalu."
           />
@@ -199,7 +199,7 @@ export default function ExecutiveTab() {
             <KpiCard label="Pelanggan" value={fmtNumber(kpi.customer)} sub="pelanggan" />
             <KpiCard label="Transaksi" value={fmtNumber(kpi.transaksi)} sub="transaksi" />
             <KpiCard
-              label="Pelanggan Kembali"
+              label="Pelanggan Ulang"
               value={fmtNumber(kpi.repeatCustomer)}
               sub="belanja lagi"
             />
@@ -302,7 +302,7 @@ export default function ExecutiveTab() {
           </p>
         ) : (
           <InsightCard
-            label="Perkiraan Penjualan Berikutnya"
+            label="Perkiraan Berikutnya"
             primary={
               forecastSummary.revenue.es != null
                 ? fmtRpShort(forecastSummary.revenue.es)

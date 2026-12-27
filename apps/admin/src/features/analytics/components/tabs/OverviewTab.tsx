@@ -54,7 +54,7 @@ export default function OverviewTab() {
           <KpiCard label="Jumlah Transaksi" value={fmtNumber(kpi.totalTransaksi)} sub="transaksi" />
           <KpiCard label="Jumlah Pelanggan" value={fmtNumber(kpi.totalCustomer)} sub="pelanggan" />
           <KpiCard
-            label="Rata-rata Nilai Transaksi"
+            label="Rata-rata Belanja"
             value={fmtRpShort(kpi.aov)}
             hint="Rata-rata besar belanja pelanggan per transaksi."
           />

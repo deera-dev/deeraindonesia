@@ -173,7 +173,7 @@ export default function ProductCountSheet({
             </Button>
             {hasNext && (
               <Button className="flex-1" onClick={() => submit(true)} disabled={saving || anyOver}>
-                Simpan & berikutnya
+                Simpan & Lanjut
               </Button>
             )}
           </div>

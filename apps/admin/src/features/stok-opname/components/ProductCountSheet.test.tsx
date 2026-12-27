@@ -56,9 +56,9 @@ describe("ProductCountSheet", () => {
     );
   });
 
-  it("Simpan & berikutnya hanya ada kalau ada produk berikutnya", async () => {
+  it("Simpan & Lanjut hanya ada kalau ada produk berikutnya", async () => {
     const { onSubmit } = setup({ hasNext: true });
-    fireEvent.click(screen.getByText("Simpan & berikutnya"));
+    fireEvent.click(screen.getByText("Simpan & Lanjut"));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ next: true })),
     );
@@ -68,7 +68,7 @@ describe("ProductCountSheet", () => {
     setup({ hasNext: true });
     fireEvent.change(screen.getByLabelText("Total dihitung Midi"), { target: { value: "1" } });
     expect(screen.getByRole("button", { name: "Simpan" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Simpan & berikutnya" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Simpan & Lanjut" })).toBeDisabled();
   });
 
   it("menutup saat ada isian meminta konfirmasi (bukan window.confirm)", () => {

@@ -13,6 +13,7 @@ export interface NavGroup {
   key: "beranda" | "stok" | "produksi" | "penjualan" | "laporan";
   to: string;
   label: string;
+  short?: string;
   Icon: LucideIcon;
   pages: NavPage[];
 }
@@ -23,6 +24,7 @@ export const NAV_GROUPS: NavGroup[] = [
     key: "stok",
     to: "/stok",
     label: "Produk & Stok",
+    short: "Stok",
     Icon: Package,
     pages: [
       { to: "/stok/produk", label: "Produk" },

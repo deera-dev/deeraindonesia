@@ -113,7 +113,7 @@ export default function ProductionTab() {
             accent
           />
           <KpiCard
-            label="Sell-Through Rata-rata"
+            label="Rata-rata Terjual"
             value={`${fmtDecimal(ringkasan.avgSellThroughPct, 1)}%`}
             sub="terjual sejak diproduksi"
             hint="Persentase hasil produksi periode ini yang sudah laku terjual."

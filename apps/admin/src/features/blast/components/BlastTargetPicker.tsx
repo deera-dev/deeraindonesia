@@ -97,10 +97,8 @@ export default function BlastTargetPicker({
           className="w-full min-h-11 rounded-lg bg-aurum-bg border border-aurum-border px-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition"
         />
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs text-aurum-text-muted font-body">
-            {selected.size} penerima dipilih
-          </p>
-          <div className="flex gap-3">
+          <p className="text-xs text-aurum-text-muted font-body">{selected.size} dipilih</p>
+          <div className="flex gap-3 whitespace-nowrap">
             {tab === "toko" && (
               <button
                 type="button"
@@ -119,7 +117,7 @@ export default function BlastTargetPicker({
                 onClick={() => (tab === "toko" ? setAddingToko(true) : setAddingCalon(true))}
                 className="text-xs font-body text-aurum-accent hover:text-aurum-accent underline"
               >
-                {tab === "toko" ? "+ Tambah Toko" : "+ Tambah Calon"}
+                {tab === "toko" ? "+ Toko" : "+ Calon"}
               </button>
             )}
             <button
@@ -128,7 +126,7 @@ export default function BlastTargetPicker({
               disabled={allVisibleSelected}
               className="text-xs font-body text-aurum-accent hover:text-aurum-accent underline disabled:opacity-40 disabled:no-underline"
             >
-              Pilih Semua
+              Semua
             </button>
           </div>
         </div>

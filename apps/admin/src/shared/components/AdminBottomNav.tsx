@@ -16,6 +16,7 @@ export default function AdminBottomNav() {
             <Link
               key={group.key}
               to={groupHome(group)}
+              aria-label={group.label}
               aria-current={active ? "page" : undefined}
               className="aurum-dock__item"
             >
@@ -23,7 +24,7 @@ export default function AdminBottomNav() {
                 <group.Icon size={20} aria-hidden="true" />
                 <NavCount count={count} className="absolute -top-1.5 -right-2.5" />
               </span>
-              <span className="aurum-dock__label">{group.label}</span>
+              <span className="aurum-dock__label">{group.short ?? group.label}</span>
             </Link>
           );
         })}

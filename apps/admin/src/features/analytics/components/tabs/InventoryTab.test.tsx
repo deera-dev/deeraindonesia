@@ -65,7 +65,7 @@ describe("InventoryTab", () => {
     expect(screen.getByText("Nilai Persediaan")).toBeInTheDocument();
     expect(screen.getByText("Jenis Produk Berstok")).toBeInTheDocument();
     expect(screen.getByText("Kecukupan Stok")).toBeInTheDocument();
-    expect(screen.getByText("Kecepatan Perputaran Stok")).toBeInTheDocument();
+    expect(screen.getByText("Perputaran Stok")).toBeInTheDocument();
   });
 
   it("renders hint text explaining Kecukupan Stok and Kecepatan Perputaran Stok", () => {
@@ -81,7 +81,7 @@ describe("InventoryTab", () => {
     expect(screen.getByText("Menipis")).toBeInTheDocument();
     expect(screen.getByText("Sehat")).toBeInTheDocument();
     expect(screen.getAllByText("Stok Berlebih").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("Tanpa Gerak (Periode Ini)")).toBeInTheDocument();
+    expect(screen.getByText("Tidak Laku")).toBeInTheDocument();
   });
 
   it("Stok Tidak Bergerak, Stok Berlebih & Kurang, dan Indikator Risiko Stok are collapsed <details>", () => {

@@ -106,9 +106,7 @@ export default function SetoranFullForm({ onClose }: { onClose: () => void }) {
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs text-aurum-text-muted">
-                  Upah/pcs (opsional — bisa diisi nanti)
-                </label>
+                <label className="text-xs text-aurum-text-muted">Upah/pcs (boleh nanti)</label>
                 <input
                   type="number"
                   min="0"

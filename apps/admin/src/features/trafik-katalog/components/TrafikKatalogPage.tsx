@@ -93,7 +93,7 @@ export default function TrafikKatalogPage() {
             <div className="grid grid-cols-3 gap-2">
               <Stat label="Kunjungan" value={stats.sessions} />
               <Stat label="Pengunjung" value={stats.visitors} />
-              <Stat label="Halaman dibuka" value={stats.views} />
+              <Stat label="Dibuka" value={stats.views} />
             </div>
 
             <div
