@@ -129,9 +129,9 @@ describe("HistoryPage", () => {
     ]);
     mockUseGenerationSets.mockReturnValue(page([set()]));
     render(<HistoryPage />);
-    expect(screen.getByText("Sudah ada foto, belum pernah digenerate (2)")).toBeInTheDocument();
+    expect(screen.getByText("Belum digenerate (2)")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Cari hasil foto"), { target: { value: "sifon" } });
-    expect(screen.getByText("Sudah ada foto, belum pernah digenerate (1)")).toBeInTheDocument();
+    expect(screen.getByText("Belum digenerate (1)")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Buka D-91-OSK" })).not.toBeInTheDocument();
   });
 

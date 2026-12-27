@@ -97,7 +97,8 @@ describe("DashboardPage", () => {
     mockUseDashboard.mockReturnValue({ stats, loading: false, error: null });
     await render();
     expect(screen.getByText("4")).toBeInTheDocument();
-    expect(screen.getAllByText("Rp 25.000")).toHaveLength(2);
+    expect(screen.getByText("Rp 25.000")).toBeInTheDocument();
+    expect(screen.getByText("25 rb")).toBeInTheDocument();
     expect(screen.getByText("kartu kredit fal")).toBeInTheDocument();
     expect(screen.getByText("Generate foto gagal").closest("a")).toHaveAttribute(
       "href",
@@ -126,9 +127,9 @@ describe("DashboardPage", () => {
       products: ["D-01", "D-02", "D-03", "D-04"].map((kode) => ({ kode })),
     } as never);
     await render();
-    const item = screen.getByText("4 produk belum punya foto AI").closest("a");
+    const item = screen.getByText("4 produk tanpa foto AI").closest("a");
     expect(item).toHaveAttribute("href", "/generate");
-    expect(screen.getByText("D-01, D-02, D-03, dan lainnya")).toBeInTheDocument();
+    expect(screen.getByText("D-01, D-02, D-03, dll")).toBeInTheDocument();
     const failed = screen.getByText("Set D-01").closest("a");
     expect(
       item!.compareDocumentPosition(failed as never) & Node.DOCUMENT_POSITION_FOLLOWING,

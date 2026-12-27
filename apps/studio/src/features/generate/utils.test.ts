@@ -81,14 +81,14 @@ describe("missingItems", () => {
 
 describe("optionsSummary", () => {
   it("names the background mode and counts extras", () => {
-    expect(optionsSummary(initialForm())).toBe("Background otomatis");
+    expect(optionsSummary(initialForm())).toBe("Otomatis");
     const f = formWith({
       backgroundMode: "preset",
       accessoryPresetIds: ["a", "b"],
       seriEntries: [{ warna: "MERAH", image: "u" }],
     });
-    expect(optionsSummary(f)).toBe("Background belum dipilih · 2 aksesoris · 1 seri warna");
-    expect(optionsSummary(f, "Lounge")).toContain("Background Lounge");
+    expect(optionsSummary(f)).toBe("Gaya belum dipilih · 2 aksesoris · 1 seri");
+    expect(optionsSummary(f, "Lounge")).toContain("Lounge · 2");
   });
 });
 
@@ -181,7 +181,7 @@ describe("progress helpers", () => {
 
   it("roleLabel adds the warna", () => {
     expect(roleLabel({ image_role: "utama", variant_warna: null })).toBe("Utama");
-    expect(roleLabel({ image_role: "seri", variant_warna: "MERAH" })).toBe("Seri Warna · MERAH");
+    expect(roleLabel({ image_role: "seri", variant_warna: "MERAH" })).toBe("Seri · MERAH");
     expect(roleLabel({ image_role: "lain", variant_warna: null })).toBe("lain");
   });
 

@@ -29,10 +29,8 @@ export function UngeneratedStrip({ query, onOpened }: Props) {
 
   return (
     <div className="aurum-tile aurum-tile--peach mb-4">
-      <p className="mb-3 text-sm font-bold">
-        Sudah ada foto, belum pernah digenerate ({matches.length})
-      </p>
-      <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8">
+      <p className="mb-3 text-sm font-bold">Belum digenerate ({matches.length})</p>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
         {matches.slice(0, UNGENERATED_SHOWN).map((p) => (
           <button
             key={p.kode}
@@ -52,7 +50,7 @@ export function UngeneratedStrip({ query, onOpened }: Props) {
                 className="h-full w-full object-cover"
               />
             </div>
-            <span className="w-full truncate text-center text-[11px] font-bold">
+            <span className="w-full text-center text-xs font-bold">
               {ensuringKode === p.kode ? "Membuka..." : p.kode}
             </span>
           </button>

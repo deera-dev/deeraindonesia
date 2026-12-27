@@ -15,7 +15,7 @@ export function OptionsSection({ api }: { api: GenerateFormApi }) {
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
           <span className="min-w-0">
             <span className="block font-display text-lg text-aurum-text">Gaya & Seri</span>
-            <span className="block truncate text-xs text-aurum-text-muted">
+            <span className="block text-xs text-aurum-text-muted">
               {optionsSummary(api.form, bgName)}
             </span>
           </span>

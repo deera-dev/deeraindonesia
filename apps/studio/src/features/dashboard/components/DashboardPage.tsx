@@ -3,26 +3,30 @@ import { Link } from "@tanstack/react-router";
 import { Banknote, ImageIcon, Images, Megaphone, Sparkles, UsersRound, Wand2 } from "lucide-react";
 import { InfoTip } from "../../../shared/components/ui/InfoTip";
 import { useUngeneratedProducts } from "../../history";
-import { formatRp, greeting, ungeneratedItem, useDashboard } from "../hooks";
+import { formatRpShort, greeting, ungeneratedItem, useDashboard } from "../hooks";
 import { AttentionPanel, CostBreakdownPanel, RecentActivityPanel } from "./DashboardPanels";
 import { FalCreditCard } from "./FalCreditCard";
 import { StatCard } from "./StatCard";
 
 const QUICK = [
-  { to: "/generate", label: "Generate Produk", icon: Sparkles, tone: "aurum-tile--lime" },
-  { to: "/generate-bebas", label: "Generate Bebas", icon: Wand2, tone: "aurum-tile--sky" },
-  { to: "/hasil-foto", label: "Hasil Foto", icon: Images, tone: "aurum-tile--peach" },
-  { to: "/content", label: "Konten", icon: Megaphone, tone: "aurum-tile--lilac" },
+  { to: "/generate", label: "Generate Produk", icon: Sparkles, tone: "lime", wide: true },
+  { to: "/hasil-foto", label: "Hasil Foto", icon: Images, tone: "peach", wide: false },
+  { to: "/content", label: "Konten", icon: Megaphone, tone: "lilac", wide: false },
+  { to: "/generate-bebas", label: "Generate Bebas", icon: Wand2, tone: "sky", wide: true },
 ] as const;
 
 function QuickTiles() {
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {QUICK.map(({ to, label, icon: Icon, tone }) => (
+      {QUICK.map(({ to, label, icon: Icon, tone, wide }) => (
         <Link
           key={to}
           to={to}
-          className={`aurum-tile ${tone} flex min-h-[104px] flex-col justify-between gap-3 font-extrabold leading-tight transition-transform active:scale-[0.98]`}
+          className={`aurum-tile aurum-tile--${tone} flex gap-3 whitespace-nowrap font-extrabold transition-transform active:scale-[0.98] ${
+            wide
+              ? "col-span-2 min-h-[72px] items-center lg:col-span-1 lg:min-h-[104px] lg:flex-col lg:items-start lg:justify-between"
+              : "min-h-[104px] flex-col justify-between"
+          }`}
         >
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/60">
             <Icon className="h-5 w-5" aria-hidden="true" />
@@ -73,7 +77,7 @@ export default function DashboardPage() {
             <StatCard label="Difoto" value={String(stats.skuThisMonth)} icon={ImageIcon} />
             <StatCard label="Konten" value={String(stats.contentThisMonth)} icon={Megaphone} />
             <StatCard label="Model aktif" value={String(stats.activeModels)} icon={UsersRound} />
-            <StatCard label="Biaya" value={formatRp(stats.costThisMonth)} icon={Banknote}>
+            <StatCard label="Biaya (Rp)" value={formatRpShort(stats.costThisMonth)} icon={Banknote}>
               <InfoTip label="Tentang biaya tercatat">
                 Biaya tercatat bisa lebih kecil dari tagihan asli. Angka pasti ada di kartu sisa
                 kredit fal.ai.

@@ -40,7 +40,7 @@ describe("labels", () => {
 
   it("adds the colour only for seri roles", () => {
     expect(generationLabel(gen({ image_role: "seri", variant_warna: "Hitam" }))).toBe(
-      "Seri Warna — Hitam",
+      "Seri — Hitam",
     );
     expect(generationLabel(gen({ image_role: "utama", variant_warna: "Hitam" }))).toBe("Utama");
   });

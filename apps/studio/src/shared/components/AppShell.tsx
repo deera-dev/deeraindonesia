@@ -92,10 +92,11 @@ function BottomNav({ current }: { current: NavSection | null }) {
             key={s.label}
             to={s.to}
             aria-current={active ? "page" : undefined}
+            aria-label={s.label}
             className="aurum-dock__item"
           >
             <Icon className="h-5 w-5" aria-hidden="true" />
-            <span className="aurum-dock__label">{s.label}</span>
+            <span className="aurum-dock__label">{s.short ?? s.label}</span>
           </Link>
         );
       })}

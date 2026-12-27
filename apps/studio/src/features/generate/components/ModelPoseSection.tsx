@@ -87,10 +87,14 @@ export function ModelPoseSection({ api }: { api: GenerateFormApi }) {
                       alt={pose.name}
                       className="aspect-[3/4] w-full object-cover"
                     />
-                    <span className="block truncate px-2 py-1.5 text-xs font-semibold text-aurum-text">
+                    <span className="block px-2 py-1.5 text-xs font-semibold text-aurum-text">
                       {pose.name}
-                      {pose.is_back_view ? " (Belakang)" : ""}
                     </span>
+                    {pose.is_back_view && (
+                      <span className="absolute left-1.5 top-1.5 rounded-full bg-aurum-dock px-2 py-0.5 text-[11px] font-bold text-white">
+                        Belakang
+                      </span>
+                    )}
                     {selected && (
                       <span className="absolute right-1.5 top-1.5 rounded-full bg-aurum-lime p-1 text-aurum-on-tile">
                         <Check className="h-3.5 w-3.5" />

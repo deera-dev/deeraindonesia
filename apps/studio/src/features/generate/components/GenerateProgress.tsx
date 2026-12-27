@@ -28,7 +28,7 @@ function GenerationTile({ gen }: { gen: PolledGeneration }) {
         )}
       </div>
       <div className="p-2">
-        <p className="truncate text-xs text-aurum-text">{roleLabel(gen)}</p>
+        <p className="text-xs font-semibold text-aurum-text">{roleLabel(gen)}</p>
         {gen.status === "completed" && <Badge status="success">Selesai</Badge>}
         {gen.status === "failed" && <Badge status="danger">Gagal</Badge>}
         {gen.status === "processing" && <Badge status="info">Sedang dibuat</Badge>}

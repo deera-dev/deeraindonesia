@@ -169,6 +169,7 @@ export {
   readySeriEntries,
   recommendedPresetId,
   regenerateConfirmText,
+  roleLabel,
   STATUS_LABELS,
   STATUS_TONE,
   sortGenerations,
