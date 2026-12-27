@@ -1,3 +1,4 @@
+import { type ChipItem, OneLineChips } from "@deera/shared/components/aurum";
 import { Search } from "lucide-react";
 import { useState } from "react";
 import { Input, Label, Select } from "../../../shared/components/ui/Field";
@@ -5,10 +6,10 @@ import { cn } from "../../../shared/lib/utils";
 import { type GenerateFormApi, type ProductOption, useProductSearch } from "../hooks";
 import { Section } from "./Section";
 
-const MODES = [
+const MODES: ChipItem<GenerateFormApi["form"]["pickerMode"]>[] = [
   { value: "produk", label: "Produk Jadi" },
   { value: "sampel", label: "Sampel" },
-] as const;
+];
 
 export function ProductSection({ api }: { api: GenerateFormApi }) {
   const { form } = api;
@@ -20,23 +21,14 @@ export function ProductSection({ api }: { api: GenerateFormApi }) {
 
   return (
     <Section title="Produk">
-      <div className="mb-4 inline-flex flex-wrap gap-1 rounded-full bg-aurum-bg p-1">
-        {MODES.map((m) => (
-          <button
-            key={m.value}
-            type="button"
-            aria-pressed={form.pickerMode === m.value}
-            onClick={() => api.setPickerMode(m.value)}
-            className={cn(
-              "min-h-10 rounded-full px-4 text-sm font-semibold transition-colors",
-              form.pickerMode === m.value
-                ? "bg-aurum-dock text-white"
-                : "text-aurum-text-muted hover:text-aurum-text",
-            )}
-          >
-            {m.label}
-          </button>
-        ))}
+      <div className="mb-4">
+        <OneLineChips
+          mode="radio"
+          label="Jenis produk"
+          items={MODES}
+          value={form.pickerMode}
+          onChange={api.setPickerMode}
+        />
       </div>
 
       {form.pickerMode === "produk" && (
@@ -91,10 +83,7 @@ export function ProductSection({ api }: { api: GenerateFormApi }) {
                   ) : (
                     <span className="h-11 w-11 flex-shrink-0 rounded-[var(--radius-sm)] bg-aurum-surface" />
                   )}
-                  <span className="min-w-0">
-                    <span className="block text-xs font-bold">{p.kode}</span>
-                    <span className="block truncate text-xs opacity-70">{p.nama}</span>
-                  </span>
+                  <span className="text-sm font-bold">{p.kode}</span>
                 </button>
               ))}
             </div>

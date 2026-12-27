@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   computeStats,
+  formatRpShort,
   formatUsd,
   greeting,
   startOfMonthISO,
@@ -200,10 +201,19 @@ describe("ungeneratedItem", () => {
     expect(ungeneratedItem([])).toBeNull();
     expect(ungeneratedItem(["D-01", "D-02"])).toEqual({
       key: "ungenerated",
-      label: "2 produk belum punya foto AI",
+      label: "2 produk tanpa foto AI",
       sub: "D-01, D-02",
       to: "/generate",
     });
-    expect(ungeneratedItem(["A", "B", "C", "D"])!.sub).toBe("A, B, C, dan lainnya");
+    expect(ungeneratedItem(["A", "B", "C", "D"])!.sub).toBe("A, B, C, dll");
+  });
+});
+
+describe("formatRpShort", () => {
+  it("keeps big amounts short enough for a tile", () => {
+    expect(formatRpShort(950)).toBe("950");
+    expect(formatRpShort(25_000)).toBe("25 rb");
+    expect(formatRpShort(1_250_000)).toBe("1,3 jt");
+    expect(formatRpShort(12_000_000)).toBe("12 jt");
   });
 });

@@ -97,11 +97,11 @@ export function PostCard({ post }: { post: ContentPost }) {
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-bold text-aurum-text">{post.product_kode}</span>
           <Badge status={STATUS_TONE[post.status]}>{STATUS_LABELS[post.status]}</Badge>
-          {theme && <span className="text-xs text-aurum-text-muted">{theme}</span>}
-          <span className="text-xs text-aurum-text-muted">
-            {CONTENT_TYPE_LABELS[post.content_type]}
-          </span>
         </div>
+        <p className="mt-0.5 text-xs text-aurum-text-muted">
+          {theme ? `${theme} · ` : ""}
+          {CONTENT_TYPE_LABELS[post.content_type]}
+        </p>
 
         {editing ? (
           <PostCardEditor post={post} onDone={() => setEditing(false)} />
@@ -126,7 +126,7 @@ export function PostCard({ post }: { post: ContentPost }) {
         {instagram.state.status === "processing" && (
           <p className="mt-1.5 flex items-center gap-2 text-xs text-aurum-text-muted">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            Instagram sedang memproses video Reel. Biarkan halaman ini terbuka.
+            Instagram memproses video. Jangan tutup halaman.
           </p>
         )}
 
@@ -140,12 +140,12 @@ export function PostCard({ post }: { post: ContentPost }) {
             )}
             <Button variant="outline" size="sm" onClick={handleCopy}>
               <Copy className="h-4 w-4" aria-hidden="true" />
-              Salin Caption
+              Salin
             </Button>
             {connected && !published && (
               <Button size="sm" loading={sending} onClick={handlePublish}>
                 {!sending && <Send className="h-4 w-4" aria-hidden="true" />}
-                Posting ke Instagram
+                Posting
               </Button>
             )}
             {!published && (

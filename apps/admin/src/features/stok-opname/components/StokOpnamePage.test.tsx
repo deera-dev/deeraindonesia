@@ -182,7 +182,9 @@ describe("StokOpnamePage (hitung per produk)", () => {
       expect(
         screen.getByText(/2 produk tercatat masih ada stok di Gudang tapi belum dihitung/),
       ).toBeInTheDocument();
-      expect(screen.getByText("⚠ Ada stok, belum dihitung (2)")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /^⚠ Ada stok, belum dihitung\s*2$/ }),
+      ).toBeInTheDocument();
     });
 
     it("hilang begitu semua sudah dihitung", () => {

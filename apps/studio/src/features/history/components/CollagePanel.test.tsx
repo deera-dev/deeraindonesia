@@ -49,7 +49,7 @@ describe("CollagePanel", () => {
     mockCreate.mockResolvedValueOnce({ generationId: "k1", imageUrl: "https://img/k1.png" });
     const onClose = vi.fn();
     render(<CollagePanel set={set as never} productPhotos={[]} onClose={onClose} />);
-    fireEvent.click(screen.getByRole("button", { name: "Pilih Angle (Belakang)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pilih Belakang" }));
     fireEvent.click(screen.getByRole("button", { name: "Pilih Utama" }));
     fireEvent.change(screen.getByLabelText("Ukuran"), { target: { value: " Gamis " } });
     fireEvent.click(screen.getByRole("button", { name: "Buat Kolase" }));
@@ -93,7 +93,7 @@ describe("CollagePanel", () => {
     mockCreate.mockRejectedValueOnce(new Error("Kolase gagal disimpan. Coba lagi."));
     render(<CollagePanel set={set as never} productPhotos={[]} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Pilih Utama" }));
-    fireEvent.click(screen.getByRole("button", { name: "Pilih Angle (Belakang)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pilih Belakang" }));
     fireEvent.click(screen.getByRole("button", { name: "Buat Kolase" }));
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith("Kolase gagal disimpan. Coba lagi."),

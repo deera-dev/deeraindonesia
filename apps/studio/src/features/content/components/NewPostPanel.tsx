@@ -123,14 +123,14 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
   return (
     <Card className="mb-6">
       <CardHeader>
-        <CardTitle>Buat Konten Baru</CardTitle>
+        <CardTitle>Buat Konten</CardTitle>
       </CardHeader>
       <CardBody className="flex flex-col gap-4">
         <ProductPicker selected={product} onSelect={selectProduct} />
         {product && (
           <>
-            <div className="flex flex-wrap gap-3">
-              <div className="min-w-40 flex-1">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
                 <Label htmlFor="new-post-type">Format</Label>
                 <Select
                   id="new-post-type"
@@ -144,7 +144,7 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
                   ))}
                 </Select>
               </div>
-              <div className="min-w-40 flex-1">
+              <div>
                 <Label htmlFor="new-post-theme">Tema</Label>
                 <Select
                   id="new-post-theme"
@@ -178,8 +178,7 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
             <details className="group">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm text-aurum-text-muted hover:text-aurum-text">
                 <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
-                Caption & catatan
-                {caption.trim() ? "" : " (otomatis saat simpan)"}
+                {caption.trim() ? "Caption" : "Caption (otomatis)"}
               </summary>
               <div className="mt-3 flex flex-col gap-4">
                 <div>
@@ -225,18 +224,16 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
           </>
         )}
 
+        {missing.length > 0 && (
+          <p className="text-sm text-aurum-danger">Belum: {missing.join(", ")}</p>
+        )}
         <div className="flex items-center justify-between gap-3">
           <Button variant="ghost" disabled={busy} onClick={onClose}>
             Batal
           </Button>
-          <div className="flex min-w-0 items-center gap-3">
-            {missing.length > 0 && (
-              <span className="text-sm text-aurum-danger">Belum: {missing.join(", ")}</span>
-            )}
-            <Button loading={busy} disabled={busy || missing.length > 0} onClick={handleSave}>
-              {caption.trim() ? "Simpan Draft" : "Buat Caption & Simpan"}
-            </Button>
-          </div>
+          <Button loading={busy} disabled={busy || missing.length > 0} onClick={handleSave}>
+            Simpan
+          </Button>
         </div>
       </CardBody>
     </Card>

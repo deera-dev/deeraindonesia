@@ -1,4 +1,4 @@
-import { ErrorState, PageHeader } from "@deera/shared/components/aurum";
+import { ErrorState, OneLineChips, PageHeader } from "@deera/shared/components/aurum";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
 import GroupChips from "../../../shared/components/GroupChips";
@@ -43,25 +43,16 @@ export default function TrafikKatalogPage() {
         <PageHeader title="Pengunjung Katalog" />
         <GroupChips />
         <div className="px-4 py-3 md:px-8 space-y-2">
-          <div className="flex flex-wrap gap-1" role="group" aria-label="Periode">
-            {PERIODS.map((p) => (
-              <button
-                key={p.key}
-                onClick={() => setPreset(p.key)}
-                aria-pressed={preset === p.key}
-                className={`px-3 py-1.5 text-xs border ${preset === p.key ? "bg-aurum-accent text-aurum-on-accent border-aurum-accent" : "border-aurum-border text-aurum-text"}`}
-              >
-                {p.label}
-              </button>
-            ))}
-            <button
-              onClick={() => setPreset("custom")}
-              aria-pressed={preset === "custom"}
-              className={`px-3 py-1.5 text-xs border ${preset === "custom" ? "bg-aurum-accent text-aurum-on-accent border-aurum-accent" : "border-aurum-border text-aurum-text"}`}
-            >
-              Rentang tanggal
-            </button>
-          </div>
+          <OneLineChips
+            mode="pressed"
+            label="Periode"
+            value={String(preset)}
+            onChange={(v) => setPreset(PERIODS.find((p) => String(p.key) === v)?.key ?? v)}
+            items={[
+              ...PERIODS.map((p) => ({ value: String(p.key), label: p.label })),
+              { value: "custom", label: "Rentang tanggal" },
+            ]}
+          />
           {preset === "custom" && (
             <div className="flex items-center gap-2">
               <input

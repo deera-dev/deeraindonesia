@@ -17,4 +17,12 @@ export function useFalAccount() {
 }
 
 export type { ActivityItem, AttentionItem, DashboardStats, FalAccount } from "./schema";
-export { formatRp, formatUsd, greeting, timeAgo, ungeneratedItem, usdToRp } from "./utils";
+export {
+  formatRp,
+  formatRpShort,
+  formatUsd,
+  greeting,
+  timeAgo,
+  ungeneratedItem,
+  usdToRp,
+} from "./utils";

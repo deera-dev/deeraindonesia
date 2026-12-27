@@ -35,10 +35,31 @@ describe("ChipNav", () => {
     expect(onIntent).toHaveBeenCalledWith("transfer");
   });
 
-  it("menggeser deretan chip supaya chip aktif kelihatan", () => {
-    render(<ChipNav items={[...items]} value="transfer" onChange={() => {}} label="geser" />);
-    const nav = screen.getByRole("navigation", { name: "geser" });
-    expect(nav.scrollLeft).toBeGreaterThanOrEqual(0);
+  it("tidak memakai geser ke samping atau turun baris", () => {
+    render(<ChipNav items={[...items]} value="transfer" onChange={() => {}} label="satu" />);
+    const row = screen.getByRole("button", { name: "Produk" }).parentElement as HTMLElement;
+    expect(row.className).toContain("flex-nowrap");
+    expect(row.className).not.toContain("overflow-x-auto");
+    expect(row.className).not.toContain("flex-wrap");
+  });
+
+  it("yang tidak muat pindah ke Lainnya, pilihan aktif tetap tampil", () => {
+    const spy = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(100);
+    const cw = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(250);
+    const onChange = vi.fn();
+    render(
+      <ChipNav items={[...items]} value="transfer" onChange={onChange} label="Produk & Stok" />,
+    );
+    expect(screen.getByRole("button", { name: /Transfer/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.queryByRole("button", { name: /Hitung Stok/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Lainnya/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Hitung Stok/ }));
+    expect(onChange).toHaveBeenCalledWith("hitung");
+    spy.mockRestore();
+    cw.mockRestore();
   });
 
   it("menampilkan angka hanya kalau lebih dari 0", () => {

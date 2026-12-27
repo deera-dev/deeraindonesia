@@ -1,6 +1,6 @@
 import { Download, RefreshCw } from "lucide-react";
 import { cn } from "../../../shared/lib/utils";
-import { type Generation, generationLabel } from "../hooks";
+import { type Generation, generationLabel, roleLabel } from "../hooks";
 
 const STATUS_TEXT: Record<string, string> = {
   queued: "Antre",
@@ -21,7 +21,7 @@ export function GenerationTile({
   const label = generationLabel(gen);
   const failed = gen.status === "failed";
   return (
-    <div className="overflow-hidden rounded-[var(--radius-md)] bg-aurum-surface">
+    <div className="relative overflow-hidden rounded-[var(--radius-md)] bg-aurum-surface">
       {gen.output_image_url ? (
         <a
           href={gen.output_image_url}
@@ -57,44 +57,43 @@ export function GenerationTile({
           )}
         </div>
       )}
+      {onDownload && gen.output_image_url && (
+        <button
+          type="button"
+          onClick={onDownload}
+          aria-label={`Unduh ${label}`}
+          title="Unduh"
+          className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-aurum-surface/90 text-aurum-text shadow-[var(--shadow-md)]"
+        >
+          <Download className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
       <div className="p-2.5">
-        <div className="text-sm font-bold text-aurum-text">{label}</div>
+        <div className="text-sm font-bold text-aurum-text">{roleLabel(gen.image_role)}</div>
         <div className="text-xs text-aurum-text-muted">
+          {gen.variant_warna ? `${gen.variant_warna} · ` : ""}
           {STATUS_TEXT[gen.status] ?? gen.status}
           {gen.video_status === "completed" && gen.video_url && (
             <a
               href={gen.video_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="ml-1 text-aurum-accent hover:underline"
+              className="ml-1 font-semibold text-aurum-text underline"
             >
-              · video
+              video
             </a>
           )}
         </div>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {onDownload && gen.output_image_url && (
-            <button
-              type="button"
-              onClick={onDownload}
-              aria-label={`Unduh ${label}`}
-              className="inline-flex min-h-9 items-center gap-1 rounded-full bg-aurum-bg px-3 text-xs font-semibold text-aurum-text hover:bg-aurum-border"
-            >
-              <Download className="h-3 w-3" aria-hidden="true" />
-              Unduh
-            </button>
-          )}
-          {onRegenerate && (
-            <button
-              type="button"
-              onClick={onRegenerate}
-              className="inline-flex min-h-9 items-center gap-1 rounded-full bg-aurum-bg px-3 text-xs font-semibold text-aurum-text hover:bg-aurum-border"
-            >
-              <RefreshCw className="h-3 w-3" aria-hidden="true" />
-              Generate Ulang
-            </button>
-          )}
-        </div>
+        {onRegenerate && (
+          <button
+            type="button"
+            onClick={onRegenerate}
+            className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-aurum-bg px-3 text-xs font-semibold text-aurum-text hover:bg-aurum-border"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            Generate Ulang
+          </button>
+        )}
       </div>
     </div>
   );

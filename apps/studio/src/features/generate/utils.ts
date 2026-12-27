@@ -25,8 +25,8 @@ export const IMAGE_SLOTS: {
   { key: "detailNeck", label: "Detail Leher", detail: true },
   { key: "detailSleeve", label: "Detail Lengan", detail: true },
   { key: "detailHand", label: "Detail Tangan", hint: "Manset", detail: true },
-  { key: "detailHem", label: "Detail Bagian Bawah", detail: true },
-  { key: "fullBody", label: "Full Body (Atas-Bawah)", detail: true },
+  { key: "detailHem", label: "Detail Bawah", detail: true },
+  { key: "fullBody", label: "Full Body", detail: true },
 ];
 
 export const BACKGROUND_MODE_OPTIONS: {
@@ -41,8 +41,8 @@ export const BACKGROUND_MODE_OPTIONS: {
 export const ROLE_LABELS: Record<string, string> = {
   utama: "Utama",
   angle: "Tampak Belakang",
-  seri: "Seri Warna",
-  seri_angle: "Seri Warna (Belakang)",
+  seri: "Seri",
+  seri_angle: "Seri Belakang",
 };
 
 export function emptyProductImages(): ProductImages {
@@ -122,14 +122,12 @@ export function missingItems(form: GenerateForm, hasBackPose: boolean): string[]
 export function optionsSummary(form: GenerateForm, backgroundName?: string): string {
   const bg =
     form.backgroundMode === "preset"
-      ? (backgroundName ?? "belum dipilih")
-      : (
-          BACKGROUND_MODE_OPTIONS.find((o) => o.value === form.backgroundMode)?.label ?? ""
-        ).toLowerCase();
-  const parts = [`Background ${bg}`];
+      ? (backgroundName ?? "Gaya belum dipilih")
+      : (BACKGROUND_MODE_OPTIONS.find((o) => o.value === form.backgroundMode)?.label ?? "");
+  const parts = [bg];
   if (form.accessoryPresetIds.length) parts.push(`${form.accessoryPresetIds.length} aksesoris`);
   const seri = readySeri(form).length;
-  if (seri) parts.push(`${seri} seri warna`);
+  if (seri) parts.push(`${seri} seri`);
   return parts.join(" · ");
 }
 

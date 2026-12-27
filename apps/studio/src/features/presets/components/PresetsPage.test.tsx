@@ -26,8 +26,8 @@ describe("PresetsPage", () => {
   it("shows the background tab by default", () => {
     render(<PresetsPage />);
     expect(screen.getByRole("heading", { name: "Gaya" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Background" })).toHaveAttribute(
-      "aria-selected",
+    expect(screen.getByRole("radio", { name: "Background" })).toHaveAttribute(
+      "aria-checked",
       "true",
     );
     expect(screen.getByTestId("background-section")).toBeInTheDocument();

@@ -82,10 +82,10 @@ export function TransferPanel({ set, onClose }: { set: GenerationSet; onClose: (
               type="button"
               disabled={transferring}
               onClick={() => handlePick(p)}
-              className="flex items-center justify-between gap-2 min-h-11 rounded-[var(--radius-sm)] bg-aurum-bg px-4 py-2 text-left text-sm hover:bg-aurum-border disabled:opacity-50"
+              className="flex min-h-11 flex-col justify-center rounded-[var(--radius-sm)] bg-aurum-bg px-4 py-2 text-left text-sm hover:bg-aurum-border disabled:opacity-50"
             >
-              <span className="font-medium text-aurum-text">{p.kode}</span>
-              <span className="truncate text-aurum-text-muted">{p.nama}</span>
+              <span className="font-bold text-aurum-text">{p.kode}</span>
+              <span className="text-xs text-aurum-text-muted">{p.nama}</span>
             </button>
           ))}
         </div>

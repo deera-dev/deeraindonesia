@@ -1,7 +1,12 @@
-import { AppVersionInfo, AppShell as AurumAppShell, Button } from "@deera/shared/components/aurum";
+import {
+  AppVersionInfo,
+  AppShell as AurumAppShell,
+  Button,
+  OneLineChips,
+} from "@deera/shared/components/aurum";
 import { displayName, signOut, useAuth } from "@deera/shared/features/auth/hooks";
 import { useTheme } from "@deera/shared/features/theme/hooks";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Home, Images, LayoutGrid, Megaphone, Moon, Sparkles, Sun } from "lucide-react";
 import { useState } from "react";
 import {
@@ -9,6 +14,7 @@ import {
   isActivePage,
   NAV_SECTIONS,
   type NavIcon,
+  type NavPath,
   type NavSection,
 } from "../lib/navigation";
 import { cn } from "../lib/utils";
@@ -92,10 +98,11 @@ function BottomNav({ current }: { current: NavSection | null }) {
             key={s.label}
             to={s.to}
             aria-current={active ? "page" : undefined}
+            aria-label={s.label}
             className="aurum-dock__item"
           >
             <Icon className="h-5 w-5" aria-hidden="true" />
-            <span className="aurum-dock__label">{s.label}</span>
+            <span className="aurum-dock__label">{s.short ?? s.label}</span>
           </Link>
         );
       })}
@@ -136,28 +143,18 @@ function MobileHeader() {
 }
 
 function SectionTabs({ section, pathname }: { section: NavSection; pathname: string }) {
+  const navigate = useNavigate();
   if (section.pages.length === 0) return null;
+  const current = section.pages.find((p) => isActivePage(pathname, p.to))?.to ?? null;
   return (
-    <nav
-      aria-label={section.label}
-      className="mb-6 inline-flex max-w-full flex-wrap gap-1 rounded-full bg-aurum-surface p-1"
-    >
-      {section.pages.map((p) => {
-        const active = isActivePage(pathname, p.to);
-        return (
-          <Link
-            key={p.to}
-            to={p.to}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex min-h-10 items-center rounded-full px-4 text-sm font-semibold transition-colors",
-              active ? "bg-aurum-dock text-white" : "text-aurum-text-muted hover:text-aurum-text",
-            )}
-          >
-            {p.label}
-          </Link>
-        );
-      })}
+    <nav aria-label={section.label} className="mb-4">
+      <OneLineChips
+        mode="nav"
+        label={section.label}
+        items={section.pages.map((p) => ({ value: p.to, label: p.label }))}
+        value={current}
+        onChange={(to: NavPath) => navigate({ to })}
+      />
     </nav>
   );
 }
