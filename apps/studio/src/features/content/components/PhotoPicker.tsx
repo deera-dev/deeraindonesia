@@ -31,10 +31,8 @@ export function PhotoPicker({
               onClick={() => onToggle(o.url)}
               aria-pressed={index >= 0}
               aria-label={o.label}
-              className={`relative h-24 w-20 overflow-hidden rounded-lg border-2 ${
-                index >= 0
-                  ? "border-aurum-accent"
-                  : "border-transparent opacity-70 hover:opacity-100"
+              className={`relative h-24 w-20 overflow-hidden rounded-[var(--radius-sm)] border-2 ${
+                index >= 0 ? "border-aurum-text" : "border-transparent opacity-70 hover:opacity-100"
               }`}
             >
               <img
@@ -45,7 +43,7 @@ export function PhotoPicker({
                 className="h-full w-full object-cover"
               />
               {index >= 0 && multiple && (
-                <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-aurum-accent text-[10px] font-bold text-aurum-bg">
+                <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-aurum-lime text-[10px] font-bold text-aurum-on-tile">
                   {index + 1}
                 </span>
               )}

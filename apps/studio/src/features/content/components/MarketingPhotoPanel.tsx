@@ -48,7 +48,7 @@ export function MarketingPhotoPanel({
   }
 
   return (
-    <div className="rounded-lg border border-aurum-border p-3">
+    <div className="rounded-[var(--radius-md)] bg-aurum-bg p-4">
       <div className="mb-2 flex items-center justify-between">
         <p className="text-sm text-aurum-text">Foto marketing dari foto yang dipilih</p>
         <button
