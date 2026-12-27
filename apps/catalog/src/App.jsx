@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-
 import { CatalogPage } from "./features/product-catalog";
 import { ProductDetailPage } from "./features/product-detail";
 import { FavoritesPage } from "./features/favorites";
+import { MarketPage } from "./features/market";
 import { usePageTracking } from "./features/analytics";
 
 function RouteTracker() {
@@ -26,6 +27,7 @@ export default function App() {
         <Route path="/t/:code" element={<Navigate to="/catalog" replace />} />
         <Route path="/catalog" element={<CatalogPage />} />
         <Route path="/code/:kode" element={<ProductDetailPage />} />
+        <Route path="/pasar/:slug" element={<MarketPage />} />
         <Route path="/favorit" element={<FavoritesPage />} />
         <Route path="*" element={<Navigate to="/catalog" replace />} />
       </Routes>

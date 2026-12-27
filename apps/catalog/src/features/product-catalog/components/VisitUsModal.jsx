@@ -1,4 +1,6 @@
+import { Link } from "react-router-dom";
 import { WhatsApp } from "../../../shared/components/WhatsApp";
+import { MARKETS } from "../../../shared/lib/markets";
 import { trackEvent } from "../../analytics";
 
 const ADMIN_URL = import.meta.env.VITE_ADMIN_URL ?? "https://admin.deera.id";
@@ -42,33 +44,30 @@ export default function Modal({ open, onClose, onGrosirInfo }) {
         </div>
 
         <div className="mb-7 space-y-6 font-editorial text-white/70 leading-relaxed">
-          <div>
-            <p className="mb-2 font-editorial text-xs tracking-[0.25em] text-[#cab170]/90 uppercase">
-              Pasar Tasik Cideng
-            </p>
-            <p className="text-base">
-              Jl. Cideng Timur, RT 5 RW 1.
-              <br />
-              Gg. 8 Zona C, Samping Pom Bensin
-              <br />
-              Petojo Selatan, Gambir, Jakarta Pusat
-            </p>
-            <p className="mt-2 text-sm text-white/40">
-              Buka: 03.00 – 12.00 WIB &nbsp;·&nbsp; Senin &amp; Kamis
-            </p>
-          </div>
-          <div>
-            <p className="mb-2 font-editorial text-xs tracking-[0.25em] text-[#cab170]/90 uppercase">
-              Pasar Sandang Tegalgubug
-            </p>
-            <p className="text-base">
-              Jl. Pantura, Blok E<br />
-              Tegalgubug, Arjawinangun, Cirebon
-            </p>
-            <p className="mt-2 text-sm text-white/40">
-              Buka: 04.00 – 14.00 WIB &nbsp;·&nbsp; Jumat
-            </p>
-          </div>
+          {MARKETS.map((market) => (
+            <div key={market.slug}>
+              <p className="mb-2 font-editorial text-xs tracking-[0.25em] text-[#cab170]/90 uppercase">
+                {market.name}
+              </p>
+              <p className="text-base">
+                {market.addressLines.map((line) => (
+                  <span key={line} className="block">
+                    {line}
+                  </span>
+                ))}
+              </p>
+              <p className="mt-2 text-sm text-white/40">
+                Buka: {market.hours} &nbsp;·&nbsp; {market.days}
+              </p>
+              <Link
+                to={`/pasar/${market.slug}`}
+                onClick={onClose}
+                className="inline-block py-2 text-sm text-[#cab170]/90 hover:text-[#cab170] transition"
+              >
+                Info lapak &rarr;
+              </Link>
+            </div>
+          ))}
         </div>
 
         <a

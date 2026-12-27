@@ -143,7 +143,7 @@ daftar dan catatan migrasi lengkap):
   `useQuery`/`useMutation`, lihat §8).
 - `apps/finance/src/features/`: `auth`, `dashboard`, `karyawan`, `gajian`,
   `kas`, `kasbon`, `pettycash`, `pengaturan`.
-- `apps/catalog/src/features/`: `product-catalog`, `product-detail`.
+- `apps/catalog/src/features/`: `product-catalog`, `product-detail`, `market` (halaman lapak `/pasar/:slug`).
 
 **Catatan fitur produksi-laporan** (`apps/admin/src/features/produksi-laporan/`):
 - `useProduksiBatchesTotal()` — hook all-time stats (total batch, baju, modal).
@@ -704,6 +704,8 @@ import { useTransferDraftStore } from "./store";          // hanya dari hooks.js
   `deera-catalog-visit-us`) — bukan `localStorage` manual lagi.
 - Gambar via Cloudinary dengan auto-format (WebP/AVIF).
 - Filter produk: hanya produk dengan `image` yang tampil di katalog.
+- SEO: judul & deskripsi dibuat di `src/shared/lib/seo.js`, data lapak di `src/shared/lib/markets.js`.
+  Dipakai bersama oleh aplikasi, `middleware.js` (HTML untuk crawler), dan `api/sitemap.js`; jangan ditulis ulang di satu tempat saja.
 - Detail produk (`/code/:kode`): tampilkan video (tag `<video>`) jika ada, foto jika tidak.
 
 ### apps/admin
