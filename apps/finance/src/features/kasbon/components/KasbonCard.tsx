@@ -1,4 +1,4 @@
-import { Button, StatusBadge } from "@deera/shared/components/aurum";
+import { OneLineActions, StatusBadge } from "@deera/shared/components/aurum";
 import { useState } from "react";
 import { fmtRp, fmtTanggalPendek } from "../../../shared/lib/format";
 import type { Kasbon, KasbonRiwayat } from "../schema";
@@ -73,21 +73,22 @@ export default function KasbonCard({
       </div>
       <p className="font-body text-[10px] text-aurum-text-muted/70 mt-1">{persen}% terbayar</p>
 
-      <div className="flex items-center gap-2 mt-3 flex-wrap">
-        {k.status !== "lunas" && (
-          <Button variant="outline" size="sm" onClick={() => onCicilan(k)}>
-            + Bayar Cicilan
-          </Button>
-        )}
-        <Button variant="ghost" size="sm" onClick={() => setExpanded((v) => !v)}>
-          {expanded ? "Tutup" : `Riwayat (${riwayat.length})`}
-        </Button>
-        <Button variant="ghost" size="sm" onClick={() => onEdit(k)}>
-          Edit
-        </Button>
-        <Button variant="danger" size="sm" onClick={() => onDelete(k.id)}>
-          Hapus
-        </Button>
+      <div className="mt-3">
+        <OneLineActions
+          label="Aksi kasbon"
+          items={[
+            ...(k.status !== "lunas"
+              ? [{ key: "cicilan", label: "+ Bayar Cicilan", onClick: () => onCicilan(k) }]
+              : []),
+            {
+              key: "riwayat",
+              label: expanded ? "Tutup" : `Riwayat (${riwayat.length})`,
+              onClick: () => setExpanded((v) => !v),
+            },
+            { key: "edit", label: "Edit", onClick: () => onEdit(k) },
+            { key: "hapus", label: "Hapus", danger: true, onClick: () => onDelete(k.id) },
+          ]}
+        />
       </div>
 
       {expanded && riwayat.length > 0 && (

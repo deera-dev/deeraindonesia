@@ -155,7 +155,7 @@ describe("KasbonCard", () => {
       />,
     );
     fireEvent.click(screen.getByText("Hapus"));
-    expect(screen.getByText("Hapus").closest("button")).toHaveClass("aurum-btn--danger");
+    expect(screen.getByText("Hapus").closest("button")).toHaveClass("!text-aurum-danger");
     expect(onDelete).toHaveBeenCalledWith("kb1");
   });
 
