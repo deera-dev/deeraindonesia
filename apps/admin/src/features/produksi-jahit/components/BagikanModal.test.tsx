@@ -5,6 +5,7 @@ import BagikanModal from "./BagikanModal";
 
 const cards = [
   { id: "a", kode_produk: "D-07", size: "Gamis", warna: "HITAM", qty: 20 },
+  { id: "c", kode_produk: "D-07", size: "Midi", warna: "HITAM", qty: 5 },
   { id: "b", kode_produk: "D-07", size: "Gamis", warna: "MERAH", qty: 10 },
 ] as never[];
 const list = [
@@ -13,7 +14,7 @@ const list = [
 ];
 
 describe("BagikanModal", () => {
-  it("pilih penjahit lalu bagikan kartu yang dicentang", async () => {
+  it("satu kode dibagikan per warna: hapus centang warna yang tidak ikut", async () => {
     const onConfirm = vi.fn();
     render(
       <BagikanModal
@@ -24,11 +25,20 @@ describe("BagikanModal", () => {
         onClose={vi.fn()}
       />,
     );
+    expect(screen.getByText("Bagikan D-07")).toBeInTheDocument();
+    expect(screen.getByText("Gamis, Midi")).toBeInTheDocument();
+    expect(
+      screen.getByText("3 kartu · 35 pcs. Hapus centang warna yang tidak ikut."),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Pilih penjahit dulu" })).toBeDisabled();
     await userEvent.click(screen.getByRole("radio", { name: "Yanti" }));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
     await userEvent.click(screen.getAllByRole("checkbox")[1]!);
+    expect(
+      screen.getByText("2 kartu · 25 pcs. Hapus centang warna yang tidak ikut."),
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Bagikan ke Yanti" }));
-    expect(onConfirm).toHaveBeenCalledWith({ cardIds: ["a"], karyawan: list[1] });
+    expect(onConfirm).toHaveBeenCalledWith({ cardIds: ["a", "c"], karyawan: list[1] });
   });
 
   it("penjahit terakhir sudah terpilih", () => {
