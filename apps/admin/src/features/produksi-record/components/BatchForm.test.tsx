@@ -151,6 +151,18 @@ describe("BatchForm — add mode (isEdit=false)", () => {
     });
   });
 
+  it("refuses a kode without kode bahan", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    const { container } = render(<BatchForm initial={null} onSave={onSave} onCancel={vi.fn()} />);
+    await user.type(screen.getByTestId("kode-angka-0"), "91");
+    submitForm(container);
+    await waitFor(() => {
+      expect(screen.getByText(/kode produk belum lengkap/i)).toBeInTheDocument();
+    });
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
   it("does not render a Catatan field anymore", () => {
     render(<BatchForm initial={null} onSave={vi.fn()} onCancel={vi.fn()} />);
     expect(screen.queryByPlaceholderText("Opsional...")).not.toBeInTheDocument();
