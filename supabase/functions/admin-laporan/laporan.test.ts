@@ -64,7 +64,7 @@ describe("notifikasi dan pengunjung", () => {
 
 describe("laporan BEP dan keuangan", () => {
   it("collects BEP sources and keeps going when utang fails", async () => {
-    const { db } = fakeDb([
+    const { db, calls } = fakeDb([
       { data: [{ lokasi: "cideng" }] },
       { data: [{ date: "2026-12-01" }] },
       { data: [{ total_hpp: 50000 }, { total_hpp: null }] },
@@ -77,6 +77,21 @@ describe("laporan BEP dan keuangan", () => {
       hppTotals: [50000, 0],
       utangRows: [{ total_harga: 10 }],
     });
+    expect(opArgs(calls[1], "range")).toEqual([[0, 999]]);
+  });
+
+  it("reads every sales page for BEP", async () => {
+    const page1 = Array.from({ length: 1000 }, () => ({ date: "2026-12-01" }));
+    const { db } = fakeDb([
+      { data: [] },
+      { data: page1 },
+      { data: [] },
+      { data: [] },
+      { data: [] },
+      { data: [{ date: "2026-12-02" }] },
+    ]);
+    const out = await bepSources(db);
+    expect(out.salesRows).toHaveLength(1001);
   });
 
   it("upserts biaya pasar per lokasi", async () => {

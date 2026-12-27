@@ -80,7 +80,17 @@ export async function visitStats(db: SupabaseClient, raw: unknown) {
 export async function bepSources(db: SupabaseClient) {
   const [biayaRes, salesRes, hppRes, utangPembelianRes, utangPinjamRes] = await Promise.all([
     db.from("lokasi_pasar_biaya").select("*"),
-    db.from("sales").select("date, location, type, items").order("date", { ascending: true }),
+    readAllPages((from, to) =>
+      db
+        .from("sales")
+        .select("date, location, type, items")
+        .order("date", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ).then(
+      (data) => ({ data, error: null }),
+      (error) => ({ data: null, error }),
+    ),
     db.from("hpp_template").select("total_hpp"),
     db.from("bahan_pembelian").select("total_harga, jatuh_tempo").eq("status_bayar", "belum"),
     db
