@@ -11,6 +11,7 @@ vi.mock("../../shared/lib/salesUtils", async () => {
   };
 });
 vi.mock("../penjualan", () => ({
+  isSaleSynced: vi.fn().mockResolvedValue(true),
   useCreateSale: vi.fn(() => vi.fn().mockResolvedValue(1)),
   useCreateRetur: vi.fn(() => vi.fn().mockResolvedValue(2)),
 }));
@@ -31,7 +32,7 @@ vi.mock("@deera/shared/features/toast/hooks", () => ({
 
 import { toast } from "@deera/shared/features/toast/hooks";
 import { addPelanggan, searchPelanggan } from "../pelanggan";
-import { useCreateRetur, useCreateSale } from "../penjualan";
+import { isSaleSynced, useCreateRetur, useCreateSale } from "../penjualan";
 import { useCart, useCheckout } from "./hooks";
 import { useKasirDraftStore } from "./store";
 
@@ -821,7 +822,27 @@ describe("useCheckout", () => {
     expect(res.total).toBe(100000);
     expect(res.type).toBe("sale");
     expect(cart.resetCart).toHaveBeenCalled();
-    expect(toast.success).toHaveBeenCalled();
+    expect(toast.success).toHaveBeenCalledWith("Transaksi Rp 100.000 berhasil dicatat!");
+  });
+
+  it("bayar tanpa internet memberi tahu transaksi tersimpan dan dikirim saat online", async () => {
+    vi.mocked(isSaleSynced).mockResolvedValueOnce(false);
+    const mockItem = { kode: "D-01", size: "Midi", harga: 100000, qty: 1, warna: null };
+    const cart = buildCart({ items: [mockItem as never], total: 100000, diskon: 0 });
+    const { result } = renderHook(() =>
+      useCheckout({
+        cart: cart as never,
+        location: "gudang",
+        buyerName: "",
+        buyerHp: "",
+        pelangganId: null,
+        setPelangganId: vi.fn(),
+      }),
+    );
+    await act(async () => {
+      await result.current.bayar();
+    });
+    expect(toast.success).toHaveBeenCalledWith("Tersimpan, dikirim saat online.");
   });
 
   it("bayar auto-searches and resolves existing pelanggan", async () => {

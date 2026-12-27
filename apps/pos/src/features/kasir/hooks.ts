@@ -22,7 +22,7 @@ import type {
 } from "../../shared/types";
 import type { KeepOrder } from "../keep/schema";
 import { addPelanggan, searchPelanggan } from "../pelanggan";
-import { useCreateRetur, useCreateSale } from "../penjualan";
+import { isSaleSynced, useCreateRetur, useCreateSale } from "../penjualan";
 import type {
   CartItem,
   ExchangeInput,
@@ -461,7 +461,7 @@ export function useCheckout({
         returDone = true;
       }
 
-      await createSale({
+      const localId = await createSale({
         items: payloadItems,
         total,
         discount: diskon,
@@ -509,10 +509,13 @@ export function useCheckout({
       cart.resetCart();
       onExchangeApplied?.();
       const netMsg = exchange ? total - exchange.total : total;
+      const terkirim = await isSaleSynced(localId);
       toast.success(
         netMsg < 0
-          ? `Tukar Tambah dicatat — kembalikan Rp ${Math.abs(netMsg).toLocaleString("id-ID")} ke pembeli.`
-          : `Transaksi Rp ${netMsg.toLocaleString("id-ID")} berhasil dicatat!`,
+          ? `Tukar Tambah dicatat — kembalikan Rp ${Math.abs(netMsg).toLocaleString("id-ID")} ke pembeli.${terkirim ? "" : " Dikirim saat online."}`
+          : terkirim
+            ? `Transaksi Rp ${netMsg.toLocaleString("id-ID")} berhasil dicatat!`
+            : "Tersimpan, dikirim saat online.",
       );
       notifyTransaction({ total: netMsg, itemCount: payloadItems.length, buyerName });
     } catch (err) {

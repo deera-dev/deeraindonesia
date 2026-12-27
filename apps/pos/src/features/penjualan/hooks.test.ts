@@ -51,6 +51,7 @@ import {
   updateSaleWithStok,
 } from "../../lib/sync";
 import {
+  isSaleSynced,
   splitPendingAdjustments,
   useAdjustStokOnly,
   useCreateRetur,
@@ -1058,5 +1059,16 @@ describe("splitPendingAdjustments (sisa 'belum masukin warna')", () => {
     const reversed = [{ ...adj("_", 2), delta: 2 }];
     const out = await splitPendingAdjustments([adj("MERAH", 2)], reversed);
     expect(out).toEqual([adj("_", 2)]);
+  });
+});
+
+describe("isSaleSynced", () => {
+  it("true hanya kalau transaksi lokal sudah terkirim ke server", async () => {
+    vi.mocked(db.sales.get).mockResolvedValueOnce({ status: "synced" } as never);
+    expect(await isSaleSynced(1)).toBe(true);
+    vi.mocked(db.sales.get).mockResolvedValueOnce({ status: "pending" } as never);
+    expect(await isSaleSynced(2)).toBe(false);
+    vi.mocked(db.sales.get).mockResolvedValueOnce(undefined);
+    expect(await isSaleSynced(3)).toBe(false);
   });
 });

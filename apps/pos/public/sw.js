@@ -3,6 +3,7 @@ const SHELL_URL = "/";
 const NETWORK_TIMEOUT_MS = 4000;
 const ASSET_RE = /\/assets\/[^"'()\s]+/g;
 const CHUNK_RE = /["'`]\.\/([\w.-]+\.(?:js|css))["'`]/g;
+const STRUK_FILES = ["/logo.png", "/logo-deera.png", "/qr-katalog.svg"];
 
 function assetUrls(text, fromAsset = false) {
   const urls = text.match(ASSET_RE) ?? [];
@@ -35,6 +36,10 @@ async function refreshShell() {
       wanted.add(inner);
       queue.push(inner);
     }
+  }
+  for (const url of STRUK_FILES) {
+    const fetched = await fetch(url).catch(() => null);
+    if (fetched?.ok && !isHtml(fetched)) await cache.put(url, fetched);
   }
   await cache.put(SHELL_URL, res);
   for (const req of await cache.keys()) {
@@ -99,7 +104,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(handleNavigation(event));
     return;
   }
-  if (url.pathname.startsWith("/assets/")) event.respondWith(handleAsset(request));
+  if (url.pathname.startsWith("/assets/") || STRUK_FILES.includes(url.pathname)) event.respondWith(handleAsset(request));
 });
 
 self.addEventListener("push", (event) => {

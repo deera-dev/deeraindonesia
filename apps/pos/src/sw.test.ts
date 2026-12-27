@@ -99,6 +99,10 @@ function baseRoutes() {
       }),
     "/assets/manrope-c3.woff2": () =>
       new Response("font", { headers: { "content-type": "font/woff2" } }),
+    "/logo.png": () => new Response("logo", { headers: { "content-type": "image/png" } }),
+    "/logo-deera.png": () => new Response("deera", { headers: { "content-type": "image/png" } }),
+    "/qr-katalog.svg": () =>
+      new Response("<svg/>", { headers: { "content-type": "image/svg+xml" } }),
   };
 }
 
@@ -111,7 +115,7 @@ describe("POS service worker", () => {
     sw = load(baseRoutes());
   });
 
-  it("menyimpan halaman, skrip, potongan skrip yang dimuat belakangan, css, dan fontnya saat dipasang", async () => {
+  it("menyimpan halaman, skrip, potongan skrip yang dimuat belakangan, css, font, logo dan QR struk saat dipasang", async () => {
     await fire(sw.handlers.install);
     expect(shellKeys(sw.caches)).toEqual([
       "/",
@@ -119,7 +123,35 @@ describe("POS service worker", () => {
       "/assets/index-b2.css",
       "/assets/jspdf-e5.js",
       "/assets/manrope-c3.woff2",
+      "/logo-deera.png",
+      "/logo.png",
+      "/qr-katalog.svg",
     ]);
+  });
+
+  it("logo dan QR struk tetap tampil saat tidak ada sinyal", async () => {
+    await fire(sw.handlers.install);
+    sw.fetch.mockImplementation(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    for (const [file, isi] of [
+      ["/logo.png", "logo"],
+      ["/logo-deera.png", "deera"],
+      ["/qr-katalog.svg", "<svg/>"],
+    ]) {
+      const res = await fire(sw.handlers.fetch, {
+        request: { method: "GET", url: `${ORIGIN}${file}`, mode: "no-cors" },
+      });
+      expect(await res.text()).toBe(isi);
+    }
+  });
+
+  it("tidak menyimpan logo struk yang ternyata halaman html", async () => {
+    const routes = baseRoutes();
+    delete (routes as any)["/qr-katalog.svg"];
+    sw = load(routes);
+    await fire(sw.handlers.install);
+    expect(shellKeys(sw.caches)).not.toContain("/qr-katalog.svg");
   });
 
   it("tidak menyimpan aset yang ternyata halaman html (file sudah hilang)", async () => {
@@ -157,7 +189,13 @@ describe("POS service worker", () => {
       request: { method: "GET", url: `${ORIGIN}/`, mode: "navigate" },
     });
     expect(await res.text()).toBe(NEW_INDEX);
-    expect(shellKeys(sw.caches)).toEqual(["/", "/assets/index-z9.js"]);
+    expect(shellKeys(sw.caches)).toEqual([
+      "/",
+      "/assets/index-z9.js",
+      "/logo-deera.png",
+      "/logo.png",
+      "/qr-katalog.svg",
+    ]);
   });
 
   it("mengambil aset dari simpanan tanpa ke internet", async () => {

@@ -306,6 +306,10 @@ export function useSalesReport(dateFilter: string) {
   return { sales, returs, loading, reload };
 }
 
+export async function isSaleSynced(localId: number): Promise<boolean> {
+  return (await db.sales.get(localId))?.status === "synced";
+}
+
 export function useCreateSale() {
   const { user } = useAuth();
 
