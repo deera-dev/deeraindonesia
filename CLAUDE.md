@@ -736,6 +736,8 @@ import { useTransferDraftStore } from "./store";          // hanya dari hooks.ts
   Prediksi, Bank → halaman BEP/Keuangan, truk → Transfer, etalase → Pengunjung Katalog, arsip → Riwayat. Data dari
   `useKotaData` (view analytics yang sudah ada). Sakelar 3D + Jeda di `useKota3dStore` (persist `deera-laporan-3d`);
   3D mati atau HP tanpa WebGL → daftar ringan tanpa memuat three.js. Render hanya saat kanvas terlihat.
+  Di mode 3D isi bangunan tampil sbg panel di atas kota (kota tetap terlihat, tombol Kembali). Tiap lapak punya pita
+  BEP harian dari RPC `analytics_bep_harian` (biaya `lokasi_pasar_biaya`, angka 0 → `DEFAULT_BIAYA_PASAR`).
 
 ### apps/pos
 

@@ -8,6 +8,8 @@ const ease = (t: number) => 1 - (1 - Math.min(Math.max(t, 0), 1)) ** 3;
 
 type Frustum = [number, number, number, number];
 
+const PANEL_TOP = 0.4;
+
 export default function KotaScene({
   data,
   spots,
@@ -188,14 +190,15 @@ export default function KotaScene({
       const fullW = full[1] - full[0];
       const fullH = full[2] - full[3];
       const asp = fullW / fullH;
+      const room = PANEL_TOP;
       let W = Math.max((fx1 - fx0) * 1.3, fullW * 0.3);
-      let H = Math.max((fy1 - fy0) * 1.35, fullH * 0.3);
+      let H = Math.max(((fy1 - fy0) * 1.2) / room, fullH * 0.3);
       if (W / H < asp) W = H * asp;
       else H = W / asp;
       W = Math.min(W, fullW);
       H = Math.min(H, fullH);
       const mx = (fx0 + fx1) / 2;
-      const my = (fy0 + fy1) / 2 + H * 0.06;
+      const my = (fy0 + fy1) / 2 - H * (0.5 - room / 2);
       return [mx - W / 2, mx + W / 2, my + H / 2, my - H / 2];
     };
     function zoom(instant = false) {

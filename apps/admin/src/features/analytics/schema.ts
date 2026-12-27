@@ -338,6 +338,24 @@ export interface AnalyticsProduction {
   dataQuality: { batchesMissingHpp: number; batchesTotal: number };
 }
 
+export interface BepHarianDay {
+  tanggal: string;
+  location: string;
+  revenue: number;
+  profit: number;
+}
+
+export interface BiayaPasarItem {
+  lokasi: string;
+  transport_per_trip: number | null;
+  sewa_lapak_per_tahun: number | null;
+}
+
+export interface AnalyticsBepHarian {
+  days: BepHarianDay[];
+  biaya: BiayaPasarItem[];
+}
+
 export interface TagihanItem {
   id: string;
   nama_bahan?: string;

@@ -5,6 +5,7 @@ vi.mock("@deera/shared/lib/edgeFunction", () => ({ invokeEdgeFunction: vi.fn() }
 import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
 import {
   fetchAnalyticsAdvanced,
+  fetchAnalyticsBepHarian,
   fetchAnalyticsCustomers,
   fetchAnalyticsForecast,
   fetchAnalyticsInventory,
@@ -1074,6 +1075,31 @@ const EMPTY_PRODUCTION = {
   bahanUsageByJenis: [],
   dataQuality: { batchesMissingHpp: 0, batchesTotal: 0 },
 };
+
+describe("fetchAnalyticsBepHarian", () => {
+  it("memanggil rpc('analytics_bep_harian') dengan periode saja", async () => {
+    rpc.mockResolvedValueOnce({
+      data: { days: [{ tanggal: "2026-12-04" }], biaya: [] },
+      error: null,
+    } as never);
+    const out = await fetchAnalyticsBepHarian({ fromDate: "2026-12-01", toDate: "2026-12-27" });
+    expect(rpc).toHaveBeenCalledWith("analytics_bep_harian", {
+      p_from: "2026-12-01",
+      p_to: "2026-12-27",
+    });
+    expect(out.days).toHaveLength(1);
+  });
+
+  it("mengembalikan daftar kosong kalau server gagal", async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: { message: "x" } } as never);
+    expect(await fetchAnalyticsBepHarian({ fromDate: "2026-12-01", toDate: "2026-12-27" })).toEqual(
+      {
+        days: [],
+        biaya: [],
+      },
+    );
+  });
+});
 
 describe("fetchAnalyticsProduction", () => {
   it("memanggil rpc('analytics_production') dengan p_from/p_to/p_kode (TANPA p_location)", async () => {

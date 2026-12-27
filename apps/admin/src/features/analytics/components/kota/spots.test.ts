@@ -14,6 +14,7 @@ function market(key: string, label: string, revenue: number, profit: number) {
     days: 4,
     perDay: revenue / 4,
     share: 0.4,
+    bep: null,
   };
 }
 
@@ -52,6 +53,8 @@ const DATA: KotaData = {
   quietWeekday: "Selasa",
   pendingTransfers: 2,
   tagihan: { count: 1, total: 5e6 },
+  bepPakaiBawaan: false,
+  hariRugiTotal: 0,
 };
 
 describe("kotaSpots", () => {
@@ -116,6 +119,30 @@ describe("kotaSpots", () => {
       "Belum ada penjualan di periode ini.",
     );
     expect(empty.find((s) => s.key === "kiriman")!.say).toBe("Tidak ada kiriman yang menunggu.");
+  });
+
+  it("menampilkan BEP harian di lapak", () => {
+    const withBep = kotaSpots({
+      ...DATA,
+      bepPakaiBawaan: true,
+      markets: [
+        {
+          ...market("cideng", "Cideng", 40e6, 16e6),
+          bep: {
+            biayaPerHari: 200e3,
+            omsetBep: 500e3,
+            hariJualan: 8,
+            hariRugi: 2,
+            labaBersih: 14e6,
+          },
+        },
+      ],
+    });
+    const cideng = withBep.find((s) => s.key === "pasar:cideng")!;
+    expect(cideng.fields).toContainEqual(["Hari rugi", "2 dari 8"]);
+    expect(cideng.say).toBe(
+      "2 hari jualan belum menutup biaya lapak dan transport. Biaya pasar masih angka bawaan, bisa diatur di halaman BEP.",
+    );
   });
 
   it("menggabungkan semua gedung produk dalam satu area", () => {

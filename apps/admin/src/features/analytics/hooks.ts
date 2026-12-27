@@ -14,6 +14,7 @@ import {
 } from "./constants";
 import {
   useAnalyticsAdvancedQuery,
+  useAnalyticsBepHarianQuery,
   useAnalyticsCustomersQuery,
   useAnalyticsForecastQuery,
   useAnalyticsInventoryQuery,
@@ -470,6 +471,7 @@ export function useKotaData() {
   const production = useAnalyticsProduction();
   const tagihan = useTagihanJatuhTempo();
   const pendingTransfers = usePendingTransferCount();
+  const bep = useAnalyticsBepHarianQuery({ fromDate: filter.fromDate, toDate: filter.toDate });
 
   const data = useMemo(
     () =>
@@ -490,6 +492,7 @@ export function useKotaData() {
         pendingTransfers,
         tagihan: tagihan.tagihan ?? [],
         labelOf: (loc) => (LOCATION_LABELS as Record<string, string>)[loc] ?? loc,
+        bepHarian: bep.data,
       }),
     [
       overview.kpi,
@@ -504,6 +507,7 @@ export function useKotaData() {
       production.ringkasan,
       pendingTransfers,
       tagihan.tagihan,
+      bep.data,
     ],
   );
   const insights = useMemo(() => buildKotaInsights(data), [data]);

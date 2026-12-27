@@ -11,6 +11,7 @@ vi.mock("./queries", () => ({
   useAnalyticsMarketDetailQuery: vi.fn(),
   useAnalyticsCustomersQuery: vi.fn(),
   useAnalyticsAdvancedQuery: vi.fn(),
+  useAnalyticsBepHarianQuery: vi.fn(),
   useAnalyticsInventoryQuery: vi.fn(),
   useAnalyticsForecastQuery: vi.fn(),
   useAnalyticsProductionQuery: vi.fn(),
@@ -52,6 +53,12 @@ beforeEach(() => {
   vi.mocked(queries.useAnalyticsCustomersQuery).mockReturnValue(q(undefined) as never);
   vi.mocked(queries.useAnalyticsProductionQuery).mockReturnValue(q(undefined) as never);
   vi.mocked(queries.useTagihanJatuhTempoQuery).mockReturnValue(q([]) as never);
+  vi.mocked(queries.useAnalyticsBepHarianQuery).mockReturnValue(
+    q({
+      days: [{ tanggal: "2026-12-01", location: "cideng", revenue: 50e6, profit: 20e6 }],
+      biaya: [{ lokasi: "cideng", transport_per_trip: 100000, sewa_lapak_per_tahun: 0 }],
+    }) as never,
+  );
 });
 
 describe("useKotaData", () => {
@@ -63,6 +70,7 @@ describe("useKotaData", () => {
     expect(result.current.data.markets[0]?.label).toBe("Cideng");
     expect(result.current.data.products).toEqual([{ kode: "D-07", qty: 12 }]);
     expect(result.current.data.pendingTransfers).toBe(3);
+    expect(result.current.data.markets[0]?.bep?.biayaPerHari).toBe(100000);
     expect(result.current.insights.length).toBeGreaterThan(0);
     expect(result.current.loading).toBe(false);
   });
