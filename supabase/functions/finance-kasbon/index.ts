@@ -23,7 +23,7 @@ async function requireUser(supabase: SupabaseClient) {
 async function rpc(supabase: SupabaseClient, name: string, args: Record<string, unknown>) {
   await requireUser(supabase);
   const { data, error } = await supabase.rpc(name, args);
-  if (error) throw error;
+  if (error) throw new Error(error.message);
   return data;
 }
 

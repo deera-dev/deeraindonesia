@@ -143,3 +143,20 @@ describe("parseKaryawanIds", () => {
     },
   );
 });
+
+describe("batas jumlah kasbon", () => {
+  it("menolak kasbon di atas Rp 100.000.000 dengan pesan jelas", () => {
+    expect(() =>
+      parseAddInput({ karyawanId: "k1", tanggal: "2026-12-27", jumlah: 999_999_999_999 }),
+    ).toThrow("Jumlah terlalu besar. Maksimal Rp 100.000.000 per kasbon.");
+    expect(() =>
+      parseUpdateJumlahInput({ id: "x", tanggal: "2026-12-27", jumlah: 100_000_001 }),
+    ).toThrow("Jumlah terlalu besar");
+  });
+
+  it("menerima tepat Rp 100.000.000", () => {
+    expect(
+      parseAddInput({ karyawanId: "k1", tanggal: "2026-12-27", jumlah: 100_000_000 }).p_jumlah,
+    ).toBe(100_000_000);
+  });
+});
