@@ -1,4 +1,4 @@
-import { Download, RefreshCw } from "lucide-react";
+import { Download, RefreshCw, Trash2 } from "lucide-react";
 import { cn } from "../../../shared/lib/utils";
 import { type Generation, generationLabel, roleLabel } from "../hooks";
 
@@ -13,10 +13,14 @@ export function GenerationTile({
   gen,
   onRegenerate,
   onDownload,
+  onDelete,
+  deleting = false,
 }: {
   gen: Generation;
   onRegenerate?: () => void;
   onDownload?: () => void;
+  onDelete?: () => void;
+  deleting?: boolean;
 }) {
   const label = generationLabel(gen);
   const failed = gen.status === "failed";
@@ -84,15 +88,31 @@ export function GenerationTile({
             </a>
           )}
         </div>
-        {onRegenerate && (
-          <button
-            type="button"
-            onClick={onRegenerate}
-            className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-aurum-bg px-3 text-xs font-semibold text-aurum-text hover:bg-aurum-border"
-          >
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            Generate Ulang
-          </button>
+        {(onRegenerate || onDelete) && (
+          <div className="mt-2 flex items-center gap-2">
+            {onRegenerate && (
+              <button
+                type="button"
+                onClick={onRegenerate}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-aurum-bg px-3 text-xs font-semibold text-aurum-text hover:bg-aurum-border"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                Generate Ulang
+              </button>
+            )}
+            {onDelete && (
+              <button
+                type="button"
+                onClick={onDelete}
+                disabled={deleting}
+                aria-label={`Hapus ${label}`}
+                title="Hapus foto"
+                className="ml-auto flex h-9 w-9 items-center justify-center rounded-full bg-aurum-bg text-aurum-danger hover:bg-aurum-border disabled:opacity-50"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         )}
       </div>
     </div>

@@ -14,16 +14,23 @@ export function SetActions({ set, onTransfer }: { set: GenerationSet; onTransfer
       toast.error(plan.error);
       return;
     }
+    const again = !!set.published_at;
     const ok = await confirmDialog({
-      title: "Pasang di katalog Deera?",
-      description: `Foto produk "${set.product_kode}" yang tampil di katalog akan diganti dengan hasil set ini. Pastikan hasilnya sudah dicek.`,
-      confirmLabel: "Ya, pasang",
+      title: again ? "Pasang ulang di katalog Deera?" : "Pasang di katalog Deera?",
+      description: again
+        ? `Foto produk "${set.product_kode}" di katalog diganti dengan isi set ini sekarang. Hasil pasang sebelumnya ditimpa, tidak jadi dobel.`
+        : `Foto produk "${set.product_kode}" yang tampil di katalog akan diganti dengan hasil set ini. Pastikan hasilnya sudah dicek.`,
+      confirmLabel: again ? "Ya, pasang ulang" : "Ya, pasang",
       danger: true,
     });
     if (!ok) return;
     try {
       await publish({ generationSetId: set.id, imageIds: plan.imageIds });
-      toast.success(`"${set.product_kode}" sudah terpasang di katalog`);
+      toast.success(
+        again
+          ? `"${set.product_kode}" sudah dipasang ulang di katalog`
+          : `"${set.product_kode}" sudah terpasang di katalog`,
+      );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Gagal memasang di katalog");
     }
@@ -32,12 +39,15 @@ export function SetActions({ set, onTransfer }: { set: GenerationSet; onTransfer
   if (!set.product_kode) return null;
   return (
     <div className="flex items-center gap-2">
-      {!set.published_at && (
-        <Button size="sm" loading={publishing} onClick={handlePublish}>
-          <UploadCloud className="h-4 w-4" aria-hidden="true" />
-          Pasang di Katalog
-        </Button>
-      )}
+      <Button
+        size="sm"
+        variant={set.published_at ? "outline" : "primary"}
+        loading={publishing}
+        onClick={handlePublish}
+      >
+        <UploadCloud className="h-4 w-4" aria-hidden="true" />
+        {set.published_at ? "Pasang Ulang" : "Pasang di Katalog"}
+      </Button>
       <MoreMenu items={[{ label: "Pindah Produk", onSelect: onTransfer }]} />
     </div>
   );

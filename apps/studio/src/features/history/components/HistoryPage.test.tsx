@@ -28,6 +28,7 @@ const mockUseGenerationSets = vi.fn();
 const mockUngenerated = vi.fn(() => []);
 const mockProductPhotos = vi.fn(() => []);
 const mockEnsureSet = vi.fn();
+const mockDeleteGeneration = vi.fn();
 vi.mock("../hooks", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
@@ -35,6 +36,7 @@ vi.mock("../hooks", async (importOriginal) => {
     useGenerationSets: (...args) => mockUseGenerationSets(...args),
     usePublishSet: () => ({ publish: vi.fn(), publishing: false }),
     useTransferSet: () => ({ transfer: vi.fn(), transferring: false }),
+    useDeleteGeneration: () => ({ deleteGeneration: mockDeleteGeneration, deletingId: null }),
     useAddSeri: () => ({ addSeri: vi.fn(), adding: false }),
     useRegenerate: () => ({ regenerate: vi.fn(), regenerating: false }),
     useCreateCollage: () => ({ createCollage: vi.fn(), creating: false }),

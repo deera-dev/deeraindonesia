@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   useAddSeriMutation,
   useCreateCollageMutation,
+  useDeleteGenerationMutation,
   useEnsureProductSetMutation,
   useFinishLineupMutation,
   useGenerationSetQuery,
@@ -36,6 +37,11 @@ export function useGenerationSet(id: string) {
 export function usePublishSet() {
   const m = usePublishSetMutation();
   return { publish: m.mutateAsync, publishing: m.isPending };
+}
+
+export function useDeleteGeneration() {
+  const m = useDeleteGenerationMutation();
+  return { deleteGeneration: m.mutateAsync, deletingId: m.isPending ? m.variables : null };
 }
 
 export function useTransferSet() {
@@ -140,6 +146,7 @@ export {
   COST_PER_PHOTO,
   type CollagePick,
   canAddSeriDraft,
+  canDelete,
   canRegenerate,
   cloudinaryThumb,
   collagePhotos,

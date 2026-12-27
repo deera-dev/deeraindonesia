@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import {
   addSeriToSet,
   createCollage,
+  deleteGeneration,
   ensureProductSet,
   fetchGenerationSet,
   fetchGenerationSets,
@@ -71,6 +72,14 @@ export function usePublishSetMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: publishGenerationSet,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: historyKeys.all }),
+  });
+}
+
+export function useDeleteGenerationMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteGeneration,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: historyKeys.all }),
   });
 }

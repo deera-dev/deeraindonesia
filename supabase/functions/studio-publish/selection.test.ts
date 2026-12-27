@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { deriveDefaultImageIds, parseTransferInput, slugifyWarna } from "./selection.ts";
+import {
+  deleteBlockReason,
+  deriveDefaultImageIds,
+  mergeWarnaImages,
+  parseDeleteInput,
+  parseTransferInput,
+  slugifyWarna,
+} from "./selection.ts";
 
 const gen = (id: string, image_role: string, status = "completed") => ({ id, image_role, status });
 
@@ -49,5 +56,59 @@ describe("parseTransferInput", () => {
       "Kode produk tujuan",
     );
     expect(() => parseTransferInput(null)).toThrow();
+  });
+});
+
+describe("mergeWarnaImages", () => {
+  it("overwrites the same color and keeps colors from other sets", () => {
+    expect(
+      mergeWarnaImages(
+        { HITAM: { image: "old" }, MERAH: { image: "other-set" } },
+        { HITAM: "old" },
+        [{ warna: "HITAM", url: "new" }],
+      ),
+    ).toEqual({ HITAM: { image: "new" }, MERAH: { image: "other-set" } });
+  });
+
+  it("drops colors this set published before that are gone now", () => {
+    expect(
+      mergeWarnaImages(
+        { HITAM: { image: "a" }, MERAH: { image: "b" } },
+        { HITAM: "a", MERAH: "b" },
+        [{ warna: "HITAM", url: "a2" }],
+      ),
+    ).toEqual({ HITAM: { image: "a2" } });
+  });
+
+  it("keeps a color another set has since replaced", () => {
+    expect(mergeWarnaImages({ MERAH: { image: "other" } }, { MERAH: "old" }, [])).toEqual({
+      MERAH: { image: "other" },
+    });
+  });
+
+  it("works without earlier data", () => {
+    expect(mergeWarnaImages(null, null, [{ warna: "X", url: "u" }])).toEqual({ X: { image: "u" } });
+  });
+});
+
+describe("deleteBlockReason", () => {
+  it("blocks the utama photo and photos still running", () => {
+    expect(deleteBlockReason({ image_role: "utama", status: "completed" })).not.toBeNull();
+    expect(deleteBlockReason({ image_role: "angle", status: "queued" })).not.toBeNull();
+    expect(
+      deleteBlockReason({ image_role: "kolase_pilihan", status: "processing" }),
+    ).not.toBeNull();
+  });
+
+  it("allows finished or failed non-utama photos", () => {
+    expect(deleteBlockReason({ image_role: "kolase_pilihan", status: "completed" })).toBeNull();
+    expect(deleteBlockReason({ image_role: "seri", status: "failed" })).toBeNull();
+  });
+});
+
+describe("parseDeleteInput", () => {
+  it("requires a generationId", () => {
+    expect(() => parseDeleteInput({})).toThrow();
+    expect(parseDeleteInput({ generationId: " g1 " })).toEqual({ generationId: "g1" });
   });
 });
