@@ -1,6 +1,6 @@
-import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useNavigate } from "@tanstack/react-router";
+import { Banknote, HandCoins, type LucideIcon, Wallet } from "lucide-react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, fmtTanggalPendek } from "../../../shared/lib/format";
@@ -57,7 +57,7 @@ export default function DashboardPage() {
             <StatCard
               label="Saldo Petty Cash"
               value={fmtRp(pettycashSaldo)}
-              color={pettycashSaldo >= 0 ? "text-aurum-accent" : "text-aurum-danger"}
+              color={pettycashSaldo >= 0 ? "text-aurum-text" : "text-aurum-danger"}
               onClick={() => navigate({ to: "/pettycash" })}
             />
             <StatCard
@@ -80,16 +80,22 @@ export default function DashboardPage() {
           </div>
 
           <SectionHeader>Tombol Cepat</SectionHeader>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 lg:max-w-2xl">
-            <Button onClick={gajianMingguIniClick} loading={creating}>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 lg:max-w-2xl">
+            <QuickTile
+              tone="lime"
+              Icon={Wallet}
+              onClick={gajianMingguIniClick}
+              busy={creating}
+              className="col-span-2 sm:col-span-1"
+            >
               {gajianMingguIni ? "Buka Gajian Minggu Ini" : "Buat Gajian Minggu Ini"}
-            </Button>
-            <Button variant="outline" onClick={() => navigate({ to: "/pettycash" })}>
+            </QuickTile>
+            <QuickTile tone="sky" Icon={Banknote} onClick={() => navigate({ to: "/pettycash" })}>
               Catat Petty Cash
-            </Button>
-            <Button variant="outline" onClick={() => navigate({ to: "/kasbon" })}>
+            </QuickTile>
+            <QuickTile tone="peach" Icon={HandCoins} onClick={() => navigate({ to: "/kasbon" })}>
               Catat Kasbon
-            </Button>
+            </QuickTile>
           </div>
 
           <SectionHeader>Gajian Terakhir</SectionHeader>
@@ -105,5 +111,39 @@ export default function DashboardPage() {
         </div>
       )}
     </FinanceLayout>
+  );
+}
+
+function QuickTile({
+  tone,
+  Icon,
+  onClick,
+  busy = false,
+  className = "",
+  children,
+}: {
+  tone: "lime" | "sky" | "peach";
+  Icon: LucideIcon;
+  onClick: () => void;
+  busy?: boolean;
+  className?: string;
+  children: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={busy}
+      aria-busy={busy || undefined}
+      className={`aurum-tile aurum-tile--${tone} min-h-[96px] flex flex-col justify-between gap-3 text-left font-body text-base font-extrabold leading-tight hover:brightness-95 disabled:opacity-60 ${className}`}
+    >
+      <span
+        aria-hidden="true"
+        className="w-10 h-10 rounded-full bg-white/60 flex items-center justify-center"
+      >
+        {busy ? <span className="aurum-spinner" /> : <Icon size={20} />}
+      </span>
+      {children}
+    </button>
   );
 }
