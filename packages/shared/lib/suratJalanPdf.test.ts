@@ -17,6 +17,7 @@ import {
   createSuratJalanPdf,
   downloadSuratJalanPdf,
   drawSuratJalanDoc,
+  fitText,
   loadSuratJalanLogos,
   SURAT_JALAN_LOGOS,
   shareSuratJalanPdf,
@@ -24,14 +25,19 @@ import {
 
 function fakeDoc() {
   let pages = 1;
+  let size = 10;
   const texts = [];
   return {
     texts,
+    getFontSize: () => size,
+    getTextWidth: (t) => String(t).length * size * 0.18,
     setTextColor: vi.fn(),
     setDrawColor: vi.fn(),
     setFillColor: vi.fn(),
     setFont: vi.fn(),
-    setFontSize: vi.fn(),
+    setFontSize: vi.fn((v) => {
+      size = v;
+    }),
     setLineWidth: vi.fn(),
     line: vi.fn(),
     rect: vi.fn(),
@@ -284,5 +290,24 @@ describe("aksi PDF", () => {
   it("tanpa menu share langsung diunduh", async () => {
     expect(await shareSuratJalanPdf(spec() as never, "a.pdf", "t")).toBe("downloaded");
     expect(save).toHaveBeenCalledWith("a.pdf");
+  });
+});
+
+describe("fitText", () => {
+  it("keeps short text as is", () => {
+    const doc = fakeDoc();
+    doc.setFontSize(13);
+    expect(fitText(doc, "Vendor Tes", 80, 9)).toBe("Vendor Tes");
+    expect(doc.getFontSize()).toBe(13);
+  });
+
+  it("shrinks the font first, then cuts long text so it stays inside its box", () => {
+    const doc = fakeDoc();
+    doc.setFontSize(13);
+    const name = "Konveksi Ibu Siti Nurhaliza Kampung Cideng Gang Mawar";
+    const out = fitText(doc, name, 79, 9);
+    expect(doc.getFontSize()).toBe(9);
+    expect(out.endsWith("…")).toBe(true);
+    expect(doc.getTextWidth(out)).toBeLessThanOrEqual(79);
   });
 });

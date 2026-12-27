@@ -78,7 +78,7 @@ export default function ShareModal({
       const { toPng } = await import("html-to-image");
       const dataUrl = await toPng(cardRef.current as HTMLDivElement, {
         pixelRatio: 3,
-        backgroundColor: "#18120a",
+        backgroundColor: "#ffffff",
       });
       const a = document.createElement("a");
       a.href = dataUrl;
@@ -95,7 +95,7 @@ export default function ShareModal({
       const { toPng } = await import("html-to-image");
       const dataUrl = await toPng(cardRef.current as HTMLDivElement, {
         pixelRatio: 3,
-        backgroundColor: "#18120a",
+        backgroundColor: "#ffffff",
       });
       const res = await fetch(dataUrl);
       const blob = await res.blob();

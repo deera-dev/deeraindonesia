@@ -32,7 +32,9 @@ export default function KeepLocationModal({
         </Button>
       }
     >
-      <p className="text-sm text-aurum-text-muted mb-4">Stok berkurang di lokasi ini.</p>
+      <p className="text-sm text-aurum-text-muted mb-4">
+        Stok di lokasi ini berkurang saat keep dikirim atau dibayar.
+      </p>
       <div className="space-y-2">
         {LOCATIONS.map((loc) => (
           <Button

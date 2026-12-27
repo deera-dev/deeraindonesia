@@ -1,3 +1,4 @@
+import { waitForImages } from "@deera/shared/components/DocSheet";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { getTodayInfo } from "@deera/shared/lib/marketDay";
 import { toPng } from "html-to-image";
@@ -278,6 +279,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
     setSheetOn(true);
     try {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await waitForImages(sheetRef.current);
       if (!sheetRef.current) throw new Error("Lembar laporan belum siap");
       return await toPng(sheetRef.current, { quality: 1, pixelRatio, backgroundColor: "#ffffff" });
     } finally {

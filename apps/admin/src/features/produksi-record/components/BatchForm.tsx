@@ -247,7 +247,8 @@ export default function BatchForm({
 
   function buildEntryDto(entry: DraftEntry, errLabel: string): BatchEntryInput {
     const entryKode = buildKode(entry.kodeAngka, entry.kodeBahan);
-    if (!entryKode) throw new Error(`${errLabel}: kode produk belum lengkap.`);
+    if (!entry.kodeAngka.trim() || !entry.kodeBahan.trim())
+      throw new Error(`${errLabel}: kode produk belum lengkap.`);
     const activeV = entry.variants.filter((v) => v.aktif);
     if (activeV.length === 0) throw new Error(`${entryKode}: pilih minimal 1 ukuran.`);
     const totalK = entryTotalKain(entry);
@@ -281,7 +282,7 @@ export default function BatchForm({
     setSaving(true);
     try {
       if (isEdit) {
-        if (!editKode) throw new Error("Kode produk wajib diisi.");
+        if (!kodeAngka.trim() || !kodeBahan.trim()) throw new Error("Kode produk wajib diisi.");
         if (editActiveVariants.length === 0) throw new Error("Pilih minimal 1 ukuran.");
         if (editTotalKain === 0) throw new Error("Isi qty produksi minimal 1.");
 

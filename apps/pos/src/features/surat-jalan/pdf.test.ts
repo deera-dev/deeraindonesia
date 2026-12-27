@@ -3,6 +3,7 @@ import { buildSuratJalanSpec, drawSuratJalan } from "./pdf";
 
 function fakeDoc() {
   let pages = 1;
+  let size = 10;
   const texts = [];
   return {
     texts,
@@ -10,7 +11,11 @@ function fakeDoc() {
     setDrawColor: vi.fn(),
     setFillColor: vi.fn(),
     setFont: vi.fn(),
-    setFontSize: vi.fn(),
+    setFontSize: vi.fn((n) => {
+      size = n;
+    }),
+    getFontSize: () => size,
+    getTextWidth: (t) => String(t).length * size * 0.18,
     setLineWidth: vi.fn(),
     line: vi.fn(),
     rect: vi.fn(),

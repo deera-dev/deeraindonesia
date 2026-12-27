@@ -478,7 +478,14 @@ function WorkOrderContent({
                       />
                     ) : null}
                     <span style={{ fontWeight: 700, fontSize: 12 }}>{b.nama_bahan}</span>
-                    <span style={{ marginLeft: "auto", color: "#888", fontSize: 11 }}>
+                    <span
+                      style={{
+                        marginLeft: "auto",
+                        color: "#888",
+                        fontSize: 11,
+                        whiteSpace: "nowrap",
+                      }}
+                    >
                       {b.kode_bahan ?? ""}
                     </span>
                   </div>
@@ -620,7 +627,7 @@ export default function WorkOrderModal({
     [allFotos, selectedFotos],
   );
   const isSampelWo = sampel?.status === "planning";
-  const defaultRefs = useMemo(() => allFotos.slice(0, MAX_WO_REF_FOTOS), [allFotos]);
+  const defaultRefs = useMemo(() => refCandidates.slice(0, MAX_WO_REF_FOTOS), [refCandidates]);
   const selectedRefs = useMemo(
     () => (refSelection ? refSelection.filter((u) => refCandidates.includes(u)) : defaultRefs),
     [refSelection, refCandidates, defaultRefs],

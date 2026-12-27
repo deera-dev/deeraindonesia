@@ -21,6 +21,11 @@ describe("KeepLocationModal", () => {
     expect(screen.getByText(/Tegalgubug/)).toBeInTheDocument();
   });
 
+  it("bilang stok baru berkurang saat keep dikirim atau dibayar", () => {
+    render(<KeepLocationModal currentLocation="cideng" onConfirm={vi.fn()} onCancel={vi.fn()} />);
+    expect(screen.getByText(/berkurang saat keep dikirim atau dibayar/)).toBeInTheDocument();
+  });
+
   it("klik salah satu lokasi -> onConfirm dgn lokasi itu (satu tap, bukan 2 langkah)", () => {
     const onConfirm = vi.fn();
     render(<KeepLocationModal currentLocation="cideng" onConfirm={onConfirm} onCancel={vi.fn()} />);

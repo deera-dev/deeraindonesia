@@ -16,6 +16,14 @@ export const DOC = {
 
 const SANS = "Helvetica, Arial, sans-serif";
 
+export async function waitForImages(root: HTMLElement | null): Promise<void> {
+  if (!root) return;
+  const pending = Array.from(root.querySelectorAll("img")).filter(
+    (img) => !(img.complete && img.naturalWidth > 0) && typeof img.decode === "function",
+  );
+  await Promise.all(pending.map((img) => img.decode().catch(() => undefined)));
+}
+
 export const DocSheet = forwardRef<
   HTMLDivElement,
   {

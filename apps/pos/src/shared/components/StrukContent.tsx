@@ -296,7 +296,7 @@ export default function StrukContent({ sale }: { sale: StrukSale }) {
         }}
       >
         <span>{isRefundToBuyer ? "UANG KEMBALI" : isRetur ? "TOTAL RETUR" : "TOTAL"}</span>
-        <span>Rp {formatHarga(Math.abs(netTotal))}</span>
+        <span>Rp {formatHarga(Math.abs(netTotal)) || "0"}</span>
       </div>
       {returInfo && (
         <p

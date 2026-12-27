@@ -181,6 +181,18 @@ function drawBrand(doc: Doc, logos: Logos | null) {
   doc.text(STORE_INFO.tagline ?? "", x, 28);
 }
 
+export function fitText(doc: Doc, text: string, maxW: number, minSize: number): string {
+  let size = doc.getFontSize();
+  while (doc.getTextWidth(text) > maxW && size > minSize) {
+    size -= 0.5;
+    doc.setFontSize(size);
+  }
+  if (doc.getTextWidth(text) <= maxW) return text;
+  let cut = text;
+  while (cut.length > 1 && doc.getTextWidth(`${cut}…`) > maxW) cut = cut.slice(0, -1);
+  return `${cut.trimEnd()}…`;
+}
+
 function infoBox(doc: Doc, x: number, y: number, w: number, box: SuratJalanBox) {
   setColor(doc, "draw", LINE);
   doc.setLineWidth(0.3);
@@ -202,7 +214,7 @@ function infoBox(doc: Doc, x: number, y: number, w: number, box: SuratJalanBox) 
         return;
       }
       font(doc, i === 0 ? "bold" : "normal", i === 0 ? 13 : 9, i === 0 ? INK : MUTED);
-      doc.text(line, x + 4, ly);
+      doc.text(fitText(doc, line, w - 8, 9), x + 4, ly);
       ly += i === 0 ? 6.5 : 5;
     });
 }
