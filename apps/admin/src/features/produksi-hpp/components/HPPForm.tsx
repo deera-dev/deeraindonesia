@@ -47,14 +47,17 @@ interface ProdukEntry {
 
 type WarnaRow = NonNullable<BahanItem["warna_qtys"]>[number];
 
+const DEFAULT_UPAH_JAHIT = 35000;
+const DEFAULT_KANCING_QTY = 4;
+
 function newProdukEntry(kode: string, nama: string): ProdukEntry {
   return {
     kode,
     nama,
-    upah_jahit: 0,
+    upah_jahit: DEFAULT_UPAH_JAHIT,
     bordir: 0,
     jumlah_baju_studio: "",
-    kancing_qty: 0,
+    kancing_qty: DEFAULT_KANCING_QTY,
     kancing_extra: [],
   };
 }
@@ -320,24 +323,6 @@ export default function HPPForm({
   const updateProduk = <K extends keyof ProdukEntry>(idx: number, field: K, val: ProdukEntry[K]) =>
     setProdukList((prev) => prev.map((p, i) => (i !== idx ? p : { ...p, [field]: val })));
 
-  function calcProdukHPP(p: ProdukEntry) {
-    const biaya_studio = calcBiayaStudioPerBaju(
-      p.jumlah_baju_studio,
-      produksiTotalByKode[p.kode],
-      config?.studio,
-    );
-    const { total } = calcTotal({
-      bahanItems,
-      upah_jahit: p.upah_jahit,
-      bordir: p.bordir,
-      kancing_qty: p.kancing_qty,
-      kancing_extra: p.kancing_extra as KancingExtra[],
-      biaya_studio,
-      config,
-    });
-    return total;
-  }
-
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (produkList.length === 0) return setErr("Pilih minimal 1 produk.");
@@ -402,17 +387,18 @@ export default function HPPForm({
     }
   }
 
-  function hppFor(p: (typeof produkList)[number]) {
-    const biaya_studio_per_baju = Math.round(
-      Number(p.jumlah_baju_studio) > 0 ? (config?.studio ?? 0) / Number(p.jumlah_baju_studio) : 0,
-    );
+  function hppFor(p: ProdukEntry) {
     return calcTotal({
       bahanItems,
       upah_jahit: p.upah_jahit,
       bordir: p.bordir,
       kancing_qty: p.kancing_qty,
       kancing_extra: p.kancing_extra as KancingExtra[],
-      biaya_studio: biaya_studio_per_baju,
+      biaya_studio: calcBiayaStudioPerBaju(
+        p.jumlah_baju_studio,
+        produksiTotalByKode[p.kode],
+        config?.studio,
+      ),
       config,
     });
   }
@@ -458,7 +444,7 @@ export default function HPPForm({
 
           {produkList.map((p, idx) => {
             const isOpen = expandedIdx === idx;
-            const hpp = calcProdukHPP(p);
+            const hpp = hppFor(p).total;
             const biaya_studio_per_baju = calcBiayaStudioPerBaju(
               p.jumlah_baju_studio,
               produksiTotalByKode[p.kode],
