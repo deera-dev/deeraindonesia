@@ -192,6 +192,16 @@ export async function fetchJahitCardById(id: string): Promise<JahitCard | null> 
   return invokeAction<JahitCard | null>(FN, "jahit-card", { id }, "Kartu jahit belum bisa dimuat.");
 }
 
+export async function fetchJahitSetoran(karyawanId: string): Promise<JahitCard[]> {
+  const rows = await invokeAction<JahitCard[] | null>(
+    FN,
+    "jahit-setoran",
+    { karyawanId },
+    "Setoran jahit belum bisa dimuat.",
+  );
+  return rows ?? [];
+}
+
 // Kartu yang dipakai (jahit_card_id) di suatu entri gaji ditandai "done" +
 // ditautkan (gajian_jahit_id) supaya tidak bisa ke-scan dobel tanpa sadar;
 // kartu yang dilepas dari entri (dihapus/diedit) dikembalikan ke

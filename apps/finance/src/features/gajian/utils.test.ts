@@ -33,6 +33,7 @@ import {
   groupPendingCmtByVendor,
   isReconciliationRowValid,
   JAHIT_MARKS,
+  kartuDariCard,
   newKartu,
   newManualReconciliationRow,
   newPermak,
@@ -59,6 +60,7 @@ import {
   summarizeFinishingItems,
   sumTambahan,
   TIM_LIST,
+  tambahKartu,
 } from "./utils";
 
 const cfg = {
@@ -1196,5 +1198,52 @@ describe("buildTimProgress", () => {
     expect(byKey.CMT).toMatchObject({ filled: true, detail: "2 vendor", total: 70 });
     expect(byKey.Finishing).toMatchObject({ filled: true, detail: "2 produk", total: 40 });
     expect(byKey.Jahit.filled).toBe(false);
+  });
+});
+
+describe("kartuDariCard", () => {
+  it("memetakan kartu jahit ke baris kartu gaji", () => {
+    expect(
+      kartuDariCard({
+        id: "c1",
+        kode_produk: "D-01",
+        size: "Midi",
+        warna: "_",
+        qty: 9,
+        status: "ready_finishing",
+        produksi_batch: { upah_jahit: 25000 },
+      }),
+    ).toEqual({
+      kode: "D-01",
+      warna: "",
+      ukuran: "Midi",
+      jumlah: "9",
+      upah: 25000,
+      jahitCardId: "c1",
+      cardStatus: "ready_finishing",
+    });
+  });
+
+  it("memakai upah 20000 kalau batch tidak punya upah", () => {
+    expect(kartuDariCard({ id: "c2", produksi_batch: null }).upah).toBe(20000);
+  });
+});
+
+describe("tambahKartu", () => {
+  const kosong = { kode: "", warna: "", ukuran: "", jumlah: "", upah: 20000 };
+  const a = { kode: "D-01", jumlah: "3", jahitCardId: "a" };
+  const b = { kode: "D-02", jumlah: "4", jahitCardId: "b" };
+
+  it("mengganti satu baris kosong dengan kartu baru", () => {
+    expect(tambahKartu([kosong], [a])).toEqual([a]);
+  });
+
+  it("menambah di belakang dan melewati kartu yang sudah ada", () => {
+    expect(tambahKartu([a], [a, b])).toEqual([a, b]);
+  });
+
+  it("mengenali kartu lama dari entri yang disimpan", () => {
+    const lama = { kode: "", jumlah: "", _o: { kode: "D-01", jahit_card_id: "a" } };
+    expect(tambahKartu([lama], [a])).toEqual([lama]);
   });
 });

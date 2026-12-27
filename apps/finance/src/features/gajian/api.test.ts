@@ -44,6 +44,7 @@ import {
   fetchGajianTotals,
   fetchJahit,
   fetchJahitCardById,
+  fetchJahitSetoran,
   fetchKancingHppByKode,
   fetchKaryawanIdsInGajian,
   fetchKreatif,
@@ -260,6 +261,22 @@ describe("fetchJahitCardById", () => {
   it("throws on error", async () => {
     serverReturns({ data: null, error: new Error("boom") });
     await expect(fetchJahitCardById("c1")).rejects.toThrow("boom");
+  });
+});
+
+describe("fetchJahitSetoran", () => {
+  it("meminta setoran penjahit ke server", async () => {
+    serverReturns({ data: [{ id: "c1" }], error: null });
+    expect(await fetchJahitSetoran("k1")).toEqual([{ id: "c1" }]);
+    expect(vi.mocked(invokeAction).mock.calls[0].slice(1, 3)).toEqual([
+      "jahit-setoran",
+      { karyawanId: "k1" },
+    ]);
+  });
+
+  it("mengembalikan daftar kosong kalau server tidak mengirim apa-apa", async () => {
+    serverReturns({ data: null, error: null });
+    expect(await fetchJahitSetoran("k1")).toEqual([]);
   });
 });
 

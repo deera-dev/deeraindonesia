@@ -126,6 +126,43 @@ export function parseJahitQr(text: unknown): string | null {
   const match = String(text ?? "").match(UUID_RE);
   return match ? match[0] : null;
 }
+
+export interface KartuDariCard {
+  kode: string;
+  warna: string;
+  ukuran: string;
+  jumlah: string;
+  upah: number;
+  jahitCardId: string;
+  cardStatus: string | null;
+}
+
+export function kartuDariCard(card: JahitCard): KartuDariCard {
+  return {
+    kode: card.kode_produk ?? "",
+    warna: card.warna && card.warna !== "_" ? card.warna : "",
+    ukuran: card.size ?? "",
+    jumlah: String(card.qty ?? ""),
+    upah: Number(card.produksi_batch?.upah_jahit) || 20000,
+    jahitCardId: card.id,
+    cardStatus: card.status ?? null,
+  };
+}
+
+export function tambahKartu<
+  T extends KartuItem & {
+    jahitCardId?: string;
+    _o?: { jahit_card_id?: string | null } | null;
+  },
+>(prev: T[], added: T[]): T[] {
+  const dipakai = new Set(
+    prev.map((it) => it.jahitCardId ?? it._o?.jahit_card_id ?? "").filter(Boolean),
+  );
+  const baru = added.filter((it) => !it.jahitCardId || !dipakai.has(it.jahitCardId));
+  if (baru.length === 0) return prev;
+  const kosong = prev.length === 1 && isBlankKartu(prev[0]!);
+  return kosong ? baru : [...prev, ...baru];
+}
 export const newProduk = () => ({
   kode_produk: "",
   nama_produk: "",
