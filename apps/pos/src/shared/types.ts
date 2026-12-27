@@ -6,6 +6,7 @@ export interface StokAdjustment {
   warna: string;
   location: PosLocation;
   delta: number;
+  delta_diminta?: number;
 }
 
 export interface StokBreakdown {

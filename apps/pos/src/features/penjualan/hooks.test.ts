@@ -30,7 +30,7 @@ vi.mock("../../lib/db", () => {
 });
 vi.mock("../../lib/sync", () => ({
   applyStokLocal: vi.fn().mockResolvedValue(undefined),
-  applyStokToSupabase: vi.fn().mockResolvedValue(undefined),
+  applyStokToSupabase: vi.fn(async (a: unknown) => a ?? []),
   deleteSaleFromSupabase: vi.fn().mockResolvedValue(undefined),
   syncSalesForRange: vi.fn().mockResolvedValue(undefined),
   markSaleDeleted: vi.fn(),
@@ -77,7 +77,7 @@ beforeEach(() => {
 
   vi.mocked(saveSaleWithStok).mockResolvedValue({ id: "sup-1", isNew: true });
   vi.mocked(updateSaleWithStok).mockResolvedValue(undefined);
-  vi.mocked(applyStokToSupabase).mockResolvedValue(undefined);
+  vi.mocked(applyStokToSupabase).mockImplementation(async (a) => a ?? []);
 
   vi.mocked(supabase.from).mockReturnValue({
     insert: vi.fn().mockReturnThis(),
@@ -456,6 +456,22 @@ describe("useAdjustStokOnly", () => {
     expect(adjs).toEqual([
       { kode: "D-05", size: "Midi", warna: "_", location: "cideng", delta: -2 },
     ]);
+  });
+
+  it("stok server kurang: memakai jumlah yang benar-benar dipotong server", async () => {
+    vi.mocked(applyStokToSupabase).mockImplementationOnce(async (a) =>
+      (a ?? []).map((x) => ({ ...x, delta: -1, delta_diminta: x.delta })),
+    );
+    const { result } = renderHook(() => useAdjustStokOnly());
+    const adjs = await result.current({
+      items: [{ kode: "D-05", size: "Midi", qty: 2, harga: 50000 }],
+      location: "cideng",
+      sign: -1,
+    });
+    expect(adjs).toEqual([
+      { kode: "D-05", size: "Midi", warna: "_", location: "cideng", delta: -1, delta_diminta: -2 },
+    ]);
+    expect(applyStokLocal).toHaveBeenCalledWith(adjs);
   });
 
   it("offline -> menolak (stok server harus ikut berkurang), stok lokal tidak diubah", async () => {

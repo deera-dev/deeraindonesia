@@ -390,9 +390,9 @@ export function useAdjustStokOnly() {
     const adjs = await splitPendingAdjustments(buildAdjustments(items, location, sign));
     if (adjs.length === 0) return adjs;
     if (!navigator.onLine) throw new Error(OFFLINE_STOK_MSG);
-    await applyStokToSupabase(adjs);
-    await applyStokLocal(adjs);
-    return adjs;
+    const applied = await applyStokToSupabase(adjs);
+    await applyStokLocal(applied);
+    return applied;
   };
 }
 
