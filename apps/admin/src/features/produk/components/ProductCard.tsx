@@ -69,11 +69,11 @@ export default function ProductCard({
 
   return (
     <article
-      className={`${bm ? bm.frame : "bg-aurum-surface border border-aurum-border hover:border-aurum-accent"} transition cursor-pointer flex flex-col overflow-hidden`}
+      className={`${bm ? bm.frame : "bg-aurum-surface border border-transparent hover:border-aurum-accent"} rounded-[22px] p-1.5 transition cursor-pointer flex flex-col overflow-hidden`}
       data-badge={badge ?? undefined}
       onClick={onTap}
     >
-      <div className="relative aspect-square overflow-hidden bg-aurum-surface-raised">
+      <div className="relative aspect-square overflow-hidden rounded-2xl bg-aurum-surface-raised">
         {p.image ? (
           <img
             src={cldUrl(p.image, { width: 320 })}
@@ -137,7 +137,7 @@ export default function ProductCard({
       </div>
 
       <div className="px-2.5 pt-2 pb-1">
-        <p className="font-display text-aurum-accent text-lg text-center leading-none truncate">
+        <p className="font-display text-aurum-text text-lg text-center leading-none truncate">
           {p.kode}
         </p>
         {sizeLabel && (
@@ -147,7 +147,7 @@ export default function ProductCard({
         )}
       </div>
 
-      <div className="grid grid-cols-3 divide-x divide-aurum-border border-t border-aurum-border mx-2.5 mb-2">
+      <div className="grid grid-cols-3 gap-1 mx-1 mb-1.5 mt-1">
         {LOCS.map(({ key, label }) => {
           const val = (stok as Record<string, number | undefined>)[key] ?? 0;
           const neverHere = val === 0 && belumKePasar.includes(key);
@@ -156,13 +156,13 @@ export default function ProductCard({
           return (
             <div
               key={key}
-              className="flex flex-col items-center py-2"
+              className="flex flex-col items-center py-2 rounded-xl bg-aurum-bg"
               title={
                 neverHere ? `${p.kode} belum pernah dibawa ke ${getMarketLabel(key)}` : undefined
               }
             >
               <span
-                className={`text-[11px] font-bold tracking-widest leading-none mb-1 ${
+                className={`text-[11px] font-bold leading-none mb-1 ${
                   neverHere ? "text-aurum-warning" : "text-aurum-text-muted"
                 }`}
               >
@@ -174,11 +174,11 @@ export default function ProductCard({
         })}
       </div>
 
-      <div className="border-t-2 border-aurum-border mt-auto" onClick={(e) => e.stopPropagation()}>
+      <div className="mt-auto" onClick={(e) => e.stopPropagation()}>
         <button
           onClick={onCopyWA}
           title="Kirim via WhatsApp"
-          className={`w-full py-1 flex items-center justify-center transition ${
+          className={`w-full min-h-10 rounded-full flex items-center justify-center transition ${
             isCopied
               ? "bg-aurum-success-soft text-aurum-success "
               : "text-aurum-text-muted hover:text-aurum-success hover:bg-aurum-success-soft"
