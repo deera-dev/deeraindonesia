@@ -48,9 +48,19 @@ vi.mock("./features/blast", () => ({ WaMassalPage: () => <div>WaMassalPage</div>
 vi.mock("./features/trafik-katalog", () => ({
   TrafikKatalogPage: () => <div>TrafikKatalogPage</div>,
 }));
-vi.mock("./shared/components/GroupHubPage", () => ({
-  default: ({ group }) => <div>Hub {group}</div>,
-}));
+
+const navMounts = vi.hoisted(() => ({ count: 0 }));
+vi.mock("./shared/components/AdminBottomNav", async () => {
+  const { useEffect } = await import("react");
+  return {
+    default: function MockBottomNav() {
+      useEffect(() => {
+        navMounts.count += 1;
+      }, []);
+      return <nav aria-label="Menu bawah" />;
+    },
+  };
+});
 
 import App from "./App";
 import { router } from "./router";
@@ -107,19 +117,32 @@ const OLD = [
 ];
 
 describe("App routing", () => {
+  it("menu bawah tetap terpasang saat pindah halaman, tidak dimuat ulang", async () => {
+    navMounts.count = 0;
+    await renderAtPath("/produksi/bahan");
+    expect(await screen.findByText("ProduksiBahanPage")).toBeInTheDocument();
+    await router.navigate({ to: "/produksi/hpp" });
+    expect(await screen.findByText("ProduksiHPPPage")).toBeInTheDocument();
+    await router.navigate({ to: "/stok/produk" });
+    expect(await screen.findByText("AdminPage")).toBeInTheDocument();
+    expect(screen.getAllByRole("navigation", { name: "Menu bawah" })).toHaveLength(1);
+    expect(navMounts.count).toBe(1);
+  });
+
   it.each(PAGES)("%s menampilkan %s", async (path, page) => {
     await renderAtPath(path);
     expect(await screen.findByText(page)).toBeInTheDocument();
   });
 
   it.each([
-    ["/stok", "stok"],
-    ["/produksi", "produksi"],
-    ["/penjualan", "penjualan"],
-    ["/laporan", "laporan"],
-  ])("%s membuka halaman kelompok", async (path, group) => {
+    ["/stok", "/stok/produk", "AdminPage"],
+    ["/produksi", "/produksi/rencana", "ProduksiSampelPage"],
+    ["/penjualan", "/penjualan/pelanggan", "PelangganPage"],
+    ["/laporan", "/laporan/dasbor", "AnalyticsPage"],
+  ])("%s langsung membuka halaman kerja pertama %s", async (path, to, page) => {
     await renderAtPath(path);
-    expect(await screen.findByText(`Hub ${group}`)).toBeInTheDocument();
+    expect(await screen.findByText(page)).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(to);
   });
 
   it.each(OLD)("path lama %s diarahkan ke %s", async (from, to, page) => {

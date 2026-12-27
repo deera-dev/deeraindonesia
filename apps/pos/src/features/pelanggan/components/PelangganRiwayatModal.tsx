@@ -52,7 +52,8 @@ export default function PelangganRiwayatModal({
     try {
       await createRetur({ originalSale: returSale as LocalSale, items, total });
       setReturSale(null);
-      toast.success("Retur dicatat, stok sudah dikembalikan.");
+      setDetail(null);
+      toast.success("Retur dicatat, stok sudah kembali.");
       reload();
     } catch (err) {
       toast.error(friendlyError("mencatat retur", err));
@@ -82,7 +83,7 @@ export default function PelangganRiwayatModal({
             )}
             {!isRegistered && (
               <p className="text-sm text-aurum-warning">
-                Belum terdaftar sebagai pelanggan, jadi riwayat dicocokkan dari nama pembeli saja.
+                Belum terdaftar, riwayat dicocokkan dari nama.
               </p>
             )}
             {!loading && !error && sales.length > 0 && (
@@ -112,6 +113,7 @@ export default function PelangganRiwayatModal({
                   note={originNote(sale)}
                   onOpen={setDetail}
                   onStruk={(s) => setStrukSale(viewOf(s))}
+                  onRetur={(s) => setReturSale(viewOf(s))}
                 />
               ))}
             </div>

@@ -210,13 +210,13 @@ describe("TabFinishing — stok Gudang tidak berubah diam-diam (keputusan F3)", 
 
   it("menampilkan ringkasan dan tombol jelas untuk memasukkan ke Stok Gudang", () => {
     render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList as never} />);
-    expect(screen.getByText(/bisa dimasukkan ke Stok Gudang/)).toBeInTheDocument();
-    expect(screen.getByText("Masukkan hasil Finishing ke Stok Gudang")).toBeInTheDocument();
+    expect(screen.getByText(/produk · \d+ pcs/)).toBeInTheDocument();
+    expect(screen.getByText("Masukkan ke Stok Gudang")).toBeInTheDocument();
   });
 
   it("tombol membuka jendela stok dengan item record (jumlah>0) dan id record", () => {
     render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList as never} />);
-    fireEvent.click(screen.getByText("Masukkan hasil Finishing ke Stok Gudang"));
+    fireEvent.click(screen.getByText("Masukkan ke Stok Gudang"));
     expect(screen.getByTestId("finishing-stock-modal")).toBeInTheDocument();
     expect(screen.getByText("reconcile-items:1")).toBeInTheDocument();
     expect(screen.getByText("gajianFinishingId:f1")).toBeInTheDocument();
@@ -230,6 +230,6 @@ describe("TabFinishing — stok Gudang tidak berubah diam-diam (keputusan F3)", 
       loading: false,
     });
     render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList as never} />);
-    expect(screen.queryByText("Masukkan hasil Finishing ke Stok Gudang")).toBeNull();
+    expect(screen.queryByText("Masukkan ke Stok Gudang")).toBeNull();
   });
 });

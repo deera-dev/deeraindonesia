@@ -15,7 +15,7 @@ export default function TripCard({ trip, onOpen }: { trip: Trip; onOpen: (id: st
     <button
       type="button"
       onClick={() => onOpen(trip.id)}
-      className="w-full text-left rounded-lg px-4 py-3 bg-aurum-surface border border-aurum-border hover:border-aurum-accent transition"
+      className="w-full text-left rounded-lg px-4 py-3 bg-aurum-surface border border-transparent hover:border-aurum-accent transition"
     >
       <div className="flex items-start justify-between gap-2">
         <p className="font-body text-base font-semibold text-aurum-text">{trip.nama}</p>

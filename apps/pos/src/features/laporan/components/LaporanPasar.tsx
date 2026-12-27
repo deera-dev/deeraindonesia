@@ -6,7 +6,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import type { LocalSale } from "../../../lib/db";
 import { AURUM } from "../../../shared/lib/aurumColors";
 import { localDateStr } from "../../../shared/lib/localDate";
-import { effectiveQty, itemProfit } from "../../../shared/lib/salesUtils";
+import { effectiveQty } from "../../../shared/lib/salesUtils";
 import { fetchPasarHistorySales } from "../hooks";
 import LaporanPasarShareSheet from "./LaporanPasarShareSheet";
 
@@ -26,16 +26,13 @@ function calcRingkasan(rows: LocalSale[], loc: string) {
   const lokasiFilt = rows.filter((s) => s.location === loc && s.type !== "retur");
   const returFilt = rows.filter((s) => s.location === loc && s.type === "retur");
   const omset = lokasiFilt.reduce((s, t) => s + (t.total ?? 0), 0);
-  const keuntungan = lokasiFilt.reduce(
-    (s, t) => s + (t.items ?? []).reduce((ss, item) => ss + itemProfit(item), 0),
-    0,
-  );
   const totalRetur = returFilt.reduce((s, t) => s + (t.total ?? 0), 0);
-  const marginPct = omset > 0 ? Math.round((keuntungan / omset) * 100) : 0;
+  let pcs = 0;
   const prodMap: Record<string, ProdSummary> = {};
   for (const sale of lokasiFilt) {
     for (const item of sale.items ?? []) {
       const qty = effectiveQty(item);
+      pcs += qty;
       if (!prodMap[item.kode]) prodMap[item.kode] = { kode: item.kode, qty: 0, omset: 0 };
       const prod = prodMap[item.kode] as ProdSummary;
       prod.qty += qty;
@@ -45,7 +42,7 @@ function calcRingkasan(rows: LocalSale[], loc: string) {
   const topProds = Object.values(prodMap)
     .sort((a, b) => b.qty - a.qty)
     .slice(0, 5);
-  return { lokasiFilt, returFilt, omset, keuntungan, totalRetur, marginPct, topProds };
+  return { lokasiFilt, returFilt, omset, pcs, totalRetur, topProds };
 }
 
 function StatCard({
@@ -86,7 +83,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
   const [histLoading, setHistLoading] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
 
-  const { loc, label: locLabel, day } = getTodayInfo();
+  const { loc, label: locLabel } = getTodayInfo();
   const isMarketDay = loc !== "gudang";
 
   const today = localDateStr();
@@ -147,7 +144,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
           return (
             <div
               key={`${g.date}|${g.location}`}
-              className="bg-aurum-surface border border-aurum-border"
+              className="bg-aurum-surface border border-transparent"
             >
               <button
                 type="button"
@@ -173,12 +170,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
                 <div className="border-t border-aurum-border px-4 pb-4 pt-3 space-y-3">
                   <div className="grid grid-cols-2 gap-2">
                     <StatCard label="Omset" value={`Rp ${formatHarga(r.omset)}`} color="gold" />
-                    <StatCard
-                      label="Keuntungan"
-                      value={r.keuntungan > 0 ? `Rp ${formatHarga(r.keuntungan)}` : "—"}
-                      sub={`Margin ${r.marginPct}%`}
-                      color="green"
-                    />
+                    <StatCard label="Barang" value={`${r.pcs} pcs`} color="neutral" />
                     <StatCard
                       label="Transaksi"
                       value={String(r.lokasiFilt.length)}
@@ -230,7 +222,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
               key={m}
               type="button"
               onClick={() => setMode(m)}
-              className={`flex-1 py-2 font-body text-xs tracking-[0.12em] uppercase border transition ${
+              className={`flex-1 py-2 font-body text-xs border transition ${
                 mode === m
                   ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
                   : "border-aurum-border text-aurum-text-muted"
@@ -244,14 +236,9 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
           historyView
         ) : (
           <div className="flex flex-col items-center justify-center py-16 px-8 text-center">
-            <p className="text-sm font-semibold text-aurum-text-muted uppercase tracking-[0.12em]">
-              Bukan Hari Pasar
-            </p>
+            <p className="text-sm font-semibold text-aurum-text-muted">Bukan Hari Pasar</p>
             <p className="text-xs text-aurum-text-muted/70 mt-1">
-              Hari ini ({day}) tidak ada jadwal pasar.
-            </p>
-            <p className="text-xs text-aurum-text-muted/70 mt-0.5">
-              Pasar aktif: Senin &amp; Kamis (Cideng), Jumat (Tegalgubug)
+              Senin &amp; Kamis Cideng, Jumat Tegalgubug
             </p>
           </div>
         )}
@@ -259,8 +246,10 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
     );
   }
 
-  const { lokasiFilt, returFilt, omset, keuntungan, totalRetur, marginPct, topProds } =
-    calcRingkasan(todaySales, loc);
+  const { lokasiFilt, returFilt, omset, pcs, totalRetur, topProds } = calcRingkasan(
+    todaySales,
+    loc,
+  );
   const allLocSales = todaySales.filter((s) => s.location === loc);
 
   function buildShareText() {
@@ -275,7 +264,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
       dateStr,
       "",
       `Omset     : Rp ${formatHarga(omset)}`,
-      `Keuntungan: Rp ${formatHarga(keuntungan)} (${marginPct}%)`,
+      `Barang    : ${pcs} pcs`,
       `Transaksi : ${lokasiFilt.length}`,
     ];
     if (totalRetur > 0) lines.push(`Retur     : Rp ${formatHarga(totalRetur)}`);
@@ -358,7 +347,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
             key={m}
             type="button"
             onClick={() => setMode(m)}
-            className={`flex-1 py-2 font-body text-xs tracking-[0.12em] uppercase border transition ${
+            className={`flex-1 py-2 font-body text-xs border transition ${
               mode === m
                 ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
                 : "border-aurum-border text-aurum-text-muted"
@@ -390,9 +379,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
               </svg>
             </div>
             <div>
-              <p className="text-sm font-bold text-aurum-accent uppercase tracking-[0.1em]">
-                Pasar {locLabel}
-              </p>
+              <p className="text-sm font-bold text-aurum-accent">Pasar {locLabel}</p>
               <p className="text-xs text-aurum-text-muted">{dateLabel}</p>
             </div>
           </div>
@@ -402,7 +389,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
               type="button"
               onClick={handleDownload}
               disabled={downloading || allLocSales.length === 0}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 border-2 border-aurum-border text-sm font-semibold text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent disabled:opacity-40 disabled:pointer-events-none transition uppercase tracking-[0.08em]"
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 border border-aurum-border text-sm font-semibold text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent disabled:opacity-40 disabled:pointer-events-none transition"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -423,7 +410,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
               type="button"
               onClick={handleShare}
               disabled={sharing || allLocSales.length === 0}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 border-2 border-aurum-border text-sm font-semibold text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent disabled:opacity-40 disabled:pointer-events-none transition uppercase tracking-[0.08em]"
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 border border-aurum-border text-sm font-semibold text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent disabled:opacity-40 disabled:pointer-events-none transition"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -454,8 +441,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
                   dateLabel,
                   transaksi: lokasiFilt.length,
                   omset,
-                  keuntungan,
-                  marginPct,
+                  pcs,
                   totalRetur,
                   returCount: returFilt.length,
                   topProds,
@@ -465,13 +451,6 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
           )}
 
           <div className="space-y-3 bg-aurum-surface p-1 rounded">
-            <div className="border-2 border-aurum-accent/40 bg-aurum-accent/5 px-4 py-2.5">
-              <p className="text-xs font-bold text-aurum-accent uppercase tracking-[0.12em]">
-                Laporan Hari Pasar · {locLabel}
-              </p>
-              <p className="text-xs text-aurum-text-muted mt-0.5">{dateLabel}</p>
-            </div>
-
             {lokasiFilt.length === 0 ? (
               <div className="py-10 text-center">
                 <p className="text-sm text-aurum-text-muted/70">
@@ -482,12 +461,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
               <>
                 <div className="grid grid-cols-2 gap-3">
                   <StatCard label="Omset" value={`Rp ${formatHarga(omset)}`} color="gold" />
-                  <StatCard
-                    label="Keuntungan"
-                    value={keuntungan > 0 ? `Rp ${formatHarga(keuntungan)}` : "—"}
-                    sub={`Margin ${marginPct}%`}
-                    color="green"
-                  />
+                  <StatCard label="Barang" value={`${pcs} pcs`} color="neutral" />
                   <StatCard label="Transaksi" value={String(lokasiFilt.length)} color="neutral" />
                   <StatCard
                     label="Retur"
@@ -498,9 +472,9 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
                 </div>
 
                 {topProds.length > 0 && (
-                  <div className="bg-aurum-surface border-2 border-aurum-border">
+                  <div className="bg-aurum-surface border border-transparent">
                     <div className="px-4 py-2 border-b border-aurum-border">
-                      <p className="text-xs font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
+                      <p className="text-xs font-semibold text-aurum-text-muted">
                         Top Produk Terjual
                       </p>
                     </div>

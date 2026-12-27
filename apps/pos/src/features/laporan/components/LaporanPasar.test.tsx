@@ -88,7 +88,8 @@ describe("LaporanPasar", () => {
     vi.mocked(getTodayInfo).mockReturnValue({ loc: "cideng", label: "Cideng", day: "Senin" });
     render(<LaporanPasar sales={todayCidengSales as never} />);
     expect(screen.getByText("Omset")).toBeInTheDocument();
-    expect(screen.getByText("Keuntungan")).toBeInTheDocument();
+    expect(screen.getByText("Barang")).toBeInTheDocument();
+    expect(screen.queryByText("Keuntungan")).not.toBeInTheDocument();
     expect(screen.getByText("Transaksi")).toBeInTheDocument();
     expect(screen.getByText("Retur")).toBeInTheDocument();
   });
@@ -123,7 +124,7 @@ describe("LaporanPasar", () => {
     });
     await waitFor(() => expect(toPng).toHaveBeenCalled());
     expect(vi.mocked(toPng).mock.calls[0][0]).toHaveTextContent("LAPORAN PASAR");
-    expect(vi.mocked(toPng).mock.calls[0][0]).toHaveTextContent("Laporan Hari Pasar · Cideng");
+    expect(vi.mocked(toPng).mock.calls[0][0]).toHaveTextContent("Cideng");
     await waitFor(() => expect(screen.queryByText("LAPORAN PASAR")).toBeNull());
   });
 

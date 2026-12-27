@@ -34,6 +34,7 @@ export default function CartPanel({
   onKeep,
   savingKeep,
   keepLabel = "Keep",
+  bayarLabel = "Bayar",
   exchange,
 }: {
   cart: CartItemData[];
@@ -66,6 +67,7 @@ export default function CartPanel({
   onKeep?: (() => void) | null;
   savingKeep?: boolean;
   keepLabel?: string;
+  bayarLabel?: string;
   exchange?: ExchangeInput | null;
 }) {
   return (
@@ -168,10 +170,8 @@ export default function CartPanel({
         )}
 
         <div className="pt-1 border-t border-aurum-border text-right">
-          <p className="text-[10px] text-aurum-text-muted uppercase tracking-[0.15em] font-semibold leading-none mb-0.5">
-            Total
-          </p>
-          <p className="text-2xl text-aurum-text leading-none font-body">
+          <p className="text-sm text-aurum-text-muted font-semibold leading-none mb-1">Total</p>
+          <p className="text-[30px] text-aurum-text leading-none font-display tabular-nums">
             {formatHarga(total) || "0"}
           </p>
         </div>
@@ -203,12 +203,13 @@ export default function CartPanel({
           )}
           <Button
             size="lg"
+            variant="highlight"
             onClick={onBayar}
             disabled={!cart.length}
             loading={saving}
             className="flex-1"
           >
-            {exchange ? "Proses Tukar Tambah" : "Bayar"}
+            {exchange ? "Proses Tukar Tambah" : bayarLabel}
           </Button>
         </div>
       </div>
@@ -234,9 +235,7 @@ function DiskonInput({
   return (
     <div className="bg-aurum-surface border border-aurum-border p-3 space-y-2.5">
       <div className="flex items-center justify-between">
-        <span className="text-xs text-aurum-text-muted uppercase tracking-[0.12em] font-semibold">
-          Diskon
-        </span>
+        <span className="text-xs text-aurum-text-muted font-semibold">Diskon</span>
         <button
           onClick={onRemove}
           className="text-xs text-aurum-text-muted/70 hover:text-aurum-danger transition"

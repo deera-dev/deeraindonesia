@@ -17,48 +17,32 @@ export const IMAGE_SLOTS: {
   label: string;
   hint?: string;
   required?: boolean;
+  detail?: boolean;
 }[] = [
   { key: "front", label: "Depan", required: true },
   { key: "back", label: "Belakang" },
-  {
-    key: "detailBack",
-    label: "Detail Punggung",
-    hint: "Close-up bagian belakang (bordir, motif, resleting punggung)",
-  },
-  { key: "detailNeck", label: "Detail Leher" },
-  { key: "detailSleeve", label: "Detail Lengan" },
-  {
-    key: "detailHand",
-    label: "Detail Tangan",
-    hint: "Manset atau pergelangan tangan, beda dari Detail Lengan",
-  },
-  { key: "detailHem", label: "Detail Bagian Bawah" },
-  { key: "fullBody", label: "Full Body (Atas-Bawah)" },
+  { key: "detailBack", label: "Detail Punggung", hint: "Bordir, motif, resleting", detail: true },
+  { key: "detailNeck", label: "Detail Leher", detail: true },
+  { key: "detailSleeve", label: "Detail Lengan", detail: true },
+  { key: "detailHand", label: "Detail Tangan", hint: "Manset", detail: true },
+  { key: "detailHem", label: "Detail Bawah", detail: true },
+  { key: "fullBody", label: "Full Body", detail: true },
 ];
 
 export const BACKGROUND_MODE_OPTIONS: {
   value: GenerateForm["backgroundMode"];
   label: string;
-  hint: string;
 }[] = [
-  {
-    value: "auto",
-    label: "Otomatis",
-    hint: "Sistem memilih preset atau membuat background sendiri.",
-  },
-  { value: "preset", label: "Pilih Preset", hint: "Pakai salah satu background kurasi." },
-  {
-    value: "ai_improvised",
-    label: "Improvisasi AI",
-    hint: "AI meracik background baru setiap kali.",
-  },
+  { value: "auto", label: "Otomatis" },
+  { value: "preset", label: "Pilih Preset" },
+  { value: "ai_improvised", label: "Improvisasi AI" },
 ];
 
 export const ROLE_LABELS: Record<string, string> = {
   utama: "Utama",
   angle: "Tampak Belakang",
-  seri: "Seri Warna",
-  seri_angle: "Seri Warna (Belakang)",
+  seri: "Seri",
+  seri_angle: "Seri Belakang",
 };
 
 export function emptyProductImages(): ProductImages {
@@ -74,10 +58,34 @@ export function emptyProductImages(): ProductImages {
   };
 }
 
-export function initialForm(): GenerateForm {
+export type LastPick = { modelId: string; poseId: string };
+
+export const LAST_PICK_KEY = "studio_generate_last_pick_v1";
+
+export function loadLastPick(): LastPick {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LAST_PICK_KEY) ?? "null");
+    if (raw && typeof raw.modelId === "string" && typeof raw.poseId === "string") {
+      return { modelId: raw.modelId, poseId: raw.poseId };
+    }
+  } catch {
+    return { modelId: "", poseId: "" };
+  }
+  return { modelId: "", poseId: "" };
+}
+
+export function saveLastPick(pick: LastPick): void {
+  try {
+    localStorage.setItem(LAST_PICK_KEY, JSON.stringify(pick));
+  } catch {
+    return;
+  }
+}
+
+export function initialForm(last: LastPick = { modelId: "", poseId: "" }): GenerateForm {
   return {
-    modelId: "",
-    poseId: "",
+    modelId: last.modelId,
+    poseId: last.poseId,
     pickerMode: "produk",
     productKode: null,
     productWarna: "",
@@ -100,35 +108,27 @@ export function estimate(form: GenerateForm): { photos: number; cost: number } {
   return { photos, cost: photos * COST_PER_PHOTO };
 }
 
-export const GENERATE_STEPS = [
-  "Produk",
-  "Foto flat-lay",
-  "Model & pose",
-  "Gaya",
-  "Periksa & generate",
-] as const;
-
-export function stepProblems(form: GenerateForm, hasBackPose: boolean, step: number): string[] {
-  const problems: string[] = [];
-  if (step === 0 && form.pickerMode === "produk" && !form.productKode)
-    problems.push("Pilih produk, atau ganti ke mode Sampel.");
-  if (step === 1 && !form.productImages.front) problems.push("Upload foto produk tampak depan.");
-  if (step === 2) {
-    if (!form.modelId) problems.push("Pilih model.");
-    if (!form.poseId) problems.push("Pilih pose.");
-    if (form.modelId && !hasBackPose) {
-      problems.push(
-        'Model ini belum punya "Pose Belakang". Tandai satu pose di Bahan Foto > Model & Pose.',
-      );
-    }
-  }
-  if (step === 3 && form.backgroundMode === "preset" && !form.backgroundPresetId)
-    problems.push("Pilih gaya background.");
-  return problems;
+export function missingItems(form: GenerateForm, hasBackPose: boolean): string[] {
+  const items: string[] = [];
+  if (form.pickerMode === "produk" && !form.productKode) items.push("produk");
+  if (!form.productImages.front) items.push("foto depan");
+  if (!form.modelId) items.push("model");
+  if (!form.poseId) items.push("pose");
+  if (form.modelId && !hasBackPose) items.push("pose belakang model");
+  if (form.backgroundMode === "preset" && !form.backgroundPresetId) items.push("gaya background");
+  return items;
 }
 
-export function missingSteps(form: GenerateForm, hasBackPose: boolean): string[] {
-  return [0, 1, 2, 3].flatMap((step) => stepProblems(form, hasBackPose, step));
+export function optionsSummary(form: GenerateForm, backgroundName?: string): string {
+  const bg =
+    form.backgroundMode === "preset"
+      ? (backgroundName ?? "Gaya belum dipilih")
+      : (BACKGROUND_MODE_OPTIONS.find((o) => o.value === form.backgroundMode)?.label ?? "");
+  const parts = [bg];
+  if (form.accessoryPresetIds.length) parts.push(`${form.accessoryPresetIds.length} aksesoris`);
+  const seri = readySeri(form).length;
+  if (seri) parts.push(`${seri} seri`);
+  return parts.join(" · ");
 }
 
 export function buildPayload(form: GenerateForm): GenerateSetPayload {

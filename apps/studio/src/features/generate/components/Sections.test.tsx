@@ -40,6 +40,7 @@ vi.mock("../../../shared/components/ui/ImageUploadField", () => ({
 
 import { FlatLaySection } from "./FlatLaySection";
 import { ModelPoseSection } from "./ModelPoseSection";
+import { OptionsSection } from "./OptionsSection";
 import { ProductSection } from "./ProductSection";
 import { SeriSection } from "./SeriSection";
 import { StyleSection } from "./StyleSection";
@@ -79,10 +80,50 @@ describe("ModelPoseSection", () => {
     render(<ModelPoseSection api={api as never} />);
     fireEvent.change(screen.getByLabelText("Model"), { target: { value: "m1" } });
     expect(api.setModel).toHaveBeenCalledWith("m1");
-    expect(screen.getByText(/belum punya Pose Belakang/)).toBeInTheDocument();
+    expect(screen.getByText(/Belum ada Pose Belakang/)).toBeInTheDocument();
     expect(screen.queryByAltText("Lama")).not.toBeInTheDocument();
     fireEvent.click(screen.getByAltText("Berdiri"));
     expect(api.setPose).toHaveBeenCalledWith("p1");
+  });
+});
+
+describe("ModelPoseSection defaults", () => {
+  const front = {
+    id: "p2",
+    name: "Depan",
+    reference_image_url: "p2.jpg",
+    is_active: true,
+    is_back_view: false,
+  };
+  const back = {
+    id: "p3",
+    name: "Belakang",
+    reference_image_url: "p3.jpg",
+    is_active: true,
+    is_back_view: true,
+  };
+
+  it("picks the first front pose when none is chosen", () => {
+    state.models = [{ id: "m1", name: "Aisyah" } as never];
+    state.poses = [back as never, front as never];
+    const api = fakeApi({ modelId: "m1" });
+    render(<ModelPoseSection api={api as never} />);
+    expect(api.setPose).toHaveBeenCalledWith("p2");
+  });
+
+  it("keeps the remembered pose when it still exists", () => {
+    state.models = [{ id: "m1", name: "Aisyah" } as never];
+    state.poses = [front as never, back as never];
+    const api = fakeApi({ modelId: "m1", poseId: "p3" });
+    render(<ModelPoseSection api={api as never} />);
+    expect(api.setPose).not.toHaveBeenCalled();
+  });
+
+  it("drops a remembered model that is no longer active", () => {
+    state.models = [{ id: "m2", name: "Nisa" } as never];
+    const api = fakeApi({ modelId: "m1", poseId: "p1" });
+    render(<ModelPoseSection api={api as never} />);
+    expect(api.setModel).toHaveBeenCalledWith("");
   });
 });
 
@@ -130,6 +171,36 @@ describe("FlatLaySection", () => {
   });
 });
 
+describe("FlatLaySection details", () => {
+  it("folds the detail photos and counts the filled ones", () => {
+    render(
+      <FlatLaySection
+        api={fakeApi({ productImages: { detailNeck: "n", detailHem: "h" } }) as never}
+      />,
+    );
+    expect(screen.getByText("Foto detail (opsional) · 2 terisi")).toBeInTheDocument();
+    expect(screen.getByText("upload Depan")).toBeInTheDocument();
+  });
+});
+
+describe("OptionsSection", () => {
+  it("sums up the folded options", () => {
+    render(
+      <OptionsSection
+        api={
+          fakeApi({
+            backgroundMode: "preset",
+            backgroundPresetId: "bg1",
+            accessoryPresetIds: ["a1"],
+            seriEntries: [{ warna: "MAROON", image: "x" }],
+          }) as never
+        }
+      />,
+    );
+    expect(screen.getByText("Lounge Marmer · 1 aksesoris · 1 seri")).toBeInTheDocument();
+  });
+});
+
 describe("SeriSection", () => {
   it("adds, uploads and removes a warna", () => {
     const api = fakeApi({ seriEntries: [{ warna: "MAROON", image: null }] });
@@ -141,7 +212,7 @@ describe("SeriSection", () => {
     expect(api.setSeriImage).toHaveBeenCalledWith("MAROON", "url-MAROON");
     fireEvent.click(screen.getByLabelText("Hapus warna MAROON"));
     expect(api.removeSeri).toHaveBeenCalledWith("MAROON");
-    expect(screen.getByText(/warna ini dilewati/)).toBeInTheDocument();
+    expect(screen.getByText(/dilewati/)).toBeInTheDocument();
   });
 
   it("blocks duplicates", () => {

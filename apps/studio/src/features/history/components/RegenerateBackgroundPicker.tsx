@@ -1,7 +1,12 @@
+import { type ChipItem, OneLineChips } from "@deera/shared/components/aurum";
 import { Select } from "../../../shared/components/ui/Field";
-import { cn } from "../../../shared/lib/utils";
 import { useBackgroundPresets } from "../../presets";
 import { type RegenerateBackground, recommendedPresetId } from "../hooks";
+
+const MODES: ChipItem<RegenerateBackground["mode"]>[] = [
+  { value: "auto", label: "Auto" },
+  { value: "preset", label: "Preset" },
+];
 
 interface Props {
   value: RegenerateBackground;
@@ -22,24 +27,13 @@ export function RegenerateBackgroundPicker({ value, onChange }: Props) {
   return (
     <div className="mt-3">
       <p className="mb-1 text-sm text-aurum-text">Background</p>
-      <div className="flex max-w-sm gap-2">
-        {(["auto", "preset"] as const).map((mode) => (
-          <button
-            key={mode}
-            type="button"
-            aria-pressed={value.mode === mode}
-            onClick={() => pickMode(mode)}
-            className={cn(
-              "flex-1 rounded-md border px-3 py-1.5 text-sm transition-colors",
-              value.mode === mode
-                ? "border-aurum-accent/60 bg-aurum-accent/5 text-aurum-text"
-                : "border-aurum-border-strong text-aurum-text-muted hover:text-aurum-text",
-            )}
-          >
-            {mode === "auto" ? "Auto" : "Preset"}
-          </button>
-        ))}
-      </div>
+      <OneLineChips
+        mode="pressed"
+        label="Background"
+        items={MODES}
+        value={value.mode}
+        onChange={pickMode}
+      />
       {value.mode === "preset" && (
         <div className="mt-2 max-w-sm">
           <Select

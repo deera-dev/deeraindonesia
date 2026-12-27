@@ -11,6 +11,7 @@ export default function SaleRow({
   view,
   onOpen,
   onStruk,
+  onRetur,
   byDate,
   note,
 }: {
@@ -18,14 +19,16 @@ export default function SaleRow({
   view?: SaleView;
   onOpen: SaleAction;
   onStruk: SaleAction;
+  onRetur?: SaleAction;
   byDate?: boolean;
   note?: string | null;
 }) {
   const shown: SaleView = view ?? sale;
   const isRetur = sale.type === "retur";
+  const canRetur = !!onRetur && !isRetur && salePcs(shown) > 0;
 
   return (
-    <div className="bg-aurum-surface border border-aurum-border rounded-xl">
+    <div className="bg-aurum-surface border border-transparent rounded-[22px]">
       <button
         type="button"
         onClick={() => onOpen(sale)}
@@ -39,9 +42,7 @@ export default function SaleRow({
             {saleJam(sale.created_at)} · {getMarketLabel(sale.location)} · {salePcs(shown)} pcs
           </p>
           {shown.retur_info && (
-            <p className="text-sm text-aurum-warning">
-              Sudah diretur {shown.retur_info.pcs} pcs, total sudah dipotong
-            </p>
+            <p className="text-sm text-aurum-warning">Diretur {shown.retur_info.pcs} pcs</p>
           )}
           {note && <p className="text-sm text-aurum-warning">{note}</p>}
         </div>
@@ -57,6 +58,11 @@ export default function SaleRow({
         {sale.status === "error" && <Badge status="danger">Gagal kirim</Badge>}
         {(sale.edit_history ?? []).length > 0 && <Badge status="neutral">Diubah</Badge>}
         <div className="ml-auto flex items-center gap-2">
+          {canRetur && (
+            <Button variant="outline" size="sm" onClick={() => onRetur?.(sale)}>
+              Retur
+            </Button>
+          )}
           <Button variant="outline" size="sm" onClick={() => onStruk(sale)}>
             Struk
           </Button>

@@ -26,7 +26,7 @@ export default function RiwayatModal({ sampel, onClose }: { sampel: Sampel; onCl
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[92dvh] flex flex-col border-2 border-aurum-border shadow-xl">
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[92dvh] flex flex-col border border-aurum-border shadow-xl">
         <div className="shrink-0 flex items-start justify-between gap-2 px-4 py-4 border-b border-aurum-border">
           <div className="min-w-0">
             <p className="font-semibold text-sm text-aurum-text truncate">{sampel.nama}</p>

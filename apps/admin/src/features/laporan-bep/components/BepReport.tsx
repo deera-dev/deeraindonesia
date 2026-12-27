@@ -137,12 +137,10 @@ export default function BepReport() {
       )}
 
       <div className="flex items-center justify-between">
-        <p className="font-body text-xs tracking-[0.15em] uppercase text-aurum-text-muted">
-          Break-Even Point Keseluruhan
-        </p>
+        <p className="font-body text-xs text-aurum-text-muted">Break-Even Point Keseluruhan</p>
         <button
           onClick={() => setShowBiayaModal(true)}
-          className="px-3 py-1.5 font-body text-[11px] tracking-[0.1em] uppercase border border-aurum-border text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition"
+          className="px-3 py-1.5 font-body text-[11px] border border-aurum-border text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition"
         >
           ⚙ Atur Biaya Pasar
         </button>
@@ -225,7 +223,7 @@ export default function BepReport() {
           </div>
 
           {ledger.length >= 2 && (
-            <div className="bg-aurum-surface border border-aurum-border px-3 py-3">
+            <div className="bg-aurum-surface border border-transparent px-3 py-3">
               <p className="text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em] mb-1">
                 Tren BEP ({Math.min(ledger.length, 45)} hari terakhir) — bar = posisi hari itu,
                 garis = saldo kumulatif
@@ -236,7 +234,7 @@ export default function BepReport() {
 
           {isMarketDay && todayLedger && (
             <div className="bg-aurum-accent-soft border-2 border-aurum-accent/60 px-4 py-3 space-y-2">
-              <p className="text-xs font-bold text-aurum-accent uppercase tracking-[0.1em]">
+              <p className="text-xs font-bold text-aurum-accent">
                 Status BEP Hari Ini · {LOC_LABEL[todayLoc]}
               </p>
               <div className="grid grid-cols-2 gap-2">
@@ -267,7 +265,7 @@ export default function BepReport() {
             </div>
           )}
 
-          <div className="bg-aurum-surface border border-aurum-border">
+          <div className="bg-aurum-surface border border-transparent">
             <p className="px-4 py-2 text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em] border-b border-aurum-border">
               BEP per Lokasi
             </p>
@@ -303,7 +301,7 @@ export default function BepReport() {
             })}
           </div>
 
-          <div className="bg-aurum-surface border border-aurum-border px-4 py-3 space-y-2">
+          <div className="bg-aurum-surface border border-transparent px-4 py-3 space-y-2">
             <p className="text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
               Target Jualan Minggu Ini
             </p>
@@ -327,7 +325,7 @@ export default function BepReport() {
             </p>
           </div>
 
-          <div className="bg-aurum-surface border border-aurum-border px-4 py-3 space-y-2">
+          <div className="bg-aurum-surface border border-transparent px-4 py-3 space-y-2">
             <p className="text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
               Target Jualan Minggu Depan
             </p>
@@ -355,7 +353,7 @@ export default function BepReport() {
             </p>
           </div>
 
-          <div className="bg-aurum-surface border border-aurum-border px-4 py-3 space-y-2">
+          <div className="bg-aurum-surface border border-transparent px-4 py-3 space-y-2">
             <p className="text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
               Estimasi Modal Bahan — Restock Rutin
             </p>

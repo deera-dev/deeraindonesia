@@ -25,7 +25,7 @@ export default function EditAddItemWarnaPicker({
         <button
           type="button"
           onClick={onSelectAll}
-          className="flex-1 py-2 bg-aurum-accent-soft border border-aurum-accent/40 text-xs tracking-[0.06em] uppercase text-aurum-accent hover:bg-aurum-accent hover:text-white hover:border-aurum-accent transition font-semibold"
+          className="flex-1 py-2 bg-aurum-accent-soft border border-aurum-accent/40 text-xs text-aurum-accent hover:bg-aurum-accent hover:text-white hover:border-aurum-accent transition font-semibold"
         >
           Seri Penuh ({product.warna?.length} warna)
         </button>

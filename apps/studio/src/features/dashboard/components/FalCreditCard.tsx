@@ -1,16 +1,15 @@
 import { CreditCard } from "lucide-react";
-import { Card } from "../../../shared/components/ui/Card";
 import { formatRp, formatUsd, usdToRp, useFalAccount } from "../hooks";
 
 export function FalCreditCard() {
   const { account, loading, error } = useFalAccount();
 
   return (
-    <Card className="p-5">
-      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-aurum-accent/10 text-aurum-accent">
-        <CreditCard className="h-5 w-5" />
-      </div>
-      <div className="text-sm text-aurum-text-muted">Sisa kredit fal.ai</div>
+    <div className="aurum-tile aurum-tile--plain flex flex-col gap-1">
+      <span className="flex items-center gap-2 text-sm font-bold">
+        <CreditCard className="h-4 w-4 text-aurum-text-muted" aria-hidden="true" />
+        Sisa kredit fal.ai
+      </span>
       {loading ? (
         <div className="mt-1 text-sm text-aurum-text-muted">Memuat...</div>
       ) : error || !account ? (
@@ -19,15 +18,14 @@ export function FalCreditCard() {
         </p>
       ) : (
         <>
-          <div className="mt-1 font-display text-2xl text-aurum-text">
+          <span className="font-display text-3xl leading-tight">
             {formatUsd(account.balanceUsd)}
-          </div>
-          <p className="mt-1 text-xs leading-relaxed text-aurum-text-muted">
-            Sekitar {formatRp(usdToRp(account.balanceUsd))}. Terpakai bulan ini menurut fal.ai:{" "}
-            {formatUsd(account.monthCostUsd)}.
+          </span>
+          <p className="text-xs text-aurum-text-muted">
+            ±{formatRp(usdToRp(account.balanceUsd))} · bulan ini {formatUsd(account.monthCostUsd)}
           </p>
         </>
       )}
-    </Card>
+    </div>
   );
 }

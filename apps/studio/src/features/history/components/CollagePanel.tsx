@@ -67,7 +67,7 @@ export function CollagePanel({ set, productPhotos, onClose }: Props) {
   }
 
   return (
-    <div className="mb-4 rounded-lg border border-aurum-border p-3">
+    <div className="mb-4 rounded-[var(--radius-md)] bg-aurum-surface p-4">
       <div className="mb-3 flex items-center justify-between">
         <p className="text-sm text-aurum-text">Kolase 2 foto: pilih foto kiri lalu foto kanan</p>
         <button
@@ -79,9 +79,6 @@ export function CollagePanel({ set, productPhotos, onClose }: Props) {
           <X className="h-4 w-4" />
         </button>
       </div>
-      <p className="mb-3 text-xs text-aurum-text-muted">
-        Bisa dari hasil generate set ini atau foto yang sudah ada di produk.
-      </p>
       {fromProduct.length > 0 && (
         <ChoiceGroup
           title="Foto di produk"
@@ -155,7 +152,7 @@ function ChoiceGroup({ title, choices, picked, onPick }: ChoiceGroupProps) {
               aria-label={`Pilih ${choice.label}`}
               onClick={() => onPick(choice.key)}
               className={cn(
-                "relative w-20 overflow-hidden rounded border-2",
+                "relative w-20 overflow-hidden rounded-[10px] border-2",
                 index === -1 ? "border-transparent" : "border-aurum-accent",
               )}
             >

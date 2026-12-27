@@ -289,7 +289,7 @@ describe("AdminPage", () => {
   it("menampilkan produk terurut desc berdasarkan created_at & jumlah produk di header", () => {
     useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
     renderPage();
-    expect(screen.getByText("3 produk")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Produk" }).parentElement).toHaveTextContent("3");
     const cards = screen.getAllByTestId(/^card-/).map((el) => el.getAttribute("data-testid"));
     expect(cards).toEqual(["card-D-02-OSK", "card-D-03-OSK", "card-D-01-OSK"]);
   });
@@ -357,7 +357,6 @@ describe("AdminPage", () => {
     useProductsMock.mockReturnValue({ products: [], loading: false, error: null });
     renderPage();
     expect(screen.getByRole("heading", { name: "Produk" })).toBeInTheDocument();
-    expect(screen.getByText("0 produk")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Produk Baru/ }));
     expect(navigateMock).toHaveBeenCalledWith({ to: "/produksi/batch", search: { baru: 1 } });
   });
@@ -898,5 +897,15 @@ describe("AdminPage", () => {
     expect(screen.getByTestId("card-D-02-OSK")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Istimewa/ }));
     expect(screen.getAllByTestId(/^card-/)).toHaveLength(3);
+  });
+
+  it("kata kunci ?q= dari Beranda langsung mengisi kotak cari", () => {
+    useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
+    render(
+      <MemoryRouter initialEntries={["/stok/produk?q=D-02"]}>
+        <AdminPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByDisplayValue("D-02")).toBeInTheDocument();
   });
 });

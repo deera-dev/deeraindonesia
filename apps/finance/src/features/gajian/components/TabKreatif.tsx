@@ -31,6 +31,7 @@ export default function TabKreatif({
   const { rows, loading } = useKreatif(gajianId);
   const deleteKreatif = useDeleteKreatif();
   const [form, setForm] = useState<GajiKreatif | "new" | null>(null);
+  const [formKey, setFormKey] = useState(0);
 
   const askConfirm = useConfirm();
 
@@ -38,7 +39,6 @@ export default function TabKreatif({
     if (
       !(await askConfirm({
         title: "Hapus entri gaji ini?",
-        message: "Data yang dihapus tidak bisa dikembalikan.",
         confirmLabel: "Ya, Hapus",
         danger: true,
       }))
@@ -79,11 +79,13 @@ export default function TabKreatif({
 
       {form && (
         <KreatifForm
+          key={formKey}
           gajianId={gajianId}
           initial={form === "new" ? null : form}
           karyawanList={karyawanList}
           onClose={() => setForm(null)}
           onSave={() => setForm(null)}
+          onSaveNext={form === "new" ? () => setFormKey((k) => k + 1) : undefined}
         />
       )}
     </div>

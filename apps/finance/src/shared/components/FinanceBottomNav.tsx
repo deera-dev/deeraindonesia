@@ -24,7 +24,7 @@ export default function FinanceBottomNav() {
   const isActive = useIsNavActive();
 
   return (
-    <div className="flex h-16">
+    <div className="flex w-full gap-0.5">
       {NAV_ITEMS.map(({ to, exact, label, Icon }) => {
         const active = isActive(to, exact);
         return (
@@ -32,12 +32,10 @@ export default function FinanceBottomNav() {
             key={to}
             to={to}
             aria-current={active ? "page" : undefined}
-            className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-1 transition-colors ${
-              active ? "text-aurum-accent" : "text-aurum-text-muted hover:text-aurum-text"
-            }`}
+            className="aurum-dock__item"
           >
-            <Icon size={22} strokeWidth={1.8} aria-hidden="true" />
-            <span className="font-body text-xs font-semibold leading-none">{label}</span>
+            <Icon size={20} strokeWidth={2} aria-hidden="true" />
+            <span className="aurum-dock__label">{label}</span>
           </Link>
         );
       })}

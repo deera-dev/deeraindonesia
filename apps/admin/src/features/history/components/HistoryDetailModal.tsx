@@ -19,9 +19,7 @@ function DiffRow({ label, before, after }: { label: string; before: ReactNode; a
   if (!changed && !before && !after) return null;
   return (
     <div className="text-sm space-y-0.5">
-      <p className="text-xs text-aurum-text-muted uppercase tracking-wide font-editorial">
-        {label}
-      </p>
+      <p className="text-xs text-aurum-text-muted font-editorial">{label}</p>
       {changed && before != null && (
         <p className="text-red-400 line-through pl-2">{before || "—"}</p>
       )}
@@ -90,9 +88,7 @@ function SampelDetail({
         <Row label="Status" value="Approved ✓" />
         {data.perubahan ? (
           <div>
-            <p className="text-xs text-aurum-text-muted uppercase tracking-wide mb-1 font-editorial">
-              Catatan Perubahan
-            </p>
+            <p className="text-xs text-aurum-text-muted mb-1 font-editorial">Catatan Perubahan</p>
             <p className="text-sm text-amber-500 bg-amber-500/5 border border-amber-500/20 px-3 py-2 whitespace-pre-wrap">
               {data.perubahan}
             </p>
@@ -110,9 +106,7 @@ function SampelDetail({
         <Row label="Status" value="Ditolak ✗" />
         {data.rejection_note && (
           <div>
-            <p className="text-xs text-aurum-text-muted uppercase tracking-wide mb-1 font-editorial">
-              Alasan Penolakan
-            </p>
+            <p className="text-xs text-aurum-text-muted mb-1 font-editorial">Alasan Penolakan</p>
             <p className="text-sm text-red-400 bg-red-500/5 border border-red-500/20 px-3 py-2 whitespace-pre-wrap">
               {data.rejection_note}
             </p>
@@ -164,9 +158,7 @@ function ProduksiDetail({
         {data.catatan && <Row label="Catatan" value={data.catatan} />}
         {Array.isArray(data.sizes) && data.sizes.length > 0 && (
           <div>
-            <p className="text-xs text-aurum-text-muted uppercase tracking-wide mb-1">
-              Ukuran & Warna
-            </p>
+            <p className="text-xs text-aurum-text-muted mb-1">Ukuran & Warna</p>
             {data.sizes.map((sz, i) => (
               <div key={i} className="text-sm text-aurum-text mb-0.5">
                 <span className="font-semibold">{sz.size}</span>
@@ -201,7 +193,7 @@ function ProduksiDetail({
         )}
         {Array.isArray(data.bahan_items) && data.bahan_items.length > 0 && (
           <div>
-            <p className="text-xs text-aurum-text-muted uppercase tracking-wide mb-1">Item Bahan</p>
+            <p className="text-xs text-aurum-text-muted mb-1">Item Bahan</p>
             {data.bahan_items.map((b, i) => (
               <div key={i} className="text-sm text-aurum-text mb-0.5">
                 {b.nama_bahan} — {b.qty_per_baju} {b.satuan}/baju

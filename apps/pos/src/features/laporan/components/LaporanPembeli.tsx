@@ -43,28 +43,22 @@ export default function LaporanPembeli({ sales }: { sales: LocalSale[] }) {
   return (
     <div className="p-4 space-y-4">
       <div className="grid grid-cols-2 gap-3">
-        <div className="bg-aurum-surface border-2 border-aurum-border px-4 py-4 text-center">
-          <p className="text-xs text-aurum-text-muted uppercase tracking-[0.1em] font-semibold">
-            Pembeli Tercatat
-          </p>
+        <div className="bg-aurum-surface border border-transparent px-4 py-4 text-center">
+          <p className="text-xs text-aurum-text-muted font-semibold">Pembeli Tercatat</p>
           <p className="text-3xl font-bold text-aurum-accent mt-1 font-body">{buyerList.length}</p>
           <p className="text-xs text-aurum-text-muted mt-0.5">nama unik</p>
         </div>
-        <div className="bg-aurum-surface border-2 border-aurum-border px-4 py-4 text-center">
-          <p className="text-xs text-aurum-text-muted uppercase tracking-[0.1em] font-semibold">
-            Tanpa Nama
-          </p>
+        <div className="bg-aurum-surface border border-transparent px-4 py-4 text-center">
+          <p className="text-xs text-aurum-text-muted font-semibold">Tanpa Nama</p>
           <p className="text-3xl font-bold text-aurum-text mt-1">{anonim}</p>
           <p className="text-xs text-aurum-text-muted mt-0.5">transaksi</p>
         </div>
       </div>
 
       {buyerList.length > 0 && (
-        <div className="bg-aurum-surface border-2 border-aurum-border">
+        <div className="bg-aurum-surface border border-transparent">
           <div className="px-4 py-3 border-b border-aurum-border flex items-center justify-between">
-            <p className="text-sm text-aurum-text-muted uppercase tracking-[0.1em] font-semibold">
-              Top Pembeli
-            </p>
+            <p className="text-sm text-aurum-text-muted font-semibold">Top Pembeli</p>
           </div>
           <div className="divide-y divide-aurum-border">
             {buyerList.map((b, idx) => (
@@ -90,11 +84,9 @@ export default function LaporanPembeli({ sales }: { sales: LocalSale[] }) {
       )}
 
       {locList.length > 0 && (
-        <div className="bg-aurum-surface border-2 border-aurum-border">
+        <div className="bg-aurum-surface border border-transparent">
           <div className="px-4 py-3 border-b border-aurum-border">
-            <p className="text-sm text-aurum-text-muted uppercase tracking-[0.1em] font-semibold">
-              Pasar / Lokasi
-            </p>
+            <p className="text-sm text-aurum-text-muted font-semibold">Pasar / Lokasi</p>
           </div>
           <div className="divide-y divide-aurum-border">
             {locList.map((row, idx) => (

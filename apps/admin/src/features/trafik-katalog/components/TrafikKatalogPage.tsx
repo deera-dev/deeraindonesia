@@ -1,8 +1,7 @@
-import { ErrorState, PageHeader } from "@deera/shared/components/aurum";
+import { ErrorState, OneLineChips, PageHeader } from "@deera/shared/components/aurum";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
+import GroupChips from "../../../shared/components/GroupChips";
 import {
   channelColor,
   channelLabel,
@@ -23,7 +22,7 @@ const TODAY = localDateStr();
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="bg-aurum-surface border border-aurum-border p-3">
+    <div className="bg-aurum-surface border border-transparent p-3">
       <p className="text-[10px] uppercase tracking-wide text-aurum-text-muted">{label}</p>
       <p className="text-2xl font-bold text-aurum-text tabular-nums">{value}</p>
     </div>
@@ -40,29 +39,20 @@ export default function TrafikKatalogPage() {
 
   return (
     <div className="min-h-screen bg-aurum-bg md:pl-64 pb-24 md:pb-8">
-      <AdminSidebar />
       <header className="sticky top-0 z-20 bg-aurum-surface border-b-2 border-aurum-border">
-        <PageHeader title="Pengunjung Katalog" description="Berapa orang yang membuka katalog." />
+        <PageHeader title="Pengunjung Katalog" />
+        <GroupChips />
         <div className="px-4 py-3 md:px-8 space-y-2">
-          <div className="flex flex-wrap gap-1" role="group" aria-label="Periode">
-            {PERIODS.map((p) => (
-              <button
-                key={p.key}
-                onClick={() => setPreset(p.key)}
-                aria-pressed={preset === p.key}
-                className={`px-3 py-1.5 text-xs border ${preset === p.key ? "bg-aurum-accent text-aurum-on-accent border-aurum-accent" : "border-aurum-border text-aurum-text"}`}
-              >
-                {p.label}
-              </button>
-            ))}
-            <button
-              onClick={() => setPreset("custom")}
-              aria-pressed={preset === "custom"}
-              className={`px-3 py-1.5 text-xs border ${preset === "custom" ? "bg-aurum-accent text-aurum-on-accent border-aurum-accent" : "border-aurum-border text-aurum-text"}`}
-            >
-              Rentang tanggal
-            </button>
-          </div>
+          <OneLineChips
+            mode="pressed"
+            label="Periode"
+            value={String(preset)}
+            onChange={(v) => setPreset(PERIODS.find((p) => String(p.key) === v)?.key ?? v)}
+            items={[
+              ...PERIODS.map((p) => ({ value: String(p.key), label: p.label })),
+              { value: "custom", label: "Rentang tanggal" },
+            ]}
+          />
           {preset === "custom" && (
             <div className="flex items-center gap-2">
               <input
@@ -117,9 +107,7 @@ export default function TrafikKatalogPage() {
             </div>
 
             <section>
-              <h2 className="text-xs uppercase tracking-wide text-aurum-text-muted mb-2">
-                Sumber kunjungan
-              </h2>
+              <h2 className="text-xs text-aurum-text-muted mb-2">Sumber kunjungan</h2>
               {channels.length === 0 && (
                 <p className="text-sm text-aurum-text-muted">
                   Belum ada data. Data mulai terkumpul sejak pelacakan dipasang.
@@ -150,9 +138,7 @@ export default function TrafikKatalogPage() {
 
             {bars.length > 0 && (
               <section>
-                <h2 className="text-xs uppercase tracking-wide text-aurum-text-muted mb-2">
-                  Kunjungan per hari
-                </h2>
+                <h2 className="text-xs text-aurum-text-muted mb-2">Kunjungan per hari</h2>
                 <div className="flex items-end gap-1 h-24" data-testid="daily-bars">
                   {bars.map((d) => (
                     <div
@@ -171,9 +157,7 @@ export default function TrafikKatalogPage() {
             )}
 
             <section>
-              <h2 className="text-xs uppercase tracking-wide text-aurum-text-muted mb-2">
-                Situs / sumber teratas
-              </h2>
+              <h2 className="text-xs text-aurum-text-muted mb-2">Situs / sumber teratas</h2>
               <div className="divide-y divide-aurum-border border border-aurum-border">
                 {(stats.by_source ?? []).map((s, i) => (
                   <div
@@ -191,9 +175,7 @@ export default function TrafikKatalogPage() {
 
             {(stats.by_location ?? []).length > 0 && (
               <section>
-                <h2 className="text-xs uppercase tracking-wide text-aurum-text-muted mb-2">
-                  Lokasi pengunjung
-                </h2>
+                <h2 className="text-xs text-aurum-text-muted mb-2">Lokasi pengunjung</h2>
                 <div className="divide-y divide-aurum-border border border-aurum-border">
                   {stats.by_location.map((loc, i) => (
                     <div
@@ -215,9 +197,7 @@ export default function TrafikKatalogPage() {
             )}
 
             <section>
-              <h2 className="text-xs uppercase tracking-wide text-aurum-text-muted mb-2">
-                Produk paling sering dibuka
-              </h2>
+              <h2 className="text-xs text-aurum-text-muted mb-2">Produk paling sering dibuka</h2>
               <div className="divide-y divide-aurum-border border border-aurum-border">
                 {(stats.top_products ?? []).map((p) => (
                   <div
@@ -237,7 +217,6 @@ export default function TrafikKatalogPage() {
           </>
         )}
       </main>
-      <AdminBottomNav />
     </div>
   );
 }

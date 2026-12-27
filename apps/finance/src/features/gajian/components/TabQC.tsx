@@ -21,6 +21,7 @@ export default function TabQC({
   const { rows, loading } = useQC(gajianId);
   const deleteQC = useDeleteQC();
   const [form, setForm] = useState<GajiQC | "new" | null>(null);
+  const [formKey, setFormKey] = useState(0);
 
   const askConfirm = useConfirm();
 
@@ -28,7 +29,6 @@ export default function TabQC({
     if (
       !(await askConfirm({
         title: "Hapus entri gaji ini?",
-        message: "Data yang dihapus tidak bisa dikembalikan.",
         confirmLabel: "Ya, Hapus",
         danger: true,
       }))
@@ -69,11 +69,13 @@ export default function TabQC({
 
       {form && (
         <QCForm
+          key={formKey}
           gajianId={gajianId}
           initial={form === "new" ? null : form}
           karyawanList={karyawanList}
           onClose={() => setForm(null)}
           onSave={() => setForm(null)}
+          onSaveNext={form === "new" ? () => setFormKey((k) => k + 1) : undefined}
         />
       )}
     </div>

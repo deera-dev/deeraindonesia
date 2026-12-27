@@ -1,8 +1,7 @@
 import { PageHeader } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
+import GroupChips from "../../../shared/components/GroupChips";
 import { ANALYTICS_SECTION_GROUPS, DEFAULT_ANALYTICS_SECTION } from "../constants";
 import GlobalFilterBar from "./GlobalFilterBar";
 import SectionNav from "./shared/SectionNav";
@@ -23,7 +22,8 @@ export default function AnalyticsPage() {
   return (
     <main className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">
       <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
-        <PageHeader title="Dasbor" description="Ringkasan penjualan, stok, dan produksi." />
+        <PageHeader title="Dasbor" />
+        <GroupChips />
 
         <GlobalFilterBar />
 
@@ -47,8 +47,6 @@ export default function AnalyticsPage() {
         {activeTab === "production" && <ProductionTab />}
       </div>
 
-      <AdminSidebar />
-      <AdminBottomNav />
       <BackToTop />
     </main>
   );

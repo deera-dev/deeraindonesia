@@ -59,7 +59,7 @@ export default function EditItemCard({
   const isWarna = Array.isArray(item.warna) && item.warna.length > 0;
 
   return (
-    <div className="bg-aurum-bg border-2 border-aurum-border p-3">
+    <div className="bg-aurum-bg border border-aurum-border p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-base font-bold text-aurum-text">
@@ -134,7 +134,7 @@ export default function EditItemCard({
           </button>
           <button
             onClick={onCancelEditHarga}
-            className="border-2 border-aurum-border text-aurum-text px-3 py-2 text-sm"
+            className="border border-aurum-border text-aurum-text px-3 py-2 text-sm"
           >
             ✕
           </button>

@@ -102,7 +102,7 @@ export default function EditAddProduct({
   const isWarnaProduct = !!p && Array.isArray(p.warna) && p.warna.length > 0;
 
   return (
-    <div className="border-2 border-aurum-border mt-3 p-3 space-y-3 bg-aurum-surface-raised">
+    <div className="border border-aurum-border mt-3 p-3 space-y-3 bg-aurum-surface-raised">
       <p className="text-sm font-semibold text-aurum-text">Tambah Produk</p>
       <input
         type="text"
@@ -113,7 +113,7 @@ export default function EditAddProduct({
           setSize(null);
         }}
         placeholder="Cari kode atau nama produk..."
-        className="w-full bg-aurum-bg border-2 border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
+        className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
       />
       {!kode && filtered.length > 0 && (
         <div className="max-h-40 overflow-y-auto border border-aurum-border divide-y divide-aurum-border">

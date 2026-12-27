@@ -171,7 +171,7 @@ export function useCart(location: PosLocation) {
     setSelectedWarna((prev) => ({ ...prev, [warnaName]: total }));
   }
 
-  function confirmWarna(opts?: { lanjut?: boolean }) {
+  function confirmWarna() {
     const items = Object.entries(selectedWarna)
       .filter(([, q]) => q > 0)
       .map(([nama, qty]): WarnaQty => {
@@ -208,7 +208,6 @@ export function useCart(location: PosLocation) {
       return [...prev, entry];
     });
     closeWarnaPanel();
-    if (!opts?.lanjut) setShowCart(true);
   }
 
   function editWarnaItem(item: CartItem, products: PosProduct[]) {
@@ -348,7 +347,6 @@ export function useCart(location: PosLocation) {
         },
       ];
     });
-    setShowCart(true);
   }
 
   return {

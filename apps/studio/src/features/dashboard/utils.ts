@@ -89,6 +89,13 @@ export function formatRp(n: number): string {
   return `Rp ${n.toLocaleString("id-ID")}`;
 }
 
+export function formatRpShort(n: number): string {
+  const one = (v: number) => v.toLocaleString("id-ID", { maximumFractionDigits: 1 });
+  if (n >= 1_000_000) return `${one(n / 1_000_000)} jt`;
+  if (n >= 1_000) return `${Math.round(n / 1_000).toLocaleString("id-ID")} rb`;
+  return n.toLocaleString("id-ID");
+}
+
 function setLabel(s: Pick<DashboardSet, "product_kode" | "sampel_nomor">): string {
   return s.sampel_nomor ?? s.product_kode ?? "—";
 }
@@ -212,8 +219,8 @@ export function ungeneratedItem(kodes: string[]): AttentionItem | null {
   const shown = kodes.slice(0, 3).join(", ");
   return {
     key: "ungenerated",
-    label: `${kodes.length} produk belum punya foto AI`,
-    sub: kodes.length > 3 ? `${shown}, dan lainnya` : shown,
+    label: `${kodes.length} produk tanpa foto AI`,
+    sub: kodes.length > 3 ? `${shown}, dll` : shown,
     to: "/generate",
   };
 }

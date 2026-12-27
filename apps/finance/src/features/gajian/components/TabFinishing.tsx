@@ -34,7 +34,6 @@ export default function TabFinishing({
     if (
       !(await askConfirm({
         title: "Hapus data finishing ini?",
-        message: "Data yang dihapus tidak bisa dikembalikan.",
         confirmLabel: "Ya, Hapus",
         danger: true,
       }))
@@ -53,7 +52,6 @@ export default function TabFinishing({
   return (
     <div>
       <TabHeader title="Finishing" />
-      <p className="font-body text-[11px] text-aurum-text-muted/70 mb-3">1 entri per periode</p>
 
       {!record ? (
         <EmptyState
@@ -94,17 +92,16 @@ export default function TabFinishing({
       )}
 
       {record && stokItems.length > 0 && (
-        <div className="mt-4 rounded-lg border border-aurum-border bg-aurum-surface p-4 space-y-3">
+        <div className="mt-4 rounded-[22px] border border-transparent bg-aurum-surface p-4 space-y-3">
           <p className="font-body text-sm font-semibold text-aurum-text">Stok Gudang</p>
-          <p className="font-body text-sm text-aurum-text-muted">
-            {stokItems.length} produk, {stokPcs} pcs hasil finishing bisa dimasukkan ke Stok Gudang.
-            Yang sudah pernah dimasukkan dilewati otomatis.
+          <p className="font-body text-sm tabular-nums text-aurum-text-muted">
+            {stokItems.length} produk · {stokPcs} pcs
           </p>
           <Button
             className="w-full"
             onClick={() => setReconcile({ items: stokItems, gajianFinishingId: record.id })}
           >
-            Masukkan hasil Finishing ke Stok Gudang
+            Masukkan ke Stok Gudang
           </Button>
         </div>
       )}

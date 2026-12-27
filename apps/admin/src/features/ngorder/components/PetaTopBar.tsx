@@ -1,3 +1,4 @@
+import { OneLineActions } from "@deera/shared/components/aurum";
 import type { LatLng } from "@deera/shared/lib/geocode";
 import { usePetaFilter } from "../hooks";
 import type { Toko } from "../schema";
@@ -64,15 +65,12 @@ export default function PetaTopBar({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <button type="button" onClick={onOpenRencana} className={chip(rencanaCount > 0)}>
-          Rencana ({rencanaCount})
-        </button>
+      <div className="flex items-center gap-2">
         <select
           value={filterDaerah}
           onChange={(e) => setFilter({ daerah: e.target.value })}
           aria-label="Filter daerah"
-          className="flex-shrink-0 bg-aurum-surface backdrop-blur shadow-md rounded-full px-3.5 py-2 text-xs font-semibold text-aurum-text focus:outline-none"
+          className="flex-none max-w-[40%] bg-aurum-surface backdrop-blur shadow-md rounded-full px-3.5 py-2 text-xs font-semibold text-aurum-text focus:outline-none"
         >
           <option value="">Semua daerah</option>
           {daerahOptions.map((d) => (
@@ -81,37 +79,46 @@ export default function PetaTopBar({
             </option>
           ))}
         </select>
-        <button
-          type="button"
-          aria-pressed={showPelanggan}
-          onClick={onTogglePelanggan}
-          className={chip(showPelanggan)}
-        >
-          Pelanggan
-        </button>
-        {canTerdekat && (
-          <button
-            type="button"
-            onClick={onTerdekat}
-            disabled={rankingNearest}
-            className={`${chip(terdekatActive)} disabled:opacity-50`}
-          >
-            {rankingNearest
-              ? "Menghitung..."
-              : terdekatFromRencana
-                ? "Terdekat (rencana)"
-                : "Terdekat"}
-          </button>
-        )}
-        <button type="button" onClick={onCari} className={chip(false)}>
-          + Cari toko
-        </button>
-        <button type="button" onClick={onTambah} className={chip(false)}>
-          + Tambah manual
-        </button>
-        <span className="flex-shrink-0 [&>button]:rounded-full [&>button]:shadow-md [&>button]:bg-aurum-surface [&>button]:border-0 [&>button]:py-2 [&>button]:px-3.5 [&>button]:font-semibold [&>button]:normal-case [&>button]:tracking-normal">
-          <PetaGeocodeControls tokoList={tokoList} />
-        </span>
+        <div className="flex-1 min-w-0">
+          <OneLineActions
+            label="Peta toko"
+            chipClassName={chip}
+            items={[
+              {
+                key: "rencana",
+                label: `Rencana (${rencanaCount})`,
+                onClick: onOpenRencana,
+              },
+              {
+                key: "pelanggan",
+                label: "Pelanggan",
+                pressed: showPelanggan,
+                onClick: onTogglePelanggan,
+              },
+              ...(canTerdekat
+                ? [
+                    {
+                      key: "terdekat",
+                      label: rankingNearest
+                        ? "Menghitung..."
+                        : terdekatFromRencana
+                          ? "Terdekat (rencana)"
+                          : "Terdekat",
+                      pressed: terdekatActive,
+                      disabled: rankingNearest,
+                      onClick: onTerdekat,
+                    },
+                  ]
+                : []),
+              { key: "cari", label: "+ Cari toko", onClick: onCari },
+              { key: "tambah", label: "+ Tambah manual", onClick: onTambah },
+            ]}
+          />
+        </div>
+      </div>
+
+      <div className="flex justify-end empty:hidden [&>button]:rounded-full [&>button]:shadow-md [&>button]:bg-aurum-surface [&>button]:border-0 [&>button]:py-2 [&>button]:px-3.5 [&>button]:font-semibold [&>button]:normal-case [&>button]:tracking-normal">
+        <PetaGeocodeControls tokoList={tokoList} />
       </div>
 
       {(search || approach) && (

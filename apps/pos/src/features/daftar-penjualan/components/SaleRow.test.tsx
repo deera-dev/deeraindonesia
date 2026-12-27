@@ -45,4 +45,38 @@ describe("SaleRow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
     expect(onOpen).toHaveBeenCalledWith(sale);
   });
+
+  it("tombol Retur di kartu memanggil onRetur", () => {
+    const onRetur = vi.fn();
+    render(<SaleRow sale={sale} onOpen={vi.fn()} onStruk={vi.fn()} onRetur={onRetur} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retur" }));
+    expect(onRetur).toHaveBeenCalledWith(sale);
+  });
+
+  it("tanpa tombol Retur untuk baris retur atau yang sudah habis diretur", () => {
+    const { rerender } = render(
+      <SaleRow
+        sale={{ ...sale, type: "retur" }}
+        onOpen={vi.fn()}
+        onStruk={vi.fn()}
+        onRetur={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Retur" })).not.toBeInTheDocument();
+    rerender(
+      <SaleRow
+        sale={sale}
+        view={{ ...sale, items: [] } as never}
+        onOpen={vi.fn()}
+        onStruk={vi.fn()}
+        onRetur={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Retur" })).not.toBeInTheDocument();
+  });
+
+  it("tanpa onRetur tidak ada tombol Retur", () => {
+    render(<SaleRow sale={sale} onOpen={vi.fn()} onStruk={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Retur" })).not.toBeInTheDocument();
+  });
 });

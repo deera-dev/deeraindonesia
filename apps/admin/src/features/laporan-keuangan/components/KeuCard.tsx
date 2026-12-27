@@ -19,10 +19,8 @@ export default function KeuCard({
         : "text-aurum-text";
 
   return (
-    <div className="bg-aurum-surface border-2 border-aurum-border px-4 py-4">
-      <p className="text-xs text-aurum-text-muted uppercase tracking-[0.1em] font-semibold mb-1">
-        {label}
-      </p>
+    <div className="bg-aurum-surface border border-transparent px-4 py-4">
+      <p className="text-xs text-aurum-text-muted font-semibold mb-1">{label}</p>
       <p className={`text-xl font-bold leading-tight ${valueColor}`}>{value}</p>
       {sub && <p className="text-xs text-aurum-text-muted mt-1">{sub}</p>}
     </div>

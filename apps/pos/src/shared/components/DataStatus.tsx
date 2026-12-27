@@ -66,22 +66,15 @@ export default function DataStatus({ sync }: { sync: PosSyncState }) {
         <div className="space-y-3 font-body text-sm text-aurum-text">
           <p className="font-semibold">{label}</p>
           {!sync.isOnline && (
-            <p>
-              Transaksi tetap tersimpan di HP ini dan otomatis terkirim saat internet tersambung
-              lagi.
-            </p>
+            <p>Transaksi tersimpan di HP ini, terkirim otomatis saat ada internet.</p>
           )}
           {sync.isOnline && sync.syncError && (
             <p className="text-aurum-danger">
-              Data terakhir belum terkirim, jadi stok mungkin belum akurat.{" "}
-              {errorHint(sync.syncError)}
+              Stok mungkin belum akurat. {errorHint(sync.syncError)}
             </p>
           )}
           {sync.isOnline && !sync.syncError && sync.failedCount > 0 && (
-            <p>
-              {sync.failedCount} transaksi masih tersimpan di HP ini dan belum sampai ke server.
-              Ketuk Kirim ulang.
-            </p>
+            <p>{sync.failedCount} transaksi belum terkirim. Ketuk Kirim ulang.</p>
           )}
           {sync.isOnline && !sync.syncError && sync.failedCount === 0 && (
             <p>Semua transaksi sudah sampai ke server.</p>

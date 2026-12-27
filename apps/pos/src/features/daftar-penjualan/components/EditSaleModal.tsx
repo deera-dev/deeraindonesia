@@ -138,9 +138,7 @@ export default function EditSaleModal({
       >
         <div className="space-y-5 font-body">
           <section>
-            <p className="text-sm text-aurum-text-muted uppercase tracking-[0.12em] font-semibold mb-3">
-              Produk
-            </p>
+            <p className="text-sm text-aurum-text-muted font-semibold mb-3">Produk</p>
             <div className="space-y-2">
               {items.map((item, idx) => (
                 <EditItemCard
@@ -168,9 +166,7 @@ export default function EditSaleModal({
           </section>
 
           <section>
-            <p className="text-sm text-aurum-text-muted uppercase tracking-[0.12em] font-semibold mb-3">
-              Pembeli
-            </p>
+            <p className="text-sm text-aurum-text-muted font-semibold mb-3">Pembeli</p>
             <div className="space-y-2">
               <BuyerInput
                 value={buyerName}
@@ -186,15 +182,13 @@ export default function EditSaleModal({
                 value={buyerHp}
                 onChange={(e) => setBuyerHp(e.target.value)}
                 placeholder="No HP (opsional)"
-                className="w-full bg-aurum-bg border-2 border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
+                className="w-full bg-aurum-bg border border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
               />
             </div>
           </section>
 
           <section>
-            <p className="text-sm text-aurum-text-muted uppercase tracking-[0.12em] font-semibold mb-3">
-              Diskon
-            </p>
+            <p className="text-sm text-aurum-text-muted font-semibold mb-3">Diskon</p>
             <div className="flex items-center gap-2">
               <span className="text-base text-aurum-text">Rp</span>
               <input
@@ -203,12 +197,12 @@ export default function EditSaleModal({
                 value={discount}
                 onChange={(e) => setDiscount(e.target.value.replace(/\D/g, ""))}
                 placeholder="0"
-                className="flex-1 bg-aurum-bg border-2 border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
+                className="flex-1 bg-aurum-bg border border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
               />
             </div>
           </section>
 
-          <section className="bg-aurum-bg border-2 border-aurum-border p-4 space-y-2">
+          <section className="bg-aurum-bg border border-aurum-border p-4 space-y-2">
             <div className="flex justify-between text-base text-aurum-text">
               <span>Subtotal</span>
               <span>Rp {formatHarga(subtotal)}</span>
@@ -226,7 +220,7 @@ export default function EditSaleModal({
           </section>
 
           <section>
-            <p className="text-sm text-aurum-text-muted uppercase tracking-[0.12em] font-semibold mb-2">
+            <p className="text-sm text-aurum-text-muted font-semibold mb-2">
               Alasan perubahan <span className="text-aurum-danger">*</span>
             </p>
             <textarea
@@ -234,7 +228,7 @@ export default function EditSaleModal({
               onChange={(e) => setNote(e.target.value)}
               placeholder="Contoh: salah input harga, koreksi jumlah barang..."
               rows={2}
-              className="w-full bg-aurum-bg border-2 border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition resize-none placeholder:text-aurum-text-muted/70"
+              className="w-full bg-aurum-bg border border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition resize-none placeholder:text-aurum-text-muted/70"
             />
             <p className="text-xs text-aurum-text-muted mt-1">
               Catatan ini disimpan sebagai riwayat audit.

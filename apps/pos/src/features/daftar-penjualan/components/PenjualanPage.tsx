@@ -64,7 +64,8 @@ export default function PenjualanPage() {
     try {
       await createRetur({ originalSale: returSale as LocalSale, items, total });
       setReturSale(null);
-      toast.success("Retur dicatat, stok sudah dikembalikan.");
+      setDetail(null);
+      toast.success("Retur dicatat, stok sudah kembali.");
       reload();
     } catch (err) {
       toast.error(friendlyError("mencatat retur", err));
@@ -133,7 +134,7 @@ export default function PenjualanPage() {
             </div>
             {summary.pending > 0 && (
               <p className="text-sm text-aurum-warning">
-                {summary.pending} transaksi belum terkirim. Otomatis terkirim saat ada internet.
+                {summary.pending} transaksi belum terkirim, terkirim otomatis saat ada internet.
               </p>
             )}
           </div>
@@ -151,6 +152,7 @@ export default function PenjualanPage() {
                   view={viewOf(sale)}
                   onOpen={setDetail}
                   onStruk={(s) => setStrukSale(viewOf(s))}
+                  onRetur={(s) => setReturSale(viewOf(s))}
                 />
               ))
             )}

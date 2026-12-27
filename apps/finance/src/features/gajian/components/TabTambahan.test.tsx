@@ -200,7 +200,7 @@ describe("TabTambahan", () => {
   it("status final: form disembunyikan, tampil pesan", () => {
     values = baseValues({ isFinal: true });
     render(<TabTambahan gajianId="g1" gajian={gajianFinal as never} />);
-    expect(screen.getByText(/sudah final/)).toBeInTheDocument();
+    expect(screen.getByText(/Sudah final/)).toBeInTheDocument();
     expect(screen.queryByText("Simpan sebagai Draft")).toBeNull();
   });
 });

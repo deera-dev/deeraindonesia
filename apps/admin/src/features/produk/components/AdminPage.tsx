@@ -1,4 +1,4 @@
-import { Button, PageHeader } from "@deera/shared/components/aurum";
+import { Button, OneLineChips, PageHeader } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { useKeepQtyByKode } from "@deera/shared/features/keep/hooks";
@@ -8,11 +8,10 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { supabase } from "@deera/shared/lib/supabase";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { Download, Filter, Plus, Share2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
+import GroupChips from "../../../shared/components/GroupChips";
 import ProfileMenu from "../../../shared/components/ProfileMenu";
 import { logHistory } from "../../history/hooks";
 import {
@@ -75,7 +74,8 @@ export default function AdminPage() {
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
+  const routeQ = (useLocation().search as { q?: unknown }).q;
+  const [search, setSearch] = useState(typeof routeQ === "string" ? routeQ : "");
   const [transferNotif, setTransferNotif] = useState<TransferNotif | null>(null);
   const [bulkShareOpen, setBulkShareOpen] = useState(false);
   const [bulkSaveImageOpen, setBulkSaveImageOpen] = useState(false);
@@ -198,7 +198,7 @@ export default function AdminPage() {
       <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
         <PageHeader
           title="Produk"
-          description={`${products?.length ?? 0} produk`}
+          count={products?.length ?? 0}
           action={
             <Button onClick={() => navigate({ to: "/produksi/batch", search: { baru: 1 } })}>
               <Plus size={18} aria-hidden />
@@ -211,6 +211,7 @@ export default function AdminPage() {
             </div>
           }
         />
+        <GroupChips />
       </header>
 
       <div className="px-3 py-4 md:px-8 md:py-6">
@@ -265,7 +266,7 @@ export default function AdminPage() {
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Cari kode, nama, bahan..."
-                    className="flex-1 min-w-0 h-11 bg-aurum-surface border-2 border-aurum-border px-4 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition font-body placeholder:text-aurum-text-muted/70"
+                    className="flex-1 min-w-0 h-11 bg-aurum-surface border border-aurum-border px-4 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition font-body placeholder:text-aurum-text-muted/70"
                   />
                   <div className="flex items-center gap-2">
                     <button
@@ -273,7 +274,7 @@ export default function AdminPage() {
                       onClick={() => setBulkShareOpen(true)}
                       aria-label="Bagikan"
                       title="Bagikan"
-                      className="flex-shrink-0 w-11 h-11 flex items-center justify-center bg-aurum-surface border-2 border-aurum-border text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition"
+                      className="flex-shrink-0 w-11 h-11 flex items-center justify-center bg-aurum-surface border border-transparent text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition"
                     >
                       <Share2 size={20} aria-hidden />
                     </button>
@@ -282,7 +283,7 @@ export default function AdminPage() {
                       onClick={() => setBulkSaveImageOpen(true)}
                       aria-label="Unduh"
                       title="Unduh"
-                      className="flex-shrink-0 w-11 h-11 flex items-center justify-center bg-aurum-surface border-2 border-aurum-border text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition"
+                      className="flex-shrink-0 w-11 h-11 flex items-center justify-center bg-aurum-surface border border-transparent text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition"
                     >
                       <Download size={20} aria-hidden />
                     </button>
@@ -293,50 +294,34 @@ export default function AdminPage() {
                     {sorted.length} produk &middot; &ldquo;{search}&rdquo;
                   </p>
                 )}
-                <div
-                  className="mt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap -mx-1 px-1"
-                  data-testid="badge-legend"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setBadgeFilter((v) => (v === "any" ? null : "any"))}
-                    aria-pressed={badgeFilter === "any"}
-                    className={`flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-body transition ${
-                      badgeFilter === "any"
-                        ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
-                        : "bg-aurum-surface border-aurum-border text-aurum-text hover:border-aurum-text-muted"
-                    }`}
-                  >
-                    <span aria-hidden="true">*</span> Istimewa
-                  </button>
-                  {BADGE_ORDER.filter((k) => Object.values(badges).includes(k)).map((k) => (
-                    <button
-                      key={k}
-                      type="button"
-                      onClick={() => setBadgeFilter((v) => (v === k ? null : k))}
-                      aria-pressed={badgeFilter === k}
-                      title={BADGE_META[k]!.hint}
-                      className={`flex-shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full border text-[11px] font-body transition ${
-                        badgeFilter === k
-                          ? `text-white ${BADGE_META[k]!.bg} border-transparent`
-                          : "bg-aurum-surface border-aurum-border text-aurum-text hover:border-aurum-text-muted"
-                      }`}
-                    >
-                      <svg
-                        viewBox="0 0 24 24"
-                        className={`w-3.5 h-3.5 ${badgeFilter === k ? "" : "text-aurum-text"}`}
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d={BADGE_META[k]!.icon} />
-                      </svg>
-                      {BADGE_META[k]!.label}
-                    </button>
-                  ))}
+                <div className="mt-3" data-testid="badge-legend">
+                  <OneLineChips
+                    mode="pressed"
+                    label="Lencana produk"
+                    value={badgeFilter}
+                    onChange={(k) => setBadgeFilter((v) => (v === k ? null : k))}
+                    items={[
+                      { value: "any", label: "Istimewa" },
+                      ...BADGE_ORDER.filter((k) => Object.values(badges).includes(k)).map((k) => ({
+                        value: k,
+                        label: BADGE_META[k]!.label,
+                        icon: (
+                          <svg
+                            viewBox="0 0 24 24"
+                            className="w-3.5 h-3.5"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d={BADGE_META[k]!.icon} />
+                          </svg>
+                        ),
+                      })),
+                    ]}
+                  />
                 </div>
               </div>
             )}
@@ -503,7 +488,7 @@ export default function AdminPage() {
               <button
                 onClick={() => setDeleteTarget(null)}
                 disabled={deleting}
-                className="flex-1 py-3 font-body text-sm border-2 border-aurum-border text-aurum-text transition disabled:opacity-60"
+                className="flex-1 py-3 font-body text-sm border border-aurum-border text-aurum-text transition disabled:opacity-60"
               >
                 Batal
               </button>
@@ -519,8 +504,6 @@ export default function AdminPage() {
         </div>
       )}
       <BackToTop />
-      <AdminSidebar />
-      <AdminBottomNav />
     </main>
   );
 }

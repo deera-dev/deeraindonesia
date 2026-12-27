@@ -5,7 +5,7 @@ import { type ReactNode, useState } from "react";
 
 const LOC_LABELS: Record<string, string | undefined> = LOCATION_LABELS;
 
-export type ConfirmType = "approve" | "reject" | "delete" | "surat_jalan";
+export type ConfirmType = "approve" | "reject" | "delete";
 
 interface ConfirmConfig {
   title: string;
@@ -81,41 +81,6 @@ const CONFIG: Record<ConfirmType, ConfirmConfig> = {
     cancelText: "Batal",
     desc: () => `Transfer ini akan dihapus permanen dan tidak dapat dibatalkan.`,
   },
-  surat_jalan: {
-    title: "Buat Surat Jalan",
-    icon: "📄",
-    iconBg: "bg-aurum-accent-soft text-aurum-accent",
-    headerBg: "bg-aurum-surface-raised",
-    headerText: "text-aurum-text",
-    confirmText: "Simpan",
-    confirmCls: "bg-aurum-accent hover:bg-aurum-accent-hover text-aurum-on-accent",
-    cancelText: "Ubah",
-    desc: (t: Transfer) => {
-      const totalQty = (t.items ?? []).reduce(sumQty, 0);
-      const items = t.items ?? [];
-      return (
-        <>
-          Dari <strong>{LOC_LABELS[t.from_location]}</strong> ke{" "}
-          <strong>{LOC_LABELS[t.to_location]}</strong>.
-          <br />
-          Total <strong>{totalQty} pcs</strong>.
-          <br />
-          <br />
-          {items.slice(0, 5).map((i: TransferItem, idx: number) => (
-            <span key={`${i.kode}-${i.size}-${i.warna}-${idx}`}>
-              {idx > 0 && <br />}
-              {`${i.kode} ${i.size}${i.warna ? ` (${i.warna})` : ""}: ${i.qty} pcs`}
-            </span>
-          ))}
-          {items.length > 5 && (
-            <>
-              <br />+ {items.length - 5} item lainnya
-            </>
-          )}
-        </>
-      );
-    },
-  },
 };
 
 export default function ConfirmModal({
@@ -153,7 +118,7 @@ export default function ConfirmModal({
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 backdrop-blur-sm px-4">
       <div className="absolute inset-0" onClick={onCancel} />
 
-      <div className="relative bg-aurum-surface w-full max-w-sm mx-auto border-2 border-aurum-border shadow-2xl overflow-hidden">
+      <div className="relative bg-aurum-surface w-full max-w-sm mx-auto border border-aurum-border shadow-2xl overflow-hidden">
         <div className={`${cfg.headerBg} px-4 py-3 flex items-center justify-between`}>
           <span className={`text-sm font-semibold ${cfg.headerText}`}>{cfg.title}</span>
           <button
@@ -182,7 +147,7 @@ export default function ConfirmModal({
 
           <p className="text-sm text-aurum-text leading-relaxed mb-4">{cfg.desc(transfer)}</p>
 
-          {(type === "approve" || type === "surat_jalan") && (
+          {type === "approve" && (
             <div className="bg-aurum-surface-raised border border-aurum-border px-4 py-3 flex items-center justify-between mb-4 text-sm">
               <span className="font-semibold text-aurum-text">
                 {LOC_LABELS[transfer.from_location]}

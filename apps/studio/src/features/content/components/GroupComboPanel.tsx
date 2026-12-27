@@ -67,7 +67,7 @@ export function GroupComboPanel({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-aurum-border p-3">
+    <div className="flex flex-col gap-3 rounded-[var(--radius-md)] bg-aurum-bg p-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-aurum-text">Foto gabungan beberapa produk</p>
         <button
@@ -80,8 +80,7 @@ export function GroupComboPanel({
         </button>
       </div>
       <p className="text-xs text-aurum-text-muted">
-        Model dari tiap produk tampil bersama dalam satu foto. Makin banyak orang, makin besar
-        kemungkinan wajah atau baju sedikit berbeda, jadi periksa dulu sebelum dipakai.
+        Makin banyak orang, makin mungkin wajah atau baju berbeda. Periksa sebelum dipakai.
       </p>
       <div className="flex flex-wrap gap-1">
         {group.map((p) => (

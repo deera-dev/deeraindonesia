@@ -10,7 +10,7 @@ import TokoPinPicker from "./TokoPinPicker";
 import { useSimpanToko } from "./useSimpanToko";
 
 const STATUS_APPROACH_OPTIONS: ChoiceOption<StatusApproach>[] = [
-  { value: "belum", label: "Belum didatangi", activeClass: "bg-aurum-text-muted text-aurum-bg" },
+  { value: "belum", label: "Belum didatangi" },
   { value: "sudah", label: "Sudah didatangi" },
 ];
 

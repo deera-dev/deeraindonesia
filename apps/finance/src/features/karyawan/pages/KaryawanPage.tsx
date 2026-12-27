@@ -1,4 +1,4 @@
-import { Button, EmptyState } from "@deera/shared/components/aurum";
+import { Button, EmptyState, OneLineChips } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
@@ -27,8 +27,7 @@ export default function KaryawanPage() {
       k.aktif &&
       !(await askConfirm({
         title: `Nonaktifkan ${k.nama}?`,
-        message:
-          "Karyawan nonaktif tidak muncul lagi di pilihan gajian dan kasbon. Bisa diaktifkan lagi kapan saja.",
+        message: "Tidak muncul lagi di gajian dan kasbon. Bisa diaktifkan lagi.",
         confirmLabel: "Ya, Nonaktifkan",
         danger: true,
       }))
@@ -64,25 +63,20 @@ export default function KaryawanPage() {
 
   return (
     <FinanceLayout title="Karyawan" headerAction={headerAction}>
-      <div className="flex items-center gap-2 mb-4 flex-wrap">
-        <div className="flex flex-wrap gap-1">
-          {TIM_ALL.map((t) => (
-            <button
-              key={t.value}
-              onClick={() => setFilterTim(t.value)}
-              className={`px-3 py-1.5 font-body text-[11px] tracking-[0.12em] uppercase border transition ${
-                filterTim === t.value
-                  ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
-                  : "border-aurum-border text-aurum-text-muted hover:border-aurum-text"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+      <div className="flex items-center gap-2 mb-4">
+        <div className="flex-1 min-w-0">
+          <OneLineChips
+            mode="pressed"
+            label="Tim"
+            value={filterTim}
+            onChange={setFilterTim}
+            items={TIM_ALL.map((t) => ({ value: t.value, label: t.label }))}
+          />
         </div>
         <button
           onClick={() => setShowNonAktif((v) => !v)}
-          className={`px-3 py-1.5 font-body text-[11px] tracking-[0.12em] uppercase border transition ${
+          aria-pressed={showNonAktif}
+          className={`flex-none min-h-10 px-3 rounded-full font-body text-sm font-semibold whitespace-nowrap border transition ${
             showNonAktif
               ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
               : "border-aurum-border text-aurum-text-muted"

@@ -7,8 +7,7 @@ import {
 } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
+import GroupChips from "../../../shared/components/GroupChips";
 import { useKeuanganSales } from "../hooks";
 import KeuanganReport from "./KeuanganReport";
 
@@ -19,10 +18,8 @@ export default function KeuanganPage() {
   return (
     <main className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">
       <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
-        <PageHeader
-          title="Keuangan"
-          description="Omset, modal, keuntungan, dan diskon dari semua penjualan."
-        />
+        <PageHeader title="Keuangan" />
+        <GroupChips />
       </header>
       <div className="max-w-3xl md:px-4 xl:px-6">
         <div className="px-4 pt-4">
@@ -41,8 +38,6 @@ export default function KeuanganPage() {
         )}
       </div>
       <BackToTop />
-      <AdminSidebar />
-      <AdminBottomNav />
     </main>
   );
 }

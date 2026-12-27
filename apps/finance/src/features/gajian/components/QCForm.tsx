@@ -8,7 +8,7 @@ import { useFinanceConfig } from "../../pengaturan/hooks";
 import { useCmt, useFinishing, useProdukList, useSaveQC } from "../hooks";
 import type { GajiQC } from "../schema";
 import { sumCmtJumlahTerima, sumFinishingItemsJumlah } from "../utils";
-import { ModalFooter } from "./ModalFooter";
+import { ModalFooter, wantsNext } from "./ModalFooter";
 import TotalBar from "./TotalBar";
 
 interface QCFormProps {
@@ -16,10 +16,18 @@ interface QCFormProps {
   initial?: GajiQC | null;
   karyawanList: Karyawan[];
   onSave: () => void;
+  onSaveNext?: () => void;
   onClose: () => void;
 }
 
-export default function QCForm({ gajianId, initial, karyawanList, onSave, onClose }: QCFormProps) {
+export default function QCForm({
+  gajianId,
+  initial,
+  karyawanList,
+  onSave,
+  onSaveNext,
+  onClose,
+}: QCFormProps) {
   const isEdit = !!initial?.id;
   const { config: cfg } = useFinanceConfig();
   const { produkList } = useProdukList();
@@ -52,6 +60,7 @@ export default function QCForm({ gajianId, initial, karyawanList, onSave, onClos
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    const next = wantsNext(e);
     if (!karyawanId) {
       toast.error("Pilih karyawan.");
       return;
@@ -70,7 +79,8 @@ export default function QCForm({ gajianId, initial, karyawanList, onSave, onClos
       };
       await saveQC({ payload, editingId: initial?.id });
       toast.success("Entri QC disimpan.");
-      onSave();
+      if (next && onSaveNext) onSaveNext();
+      else onSave();
     } catch (err) {
       toast.error(errorText("Data gaji belum tersimpan.", err));
     } finally {
@@ -84,7 +94,14 @@ export default function QCForm({ gajianId, initial, karyawanList, onSave, onClos
       title={isEdit ? "Edit QC" : "Tambah QC"}
       onClose={onClose}
       size="wide"
-      footer={<ModalFooter formId="qc-form" onCancel={onClose} saving={saving} />}
+      footer={
+        <ModalFooter
+          formId="qc-form"
+          onCancel={onClose}
+          saving={saving}
+          withNext={!isEdit && !!onSaveNext}
+        />
+      }
     >
       <form
         onSubmit={handleSubmit}
@@ -150,20 +167,19 @@ export default function QCForm({ gajianId, initial, karyawanList, onSave, onClos
           />
           {!isEdit && totalFinishingPcs > 0 && (
             <p className="text-[11px] text-aurum-text-muted/70 font-body">
-              Otomatis dari total Finishing periode ini:{" "}
+              Dari Finishing:{" "}
               <span className="font-body tabular-nums text-aurum-text-muted">
                 {totalFinishingPcs} pcs
-              </span>{" "}
-              — bisa diedit.
+              </span>
             </p>
           )}
           {totalCmtPcs > 0 && (
             <p className="text-[11px] text-aurum-text-muted/70 font-body">
-              Setoran CMT periode ini:{" "}
+              Setoran CMT:{" "}
               <span className="font-body tabular-nums text-aurum-text-muted">
                 {totalCmtPcs} pcs
-              </span>
-              . Tidak otomatis masuk, tambahkan sendiri yang sudah di-QC.
+              </span>{" "}
+              (isi manual)
             </p>
           )}
           {rPcs > 0 && (
@@ -188,7 +204,7 @@ export default function QCForm({ gajianId, initial, karyawanList, onSave, onClos
           <button
             type="button"
             onClick={() => setShowManual((v) => !v)}
-            className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs tracking-[0.12em] uppercase text-aurum-text-muted"
+            className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs text-aurum-text-muted"
           >
             Tambahan Manual
             <span>{showManual ? "−" : "+"}</span>

@@ -33,7 +33,7 @@ function BepChartTooltip({
   if (!active || !payload || !payload.length) return null;
   const d = payload[0]!.payload;
   return (
-    <div className="bg-aurum-surface border border-aurum-border px-3 py-2 shadow-lg text-xs space-y-1 max-w-[230px]">
+    <div className="bg-aurum-surface border border-transparent px-3 py-2 shadow-lg text-xs space-y-1 max-w-[230px]">
       <p className="font-semibold text-aurum-text">{fmtTanggalLong(d.tanggal)}</p>
       <p className="text-aurum-text-muted">
         {d.isMarketDay ? LOC_LABEL[d.lokasi as string] : "Bukan hari pasar"}

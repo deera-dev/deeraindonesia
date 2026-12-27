@@ -15,8 +15,8 @@ import {
 function GenerationTile({ gen }: { gen: PolledGeneration }) {
   const image = gen.output_thumb_url ?? gen.output_image_url;
   return (
-    <Card className="w-44">
-      <div className="flex aspect-[3/4] items-center justify-center bg-white/[0.03]">
+    <Card>
+      <div className="flex aspect-[3/4] items-center justify-center bg-aurum-bg">
         {gen.status === "completed" && image ? (
           <a href={gen.output_image_url ?? image} target="_blank" rel="noreferrer">
             <img src={image} alt={roleLabel(gen)} className="h-full w-full object-cover" />
@@ -28,7 +28,7 @@ function GenerationTile({ gen }: { gen: PolledGeneration }) {
         )}
       </div>
       <div className="p-2">
-        <p className="truncate text-xs text-aurum-text">{roleLabel(gen)}</p>
+        <p className="text-xs font-semibold text-aurum-text">{roleLabel(gen)}</p>
         {gen.status === "completed" && <Badge status="success">Selesai</Badge>}
         {gen.status === "failed" && <Badge status="danger">Gagal</Badge>}
         {gen.status === "processing" && <Badge status="info">Sedang dibuat</Badge>}
@@ -78,31 +78,39 @@ export function GenerateProgress({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm text-aurum-text">
-            {finished
-              ? finishMessage(progress.status)
-              : `Sedang membuat foto: ${done} dari ${total} selesai.`}
-          </p>
-          {!finished && (
-            <p className="mt-1 text-xs text-aurum-text-muted">
-              Biarkan halaman ini terbuka sampai semua foto selesai.
-            </p>
-          )}
-          {finished && progress.totalCost > 0 && (
-            <p className="mt-1 text-xs text-aurum-text-muted">
-              Biaya tercatat {formatRp(progress.totalCost)}.
-            </p>
-          )}
+      <div className="aurum-tile aurum-tile--lime flex flex-col gap-2">
+        <span className="text-sm font-bold">
+          {finished ? finishMessage(progress.status) : "Sedang membuat foto"}
+        </span>
+        <span className="font-display text-4xl leading-none">
+          {done}/{total}
+        </span>
+        <div
+          className="h-3 overflow-hidden rounded-full bg-black/10"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={done}
+          aria-label="Foto selesai"
+        >
+          <div
+            className="h-full rounded-full bg-aurum-on-tile transition-[width]"
+            style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }}
+          />
         </div>
+        {!finished && <span className="text-xs font-semibold">Biarkan halaman ini terbuka.</span>}
+        {finished && progress.totalCost > 0 && (
+          <span className="text-xs font-semibold">
+            Biaya tercatat {formatRp(progress.totalCost)}.
+          </span>
+        )}
       </div>
       {error && !finished && (
         <p className="text-xs text-aurum-danger">
           Status terakhir gagal dibaca, sistem mencoba lagi otomatis.
         </p>
       )}
-      <div className="flex flex-wrap gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {progress.generations.map((gen) => (
           <GenerationTile key={gen.id} gen={gen} />
         ))}

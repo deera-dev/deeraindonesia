@@ -209,7 +209,7 @@ describe("KasbonForm — field interactions", () => {
     );
     const select = document.querySelector("select")!;
     fireEvent.change(select, { target: { value: "k1" } });
-    expect(screen.getByText(/diakumulasikan/)).toBeInTheDocument();
+    expect(screen.getByText(/ditambahkan ke kasbon itu/)).toBeInTheDocument();
   });
 
   it("shows jumlah fmtRp preview when jumlah entered in new mode", () => {

@@ -101,7 +101,7 @@ export default function Pelanggan() {
           filtered.map((p) => (
             <div
               key={p.id}
-              className="bg-aurum-surface border border-aurum-border rounded-xl px-4 py-3 flex items-start gap-3"
+              className="bg-aurum-surface border border-transparent rounded-[22px] px-4 py-3 flex items-start gap-3"
             >
               <button
                 type="button"

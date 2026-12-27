@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatBadgeCount, groupBadgeCount, isGroupActive, NAV_GROUPS, OLD_PATHS } from "./nav";
+import {
+  formatBadgeCount,
+  groupBadgeCount,
+  groupHome,
+  isGroupActive,
+  NAV_GROUPS,
+  OLD_PATHS,
+} from "./nav";
 
 const group = (key: string) => {
   const g = NAV_GROUPS.find((x) => x.key === key);
@@ -18,13 +25,18 @@ describe("nav", () => {
     ]);
   });
 
-  it("semua sub-halaman berada di bawah path kelompoknya dan punya penjelasan", () => {
+  it("semua sub-halaman berada di bawah path kelompoknya", () => {
     for (const g of NAV_GROUPS) {
       for (const p of g.pages) {
         expect(p.to.startsWith(`${g.to}/`)).toBe(true);
-        expect(p.desc.endsWith(".")).toBe(true);
       }
     }
+  });
+
+  it("groupHome menuju halaman pertama kelompok, Beranda tetap /", () => {
+    expect(groupHome(group("beranda"))).toBe("/");
+    expect(groupHome(group("stok"))).toBe("/stok/produk");
+    expect(groupHome(group("produksi"))).toBe("/produksi/rencana");
   });
 
   it("Beranda hanya aktif tepat di /", () => {

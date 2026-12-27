@@ -1,8 +1,6 @@
 import { EmptyState, ErrorState, PageHeader } from "@deera/shared/components/aurum";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
 import { useMarkNotificationRead, useMarkNotificationsSeen, useNotifications } from "../hooks";
 import type { NotificationRow } from "../schema";
 import { fmtRelative } from "../utils";
@@ -21,11 +19,10 @@ export default function NotifikasiPage() {
 
   return (
     <div className="min-h-screen bg-aurum-bg md:pl-64 pb-24 md:pb-8">
-      <AdminSidebar />
       <div className="sticky top-0 z-20">
         <PageHeader
           title="Notifikasi"
-          description={unreadCount > 0 ? `${unreadCount} belum dibaca` : "Semua sudah dibaca."}
+          count={unreadCount}
           onBack={() => router.history.back()}
           action={
             <button
@@ -87,7 +84,6 @@ export default function NotifikasiPage() {
           </button>
         ))}
       </div>
-      <AdminBottomNav />
     </div>
   );
 }

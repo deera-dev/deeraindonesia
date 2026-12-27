@@ -55,7 +55,7 @@ export function SceneSlot({
   }
 
   return (
-    <div className="flex gap-3 rounded-lg border border-aurum-border p-2">
+    <div className="flex gap-3 rounded-[var(--radius-sm)] bg-aurum-surface p-3">
       {shownUrl ? (
         <img
           src={cldUrl(shownUrl, { width: 160 })}
@@ -63,7 +63,7 @@ export function SceneSlot({
           className="h-28 w-20 shrink-0 rounded object-cover"
         />
       ) : (
-        <div className="h-28 w-20 shrink-0 rounded border border-dashed border-aurum-border" />
+        <div className="h-28 w-20 shrink-0 rounded-[10px] border-2 border-dashed border-aurum-border-strong" />
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <Label htmlFor={id}>

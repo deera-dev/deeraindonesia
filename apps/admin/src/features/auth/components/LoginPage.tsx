@@ -45,7 +45,7 @@ export default function LoginPage() {
               autoComplete="username"
               autoCapitalize="none"
               required
-              className="bg-aurum-surface border-2 border-aurum-border text-aurum-text px-4 py-3.5 font-body text-base rounded-none outline-none focus:border-aurum-accent transition text-lg"
+              className="bg-aurum-surface border border-aurum-border text-aurum-text px-4 py-3.5 font-body text-base rounded-none outline-none focus:border-aurum-accent transition text-lg"
             />
           </div>
           <div className="flex flex-col gap-2">
@@ -55,7 +55,7 @@ export default function LoginPage() {
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
               autoComplete="current-password"
               required
-              className="bg-aurum-surface border-2 border-aurum-border text-aurum-text px-4 py-3.5 font-body text-base rounded-none outline-none focus:border-aurum-accent transition text-lg"
+              className="bg-aurum-surface border border-aurum-border text-aurum-text px-4 py-3.5 font-body text-base rounded-none outline-none focus:border-aurum-accent transition text-lg"
             />
           </div>
           {error && <p className="font-body text-aurum-danger text-sm">{error}</p>}

@@ -1,8 +1,7 @@
 import { PageHeader, Tabs } from "@deera/shared/components/aurum";
 import { useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
+import GroupChips from "../../../shared/components/GroupChips";
 import { JadwalTab } from "../../ngorder-jadwal";
 import { distinctDaerahList, useTokoListQuery } from "../hooks";
 import PetaTab from "./PetaTab";
@@ -37,7 +36,8 @@ export default function TokoPage() {
           : "min-h-screen pb-24 md:pb-6"
       }`}
     >
-      <PageHeader title="Ngorder" description="Cari toko di peta dan atur jadwal kunjungan tim." />
+      <PageHeader title="Ngorder" />
+      <GroupChips />
       <Tabs<Tab> label="Bagian Ngorder" tabs={TABS} value={tab} onChange={setTab} />
 
       {petaMounted && (
@@ -50,9 +50,6 @@ export default function TokoPage() {
       )}
 
       {tab === "jadwal" && <JadwalTab tokoList={list} daerahOptions={daerahOptions} />}
-
-      <AdminSidebar />
-      <AdminBottomNav />
     </div>
   );
 }

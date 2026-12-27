@@ -59,8 +59,7 @@ describe("PostCard", () => {
     render(<PostCard post={post() as never} />);
     expect(screen.getByText("D-01-OSK")).toBeInTheDocument();
     expect(screen.getByText("Draft")).toBeInTheDocument();
-    expect(screen.getByText("Promo / CTA")).toBeInTheDocument();
-    expect(screen.getByText("Feed — Carousel")).toBeInTheDocument();
+    expect(screen.getByText("Promo / CTA · Feed — Carousel")).toBeInTheDocument();
     expect(screen.getByText("#deera")).toBeInTheDocument();
   });
 
@@ -160,7 +159,7 @@ describe("PostCard", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
     render(<PostCard post={post() as never} />);
-    fireEvent.click(screen.getByRole("button", { name: "Salin Caption" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salin" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("Caption lama\n\n#deera"));
   });
 
@@ -173,7 +172,7 @@ describe("PostCard", () => {
     expect(screen.queryByRole("button", { name: "Ubah" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Aksi lain/ })).toBeNull();
     expect(screen.queryByLabelText(/Jadwal posting/)).toBeNull();
-    expect(screen.getByRole("button", { name: "Salin Caption" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Salin" })).toBeInTheDocument();
     expect(screen.getByText(/^Diposting /)).toBeInTheDocument();
   });
 });
@@ -181,14 +180,14 @@ describe("PostCard", () => {
 describe("PostCard Instagram", () => {
   it("hides the publish button while Instagram is not connected", () => {
     render(<PostCard post={post() as never} />);
-    expect(screen.queryByRole("button", { name: /Posting ke Instagram/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Posting" })).toBeNull();
   });
 
   it("asks first, then publishes", async () => {
     ig.connected = true;
     mockConfirm.mockResolvedValueOnce(true);
     render(<PostCard post={post() as never} />);
-    fireEvent.click(screen.getByRole("button", { name: /Posting ke Instagram/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Posting" }));
     await waitFor(() => expect(mockIgPublish).toHaveBeenCalled());
     expect(mockConfirm.mock.calls[0][0].title).toBe("Posting ke Instagram sekarang?");
   });
@@ -197,20 +196,20 @@ describe("PostCard Instagram", () => {
     ig.connected = true;
     mockConfirm.mockResolvedValueOnce(false);
     const { unmount } = render(<PostCard post={post() as never} />);
-    fireEvent.click(screen.getByRole("button", { name: /Posting ke Instagram/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Posting" }));
     await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
     expect(mockIgPublish).not.toHaveBeenCalled();
     unmount();
     render(<PostCard post={post({ status: "published" }) as never} />);
-    expect(screen.queryByRole("button", { name: /Posting ke Instagram/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Posting" })).toBeNull();
   });
 
   it("shows reel progress and Instagram errors", () => {
     ig.connected = true;
     ig.state = { status: "processing", containerId: "c1" } as never;
     const { unmount } = render(<PostCard post={post() as never} />);
-    expect(screen.getByText(/Instagram sedang memproses video Reel/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Posting ke Instagram/ })).toBeDisabled();
+    expect(screen.getByText(/Instagram memproses video/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Posting" })).toBeDisabled();
     unmount();
     ig.state = { status: "failed", error: "Instagram menolak: Invalid image" } as never;
     render(<PostCard post={post({ error_message: "lama" }) as never} />);

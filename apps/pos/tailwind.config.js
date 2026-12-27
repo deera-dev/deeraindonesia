@@ -10,8 +10,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ["Fraunces", "Georgia", "serif"],
-        body: ["Manrope", "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ["Plus Jakarta Sans Variable", "ui-sans-serif", "system-ui", "sans-serif"],
+        body: ["Plus Jakarta Sans Variable", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       colors: {
         ...statusColors,
@@ -37,6 +37,12 @@ export default {
           "danger-soft": "var(--danger-soft)",
           warning: "rgb(var(--warning) / <alpha-value>)",
           "warning-soft": "var(--warning-soft)",
+          lime: "rgb(var(--lime) / <alpha-value>)",
+          sky: "rgb(var(--sky) / <alpha-value>)",
+          peach: "rgb(var(--peach) / <alpha-value>)",
+          lilac: "rgb(var(--lilac) / <alpha-value>)",
+          "on-tile": "rgb(var(--on-tile) / <alpha-value>)",
+          dock: "rgb(var(--dock-bg) / <alpha-value>)",
         },
       },
     },

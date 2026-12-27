@@ -41,10 +41,6 @@ function fmtSignedPct(v: number | null | undefined) {
   return `${n > 0 ? "+" : ""}${n}%`;
 }
 
-function SectionDescription({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">{children}</p>;
-}
-
 function ListRow({
   title,
   detail,
@@ -104,9 +100,7 @@ function PriorityGroup({
     <div className={`bg-aurum-surface border ${meta.border} p-3`}>
       <div className="flex items-center gap-2 mb-2">
         <span className={`w-2 h-2 rounded-full ${meta.dot}`} />
-        <p className="text-[11px] font-editorial tracking-[0.15em] uppercase text-aurum-text-muted">
-          {meta.title}
-        </p>
+        <p className="text-[11px] font-editorial text-aurum-text-muted">{meta.title}</p>
       </div>
       <ul className="space-y-2">
         {items.map((it, i) => (
@@ -172,9 +166,6 @@ export default function ExecutiveTab() {
     <div className="space-y-7 sm:space-y-8">
       <section>
         <h2 className={sectionTitleCls}>Kondisi Bisnis Hari Ini</h2>
-        <SectionDescription>
-          Angka paling penting pada periode yang Anda pilih di filter atas.
-        </SectionDescription>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
           <KpiCard
             label="Total Penjualan"
@@ -200,7 +191,7 @@ export default function ExecutiveTab() {
           />
         </div>
         <details className="mt-3 group">
-          <summary className="cursor-pointer select-none text-xs font-editorial tracking-[0.12em] uppercase text-aurum-text-muted hover:text-aurum-text transition list-none flex items-center gap-1.5">
+          <summary className="cursor-pointer select-none text-xs font-editorial text-aurum-text-muted hover:text-aurum-text transition list-none flex items-center gap-1.5">
             <span className="inline-block transition-transform group-open:rotate-90">›</span>
             Lihat Detail Angka Lainnya
           </summary>
@@ -218,11 +209,7 @@ export default function ExecutiveTab() {
 
       <section>
         <h2 className={sectionTitleCls}>Kesehatan Bisnis</h2>
-        <SectionDescription>
-          Status singkat tiap aspek bisnis — hijau berarti sehat, kuning perlu diperhatikan, merah
-          perlu tindakan.
-        </SectionDescription>
-        <div className="bg-aurum-surface border border-aurum-border divide-y divide-aurum-border">
+        <div className="bg-aurum-surface border border-transparent divide-y divide-aurum-border">
           {businessHealth.map((h, i) => (
             <ListRow
               key={i}
@@ -236,9 +223,6 @@ export default function ExecutiveTab() {
 
       <section>
         <h2 className={sectionTitleCls}>Tindakan Prioritas</h2>
-        <SectionDescription>
-          Apa yang sebaiknya Anda lakukan sekarang, diurutkan dari yang paling mendesak.
-        </SectionDescription>
         {!hasQuickActions ? (
           <div className="border border-emerald-300 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/20 px-4 py-6 text-center">
             <p className="text-sm text-emerald-700 dark:text-emerald-400 font-semibold">
@@ -259,15 +243,12 @@ export default function ExecutiveTab() {
 
       <section>
         <h2 className={sectionTitleCls}>Risiko Terbesar</h2>
-        <SectionDescription>
-          Produk yang berpotensi merugikan bisnis Anda kalau dibiarkan.
-        </SectionDescription>
         {biggestRisk.length === 0 ? (
           <p className="text-sm text-aurum-text-muted text-center py-5">
             Tidak ada risiko signifikan terdeteksi.
           </p>
         ) : (
-          <div className="bg-aurum-surface border border-aurum-border divide-y divide-aurum-border">
+          <div className="bg-aurum-surface border border-transparent divide-y divide-aurum-border">
             {biggestRisk.map((r, i) => (
               <ListRow
                 key={i}
@@ -282,15 +263,12 @@ export default function ExecutiveTab() {
 
       <section>
         <h2 className={sectionTitleCls}>Peluang Terbesar</h2>
-        <SectionDescription>
-          Produk yang layak Anda siapkan lebih banyak karena permintaannya tinggi.
-        </SectionDescription>
         {biggestOpportunity.length === 0 ? (
           <p className="text-sm text-aurum-text-muted text-center py-5">
             Belum ada rekomendasi restock dari perkiraan penjualan pada periode ini.
           </p>
         ) : (
-          <div className="bg-aurum-surface border border-aurum-border divide-y divide-aurum-border">
+          <div className="bg-aurum-surface border border-transparent divide-y divide-aurum-border">
             {biggestOpportunity.map((o, i) => (
               <ListRow key={i} title={o.kode} detail={o.detail} dotClassName="bg-emerald-500" />
             ))}
@@ -300,9 +278,6 @@ export default function ExecutiveTab() {
 
       <section>
         <h2 className={sectionTitleCls}>Insight Bisnis</h2>
-        <SectionDescription>
-          Hal-hal penting yang perlu Anda ketahui, disimpulkan langsung dari data penjualan.
-        </SectionDescription>
         <TextList
           items={insights}
           emptyMessage="Belum ada insight yang bisa disimpulkan dari data periode ini."
@@ -312,9 +287,6 @@ export default function ExecutiveTab() {
 
       <section>
         <h2 className={sectionTitleCls}>Rekomendasi</h2>
-        <SectionDescription>
-          Saran langkah selanjutnya berdasarkan kondisi bisnis Anda saat ini.
-        </SectionDescription>
         <TextList
           items={recommendations}
           emptyMessage="Belum ada rekomendasi untuk periode ini."
@@ -324,10 +296,6 @@ export default function ExecutiveTab() {
 
       <section>
         <h2 className={sectionTitleCls}>Prediksi Singkat</h2>
-        <SectionDescription>
-          Perkiraan penjualan periode berikutnya, berdasarkan pola penjualan sebelumnya — bukan
-          jaminan.
-        </SectionDescription>
         {!hasForecast ? (
           <p className="text-sm text-aurum-text-muted text-center py-5">
             Riwayat penjualan belum cukup panjang untuk membuat perkiraan.
@@ -352,7 +320,6 @@ export default function ExecutiveTab() {
 
       <section>
         <h2 className={sectionTitleCls}>Ringkasan Persediaan</h2>
-        <SectionDescription>Perkiraan nilai dan daya tahan stok Anda saat ini.</SectionDescription>
         <InsightCard
           label="Nilai & Ketahanan Stok"
           primary={fmtRpShort(inventorySummary.totalInventoryValue)}

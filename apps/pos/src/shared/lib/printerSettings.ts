@@ -75,3 +75,8 @@ export function withProtocol(current: PrinterSettings, protocol: string): Printe
     paperWidth: widths[current.paperWidth] ? current.paperWidth : defaultPaperWidthFor(protocol),
   };
 }
+
+export function hasSavedPrinter(): boolean {
+  const bt = (navigator as Navigator & { bluetooth?: { getDevices?: unknown } }).bluetooth;
+  return typeof bt?.getDevices === "function" && !!read("deera-bt-printer-id");
+}

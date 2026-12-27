@@ -29,13 +29,28 @@ vi.mock("../../../shared/lib/format", () => ({
   fmtTanggalPendek: vi.fn((v) => v || ""),
 }));
 vi.mock("../components/GajianLangkah", () => ({
-  default: ({ onOpen }) => (
+  default: ({ onOpen, onAdd }) => (
     <div data-testid="GajianLangkah">
       {["Potong", "Jahit", "Tambahan", "Ringkasan"].map((k) => (
         <button key={k} type="button" onClick={() => onOpen(k)}>
           buka {k}
         </button>
       ))}
+      {onAdd && (
+        <button type="button" onClick={() => onAdd("QC")}>
+          tambah QC
+        </button>
+      )}
+    </div>
+  ),
+}));
+vi.mock("../components/TimQuickForm", () => ({
+  default: ({ tim, onClose }) => (
+    <div data-testid="TimQuickForm">
+      form {tim}
+      <button type="button" onClick={onClose}>
+        tutup form
+      </button>
     </div>
   ),
 }));
@@ -186,5 +201,24 @@ describe("GajianDetailPage", () => {
     renderPage("g1", { bagian: "Tambahan" });
     expect(screen.getByTestId("TabTambahan")).toBeInTheDocument();
     expect(screen.queryByTestId("TabRingkasan")).not.toBeInTheDocument();
+  });
+
+  it("opens a team's form over the step list from the + button", () => {
+    const { navigate } = renderPage();
+    fireEvent.click(screen.getByText("tambah QC"));
+    expect(screen.getByText("form QC")).toBeInTheDocument();
+    expect(screen.getByTestId("GajianLangkah")).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("tutup form"));
+    expect(screen.queryByTestId("TimQuickForm")).toBeNull();
+  });
+
+  it("has no + button on a final period", () => {
+    vi.mocked(useGajianDetail).mockReturnValueOnce({
+      gajian: { id: "g1", tanggal_sabtu: "2026-07-04", status: "final" },
+      loading: false,
+    });
+    renderPage();
+    expect(screen.queryByText("tambah QC")).toBeNull();
   });
 });

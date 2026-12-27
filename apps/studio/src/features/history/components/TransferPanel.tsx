@@ -45,7 +45,7 @@ export function TransferPanel({ set, onClose }: { set: GenerationSet; onClose: (
   }
 
   return (
-    <div className="mb-4 rounded-lg border border-aurum-border bg-aurum-surface-raised p-3">
+    <div className="mb-4 rounded-[var(--radius-md)] bg-aurum-surface p-4">
       <div className="mb-2 flex items-center justify-between gap-2">
         <p className="text-xs font-medium text-aurum-text">Pindah set ini ke kode produk lain</p>
         <button
@@ -57,10 +57,7 @@ export function TransferPanel({ set, onClose }: { set: GenerationSet; onClose: (
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
-      <p className="mb-3 text-xs text-aurum-text-muted">
-        Salah masukin kode saat generate? Pindahkan set ini (sekarang di "{set.product_kode}") ke
-        kode yang benar. Foto tidak digenerate ulang.
-      </p>
+      <p className="mb-3 text-xs text-aurum-text-muted">Sekarang: {set.product_kode}</p>
       <div className="relative mb-2 max-w-sm">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-aurum-text-muted" />
         <Input
@@ -85,10 +82,10 @@ export function TransferPanel({ set, onClose }: { set: GenerationSet; onClose: (
               type="button"
               disabled={transferring}
               onClick={() => handlePick(p)}
-              className="flex items-center justify-between gap-2 rounded-md border border-aurum-border-strong bg-aurum-surface px-3 py-2 text-left text-xs hover:border-aurum-accent/60 hover:bg-aurum-accent/5 disabled:opacity-50"
+              className="flex min-h-11 flex-col justify-center rounded-[var(--radius-sm)] bg-aurum-bg px-4 py-2 text-left text-sm hover:bg-aurum-border disabled:opacity-50"
             >
-              <span className="font-medium text-aurum-text">{p.kode}</span>
-              <span className="truncate text-aurum-text-muted">{p.nama}</span>
+              <span className="font-bold text-aurum-text">{p.kode}</span>
+              <span className="text-xs text-aurum-text-muted">{p.nama}</span>
             </button>
           ))}
         </div>

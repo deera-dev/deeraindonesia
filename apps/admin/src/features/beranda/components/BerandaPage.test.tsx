@@ -3,6 +3,11 @@ import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TestRouter as MemoryRouter } from "../../../shared/testing/TestRouter";
 
+const navigateMock = vi.fn();
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return { ...actual, useNavigate: () => navigateMock };
+});
 vi.mock("../../../shared/components/AdminSidebar", () => ({ default: () => null }));
 vi.mock("../../../shared/components/AdminBottomNav", () => ({ default: () => null }));
 vi.mock("../../../shared/components/ProfileMenu", () => ({
@@ -75,19 +80,15 @@ describe("BerandaPage", () => {
     expect(screen.getAllByText("Memuat...").length).toBeGreaterThan(0);
   });
 
-  it("4 tombol cepat menuju halaman yang benar", () => {
+  it("tombol cepat menuju halaman yang benar", () => {
     renderPage();
-    expect(screen.getByRole("link", { name: "Cari produk" })).toHaveAttribute(
-      "href",
-      "/stok/produk",
-    );
     expect(screen.getByRole("link", { name: "Hitung stok" })).toHaveAttribute(
       "href",
       "/stok/hitung",
     );
     expect(screen.getByRole("link", { name: "Buat transfer" })).toHaveAttribute(
       "href",
-      "/stok/transfer",
+      "/stok/transfer?baru=1",
     );
     expect(screen.getByRole("link", { name: "Terima jahitan" })).toHaveAttribute(
       "href",
@@ -138,5 +139,14 @@ describe("BerandaPage", () => {
       "href",
       "/notifikasi",
     );
+  });
+
+  it("kotak cari produk membuka halaman Produk dengan kata kunci", () => {
+    renderPage();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Cari produk" }), {
+      target: { value: "D-07" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Cari" }));
+    expect(navigateMock).toHaveBeenCalledWith({ to: "/stok/produk", search: { q: "D-07" } });
   });
 });

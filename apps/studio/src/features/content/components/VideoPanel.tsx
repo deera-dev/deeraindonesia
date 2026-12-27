@@ -50,7 +50,7 @@ export function VideoPanel({
   if (state.status === "processing") {
     const { done, total } = clipProgress(state.clipJobs);
     return (
-      <div className="flex items-center gap-2 rounded-lg border border-aurum-border p-3 text-sm text-aurum-text-muted">
+      <div className="flex items-center gap-2 rounded-[var(--radius-md)] bg-aurum-bg p-4 text-sm text-aurum-text-muted">
         <Loader2 className="h-4 w-4 animate-spin text-aurum-accent-hover" />
         {state.mergeRequestId
           ? "Menggabungkan klip jadi 1 video..."
@@ -61,7 +61,7 @@ export function VideoPanel({
 
   if (videoUrl) {
     return (
-      <div className="flex flex-col gap-2 rounded-lg border border-aurum-border p-3">
+      <div className="flex flex-col gap-2 rounded-[var(--radius-md)] bg-aurum-bg p-4">
         <video src={videoUrl} controls muted className="w-48 rounded" />
         <Button type="button" size="sm" variant="ghost" className="self-start" onClick={reset}>
           Buat Ulang Video
@@ -71,7 +71,7 @@ export function VideoPanel({
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-aurum-border p-3">
+    <div className="flex flex-col gap-2 rounded-[var(--radius-md)] bg-aurum-bg p-4">
       <Label htmlFor="video-prompt">Gerakan video</Label>
       <Textarea
         id="video-prompt"

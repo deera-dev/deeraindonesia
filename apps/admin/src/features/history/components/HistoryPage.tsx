@@ -12,8 +12,7 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
+import GroupChips from "../../../shared/components/GroupChips";
 import { useDeleteHistory, useHistory } from "../hooks";
 import type { HistoryEntry, HistorySnapshot } from "../schema";
 import { formatTime, getMeta, groupByDate, summarizeHistory } from "../utils";
@@ -62,7 +61,8 @@ export default function HistoryPage() {
       <HistoryDetailModal item={modalItem} onClose={() => setModalItem(null)} />
 
       <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
-        <PageHeader title="Riwayat Perubahan" description="Siapa mengubah apa dan kapan." />
+        <PageHeader title="Riwayat Perubahan" />
+        <GroupChips />
 
         <div className="px-4 py-3 md:px-8 space-y-2">
           <PeriodPicker value={period} onChange={setPeriod} />
@@ -104,7 +104,7 @@ export default function HistoryPage() {
           groups.map((group) => (
             <div key={group.key} className="mb-8">
               <div className="flex items-center gap-3 mb-3">
-                <span className="font-editorial text-[11px] tracking-[0.15em] uppercase text-aurum-text-muted flex-shrink-0">
+                <span className="font-editorial text-[11px] text-aurum-text-muted flex-shrink-0">
                   {group.label}
                 </span>
                 <div className="flex-1 h-px bg-aurum-border" />
@@ -206,8 +206,6 @@ export default function HistoryPage() {
         onConfirm={handleConfirmDelete}
         onCancel={() => setConfirmDeleteId(null)}
       />
-      <AdminSidebar />
-      <AdminBottomNav />
       <BackToTop />
     </main>
   );

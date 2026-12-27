@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { useAnalyticsCustomers } from "../../hooks";
 import { fmtNumber, fmtRp, fmtRpShort } from "../../utils";
 import { sectionTitleCls, statLabelCls, statValueCls, subTitleCls } from "../shared/classNames";
@@ -6,10 +5,6 @@ import ErrorState from "../shared/ErrorState";
 import KpiCard from "../shared/KpiCard";
 import Leaderboard from "../shared/Leaderboard";
 import LoadingState from "../shared/LoadingState";
-
-function SectionDescription({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">{children}</p>;
-}
 
 export default function CustomersTab() {
   const { leaderboard, insight, ranking, loading, error, refetch } = useAnalyticsCustomers();
@@ -41,10 +36,6 @@ export default function CustomersTab() {
     <div className="space-y-7 sm:space-y-8">
       <section>
         <h2 className={sectionTitleCls}>Ringkasan Pelanggan</h2>
-        <SectionDescription>
-          Gambaran singkat pelanggan Anda: yang baru belanja, yang sering kembali, dan rata-rata
-          belanja mereka.
-        </SectionDescription>
         <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">
           Pelanggan Baru dan Rata-rata Nilai Transaksi mengikuti periode yang dipilih di filter
           atas. Pelanggan Kembali dan Nilai Pelanggan dihitung dari seluruh riwayat transaksi.
@@ -87,9 +78,6 @@ export default function CustomersTab() {
 
       <section>
         <h2 className={sectionTitleCls}>Pelanggan Terbaik</h2>
-        <SectionDescription>
-          Pelanggan dengan penjualan, keuntungan, dan pembelian terbanyak pada periode ini.
-        </SectionDescription>
         <div className="space-y-4 sm:space-y-5">
           <div>
             <h3 className={subTitleCls}>Penjualan Tertinggi</h3>
@@ -131,10 +119,6 @@ export default function CustomersTab() {
             Ranking Pelanggan
           </h2>
         </summary>
-        <SectionDescription>
-          Daftar lengkap seluruh pelanggan pada periode ini, diurutkan dari yang paling
-          berkontribusi.
-        </SectionDescription>
         {ranking.length === 0 ? (
           <p className="text-sm text-aurum-text-muted text-center py-6">
             Belum ada transaksi bernama pada periode ini.
@@ -144,7 +128,7 @@ export default function CustomersTab() {
             {ranking.map((c, i) => (
               <div
                 key={c.pelangganId}
-                className="bg-aurum-surface border border-aurum-border p-3 sm:p-4"
+                className="bg-aurum-surface border border-transparent p-3 sm:p-4"
               >
                 <div className="flex items-center gap-2 mb-2.5">
                   <span className="flex-shrink-0 w-5 h-5 rounded-full bg-aurum-bg text-aurum-text-muted text-[10px] font-bold flex items-center justify-center">

@@ -57,7 +57,7 @@ export default function EditKirimModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border border-aurum-border shadow-xl">
         <form onSubmit={handleSubmit} className="flex flex-col h-full min-h-0">
           <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
             <h2 className="font-display text-aurum-accent text-lg">Edit Kiriman {group.kirimNo}</h2>
@@ -127,7 +127,7 @@ export default function EditKirimModal({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-3 text-sm font-body border-2 border-aurum-border text-aurum-text"
+              className="flex-1 py-3 text-sm font-body border border-aurum-border text-aurum-text"
             >
               Batal
             </button>

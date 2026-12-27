@@ -17,6 +17,7 @@ export default function TabCmt({ gajianId }: { gajianId: string }) {
   const { groups: pendingGroups, loading: loadingPending } = usePendingCmtSetoran();
   const { syncPendingCmt, syncing } = useSyncPendingCmtIntoGajian();
   const [form, setForm] = useState<GajiCmt | "new" | null>(null);
+  const [formKey, setFormKey] = useState(0);
 
   const askConfirm = useConfirm();
 
@@ -24,7 +25,6 @@ export default function TabCmt({ gajianId }: { gajianId: string }) {
     if (
       !(await askConfirm({
         title: "Hapus entri gaji ini?",
-        message: "Data yang dihapus tidak bisa dikembalikan.",
         confirmLabel: "Ya, Hapus",
         danger: true,
       }))
@@ -106,10 +106,12 @@ export default function TabCmt({ gajianId }: { gajianId: string }) {
 
       {form && (
         <CmtForm
+          key={formKey}
           gajianId={gajianId}
           initial={form === "new" ? null : form}
           onClose={() => setForm(null)}
           onSave={() => setForm(null)}
+          onSaveNext={form === "new" ? () => setFormKey((k) => k + 1) : undefined}
         />
       )}
     </div>

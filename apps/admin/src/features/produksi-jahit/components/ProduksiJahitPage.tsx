@@ -144,7 +144,7 @@ export default function ProduksiJahitPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari kode, nama, warna, penjahit..."
-            className="w-full mb-4 h-11 bg-aurum-surface border-2 border-aurum-border px-4 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition font-body placeholder:text-aurum-text-muted/70"
+            className="w-full mb-4 h-11 bg-aurum-surface border border-aurum-border px-4 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition font-body placeholder:text-aurum-text-muted/70"
           />
         )}
 

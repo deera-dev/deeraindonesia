@@ -1,7 +1,6 @@
 import { Badge } from "@deera/shared/components/aurum";
 import { Link } from "@tanstack/react-router";
 import {
-  AlertTriangle,
   CheckCircle2,
   ChevronRight,
   Clapperboard,
@@ -66,23 +65,22 @@ export function CostBreakdownPanel({ stats }: { stats: DashboardStats }) {
 
 const ATTENTION_ACTION: Record<AttentionItem["to"], string> = {
   "/hasil-foto/$setId": "Lihat",
-  "/content": "Buka Konten",
+  "/content": "Buka",
   "/generate": "Generate",
 };
 
-const attentionCls =
-  "flex flex-wrap items-center justify-between gap-2 rounded-lg border border-aurum-border px-3 py-2 text-sm transition-colors hover:bg-aurum-surface-raised";
+const attentionCls = "flex items-center gap-3 py-3 text-sm hover:opacity-90";
 
 function AttentionRow({ item }: { item: AttentionItem }) {
   const body = (
     <>
-      <span className="min-w-0">
-        <span className="block text-aurum-text">{item.label}</span>
-        <span className="block text-xs text-aurum-text-muted">{item.sub}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-bold">{item.label}</span>
+        <span className="block text-xs text-white/60">{item.sub}</span>
       </span>
-      <span className="flex items-center gap-1 text-xs font-medium text-aurum-accent">
+      <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-aurum-lime">
         {ATTENTION_ACTION[item.to]}
-        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+        <ChevronRight className="h-4 w-4" aria-hidden="true" />
       </span>
     </>
   );
@@ -102,44 +100,56 @@ function AttentionRow({ item }: { item: AttentionItem }) {
 
 export function AttentionPanel({ items }: { items: AttentionItem[] }) {
   return (
-    <Panel title="Perlu tindakan" icon={<AlertTriangle className={iconCls} aria-hidden="true" />}>
+    <section className="aurum-tile aurum-tile--ink" aria-label="Perlu tindakan">
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <h2 className="text-sm font-bold">Perlu tindakan</h2>
+        {items.length > 0 && (
+          <span className="rounded-full bg-aurum-lime px-2.5 py-0.5 text-xs font-extrabold text-aurum-on-tile">
+            {items.length}
+          </span>
+        )}
+      </div>
       {items.length === 0 ? (
-        <div className="flex items-center gap-2 text-sm text-aurum-text-muted">
-          <CheckCircle2 className="h-4 w-4 text-aurum-success" aria-hidden="true" />
-          Semua lancar, tidak ada yang perlu ditindaklanjuti.
-        </div>
+        <p className="flex items-center gap-2 py-2 text-sm text-white/70">
+          <CheckCircle2 className="h-4 w-4 text-aurum-lime" aria-hidden="true" />
+          Semua lancar.
+        </p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="flex flex-col">
           {items.map((item) => (
-            <li key={item.key}>
+            <li key={item.key} className="border-t border-white/10 first:border-t-0">
               <AttentionRow item={item} />
             </li>
           ))}
         </ul>
       )}
-    </Panel>
+    </section>
   );
 }
 
 function ActivityRow({ item, now }: { item: ActivityItem; now: Date }) {
   const body = (
     <>
-      <div className="flex min-w-0 items-center gap-2">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-aurum-bg">
         {item.kind === "generate" ? (
-          <ImageIcon className="h-3.5 w-3.5 shrink-0 text-aurum-text-muted" />
+          <ImageIcon className="h-4 w-4 text-aurum-text-muted" />
         ) : (
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-aurum-text-muted" />
+          <Sparkles className="h-4 w-4 text-aurum-text-muted" />
         )}
-        <span className="truncate text-aurum-text">{item.label}</span>
-        <Badge status={item.tone}>{item.sub}</Badge>
-      </div>
-      <span className="shrink-0 text-xs text-aurum-text-muted">{timeAgo(item.createdAt, now)}</span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-aurum-text">{item.label}</span>
+        <span className="mt-0.5 flex items-center gap-2">
+          <Badge status={item.tone}>{item.sub}</Badge>
+          <span className="text-xs text-aurum-text-muted">{timeAgo(item.createdAt, now)}</span>
+        </span>
+      </span>
     </>
   );
   return (
     <Link
       to={item.kind === "generate" ? "/hasil-foto" : "/content"}
-      className="flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm transition-colors hover:bg-aurum-surface-raised"
+      className="flex items-center gap-3 rounded-[var(--radius-sm)] px-2 py-2 text-sm transition-colors hover:bg-aurum-bg"
     >
       {body}
     </Link>

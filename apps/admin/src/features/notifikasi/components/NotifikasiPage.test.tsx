@@ -47,7 +47,9 @@ describe("NotifikasiPage", () => {
   it("menampilkan daftar & jumlah baru", () => {
     render(<NotifikasiPage />);
     expect(screen.getAllByTestId("notif-item")).toHaveLength(2);
-    expect(screen.getByText("1 belum dibaca")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Notifikasi" }).parentElement).toHaveTextContent(
+      "1",
+    );
   });
   it("menampilkan halaman asal notifikasi", () => {
     render(<NotifikasiPage />);

@@ -35,7 +35,6 @@ export default function PettycashPage() {
     if (
       !(await askConfirm({
         title: "Hapus entri petty cash ini?",
-        message: "Data yang dihapus tidak bisa dikembalikan.",
         confirmLabel: "Ya, Hapus",
         danger: true,
       }))
@@ -80,9 +79,7 @@ export default function PettycashPage() {
   return (
     <FinanceLayout title="Petty Cash" headerAction={headerAction}>
       <div className="bg-aurum-surface border-2 border-aurum-accent px-4 py-4 mb-4 text-center">
-        <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
-          Saldo Petty Cash Sekarang
-        </p>
+        <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">Saldo</p>
         <p
           className={`font-body tabular-nums text-2xl leading-none mt-1 ${saldo >= 0 ? "text-aurum-accent" : "text-aurum-danger"}`}
         >
@@ -132,17 +129,17 @@ export default function PettycashPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-2 mb-4">
-        <div className="bg-aurum-surface border border-aurum-border px-3 py-3 text-center">
+        <div className="bg-aurum-surface border border-transparent px-3 py-3 text-center">
           <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
-            Isi Ulang ({semuaBulan ? "semua periode" : "periode ini"})
+            Total Isi Ulang
           </p>
           <p className="font-body tabular-nums text-aurum-success text-base leading-none mt-1">
             {fmtRp(periodeIsi)}
           </p>
         </div>
-        <div className="bg-aurum-surface border border-aurum-border px-3 py-3 text-center">
+        <div className="bg-aurum-surface border border-transparent px-3 py-3 text-center">
           <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
-            Pengeluaran ({semuaBulan ? "semua periode" : "periode ini"})
+            Total Pengeluaran
           </p>
           <p className="font-body tabular-nums text-aurum-danger text-base leading-none mt-1">
             {fmtRp(periodeKeluar)}
@@ -166,7 +163,7 @@ export default function PettycashPage() {
       ) : (
         <div className="space-y-2 md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-3 md:space-y-0">
           {filtered.map((r) => (
-            <div key={r.id} className="bg-aurum-surface border border-aurum-border p-4">
+            <div key={r.id} className="bg-aurum-surface border border-transparent p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 mb-0.5">

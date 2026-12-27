@@ -20,7 +20,7 @@ const LANGKAH_CHROME = [
 
 function Langkah({ judul, items }: { judul: string; items: string[] }) {
   return (
-    <div className="bg-aurum-surface border border-aurum-border rounded-xl px-4 py-3">
+    <div className="bg-aurum-surface border border-transparent rounded-[22px] px-4 py-3">
       <p className="font-semibold text-sm text-aurum-text mb-2">{judul}</p>
       <ol className="space-y-1.5 text-sm text-aurum-text list-decimal pl-5">
         {items.map((t) => (
@@ -68,15 +68,11 @@ export default function NotificationGate({ children }: { children: ReactNode }) 
                 Izinkan notifikasi dulu
               </h2>
               <p className="text-aurum-text-muted text-base leading-relaxed mb-8">
-                POS memberi tahu kamu saat ada penjualan baru dan saat ada keep. Tanpa izin ini, POS
-                belum bisa dipakai.
+                Untuk info penjualan dan keep.
               </p>
               <Button size="lg" className="w-full" onClick={handleAllow} loading={requesting}>
                 Izinkan Notifikasi
               </Button>
-              <p className="text-aurum-text-muted text-sm mt-4">
-                Setelah tombol diketuk, pilih "Izinkan" di jendela yang muncul.
-              </p>
             </>
           ) : (
             <>
@@ -85,8 +81,7 @@ export default function NotificationGate({ children }: { children: ReactNode }) 
                 Notifikasi masih ditolak
               </h2>
               <p className="text-aurum-text-muted text-base leading-relaxed mb-6">
-                Izinnya perlu dibuka sendiri di pengaturan, lalu kembali ke sini. Pilih salah satu
-                cara di bawah.
+                Buka izinnya lewat salah satu cara ini.
               </p>
               <div className="text-left space-y-3 mb-8">
                 <Langkah judul="Cara 1: lewat Pengaturan HP" items={LANGKAH_HP} />
@@ -97,7 +92,7 @@ export default function NotificationGate({ children }: { children: ReactNode }) 
               </Button>
               {stillBlocked && (
                 <p className="text-aurum-danger text-sm mt-4">
-                  Notifikasi masih ditolak. Ulangi langkah di atas, lalu cek lagi.
+                  Masih ditolak. Coba langkah di atas lagi.
                 </p>
               )}
             </>

@@ -1,5 +1,4 @@
 import { UserRound } from "lucide-react";
-import { AppShell } from "../../../shared/components/AppShell";
 import { Card } from "../../../shared/components/ui/Card";
 import { ModelPoses } from "../../poses";
 import { useModels } from "../hooks";
@@ -10,13 +9,9 @@ export default function ModelsPage() {
   const { models, loading } = useModels();
 
   return (
-    <AppShell>
-      <div className="mb-6">
-        <h1 className="font-display text-2xl text-aurum-text">Model &amp; Pose</h1>
-        <p className="mt-1 text-sm text-aurum-text-muted">
-          Model dan pose-nya jadi acuan wajah, badan, dan gaya berdiri saat Generate. Pose ada di
-          bawah modelnya masing-masing.
-        </p>
+    <>
+      <div className="mb-4">
+        <h1 className="font-display text-[26px] leading-tight text-aurum-text">Model &amp; Pose</h1>
       </div>
 
       <div className="flex flex-col gap-6">
@@ -47,6 +42,6 @@ export default function ModelsPage() {
           ))
         )}
       </div>
-    </AppShell>
+    </>
   );
 }

@@ -25,13 +25,10 @@ function setup(extra = {}) {
 }
 
 describe("ProductCountSheet", () => {
-  it("langkah isi → periksa → simpan mengirim perubahan khusus lokasi terpilih", async () => {
+  it("isi lalu langsung simpan, tanpa langkah Periksa, mengirim perubahan lokasi terpilih", async () => {
     const { onSubmit } = setup();
-    expect(screen.getByText(/Langkah 1\/2/)).toBeInTheDocument();
+    expect(screen.queryByText("Periksa")).toBeNull();
     fireEvent.change(screen.getByLabelText("HITAM, ukuran Midi"), { target: { value: "5" } });
-    fireEvent.click(screen.getByText("Periksa"));
-    expect(screen.getByText(/Langkah 2\/2/)).toBeInTheDocument();
-    expect(screen.getByTestId("diff-list")).toHaveTextContent("2 → 5");
     expect(screen.getByText(/\+3 pcs/)).toBeInTheDocument();
     fireEvent.click(screen.getByText("Simpan"));
     await waitFor(() =>
@@ -43,18 +40,16 @@ describe("ProductCountSheet", () => {
     );
   });
 
-  it("langkah periksa membandingkan total semua lokasi dengan buku potongan", () => {
+  it("perbandingan dengan buku potongan langsung tampil saat ada perubahan", () => {
     const buku = { rows: {}, sizes: {}, kodes: { K: { expected: 6, sold: 0, seharusnya: 6 } } };
     setup({ buku });
+    expect(screen.queryByTestId("buku-compare")).toBeNull();
     fireEvent.change(screen.getByLabelText("HITAM, ukuran Midi"), { target: { value: "5" } });
-    fireEvent.click(screen.getByText("Periksa"));
     expect(screen.getByTestId("buku-compare")).toHaveTextContent(/Cocok dengan buku potongan/);
   });
 
   it("tanpa perubahan: tetap bisa disimpan (tandai sudah dihitung)", async () => {
     const { onSubmit } = setup();
-    fireEvent.click(screen.getByText("Periksa"));
-    expect(screen.getByText(/Tidak ada perubahan/)).toBeInTheDocument();
     fireEvent.click(screen.getByText("Simpan"));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith({ changed: {}, selisih: 0, next: false }),
@@ -63,17 +58,17 @@ describe("ProductCountSheet", () => {
 
   it("Simpan & berikutnya hanya ada kalau ada produk berikutnya", async () => {
     const { onSubmit } = setup({ hasNext: true });
-    fireEvent.click(screen.getByText("Periksa"));
     fireEvent.click(screen.getByText("Simpan & berikutnya"));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ next: true })),
     );
   });
 
-  it("tombol Periksa nonaktif kalau jumlah warna melebihi total", () => {
-    setup();
+  it("tombol Simpan nonaktif kalau jumlah warna melebihi total", () => {
+    setup({ hasNext: true });
     fireEvent.change(screen.getByLabelText("Total dihitung Midi"), { target: { value: "1" } });
-    expect(screen.getByText("Periksa")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Simpan" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Simpan & berikutnya" })).toBeDisabled();
   });
 
   it("menutup saat ada isian meminta konfirmasi (bukan window.confirm)", () => {

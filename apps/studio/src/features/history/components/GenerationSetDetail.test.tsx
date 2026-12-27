@@ -102,7 +102,7 @@ describe("GenerationSetDetail", () => {
   it("shows the photos, cost and a full-size link on the Foto tab", () => {
     render(<GenerationSetDetail set={set() as never} />);
     expect(screen.getByRole("heading", { name: "D-01-OSK" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Foto" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("radio", { name: "Foto" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByText(/Biaya foto: Rp/)).toBeInTheDocument();
     expect(screen.getByTitle("Buka ukuran penuh")).toHaveAttribute("href", "https://img/full.jpg");
   });
@@ -116,18 +116,18 @@ describe("GenerationSetDetail", () => {
   it("links an unfinished set to its progress page and hides the extra tabs", () => {
     render(<GenerationSetDetail set={set({ id: "s9", status: "processing" }) as never} />);
     expect(screen.getByText("Lihat progres")).toHaveAttribute("href", "/generate?set=s9");
-    expect(screen.queryByRole("tab", { name: "Warna Seri" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("tab", { name: "Jejer Warna" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Warna Seri" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Jejer Warna" })).not.toBeInTheDocument();
     expect(screen.queryByText("Generate Ulang")).not.toBeInTheDocument();
   });
 
   it("opens Warna Seri as its own tab and goes back to Foto on close", () => {
     render(<GenerationSetDetail set={set() as never} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Warna Seri" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Warna Seri" }));
     expect(screen.getByLabelText("Nama warna seri baru")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(screen.queryByLabelText("Nama warna seri baru")).not.toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Foto" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("radio", { name: "Foto" })).toHaveAttribute("aria-checked", "true");
   });
 
   it("opens the Generate Ulang panel for a finished photo", () => {
@@ -138,14 +138,14 @@ describe("GenerationSetDetail", () => {
 
   it("offers the Kolase tab only when 2 photos are available", () => {
     const { unmount } = render(<GenerationSetDetail set={set() as never} />);
-    expect(screen.queryByRole("tab", { name: "Kolase" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Kolase" })).not.toBeInTheDocument();
     unmount();
     render(
       <GenerationSetDetail
         set={set({ ai_generations: [gen(), gen({ id: "g2", image_role: "angle" })] }) as never}
       />,
     );
-    fireEvent.click(screen.getByRole("tab", { name: "Kolase" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Kolase" }));
     expect(screen.getByText("Kolase 2 foto: pilih foto kiri lalu foto kanan")).toBeInTheDocument();
   });
 
@@ -155,7 +155,7 @@ describe("GenerationSetDetail", () => {
       { url: "https://res/d.jpg", thumb: "https://res/d-t.jpg", label: "Foto Detail 1" } as never,
     ]);
     render(<GenerationSetDetail set={set({ ai_generations: [] }) as never} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Kolase" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Kolase" }));
     expect(screen.getByText("Foto di produk")).toBeInTheDocument();
   });
 

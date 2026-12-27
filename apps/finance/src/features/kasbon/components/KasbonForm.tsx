@@ -146,8 +146,8 @@ export default function KasbonForm({
           />
           {isEdit && (
             <p className="font-body text-[11px] text-aurum-text-muted/70">
-              Kosongkan untuk tetap memakai jumlah lama (
-              <span className="font-body tabular-nums">{fmtRp(initial!.jumlah)}</span>).
+              Kosong = tetap{" "}
+              <span className="font-body tabular-nums">{fmtRp(initial!.jumlah)}</span>
             </p>
           )}
           {!isEdit && jumlah && (
@@ -161,8 +161,7 @@ export default function KasbonForm({
               (r) => r.karyawan_id === karyawanId && r.status === "belum",
             ) && (
               <p className="font-body text-[11px] text-aurum-warning">
-                Karyawan ini sudah punya kasbon belum lunas — jumlah akan diakumulasikan ke kasbon
-                yang sama.
+                Sudah ada kasbon belum lunas, jumlahnya ditambahkan ke kasbon itu.
               </p>
             )}
         </div>

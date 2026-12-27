@@ -1,65 +1,51 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@deera/shared/lib/constants", () => ({
   formatHarga: (n) => String(n),
 }));
-vi.mock("@deera/shared/lib/marketDay", () => ({
-  getMarketLocation: vi.fn(() => "gudang"),
-}));
-vi.mock("@deera/shared/lib/supabase", () => ({
-  supabase: {
-    from: vi.fn().mockReturnValue({
-      select: vi.fn().mockReturnThis(),
-      order: vi.fn().mockReturnThis(),
-      range: vi.fn().mockResolvedValue({ data: [], error: null }),
-      single: vi.fn().mockResolvedValue({ data: null, error: null }),
-      in: vi.fn().mockReturnThis(),
-      not: vi.fn().mockReturnThis(),
-      is: vi.fn().mockReturnThis(),
-      gte: vi.fn().mockReturnThis(),
-      lte: vi.fn().mockResolvedValue({ data: [], error: null }),
-    }),
-  },
-}));
-vi.mock("@deera/shared/lib/bepUtils", () => ({
-  computeMarginPerPcs: vi.fn(() => 20000),
-  computeSaldoHarian: vi.fn(() => ({ saldo: 500000 })),
-  computeTargetMingguan: vi.fn(() => ({ target: 5000000 })),
-  computeRingkasanBep: vi.fn(() => ({
-    totalBiaya: 3000000,
-    totalPendapatan: 2000000,
-    saldo: -1000000,
-  })),
-}));
 vi.mock("../../../shared/lib/salesUtils", () => ({
   effectiveQty: (item) => item.qty ?? 1,
-  itemProfit: (item) => (item.harga - (item.hpp ?? 0)) * (item.qty ?? 1),
 }));
 
 import LaporanRingkasan from "./LaporanRingkasan";
 
-const sales = [{ id: "s1", type: "sale", date: "2026-07-04", total: 100000, items: [] }];
+const sales = [
+  {
+    id: "s1",
+    type: "sale",
+    date: "2026-07-04",
+    total: 300000,
+    buyer_name: "BUDI",
+    items: [{ kode: "D-01", size: "Midi", harga: 100000, hpp: 60000, qty: 3 }],
+  },
+  { id: "r1", type: "retur", date: "2026-07-04", total: 100000, items: [] },
+];
 
 describe("LaporanRingkasan", () => {
-  it("renders summary sections", () => {
+  it("menampilkan transaksi, pcs, omset, terlaris dan top pembeli", () => {
     render(<LaporanRingkasan sales={sales as never} onNavigate={vi.fn()} />);
-    expect(document.body).not.toBeEmptyDOMElement();
+    expect(screen.getByText("Omset")).toBeInTheDocument();
+    expect(screen.getAllByText("Rp 300000").length).toBeGreaterThan(0);
+    expect(screen.getByText("3 pcs")).toBeInTheDocument();
+    expect(screen.getByText("BUDI")).toBeInTheDocument();
   });
 
-  it("renders with empty sales", () => {
-    const { container } = render(<LaporanRingkasan sales={[]} onNavigate={vi.fn()} />);
-    expect(container).not.toBeEmptyDOMElement();
+  it("tidak menampilkan untung, margin atau BEP ke kasir", () => {
+    render(<LaporanRingkasan sales={sales as never} onNavigate={vi.fn()} />);
+    expect(screen.queryByText(/Keuntungan|Margin|BEP|Saldo/)).not.toBeInTheDocument();
   });
 
-  it("calls onNavigate when detail link clicked", async () => {
+  it("tanpa data menampilkan teks kosong", () => {
+    render(<LaporanRingkasan sales={[]} onNavigate={vi.fn()} />);
+    expect(screen.getByText("Belum ada data stok")).toBeInTheDocument();
+  });
+
+  it("Detail membuka daftar transaksi", () => {
     const onNavigate = vi.fn();
     render(<LaporanRingkasan sales={sales as never} onNavigate={onNavigate} />);
-    const detailBtns = screen.queryAllByText(/Detail|detail/i);
-    if (detailBtns.length > 0) {
-      detailBtns[0].click();
-      expect(onNavigate).toHaveBeenCalled();
-    }
+    fireEvent.click(screen.getByRole("button", { name: /Detail/ }));
+    expect(onNavigate).toHaveBeenCalledWith("transaksi");
   });
 });

@@ -9,7 +9,7 @@ import { useSavePotong } from "../hooks";
 import type { GajiPotong } from "../schema";
 import { calcUpahPotong } from "../utils";
 import KaryawanSelect from "./KaryawanSelect";
-import { ModalFooter } from "./ModalFooter";
+import { ModalFooter, wantsNext } from "./ModalFooter";
 import RangeSlider from "./RangeSlider";
 import TotalBar from "./TotalBar";
 
@@ -18,6 +18,7 @@ interface PotongFormProps {
   initial?: GajiPotong | null;
   karyawanList: Karyawan[];
   onSave: () => void;
+  onSaveNext?: () => void;
   onClose: () => void;
 }
 
@@ -26,6 +27,7 @@ export default function PotongForm({
   initial,
   karyawanList,
   onSave,
+  onSaveNext,
   onClose,
 }: PotongFormProps) {
   const isEdit = !!initial?.id;
@@ -54,6 +56,7 @@ export default function PotongForm({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    const next = wantsNext(e);
     if (!karyawanId) {
       toast.error("Pilih karyawan.");
       return;
@@ -72,7 +75,8 @@ export default function PotongForm({
       };
       await savePotong({ payload, editingId: initial?.id });
       toast.success("Entri Potong disimpan.");
-      onSave();
+      if (next && onSaveNext) onSaveNext();
+      else onSave();
     } catch (err) {
       toast.error(errorText("Data gaji belum tersimpan.", err));
     } finally {
@@ -86,7 +90,14 @@ export default function PotongForm({
       title={isEdit ? "Edit Potong" : "Tambah Potong"}
       onClose={onClose}
       size="wide"
-      footer={<ModalFooter formId="potong-form" onCancel={onClose} saving={saving} />}
+      footer={
+        <ModalFooter
+          formId="potong-form"
+          onCancel={onClose}
+          saving={saving}
+          withNext={!isEdit && !!onSaveNext}
+        />
+      }
     >
       <form
         onSubmit={handleSubmit}
@@ -164,7 +175,7 @@ export default function PotongForm({
           <button
             type="button"
             onClick={() => setShowManual((v) => !v)}
-            className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs tracking-[0.12em] uppercase text-aurum-text-muted"
+            className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs text-aurum-text-muted"
           >
             Tambahan Manual
             <span>{showManual ? "−" : "+"}</span>

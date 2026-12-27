@@ -1,8 +1,8 @@
+import { Check } from "lucide-react";
 import { Label, Select } from "../../../shared/components/ui/Field";
 import { cn } from "../../../shared/lib/utils";
 import { useAccessoryPresets, useBackgroundPresets } from "../../presets";
 import { BACKGROUND_MODE_OPTIONS, type GenerateFormApi } from "../hooks";
-import { Section } from "./Section";
 
 const CATEGORY_LABELS: Record<string, string> = {
   tas: "Tas",
@@ -18,10 +18,9 @@ export function StyleSection({ api }: { api: GenerateFormApi }) {
   const activeBackgrounds = backgrounds.filter((p) => p.is_active);
   const activeAccessories = accessories.filter((p) => p.is_active);
   const categories = [...new Set(activeAccessories.map((a) => a.category))];
-  const modeHint = BACKGROUND_MODE_OPTIONS.find((o) => o.value === form.backgroundMode)?.hint;
 
   return (
-    <Section title="Background & Aksesoris">
+    <div>
       <div className="mb-4 flex flex-wrap gap-4">
         <div className="w-56">
           <Label htmlFor="generate-bg-mode">Background</Label>
@@ -36,14 +35,13 @@ export function StyleSection({ api }: { api: GenerateFormApi }) {
               </option>
             ))}
           </Select>
-          {modeHint && <p className="mt-1 text-xs text-aurum-text-muted">{modeHint}</p>}
         </div>
         {form.backgroundMode === "preset" && (
           <div className="w-56">
             <Label htmlFor="generate-bg-preset">Gaya</Label>
             {activeBackgrounds.length === 0 ? (
               <p className="text-sm text-aurum-text-muted">
-                Belum ada gaya background aktif. Tambah di Bahan Foto &gt; Gaya.
+                Belum ada gaya aktif. Tambah di Bahan Foto &gt; Gaya.
               </p>
             ) : (
               <Select
@@ -63,9 +61,7 @@ export function StyleSection({ api }: { api: GenerateFormApi }) {
         )}
       </div>
 
-      <p className="mb-2 text-xs font-medium uppercase tracking-wider text-aurum-text-muted">
-        Aksesoris (opsional)
-      </p>
+      <p className="mb-2 text-sm font-semibold text-aurum-text">Aksesoris (opsional)</p>
       {activeAccessories.length === 0 ? (
         <p className="text-sm text-aurum-text-muted">Belum ada aksesoris aktif.</p>
       ) : (
@@ -73,7 +69,7 @@ export function StyleSection({ api }: { api: GenerateFormApi }) {
           {categories.map((cat) => (
             <div key={cat}>
               <p className="mb-1 text-xs text-aurum-text-muted">{CATEGORY_LABELS[cat] ?? cat}</p>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {activeAccessories
                   .filter((a) => a.category === cat)
                   .map((a) => {
@@ -85,12 +81,16 @@ export function StyleSection({ api }: { api: GenerateFormApi }) {
                         aria-pressed={on}
                         onClick={() => api.toggleAccessory(a.id)}
                         className={cn(
-                          "rounded-full border px-3 py-1 text-xs transition-colors",
+                          "flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] px-3 text-left text-sm font-semibold transition-colors",
                           on
-                            ? "border-aurum-accent bg-aurum-accent/10 text-aurum-accent-hover"
-                            : "border-aurum-border text-aurum-text-muted hover:text-aurum-text",
+                            ? "bg-aurum-dock text-white"
+                            : "bg-aurum-bg text-aurum-text-muted hover:text-aurum-text",
                         )}
                       >
+                        <Check
+                          className={cn("h-4 w-4 shrink-0", on ? "text-aurum-lime" : "opacity-0")}
+                          aria-hidden="true"
+                        />
                         {a.name}
                       </button>
                     );
@@ -100,6 +100,6 @@ export function StyleSection({ api }: { api: GenerateFormApi }) {
           ))}
         </div>
       )}
-    </Section>
+    </div>
   );
 }

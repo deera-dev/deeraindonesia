@@ -87,7 +87,7 @@ export default function PettycashForm({ initial, onSave, onClose }: PettycashFor
                 key={v}
                 type="button"
                 onClick={() => set("jenis", v)}
-                className={`flex-1 py-2.5 font-body text-sm tracking-[0.15em] uppercase border-2 transition ${
+                className={`flex-1 py-2.5 font-body text-sm border-2 transition ${
                   form.jenis === v
                     ? v === "isi"
                       ? "border-aurum-success text-aurum-success bg-aurum-success/5"

@@ -189,7 +189,7 @@ describe("PelangganRiwayatModal", () => {
     fireEvent.click(within(detailDialog()).getByRole("button", { name: "Retur" }));
     fireEvent.click(screen.getByTestId("confirm-retur"));
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith("Retur dicatat, stok sudah dikembalikan."),
+      expect(toast.success).toHaveBeenCalledWith("Retur dicatat, stok sudah kembali."),
     );
     expect(reload).toHaveBeenCalled();
     expect(screen.queryByTestId("retur-modal")).not.toBeInTheDocument();
@@ -254,7 +254,7 @@ describe("PelangganRiwayatModal — transaksi yang sudah diretur", () => {
 
   it("shows totals after retur, and where the retur came from", () => {
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
-    expect(screen.getByText(/Sudah diretur 1 pcs/)).toBeInTheDocument();
+    expect(screen.getByText(/Diretur 1 pcs/)).toBeInTheDocument();
     expect(screen.getByText(/Retur dari transaksi 01 Agustus 2026/)).toBeInTheDocument();
     expect(screen.getByText(/2 transaksi · total belanja Rp 220\.000/)).toBeInTheDocument();
   });
@@ -285,12 +285,12 @@ describe("PelangganRiwayatModal — buyer belum terdaftar (tanpa id)", () => {
 
   it("says the customer is not registered yet", () => {
     render(<PelangganRiwayatModal pelanggan={buyer} onClose={vi.fn()} />);
-    expect(screen.getByText(/Belum terdaftar sebagai pelanggan/)).toBeInTheDocument();
+    expect(screen.getByText(/Belum terdaftar/)).toBeInTheDocument();
   });
 
   it("does not say so for a registered pelanggan", () => {
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
-    expect(screen.queryByText(/Belum terdaftar sebagai pelanggan/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Belum terdaftar/)).not.toBeInTheDocument();
   });
 
   it("renders sales returned by useSalesByBuyerName", () => {

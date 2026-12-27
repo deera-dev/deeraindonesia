@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -17,7 +17,13 @@ vi.mock("../../../shared/lib/format", () => ({
   fmtRp: vi.fn((v) => `Rp${v}`),
   fmtTanggalPendek: vi.fn((v) => v || ""),
 }));
-vi.mock("../hooks", () => ({ useDashboardStats: vi.fn() }));
+const mockBuat = vi.hoisted(() => vi.fn());
+const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
+vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
+vi.mock("../hooks", () => ({
+  useDashboardStats: vi.fn(),
+  useBuatGajian: vi.fn(() => ({ buatGajian: mockBuat, creating: false })),
+}));
 vi.mock("../components/StatCard", () => ({
   default: ({ label, value, sub, onClick }) => (
     <div onClick={onClick} data-testid={`stat-${label}`}>
@@ -78,16 +84,14 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Memuat...")).toBeInTheDocument();
   });
 
-  it("shows this week's saturday in the subtitle", () => {
+  it("has no subtitle under Beranda", () => {
     renderPage();
-    expect(screen.getByText("Minggu ini: Sabtu 2026-07-04")).toBeInTheDocument();
+    expect(screen.queryByText(/Minggu ini/)).toBeNull();
   });
 
   it("passes the action list and wires its buttons", () => {
     const { navigate } = renderPage();
     expect(screen.getByTestId("tindakan")).toHaveTextContent("1");
-    fireEvent.click(screen.getByText("t-buat"));
-    expect(navigate).toHaveBeenCalledWith({ to: "/gajian" });
     fireEvent.click(screen.getByText("t-buka"));
     expect(navigate).toHaveBeenCalledWith({ to: "/gajian/$id", params: { id: "gx" } });
     fireEvent.click(screen.getByText("t-pc"));
@@ -118,10 +122,33 @@ describe("DashboardPage", () => {
     expect(screen.getByTestId("stat-Gaji Minggu Lalu")).toHaveTextContent("— Belum ada gajian");
   });
 
-  it("quick button creates this week's gajian when it is missing", () => {
+  it("quick button creates this week's gajian and opens it in one tap", async () => {
+    mockBuat.mockResolvedValueOnce("gnew");
     const { navigate } = renderPage();
     fireEvent.click(screen.getByText("Buat Gajian Minggu Ini"));
-    expect(navigate).toHaveBeenCalledWith({ to: "/gajian" });
+    expect(mockBuat).toHaveBeenCalledWith("2026-07-04");
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith({ to: "/gajian/$id", params: { id: "gnew" } }),
+    );
+  });
+
+  it("Buat in the action list also creates the gajian directly", async () => {
+    mockBuat.mockResolvedValueOnce("gnew");
+    const { navigate } = renderPage();
+    fireEvent.click(screen.getByText("t-buat"));
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith({ to: "/gajian/$id", params: { id: "gnew" } }),
+    );
+  });
+
+  it("shows an error when the gajian can't be created", async () => {
+    mockBuat.mockRejectedValueOnce(new Error("sudah ada"));
+    const { navigate } = renderPage();
+    fireEvent.click(screen.getByText("Buat Gajian Minggu Ini"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Gajian belum dibuat. sudah ada"),
+    );
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it("quick button opens this week's gajian when it exists", () => {

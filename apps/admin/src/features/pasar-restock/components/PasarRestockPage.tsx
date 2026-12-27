@@ -5,8 +5,7 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
+import GroupChips from "../../../shared/components/GroupChips";
 import PhotoLightbox from "../../../shared/components/PhotoLightbox";
 import { useCreateTransfer, usePasarRestock, useTargetSeriQty } from "../hooks";
 import type { RestockCard as RestockCardData, RestockDetail } from "../schema";
@@ -119,7 +118,7 @@ function RestockCard({
   onOpenImage: (image: string) => void;
 }) {
   return (
-    <div className="bg-aurum-surface border border-aurum-border p-3 space-y-2 h-full">
+    <div className="bg-aurum-surface border border-transparent p-3 space-y-2 h-full">
       <div className="flex items-center gap-2">
         <ProductThumb image={image} kode={card.kode} onOpen={onOpenImage} />
         <p className="font-semibold text-sm text-aurum-text flex items-center gap-1.5">
@@ -233,7 +232,7 @@ function TidakBergerakCard({
   onOpenImage: (image: string) => void;
 }) {
   return (
-    <div className="bg-aurum-surface border border-aurum-border p-3 space-y-2 h-full">
+    <div className="bg-aurum-surface border border-transparent p-3 space-y-2 h-full">
       <div className="flex items-center gap-2">
         <ProductThumb image={image} kode={card.kode} onOpen={onOpenImage} />
         <p className="font-semibold text-sm text-aurum-text">{card.kode}</p>
@@ -334,10 +333,8 @@ export default function PasarRestockPage() {
   return (
     <main className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">
       <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
-        <PageHeader
-          title="Persiapan Pasar"
-          description="Cek sehari sebelum berangkat: stok menipis dan produk tidak bergerak."
-        />
+        <PageHeader title="Persiapan Pasar" />
+        <GroupChips />
       </header>
 
       <div className="px-4 py-4 md:px-8 xl:px-10 2xl:px-12">
@@ -465,8 +462,6 @@ export default function PasarRestockPage() {
       </div>
 
       <BackToTop />
-      <AdminSidebar />
-      <AdminBottomNav />
 
       <PhotoLightbox
         images={lightboxImage ? [cldUrl(lightboxImage, { width: 1400 })] : []}

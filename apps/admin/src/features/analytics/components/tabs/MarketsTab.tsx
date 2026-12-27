@@ -47,7 +47,7 @@ export default function MarketsTab() {
               return (
                 <div
                   key={m.location}
-                  className="bg-aurum-surface border border-aurum-border p-3 sm:p-4"
+                  className="bg-aurum-surface border border-transparent p-3 sm:p-4"
                 >
                   <p className="font-semibold text-aurum-text text-sm sm:text-base mb-2 break-words">
                     {(LOCATION_LABELS as Record<string, string>)[m.location] ?? m.location}
@@ -77,7 +77,7 @@ export default function MarketsTab() {
                   <button
                     onClick={() => setExpandedLocation(isExpanded ? null : m.location)}
                     aria-expanded={isExpanded}
-                    className="w-full mt-3 py-2 text-xs font-editorial tracking-[0.15em] uppercase border border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-accent transition"
+                    className="w-full mt-3 py-2 text-xs font-editorial border border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-accent transition"
                   >
                     {isExpanded ? "Tutup Detail" : "Lihat Detail"}
                   </button>

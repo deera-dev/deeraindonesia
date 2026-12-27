@@ -33,7 +33,7 @@ export default function JadwalKalender({
   const today = localDateStr();
 
   return (
-    <div className="border border-aurum-border bg-aurum-surface">
+    <div className="border border-transparent bg-aurum-surface">
       <div className="flex items-center justify-between px-3 py-2 border-b border-aurum-border">
         <button
           type="button"

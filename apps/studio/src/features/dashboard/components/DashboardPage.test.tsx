@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithRouter } from "../../../../../../test/helpers/renderWithRouter.jsx";
 
@@ -64,6 +64,7 @@ const render = () =>
       "/hasil-foto/$setId": () => null,
       "/content": () => null,
       "/generate": () => null,
+      "/generate-bebas": () => null,
     },
   });
 
@@ -80,11 +81,10 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Memuat...")).toBeInTheDocument();
   });
 
-  it("tombol Keluar memanggil signOut", async () => {
+  it("tidak memasang menu sendiri; tombol Keluar ada di kerangka aplikasi", async () => {
     mockUseDashboard.mockReturnValue({ stats: null, loading: true, error: null });
     await render();
-    fireEvent.click(screen.getByRole("button", { name: "Keluar" }));
-    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Keluar" })).toBeNull();
   });
 
   it("menampilkan pesan kalau gagal memuat", async () => {
@@ -97,7 +97,8 @@ describe("DashboardPage", () => {
     mockUseDashboard.mockReturnValue({ stats, loading: false, error: null });
     await render();
     expect(screen.getByText("4")).toBeInTheDocument();
-    expect(screen.getAllByText("Rp 25.000")).toHaveLength(2);
+    expect(screen.getByText("Rp 25.000")).toBeInTheDocument();
+    expect(screen.getByText("25 rb")).toBeInTheDocument();
     expect(screen.getByText("kartu kredit fal")).toBeInTheDocument();
     expect(screen.getByText("Generate foto gagal").closest("a")).toHaveAttribute(
       "href",
@@ -126,21 +127,34 @@ describe("DashboardPage", () => {
       products: ["D-01", "D-02", "D-03", "D-04"].map((kode) => ({ kode })),
     } as never);
     await render();
-    const item = screen.getByText("4 produk belum punya foto AI").closest("a");
+    const item = screen.getByText("4 produk tanpa foto AI").closest("a");
     expect(item).toHaveAttribute("href", "/generate");
-    expect(screen.getByText("D-01, D-02, D-03, dan lainnya")).toBeInTheDocument();
+    expect(screen.getByText("D-01, D-02, D-03, dll")).toBeInTheDocument();
     const failed = screen.getByText("Set D-01").closest("a");
     expect(
       item!.compareDocumentPosition(failed as never) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
-  it("has a quick button to start Generate", async () => {
+  it("shows the four work tiles even while loading", async () => {
     mockUseDashboard.mockReturnValue({ stats: null, loading: true, error: null });
     await render();
-    expect(screen.getByRole("link", { name: "Generate Foto Produk" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Generate Produk" })).toHaveAttribute(
       "href",
       "/generate",
     );
+    expect(screen.getByRole("link", { name: "Generate Bebas" })).toHaveAttribute(
+      "href",
+      "/generate-bebas",
+    );
+    expect(screen.getByRole("link", { name: "Hasil Foto" })).toHaveAttribute("href", "/hasil-foto");
+    expect(screen.getByRole("link", { name: "Konten" })).toHaveAttribute("href", "/content");
+  });
+
+  it("counts the items in Perlu tindakan", async () => {
+    mockUseDashboard.mockReturnValue({ stats, loading: false, error: null });
+    await render();
+    const panel = screen.getByRole("region", { name: "Perlu tindakan" });
+    expect(panel).toHaveTextContent("Perlu tindakan1");
   });
 });

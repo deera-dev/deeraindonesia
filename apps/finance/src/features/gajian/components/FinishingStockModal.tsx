@@ -3,6 +3,7 @@ import { useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { Check, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
+import InfoTip from "../../../shared/components/InfoTip";
 import { errorText } from "../../../shared/lib/errors";
 import { inputCls, labelCls } from "../../../shared/lib/format";
 import {
@@ -62,8 +63,7 @@ function RowEditor({
             className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
             aria-hidden="true"
           />
-          Ukuran/warna kartu ini sudah tidak ada di daftar produk sekarang (kemungkinan sudah
-          diedit). Pilih yang benar sebelum konfirmasi.
+          Ukuran/warna ini sudah tidak ada di produk. Pilih yang benar.
         </p>
       )}
       <div className="grid grid-cols-2 gap-2">
@@ -290,10 +290,9 @@ export default function FinishingStockModal({
       }
     >
       <div className="space-y-5">
-        <p className="text-xs text-aurum-text-muted">
-          Breakdown size/warna diambil otomatis dari kartu Jahit. Kode yang totalnya cocok dengan
-          Finance langsung siap; cukup cek kode yang ditandai perlu dicek.
-        </p>
+        <InfoTip title="Ukuran & warna diambil dari kartu Jahit.">
+          Kode yang totalnya cocok langsung siap. Cukup cek kode yang ditandai.
+        </InfoTip>
 
         {loading ? (
           <p className="text-sm text-aurum-text-muted text-center py-8">Memuat rekonsiliasi...</p>
@@ -353,8 +352,8 @@ export default function FinishingStockModal({
                           aria-hidden="true"
                         />
                         {state.cardsSum > 0
-                          ? `Kartu Jahit untuk kode ini totalnya ${state.cardsSum} pcs, beda dengan catatan Finance (${state.jumlahFinance} pcs). Cek/koreksi baris di bawah.`
-                          : `Tidak ada kartu Jahit untuk kode ini. Isi baris di bawah secara manual (${state.jumlahFinance} pcs menurut Finance).`}
+                          ? `Kartu Jahit ${state.cardsSum} pcs, Finance ${state.jumlahFinance} pcs. Cek baris di bawah.`
+                          : `Tidak ada kartu Jahit. Isi ${state.jumlahFinance} pcs di bawah.`}
                       </p>
                     </div>
                   )}
@@ -365,9 +364,8 @@ export default function FinishingStockModal({
                           className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
                           aria-hidden="true"
                         />
-                        Ada baris yang ukuran/warnanya sudah tidak ada di daftar produk kode ini
-                        (kemungkinan produknya sudah diedit sejak kartu dibuat). Koreksi dulu di
-                        baris yang ditandai sebelum bisa konfirmasi.
+                        Ada ukuran/warna yang sudah tidak ada di produk. Perbaiki baris yang
+                        ditandai.
                       </p>
                     </div>
                   )}
@@ -388,7 +386,7 @@ export default function FinishingStockModal({
                   <button
                     type="button"
                     onClick={() => addManualRow(state.kode as string)}
-                    className="font-body text-xs tracking-[0.12em] uppercase text-aurum-accent hover:text-aurum-accent transition"
+                    className="font-body text-xs text-aurum-accent hover:text-aurum-accent transition"
                   >
                     + Tambah baris manual
                   </button>

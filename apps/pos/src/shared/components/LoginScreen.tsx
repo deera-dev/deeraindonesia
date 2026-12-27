@@ -41,7 +41,7 @@ export default function LoginScreen() {
               autoComplete="username"
               autoCapitalize="none"
               required
-              className="bg-aurum-surface border-2 border-aurum-border text-aurum-text px-5 py-5 text-xl focus:outline-none focus:border-aurum-accent transition"
+              className="bg-aurum-surface border border-aurum-border text-aurum-text px-5 py-5 text-xl focus:outline-none focus:border-aurum-accent transition"
             />
           </div>
 
@@ -55,7 +55,7 @@ export default function LoginScreen() {
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
               required
-              className="bg-aurum-surface border-2 border-aurum-border text-aurum-text px-5 py-5 text-xl focus:outline-none focus:border-aurum-accent transition"
+              className="bg-aurum-surface border border-aurum-border text-aurum-text px-5 py-5 text-xl focus:outline-none focus:border-aurum-accent transition"
             />
           </div>
 

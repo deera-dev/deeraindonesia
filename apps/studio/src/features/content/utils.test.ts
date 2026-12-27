@@ -13,7 +13,7 @@ import {
   headlineText,
   linesFromSuggestion,
   MAX_PHOTOS,
-  newPostProblems,
+  newPostMissing,
   nextMonthValue,
   parseHashtags,
   photoOptionsForProduct,
@@ -244,41 +244,25 @@ describe("video helpers", () => {
   });
 });
 
-describe("newPostProblems", () => {
+describe("newPostMissing", () => {
   const draft = (over = {}) => ({
     hasProduct: true,
     photoCount: 1,
     contentType: "feed_single",
     hasVideo: false,
-    caption: "Halo",
     ...over,
   });
 
-  it("asks for a product on the first step", () => {
-    expect(newPostProblems(draft({ hasProduct: false }) as never, 0)).toEqual([
-      "Pilih produk dulu.",
+  it("asks only for a product before one is chosen", () => {
+    expect(newPostMissing(draft({ hasProduct: false, photoCount: 0 }) as never)).toEqual([
+      "produk",
     ]);
-    expect(newPostProblems(draft() as never, 0)).toEqual([]);
+    expect(newPostMissing(draft() as never)).toEqual([]);
   });
 
-  it("has nothing to fill on the format step", () => {
-    expect(newPostProblems(draft({ photoCount: 0, caption: "" }) as never, 1)).toEqual([]);
-  });
-
-  it("asks for a photo, and a video for a reel, on the photo step", () => {
-    expect(newPostProblems(draft({ photoCount: 0 }) as never, 2)).toEqual([
-      "Pilih minimal satu foto.",
-    ]);
-    expect(newPostProblems(draft({ contentType: "reel" }) as never, 2)).toEqual([
-      "Buat video dulu sebelum menyimpan Reel.",
-    ]);
-    expect(newPostProblems(draft({ contentType: "reel", hasVideo: true }) as never, 2)).toEqual([]);
-  });
-
-  it("asks for a caption on the last step", () => {
-    expect(newPostProblems(draft({ caption: "  " }) as never, 3)).toEqual([
-      "Tulis caption, atau buat dengan AI.",
-    ]);
-    expect(newPostProblems(draft() as never, 3)).toEqual([]);
+  it("asks for a photo, and a video for a reel", () => {
+    expect(newPostMissing(draft({ photoCount: 0 }) as never)).toEqual(["foto"]);
+    expect(newPostMissing(draft({ contentType: "reel" }) as never)).toEqual(["video Reel"]);
+    expect(newPostMissing(draft({ contentType: "reel", hasVideo: true }) as never)).toEqual([]);
   });
 });

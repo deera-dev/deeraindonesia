@@ -164,7 +164,6 @@ function AccessoryPresetCard({ preset }: { preset: AccessoryPreset }) {
           {ACCESSORY_CATEGORIES.find((c) => c.value === preset.category)?.label}
         </Badge>
         <div className="mb-1 font-medium text-aurum-text">{preset.name}</div>
-        <p className="mb-3 line-clamp-2 text-xs text-aurum-text-muted">{preset.prompt_fragment}</p>
         <div className="mb-3">
           <Badge status={preset.is_active ? "success" : "neutral"}>
             {preset.is_active ? "Aktif" : "Nonaktif"}

@@ -48,7 +48,7 @@ export default function ProfileMenu() {
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} aria-hidden="true" />
           <div
             role="menu"
-            className="absolute right-0 top-12 z-50 w-64 rounded-xl border border-aurum-border bg-aurum-surface shadow-xl overflow-hidden"
+            className="absolute right-0 top-12 z-50 w-64 rounded-[22px] border border-transparent bg-aurum-surface shadow-xl overflow-hidden"
           >
             <div className="px-4 py-3 border-b border-aurum-border">
               <p className="font-body text-sm font-semibold text-aurum-text truncate">{name}</p>

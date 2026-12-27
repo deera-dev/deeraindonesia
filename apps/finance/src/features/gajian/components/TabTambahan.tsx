@@ -77,9 +77,7 @@ export default function TabTambahan({
   if (isFinal) {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-aurum-text-muted">
-          Gajian sudah final — tambahan tidak bisa diubah lagi.
-        </p>
+        <p className="text-sm text-aurum-text-muted">Sudah final, tidak bisa diubah.</p>
         <RingkasanTotals gajian={gajian} v={v} />
       </div>
     );

@@ -1,9 +1,8 @@
+import { InfoTip } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
 import CocokkanStokHeader from "../../../shared/components/CocokkanStokHeader";
 import type { BenarkanHasil } from "../api";
 import { useApplyBenarkanStokMassal, useBenarkanStokList } from "../hooks";
@@ -70,10 +69,9 @@ export default function BenarkanStokPage() {
       </header>
 
       <div className="px-4 py-4 md:px-8 xl:px-10 space-y-4 max-w-3xl">
-        <p className="text-sm text-aurum-text leading-relaxed">
-          Produksi, Terjual, dan Dikirim adalah angka pasti. Jadi stok seharusnya = Produksi −
-          (Terjual − Retur + Dikirim). Daftar ini berisi semua produk yang stok tercatatnya lebih
-          besar dari itu. Cara mengurangi sama seperti tombol Benarkan Stok di detail produk.
+        <p className="text-sm text-aurum-text flex items-center gap-2">
+          Stok melebihi Produksi − Terjual − Dikirim.
+          <InfoTip text="Stok seharusnya = Produksi − (Terjual − Retur + Dikirim). Cara mengurangi sama seperti tombol Benarkan Stok di detail produk." />
         </p>
 
         {loading ? (
@@ -212,8 +210,6 @@ export default function BenarkanStokPage() {
         />
       )}
       <BackToTop />
-      <AdminSidebar />
-      <AdminBottomNav />
     </main>
   );
 }

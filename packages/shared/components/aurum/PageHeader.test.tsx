@@ -3,10 +3,17 @@ import { describe, expect, it, vi } from "vitest";
 import { PageHeader } from "./PageHeader";
 
 describe("PageHeader", () => {
-  it("render judul sebagai h1 dan penjelasan", () => {
+  it("render judul sebagai h1 tanpa subjudul", () => {
     render(<PageHeader title="Hitung Stok" description="Hitung stok fisik per lokasi." />);
     expect(screen.getByRole("heading", { level: 1, name: "Hitung Stok" })).toBeInTheDocument();
-    expect(screen.getByText("Hitung stok fisik per lokasi.")).toBeInTheDocument();
+    expect(screen.queryByText("Hitung stok fisik per lokasi.")).toBeNull();
+  });
+
+  it("angka di samping judul hanya tampil kalau lebih dari 0", () => {
+    const { rerender } = render(<PageHeader title="Transfer Stok" count={2} />);
+    expect(screen.getByText("2")).toBeInTheDocument();
+    rerender(<PageHeader title="Transfer Stok" count={0} />);
+    expect(screen.queryByText("0")).toBeNull();
   });
 
   it("tombol kembali hanya muncul kalau onBack diisi", () => {

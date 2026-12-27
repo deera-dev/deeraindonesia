@@ -48,7 +48,7 @@ export function MarketingPhotoPanel({
   }
 
   return (
-    <div className="rounded-lg border border-aurum-border p-3">
+    <div className="rounded-[var(--radius-md)] bg-aurum-bg p-4">
       <div className="mb-2 flex items-center justify-between">
         <p className="text-sm text-aurum-text">Foto marketing dari foto yang dipilih</p>
         <button
@@ -61,7 +61,7 @@ export function MarketingPhotoPanel({
         </button>
       </div>
       <p className="mb-3 text-xs text-aurum-text-muted">
-        AI mengganti suasana foto jadi momen yang lebih hidup. Wajah model dan bajunya tetap sama.
+        Suasana diganti AI, wajah dan baju tetap.
       </p>
       <Button
         type="button"

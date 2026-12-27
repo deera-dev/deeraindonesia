@@ -90,7 +90,7 @@ export default function KeepList({
           )}
           {isError && (
             <p className="text-sm text-aurum-danger py-10 text-center px-4">
-              Gagal memuat keep. Daftar keep butuh internet, periksa koneksi lalu coba lagi.
+              Keep belum bisa dimuat. Cek internet, lalu coba lagi.
             </p>
           )}
           {!isLoading && !isError && allList.length === 0 && (
@@ -128,7 +128,7 @@ export default function KeepList({
                   Rp {formatHarga(k.total)}
                 </p>
               </div>
-              <div className="flex items-center gap-4 text-xs font-semibold tracking-[0.08em] uppercase">
+              <div className="flex items-center gap-4 text-xs font-semibold">
                 {k.status === "terkirim" ? (
                   <button
                     type="button"
@@ -197,7 +197,7 @@ export default function KeepList({
 const CONFIRM_TITLE: Record<ConfirmType, string> = {
   edit: "Ubah keep ini di kasir?",
   kirim: "Tandai keep sudah dikirim?",
-  bayar: "Catat pembayaran keep?",
+  bayar: "Bayar keep?",
   batal: "Batalkan keep?",
 };
 
@@ -210,12 +210,10 @@ const CONFIRM_LABEL: Record<ConfirmType, string> = {
 
 function confirmMessage(type: ConfirmType, keep: KeepOrder): string {
   const siapa = keep.buyer_name ? `keep ${keep.buyer_name}` : "keep ini";
-  if (type === "edit") return `Isi keranjang di kasir akan diganti isi ${siapa}.`;
-  if (type === "kirim")
-    return `Tandai ${siapa} sudah dikirim atau diambil pembeli. Stok dikurangi sekarang juga, walau belum dibayar.`;
+  if (type === "edit") return `Keranjang diganti isi ${siapa}.`;
+  if (type === "kirim") return "Stok langsung berkurang walau belum dibayar.";
   if (type === "bayar")
-    return `Catat pembayaran Rp ${formatHarga(keep.total)}${keep.buyer_name ? ` dari ${keep.buyer_name}` : ""}. Transaksi masuk laporan (stok sudah dikurangi sejak ditandai terkirim).`;
-  if (keep.status === "terkirim")
-    return `Batalkan ${siapa}? Stok yang sudah dikurangi saat terkirim akan dikembalikan.`;
-  return `Batalkan ${siapa}? Tidak ada stok yang berubah.`;
+    return `Bayar Rp ${formatHarga(keep.total)}${keep.buyer_name ? ` dari ${keep.buyer_name}` : ""}.`;
+  if (keep.status === "terkirim") return "Stok akan dikembalikan.";
+  return "Tidak ada stok yang berubah.";
 }

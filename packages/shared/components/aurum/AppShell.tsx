@@ -14,11 +14,13 @@ export function AppShell({ sidebar, bottomNav, children }: AppShellProps) {
           {sidebar}
         </aside>
       )}
-      <div className={`flex-1 min-w-0 flex flex-col ${bottomNav ? "pb-20 md:pb-0" : ""}`}>
+      <div
+        className={`flex-1 min-w-0 flex flex-col ${bottomNav ? "pb-24 md:pb-0 [--aurum-nav-h:6rem] md:[--aurum-nav-h:0px]" : ""}`}
+      >
         <main className="flex-1 min-w-0">{children}</main>
       </div>
       {bottomNav && (
-        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-aurum-border bg-aurum-surface pb-[env(safe-area-inset-bottom)]">
+        <nav data-aurum-bottom-nav className="aurum-dock">
           {bottomNav}
         </nav>
       )}

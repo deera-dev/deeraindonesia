@@ -112,6 +112,7 @@ describe("useCart", () => {
     expect(result.current.cart[0].qty).toBe(1);
     expect(result.current.cart[0].breakdown).toEqual([{ location: "gudang", qty: 1 }]);
     expect(result.current.warnaPanel).toBeNull();
+    expect(result.current.showCart).toBe(false);
   });
 
   it("closeWarnaPanel resets panel + selectedWarna + selectedBreakdown", () => {
@@ -145,6 +146,22 @@ describe("useCart", () => {
     ]);
     expect(result.current.totalItems).toBe(3);
     expect(result.current.warnaPanel).toBeNull();
+    expect(result.current.showCart).toBe(false);
+  });
+
+  it("confirmWarna dari keranjang yang terbuka tetap di keranjang", () => {
+    const { result } = renderHook(() => useCart("gudang"));
+    act(() => {
+      result.current.setShowCart(true);
+      result.current.openWarnaPanel(p1, p1.variants[0]);
+    });
+    act(() => {
+      result.current.setSelectedWarna({ HITAM: 1 });
+    });
+    act(() => {
+      result.current.confirmWarna();
+    });
+    expect(result.current.showCart).toBe(true);
   });
 
   it("confirmWarna does nothing if no warna selected", () => {

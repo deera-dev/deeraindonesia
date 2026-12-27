@@ -1,4 +1,4 @@
-import { PageHeader } from "@deera/shared/components/aurum";
+import { OneLineChips, PageHeader } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
@@ -6,8 +6,7 @@ import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
+import GroupChips from "../../../shared/components/GroupChips";
 import OverflowMenu from "../../../shared/components/OverflowMenu";
 import { PindahStokLokasiModal } from "../../pindah-stok-lokasi";
 import {
@@ -39,7 +38,6 @@ import {
   sortRows,
 } from "../utils";
 import AllLocCountSheet from "./AllLocCountSheet";
-import GuideCard from "./GuideCard";
 import JadwalTab from "./JadwalTab";
 import OverflowConfirm from "./OverflowConfirm";
 import ProductCountSheet from "./ProductCountSheet";
@@ -73,8 +71,7 @@ export default function StokOpnamePage() {
   const planOverflow = usePlanOpnameOverflow();
   const checkSemua = useCheckStokSemua();
   const [confirmAsk, setConfirmAsk] = useState<ConfirmAsk | null>(null);
-  const { loc, counted, guideDismissed, setLoc, markCounted, resetCounted, dismissGuide } =
-    useStokOpnameSession();
+  const { loc, counted, setLoc, markCounted, resetCounted } = useStokOpnameSession();
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("semua");
@@ -238,7 +235,6 @@ export default function StokOpnamePage() {
       <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
         <PageHeader
           title="Hitung Stok"
-          description="Hitung stok fisik per lokasi."
           menu={
             <OverflowMenu
               items={[
@@ -265,13 +261,14 @@ export default function StokOpnamePage() {
             />
           }
         />
+        <GroupChips />
 
         <div className="border-t border-aurum-border px-4 py-2">
           <select
             aria-label="Lokasi"
             value={loc ?? ""}
             onChange={(e) => setLoc(e.target.value)}
-            className="w-full bg-aurum-surface border-2 border-aurum-border px-3 py-2 text-sm font-bold text-aurum-text focus:outline-none focus:border-aurum-accent"
+            className="w-full bg-aurum-surface border border-aurum-border px-3 py-2 text-sm font-bold text-aurum-text focus:outline-none focus:border-aurum-accent"
           >
             <option value="" disabled>
               Pilih lokasi
@@ -310,21 +307,18 @@ export default function StokOpnamePage() {
               className="w-full md:max-w-md bg-aurum-bg border border-aurum-border px-3 py-1.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent placeholder:text-aurum-text-muted/70"
             />
             <div className="flex items-center gap-2">
-              <div className="flex gap-1.5 overflow-x-auto flex-1 min-w-0">
-                {FILTERS.map(([key, label]) => (
-                  <button
-                    key={key}
-                    onClick={() => setFilter(key)}
-                    className={`flex-shrink-0 px-2.5 py-1 text-[11px] font-semibold border whitespace-nowrap transition ${
-                      filter === key
-                        ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
-                        : "border-aurum-border text-aurum-text-muted"
-                    }`}
-                  >
-                    {label}
-                    {key === "beresiko" && riskyCount > 0 ? ` (${riskyCount})` : ""}
-                  </button>
-                ))}
+              <div className="flex-1 min-w-0">
+                <OneLineChips
+                  mode="pressed"
+                  label="Tampilkan"
+                  value={filter}
+                  onChange={setFilter}
+                  items={FILTERS.map(([key, label]) => ({
+                    value: key,
+                    label,
+                    count: key === "beresiko" ? riskyCount : undefined,
+                  }))}
+                />
               </div>
               {doneCount > 0 &&
                 (confirmReset ? (
@@ -361,14 +355,7 @@ export default function StokOpnamePage() {
       </header>
 
       <div className="px-4 py-4 md:px-8 xl:px-10 2xl:px-12">
-        {!guideDismissed && <GuideCard onDismiss={dismissGuide} />}
-
-        {!loc && (
-          <p className="text-center text-sm text-aurum-text-muted py-12">
-            Pilih lokasi di atas dulu. Semua hitungan berlaku untuk satu lokasi saja, jadi tidak ada
-            risiko salah kolom.
-          </p>
-        )}
+        {!loc && <p className="text-center text-sm text-aurum-text-muted py-12">Pilih lokasi.</p>}
 
         {loc && loc !== "semua" && view === "jadwal" && (
           <JadwalTab
@@ -501,8 +488,6 @@ export default function StokOpnamePage() {
           onDone={() => setShowPindahStok(false)}
         />
       )}
-      <AdminSidebar />
-      <AdminBottomNav />
       {confirmAsk && (
         <OverflowConfirm
           kode={openKode as string}

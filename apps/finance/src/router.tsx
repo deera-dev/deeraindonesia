@@ -1,3 +1,4 @@
+import { RouteProgress, routerDefaults } from "@deera/shared/components/RouteProgress";
 import {
   createRootRoute,
   createRoute,
@@ -6,23 +7,46 @@ import {
   Navigate,
   Outlet,
 } from "@tanstack/react-router";
-import type { ComponentType } from "react";
 import { LoginPage } from "./features/auth";
+import FinanceShell from "./shared/components/FinanceShell";
 import ProtectedRoute from "./shared/components/ProtectedRoute";
 
-function protectedPage(Page: ComponentType) {
-  return function ProtectedPage() {
-    return (
-      <ProtectedRoute>
-        <Page />
-      </ProtectedRoute>
-    );
-  };
+function AppLayout() {
+  return (
+    <ProtectedRoute>
+      <FinanceShell>
+        <Outlet />
+      </FinanceShell>
+    </ProtectedRoute>
+  );
+}
+
+export const FREQUENT_PAGES = [
+  () => import("./features/dashboard"),
+  () => import("./features/gajian"),
+  () => import("./features/kasbon"),
+  () => import("./features/pettycash"),
+  () => import("./features/karyawan"),
+];
+
+function RootLayout() {
+  return (
+    <>
+      <RouteProgress />
+      <Outlet />
+    </>
+  );
 }
 
 const rootRoute = createRootRoute({
-  component: Outlet,
+  component: RootLayout,
   notFoundComponent: () => <Navigate to="/" replace />,
+});
+
+const appRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: "app",
+  component: AppLayout,
 });
 
 const loginRoute = createRoute({
@@ -32,69 +56,63 @@ const loginRoute = createRoute({
 });
 
 const dashboardRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appRoute,
   path: "/",
-  component: protectedPage(
-    lazyRouteComponent(() => import("./features/dashboard"), "DashboardPage"),
-  ),
+  component: lazyRouteComponent(() => import("./features/dashboard"), "DashboardPage"),
 });
 
 const karyawanRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appRoute,
   path: "/karyawan",
-  component: protectedPage(lazyRouteComponent(() => import("./features/karyawan"), "KaryawanPage")),
+  component: lazyRouteComponent(() => import("./features/karyawan"), "KaryawanPage"),
 });
 
 const gajianListRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appRoute,
   path: "/gajian",
-  component: protectedPage(lazyRouteComponent(() => import("./features/gajian"), "GajianListPage")),
+  component: lazyRouteComponent(() => import("./features/gajian"), "GajianListPage"),
 });
 
 const gajianDetailRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appRoute,
   path: "/gajian/$id",
   validateSearch: (search: Record<string, unknown>): { bagian?: string } =>
     typeof search.bagian === "string" ? { bagian: search.bagian } : {},
-  component: protectedPage(
-    lazyRouteComponent(() => import("./features/gajian"), "GajianDetailPage"),
-  ),
+  component: lazyRouteComponent(() => import("./features/gajian"), "GajianDetailPage"),
 });
 
 const kasbonRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appRoute,
   path: "/kasbon",
-  component: protectedPage(lazyRouteComponent(() => import("./features/kasbon"), "KasbonPage")),
+  component: lazyRouteComponent(() => import("./features/kasbon"), "KasbonPage"),
 });
 
 const pettycashRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appRoute,
   path: "/pettycash",
-  component: protectedPage(
-    lazyRouteComponent(() => import("./features/pettycash"), "PettycashPage"),
-  ),
+  component: lazyRouteComponent(() => import("./features/pettycash"), "PettycashPage"),
 });
 
 const pengaturanRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appRoute,
   path: "/pengaturan",
-  component: protectedPage(
-    lazyRouteComponent(() => import("./features/pengaturan"), "PengaturanPage"),
-  ),
+  component: lazyRouteComponent(() => import("./features/pengaturan"), "PengaturanPage"),
 });
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  dashboardRoute,
-  karyawanRoute,
-  gajianListRoute,
-  gajianDetailRoute,
-  kasbonRoute,
-  pettycashRoute,
-  pengaturanRoute,
+  appRoute.addChildren([
+    dashboardRoute,
+    karyawanRoute,
+    gajianListRoute,
+    gajianDetailRoute,
+    kasbonRoute,
+    pettycashRoute,
+    pengaturanRoute,
+  ]),
 ]);
 
-export const router = createRouter({ routeTree });
+export const router = createRouter({ routeTree, ...routerDefaults });
 
 declare module "@tanstack/react-router" {
   interface Register {

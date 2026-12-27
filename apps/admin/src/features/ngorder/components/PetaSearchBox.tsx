@@ -109,7 +109,7 @@ export default function PetaSearchBox({
         </svg>
       </button>
       {open && items.length > 0 && (
-        <ul className="absolute z-20 left-0 right-0 mt-2 bg-aurum-surface border border-aurum-border shadow-xl rounded-2xl overflow-hidden max-h-60 overflow-y-auto">
+        <ul className="absolute z-20 left-0 right-0 mt-2 bg-aurum-surface border border-transparent shadow-xl rounded-2xl overflow-hidden max-h-60 overflow-y-auto">
           {items.map((it) => (
             <li key={it.id}>
               <button

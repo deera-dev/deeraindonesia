@@ -1,3 +1,4 @@
+import { RouteProgress, routerDefaults } from "@deera/shared/components/RouteProgress";
 import {
   createRootRoute,
   createRoute,
@@ -13,7 +14,12 @@ import { ProductDetailPage } from "./features/product-detail";
 
 function RootComponent() {
   usePageTracking();
-  return <Outlet />;
+  return (
+    <>
+      <RouteProgress />
+      <Outlet />
+    </>
+  );
 }
 
 const rootRoute = createRootRoute({
@@ -90,7 +96,7 @@ const routeTree = rootRoute.addChildren([
   favoritRoute,
 ]);
 
-export const router = createRouter({ routeTree });
+export const router = createRouter({ routeTree, ...routerDefaults });
 
 declare module "@tanstack/react-router" {
   interface Register {

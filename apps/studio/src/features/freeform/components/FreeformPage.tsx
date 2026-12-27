@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { AppShell } from "../../../shared/components/AppShell";
 import { isFinished, useFreeformResult } from "../hooks";
 import { FreeformForm } from "./FreeformForm";
 import { FreeformHistory } from "./FreeformHistory";
@@ -11,19 +10,15 @@ export default function FreeformPage() {
   const busy = !!currentId && !error && !isFinished(result?.status);
 
   return (
-    <AppShell>
-      <div className="mb-6">
-        <h1 className="font-display text-2xl text-aurum-text">Generate Bebas</h1>
-        <p className="mt-1 text-sm text-aurum-text-muted">
-          Buat gambar AI apa saja dari teks, tidak terikat produk. Boleh lampirkan foto sebagai
-          acuan.
-        </p>
+    <>
+      <div className="mb-4">
+        <h1 className="font-display text-[26px] leading-tight text-aurum-text">Generate Bebas</h1>
       </div>
       <div className="flex flex-col gap-4">
         <FreeformForm busy={busy} onStarted={setCurrentId} />
         {currentId && <FreeformResult result={result} error={error} />}
         <FreeformHistory onResume={setCurrentId} />
       </div>
-    </AppShell>
+    </>
   );
 }

@@ -15,8 +15,7 @@ export interface PasarSheetData {
   dateLabel: string;
   transaksi: number;
   omset: number;
-  keuntungan: number;
-  marginPct: number;
+  pcs: number;
   totalRetur: number;
   returCount: number;
   topProds: { kode: string; qty: number }[];
@@ -24,26 +23,16 @@ export interface PasarSheetData {
 
 const LaporanPasarShareSheet = forwardRef<HTMLDivElement, { data: PasarSheetData }>(
   function LaporanPasarShareSheet({ data }, ref) {
-    const { locLabel, dateLabel, transaksi, omset, keuntungan, marginPct, totalRetur, returCount } =
-      data;
+    const { locLabel, dateLabel, transaksi, omset, pcs, totalRetur, returCount } = data;
     return (
-      <DocSheet
-        ref={ref}
-        width={400}
-        title="LAPORAN PASAR"
-        subtitle={`Laporan Hari Pasar · ${locLabel} · ${dateLabel}`}
-      >
+      <DocSheet ref={ref} width={400} title="LAPORAN PASAR" subtitle={`${locLabel} · ${dateLabel}`}>
         {transaksi === 0 ? (
           <DocNote>Belum ada transaksi di {locLabel} hari ini</DocNote>
         ) : (
           <>
             <DocStats>
               <DocStat label="Omset" value={`Rp ${formatHarga(omset)}`} />
-              <DocStat
-                label="Keuntungan"
-                value={keuntungan > 0 ? `Rp ${formatHarga(keuntungan)}` : "—"}
-                sub={`Margin ${marginPct}%`}
-              />
+              <DocStat label="Barang" value={`${pcs} pcs`} />
               <DocStat label="Transaksi" value={String(transaksi)} />
               <DocStat
                 label="Retur"

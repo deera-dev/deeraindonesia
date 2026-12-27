@@ -286,7 +286,7 @@ export function StokDiff({
             <div key={i} className="bg-aurum-bg px-3 py-2.5 rounded-sm">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-aurum-text uppercase">{aRow.size}</span>
+                  <span className="text-xs font-bold text-aurum-text">{aRow.size}</span>
                   {aRow.warna && aRow.warna !== "_" && (
                     <span className="text-xs text-aurum-text-muted">{aRow.warna}</span>
                   )}

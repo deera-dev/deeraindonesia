@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,19 +20,21 @@ beforeEach(() => {
 
 function renderLayout(props = {}, pathname = "/produksi/bahan") {
   return render(
-    <MemoryRouter initialEntries={[pathname]}>
-      <ProduksiLayout {...props}>
-        <div>page content</div>
-      </ProduksiLayout>
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[pathname]}>
+        <ProduksiLayout {...props}>
+          <div>page content</div>
+        </ProduksiLayout>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
 describe("ProduksiLayout", () => {
-  it("judul dan penjelasan halaman diambil dari menu (Bahan)", () => {
+  it("judul halaman diambil dari menu (Bahan), tanpa subjudul", () => {
     renderLayout({}, "/produksi/bahan");
     expect(screen.getByRole("heading", { name: "Bahan" })).toBeInTheDocument();
-    expect(screen.getByText("Catat pembelian, pinjaman, dan sisa bahan.")).toBeInTheDocument();
+    expect(screen.queryByText("Catat pembelian, pinjaman, dan sisa bahan.")).toBeNull();
   });
 
   it("judul memakai istilah baru: Rencana & Sampel dan Batch Produksi", () => {
@@ -39,31 +42,37 @@ describe("ProduksiLayout", () => {
     expect(screen.getByRole("heading", { name: "Rencana & Sampel" })).toBeInTheDocument();
   });
 
-  it("renders all sub-nav links (TANPA 'Laporan' — dipindah ke Analytics 2026-07-19)", () => {
+  it("renders all sub-nav chips (TANPA 'Laporan' — dipindah ke Analytics 2026-07-19)", () => {
     renderLayout();
-    const links = screen.getAllByRole("link");
-    const hrefs = links.map((l) => l.getAttribute("href"));
-    expect(hrefs).toContain("/produksi/batch");
-    expect(hrefs).toContain("/produksi/jahit");
-    expect(hrefs).toContain("/produksi/hpp");
-    expect(hrefs).toContain("/produksi/bahan");
-    expect(hrefs).toContain("/produksi/rencana");
-    expect(hrefs).toContain("/produksi/vendor");
-    expect(hrefs).not.toContain("/produksi/laporan");
+    const nav = screen.getByRole("navigation", { name: "Halaman Produksi" });
+    const labels = within(nav)
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    expect(labels).toEqual([
+      "Rencana & Sampel",
+      "Batch Produksi",
+      "Jahit Tim Sendiri",
+      "CMT",
+      "Bahan",
+      "HPP",
+    ]);
   });
 
   it("highlights active sub-nav at /produksi/bahan", () => {
     renderLayout({}, "/produksi/bahan");
     const nav = screen.getByRole("navigation", { name: "Halaman Produksi" });
-    const bahanLink = within(nav).getByRole("link", { name: "Bahan" });
+    const bahanLink = within(nav).getByRole("button", { name: "Bahan" });
     expect(bahanLink).toHaveAttribute("aria-current", "page");
-    expect(within(nav).getByRole("link", { name: "HPP" })).not.toHaveAttribute("aria-current");
+    expect(within(nav).getByRole("button", { name: "HPP" })).not.toHaveAttribute("aria-current");
   });
 
   it("highlights active sub-nav at /produksi/hpp", () => {
     renderLayout({}, "/produksi/hpp");
     const nav = screen.getByRole("navigation", { name: "Halaman Produksi" });
-    expect(within(nav).getByRole("link", { name: "HPP" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("button", { name: "HPP" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   it("renders children", () => {
@@ -76,9 +85,9 @@ describe("ProduksiLayout", () => {
     expect(screen.getByText("ActionBtn")).toBeInTheDocument();
   });
 
-  it("renders AdminBottomNav + AdminSidebar (menu utama 5 kelompok)", () => {
+  it("tidak memasang menu utama sendiri, menu dipasang sekali di kerangka aplikasi", () => {
     renderLayout();
-    expect(screen.getAllByText("Beranda").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByRole("navigation", { name: "Menu utama" })).toBeNull();
   });
 
   it("renders BackToTop TEPAT SATU KALI (redesign 2026-07 — dulu tiap halaman Produksi menambahkannya sendiri, 2 dari 5 malah dobel)", () => {

@@ -17,16 +17,29 @@ const list = [
 ];
 
 describe("KaryawanSelect", () => {
-  it("renders placeholder option", () => {
-    render(<KaryawanSelect value="" onChange={vi.fn()} list={list as never} timFilter="jahit" />);
-    expect(screen.getByText("Pilih karyawan...")).toBeInTheDocument();
+  it("shows the team as one-tap chips", () => {
+    render(<KaryawanSelect value="k3" onChange={vi.fn()} list={list as never} timFilter="jahit" />);
+    expect(screen.getByRole("radio", { name: "BUDI" })).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("radio", { name: "SARI" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByText("ANI")).toBeNull();
+    expect(document.querySelector("select")).toBeNull();
   });
 
-  it("renders only karyawan in timFilter", () => {
-    render(<KaryawanSelect value="" onChange={vi.fn()} list={list as never} timFilter="jahit" />);
-    expect(screen.getByText("BUDI")).toBeInTheDocument();
-    expect(screen.getByText("SARI")).toBeInTheDocument();
-    expect(screen.queryByText("ANI")).toBeNull();
+  it("picks a person with one tap", () => {
+    const onChange = vi.fn();
+    render(<KaryawanSelect value="" onChange={onChange} list={list as never} timFilter="jahit" />);
+    fireEvent.click(screen.getByRole("radio", { name: "BUDI" }));
+    expect(onChange).toHaveBeenCalledWith("k1");
+  });
+
+  it("uses a dropdown for a big team", () => {
+    const big = Array.from({ length: 13 }, (_, i) => ({
+      id: `b${i}`,
+      nama: `ORANG ${i}`,
+      tim: "jahit",
+    }));
+    render(<KaryawanSelect value="" onChange={vi.fn()} list={big as never} timFilter="jahit" />);
+    expect(screen.getByText("Pilih karyawan...")).toBeInTheDocument();
   });
 
   it("falls back to all list when no karyawan in timFilter", () => {
@@ -43,7 +56,7 @@ describe("KaryawanSelect", () => {
 
   it("calls onChange when selection changes", () => {
     const onChange = vi.fn();
-    render(<KaryawanSelect value="" onChange={onChange} list={list as never} timFilter="jahit" />);
+    render(<KaryawanSelect value="" onChange={onChange} list={list as never} timFilter="qc" />);
     fireEvent.change(document.querySelector("select") as never, { target: { value: "k1" } });
     expect(onChange).toHaveBeenCalledWith("k1");
   });

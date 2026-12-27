@@ -177,7 +177,6 @@ function BackgroundPresetCard({ preset }: { preset: BackgroundPreset }) {
       )}
       <CardBody>
         <div className="mb-1 font-medium text-aurum-text">{preset.name}</div>
-        <p className="mb-2 line-clamp-2 text-xs text-aurum-text-muted">{preset.prompt_fragment}</p>
         {preset.warna_affinity.length > 0 && (
           <p className="mb-3 text-xs text-aurum-text-muted">
             Warna: {preset.warna_affinity.join(", ")}

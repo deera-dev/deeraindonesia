@@ -110,7 +110,7 @@ export default function PelangganList({
               key={p.id}
               type="button"
               onClick={() => onOpen(p)}
-              className="text-left rounded-lg bg-aurum-surface border border-aurum-border hover:border-aurum-accent transition px-4 py-4"
+              className="text-left rounded-lg bg-aurum-surface border border-transparent hover:border-aurum-accent transition px-4 py-4"
             >
               <p className="font-body text-base font-semibold text-aurum-text truncate">{p.nama}</p>
               {p.no_hp && <p className="text-sm text-aurum-text-muted mt-0.5">{p.no_hp}</p>}

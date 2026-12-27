@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { readPrinterSettings, savePrinterSettings, withProtocol } from "./printerSettings";
+import {
+  hasSavedPrinter,
+  readPrinterSettings,
+  savePrinterSettings,
+  withProtocol,
+} from "./printerSettings";
 
 beforeEach(() => localStorage.clear());
 
@@ -61,5 +66,29 @@ describe("withProtocol", () => {
     expect(withProtocol({ ...tspl, protocol: "escpos", paperWidth: "58" }, "tspl").paperWidth).toBe(
       "78",
     );
+  });
+});
+
+describe("hasSavedPrinter", () => {
+  const nav = navigator as Navigator & { bluetooth?: unknown };
+  beforeEach(() => {
+    localStorage.clear();
+    delete nav.bluetooth;
+  });
+
+  it("false tanpa Bluetooth", () => {
+    localStorage.setItem("deera-bt-printer-id", "abc");
+    expect(hasSavedPrinter()).toBe(false);
+  });
+
+  it("false kalau belum ada printer tersimpan", () => {
+    nav.bluetooth = { getDevices: () => Promise.resolve([]) };
+    expect(hasSavedPrinter()).toBe(false);
+  });
+
+  it("true kalau Bluetooth bisa menyambung ulang dan ada printer tersimpan", () => {
+    nav.bluetooth = { getDevices: () => Promise.resolve([]) };
+    localStorage.setItem("deera-bt-printer-id", "abc");
+    expect(hasSavedPrinter()).toBe(true);
   });
 });

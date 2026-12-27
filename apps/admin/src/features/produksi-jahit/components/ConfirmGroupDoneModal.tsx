@@ -17,7 +17,7 @@ export default function ConfirmGroupDoneModal({
   return (
     <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={busy ? undefined : onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-sm flex flex-col border-t-2 md:border-2 border-aurum-border shadow-xl">
+      <div className="relative bg-aurum-surface w-full max-w-sm flex flex-col border-t-2 md:border border-aurum-border shadow-xl">
         <div className="shrink-0 flex items-center justify-between px-4 py-4 border-b border-aurum-border">
           <h2 className="font-body text-sm text-aurum-text">Tandai Selesai Semua</h2>
           <button
@@ -44,7 +44,7 @@ export default function ConfirmGroupDoneModal({
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="flex-1 py-3 font-body text-sm border-2 border-aurum-border text-aurum-text disabled:opacity-50"
+            className="flex-1 py-3 font-body text-sm border border-aurum-border text-aurum-text disabled:opacity-50"
           >
             Batal
           </button>

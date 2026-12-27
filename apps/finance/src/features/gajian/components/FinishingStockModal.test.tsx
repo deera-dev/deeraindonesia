@@ -133,9 +133,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
     });
     render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
     await waitFor(() =>
-      expect(
-        screen.getByText(/totalnya 15 pcs, beda dengan catatan Finance \(20 pcs\)/),
-      ).toBeInTheDocument(),
+      expect(screen.getByText(/Kartu Jahit 15 pcs, Finance 20 pcs/)).toBeInTheDocument(),
     );
     expect(screen.getByText("1 kode perlu dicek")).toBeInTheDocument();
     expect(screen.getByText("Finance: 20 pcs")).toBeInTheDocument();
@@ -383,14 +381,14 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
       render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
       await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
       expect(screen.getByText("1 kode perlu dicek")).toBeInTheDocument();
-      expect(screen.getByText(/sudah tidak ada di daftar produk kode ini/)).toBeInTheDocument();
+      expect(screen.getByText(/Perbaiki baris yang ditandai/)).toBeInTheDocument();
     });
 
     it("baris warna basi jadi editable (select) walau punya cardId, dgn peringatan merah", async () => {
       mockLoadReconciliation.mockResolvedValue(clone(staleState));
       render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
       await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
-      expect(screen.getAllByText(/sudah tidak ada di daftar produk sekarang/)).toHaveLength(1);
+      expect(screen.getAllByText(/sudah tidak ada di produk. Pilih yang benar/)).toHaveLength(1);
       const warnaSelects = Array.from(document.querySelectorAll("select")).filter((s) =>
         Array.from(s.options).some(
           (o) => o.value === "BIRU" || o.value === "MERAH" || o.value === "HITAM",

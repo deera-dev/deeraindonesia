@@ -41,7 +41,7 @@ export default function ConfigEditSheet({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 py-3 font-body text-xs border-2 border-aurum-border text-aurum-text transition"
+            className="flex-1 py-3 font-body text-xs border border-aurum-border text-aurum-text transition"
           >
             Batal
           </button>

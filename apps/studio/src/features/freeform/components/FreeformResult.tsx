@@ -34,7 +34,7 @@ export function FreeformResult({ result, error }: { result: FreeformPoll | null;
         <img
           src={result.output_image_url ?? ""}
           alt="Hasil generate"
-          className="w-full rounded-lg border border-aurum-border"
+          className="w-full rounded-[var(--radius-md)]"
         />
       </a>
     );

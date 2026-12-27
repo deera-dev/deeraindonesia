@@ -20,7 +20,7 @@ describe("GajianLangkah", () => {
   it("lists the 6 teams with done/not done and the count", () => {
     mockProgress.mockReturnValue({ tim, loading: false });
     render(<GajianLangkah gajianId="g1" onOpen={vi.fn()} />);
-    expect(screen.getByText("1. Isi per tim (2 dari 6 sudah diisi)")).toBeInTheDocument();
+    expect(screen.getByText("1. Isi per tim (2/6)")).toBeInTheDocument();
     expect(screen.getByText("4 orang")).toBeInTheDocument();
     expect(screen.getByText("Rp 1240000")).toBeInTheDocument();
     expect(screen.getAllByText("Belum diisi").length).toBeGreaterThanOrEqual(4);
@@ -41,5 +41,22 @@ describe("GajianLangkah", () => {
     mockProgress.mockReturnValue({ tim, loading: true });
     render(<GajianLangkah gajianId="g1" onOpen={vi.fn()} />);
     expect(screen.getAllByText("Memuat...")).toHaveLength(6);
+  });
+
+  it("opens a team's form straight from the + button", () => {
+    mockProgress.mockReturnValue({ tim, loading: false });
+    const onOpen = vi.fn();
+    const onAdd = vi.fn();
+    render(<GajianLangkah gajianId="g1" onOpen={onOpen} onAdd={onAdd} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tambah QC" }));
+    expect(onAdd).toHaveBeenCalledWith("QC");
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("button", { name: /^Tambah / })).toHaveLength(6);
+  });
+
+  it("shows no + button without onAdd", () => {
+    mockProgress.mockReturnValue({ tim, loading: false });
+    render(<GajianLangkah gajianId="g1" onOpen={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /^Tambah / })).toBeNull();
   });
 });

@@ -22,7 +22,7 @@ export default function BahanCard({
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <div className="bg-aurum-surface border border-aurum-border p-4 space-y-2">
+    <div className="bg-aurum-surface border border-transparent p-4 space-y-2">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-aurum-text leading-snug">{item.nama_bahan}</p>
@@ -68,7 +68,7 @@ export default function BahanCard({
             {menuOpen && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
-                <div className="absolute right-0 top-9 z-50 bg-aurum-surface border border-aurum-border shadow-lg w-40 py-1">
+                <div className="absolute right-0 top-9 z-50 bg-aurum-surface border border-transparent shadow-lg w-40 py-1">
                   <button
                     onClick={() => {
                       setMenuOpen(false);

@@ -19,7 +19,7 @@ describe("FinanceLayout", () => {
     expect(screen.getByText("isi")).toBeInTheDocument();
   });
 
-  it("shows subtitle, header action and the profile button", () => {
+  it("hides the subtitle, shows header action and the profile button", () => {
     render(
       <FinanceLayout
         title="Beranda"
@@ -29,19 +29,19 @@ describe("FinanceLayout", () => {
         <p />
       </FinanceLayout>,
     );
-    expect(screen.getByText("Minggu 27 Des")).toBeInTheDocument();
+    expect(screen.queryByText("Minggu 27 Des")).toBeNull();
     expect(screen.getByText("+ Tambah")).toBeInTheDocument();
     expect(screen.getByText("Akun")).toBeInTheDocument();
   });
 
-  it("renders the sidebar and bottom bar inside the shared AppShell", () => {
+  it("leaves the sidebar and bottom bar to the shell so they stay put between pages", () => {
     render(
       <FinanceLayout title="Gajian">
         <p />
       </FinanceLayout>,
     );
-    expect(screen.getByTestId("sidebar")).toBeInTheDocument();
-    expect(screen.getByTestId("bottom-nav")).toBeInTheDocument();
+    expect(screen.queryByTestId("sidebar")).toBeNull();
+    expect(screen.queryByTestId("bottom-nav")).toBeNull();
   });
 
   it("shows a back button only when onBack is given", () => {

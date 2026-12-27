@@ -1,5 +1,4 @@
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
-import type { ReactNode } from "react";
 import { useAnalyticsOverview } from "../../hooks";
 import { fmtNumber, fmtRp, fmtRpShort } from "../../utils";
 import { sectionTitleCls, statLabelCls, statValueCls } from "../shared/classNames";
@@ -7,10 +6,6 @@ import ErrorState from "../shared/ErrorState";
 import InsightCard from "../shared/InsightCard";
 import KpiCard from "../shared/KpiCard";
 import LoadingState from "../shared/LoadingState";
-
-function SectionDescription({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">{children}</p>;
-}
 
 export default function OverviewTab() {
   const { kpi, quickInsight, marketSummary, loading, error, refetch } = useAnalyticsOverview();
@@ -42,9 +37,6 @@ export default function OverviewTab() {
     <div className="space-y-7 sm:space-y-8">
       <section>
         <h2 className={sectionTitleCls}>Angka Penting</h2>
-        <SectionDescription>
-          Ringkasan penjualan pada periode yang Anda pilih di filter atas.
-        </SectionDescription>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
           <KpiCard
             label="Total Penjualan"
@@ -71,9 +63,6 @@ export default function OverviewTab() {
 
       <section>
         <h2 className={sectionTitleCls}>Sorotan</h2>
-        <SectionDescription>
-          Produk, cabang, dan pelanggan dengan performa terbaik pada periode ini.
-        </SectionDescription>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
           <InsightCard
             label="Produk Terlaris"
@@ -124,10 +113,6 @@ export default function OverviewTab() {
 
       <section>
         <h2 className={sectionTitleCls}>Ringkasan per Cabang</h2>
-        <SectionDescription>
-          Perbandingan penjualan tiap cabang/lokasi pada periode yang Anda pilih di filter atas.
-          Untuk detail lengkap semua cabang tanpa filter, buka halaman Pasar.
-        </SectionDescription>
         {marketSummary.length === 0 ? (
           <p className="text-sm text-aurum-text-muted text-center py-6">
             Belum ada transaksi pada periode ini.
@@ -137,7 +122,7 @@ export default function OverviewTab() {
             {marketSummary.map((m) => (
               <div
                 key={m.location}
-                className="bg-aurum-surface border border-aurum-border p-3 sm:p-4"
+                className="bg-aurum-surface border border-transparent p-3 sm:p-4"
               >
                 <p className="font-semibold text-aurum-text text-sm sm:text-base mb-2 break-words">
                   {(LOCATION_LABELS as Record<string, string>)[m.location] ?? m.location}

@@ -195,8 +195,8 @@ vi.mock("../components/WarnaPanel", () => ({
   ),
 }));
 vi.mock("../../../shared/components/Struk", () => ({
-  default: ({ struk, onClose }) => (
-    <div data-testid="struk">
+  default: ({ onClose, autoPrint }) => (
+    <div data-testid="struk" data-auto={autoPrint ? "1" : "0"}>
       <button onClick={onClose} data-testid="close-struk">
         Tutup
       </button>
@@ -331,7 +331,7 @@ describe("KasirPage — additional coverage", () => {
     } as never);
     Object.defineProperty(navigator, "onLine", { value: true, writable: true, configurable: true });
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.getByText(/Stok belum diperbarui dari server/)).toBeInTheDocument();
+    expect(screen.getByText(/Stok belum terbaru/)).toBeInTheDocument();
   });
 
   it("Foto toggle sets showPhotos, Teks toggle resets it", () => {
@@ -458,7 +458,7 @@ describe("KasirPage — additional coverage", () => {
       showCart: false,
     } as never);
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.getByText("Keranjang")).toBeInTheDocument();
+    expect(screen.getByTestId("open-cart-btn")).toBeInTheDocument();
     expect(screen.getByText(/200000/)).toBeInTheDocument();
   });
 
@@ -470,7 +470,7 @@ describe("KasirPage — additional coverage", () => {
       showCart: false,
     } as never);
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.queryByText("Keranjang")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("open-cart-btn")).not.toBeInTheDocument();
   });
 
   it("floating cart button tidak tampil saat panel Pesanan sudah terbuka (showCart=true)", () => {
@@ -481,7 +481,7 @@ describe("KasirPage — additional coverage", () => {
       showCart: true,
     } as never);
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.queryByText("Keranjang")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("open-cart-btn")).not.toBeInTheDocument();
   });
 
   it("clicking floating cart button calls setShowCart(true)", () => {
@@ -494,7 +494,7 @@ describe("KasirPage — additional coverage", () => {
       setShowCart,
     } as never);
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    fireEvent.click(screen.getByText("Keranjang"));
+    fireEvent.click(screen.getByTestId("open-cart-btn"));
     expect(setShowCart).toHaveBeenCalledWith(true);
   });
 
@@ -506,16 +506,68 @@ describe("KasirPage — additional coverage", () => {
     expect(toggleGabungan).toHaveBeenCalled();
   });
 
-  it("does not show gabungan banner when cart.gabungan=false (regression)", () => {
-    vi.mocked(useCart).mockReturnValueOnce({ ...baseCart, gabungan: false } as never);
-    render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.queryByText(/Stok Semua Lokasi aktif/)).not.toBeInTheDocument();
-  });
-
-  it("shows gabungan banner when cart.gabungan=true", () => {
+  it("tidak ada banner Stok Semua Lokasi, tombolnya sudah menandai aktif", () => {
     vi.mocked(useCart).mockReturnValueOnce({ ...baseCart, gabungan: true } as never);
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.getByText(/Stok Semua Lokasi aktif/)).toBeInTheDocument();
+    expect(screen.queryByText(/Stok Semua Lokasi aktif/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Stok Semua Lokasi" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("tombol Bayar cepat di bar keranjang memanggil bayar", async () => {
+    const mockBayar = vi.fn().mockResolvedValue({ type: "sale", total: 1, items: [] });
+    vi.mocked(useCheckout).mockReturnValue({ bayar: mockBayar, saving: false });
+    vi.mocked(useCart).mockReturnValue({ ...baseCart, totalItems: 1, total: 1 } as never);
+    render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("quick-bayar-btn"));
+    });
+    expect(mockBayar).toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByTestId("struk")).toBeInTheDocument());
+  });
+
+  it("Bayar cepat tidak tampil saat mengubah keep", () => {
+    vi.mocked(useCart).mockReturnValue({
+      ...baseCart,
+      totalItems: 1,
+      total: 1,
+      editingKeep: { id: "k1", buyer_name: "BUDI" } as never,
+    } as never);
+    render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
+    expect(screen.getByTestId("open-cart-btn")).toBeInTheDocument();
+    expect(screen.queryByTestId("quick-bayar-btn")).not.toBeInTheDocument();
+  });
+
+  it("label Bayar & Print kalau printer sudah tersimpan, struk dicetak otomatis", async () => {
+    const nav = navigator as Navigator & { bluetooth?: unknown };
+    nav.bluetooth = { getDevices: vi.fn() };
+    localStorage.setItem("deera-bt-printer-id", "abc");
+    const mockBayar = vi.fn().mockResolvedValue({ type: "sale", total: 1, items: [] });
+    vi.mocked(useCheckout).mockReturnValue({ bayar: mockBayar, saving: false });
+    vi.mocked(useCart).mockReturnValue({ ...baseCart, totalItems: 1, total: 1 } as never);
+    render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
+    expect(lastCartPanelProps.bayarLabel).toBe("Bayar & Print");
+    expect(screen.getByTestId("quick-bayar-btn")).toHaveTextContent("Bayar & Print");
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("quick-bayar-btn"));
+    });
+    await waitFor(() => expect(screen.getByTestId("struk")).toHaveAttribute("data-auto", "1"));
+    localStorage.removeItem("deera-bt-printer-id");
+    delete nav.bluetooth;
+  });
+
+  it("tanpa printer tersimpan: label Bayar dan struk tidak dicetak otomatis", async () => {
+    const mockBayar = vi.fn().mockResolvedValue({ type: "sale", total: 1, items: [] });
+    vi.mocked(useCheckout).mockReturnValue({ bayar: mockBayar, saving: false });
+    vi.mocked(useCart).mockReturnValue({ ...baseCart, totalItems: 1, total: 1 } as never);
+    render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
+    expect(lastCartPanelProps.bayarLabel).toBe("Bayar");
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("quick-bayar-btn"));
+    });
+    await waitFor(() => expect(screen.getByTestId("struk")).toHaveAttribute("data-auto", "0"));
   });
 
   it("onUpdateQty forwards products array to cart.updateQty", () => {
@@ -658,14 +710,22 @@ describe("KasirPage — Keep (belum bayar)", () => {
     simpanKeepMock.mockReset();
   });
 
-  // Saran admin (November 2026): keep BARU wajib konfirmasi lokasi
-  // tujuannya dulu (KeepLocationModal) supaya tidak diam2 kebawa `location`
-  // yang kebetulan masih nyangkut dari aksi sebelumnya.
-  it("Keep: klik tombol Keep -> muncul dialog konfirmasi lokasi dulu, simpanKeep belum dipanggil", () => {
+  it("Keep saat pasar masih otomatis sesuai hari -> langsung simpan di pasar itu tanpa dialog", async () => {
+    simpanKeepMock.mockResolvedValue({ type: "sale", belum_lunas: true, total: 1, items: [] });
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("keep-btn"));
+    });
+    expect(screen.queryByTestId("keep-location-modal")).not.toBeInTheDocument();
+    expect(simpanKeepMock).toHaveBeenCalledWith({ location: "gudang" });
+    await waitFor(() => expect(screen.getByTestId("struk")).toBeInTheDocument());
+  });
+
+  it("Keep saat pasar diganti manual -> muncul dialog konfirmasi lokasi dulu, simpanKeep belum dipanggil", () => {
+    render(<KasirPage location="cideng" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
     fireEvent.click(screen.getByTestId("keep-btn"));
     expect(screen.getByTestId("keep-location-modal")).toBeInTheDocument();
-    expect(screen.getByTestId("keep-location-current")).toHaveTextContent("gudang");
+    expect(screen.getByTestId("keep-location-current")).toHaveTextContent("cideng");
     expect(simpanKeepMock).not.toHaveBeenCalled();
   });
 
@@ -673,7 +733,7 @@ describe("KasirPage — Keep (belum bayar)", () => {
     simpanKeepMock.mockResolvedValue({ type: "sale", belum_lunas: true, total: 100000, items: [] });
     const onSaleCreated = vi.fn();
     render(
-      <KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={onSaleCreated} />,
+      <KasirPage location="cideng" onLocationChange={vi.fn()} onSaleCreated={onSaleCreated} />,
     );
     fireEvent.click(screen.getByTestId("keep-btn"));
     await act(async () => {
@@ -686,7 +746,7 @@ describe("KasirPage — Keep (belum bayar)", () => {
   });
 
   it("Keep: Batal di dialog lokasi -> dialog tertutup, simpanKeep TIDAK dipanggil sama sekali", () => {
-    render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
+    render(<KasirPage location="cideng" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
     fireEvent.click(screen.getByTestId("keep-btn"));
     fireEvent.click(screen.getByTestId("keep-location-cancel"));
     expect(screen.queryByTestId("keep-location-modal")).not.toBeInTheDocument();
@@ -695,7 +755,7 @@ describe("KasirPage — Keep (belum bayar)", () => {
 
   it("Keep gagal (null) setelah konfirmasi lokasi -> tidak ada struk", async () => {
     simpanKeepMock.mockResolvedValue(null);
-    render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
+    render(<KasirPage location="cideng" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
     fireEvent.click(screen.getByTestId("keep-btn"));
     await act(async () => {
       fireEvent.click(screen.getByTestId("keep-location-confirm-tegalgubug"));
@@ -703,13 +763,13 @@ describe("KasirPage — Keep (belum bayar)", () => {
     expect(screen.queryByTestId("struk")).not.toBeInTheDocument();
   });
 
-  it("tombol 'Keep (n)' membuka daftar keep; bayar dari daftar memanggil onSaleCreated", () => {
+  it("tombol Keep dengan jumlah membuka daftar keep; bayar dari daftar memanggil onSaleCreated", () => {
     const onSaleCreated = vi.fn();
     render(
       <KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={onSaleCreated} />,
     );
     const open = screen.getByTestId("open-keep-btn");
-    expect(open).toHaveTextContent("Keep (2)");
+    expect(open).toHaveTextContent(/^Keep\s*2$/);
     fireEvent.click(open);
     expect(screen.getByTestId("keep-list-modal")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("keep-paid-btn"));
@@ -771,7 +831,7 @@ describe("KasirPage — Edit Keep", () => {
       editingKeep: { id: "k1", buyer_name: "BUDI" } as never,
     } as never);
     render(<KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={vi.fn()} />);
-    expect(screen.getByText(/Mengubah keep BUDI/)).toBeInTheDocument();
+    expect(screen.getByText(/Ubah keep BUDI/)).toBeInTheDocument();
     expect(screen.getByTestId("keep-btn")).toHaveTextContent("Simpan Keep");
     expect(screen.queryByTestId("open-keep-btn")).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId("cancel-edit-keep-btn"));

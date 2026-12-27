@@ -1,4 +1,5 @@
 import { localDateStr } from "../../lib/bepUtils";
+import { OneLineChips } from "./Chips";
 
 export type PeriodPreset = "hari-ini" | "7-hari" | "bulan-ini" | "pilih";
 
@@ -40,23 +41,13 @@ export function PeriodPicker({ value, onChange }: PeriodPickerProps) {
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Periode">
-        {PRESETS.map((p) => (
-          <button
-            key={p.value}
-            type="button"
-            aria-pressed={value.preset === p.value}
-            onClick={() => pick(p.value)}
-            className={`min-h-11 px-4 rounded-full font-body text-sm font-semibold border transition ${
-              value.preset === p.value
-                ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
-                : "bg-aurum-surface border-aurum-border text-aurum-text hover:border-aurum-accent"
-            }`}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
+      <OneLineChips
+        mode="pressed"
+        label="Periode"
+        items={PRESETS}
+        value={value.preset}
+        onChange={pick}
+      />
       {value.preset === "pilih" && (
         <div className="flex flex-wrap items-center gap-2 font-body text-sm text-aurum-text-muted">
           <label className="flex items-center gap-2">

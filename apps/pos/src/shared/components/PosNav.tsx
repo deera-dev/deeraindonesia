@@ -17,23 +17,17 @@ export const NAV_ITEMS: NavItem[] = [
 
 export function PosBottomNav() {
   return (
-    <div className="flex">
+    <div className="flex w-full gap-0.5">
       {NAV_ITEMS.map(({ to, label, icon: Icon, exact }) => (
         <Link
           key={to}
           to={to}
           activeOptions={{ exact }}
-          className="relative flex-1 min-h-[56px] flex flex-col items-center justify-center gap-1 py-2 transition"
-          activeProps={{ className: "text-aurum-accent", "aria-current": "page" }}
-          inactiveProps={{ className: "text-aurum-text-muted hover:text-aurum-text" }}
+          className="aurum-dock__item"
+          activeProps={{ "aria-current": "page" }}
         >
-          {({ isActive }) => (
-            <>
-              <Icon size={22} strokeWidth={1.8} aria-hidden="true" />
-              <span className="text-xs font-semibold leading-none">{label}</span>
-              {isActive && <span className="absolute top-0 w-10 h-0.5 bg-aurum-accent" />}
-            </>
-          )}
+          <Icon size={20} strokeWidth={2} aria-hidden="true" />
+          <span className="aurum-dock__label">{label}</span>
         </Link>
       ))}
     </div>

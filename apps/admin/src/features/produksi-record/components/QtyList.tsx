@@ -57,7 +57,7 @@ export default function QtyList({ entries, onSetQty }: QtyListProps) {
               )}
 
               {entry.template && (
-                <div className="bg-aurum-surface border border-aurum-border p-3 space-y-2">
+                <div className="bg-aurum-surface border border-transparent p-3 space-y-2">
                   <p className="text-xs font-body text-aurum-text-muted">HPP & Bahan</p>
                   <div className="flex justify-between text-sm">
                     <span className="text-aurum-text-muted">HPP per baju</span>

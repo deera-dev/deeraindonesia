@@ -36,7 +36,6 @@ export default function KasbonPage() {
     if (
       !(await askConfirm({
         title: "Hapus kasbon ini?",
-        message: "Data yang dihapus tidak bisa dikembalikan.",
         confirmLabel: "Ya, Hapus",
         danger: true,
       }))
@@ -62,7 +61,7 @@ export default function KasbonPage() {
   return (
     <FinanceLayout title="Kasbon Karyawan" headerAction={headerAction}>
       <div className="grid grid-cols-2 gap-2 mb-4">
-        <div className="bg-aurum-surface border border-aurum-border px-3 py-3 text-center">
+        <div className="bg-aurum-surface border border-transparent px-3 py-3 text-center">
           <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
             Total Sisa
           </p>
@@ -70,7 +69,7 @@ export default function KasbonPage() {
             {fmtRp(totalSisa)}
           </p>
         </div>
-        <div className="bg-aurum-surface border border-aurum-border px-3 py-3 text-center">
+        <div className="bg-aurum-surface border border-transparent px-3 py-3 text-center">
           <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
             Belum Lunas
           </p>

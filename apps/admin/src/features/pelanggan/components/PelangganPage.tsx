@@ -3,8 +3,7 @@ import BackToTop from "@deera/shared/components/BackToTop";
 import { ISTILAH_ADMIN } from "@deera/shared/lib/istilah";
 import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
+import GroupChips from "../../../shared/components/GroupChips";
 import { CalonCustomerList, useCalonCustomerListQuery } from "../../calon-customer";
 import { usePelangganList } from "../hooks";
 import type { Pelanggan } from "../schema";
@@ -26,7 +25,6 @@ export default function PelangganPage() {
       <div className="sticky top-0 z-30 bg-aurum-bg">
         <PageHeader
           title="Pelanggan"
-          description="Pembeli yang tercatat di POS dan calon pelanggan yang mau didatangi."
           action={
             tab === "calon" ? (
               <Button size="sm" onClick={() => setAddingCalon(true)}>
@@ -35,6 +33,7 @@ export default function PelangganPage() {
             ) : undefined
           }
         />
+        <GroupChips />
         <Tabs<Tab>
           label="Jenis pelanggan"
           value={tab}
@@ -62,8 +61,6 @@ export default function PelangganPage() {
       {selected && <PelangganDetailModal pelanggan={selected} onClose={() => setSelected(null)} />}
 
       <BackToTop />
-      <AdminSidebar />
-      <AdminBottomNav />
     </main>
   );
 }

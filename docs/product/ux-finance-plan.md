@@ -102,6 +102,12 @@ Gajian Sabtu, 27 Des 2026                    [Draf]
 ```
 
 - Ketuk tim → halaman tim dengan daftar orang dan tombol "+ Tambah Orang".
+- Tiap baris tim punya tombol **+** yang langsung membuka form orang di atas
+  daftar langkah (tanpa masuk halaman tim). Form baru punya tombol
+  **Simpan & tambah lagi** untuk orang berikutnya. Karyawan tim dipilih lewat
+  chip sekali ketuk (dropdown kalau tim lebih dari 12 orang).
+- Tombol "Buat Gajian Minggu Ini" di Beranda langsung membuat periode Sabtu
+  ini dan membukanya. Gajian 6 tim: ±36 ketukan → ±19 (hitungan dari kode).
 - Semua isian tersimpan langsung (termasuk Tambahan), dengan tanda
   "Tersimpan" kecil. Tidak ada tombol "Simpan sebagai Draft".
 - Di komputer, ringkasan tetap terlihat di samping.
