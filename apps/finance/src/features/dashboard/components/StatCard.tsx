@@ -15,14 +15,12 @@ export default function StatCard({
 }: StatCardProps) {
   return (
     <div
-      className={`bg-aurum-surface border border-aurum-border p-4 space-y-1 ${onClick ? "cursor-pointer hover:border-aurum-accent transition" : ""}`}
+      className={`aurum-tile aurum-tile--plain space-y-1 ${onClick ? "cursor-pointer hover:brightness-[0.98] transition" : ""}`}
       onClick={onClick}
     >
-      <p className="font-body text-[10px] tracking-[0.18em] uppercase text-aurum-text-muted">
-        {label}
-      </p>
-      <p className={`font-body tabular-nums text-xl leading-none ${color}`}>{value}</p>
-      {sub && <p className="font-body text-xs text-aurum-text-muted">{sub}</p>}
+      <p className="font-body text-sm font-bold text-aurum-text-muted">{label}</p>
+      <p className={`font-display tabular-nums text-[26px] leading-tight ${color}`}>{value}</p>
+      {sub && <p className="font-body text-sm text-aurum-text-muted">{sub}</p>}
     </div>
   );
 }

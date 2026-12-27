@@ -38,11 +38,11 @@ export default function TindakanList({
       {items.map((t) => (
         <li
           key={t.key}
-          className="flex items-center justify-between gap-3 bg-aurum-surface border border-aurum-warning/40 p-4"
+          className="flex items-center justify-between gap-3 rounded-[22px] bg-aurum-peach text-aurum-on-tile p-4"
         >
           <div className="flex items-center gap-2 min-w-0">
-            <CircleAlert className="w-5 h-5 text-aurum-warning shrink-0" aria-hidden="true" />
-            <p className="font-body text-sm text-aurum-text">{teks(t)}</p>
+            <CircleAlert className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <p className="font-body text-sm font-semibold">{teks(t)}</p>
           </div>
           {t.kind === "gajian-baru" && (
             <Button size="sm" className="whitespace-nowrap" onClick={onBuatGajian}>
