@@ -99,6 +99,35 @@ export function groupCardsByKode(cards: JahitCard[] | null | undefined): KodeGro
   return order.map((kode) => byKode[kode]!);
 }
 
+export interface WarnaGroup {
+  key: string;
+  kode: string;
+  warna: string;
+  sizes: string[];
+  cards: JahitCard[];
+  totalQty: number;
+}
+
+export function groupCardsByWarna(cards: JahitCard[] | null | undefined): WarnaGroup[] {
+  const map = new Map<string, WarnaGroup>();
+  for (const c of cards ?? []) {
+    const key = `${c.kode_produk}__${c.warna}`;
+    const g = map.get(key) ?? {
+      key,
+      kode: c.kode_produk,
+      warna: c.warna,
+      sizes: [],
+      cards: [],
+      totalQty: 0,
+    };
+    g.cards.push(c);
+    if (c.size && !g.sizes.includes(c.size)) g.sizes.push(c.size);
+    g.totalQty += Number(c.qty) || 0;
+    map.set(key, g);
+  }
+  return [...map.values()];
+}
+
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
 export function parseJahitQr(text: string | null | undefined): string | null {

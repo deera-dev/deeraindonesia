@@ -16,7 +16,7 @@ const c = (o: object) =>
   }) as never;
 
 describe("PenjahitGroupCard", () => {
-  it("kelompok penjahit: nama, jumlah, baris kartu dengan umur", async () => {
+  it("kelompok penjahit: per kode, kartu langsung terlihat dan bisa ditutup", async () => {
     const onRow = vi.fn();
     const card = c({ id: "1", karyawan_id: "k1", assigned_at: "2026-11-15T00:00:00Z" });
     render(
@@ -27,30 +27,35 @@ describe("PenjahitGroupCard", () => {
       />,
     );
     expect(screen.getByText("SW")).toBeInTheDocument();
-    expect(screen.getByText("1 kartu · 20 pcs")).toBeInTheDocument();
-    expect(screen.getByText("35 hari")).toBeInTheDocument();
+    expect(screen.getByText("1 kode · 1 kartu · 20 pcs")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Bagikan" })).toBeNull();
+    expect(screen.getByText("35 hari")).toBeInTheDocument();
     await userEvent.click(screen.getByText("Gamis · HITAM"));
     expect(onRow).toHaveBeenCalledWith(card);
+    await userEvent.click(screen.getByRole("button", { name: /D-07/ }));
+    expect(screen.queryByText("Gamis · HITAM")).toBeNull();
   });
 
-  it("Belum dibagikan punya tombol Bagikan dan cetak semua", async () => {
+  it("Belum dibagikan: bagikan dan cetak per kode", async () => {
     const onBagikan = vi.fn();
     const onPrintAll = vi.fn();
-    const cards = [c({ id: "1" }), c({ id: "2", warna: "MERAH" })];
+    const d07 = [c({ id: "1" }), c({ id: "2", warna: "MERAH" })];
+    const d12 = [c({ id: "3", kode_produk: "D-12" })];
     render(
       <PenjahitGroupCard
         now={now}
-        group={{ key: "_", nama: "Belum dibagikan", cards, totalQty: 40 }}
+        group={{ key: "_", nama: "Belum dibagikan", cards: [...d07, ...d12], totalQty: 60 }}
         onRow={vi.fn()}
         onBagikan={onBagikan}
         onPrintAll={onPrintAll}
       />,
     );
-    expect(screen.getAllByText("1 hr")).toHaveLength(2);
-    await userEvent.click(screen.getByRole("button", { name: "Bagikan" }));
-    expect(onBagikan).toHaveBeenCalledWith(cards);
-    await userEvent.click(screen.getByRole("button", { name: "Cetak semua kartu (2)" }));
-    expect(onPrintAll).toHaveBeenCalledWith(cards);
+    expect(screen.getByText("2 kode · 3 kartu · 60 pcs")).toBeInTheDocument();
+    expect(screen.getByText("2 kartu · 40 pcs")).toBeInTheDocument();
+    expect(screen.queryByText("Gamis · MERAH")).toBeNull();
+    await userEvent.click(screen.getAllByRole("button", { name: "Bagikan" })[0]!);
+    expect(onBagikan).toHaveBeenCalledWith(d07);
+    await userEvent.click(screen.getByRole("button", { name: "Cetak semua kartu D-12" }));
+    expect(onPrintAll).toHaveBeenCalledWith(d12);
   });
 });
