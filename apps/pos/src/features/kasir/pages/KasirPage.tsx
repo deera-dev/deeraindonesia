@@ -1,4 +1,4 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, OneLineActions } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { getMarketLocation } from "@deera/shared/lib/marketDay";
@@ -185,37 +185,39 @@ export default function Kasir({
         </div>
       )}
 
-      <div className="bg-aurum-bg px-3 pt-1 pb-1 flex flex-wrap items-center gap-2 flex-shrink-0">
-        {!cart.editingKeep && !exchange && (
-          <>
-            <Button
-              variant="outline"
-              size="sm"
-              data-testid="open-keep-btn"
-              onClick={() => setShowKeepList(true)}
-            >
-              Keep{keepList?.length ? ` (${keepList.length})` : ""}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              data-testid="start-tukar-tambah-btn"
-              onClick={() => setShowTukarTambah(true)}
-            >
-              Tukar Tambah
-            </Button>
-          </>
-        )}
-        <Button
-          variant={cart.gabungan ? "primary" : "outline"}
-          size="sm"
-          aria-pressed={cart.gabungan}
-          onClick={cart.toggleGabungan}
-        >
-          Stok Semua Lokasi
-        </Button>
+      <div className="bg-aurum-bg px-3 pt-1 pb-1 flex items-center gap-2 flex-shrink-0">
+        <div className="flex-1 min-w-0">
+          <OneLineActions
+            label="Aksi kasir"
+            items={[
+              ...(!cart.editingKeep && !exchange
+                ? [
+                    {
+                      key: "keep",
+                      label: "Keep",
+                      count: keepList?.length ?? 0,
+                      testId: "open-keep-btn",
+                      onClick: () => setShowKeepList(true),
+                    },
+                    {
+                      key: "tukar",
+                      label: "Tukar Tambah",
+                      testId: "start-tukar-tambah-btn",
+                      onClick: () => setShowTukarTambah(true),
+                    },
+                  ]
+                : []),
+              {
+                key: "gabungan",
+                label: "Stok Semua Lokasi",
+                pressed: cart.gabungan,
+                onClick: cart.toggleGabungan,
+              },
+            ]}
+          />
+        </div>
         <div
-          className="ml-auto flex gap-0.5 bg-aurum-surface p-1 rounded-full"
+          className="flex-none flex gap-0.5 bg-aurum-surface p-1 rounded-full"
           role="group"
           aria-label="Tampilan produk"
         >

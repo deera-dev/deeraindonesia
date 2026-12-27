@@ -10,22 +10,10 @@ import ChoicePills, { type ChoiceOption, KESAN_OPTIONS } from "./ChoicePills";
 import FormTextArea from "./FormTextArea";
 
 const STATUS_PILIHAN: ChoiceOption<KunjunganStatus>[] = [
-  {
-    value: "rencana",
-    label: KUNJUNGAN_STATUS_LABEL.rencana,
-    activeClass: "bg-aurum-surface-raised text-aurum-text border border-aurum-border",
-  },
-  {
-    value: "berlangsung",
-    label: KUNJUNGAN_STATUS_LABEL.berlangsung,
-    activeClass: "bg-amber-500 text-white",
-  },
-  {
-    value: "selesai",
-    label: KUNJUNGAN_STATUS_LABEL.selesai,
-    activeClass: "bg-green-600 text-white",
-  },
-  { value: "batal", label: KUNJUNGAN_STATUS_LABEL.batal, activeClass: "bg-red-500 text-white" },
+  { value: "rencana", label: KUNJUNGAN_STATUS_LABEL.rencana },
+  { value: "berlangsung", label: KUNJUNGAN_STATUS_LABEL.berlangsung },
+  { value: "selesai", label: KUNJUNGAN_STATUS_LABEL.selesai },
+  { value: "batal", label: KUNJUNGAN_STATUS_LABEL.batal },
 ];
 
 export default function KunjunganModal({

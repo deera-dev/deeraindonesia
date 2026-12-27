@@ -1,3 +1,4 @@
+import { MultiSelectField } from "@deera/shared/components/aurum";
 import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
@@ -639,10 +640,6 @@ export default function WorkOrderModal({
     setZonaCatatan((prev) => ({ ...prev, [key]: entry }));
   }
 
-  function toggleSize(sz: string) {
-    setSizes((prev) => (prev.includes(sz) ? prev.filter((s) => s !== sz) : [...prev, sz]));
-  }
-
   function toggleFoto(url: string) {
     setSelectedFotos((prev) => {
       if (prev.includes(url)) return prev.filter((u) => u !== url);
@@ -815,22 +812,13 @@ export default function WorkOrderModal({
               <p className="font-body text-[10px] text-aurum-text-muted mb-1.5">
                 {isSampelWo ? "Size Sampel" : "Size yang Dipotong"}
               </p>
-              <div className="flex flex-wrap gap-1.5">
-                {SIZE_PRESETS.map(({ size }) => (
-                  <button
-                    key={size}
-                    type="button"
-                    onClick={() => toggleSize(size)}
-                    className={`px-2.5 py-1 text-xs font-body border transition ${
-                      sizes.includes(size)
-                        ? "border-aurum-accent bg-aurum-accent-soft text-aurum-accent"
-                        : "border-aurum-border text-aurum-text-muted hover:border-aurum-accent"
-                    }`}
-                  >
-                    {size}
-                  </button>
-                ))}
-              </div>
+              <MultiSelectField
+                label={isSampelWo ? "Size Sampel" : "Size yang Dipotong"}
+                placeholder="Pilih size"
+                options={SIZE_PRESETS.map(({ size }) => ({ value: size, label: size }))}
+                values={sizes}
+                onChange={setSizes}
+              />
             </div>
             {fotos.length > 0 && (
               <div>
