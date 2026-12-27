@@ -3,6 +3,7 @@
     "deploymentEnabled": { "**": false, "master": true }
   },
   "ignoreCommand": "bash ../../scripts/vercel-ignore.sh",
+  "installCommand": "npm install --prefix=../..",
   "rewrites": [{ "source": "/(.*)", "destination": "/" }],
   "headers": [
     {
