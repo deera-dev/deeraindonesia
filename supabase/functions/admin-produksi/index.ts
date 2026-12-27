@@ -46,6 +46,7 @@ const handler = createActionHandler<SupabaseClient>(
     "jahit-set-tukang-potong": signedIn(jahit.setTukangPotong),
     "jahit-sync-batch": signedIn(jahit.syncBatchCards),
     "jahit-rename-batch": signedIn(jahit.renameBatchCards),
+    "jahit-assign": signedIn(jahit.assignCards),
     "jahit-receive": signedIn(jahit.receiveCard),
     "jahit-unassign": signedIn(jahit.unassignCard),
     "jahit-done": signedIn(jahit.markDone),

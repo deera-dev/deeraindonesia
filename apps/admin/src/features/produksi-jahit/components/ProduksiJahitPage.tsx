@@ -1,4 +1,4 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, EmptyState, FilterBar, type TabItem, Tabs } from "@deera/shared/components/aurum";
 import ScanKartuModal from "@deera/shared/components/ScanKartuModal";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
@@ -6,67 +6,120 @@ import { ScanLine } from "lucide-react";
 import { useMemo, useState } from "react";
 import ProduksiLayout from "../../../shared/components/ProduksiLayout";
 import {
+  useAssignCards,
   useJahitCards,
   useKaryawanJahit,
   useLookupJahitCard,
   useMarkCardDone,
-  useMarkCardsDone,
   useReceiveCard,
   useUnassignCard,
 } from "../hooks";
-import type { JahitCard, KodeGroup } from "../schema";
-import { filterCards, groupByStatus, parseJahitQr, STATUS_COLUMNS } from "../utils";
-import ConfirmGroupDoneModal from "./ConfirmGroupDoneModal";
-import JahitColumn from "./JahitColumn";
+import type { JahitCard, KaryawanJahit } from "../schema";
+import { filterCards, groupByPenjahit, groupByStatus, parseJahitQr } from "../utils";
+import BagikanModal from "./BagikanModal";
+import CardActionSheet, { cardActions } from "./CardActionSheet";
 import JahitDoneSection from "./JahitDoneSection";
+import PenjahitGroupCard from "./PenjahitGroupCard";
 import PrintKartuBatchModal from "./PrintKartuBatchModal";
 import PrintKartuModal from "./PrintKartuModal";
 import ReceiveCardModal from "./ReceiveCardModal";
+
+type JahitTab = "penjahit" | "setor" | "selesai";
 
 export default function ProduksiJahitPage() {
   const { cards, loading } = useJahitCards();
   const { karyawanList } = useKaryawanJahit();
   const { lookup } = useLookupJahitCard();
   const { receive, receiving } = useReceiveCard();
+  const { assign, assigning } = useAssignCards();
   const unassignCard = useUnassignCard();
   const markCardDone = useMarkCardDone();
-  const { markCardsDone, marking } = useMarkCardsDone();
 
+  const [tab, setTab] = useState<JahitTab>("penjahit");
   const [search, setSearch] = useState("");
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [fromScan, setFromScan] = useState(false);
+  const [actionCard, setActionCard] = useState<JahitCard | null>(null);
+  const [receiveTarget, setReceiveTarget] = useState<JahitCard | null>(null);
+  const [bagikanTarget, setBagikanTarget] = useState<JahitCard[] | null>(null);
+  const [lastPenjahit, setLastPenjahit] = useState<string | null>(null);
   const [printTarget, setPrintTarget] = useState<JahitCard | null>(null);
   const [printGroupTarget, setPrintGroupTarget] = useState<JahitCard[] | null>(null);
-  const [scannerOpen, setScannerOpen] = useState(false);
-  const [receiveTarget, setReceiveTarget] = useState<JahitCard | null>(null);
-  const [groupDoneTarget, setGroupDoneTarget] = useState<KodeGroup | null>(null);
-  const [activeStatus, setActiveStatus] = useState(STATUS_COLUMNS[0]!.key);
 
-  const groups = useMemo(() => groupByStatus(filterCards(cards, search)), [cards, search]);
+  const status = useMemo(() => groupByStatus(filterCards(cards, search)), [cards, search]);
+  const diPenjahit = useMemo(() => groupByPenjahit(status.belum_diterima), [status]);
+  const disetor = useMemo(() => groupByPenjahit(status.ready_finishing), [status]);
+
+  const tabs: TabItem<JahitTab>[] = [
+    { value: "penjahit", label: "Di penjahit", count: status.belum_diterima.length },
+    { value: "setor", label: "Disetor", count: status.ready_finishing.length },
+    { value: "selesai", label: "Selesai" },
+  ];
+
+  const scanNext = () => {
+    if (fromScan) setScannerOpen(true);
+  };
 
   async function handleScanResult(text: string) {
     setScannerOpen(false);
     const cardId = parseJahitQr(text);
     if (!cardId) {
-      toast.error("QR tidak dikenali — bukan barcode kartu jahit.");
+      toast.error("QR tidak dikenali, bukan kartu jahit.");
       return;
     }
     try {
       const card = await lookup(cardId);
-      if (!card) {
-        toast.error("Kartu tidak ditemukan.");
-        return;
-      }
-      setReceiveTarget(card);
+      if (!card) return void toast.error("Kartu tidak ditemukan.");
+      if (card.status === "done") return void toast.error("Kartu ini sudah selesai.");
+      if (card.status === "ready_finishing") return void toast.error("Kartu ini sudah disetor.");
+      setFromScan(true);
+      if (card.karyawan_id) setReceiveTarget(card);
+      else setBagikanTarget([card]);
     } catch (err) {
       toast.error(friendlyError("mengambil data kartu", err));
     }
   }
 
-  async function handleReceiveConfirm({
-    cardId,
-    karyawanId,
-    karyawanNama,
-    qty,
+  async function handleBagikan({
+    cardIds,
+    karyawan,
   }: {
+    cardIds: string[];
+    karyawan: KaryawanJahit;
+  }) {
+    const first = bagikanTarget?.[0];
+    try {
+      await assign({
+        cardIds,
+        karyawanId: karyawan.id,
+        karyawanNama: karyawan.nama,
+        kode: first?.kode_produk ?? "",
+        nama: first?.nama_produk ?? "",
+      });
+      setLastPenjahit(karyawan.id);
+      toast.success(`${cardIds.length} kartu dibagikan ke ${karyawan.nama}`);
+      setBagikanTarget(null);
+      scanNext();
+    } catch (err) {
+      toast.error(friendlyError("membagikan kartu", err));
+    }
+  }
+
+  async function handleLepas(card: JahitCard) {
+    try {
+      await assign({
+        cardIds: [card.id],
+        karyawanId: null,
+        karyawanNama: null,
+        kode: card.kode_produk,
+        nama: card.nama_produk,
+      });
+    } catch (err) {
+      toast.error(friendlyError("mengubah kartu", err));
+    }
+  }
+
+  async function handleReceive(p: {
     cardId: string;
     karyawanId: string;
     karyawanNama: string;
@@ -74,152 +127,143 @@ export default function ProduksiJahitPage() {
   }) {
     try {
       await receive({
-        cardId,
-        karyawanId,
-        karyawanNama,
-        qty,
+        ...p,
         kode: receiveTarget?.kode_produk as string,
         nama: receiveTarget?.nama_produk as string,
       });
-      toast.success(`Kartu diterima dari ${karyawanNama}.`);
+      toast.success(`Setoran ${p.karyawanNama} ${p.qty} pcs disimpan`);
       setReceiveTarget(null);
+      scanNext();
     } catch (err) {
-      toast.error(friendlyError("menerima jahitan", err));
+      toast.error(friendlyError("menyimpan setoran", err));
     }
   }
 
-  async function handleUnassign(card: JahitCard) {
+  async function handleBatalSetor(card: JahitCard) {
     try {
       await unassignCard({ cardId: card.id, kode: card.kode_produk, nama: card.nama_produk });
     } catch (err) {
-      toast.error(friendlyError("membatalkan terima jahitan", err));
+      toast.error(friendlyError("membatalkan setoran", err));
     }
   }
 
-  async function handleMarkDone(card: JahitCard) {
+  async function handleSelesai(card: JahitCard) {
     try {
       await markCardDone({ cardId: card.id, kode: card.kode_produk, nama: card.nama_produk });
-      toast.success(`${card.kode_produk} ditandai selesai.`);
+      toast.success(`${card.kode_produk} ditandai selesai`);
     } catch (err) {
       toast.error(friendlyError("menandai selesai", err));
     }
   }
 
-  async function handleGroupDone() {
-    const group = groupDoneTarget;
-    if (!group) return;
-    try {
-      await markCardsDone({
-        cardIds: group.cards.map((c) => c.id),
-        kode: group.kode,
-        nama: group.nama,
-      });
-      toast.success(`${group.kode}: ${group.cards.length} kartu ditandai selesai.`);
-      setGroupDoneTarget(null);
-    } catch (err) {
-      toast.error(friendlyError("menandai selesai", err));
-    }
-  }
-
-  const cardHandlers = {
-    onUnassign: handleUnassign,
-    onMarkDone: handleMarkDone,
+  const handlers = {
+    onSetor: (c: JahitCard) => {
+      setFromScan(false);
+      setReceiveTarget(c);
+    },
+    onBagikan: (c: JahitCard) => {
+      setFromScan(false);
+      setBagikanTarget([c]);
+    },
+    onLepas: handleLepas,
+    onBatalSetor: handleBatalSetor,
+    onSelesai: handleSelesai,
     onPrint: setPrintTarget,
-    onReceive: setReceiveTarget,
   };
+
+  const groups = tab === "penjahit" ? diPenjahit : disetor;
 
   return (
     <ProduksiLayout
       headerAction={
         <Button onClick={() => setScannerOpen(true)}>
           <ScanLine size={18} aria-hidden />
-          Scan Kartu
+          Scan
         </Button>
       }
     >
-      <div>
-        {!loading && cards.length > 0 && (
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari kode, nama, warna, penjahit..."
-            className="w-full mb-4 h-11 bg-aurum-surface border border-aurum-border px-4 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition font-body placeholder:text-aurum-text-muted/70"
-          />
-        )}
-
-        {loading ? (
-          <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
-        ) : cards.length === 0 ? (
-          <p className="text-sm text-aurum-text-muted text-center py-8">
-            Belum ada kartu Jahit. Kartu terbuat otomatis saat batch produksi baru dibuat.
-          </p>
+      <Tabs tabs={tabs} value={tab} onChange={setTab} label="Status kartu jahit" />
+      <div className="px-4 pb-24 space-y-3">
+        {tab === "selesai" ? (
+          <JahitDoneSection embedded onPrint={setPrintTarget} onPrintGroup={setPrintGroupTarget} />
         ) : (
           <>
-            <div className="flex md:hidden border-b border-aurum-border mb-3">
-              {STATUS_COLUMNS.map(({ key, label }) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setActiveStatus(key)}
-                  className={`flex-1 min-w-0 py-2.5 text-center font-body text-[10px] transition border-b-2 truncate ${
-                    activeStatus === key
-                      ? "border-aurum-accent text-aurum-accent"
-                      : "border-transparent text-aurum-text-muted hover:text-aurum-text"
-                  }`}
-                >
-                  {label}{" "}
-                  <span className="text-aurum-text-muted/70">
-                    ({(groups as Record<string, JahitCard[]>)[key]?.length ?? 0})
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-col md:flex-row gap-3 items-start">
-              {STATUS_COLUMNS.map(({ key, label }) => (
-                <JahitColumn
-                  key={key}
-                  label={label}
-                  cards={(groups as Record<string, JahitCard[]>)[key] ?? []}
-                  active={activeStatus === key}
-                  onPrintGroup={setPrintGroupTarget}
-                  onMarkGroupDone={key === "belum_diterima" ? setGroupDoneTarget : undefined}
-                  {...cardHandlers}
-                />
-              ))}
-            </div>
+            {cards.length > 0 && (
+              <FilterBar
+                search={search}
+                onSearch={setSearch}
+                placeholder="Cari kode, warna, penjahit"
+              />
+            )}
+            {tab === "setor" && groups.length > 0 && (
+              <p className="font-body text-xs text-aurum-text-muted px-1">
+                Upah setoran ini dihitung di Gajian Finance, tim Jahit.
+              </p>
+            )}
+            {loading ? (
+              <p className="font-body text-sm text-aurum-text-muted text-center py-10">Memuat...</p>
+            ) : groups.length === 0 ? (
+              <EmptyState
+                message={
+                  tab === "penjahit"
+                    ? "Belum ada kartu. Kartu terbuat otomatis saat batch produksi disimpan."
+                    : "Belum ada setoran."
+                }
+              />
+            ) : (
+              <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-3 lg:items-start">
+                {groups.map((g) => (
+                  <PenjahitGroupCard
+                    key={g.key}
+                    group={g}
+                    onRow={setActionCard}
+                    onBagikan={
+                      tab === "penjahit"
+                        ? (cs) => {
+                            setFromScan(false);
+                            setBagikanTarget(cs);
+                          }
+                        : undefined
+                    }
+                    onPrintAll={setPrintGroupTarget}
+                  />
+                ))}
+              </div>
+            )}
           </>
         )}
-
-        <JahitDoneSection onPrint={setPrintTarget} onPrintGroup={setPrintGroupTarget} />
       </div>
 
       {scannerOpen && (
         <ScanKartuModal onDetect={handleScanResult} onClose={() => setScannerOpen(false)} />
       )}
-
+      {actionCard && (
+        <CardActionSheet
+          card={actionCard}
+          actions={cardActions(actionCard, handlers)}
+          onClose={() => setActionCard(null)}
+        />
+      )}
+      {bagikanTarget && (
+        <BagikanModal
+          cards={bagikanTarget}
+          karyawanList={karyawanList}
+          defaultKaryawanId={bagikanTarget[0]?.karyawan_id ?? lastPenjahit}
+          busy={assigning}
+          onConfirm={handleBagikan}
+          onClose={() => setBagikanTarget(null)}
+        />
+      )}
       {receiveTarget && (
         <ReceiveCardModal
           card={receiveTarget}
           karyawanList={karyawanList}
           receiving={receiving}
-          onConfirm={handleReceiveConfirm}
+          onConfirm={handleReceive}
           onClose={() => setReceiveTarget(null)}
         />
       )}
-
-      {groupDoneTarget && (
-        <ConfirmGroupDoneModal
-          group={groupDoneTarget}
-          busy={marking}
-          onConfirm={handleGroupDone}
-          onClose={() => setGroupDoneTarget(null)}
-        />
-      )}
-
       {printTarget && <PrintKartuModal card={printTarget} onClose={() => setPrintTarget(null)} />}
-
       {printGroupTarget && (
         <PrintKartuBatchModal cards={printGroupTarget} onClose={() => setPrintGroupTarget(null)} />
       )}

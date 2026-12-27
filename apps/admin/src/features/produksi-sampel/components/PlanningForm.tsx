@@ -186,6 +186,7 @@ export default function PlanningForm({
   saving,
   repeatOptions = [],
   initial = null,
+  mode,
 }: {
   onSave: (
     entry: PlanningEntry,
@@ -197,6 +198,7 @@ export default function PlanningForm({
   saving: boolean;
   repeatOptions?: ProductLike[];
   initial?: Sampel | null;
+  mode?: "baru" | "ulang";
 }) {
   const isEdit = !!initial;
   const [nama, setNama] = useState(initial?.nama ?? "");
@@ -210,7 +212,7 @@ export default function PlanningForm({
   );
   const bahanOptions = useBahanOptions();
   const [repeat, setRepeat] = useState<{ id: string; kode: string } | null>(null);
-  const [repeatPickerOpen, setRepeatPickerOpen] = useState(false);
+  const [repeatPickerOpen, setRepeatPickerOpen] = useState(mode === "ulang" && !initial);
 
   function applyRepeat(product: ProductLike) {
     const pre = buildRepeatPrefill(product);
@@ -304,7 +306,7 @@ export default function PlanningForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col h-full">
       <div className="flex-1 overflow-y-auto px-4 py-5 space-y-5">
-        {!isEdit && repeatOptions.length > 0 && (
+        {!isEdit && mode !== "baru" && repeatOptions.length > 0 && (
           <div className="border border-aurum-border p-3 flex items-center justify-between gap-2">
             {repeat ? (
               <>

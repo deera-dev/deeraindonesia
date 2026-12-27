@@ -19,17 +19,7 @@ import { useEffect, useState } from "react";
 import type { Sampel } from "../schema";
 import SampelCard, { type SampelCardHandlers } from "./SampelCard";
 
-type QueueHandlers = Pick<
-  SampelCardHandlers,
-  | "onEdit"
-  | "onEditPlan"
-  | "onReview"
-  | "onDelete"
-  | "onWoSampel"
-  | "onSampelJadi"
-  | "onApproveRepeat"
-  | "onOpenRiwayat"
->;
+type QueueHandlers = SampelCardHandlers;
 
 function DragHandle({
   attributes,
@@ -59,14 +49,7 @@ function DragHandle({
 function PlanningQueueItem({
   sampel,
   index,
-  onEdit,
-  onEditPlan,
-  onReview,
-  onDelete,
-  onWoSampel,
-  onSampelJadi,
-  onApproveRepeat,
-  onOpenRiwayat,
+  ...handlers
 }: QueueHandlers & { sampel: Sampel; index: number }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: sampel.id,
@@ -77,41 +60,22 @@ function PlanningQueueItem({
     transition,
   };
 
-  const isNext = index === 0;
-
   return (
     <div
       ref={setNodeRef}
       style={style}
-      className={`flex items-stretch gap-2 transition-shadow ${
+      className={`flex items-center gap-1 transition-shadow ${
         isDragging ? "z-10 shadow-lg shadow-black/30 opacity-90" : ""
       }`}
     >
-      <div className="flex flex-col items-stretch shrink-0">
+      <div className="flex flex-col items-center shrink-0">
         <DragHandle attributes={attributes} listeners={listeners} />
-        <span
-          className={`mt-1 h-6 w-9 flex items-center justify-center text-xs font-bold font-body shrink-0 ${
-            isNext
-              ? "bg-aurum-accent text-aurum-on-accent"
-              : "bg-aurum-surface-raised text-aurum-text-muted border border-aurum-border"
-          }`}
-        >
+        <span className="text-xs font-bold font-body text-aurum-text-muted tabular-nums">
           {index + 1}
         </span>
       </div>
-      <div className="flex-1 min-w-0 space-y-1">
-        {isNext && <p className="text-[10px] font-body text-aurum-accent">▸ Berikutnya</p>}
-        <SampelCard
-          sampel={sampel}
-          onEdit={onEdit}
-          onEditPlan={onEditPlan}
-          onReview={onReview}
-          onDelete={onDelete}
-          onWoSampel={onWoSampel}
-          onSampelJadi={onSampelJadi}
-          onApproveRepeat={onApproveRepeat}
-          onOpenRiwayat={onOpenRiwayat}
-        />
+      <div className="flex-1 min-w-0">
+        <SampelCard sampel={sampel} {...handlers} />
       </div>
     </div>
   );
@@ -120,14 +84,7 @@ function PlanningQueueItem({
 export default function PlanningQueueList({
   items,
   onReorder,
-  onEdit,
-  onEditPlan,
-  onReview,
-  onDelete,
-  onWoSampel,
-  onSampelJadi,
-  onApproveRepeat,
-  onOpenRiwayat,
+  ...handlers
 }: QueueHandlers & { items: Sampel[]; onReorder: (orderedIds: string[]) => void }) {
   const [order, setOrder] = useState(items);
 
@@ -155,30 +112,11 @@ export default function PlanningQueueList({
 
   return (
     <div className="space-y-3">
-      {order.length > 1 && (
-        <p className="text-xs text-aurum-text-muted flex items-center gap-1.5">
-          <span className="text-aurum-accent">⠿</span>
-          Urutan menentukan mana yang dikerjakan lebih dulu — tahan ikon di kiri &amp; geser untuk
-          mengubah.
-        </p>
-      )}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={order.map((s) => s.id)} strategy={verticalListSortingStrategy}>
           <div className="space-y-2">
             {order.map((sampel, index) => (
-              <PlanningQueueItem
-                key={sampel.id}
-                sampel={sampel}
-                index={index}
-                onEdit={onEdit}
-                onEditPlan={onEditPlan}
-                onReview={onReview}
-                onDelete={onDelete}
-                onWoSampel={onWoSampel}
-                onSampelJadi={onSampelJadi}
-                onApproveRepeat={onApproveRepeat}
-                onOpenRiwayat={onOpenRiwayat}
-              />
+              <PlanningQueueItem key={sampel.id} sampel={sampel} index={index} {...handlers} />
             ))}
           </div>
         </SortableContext>

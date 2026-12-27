@@ -3,7 +3,6 @@ import type {
   HistoryEntryLike,
   ReorderUpdate,
   Sampel,
-  SampelStatus,
   TimelineEntry,
   ZonaCatatan,
   ZonaEntry,
@@ -18,52 +17,89 @@ export const fmtDate = (d: string | null | undefined): string =>
       })
     : "-";
 
-export interface StatusMetaEntry {
-  label: string;
-  cls: string;
-}
-
-export const STATUS_META: Record<string, StatusMetaEntry> = {
-  sedang_dibuat: {
-    label: "Sedang Dibuat",
-    cls: "bg-violet-500/10 text-violet-600 border border-violet-500/30",
-  },
-  planning: {
-    label: "Belum Dibuat",
-    cls: "bg-aurum-accent/10 text-aurum-accent border border-aurum-accent/30",
-  },
-  draft: {
-    label: "Menunggu Approval",
-    cls: "bg-aurum-surface-raised text-aurum-text-muted border border-aurum-border",
-  },
-  approved: {
-    label: "Disetujui",
-    cls: "bg-aurum-success/10 text-aurum-success border border-aurum-success/30",
-  },
-  ditahan: {
-    label: "Ditahan",
-    cls: "bg-aurum-warning/10 text-aurum-warning border border-aurum-warning/30",
-  },
-  rejected: {
-    label: "Ditolak",
-    cls: "bg-aurum-danger/10 text-aurum-danger border border-aurum-danger/30",
-  },
-};
-
 export const isWoSelesai = (s: Sampel | null | undefined): boolean =>
   s?.status === "approved" && !!s?.wo_selesai_at;
 
 export const isSedangDibuat = (s: Sampel | null | undefined): boolean =>
   s?.status === "planning" && !!s?.wo_sampel_at;
 
-export function filterByTab(sampels: Sampel[] | null | undefined, tab: string): Sampel[] {
+export type RencanaTab = "sampel" | "siap" | "selesai" | "ditahan" | "rejected";
+
+export function filterRencanaTab(sampels: Sampel[] | null | undefined, tab: RencanaTab): Sampel[] {
   const list = sampels ?? [];
-  if (tab === "planning") return list.filter((s) => s.status === "planning" && !s.wo_sampel_at);
-  if (tab === "draft") return list.filter((s) => s.status === "draft" || isSedangDibuat(s));
+  if (tab === "sampel") return list.filter((s) => s.status === "planning" || s.status === "draft");
+  if (tab === "siap") return list.filter((s) => s.status === "approved" && !isWoSelesai(s));
   if (tab === "selesai") return list.filter(isWoSelesai);
-  if (tab === "all") return list.filter((s) => !isWoSelesai(s));
-  if (tab === "approved") return list.filter((s) => s.status === "approved" && !isWoSelesai(s));
-  return list.filter((s) => s.status === (tab as SampelStatus));
+  return list.filter((s) => s.status === tab);
+}
+
+export const MACET_HARI = 7;
+
+export function stageSince(s: Sampel): string | null {
+  if (isWoSelesai(s)) return s.wo_selesai_at ?? null;
+  if (s.status === "approved") return s.approved_at ?? s.created_at ?? null;
+  if (s.status === "draft" || isSedangDibuat(s)) return s.wo_sampel_at ?? s.created_at ?? null;
+  return s.created_at ?? null;
+}
+
+export function ageDays(s: Sampel, now: Date = new Date()): number | null {
+  const at = stageSince(s);
+  if (!at) return null;
+  const ms = now.getTime() - new Date(at).getTime();
+  if (Number.isNaN(ms)) return null;
+  return Math.max(0, Math.floor(ms / 86_400_000));
+}
+
+export function ageLabel(days: number | null): string | null {
+  if (days == null) return null;
+  return days === 0 ? "Hari ini" : `${days} hari`;
+}
+
+export function isMacet(s: Sampel, now: Date = new Date()): boolean {
+  if (s.status === "rejected" || isWoSelesai(s)) return false;
+  const d = ageDays(s, now);
+  return d != null && d > MACET_HARI;
+}
+
+export type NextStepKey = "siap" | "mulai" | "jadi" | "nilai" | "wo" | "selesai";
+
+export function nextStep(s: Sampel): { key: NextStepKey; label: string } | null {
+  if (s.status === "planning" && s.is_repeat) return { key: "siap", label: "Siap Potong" };
+  if (s.status === "planning") {
+    return isSedangDibuat(s)
+      ? { key: "jadi", label: "Sampel Jadi" }
+      : { key: "mulai", label: "Mulai" };
+  }
+  if (s.status === "draft") return { key: "nilai", label: "Nilai" };
+  if (s.status === "ditahan") return { key: "nilai", label: "Nilai Ulang" };
+  if (s.status === "approved" && !isWoSelesai(s)) {
+    return (s.wo_sizes?.length ?? 0) > 0
+      ? { key: "selesai", label: "Selesai" }
+      : { key: "wo", label: "Buat WO" };
+  }
+  return null;
+}
+
+export function stageLabel(s: Sampel): string {
+  if (isWoSelesai(s)) return "Selesai";
+  if (s.status === "approved") return (s.wo_sizes?.length ?? 0) > 0 ? "WO dibuat" : "Siap potong";
+  if (s.status === "draft") return "Perlu dinilai";
+  if (s.status === "ditahan") return "Ditahan";
+  if (s.status === "rejected") return "Ditolak";
+  if (s.is_repeat) return "Produksi ulang";
+  return isSedangDibuat(s) ? "Sedang dibuat" : "Rencana";
+}
+
+export function groupSampelTab(list: Sampel[]): {
+  nilai: Sampel[];
+  dibuat: Sampel[];
+  rencana: Sampel[];
+} {
+  return {
+    nilai: list.filter((s) => s.status === "draft"),
+    dibuat: list.filter((s) => isSedangDibuat(s) && !s.is_repeat),
+    rencana: sortPlanningQueue(list).filter((s) => !isSedangDibuat(s) || s.is_repeat),
+  };
 }
 
 export function buildNomor(): string {

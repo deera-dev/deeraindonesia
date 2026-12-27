@@ -47,6 +47,17 @@ export async function renameJahitCardsForBatch(input: {
 
 export const fetchJahitCardById = (id: string) => produksi<JahitCard | null>("jahit-card", { id });
 
+export async function assignCards(input: {
+  cardIds: string[];
+  karyawanId: string | null;
+  karyawanNama: string | null;
+  kode: string;
+  nama: string;
+}): Promise<void> {
+  if (!input.cardIds?.length) return;
+  await produksi("jahit-assign", input);
+}
+
 export async function receiveCard(input: {
   cardId: string;
   karyawanId: string;

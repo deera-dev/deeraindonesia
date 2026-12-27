@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  ageDays,
+  ageLabel,
   buildNomor,
   buildPrintHtml,
   buildReorderUpdates,
@@ -9,22 +11,25 @@ import {
   distinctBahan,
   emptyZonaCatatan,
   filterByBahan,
-  filterByTab,
+  filterRencanaTab,
   fmtDate,
   formatDisplayName,
+  groupSampelTab,
+  isMacet,
   isWoSelesai,
   isZonaAktif,
   listAllWoFotos,
   MOTIF_OPTIONS,
   nextPlanningUrutan,
+  nextStep,
   photoGridDims,
   productFotos,
   repeatCandidates,
   repeatFotoFor,
-  STATUS_META,
   sortPlanningQueue,
   sortWithPinnedFirst,
   splitCatatanPoints,
+  stageLabel,
   WO_ZONA,
   zonaHasContent,
 } from "./utils";
@@ -37,36 +42,6 @@ describe("fmtDate", () => {
   it("returns formatted date string", () => {
     const result = fmtDate("2024-01-15");
     expect(result).toMatch(/2024/);
-  });
-});
-
-describe("STATUS_META", () => {
-  it("has planning, draft, approved, ditahan, rejected keys", () => {
-    expect(STATUS_META.planning).toBeDefined();
-    expect(STATUS_META.draft).toBeDefined();
-    expect(STATUS_META.approved).toBeDefined();
-    expect(STATUS_META.ditahan).toBeDefined();
-    expect(STATUS_META.rejected).toBeDefined();
-  });
-  it("planning label is 'Belum Dibuat' (permintaan Denny 2026-09: wording diperjelas)", () => {
-    expect(STATUS_META.planning.label).toBe("Belum Dibuat");
-  });
-  it("draft label is 'Menunggu Approval' (permintaan Denny 2026-09: wording diperjelas)", () => {
-    expect(STATUS_META.draft.label).toBe("Menunggu Approval");
-  });
-  it("approved label is 'Disetujui' (permintaan Denny 2026-09: wording diperjelas)", () => {
-    expect(STATUS_META.approved.label).toBe("Disetujui");
-  });
-  it("ditahan label is Ditahan", () => {
-    expect(STATUS_META.ditahan.label).toBe("Ditahan");
-  });
-  it("rejected label is Ditolak", () => {
-    expect(STATUS_META.rejected.label).toBe("Ditolak");
-  });
-  it("each has cls string", () => {
-    Object.values(STATUS_META).forEach((m) => {
-      expect(typeof m.cls).toBe("string");
-    });
   });
 });
 
@@ -339,24 +314,6 @@ describe("buildPrintHtml (cetak A4)", () => {
   });
 });
 
-describe("tab Selesai (WO selesai disembunyikan dari tab lain)", () => {
-  const list = [
-    { id: 1, status: "planning" },
-    { id: 2, status: "approved", wo_selesai_at: null },
-    { id: 3, status: "approved", wo_selesai_at: "2026-10-14T00:00:00Z" },
-    { id: 4, status: "draft", wo_selesai_at: "2026-10-14T00:00:00Z" },
-  ];
-  it("isWoSelesai hanya untuk approved yang punya wo_selesai_at", () => {
-    expect(list.map(isWoSelesai as never)).toEqual([false, false, true, false]);
-  });
-  it("Semua & Disetujui menyembunyikan yang selesai; Selesai menampilkannya", () => {
-    expect(filterByTab(list as never, "all").map((s) => s.id)).toEqual([1, 2, 4]);
-    expect(filterByTab(list as never, "approved").map((s) => s.id)).toEqual([2]);
-    expect(filterByTab(list as never, "selesai").map((s) => s.id)).toEqual([3]);
-    expect(filterByTab(list as never, "planning").map((s) => s.id)).toEqual([1]);
-  });
-});
-
 describe("distinctBahan / filterByBahan", () => {
   const list = [
     { id: 1, bahan_items: [{ nama_bahan: "Katun" }, { nama_bahan: "Satin" }] },
@@ -387,20 +344,6 @@ describe("cetak halaman foto A4", () => {
     expect(html).toContain('src="data:a"');
     expect(html).toContain('src="data:b"');
     expect(html).toContain("page-break-after:always");
-  });
-});
-
-describe("filterByTab — WO Sampel memindahkan planning ke step Sampel", () => {
-  const list = [
-    { id: "a", status: "planning" },
-    { id: "b", status: "planning", wo_sampel_at: "2026-10-17" },
-    { id: "c", status: "draft" },
-    { id: "d", status: "approved" },
-  ];
-  it("planning = belum WO Sampel; draft = sudah dijahit + sedang dibuat", () => {
-    expect(filterByTab(list as never, "planning").map((s) => s.id)).toEqual(["a"]);
-    expect(filterByTab(list as never, "draft").map((s) => s.id)).toEqual(["b", "c"]);
-    expect(filterByTab(list as never, "all").map((s) => s.id)).toEqual(["a", "b", "c", "d"]);
   });
 });
 
@@ -508,5 +451,82 @@ describe("splitCatatanPoints", () => {
   it("string kosong -> array kosong", () => {
     expect(splitCatatanPoints("")).toEqual([]);
     expect(splitCatatanPoints(null)).toEqual([]);
+  });
+});
+
+describe("alur Rencana baru: tab, umur, macet, langkah berikutnya", () => {
+  const NOW = new Date("2026-12-20T00:00:00Z");
+  const S = (o: Record<string, unknown>) =>
+    ({ id: "x", nomor: "N", nama: "N", tanggal: null, status: "planning", ...o }) as never;
+  const list = [
+    S({ id: "r", created_at: "2026-12-19T00:00:00Z", urutan: 1 }),
+    S({ id: "d", wo_sampel_at: "2026-12-18T00:00:00Z" }),
+    S({ id: "u", is_repeat: true, wo_sampel_at: "2026-12-18T00:00:00Z", urutan: 0 }),
+    S({ id: "n", status: "draft" }),
+    S({ id: "a", status: "approved" }),
+    S({ id: "w", status: "approved", wo_selesai_at: "2026-12-19T00:00:00Z" }),
+    S({ id: "t", status: "ditahan" }),
+    S({ id: "j", status: "rejected" }),
+  ];
+  const ids = (l: Array<{ id: string }>) => l.map((s) => s.id);
+
+  it("filterRencanaTab", () => {
+    expect(ids(filterRencanaTab(list, "sampel"))).toEqual(["r", "d", "u", "n"]);
+    expect(ids(filterRencanaTab(list, "siap"))).toEqual(["a"]);
+    expect(ids(filterRencanaTab(list, "selesai"))).toEqual(["w"]);
+    expect(ids(filterRencanaTab(list, "ditahan"))).toEqual(["t"]);
+    expect(ids(filterRencanaTab(list, "rejected"))).toEqual(["j"]);
+  });
+
+  it("groupSampelTab: produksi ulang yang tertahan masuk Rencana, bukan Sedang dibuat", () => {
+    const g = groupSampelTab(filterRencanaTab(list, "sampel"));
+    expect(ids(g.nilai)).toEqual(["n"]);
+    expect(ids(g.dibuat)).toEqual(["d"]);
+    expect(ids(g.rencana)).toEqual(["u", "r"]);
+  });
+
+  it("ageDays memakai waktu masuk tahap sekarang", () => {
+    expect(ageDays(S({ created_at: "2026-12-19T00:00:00Z" }), NOW)).toBe(1);
+    expect(
+      ageDays(S({ created_at: "2026-12-01T00:00:00Z", wo_sampel_at: "2026-12-18T00:00:00Z" }), NOW),
+    ).toBe(2);
+    expect(
+      ageDays(
+        S({
+          status: "approved",
+          created_at: "2026-11-01T00:00:00Z",
+          approved_at: "2026-12-20T00:00:00Z",
+        }),
+        NOW,
+      ),
+    ).toBe(0);
+    expect(ageDays(S({}), NOW)).toBeNull();
+    expect(ageLabel(0)).toBe("Hari ini");
+    expect(ageLabel(3)).toBe("3 hari");
+    expect(ageLabel(null)).toBeNull();
+  });
+
+  it("isMacet lewat 7 hari, tidak untuk selesai atau ditolak", () => {
+    expect(isMacet(S({ created_at: "2026-12-12T00:00:00Z" }), NOW)).toBe(true);
+    expect(isMacet(S({ created_at: "2026-12-13T00:00:00Z" }), NOW)).toBe(false);
+    expect(isMacet(S({ status: "rejected", created_at: "2026-11-01T00:00:00Z" }), NOW)).toBe(false);
+    expect(isMacet(S({ status: "approved", wo_selesai_at: "2026-11-01T00:00:00Z" }), NOW)).toBe(
+      false,
+    );
+  });
+
+  it("nextStep dan stageLabel per tahap", () => {
+    const step = (o: Record<string, unknown>) => nextStep(S(o))?.label ?? null;
+    expect(step({})).toBe("Mulai");
+    expect(step({ wo_sampel_at: "x" })).toBe("Sampel Jadi");
+    expect(step({ is_repeat: true, wo_sampel_at: "x" })).toBe("Siap Potong");
+    expect(step({ status: "draft" })).toBe("Nilai");
+    expect(step({ status: "ditahan" })).toBe("Nilai Ulang");
+    expect(step({ status: "approved" })).toBe("Buat WO");
+    expect(step({ status: "approved", wo_sizes: ["Gamis"] })).toBe("Selesai");
+    expect(step({ status: "approved", wo_selesai_at: "x" })).toBeNull();
+    expect(step({ status: "rejected" })).toBeNull();
+    expect(stageLabel(S({ is_repeat: true }))).toBe("Produksi ulang");
+    expect(stageLabel(S({ status: "approved", wo_sizes: ["Gamis"] }))).toBe("WO dibuat");
   });
 });
