@@ -20,7 +20,7 @@ export function AppShell({ sidebar, bottomNav, children }: AppShellProps) {
         <main className="flex-1 min-w-0">{children}</main>
       </div>
       {bottomNav && (
-        <nav data-aurum-bottom-nav aria-label="Menu utama" className="aurum-dock">
+        <nav data-aurum-bottom-nav className="aurum-dock">
           {bottomNav}
         </nav>
       )}
