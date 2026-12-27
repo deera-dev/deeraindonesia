@@ -107,10 +107,8 @@ describe("EditSaleModal", () => {
 
   it("calls onClose when backdrop clicked", () => {
     const onClose = vi.fn();
-    const { container } = render(
-      <EditSaleModal sale={simpleSale as never} onClose={onClose} onSave={vi.fn()} />,
-    );
-    fireEvent.click(container.querySelector(".aurum-modal-scrim") as never);
+    render(<EditSaleModal sale={simpleSale as never} onClose={onClose} onSave={vi.fn()} />);
+    fireEvent.click(document.querySelector(".aurum-modal-scrim") as never);
     expect(onClose).toHaveBeenCalled();
   });
 

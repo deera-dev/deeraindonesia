@@ -156,8 +156,8 @@ describe("PengirimanForm", () => {
   it("memanggil onClose saat scrim diklik", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    const { container } = render(<PengirimanForm onClose={onClose} onSaved={() => {}} />);
-    const backdrop = container.querySelector(".aurum-modal-scrim")!;
+    render(<PengirimanForm onClose={onClose} onSaved={() => {}} />);
+    const backdrop = document.querySelector(".aurum-modal-scrim")!;
     await user.click(backdrop);
     expect(onClose).toHaveBeenCalledTimes(1);
   });

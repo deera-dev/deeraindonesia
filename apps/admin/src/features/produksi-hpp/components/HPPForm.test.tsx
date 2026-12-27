@@ -121,6 +121,25 @@ describe("HPPForm", () => {
     expect(screen.getByText("D-07-OSK")).toBeInTheDocument();
   });
 
+  it("produk baru tanpa template mulai dengan upah jahit Rp 35.000 dan 4 kancing", async () => {
+    const user = userEvent.setup();
+    render(
+      <HPPForm
+        initial={null}
+        products={products as never}
+        config={config}
+        bahanOptions={bahanOptions as never}
+        onSave={onSave}
+        onCancel={onCancel}
+      />,
+    );
+    await user.click(screen.getByText("+ Tambah Produk"));
+    await user.click(screen.getByText("D-07-OSK"));
+    await user.click(screen.getByText(/Simpan \d+ Produk/));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0][0]).toMatchObject({ upah_jahit: 35000, kancing_qty: 4 });
+  });
+
   it("closes ProdukPicker when Batal clicked inside picker", async () => {
     const user = userEvent.setup();
     render(
@@ -258,9 +277,26 @@ describe("HPPForm — Biaya Studio otomatis dari total Produksi (permintaan Denn
     const input = screen.getByTestId("jumlah-baju-studio-0");
     expect((input as HTMLInputElement).value).toBe("");
     expect((input as HTMLInputElement).placeholder).toBe("15");
-    expect(screen.getByText("Rp 6.667")).toBeInTheDocument();
+    expect(screen.getAllByText("Rp 6.667").length).toBeGreaterThan(0);
     expect(screen.getByText(/Otomatis dari total Produksi/)).toBeInTheDocument();
     expect(screen.getByText("15 baju")).toBeInTheDocument();
+  });
+
+  it("ringkasan bawah memakai biaya studio otomatis yang sama dengan kartu", () => {
+    render(
+      <HPPForm
+        initial={baseTpl as never}
+        products={products as never}
+        config={studioConfig}
+        bahanOptions={bahanOptions as never}
+        produksiTotalByKode={{ "D-07-OSK": 15 }}
+        onSave={onSave}
+        onCancel={onCancel}
+      />,
+    );
+    const ringkas = within(screen.getByLabelText("Ringkasan HPP")).getByText(/^Rp/).textContent;
+    const kartu = screen.getAllByText("HPP / Baju")[0]!.nextElementSibling!.textContent;
+    expect(ringkas).toBe(kartu);
   });
 
   it("kode belum punya data Produksi sama sekali -> placeholder tetap '0 = tidak ada', tanpa hint", () => {
