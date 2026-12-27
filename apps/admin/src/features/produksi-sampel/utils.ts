@@ -61,7 +61,7 @@ export function isMacet(s: Sampel, now: Date = new Date()): boolean {
   return d != null && d > MACET_HARI;
 }
 
-export type NextStepKey = "siap" | "mulai" | "jadi" | "nilai" | "wo" | "selesai";
+export type NextStepKey = "siap" | "mulai" | "jadi" | "nilai" | "wo" | "potong";
 
 export function nextStep(s: Sampel): { key: NextStepKey; label: string } | null {
   if (s.status === "planning" && s.is_repeat) return { key: "siap", label: "Siap Potong" };
@@ -74,7 +74,7 @@ export function nextStep(s: Sampel): { key: NextStepKey; label: string } | null 
   if (s.status === "ditahan") return { key: "nilai", label: "Nilai Ulang" };
   if (s.status === "approved" && !isWoSelesai(s)) {
     return (s.wo_sizes?.length ?? 0) > 0
-      ? { key: "selesai", label: "Selesai" }
+      ? { key: "potong", label: "Mulai Potong" }
       : { key: "wo", label: "Buat WO" };
   }
   return null;

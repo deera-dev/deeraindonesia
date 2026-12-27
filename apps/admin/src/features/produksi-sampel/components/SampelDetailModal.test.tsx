@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@deera/shared/lib/cloudinary", () => ({ cldUrl: (u: string) => u ?? "" }));
+vi.mock("../hooks", () => ({ useSampelProduksi: () => null }));
 
 import type { Sampel } from "../schema";
 import SampelDetailModal, { buildJejak } from "./SampelDetailModal";
@@ -32,7 +33,7 @@ describe("buildJejak", () => {
       "Sampel jadi",
       "Disetujui",
       "Work Order dibuat",
-      "Selesai",
+      "Dipotong",
     ]);
     expect(j.filter((x) => x.done).map((x) => x.label)).toEqual([
       "Rencana dibuat",
@@ -42,6 +43,30 @@ describe("buildJejak", () => {
     ]);
     expect(j[0]!.sub).toContain("Sri");
     expect(j[3]!.sub).toContain("Denny");
+  });
+
+  it("batch dan jahit dari rencana ikut tampil", () => {
+    const j = buildJejak(
+      { ...base, wo_sizes: ["Gamis"], wo_selesai_at: "2026-12-11T03:00:00Z" },
+      {
+        batches: [
+          {
+            id: "b",
+            batch_no: "B-1219",
+            kode_produk: "D-12",
+            total_kain: 120,
+            tanggal_produksi: null,
+          },
+        ],
+        jahit: { total: 120, disetor: 50, selesai: 30, diCmt: 40 },
+      },
+    );
+    expect(j.at(-2)).toEqual({ label: "Dipotong", sub: "B-1219 · 120 pcs", done: true });
+    expect(j.at(-1)).toEqual({
+      label: "Jahit 80 / 120 pcs",
+      sub: "40 pcs di vendor CMT",
+      done: false,
+    });
   });
 
   it("produksi ulang tidak punya langkah sampel", () => {
@@ -77,6 +102,6 @@ describe("SampelDetailModal", () => {
         onClose={vi.fn()}
       />,
     );
-    expect(screen.queryByRole("button", { name: /Buat WO|Selesai|Mulai/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Buat WO|Mulai/ })).toBeNull();
   });
 });

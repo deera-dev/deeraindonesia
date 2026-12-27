@@ -34,12 +34,36 @@ function bahanKey(b: BahanOption): string {
   return `${b._type}-${b.id}`;
 }
 
+export interface BatchPrefill {
+  sampelId: string;
+  kode?: string | null;
+  kodeBahan?: string | null;
+  nama?: string | null;
+  sizes?: string[];
+  warna?: string[];
+}
+
+function prefillEntry(p: BatchPrefill): DraftEntry {
+  const base = newEntry();
+  const { angka, bahan } = parseKode(p.kode);
+  return {
+    ...base,
+    kodeAngka: angka,
+    kodeBahan: bahan || (p.kodeBahan ?? "").toUpperCase(),
+    nama: p.nama ?? "",
+    variants: base.variants.map((v) => ({ ...v, aktif: (p.sizes ?? []).includes(v.size) })),
+    warnaList: (p.warna ?? []).filter((w) => w && w !== "_").map((w) => w.toUpperCase()),
+  };
+}
+
 export default function BatchForm({
   initial,
+  prefill,
   onSave,
   onCancel,
 }: {
   initial?: ProduksiBatch | null;
+  prefill?: BatchPrefill | null;
   onSave: () => unknown;
   onCancel: () => void;
 }) {
@@ -99,11 +123,13 @@ export default function BatchForm({
   }, [editKode, isEdit]);
 
   const [productEntries, setProductEntries] = useState<DraftEntry[]>(() =>
-    isEdit ? [] : [newEntry()],
+    isEdit ? [] : [prefill ? prefillEntry(prefill) : newEntry()],
   );
 
   const [sharedWarnaInput, setSharedWarnaInput] = useState("");
-  const [sharedWarnaList, setSharedWarnaList] = useState<string[]>([]);
+  const [sharedWarnaList, setSharedWarnaList] = useState<string[]>(() =>
+    prefill && !isEdit ? prefillEntry(prefill).warnaList : [],
+  );
 
   function sharedAddWarna() {
     const w = sharedWarnaInput.trim().toUpperCase();
@@ -352,6 +378,7 @@ export default function BatchForm({
         );
 
         const { failures } = await createBatches(entries, {
+          sampelId: prefill?.sampelId ?? null,
           batchNo,
           tanggal,
           tukangPotongId: tukangPotongId || null,

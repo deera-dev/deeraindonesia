@@ -26,6 +26,7 @@ function setup(over: Partial<Sampel> = {}, handlers = {}) {
     onApproveRepeat: vi.fn(),
     onWorkOrder: vi.fn(),
     onWoSelesai: vi.fn(),
+    onPotong: vi.fn(),
     onDelete: vi.fn(),
     onEditPlan: vi.fn(),
     onOpenRiwayat: vi.fn(),
@@ -78,14 +79,14 @@ describe("SampelCard", () => {
     expect(h.onWorkOrder).toHaveBeenCalled();
   });
 
-  it("disetujui dengan WO: tombol Selesai menandai WO selesai", async () => {
+  it("disetujui dengan WO: tombol Mulai Potong", async () => {
     const { h, s } = setup({
       status: "approved",
       approved_at: "2026-12-19T10:00:00Z",
       wo_sizes: ["Gamis"],
     });
-    await userEvent.click(screen.getByRole("button", { name: "Selesai" }));
-    expect(h.onWoSelesai).toHaveBeenCalledWith(s, true);
+    await userEvent.click(screen.getByRole("button", { name: "Mulai Potong" }));
+    expect(h.onPotong).toHaveBeenCalledWith(s);
   });
 
   it("selesai: tidak ada tombol langkah berikutnya", () => {
@@ -128,6 +129,7 @@ describe("sampelMenuItems", () => {
     onOpenRiwayat: vi.fn(),
     onMundur: vi.fn(),
     onDelete: vi.fn(),
+    onWoSelesai: vi.fn(),
   };
   const keys = (s: Partial<Sampel>, o?: { withDetail?: boolean }) =>
     sampelMenuItems({ ...base, ...s }, h, o).map((i) => i.key);
@@ -139,8 +141,9 @@ describe("sampelMenuItems", () => {
     expect(keys({ wo_sampel_at: "2026-12-19" })).toContain("wo-sampel");
     expect(keys({ wo_sampel_at: "2026-12-19" })).toContain("mundur");
   });
-  it("approved dengan WO: Lihat Work Order", () => {
+  it("approved dengan WO: Lihat Work Order dan tandai sudah dipotong", () => {
     expect(keys({ status: "approved", wo_sizes: ["Gamis"] })).toContain("wo");
+    expect(keys({ status: "approved", wo_sizes: ["Gamis"] })).toContain("selesai");
   });
   it("tanpa detail kalau diminta", () => {
     expect(keys({}, { withDetail: false })).not.toContain("detail");

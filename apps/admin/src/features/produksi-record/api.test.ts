@@ -80,6 +80,28 @@ describe("deleteBatchAndProduct", () => {
 });
 
 describe("createBatches", () => {
+  it("mengirim sampelId kalau batch dibuat dari rencana", async () => {
+    invoke.mockResolvedValue({ id: "batch-1" });
+    const entry = {
+      kode: "D-01-OSK",
+      nama: "Gamis",
+      sizes: [],
+      activeVariants: [],
+      warnaList: [],
+      totalKain: 1,
+      template: null,
+    };
+    await createBatches([entry] as never, { sampelId: "s1", batchNo: "B", tanggal: "2026-12-27" });
+    expect(invoke).toHaveBeenCalledWith(
+      "admin-produksi",
+      "batch-create",
+      expect.objectContaining({ kode: "D-01-OSK", sampelId: "s1" }),
+    );
+    invoke.mockClear();
+    await createBatches([entry] as never, { batchNo: "B", tanggal: "2026-12-27" });
+    expect(invoke.mock.calls[0]![2]).not.toHaveProperty("sampelId");
+  });
+
   it("memanggil create_produksi_batch dengan field yang benar", async () => {
     invoke.mockResolvedValue({ id: "batch-1" });
     const entry = {

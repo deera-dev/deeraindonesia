@@ -568,3 +568,46 @@ describe("BatchForm — edit mode (isEdit=true)", () => {
     );
   });
 });
+
+describe("BatchForm — dari rencana (Mulai Potong)", () => {
+  it("terisi dari rencana dan menyimpan dengan sampelId", async () => {
+    const onSave = vi.fn();
+    const { container } = render(
+      <BatchForm
+        initial={null}
+        prefill={{
+          sampelId: "s1",
+          kode: "D-07-OSK",
+          nama: "Gamis OSK",
+          sizes: ["Gamis"],
+          warna: ["hitam", "_"],
+        }}
+        onSave={onSave}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("kode-angka-0")).toHaveValue("07");
+    expect(screen.getByTestId("kodebahan-0")).toHaveTextContent("OSK");
+    expect(screen.getByTestId("nama-0")).toHaveTextContent("Gamis OSK");
+    expect(screen.getByTestId("warna-0")).toHaveTextContent("HITAM");
+    submitForm(container);
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it("model baru: kode bahan dari bahan rencana, sampelId ikut terkirim", async () => {
+    const onSave = vi.fn();
+    const { container } = render(
+      <BatchForm
+        initial={null}
+        prefill={{ sampelId: "s2", kodeBahan: "rny", nama: "Rayon Kotak", sizes: ["Midi"] }}
+        onSave={onSave}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("kode-angka-0")).toHaveValue("");
+    expect(screen.getByTestId("kodebahan-0")).toHaveTextContent("RNY");
+    submitForm(container);
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+  });
+});

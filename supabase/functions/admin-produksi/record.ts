@@ -126,7 +126,23 @@ export async function createBatch(db: SupabaseClient, raw: unknown) {
     p_tukang_potong_nama: e.tukangPotongNama || null,
   });
   if (error) throw new Error(error.message);
+  const batchId = (data as Row | null)?.id;
+  if (typeof e.sampelId === "string" && e.sampelId && typeof batchId === "string") {
+    await linkSampel(db, batchId, e.sampelId, String(e.kode));
+  }
   return data;
+}
+
+async function linkSampel(db: SupabaseClient, batchId: string, sampelId: string, kode: string) {
+  const { error } = await db
+    .from("produksi_batch")
+    .update({ sampel_id: sampelId })
+    .eq("id", batchId);
+  if (error) {
+    console.warn("link batch ke rencana gagal:", error.message);
+    return;
+  }
+  await db.from("sampel").update({ kode_produk: kode }).eq("id", sampelId).is("kode_produk", null);
 }
 
 export async function updateBatch(db: SupabaseClient, raw: unknown) {

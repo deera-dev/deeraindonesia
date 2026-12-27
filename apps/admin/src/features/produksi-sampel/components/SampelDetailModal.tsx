@@ -3,7 +3,8 @@ import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { useState } from "react";
 import OverflowMenu from "../../../shared/components/OverflowMenu";
 import PhotoLightbox from "../../../shared/components/PhotoLightbox";
-import type { Sampel } from "../schema";
+import { useSampelProduksi } from "../hooks";
+import type { Sampel, SampelProduksi } from "../schema";
 import { formatDisplayName, isSedangDibuat, isWoSelesai, nextStep, stageLabel } from "../utils";
 import { runNextStep, type SampelCardHandlers, sampelMenuItems } from "./SampelCard";
 
@@ -18,7 +19,7 @@ export interface JejakItem {
   done: boolean;
 }
 
-export function buildJejak(s: Sampel): JejakItem[] {
+export function buildJejak(s: Sampel, produksi?: SampelProduksi | null): JejakItem[] {
   const who = (v?: string | null) => (v ? formatDisplayName(v) : null);
   const join = (...p: Array<string | null | undefined>) => p.filter(Boolean).join(" · ") || null;
   const approved = s.status === "approved";
@@ -55,7 +56,24 @@ export function buildJejak(s: Sampel): JejakItem[] {
     sub: (s.wo_sizes?.length ?? 0) > 0 ? (s.wo_sizes ?? []).join(", ") : null,
     done: approved && (s.wo_sizes?.length ?? 0) > 0,
   });
-  items.push({ label: "Selesai", sub: tgl(s.wo_selesai_at), done: isWoSelesai(s) });
+  const batches = produksi?.batches ?? [];
+  const pcs = batches.reduce((n, b) => n + (Number(b.total_kain) || 0), 0);
+  items.push({
+    label: "Dipotong",
+    sub: batches.length
+      ? `${batches.map((b) => b.batch_no).join(", ")} · ${pcs} pcs`
+      : tgl(s.wo_selesai_at),
+    done: batches.length > 0 || isWoSelesai(s),
+  });
+  const j = produksi?.jahit;
+  if (j && j.total > 0) {
+    const sudah = j.disetor + j.selesai;
+    items.push({
+      label: `Jahit ${sudah} / ${j.total} pcs`,
+      sub: j.diCmt > 0 ? `${j.diCmt} pcs di vendor CMT` : null,
+      done: sudah >= j.total,
+    });
+  }
   return items;
 }
 
@@ -78,6 +96,7 @@ export default function SampelDetailModal({
   ].filter((f, i, all) => all.findIndex((x) => x.url === f.url) === i);
   const images = fotos.map((f) => cldUrl(f.url, { width: 1400 }));
   const step = nextStep(sampel);
+  const produksi = useSampelProduksi(sampel.status === "approved" ? sampel.id : null);
   const act = (fn?: (s: Sampel) => void) => fn && ((s: Sampel) => (onClose(), fn(s)));
   const closing: SampelCardHandlers = {
     onEdit: act(handlers.onEdit),
@@ -90,6 +109,7 @@ export default function SampelDetailModal({
     onOpenRiwayat: act(handlers.onOpenRiwayat),
     onWorkOrder: act(handlers.onWorkOrder),
     onMundur: act(handlers.onMundur),
+    onPotong: act(handlers.onPotong),
     onWoSelesai: handlers.onWoSelesai && ((s, v) => (onClose(), handlers.onWoSelesai?.(s, v))),
   };
 
@@ -160,7 +180,7 @@ export default function SampelDetailModal({
         )}
 
         <ol className="space-y-0" aria-label="Jejak model">
-          {buildJejak(sampel).map((j) => (
+          {buildJejak(sampel, produksi).map((j) => (
             <li key={j.label} className="flex gap-3 py-1.5">
               <span
                 aria-hidden
