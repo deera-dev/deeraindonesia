@@ -137,11 +137,11 @@ export default function ProductCard({
       </div>
 
       <div className="px-2.5 pt-2 pb-1">
-        <p className="font-display text-aurum-text text-lg text-center leading-none truncate">
+        <p className="font-display text-aurum-text text-lg text-center leading-tight break-all">
           {p.kode}
         </p>
         {sizeLabel && (
-          <p className="font-body text-[10px] text-aurum-text-muted text-center truncate tracking-wide mt-1">
+          <p className="font-body text-[10px] text-aurum-text-muted text-center leading-snug tracking-wide mt-1">
             {sizeLabel}
           </p>
         )}
@@ -168,7 +168,11 @@ export default function ProductCard({
               >
                 {label}
               </span>
-              <span className={`text-2xl font-black leading-tight ${color}`}>{val}</span>
+              <span
+                className={`${val >= 1000 ? "text-base" : val >= 100 ? "text-xl" : "text-2xl"} font-black leading-tight tabular-nums ${color}`}
+              >
+                {val}
+              </span>
             </div>
           );
         })}

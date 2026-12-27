@@ -1,5 +1,6 @@
 import { Button } from "@deera/shared/components/aurum";
 import { formatHarga } from "@deera/shared/lib/constants";
+import { ShoppingBag } from "lucide-react";
 import type { LocalPelanggan } from "../../../lib/db";
 import type { CartItem as CartItemData, DiskonMode, ExchangeInput } from "../schema";
 import BuyerInput from "./BuyerInput";
@@ -92,7 +93,7 @@ export default function CartPanel({
       <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2">
         {cart.length === 0 && (
           <div className="flex flex-col items-center justify-center py-16 text-center">
-            <p className="text-3xl text-aurum-text-muted/70 mb-3">◻</p>
+            <ShoppingBag className="w-8 h-8 text-aurum-text-muted/70 mb-3" aria-hidden="true" />
             <p className="text-sm text-aurum-text-muted/70">Keranjang masih kosong</p>
             <p className="text-xs text-aurum-text-muted/70 mt-1">
               Ketuk ukuran produk untuk menambahkan

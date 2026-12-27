@@ -124,7 +124,7 @@ describe("GajianDetailPage", () => {
   it("shows the step list first, titled with the period", () => {
     renderPage();
     expect(screen.getByTestId("GajianLangkah")).toBeInTheDocument();
-    expect(screen.getByText("Gajian Sabtu 2026-07-04")).toBeInTheDocument();
+    expect(screen.getByText("Gajian 2026-07-04")).toBeInTheDocument();
     expect(screen.queryByTestId("TabPotong")).toBeNull();
   });
 
