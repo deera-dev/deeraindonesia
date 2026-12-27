@@ -37,10 +37,6 @@
   border-color: rgb(var(--border));
 }
 
-html {
-  color-scheme: dark;
-}
-
 body {
   background-color: rgb(var(--bg));
   color: rgb(var(--text));
