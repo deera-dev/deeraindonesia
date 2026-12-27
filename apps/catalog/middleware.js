@@ -5,8 +5,8 @@ import {
   CATALOG_TITLE,
   SITE,
   buildMarketJsonLd,
+  buildProductJsonLd,
   buildProductMeta,
-  lowestPrice,
   marketUrl,
   productColors,
   productLabel,
@@ -137,7 +137,6 @@ async function renderProduct(kode) {
 
   const { title, heading, description, material, url } = buildProductMeta(product);
   const image = cldOgImage(product.image);
-  const low = lowestPrice(product);
   const colors = productColors(product);
   const sizes = sizeTexts(product);
   const details = [
@@ -153,18 +152,10 @@ async function renderProduct(kode) {
     url,
     image,
     type: "product",
-    jsonLd: {
-      "@context": "https://schema.org",
-      "@type": "Product",
-      name: productName(product),
-      sku: product.kode,
-      description,
-      brand: { "@type": "Brand", name: "Deera Indonesia" },
-      image: [image, ...(Array.isArray(product.detail) ? product.detail.slice(0, 4).map(cldOgImage) : [])],
-      ...(low
-        ? { offers: { "@type": "Offer", url, priceCurrency: "IDR", price: String(low), itemCondition: "https://schema.org/NewCondition" } }
-        : {}),
-    },
+    jsonLd: buildProductJsonLd(product, [
+      image,
+      ...(Array.isArray(product.detail) ? product.detail.slice(0, 4).map(cldOgImage) : []),
+    ]),
     body: [
       `<p><a href="${SITE}/catalog">Katalog</a></p>`,
       `<h1>${escapeHtml(heading)}</h1>`,

@@ -1,6 +1,6 @@
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { sortCatalogProducts } from "../product-catalog/utils";
-import { buildProductMeta, lowestPrice } from "../../shared/lib/seo";
+import { buildProductJsonLd, buildProductMeta } from "../../shared/lib/seo";
 
 const CATALOG_BASE_URL = "https://catalog.deera.id";
 
@@ -131,21 +131,13 @@ export function getAdjacentKodes(products, kode) {
 
 export function buildProductSeo(product) {
   if (!product) return {};
-  const { title, description, label, url } = buildProductMeta(product);
-  const low = lowestPrice(product);
+  const { title, description, url } = buildProductMeta(product);
   const images = [product.image, ...(Array.isArray(product.detail) ? product.detail : [])].filter(Boolean).slice(0, 5);
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: `${label} (${product.kode})`,
-    sku: product.kode,
+  return {
+    title,
     description,
-    brand: { "@type": "Brand", name: "Deera Indonesia" },
-    category: "Gamis & Busana Muslim",
-    ...(images.length ? { image: images } : {}),
-    ...(low
-      ? { offers: { "@type": "Offer", url, priceCurrency: "IDR", price: String(low), itemCondition: "https://schema.org/NewCondition" } }
-      : {}),
+    canonical: url,
+    image: product.image || undefined,
+    jsonLd: buildProductJsonLd(product, images),
   };
-  return { title, description, canonical: url, image: product.image || undefined, jsonLd };
 }
