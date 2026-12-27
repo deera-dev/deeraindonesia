@@ -23,18 +23,14 @@ export default function RiwayatCard({ item }: { item: RiwayatItem }) {
 
         <div className="flex-1 min-w-0">
           <p className="text-sm text-aurum-text leading-snug truncate">
-            {item._type === "sale" ? (
-              <>
-                {item.buyer_name || "Tanpa nama"}
-                {item.buyer_hp && (
-                  <span className="text-aurum-text-muted ml-1">· {item.buyer_hp}</span>
-                )}
-              </>
-            ) : (
-              item.nama || item.kode || "–"
-            )}
+            {item._type === "sale"
+              ? item.buyer_name || "Tanpa nama"
+              : item.nama || item.kode || "–"}
           </p>
           <p className="flex flex-wrap gap-x-2 text-xs text-aurum-text-muted mt-0.5">
+            {item._type === "sale" && item.buyer_hp && (
+              <span className="whitespace-nowrap">{item.buyer_hp}</span>
+            )}
             {item.user_name && <span className="whitespace-nowrap">{item.user_name}</span>}
             <span className="whitespace-nowrap">{formatTime(item.changed_at)}</span>
             {item._type === "sale" && item.location && (
