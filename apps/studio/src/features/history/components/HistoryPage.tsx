@@ -27,18 +27,16 @@ export default function HistoryPage() {
 
   return (
     <>
-      <div className="mb-6">
-        <h1 className="font-display text-2xl text-aurum-text">Hasil Foto</h1>
-      </div>
+      <h1 className="mb-4 font-display text-[26px] leading-tight text-aurum-text">Hasil Foto</h1>
 
       <div className="relative mb-4 max-w-sm">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-aurum-text-muted" />
+        <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-aurum-text-muted" />
         <Input
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
-          placeholder="Cari kode produk atau nomor sampel..."
+          placeholder="Cari kode atau nomor sampel"
           aria-label="Cari hasil foto"
-          className="pl-9"
+          className="rounded-full bg-aurum-surface pl-10"
         />
       </div>
 
@@ -64,7 +62,7 @@ export default function HistoryPage() {
         </Card>
       ) : (
         <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-2">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {sets.map((set) => (
               <HistorySetRow key={set.id} set={set} />
             ))}

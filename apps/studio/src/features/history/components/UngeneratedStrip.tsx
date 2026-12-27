@@ -28,14 +28,11 @@ export function UngeneratedStrip({ query, onOpened }: Props) {
   }
 
   return (
-    <div className="mb-4 rounded-lg border border-aurum-border bg-aurum-surface-raised p-3">
-      <p className="text-xs font-medium text-aurum-text">
+    <div className="aurum-tile aurum-tile--peach mb-4">
+      <p className="mb-3 text-sm font-bold">
         Sudah ada foto, belum pernah digenerate ({matches.length})
       </p>
-      <p className="mb-2 text-xs text-aurum-text-muted">
-        Pilih produk untuk membuat kolase dari foto yang sudah ada di produk itu.
-      </p>
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8">
         {matches.slice(0, UNGENERATED_SHOWN).map((p) => (
           <button
             key={p.kode}
@@ -44,9 +41,9 @@ export function UngeneratedStrip({ query, onOpened }: Props) {
             onClick={() => handleOpen(p.kode)}
             title={p.nama ?? p.kode}
             aria-label={`Buka ${p.kode}`}
-            className="flex w-20 shrink-0 flex-col items-center gap-1 rounded-md border border-aurum-border-strong bg-aurum-surface p-1.5 hover:border-aurum-accent/60 disabled:opacity-50"
+            className="flex min-w-0 flex-col items-center gap-1 rounded-[var(--radius-sm)] bg-white/70 p-1.5 disabled:opacity-50"
           >
-            <div className="h-20 w-full overflow-hidden rounded bg-aurum-surface-raised">
+            <div className="aspect-[3/4] w-full overflow-hidden rounded-[10px] bg-white">
               <img
                 src={cloudinaryThumb(p.image, 160)}
                 loading="lazy"
@@ -55,16 +52,15 @@ export function UngeneratedStrip({ query, onOpened }: Props) {
                 className="h-full w-full object-cover"
               />
             </div>
-            <span className="w-full truncate text-center text-[11px] font-medium text-aurum-text">
+            <span className="w-full truncate text-center text-[11px] font-bold">
               {ensuringKode === p.kode ? "Membuka..." : p.kode}
             </span>
           </button>
         ))}
       </div>
       {matches.length > UNGENERATED_SHOWN && (
-        <p className="mt-1 text-[11px] text-aurum-text-muted">
-          Menampilkan {UNGENERATED_SHOWN} dari {matches.length}. Ketik kode produk di kolom cari
-          untuk yang lain.
+        <p className="mt-2 text-xs font-semibold">
+          {UNGENERATED_SHOWN} dari {matches.length}. Cari kode untuk yang lain.
         </p>
       )}
     </div>

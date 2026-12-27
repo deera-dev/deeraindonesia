@@ -47,7 +47,7 @@ export function ImageUploadField({
       </Label>
       <div
         className={cn(
-          "relative flex w-full items-center justify-center overflow-hidden rounded-lg border border-dashed border-aurum-border bg-aurum-surface-raised",
+          "relative flex w-full items-center justify-center overflow-hidden rounded-[var(--radius-sm)] border-2 border-dashed border-aurum-border-strong bg-aurum-bg",
           aspect,
         )}
       >

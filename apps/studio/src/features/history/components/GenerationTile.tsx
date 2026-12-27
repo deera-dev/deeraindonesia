@@ -21,7 +21,7 @@ export function GenerationTile({
   const label = generationLabel(gen);
   const failed = gen.status === "failed";
   return (
-    <div className="overflow-hidden rounded-lg border border-aurum-border bg-aurum-surface-raised">
+    <div className="overflow-hidden rounded-[var(--radius-md)] bg-aurum-surface">
       {gen.output_image_url ? (
         <a
           href={gen.output_image_url}
@@ -35,13 +35,13 @@ export function GenerationTile({
             loading="lazy"
             decoding="async"
             alt={label}
-            className="aspect-[3/4] w-full object-cover"
+            className="aspect-[3/4] w-full bg-aurum-bg object-cover"
           />
         </a>
       ) : (
         <div
           className={cn(
-            "flex aspect-[3/4] w-full flex-col items-center justify-center gap-1.5 overflow-y-auto p-3 text-center text-xs",
+            "flex aspect-[3/4] w-full flex-col items-center justify-center gap-1.5 overflow-y-auto bg-aurum-bg p-3 text-center text-xs",
             failed ? "text-aurum-danger" : "text-aurum-text-muted",
           )}
         >
@@ -57,8 +57,8 @@ export function GenerationTile({
           )}
         </div>
       )}
-      <div className="p-2">
-        <div className="text-xs font-medium text-aurum-text">{label}</div>
+      <div className="p-2.5">
+        <div className="text-sm font-bold text-aurum-text">{label}</div>
         <div className="text-xs text-aurum-text-muted">
           {STATUS_TEXT[gen.status] ?? gen.status}
           {gen.video_status === "completed" && gen.video_url && (
@@ -72,13 +72,13 @@ export function GenerationTile({
             </a>
           )}
         </div>
-        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+        <div className="mt-2 flex flex-wrap gap-1.5">
           {onDownload && gen.output_image_url && (
             <button
               type="button"
               onClick={onDownload}
               aria-label={`Unduh ${label}`}
-              className="inline-flex items-center gap-1 text-xs text-aurum-accent hover:underline"
+              className="inline-flex min-h-9 items-center gap-1 rounded-full bg-aurum-bg px-3 text-xs font-semibold text-aurum-text hover:bg-aurum-border"
             >
               <Download className="h-3 w-3" aria-hidden="true" />
               Unduh
@@ -88,7 +88,7 @@ export function GenerationTile({
             <button
               type="button"
               onClick={onRegenerate}
-              className="inline-flex items-center gap-1 text-xs text-aurum-accent hover:underline"
+              className="inline-flex min-h-9 items-center gap-1 rounded-full bg-aurum-bg px-3 text-xs font-semibold text-aurum-text hover:bg-aurum-border"
             >
               <RefreshCw className="h-3 w-3" aria-hidden="true" />
               Generate Ulang

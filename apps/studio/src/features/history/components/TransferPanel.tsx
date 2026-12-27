@@ -45,7 +45,7 @@ export function TransferPanel({ set, onClose }: { set: GenerationSet; onClose: (
   }
 
   return (
-    <div className="mb-4 rounded-lg border border-aurum-border bg-aurum-surface-raised p-3">
+    <div className="mb-4 rounded-[var(--radius-md)] bg-aurum-surface p-4">
       <div className="mb-2 flex items-center justify-between gap-2">
         <p className="text-xs font-medium text-aurum-text">Pindah set ini ke kode produk lain</p>
         <button
@@ -82,7 +82,7 @@ export function TransferPanel({ set, onClose }: { set: GenerationSet; onClose: (
               type="button"
               disabled={transferring}
               onClick={() => handlePick(p)}
-              className="flex items-center justify-between gap-2 rounded-md border border-aurum-border-strong bg-aurum-surface px-3 py-2 text-left text-xs hover:border-aurum-accent/60 hover:bg-aurum-accent/5 disabled:opacity-50"
+              className="flex items-center justify-between gap-2 min-h-11 rounded-[var(--radius-sm)] bg-aurum-bg px-4 py-2 text-left text-sm hover:bg-aurum-border disabled:opacity-50"
             >
               <span className="font-medium text-aurum-text">{p.kode}</span>
               <span className="truncate text-aurum-text-muted">{p.nama}</span>

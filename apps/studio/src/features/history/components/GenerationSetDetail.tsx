@@ -51,7 +51,9 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
     <div>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-display text-2xl text-aurum-text">{displayLabel(set)}</h1>
+          <h1 className="font-display text-[26px] leading-tight text-aurum-text">
+            {displayLabel(set)}
+          </h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge status={STATUS_TONE[set.status]}>{STATUS_LABELS[set.status]}</Badge>
             {!set.product_kode && <Badge status="neutral">Sampel</Badge>}
@@ -80,16 +82,13 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
         {activeTab === "foto" && (
           <>
             {running && (
-              <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-aurum-accent/30 bg-aurum-accent/[0.05] px-3 py-2 text-sm text-aurum-text">
-                <Loader2
-                  className="h-4 w-4 animate-spin text-aurum-accent-hover"
-                  aria-hidden="true"
-                />
+              <div className="aurum-tile aurum-tile--lime mb-4 flex flex-wrap items-center gap-3 text-sm font-semibold">
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 Set ini belum selesai.
                 <Link
                   to="/generate"
                   search={{ set: set.id }}
-                  className="font-medium text-aurum-accent hover:underline"
+                  className="ml-auto flex min-h-10 items-center rounded-full bg-aurum-on-tile px-4 font-bold text-aurum-lime"
                 >
                   Lihat progres
                 </Link>
@@ -114,11 +113,11 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
             {gens.length === 0 ? (
               <p className="text-sm text-aurum-text-muted">Set ini belum punya gambar.</p>
             ) : (
-              <div className="flex flex-wrap gap-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {gens.map((gen) => {
                   const url = gen.output_image_url;
                   return (
-                    <div key={gen.id} className="w-[calc(50%-0.5rem)] sm:w-40">
+                    <div key={gen.id} className="min-w-0">
                       <GenerationTile
                         gen={gen}
                         onDownload={
