@@ -6,10 +6,10 @@
   justify-content: center;
   gap: var(--space-2);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  border: 1.5px solid transparent;
   cursor: pointer;
   transition:
     background-color 150ms ease-out,
@@ -32,13 +32,13 @@
   font-size: 13px;
 }
 .aurum-btn--md {
-  height: 44px;
+  height: 48px;
   padding: 0 var(--space-4);
 }
 .aurum-btn--lg {
-  height: 52px;
+  height: 56px;
   padding: 0 var(--space-6);
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .aurum-btn--primary {
@@ -106,20 +106,19 @@
 }
 .aurum-field__label {
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: rgb(var(--text-muted));
 }
 .aurum-field__input {
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 16px;
   color: rgb(var(--text));
   background: rgb(var(--surface-raised));
   border: 1px solid rgb(var(--border-strong));
   border-radius: var(--radius-sm);
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  min-height: 48px;
   transition:
     border-color 150ms ease-out,
     box-shadow 150ms ease-out;
@@ -260,7 +259,8 @@
 .aurum-modal__title {
   font-family: var(--font-display);
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 800;
+  letter-spacing: -0.01em;
   color: rgb(var(--text));
   margin: 0;
 }
@@ -369,4 +369,92 @@
 .aurum-route-pending {
   min-height: 100dvh;
   background: rgb(var(--bg));
+}
+
+.font-display {
+  letter-spacing: -0.02em;
+  font-weight: 800;
+}
+
+.aurum-dock {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  z-index: 40;
+  display: flex;
+  gap: 2px;
+  padding: 6px;
+  border-radius: var(--radius-full);
+  background: rgb(var(--dock-bg));
+  box-shadow: var(--shadow-md);
+}
+@media (min-width: 768px) {
+  .aurum-dock {
+    display: none;
+  }
+}
+.aurum-dock__item {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 2px 4px;
+  border-radius: var(--radius-full);
+  color: rgb(var(--dock-text));
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+.aurum-dock__item:hover {
+  color: rgb(255 255 255);
+}
+.aurum-dock__item[aria-current="page"] {
+  background: rgb(var(--lime));
+  color: rgb(var(--on-tile));
+}
+.aurum-dock__item:focus-visible {
+  outline: 2px solid rgb(var(--lime));
+  outline-offset: 2px;
+}
+.aurum-dock__label {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.aurum-tile {
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  color: rgb(var(--on-tile));
+}
+.aurum-tile--lime {
+  background: rgb(var(--lime));
+}
+.aurum-tile--sky {
+  background: rgb(var(--sky));
+}
+.aurum-tile--peach {
+  background: rgb(var(--peach));
+}
+.aurum-tile--lilac {
+  background: rgb(var(--lilac));
+}
+.aurum-tile--ink {
+  background: rgb(var(--dock-bg));
+  color: rgb(255 255 255);
+}
+.aurum-tile--plain {
+  background: rgb(var(--surface));
+  color: rgb(var(--text));
 }

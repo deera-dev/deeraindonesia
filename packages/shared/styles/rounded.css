@@ -11,9 +11,9 @@
  * Katalog publik (apps/catalog) tidak memakai file ini.
  */
 :root {
-  --r-ctl: 0.625rem; /* tombol, input, select */
-  --r-card: 0.875rem; /* kartu, panel, kotak statistik */
-  --r-sheet: 1.25rem; /* sudut atas sheet bawah */
+  --r-ctl: 0.875rem; /* tombol, input, select */
+  --r-card: 1.375rem; /* kartu, panel, kotak statistik */
+  --r-sheet: 1.75rem; /* sudut atas sheet bawah */
 }
 
 :where(

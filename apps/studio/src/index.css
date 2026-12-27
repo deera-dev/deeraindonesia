@@ -21,9 +21,16 @@
   --color-aurum-warning: rgb(var(--warning));
   --color-aurum-warning-soft: var(--warning-soft);
 
-  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
-  --font-body: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-aurum-lime: rgb(var(--lime));
+  --color-aurum-sky: rgb(var(--sky));
+  --color-aurum-peach: rgb(var(--peach));
+  --color-aurum-lilac: rgb(var(--lilac));
+  --color-aurum-on-tile: rgb(var(--on-tile));
+  --color-aurum-dock: rgb(var(--dock-bg));
+
+  --font-display: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 * {
