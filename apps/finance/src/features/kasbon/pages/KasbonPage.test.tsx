@@ -96,7 +96,7 @@ describe("KasbonPage — tab status", () => {
 describe("KasbonPage", () => {
   it("renders title", () => {
     render(<KasbonPage />);
-    expect(screen.getByText("Kasbon Karyawan")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Kasbon" })).toBeInTheDocument();
   });
 
   it("shows loading state", () => {

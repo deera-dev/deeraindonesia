@@ -161,14 +161,14 @@ export default function PettycashPage() {
       ) : filtered.length === 0 ? (
         <EmptyState message="Tidak ada transaksi petty cash." />
       ) : (
-        <div className="space-y-2 md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-3 md:space-y-0">
+        <div className="space-y-2 lg:grid lg:grid-cols-2 2xl:grid-cols-3 lg:gap-3 lg:space-y-0">
           {filtered.map((r) => (
             <div key={r.id} className="bg-aurum-surface border border-transparent p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 mb-0.5">
                     <span
-                      className={`font-body text-[10px] tracking-[0.1em] uppercase ${r.jenis === "isi" ? "text-aurum-success" : "text-aurum-danger"}`}
+                      className={`whitespace-nowrap font-body text-[10px] tracking-[0.1em] uppercase ${r.jenis === "isi" ? "text-aurum-success" : "text-aurum-danger"}`}
                     >
                       {r.jenis === "isi" ? (
                         <ArrowDown className="inline w-3 h-3 mr-0.5 -mt-0.5" aria-hidden="true" />
@@ -181,7 +181,7 @@ export default function PettycashPage() {
                       {r.kategori}
                     </span>
                   </div>
-                  <p className="font-body text-sm text-aurum-text truncate">
+                  <p className="font-body text-sm text-aurum-text break-words">
                     {r.keterangan ?? "—"}
                   </p>
                   <p className="font-body text-xs text-aurum-text-muted mt-0.5">

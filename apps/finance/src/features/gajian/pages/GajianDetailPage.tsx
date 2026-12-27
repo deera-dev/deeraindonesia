@@ -88,7 +88,7 @@ export default function GajianDetailPage() {
           ? section === "Tambahan" || section === "Ringkasan"
             ? section
             : `Tim ${section}`
-          : `Gajian ${periode}`
+          : `Gajian ${fmtTanggalPendek(gajian.tanggal_sabtu)}`
       }
       subtitle={section ? `Gajian ${periode}` : undefined}
       headerAction={headerAction}
