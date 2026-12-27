@@ -38,7 +38,21 @@ pol as (
     case when with_check is not null then ' WITH CHECK ('||with_check||')' else '' end), E'\n' order by tablename, policyname) s
   from pg_policies where schemaname='public'),
 pub as (
-  select string_agg(format('ALTER PUBLICATION supabase_realtime ADD TABLE public.%I;', tablename), E'\n') s from pg_publication_tables where schemaname='public')
+  select string_agg(format('ALTER PUBLICATION supabase_realtime ADD TABLE public.%I;', tablename), E'\n') s from pg_publication_tables where schemaname='public'),
+acl_obj as (
+  select format('TABLE public.%I', c.relname) obj, c.relacl acl, c.relname nm
+  from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','v','m')
+  union all
+  select format('FUNCTION public.%I(%s)', p.proname, pg_get_function_identity_arguments(p.oid)), p.proacl, p.proname
+  from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='public' and p.prokind in ('f','p') and not exists(select 1 from pg_depend d where d.objid=p.oid and d.deptype='e')),
+acl as (
+  select string_agg(stmt, E'\n' order by nm, ord, stmt) s from (
+    select nm, 0 ord, format('REVOKE ALL ON %s FROM PUBLIC, anon, authenticated, service_role;', obj) stmt from acl_obj where acl is not null
+    union all
+    select o.nm, 1, format('GRANT %s ON %s TO %s;', e.privilege_type, o.obj, case when e.grantee=0 then 'PUBLIC' else quote_ident(r.rolname) end)
+    from acl_obj o cross join lateral aclexplode(o.acl) e left join pg_roles r on r.oid=e.grantee
+    where o.acl is not null and (e.grantee=0 or r.rolname in ('anon','authenticated','service_role'))) x)
 select concat_ws(E'\n\n-- ====\n\n',
  'CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA extensions;'||E'\n'||'CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;',
- (select s from seqs),(select s from tbls),(select s from cons),(select s from idx),(select s from vws),(select s from fns),(select s from trg),(select s from rls),(select s from pol),(select s from pub)) as ddl;
+ (select s from seqs),(select s from tbls),(select s from cons),(select s from idx),(select s from vws),(select s from fns),(select s from trg),(select s from rls),(select s from pol),(select s from pub),(select s from acl)) as ddl;
