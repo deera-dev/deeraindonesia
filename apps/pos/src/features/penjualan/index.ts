@@ -1,4 +1,5 @@
 export {
+  isSaleSynced,
   useAdjustStokOnly,
   useCreateRetur,
   useCreateSale,

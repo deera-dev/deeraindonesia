@@ -13,6 +13,7 @@ import { KasirPage } from "./features/kasir";
 import { LaporanPage } from "./features/laporan";
 import { PelangganPage } from "./features/pelanggan";
 import { RiwayatPage } from "./features/riwayat";
+import PendingSalesBanner from "./shared/components/PendingSalesBanner";
 import PosHeader from "./shared/components/PosHeader";
 import { PosBottomNav, PosSidebar } from "./shared/components/PosNav";
 import { usePosShell } from "./shared/posShell";
@@ -22,6 +23,7 @@ function PosLayout() {
     <AppShell sidebar={<PosSidebar />} bottomNav={<PosBottomNav />}>
       <RouteProgress />
       <div className="h-[calc(100dvh-5rem)] md:h-[100dvh] flex flex-col overflow-hidden">
+        <PendingSalesBanner />
         <PosHeader />
         <Outlet />
       </div>
