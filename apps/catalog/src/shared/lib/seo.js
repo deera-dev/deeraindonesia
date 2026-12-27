@@ -40,11 +40,6 @@ export function productUrl(kode) {
   return `${SITE}/code/${encodeURIComponent(kode)}`;
 }
 
-export function lowestPrice(product) {
-  const prices = (product.variants ?? []).map((v) => Number(v.harga)).filter((n) => n > 0);
-  return prices.length ? Math.min(...prices) : null;
-}
-
 export function sizeTexts(product) {
   return productSizes(product).map((v) =>
     [v.size, v.ld && `LD ${v.ld} cm`, v.pb && `PB ${v.pb} cm`].filter(Boolean).join(", "),
@@ -69,6 +64,23 @@ export function buildProductMeta(product) {
     url: productUrl(product.kode),
     title: `Grosir ${label} ${product.kode} | Deera Indonesia`,
     description: [`${heading} dari Deera Indonesia.`, ...facts, "Khusus pembelian per seri untuk toko & reseller."].join(" "),
+  };
+}
+
+export function buildProductJsonLd(product, images) {
+  const { label, heading, description, url } = buildProductMeta(product);
+  return {
+    "@context": "https://schema.org",
+    // Product markup needs a price or rating, and prices stay hidden from Google.
+    "@type": "ItemPage",
+    "@id": url,
+    url,
+    name: heading,
+    headline: `${label} (${product.kode})`,
+    description,
+    inLanguage: "id",
+    isPartOf: { "@type": "WebSite", name: "Deera Indonesia", url: SITE },
+    ...(images.length ? { image: images } : {}),
   };
 }
 

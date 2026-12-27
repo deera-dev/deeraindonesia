@@ -65,7 +65,8 @@ describe("middleware katalog", () => {
     expect(html).toContain("Warna dalam 1 seri: Navy, Olive<");
     expect(html).toContain('href="https://deera.id/code/D-1-OSK"');
     expect(html.match(/<a href="https:\/\/deera\.id\/code\/D-107-TEN"/g)).toBeNull();
-    expect(html.split("</head>")[1]).not.toContain("150000");
+    expect(html).toContain('"@type":"ItemPage"');
+    expect(html).not.toMatch(/150000|price|offers/i);
   });
 
   it("falls through to the app when the product does not exist", async () => {

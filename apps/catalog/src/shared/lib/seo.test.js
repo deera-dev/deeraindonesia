@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildMarketJsonLd, buildProductMeta, garmentType, lowestPrice, productColors, productLabel, sizeTexts } from "./seo";
+import { buildMarketJsonLd, buildProductJsonLd, buildProductMeta, garmentType, productColors, productLabel, sizeTexts } from "./seo";
 import { MARKETS, findMarket } from "./markets";
 
 const midi = [{ size: "Midi", ld: 110, pb: 130 }];
@@ -40,11 +40,19 @@ describe("buildProductMeta", () => {
   });
 });
 
+describe("buildProductJsonLd", () => {
+  it("never carries a price, and skips images when there are none", () => {
+    const jsonLd = buildProductJsonLd({ kode: "D-1", nama: "TENCEL", variants: [{ size: "Midi", harga: 150000 }] }, []);
+    expect(jsonLd.name).toBe("Grosir Gamis Midi Tencel (D-1)");
+    expect(jsonLd).not.toHaveProperty("image");
+    expect(JSON.stringify(jsonLd)).not.toMatch(/150000|price|offers/i);
+  });
+});
+
 describe("product facts", () => {
   it("tolerates missing data", () => {
     expect(productColors({})).toEqual([]);
     expect(sizeTexts({})).toEqual([]);
-    expect(lowestPrice({})).toBeNull();
   });
 
   it("formats each size with its measurements", () => {
