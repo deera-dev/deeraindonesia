@@ -35,7 +35,7 @@ export default function SaleRow({
         className="w-full text-left px-4 pt-3 pb-2 flex items-start justify-between gap-3"
       >
         <div className="min-w-0">
-          <p className="text-base font-semibold text-aurum-text truncate">
+          <p className="text-base font-semibold text-aurum-text break-words">
             {byDate ? saleTanggal(sale.date) : sale.buyer_name || "Tanpa nama"}
           </p>
           <p className="text-sm text-aurum-text-muted">

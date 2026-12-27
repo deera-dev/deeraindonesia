@@ -78,12 +78,12 @@ export function ProductSection({ api }: { api: GenerateFormApi }) {
                     <img
                       src={p.image}
                       alt=""
-                      className="h-11 w-11 flex-shrink-0 rounded-[var(--radius-sm)] object-cover"
+                      className="h-9 w-9 flex-shrink-0 rounded-[var(--radius-sm)] object-cover sm:h-11 sm:w-11"
                     />
                   ) : (
-                    <span className="h-11 w-11 flex-shrink-0 rounded-[var(--radius-sm)] bg-aurum-surface" />
+                    <span className="h-9 w-9 flex-shrink-0 rounded-[var(--radius-sm)] bg-aurum-surface sm:h-11 sm:w-11" />
                   )}
-                  <span className="text-sm font-bold">{p.kode}</span>
+                  <span className="whitespace-nowrap text-xs font-bold sm:text-sm">{p.kode}</span>
                 </button>
               ))}
             </div>

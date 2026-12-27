@@ -109,7 +109,9 @@ export default function Pelanggan() {
                 className="min-w-0 flex-1 text-left"
               >
                 <p className="text-base font-semibold text-aurum-text">{p.nama}</p>
-                {p.alamat && <p className="text-sm text-aurum-text-muted truncate">{p.alamat}</p>}
+                {p.alamat && (
+                  <p className="text-sm text-aurum-text-muted break-words">{p.alamat}</p>
+                )}
                 <p className="text-sm text-aurum-accent mt-0.5">Lihat riwayat belanja</p>
               </button>
               <div className="flex items-center gap-1 shrink-0">

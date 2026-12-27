@@ -22,7 +22,7 @@ export default function RiwayatCard({ item }: { item: RiwayatItem }) {
         </span>
 
         <div className="flex-1 min-w-0">
-          <p className="text-sm text-aurum-text leading-snug truncate">
+          <p className="text-sm text-aurum-text leading-snug break-words">
             {item._type === "sale"
               ? item.buyer_name || "Tanpa nama"
               : item.nama || item.kode || "–"}

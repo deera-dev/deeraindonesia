@@ -67,7 +67,7 @@ export default function LaporanPembeli({ sales }: { sales: LocalSale[] }) {
                   #{idx + 1}
                 </span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-base font-bold text-aurum-text truncate">{b.nama}</p>
+                  <p className="text-base font-bold text-aurum-text break-words">{b.nama}</p>
                   {b.hp && <p className="text-sm text-aurum-text-muted">{b.hp}</p>}
                   <p className="text-sm text-aurum-text-muted">{b.count}× transaksi</p>
                 </div>

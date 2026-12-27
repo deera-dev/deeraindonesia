@@ -134,27 +134,27 @@ export default function HistoryPage() {
                         <div className="flex-1 min-w-0">
                           {item.action?.startsWith("pelanggan-") ? (
                             <>
-                              <p className="font-headline text-aurum-accent text-base leading-tight truncate">
+                              <p className="font-headline text-aurum-accent text-base leading-tight break-words">
                                 {item.nama || snapshot?.nama || "—"}
                               </p>
-                              <p className="font-editorial text-xs text-aurum-text-muted truncate mt-0.5">
+                              <p className="font-editorial text-xs text-aurum-text-muted break-words mt-0.5">
                                 {[snapshot?.no_hp, snapshot?.alamat].filter(Boolean).join(" · ") ||
                                   "—"}
                               </p>
                             </>
                           ) : (
                             <>
-                              <p className="font-headline text-aurum-accent text-base leading-tight truncate">
+                              <p className="font-headline text-aurum-accent text-base leading-tight break-words">
                                 {item.kode}
                               </p>
-                              <p className="font-editorial text-xs text-aurum-text-muted truncate mt-0.5">
+                              <p className="font-editorial text-xs text-aurum-text-muted break-words mt-0.5">
                                 {item.nama || snapshot?.nama || "—"}
                               </p>
                             </>
                           )}
                           {summarizeHistory(item) && (
                             <p
-                              className="font-editorial text-[11px] text-aurum-text mt-1 line-clamp-2"
+                              className="font-editorial text-[11px] text-aurum-text mt-1 break-words"
                               data-testid="history-detail"
                             >
                               {summarizeHistory(item)}
@@ -166,7 +166,7 @@ export default function HistoryPage() {
                             {formatTime(item.changed_at)}
                           </p>
                           {item.user_name && (
-                            <p className="font-editorial text-[10px] text-aurum-text-muted mt-0.5 truncate max-w-[90px]">
+                            <p className="font-editorial text-[10px] text-aurum-text-muted mt-0.5 break-words max-w-[90px]">
                               {item.user_name}
                             </p>
                           )}

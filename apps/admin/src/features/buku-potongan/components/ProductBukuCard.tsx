@@ -69,7 +69,9 @@ export default function ProductBukuCard({
       >
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-mono text-sm font-bold text-aurum-text">{product.kode}</span>
+            <span className="font-mono text-sm font-bold text-aurum-text whitespace-nowrap">
+              {product.kode}
+            </span>
             {hasChanged && (
               <span className="text-[10px] px-1.5 py-0.5 bg-aurum-warning/15 text-aurum-warning border border-aurum-warning/40 font-bold tracking-wide">
                 diubah
@@ -87,15 +89,13 @@ export default function ProductBukuCard({
               </span>
             )}
           </div>
-          <p className="text-xs text-aurum-text-muted truncate mt-0.5">{product.nama}</p>
-        </div>
-        <div className="flex items-center gap-3 flex-shrink-0 text-xs text-aurum-text-muted">
-          <span>
+          <p className="text-xs text-aurum-text-muted break-words mt-0.5">{product.nama}</p>
+          <p className="text-xs text-aurum-text-muted mt-1">
             Target {totalExpected} · Terjual {totalSold} · Dikirim {totalDikirim} · Stok{" "}
             {totalActual}
-          </span>
-          <span className="text-xs">{isOpen ? "▲" : "▼"}</span>
+          </p>
         </div>
+        <span className="flex-shrink-0 text-xs text-aurum-text-muted">{isOpen ? "▲" : "▼"}</span>
       </button>
 
       {isOpen && (
