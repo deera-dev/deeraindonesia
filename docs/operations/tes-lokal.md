@@ -69,6 +69,20 @@ Contoh alur Transfer ada di `scripts/tes-lokal/e2e/transfer.mjs`
 BASE_URL=http://127.0.0.1:5173 node scripts/tes-lokal/e2e/transfer.mjs
 ```
 
+Alur lengkap antar app ada di `scripts/tes-lokal/e2e/alur-browser.mjs`:
+batch produksi → hitung stok → harga jual → transfer ke Cideng → jual di POS →
+retur → Tukar Tambah → keep lalu bayar → Laporan Keuangan → jahitan diterima →
+kasbon dan upah jahit di Gajian. Tiap langkah mengecek angka stok di database.
+Admin, POS dan Finance harus sudah jalan (bawaan port 5101, 5102, 5103):
+
+```bash
+ANON_KEY=<kunci lokal> ADMIN_URL=http://127.0.0.1:5101 POS_URL=http://127.0.0.1:5102 \
+  FINANCE_URL=http://127.0.0.1:5103 node scripts/tes-lokal/e2e/alur-browser.mjs
+```
+
+Tambah `KUNCI=1` untuk ikut mengunci gajian (periode yang dikunci tidak bisa dibuka lagi
+di database tes) dan `SHOTS_DIR=folder` untuk menyimpan gambar tiap langkah.
+
 Di komputer sesi Claude, browser Playwright tidak bisa diunduh langsung,
 jadi pakai image Docker resmi `mcr.microsoft.com/playwright` dengan
 `--network host`.
