@@ -239,7 +239,7 @@ export function collagePhotos(gens: Generation[]): Generation[] {
   return gens.filter((g) => g.status === "completed" && !!g.output_image_url);
 }
 
-export const UNGENERATED_SHOWN = 30;
+export const UNGENERATED_SHOWN = 8;
 const UPLOAD_MARKER = "/image/upload/";
 
 export function cloudinaryThumb(url: string, width = 240): string {

@@ -124,7 +124,7 @@ function SectionTabs({ section, pathname }: { section: NavSection; pathname: str
   return (
     <nav
       aria-label={section.label}
-      className="mb-6 flex gap-1 overflow-x-auto border-b border-aurum-border"
+      className="mb-6 flex flex-wrap gap-x-1 border-b border-aurum-border"
     >
       {section.pages.map((p) => {
         const active = isActivePage(pathname, p.to);

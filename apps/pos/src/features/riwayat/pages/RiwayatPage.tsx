@@ -23,7 +23,7 @@ export default function Riwayat() {
           label="Rentang waktu"
         />
 
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
+        <div className="flex flex-wrap gap-1.5">
           {CATEGORY_FILTERS.map((c) => (
             <button
               key={c.value}

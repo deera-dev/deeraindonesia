@@ -308,8 +308,8 @@ export default function StokOpnamePage() {
               placeholder="Cari kode atau nama produk..."
               className="w-full md:max-w-md bg-aurum-bg border border-aurum-border px-3 py-1.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent placeholder:text-aurum-text-muted/70"
             />
-            <div className="flex items-center gap-2">
-              <div className="flex gap-1.5 overflow-x-auto flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap gap-1.5 flex-1 min-w-0">
                 {FILTERS.map(([key, label]) => (
                   <button
                     key={key}
