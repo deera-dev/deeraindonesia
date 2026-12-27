@@ -306,6 +306,16 @@ export function buildCity(data: KotaData, spots: KotaSpot[]): City {
     [C.lilac, C.sky, C.peach, col, C.ink].forEach((c, j) =>
       mesh(new THREE.ConeGeometry(0.13, 0.5, 8), c, -0.5 + j * 0.25, 0.5, 1.55, key, g),
     );
+    if (m.bep && m.perDay > 0 && m.bep.omsetBep > 0) {
+      const f = Math.min(m.bep.omsetBep / m.perDay, 1.1);
+      const bandMat = new THREE.MeshLambertMaterial({
+        color: f <= 1 ? C.lime : C.danger,
+        transparent: true,
+        opacity: 0.9,
+      });
+      disposables.push(bandMat);
+      mesh(new THREE.BoxGeometry(2.36, 0.07, 1.76), bandMat, 0, h * f, 0, key, g);
+    }
     grows.push({ obj: g, delay: 200 + i * 80 });
     labels.push({ key, text: m.label, sub: spotName(key)?.value ?? "", anchor: g, dy: h + 0.55 });
   });

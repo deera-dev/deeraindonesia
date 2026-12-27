@@ -30,6 +30,7 @@ const VIEWS: Record<string, string[]> = {
     "p_restock_horizon_periods",
   ],
   production: ["p_from", "p_to", "p_kode"],
+  bep_harian: ["p_from", "p_to"],
 };
 
 export async function analytics(db: SupabaseClient, raw: unknown) {

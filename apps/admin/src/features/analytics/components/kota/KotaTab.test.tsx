@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -162,7 +162,9 @@ describe("KotaTab", () => {
     expect(scene).toHaveAttribute("data-focus", "");
     await user.click(scene);
     expect(screen.getByTestId("scene")).toHaveAttribute("data-focus", "gudang");
-    expect(screen.getByTestId("inventory-tab")).toBeInTheDocument();
+    const panel = screen.getByRole("region", { name: /^Detail / });
+    expect(within(panel).getByTestId("inventory-tab")).toBeInTheDocument();
+    expect(screen.queryByText("Yang langsung kelihatan")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Kembali" }));
     expect(screen.getByTestId("scene")).toHaveAttribute("data-focus", "");
   });

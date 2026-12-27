@@ -118,6 +118,52 @@ describe("buildKotaData", () => {
   });
 });
 
+describe("BEP harian per pasar", () => {
+  const bepHarian = {
+    days: [
+      { tanggal: "2026-12-03", location: "cideng", revenue: 9e6, profit: 3e6 },
+      { tanggal: "2026-12-07", location: "cideng", revenue: 1e6, profit: 100e3 },
+      { tanggal: "2026-12-04", location: "tegalgubug", revenue: 20e6, profit: 5e6 },
+      { tanggal: "2026-12-11", location: "tegalgubug", revenue: 0, profit: 0 },
+    ],
+    biaya: [
+      { lokasi: "cideng", transport_per_trip: 200e3, sewa_lapak_per_tahun: 0 },
+      { lokasi: "tegalgubug", transport_per_trip: 0, sewa_lapak_per_tahun: 0 },
+    ],
+  };
+  const d = buildKotaData({ ...BASE, bepHarian });
+
+  it("memakai biaya pasar tersimpan dan menghitung hari rugi", () => {
+    const cideng = d.markets.find((m) => m.key === "cideng")!;
+    expect(cideng.bep).toEqual({
+      biayaPerHari: 200e3,
+      omsetBep: 200e3 / 0.4,
+      hariJualan: 2,
+      hariRugi: 1,
+      labaBersih: 3.1e6 - 400e3,
+    });
+  });
+
+  it("memakai biaya bawaan kalau biaya pasar belum diatur", () => {
+    const tegal = d.markets.find((m) => m.key === "tegalgubug")!;
+    expect(tegal.bep!.hariJualan).toBe(1);
+    expect(tegal.bep!.biayaPerHari).toBeGreaterThan(1.25e6);
+    expect(d.bepPakaiBawaan).toBe(true);
+    expect(d.hariRugiTotal).toBe(1);
+  });
+
+  it("Gudang tidak punya BEP pasar, dan tanpa data BEP tidak ada BEP", () => {
+    expect(d.gudang?.bep).toBeNull();
+    expect(buildKotaData(BASE).markets[0]!.bep).toBeNull();
+  });
+
+  it("menyebut pasar yang punya hari rugi di wawasan", () => {
+    expect(buildKotaInsights(d)).toContain(
+      "Cideng: 1 dari 2 hari jualan belum menutup biaya lapak dan transport.",
+    );
+  });
+});
+
 describe("buildKotaInsights", () => {
   it("membandingkan lapak paling ramai dan paling untung, lalu stok", () => {
     const out = buildKotaInsights(buildKotaData(BASE));

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   fetchAnalyticsAdvanced,
+  fetchAnalyticsBepHarian,
   fetchAnalyticsCustomers,
   fetchAnalyticsForecast,
   fetchAnalyticsInventory,
@@ -111,6 +112,7 @@ export const analyticsKeys = {
     toDate,
     kode,
   ],
+  bepHarian: (fromDate: string, toDate: string) => ["analytics", "bepHarian", fromDate, toDate],
   tagihanJatuhTempo: (fromDate: string, toDate: string) => [
     "analytics",
     "tagihanJatuhTempo",
@@ -367,6 +369,20 @@ export function useTagihanJatuhTempoQuery({
   return useQuery({
     queryKey: analyticsKeys.tagihanJatuhTempo(fromDate, toDate),
     queryFn: () => fetchTagihanJatuhTempo({ fromDate, toDate }),
+    enabled: !!fromDate && !!toDate,
+  });
+}
+
+export function useAnalyticsBepHarianQuery({
+  fromDate,
+  toDate,
+}: {
+  fromDate: string;
+  toDate: string;
+}) {
+  return useQuery({
+    queryKey: analyticsKeys.bepHarian(fromDate, toDate),
+    queryFn: () => fetchAnalyticsBepHarian({ fromDate, toDate }),
     enabled: !!fromDate && !!toDate,
   });
 }

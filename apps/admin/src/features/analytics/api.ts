@@ -1,6 +1,7 @@
 import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
 import type {
   AnalyticsAdvanced,
+  AnalyticsBepHarian,
   AnalyticsCustomers,
   AnalyticsForecast,
   AnalyticsInventory,
@@ -399,6 +400,20 @@ export async function fetchAnalyticsProduction({
     p_kode: kode ?? null,
   });
   return data ?? EMPTY_PRODUCTION;
+}
+
+export async function fetchAnalyticsBepHarian({
+  fromDate,
+  toDate,
+}: {
+  fromDate: string;
+  toDate: string;
+}): Promise<AnalyticsBepHarian> {
+  const data = await analyticsView<AnalyticsBepHarian>("bep_harian", {
+    p_from: fromDate,
+    p_to: toDate,
+  });
+  return { days: data?.days ?? [], biaya: data?.biaya ?? [] };
 }
 
 export async function fetchTagihanJatuhTempo({

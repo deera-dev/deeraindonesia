@@ -35,13 +35,29 @@ function pasarSpot(d: KotaData, i: number): KotaSpot | null {
       ["Per hari jualan", fmtRpShort(m.perDay)],
       ["Terjual", pcs(m.qty)],
       ["Pembeli", fmtNumber(m.customer)],
+      ...(m.bep
+        ? ([
+            ["BEP per hari", fmtRpShort(m.bep.omsetBep)],
+            ["Hari rugi", `${fmtNumber(m.bep.hariRugi)} dari ${fmtNumber(m.bep.hariJualan)}`],
+            ["Biaya pasar per hari", fmtRpShort(m.bep.biayaPerHari)],
+            ["Laba setelah biaya", fmtRpShort(m.bep.labaBersih)],
+          ] as [string, string][])
+        : []),
     ],
-    say:
+    say: [
       m.revenue === 0
         ? "Belum ada penjualan di periode ini."
-        : best?.key === m.key
-          ? "Penyumbang laba terbesar di periode ini."
-          : `Bagian omset ${fmtPercent(m.share)} dari semua lokasi.`,
+        : m.bep && m.bep.hariRugi > 0
+          ? `${fmtNumber(m.bep.hariRugi)} hari jualan belum menutup biaya lapak dan transport.`
+          : best?.key === m.key
+            ? "Penyumbang laba terbesar di periode ini."
+            : `Bagian omset ${fmtPercent(m.share)} dari semua lokasi.`,
+      m.bep && d.bepPakaiBawaan
+        ? "Biaya pasar masih angka bawaan, bisa diatur di halaman BEP."
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" "),
     actions: [{ label: "Buka Pasar", tab: "markets" }],
   };
 }
@@ -201,6 +217,7 @@ export function kotaSpots(d: KotaData): KotaSpot[] {
       fields: [
         ["Tagihan jatuh tempo", fmtNumber(d.tagihan.count)],
         ["Total tagihan", fmtRpShort(d.tagihan.total)],
+        ["Hari pasar rugi", fmtNumber(d.hariRugiTotal)],
       ],
       say:
         d.tagihan.count > 0

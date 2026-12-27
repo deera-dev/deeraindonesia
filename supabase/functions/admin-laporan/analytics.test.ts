@@ -17,6 +17,18 @@ describe("analytics", () => {
     });
   });
 
+  it("asks the daily market BEP view with the period only", async () => {
+    const { db, raw } = fakeDb([{ data: { days: [], biaya: [] } }]);
+    await analytics(db, {
+      view: "bep_harian",
+      args: { p_from: "2026-12-01", p_to: "2026-12-26", p_kode: "x" },
+    });
+    expect(raw.rpc).toHaveBeenCalledWith("analytics_bep_harian", {
+      p_from: "2026-12-01",
+      p_to: "2026-12-26",
+    });
+  });
+
   it("returns null when the rpc fails so the page keeps its defaults", async () => {
     const { db } = fakeDb([{ data: null, error: { message: "boom" } }]);
     expect(await analytics(db, { view: "overview", args: {} })).toBeNull();

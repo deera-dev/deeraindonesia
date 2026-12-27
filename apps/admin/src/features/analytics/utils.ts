@@ -1,3 +1,8 @@
+import {
+  type BiayaPasarRow,
+  DEFAULT_BIAYA_PASAR,
+  getHppPasarPerHari,
+} from "@deera/shared/lib/bepUtils";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import {
   DEFAULT_RANGE_DAYS,
@@ -11,6 +16,7 @@ import {
 } from "./constants";
 import type {
   AnalyticsAdvanced,
+  AnalyticsBepHarian,
   AnalyticsForecast,
   AnalyticsInventory,
   AnalyticsOverview,
@@ -455,6 +461,15 @@ export interface KotaMarket {
   days: number;
   perDay: number;
   share: number;
+  bep: KotaBep | null;
+}
+
+export interface KotaBep {
+  biayaPerHari: number;
+  omsetBep: number;
+  hariJualan: number;
+  hariRugi: number;
+  labaBersih: number;
 }
 
 export interface KotaDay {
@@ -487,6 +502,8 @@ export interface KotaData {
   quietWeekday: string | null;
   pendingTransfers: number;
   tagihan: { count: number; total: number };
+  bepPakaiBawaan: boolean;
+  hariRugiTotal: number;
 }
 
 export function hariDari(periode: string): string {
@@ -536,7 +553,31 @@ export function buildKotaData(src: {
   pendingTransfers: number;
   tagihan: Array<{ total_harga?: number }>;
   labelOf: (loc: string) => string;
+  bepHarian?: AnalyticsBepHarian;
 }): KotaData {
+  const biayaRows = src.bepHarian?.biaya ?? [];
+  let bepPakaiBawaan = false;
+  const biayaPerHariOf = (loc: string) => {
+    const row = biayaRows.find((b) => b.lokasi === loc);
+    const diatur =
+      !!row && ((row.transport_per_trip ?? 0) > 0 || (row.sewa_lapak_per_tahun ?? 0) > 0);
+    const bawaan = (DEFAULT_BIAYA_PASAR as Record<string, BiayaPasarRow | undefined>)[loc];
+    if (!diatur && bawaan) bepPakaiBawaan = true;
+    return getHppPasarPerHari(diatur ? row : bawaan, loc);
+  };
+  const bepOf = (loc: string, margin: number): KotaBep | null => {
+    if (!src.bepHarian || loc === "gudang") return null;
+    const hari = src.bepHarian.days.filter((d) => d.location === loc && Number(d.revenue) > 0);
+    const biayaPerHari = biayaPerHariOf(loc);
+    return {
+      biayaPerHari,
+      omsetBep: margin > 0 ? biayaPerHari / margin : 0,
+      hariJualan: hari.length,
+      hariRugi: hari.filter((d) => Number(d.profit) < biayaPerHari).length,
+      labaBersih:
+        hari.reduce((s, d) => s + (Number(d.profit) || 0), 0) - biayaPerHari * hari.length,
+    };
+  };
   const daysWithSales = new Map<string, Set<string>>();
   for (const item of src.marketTrend) {
     const loc = String(item.location ?? "");
@@ -560,6 +601,7 @@ export function buildKotaData(src: {
       days,
       perDay: days > 0 ? revenue / days : 0,
       share: totalRevenue > 0 ? revenue / totalRevenue : 0,
+      bep: bepOf(m.location, revenue > 0 ? profit / revenue : 0),
     };
   });
   const days: KotaDay[] = src.buckets
@@ -627,6 +669,8 @@ export function buildKotaData(src: {
       count: src.tagihan.length,
       total: src.tagihan.reduce((s, t) => s + (Number(t.total_harga) || 0), 0),
     },
+    bepPakaiBawaan,
+    hariRugiTotal: all.reduce((s, m) => s + (m.bep?.hariRugi ?? 0), 0),
   };
 }
 
@@ -641,6 +685,12 @@ export function buildKotaInsights(d: KotaData): string[] {
   } else if (ramai) {
     out.push(
       `${ramai.label} paling ramai sekaligus paling untung, ${fmtRpShort(ramai.revenue)} dengan margin ${fmtPercent(ramai.margin)}.`,
+    );
+  }
+  const rugi = d.markets.find((m) => (m.bep?.hariRugi ?? 0) > 0);
+  if (rugi?.bep) {
+    out.push(
+      `${rugi.label}: ${fmtNumber(rugi.bep.hariRugi)} dari ${fmtNumber(rugi.bep.hariJualan)} hari jualan belum menutup biaya lapak dan transport.`,
     );
   }
   if (d.stock.restockKode) {
