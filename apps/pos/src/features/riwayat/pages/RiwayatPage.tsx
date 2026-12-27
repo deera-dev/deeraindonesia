@@ -1,4 +1,10 @@
-import { EmptyState, ErrorState, PageHeader, Tabs } from "@deera/shared/components/aurum";
+import {
+  EmptyState,
+  ErrorState,
+  OneLineChips,
+  PageHeader,
+  Tabs,
+} from "@deera/shared/components/aurum";
 import { useState } from "react";
 import RiwayatCard from "../components/RiwayatCard";
 import { useRiwayat } from "../hooks";
@@ -23,22 +29,13 @@ export default function Riwayat() {
           label="Rentang waktu"
         />
 
-        <div className="flex flex-wrap gap-1.5">
-          {CATEGORY_FILTERS.map((c) => (
-            <button
-              key={c.value}
-              type="button"
-              onClick={() => setCategory(c.value)}
-              className={`flex-shrink-0 px-3 py-1.5 text-xs font-semibold border transition ${
-                category === c.value
-                  ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
-                  : "border-aurum-border text-aurum-text-muted hover:text-aurum-text"
-              }`}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
+        <OneLineChips
+          mode="pressed"
+          label="Kategori"
+          value={category}
+          onChange={setCategory}
+          items={CATEGORY_FILTERS.map((c) => ({ value: c.value, label: c.label }))}
+        />
       </div>
 
       <div className="flex-1 overflow-y-auto">

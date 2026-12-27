@@ -1,4 +1,4 @@
-import { PageHeader } from "@deera/shared/components/aurum";
+import { OneLineChips, PageHeader } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
@@ -306,22 +306,19 @@ export default function StokOpnamePage() {
               placeholder="Cari kode atau nama produk..."
               className="w-full md:max-w-md bg-aurum-bg border border-aurum-border px-3 py-1.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent placeholder:text-aurum-text-muted/70"
             />
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex flex-wrap gap-1.5 flex-1 min-w-0">
-                {FILTERS.map(([key, label]) => (
-                  <button
-                    key={key}
-                    onClick={() => setFilter(key)}
-                    className={`flex-shrink-0 px-2.5 py-1 text-[11px] font-semibold border whitespace-nowrap transition ${
-                      filter === key
-                        ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
-                        : "border-aurum-border text-aurum-text-muted"
-                    }`}
-                  >
-                    {label}
-                    {key === "beresiko" && riskyCount > 0 ? ` (${riskyCount})` : ""}
-                  </button>
-                ))}
+            <div className="flex items-center gap-2">
+              <div className="flex-1 min-w-0">
+                <OneLineChips
+                  mode="pressed"
+                  label="Tampilkan"
+                  value={filter}
+                  onChange={setFilter}
+                  items={FILTERS.map(([key, label]) => ({
+                    value: key,
+                    label,
+                    count: key === "beresiko" ? riskyCount : undefined,
+                  }))}
+                />
               </div>
               {doneCount > 0 &&
                 (confirmReset ? (

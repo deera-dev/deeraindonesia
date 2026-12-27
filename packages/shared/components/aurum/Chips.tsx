@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useState } from "react";
 import { useFitChips } from "./fitChips";
 import { Modal } from "./Modal";
 
@@ -6,6 +6,7 @@ export interface ChipItem<T extends string> {
   value: T;
   label: string;
   count?: number;
+  icon?: ReactNode;
 }
 
 interface ChipRowProps<T extends string> {
@@ -141,6 +142,7 @@ export function OneLineChips<T extends string>({
               onPointerDown={onIntent && !on ? () => onIntent(it.value) : undefined}
               className={chipClass(on)}
             >
+              {it.icon}
               {it.label}
               <Count n={it.count} active={on} />
             </button>
@@ -169,7 +171,10 @@ export function OneLineChips<T extends string>({
               onPointerDown={onIntent ? () => onIntent(it.value) : undefined}
               className="flex items-center justify-between gap-3 min-h-12 px-4 py-3 rounded-2xl text-left font-body text-base font-semibold text-aurum-text hover:bg-aurum-surface-raised"
             >
-              <span>{it.label}</span>
+              <span className="inline-flex items-center gap-2">
+                {it.icon}
+                {it.label}
+              </span>
               <Count n={it.count} active={false} />
             </button>
           ))}
