@@ -42,17 +42,20 @@ describe("ProduksiLayout", () => {
     expect(screen.getByRole("heading", { name: "Rencana & Sampel" })).toBeInTheDocument();
   });
 
-  it("renders all sub-nav links (TANPA 'Laporan' — dipindah ke Analytics 2026-07-19)", () => {
+  it("renders all sub-nav chips (TANPA 'Laporan' — dipindah ke Analytics 2026-07-19)", () => {
     renderLayout();
-    const links = screen.getAllByRole("link");
-    const hrefs = links.map((l) => l.getAttribute("href"));
-    expect(hrefs).toContain("/produksi/batch");
-    expect(hrefs).toContain("/produksi/jahit");
-    expect(hrefs).toContain("/produksi/hpp");
-    expect(hrefs).toContain("/produksi/bahan");
-    expect(hrefs).toContain("/produksi/rencana");
-    expect(hrefs).toContain("/produksi/vendor");
-    expect(hrefs).not.toContain("/produksi/laporan");
+    const nav = screen.getByRole("navigation", { name: "Halaman Produksi" });
+    const labels = within(nav)
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    expect(labels).toEqual([
+      "Rencana & Sampel",
+      "Batch Produksi",
+      "Jahit Tim Sendiri",
+      "CMT",
+      "Bahan",
+      "HPP",
+    ]);
   });
 
   it("highlights active sub-nav at /produksi/bahan", () => {
@@ -82,9 +85,9 @@ describe("ProduksiLayout", () => {
     expect(screen.getByText("ActionBtn")).toBeInTheDocument();
   });
 
-  it("renders AdminBottomNav + AdminSidebar (menu utama 5 kelompok)", () => {
+  it("tidak memasang menu utama sendiri, menu dipasang sekali di kerangka aplikasi", () => {
     renderLayout();
-    expect(screen.getAllByText("Beranda").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByRole("navigation", { name: "Menu utama" })).toBeNull();
   });
 
   it("renders BackToTop TEPAT SATU KALI (redesign 2026-07 — dulu tiap halaman Produksi menambahkannya sendiri, 2 dari 5 malah dobel)", () => {

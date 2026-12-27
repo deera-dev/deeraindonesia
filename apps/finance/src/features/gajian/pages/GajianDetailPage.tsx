@@ -38,7 +38,7 @@ const SECTION_COMPONENTS: Record<GajianSection, ComponentType<TabProps>> = {
 };
 
 export default function GajianDetailPage() {
-  const { id } = useParams({ from: "/gajian/$id" });
+  const { id } = useParams({ from: "/app/gajian/$id" });
   const navigate = useNavigate();
   const { gajian, loading } = useGajianDetail(id);
   const { karyawan: karyawanList } = useKaryawanAktif();

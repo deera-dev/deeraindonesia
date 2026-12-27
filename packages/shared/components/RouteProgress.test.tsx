@@ -1,6 +1,12 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { preloadWhenIdle, RoutePending, RouteProgressBar, routerDefaults } from "./RouteProgress";
+import {
+  preloadWhenIdle,
+  RoutePending,
+  RouteProgressBar,
+  routerDefaults,
+  useScrollTopOnPageChange,
+} from "./RouteProgress";
 
 describe("RouteProgressBar", () => {
   beforeEach(() => {
@@ -90,5 +96,20 @@ describe("preloadWhenIdle", () => {
       vi.advanceTimersByTime(1600);
     });
     expect(fail).toHaveBeenCalled();
+  });
+});
+
+describe("useScrollTopOnPageChange", () => {
+  it("naik ke atas saat pindah halaman, tidak saat hanya tab/filter yang berubah", () => {
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    const { rerender } = renderHook(({ path }) => useScrollTopOnPageChange(path), {
+      initialProps: { path: "/stok/produk" },
+    });
+    expect(scrollTo).not.toHaveBeenCalled();
+    rerender({ path: "/stok/produk" });
+    expect(scrollTo).not.toHaveBeenCalled();
+    rerender({ path: "/stok/hitung" });
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    scrollTo.mockRestore();
   });
 });

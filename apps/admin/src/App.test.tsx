@@ -49,6 +49,19 @@ vi.mock("./features/trafik-katalog", () => ({
   TrafikKatalogPage: () => <div>TrafikKatalogPage</div>,
 }));
 
+const navMounts = vi.hoisted(() => ({ count: 0 }));
+vi.mock("./shared/components/AdminBottomNav", async () => {
+  const { useEffect } = await import("react");
+  return {
+    default: function MockBottomNav() {
+      useEffect(() => {
+        navMounts.count += 1;
+      }, []);
+      return <nav aria-label="Menu bawah" />;
+    },
+  };
+});
+
 import App from "./App";
 import { router } from "./router";
 
@@ -104,6 +117,18 @@ const OLD = [
 ];
 
 describe("App routing", () => {
+  it("menu bawah tetap terpasang saat pindah halaman, tidak dimuat ulang", async () => {
+    navMounts.count = 0;
+    await renderAtPath("/produksi/bahan");
+    expect(await screen.findByText("ProduksiBahanPage")).toBeInTheDocument();
+    await router.navigate({ to: "/produksi/hpp" });
+    expect(await screen.findByText("ProduksiHPPPage")).toBeInTheDocument();
+    await router.navigate({ to: "/stok/produk" });
+    expect(await screen.findByText("AdminPage")).toBeInTheDocument();
+    expect(screen.getAllByRole("navigation", { name: "Menu bawah" })).toHaveLength(1);
+    expect(navMounts.count).toBe(1);
+  });
+
   it.each(PAGES)("%s menampilkan %s", async (path, page) => {
     await renderAtPath(path);
     expect(await screen.findByText(page)).toBeInTheDocument();

@@ -2,7 +2,6 @@ import { Button } from "@deera/shared/components/aurum";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Clock, Search } from "lucide-react";
 import { useEffect, useState } from "react";
-import { AppShell } from "../../../shared/components/AppShell";
 import { Card } from "../../../shared/components/ui/Card";
 import { Input } from "../../../shared/components/ui/Field";
 import { totalPages, useGenerationSets } from "../hooks";
@@ -27,7 +26,7 @@ export default function HistoryPage() {
   const pages = totalPages(total);
 
   return (
-    <AppShell>
+    <>
       <div className="mb-6">
         <h1 className="font-display text-2xl text-aurum-text">Hasil Foto</h1>
       </div>
@@ -102,6 +101,6 @@ export default function HistoryPage() {
           )}
         </div>
       )}
-    </AppShell>
+    </>
   );
 }

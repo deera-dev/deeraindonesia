@@ -1,7 +1,5 @@
 import { PageHeader } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
 import GroupChips from "../../../shared/components/GroupChips";
 import PengirimanTab from "./PengirimanTab";
 
@@ -13,8 +11,6 @@ export default function PengirimanPage() {
         <GroupChips />
       </header>
       <PengirimanTab />
-      <AdminSidebar />
-      <AdminBottomNav />
       <BackToTop />
     </main>
   );

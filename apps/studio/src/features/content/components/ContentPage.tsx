@@ -1,7 +1,6 @@
 import { Button } from "@deera/shared/components/aurum";
 import { CalendarDays, ChevronLeft, ChevronRight, Plus, Search, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
-import { AppShell } from "../../../shared/components/AppShell";
 import { Card } from "../../../shared/components/ui/Card";
 import { Input } from "../../../shared/components/ui/Field";
 import { totalPages, useContentPosts } from "../hooks";
@@ -28,7 +27,7 @@ export default function ContentPage() {
   const pages = totalPages(total);
 
   return (
-    <AppShell>
+    <>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl text-aurum-text">Konten</h1>
@@ -112,6 +111,6 @@ export default function ContentPage() {
           )}
         </div>
       )}
-    </AppShell>
+    </>
   );
 }

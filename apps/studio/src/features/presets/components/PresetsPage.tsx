@@ -1,6 +1,5 @@
 import { type TabItem, Tabs } from "@deera/shared/components/aurum";
 import { useState } from "react";
-import { AppShell } from "../../../shared/components/AppShell";
 import { AccessoryPresetsSection } from "./AccessoryPresetsSection";
 import { BackgroundPresetsSection } from "./BackgroundPresetsSection";
 import { BrandPinPanel } from "./BrandPinPanel";
@@ -17,7 +16,7 @@ export default function PresetsPage() {
   const [tab, setTab] = useState<GayaTab>("background");
 
   return (
-    <AppShell>
+    <>
       <div className="mb-6">
         <h1 className="font-display text-2xl text-aurum-text">Gaya</h1>
       </div>
@@ -29,6 +28,6 @@ export default function PresetsPage() {
       {tab === "background" && <BackgroundPresetsSection />}
       {tab === "accessory" && <AccessoryPresetsSection />}
       {tab === "pin" && <BrandPinPanel />}
-    </AppShell>
+    </>
   );
 }

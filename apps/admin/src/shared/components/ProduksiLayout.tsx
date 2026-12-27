@@ -3,8 +3,6 @@ import BackToTop from "@deera/shared/components/BackToTop";
 import { useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { isPageActive, NAV_GROUPS } from "../nav";
-import AdminBottomNav from "./AdminBottomNav";
-import AdminSidebar from "./AdminSidebar";
 import GroupChips from "./GroupChips";
 
 const PRODUKSI_PAGES = NAV_GROUPS.find((g) => g.key === "produksi")?.pages ?? [];
@@ -29,8 +27,6 @@ export default function ProduksiLayout({
       <main className="px-4 py-4 md:px-8 xl:px-10 2xl:px-12 md:py-6">{children}</main>
 
       <BackToTop />
-      <AdminSidebar />
-      <AdminBottomNav />
     </div>
   );
 }

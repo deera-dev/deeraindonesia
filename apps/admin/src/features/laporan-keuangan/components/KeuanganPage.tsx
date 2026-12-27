@@ -7,8 +7,6 @@ import {
 } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
 import GroupChips from "../../../shared/components/GroupChips";
 import { useKeuanganSales } from "../hooks";
 import KeuanganReport from "./KeuanganReport";
@@ -40,8 +38,6 @@ export default function KeuanganPage() {
         )}
       </div>
       <BackToTop />
-      <AdminSidebar />
-      <AdminBottomNav />
     </main>
   );
 }

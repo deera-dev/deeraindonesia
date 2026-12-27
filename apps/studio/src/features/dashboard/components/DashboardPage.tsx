@@ -1,7 +1,6 @@
 import { displayName, useAuth } from "@deera/shared/features/auth/hooks";
 import { Link } from "@tanstack/react-router";
 import { Banknote, ImageIcon, Sparkles, UsersRound, Wand2 } from "lucide-react";
-import { AppShell } from "../../../shared/components/AppShell";
 import { Card } from "../../../shared/components/ui/Card";
 import { InfoTip } from "../../../shared/components/ui/InfoTip";
 import { useUngeneratedProducts } from "../../history";
@@ -24,7 +23,7 @@ export default function DashboardPage() {
   });
 
   return (
-    <AppShell>
+    <>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs text-aurum-text-muted">{today}</p>
@@ -88,6 +87,6 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
-    </AppShell>
+    </>
   );
 }

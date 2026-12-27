@@ -1,8 +1,6 @@
 import { PageHeader, Tabs } from "@deera/shared/components/aurum";
 import { useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
 import GroupChips from "../../../shared/components/GroupChips";
 import { JadwalTab } from "../../ngorder-jadwal";
 import { distinctDaerahList, useTokoListQuery } from "../hooks";
@@ -52,9 +50,6 @@ export default function TokoPage() {
       )}
 
       {tab === "jadwal" && <JadwalTab tokoList={list} daerahOptions={daerahOptions} />}
-
-      <AdminSidebar />
-      <AdminBottomNav />
     </div>
   );
 }

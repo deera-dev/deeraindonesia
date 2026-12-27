@@ -178,8 +178,8 @@ describe("AnalyticsPage", () => {
     expect(screen.queryByTestId("forecast-tab")).not.toBeInTheDocument();
   });
 
-  it("renders AdminBottomNav", () => {
+  it("tidak memasang menu bawah sendiri (sudah ada di kerangka aplikasi)", () => {
     render(<AnalyticsPage />);
-    expect(screen.getByTestId("bottom-nav")).toBeInTheDocument();
+    expect(screen.queryByTestId("bottom-nav")).toBeNull();
   });
 });

@@ -34,14 +34,14 @@ describe("FinanceLayout", () => {
     expect(screen.getByText("Akun")).toBeInTheDocument();
   });
 
-  it("renders the sidebar and bottom bar inside the shared AppShell", () => {
+  it("leaves the sidebar and bottom bar to the shell so they stay put between pages", () => {
     render(
       <FinanceLayout title="Gajian">
         <p />
       </FinanceLayout>,
     );
-    expect(screen.getByTestId("sidebar")).toBeInTheDocument();
-    expect(screen.getByTestId("bottom-nav")).toBeInTheDocument();
+    expect(screen.queryByTestId("sidebar")).toBeNull();
+    expect(screen.queryByTestId("bottom-nav")).toBeNull();
   });
 
   it("shows a back button only when onBack is given", () => {

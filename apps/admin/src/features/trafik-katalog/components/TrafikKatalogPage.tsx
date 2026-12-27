@@ -1,8 +1,6 @@
 import { ErrorState, PageHeader } from "@deera/shared/components/aurum";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
-import AdminBottomNav from "../../../shared/components/AdminBottomNav";
-import AdminSidebar from "../../../shared/components/AdminSidebar";
 import GroupChips from "../../../shared/components/GroupChips";
 import {
   channelColor,
@@ -41,7 +39,6 @@ export default function TrafikKatalogPage() {
 
   return (
     <div className="min-h-screen bg-aurum-bg md:pl-64 pb-24 md:pb-8">
-      <AdminSidebar />
       <header className="sticky top-0 z-20 bg-aurum-surface border-b-2 border-aurum-border">
         <PageHeader title="Pengunjung Katalog" />
         <GroupChips />
@@ -239,7 +236,6 @@ export default function TrafikKatalogPage() {
           </>
         )}
       </main>
-      <AdminBottomNav />
     </div>
   );
 }
