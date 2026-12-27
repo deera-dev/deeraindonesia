@@ -21,6 +21,7 @@ vi.mock("@deera/shared/lib/storeInfo", () => ({
   },
 }));
 
+import { formatHarga } from "@deera/shared/lib/constants";
 import StrukContent from "./StrukContent";
 
 const saleMock = {
@@ -59,6 +60,13 @@ describe("StrukContent", () => {
   it("renders total with formatHarga", () => {
     render(<StrukContent sale={saleMock} />);
     expect(screen.getByText(/99000/)).toBeInTheDocument();
+  });
+
+  it("prints Rp 0 when the total comes to zero, as in an even exchange", () => {
+    vi.mocked(formatHarga).mockImplementation((n) => (Number(n) ? String(n) : ""));
+    render(<StrukContent sale={{ ...saleMock, total: 0, items: [] }} />);
+    expect(screen.getByText("Rp 0")).toBeInTheDocument();
+    vi.mocked(formatHarga).mockImplementation((n) => String(n));
   });
 
   it("renders RETUR label for retur type", () => {

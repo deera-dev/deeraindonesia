@@ -362,7 +362,9 @@ export default function Kasir({
             <span className="bg-aurum-lime text-aurum-on-tile font-bold px-2 py-0.5 rounded-full text-sm flex-shrink-0">
               {cart.totalItems}
             </span>
-            <span className="text-base font-semibold truncate">Rp {formatHarga(netTotal)}</span>
+            <span className="text-base font-semibold truncate">
+              Rp {formatHarga(netTotal) || "0"}
+            </span>
           </button>
           {!cart.editingKeep && !exchange && (
             <Button
