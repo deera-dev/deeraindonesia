@@ -55,11 +55,8 @@ function FotoGrid({ products, location, gabungan, onAddItem }: ListProps) {
       {products.map((product) => {
         const avail = availableVariants(product);
         return (
-          <div
-            key={product.kode}
-            className="bg-aurum-surface border-2 border-aurum-border flex flex-col"
-          >
-            <div className="aspect-[3/4] overflow-hidden bg-aurum-surface-raised relative">
+          <div key={product.kode} className="bg-aurum-surface rounded-3xl p-2 flex flex-col">
+            <div className="aspect-[3/4] overflow-hidden rounded-2xl bg-aurum-surface-raised relative">
               {product.image && (
                 <img
                   src={cldUrl(product.image, { width: 320 })}
@@ -69,17 +66,15 @@ function FotoGrid({ products, location, gabungan, onAddItem }: ListProps) {
                 />
               )}
               {(product.warna?.length ?? 0) > 0 && (
-                <div className="absolute bottom-0 left-0 right-0 bg-black/55 px-2 py-1.5 lg:py-1 text-center">
-                  <p className="text-sm lg:text-xs text-white font-medium">
-                    {product.warna?.length} warna
-                  </p>
+                <div className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2.5 py-1">
+                  <p className="text-xs text-white font-semibold">{product.warna?.length} warna</p>
                 </div>
               )}
             </div>
 
-            <div className="p-3 lg:p-2 flex flex-col gap-2.5 lg:gap-1.5">
+            <div className="px-1 pt-2.5 pb-1 flex flex-col gap-2 lg:gap-1.5">
               <div>
-                <p className="text-xl lg:text-base text-aurum-accent leading-tight font-display">
+                <p className="text-lg lg:text-base text-aurum-text leading-tight font-display">
                   {product.kode}
                 </p>
               </div>
@@ -94,21 +89,21 @@ function FotoGrid({ products, location, gabungan, onAddItem }: ListProps) {
                       key={v.size}
                       onClick={() => stok > 0 && v.harga > 0 && onAddItem(product, v)}
                       disabled={stok === 0 || v.harga === 0}
-                      className={`w-full px-3 pt-3 pb-3 lg:px-2 lg:pt-1.5 lg:pb-1.5 border-2 text-left transition ${
+                      className={`w-full rounded-2xl px-3 py-2.5 lg:px-2 lg:py-1.5 text-left transition ${
                         stok === 0 || v.harga === 0
-                          ? "opacity-40 cursor-not-allowed bg-aurum-bg border-aurum-border"
-                          : "bg-aurum-bg border-aurum-border hover:border-aurum-accent hover:bg-aurum-accent-soft active:bg-aurum-accent/20"
+                          ? "opacity-40 cursor-not-allowed bg-aurum-bg"
+                          : "bg-aurum-bg hover:bg-aurum-lime active:bg-aurum-lime"
                       }`}
                     >
-                      <p className="text-xs lg:text-[10px] tracking-[0.18em] text-aurum-text-muted uppercase mb-1 lg:mb-0 font-medium">
+                      <p className="text-sm lg:text-xs text-aurum-text-muted mb-0.5 lg:mb-0 font-semibold">
                         {v.size}
                       </p>
 
-                      <p className="text-2xl lg:text-lg text-aurum-accent leading-tight font-body">
+                      <p className="text-xl lg:text-base text-aurum-text leading-tight font-body font-extrabold tabular-nums">
                         {v.harga > 0 ? `Rp ${formatHarga(v.harga)}` : "—"}
                       </p>
 
-                      <div className="flex items-center justify-end mt-1.5 lg:mt-0.5">
+                      <div className="flex items-center justify-end mt-0.5">
                         {stok === 0 ? (
                           <span className="text-sm font-bold text-aurum-danger">Habis</span>
                         ) : (
@@ -141,14 +136,14 @@ function TeksList({ products, location, gabungan, onAddItem }: ListProps) {
           0,
         );
         return (
-          <div key={product.kode} className="bg-aurum-surface border-2 border-aurum-border">
-            <div className="px-4 py-3 lg:px-3 lg:py-1.5 border-b border-aurum-border flex items-center gap-2">
-              <span className="text-xl lg:text-lg text-aurum-accent leading-none font-display">
+          <div key={product.kode} className="bg-aurum-surface rounded-3xl overflow-hidden">
+            <div className="px-4 pt-3.5 pb-2 lg:px-3 lg:py-1.5 flex items-center gap-2">
+              <span className="text-lg text-aurum-text leading-none font-display">
                 {product.kode}
               </span>
 
               {(product.warna?.length ?? 0) > 0 && (
-                <span className="text-sm lg:text-xs text-aurum-text bg-aurum-bg border border-aurum-border px-2 py-1 lg:py-0.5 flex-shrink-0">
+                <span className="text-xs font-semibold text-aurum-text bg-aurum-bg rounded-full px-2.5 py-1 lg:py-0.5 flex-shrink-0">
                   {product.warna?.length} warna
                 </span>
               )}
@@ -162,7 +157,7 @@ function TeksList({ products, location, gabungan, onAddItem }: ListProps) {
               </span>
             </div>
 
-            <div className="flex flex-col divide-y divide-aurum-border">
+            <div className="flex flex-col gap-1.5 px-2 pb-2">
               {avail.map((v) => {
                 const stok = gabungan
                   ? getCombinedStokVariant(product, v.size)
@@ -172,19 +167,19 @@ function TeksList({ products, location, gabungan, onAddItem }: ListProps) {
                     key={v.size}
                     onClick={() => stok > 0 && v.harga > 0 && onAddItem(product, v)}
                     disabled={stok === 0 || v.harga === 0}
-                    className={`flex items-center gap-3 px-4 py-3.5 lg:px-3 lg:py-2 transition text-left w-full ${
+                    className={`flex items-center gap-3 rounded-2xl bg-aurum-bg px-3 py-3 lg:py-2 transition text-left w-full ${
                       stok === 0 || v.harga === 0
                         ? "opacity-40 cursor-not-allowed"
-                        : "hover:bg-aurum-accent-soft active:bg-aurum-accent/20"
+                        : "hover:bg-aurum-lime active:bg-aurum-lime"
                     }`}
                   >
-                    <span className="text-base lg:text-sm font-bold text-aurum-text uppercase tracking-[0.05em] shrink-0 w-28 lg:w-24">
+                    <span className="text-base lg:text-sm font-bold text-aurum-text shrink-0 w-28 lg:w-24">
                       {v.size}
                     </span>
 
                     <span className="flex-1" />
 
-                    <span className="text-xl lg:text-lg text-aurum-accent leading-none shrink-0 font-body">
+                    <span className="text-lg lg:text-base text-aurum-text leading-none shrink-0 font-body font-extrabold tabular-nums">
                       {v.harga > 0 ? `Rp ${formatHarga(v.harga)}` : "—"}
                     </span>
                   </button>

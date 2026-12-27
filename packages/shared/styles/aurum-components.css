@@ -52,6 +52,14 @@
   box-shadow: var(--shadow-glow-accent);
 }
 
+.aurum-btn--highlight {
+  background: rgb(var(--lime));
+  color: rgb(var(--on-tile));
+}
+.aurum-btn--highlight:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+
 .aurum-btn--outline {
   background: transparent;
   color: rgb(var(--text));

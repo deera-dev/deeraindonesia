@@ -170,10 +170,8 @@ export default function CartPanel({
         )}
 
         <div className="pt-1 border-t border-aurum-border text-right">
-          <p className="text-[10px] text-aurum-text-muted uppercase tracking-[0.15em] font-semibold leading-none mb-0.5">
-            Total
-          </p>
-          <p className="text-2xl text-aurum-text leading-none font-body">
+          <p className="text-sm text-aurum-text-muted font-semibold leading-none mb-1">Total</p>
+          <p className="text-[30px] text-aurum-text leading-none font-display tabular-nums">
             {formatHarga(total) || "0"}
           </p>
         </div>
@@ -205,6 +203,7 @@ export default function CartPanel({
           )}
           <Button
             size="lg"
+            variant="highlight"
             onClick={onBayar}
             disabled={!cart.length}
             loading={saving}

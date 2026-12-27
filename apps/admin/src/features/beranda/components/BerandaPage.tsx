@@ -1,29 +1,51 @@
-import { Badge, EmptyState, PageHeader } from "@deera/shared/components/aurum";
+import { PageHeader } from "@deera/shared/components/aurum";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { Link, useNavigate } from "@tanstack/react-router";
+import {
+  ArrowLeftRight,
+  ChevronRight,
+  ClipboardCheck,
+  Inbox,
+  Layers,
+  type LucideIcon,
+  Search,
+} from "lucide-react";
 import { useState } from "react";
 import ProfileMenu from "../../../shared/components/ProfileMenu";
 import { useBeranda } from "../hooks";
 import { fmtRupiah } from "../utils";
 
-const CEPAT = [
-  { to: "/stok/hitung", label: "Hitung stok" },
-  { to: "/stok/transfer", label: "Buat transfer", search: { baru: 1 } },
-  { to: "/produksi/jahit", label: "Terima jahitan" },
-];
+const CEPAT: { to: string; label: string; Icon: LucideIcon; tile: string; search?: { baru: 1 } }[] =
+  [
+    { to: "/stok/hitung", label: "Hitung stok", Icon: ClipboardCheck, tile: "aurum-tile--lime" },
+    {
+      to: "/stok/transfer",
+      label: "Buat transfer",
+      Icon: ArrowLeftRight,
+      tile: "aurum-tile--sky",
+      search: { baru: 1 },
+    },
+    { to: "/produksi/jahit", label: "Terima jahitan", Icon: Inbox, tile: "aurum-tile--peach" },
+    { to: "/produksi/batch", label: "Batch produksi", Icon: Layers, tile: "aurum-tile--lilac" },
+  ];
 
-const sectionTitle =
-  "font-body text-xs font-semibold uppercase tracking-wide text-aurum-text-muted mb-2";
-const card = "rounded-xl border border-aurum-border bg-aurum-surface";
+const LOKASI = ["gudang", "cideng", "tegalgubug"] as const;
+const tileLabel = "font-body text-sm font-bold";
 
 export default function BerandaPage() {
   const today = new Date();
   const b = useBeranda(today);
   const navigate = useNavigate();
   const [cari, setCari] = useState("");
+  const tanggal = today.toLocaleDateString("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  const totalStok = LOKASI.reduce((n, loc) => n + b.stok[loc], 0);
 
   return (
-    <main className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">
+    <main className="min-h-screen bg-aurum-bg text-aurum-text pb-24 md:pb-6 md:pl-64">
       <PageHeader
         title="Hari ini"
         menu={
@@ -32,7 +54,8 @@ export default function BerandaPage() {
           </div>
         }
       />
-      <div className="p-4 md:px-8 space-y-6 max-w-3xl">
+      <div className="px-4 pb-4 md:px-8 space-y-3 max-w-3xl">
+        <p className="font-body text-sm font-semibold text-aurum-text-muted -mt-1">{tanggal}</p>
         <form
           role="search"
           onSubmit={(e) => {
@@ -40,45 +63,59 @@ export default function BerandaPage() {
             const q = cari.trim();
             navigate({ to: "/stok/produk", search: q ? { q } : {} });
           }}
-          className="flex gap-2"
+          className="flex items-center gap-2 rounded-full bg-aurum-surface pl-4 pr-1.5 py-1.5"
         >
+          <Search size={20} aria-hidden="true" className="shrink-0 text-aurum-text-muted" />
           <input
             type="search"
             value={cari}
             onChange={(e) => setCari(e.target.value)}
             placeholder="Cari produk: kode atau nama"
             aria-label="Cari produk"
-            className="flex-1 min-w-0 min-h-11 rounded-xl border border-aurum-border bg-aurum-surface px-4 font-body text-base text-aurum-text placeholder:text-aurum-text-muted focus:outline-none focus:border-aurum-accent"
+            className="flex-1 min-w-0 min-h-11 bg-transparent font-body text-base text-aurum-text placeholder:text-aurum-text-muted focus:outline-none"
           />
           <button
             type="submit"
-            className="min-h-11 px-4 rounded-xl bg-aurum-accent text-aurum-on-accent font-body text-sm font-semibold hover:bg-aurum-accent-hover"
+            className="min-h-11 px-5 rounded-full bg-aurum-accent text-aurum-on-accent font-body text-sm font-bold hover:bg-aurum-accent-hover"
           >
             Cari
           </button>
         </form>
 
-        <section aria-labelledby="perlu-tindakan">
-          <h2 id="perlu-tindakan" className={sectionTitle}>
-            Perlu tindakan
-          </h2>
+        <section aria-labelledby="perlu-tindakan" className="aurum-tile aurum-tile--ink">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="perlu-tindakan" className={tileLabel}>
+              Perlu tindakan
+            </h2>
+            {b.tindakan.length > 0 && (
+              <span className="min-w-7 px-2.5 py-0.5 rounded-full bg-aurum-lime text-aurum-on-tile font-body text-sm font-extrabold text-center tabular-nums">
+                {b.tindakan.length}
+              </span>
+            )}
+          </div>
           {b.loadingTindakan && b.tindakan.length === 0 ? (
-            <p className="font-body text-sm text-aurum-text-muted">Memuat...</p>
+            <p className="font-body text-sm text-white/70 mt-2">Memuat...</p>
           ) : b.tindakan.length === 0 ? (
-            <EmptyState message="Tidak ada yang perlu dikerjakan sekarang." />
+            <p className="font-body text-[15px] text-white/80 mt-2">
+              Tidak ada yang perlu dikerjakan sekarang.
+            </p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="mt-1 divide-y divide-white/10">
               {b.tindakan.map((t) => (
                 <li key={t.key}>
-                  <Link
-                    to={t.to}
-                    className={`${card} flex items-center gap-3 px-4 py-3.5 hover:border-aurum-accent`}
-                  >
-                    <Badge status={t.status}>{t.status === "warning" ? "Perlu" : "Info"}</Badge>
-                    <span className="flex-1 font-body text-sm font-semibold">{t.label}</span>
-                    <span aria-hidden="true" className="text-aurum-text-muted">
-                      ›
+                  <Link to={t.to} className="flex items-center gap-3 py-3 min-h-12 group">
+                    <span
+                      aria-hidden="true"
+                      className={`w-2.5 h-2.5 shrink-0 rounded-full ${t.status === "warning" ? "bg-aurum-peach" : "bg-aurum-sky"}`}
+                    />
+                    <span className="flex-1 min-w-0 font-body text-[15px] font-semibold leading-snug">
+                      {t.label}
                     </span>
+                    <ChevronRight
+                      size={18}
+                      aria-hidden="true"
+                      className="shrink-0 text-white/60 group-hover:text-white"
+                    />
                   </Link>
                 </li>
               ))}
@@ -86,94 +123,96 @@ export default function BerandaPage() {
           )}
         </section>
 
-        <section aria-labelledby="tombol-cepat">
-          <h2 id="tombol-cepat" className={sectionTitle}>
-            Tombol cepat
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {CEPAT.map((c) => (
-              <Link
-                key={c.to}
-                to={c.to}
-                search={"search" in c ? c.search : undefined}
-                className="flex-1 min-w-[140px] min-h-11 flex items-center justify-center rounded-xl bg-aurum-accent text-aurum-on-accent font-body text-sm font-semibold px-3 py-3 hover:bg-aurum-accent-hover"
-              >
-                {c.label}
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        <section aria-labelledby="ringkas">
-          <h2 id="ringkas" className={sectionTitle}>
-            Ringkas
-          </h2>
-          <div className="flex flex-wrap gap-2">
+        <nav aria-label="Tombol cepat" className="grid grid-cols-2 gap-3">
+          {CEPAT.map((c) => (
             <Link
-              to="/laporan/dasbor"
-              className={`${card} flex-1 min-w-[220px] px-4 py-3 hover:border-aurum-accent`}
+              key={c.to}
+              to={c.to}
+              search={c.search}
+              className={`aurum-tile ${c.tile} min-h-[104px] flex flex-col justify-between gap-3 font-body text-base font-extrabold leading-tight hover:brightness-95`}
             >
-              <p className="font-body text-xs text-aurum-text-muted">Penjualan kemarin</p>
-              {b.loadingPenjualan ? (
-                <p className="font-body text-sm text-aurum-text-muted mt-1">Memuat...</p>
-              ) : b.penjualanKemarin ? (
-                <>
-                  <p className="font-display text-2xl mt-1 tabular-nums">
-                    {fmtRupiah(b.penjualanKemarin.omzet)}
-                  </p>
-                  <p className="font-body text-xs text-aurum-text-muted tabular-nums">
-                    {b.penjualanKemarin.pcs.toLocaleString("id-ID")} pcs ·{" "}
-                    {b.penjualanKemarin.transaksi.toLocaleString("id-ID")} transaksi
-                  </p>
-                </>
-              ) : (
-                <p className="font-body text-sm text-aurum-text-muted mt-1">Belum ada data.</p>
-              )}
+              <span
+                aria-hidden="true"
+                className="w-10 h-10 rounded-full bg-white/60 flex items-center justify-center"
+              >
+                <c.Icon size={20} />
+              </span>
+              {c.label}
             </Link>
-            <div className={`${card} flex-1 min-w-[220px] px-4 py-3`}>
-              <p className="font-body text-xs text-aurum-text-muted">Stok per lokasi</p>
-              {b.loadingStok ? (
-                <p className="font-body text-sm text-aurum-text-muted mt-1">Memuat...</p>
-              ) : (
-                <ul className="mt-1 space-y-0.5">
-                  {(["gudang", "cideng", "tegalgubug"] as const).map((loc) => (
-                    <li key={loc} className="flex justify-between font-body text-sm tabular-nums">
-                      <span>{LOCATION_LABELS[loc]}</span>
-                      <span className="font-semibold">
-                        {b.stok[loc].toLocaleString("id-ID")} pcs
-                      </span>
+          ))}
+        </nav>
+
+        <section aria-label="Ringkas" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Link
+            to="/laporan/dasbor"
+            className="aurum-tile aurum-tile--plain block hover:brightness-[0.98]"
+          >
+            <p className={tileLabel}>Penjualan kemarin</p>
+            {b.loadingPenjualan ? (
+              <p className="font-body text-sm text-aurum-text-muted mt-1">Memuat...</p>
+            ) : b.penjualanKemarin ? (
+              <>
+                <p className="font-display text-[30px] leading-tight mt-1 tabular-nums">
+                  {fmtRupiah(b.penjualanKemarin.omzet)}
+                </p>
+                <p className="font-body text-sm text-aurum-text-muted tabular-nums">
+                  {b.penjualanKemarin.pcs.toLocaleString("id-ID")} pcs ·{" "}
+                  {b.penjualanKemarin.transaksi.toLocaleString("id-ID")} transaksi
+                </p>
+              </>
+            ) : (
+              <p className="font-body text-sm text-aurum-text-muted mt-1">Belum ada data.</p>
+            )}
+          </Link>
+          <div className="aurum-tile aurum-tile--plain">
+            <p className={tileLabel}>Stok per lokasi</p>
+            {b.loadingStok ? (
+              <p className="font-body text-sm text-aurum-text-muted mt-1">Memuat...</p>
+            ) : (
+              <>
+                <p className="font-display text-[30px] leading-tight mt-1 tabular-nums">
+                  {totalStok.toLocaleString("id-ID")}
+                </p>
+                <ul className="mt-1 space-y-1">
+                  {LOKASI.map((loc) => (
+                    <li
+                      key={loc}
+                      className="flex justify-between gap-2 font-body text-sm tabular-nums"
+                    >
+                      <span className="text-aurum-text-muted">{LOCATION_LABELS[loc]}</span>
+                      <span className="font-bold">{b.stok[loc].toLocaleString("id-ID")} pcs</span>
                     </li>
                   ))}
                 </ul>
-              )}
-            </div>
+              </>
+            )}
           </div>
         </section>
 
         {b.notifTerbaru.length > 0 && (
-          <section aria-labelledby="notif-terbaru">
-            <div className="flex items-center justify-between">
-              <h2 id="notif-terbaru" className={sectionTitle}>
+          <section aria-labelledby="notif-terbaru" className="aurum-tile aurum-tile--plain">
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="notif-terbaru" className={tileLabel}>
                 Notifikasi terbaru
               </h2>
               <Link
                 to="/notifikasi"
-                className="font-body text-xs font-semibold text-aurum-accent mb-2"
+                className="min-h-11 flex items-center font-body text-sm font-bold underline underline-offset-4"
               >
                 Lihat semua
               </Link>
             </div>
-            <ul className={`${card} divide-y divide-aurum-border`}>
+            <ul className="divide-y divide-aurum-border">
               {b.notifTerbaru.map((n) => (
                 <li key={n.id}>
                   <button
                     type="button"
                     onClick={() => navigate({ href: n.url || "/notifikasi" })}
-                    className="block w-full text-left px-4 py-3 hover:bg-aurum-surface-raised"
+                    className="block w-full text-left py-3"
                   >
                     <p className="font-body text-sm font-semibold">{n.title}</p>
                     {n.body && (
-                      <p className="font-body text-xs text-aurum-text-muted mt-0.5">{n.body}</p>
+                      <p className="font-body text-sm text-aurum-text-muted mt-0.5">{n.body}</p>
                     )}
                   </button>
                 </li>
