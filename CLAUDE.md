@@ -857,6 +857,8 @@ warna" saat terjual.
 3. Jahit Tim Sendiri: kartu dibagikan ke penjahit (jahit-assign, karyawan_id + assigned_at, status
    tetap belum_assign), lalu disetor (status ready_finishing). Kartu yang dikirim ke CMT
    (cmt_jahit_kirim_id) tidak tampil di papan ini. Scan kartu memilih sendiri: Bagikan atau Setor
+   Gajian Jahit (Finance): memilih penjahit langsung mengisi kartu yang sudah disetor dan belum
+   digaji (action jahit-setoran); tombol "Ambil setoran" mengulang, scan tetap bisa
 4. Stok aktual diisi via Stok Opname setelah barang jadi; harga jual via Edit Produk
 ```
 

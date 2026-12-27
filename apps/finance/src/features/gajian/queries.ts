@@ -19,6 +19,7 @@ import {
   fetchJahit,
   fetchJahitCardById,
   fetchJahitForRincian,
+  fetchJahitSetoran,
   fetchKancingHppByKode,
   fetchKaryawanIdsInGajian,
   fetchKreatif,
@@ -237,6 +238,10 @@ export function useDeleteJahitMutation() {
 
 export function useLookupJahitCardMutation() {
   return useMutation({ mutationFn: fetchJahitCardById });
+}
+
+export function useJahitSetoranMutation() {
+  return useMutation({ mutationFn: fetchJahitSetoran });
 }
 
 export function useFinishingQuery(gajianId: GajianId) {

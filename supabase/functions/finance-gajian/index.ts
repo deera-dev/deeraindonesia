@@ -187,6 +187,24 @@ async function jahitCard(supabase: SupabaseClient, raw: unknown) {
   return data ?? null;
 }
 
+async function jahitSetoran(supabase: SupabaseClient, raw: unknown) {
+  await requireUser(supabase);
+  const karyawanId = parseId(
+    (raw as { karyawanId?: unknown } | null)?.karyawanId,
+    "Pilih karyawan.",
+  );
+  const { data, error } = await supabase
+    .from("jahit_cards")
+    .select("*, produksi_batch(upah_jahit, tukang_potong_nama)")
+    .eq("karyawan_id", karyawanId)
+    .eq("status", "ready_finishing")
+    .is("gajian_jahit_id", null)
+    .is("cmt_jahit_kirim_id", null)
+    .order("created_at");
+  if (error) throw dbError(error);
+  return data ?? [];
+}
+
 async function soldSummary(supabase: SupabaseClient) {
   const { data, error } = await supabase.rpc("get_sold_summary_by_variant");
   if (error) throw dbError(error);
@@ -337,6 +355,7 @@ const handler = createActionHandler(
     totals: (input, { supabase }) => totals(supabase, input),
     "karyawan-ids": (input, { supabase }) => karyawanIds(supabase, input),
     "jahit-card": (input, { supabase }) => jahitCard(supabase, input),
+    "jahit-setoran": (input, { supabase }) => jahitSetoran(supabase, input),
     "reconciliation-data": (input, { supabase }) => reconciliationData(supabase, input),
     "stok-masuk-log": (input, { supabase }) => stokMasukLog(supabase, input),
     "intake-data": (input, { supabase }) => intakeData(supabase, input),

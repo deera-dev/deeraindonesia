@@ -34,6 +34,7 @@ vi.mock("./TotalBar", () => ({
 
 const mockSaveJahit = vi.fn();
 const mockLookupJahitCard = vi.fn();
+const mockAmbilSetoran = vi.fn();
 
 vi.mock("../hooks", () => ({
   useProdukList: vi.fn(() => ({
@@ -56,9 +57,11 @@ vi.mock("../hooks", () => ({
   useUpahJahitMap: vi.fn(() => ({ upahJahitByKode: { "D-01-OSK": 27000 } })),
   useUpahJahitHistoryMap: vi.fn(() => ({ upahHistoryByKode: {} })),
   useLookupJahitCard: vi.fn(() => ({ lookup: mockLookupJahitCard, looking: false })),
+  useJahitSetoran: vi.fn(() => ({ ambilSetoran: mockAmbilSetoran, mengambil: false })),
 }));
 
-vi.mock("../utils", () => ({
+vi.mock("../utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../utils")>()),
   JAHIT_MARKS: [20000, 35000],
   newKartu: () => ({ kode: "", warna: "", ukuran: "", jumlah: "", upah: 20000 }),
   newPermak: () => ({ keterangan: "", jumlah: "", upah: "" }),
@@ -81,7 +84,7 @@ vi.mock("@deera/shared/components/ScanKartuModal", () => ({
 }));
 
 vi.mock("@deera/shared/features/toast/hooks", () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));
 
 vi.mock("../../../shared/lib/format", () => ({
@@ -106,6 +109,7 @@ const defaultProps = {
 beforeEach(() => {
   vi.clearAllMocks();
   mockSaveJahit.mockResolvedValue(undefined);
+  mockAmbilSetoran.mockResolvedValue([]);
 });
 
 function renderForm(props = {}) {
@@ -615,5 +619,88 @@ describe("JahitForm — scan kartu jahit (barcode)", () => {
       kode: "D-01-OSK",
       jumlah: 7,
     });
+  });
+});
+
+describe("JahitForm — ambil setoran", () => {
+  const setoran = [
+    {
+      id: "c1",
+      kode_produk: "D-01-OSK",
+      size: "Midi",
+      warna: "HITAM",
+      qty: 12,
+      status: "ready_finishing",
+      produksi_batch: { upah_jahit: 27000 },
+    },
+    {
+      id: "c2",
+      kode_produk: "D-02-SATU",
+      size: "Midi Jumbo",
+      warna: "_",
+      qty: 5,
+      status: "ready_finishing",
+      produksi_batch: null,
+    },
+  ];
+
+  it("memilih penjahit langsung mengisi kartu dari setoran", async () => {
+    mockAmbilSetoran.mockResolvedValue(setoran);
+    renderForm();
+    fireEvent.change(screen.getByTestId("kar-sel"), { target: { value: "k1" } });
+
+    await waitFor(() => expect(mockAmbilSetoran).toHaveBeenCalledWith("k1"));
+    await waitFor(() => expect(screen.getAllByTestId("slider-Upah / pcs")).toHaveLength(2));
+    expect(screen.getByDisplayValue("D-01-OSK")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("D-02-SATU")).toBeInTheDocument();
+    expect(toast.success).toHaveBeenCalledWith("2 setoran masuk ke daftar kartu.");
+  });
+
+  it("tidak memberi peringatan saat otomatis dan belum ada setoran", async () => {
+    renderForm();
+    fireEvent.change(screen.getByTestId("kar-sel"), { target: { value: "k1" } });
+    await waitFor(() => expect(mockAmbilSetoran).toHaveBeenCalled());
+    expect(toast.warn).not.toHaveBeenCalled();
+  });
+
+  it("tombol Ambil setoran tidak menambah kartu yang sudah ada", async () => {
+    mockAmbilSetoran.mockResolvedValue(setoran);
+    renderForm();
+    fireEvent.change(screen.getByTestId("kar-sel"), { target: { value: "k1" } });
+    await waitFor(() => expect(screen.getAllByTestId("slider-Upah / pcs")).toHaveLength(2));
+
+    fireEvent.click(screen.getByText("Ambil setoran"));
+    await waitFor(() => expect(mockAmbilSetoran).toHaveBeenCalledTimes(2));
+    expect(screen.getAllByTestId("slider-Upah / pcs")).toHaveLength(2);
+    expect(toast.warn).toHaveBeenCalledWith("Belum ada setoran baru dari penjahit ini.");
+  });
+
+  it("tombol Ambil setoran nonaktif sebelum penjahit dipilih", () => {
+    renderForm();
+    expect(screen.getByText("Ambil setoran").closest("button")).toBeDisabled();
+  });
+
+  it("mode edit tidak mengambil setoran otomatis saat ganti penjahit", async () => {
+    renderForm({
+      initial: { id: "j1", karyawan_id: "k1", kartu_items: [], permak_items: [] },
+    });
+    fireEvent.change(screen.getByTestId("kar-sel"), { target: { value: "" } });
+    fireEvent.change(screen.getByTestId("kar-sel"), { target: { value: "k1" } });
+    expect(mockAmbilSetoran).not.toHaveBeenCalled();
+  });
+
+  it("menyertakan jahit_card_id setoran di payload saat simpan", async () => {
+    mockAmbilSetoran.mockResolvedValue(setoran);
+    renderForm();
+    fireEvent.change(screen.getByTestId("kar-sel"), { target: { value: "k1" } });
+    await waitFor(() => expect(screen.getAllByTestId("slider-Upah / pcs")).toHaveLength(2));
+    fireEvent.submit(document.querySelector("form") as never);
+
+    await waitFor(() => expect(mockSaveJahit).toHaveBeenCalled());
+    const { payload } = mockSaveJahit.mock.calls[0][0];
+    expect(payload.kartu_items).toEqual([
+      expect.objectContaining({ jahit_card_id: "c1", jumlah: 12, upah: 27000 }),
+      expect.objectContaining({ jahit_card_id: "c2", warna: "", jumlah: 5, upah: 20000 }),
+    ]);
   });
 });

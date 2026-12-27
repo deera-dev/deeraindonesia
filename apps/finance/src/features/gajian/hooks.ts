@@ -23,6 +23,7 @@ import {
   useGajianTotalsQuery,
   useJahitForRincianQuery,
   useJahitQuery,
+  useJahitSetoranMutation,
   useKancingHppMapQuery,
   useKaryawanIdsInGajianQuery,
   useKreatifForRincianQuery,
@@ -206,6 +207,10 @@ export function useDeleteJahit() {
 export function useLookupJahitCard() {
   const { mutateAsync, isPending } = useLookupJahitCardMutation();
   return { lookup: mutateAsync, looking: isPending };
+}
+export function useJahitSetoran() {
+  const { mutateAsync, isPending } = useJahitSetoranMutation();
+  return { ambilSetoran: mutateAsync, mengambil: isPending };
 }
 
 export function useFinishing(gajianId: GajianId) {

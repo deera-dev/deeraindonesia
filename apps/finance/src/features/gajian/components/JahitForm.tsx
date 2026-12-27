@@ -1,12 +1,13 @@
 import { Modal } from "@deera/shared/components/aurum";
 import ScanKartuModal from "@deera/shared/components/ScanKartuModal";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { Check, ScanLine, TriangleAlert } from "lucide-react";
+import { Check, Inbox, ScanLine, TriangleAlert } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import {
+  useJahitSetoran,
   useLookupJahitCard,
   useProdukList,
   useSaveJahit,
@@ -14,7 +15,14 @@ import {
   useUpahJahitMap,
 } from "../hooks";
 import type { GajiJahit, KartuItem, NumLike, PermakItem } from "../schema";
-import { isBlankKartu, JAHIT_MARKS, newKartu, newPermak, parseJahitQr } from "../utils";
+import {
+  JAHIT_MARKS,
+  kartuDariCard,
+  newKartu,
+  newPermak,
+  parseJahitQr,
+  tambahKartu,
+} from "../utils";
 import KaryawanSelect from "./KaryawanSelect";
 import { ModalFooter, wantsNext } from "./ModalFooter";
 import RangeSlider from "./RangeSlider";
@@ -62,6 +70,7 @@ export default function JahitForm({
   const { upahHistoryByKode } = useUpahJahitHistoryMap();
   const saveJahit = useSaveJahit();
   const { lookup } = useLookupJahitCard();
+  const { ambilSetoran, mengambil } = useJahitSetoran();
 
   const [karyawanId, setKaryawanId] = useState(initial?.karyawan_id ?? "");
   const [kartus, setKartus] = useState<KartuDraft[]>(
@@ -122,23 +131,33 @@ export default function JahitForm({
         toast.error("Kartu tidak ditemukan.");
         return;
       }
-      const scanned = {
-        kode: card.kode_produk,
-        warna: card.warna && card.warna !== "_" ? card.warna : "",
-        ukuran: card.size,
-        jumlah: String(card.qty ?? ""),
-        upah: Number(card.produksi_batch?.upah_jahit) || 20000,
-        jahitCardId: card.id,
-        cardStatus: card.status,
-      } as KartuDraft;
-      setKartus((prev) => {
-        const hasBlank = prev.length === 1 && isBlankKartu(prev[0]!);
-        return hasBlank ? [scanned] : [...prev, scanned];
-      });
+      setKartus((prev) => tambahKartu(prev, [kartuDariCard(card) as KartuDraft]));
       toast.success(`Kartu ${card.kode_produk} · ${card.size} · ${card.warna} berhasil di-scan.`);
     } catch (err) {
       toast.error(errorText("Data kartu jahit belum bisa diambil.", err));
     }
+  }
+
+  async function isiSetoran(id: string, diam = false) {
+    if (!id) return;
+    try {
+      const cards = await ambilSetoran(id);
+      const ada = new Set(kartus.map((it) => it.jahitCardId ?? it._o?.jahit_card_id));
+      const baru = cards.filter((c) => !ada.has(c.id)).map((c) => kartuDariCard(c) as KartuDraft);
+      if (baru.length === 0) {
+        if (!diam) toast.warn("Belum ada setoran baru dari penjahit ini.");
+        return;
+      }
+      setKartus((prev) => tambahKartu(prev, baru));
+      toast.success(`${baru.length} setoran masuk ke daftar kartu.`);
+    } catch (err) {
+      toast.error(errorText("Setoran jahit belum bisa diambil.", err));
+    }
+  }
+
+  function pilihKaryawan(id: string) {
+    setKaryawanId(id);
+    if (!isEdit) void isiSetoran(id, true);
   }
 
   const rKartuNum = (it: KartuDraft, k: "jumlah") =>
@@ -215,7 +234,7 @@ export default function JahitForm({
       <form onSubmit={handleSubmit} id="jahit-form" className="space-y-5">
         <KaryawanSelect
           value={karyawanId}
-          onChange={setKaryawanId}
+          onChange={pilihKaryawan}
           list={karyawanList}
           timFilter="jahit"
         />
@@ -330,7 +349,7 @@ export default function JahitForm({
                         className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
                         aria-hidden="true"
                       />
-                      Dari scan kartu Jahit
+                      Dari kartu jahit
                     </p>
                   )}
                   {it.jahitCardId && it.cardStatus === "done" && (
@@ -364,6 +383,15 @@ export default function JahitForm({
             })}
           </div>
           <div className="mt-2 flex gap-4">
+            <button
+              type="button"
+              onClick={() => void isiSetoran(karyawanId)}
+              disabled={!karyawanId || mengambil}
+              className="inline-flex items-center gap-1.5 font-body text-xs text-aurum-accent hover:text-aurum-accent transition disabled:opacity-50"
+            >
+              <Inbox className="w-4 h-4" aria-hidden="true" />
+              {mengambil ? "Mengambil…" : "Ambil setoran"}
+            </button>
             <button
               type="button"
               onClick={() => setScannerOpen(true)}
