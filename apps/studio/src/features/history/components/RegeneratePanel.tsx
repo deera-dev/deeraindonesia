@@ -6,6 +6,7 @@ import { useState } from "react";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { FieldHint, Label, Textarea } from "../../../shared/components/ui/Field";
 import { ImageUploadField } from "../../../shared/components/ui/ImageUploadField";
+import { PinCheckbox } from "../../../shared/components/ui/PinCheckbox";
 import {
   type Generation,
   generationLabel,
@@ -22,12 +23,15 @@ const SLOTS = Array.from({ length: MAX_CORRECTION_REFERENCES }, (_, i) => i);
 export function RegeneratePanel({
   gen,
   setId,
+  initialUsePin = false,
   onClose,
 }: {
   gen: Generation;
   setId: string;
+  initialUsePin?: boolean;
   onClose: () => void;
 }) {
+  const [usePin, setUsePin] = useState(initialUsePin);
   const [note, setNote] = useState("");
   const [refs, setRefs] = useState<(string | null)[]>(SLOTS.map(() => null));
   const [lock, setLock] = useState(false);
@@ -53,6 +57,7 @@ export function RegeneratePanel({
         referenceImageUrls,
         lockGarment: canLock && lock,
         background: canLock && lock ? undefined : background,
+        usePin,
       });
       toast.success("Foto sedang dibuat ulang. Progresnya bisa dilihat di sini.");
       navigate({ to: "/generate", search: { set: setId } });
@@ -104,6 +109,7 @@ export function RegeneratePanel({
           </span>
         </label>
       )}
+      <PinCheckbox className="mt-2" checked={usePin} onChange={setUsePin} />
       {!(canLock && lock) && (
         <RegenerateBackgroundPicker value={background} onChange={setBackground} />
       )}

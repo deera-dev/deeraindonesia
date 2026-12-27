@@ -60,6 +60,7 @@ describe("RegeneratePanel", () => {
       referenceImageUrls: [],
       lockGarment: false,
       background: { mode: "auto" },
+      usePin: false,
     });
     expect(mockNavigate).toHaveBeenCalledWith({ to: "/generate", search: { set: "s1" } });
     expect(mockToast.success).toHaveBeenCalled();
@@ -82,7 +83,20 @@ describe("RegeneratePanel", () => {
       referenceImageUrls: ["https://img/ref.jpg"],
       lockGarment: false,
       background: { mode: "auto" },
+      usePin: false,
     });
+  });
+
+  it("starts the pin choice from the set and sends a change", async () => {
+    mockConfirm.mockResolvedValueOnce(true);
+    mockRegenerate.mockResolvedValueOnce({ generationSetId: "s1" });
+    render(<RegeneratePanel gen={gen as never} setId="s1" initialUsePin onClose={vi.fn()} />);
+    const box = screen.getByRole("checkbox", { name: /Pakai pin DEERA/ });
+    expect(box).toBeChecked();
+    fireEvent.click(box);
+    submit();
+    await waitFor(() => expect(mockRegenerate).toHaveBeenCalled());
+    expect(mockRegenerate.mock.calls[0][0].usePin).toBe(false);
   });
 
   it("locks the product when asked, only with a note and an existing photo", async () => {

@@ -46,6 +46,11 @@ export interface GenerateSetRequest {
   productImages: ProductImagesShape;
   productWarna?: string;
   seriEntries: SeriEntry[];
+  usePin: boolean;
+}
+
+function optionalBoolean(value: unknown): boolean | undefined {
+  return typeof value === "boolean" ? value : undefined;
 }
 
 function isUrl(value: unknown): value is string {
@@ -91,6 +96,7 @@ function parseSeriEntries(raw: unknown): SeriEntry[] {
 export interface AddSeriRequest {
   setId: string;
   seriEntries: SeriEntry[];
+  usePin?: boolean;
 }
 
 export function parseAddSeriRequest(raw: unknown): AddSeriRequest {
@@ -98,7 +104,7 @@ export function parseAddSeriRequest(raw: unknown): AddSeriRequest {
   const setId = requireUuid(body.setId, "Set foto tidak ditemukan.");
   const seriEntries = parseSeriEntries(body.seriEntries);
   if (!seriEntries.length) throw new Error("Tambahkan minimal 1 warna seri beserta fotonya.");
-  return { setId, seriEntries };
+  return { setId, seriEntries, usePin: optionalBoolean(body.usePin) };
 }
 
 export function parseGenerateSetRequest(raw: unknown): GenerateSetRequest {
@@ -144,6 +150,7 @@ export function parseGenerateSetRequest(raw: unknown): GenerateSetRequest {
     productImages,
     productWarna: optionalText(body.productWarna),
     seriEntries,
+    usePin: body.usePin === true,
   };
 }
 
@@ -155,6 +162,7 @@ export interface RegenerateRequest {
   referenceImageUrls: string[];
   lockGarment: boolean;
   background?: BackgroundOverride;
+  usePin?: boolean;
 }
 
 function parseBackgroundOverride(body: Record<string, unknown>): BackgroundOverride | undefined {
@@ -187,7 +195,14 @@ export function parseRegenerateRequest(raw: unknown): RegenerateRequest {
     throw new Error("Tulis bagian yang perlu diperbaiki supaya produk bisa dikunci.");
   }
   const background = lockGarment ? undefined : parseBackgroundOverride(body);
-  return { generationId, note, referenceImageUrls: refsRaw, lockGarment, background };
+  return {
+    generationId,
+    note,
+    referenceImageUrls: refsRaw,
+    lockGarment,
+    background,
+    usePin: optionalBoolean(body.usePin),
+  };
 }
 
 export function refineTarget(

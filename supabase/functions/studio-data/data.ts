@@ -5,7 +5,7 @@ type Input = Record<string, unknown>;
 const PUBLISHED_ERROR = "Konten yang sudah diterbitkan tidak bisa diubah atau dihapus.";
 
 const SET_COLUMNS =
-  "id, product_kode, sampel_nomor, status, total_cost, video_cost, published_at, created_at, lineup_color_refs, lineup_color_order, ai_generations(id, image_role, status, output_image_url, output_thumb_url, error_message, variant_warna, video_status, video_url, created_at)";
+  "id, product_kode, sampel_nomor, status, total_cost, video_cost, published_at, created_at, lineup_color_refs, lineup_color_order, product_images, ai_generations(id, image_role, status, output_image_url, output_thumb_url, error_message, variant_warna, video_status, video_url, created_at)";
 
 const POST_COLUMNS =
   "id, product_kode, image_urls, content_type, theme, caption, hashtags, scheduled_at, status, published_at, error_message, created_at";

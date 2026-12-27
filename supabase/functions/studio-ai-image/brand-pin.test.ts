@@ -13,6 +13,7 @@ import {
   PIN_CLAUSE,
   pinIntroClause,
   refineNoLogoClause,
+  setUsesPin,
 } from "./brand-pin-clauses.ts";
 
 const config = { cloudName: "deera", apiKey: "key", apiSecret: "secret" };
@@ -32,7 +33,8 @@ describe("brand pin clauses", () => {
 
   it("keeps the pin small, in place and never added", () => {
     expect(PIN_CLAUSE).toContain("never move it somewhere else");
-    expect(PIN_CLAUSE).toContain("never enlarged");
+    expect(PIN_CLAUSE).toContain("about 5 cm wide");
+    expect(PIN_CLAUSE).toContain("do NOT copy its size");
     expect(PIN_CLAUSE).toContain("do not add one");
   });
 
@@ -45,7 +47,23 @@ describe("brand pin clauses", () => {
     expect(pinOnly).not.toContain("BACKGROUND REFERENCE");
     expect(finalLogoCheck(true)).toContain("PIN REFERENCE");
     expect(finalLogoCheck(false)).toContain("clause 10");
-    expect(refineNoLogoClause(false)).not.toContain("pin");
+    expect(refineNoLogoClause(false)).toContain("do not add any pin, brooch, or badge");
+  });
+
+  it("forbids adding a pin when none was sent", () => {
+    expect(noExtraLogoClause({ hasPin: false, hasBackdropMark: false })).toContain(
+      "Do not add any pin, brooch",
+    );
+    expect(noExtraLogoClause({ hasPin: true, hasBackdropMark: false })).not.toContain(
+      "Do not add any pin, brooch",
+    );
+  });
+
+  it("reads usePin only when it is exactly true", () => {
+    expect(setUsesPin({ front: "x", usePin: true })).toBe(true);
+    expect(setUsesPin({ front: "x" })).toBe(false);
+    expect(setUsesPin({ front: "x", usePin: "true" })).toBe(false);
+    expect(setUsesPin(null)).toBe(false);
   });
 });
 

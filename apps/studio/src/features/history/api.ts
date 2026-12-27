@@ -111,6 +111,7 @@ export async function searchTransferTargets(
 export function addSeriToSet(input: {
   setId: string;
   seriEntries: { warna: string; image: string }[];
+  usePin?: boolean;
 }): Promise<StartedSet> {
   return invokeAction(
     "studio-ai-image",
@@ -127,6 +128,7 @@ export function regenerateGeneration(input: {
   referenceImageUrls: string[];
   lockGarment?: boolean;
   background?: RegenerateBackground;
+  usePin?: boolean;
 }): Promise<StartedSet> {
   const { background, ...rest } = input;
   return invokeAction(

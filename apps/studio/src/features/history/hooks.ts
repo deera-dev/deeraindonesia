@@ -172,6 +172,7 @@ export {
   roleLabel,
   STATUS_LABELS,
   STATUS_TONE,
+  setUsesPin,
   sortGenerations,
   totalPages,
   transferConfirmText,

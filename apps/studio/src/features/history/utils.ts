@@ -203,6 +203,10 @@ export function canAddSeriDraft(drafts: SeriDraft[], warna: string): boolean {
   return !drafts.some((d) => d.warna.trim().toUpperCase() === name);
 }
 
+export function setUsesPin(set: Pick<GenerationSet, "product_images">): boolean {
+  return set.product_images?.usePin === true;
+}
+
 export function isRunning(status: GenerationSetStatus): boolean {
   return status === "queued" || status === "processing";
 }

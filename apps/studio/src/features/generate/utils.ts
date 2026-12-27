@@ -94,6 +94,7 @@ export function initialForm(last: LastPick = { modelId: "", poseId: "" }): Gener
     backgroundMode: "auto",
     backgroundPresetId: "",
     accessoryPresetIds: [],
+    usePin: false,
   };
 }
 
@@ -150,6 +151,7 @@ export function buildPayload(form: GenerateForm): GenerateSetPayload {
     productImages,
     ...(warna ? { productWarna: warna } : {}),
     seriEntries: readySeri(form),
+    usePin: form.usePin,
   };
 }
 
