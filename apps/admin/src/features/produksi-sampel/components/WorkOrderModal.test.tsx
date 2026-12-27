@@ -71,6 +71,12 @@ function setup(overrides = {}) {
   return { onClose, sampel, ...utils };
 }
 
+async function pickSize(user: ReturnType<typeof userEvent.setup>, size: string) {
+  await user.click(screen.getByRole("button", { name: /^Size / }));
+  await user.click(screen.getByRole("checkbox", { name: size }));
+  await user.click(screen.getByRole("button", { name: "Selesai" }));
+}
+
 describe("WorkOrderModal (permintaan Denny 2026-09: Work Order untuk tukang potong)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -100,14 +106,16 @@ describe("WorkOrderModal (permintaan Denny 2026-09: Work Order untuk tukang poto
 
   it("prefills size dari wo_sizes sampel (WO sebelumnya), bukan reset ke kosong (Denny 2026-10-20: size WO hilang kalau dibuka lagi)", () => {
     setup({ wo_sizes: ["Midi", "Gamis Jumbo"] });
-    expect(screen.getByRole("button", { name: "Midi" })).toHaveClass("border-aurum-accent");
-    expect(screen.getByRole("button", { name: "Gamis Jumbo" })).toHaveClass("border-aurum-accent");
-    expect(screen.getByRole("button", { name: "Gamis" })).not.toHaveClass("border-aurum-accent");
+    expect(
+      screen.getByRole("button", { name: /^Size .*: Midi, Gamis Jumbo$/ }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Cetak A4")).not.toBeDisabled();
   });
 
-  it("renders size checklist dari SIZE_PRESETS", () => {
+  it("renders size checklist dari SIZE_PRESETS", async () => {
+    const user = userEvent.setup();
     setup();
+    await user.click(screen.getByRole("button", { name: /^Size / }));
     expect(screen.getByText("Midi")).toBeInTheDocument();
     expect(screen.getByText("Midi Jumbo")).toBeInTheDocument();
     expect(screen.getByText("Gamis")).toBeInTheDocument();
@@ -124,7 +132,7 @@ describe("WorkOrderModal (permintaan Denny 2026-09: Work Order untuk tukang poto
   it("memilih size mengaktifkan tombol Unduh/Bagikan", async () => {
     const user = userEvent.setup();
     setup();
-    await user.click(screen.getByRole("button", { name: "Midi" }));
+    await pickSize(user, "Midi");
     expect(screen.getByText("Unduh PNG")).not.toBeDisabled();
     expect(screen.queryByText(/Pilih minimal 1 size/)).not.toBeInTheDocument();
   });
@@ -132,9 +140,9 @@ describe("WorkOrderModal (permintaan Denny 2026-09: Work Order untuk tukang poto
   it("klik size lagi membatalkan pilihan (toggle)", async () => {
     const user = userEvent.setup();
     setup();
-    await user.click(screen.getByRole("button", { name: "Midi" }));
+    await pickSize(user, "Midi");
     expect(screen.getByText("Unduh PNG")).not.toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Midi" }));
+    await pickSize(user, "Midi");
     expect(screen.getByText("Unduh PNG")).toBeDisabled();
   });
 
@@ -142,7 +150,7 @@ describe("WorkOrderModal (permintaan Denny 2026-09: Work Order untuk tukang poto
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     const user = userEvent.setup();
     setup();
-    await user.click(screen.getByRole("button", { name: "Gamis" }));
+    await pickSize(user, "Gamis");
     await user.click(screen.getByText("Unduh PNG"));
 
     await waitFor(() => expect(toPng).toHaveBeenCalledTimes(2));
@@ -165,7 +173,7 @@ describe("WorkOrderModal (permintaan Denny 2026-09: Work Order untuk tukang poto
 
     const user = userEvent.setup();
     setup();
-    await user.click(screen.getByRole("button", { name: "Midi" }));
+    await pickSize(user, "Midi");
     await user.click(screen.getByText("Unduh PNG"));
 
     await waitFor(() => expect(capturedAnchor).not.toBeNull());
@@ -181,7 +189,7 @@ describe("WorkOrderModal (permintaan Denny 2026-09: Work Order untuk tukang poto
 
     const user = userEvent.setup();
     setup();
-    await user.click(screen.getByRole("button", { name: "Midi" }));
+    await pickSize(user, "Midi");
     await user.click(screen.getByText("Bagikan"));
 
     await waitFor(() => expect(toPng).toHaveBeenCalledTimes(2));
@@ -195,7 +203,7 @@ describe("WorkOrderModal (permintaan Denny 2026-09: Work Order untuk tukang poto
 
     const user = userEvent.setup();
     setup();
-    await user.click(screen.getByRole("button", { name: "Midi" }));
+    await pickSize(user, "Midi");
     await user.click(screen.getByText("Bagikan"));
 
     await waitFor(() => expect(toPng).toHaveBeenCalledTimes(2));
@@ -449,7 +457,7 @@ describe("WorkOrderModal — Cetak A4 langsung (permintaan Denny 2026-10-08)", (
   it("klik Cetak A4: capture PNG lalu cetak A4 dan catat audit log", async () => {
     const user = userEvent.setup();
     render(<WorkOrderModal sampel={approvedSampel as never} onClose={vi.fn()} />);
-    await user.click(screen.getByRole("button", { name: "Midi" }));
+    await pickSize(user, "Midi");
     await user.click(screen.getByText("Cetak A4"));
     await waitFor(() =>
       expect(mockPrintImageA4).toHaveBeenCalledWith([
@@ -464,7 +472,7 @@ describe("WorkOrderModal — Cetak A4 langsung (permintaan Denny 2026-10-08)", (
     mockPrintImageA4.mockRejectedValue(new Error("printer off"));
     const user = userEvent.setup();
     render(<WorkOrderModal sampel={approvedSampel as never} onClose={vi.fn()} />);
-    await user.click(screen.getByRole("button", { name: "Midi" }));
+    await pickSize(user, "Midi");
     await user.click(screen.getByText("Cetak A4"));
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Gagal mencetak")),
@@ -583,7 +591,7 @@ describe("WorkOrderModal — Catatan Potong per Bagian (Denny 2026-11-01: tukang
     setup();
     const row = screen.getByTestId("zona-row-bawah");
     await user.type(row.querySelector("textarea") as never, "polos");
-    await user.click(screen.getByRole("button", { name: "Gamis" }));
+    await pickSize(user, "Gamis");
     await user.click(screen.getByText("Unduh PNG"));
 
     await waitFor(() =>
@@ -635,13 +643,13 @@ describe("WorkOrderModal — draft tersimpan otomatis (Denny 2026-11-01: 'kalau 
   it("ubah size & catatan zona tersimpan sbg draft; tutup (unmount) lalu buka lagi -> state tetap, tidak reset", async () => {
     const user = userEvent.setup();
     const { unmount } = setup();
-    await user.click(screen.getByRole("button", { name: "Gamis" }));
+    await pickSize(user, "Gamis");
     const row = screen.getByTestId("zona-row-dada");
     await user.type(row.querySelector("textarea") as never, "motif besar");
     unmount();
 
     setup();
-    expect(screen.getByRole("button", { name: "Gamis" })).toHaveClass("border-aurum-accent");
+    expect(screen.getByRole("button", { name: /^Size .*: Gamis$/ })).toBeInTheDocument();
     expect(screen.getByTestId("zona-row-dada").querySelector("textarea")).toHaveValue(
       "motif besar",
     );
@@ -651,24 +659,24 @@ describe("WorkOrderModal — draft tersimpan otomatis (Denny 2026-11-01: 'kalau 
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     const user = userEvent.setup();
     const { unmount } = setup();
-    await user.click(screen.getByRole("button", { name: "Midi" }));
+    await pickSize(user, "Midi");
     await user.click(screen.getByText("Unduh PNG"));
     await waitFor(() => expect(mockLogWorkOrder).toHaveBeenCalled());
     unmount();
 
     setup();
-    expect(screen.getByRole("button", { name: "Midi" })).not.toHaveClass("border-aurum-accent");
+    expect(screen.getByRole("button", { name: /^Size .*: Pilih size$/ })).toBeInTheDocument();
     clickSpy.mockRestore();
   });
 
   it("draft antar sampel berbeda tidak saling tercampur", async () => {
     const user = userEvent.setup();
     const { unmount } = setup();
-    await user.click(screen.getByRole("button", { name: "Midi" }));
+    await pickSize(user, "Midi");
     unmount();
 
     setup({ id: "s9" });
-    expect(screen.getByRole("button", { name: "Midi" })).not.toHaveClass("border-aurum-accent");
+    expect(screen.getByRole("button", { name: /^Size .*: Pilih size$/ })).toBeInTheDocument();
   });
 });
 
@@ -686,7 +694,7 @@ describe("WorkOrderModal — Simpan Draft (Denny 2026-11-02: 'ada simpan sebagai
   it("klik Simpan Draft memanggil saveWoDraft dgn sizes & zonaCatatan saat ini, lalu toast sukses", async () => {
     const user = userEvent.setup();
     setup();
-    await user.click(screen.getByRole("button", { name: "Gamis" }));
+    await pickSize(user, "Gamis");
     const row = screen.getByTestId("zona-row-dada");
     await user.type(row.querySelector("textarea") as never, "renda ga dipake");
 
@@ -708,14 +716,14 @@ describe("WorkOrderModal — Simpan Draft (Denny 2026-11-02: 'ada simpan sebagai
   it("Simpan Draft TIDAK memanggil logWorkOrder dan TIDAK menghapus draft lokal", async () => {
     const user = userEvent.setup();
     const { unmount } = setup();
-    await user.click(screen.getByRole("button", { name: "Midi" }));
+    await pickSize(user, "Midi");
     await user.click(screen.getByText("Simpan Draft"));
     await waitFor(() => expect(mockSaveWoDraft).toHaveBeenCalled());
     expect(mockLogWorkOrder).not.toHaveBeenCalled();
     unmount();
 
     setup();
-    expect(screen.getByRole("button", { name: "Midi" })).toHaveClass("border-aurum-accent");
+    expect(screen.getByRole("button", { name: /^Size .*: Midi$/ })).toBeInTheDocument();
   });
 
   it("toast.error kalau saveWoDraft gagal", async () => {

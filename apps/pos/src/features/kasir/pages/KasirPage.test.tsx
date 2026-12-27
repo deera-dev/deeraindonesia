@@ -763,13 +763,13 @@ describe("KasirPage — Keep (belum bayar)", () => {
     expect(screen.queryByTestId("struk")).not.toBeInTheDocument();
   });
 
-  it("tombol 'Keep (n)' membuka daftar keep; bayar dari daftar memanggil onSaleCreated", () => {
+  it("tombol Keep dengan jumlah membuka daftar keep; bayar dari daftar memanggil onSaleCreated", () => {
     const onSaleCreated = vi.fn();
     render(
       <KasirPage location="gudang" onLocationChange={vi.fn()} onSaleCreated={onSaleCreated} />,
     );
     const open = screen.getByTestId("open-keep-btn");
-    expect(open).toHaveTextContent("Keep (2)");
+    expect(open).toHaveTextContent(/^Keep\s*2$/);
     fireEvent.click(open);
     expect(screen.getByTestId("keep-list-modal")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("keep-paid-btn"));

@@ -1,3 +1,4 @@
+import { ChipSelect } from "@deera/shared/components/aurum";
 import { inputCls } from "../../../shared/lib/format";
 import { timLabel } from "../../karyawan";
 import type { Karyawan } from "../../karyawan/schema";
@@ -17,27 +18,12 @@ export default function KaryawanSelect({ value, onChange, list, timFilter }: Kar
 
   if (filtered.length > 0 && filtered.length <= MAX_CHIPS) {
     return (
-      <div role="radiogroup" aria-label="Karyawan" className="flex flex-wrap gap-2">
-        {filtered.map((k) => {
-          const active = value === k.id;
-          return (
-            <button
-              key={k.id}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              onClick={() => onChange(k.id)}
-              className={`min-h-11 px-4 rounded-full border font-body text-sm font-semibold transition ${
-                active
-                  ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
-                  : "bg-aurum-surface border-aurum-border text-aurum-text hover:border-aurum-accent"
-              }`}
-            >
-              {k.nama}
-            </button>
-          );
-        })}
-      </div>
+      <ChipSelect
+        label="Karyawan"
+        value={value || null}
+        onChange={onChange}
+        items={filtered.map((k) => ({ value: k.id, label: k.nama }))}
+      />
     );
   }
 

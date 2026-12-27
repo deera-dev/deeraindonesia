@@ -16,14 +16,14 @@ interface ChipRowProps<T extends string> {
   label: string;
 }
 
-const chipClass = (active: boolean) =>
+export const chipClass = (active: boolean) =>
   `inline-flex flex-none items-center gap-1.5 min-h-10 px-3 rounded-full border font-body text-sm font-semibold whitespace-nowrap transition ${
     active
       ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
       : "bg-aurum-surface border-aurum-border text-aurum-text hover:border-aurum-border-strong"
   }`;
 
-function Count({ n, active }: { n?: number; active: boolean }) {
+export function Count({ n, active }: { n?: number; active: boolean }) {
   if (n === undefined || n <= 0) return null;
   return (
     <span
@@ -56,7 +56,7 @@ interface OneLineChipsProps<T extends string> extends ChipRowProps<T> {
   moreLabel?: string;
 }
 
-function Chevron() {
+export function Chevron() {
   return (
     <svg
       aria-hidden="true"
