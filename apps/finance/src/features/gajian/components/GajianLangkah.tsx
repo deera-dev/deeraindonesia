@@ -4,52 +4,64 @@ import { fmtRp } from "../../../shared/lib/format";
 import { useGajianTimProgress } from "../hooks";
 import type { GajianSection, TimKey } from "../utils";
 
-function Row({
-  onClick,
-  onAdd,
-  addLabel,
-  icon,
+function Row({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full min-h-14 flex items-center gap-3 rounded-[22px] bg-aurum-surface px-4 py-3 text-left hover:bg-aurum-surface-raised transition"
+    >
+      <span className="flex-1 min-w-0 font-body text-base font-bold text-aurum-text">{label}</span>
+      <ChevronRight size={18} className="text-aurum-text-muted shrink-0" aria-hidden="true" />
+    </button>
+  );
+}
+
+function TimTile({
   label,
+  filled,
   detail,
   amount,
+  onClick,
+  onAdd,
 }: {
+  label: string;
+  filled: boolean;
+  detail: string;
+  amount?: string;
   onClick: () => void;
   onAdd?: () => void;
-  addLabel?: string;
-  icon?: ReactNode;
-  label: string;
-  detail?: string;
-  amount?: string;
 }) {
   return (
-    <div className="flex items-stretch bg-aurum-surface">
+    <div
+      className={`relative rounded-[22px] ${filled ? "bg-aurum-surface text-aurum-text" : "bg-aurum-peach text-aurum-on-tile"}`}
+    >
       <button
         type="button"
         onClick={onClick}
-        className="flex-1 min-w-0 min-h-14 flex items-center gap-3 px-4 py-3 text-left hover:bg-aurum-surface-raised transition"
+        className="w-full min-h-[132px] flex flex-col items-start gap-1 p-4 pr-3 text-left rounded-[22px] hover:brightness-[0.98] transition"
       >
-        {icon}
-        <span className="flex-1 min-w-0">
-          <span className="block font-body text-base font-semibold text-aurum-text">{label}</span>
-          {detail && (
-            <span className="block font-body text-sm text-aurum-text-muted">{detail}</span>
-          )}
-        </span>
-        {amount && (
-          <span className="font-body text-sm tabular-nums text-aurum-text shrink-0">{amount}</span>
+        {filled ? (
+          <CircleCheck size={24} className="text-aurum-success shrink-0" aria-label="Sudah diisi" />
+        ) : (
+          <Circle size={24} className="opacity-60 shrink-0" aria-label="Belum diisi" />
         )}
-        {!onAdd && (
-          <ChevronRight size={18} className="text-aurum-text-muted shrink-0" aria-hidden="true" />
+        <span className="mt-1 font-body text-[17px] font-extrabold leading-tight">{label}</span>
+        <span className="font-body text-sm opacity-75 leading-snug">{detail}</span>
+        {amount && (
+          <span className="font-body text-lg font-extrabold tabular-nums leading-tight">
+            {amount}
+          </span>
         )}
       </button>
       {onAdd && (
         <button
           type="button"
           onClick={onAdd}
-          aria-label={addLabel}
-          className="w-14 shrink-0 flex items-center justify-center border-l border-aurum-border text-aurum-accent hover:bg-aurum-surface-raised transition"
+          aria-label={`Tambah ${label}`}
+          className="absolute top-2.5 right-2.5 w-11 h-11 rounded-full bg-aurum-dock text-white flex items-center justify-center hover:opacity-90 transition"
         >
-          <Plus size={22} aria-hidden="true" />
+          <Plus size={20} aria-hidden="true" />
         </button>
       )}
     </div>
@@ -58,13 +70,9 @@ function Row({
 
 function Step({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-2">
-      <h2 className="font-body text-xs font-semibold uppercase tracking-wide text-aurum-text-muted">
-        {title}
-      </h2>
-      <div className="rounded-lg border border-aurum-border overflow-hidden divide-y divide-aurum-border">
-        {children}
-      </div>
+    <section className="space-y-2.5">
+      <h2 className="font-body text-sm font-bold text-aurum-text-muted">{title}</h2>
+      {children}
     </section>
   );
 }
@@ -84,32 +92,19 @@ export default function GajianLangkah({
   return (
     <div className="space-y-5">
       <Step title={loading ? "1. Isi per tim" : `1. Isi per tim (${filledCount}/6)`}>
-        {tim.map((t) => (
-          <Row
-            key={t.key}
-            onClick={() => onOpen(t.key)}
-            onAdd={onAdd ? () => onAdd(t.key) : undefined}
-            addLabel={`Tambah ${t.key}`}
-            label={t.key}
-            detail={loading ? "Memuat..." : t.filled ? t.detail : "Belum diisi"}
-            amount={t.filled ? fmtRp(t.total) : undefined}
-            icon={
-              t.filled ? (
-                <CircleCheck
-                  size={22}
-                  className="text-aurum-success shrink-0"
-                  aria-label="Sudah diisi"
-                />
-              ) : (
-                <Circle
-                  size={22}
-                  className="text-aurum-text-muted shrink-0"
-                  aria-label="Belum diisi"
-                />
-              )
-            }
-          />
-        ))}
+        <div className="grid grid-cols-2 gap-3">
+          {tim.map((t) => (
+            <TimTile
+              key={t.key}
+              label={t.key}
+              filled={t.filled}
+              detail={loading ? "Memuat..." : t.filled ? t.detail : "Belum diisi"}
+              amount={t.filled ? fmtRp(t.total) : undefined}
+              onClick={() => onOpen(t.key)}
+              onAdd={onAdd ? () => onAdd(t.key) : undefined}
+            />
+          ))}
+        </div>
       </Step>
       <Step title="2. Tambahan">
         <Row onClick={() => onOpen("Tambahan")} label="Tambahan & potongan kasbon" />
