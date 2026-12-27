@@ -14,6 +14,7 @@ export {
   type ChipNavProps,
   ChipSelect,
   type ChipSelectProps,
+  OneLineChips,
 } from "./Chips";
 export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
 export {
