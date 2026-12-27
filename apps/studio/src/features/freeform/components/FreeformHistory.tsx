@@ -26,7 +26,7 @@ export function FreeformHistory({ onResume }: { onResume: (id: string) => void }
                 title={
                   item.status === "failed" ? `Gagal: ${item.error_message ?? ""}` : item.prompt
                 }
-                className="h-24 w-24 overflow-hidden rounded-lg border border-aurum-border bg-aurum-surface-raised"
+                className="h-24 w-24 overflow-hidden rounded-[var(--radius-sm)] bg-aurum-bg"
               >
                 {item.output_image_url ? (
                   <a href={item.output_image_url} target="_blank" rel="noopener noreferrer">

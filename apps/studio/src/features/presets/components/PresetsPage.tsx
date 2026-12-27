@@ -17,8 +17,8 @@ export default function PresetsPage() {
 
   return (
     <>
-      <div className="mb-6">
-        <h1 className="font-display text-2xl text-aurum-text">Gaya</h1>
+      <div className="mb-4">
+        <h1 className="font-display text-[26px] leading-tight text-aurum-text">Gaya</h1>
       </div>
 
       <div className="mb-6">

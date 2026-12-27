@@ -8,6 +8,10 @@ import { CalendarPanel } from "./CalendarPanel";
 import { NewPostPanel } from "./NewPostPanel";
 import { PostCard } from "./PostCard";
 
+function tileCls(tone: "lime" | "sky"): string {
+  return `aurum-tile aurum-tile--${tone} flex min-h-[104px] flex-col justify-between gap-3 text-left font-extrabold leading-tight transition-transform active:scale-[0.98]`;
+}
+
 export default function ContentPage() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -28,37 +32,39 @@ export default function ContentPage() {
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl text-aurum-text">Konten</h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {!planning && (
-            <Button variant="outline" onClick={() => setPlanning(true)}>
-              <CalendarDays className="h-4 w-4" aria-hidden="true" />
-              Jadwal Sebulan
-            </Button>
-          )}
+      <h1 className="mb-4 font-display text-[26px] leading-tight text-aurum-text">Konten</h1>
+      {(!creating || !planning) && (
+        <div className="mb-4 grid grid-cols-2 gap-3 lg:max-w-xl">
           {!creating && (
-            <Button onClick={() => setCreating(true)}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
+            <button type="button" onClick={() => setCreating(true)} className={tileCls("lime")}>
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/60">
+                <Plus className="h-5 w-5" aria-hidden="true" />
+              </span>
               Buat Konten Baru
-            </Button>
+            </button>
+          )}
+          {!planning && (
+            <button type="button" onClick={() => setPlanning(true)} className={tileCls("sky")}>
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/60">
+                <CalendarDays className="h-5 w-5" aria-hidden="true" />
+              </span>
+              Jadwal Sebulan
+            </button>
           )}
         </div>
-      </div>
+      )}
 
       {planning && <CalendarPanel onClose={() => setPlanning(false)} />}
       {creating && <NewPostPanel onClose={() => setCreating(false)} />}
 
       <div className="relative mb-4 max-w-sm">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-aurum-text-muted" />
+        <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-aurum-text-muted" />
         <Input
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
-          placeholder="Cari kode produk..."
+          placeholder="Cari kode produk"
           aria-label="Cari konten"
-          className="pl-9"
+          className="rounded-full bg-aurum-surface pl-10"
         />
       </div>
 

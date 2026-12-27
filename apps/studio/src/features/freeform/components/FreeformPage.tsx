@@ -11,8 +11,8 @@ export default function FreeformPage() {
 
   return (
     <>
-      <div className="mb-6">
-        <h1 className="font-display text-2xl text-aurum-text">Generate Bebas</h1>
+      <div className="mb-4">
+        <h1 className="font-display text-[26px] leading-tight text-aurum-text">Generate Bebas</h1>
       </div>
       <div className="flex flex-col gap-4">
         <FreeformForm busy={busy} onStarted={setCurrentId} />

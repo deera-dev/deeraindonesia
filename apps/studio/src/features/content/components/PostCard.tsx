@@ -78,7 +78,7 @@ export function PostCard({ post }: { post: ContentPost }) {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-aurum-border bg-aurum-surface-raised p-3 sm:flex-row">
+    <div className="flex flex-col gap-3 rounded-[var(--radius-md)] bg-aurum-surface p-3 sm:flex-row">
       <div className="flex shrink-0 gap-1.5">
         {post.image_urls.slice(0, 3).map((url) => (
           <a key={url} href={url} target="_blank" rel="noopener noreferrer" title="Buka foto">
@@ -87,7 +87,7 @@ export function PostCard({ post }: { post: ContentPost }) {
               alt={`Foto ${post.product_kode}`}
               loading="lazy"
               decoding="async"
-              className="h-16 w-16 rounded-md object-cover sm:h-20 sm:w-20"
+              className="h-20 w-16 rounded-[var(--radius-sm)] object-cover sm:h-24 sm:w-20"
             />
           </a>
         ))}
@@ -95,7 +95,7 @@ export function PostCard({ post }: { post: ContentPost }) {
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-aurum-text">{post.product_kode}</span>
+          <span className="text-sm font-bold text-aurum-text">{post.product_kode}</span>
           <Badge status={STATUS_TONE[post.status]}>{STATUS_LABELS[post.status]}</Badge>
           {theme && <span className="text-xs text-aurum-text-muted">{theme}</span>}
           <span className="text-xs text-aurum-text-muted">

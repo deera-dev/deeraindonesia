@@ -57,10 +57,10 @@ export function ProductPicker({
                 type="button"
                 onClick={() => onSelect(p)}
                 aria-pressed={active}
-                className={`flex items-center gap-3 rounded-lg border px-2 py-1.5 text-left text-sm transition-colors ${
+                className={`flex min-h-12 items-center gap-3 rounded-[var(--radius-sm)] border-2 px-2 py-1.5 text-left text-sm transition-colors ${
                   active
-                    ? "border-aurum-accent bg-aurum-accent/[0.08] text-aurum-text"
-                    : "border-aurum-border text-aurum-text-muted hover:border-aurum-border-strong"
+                    ? "border-aurum-text bg-aurum-lime text-aurum-on-tile"
+                    : "border-transparent bg-aurum-bg text-aurum-text-muted hover:border-aurum-border-strong"
                 }`}
               >
                 {p.image ? (
@@ -69,14 +69,14 @@ export function ProductPicker({
                     alt=""
                     loading="lazy"
                     decoding="async"
-                    className="h-10 w-10 rounded object-cover"
+                    className="h-10 w-10 rounded-[10px] object-cover"
                   />
                 ) : (
-                  <span className="h-10 w-10 rounded bg-aurum-surface-raised" />
+                  <span className="h-10 w-10 rounded-[10px] bg-aurum-surface" />
                 )}
                 <span className="flex-1">
-                  <span className="block font-medium text-aurum-text">{p.kode}</span>
-                  <span className="block text-xs">{p.nama}</span>
+                  <span className="block font-bold">{p.kode}</span>
+                  <span className="block text-xs opacity-75">{p.nama}</span>
                 </span>
                 {active && <Check className="h-4 w-4 text-aurum-accent" />}
               </button>

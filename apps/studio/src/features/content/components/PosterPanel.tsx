@@ -92,7 +92,7 @@ export function PosterPanel({
   }
 
   return (
-    <div className="rounded-lg border border-aurum-border p-3">
+    <div className="rounded-[var(--radius-md)] bg-aurum-bg p-4">
       <div className="mb-3 flex items-center justify-between">
         <p className="text-sm text-aurum-text">Poster dari foto pertama yang dipilih</p>
         <button
@@ -211,7 +211,7 @@ export function PosterPanel({
         <img
           src={previewUrl}
           alt="Pratinjau poster"
-          className="mt-3 w-48 rounded border border-aurum-border"
+          className="mt-3 w-48 max-w-full rounded-[var(--radius-sm)]"
         />
       )}
     </div>

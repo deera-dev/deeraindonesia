@@ -23,7 +23,7 @@ export default function ToastContainer() {
           role="alert"
           onClick={() => remove(t.id)}
           className={cn(
-            "pointer-events-auto flex items-start gap-3 rounded-lg border bg-aurum-surface/90 backdrop-blur-sm px-3 py-3 shadow-xl",
+            "pointer-events-auto flex items-start gap-3 rounded-[var(--radius-md)] border bg-aurum-surface/95 backdrop-blur-sm px-3 py-3 shadow-xl",
             STYLES[t.type],
           )}
         >

@@ -67,7 +67,7 @@ export function GroupComboPanel({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-aurum-border p-3">
+    <div className="flex flex-col gap-3 rounded-[var(--radius-md)] bg-aurum-bg p-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-aurum-text">Foto gabungan beberapa produk</p>
         <button
