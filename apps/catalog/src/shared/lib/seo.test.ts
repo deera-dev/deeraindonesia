@@ -89,7 +89,7 @@ describe("product facts", () => {
 
 describe("markets", () => {
   it("finds a market by slug", () => {
-    expect(findMarket("tegalgubug").name).toBe("Pasar Sandang Tegalgubug");
+    expect(findMarket("tegalgubug")?.name).toBe("Pasar Sandang Tegalgubug");
     expect(findMarket("lain")).toBeNull();
   });
 

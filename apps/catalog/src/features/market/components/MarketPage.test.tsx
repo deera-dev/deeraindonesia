@@ -58,7 +58,7 @@ describe("MarketPage", () => {
 
   it("opens WhatsApp with the market name and links to the other market", async () => {
     await renderAt("/pasar/tegalgubug");
-    const link = screen.getByText("Tanya via WhatsApp").closest("a");
+    const link = screen.getByText("Tanya via WhatsApp").closest("a")!;
     expect(link.href).toContain("https://wa.me/62811947254");
     expect(decodeURIComponent(link.href)).toContain("Pasar Sandang Tegalgubug");
     fireEvent.click(link);
