@@ -1,6 +1,6 @@
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { useState } from "react";
-import { useAnalyticsMarkets } from "../../hooks";
+import { useAnalyticsMarkets, useBepHarianPasar } from "../../hooks";
 import { fmtNumber, fmtRpShort } from "../../utils";
 import { sectionTitleCls, statLabelCls, statValueCls } from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
@@ -9,6 +9,8 @@ import MarketDetailPanel from "./MarketDetailPanel";
 
 export default function MarketsTab() {
   const { markets, loading, error, refetch } = useAnalyticsMarkets();
+  const bep = useBepHarianPasar();
+  const bepBawaan = Object.values(bep).some((b) => b.pakaiBawaan);
   const [expandedLocation, setExpandedLocation] = useState<string | null>(null);
 
   if (error) {
@@ -44,6 +46,7 @@ export default function MarketsTab() {
           <div className="space-y-2.5">
             {markets.map((m) => {
               const isExpanded = expandedLocation === m.location;
+              const b = bep[m.location];
               return (
                 <div
                   key={m.location}
@@ -74,6 +77,31 @@ export default function MarketsTab() {
                     </div>
                   </div>
 
+                  {b && b.hariJualan > 0 && (
+                    <div className="grid grid-cols-2 gap-2 text-center mt-3 pt-3 border-t border-aurum-border">
+                      <div className="min-w-0">
+                        <p className={statLabelCls}>BEP per Hari</p>
+                        <p className={statValueCls}>{fmtRpShort(b.omsetBep)}</p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className={statLabelCls}>Hari Rugi</p>
+                        <p
+                          className={`text-sm sm:text-base font-bold mt-1 break-words ${b.hariRugi > 0 ? "text-aurum-danger" : "text-aurum-text"}`}
+                        >
+                          {fmtNumber(b.hariRugi)} dari {fmtNumber(b.hariJualan)}
+                        </p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className={statLabelCls}>Biaya Pasar per Hari</p>
+                        <p className={statValueCls}>{fmtRpShort(b.biayaPerHari)}</p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className={statLabelCls}>Laba setelah Biaya</p>
+                        <p className={statValueCls}>{fmtRpShort(b.labaBersih)}</p>
+                      </div>
+                    </div>
+                  )}
+
                   <button
                     onClick={() => setExpandedLocation(isExpanded ? null : m.location)}
                     aria-expanded={isExpanded}
@@ -91,6 +119,12 @@ export default function MarketsTab() {
               );
             })}
           </div>
+        )}
+        {bepBawaan && (
+          <p className="text-xs text-aurum-text-muted mt-3">
+            BEP per hari memakai biaya pasar bawaan, karena biaya lapak dan transport belum diatur.
+            Atur di halaman BEP supaya angkanya pas.
+          </p>
         )}
       </section>
     </div>

@@ -1,5 +1,3 @@
-import { usePendingTransferCount } from "@deera/shared/features/transfers/hooks";
-import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { useMemo } from "react";
 import {
   CRITICAL_COVER_DAYS,
@@ -26,14 +24,13 @@ import {
   useAnalyticsTrendQuery,
   useTagihanJatuhTempoQuery,
 } from "./queries";
-import { useAnalyticsFilterStore, useKota3dStore } from "./store";
+import { useAnalyticsFilterStore } from "./store";
 import {
+  buildBepHarian,
   buildBiggestOpportunity,
   buildBiggestRisk,
   buildBusinessHealth,
   buildExecutiveInsights,
-  buildKotaData,
-  buildKotaInsights,
   buildPrioritizedQuickActions,
   buildRecommendations,
   trendDirection,
@@ -152,6 +149,12 @@ export function useAnalyticsMarkets() {
     error,
     refetch,
   };
+}
+
+export function useBepHarianPasar() {
+  const { filter } = useAnalyticsFilter();
+  const { data } = useAnalyticsBepHarianQuery({ fromDate: filter.fromDate, toDate: filter.toDate });
+  return useMemo(() => buildBepHarian(data), [data]);
 }
 
 export function useAnalyticsMarketDetail(market: string | null | undefined) {
@@ -450,76 +453,5 @@ export function useAnalyticsExecutive() {
     loading,
     error,
     refetch,
-  };
-}
-
-export function useKota3d() {
-  const enabled = useKota3dStore((s) => s.enabled);
-  const paused = useKota3dStore((s) => s.paused);
-  const setEnabled = useKota3dStore((s) => s.setEnabled);
-  const setPaused = useKota3dStore((s) => s.setPaused);
-  return { enabled, paused, setEnabled, setPaused };
-}
-
-export function useKotaData() {
-  const { filter } = useAnalyticsFilter();
-  const overview = useAnalyticsOverview();
-  const trend = useAnalyticsTrendQuery({ ...filter, granularity: "day" });
-  const products = useAnalyticsProducts();
-  const inventory = useAnalyticsInventory();
-  const customers = useAnalyticsCustomers();
-  const production = useAnalyticsProduction();
-  const tagihan = useTagihanJatuhTempo();
-  const pendingTransfers = usePendingTransferCount();
-  const bep = useAnalyticsBepHarianQuery({ fromDate: filter.fromDate, toDate: filter.toDate });
-
-  const data = useMemo(
-    () =>
-      buildKotaData({
-        kpi: overview.kpi,
-        marketSummary: overview.marketSummary,
-        buckets: trend.data?.buckets ?? [],
-        marketTrend: (trend.data?.marketTrend ?? []) as Array<Record<string, unknown>>,
-        terlaris: products.leaderboard.terlaris,
-        inventory: {
-          summary: inventory.summary,
-          stockHealth: inventory.stockHealth,
-          restockPriority: inventory.restockPriority,
-          overstock: inventory.overstock,
-        },
-        customers: customers.insight,
-        production: production.ringkasan,
-        pendingTransfers,
-        tagihan: tagihan.tagihan ?? [],
-        labelOf: (loc) => (LOCATION_LABELS as Record<string, string>)[loc] ?? loc,
-        bepHarian: bep.data,
-      }),
-    [
-      overview.kpi,
-      overview.marketSummary,
-      trend.data,
-      products.leaderboard.terlaris,
-      inventory.summary,
-      inventory.stockHealth,
-      inventory.restockPriority,
-      inventory.overstock,
-      customers.insight,
-      production.ringkasan,
-      pendingTransfers,
-      tagihan.tagihan,
-      bep.data,
-    ],
-  );
-  const insights = useMemo(() => buildKotaInsights(data), [data]);
-
-  return {
-    data,
-    insights,
-    loading: overview.loading || trend.isLoading,
-    error: overview.error ?? trend.error ?? null,
-    refetch: () => {
-      overview.refetch();
-      trend.refetch();
-    },
   };
 }

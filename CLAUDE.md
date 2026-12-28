@@ -734,15 +734,8 @@ import { useTransferDraftStore } from "./store";          // hanya dari hooks.ts
   `store.ts` masing-masing fitur, BUKAN `localStorage` manual.
 - Tema gelap/terang via `@deera/shared/features/theme/hooks` (Zustand + persist).
 - Navigasi bawah via `shared/components/AdminBottomNav.tsx`; isi menu di `shared/nav.ts` (`NAV_GROUPS`).
-- **Laporan > Dasbor = Kota Deera** (`features/analytics/components/kota/`): satu kota mini 3D (three.js, dimuat
-  lazy hanya di halaman ini) menggantikan deretan tab. Sentuh bangunan → kamera mendekat, kartu angka + isi tab lama
-  muncul di bawah: Lapak → Pasar, Gudang → Persediaan, gedung → Produk, rumah → Pelanggan, potong dan jahit →
-  Produksi, garis → Tren, donat → Ringkasan Penjualan, Kantor → Ringkasan Bisnis/Analisis Lanjutan, papan →
-  Prediksi, Bank → halaman BEP/Keuangan, truk → Transfer, etalase → Pengunjung Katalog, arsip → Riwayat. Data dari
-  `useKotaData` (view analytics yang sudah ada). Sakelar 3D + Jeda di `useKota3dStore` (persist `deera-laporan-3d`);
-  3D mati atau HP tanpa WebGL → daftar ringan tanpa memuat three.js. Render hanya saat kanvas terlihat.
-  Di mode 3D isi bangunan tampil sbg panel di atas kota (kota tetap terlihat, tombol Kembali). Tiap lapak punya pita
-  BEP harian dari RPC `analytics_bep_harian` (biaya `lokasi_pasar_biaya`, angka 0 → `DEFAULT_BIAYA_PASAR`).
+- **Laporan > Pasar** menampilkan BEP harian per pasar (BEP per hari, hari rugi, biaya pasar per hari, laba setelah biaya)
+  dari RPC `analytics_bep_harian` (`buildBepHarian` di `features/analytics/utils.ts`); biaya `lokasi_pasar_biaya` yang 0 → `DEFAULT_BIAYA_PASAR`.
 
 ### apps/pos
 

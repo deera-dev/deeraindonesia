@@ -14,6 +14,7 @@ vi.mock("./queries", () => ({
   useAnalyticsForecastQuery: vi.fn(),
   useAnalyticsProductionQuery: vi.fn(),
   useTagihanJatuhTempoQuery: vi.fn(),
+  useAnalyticsBepHarianQuery: vi.fn(),
 }));
 
 import {
