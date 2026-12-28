@@ -323,7 +323,7 @@ describe("getAdjacentKodes", () => {
 import { buildProductSeo } from "./utils";
 
 describe("buildProductSeo", () => {
-  it("membuat judul, canonical, dan JSON-LD Product dengan harga terendah", () => {
+  it("builds the title, canonical and structured data without any price", () => {
     const seo = buildProductSeo({
       kode: "D-1-OSK",
       nama: "Gamis A",
@@ -332,11 +332,12 @@ describe("buildProductSeo", () => {
       warna: ["A", "B"],
       variants: [{ harga: 300000 }, { harga: 250000 }, { harga: 0 }],
     } as never);
-    expect(seo.title).toBe("D-1-OSK — Gamis A | Deera Indonesia");
+    expect(seo.title).toBe("Grosir Gamis A D-1-OSK | Deera Indonesia");
     expect(seo.canonical).toBe("https://deera.id/code/D-1-OSK");
-    expect(seo.jsonLd["@type"]).toBe("Product");
-    expect((seo.jsonLd.offers as { price: string }).price).toBe("250000");
+    expect(seo.jsonLd["@type"]).toBe("ItemPage");
+    expect(seo.jsonLd.image).toEqual(["i.jpg"]);
     expect(seo.description).toContain("2 warna");
+    expect(JSON.stringify(seo)).not.toMatch(/300000|250000|price|offers/i);
   });
   it("title kosong bila produk belum ada (useDocumentMeta tidak menerapkan apa pun)", () => {
     const seo = buildProductSeo(null);

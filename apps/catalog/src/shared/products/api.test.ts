@@ -16,7 +16,7 @@ const validProduct = {
   video: null,
   seri_warna: null,
   detail: [],
-  variants: [{ size: "Midi", harga: 150000, ld: 110, pb: 130 }],
+  variants: [{ size: "Midi", ld: 110, pb: 130 }],
   warna: ["HITAM"],
   warna_images: null,
   position: 0,
@@ -50,6 +50,14 @@ describe("fetchProducts (lewat Edge Function products, aksi listPublic)", () => 
     const result = await fetchProducts();
 
     expect(result[0]).not.toHaveProperty("hpp");
+  });
+
+  it("harga tidak ada di hasil walau server ikut mengirimnya", async () => {
+    respond([{ ...validProduct, variants: [{ size: "Midi", harga: 150000 }] }]);
+
+    const result = await fetchProducts();
+
+    expect(result[0]?.variants).toEqual([{ size: "Midi" }]);
   });
 
   it("melempar error saat data tidak sesuai schema (kolom wajib hilang)", async () => {

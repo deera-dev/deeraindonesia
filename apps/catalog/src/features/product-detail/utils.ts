@@ -1,4 +1,5 @@
 import { cldUrl } from "@deera/shared/lib/cloudinary";
+import { buildProductJsonLd, buildProductMeta } from "../../shared/lib/seo";
 import type { Product } from "../../shared/products/schema";
 import { sortCatalogProducts } from "../product-catalog/utils";
 
@@ -150,8 +151,6 @@ export function getAdjacentKodes(
   };
 }
 
-const SITE = "https://deera.id";
-
 export interface ProductSeo {
   title: string;
   description: string;
@@ -164,43 +163,15 @@ export function buildProductSeo(product: Product | null | undefined): ProductSeo
   if (!product) {
     return { title: "", description: "", canonical: "", image: undefined, jsonLd: {} };
   }
-  const prices = (product.variants ?? []).map((v) => Number(v.harga)).filter((n) => n > 0);
-  const low = prices.length ? Math.min(...prices) : null;
-  const url = `${SITE}/code/${encodeURIComponent(product.kode)}`;
+  const { title, description, url } = buildProductMeta(product);
   const images = [product.image, ...(Array.isArray(product.detail) ? product.detail : [])]
     .filter(Boolean)
     .slice(0, 5);
-  const warna =
-    Array.isArray(product.warna) && product.warna.length
-      ? ` Tersedia ${product.warna.length} warna.`
-      : "";
-  const description = `${product.nama}${product.bahan ? ` (${product.bahan})` : ""} — koleksi gamis & busana muslim premium Deera Indonesia.${warna}${low ? ` Mulai Rp ${low.toLocaleString("id-ID")}.` : ""}`;
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: `${product.nama} (${product.kode})`,
-    sku: product.kode,
-    description,
-    brand: { "@type": "Brand", name: "Deera Indonesia" },
-    category: "Gamis & Busana Muslim",
-    ...(images.length ? { image: images } : {}),
-    ...(low
-      ? {
-          offers: {
-            "@type": "Offer",
-            url,
-            priceCurrency: "IDR",
-            price: String(low),
-            itemCondition: "https://schema.org/NewCondition",
-          },
-        }
-      : {}),
-  };
   return {
-    title: `${product.kode} — ${product.nama} | Deera Indonesia`,
+    title,
     description,
     canonical: url,
     image: product.image || undefined,
-    jsonLd,
+    jsonLd: buildProductJsonLd(product, images),
   };
 }

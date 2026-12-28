@@ -10,6 +10,9 @@ vi.mock("./features/product-detail", () => ({
 vi.mock("./features/favorites", () => ({
   FavoritesPage: () => <div>FAVORITES-PAGE</div>,
 }));
+vi.mock("./features/market", () => ({
+  MarketPage: () => <div>MARKET-PAGE</div>,
+}));
 
 const { default: App } = await import("./App");
 const { router } = await import("./router");
@@ -57,6 +60,11 @@ describe("App routing", () => {
   it("render ProductDetailPage di /code/:kode", async () => {
     await renderAt("/code/D-07-OSK");
     expect(screen.getByText("PRODUCT-DETAIL-PAGE")).toBeInTheDocument();
+  });
+
+  it("render MarketPage di /pasar/:slug", async () => {
+    await renderAt("/pasar/tegalgubug");
+    expect(screen.getByText("MARKET-PAGE")).toBeInTheDocument();
   });
 
   it("redirect ke /catalog untuk path yang tidak dikenal", async () => {

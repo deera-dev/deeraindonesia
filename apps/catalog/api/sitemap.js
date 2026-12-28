@@ -1,6 +1,7 @@
-export const config = { runtime: "edge" };
+import { MARKETS } from "../src/shared/lib/markets.js";
+import { marketUrl, productUrl, SITE } from "../src/shared/lib/seo.js";
 
-const SITE = "https://deera.id";
+export const config = { runtime: "edge" };
 
 function esc(s) {
   return String(s).replace(
@@ -10,7 +11,14 @@ function esc(s) {
 }
 
 export default async function handler() {
-  const urls = [{ loc: `${SITE}/catalog`, changefreq: "daily", priority: "1.0" }];
+  const urls = [
+    { loc: `${SITE}/catalog`, changefreq: "daily", priority: "1.0" },
+    ...MARKETS.map((market) => ({
+      loc: marketUrl(market),
+      changefreq: "monthly",
+      priority: "0.9",
+    })),
+  ];
   try {
     const base = process.env.VITE_SUPABASE_URL;
     const key = process.env.VITE_SUPABASE_ANON_KEY;
@@ -25,7 +33,7 @@ export default async function handler() {
         const rows = await res.json();
         for (const p of rows) {
           urls.push({
-            loc: `${SITE}/code/${encodeURIComponent(p.kode)}`,
+            loc: productUrl(p.kode),
             lastmod: p.created_at ? String(p.created_at).slice(0, 10) : null,
             changefreq: "weekly",
             priority: "0.8",
