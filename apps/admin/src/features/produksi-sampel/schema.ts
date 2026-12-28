@@ -63,9 +63,18 @@ export interface PlanningEntry {
   repeat?: { id: string; kode: string } | null;
 }
 
-export interface ReorderUpdate {
-  id: string;
-  urutan: number;
+export interface NewPlan {
+  tanggal: string;
+  fotos: string[];
+  bahanItems: BahanItemFoto[];
+  repeat?: { id: string; kode: string } | null;
+  notes?: ZonaCatatan | null;
+  withSampel?: boolean;
+}
+
+export interface PlanEdit {
+  fotos: string[];
+  bahanItems: BahanItemFoto[];
 }
 
 export type DecisionChoice = "approve" | "ditahan" | "reject";
@@ -81,9 +90,7 @@ export type SampelMap = Record<string, Sampel>;
 
 export interface WoDraft {
   sizes?: WoSizeEntry[];
-  selectedFotos?: string[];
   zonaCatatan?: ZonaCatatan;
-  refSelection?: string[] | null;
 }
 
 export interface HistoryEntryLike {

@@ -36,12 +36,6 @@ describe("produksi-sampel lewat admin-produksi", () => {
       { id: "s1", nomor: "SPL-1", nama: "G", tanggal: "2026-12-01", modelFotoUrls: ["m"] },
     ],
     [
-      "reorderPlanning",
-      [[{ id: "s1", urutan: 1 }]],
-      "sampel-reorder",
-      { updates: [{ id: "s1", urutan: 1 }] },
-    ],
-    [
       "markSampelDibuat",
       [{ id: "s1", nomor: "SPL-1", nama: "G", foto: ["f"] }],
       "sampel-dibuat",
@@ -65,12 +59,6 @@ describe("produksi-sampel lewat admin-produksi", () => {
   ])("%s -> %s", async (fn, args, action, input) => {
     await api[fn](...args);
     expect(invoke).toHaveBeenCalledWith("admin-produksi", action, input);
-  });
-
-  it("reorderPlanning kosong tidak memanggil server", async () => {
-    await api.reorderPlanning([]);
-    await api.reorderPlanning(null as never);
-    expect(invoke).not.toHaveBeenCalled();
   });
 
   it("mundurStepSampel mengembalikan step dari server", async () => {

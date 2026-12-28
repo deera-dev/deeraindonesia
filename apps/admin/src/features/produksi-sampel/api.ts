@@ -4,7 +4,6 @@ import type {
   Decision,
   DecisionsMap,
   PlanningEntry,
-  ReorderUpdate,
   Sampel,
   SampelMap,
   SampelProduksi,
@@ -57,11 +56,6 @@ export async function updatePlanning(input: {
   bahanItems?: BahanItemFoto[];
 }): Promise<void> {
   await produksi("sampel-update-planning", input);
-}
-
-export async function reorderPlanning(updates: ReorderUpdate[]): Promise<void> {
-  if (!updates?.length) return;
-  await produksi("sampel-reorder", { updates });
 }
 
 export async function markSampelDibuat(input: {
