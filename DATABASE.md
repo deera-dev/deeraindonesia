@@ -35,7 +35,7 @@ Jalankan SQL berikut secara berurutan di Supabase Dashboard → SQL Editor:
 CREATE TABLE products (
   id          uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
   kode        text        UNIQUE NOT NULL,
-  nama        text        NOT NULL DEFAULT '',
+  nama        text        NOT NULL DEFAULT '',   -- tidak dipakai lagi, dihapus setelah go-live
   bahan       text,
   hpp         integer     DEFAULT 0,
   image       text,                              -- URL Cloudinary, nullable
@@ -92,7 +92,7 @@ CREATE TABLE sales (
   buyer_hp         text,
   pelanggan_id     uuid        REFERENCES pelanggan(id),
   items            jsonb       NOT NULL DEFAULT '[]',
-  -- items: [{kode, nama, size, warna, harga, qty, hpp, warna: [{warna, qty}]}]
+  -- items: [{kode, size, warna, harga, qty, hpp, warna: [{warna, qty}]}]
   discount         integer     DEFAULT 0,
   total            integer     NOT NULL DEFAULT 0,
   stok_adjustments jsonb       NOT NULL DEFAULT '[]',
@@ -247,7 +247,7 @@ CREATE TABLE produksi_batch (
   id               uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
   batch_no         text        UNIQUE NOT NULL,      -- format: PROD-YYYYMMDD-XXX
   kode_produk      text        NOT NULL REFERENCES products(kode) ON UPDATE CASCADE,
-  nama_produk      text,
+  nama_produk      text,                             -- tidak dipakai lagi, dihapus setelah go-live
   tanggal_produksi date        NOT NULL,
   total_kain       integer     NOT NULL DEFAULT 0,   -- total pakaian diproduksi
   sizes            jsonb       NOT NULL DEFAULT '[]',
