@@ -48,16 +48,16 @@ async function caption(supabase: SupabaseClient, raw: unknown) {
   const input = parseCaptionRequest(raw);
   const { data: product, error } = await supabase
     .from("products")
-    .select("kode, nama, bahan, warna, variants")
+    .select("kode, bahan, warna, variants")
     .eq("kode", input.productKode)
     .single();
   if (error || !product) throw new Error(`Produk "${input.productKode}" tidak ditemukan.`);
 
-  let additionalProducts: { kode: string; nama: string }[] | undefined;
+  let additionalProducts: { kode: string }[] | undefined;
   if (input.additionalProductKodes?.length) {
     const { data: extras, error: extrasError } = await supabase
       .from("products")
-      .select("kode, nama")
+      .select("kode")
       .in("kode", input.additionalProductKodes);
     if (extrasError) throw new Error(extrasError.message);
     additionalProducts = extras ?? [];
@@ -96,7 +96,7 @@ async function headline(supabase: SupabaseClient, raw: unknown) {
   const input = parseHeadlineRequest(raw);
   const { data: product, error } = await supabase
     .from("products")
-    .select("kode, nama, bahan, warna")
+    .select("kode, bahan, warna")
     .eq("kode", input.productKode)
     .single();
   if (error || !product) throw new Error(`Produk "${input.productKode}" tidak ditemukan.`);
@@ -132,7 +132,7 @@ async function bottomCaption(supabase: SupabaseClient, raw: unknown) {
   const input = parseBottomCaptionRequest(raw);
   const { data: product, error } = await supabase
     .from("products")
-    .select("kode, nama, bahan, warna")
+    .select("kode, bahan, warna")
     .eq("kode", input.productKode)
     .single();
   if (error || !product) throw new Error(`Produk "${input.productKode}" tidak ditemukan.`);
@@ -169,7 +169,7 @@ async function storyboard(supabase: SupabaseClient, raw: unknown) {
   const input = parseStoryboardRequest(raw);
   const { data: product, error } = await supabase
     .from("products")
-    .select("kode, nama, bahan, warna")
+    .select("kode, bahan, warna")
     .eq("kode", input.productKode)
     .single();
   if (error || !product) throw new Error(`Produk "${input.productKode}" tidak ditemukan.`);
@@ -206,17 +206,17 @@ async function groupStoryboard(supabase: SupabaseClient, raw: unknown) {
   const input = parseGroupStoryboardRequest(raw);
   const { data: rows, error } = await supabase
     .from("products")
-    .select("kode, nama")
+    .select("kode")
     .in("kode", input.productKodes);
   if (error) throw new Error(error.message);
-  const byKode = new Map((rows ?? []).map((r) => [r.kode as string, r.nama as string]));
-  const missing = input.productKodes.filter((k) => !byKode.has(k));
+  const found = new Set((rows ?? []).map((r) => r.kode as string));
+  const missing = input.productKodes.filter((k) => !found.has(k));
   if (missing.length) throw new Error(`Produk "${missing.join(", ")}" tidak ditemukan.`);
 
   const result = await falText(
     {
       prompt: buildGroupStoryboardPrompt({
-        products: input.productKodes.map((k) => ({ nama: byKode.get(k) as string })),
+        productKodes: input.productKodes,
         theme: input.theme,
         extraNotes: input.extraNotes,
         sceneCount: input.sceneCount,

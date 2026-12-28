@@ -12,7 +12,7 @@ export async function listPublicProducts(db: SupabaseClient) {
     .from("products_public")
     .select("*")
     .order("created_at", { ascending: false })
-    .order("nama", { ascending: true });
+    .order("kode", { ascending: true });
   if (error) throw error;
   return data ?? [];
 }

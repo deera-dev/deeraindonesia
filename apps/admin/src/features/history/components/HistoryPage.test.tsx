@@ -91,14 +91,29 @@ describe("HistoryPage", () => {
     expect(screen.getByText(/1 entri/)).toBeInTheDocument();
   });
 
-  it("menampilkan kode dan nama entry di list", () => {
-    historyState.history = [makeEntry()];
+  it("entry produk hanya menampilkan kode, nama produk dari data lama tidak", () => {
+    historyState.history = [
+      makeEntry({
+        action: "edit",
+        snapshot: { nama: "Gamis B" },
+        before_snapshot: { nama: "Gamis A" },
+      }),
+    ];
     render(<HistoryPage />);
     expect(screen.getByText("D-01-OSK")).toBeInTheDocument();
+    expect(screen.queryByText(/Gamis/)).not.toBeInTheDocument();
+  });
+
+  it("entry bahan tetap menampilkan nama bahan", () => {
+    historyState.history = [
+      makeEntry({ action: "bahan-beli", kode: "WLF", nama: "Wolfis", snapshot: {} }),
+    ];
+    render(<HistoryPage />);
+    expect(screen.getByText("Wolfis")).toBeInTheDocument();
   });
 
   it("membuka modal saat entry dengan snapshot diklik", async () => {
-    historyState.history = [makeEntry({ snapshot: { nama: "Gamis A" } })];
+    historyState.history = [makeEntry({ snapshot: { bahan: "Ceruti" } })];
     render(<HistoryPage />);
     const row =
       screen.getByText("D-01-OSK").closest("[class*='flex items-stretch']") ||
@@ -108,7 +123,7 @@ describe("HistoryPage", () => {
   });
 
   it("menutup modal saat CloseModal diklik", async () => {
-    historyState.history = [makeEntry({ snapshot: { nama: "X" } })];
+    historyState.history = [makeEntry({ snapshot: { bahan: "X" } })];
     render(<HistoryPage />);
     await userEvent.click(screen.getByText("D-01-OSK"));
     await waitFor(() => expect(screen.getByTestId("history-modal")).toBeInTheDocument());
@@ -154,7 +169,7 @@ describe("HistoryPage", () => {
 
   it("handleConfirmDelete: menutup modal item yang sedang ditampilkan saat id sama", async () => {
     deleteHistoryMock.mockResolvedValue(undefined);
-    const entry = makeEntry({ id: "ent-2", snapshot: { nama: "X" } });
+    const entry = makeEntry({ id: "ent-2", snapshot: { bahan: "X" } });
     historyState.history = [entry];
     render(<HistoryPage />);
     await userEvent.click(screen.getByText("D-01-OSK"));
@@ -204,6 +219,7 @@ describe("HistoryPage", () => {
       }),
     ];
     render(<HistoryPage />);
+    expect(screen.getByText("Pak Budi")).toBeInTheDocument();
     expect(screen.getByText("Admin")).toBeInTheDocument();
   });
 });

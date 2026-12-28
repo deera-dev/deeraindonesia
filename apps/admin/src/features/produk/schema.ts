@@ -88,7 +88,6 @@ export const saveProductInputSchema = z.object({
   isEdit: z.boolean(),
   originalKode: z.string().nullable(),
   finalKode: z.string(),
-  nama: z.string(),
   image: z.string().nullable(),
   seriWarna: z.string().nullable(),
   video: z.string().nullable(),
@@ -106,7 +105,6 @@ export type SaveProductInput = z.infer<typeof saveProductInputSchema>;
 // adanya, bukan hal baru dari konversi TS ini.
 export interface SaveProductPayload {
   kode: string;
-  nama: string;
   image: string | null;
   seri_warna: string | null;
   video: string | null;
@@ -127,7 +125,7 @@ export interface SaveProductParams {
   isEdit: boolean;
   originalKode: string | null;
   finalKode: string;
-  fields: { nama: string; bahan: string; hpp: string };
+  fields: { bahan: string; hpp: string };
   mainImage: MediaFileField | null;
   seriWarnaImage: MediaFileField | null;
   videoFile: MediaFileField | null;

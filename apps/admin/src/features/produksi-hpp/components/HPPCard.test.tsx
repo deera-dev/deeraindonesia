@@ -35,7 +35,6 @@ describe("HPPCard", () => {
     render(
       <HPPCard
         tpl={baseTpl as never}
-        produk={{ nama: "Gamis Oskelin" } as never}
         onEdit={onEdit}
         onDelete={onDelete}
         onOpenDetail={onOpenDetail}
@@ -48,7 +47,6 @@ describe("HPPCard", () => {
     render(
       <HPPCard
         tpl={baseTpl as never}
-        produk={{ nama: "Gamis Oskelin" } as never}
         onEdit={onEdit}
         onDelete={onDelete}
         onOpenDetail={onOpenDetail}
@@ -57,30 +55,17 @@ describe("HPPCard", () => {
     expect(screen.getByText(/85\.000/)).toBeInTheDocument();
   });
 
-  it("renders produk nama", () => {
+  it("shows no product name and no placeholder for it", () => {
     render(
       <HPPCard
-        tpl={baseTpl as never}
-        produk={{ nama: "Gamis Oskelin" } as never}
+        tpl={{ ...baseTpl, nama_produk: "Gamis Oskelin" } as never}
         onEdit={onEdit}
         onDelete={onDelete}
         onOpenDetail={onOpenDetail}
       />,
     );
-    expect(screen.getByText("Gamis Oskelin")).toBeInTheDocument();
-  });
-
-  it("shows — when produk is null", () => {
-    render(
-      <HPPCard
-        tpl={baseTpl as never}
-        produk={null}
-        onEdit={onEdit}
-        onDelete={onDelete}
-        onOpenDetail={onOpenDetail}
-      />,
-    );
-    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.queryByText("Gamis Oskelin")).not.toBeInTheDocument();
+    expect(screen.queryByText("—")).not.toBeInTheDocument();
   });
 
   it("calls onOpenDetail when card body clicked", async () => {
@@ -88,7 +73,6 @@ describe("HPPCard", () => {
     render(
       <HPPCard
         tpl={baseTpl as never}
-        produk={null}
         onEdit={onEdit}
         onDelete={onDelete}
         onOpenDetail={onOpenDetail}
@@ -103,7 +87,6 @@ describe("HPPCard", () => {
     render(
       <HPPCard
         tpl={baseTpl as never}
-        produk={null}
         onEdit={onEdit}
         onDelete={onDelete}
         onOpenDetail={onOpenDetail}
@@ -120,7 +103,6 @@ describe("HPPCard", () => {
     render(
       <HPPCard
         tpl={baseTpl as never}
-        produk={null}
         onEdit={onEdit}
         onDelete={onDelete}
         onOpenDetail={onOpenDetail}
@@ -136,7 +118,6 @@ describe("HPPCard", () => {
     render(
       <HPPCard
         tpl={baseTpl as never}
-        produk={null}
         onEdit={onEdit}
         onDelete={onDelete}
         onOpenDetail={onOpenDetail}
@@ -153,7 +134,6 @@ describe("HPPCard", () => {
     render(
       <HPPCard
         tpl={tplGelaran as never}
-        produk={null}
         onEdit={onEdit}
         onDelete={onDelete}
         onOpenDetail={onOpenDetail}
@@ -167,7 +147,6 @@ describe("HPPCard", () => {
     render(
       <HPPCard
         tpl={baseTpl as never}
-        produk={null}
         onEdit={onEdit}
         onDelete={onDelete}
         onOpenDetail={onOpenDetail}
@@ -181,7 +160,6 @@ describe("HPPCard", () => {
     render(
       <HPPCard
         tpl={baseTpl as never}
-        produk={null}
         onEdit={onEdit}
         onDelete={onDelete}
         onOpenDetail={onOpenDetail}
@@ -196,7 +174,6 @@ describe("HPPCard", () => {
     render(
       <HPPCard
         tpl={baseTpl as never}
-        produk={null}
         onEdit={onEdit}
         onDelete={onDelete}
         onOpenDetail={onOpenDetail}

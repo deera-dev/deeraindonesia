@@ -50,12 +50,7 @@ describe("summarizeTokoItems", () => {
     item("D-02", "tidak_dipilih", "2026-10-01T00:00:00Z"),
     item("D-03", "pending", "2026-10-01T00:00:00Z"),
   ];
-  const products = [
-    { kode: "D-01", nama: "A" },
-    { kode: "D-02", nama: "B" },
-    { kode: "D-03", nama: "C" },
-    { kode: "D-04", nama: "D (belum dikirim)" },
-  ];
+  const products = [{ kode: "D-01" }, { kode: "D-02" }, { kode: "D-03" }, { kode: "D-04" }];
 
   it("hitung counts dikirim/dipilih/tidakDipilih/pending/belumDikirim dgn benar", () => {
     const summary = summarizeTokoItems(items as never, products);

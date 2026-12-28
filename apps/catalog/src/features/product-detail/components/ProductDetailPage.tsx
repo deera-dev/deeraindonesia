@@ -171,7 +171,7 @@ export default function ProductDetail() {
         type: "image",
         src: cldUrl(raw, { width: 1400 }),
         blurSrc: cldUrl(raw, { width: 48 }),
-        alt: i === 0 ? product.nama : `${product.nama} ${i + 1}`,
+        alt: i === 0 ? product.kode : `${product.kode} ${i + 1}`,
       }),
     ),
     ...(product.video
@@ -188,7 +188,7 @@ export default function ProductDetail() {
 
   const variants = product.variants ?? [];
   const seriWarnaCount = countSeriWarna(product);
-  const waUrl = storeWaUrl(productWaText(product.kode, product.nama));
+  const waUrl = storeWaUrl(productWaText(product.kode));
   const { prevKode, nextKode } = getAdjacentKodes(products, kode);
   const isSoldOut = soldOutSet.has(product.kode);
   const isLimitedStok = !isSoldOut && limitedStokSet.has(product.kode);
@@ -233,14 +233,9 @@ export default function ProductDetail() {
           </Link>
 
           <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="font-display text-aurum-accent text-3xl lg:text-5xl leading-none">
-                {product.kode}
-              </p>
-              <p className="mt-2 lg:mt-4 font-display text-aurum-text/65 text-xl lg:text-3xl leading-tight">
-                {product.nama}
-              </p>
-            </div>
+            <p className="font-display text-aurum-accent text-3xl lg:text-5xl leading-none">
+              {product.kode}
+            </p>
             <div className="flex items-center gap-2 flex-shrink-0">
               <FavoriteButton
                 size="lg"
@@ -392,7 +387,7 @@ export default function ProductDetail() {
               >
                 <img
                   src={cldUrl(product.seri_warna, { width: 400 })}
-                  alt={`Seri warna ${product.nama}`}
+                  alt={`Seri warna ${product.kode}`}
                   loading="lazy"
                   className="w-full h-full object-cover"
                 />

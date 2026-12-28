@@ -32,10 +32,7 @@ vi.mock("./BahanPickerModal", () => ({
 
 import HPPForm from "./HPPForm";
 
-const products = [
-  { kode: "D-07-OSK", nama: "Gamis Oskelin" },
-  { kode: "D-08-SFN", nama: "Gamis Sifon" },
-];
+const products = [{ kode: "D-07-OSK" }, { kode: "D-08-SFN" }];
 const config = {
   kancing_satuan: 500,
   plastik: 1800,
@@ -47,6 +44,10 @@ const config = {
   poin_denny: 10000,
   poin_haikal: 10000,
 };
+const produkHeader = (kode: string) =>
+  screen
+    .getAllByText(kode)
+    .find((el) => el.closest(".border.border-aurum-border.bg-aurum-surface-raised"))!;
 const bahanOptions = [
   {
     id: "b1",
@@ -140,6 +141,29 @@ describe("HPPForm", () => {
     expect(onSave.mock.calls[0][0][0]).toMatchObject({ upah_jahit: 35000, kancing_qty: 4 });
   });
 
+  it("ProdukPicker searches by bahan and lists only the kode", async () => {
+    const user = userEvent.setup();
+    const withBahan = [
+      { kode: "D-07-OSK", nama: "Gamis Oskelin", bahan: "Ceruti" },
+      { kode: "D-08-SFN", nama: "Gamis Sifon", bahan: "Katun Jepang" },
+    ];
+    render(
+      <HPPForm
+        initial={null}
+        products={withBahan as never}
+        config={config}
+        bahanOptions={bahanOptions as never}
+        onSave={onSave}
+        onCancel={onCancel}
+      />,
+    );
+    await user.click(screen.getByText("+ Tambah Produk"));
+    expect(screen.queryByText(/Gamis/)).not.toBeInTheDocument();
+    await user.type(screen.getByPlaceholderText("Cari kode atau bahan..."), "katun");
+    expect(screen.getByText("D-08-SFN")).toBeInTheDocument();
+    expect(screen.queryByText("D-07-OSK")).not.toBeInTheDocument();
+  });
+
   it("closes ProdukPicker when Batal clicked inside picker", async () => {
     const user = userEvent.setup();
     render(
@@ -155,7 +179,7 @@ describe("HPPForm", () => {
     await user.click(screen.getByText("+ Tambah Produk"));
     const batalBtns = screen.getAllByText("Batal");
     await user.click(batalBtns[0]);
-    expect(screen.queryByPlaceholderText("Cari kode / nama produk...")).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Cari kode atau bahan...")).not.toBeInTheDocument();
   });
 
   it("shows edit mode fields when initial provided", () => {
@@ -409,8 +433,10 @@ describe("HPPForm — sibling auto-include in edit mode", () => {
         onCancel={onCancel}
       />,
     );
-    expect(screen.getByText("D-07-OSK")).toBeInTheDocument();
-    expect(screen.getByText("D-08-SFN")).toBeInTheDocument();
+    expect(produkHeader("D-07-OSK")).toBeInTheDocument();
+    expect(produkHeader("D-08-SFN")).toBeInTheDocument();
+    expect(screen.getAllByText("D-07-OSK")).toHaveLength(2);
+    expect(screen.getAllByText("D-08-SFN")).toHaveLength(2);
   });
 
   it("ringkasan HPP / baju per produk selalu tampil di atas tombol simpan, sama dgn rincian", () => {
@@ -452,7 +478,7 @@ describe("HPPForm — sibling auto-include in edit mode", () => {
         onCancel={onCancel}
       />,
     );
-    await user.click(screen.getByText("D-08-SFN"));
+    await user.click(produkHeader("D-08-SFN"));
     const ranges = screen.getAllByTestId("range");
     const values = ranges.map((r) => (r as HTMLInputElement).value);
     expect(values).toContain("25000");
@@ -472,7 +498,7 @@ describe("HPPForm — sibling auto-include in edit mode", () => {
         onCancel={onCancel}
       />,
     );
-    await user.click(screen.getByText("D-08-SFN"));
+    await user.click(produkHeader("D-08-SFN"));
     const ranges = screen.getAllByTestId("range");
     const values = ranges.map((r) => (r as HTMLInputElement).value);
     expect(values).toContain("0");
@@ -507,12 +533,12 @@ describe("HPPForm — sibling auto-include in edit mode", () => {
         onCancel={onCancel}
       />,
     );
-    const primaryCard = screen
-      .getByText("D-07-OSK")
-      .closest(".border.border-aurum-border.bg-aurum-surface-raised");
-    const siblingCard = screen
-      .getByText("D-08-SFN")
-      .closest(".border.border-aurum-border.bg-aurum-surface-raised");
+    const primaryCard = produkHeader("D-07-OSK").closest(
+      ".border.border-aurum-border.bg-aurum-surface-raised",
+    );
+    const siblingCard = produkHeader("D-08-SFN").closest(
+      ".border.border-aurum-border.bg-aurum-surface-raised",
+    );
     expect(within(primaryCard as never).queryByText("×")).not.toBeInTheDocument();
     expect(within(siblingCard as never).getByText("×")).toBeInTheDocument();
   });
@@ -531,9 +557,9 @@ describe("HPPForm — sibling auto-include in edit mode", () => {
         onCancel={onCancel}
       />,
     );
-    const siblingCard = screen
-      .getByText("D-08-SFN")
-      .closest(".border.border-aurum-border.bg-aurum-surface-raised");
+    const siblingCard = produkHeader("D-08-SFN").closest(
+      ".border.border-aurum-border.bg-aurum-surface-raised",
+    );
     await user.click(within(siblingCard as never).getByText("×"));
     expect(screen.queryByText("D-08-SFN")).not.toBeInTheDocument();
     expect(screen.getByText("D-07-OSK")).toBeInTheDocument();
@@ -608,13 +634,10 @@ describe("HPPForm — Aksesoris Lain (renda per cm, Denny 2026-10-15)", () => {
 });
 
 describe("HPPForm — Edit: qty per-warna bahan motif TIDAK hilang (Denny 2026-11-04: 'edit hpp malah banyak yang hilang')", () => {
-  const productsNoWarna = [
-    { kode: "D-07-OSK", nama: "Gamis Oskelin" },
-    { kode: "D-08-SFN", nama: "Gamis Sifon" },
-  ];
+  const productsNoWarna = [{ kode: "D-07-OSK" }, { kode: "D-08-SFN" }];
   const productsWithWarna = [
-    { kode: "D-07-OSK", nama: "Gamis Oskelin", warna: ["HITAM", "MERAH"] },
-    { kode: "D-08-SFN", nama: "Gamis Sifon", warna: ["HITAM"] },
+    { kode: "D-07-OSK", warna: ["HITAM", "MERAH"] },
+    { kode: "D-08-SFN", warna: ["HITAM"] },
   ];
 
   it("qty warna HITAM tetap tampil saat form baru dibuka (products belum punya field warna)", () => {

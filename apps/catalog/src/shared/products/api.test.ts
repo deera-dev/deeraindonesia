@@ -10,7 +10,6 @@ const invoke = supabaseMock.functions.invoke as unknown as Mock;
 
 const validProduct = {
   kode: "D-07-OSK",
-  nama: "Gamis Oscar",
   bahan: "OSK",
   image: null,
   video: null,

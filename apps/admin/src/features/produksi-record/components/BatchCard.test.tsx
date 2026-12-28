@@ -32,7 +32,7 @@ describe("BatchCard", () => {
     onDelete = vi.fn();
   });
 
-  it("renders kode_produk and nama_produk", () => {
+  it("renders kode_produk only, never the old nama_produk", () => {
     render(
       <BatchCard
         onSync={undefined as never}
@@ -42,7 +42,7 @@ describe("BatchCard", () => {
       />,
     );
     expect(screen.getByText("D-07-OSK")).toBeInTheDocument();
-    expect(screen.getByText("Gamis Oskelin")).toBeInTheDocument();
+    expect(screen.queryByText("Gamis Oskelin")).not.toBeInTheDocument();
   });
 
   it("shows batch_no and total_kain", () => {

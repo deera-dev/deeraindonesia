@@ -127,10 +127,10 @@ describe("product photos", () => {
     expect(collectProductPhotos(null)).toEqual([]);
   });
 
-  it("filters never-generated products by kode or nama", () => {
+  it("filters never-generated products by kode or fabric", () => {
     const list = [
-      { kode: "D-01", nama: "Gamis Sifon", image: "x" },
-      { kode: "D-02", nama: null, image: "y" },
+      { kode: "D-01", bahan: "Sifon", image: "x" },
+      { kode: "D-02", bahan: null, image: "y" },
     ];
     expect(filterUngenerated(list, " sifon ")).toHaveLength(1);
     expect(filterUngenerated(list, "d-02")[0].kode).toBe("D-02");

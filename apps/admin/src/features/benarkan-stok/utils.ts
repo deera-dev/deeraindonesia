@@ -8,7 +8,6 @@ export type StokRowFull = StokWarnaLokasiRow & { kode: string; size: string };
 
 export interface BenarkanProduct {
   kode: string;
-  nama?: string | null;
   image?: string | null;
   variants?: { size?: string | null }[] | null;
 }
@@ -55,7 +54,6 @@ export interface AmbilLokasi {
 export interface BenarkanBase {
   id: string;
   kode: string;
-  nama: string;
   image: string | null;
   size: string;
   multiSize: boolean;
@@ -187,7 +185,6 @@ export function buildBenarkanStokList(
       const base: Omit<BenarkanBase, "warna"> = {
         id: `${p.kode}|${size}`,
         kode: p.kode,
-        nama: p.nama ?? "",
         image: p.image ?? null,
         size,
         multiSize: sizes.length > 1,

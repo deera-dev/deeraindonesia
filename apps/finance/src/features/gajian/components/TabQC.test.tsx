@@ -18,9 +18,10 @@ vi.mock("./TabHeader", () => ({
   ),
 }));
 vi.mock("./EntryCard", () => ({
-  default: ({ nama, amount, onEdit, onDelete }) => (
+  default: ({ nama, sub, onEdit, onDelete }) => (
     <div data-testid={`entry-${nama}`}>
       <span>{nama}</span>
+      <span>{sub}</span>
       <button onClick={onEdit}>Edit</button>
       <button onClick={onDelete}>Del</button>
     </div>
@@ -48,7 +49,8 @@ vi.mock("../hooks", () => ({
       {
         id: "q1",
         karyawan: { nama: "RINI" },
-        nama_produk: "D-07-OSK",
+        kode_produk: "D-07-OSK",
+        nama_produk: "Gamis Lama",
         jumlah_pcs: 50,
         total_upah: 75000,
       },
@@ -82,6 +84,12 @@ describe("TabQC", () => {
   it("renders entry card", () => {
     render(<TabQC gajianId="g1" karyawanList={[]} />);
     expect(screen.getByTestId("entry-RINI")).toBeInTheDocument();
+  });
+
+  it("labels an entry with the product code, not with an old product name", () => {
+    render(<TabQC gajianId="g1" karyawanList={[]} />);
+    expect(screen.getByText("D-07-OSK · 50 pcs")).toBeInTheDocument();
+    expect(screen.queryByText(/Gamis Lama/)).not.toBeInTheDocument();
   });
 
   it("opens QCForm on + Tambah", () => {

@@ -118,6 +118,12 @@ function fabric(kind: string, table: string, words: string[], people: string[]):
   };
 }
 
+function planStage(plan: Row) {
+  if (plan.status === "approved") return plan.wo_selesai_at ? "potong" : "siap";
+  if (plan.status === "planning") return plan.wo_sampel_at ? "sampel" : "rencana";
+  return plan.status === "rejected" ? "rejected" : "sampel";
+}
+
 export const ADMIN_SOURCES: Source[] = [
   {
     kind: "customer",
@@ -217,14 +223,15 @@ export const ADMIN_SOURCES: Source[] = [
     kind: "plan",
     table: "sampel",
     words: ["rencana", "sampel", "planning", "wo"],
-    columns: "id, nomor, nama, kode_produk, repeat_dari_kode, status, tanggal",
+    columns:
+      "id, nomor, nama, kode_produk, repeat_dari_kode, status, tanggal, wo_sampel_at, wo_selesai_at",
     texts: ["nomor", "nama", "kode_produk", "repeat_dari_kode"],
     kode: { column: "kode_produk" },
     order: "created_at",
     toFound: each("plan", (r) => ({
-      title: r.nama ?? r.nomor,
-      detail: join(r.nomor, r.kode_produk ?? r.repeat_dari_kode),
-      status: str(r.status),
+      title: r.kode_produk || r.nama || r.nomor,
+      detail: join(r.nomor, r.kode_produk ? r.nama : r.repeat_dari_kode),
+      status: planStage(r),
       date: str(r.tanggal),
     })),
   },

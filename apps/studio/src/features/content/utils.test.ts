@@ -69,7 +69,6 @@ describe("content utils", () => {
   it("lists unique photos of a product", () => {
     const product = {
       kode: "D-01",
-      nama: "Gamis",
       image: "a.jpg",
       detail: ["b.jpg", "a.jpg"],
       warna_images: { HITAM: { image: "c.jpg" }, MERAH: null, HIJAU: { image: null } },

@@ -119,7 +119,7 @@ export default function AdminPage() {
         action: "hapus",
         category: "produk",
         kode: deleteTarget.kode,
-        nama: deleteTarget.nama,
+        nama: deleteTarget.kode,
         snapshot: deleteTarget,
         before: deleteTarget,
       });
@@ -135,7 +135,7 @@ export default function AdminPage() {
   }
 
   async function handleToggleDiscontinued(product: Product, nextDiscontinued: boolean) {
-    await toggleProductDiscontinued(product.kode, nextDiscontinued, product);
+    await toggleProductDiscontinued(product.kode, nextDiscontinued);
     invalidateProducts();
     setEditing(null);
     toast.success(
@@ -272,7 +272,7 @@ export default function AdminPage() {
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Cari kode, nama, bahan..."
+                    placeholder="Cari kode atau bahan..."
                     className="flex-1 min-w-0 h-11 bg-aurum-surface border border-aurum-border px-4 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition font-body placeholder:text-aurum-text-muted/70"
                   />
                   <div className="flex items-center gap-2">
@@ -478,9 +478,7 @@ export default function AdminPage() {
           <div className="relative bg-aurum-surface border-2 border-aurum-danger/40 p-6 w-full max-w-sm space-y-4">
             <p className="font-body text-sm text-aurum-danger">Hapus Produk</p>
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-aurum-text">
-                {deleteTarget.kode} &mdash; {deleteTarget.nama}
-              </p>
+              <p className="text-sm font-semibold text-aurum-text">{deleteTarget.kode}</p>
               <p className="text-xs text-aurum-text-muted">Tindakan ini akan menghapus permanen:</p>
               <ul className="text-xs text-aurum-text-muted space-y-0.5 pl-3 list-disc">
                 <li>Data produk</li>

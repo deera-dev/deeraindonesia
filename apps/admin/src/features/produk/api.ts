@@ -115,7 +115,6 @@ export async function saveProduct({
 
   const payload: SaveProductPayload = {
     kode: finalKode,
-    nama: fields.nama.trim(),
     image: mainUrl,
     seri_warna: seriWarnaUrl,
     video: videoUrl,
@@ -137,7 +136,6 @@ export async function saveProduct({
     isEdit,
     originalKode: originalKode || null,
     finalKode,
-    nama: payload.nama,
     image: payload.image,
     seriWarna: payload.seri_warna,
     video: payload.video,
@@ -164,9 +162,8 @@ export async function deleteProductCascade(kode: string, sumber?: string | null)
 export async function toggleProductDiscontinued(
   kode: string,
   discontinued: boolean,
-  productMeta?: { nama?: string | null } | null,
 ): Promise<void> {
-  await produk("toggle-discontinued", { kode, discontinued, nama: productMeta?.nama ?? null });
+  await produk("toggle-discontinued", { kode, discontinued });
 }
 
 export interface StokWarnaLokasiRow {
@@ -211,14 +208,12 @@ export async function applyKoreksiStok({
   size,
   rows,
   changes,
-  productMeta,
   sumber,
 }: {
   kode: string;
   size: string;
   rows: StokWarnaLokasiRow[] | null | undefined;
   changes: KoreksiStokChange[];
-  productMeta?: { nama?: string | null } | null;
   sumber?: string | null;
 }): Promise<void> {
   if (!changes?.length) return;
@@ -227,7 +222,6 @@ export async function applyKoreksiStok({
     size,
     rows: rows ?? [],
     changes,
-    nama: productMeta?.nama ?? null,
     sumber: sumber ?? null,
   });
 }

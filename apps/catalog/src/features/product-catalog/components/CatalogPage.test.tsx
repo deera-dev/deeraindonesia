@@ -210,9 +210,9 @@ describe("CatalogPage", () => {
 
   it("hanya render produk yang punya image, terurut created_at desc", async () => {
     productsState.products = [
-      { kode: "A", nama: "Produk A", image: "a.jpg", created_at: "2026-01-01" },
-      { kode: "B", nama: "Produk B", image: null, created_at: "2026-03-01" },
-      { kode: "C", nama: "Produk C", image: "c.jpg", created_at: "2026-02-01" },
+      { kode: "A", image: "a.jpg", created_at: "2026-01-01" },
+      { kode: "B", image: null, created_at: "2026-03-01" },
+      { kode: "C", image: "c.jpg", created_at: "2026-02-01" },
     ];
     await renderPage();
     const kodes = [...new Set(screen.getAllByText(/^[AC]$/).map((el) => el.textContent))];
@@ -222,10 +222,10 @@ describe("CatalogPage", () => {
 
   it("created_at null/undefined dianggap string kosong saat sort (selalu di akhir)", async () => {
     productsState.products = [
-      { kode: "A", nama: "Produk A", image: "a.jpg", created_at: "2026-01-01" },
-      { kode: "B", nama: "Produk B", image: "b.jpg", created_at: undefined },
-      { kode: "C", nama: "Produk C", image: "c.jpg", created_at: null },
-      { kode: "D", nama: "Produk D", image: "d.jpg", created_at: "2026-03-01" },
+      { kode: "A", image: "a.jpg", created_at: "2026-01-01" },
+      { kode: "B", image: "b.jpg", created_at: undefined },
+      { kode: "C", image: "c.jpg", created_at: null },
+      { kode: "D", image: "d.jpg", created_at: "2026-03-01" },
     ];
     await renderPage();
     const kodes = [...new Set(screen.getAllByText(/^[ABCD]$/).map((el) => el.textContent))];
@@ -233,18 +233,14 @@ describe("CatalogPage", () => {
   });
 
   it("menandai soldOut sesuai soldOutSet", async () => {
-    productsState.products = [
-      { kode: "A", nama: "Produk A", image: "a.jpg", created_at: "2026-01-01" },
-    ];
+    productsState.products = [{ kode: "A", image: "a.jpg", created_at: "2026-01-01" }];
     soldOutSetValue = new Set(["A"]);
     await renderPage();
     expect(screen.getAllByText("Habis").length).toBeGreaterThan(0);
   });
 
   it("meneruskan baru/terlaris/stok-terbatas dari hooks ke CatalogSlide", async () => {
-    productsState.products = [
-      { kode: "A", nama: "Produk A", image: "a.jpg", created_at: "2026-01-01" },
-    ];
+    productsState.products = [{ kode: "A", image: "a.jpg", created_at: "2026-01-01" }];
     baruSetValue = new Set(["A"]);
     terlarisMapValue = new Map([["A", "7d"]]);
     limitedStokSetValue = new Set(["A"]);
@@ -255,9 +251,7 @@ describe("CatalogPage", () => {
   });
 
   it("tidak menandai stok terbatas kalau produk sudah sold out (soldOut menang)", async () => {
-    productsState.products = [
-      { kode: "A", nama: "Produk A", image: "a.jpg", created_at: "2026-01-01" },
-    ];
+    productsState.products = [{ kode: "A", image: "a.jpg", created_at: "2026-01-01" }];
     soldOutSetValue = new Set(["A"]);
     limitedStokSetValue = new Set(["A"]);
     await renderPage();
@@ -334,8 +328,8 @@ describe("CatalogPage", () => {
 
   it("memilih hasil pencarian scroll ke node produk & menutup modal", async () => {
     productsState.products = [
-      { kode: "A", nama: "Produk A", image: "a.jpg", created_at: "2026-01-01" },
-      { kode: "C", nama: "Produk C", image: "c.jpg", created_at: "2026-02-01" },
+      { kode: "A", image: "a.jpg", created_at: "2026-01-01" },
+      { kode: "C", image: "c.jpg", created_at: "2026-02-01" },
     ];
     searchState.open = true;
     await renderPage();
@@ -369,8 +363,8 @@ describe("CatalogPage", () => {
 
   it("menampilkan indikator posisi X / Y saat ada produk", async () => {
     productsState.products = [
-      { kode: "A", nama: "Produk A", image: "a.jpg", created_at: "2026-01-01" },
-      { kode: "C", nama: "Produk C", image: "c.jpg", created_at: "2026-02-01" },
+      { kode: "A", image: "a.jpg", created_at: "2026-01-01" },
+      { kode: "C", image: "c.jpg", created_at: "2026-02-01" },
     ];
     await renderPage();
     expect(screen.getByText(/\/ 2/)).toBeInTheDocument();
@@ -411,8 +405,8 @@ describe("CatalogPage — filter bahan/ukuran", () => {
 
   it("hanya menampilkan produk yang cocok dengan filter aktif", async () => {
     productsState.products = [
-      { kode: "A", nama: "Produk A", image: "a.jpg", bahan: "Ceruti", created_at: "2026-01-01" },
-      { kode: "C", nama: "Produk C", image: "c.jpg", bahan: "Sifon", created_at: "2026-02-01" },
+      { kode: "A", image: "a.jpg", bahan: "Ceruti", created_at: "2026-01-01" },
+      { kode: "C", image: "c.jpg", bahan: "Sifon", created_at: "2026-02-01" },
     ];
     filterState.bahan = "Ceruti" as never;
     await renderPage();
@@ -422,7 +416,7 @@ describe("CatalogPage — filter bahan/ukuran", () => {
 
   it("menampilkan TIDAK ADA PRODUK YANG COCOK & tombol Reset Filter saat hasil filter kosong", async () => {
     productsState.products = [
-      { kode: "A", nama: "Produk A", image: "a.jpg", bahan: "Ceruti", created_at: "2026-01-01" },
+      { kode: "A", image: "a.jpg", bahan: "Ceruti", created_at: "2026-01-01" },
     ];
     filterState.bahan = "Sifon" as never;
     await renderPage();
@@ -451,8 +445,8 @@ describe("CatalogPage — favorit (via MenuButton)", () => {
 describe("CatalogPage — restore posisi scroll saat kembali dari halaman detail", () => {
   it("scroll ke node produk yang terakhir aktif (lastActiveKode) saat mount, BUKAN mulai dari atas", async () => {
     productsState.products = [
-      { kode: "A", nama: "Produk A", image: "a.jpg", created_at: "2026-01-01" },
-      { kode: "C", nama: "Produk C", image: "c.jpg", created_at: "2026-02-01" },
+      { kode: "A", image: "a.jpg", created_at: "2026-01-01" },
+      { kode: "C", image: "c.jpg", created_at: "2026-02-01" },
     ];
     scrollPositionState.lastActiveKode = "C";
     const scrollIntoViewSpy = vi.fn();
@@ -464,9 +458,7 @@ describe("CatalogPage — restore posisi scroll saat kembali dari halaman detail
   });
 
   it("TIDAK melakukan restore scroll saat lastActiveKode masih null (kunjungan pertama)", async () => {
-    productsState.products = [
-      { kode: "A", nama: "Produk A", image: "a.jpg", created_at: "2026-01-01" },
-    ];
+    productsState.products = [{ kode: "A", image: "a.jpg", created_at: "2026-01-01" }];
     scrollPositionState.lastActiveKode = null;
     const scrollIntoViewSpy = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoViewSpy;
@@ -477,9 +469,7 @@ describe("CatalogPage — restore posisi scroll saat kembali dari halaman detail
   });
 
   it("tidak error kalau lastActiveKode sudah tidak ada di antara produk yang tampil (mis. difilter/dihapus)", async () => {
-    productsState.products = [
-      { kode: "A", nama: "Produk A", image: "a.jpg", created_at: "2026-01-01" },
-    ];
+    productsState.products = [{ kode: "A", image: "a.jpg", created_at: "2026-01-01" }];
     scrollPositionState.lastActiveKode = "ZZZ-TIDAK-ADA";
     const scrollIntoViewSpy = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoViewSpy;
@@ -516,8 +506,8 @@ describe("CatalogPage — mencatat slide aktif ke store scroll (utk restore nant
 
   it("saat sebuah slide jadi intersecting, memanggil setLastActiveKode dengan kode produk itu", async () => {
     productsState.products = [
-      { kode: "A", nama: "Produk A", image: "a.jpg", created_at: "2026-01-01" },
-      { kode: "C", nama: "Produk C", image: "c.jpg", created_at: "2026-02-01" },
+      { kode: "A", image: "a.jpg", created_at: "2026-01-01" },
+      { kode: "C", image: "c.jpg", created_at: "2026-02-01" },
     ];
     ioInstances = [];
     window.IntersectionObserver =

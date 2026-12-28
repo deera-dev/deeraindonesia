@@ -82,7 +82,6 @@ export default function StokOpnamePage() {
   const [view, setView] = useState<"hitung" | "jadwal">("hitung");
   const [riwayatSelisih, setRiwayatSelisih] = useState<{
     kode: string;
-    nama: string;
     selisih: number;
   } | null>(null);
 
@@ -119,7 +118,7 @@ export default function StokOpnamePage() {
   const sorted = useMemo(() => sortProductsTerbaru(products ?? []), [products]);
   const q = search.trim().toLowerCase();
   const visible = sorted.filter((p) => {
-    if (q && !p.kode.toLowerCase().includes(q) && !(p.nama ?? "").toLowerCase().includes(q))
+    if (q && !p.kode.toLowerCase().includes(q) && !(p.bahan ?? "").toLowerCase().includes(q))
       return false;
     const st = productStatus(!!locCounted[p.kode]);
     if (filter === "beda") return bukuCompare(buku, p.kode, stokByKode[p.kode] ?? [])?.selisih;
@@ -228,7 +227,6 @@ export default function StokOpnamePage() {
       if (selisih) {
         setRiwayatSelisih({
           kode: openKode as string,
-          nama: openProduct?.nama ?? (openKode as string),
           selisih,
         });
       }
@@ -311,7 +309,7 @@ export default function StokOpnamePage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari kode atau nama produk..."
+              placeholder="Cari kode atau bahan..."
               className="w-full md:max-w-md bg-aurum-bg border border-aurum-border px-3 py-1.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent placeholder:text-aurum-text-muted/70"
             />
             <div className="flex items-center gap-2">
@@ -432,7 +430,6 @@ export default function StokOpnamePage() {
                       <p className="font-mono text-base font-bold text-aurum-text leading-tight">
                         {p.kode}
                       </p>
-                      <p className="text-xs text-aurum-text-muted truncate">{p.nama}</p>
                       <p className="text-sm font-bold tabular-nums text-aurum-text">
                         stok {productLocTotal(rows, loc)} pcs
                       </p>
@@ -507,7 +504,6 @@ export default function StokOpnamePage() {
       {riwayatSelisih && (
         <RiwayatSelisihModal
           kode={riwayatSelisih.kode}
-          nama={riwayatSelisih.nama}
           selisih={riwayatSelisih.selisih}
           onClose={() => setRiwayatSelisih(null)}
         />

@@ -81,7 +81,7 @@ describe("QCForm", () => {
 });
 
 describe("QCForm — pilih produk by kode", () => {
-  it("selects produk by kode and derives nama_produk for payload", async () => {
+  it("selects produk by kode and sends only the kode in the payload", async () => {
     render(
       <QCForm
         gajianId="g1"
@@ -99,12 +99,13 @@ describe("QCForm — pilih produk by kode", () => {
     await waitFor(() => expect(mockSaveQC).toHaveBeenCalled());
     const { payload } = mockSaveQC.mock.calls[0][0];
     expect(payload.kode_produk).toBe("D-07-OSK");
-    expect(payload.nama_produk).toBe("Gamis");
+    expect(payload).not.toHaveProperty("nama_produk");
   });
 
-  it("shows kode — nama option format in produk select", () => {
+  it("shows only the kode in the produk select", () => {
     render(<QCForm gajianId="g1" karyawanList={[]} onSave={vi.fn()} onClose={vi.fn()} />);
-    expect(screen.getByText("D-07-OSK — Gamis")).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "D-07-OSK" })).toBeInTheDocument();
+    expect(screen.queryByText(/Gamis/)).not.toBeInTheDocument();
   });
 });
 

@@ -74,7 +74,7 @@ export default function TabFinishing({
           <div className="space-y-1 border-t border-aurum-border pt-2">
             {(record.items ?? []).map((it, i) => (
               <p key={i} className="font-body text-xs text-aurum-text-muted">
-                {it.nama_produk || `Produk ${i + 1}`} — {it.jumlah} pcs finishing
+                {it.kode_produk || `Produk ${i + 1}`} — {it.jumlah} pcs finishing
                 {it.kancing_qty ? ` + ${it.kancing_qty} kancing` : ""}
                 {it.pakai_lubang && it.lubang_qty ? ` + ${it.lubang_qty} lubang` : ""}
               </p>

@@ -17,9 +17,9 @@ vi.mock("../hooks", () => ({
 import BulkShareModal from "./BulkShareModal";
 
 const PRODUCTS = [
-  { kode: "D-01-OSK", nama: "Gamis A", image: "a.jpg" },
-  { kode: "D-02-SFN", nama: "Mukena B", image: null },
-  { kode: "D-03-KTN", nama: "Gamis C", image: "c.jpg" },
+  { kode: "D-01-OSK", bahan: "Ceruti", image: "a.jpg" },
+  { kode: "D-02-SFN", bahan: "Katun Jepang", image: null },
+  { kode: "D-03-KTN", bahan: "Ceruti", image: "c.jpg" },
 ];
 
 beforeEach(() => {
@@ -66,10 +66,10 @@ describe("BulkShareModal", () => {
     expect(screen.getByText("0 produk dipilih")).toBeInTheDocument();
   });
 
-  it("search box memfilter daftar produk berdasarkan kode atau nama (case-insensitive)", () => {
+  it("search box memfilter daftar produk berdasarkan kode atau bahan (case-insensitive)", () => {
     renderModal();
-    fireEvent.change(screen.getByPlaceholderText(/Cari kode atau nama/), {
-      target: { value: "mukena" },
+    fireEvent.change(screen.getByPlaceholderText(/Cari kode atau bahan/), {
+      target: { value: "katun" },
     });
     expect(screen.getByText("D-02-SFN")).toBeInTheDocument();
     expect(screen.queryByText("D-01-OSK")).toBeNull();
@@ -78,7 +78,7 @@ describe("BulkShareModal", () => {
 
   it("search tidak match: menampilkan 'Tidak ada produk cocok'", () => {
     renderModal();
-    fireEvent.change(screen.getByPlaceholderText(/Cari kode atau nama/), {
+    fireEvent.change(screen.getByPlaceholderText(/Cari kode atau bahan/), {
       target: { value: "zzz" },
     });
     expect(screen.getByText("Tidak ada produk cocok")).toBeInTheDocument();
@@ -86,8 +86,8 @@ describe("BulkShareModal", () => {
 
   it("'Pilih Semua' memilih semua produk yang SEDANG TAMPIL (hasil filter search)", () => {
     renderModal();
-    fireEvent.change(screen.getByPlaceholderText(/Cari kode atau nama/), {
-      target: { value: "gamis" },
+    fireEvent.change(screen.getByPlaceholderText(/Cari kode atau bahan/), {
+      target: { value: "ceruti" },
     });
     fireEvent.click(screen.getByText("Pilih Semua"));
     expect(screen.getByText("2 produk dipilih")).toBeInTheDocument();

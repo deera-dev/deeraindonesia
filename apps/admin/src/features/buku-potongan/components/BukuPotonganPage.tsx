@@ -116,7 +116,7 @@ export default function BukuPotonganPage() {
 
   const filteredProducts = useMemo(() => {
     return (products ?? []).filter((p) => {
-      if (q && !p.kode.toLowerCase().includes(q) && !(p.nama ?? "").toLowerCase().includes(q))
+      if (q && !p.kode.toLowerCase().includes(q) && !(p.bahan ?? "").toLowerCase().includes(q))
         return false;
       if (onlySelisih) {
         const rows = rowsByKode[p.kode] ?? [];

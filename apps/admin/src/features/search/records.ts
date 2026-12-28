@@ -31,10 +31,10 @@ const TRANSFER_STATUS: Record<string, string> = {
   rejected: "Ditolak",
 };
 const PLAN_STATUS: Record<string, string> = {
-  planning: "Rencana",
-  draft: "Dinilai",
-  approved: "Disetujui",
-  ditahan: "Ditahan",
+  rencana: "Rencana",
+  sampel: "Sampel",
+  siap: "Siap potong",
+  potong: "Dipotong",
   rejected: "Ditolak",
 };
 const CMT_STATUS: Record<string, string> = {

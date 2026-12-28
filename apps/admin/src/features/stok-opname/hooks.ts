@@ -53,7 +53,7 @@ export function useCycleCountDueList({
   products,
   loc,
 }: {
-  products: Array<{ kode: string; nama?: string | null }> | null | undefined;
+  products: Array<{ kode: string }> | null | undefined;
   loc: string;
 }) {
   const { data: checkedRows, isLoading: loadingChecked } = useCycleCountCheckedQuery();

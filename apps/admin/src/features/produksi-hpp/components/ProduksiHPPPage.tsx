@@ -215,7 +215,7 @@ export default function ProduksiHPPPage() {
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Cari kode atau nama produk..."
+                  placeholder="Cari kode atau bahan..."
                   className="flex-1 min-w-0 h-11 bg-aurum-surface border border-aurum-border px-4 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition font-body placeholder:text-aurum-text-muted/70"
                 />
                 {hasActiveFilter && (
@@ -252,7 +252,6 @@ export default function ProduksiHPPPage() {
                 <HPPCard
                   key={tpl.id}
                   tpl={tpl}
-                  produk={products?.find((p) => p.kode === tpl.kode_produk)}
                   onEdit={openEdit}
                   onDelete={openDelete}
                   onShare={openShare}
@@ -349,7 +348,6 @@ export default function ProduksiHPPPage() {
       {detailTpl && (
         <HppTemplateDetailSheet
           tpl={detailTpl}
-          produk={products?.find((p) => p.kode === detailTpl.kode_produk)}
           onClose={() => setDetailTpl(null)}
           onEdit={openEdit}
           onDelete={openDelete}

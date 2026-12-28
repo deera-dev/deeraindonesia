@@ -102,8 +102,9 @@ describe("HPPShareCard", () => {
     expect(screen.getByText("motif custom")).toBeInTheDocument();
   });
 
-  it("menampilkan nama produk jika diberikan", () => {
+  it("tidak menampilkan nama produk walau data lama masih membawanya", () => {
     render(<HPPShareCard tpl={baseTpl as never} produk={{ nama: "Gamis Oskelin" } as never} />);
-    expect(screen.getByText("Gamis Oskelin")).toBeInTheDocument();
+    expect(screen.getByText("D-07-OSK")).toBeInTheDocument();
+    expect(screen.queryByText("Gamis Oskelin")).not.toBeInTheDocument();
   });
 });

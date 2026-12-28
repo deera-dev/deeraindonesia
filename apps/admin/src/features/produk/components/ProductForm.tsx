@@ -18,7 +18,6 @@ const labelCls = "block text-sm text-aurum-text mb-2";
 type ProductFormProduct = Pick<
   Product,
   | "kode"
-  | "nama"
   | "bahan"
   | "hpp"
   | "variants"
@@ -57,7 +56,6 @@ export default function ProductForm({
   const [kodeBahan, setKodeBahan] = useState(parsedParts[2] ?? "");
   const generatedKode = buildKode(kodeAngka, kodeBahan);
 
-  const [nama, setNama] = useState(product?.nama ?? "");
   const [bahan, setBahan] = useState(product?.bahan ?? "");
   const [hpp, setHpp] = useState(String(product?.hpp ?? ""));
 
@@ -132,7 +130,6 @@ export default function ProductForm({
     setErrMsg("");
     const finalKode = generatedKode || originalKode;
     if (!finalKode) return setErrMsg("Kode wajib diisi (isi nomor dan kode bahan)");
-    if (!nama.trim()) return setErrMsg("Nama wajib diisi");
     if (activeSet.size === 0) return setErrMsg("Pilih minimal 1 ukuran");
 
     // BUG FIX (November 2026) — lihat catatan di OrphanStokConfirmModal.jsx.
@@ -157,7 +154,7 @@ export default function ProductForm({
         isEdit,
         originalKode,
         finalKode,
-        fields: { nama, bahan, hpp },
+        fields: { bahan, hpp },
         mainImage,
         seriWarnaImage,
         videoFile,
@@ -287,19 +284,6 @@ export default function ProductForm({
                 Berubah dari {originalKode} — link lama tidak berlaku
               </p>
             )}
-          </div>
-
-          <div className="mb-5">
-            <label className={labelCls}>Nama</label>
-            <input
-              type="text"
-              value={nama}
-              onChange={(e) => setNama(e.target.value)}
-              disabled={saving}
-              placeholder="Bahan x Style"
-              className={inputCls}
-              required
-            />
           </div>
 
           <div className="mb-6">

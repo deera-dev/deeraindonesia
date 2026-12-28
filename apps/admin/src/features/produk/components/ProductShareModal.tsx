@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import ProductShareCard from "./ProductShareCard";
 
 export interface ProductShareModalProps {
-  product: Pick<Product, "kode" | "nama" | "bahan" | "image" | "variants" | "warna">;
+  product: Pick<Product, "kode" | "bahan" | "image" | "variants" | "warna">;
   onClose: () => void;
 }
 

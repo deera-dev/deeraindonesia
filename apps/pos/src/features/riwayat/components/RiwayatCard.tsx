@@ -1,3 +1,4 @@
+import { historyName } from "@deera/shared/lib/productHistory";
 import { useState } from "react";
 import { formatSaleLocationBreakdown } from "../../../shared/lib/salesUtils";
 import type { HistoryRiwayatItem, HistorySnapshot, RiwayatItem, SaleRiwayatItem } from "../schema";
@@ -25,7 +26,7 @@ export default function RiwayatCard({ item }: { item: RiwayatItem }) {
           <p className="text-sm text-aurum-text leading-snug break-words">
             {item._type === "sale"
               ? item.buyer_name || "Tanpa nama"
-              : item.nama || item.kode || "–"}
+              : historyName(item) || item.kode || "–"}
           </p>
           <p className="flex flex-wrap gap-x-2 text-xs text-aurum-text-muted mt-0.5">
             {item._type === "sale" && item.buyer_hp && (
@@ -174,12 +175,11 @@ function HistoryDetail({ item }: { item: HistoryRiwayatItem }) {
 
     if (isEditAction) {
       const FIELDS: {
-        key: "kode" | "nama" | "bahan" | "hpp";
+        key: "kode" | "bahan" | "hpp";
         label: string;
         fmt?: (v: HistorySnapshot["hpp"] | string) => string;
       }[] = [
         { key: "kode", label: "Kode" },
-        { key: "nama", label: "Nama" },
         { key: "bahan", label: "Bahan" },
         { key: "hpp", label: "HPP", fmt: formatRp },
       ];
@@ -249,12 +249,6 @@ function HistoryDetail({ item }: { item: HistoryRiwayatItem }) {
             {item.kode}
           </p>
         )}
-        {snap?.nama && (
-          <p>
-            <span className="text-aurum-text-muted">Nama: </span>
-            {snap.nama}
-          </p>
-        )}
         {snap?.bahan && (
           <p>
             <span className="text-aurum-text-muted">Bahan: </span>
@@ -299,7 +293,7 @@ function HistoryDetail({ item }: { item: HistoryRiwayatItem }) {
 
   return (
     <p className="text-xs text-aurum-text-muted">
-      {item.kode} {item.nama}
+      {[item.kode, historyName(item)].filter(Boolean).join(" ")}
     </p>
   );
 }

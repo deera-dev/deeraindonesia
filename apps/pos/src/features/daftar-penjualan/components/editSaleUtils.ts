@@ -4,7 +4,6 @@ import type { PosLocation, PosProduct, StokBreakdown, WarnaQty } from "../../../
 
 export interface EditItem {
   kode: string;
-  nama?: string;
   size: string;
   harga: number;
   qty?: number | null;
@@ -95,7 +94,6 @@ export function addItemToList(
       ...prev,
       {
         kode: p.kode,
-        nama: p.nama,
         size,
         harga,
         warna: chosen.map(([nama, q]) => ({
@@ -127,7 +125,6 @@ export function addItemToList(
     ...prev,
     {
       kode: p.kode,
-      nama: p.nama,
       size,
       harga,
       qty,

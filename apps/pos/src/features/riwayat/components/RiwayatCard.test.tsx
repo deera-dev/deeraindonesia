@@ -89,9 +89,23 @@ describe("RiwayatCard — sale", () => {
 });
 
 describe("RiwayatCard — history", () => {
-  it("shows nama for history item", () => {
+  it("shows only the kode for product history, even when old data still carries a name", () => {
     render(<RiwayatCard item={historyItem as never} />);
-    expect(screen.getByText("Gamis A")).toBeInTheDocument();
+    expect(screen.getByText("D-01")).toBeInTheDocument();
+    expect(screen.queryByText(/Gamis A/)).not.toBeInTheDocument();
+  });
+
+  it("keeps the customer name for pelanggan history", () => {
+    const item = {
+      ...historyItem,
+      action: "pelanggan-edit",
+      category: "pelanggan",
+      kode: null,
+      nama: "DEWI",
+      snapshot: { nama: "DEWI" },
+    };
+    render(<RiwayatCard item={item as never} />);
+    expect(screen.getByText("DEWI")).toBeInTheDocument();
   });
 
   it("shows action badge label", () => {
@@ -102,7 +116,9 @@ describe("RiwayatCard — history", () => {
   it("expands on click to show snapshot detail", () => {
     render(<RiwayatCard item={historyItem as never} />);
     fireEvent.click(screen.getByRole("button"));
-    expect(screen.getByText(/D-01/)).toBeInTheDocument();
+    expect(screen.getAllByText(/D-01/)).toHaveLength(2);
+    expect(screen.getByText("OSK")).toBeInTheDocument();
+    expect(screen.queryByText(/Gamis A/)).not.toBeInTheDocument();
   });
 });
 
@@ -185,14 +201,15 @@ describe("RiwayatCard — additional branches", () => {
       ...historyItem,
       action: "edit",
       category: "produk",
-      snapshot: { nama: "Gamis Baru", bahan: "OSK", hpp: 80000, variants: [], warna: [] },
+      snapshot: { nama: "Gamis Baru", bahan: "Ceruti", hpp: 80000, variants: [], warna: [] },
       before_snapshot: { nama: "Gamis Lama", bahan: "OSK", hpp: 80000, variants: [], warna: [] },
     };
     render(<RiwayatCard item={item as never} />);
     fireEvent.click(screen.getByRole("button"));
     expect(screen.getByText("Perubahan")).toBeInTheDocument();
-    expect(screen.getByText("Gamis Lama")).toBeInTheDocument();
-    expect(screen.getByText("Gamis Baru")).toBeInTheDocument();
+    expect(screen.getByText("OSK")).toBeInTheDocument();
+    expect(screen.getByText("Ceruti")).toBeInTheDocument();
+    expect(screen.queryByText(/Gamis (Lama|Baru)/)).not.toBeInTheDocument();
   });
 
   it("shows Tidak ada perubahan when edit action but nothing changed", () => {
@@ -225,8 +242,10 @@ describe("RiwayatCard — additional branches", () => {
     };
     render(<RiwayatCard item={item as never} />);
     fireEvent.click(screen.getByRole("button"));
-    expect(screen.getAllByText(/D-01/).length).toBeGreaterThan(0);
-    expect(screen.getByText("Gamis XYZ")).toBeInTheDocument();
+    expect(screen.getAllByText(/D-01/)).toHaveLength(2);
+    expect(screen.getByText("OSK")).toBeInTheDocument();
+    expect(screen.getByText("Midi Rp 100000")).toBeInTheDocument();
+    expect(screen.queryByText(/Gamis XYZ/)).not.toBeInTheDocument();
   });
 
   it("shows stok category detail with kode", () => {
@@ -237,7 +256,7 @@ describe("RiwayatCard — additional branches", () => {
     };
     render(<RiwayatCard item={item as never} />);
     fireEvent.click(screen.getByRole("button"));
-    expect(screen.getByText("D-01")).toBeInTheDocument();
+    expect(screen.getByText("Kode/No:").closest("p")).toHaveTextContent("Kode/No: D-01");
   });
 
   it("shows transfer category detail with from/to location", () => {

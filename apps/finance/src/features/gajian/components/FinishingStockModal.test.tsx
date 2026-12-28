@@ -26,11 +26,10 @@ const mockApply = vi.fn();
 const mockProdukList = [
   {
     kode: "D-07-OSK",
-    nama: "Gamis",
     variants: [{ size: "Midi" }, { size: "Gamis" }],
     warna: ["MERAH", "HITAM"],
   },
-  { kode: "D-99-SGL", nama: "Single", variants: [{ size: "Midi" }], warna: ["HITAM"] },
+  { kode: "D-99-SGL", variants: [{ size: "Midi" }], warna: ["HITAM"] },
 ];
 vi.mock("../hooks", () => ({
   useProdukList: vi.fn(() => ({ produkList: mockProdukList })),
@@ -43,7 +42,6 @@ import FinishingStockModal from "./FinishingStockModal";
 const baseState = {
   "D-07-OSK": {
     kode: "D-07-OSK",
-    nama: "Gamis",
     jumlahFinance: 20,
     cardsSum: 20,
     mismatch: false,
@@ -80,7 +78,7 @@ const baseState = {
   },
 };
 
-const items = [{ kode_produk: "D-07-OSK", nama_produk: "Gamis", jumlah: 20 }];
+const items = [{ kode_produk: "D-07-OSK", jumlah: 20 }];
 
 function clone(obj) {
   return JSON.parse(JSON.stringify(obj));
@@ -118,7 +116,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
 
   it("renders per-kode section with rows after loading", async () => {
     render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
     expect(screen.getByText("1 kode cocok otomatis")).toBeInTheDocument();
     expect(screen.getByText(/Kartu 20 pcs = Finance 20 pcs/)).toBeInTheDocument();
     expect(screen.getByText("Midi · MERAH")).toBeInTheDocument();
@@ -141,13 +139,13 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
 
   it("does not show mismatch banner when state.mismatch is false", async () => {
     render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
     expect(screen.queryByText(/beda dengan catatan Finance/)).not.toBeInTheDocument();
   });
 
   it("adds a manual row when '+ Tambah baris manual' clicked", async () => {
     render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
     fireEvent.click(screen.getByText("Ubah"));
     const selectsBefore = document.querySelectorAll("select");
     fireEvent.click(screen.getByText("+ Tambah baris manual"));
@@ -157,7 +155,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
 
   it("removes a manual row when '− Hapus baris' clicked, but existing card rows have no remove button", async () => {
     render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
     fireEvent.click(screen.getByText("Ubah"));
     expect(screen.queryByText("− Hapus baris")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("+ Tambah baris manual"));
@@ -168,7 +166,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
 
   it("recalculates qtyDitambahkan when editing qtyKartu of an existing row", async () => {
     render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
     fireEvent.click(screen.getByText("Ubah"));
     const qtyInputs = document.querySelectorAll('input[type="number"]');
     fireEvent.change(qtyInputs[0], { target: { value: "5" } });
@@ -178,7 +176,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
   it("Lewati button calls onClose without calling apply", async () => {
     const onClose = vi.fn();
     render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={onClose} />);
-    await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
     fireEvent.click(screen.getByText("Batal"));
     expect(mockApply).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -188,7 +186,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
     mockApply.mockResolvedValueOnce({ ditambahkan: 7, dilewati: 0 });
     const onClose = vi.fn();
     render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={onClose} />);
-    await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
     fireEvent.click(screen.getByText("Masukkan Sekarang"));
     await waitFor(() => expect(mockApply).toHaveBeenCalledTimes(1));
     const arg = mockApply.mock.calls[0][0];
@@ -203,7 +201,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
   it("toast menyebut baris yang dilewati karena sudah pernah masuk stok", async () => {
     mockApply.mockResolvedValueOnce({ ditambahkan: 0, dilewati: 2 });
     render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
     fireEvent.click(screen.getByText("Masukkan Sekarang"));
     await waitFor(() =>
       expect(mockToast.success).toHaveBeenCalledWith(
@@ -214,7 +212,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
 
   it("excludes incomplete manual rows (no size/warna) from apply payload", async () => {
     render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
     fireEvent.click(screen.getByText("Ubah"));
     fireEvent.click(screen.getByText("+ Tambah baris manual"));
     fireEvent.click(screen.getByText("Masukkan Sekarang"));
@@ -226,7 +224,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
     mockApply.mockRejectedValueOnce(new Error("db down"));
     const onClose = vi.fn();
     render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={onClose} />);
-    await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
     fireEvent.click(screen.getByText("Masukkan Sekarang"));
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith("Stok belum diperbarui. db down"),
@@ -247,7 +245,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
   describe("Qty Kartu — placeholder bukan default 0 (Task 3)", () => {
     it("baris manual baru (+ Tambah baris manual) tampil KOSONG dgn placeholder '0', BUKAN pre-filled '0'", async () => {
       render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
-      await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
       fireEvent.click(screen.getByText("Ubah"));
       fireEvent.click(screen.getByText("+ Tambah baris manual"));
       const qtyInputs = document.querySelectorAll('input[type="number"]');
@@ -258,7 +256,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
 
     it("baris AUTO (dari kartu asli) tetap menampilkan angka kartu sungguhan sbg value, bukan kosong", async () => {
       render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
-      await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
       fireEvent.click(screen.getByText("Ubah"));
       const qtyInputs = document.querySelectorAll('input[type="number"]');
       expect(qtyInputs[0]).toHaveValue(10);
@@ -267,7 +265,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
 
     it("mengetik di baris manual tetap memicu recalc qtyDitambahkan yang benar", async () => {
       render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
-      await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
       fireEvent.click(screen.getByText("Ubah"));
       fireEvent.click(screen.getByText("+ Tambah baris manual"));
       const qtyInputs = document.querySelectorAll('input[type="number"]');
@@ -280,7 +278,6 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
       mockLoadReconciliation.mockResolvedValue({
         "D-07-OSK": {
           kode: "D-07-OSK",
-          nama: "Gamis",
           jumlahFinance: 20,
           cardsSum: 0,
           mismatch: true,
@@ -302,7 +299,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
         },
       });
       render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
-      await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
       const qtyInput = document.querySelector('input[type="number"]')!;
       expect(qtyInput).toHaveValue(null);
       expect(qtyInput).toHaveAttribute("placeholder", "18");
@@ -313,7 +310,6 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
     const singleOptionState = {
       "D-99-SGL": {
         kode: "D-99-SGL",
-        nama: "Single",
         jumlahFinance: 8,
         cardsSum: 0,
         mismatch: true,
@@ -322,14 +318,14 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
         stokRows: [{ size: "Midi", warna: "HITAM", gudang: 2, cideng: 0, tegalgubug: 0 }],
       },
     };
-    const singleItems = [{ kode_produk: "D-99-SGL", nama_produk: "Single", jumlah: 8 }];
+    const singleItems = [{ kode_produk: "D-99-SGL", jumlah: 8 }];
 
     it("baris manual baru langsung terisi Ukuran+Warna kalau produk cuma punya 1 opsi masing-masing", async () => {
       mockLoadReconciliation.mockResolvedValue(clone(singleOptionState));
       render(
         <FinishingStockModal items={singleItems} gajianFinishingId="gf-1" onClose={vi.fn()} />,
       );
-      await waitFor(() => expect(screen.getByText(/D-99-SGL — Single/)).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByText("D-99-SGL")).toBeInTheDocument());
       fireEvent.click(screen.getByText("+ Tambah baris manual"));
       const selects = document.querySelectorAll("select");
       const [sizeSelect, warnaSelect] = selects;
@@ -342,7 +338,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
       render(
         <FinishingStockModal items={singleItems} gajianFinishingId="gf-1" onClose={vi.fn()} />,
       );
-      await waitFor(() => expect(screen.getByText(/D-99-SGL — Single/)).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByText("D-99-SGL")).toBeInTheDocument());
       fireEvent.click(screen.getByText("+ Tambah baris manual"));
       expect(
         screen.getByText((_, node) => node?.textContent === "Stok saat ini: 2"),
@@ -354,7 +350,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
 
     it("tetap kosong (bukan auto-terpilih) kalau produk punya lebih dari 1 opsi ukuran/warna", async () => {
       render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
-      await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
       fireEvent.click(screen.getByText("Ubah"));
       fireEvent.click(screen.getByText("+ Tambah baris manual"));
       const selects = document.querySelectorAll("select");
@@ -379,7 +375,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
     it("kode dgn baris warna basi TIDAK auto-collapse ke ringkasan, walau mismatch=false", async () => {
       mockLoadReconciliation.mockResolvedValue(clone(staleState));
       render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
-      await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
       expect(screen.getByText("1 kode perlu dicek")).toBeInTheDocument();
       expect(screen.getByText(/Perbaiki baris yang ditandai/)).toBeInTheDocument();
     });
@@ -387,7 +383,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
     it("baris warna basi jadi editable (select) walau punya cardId, dgn peringatan merah", async () => {
       mockLoadReconciliation.mockResolvedValue(clone(staleState));
       render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
-      await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
       expect(screen.getAllByText(/sudah tidak ada di produk. Pilih yang benar/)).toHaveLength(1);
       const warnaSelects = Array.from(document.querySelectorAll("select")).filter((s) =>
         Array.from(s.options).some(
@@ -400,7 +396,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
     it("Konfirmasi diblokir (toast error, apply tidak dipanggil) selama baris warna basi belum dikoreksi", async () => {
       mockLoadReconciliation.mockResolvedValue(clone(staleState));
       render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
-      await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
       fireEvent.click(screen.getByText("Masukkan Sekarang"));
       await waitFor(() =>
         expect(mockToast.error).toHaveBeenCalledWith(
@@ -413,7 +409,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
     it("setelah warna basi dikoreksi ke warna yang valid, Konfirmasi bisa jalan normal", async () => {
       mockLoadReconciliation.mockResolvedValue(clone(staleState));
       render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
-      await waitFor(() => expect(screen.getByText(/D-07-OSK — Gamis/)).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
       const warnaSelect = Array.from(document.querySelectorAll("select")).find((s) =>
         Array.from(s.options).some((o) => o.value === "MERAH"),
       );

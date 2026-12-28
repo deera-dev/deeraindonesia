@@ -5,7 +5,6 @@ import { buildTargetWarna, KOREKSI_LOC_LABEL, planKoreksiStok } from "../utils";
 
 interface KoreksiStokModalProps {
   kode: string;
-  nama?: string | null;
   size: string;
   target: number;
   currentTotal: number;
@@ -14,7 +13,6 @@ interface KoreksiStokModalProps {
 
 export default function KoreksiStokModal({
   kode,
-  nama,
   size,
   target,
   currentTotal,
@@ -31,7 +29,7 @@ export default function KoreksiStokModal({
 
   async function handleTerapkan() {
     try {
-      await apply({ kode, size, rows, changes, productMeta: { nama } });
+      await apply({ kode, size, rows, changes });
       toast.success(`Stok ${size} dikoreksi ke ${(target ?? 0) - sisaKurang}.`);
       onClose();
     } catch (err) {

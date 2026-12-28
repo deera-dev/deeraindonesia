@@ -48,7 +48,6 @@ async function fetchWithTimeout(url: string, ms = 1500): Promise<Response> {
 
 export interface ShareableProduct {
   kode: string;
-  nama?: string;
   seri_warna?: string | null;
   image?: string | null;
   video?: string | null;
@@ -306,7 +305,6 @@ export async function processImageFile(
 
 interface ProductForFilter {
   kode: string;
-  nama?: string | null;
   bahan?: string | null;
   variants?: Array<{ size: string; harga: number }>;
   warna?: string[];
@@ -429,9 +427,7 @@ export function filterAndSortProducts<T extends ProductForFilter>(
 
     if (q) {
       const matchSearch =
-        p.kode.toLowerCase().includes(q) ||
-        (p.nama ?? "").toLowerCase().includes(q) ||
-        (p.bahan ?? "").toLowerCase().includes(q);
+        p.kode.toLowerCase().includes(q) || (p.bahan ?? "").toLowerCase().includes(q);
       if (!matchSearch) return false;
     }
 
@@ -481,14 +477,13 @@ export function filterAndSortProducts<T extends ProductForFilter>(
     return true;
   });
 
-  const byNama = (a: T, b: T) =>
-    (a.nama ?? "").localeCompare(b.nama ?? "", "id", { sensitivity: "base" });
+  const byKode = (a: T, b: T) => a.kode.localeCompare(b.kode, "id", { numeric: true });
   const byTanggal = (a: T, b: T) => (a.created_at ?? "").localeCompare(b.created_at ?? "");
   const byTerlaris = (a: T, b: T) => (soldQtyMap[a.kode] ?? 0) - (soldQtyMap[b.kode] ?? 0);
   const byStok = (a: T, b: T) => totalStok(stokMap[a.kode]) - totalStok(stokMap[b.kode]);
-  const byTerbaruThenNama = (a: T, b: T) => {
+  const byTerbaruThenKode = (a: T, b: T) => {
     const d = -byTanggal(a, b);
-    return d !== 0 ? d : byNama(a, b);
+    return d !== 0 ? d : byKode(a, b);
   };
 
   switch (filter.sort) {
@@ -499,16 +494,16 @@ export function filterAndSortProducts<T extends ProductForFilter>(
     case "paling-sedikit":
       return [...filtered].sort(byTerlaris);
     case "stok-terbanyak":
-      return [...filtered].sort((a, b) => -byStok(a, b) || byNama(a, b));
+      return [...filtered].sort((a, b) => -byStok(a, b) || byKode(a, b));
     case "stok-sedikit":
-      return [...filtered].sort((a, b) => byStok(a, b) || byNama(a, b));
-    case "nama-az":
-      return [...filtered].sort(byNama);
-    case "nama-za":
-      return [...filtered].sort((a, b) => -byNama(a, b));
+      return [...filtered].sort((a, b) => byStok(a, b) || byKode(a, b));
+    case "kode-az":
+      return [...filtered].sort(byKode);
+    case "kode-za":
+      return [...filtered].sort((a, b) => -byKode(a, b));
     case "terbaru":
     default:
-      return [...filtered].sort(byTerbaruThenNama);
+      return [...filtered].sort(byTerbaruThenKode);
   }
 }
 

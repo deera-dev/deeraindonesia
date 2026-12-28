@@ -38,7 +38,6 @@ export default function BatchCard({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="font-semibold text-aurum-text">{batch.kode_produk}</p>
-            <p className="text-xs text-aurum-text-muted truncate">{batch.nama_produk}</p>
           </div>
           {batch.hpp_per_item > 0 && (
             <p className="shrink-0 text-xs font-semibold text-aurum-accent">

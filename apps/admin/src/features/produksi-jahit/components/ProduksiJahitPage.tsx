@@ -102,7 +102,6 @@ export default function ProduksiJahitPage() {
         karyawanId: karyawan.id,
         karyawanNama: karyawan.nama,
         kode: first?.kode_produk ?? "",
-        nama: first?.nama_produk ?? "",
       });
       setLastPenjahit(karyawan.id);
       toast.success(`${cardIds.length} kartu dibagikan ke ${karyawan.nama}`);
@@ -120,7 +119,6 @@ export default function ProduksiJahitPage() {
         karyawanId: null,
         karyawanNama: null,
         kode: card.kode_produk,
-        nama: card.nama_produk,
       });
     } catch (err) {
       toast.error(friendlyError("mengubah kartu", err));
@@ -137,7 +135,6 @@ export default function ProduksiJahitPage() {
       await receive({
         ...p,
         kode: receiveTarget?.kode_produk as string,
-        nama: receiveTarget?.nama_produk as string,
       });
       toast.success(`Setoran ${p.karyawanNama} ${p.qty} pcs disimpan`);
       setReceiveTarget(null);
@@ -149,7 +146,7 @@ export default function ProduksiJahitPage() {
 
   async function handleBatalSetor(card: JahitCard) {
     try {
-      await unassignCard({ cardId: card.id, kode: card.kode_produk, nama: card.nama_produk });
+      await unassignCard({ cardId: card.id, kode: card.kode_produk });
     } catch (err) {
       toast.error(friendlyError("membatalkan setoran", err));
     }
@@ -157,7 +154,7 @@ export default function ProduksiJahitPage() {
 
   async function handleSelesai(card: JahitCard) {
     try {
-      await markCardDone({ cardId: card.id, kode: card.kode_produk, nama: card.nama_produk });
+      await markCardDone({ cardId: card.id, kode: card.kode_produk });
       toast.success(`${card.kode_produk} ditandai selesai`);
     } catch (err) {
       toast.error(friendlyError("menandai selesai", err));

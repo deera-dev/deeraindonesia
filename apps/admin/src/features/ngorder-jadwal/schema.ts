@@ -10,7 +10,6 @@ export interface TripToko {
 
 export interface TripSampel {
   kode: string;
-  nama: string;
   qty: number;
   terbagi: number;
 }

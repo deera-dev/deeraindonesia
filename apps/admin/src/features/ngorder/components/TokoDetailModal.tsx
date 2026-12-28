@@ -138,7 +138,6 @@ export default function TokoDetailModal({
                   <span className="block text-sm font-semibold text-aurum-text truncate">
                     {p.kode}
                   </span>
-                  <span className="block text-xs text-aurum-text-muted truncate">{p.nama}</span>
                 </span>
               </div>
             ))}

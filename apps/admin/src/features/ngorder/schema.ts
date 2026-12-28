@@ -42,7 +42,6 @@ export interface SampelKirimanItem {
   id: string;
   toko_id: string;
   kode: string;
-  nama: string | null;
   status: ItemStatus;
   created_at: string;
   updated_at?: string;
@@ -51,7 +50,6 @@ export interface SampelKirimanItem {
 
 export interface CreateKirimanItem {
   kode: string;
-  nama?: string | null;
 }
 
 export interface CreateKirimanInput {
@@ -97,7 +95,6 @@ export interface GeocodeLocation {
 
 export interface ProductLike {
   kode: string;
-  nama?: string | null;
 }
 
 export interface ResolvedMapsLink {

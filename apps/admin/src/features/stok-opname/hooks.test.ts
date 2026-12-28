@@ -133,7 +133,7 @@ describe("useCycleCountDueList", () => {
     });
     useCycleCountKategoriQueryMock.mockReturnValue({ data: { "D-01": "A" }, isLoading: false });
 
-    const products = [{ kode: "D-01", nama: "Gamis A" }];
+    const products = [{ kode: "D-01" }];
     const { result } = renderHook(() => useCycleCountDueList({ products, loc: "gudang" }));
 
     expect(result.current.loading).toBe(false);

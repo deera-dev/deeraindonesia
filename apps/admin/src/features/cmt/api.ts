@@ -123,7 +123,6 @@ export async function fetchCmtSetoranFull(): Promise<CmtSetoranFullRow[]> {
 export async function createSetoranFull({
   namaVendor,
   kodeProduk,
-  namaProduk,
   tanggalSetor,
   items,
   hargaUpah,
@@ -131,7 +130,6 @@ export async function createSetoranFull({
 }: {
   namaVendor: string;
   kodeProduk: string;
-  namaProduk?: string | null;
   tanggalSetor: string;
   items: SetoranFullItem[];
   hargaUpah?: number | string;
@@ -145,7 +143,6 @@ export async function createSetoranFull({
   return cmt("create-setoran-full", {
     namaVendor,
     kodeProduk,
-    namaProduk,
     tanggalSetor,
     items: cleanItems,
     hargaUpah,

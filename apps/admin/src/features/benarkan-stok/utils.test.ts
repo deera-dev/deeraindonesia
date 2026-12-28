@@ -11,9 +11,9 @@ import {
 } from "./utils";
 
 const PRODUCTS = [
-  { kode: "D-116-MIL", nama: "Milky", image: "img", variants: [{ size: "Midi" }] },
-  { kode: "D-02-OSK", nama: "Osaka", variants: [{ size: "Midi" }, { size: "Gamis" }] },
-  { kode: "D-03-SFN", nama: "Safina", variants: [{ size: "Midi" }] },
+  { kode: "D-116-MIL", image: "img", variants: [{ size: "Midi" }] },
+  { kode: "D-02-OSK", variants: [{ size: "Midi" }, { size: "Gamis" }] },
+  { kode: "D-03-SFN", variants: [{ size: "Midi" }] },
 ];
 
 const STOK_ROWS = [
@@ -213,8 +213,8 @@ describe("buildBenarkanStokList", () => {
 describe("buildBenarkanStokList hanyaGudang", () => {
   const data = {
     products: [
-      { kode: "K", nama: "K", variants: [{ size: "Midi" }] },
-      { kode: "G0", nama: "G0", variants: [{ size: "Midi" }] },
+      { kode: "K", variants: [{ size: "Midi" }] },
+      { kode: "G0", variants: [{ size: "Midi" }] },
     ],
     stokRows: [
       {

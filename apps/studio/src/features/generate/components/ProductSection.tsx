@@ -37,7 +37,7 @@ export function ProductSection({ api }: { api: GenerateFormApi }) {
             <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-aurum-text-muted" />
             <Input
               aria-label="Cari produk"
-              placeholder="Cari kode atau nama produk"
+              placeholder="Cari kode atau bahan"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="rounded-full pl-10"
@@ -45,7 +45,7 @@ export function ProductSection({ api }: { api: GenerateFormApi }) {
           </div>
           {selected && (
             <p className="mb-2 text-sm text-aurum-text">
-              Terpilih: <span className="font-bold">{selected.kode}</span> · {selected.nama}
+              Terpilih: <span className="font-bold">{selected.kode}</span>
             </p>
           )}
           {error ? (

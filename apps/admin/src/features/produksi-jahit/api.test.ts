@@ -17,7 +17,7 @@ beforeEach(() => {
   vi.mocked(resyncKirimQtyFromCards).mockClear();
 });
 
-const card = { cardId: "c1", kode: "D-01", nama: "Gamis" };
+const card = { cardId: "c1", kode: "D-01" };
 
 describe("produksi-jahit lewat admin-produksi", () => {
   it.each([
@@ -34,9 +34,9 @@ describe("produksi-jahit lewat admin-produksi", () => {
     ],
     [
       "renameJahitCardsForBatch",
-      [{ batchId: "b1", kode: "D-02", nama: "N" }],
+      [{ batchId: "b1", kode: "D-02" }],
       "jahit-rename-batch",
-      { batchId: "b1", kode: "D-02", nama: "N" },
+      { batchId: "b1", kode: "D-02" },
     ],
     [
       "receiveCard",
@@ -48,9 +48,9 @@ describe("produksi-jahit lewat admin-produksi", () => {
     ["markCardDone", [card], "jahit-done", card],
     [
       "markCardsDone",
-      [{ cardIds: ["c1", "c2"], kode: "D-01", nama: "Gamis" }],
+      [{ cardIds: ["c1", "c2"], kode: "D-01" }],
       "jahit-done",
-      { cardIds: ["c1", "c2"], kode: "D-01", nama: "Gamis" },
+      { cardIds: ["c1", "c2"], kode: "D-01" },
     ],
   ])("%s -> %s", async (fn, args, action, input) => {
     await api[fn](...args);
@@ -58,8 +58,8 @@ describe("produksi-jahit lewat admin-produksi", () => {
   });
 
   it("markCardsDone dan renameJahitCardsForBatch tanpa target tidak memanggil server", async () => {
-    await api.markCardsDone({ cardIds: [], kode: "A", nama: "B" });
-    await api.renameJahitCardsForBatch({ batchId: "", kode: "A", nama: "B" });
+    await api.markCardsDone({ cardIds: [], kode: "A" });
+    await api.renameJahitCardsForBatch({ batchId: "", kode: "A" });
     expect(invoke).not.toHaveBeenCalled();
   });
 
@@ -75,7 +75,6 @@ describe("createJahitCardsForBatch", () => {
   const input = {
     batchId: "b1",
     kode: "D-01",
-    nama: "Gamis",
     sizes: [{ size: "Midi", warna: [] }],
   };
 

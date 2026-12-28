@@ -60,7 +60,7 @@ describe("searchProducts", () => {
   }
 
   it("asks the server with a cleaned term and the page limit", async () => {
-    respond([{ kode: "D-01-OSK", nama: "Gamis", warna: ["HITAM"], image: null }]);
+    respond([{ kode: "D-01-OSK", warna: ["HITAM"], image: null }]);
     const res = await searchProducts("D-07,(x)");
     expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-data", {
       body: { action: "generateProducts", input: { search: "D-07  x", limit: 30 } },
@@ -69,7 +69,7 @@ describe("searchProducts", () => {
   });
 
   it("treats invalid warna as null", async () => {
-    respond([{ kode: "A", nama: "B", warna: "bukan-array", image: null }]);
+    respond([{ kode: "A", warna: "bukan-array", image: null }]);
     const res = await searchProducts("");
     expect(res[0].warna).toBeNull();
   });

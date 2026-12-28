@@ -186,15 +186,8 @@ export function useToggleProductDiscontinuedMutation() {
   const queryClient = useQueryClient();
   const invalidateProducts = useInvalidateProducts();
   return useMutation({
-    mutationFn: ({
-      kode,
-      discontinued,
-      productMeta,
-    }: {
-      kode: string;
-      discontinued: boolean;
-      productMeta?: { nama?: string | null } | null;
-    }) => toggleProductDiscontinued(kode, discontinued, productMeta),
+    mutationFn: ({ kode, discontinued }: { kode: string; discontinued: boolean }) =>
+      toggleProductDiscontinued(kode, discontinued),
     onSuccess: () => invalidateProdukQueries(queryClient, invalidateProducts),
   });
 }

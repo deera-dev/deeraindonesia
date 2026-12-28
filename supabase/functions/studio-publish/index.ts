@@ -161,7 +161,7 @@ async function publish(supabase: SupabaseClient, input: PublishInput) {
 
   const { data: product } = await supabase
     .from("products")
-    .select("nama, warna_images")
+    .select("warna_images")
     .eq("kode", set.product_kode)
     .single();
   if (!product) throw new Error("Produk tidak ditemukan");
@@ -234,7 +234,7 @@ async function publish(supabase: SupabaseClient, input: PublishInput) {
       action: "studio-publish",
       category: "produk",
       kode: set.product_kode,
-      nama: product.nama,
+      nama: set.product_kode,
       snapshot: publishedImageUrls,
       user_email: user.email ?? null,
       user_name: displayName(user),
@@ -269,7 +269,7 @@ async function transfer(supabase: SupabaseClient, raw: unknown) {
 
   const { data: target } = await supabase
     .from("products")
-    .select("kode, nama")
+    .select("kode")
     .eq("kode", input.newKode)
     .single();
   if (!target) throw new Error(`Kode produk "${input.newKode}" tidak ditemukan`);
@@ -283,7 +283,6 @@ async function transfer(supabase: SupabaseClient, raw: unknown) {
   const result = {
     oldKode: set.product_kode as string,
     newKode: target.kode as string,
-    newNama: target.nama as string,
     republished: false,
     republishSkippedReason: null as string | null,
   };

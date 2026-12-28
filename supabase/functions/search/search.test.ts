@@ -129,6 +129,32 @@ describe("searchAdmin", () => {
     ]);
   });
 
+  it("gives a plan its stage and its code as title", async () => {
+    const plan = { nomor: "S-1", nama: "Rempel", kode_produk: null, status: "planning" };
+    const { db } = dbWith({
+      sampel: {
+        data: [
+          { ...plan, id: "a" },
+          { ...plan, id: "b", wo_sampel_at: "2026-12-20" },
+          { ...plan, id: "c", status: "draft" },
+          { ...plan, id: "d", status: "approved", kode_produk: "D-007" },
+          { ...plan, id: "e", status: "approved", wo_selesai_at: "2026-12-21" },
+          { ...plan, id: "f", status: "rejected" },
+        ],
+      },
+    });
+    const { records } = await searchAdmin(db, { query: "rencana rempel" });
+    expect(records.map((r) => r.status)).toEqual([
+      "rencana",
+      "sampel",
+      "sampel",
+      "siap",
+      "potong",
+      "rejected",
+    ]);
+    expect(records[3]).toMatchObject({ title: "D-007", detail: "S-1 · Rempel" });
+  });
+
   it("guesses a name when nothing fits", async () => {
     const { db } = dbWith({});
     const rows = [

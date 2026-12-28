@@ -6,7 +6,6 @@ vi.mock("./api", () => ({
   fetchSampels: vi.fn().mockResolvedValue([{ id: "s1" }]),
   updateSampel: vi.fn().mockResolvedValue(undefined),
   createPlanning: vi.fn().mockResolvedValue({ nomor: "SPL-002" }),
-  reorderPlanning: vi.fn().mockResolvedValue(undefined),
   markSampelDibuat: vi.fn().mockResolvedValue(undefined),
   saveBatchDecisions: vi.fn().mockResolvedValue([]),
   deleteSampel: vi.fn().mockResolvedValue(undefined),
@@ -15,14 +14,13 @@ vi.mock("./api", () => ({
   saveWoDraft: vi.fn().mockResolvedValue(undefined),
 }));
 
-import { createPlanning, logWorkOrder, reorderPlanning, saveWoDraft, togglePinned } from "./api";
+import { createPlanning, logWorkOrder, saveWoDraft, togglePinned } from "./api";
 import {
   produksiSampelKeys,
   useCreatePlanningMutation,
   useDeleteSampelMutation,
   useLogWorkOrderMutation,
   useMarkSampelDibuatMutation,
-  useReorderPlanningMutation,
   useSampelsQuery,
   useSaveBatchDecisionsMutation,
   useSaveWoDraftMutation,
@@ -72,23 +70,6 @@ describe("useCreatePlanningMutation", () => {
       urutan: 2,
     });
     expect(createPlanning).toHaveBeenCalledWith(entry, "url-bahan", ["url-model"], bahanItems, 2);
-  });
-});
-
-describe("useReorderPlanningMutation", () => {
-  it("has mutateAsync callable", () => {
-    const { result } = renderHook(() => useReorderPlanningMutation(), { wrapper });
-    expect(typeof result.current.mutateAsync).toBe("function");
-  });
-
-  it("meneruskan updates ke reorderPlanning()", async () => {
-    const { result } = renderHook(() => useReorderPlanningMutation(), { wrapper });
-    const updates = [
-      { id: "s1", urutan: 0 },
-      { id: "s2", urutan: 1 },
-    ];
-    await result.current.mutateAsync(updates);
-    expect(reorderPlanning).toHaveBeenCalledWith(updates);
   });
 });
 

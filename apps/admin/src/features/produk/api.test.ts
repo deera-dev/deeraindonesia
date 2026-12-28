@@ -65,20 +65,20 @@ describe("baca data produk lewat produk-crud", () => {
 });
 
 describe("toggleProductDiscontinued", () => {
-  it("mengirim kode, status, dan nama ke produk-crud", async () => {
+  it("mengirim kode dan status ke produk-crud", async () => {
     reply({ ok: true });
-    await api.toggleProductDiscontinued("A", true, { nama: "Gamis A" });
+    await api.toggleProductDiscontinued("A", true);
     expect(lastCall()).toEqual({
       name: "produk-crud",
       action: "toggle-discontinued",
-      input: { kode: "A", discontinued: true, nama: "Gamis A" },
+      input: { kode: "A", discontinued: true },
     });
   });
 
-  it("nama kosong -> null (server memakai kode)", async () => {
+  it("mengaktifkan kembali mengirim discontinued false", async () => {
     reply({ ok: true });
     await api.toggleProductDiscontinued("A", false);
-    expect(lastCall().input).toEqual({ kode: "A", discontinued: false, nama: null });
+    expect(lastCall().input).toEqual({ kode: "A", discontinued: false });
   });
 });
 
@@ -98,7 +98,6 @@ describe("applyKoreksiStok", () => {
       size: "Midi",
       rows,
       changes: changes as never,
-      productMeta: { nama: "Gamis A" },
       sumber: "benarkan-stok-massal",
     });
     expect(lastCall()).toEqual({
@@ -109,16 +108,21 @@ describe("applyKoreksiStok", () => {
         size: "Midi",
         rows,
         changes,
-        nama: "Gamis A",
         sumber: "benarkan-stok-massal",
       },
     });
   });
 
-  it("rows/nama/sumber kosong -> nilai bawaan", async () => {
+  it("rows/sumber kosong -> nilai bawaan", async () => {
     reply({ ok: true });
     await api.applyKoreksiStok({ kode: "A", size: "Midi", rows: null, changes: changes as never });
-    expect(lastCall().input).toMatchObject({ rows: [], nama: null, sumber: null });
+    expect(lastCall().input).toEqual({
+      kode: "A",
+      size: "Midi",
+      rows: [],
+      changes,
+      sumber: null,
+    });
   });
 
   it("server gagal -> throw", async () => {
@@ -149,7 +153,7 @@ describe("saveProduct", () => {
       isEdit: false,
       originalKode: undefined,
       finalKode: "D-50-OSK",
-      fields: { nama: "Gamis Aisyah", bahan: "Ceruti", hpp: "75.000" },
+      fields: { bahan: "Ceruti", hpp: "75.000" },
       mainImage: { type: "url", url: "main.jpg" },
       detailImages: [{ type: "url", url: "d1.jpg" }],
       warna: ["HITAM", "MERAH"],
@@ -165,7 +169,6 @@ describe("saveProduct", () => {
           isEdit: false,
           originalKode: null,
           finalKode: "D-50-OSK",
-          nama: "Gamis Aisyah",
           image: "main.jpg",
           detail: ["d1.jpg"],
           bahan: "Ceruti",
@@ -179,13 +182,14 @@ describe("saveProduct", () => {
         }),
       },
     });
+    expect(lastCall().input).not.toHaveProperty("nama");
   });
 
   it("seri_warna: null saat seriWarnaImage tidak diberikan (undefined)", async () => {
     const result = await saveProduct({
       isEdit: false,
       finalKode: "D-51-OSK",
-      fields: { nama: "Gamis Tanpa Seri Warna", bahan: "Ceruti", hpp: "50000" },
+      fields: { bahan: "Ceruti", hpp: "50000" },
       mainImage: null,
       detailImages: [],
       warna: [],
@@ -201,7 +205,7 @@ describe("saveProduct", () => {
     const result = await saveProduct({
       isEdit: false,
       finalKode: "D-52-OSK",
-      fields: { nama: "Gamis Seri Warna URL", bahan: "Ceruti", hpp: "50000" },
+      fields: { bahan: "Ceruti", hpp: "50000" },
       mainImage: null,
       seriWarnaImage: { type: "url", url: "seri-warna-existing.jpg" },
       detailImages: [],
@@ -228,7 +232,7 @@ describe("saveProduct", () => {
     const result = await saveProduct({
       isEdit: false,
       finalKode: "D-53-OSK",
-      fields: { nama: "Gamis Seri Warna File", bahan: "Ceruti", hpp: "50000" },
+      fields: { bahan: "Ceruti", hpp: "50000" },
       mainImage: null,
       seriWarnaImage: { type: "file", file: { name: "seri.png" } as never },
       detailImages: [],
@@ -247,7 +251,7 @@ describe("saveProduct", () => {
     const result = await saveProduct({
       isEdit: false,
       finalKode: "D-60-OSK",
-      fields: { nama: " Produk X ", bahan: " Katun ", hpp: "abc" },
+      fields: { bahan: " Katun ", hpp: "abc" },
       mainImage: { type: "file", file: { name: "main.png" } as never },
       detailImages: [
         { type: "file", file: { name: "d1.png" } as never },
@@ -262,7 +266,7 @@ describe("saveProduct", () => {
     expect(uploadMediaMock).toHaveBeenCalledWith({ name: "d1.png" }, { kind: "image" });
     expect(result.image).toBe("uploaded.jpg");
     expect(result.detail).toEqual(["uploaded.jpg", "d2.jpg"]);
-    expect(result.nama).toBe("Produk X");
+    expect(result).not.toHaveProperty("nama");
     expect(result.bahan).toBe("Katun");
     expect(result.hpp).toBe(0);
     expect(result.warna).toEqual([]);
@@ -277,7 +281,7 @@ describe("saveProduct", () => {
       isEdit: true,
       originalKode: "D-10-OSK",
       finalKode: "D-10-OSK",
-      fields: { nama: "New Name", bahan: "Bahan", hpp: "100000" },
+      fields: { bahan: "Bahan", hpp: "100000" },
       mainImage: null,
       detailImages: [],
       warna: ["HITAM"],
@@ -310,7 +314,7 @@ describe("saveProduct", () => {
       saveProduct({
         isEdit: false,
         finalKode: "D-70-OSK",
-        fields: { nama: "X", bahan: "Y", hpp: "1000" },
+        fields: { bahan: "Y", hpp: "1000" },
         mainImage: null,
         detailImages: [],
         warna: [],
@@ -322,7 +326,7 @@ describe("saveProduct", () => {
 
   it("Edge Function balikin {error} di body (RPC melempar exception) -> melempar error dgn pesannya", async () => {
     supabaseMock.functions.invoke.mockResolvedValueOnce({
-      data: { error: "Nama produk wajib diisi" },
+      data: { error: "Kode produk wajib diisi" },
       error: null,
     });
 
@@ -330,14 +334,14 @@ describe("saveProduct", () => {
       saveProduct({
         isEdit: false,
         finalKode: "D-71-OSK",
-        fields: { nama: "X", bahan: "Y", hpp: "1000" },
+        fields: { bahan: "Y", hpp: "1000" },
         mainImage: null,
         detailImages: [],
         warna: [],
         activeSet: new Set(["Midi"]),
         hargaMap: { Midi: "1000" },
       } as never),
-    ).rejects.toThrow("Nama produk wajib diisi");
+    ).rejects.toThrow("Kode produk wajib diisi");
   });
 
   it("upload video saat videoFile bertipe file", async () => {
@@ -346,7 +350,7 @@ describe("saveProduct", () => {
     const result = await saveProduct({
       isEdit: false,
       finalKode: "D-80-OSK",
-      fields: { nama: "Video Produk", bahan: "Ceruti", hpp: "100000" },
+      fields: { bahan: "Ceruti", hpp: "100000" },
       mainImage: null,
       videoFile: { type: "file", file: { name: "vid.mp4" } as never },
       detailImages: [],
@@ -363,7 +367,7 @@ describe("saveProduct", () => {
     const result = await saveProduct({
       isEdit: false,
       finalKode: "D-81-OSK",
-      fields: { nama: "Video URL Produk", bahan: "Ceruti", hpp: "100000" },
+      fields: { bahan: "Ceruti", hpp: "100000" },
       mainImage: null,
       videoFile: { type: "url", url: "https://res.cloudinary.com/x/vid.mp4" },
       detailImages: [],
@@ -379,7 +383,7 @@ describe("saveProduct", () => {
     const result = await saveProduct({
       isEdit: false,
       finalKode: "D-82-OSK",
-      fields: { nama: "No Video", bahan: "Ceruti", hpp: "100000" },
+      fields: { bahan: "Ceruti", hpp: "100000" },
       mainImage: null,
       detailImages: [],
       warna: [],
@@ -395,7 +399,7 @@ describe("saveProduct", () => {
       isEdit: true,
       originalKode: "D-94-OSK",
       finalKode: "D-94-OSK",
-      fields: { nama: "Produk Tanpa Rename", bahan: "Ceruti", hpp: "100000" },
+      fields: { bahan: "Ceruti", hpp: "100000" },
       mainImage: null,
       detailImages: [],
       warna: ["HITAM"],

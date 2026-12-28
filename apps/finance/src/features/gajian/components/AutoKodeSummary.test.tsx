@@ -16,7 +16,8 @@ const state = {
 describe("AutoKodeSummary", () => {
   it("menampilkan baris kartu + total tambah Gudang tanpa input", () => {
     render(<AutoKodeSummary state={state as never} onEdit={vi.fn()} />);
-    expect(screen.getByText(/D-060-ZUR — ZURICH/)).toBeInTheDocument();
+    expect(screen.getByText("D-060-ZUR")).toBeInTheDocument();
+    expect(screen.queryByText(/ZURICH/)).not.toBeInTheDocument();
     expect(screen.getByText("Midi · ABU")).toBeInTheDocument();
     expect(screen.getByText("Midi · (tanpa warna)")).toBeInTheDocument();
     expect(

@@ -223,7 +223,7 @@ describe("fetchAnalyticsOverview", () => {
         aov: 200000,
       },
       quickInsight: {
-        produkTerlaris: { kode: "D-01", nama: "Gamis A", value: 10 },
+        produkTerlaris: { kode: "D-01", value: 10 },
         produkProfitTertinggi: null,
         pasarTerbaik: { location: "cideng", value: 200000 },
         customerTerbaik: null,
@@ -300,9 +300,7 @@ describe("fetchAnalyticsTrend", () => {
     const rpcResult = {
       granularity: "day",
       buckets: [{ periode: "2024-01-01", revenue: 100000, profit: 20000, qty: 2 }],
-      topProductTrend: [
-        { kode: "D-01", nama: "Gamis A", points: [{ periode: "2024-01-01", qty: 2 }] },
-      ],
+      topProductTrend: [{ kode: "D-01", points: [{ periode: "2024-01-01", qty: 2 }] }],
       marketTrend: [{ location: "cideng", points: [{ periode: "2024-01-01", revenue: 100000 }] }],
     };
     rpc.mockResolvedValueOnce({ data: rpcResult, error: null } as never);
@@ -1012,13 +1010,12 @@ describe("fetchAnalyticsForecast (Phase 8)", () => {
       productDemandForecast: [
         {
           kode: "D-01-OSK",
-          nama: "Gamis A",
           history: [{ periode: "2024-03-25", value: 10 }],
           ma: 9,
           wma: 9.5,
           es: 9.8,
         },
-        { kode: "D-02-SFN", nama: "Gamis B", history: [], ma: null, wma: null, es: null },
+        { kode: "D-02-SFN", history: [], ma: null, wma: null, es: null },
       ],
       restockForecast: [
         {

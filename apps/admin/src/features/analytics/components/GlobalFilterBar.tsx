@@ -70,7 +70,7 @@ export default function GlobalFilterBar() {
           <option value="">Semua Produk</option>
           {(products ?? []).map((p) => (
             <option key={p.kode} value={p.kode}>
-              {p.kode} — {p.nama}
+              {p.kode}
             </option>
           ))}
         </select>

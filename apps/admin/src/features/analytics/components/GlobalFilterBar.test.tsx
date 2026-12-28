@@ -98,11 +98,12 @@ describe("GlobalFilterBar", () => {
     expect(screen.getByText("Tegalgubug")).toBeInTheDocument();
   });
 
-  it("renders product options from useProducts", () => {
+  it("renders product options from useProducts by kode only", () => {
     render(<GlobalFilterBar />);
     expect(screen.getByText("Semua Produk")).toBeInTheDocument();
-    expect(screen.getByText("D-01-OSK — Gamis A")).toBeInTheDocument();
-    expect(screen.getByText("D-02-SFN — Gamis B")).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "D-01-OSK" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "D-02-SFN" })).toBeInTheDocument();
+    expect(screen.queryByText(/Gamis/)).not.toBeInTheDocument();
   });
 
   it("changing market select calls setLocation", () => {

@@ -3,14 +3,14 @@ import { fakeDb, opArgs } from "../_shared/fake-db.ts";
 import { listProducts } from "./list.ts";
 
 describe("listProducts", () => {
-  it("reads all products, newest first then by name", async () => {
+  it("reads all products, newest first then by kode", async () => {
     const rows = [{ kode: "D-07-OSK" }];
     const { db, calls } = fakeDb([{ data: rows }]);
     await expect(listProducts(db)).resolves.toEqual(rows);
     expect(calls[0]?.table).toBe("products");
     expect(opArgs(calls[0], "order")).toEqual([
       ["created_at", { ascending: false }],
-      ["nama", { ascending: true }],
+      ["kode", { ascending: true }],
     ]);
   });
 

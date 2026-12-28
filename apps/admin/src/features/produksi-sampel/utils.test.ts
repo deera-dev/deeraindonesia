@@ -1,35 +1,38 @@
 import { describe, expect, it } from "vitest";
+import type { ZonaCatatan } from "./schema";
 import {
   ageDays,
   ageLabel,
+  buildJejak,
   buildNomor,
   buildPrintHtml,
-  buildReorderUpdates,
-  buildRepeatPrefill,
   buildTimeline,
   buildWoNotes,
-  distinctBahan,
-  emptyZonaCatatan,
-  filterByBahan,
-  filterRencanaTab,
+  cropAround,
   fmtDate,
   formatDisplayName,
-  groupSampelTab,
   isMacet,
-  isWoSelesai,
   isZonaAktif,
   listAllWoFotos,
   MOTIF_OPTIONS,
-  nextPlanningUrutan,
+  markedZones,
+  modelNotes,
+  needsAction,
   nextStep,
+  onlyMarked,
   photoGridDims,
+  planFotos,
+  planLabel,
+  planTitle,
   productFotos,
-  repeatCandidates,
-  repeatFotoFor,
-  sortPlanningQueue,
-  sortWithPinnedFirst,
+  qtyTotal,
+  searchPlans,
+  sortPlans,
   splitCatatanPoints,
-  stageLabel,
+  splitWarna,
+  stageNote,
+  stageOf,
+  suggestKode,
   WO_ZONA,
   zonaHasContent,
 } from "./utils";
@@ -42,88 +45,6 @@ describe("fmtDate", () => {
   it("returns formatted date string", () => {
     const result = fmtDate("2024-01-15");
     expect(result).toMatch(/2024/);
-  });
-});
-
-describe("sortPlanningQueue", () => {
-  it("hanya menyertakan sampel status='planning'", () => {
-    const sampels = [
-      { id: "a", status: "planning", urutan: 0 },
-      { id: "b", status: "draft", urutan: 0 },
-      { id: "c", status: "planning", urutan: 1 },
-    ];
-    const result = sortPlanningQueue(sampels as never);
-    expect(result.map((s) => s.id)).toEqual(["a", "c"]);
-  });
-
-  it("mengurutkan berdasarkan urutan ascending (0 = paling atas)", () => {
-    const sampels = [
-      { id: "a", status: "planning", urutan: 2 },
-      { id: "b", status: "planning", urutan: 0 },
-      { id: "c", status: "planning", urutan: 1 },
-    ];
-    const result = sortPlanningQueue(sampels as never);
-    expect(result.map((s) => s.id)).toEqual(["b", "c", "a"]);
-  });
-
-  it("urutan null/undefined ditaruh paling akhir, tiebreak created_at asc", () => {
-    const sampels = [
-      { id: "a", status: "planning", urutan: null, created_at: "2026-08-02" },
-      { id: "b", status: "planning", urutan: 0 },
-      { id: "c", status: "planning", urutan: undefined, created_at: "2026-08-01" },
-    ];
-    const result = sortPlanningQueue(sampels as never);
-    expect(result.map((s) => s.id)).toEqual(["b", "c", "a"]);
-  });
-
-  it("array kosong/null tidak error", () => {
-    expect(sortPlanningQueue([])).toEqual([]);
-    expect(sortPlanningQueue(null)).toEqual([]);
-  });
-
-  it("tidak memutasi array asli", () => {
-    const sampels = [
-      { id: "a", status: "planning", urutan: 1 },
-      { id: "b", status: "planning", urutan: 0 },
-    ];
-    const original = [...sampels];
-    sortPlanningQueue(sampels as never);
-    expect(sampels).toEqual(original);
-  });
-});
-
-describe("nextPlanningUrutan", () => {
-  it("0 kalau belum ada planning sama sekali", () => {
-    expect(nextPlanningUrutan([])).toBe(0);
-    expect(nextPlanningUrutan([{ id: "a", status: "draft", urutan: 5 } as never])).toBe(0);
-  });
-
-  it("max(urutan) + 1 dari planning yang sudah ada (ditaruh paling bawah)", () => {
-    const sampels = [
-      { id: "a", status: "planning", urutan: 0 },
-      { id: "b", status: "planning", urutan: 3 },
-      { id: "c", status: "draft", urutan: 99 },
-    ];
-    expect(nextPlanningUrutan(sampels as never)).toBe(4);
-  });
-
-  it("baris planning dengan urutan null dianggap -1 (tidak crash)", () => {
-    const sampels = [{ id: "a", status: "planning", urutan: null }];
-    expect(nextPlanningUrutan(sampels as never)).toBe(0);
-  });
-});
-
-describe("buildReorderUpdates", () => {
-  it("memetakan array id ke [{id, urutan}] sesuai index", () => {
-    expect(buildReorderUpdates(["c", "a", "b"])).toEqual([
-      { id: "c", urutan: 0 },
-      { id: "a", urutan: 1 },
-      { id: "b", urutan: 2 },
-    ]);
-  });
-  it("array kosong/null -> []", () => {
-    expect(buildReorderUpdates([])).toEqual([]);
-    expect(buildReorderUpdates(null)).toEqual([]);
   });
 });
 
@@ -140,44 +61,6 @@ describe("buildNomor", () => {
     expect(typeof a).toBe("string");
     expect(typeof b).toBe("string");
     expect(a).not.toBe(b);
-  });
-});
-
-describe("sortWithPinnedFirst", () => {
-  it("menaruh item pinned=true di depan", () => {
-    const sampels = [
-      { id: "a", pinned: false },
-      { id: "b", pinned: true },
-      { id: "c", pinned: false },
-    ];
-    const result = sortWithPinnedFirst(sampels as never);
-    expect(result.map((s) => s.id)).toEqual(["b", "a", "c"]);
-  });
-
-  it("stabil (tidak mengacak urutan relatif dalam grup yang sama)", () => {
-    const sampels = [
-      { id: "a", pinned: true },
-      { id: "b", pinned: true },
-      { id: "c", pinned: false },
-      { id: "d", pinned: false },
-    ];
-    const result = sortWithPinnedFirst(sampels as never);
-    expect(result.map((s) => s.id)).toEqual(["a", "b", "c", "d"]);
-  });
-
-  it("tidak memutasi array asli", () => {
-    const sampels = [
-      { id: "a", pinned: false },
-      { id: "b", pinned: true },
-    ];
-    const original = [...sampels];
-    sortWithPinnedFirst(sampels as never);
-    expect(sampels).toEqual(original);
-  });
-
-  it("array kosong/null tidak error", () => {
-    expect(sortWithPinnedFirst([])).toEqual([]);
-    expect(sortWithPinnedFirst(null)).toEqual([]);
   });
 });
 
@@ -259,11 +142,10 @@ describe("buildWoNotes", () => {
   });
 });
 
-describe("Planning Repeat utils (acuan = produk jadi)", () => {
+describe("productFotos", () => {
   const prod = {
     id: "p1",
     kode: "D-07-OSK",
-    nama: "Gamis Arkana",
     image: "main.jpg",
     detail: ["d1", "d2", "d3"],
   };
@@ -271,37 +153,6 @@ describe("Planning Repeat utils (acuan = produk jadi)", () => {
   it("productFotos: image + detail, buang yang kosong", () => {
     expect(productFotos(prod)).toEqual(["main.jpg", "d1", "d2", "d3"]);
     expect(productFotos({ image: null, detail: null } as never)).toEqual([]);
-  });
-
-  it("repeatCandidates: hanya produk ber-foto utama", () => {
-    expect(repeatCandidates([prod, { ...prod, id: "x", image: null }]).map((p) => p.id)).toEqual([
-      "p1",
-    ]);
-    expect(repeatCandidates(null)).toEqual([]);
-  });
-
-  it("buildRepeatPrefill: nama = Repeat + KODE (tanpa nama produk; fallback nama kalau kode kosong), model maks 3, ref berisi id & kode", () => {
-    const r = buildRepeatPrefill(prod);
-    expect(r).toMatchObject({ nama: "Repeat D-07-OSK", repeat: { id: "p1", kode: "D-07-OSK" } });
-    expect(r.modelFotos).toEqual(["main.jpg", "d1", "d2"]);
-    expect(
-      buildRepeatPrefill({ ...prod, kode: null, nama: "Repeat Gamis Arkana" } as never).nama,
-    ).toBe("Repeat Gamis Arkana");
-  });
-
-  it("repeatFotoFor: foto produk acuan (by id/kode); fallback model_foto kalau produk hilang", () => {
-    expect(repeatFotoFor({ repeat_dari_id: "p1", model_foto: ["m"] } as never, [prod])).toEqual([
-      "main.jpg",
-      "d1",
-      "d2",
-      "d3",
-    ]);
-    expect(
-      repeatFotoFor({ repeat_dari_kode: "D-07-OSK", model_foto: ["m"] } as never, [prod])[0],
-    ).toBe("main.jpg");
-    expect(repeatFotoFor({ repeat_dari_id: "x", model_foto: ["m"] } as never, [prod])).toEqual([
-      "m",
-    ]);
   });
 });
 
@@ -311,24 +162,6 @@ describe("buildPrintHtml (cetak A4)", () => {
     expect(html).toContain("@page{size:A4 portrait;margin:0}");
     expect(html).toContain("width:210mm;height:297mm");
     expect(html).toContain('src="data:image/png;base64,AAA"');
-  });
-});
-
-describe("distinctBahan / filterByBahan", () => {
-  const list = [
-    { id: 1, bahan_items: [{ nama_bahan: "Katun" }, { nama_bahan: "Satin" }] },
-    { id: 2, bahan_items: [{ nama_bahan: " Katun " }] },
-    { id: 3, bahan_items: [] },
-    { id: 4 },
-  ];
-  it("daftar bahan unik terurut, kosong/trim diabaikan", () => {
-    expect(distinctBahan(list as never)).toEqual(["Katun", "Satin"]);
-    expect(distinctBahan(undefined)).toEqual([]);
-  });
-  it("filterByBahan: kosong = semua; terpilih = yang memakai bahan itu", () => {
-    expect(filterByBahan(list as never, "")).toBe(list);
-    expect(filterByBahan(list as never, "Satin").map((x) => x.id)).toEqual([1]);
-    expect(filterByBahan(list as never, "Katun").map((x) => x.id)).toEqual([1, 2]);
   });
 });
 
@@ -367,16 +200,6 @@ describe("MOTIF_OPTIONS", () => {
   });
 });
 
-describe("emptyZonaCatatan", () => {
-  it("mengembalikan object dengan 7 key WO_ZONA, masing-masing {catatan: '', crop: null, motif: null, aktif: true}", () => {
-    const zona = emptyZonaCatatan();
-    expect(Object.keys(zona)).toEqual(WO_ZONA.map((z) => z.key));
-    for (const z of WO_ZONA) {
-      expect(zona[z.key]).toEqual({ catatan: "", crop: null, motif: null, aktif: true });
-    }
-  });
-});
-
 describe("isZonaAktif (Denny 2026-11-02: 'dikasih on/off, default on')", () => {
   it("default true kalau aktif tidak di-set (data lama)", () => {
     expect(isZonaAktif({ catatan: "x" } as never)).toBe(true);
@@ -389,8 +212,13 @@ describe("isZonaAktif (Denny 2026-11-02: 'dikasih on/off, default on')", () => {
   });
 });
 
+const emptyZonaCatatan = (): ZonaCatatan =>
+  Object.fromEntries(
+    WO_ZONA.map((z) => [z.key, { catatan: "", crop: null, motif: null, aktif: true }]),
+  );
+
 describe("zonaHasContent", () => {
-  it("false untuk zona kosong (hasil emptyZonaCatatan)", () => {
+  it("false untuk zona kosong ", () => {
     expect(zonaHasContent(emptyZonaCatatan())).toBe(false);
   });
 
@@ -401,33 +229,33 @@ describe("zonaHasContent", () => {
 
   it("false kalau catatan cuma whitespace dan crop null", () => {
     const zona = emptyZonaCatatan();
-    zona.dada.catatan = "   ";
+    zona.dada!.catatan = "   ";
     expect(zonaHasContent(zona)).toBe(false);
   });
 
   it("true kalau salah satu zona punya catatan terisi", () => {
     const zona = emptyZonaCatatan();
-    zona.lengan.catatan = "manset kancing 2, polos";
+    zona.lengan!.catatan = "manset kancing 2, polos";
     expect(zonaHasContent(zona)).toBe(true);
   });
 
   it("true kalau salah satu zona punya crop walau catatan kosong", () => {
     const zona = emptyZonaCatatan();
-    zona.belakang.crop = { url: "https://cloud/ref.jpg", x: 0.1, y: 0.1, width: 0.3, height: 0.3 };
+    zona.belakang!.crop = { url: "https://cloud/ref.jpg", x: 0.1, y: 0.1, width: 0.3, height: 0.3 };
     expect(zonaHasContent(zona)).toBe(true);
   });
 
   it("true kalau salah satu zona punya motif terpilih walau catatan & crop kosong", () => {
     const zona = emptyZonaCatatan();
-    zona.dada.motif = "polos";
+    zona.dada!.motif = "polos";
     expect(zonaHasContent(zona)).toBe(true);
   });
 
   it("false kalau zona berisi tapi di-nonaktifkan (toggle off)", () => {
     const zona = emptyZonaCatatan();
-    zona.dada.catatan = "renda ga dipake";
-    zona.dada.motif = "motif";
-    zona.dada.aktif = false;
+    zona.dada!.catatan = "renda ga dipake";
+    zona.dada!.motif = "motif";
+    zona.dada!.aktif = false;
     expect(zonaHasContent(zona)).toBe(false);
   });
 });
@@ -454,79 +282,172 @@ describe("splitCatatanPoints", () => {
   });
 });
 
-describe("alur Rencana baru: tab, umur, macet, langkah berikutnya", () => {
+describe("stages, age and next step", () => {
   const NOW = new Date("2026-12-20T00:00:00Z");
   const S = (o: Record<string, unknown>) =>
     ({ id: "x", nomor: "N", nama: "N", tanggal: null, status: "planning", ...o }) as never;
-  const list = [
-    S({ id: "r", created_at: "2026-12-19T00:00:00Z", urutan: 1 }),
-    S({ id: "d", wo_sampel_at: "2026-12-18T00:00:00Z" }),
-    S({ id: "u", is_repeat: true, wo_sampel_at: "2026-12-18T00:00:00Z", urutan: 0 }),
-    S({ id: "n", status: "draft" }),
-    S({ id: "a", status: "approved" }),
-    S({ id: "w", status: "approved", wo_selesai_at: "2026-12-19T00:00:00Z" }),
-    S({ id: "t", status: "ditahan" }),
-    S({ id: "j", status: "rejected" }),
-  ];
   const ids = (l: Array<{ id: string }>) => l.map((s) => s.id);
 
-  it("filterRencanaTab", () => {
-    expect(ids(filterRencanaTab(list, "sampel"))).toEqual(["r", "d", "u", "n"]);
-    expect(ids(filterRencanaTab(list, "siap"))).toEqual(["a"]);
-    expect(ids(filterRencanaTab(list, "selesai"))).toEqual(["w"]);
-    expect(ids(filterRencanaTab(list, "ditahan"))).toEqual(["t"]);
-    expect(ids(filterRencanaTab(list, "rejected"))).toEqual(["j"]);
+  it.each([
+    [{}, "rencana", "mulai", "Belum mulai"],
+    [{ is_repeat: true }, "rencana", "siap", "Belum mulai"],
+    [{ wo_sampel_at: "x" }, "sampel", "jadi", "Sampel lagi dijahit"],
+    [{ is_repeat: true, wo_sampel_at: "x" }, "sampel", "jadi", "Sampel lagi dijahit"],
+    [{ status: "draft" }, "sampel", "nilai", "Sampel jadi, belum dinilai"],
+    [{ status: "ditahan" }, "sampel", "nilai", "Ditahan dulu"],
+    [{ status: "approved" }, "siap", "potong", "Tinggal dipotong"],
+    [{ status: "approved", wo_selesai_at: "x" }, "potong", undefined, "Sudah dipotong"],
+    [{ status: "rejected" }, null, undefined, "Ditolak"],
+  ])("%o is in stage %s with next step %s", (row, stage, step, note) => {
+    expect(stageOf(S(row))).toBe(stage);
+    expect(nextStep(S(row))?.key).toBe(step);
+    expect(stageNote(S(row))).toBe(note);
   });
 
-  it("groupSampelTab: produksi ulang yang tertahan masuk Rencana, bukan Sedang dibuat", () => {
-    const g = groupSampelTab(filterRencanaTab(list, "sampel"));
-    expect(ids(g.nilai)).toEqual(["n"]);
-    expect(ids(g.dibuat)).toEqual(["d"]);
-    expect(ids(g.rencana)).toEqual(["u", "r"]);
-  });
-
-  it("ageDays memakai waktu masuk tahap sekarang", () => {
+  it("ageDays counts from the current stage", () => {
     expect(ageDays(S({ created_at: "2026-12-19T00:00:00Z" }), NOW)).toBe(1);
-    expect(
-      ageDays(S({ created_at: "2026-12-01T00:00:00Z", wo_sampel_at: "2026-12-18T00:00:00Z" }), NOW),
-    ).toBe(2);
-    expect(
-      ageDays(
-        S({
-          status: "approved",
-          created_at: "2026-11-01T00:00:00Z",
-          approved_at: "2026-12-20T00:00:00Z",
-        }),
-        NOW,
-      ),
-    ).toBe(0);
+    const started = { created_at: "2026-12-01T00:00:00Z", wo_sampel_at: "2026-12-18T00:00:00Z" };
+    expect(ageDays(S(started), NOW)).toBe(2);
+    expect(ageDays(S({ status: "approved", approved_at: "2026-12-20T00:00:00Z" }), NOW)).toBe(0);
     expect(ageDays(S({}), NOW)).toBeNull();
     expect(ageLabel(0)).toBe("Hari ini");
     expect(ageLabel(3)).toBe("3 hari");
     expect(ageLabel(null)).toBeNull();
   });
 
-  it("isMacet lewat 7 hari, tidak untuk selesai atau ditolak", () => {
+  it("isMacet after 7 days, never for cut or rejected plans", () => {
+    const old = "2026-11-01T00:00:00Z";
     expect(isMacet(S({ created_at: "2026-12-12T00:00:00Z" }), NOW)).toBe(true);
     expect(isMacet(S({ created_at: "2026-12-13T00:00:00Z" }), NOW)).toBe(false);
-    expect(isMacet(S({ status: "rejected", created_at: "2026-11-01T00:00:00Z" }), NOW)).toBe(false);
-    expect(isMacet(S({ status: "approved", wo_selesai_at: "2026-11-01T00:00:00Z" }), NOW)).toBe(
-      false,
-    );
+    expect(isMacet(S({ status: "rejected", created_at: old }), NOW)).toBe(false);
+    expect(isMacet(S({ status: "approved", wo_selesai_at: old }), NOW)).toBe(false);
   });
 
-  it("nextStep dan stageLabel per tahap", () => {
-    const step = (o: Record<string, unknown>) => nextStep(S(o))?.label ?? null;
-    expect(step({})).toBe("Mulai");
-    expect(step({ wo_sampel_at: "x" })).toBe("Sampel Jadi");
-    expect(step({ is_repeat: true, wo_sampel_at: "x" })).toBe("Siap Potong");
-    expect(step({ status: "draft" })).toBe("Nilai");
-    expect(step({ status: "ditahan" })).toBe("Nilai Ulang");
-    expect(step({ status: "approved" })).toBe("Buat WO");
-    expect(step({ status: "approved", wo_sizes: ["Gamis"] })).toBe("Mulai Potong");
-    expect(step({ status: "approved", wo_selesai_at: "x" })).toBeNull();
-    expect(step({ status: "rejected" })).toBeNull();
-    expect(stageLabel(S({ is_repeat: true }))).toBe("Produksi ulang");
-    expect(stageLabel(S({ status: "approved", wo_sizes: ["Gamis"] }))).toBe("WO dibuat");
+  it("needsAction: finished samples, ready to cut, and stuck plans", () => {
+    const fresh = "2026-12-19T00:00:00Z";
+    expect(needsAction(S({ status: "draft", created_at: fresh }), NOW)).toBe(true);
+    expect(needsAction(S({ status: "approved", approved_at: fresh }), NOW)).toBe(true);
+    expect(needsAction(S({ created_at: fresh }), NOW)).toBe(false);
+    expect(needsAction(S({ created_at: "2026-12-01T00:00:00Z" }), NOW)).toBe(true);
+  });
+
+  it("sortPlans: pinned first, then longest waiting; cut plans newest first", () => {
+    const list = [
+      S({ id: "new", created_at: "2026-12-19T00:00:00Z" }),
+      S({ id: "old", created_at: "2026-12-10T00:00:00Z" }),
+      S({ id: "pin", created_at: "2026-12-18T00:00:00Z", pinned: true }),
+    ];
+    expect(ids(sortPlans(list))).toEqual(["pin", "old", "new"]);
+    const cut = [
+      S({ id: "a", status: "approved", wo_selesai_at: "2026-12-01T00:00:00Z" }),
+      S({ id: "b", status: "approved", wo_selesai_at: "2026-12-09T00:00:00Z" }),
+    ];
+    expect(ids(sortPlans(cut))).toEqual(["b", "a"]);
+  });
+
+  it("searchPlans looks at code, source model and fabric", () => {
+    const list = [
+      S({ id: "a", kode_produk: "D-120-ABC" }),
+      S({ id: "b", repeat_dari_kode: "D-118-RTW" }),
+      S({ id: "c", bahan_items: [{ nama_bahan: "Rayon Twill" }] }),
+    ];
+    expect(ids(searchPlans(list, "118"))).toEqual(["b"]);
+    expect(ids(searchPlans(list, "rayon"))).toEqual(["c"]);
+    expect(ids(searchPlans(list, " "))).toEqual(["a", "b", "c"]);
+  });
+
+  it("planLabel and planTitle", () => {
+    expect(planLabel("Rayon", "D-118-RTW")).toBe("Ulang D-118-RTW");
+    expect(planLabel(" Rayon ")).toBe("Rayon");
+    expect(planLabel(null)).toBe("Model baru");
+    expect(planTitle(S({ nama: "Ulang D-118-RTW", kode_produk: "D-133-JBF" }))).toBe("D-133-JBF");
+    expect(planTitle(S({ nama: "Rayon" }))).toBe("Rayon");
+  });
+
+  it("planFotos puts the sample photos first, without duplicates", () => {
+    const row = S({ foto: ["s"], model_foto: ["m", "s"], bahan_items: [{ foto: "b" }] });
+    expect(planFotos(row)).toEqual(["s", "m", "b"]);
+  });
+
+  it("buildJejak skips the sample steps for a repeat", () => {
+    const labels = (o: Record<string, unknown>) => buildJejak(S(o)).map((j) => j.label);
+    expect(labels({})).toContain("Sampel mulai dibuat");
+    expect(labels({ is_repeat: true })).not.toContain("Sampel mulai dibuat");
+    expect(labels({ status: "rejected" }).at(-1)).toBe("Ditolak");
+    const row = S({ status: "approved" });
+    const cut = buildJejak(row, {
+      batches: [
+        { id: "1", batch_no: "B1", kode_produk: "D", total_kain: 12, tanggal_produksi: null },
+      ],
+      jahit: { total: 12, disetor: 2, selesai: 3, diCmt: 4 },
+    });
+    expect(cut.find((j) => j.label === "Dipotong")).toMatchObject({ sub: "B1 · 12 pcs" });
+    expect(cut.at(-1)).toMatchObject({ label: "Jahit 5 / 12 pcs", done: false });
+  });
+});
+
+describe("copying a model", () => {
+  const entry = (o: object) => ({ catatan: "", crop: null, motif: null, aktif: true, ...o });
+
+  it("onlyMarked drops empty and switched-off parts", () => {
+    const zona = {
+      dada: entry({ catatan: "kancing" }),
+      lengan: entry({}),
+      bawah: entry({ motif: "polos", aktif: false }),
+    };
+    expect(markedZones(zona)).toEqual(["dada"]);
+    expect(onlyMarked(zona)).toEqual({ dada: zona.dada });
+    expect(onlyMarked(null)).toEqual({});
+  });
+
+  it("modelNotes takes the newest plan of that code that has notes", () => {
+    const plan = (id: string, created_at: string, zona: object | null, kode = "D-118-RTW") =>
+      ({ id, created_at, kode_produk: kode, wo_catatan_zona: zona }) as never;
+    const list = [
+      plan("a", "2026-01-01", { dada: entry({ catatan: "lama" }) }),
+      plan("b", "2026-02-01", { dada: entry({ catatan: "baru" }) }),
+      plan("c", "2026-03-01", null),
+      plan("d", "2026-04-01", { dada: entry({ catatan: "lain" }) }, "D-119-RTW"),
+    ];
+    expect(modelNotes(list, "D-118-RTW").dada?.catatan).toBe("baru");
+    expect(modelNotes(list, "D-1-X")).toEqual({});
+  });
+
+  it("cropAround stays inside the photo", () => {
+    for (const [x, y] of [
+      [0, 0],
+      [1, 1],
+      [0.5, 0.5],
+    ] as const) {
+      const c = cropAround("u", x, y, 0.75);
+      expect(c.x).toBeGreaterThanOrEqual(0);
+      expect(c.y).toBeGreaterThanOrEqual(0);
+      expect(c.x + c.width).toBeLessThanOrEqual(1.0001);
+      expect(c.y + c.height).toBeLessThanOrEqual(1.0001);
+    }
+  });
+});
+
+describe("cutting", () => {
+  it("suggestKode: next number, letters from the last code in the same fabric", () => {
+    const products = [
+      { kode: "D-118-RTW", bahan: "Rayon Twill" },
+      { kode: "D-121-JBF", bahan: "Jersey" },
+      { kode: "D-120-RTX", bahan: "rayon twill" },
+      { kode: "LAMA-9", bahan: "Rayon Twill" },
+    ];
+    expect(suggestKode(products, "Rayon Twill")).toEqual({ angka: "122", huruf: "RTX" });
+    expect(suggestKode(products, "Katun")).toEqual({ angka: "122", huruf: "" });
+    expect(suggestKode([], null)).toEqual({ angka: "1", huruf: "" });
+  });
+
+  it("splitWarna trims, uppercases and removes duplicates", () => {
+    expect(splitWarna("Hitam, navy ,hitam,,")).toEqual(["HITAM", "NAVY"]);
+    expect(splitWarna("")).toEqual([]);
+  });
+
+  it("qtyTotal only counts the chosen sizes and colours", () => {
+    const qty = { Midi: { HITAM: "3", NAVY: "x" }, Gamis: { HITAM: "9" } };
+    expect(qtyTotal(qty, ["Midi"], ["HITAM", "NAVY"])).toBe(3);
   });
 });

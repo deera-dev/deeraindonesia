@@ -51,9 +51,10 @@ describe("isBaru", () => {
 
 describe("filterProducts", () => {
   const products = [
-    { kode: "D-07-OSK", nama: "Gamis Dewi" },
-    { kode: "D-08-SFN", nama: "Mukena Aisyah" },
-    { kode: "D-09-OSK", nama: "Gamis Aisyah" },
+    { kode: "D-07-OSK", nama: "Gamis Dewi", bahan: "Oscar" },
+    { kode: "D-08-SFN", nama: "Mukena Aisyah", bahan: "Sifon Ceruti" },
+    { kode: "D-09-OSK", nama: "Gamis Aisyah", bahan: "Ceruti" },
+    { kode: "D-10-XYZ", bahan: null },
   ];
 
   it("mengembalikan array kosong saat query kosong/whitespace", () => {
@@ -67,9 +68,13 @@ describe("filterProducts", () => {
     expect(result).toEqual([products[0]]);
   });
 
-  it("match by nama (case-insensitive, substring)", () => {
-    const result = filterProducts(products as never, "aisyah");
+  it("match by bahan (case-insensitive, substring)", () => {
+    const result = filterProducts(products as never, "ceruti");
     expect(result.map((p) => p.kode)).toEqual(["D-08-SFN", "D-09-OSK"]);
+  });
+
+  it("nama lama yang masih terbawa data tidak dipakai mencari", () => {
+    expect(filterProducts(products as never, "aisyah")).toEqual([]);
   });
 
   it("mengembalikan array kosong saat tidak ada match", () => {
@@ -77,8 +82,8 @@ describe("filterProducts", () => {
   });
 
   it("fallback ke array kosong saat products null/undefined", () => {
-    expect(filterProducts(null, "gamis")).toEqual([]);
-    expect(filterProducts(undefined, "gamis")).toEqual([]);
+    expect(filterProducts(null, "ceruti")).toEqual([]);
+    expect(filterProducts(undefined, "ceruti")).toEqual([]);
   });
 });
 
@@ -105,19 +110,19 @@ describe("sortCatalogProducts", () => {
     expect(sortCatalogProducts(undefined)).toEqual([]);
   });
 
-  it("created_at sama -> tiebreak nama A-Z (permintaan Denny 2026-08)", () => {
+  it("created_at sama -> tiebreak kode, angka diurut sebagai angka", () => {
     const result = sortCatalogProducts([
-      { kode: "A", nama: "Zamrud", image: "a.jpg", created_at: "2026-01-01" } as never,
-      { kode: "B", nama: "Amanda", image: "b.jpg", created_at: "2026-01-01" } as never,
-      { kode: "C", nama: "Kaila", image: "c.jpg", created_at: "2026-01-01" } as never,
+      { kode: "D-100-OSK", image: "a.jpg", created_at: "2026-01-01" } as never,
+      { kode: "D-20-OSK", image: "b.jpg", created_at: "2026-01-01" } as never,
+      { kode: "D-3-OSK", image: "c.jpg", created_at: "2026-01-01" } as never,
     ]);
-    expect(result.map((p) => p.kode)).toEqual(["B", "C", "A"]);
+    expect(result.map((p) => p.kode)).toEqual(["D-3-OSK", "D-20-OSK", "D-100-OSK"]);
   });
 
-  it("created_at beda tetap prioritas utama, nama hanya tiebreak", () => {
+  it("created_at beda tetap prioritas utama, kode hanya tiebreak", () => {
     const result = sortCatalogProducts([
-      { kode: "A", nama: "Amanda", image: "a.jpg", created_at: "2026-01-01" } as never,
-      { kode: "B", nama: "Zamrud", image: "b.jpg", created_at: "2026-02-01" } as never,
+      { kode: "A", image: "a.jpg", created_at: "2026-01-01" } as never,
+      { kode: "B", image: "b.jpg", created_at: "2026-02-01" } as never,
     ]);
     expect(result.map((p) => p.kode)).toEqual(["B", "A"]);
   });

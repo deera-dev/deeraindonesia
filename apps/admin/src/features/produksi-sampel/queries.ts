@@ -8,7 +8,6 @@ import {
   logWorkOrder,
   markSampelDibuat,
   mundurStepSampel,
-  reorderPlanning,
   saveBatchDecisions,
   saveWoDraft,
   setWoSelesai,
@@ -16,14 +15,7 @@ import {
   updatePlanning,
   updateSampel,
 } from "./api";
-import type {
-  BahanItemFoto,
-  DecisionsMap,
-  PlanningEntry,
-  ReorderUpdate,
-  Sampel,
-  SampelMap,
-} from "./schema";
+import type { BahanItemFoto, DecisionsMap, PlanningEntry, Sampel, SampelMap } from "./schema";
 
 export const produksiSampelKeys = {
   all: ["produksi-sampel"],
@@ -67,16 +59,6 @@ export function useCreatePlanningMutation() {
       bahanItems?: BahanItemFoto[];
       urutan?: number;
     }) => createPlanning(entry, bahanFotoUrl, modelFotoUrls, bahanItems, urutan),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: produksiSampelKeys.all });
-    },
-  });
-}
-
-export function useReorderPlanningMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (updates: ReorderUpdate[]) => reorderPlanning(updates),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: produksiSampelKeys.all });
     },

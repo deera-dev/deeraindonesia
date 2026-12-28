@@ -63,11 +63,10 @@ export function ProdukDiff({
   if (!before && !after) return null;
 
   const fields: Array<{
-    key: "nama" | "bahan" | "hpp";
+    key: "bahan" | "hpp";
     label: string;
     fmt?: (v: unknown) => string | null;
   }> = [
-    { key: "nama", label: "Nama" },
     { key: "bahan", label: "Bahan" },
     {
       key: "hpp",

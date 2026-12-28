@@ -63,7 +63,6 @@ import ProduksiJahitPage from "./ProduksiJahitPage";
 
 const C = (o: object) => ({
   kode_produk: "D-07",
-  nama_produk: "Gamis",
   size: "Gamis",
   warna: "HITAM",
   qty: 20,

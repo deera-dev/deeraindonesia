@@ -22,7 +22,6 @@ const TEAM_FIELDS: Record<Team, { table: string; fields: Record<string, FieldKin
       gajian_id: "uuid",
       karyawan_id: "uuid?",
       kode_produk: "text?",
-      nama_produk: "text?",
       jumlah_pcs: "int",
       total_upah: "int",
       catatan: "text?",

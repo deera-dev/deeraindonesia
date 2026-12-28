@@ -87,7 +87,7 @@ export async function saveExpected(db: SupabaseClient, raw: unknown) {
 export async function benarkanSumber(db: SupabaseClient) {
   const [products, stokRows, batches] = await Promise.all([
     readAllPages<Row>((from, to) =>
-      db.from("products").select("kode, nama, image, variants").order("kode").range(from, to),
+      db.from("products").select("kode, image, variants").order("kode").range(from, to),
     ),
     readAllPages<Row>((from, to) =>
       db

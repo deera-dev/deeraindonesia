@@ -147,8 +147,26 @@ describe("groupByDate", () => {
 describe("summarizeHistory", () => {
   it("diff: tampilkan field yang berubah", () => {
     const s = summarizeHistory({
-      before_snapshot: { nama: "A", hpp: 100 },
-      snapshot: { nama: "B", hpp: 100 },
+      before_snapshot: { bahan: "Katun", hpp: 100 },
+      snapshot: { bahan: "Ceruti", hpp: 100 },
+    } as never);
+    expect(s).toBe("Bahan: Katun → Ceruti");
+  });
+  it("diff produk: perubahan nama dari data lama disembunyikan, field lain tetap", () => {
+    const entry = {
+      action: "edit",
+      before_snapshot: { nama: "A", bahan: "Katun" },
+      snapshot: { nama: "B", bahan: "Ceruti" },
+    };
+    expect(summarizeHistory(entry as never)).toBe("Bahan: Katun → Ceruti");
+    const hanyaNama = { ...entry, snapshot: { nama: "B", bahan: "Katun" } };
+    expect(summarizeHistory(hanyaNama as never)).toBe("");
+  });
+  it.each(["pelanggan-edit", "sampel-edit"])("diff %s: perubahan nama tetap tampil", (action) => {
+    const s = summarizeHistory({
+      action,
+      before_snapshot: { nama: "A" },
+      snapshot: { nama: "B" },
     } as never);
     expect(s).toBe("Nama: A → B");
   });

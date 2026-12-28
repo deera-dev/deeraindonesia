@@ -221,17 +221,16 @@ describe("useDeleteProductCascade", () => {
 });
 
 describe("useToggleProductDiscontinued", () => {
-  it("mengembalikan fungsi yang memanggil mutateAsync dengan kode, discontinued, productMeta", async () => {
+  it("mengembalikan fungsi yang memanggil mutateAsync dengan kode dan discontinued", async () => {
     const mutateAsync = vi.fn().mockResolvedValue(undefined);
     useToggleProductDiscontinuedMutation.mockReturnValue({ mutateAsync });
 
     const { result } = renderHook(() => useToggleProductDiscontinued());
-    await result.current("D-99-OSK", true, { nama: "Gamis Lama" });
+    await result.current("D-99-OSK", true);
 
     expect(mutateAsync).toHaveBeenCalledWith({
       kode: "D-99-OSK",
       discontinued: true,
-      productMeta: { nama: "Gamis Lama" },
     });
   });
 });

@@ -61,7 +61,6 @@ export function buildHeadlinePrompt(input: {
   return [
     "DATA PRODUK (fakta, jangan tambah-tambahi):",
     `- Kode: ${product.kode}`,
-    `- Nama: ${product.nama}`,
     product.bahan ? `- Bahan: ${product.bahan}` : null,
     product.warna?.length ? `- Warna tersedia: ${product.warna.join(", ")}` : null,
     "",

@@ -262,12 +262,15 @@ beforeEach(async () => {
 
 describe("syncProducts", () => {
   it("fetches and stores products", async () => {
-    const products = [{ kode: "D-01", nama: "Gamis A", created_at: "2026-01-01" }];
-    vi.mocked(supabase.from).mockReturnValue(
-      makeDoubleOrderChain({ data: products, error: null }) as never,
-    );
+    const products = [{ kode: "D-01", created_at: "2026-01-01" }];
+    const chain = makeDoubleOrderChain({ data: products, error: null });
+    vi.mocked(supabase.from).mockReturnValue(chain as never);
     const result = await syncProducts();
     expect(result).toEqual(products);
+    expect(chain.order.mock.calls).toEqual([
+      ["created_at", { ascending: false }],
+      ["kode", { ascending: true }],
+    ]);
     expect(await db.products.toArray()).toHaveLength(1);
   });
 
@@ -304,7 +307,7 @@ describe("syncProducts", () => {
   });
 
   it("stores products atomically via a single Dexie transaction", async () => {
-    const products = [{ kode: "D-02", nama: "Gamis B", created_at: "2026-01-02" }];
+    const products = [{ kode: "D-02", created_at: "2026-01-02" }];
     vi.mocked(supabase.from).mockReturnValue(
       makeDoubleOrderChain({ data: products, error: null }) as never,
     );

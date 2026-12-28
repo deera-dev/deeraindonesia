@@ -37,9 +37,9 @@ describe("fetchProductPhotos", () => {
 
 describe("fetchUngeneratedProducts", () => {
   it("returns the products the server found", async () => {
-    respond([{ kode: "D-01", nama: null, image: "https://img/1.jpg" }]);
+    respond([{ kode: "D-01", bahan: "Ceruti", image: "https://img/1.jpg" }]);
     expect(await fetchUngeneratedProducts()).toEqual([
-      { kode: "D-01", nama: null, image: "https://img/1.jpg" },
+      { kode: "D-01", bahan: "Ceruti", image: "https://img/1.jpg" },
     ]);
     expectCall("ungeneratedProducts", {});
   });

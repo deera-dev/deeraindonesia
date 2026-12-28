@@ -75,7 +75,6 @@ export interface DraftEntry {
   _key: number;
   kodeAngka: string;
   kodeBahan: string;
-  nama: string;
   bahan: string;
   variants: Array<{ size: string; ld: number; pb: number; aktif: boolean }>;
   warnaInput: string;
@@ -93,7 +92,6 @@ export function newEntry(): DraftEntry {
     _key: Math.random(),
     kodeAngka: "",
     kodeBahan: "",
-    nama: "",
     bahan: "",
     variants: SIZE_PRESETS.map((s: { size: string; ld: number; pb: number }) => ({
       ...s,
@@ -137,7 +135,6 @@ export function filterAndSortBatches(
       const bahanNames = (b.bahan_dipakai ?? []).map((x) => (x.nama_bahan ?? "").toLowerCase());
       const matchSearch =
         (b.kode_produk ?? "").toLowerCase().includes(q) ||
-        (b.nama_produk ?? "").toLowerCase().includes(q) ||
         (b.batch_no ?? "").toLowerCase().includes(q) ||
         (b.catatan ?? "").toLowerCase().includes(q) ||
         bahanNames.some((n) => n.includes(q));

@@ -164,7 +164,7 @@ describe("generateCaption", () => {
 
 describe("searchProducts", () => {
   it("searches with a cleaned term and parses photos", async () => {
-    respond([{ kode: "D-01", nama: "Gamis", image: null, detail: "bad", warna_images: null }]);
+    respond([{ kode: "D-01", image: null, detail: "bad", warna_images: null }]);
     const products = await searchProducts(" gam(is) ");
     expect(data).toHaveBeenCalledWith("contentProducts", { search: "gamis", limit: 30 });
     expect(products[0].detail).toBeNull();

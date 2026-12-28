@@ -8,7 +8,6 @@ import {
 
 const product = productContextFromRow({
   kode: "D-07-OSK",
-  nama: "Gamis Aruna",
   bahan: "Oscar",
   warna: ["HITAM", "MAROON"],
   variants: [
@@ -59,7 +58,7 @@ describe("productContextFromRow", () => {
       hargaMax: 215000,
       warna: ["HITAM", "MAROON"],
     });
-    expect(productContextFromRow({ kode: "K", nama: "N", variants: null })).toMatchObject({
+    expect(productContextFromRow({ kode: "K", variants: null })).toMatchObject({
       ukuran: [],
       hargaMin: null,
       warna: null,
@@ -68,6 +67,13 @@ describe("productContextFromRow", () => {
 });
 
 describe("buildCaptionPrompt", () => {
+  it("never carries a product name, even from an old row", () => {
+    const old = productContextFromRow({ kode: "D-07-OSK", nama: "Gamis Aruna" } as never);
+    expect(old).not.toHaveProperty("nama");
+    const input = { product: old, theme: "promo", contentType: "reel" } as const;
+    expect(buildCaptionPrompt(input)).not.toMatch(/Gamis Aruna|- Nama:/);
+  });
+
   it("lists product facts, theme guidance and the reply format", () => {
     const prompt = buildCaptionPrompt({
       product,
@@ -85,14 +91,15 @@ describe("buildCaptionPrompt", () => {
     expect(prompt).toContain("HASHTAGS: #tag1");
   });
 
-  it("hides product specs in group content", () => {
+  it("lists only the codes in group content and hides product specs", () => {
     const prompt = buildCaptionPrompt({
       product,
       theme: "brand_awareness",
       contentType: "feed_single",
-      additionalProducts: [{ kode: "D-09", nama: "Mukena Sekar" }],
+      additionalProducts: [{ kode: "D-09" }],
     });
-    expect(prompt).toContain("- Mukena Sekar");
+    expect(prompt).toContain("- D-07-OSK\n- D-09\n");
+    expect(prompt).not.toContain("Oscar");
     expect(prompt).not.toContain("- Kode:");
     expect(prompt).not.toContain("- Harga:");
     expect(prompt).not.toContain("CATATAN TAMBAHAN");

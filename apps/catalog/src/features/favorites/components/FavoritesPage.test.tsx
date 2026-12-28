@@ -51,8 +51,8 @@ describe("FavoritesPage", () => {
 
   it("hanya menampilkan produk yang ada di favoriteKodes", async () => {
     productsState.products = [
-      { kode: "A", nama: "Produk A", image: "a.jpg" },
-      { kode: "B", nama: "Produk B", image: "b.jpg" },
+      { kode: "A", image: "a.jpg" },
+      { kode: "B", image: "b.jpg" },
     ];
     favState.favoriteKodes = new Set(["A"]);
     favState.count = 1;
@@ -63,7 +63,7 @@ describe("FavoritesPage", () => {
   });
 
   it("klik bintang pada kartu memanggil toggle(kode)", async () => {
-    productsState.products = [{ kode: "A", nama: "Produk A", image: "a.jpg" }];
+    productsState.products = [{ kode: "A", image: "a.jpg" }];
     favState.favoriteKodes = new Set(["A"]);
     await renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Hapus dari favorit" }));
@@ -72,23 +72,23 @@ describe("FavoritesPage", () => {
 
   it("klik Share memanggil shareFavoritesViaWA dengan daftar produk favorit", async () => {
     productsState.products = [
-      { kode: "A", nama: "Produk A", image: "a.jpg" },
-      { kode: "B", nama: "Produk B", image: "b.jpg" },
+      { kode: "A", image: "a.jpg" },
+      { kode: "B", image: "b.jpg" },
     ];
     favState.favoriteKodes = new Set(["A", "B"]);
     await renderPage();
 
     fireEvent.click(screen.getByText("Bagikan 2 Produk"));
     expect(shareFavoritesViaWA).toHaveBeenCalledWith([
-      { kode: "A", nama: "Produk A", image: "a.jpg" },
-      { kode: "B", nama: "Produk B", image: "b.jpg" },
+      { kode: "A", image: "a.jpg" },
+      { kode: "B", image: "b.jpg" },
     ]);
 
     await waitFor(() => expect(screen.getByText("Bagikan 2 Produk")).toBeInTheDocument());
   });
 
   it("Hapus Semua minta konfirmasi dulu, baru memanggil clear()", async () => {
-    productsState.products = [{ kode: "A", nama: "Produk A", image: "a.jpg" }];
+    productsState.products = [{ kode: "A", image: "a.jpg" }];
     favState.favoriteKodes = new Set(["A"]);
     await renderPage();
     fireEvent.click(screen.getByText("Hapus Semua"));
@@ -100,7 +100,7 @@ describe("FavoritesPage", () => {
   });
 
   it("batal di konfirmasi tidak menghapus favorit", async () => {
-    productsState.products = [{ kode: "A", nama: "Produk A", image: "a.jpg" }];
+    productsState.products = [{ kode: "A", image: "a.jpg" }];
     favState.favoriteKodes = new Set(["A"]);
     await renderPage();
     fireEvent.click(screen.getByText("Hapus Semua"));

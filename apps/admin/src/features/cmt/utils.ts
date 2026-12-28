@@ -39,7 +39,6 @@ export function groupCardsByKodeSizeWarna(
     if (!byKey[key]) {
       byKey[key] = {
         kode_produk: c.kode_produk,
-        nama_produk: c.nama_produk,
         size: c.size,
         warna: c.warna,
         qty: 0,
@@ -186,7 +185,7 @@ export function buildSuratJalanCmtName(
 }
 
 export function groupRowsByKode<
-  R extends Pick<CmtJahitKirimRow, "kode_produk" | "nama_produk" | "qty"> = CmtJahitKirimRow,
+  R extends Pick<CmtJahitKirimRow, "kode_produk" | "qty"> = CmtJahitKirimRow,
 >(rows: R[] | null | undefined): KodeGroup<R>[] {
   const order: string[] = [];
   const byKode: Record<string, KodeGroup<R>> = {};
@@ -194,7 +193,6 @@ export function groupRowsByKode<
     if (!byKode[r.kode_produk]) {
       byKode[r.kode_produk] = {
         kode: r.kode_produk,
-        namaProduk: r.nama_produk,
         rows: [],
         totalQty: 0,
       };
@@ -227,7 +225,6 @@ export function buildInvoiceCmt(
       return {
         id: r.id,
         kode_produk: r.kode_produk,
-        nama_produk: r.nama_produk,
         size: r.size,
         warna: r.warna,
         qty,

@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import SearchModal from "./SearchModal";
 
 const products = [
-  { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" },
-  { kode: "D-08-SFN", nama: "Mukena Aisyah", image: "mukena-aisyah.jpg" },
+  { kode: "D-07-OSK", nama: "Gamis Dewi", bahan: "Oscar", image: "gamis-dewi.jpg" },
+  { kode: "D-08-SFN", nama: "Mukena Aisyah", bahan: "Sifon", image: "mukena-aisyah.jpg" },
 ] as unknown as Product[];
 
 function renderModal(props = {}) {
@@ -41,9 +41,9 @@ describe("SearchModal", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("menampilkan pesan KETIK KODE ATAU NAMA saat query kosong", () => {
+  it("menampilkan pesan KETIK KODE ATAU BAHAN saat query kosong", () => {
     renderModal({ query: "" });
-    expect(screen.getByText("Ketik kode atau nama produk.")).toBeInTheDocument();
+    expect(screen.getByText("Ketik kode atau bahan.")).toBeInTheDocument();
   });
 
   it("menampilkan TIDAK DITEMUKAN saat query tidak cocok", () => {
@@ -57,23 +57,32 @@ describe("SearchModal", () => {
     expect(screen.queryByText("D-08-SFN")).toBeNull();
   });
 
-  it("menampilkan hasil filter by nama", () => {
-    renderModal({ query: "aisyah" });
+  it("menampilkan hasil filter by bahan", () => {
+    renderModal({ query: "sifon" });
     expect(screen.getByText("D-08-SFN")).toBeInTheDocument();
+    expect(screen.queryByText("D-07-OSK")).toBeNull();
+  });
+
+  it("nama lama tidak dipakai mencari dan tidak ditampilkan", () => {
+    renderModal({ query: "aisyah" });
+    expect(screen.getByText("Produk tidak ditemukan.")).toBeInTheDocument();
+    renderModal({ query: "D-08" });
+    expect(screen.getByText("D-08-SFN")).toBeInTheDocument();
+    expect(screen.queryByText(/Aisyah/)).toBeNull();
   });
 
   it("menandai SOLD OUT pada hasil yang ada di soldOutSet", () => {
-    renderModal({ query: "gamis", soldOutSet: new Set(["D-07-OSK"]) });
+    renderModal({ query: "oscar", soldOutSet: new Set(["D-07-OSK"]) });
     expect(screen.getByText("Habis")).toBeInTheDocument();
   });
 
   it("mengetik di input memanggil onSetQuery", () => {
     const onSetQuery = vi.fn();
     renderModal({ onSetQuery });
-    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
-      target: { value: "gamis" },
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau bahan..."), {
+      target: { value: "sifon" },
     });
-    expect(onSetQuery).toHaveBeenCalledWith("gamis");
+    expect(onSetQuery).toHaveBeenCalledWith("sifon");
   });
 
   it("Lihat di katalog memanggil onSelect dengan kode produk", () => {
