@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
 import { DATE_PRESETS, DEFAULT_DATE_PRESET, TREND_GRANULARITIES } from "./constants";
 import type { AnalyticsFilter } from "./schema";
 import { dateRangeForDays, defaultDateRange } from "./utils";
@@ -55,22 +54,3 @@ export const useAnalyticsFilterStore = create<AnalyticsFilterState>()((set) => (
       datePreset: DEFAULT_DATE_PRESET,
     }),
 }));
-
-interface Kota3dState {
-  enabled: boolean;
-  paused: boolean;
-  setEnabled: (enabled: boolean) => void;
-  setPaused: (paused: boolean) => void;
-}
-
-export const useKota3dStore = create<Kota3dState>()(
-  persist(
-    (set) => ({
-      enabled: true,
-      paused: false,
-      setEnabled: (enabled) => set({ enabled }),
-      setPaused: (paused) => set({ paused }),
-    }),
-    { name: "deera-laporan-3d" },
-  ),
-);

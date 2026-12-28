@@ -4,13 +4,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../hooks", () => ({
   useAnalyticsMarkets: vi.fn(),
+  useBepHarianPasar: vi.fn(),
 }));
 
 vi.mock("./MarketDetailPanel", () => ({
   default: ({ market }) => <div data-testid="market-detail-panel">Detail: {market}</div>,
 }));
 
-import { useAnalyticsMarkets } from "../../hooks";
+import { useAnalyticsMarkets, useBepHarianPasar } from "../../hooks";
 import MarketsTab from "./MarketsTab";
 
 const MARKETS = [
@@ -22,9 +23,34 @@ const MARKETS = [
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(useAnalyticsMarkets).mockReturnValue({ markets: MARKETS, loading: false } as never);
+  vi.mocked(useBepHarianPasar).mockReturnValue({});
 });
 
 describe("MarketsTab", () => {
+  it("menampilkan BEP harian pasar sebagai angka, dengan catatan biaya bawaan", () => {
+    vi.mocked(useBepHarianPasar).mockReturnValue({
+      cideng: {
+        biayaPerHari: 660000,
+        omsetBep: 2300000,
+        hariJualan: 9,
+        hariRugi: 1,
+        labaBersih: 30000000,
+        pakaiBawaan: true,
+      },
+    });
+    render(<MarketsTab />);
+    expect(screen.getByText("BEP per Hari")).toBeInTheDocument();
+    expect(screen.getByText("1 dari 9")).toBeInTheDocument();
+    expect(screen.getAllByText("Laba setelah Biaya")).toHaveLength(1);
+    expect(screen.getByText(/memakai biaya pasar bawaan/)).toBeInTheDocument();
+  });
+
+  it("tanpa data BEP tidak menampilkan angka BEP", () => {
+    render(<MarketsTab />);
+    expect(screen.queryByText("BEP per Hari")).toBeNull();
+    expect(screen.queryByText(/memakai biaya pasar bawaan/)).toBeNull();
+  });
+
   it("shows skeleton loading state (Phase 5)", () => {
     vi.mocked(useAnalyticsMarkets).mockReturnValue({ markets: [], loading: true } as never);
     const { container } = render(<MarketsTab />);

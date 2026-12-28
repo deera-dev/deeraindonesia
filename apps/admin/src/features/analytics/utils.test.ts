@@ -5,6 +5,7 @@ import {
   EXECUTIVE_RISK_LIMIT,
 } from "./constants";
 import {
+  buildBepHarian,
   buildBiggestOpportunity,
   buildBiggestRisk,
   buildBusinessHealth,
@@ -754,5 +755,42 @@ describe("daysUntil", () => {
     const past = new Date();
     past.setDate(past.getDate() - 5);
     expect(daysUntil(localIso(past))).toBe(-5);
+  });
+});
+
+describe("buildBepHarian", () => {
+  const src = {
+    days: [
+      { tanggal: "2026-12-03", location: "cideng", revenue: 9e6, profit: 3e6 },
+      { tanggal: "2026-12-07", location: "cideng", revenue: 1e6, profit: 100e3 },
+      { tanggal: "2026-12-04", location: "tegalgubug", revenue: 20e6, profit: 5e6 },
+      { tanggal: "2026-12-05", location: "gudang", revenue: 5e6, profit: 1e6 },
+    ],
+    biaya: [
+      { lokasi: "cideng", transport_per_trip: 200e3, sewa_lapak_per_tahun: 0 },
+      { lokasi: "tegalgubug", transport_per_trip: 0, sewa_lapak_per_tahun: 0 },
+    ],
+  };
+  const out = buildBepHarian(src as never);
+
+  it("memakai biaya pasar tersimpan dan menghitung hari rugi", () => {
+    expect(out.cideng).toEqual({
+      biayaPerHari: 200e3,
+      omsetBep: 200e3 / (3.1e6 / 10e6),
+      hariJualan: 2,
+      hariRugi: 1,
+      labaBersih: 3.1e6 - 400e3,
+      pakaiBawaan: false,
+    });
+  });
+
+  it("memakai biaya bawaan kalau biaya pasar belum diatur, dan Gudang tidak dihitung", () => {
+    expect(out.tegalgubug.pakaiBawaan).toBe(true);
+    expect(out.tegalgubug.biayaPerHari).toBeGreaterThan(1.25e6);
+    expect(out.gudang).toBeUndefined();
+  });
+
+  it("tanpa data menghasilkan objek kosong", () => {
+    expect(buildBepHarian(undefined)).toEqual({});
   });
 });
