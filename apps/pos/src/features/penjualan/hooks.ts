@@ -1,7 +1,7 @@
 import { displayName, useAuth } from "@deera/shared/features/auth/hooks";
 import { getMarketLocation } from "@deera/shared/lib/marketDay";
 import { supabase } from "@deera/shared/lib/supabase";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { db, type LocalSale } from "../../lib/db";
 import {
   applyStokLocal,
@@ -235,6 +235,8 @@ export function useSalesReport(dateFilter: string) {
   const [returs, setReturs] = useState<LocalSale[]>([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
+  const shownFilter = useRef(dateFilter);
+  shownFilter.current = dateFilter;
 
   function resolveDates() {
     const now = new Date();
@@ -274,8 +276,10 @@ export function useSalesReport(dateFilter: string) {
         .reverse()
         .sortBy("created_at");
     }
+    const returRows = await loadRetursSince(from);
+    if (shownFilter.current !== dateFilter) return;
     setSales(all);
-    setReturs(await loadRetursSince(from));
+    setReturs(returRows);
   }, [dateFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const syncAndLoad = useCallback(async () => {
@@ -294,8 +298,10 @@ export function useSalesReport(dateFilter: string) {
         .reverse()
         .sortBy("created_at");
     }
+    const returRows = await loadRetursSince(from);
+    if (shownFilter.current !== dateFilter) return;
     setSales(all);
-    setReturs(await loadRetursSince(from));
+    setReturs(returRows);
     setLoading(false);
   }, [dateFilter, user]); // eslint-disable-line react-hooks/exhaustive-deps
 

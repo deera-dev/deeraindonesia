@@ -104,7 +104,7 @@ export default function KeepList({
             </p>
           )}
           {list.map((k) => (
-            <div key={k.id} className="px-4 py-3 space-y-2">
+            <div key={k.id} data-record={k.id} className="px-4 py-3 space-y-2">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-aurum-text truncate">

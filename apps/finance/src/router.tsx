@@ -8,6 +8,7 @@ import {
   Outlet,
 } from "@tanstack/react-router";
 import { LoginPage } from "./features/auth";
+import { FinanceSearch } from "./features/search";
 import FinanceShell from "./shared/components/FinanceShell";
 import ProtectedRoute from "./shared/components/ProtectedRoute";
 
@@ -16,6 +17,7 @@ function AppLayout() {
     <ProtectedRoute>
       <FinanceShell>
         <Outlet />
+        <FinanceSearch />
       </FinanceShell>
     </ProtectedRoute>
   );

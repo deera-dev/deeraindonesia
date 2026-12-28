@@ -1,4 +1,13 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useSearchDialog } from "@deera/shared/features/search/hooks";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createWrapper } from "../../../../../../test/utils";
@@ -423,6 +432,16 @@ describe("other actions", () => {
       }),
     );
     await waitFor(() => expect(named("delete")).toEqual(["s1"]));
+  });
+
+  it("opens the plan picked in the search, or a new plan", async () => {
+    h.rows = [plan({}), plan({ id: "s2", nama: "Tunik polos" })];
+    const { result } = renderHook(() => useSearchDialog());
+    act(() => result.current.setTarget({ page: "/produksi/rencana", open: "s2" }));
+    render(<ProduksiSampelPage />, { wrapper: createWrapper() });
+    expect(await screen.findByRole("heading", { name: "Tunik polos" })).toBeInTheDocument();
+    act(() => result.current.setTarget({ page: "/produksi/rencana", create: true }));
+    expect(await screen.findByRole("heading", { name: "Rencana baru" })).toBeInTheDocument();
   });
 
   it("shows four columns on a wide screen", async () => {

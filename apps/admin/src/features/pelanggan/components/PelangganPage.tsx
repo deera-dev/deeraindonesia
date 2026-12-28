@@ -1,5 +1,6 @@
 import { Button, PageHeader, Tabs } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
+import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { ISTILAH_ADMIN } from "@deera/shared/lib/istilah";
 import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
@@ -19,6 +20,20 @@ export default function PelangganPage() {
   const { data: calon = [] } = useCalonCustomerListQuery();
   const [selected, setSelected] = useState<Pelanggan | null>(null);
   const [addingCalon, setAddingCalon] = useState(false);
+
+  useSearchTarget(
+    "/penjualan/pelanggan",
+    ({ tab: nextTab, open, create }) => {
+      setTab(nextTab === "calon" ? "calon" : "pelanggan");
+      if (nextTab === "calon") {
+        setAddingCalon(!!create);
+        if (open) highlightRecord(open);
+      } else {
+        setSelected(pelanggan.find((p) => p.id === open) ?? null);
+      }
+    },
+    !loading,
+  );
 
   return (
     <main className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">

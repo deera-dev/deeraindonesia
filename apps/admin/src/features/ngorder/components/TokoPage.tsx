@@ -1,4 +1,5 @@
 import { PageHeader, Tabs } from "@deera/shared/components/aurum";
+import { useSearchDialog, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import GroupChips from "../../../shared/components/GroupChips";
@@ -25,6 +26,15 @@ export default function TokoPage() {
   useEffect(() => {
     if (tab === "peta") setPetaMounted(true);
   }, [tab]);
+
+  const { setTarget } = useSearchDialog();
+  useSearchTarget("/penjualan/ngorder", (target) => {
+    const nextTab = tabFromSearch(target.tab);
+    setTab(nextTab);
+    if (target.open || target.create) {
+      setTarget({ ...target, page: `/penjualan/ngorder#${nextTab}` });
+    }
+  });
 
   const daerahOptions = useMemo(() => distinctDaerahList(list), [list]);
 

@@ -1,4 +1,5 @@
 import { Button, EmptyState, ErrorState } from "@deera/shared/components/aurum";
+import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { useMemo, useState } from "react";
 import type { Toko } from "../../ngorder/schema";
 import { fmtTanggalRange, localDateStr, tripsInMonth, tripsOnDate, useTripsQuery } from "../hooks";
@@ -46,6 +47,11 @@ export default function JadwalTab({
     setEditing(trip);
     setFormOpen(true);
   }
+
+  useSearchTarget("/penjualan/ngorder#jadwal", ({ open, create }) => {
+    if (open) setOpenId(open);
+    if (create) openForm();
+  });
 
   return (
     <div className="px-4 pt-4 md:px-8 xl:px-10 2xl:px-12 space-y-3">

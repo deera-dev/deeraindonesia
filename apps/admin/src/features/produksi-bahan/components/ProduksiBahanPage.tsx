@@ -1,5 +1,6 @@
 import { Button, Tabs } from "@deera/shared/components/aurum";
 import { useAuth } from "@deera/shared/features/auth/hooks";
+import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { Merge, Plus } from "lucide-react";
@@ -32,6 +33,17 @@ export default function ProduksiBahanPage() {
   const [showMerge, setShowMerge] = useState(false);
 
   useBackButtonClose(!!deleteTarget, () => setDeleteTarget(null));
+
+  useSearchTarget("/produksi/bahan", ({ tab, q, create }) => {
+    if (!tab) return;
+    setActiveTab(tab as BahanTab);
+    setSearch(q ?? "");
+    setFilterStatus("semua");
+    if (create) {
+      setEditing(null);
+      setShowForm(true);
+    }
+  });
 
   const table: BahanTable = activeTab === "pinjam" ? "bahan_pinjam" : "bahan_pembelian";
   const { items, loading } = useBahanItems(table);

@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { useSearchDialog } from "@deera/shared/features/search/hooks";
+import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -305,6 +306,19 @@ describe("TransferPage", () => {
         <TransferPage />
       </TestRouter>,
     );
+    expect(screen.getByTestId("transfer-form")).toBeInTheDocument();
+  });
+});
+
+describe("hasil pencarian segalanya", () => {
+  it("membuka status dan tanggal transfer yang dipilih, lalu form baru", () => {
+    const { result } = renderHook(() => useSearchDialog());
+    act(() =>
+      result.current.setTarget({ page: "/stok/transfer", tab: "approved", date: "2026-12-22" }),
+    );
+    render(<TransferPage />, { wrapper: TestRouter });
+    expect(screen.getAllByDisplayValue("2026-12-22")).toHaveLength(2);
+    act(() => result.current.setTarget({ page: "/stok/transfer", create: true }));
     expect(screen.getByTestId("transfer-form")).toBeInTheDocument();
   });
 });

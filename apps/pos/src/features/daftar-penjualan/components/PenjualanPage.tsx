@@ -8,10 +8,11 @@ import {
   Tabs,
 } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
+import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { LocalSale } from "../../../lib/db";
 import Struk from "../../../shared/components/Struk";
 import { buildReturView } from "../../../shared/lib/returUtils";
@@ -58,6 +59,26 @@ export default function PenjualanPage() {
   const [returSaving, setReturSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [wantedSale, setWantedSale] = useState<string | null>(null);
+
+  useSearchTarget("/penjualan", ({ tab: nextTab, date, open }) => {
+    if (nextTab === "keep") {
+      setTab("keep");
+      if (open) highlightRecord(open);
+    } else if (date && open) {
+      setTab("transaksi");
+      setPeriod({ preset: "pilih", from: date, to: date });
+      setWantedSale(open);
+    }
+  });
+
+  useEffect(() => {
+    if (!wantedSale) return;
+    const sale = sales.find((s) => (s.supabase_id ?? `local-${s.id}`) === wantedSale);
+    if (!sale) return;
+    setDetail(sale);
+    setWantedSale(null);
+  }, [wantedSale, sales]);
 
   async function handleRetur(items: SaleItem[], total: number) {
     setReturSaving(true);

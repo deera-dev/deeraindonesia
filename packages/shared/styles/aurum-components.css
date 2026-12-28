@@ -484,3 +484,16 @@
   background: rgb(var(--surface));
   color: rgb(var(--text));
 }
+
+.aurum-found {
+  animation: aurum-found 1.3s ease-in-out 3;
+}
+@keyframes aurum-found {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgb(var(--accent));
+  }
+}

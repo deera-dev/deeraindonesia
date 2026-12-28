@@ -1,4 +1,5 @@
 import { ConfirmDialog } from "@deera/shared/components/aurum";
+import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
@@ -15,6 +16,10 @@ export default function CmtFullTab() {
 
   const [hapusId, setHapusId] = useState<string | null>(null);
   const [menghapus, setMenghapus] = useState(false);
+
+  useSearchTarget("/produksi/vendor#full", ({ open }) => {
+    if (open) highlightRecord(open);
+  });
 
   async function handleDeleteKirim() {
     if (!hapusId) return;
@@ -53,6 +58,7 @@ export default function CmtFullTab() {
             {kirimRows.map((r) => (
               <div
                 key={r.id}
+                data-record={r.id}
                 className="bg-aurum-surface border border-transparent p-3 space-y-1.5"
               >
                 <div className="flex items-start justify-between gap-2">
@@ -107,6 +113,7 @@ export default function CmtFullTab() {
             {setoranRows.map((r) => (
               <div
                 key={r.id}
+                data-record={r.id}
                 className="bg-aurum-surface border border-transparent p-3 space-y-1.5"
               >
                 <div className="flex items-start justify-between gap-2">

@@ -1,5 +1,6 @@
 import { Button, ConfirmDialog, EmptyState, FilterBar } from "@deera/shared/components/aurum";
 import { useProducts } from "@deera/shared/features/products/hooks";
+import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { type ComponentType, type ReactNode, useMemo, useRef, useState } from "react";
 import OverflowMenu from "../../../shared/components/OverflowMenu";
 import ProduksiLayoutRaw from "../../../shared/components/ProduksiLayout";
@@ -43,6 +44,11 @@ export default function ProduksiSampelPage() {
   const [created, setCreated] = useState<Sampel | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const photoTarget = useRef<Sampel | null>(null);
+
+  useSearchTarget("/produksi/rencana", ({ open: id, create }) => {
+    if (id) setScreen({ kind: "detail", id });
+    if (create) setScreen({ kind: "new" });
+  });
 
   const newestByKode = useMemo(() => {
     const map: Record<string, ProduksiBatch> = {};

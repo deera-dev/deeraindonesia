@@ -1,4 +1,5 @@
 import { Button, EmptyState, OneLineChips } from "@deera/shared/components/aurum";
+import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
@@ -19,6 +20,14 @@ export default function KaryawanPage() {
   const [editTarget, setEditTarget] = useState<Karyawan | null>(null);
   const [filterTim, setFilterTim] = useState("semua");
   const [showNonAktif, setShowNonAktif] = useState(false);
+
+  useSearchTarget("/karyawan", ({ tab, open, create }) => {
+    if (create) setShowForm(true);
+    if (!open) return;
+    setFilterTim("semua");
+    if (tab === "nonaktif") setShowNonAktif(true);
+    highlightRecord(open);
+  });
 
   const askConfirm = useConfirm();
 

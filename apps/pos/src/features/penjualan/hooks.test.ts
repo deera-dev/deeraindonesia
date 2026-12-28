@@ -155,6 +155,23 @@ describe("useSalesReport", () => {
     expect(syncSalesForRange).not.toHaveBeenCalled();
   });
 
+  it("never shows a slow earlier date over the date now picked", async () => {
+    const { syncSalesForRange } = await import("../../lib/sync");
+    let finishToday = () => {};
+    vi.mocked(syncSalesForRange).mockImplementationOnce(
+      () => new Promise<void>((resolve) => (finishToday = resolve)),
+    );
+    (db.sales as any).sortBy.mockResolvedValue([{ id: 8 }]);
+    const { result, rerender } = renderHook(({ day }) => useSalesReport(day), {
+      initialProps: { day: "2026-12-28" },
+    });
+    rerender({ day: "2026-12-08" });
+    await waitFor(() => expect(result.current.sales).toEqual([{ id: 8 }]));
+    (db.sales as any).sortBy.mockResolvedValue([{ id: 28 }]);
+    await act(async () => finishToday());
+    expect(result.current.sales).toEqual([{ id: 8 }]);
+  });
+
   it("reload reads from db without syncing", async () => {
     const { result } = renderHook(() => useSalesReport("today"));
     await waitFor(() => expect(result.current.loading).toBe(false));

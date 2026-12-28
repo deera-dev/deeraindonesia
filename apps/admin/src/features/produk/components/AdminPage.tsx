@@ -4,6 +4,7 @@ import { useAuth } from "@deera/shared/features/auth/hooks";
 import { useKeepQtyByKode } from "@deera/shared/features/keep/hooks";
 import { useInvalidateProducts, useProducts } from "@deera/shared/features/products/hooks";
 import type { Product } from "@deera/shared/features/products/schema";
+import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
@@ -79,6 +80,12 @@ export default function AdminPage() {
   const [transferNotif, setTransferNotif] = useState<TransferNotif | null>(null);
   const [bulkShareOpen, setBulkShareOpen] = useState(false);
   const [bulkSaveImageOpen, setBulkSaveImageOpen] = useState(false);
+
+  useSearchTarget(
+    "/stok/produk",
+    ({ open }) => setDetailProduct(products?.find((p) => p.kode === open) ?? null),
+    !!products,
+  );
 
   useBackButtonClose(!!deleteTarget, () => !deleting && setDeleteTarget(null));
 

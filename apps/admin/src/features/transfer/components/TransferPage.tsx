@@ -1,6 +1,7 @@
 import { Button, OneLineChips, PageHeader } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useAuth } from "@deera/shared/features/auth/hooks";
+import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import {
   useApproveTransfer,
@@ -74,6 +75,19 @@ export default function TransferPage() {
   const approveHook = useApproveTransfer();
   const rejectHook = useRejectTransfer();
   const deleteHook = useDeleteTransfer();
+
+  useSearchTarget("/stok/transfer", ({ tab, date, open, create }) => {
+    if (create) setShowForm(true);
+    if (tab) {
+      setStatusTab(tab as TransferStatus);
+      setDatePreset(date ? "custom" : "all");
+    }
+    if (date) {
+      setCustomFrom(date);
+      setCustomTo(date);
+    }
+    if (open) highlightRecord(open);
+  });
 
   function showMsg(text: string) {
     toast.success(text);

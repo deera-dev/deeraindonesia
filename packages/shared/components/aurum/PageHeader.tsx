@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { useSearchDialog } from "../../features/search/hooks";
+import { SearchButton } from "../search/SearchButton";
 
 export interface PageHeaderProps {
   title: string;
@@ -8,9 +10,11 @@ export interface PageHeaderProps {
   onBack?: () => void;
   action?: ReactNode;
   menu?: ReactNode;
+  hideSearch?: boolean;
 }
 
-export function PageHeader({ title, count, onBack, action, menu }: PageHeaderProps) {
+export function PageHeader({ title, count, onBack, action, menu, hideSearch }: PageHeaderProps) {
+  const showSearch = useSearchDialog().hasHeaderButton && !hideSearch;
   return (
     <header className="flex items-center gap-3 px-4 pt-3 pb-2 min-h-14 bg-aurum-bg">
       {onBack && (
@@ -42,8 +46,9 @@ export function PageHeader({ title, count, onBack, action, menu }: PageHeaderPro
           </span>
         )}
       </div>
-      {(action || menu) && (
+      {(action || menu || showSearch) && (
         <div className="flex items-center gap-2 shrink-0">
+          {showSearch && <SearchButton className="md:hidden" />}
           {action}
           {menu}
         </div>

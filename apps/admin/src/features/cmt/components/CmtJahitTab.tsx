@@ -1,4 +1,5 @@
 import { ConfirmDialog } from "@deera/shared/components/aurum";
+import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
@@ -49,6 +50,13 @@ export default function CmtJahitTab() {
 
   const [batalTarget, setBatalTarget] = useState<KirimGroup | null>(null);
   const [membatalkan, setMembatalkan] = useState(false);
+
+  useSearchTarget("/produksi/vendor#jahit", ({ open, create }) => {
+    if (create) setShowForm(true);
+    if (!open) return;
+    setShowRiwayat(true);
+    highlightRecord(open);
+  });
 
   async function handleBatal() {
     if (!batalTarget) return;

@@ -1,5 +1,6 @@
 import { Button, OneLineActions } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
+import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { getMarketLocation } from "@deera/shared/lib/marketDay";
 import { ShoppingBag } from "lucide-react";
@@ -44,6 +45,11 @@ export default function Kasir({
   const cart = useCart(location);
 
   const [search, setSearch] = useState("");
+  useSearchTarget("/", ({ q }) => {
+    if (!q) return;
+    cart.setShowCart(false);
+    setSearch(q);
+  });
   const [showPhotos, setShowPhotos] = useState(false);
   const [buyerName, setBuyerName] = useState(() => cart.editingKeep?.buyer_name ?? "");
   const [buyerHp, setBuyerHp] = useState(() => cart.editingKeep?.buyer_hp ?? "");

@@ -13,6 +13,7 @@ import { KasirPage } from "./features/kasir";
 import { LaporanPage } from "./features/laporan";
 import { PelangganPage } from "./features/pelanggan";
 import { RiwayatPage } from "./features/riwayat";
+import { PosSearch } from "./features/search";
 import PendingSalesBanner from "./shared/components/PendingSalesBanner";
 import PosHeader from "./shared/components/PosHeader";
 import { PosBottomNav, PosSidebar } from "./shared/components/PosNav";
@@ -27,6 +28,7 @@ function PosLayout() {
         <PosHeader />
         <Outlet />
       </div>
+      <PosSearch />
     </AppShell>
   );
 }

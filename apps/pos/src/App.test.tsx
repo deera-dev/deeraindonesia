@@ -44,6 +44,7 @@ vi.mock("./shared/components/NotificationGate", () => ({
 vi.mock("@deera/shared/components/ToastContainer", () => ({
   default: () => <div data-testid="toast" />,
 }));
+vi.mock("./features/search", () => ({ PosSearch: () => null }));
 vi.mock("./features/kasir", () => ({
   KasirPage: ({ location }) => <div data-testid="kasir-page">{location}</div>,
 }));

@@ -9,6 +9,7 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { LoginPage } from "./features/auth";
+import { AdminSearch } from "./features/search";
 import AdminBottomNav from "./shared/components/AdminBottomNav";
 import AdminSidebar from "./shared/components/AdminSidebar";
 import ProtectedRoute from "./shared/components/ProtectedRoute";
@@ -45,6 +46,7 @@ function AppLayout() {
       <Outlet />
       <AdminSidebar />
       <AdminBottomNav />
+      <AdminSearch />
     </ProtectedRoute>
   );
 }

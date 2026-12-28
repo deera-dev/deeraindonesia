@@ -1,3 +1,4 @@
+import { fetchAllRows } from "@deera/shared/lib/fetchAllRows";
 import { supabase } from "@deera/shared/lib/supabase";
 import type {
   CreateTokoInput,
@@ -8,9 +9,11 @@ import type {
 } from "../schema";
 
 export async function fetchTokoList(): Promise<Toko[]> {
-  const { data, error } = await supabase.from("toko").select("*").order("nama");
+  const { data, error } = await fetchAllRows<Toko>((from, to) =>
+    supabase.from("toko").select("*").order("nama").order("id").range(from, to),
+  );
   if (error) throw error;
-  return data ?? [];
+  return data;
 }
 
 export async function createToko({

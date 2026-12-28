@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { useSearchDialog } from "@deera/shared/features/search/hooks";
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TestRouter as MemoryRouter } from "../../../shared/testing/TestRouter";
@@ -141,12 +142,12 @@ describe("BerandaPage", () => {
     );
   });
 
-  it("kotak cari produk membuka halaman Produk dengan kata kunci", () => {
+  it("kotak cari membuka pencarian segalanya", () => {
+    const { result } = renderHook(() => useSearchDialog());
+    act(() => result.current.setReady(true, true));
     renderPage();
-    fireEvent.change(screen.getByRole("searchbox", { name: "Cari produk" }), {
-      target: { value: "D-07" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Cari" }));
-    expect(navigateMock).toHaveBeenCalledWith({ to: "/stok/produk", search: { q: "D-07" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Cari apa saja/ }));
+    expect(result.current.isOpen).toBe(true);
+    act(() => result.current.setOpen(false));
   });
 });
