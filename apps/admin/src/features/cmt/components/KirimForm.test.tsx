@@ -33,12 +33,11 @@ vi.mock("../hooks", () => ({
 
 import KirimForm from "./KirimForm";
 
-const PRODUCTS = [{ kode: "D-01-OSK", nama: "Gamis A" }];
+const PRODUCTS = [{ kode: "D-01-OSK" }];
 const CARDS = [
   {
     id: "c1",
     kode_produk: "D-01-OSK",
-    nama_produk: "Gamis A",
     size: "Midi",
     warna: "HITAM",
     qty: 10,
@@ -46,7 +45,6 @@ const CARDS = [
   {
     id: "c2",
     kode_produk: "D-01-OSK",
-    nama_produk: "Gamis A",
     size: "Midi",
     warna: "PUTIH",
     qty: 4,

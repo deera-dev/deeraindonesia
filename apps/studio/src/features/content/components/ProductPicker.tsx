@@ -35,7 +35,7 @@ export function ProductPicker({
           id={inputId}
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Cari kode atau nama produk..."
+          placeholder="Cari kode atau bahan..."
           className="pl-9"
         />
       </div>
@@ -74,10 +74,7 @@ export function ProductPicker({
                 ) : (
                   <span className="h-10 w-10 rounded-[10px] bg-aurum-surface" />
                 )}
-                <span className="flex-1">
-                  <span className="block font-bold">{p.kode}</span>
-                  <span className="block text-xs opacity-75">{p.nama}</span>
-                </span>
+                <span className="flex-1 font-bold">{p.kode}</span>
                 {active && <Check className="h-4 w-4 text-aurum-accent" />}
               </button>
             );

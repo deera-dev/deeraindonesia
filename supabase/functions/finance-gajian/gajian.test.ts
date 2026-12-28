@@ -62,6 +62,11 @@ describe("parseTeamPayload", () => {
     expect(out).toEqual({ gajian_id: G, jumlah_video: 1 });
   });
 
+  it("drops a product name sent by an old client and keeps the code", () => {
+    const payload = { gajian_id: G, kode_produk: "D-01", nama_produk: "Gamis Lama" };
+    expect(parseTeamPayload("qc", payload)).toEqual({ gajian_id: G, kode_produk: "D-01" });
+  });
+
   it("requires gajian_id", () => {
     expect(() => parseTeamPayload("qc", { jumlah_pcs: 1 })).toThrow(
       "Periode gajian tidak ditemukan.",

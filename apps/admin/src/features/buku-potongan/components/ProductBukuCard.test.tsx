@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import ProductBukuCard from "./ProductBukuCard";
 
-const product = { kode: "D-01-OSK", nama: "Gamis Aisyah" };
+const product = { kode: "D-01-OSK" };
 const rows = [
   { kode: "D-01-OSK", size: "Midi", warna: "HITAM" },
   { kode: "D-01-OSK", size: "Gamis", warna: "MERAH" },
@@ -33,10 +33,10 @@ function renderCard(overrides = {}) {
 }
 
 describe("ProductBukuCard", () => {
-  it("menampilkan kode dan nama produk", () => {
-    renderCard();
+  it("menampilkan kode saja, tanpa nama produk dari data lama", () => {
+    renderCard({ product: { ...product, nama: "Gamis Aisyah" } });
     expect(screen.getByText("D-01-OSK")).toBeInTheDocument();
-    expect(screen.getByText("Gamis Aisyah")).toBeInTheDocument();
+    expect(screen.queryByText("Gamis Aisyah")).not.toBeInTheDocument();
   });
 
   it("menampilkan ringkasan E (expected) · T (terjual) · D (dikirim) · S (sisa) di header — tanpa soldMap/dikirimMap, T=0 D=0", () => {

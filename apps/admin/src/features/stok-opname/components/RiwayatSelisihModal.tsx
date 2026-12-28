@@ -25,17 +25,11 @@ interface TimelineItem {
 
 interface RiwayatSelisihModalProps {
   kode: string;
-  nama: string;
   selisih: number;
   onClose: () => void;
 }
 
-export default function RiwayatSelisihModal({
-  kode,
-  nama,
-  selisih,
-  onClose,
-}: RiwayatSelisihModalProps) {
+export default function RiwayatSelisihModal({ kode, selisih, onClose }: RiwayatSelisihModalProps) {
   useBackButtonClose(true, onClose);
   const { history, loading: loadingHistory } = useHistoryByKode(kode);
   const { data: sales, isLoading: loadingSales } = useSalesDetailByKode(kode);
@@ -73,7 +67,7 @@ export default function RiwayatSelisihModal({
     >
       <div className="space-y-2">
         <p className="text-sm text-aurum-text-muted">
-          {nama} · selisih {selisih > 0 ? "+" : ""}
+          Selisih {selisih > 0 ? "+" : ""}
           {selisih} pcs
         </p>
         <p className="text-xs text-aurum-text-muted">

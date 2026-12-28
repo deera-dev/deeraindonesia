@@ -325,8 +325,8 @@ describe("TransferForm", () => {
 
   it("mengurutkan kode sesuai urutan produk resmi (dari useProducts), bukan alfabet (permintaan Denny 2026-08)", async () => {
     productsState = [
-      { kode: "D-009-LDN", nama: "Midi Jumbo X", created_at: "2026-03-01" } as never,
-      { kode: "D-01-DNM", nama: "Midi Y", created_at: "2026-01-01" } as never,
+      { kode: "D-009-LDN", created_at: "2026-03-01" } as never,
+      { kode: "D-01-DNM", created_at: "2026-01-01" } as never,
     ];
     stokState.items = [
       makeStokItem({ id: "s1", kode: "D-01-DNM", size: "Midi", warna: "BIRU" }),
@@ -339,7 +339,7 @@ describe("TransferForm", () => {
   });
 
   it("kode yang tidak ada di daftar produk ditaruh paling akhir (tiebreak alfabet)", async () => {
-    productsState = [{ kode: "D-01-DNM", nama: "Midi Y", created_at: "2026-01-01" } as never];
+    productsState = [{ kode: "D-01-DNM", created_at: "2026-01-01" } as never];
     stokState.items = [
       makeStokItem({ id: "s1", kode: "D-99-ZZZ", size: "Midi", warna: "BIRU" }),
       makeStokItem({ id: "s2", kode: "D-01-DNM", size: "Midi", warna: "HITAM" }),

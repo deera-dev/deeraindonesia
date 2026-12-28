@@ -19,8 +19,8 @@ export type Media =
   | { type: "image"; src: string; blurSrc: string; alt: string }
   | { type: "video"; src: string; poster: string };
 
-export function buildShareText(product: Pick<Product, "kode" | "nama" | "bahan">): string {
-  const lines = [`*DEERA Indonesia*`, ``, `*${product.kode}*`, `*${product.nama}*`];
+export function buildShareText(product: Pick<Product, "kode" | "bahan">): string {
+  const lines = [`*DEERA Indonesia*`, ``, `*${product.kode}*`];
 
   if (product.bahan) {
     lines.push(``, `Bahan: ${product.bahan}`);
@@ -42,7 +42,7 @@ async function fetchWithTimeout(url: string, ms = 2500): Promise<Response> {
 }
 
 export async function shareProductViaWA(
-  product: Pick<Product, "kode" | "nama" | "bahan" | "seri_warna" | "image" | "video">,
+  product: Pick<Product, "kode" | "bahan" | "seri_warna" | "image" | "video">,
 ): Promise<ShareResult> {
   if (shareInFlight) {
     return { method: "busy" };

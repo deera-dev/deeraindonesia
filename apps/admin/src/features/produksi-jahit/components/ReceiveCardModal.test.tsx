@@ -6,7 +6,6 @@ import ReceiveCardModal from "./ReceiveCardModal";
 const card = {
   id: "c1",
   kode_produk: "D-07-OSK",
-  nama_produk: "Gamis",
   size: "Gamis",
   warna: "HITAM",
   qty: 20,

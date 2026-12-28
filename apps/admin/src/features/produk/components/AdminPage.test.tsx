@@ -200,8 +200,8 @@ const { default: AdminPage } = await import("./AdminPage");
 
 const PRODUCTS = [
   { kode: "D-01-OSK", nama: "Gamis A", bahan: "Ceruti", created_at: "2026-01-01" },
-  { kode: "D-02-OSK", nama: "Gamis B", bahan: "Katun", created_at: "2026-03-01" },
-  { kode: "D-03-OSK", nama: "Mukena C", bahan: "Sutra", created_at: "2026-02-01" },
+  { kode: "D-02-OSK", bahan: "Katun", created_at: "2026-03-01" },
+  { kode: "D-03-OSK", bahan: "Sutra", created_at: "2026-02-01" },
 ];
 
 function renderPage() {
@@ -297,13 +297,13 @@ describe("AdminPage", () => {
   it("menampilkan search input saat products.length > 0", () => {
     useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
     renderPage();
-    expect(screen.getByPlaceholderText(/Cari kode, nama, bahan/)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Cari kode atau bahan/)).toBeInTheDocument();
   });
 
-  it("filter produk berdasarkan nama (case-insensitive)", () => {
+  it("filter produk berdasarkan bahan (case-insensitive)", () => {
     useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
     renderPage();
-    fireEvent.change(screen.getByPlaceholderText(/Cari kode, nama, bahan/), {
+    fireEvent.change(screen.getByPlaceholderText(/Cari kode atau bahan/), {
       target: { value: "katun" },
     });
     expect(screen.getByTestId("card-D-02-OSK")).toBeInTheDocument();
@@ -314,7 +314,7 @@ describe("AdminPage", () => {
   it("filter produk berdasarkan kode", () => {
     useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
     renderPage();
-    fireEvent.change(screen.getByPlaceholderText(/Cari kode, nama, bahan/), {
+    fireEvent.change(screen.getByPlaceholderText(/Cari kode atau bahan/), {
       target: { value: "D-03" },
     });
     expect(screen.getByTestId("card-D-03-OSK")).toBeInTheDocument();
@@ -324,7 +324,7 @@ describe("AdminPage", () => {
   it("menampilkan 'Tidak ada produk yang cocok' saat search tidak match", () => {
     useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
     renderPage();
-    fireEvent.change(screen.getByPlaceholderText(/Cari kode, nama, bahan/), {
+    fireEvent.change(screen.getByPlaceholderText(/Cari kode atau bahan/), {
       target: { value: "zzz" },
     });
     expect(screen.getByText("Tidak ada produk yang cocok")).toBeInTheDocument();
@@ -336,18 +336,18 @@ describe("AdminPage", () => {
     expect(screen.queryByText(/produk ·/)).toBeNull();
   });
 
-  it("produk tanpa nama/bahan tidak crash saat filter (fallback ke string kosong)", () => {
-    const withNoNama = [...PRODUCTS, { kode: "D-04-OSK", created_at: "2026-04-01" }];
-    useProductsMock.mockReturnValue({ products: withNoNama, loading: false, error: null });
+  it("produk tanpa bahan tidak crash saat filter (fallback ke string kosong)", () => {
+    const withNoBahan = [...PRODUCTS, { kode: "D-04-OSK", created_at: "2026-04-01" }];
+    useProductsMock.mockReturnValue({ products: withNoBahan, loading: false, error: null });
     renderPage();
-    fireEvent.change(screen.getByPlaceholderText(/Cari kode, nama, bahan/), {
+    fireEvent.change(screen.getByPlaceholderText(/Cari kode atau bahan/), {
       target: { value: "D-04" },
     });
     expect(screen.getByTestId("card-D-04-OSK")).toBeInTheDocument();
   });
 
   it("produk tanpa created_at tidak crash di sort (fallback ke string kosong)", () => {
-    const withNoDate = [{ kode: "D-05-OSK", nama: "X" }, ...PRODUCTS];
+    const withNoDate = [{ kode: "D-05-OSK" }, ...PRODUCTS];
     useProductsMock.mockReturnValue({ products: withNoDate, loading: false, error: null });
     renderPage();
     expect(screen.getAllByTestId(/^card-/).length).toBe(4);
@@ -583,7 +583,7 @@ describe("AdminPage", () => {
       expect(deleteTitle).toBeInTheDocument();
       const deleteModal = deleteTitle.closest("div")!;
       expect(deleteModal).toHaveTextContent("D-01-OSK");
-      expect(deleteModal).toHaveTextContent("Gamis A");
+      expect(deleteModal).not.toHaveTextContent("Gamis A");
     });
 
     it("Batal pada modal hapus menutup modal tanpa delete", () => {
@@ -602,7 +602,12 @@ describe("AdminPage", () => {
         expect(deleteProductCascadeMock).toHaveBeenCalledWith("D-01-OSK");
       });
       expect(logHistoryMock).toHaveBeenCalledWith(
-        expect.objectContaining({ action: "hapus", category: "produk", kode: "D-01-OSK" }),
+        expect.objectContaining({
+          action: "hapus",
+          category: "produk",
+          kode: "D-01-OSK",
+          nama: "D-01-OSK",
+        }),
       );
       expect(invalidateProductsMock).toHaveBeenCalled();
       expect(reloadStokMock).toHaveBeenCalled();
@@ -634,15 +639,11 @@ describe("AdminPage", () => {
       fireEvent.click(screen.getByText("edit-D-01-OSK"));
     }
 
-    it("tandai sold out: memanggil toggleProductDiscontinued(kode, true, product), invalidate, tutup form, toast", async () => {
+    it("tandai sold out: memanggil toggleProductDiscontinued(kode, true), invalidate, tutup form, toast", async () => {
       openForm();
       fireEvent.click(screen.getByText("toggle-discontinued-true"));
       await waitFor(() => expect(toggleProductDiscontinuedMock).toHaveBeenCalled());
-      expect(toggleProductDiscontinuedMock).toHaveBeenCalledWith(
-        "D-01-OSK",
-        true,
-        expect.objectContaining({ kode: "D-01-OSK" }),
-      );
+      expect(toggleProductDiscontinuedMock).toHaveBeenCalledWith("D-01-OSK", true);
       expect(invalidateProductsMock).toHaveBeenCalled();
       expect(screen.queryByTestId("product-form")).toBeNull();
       expect(toastMock.success).toHaveBeenCalledWith(
@@ -650,15 +651,11 @@ describe("AdminPage", () => {
       );
     });
 
-    it("aktifkan kembali: memanggil toggleProductDiscontinued(kode, false, product) & toast berbeda", async () => {
+    it("aktifkan kembali: memanggil toggleProductDiscontinued(kode, false) & toast berbeda", async () => {
       openForm();
       fireEvent.click(screen.getByText("toggle-discontinued-false"));
       await waitFor(() =>
-        expect(toggleProductDiscontinuedMock).toHaveBeenCalledWith(
-          "D-01-OSK",
-          false,
-          expect.anything(),
-        ),
+        expect(toggleProductDiscontinuedMock).toHaveBeenCalledWith("D-01-OSK", false),
       );
       expect(toastMock.success).toHaveBeenCalledWith("D-01-OSK diaktifkan kembali.");
     });

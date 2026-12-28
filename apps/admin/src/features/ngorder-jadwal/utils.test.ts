@@ -139,9 +139,9 @@ describe("mutasi array", () => {
     expect(removeTokoFromTrip(l, "t1")).toEqual([]);
   });
   it("sampel: tambah, qty/terbagi dijepit", () => {
-    let l = addSampelToTrip([], { kode: "D-01", nama: "X" });
-    l = addSampelToTrip(l, { kode: "D-01" });
-    expect(l).toHaveLength(1);
+    let l = addSampelToTrip([], "D-01");
+    l = addSampelToTrip(l, "D-01");
+    expect(l).toEqual([{ kode: "D-01", qty: 1, terbagi: 0 }]);
     l = changeSampelQty(l, "D-01", "qty", 4);
     expect(l[0].qty).toBe(5);
     l = changeSampelQty(l, "D-01", "terbagi", 10);
@@ -175,7 +175,7 @@ describe("duplicateTripPayload & buildTripShareText", () => {
     daerah: ["Tegal"],
     peserta: ["Denny", "Budi"],
     modal_awal: 500000,
-    sampel: [{ kode: "D-01", nama: "X", qty: 10, terbagi: 4 }],
+    sampel: [{ kode: "D-01", qty: 10, terbagi: 4 }],
     toko: [{ toko_id: "t1", nama: "A", dikunjungi: true }],
     biaya: [{ id: "1", kategori: "bensin", jumlah: 200000 }],
   };

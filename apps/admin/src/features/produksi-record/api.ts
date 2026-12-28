@@ -39,7 +39,6 @@ export async function deleteBatchAndProduct(batch: ProduksiBatch): Promise<void>
 
 async function saveEntry({
   kode,
-  nama,
   bahan,
   activeVariants,
   warnaList,
@@ -57,7 +56,6 @@ async function saveEntry({
 }: BatchEntry): Promise<SaveEntryResult> {
   const data = await produksi<{ id: string } | null>("batch-create", {
     kode,
-    nama,
     bahan,
     activeVariants,
     warnaList,
@@ -75,7 +73,7 @@ async function saveEntry({
 
   let jahitCardsError: unknown = null;
   try {
-    await createJahitCardsForBatch({ batchId: data?.id ?? "", kode, nama, sizes });
+    await createJahitCardsForBatch({ batchId: data?.id ?? "", kode, sizes });
   } catch (err) {
     jahitCardsError = err;
     console.warn("createJahitCardsForBatch error:", err);
@@ -112,7 +110,6 @@ export async function updateBatch(
   const {
     initial,
     kode,
-    nama,
     tanggal,
     totalKain,
     sizes,
@@ -128,7 +125,6 @@ export async function updateBatch(
   await produksi("batch-update", {
     initial: { id: initial.id, kode_produk: initial.kode_produk },
     kode,
-    nama,
     tanggal,
     totalKain,
     sizes,
@@ -142,14 +138,14 @@ export async function updateBatch(
 
   let jahitCardsError: unknown = null;
   try {
-    await createJahitCardsForBatch({ batchId: initial.id, kode, nama, sizes });
+    await createJahitCardsForBatch({ batchId: initial.id, kode, sizes });
   } catch (err) {
     jahitCardsError = err;
     console.warn("createJahitCardsForBatch error:", err);
   }
 
   if (kodeChanged) {
-    renameJahitCardsForBatch({ batchId: initial.id, kode, nama }).catch((err: unknown) =>
+    renameJahitCardsForBatch({ batchId: initial.id, kode }).catch((err: unknown) =>
       console.warn("renameJahitCardsForBatch error:", err),
     );
   }

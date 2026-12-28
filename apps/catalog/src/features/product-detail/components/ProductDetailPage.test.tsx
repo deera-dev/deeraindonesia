@@ -99,7 +99,7 @@ afterEach(() => {
 
 describe("ProductDetailPage", () => {
   it("memanggil useProduct dengan kode dari URL param", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi" };
+    productState.product = { kode: "D-07-OSK" };
     await renderAt("D-07-OSK");
     expect(lastKode).toBe("D-07-OSK");
   });
@@ -131,7 +131,7 @@ describe("ProductDetailPage", () => {
     await waitFor(() => expect(screen.getByText("CATALOG-PLACEHOLDER")).toBeInTheDocument());
   });
 
-  it("render detail produk: bahan, variants, link WhatsApp", async () => {
+  it("render detail produk: kode, bahan, variants, link WhatsApp, tanpa nama produk", async () => {
     productState.product = {
       kode: "D-07-OSK",
       nama: "Gamis Dewi",
@@ -145,7 +145,8 @@ describe("ProductDetailPage", () => {
     await renderAt();
 
     expect(screen.getByText("D-07-OSK")).toBeInTheDocument();
-    expect(screen.getByText("Gamis Dewi")).toBeInTheDocument();
+    expect(screen.queryByText(/Gamis Dewi/)).toBeNull();
+    expect(screen.queryByAltText(/Gamis Dewi/)).toBeNull();
     expect(screen.getByText("Ceruti Babydoll")).toBeInTheDocument();
     expect(screen.getByText("← Katalog")).toHaveAttribute("href", "/catalog");
 
@@ -159,32 +160,32 @@ describe("ProductDetailPage", () => {
       "href",
       expect.stringContaining("https://wa.me/62811947254?text="),
     );
-    expect(decodeURIComponent(waLink.getAttribute("href") ?? "")).toContain(
-      "saya tertarik ambil grosir per seri produk D-07-OSK - Gamis Dewi",
+    expect(decodeURIComponent(waLink.getAttribute("href") ?? "")).toMatch(
+      /saya tertarik ambil grosir per seri produk D-07-OSK$/,
     );
   });
 
   it("tidak menampilkan bahan saat product.bahan kosong/tidak ada", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     await renderAt();
     expect(screen.queryByText("Ceruti Babydoll")).toBeNull();
   });
 
   it("tidak menampilkan section Ukuran saat variants tidak ada", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     await renderAt();
     expect(screen.queryByText("Ukuran")).toBeNull();
   });
 
   it("menampilkan FOTO BELUM TERSEDIA & tidak render background blur saat tidak ada foto/video sama sekali", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi" };
+    productState.product = { kode: "D-07-OSK" };
     const { container } = await renderAt();
     expect(screen.getByText("FOTO BELUM TERSEDIA")).toBeInTheDocument();
     expect(container.querySelector(".blur-md")).toBeNull();
   });
 
   it("tidak menampilkan video/foto saat product.video null & tidak ada image", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", video: null };
+    productState.product = { kode: "D-07-OSK", video: null };
     const { container } = await renderAt();
     expect(container.querySelector("video")).toBeNull();
     expect(screen.getByText("FOTO BELUM TERSEDIA")).toBeInTheDocument();
@@ -195,12 +196,11 @@ describe("ProductDetailPage — hero image blur-up", () => {
   it("hero tampil pakai versi blur (width kecil) sebelum full-res selesai dimuat, lalu ganti ke full-res", async () => {
     productState.product = {
       kode: "D-07-OSK",
-      nama: "Gamis Dewi",
       image: "https://res.cloudinary.com/demo/image/upload/v1/gamis-dewi.jpg",
     };
     await renderAt();
 
-    const hero = screen.getByAltText("Gamis Dewi");
+    const hero = screen.getByAltText("D-07-OSK");
     expect(hero.getAttribute("src")).toContain("w_48");
     expect(hero.className).toContain("blur-md");
 
@@ -211,23 +211,22 @@ describe("ProductDetailPage — hero image blur-up", () => {
   it("foto pertama (index 0) dapat fetchpriority high, sisanya auto", async () => {
     productState.product = {
       kode: "D-07-OSK",
-      nama: "Gamis Dewi",
       image: "gamis-dewi.jpg",
       detail: ["detail-1.jpg"],
     };
     await renderAt();
-    const hero = screen.getByAltText("Gamis Dewi");
+    const hero = screen.getByAltText("D-07-OSK");
     expect(hero).toHaveAttribute("fetchpriority", "high");
 
     fireEvent.click(screen.getByRole("button", { name: "Lihat foto 2" }));
-    const hero2 = screen.getByAltText("Gamis Dewi 2");
+    const hero2 = screen.getByAltText("D-07-OSK 2");
     expect(hero2).toHaveAttribute("fetchpriority", "auto");
   });
 });
 
 describe("ProductDetailPage — badge Video & jumlah Foto di atas galeri", () => {
   it("tidak menampilkan badge apa pun saat cuma 1 foto & tanpa video", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     await renderAt();
     expect(screen.queryByText(/Video/)).toBeNull();
     expect(screen.queryByText(/Foto/)).toBeNull();
@@ -236,7 +235,6 @@ describe("ProductDetailPage — badge Video & jumlah Foto di atas galeri", () =>
   it("menampilkan badge jumlah foto saat foto > 1", async () => {
     productState.product = {
       kode: "D-07-OSK",
-      nama: "Gamis Dewi",
       image: "gamis-dewi.jpg",
       detail: ["d1.jpg", "d2.jpg"],
     };
@@ -247,7 +245,6 @@ describe("ProductDetailPage — badge Video & jumlah Foto di atas galeri", () =>
   it("menampilkan badge Video saat product.video ada", async () => {
     productState.product = {
       kode: "D-07-OSK",
-      nama: "Gamis Dewi",
       image: "gamis-dewi.jpg",
       video: "https://res.cloudinary.com/demo/video/upload/v1/gamis-dewi.mp4",
     };
@@ -260,12 +257,11 @@ describe("ProductDetailPage — galeri foto + video tergabung (thumbnail strip &
   it("hero menampilkan foto utama dulu (bukan video) walau video ada, video dijangkau via thumbnail", async () => {
     productState.product = {
       kode: "D-07-OSK",
-      nama: "Gamis Dewi",
       image: "gamis-main.jpg",
       video: "https://res.cloudinary.com/demo/video/upload/v1/gamis-dewi.mp4",
     };
     const { container } = await renderAt();
-    expect(screen.getByAltText("Gamis Dewi")).toBeInTheDocument();
+    expect(screen.getByAltText("D-07-OSK")).toBeInTheDocument();
     expect(container.querySelector("video")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Lihat video produk" }));
@@ -282,7 +278,6 @@ describe("ProductDetailPage — galeri foto + video tergabung (thumbnail strip &
   it("hero langsung menampilkan video kalau produk cuma punya video (tanpa foto)", async () => {
     productState.product = {
       kode: "D-07-OSK",
-      nama: "Gamis Dewi",
       video: "https://res.cloudinary.com/demo/video/upload/v1/gamis-dewi.mp4",
     };
     const { container } = await renderAt();
@@ -295,7 +290,7 @@ describe("ProductDetailPage — galeri foto + video tergabung (thumbnail strip &
   });
 
   it("tidak render thumbnail strip saat cuma 1 media (satu foto, tanpa video/detail)", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     await renderAt();
     expect(screen.queryByRole("button", { name: /Lihat foto/ })).toBeNull();
   });
@@ -303,7 +298,6 @@ describe("ProductDetailPage — galeri foto + video tergabung (thumbnail strip &
   it("render thumbnail strip sejumlah foto + video, klik thumbnail mengganti hero", async () => {
     productState.product = {
       kode: "D-07-OSK",
-      nama: "Gamis Dewi",
       image: "gamis-main.jpg",
       detail: ["d1.jpg"],
       video: "https://res.cloudinary.com/demo/video/upload/v1/gamis-dewi.mp4",
@@ -315,13 +309,12 @@ describe("ProductDetailPage — galeri foto + video tergabung (thumbnail strip &
     expect(screen.getByRole("button", { name: "Lihat video produk" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Lihat foto 2" }));
-    expect(screen.getByAltText("Gamis Dewi 2")).toBeInTheDocument();
+    expect(screen.getByAltText("D-07-OSK 2")).toBeInTheDocument();
   });
 
   it("thumbnail aktif punya aria-current true, yang lain false", async () => {
     productState.product = {
       kode: "D-07-OSK",
-      nama: "Gamis Dewi",
       image: "gamis-main.jpg",
       detail: ["d1.jpg"],
     };
@@ -339,7 +332,7 @@ describe("ProductDetailPage — galeri foto + video tergabung (thumbnail strip &
 
 describe("ProductDetailPage — counter posisi mengambang", () => {
   it("tidak menampilkan counter saat cuma 1 media", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     await renderAt();
     expect(screen.queryByText("1 / 1")).toBeNull();
   });
@@ -347,7 +340,6 @@ describe("ProductDetailPage — counter posisi mengambang", () => {
   it("menampilkan counter X / Y & update saat pindah thumbnail", async () => {
     productState.product = {
       kode: "D-07-OSK",
-      nama: "Gamis Dewi",
       image: "gamis-main.jpg",
       detail: ["d1.jpg"],
     };
@@ -361,13 +353,13 @@ describe("ProductDetailPage — counter posisi mengambang", () => {
 
 describe("ProductDetailPage — tombol Share Produk", () => {
   it("render tombol SHARE PRODUK", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     await renderAt();
     expect(screen.getByText("Bagikan")).toBeInTheDocument();
   });
 
   it("klik SHARE PRODUK memanggil shareProductViaWA(product)", async () => {
-    const product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    const product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     productState.product = product;
     await renderAt();
 
@@ -385,7 +377,7 @@ describe("ProductDetailPage — tombol Share Produk", () => {
           resolveShare = resolve;
         }),
     );
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     await renderAt();
 
     fireEvent.click(screen.getByText("Bagikan"));
@@ -400,13 +392,13 @@ describe("ProductDetailPage — tombol Share Produk", () => {
 
 describe("ProductDetailPage — navigasi sebelumnya/selanjutnya", () => {
   const products = [
-    { kode: "A", nama: "Produk A", image: "a.jpg", created_at: "2026-01-01" },
-    { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg", created_at: "2026-02-01" },
-    { kode: "C", nama: "Produk C", image: "c.jpg", created_at: "2026-03-01" },
+    { kode: "A", image: "a.jpg", created_at: "2026-01-01" },
+    { kode: "D-07-OSK", image: "gamis-dewi.jpg", created_at: "2026-02-01" },
+    { kode: "C", image: "c.jpg", created_at: "2026-03-01" },
   ];
 
   it("render tombol Sebelumnya & Selanjutnya saat ada tetangga", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     productsListState.products = products;
     await renderAt("D-07-OSK");
 
@@ -417,7 +409,7 @@ describe("ProductDetailPage — navigasi sebelumnya/selanjutnya", () => {
   });
 
   it("tidak render tombol Sebelumnya saat produk berada di posisi pertama", async () => {
-    productState.product = { kode: "C", nama: "Produk C", image: "c.jpg" };
+    productState.product = { kode: "C", image: "c.jpg" };
     productsListState.products = products;
     await renderAt("C");
     expect(screen.queryByText("← Sebelumnya")).toBeNull();
@@ -425,8 +417,8 @@ describe("ProductDetailPage — navigasi sebelumnya/selanjutnya", () => {
   });
 
   it("tidak render blok navigasi sama sekali saat hanya ada satu produk", async () => {
-    productState.product = { kode: "A", nama: "Produk A", image: "a.jpg" };
-    productsListState.products = [{ kode: "A", nama: "Produk A", image: "a.jpg" }];
+    productState.product = { kode: "A", image: "a.jpg" };
+    productsListState.products = [{ kode: "A", image: "a.jpg" }];
     await renderAt("A");
     expect(screen.queryByText("← Sebelumnya")).toBeNull();
     expect(screen.queryByText("Selanjutnya →")).toBeNull();
@@ -437,7 +429,6 @@ describe("ProductDetailPage — lightbox galeri foto & video", () => {
   it("klik foto membuka lightbox, tombol tutup menutupnya", async () => {
     productState.product = {
       kode: "D-07-OSK",
-      nama: "Gamis Dewi",
       image: "gamis-dewi-main.jpg",
       detail: ["gamis-dewi-detail-1.jpg"],
     };
@@ -445,7 +436,7 @@ describe("ProductDetailPage — lightbox galeri foto & video", () => {
 
     expect(screen.queryByRole("button", { name: "Tutup galeri" })).toBeNull();
 
-    const mainImg = screen.getByAltText("Gamis Dewi");
+    const mainImg = screen.getByAltText("D-07-OSK");
     fireEvent.click(mainImg);
 
     expect(screen.getByRole("button", { name: "Tutup galeri" })).toBeInTheDocument();
@@ -457,13 +448,12 @@ describe("ProductDetailPage — lightbox galeri foto & video", () => {
   it("dari lightbox foto bisa navigasi Berikutnya sampai mencapai slide video", async () => {
     productState.product = {
       kode: "D-07-OSK",
-      nama: "Gamis Dewi",
       image: "gamis-main.jpg",
       video: "https://res.cloudinary.com/demo/video/upload/v1/gamis-dewi.mp4",
     };
     const { container } = await renderAt();
 
-    fireEvent.click(screen.getByAltText("Gamis Dewi"));
+    fireEvent.click(screen.getByAltText("D-07-OSK"));
     expect(screen.getByRole("button", { name: "Tutup galeri" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Berikutnya" }));
@@ -479,28 +469,28 @@ describe("ProductDetailPage — lightbox galeri foto & video", () => {
 
 describe("ProductDetailPage — status ketersediaan", () => {
   it("tidak menampilkan badge apa pun saat produk tersedia normal", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     await renderAt();
     expect(screen.queryByText("Habis")).toBeNull();
     expect(screen.queryByText("Stok Terbatas")).toBeNull();
   });
 
   it("menampilkan badge Habis saat kode ada di soldOutSet", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     soldOutSetValue = new Set(["D-07-OSK"]);
     await renderAt();
     expect(screen.getByText("Habis")).toBeInTheDocument();
   });
 
   it("menampilkan badge Stok Terbatas saat kode ada di limitedStokSet", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     limitedStokSetValue = new Set(["D-07-OSK"]);
     await renderAt();
     expect(screen.getByText("Stok Terbatas")).toBeInTheDocument();
   });
 
   it("badge Habis diprioritaskan, Stok Terbatas disembunyikan kalau keduanya true", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     soldOutSetValue = new Set(["D-07-OSK"]);
     limitedStokSetValue = new Set(["D-07-OSK"]);
     await renderAt();
@@ -509,14 +499,14 @@ describe("ProductDetailPage — status ketersediaan", () => {
   });
 
   it("menampilkan badge Baru saat kode ada di baruSet", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     baruSetValue = new Set(["D-07-OSK"]);
     await renderAt();
     expect(screen.getByText("Baru")).toBeInTheDocument();
   });
 
   it("menampilkan badge Terlaris sesuai periode terbaik di terlarisMap", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     terlarisMapValue = new Map([["D-07-OSK", "30d"]]);
     await renderAt();
     expect(screen.getByText(/Terlaris 30 Hari/)).toBeInTheDocument();
@@ -525,20 +515,20 @@ describe("ProductDetailPage — status ketersediaan", () => {
 
 describe("ProductDetailPage — tombol favorit", () => {
   it("render bintang kosong saat produk belum difavoritkan", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     await renderAt();
     expect(screen.getByRole("button", { name: "Tambah ke favorit" })).toBeInTheDocument();
   });
 
   it("render bintang penuh saat produk sudah difavoritkan", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     favoriteKodesValue = new Set(["D-07-OSK"]);
     await renderAt();
     expect(screen.getByRole("button", { name: "Hapus dari favorit" })).toBeInTheDocument();
   });
 
   it("klik tombol favorit memanggil toggle(kode)", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     await renderAt();
     fireEvent.click(screen.getByRole("button", { name: "Tambah ke favorit" }));
     expect(favToggle).toHaveBeenCalledWith("D-07-OSK");
@@ -549,7 +539,6 @@ describe("ProductDetailPage — chip Ukuran mobile menampilkan LD/PB ringkas (re
   it("chip mobile menggabungkan size + LD/PB dalam satu elemen ringkas", async () => {
     productState.product = {
       kode: "D-07-OSK",
-      nama: "Gamis Dewi",
       image: "gamis-dewi.jpg",
       variants: [{ size: "Midi", ld: 110, pb: 130 }],
     };
@@ -565,7 +554,6 @@ describe("ProductDetailPage — Foto Seri Warna ikut galeri & section sidebar de
   it("seri_warna ikut masuk media: menambah jumlah badge foto & muncul di thumbnail strip", async () => {
     productState.product = {
       kode: "D-07-OSK",
-      nama: "Gamis Dewi",
       image: "gamis-main.jpg",
       seri_warna: "gamis-seriwarna.jpg",
       detail: ["d1.jpg"],
@@ -580,7 +568,6 @@ describe("ProductDetailPage — Foto Seri Warna ikut galeri & section sidebar de
   it("menampilkan section 'Seri Warna' di sidebar saat product.seri_warna ada", async () => {
     productState.product = {
       kode: "D-07-OSK",
-      nama: "Gamis Dewi",
       image: "gamis-main.jpg",
       seri_warna: "gamis-seriwarna.jpg",
     };
@@ -589,7 +576,7 @@ describe("ProductDetailPage — Foto Seri Warna ikut galeri & section sidebar de
   });
 
   it("tidak menampilkan section 'Seri Warna' saat product.seri_warna kosong", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-main.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-main.jpg" };
     await renderAt();
     expect(screen.queryByText("Seri Warna")).toBeNull();
   });
@@ -597,7 +584,6 @@ describe("ProductDetailPage — Foto Seri Warna ikut galeri & section sidebar de
   it("klik section 'Seri Warna' di sidebar membuka lightbox pada slide seri warna yang benar", async () => {
     productState.product = {
       kode: "D-07-OSK",
-      nama: "Gamis Dewi",
       image: "gamis-main.jpg",
       seri_warna: "gamis-seriwarna.jpg",
       detail: ["d1.jpg"],
@@ -614,19 +600,18 @@ describe("ProductDetailPage — Foto Seri Warna ikut galeri & section sidebar de
   it("foto seri_warna ditampilkan object-contain (tidak kepotong) saat jadi hero aktif via thumbnail strip; foto lain tetap object-cover", async () => {
     productState.product = {
       kode: "D-07-OSK",
-      nama: "Gamis Dewi",
       image: "gamis-main.jpg",
       seri_warna: "gamis-seriwarna.jpg",
     };
     await renderAt();
 
-    const heroMain = screen.getByAltText("Gamis Dewi");
+    const heroMain = screen.getByAltText("D-07-OSK");
     expect(heroMain.className).toContain("object-cover");
     expect(heroMain.className).not.toContain("object-contain");
 
     fireEvent.click(screen.getByRole("button", { name: "Lihat foto 2" }));
 
-    const heroSeriWarna = screen.getByAltText("Gamis Dewi 2");
+    const heroSeriWarna = screen.getByAltText("D-07-OSK 2");
     expect(heroSeriWarna.className).toContain("object-contain");
     expect(heroSeriWarna.className).not.toContain("object-cover");
     expect(screen.queryByRole("button", { name: "Tutup galeri" })).toBeNull();
@@ -635,14 +620,14 @@ describe("ProductDetailPage — Foto Seri Warna ikut galeri & section sidebar de
 
 describe("ProductDetailPage — satu tombol Tanya dan satu tombol Bagikan", () => {
   it("hanya ada satu tombol Tanya via WhatsApp dan satu tombol Bagikan", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     await renderAt();
     expect(screen.getAllByRole("link", { name: /Tanya via WhatsApp/ })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Bagikan Produk" })).toHaveLength(1);
   });
 
   it("tombol di samping favorit hanya favorit (ikon dobel di atas sudah dihapus)", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     await renderAt();
     const favoriteBtn = screen.getByRole("button", { name: "Tambah ke favorit" });
     expect(favoriteBtn.parentElement!.children).toHaveLength(1);
@@ -653,7 +638,6 @@ describe("ProductDetailPage — color-swatch picker (warna_images, 2026-08)", ()
   it("tidak menampilkan swatch warna apa pun saat product.warna_images kosong/tidak ada", async () => {
     productState.product = {
       kode: "D-07-OSK",
-      nama: "Gamis Dewi",
       image: "gamis-main.jpg",
       warna: ["HITAM", "MERAH"],
     };
@@ -664,7 +648,6 @@ describe("ProductDetailPage — color-swatch picker (warna_images, 2026-08)", ()
   it("render satu swatch per warna yang punya foto (default + warna_images), warna default aktif duluan", async () => {
     productState.product = {
       kode: "D-012-ZUR",
-      nama: "Gamis Zuraida",
       image: "gamis-hitam.jpg",
       detail: ["hitam-detail1.jpg"],
       warna: ["HITAM", "MERAH", "BIRU", "HIJAU"],
@@ -693,7 +676,6 @@ describe("ProductDetailPage — color-swatch picker (warna_images, 2026-08)", ()
   it("klik swatch warna lain mengganti hero & jumlah foto sesuai warna_images warna itu", async () => {
     productState.product = {
       kode: "D-012-ZUR",
-      nama: "Gamis Zuraida",
       image: "gamis-hitam.jpg",
       detail: ["hitam-detail1.jpg"],
       warna: ["HITAM", "MERAH", "BIRU"],
@@ -714,19 +696,18 @@ describe("ProductDetailPage — color-swatch picker (warna_images, 2026-08)", ()
       "false",
     );
     expect(screen.queryByText(/Foto/)).toBeNull();
-    const heroMerah = screen.getByAltText("Gamis Zuraida");
+    const heroMerah = screen.getByAltText("D-012-ZUR");
     expect(heroMerah.getAttribute("src")).toContain("gamis-merah");
 
     fireEvent.click(screen.getByRole("button", { name: "Pilih warna BIRU" }));
     expect(screen.getByText("2 Foto")).toBeInTheDocument();
-    const heroBiru = screen.getByAltText("Gamis Zuraida");
+    const heroBiru = screen.getByAltText("D-012-ZUR");
     expect(heroBiru.getAttribute("src")).toContain("gamis-biru");
   });
 
   it("section 'Seri Warna' lama TIDAK muncul saat produk sudah punya warna_images (meski seri_warna lama masih terisi)", async () => {
     productState.product = {
       kode: "D-012-ZUR",
-      nama: "Gamis Zuraida",
       image: "gamis-hitam.jpg",
       seri_warna: "old-seri-warna.jpg",
       warna: ["HITAM", "MERAH"],
@@ -740,7 +721,7 @@ describe("ProductDetailPage — color-swatch picker (warna_images, 2026-08)", ()
 describe("ProductDetailPage — event analytics", () => {
   beforeEach(() => {
     trackEvent.mockReset();
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     productState.loading = false;
   });
   it("kirim view_product saat produk tampil", async () => {
@@ -763,7 +744,6 @@ describe("ProductDetailPage — info grosir", () => {
   it("menampilkan catatan grosir per seri dengan jumlah warna", async () => {
     productState.product = {
       kode: "D-07-OSK",
-      nama: "Gamis Dewi",
       image: "gamis-dewi.jpg",
       warna: ["HITAM", "MERAH"],
     };
@@ -774,7 +754,7 @@ describe("ProductDetailPage — info grosir", () => {
   });
 
   it("tanpa warna tetap menampilkan ketentuan per seri", async () => {
-    productState.product = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" };
+    productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     await renderAt();
     expect(screen.getByText(/Pembelian per seri/)).toBeInTheDocument();
   });

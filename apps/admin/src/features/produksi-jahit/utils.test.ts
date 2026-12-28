@@ -147,14 +147,12 @@ describe("filterCards", () => {
   const cards = [
     {
       kode_produk: "D-01-OSK",
-      nama_produk: "Gamis A",
       size: "Midi",
       warna: "HITAM",
       karyawan_nama: "Budi",
     },
     {
       kode_produk: "D-02-SFN",
-      nama_produk: "Gamis B",
       size: "Gamis",
       warna: "PUTIH",
       karyawan_nama: null,
@@ -168,6 +166,11 @@ describe("filterCards", () => {
 
   it("mencocokkan kode produk (case-insensitive)", () => {
     expect(filterCards(cards as never, "d-01")).toEqual([cards[0]]);
+  });
+
+  it("mengabaikan nama_produk dari data lama", () => {
+    const lama = [{ ...cards[0], nama_produk: "Gamis Aisyah" }];
+    expect(filterCards(lama as never, "aisyah")).toEqual([]);
   });
 
   it("mencocokkan nama penjahit", () => {
@@ -186,9 +189,9 @@ describe("filterCards", () => {
 describe("groupCardsByKode", () => {
   it("mengelompokkan kartu per kode_produk, urutan grup ikut kemunculan pertama", () => {
     const cards = [
-      { id: "c1", kode_produk: "D-041-STL", nama_produk: "London", size: "Midi", warna: "ABU" },
-      { id: "c2", kode_produk: "D-042-LDN", nama_produk: "London", size: "Midi", warna: "PINK" },
-      { id: "c3", kode_produk: "D-041-STL", nama_produk: "London", size: "Midi", warna: "MAROON" },
+      { id: "c1", kode_produk: "D-041-STL", size: "Midi", warna: "ABU" },
+      { id: "c2", kode_produk: "D-042-LDN", size: "Midi", warna: "PINK" },
+      { id: "c3", kode_produk: "D-041-STL", size: "Midi", warna: "MAROON" },
     ];
     const groups = groupCardsByKode(cards as never);
     expect(groups).toHaveLength(2);
@@ -217,9 +220,9 @@ describe("groupCardsByKode", () => {
     expect(groupCardsByKode(undefined as never)).toEqual([]);
   });
 
-  it("membawa nama_produk dari kartu pertama kode itu", () => {
-    const cards = [{ id: "c1", kode_produk: "D-01", nama_produk: "Gamis A", warna: "X" }];
-    expect(groupCardsByKode(cards as never)[0].nama).toBe("Gamis A");
+  it("grup hanya membawa kode, nama_produk dari data lama tidak ikut", () => {
+    const cards = [{ id: "c1", kode_produk: "D-01", nama_produk: "Gamis A", qty: 2 }];
+    expect(groupCardsByKode(cards as never)).toEqual([{ kode: "D-01", cards, totalQty: 2 }]);
   });
 
   it("menghitung totalQty per grup (jumlah qty semua kartu di kode itu)", () => {

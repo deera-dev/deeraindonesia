@@ -420,7 +420,7 @@ describe("buildExecutiveInsights", () => {
     overview: {
       quickInsight: {
         pasarTerbaik: { location: "cideng", value: 700000 },
-        produkTerlaris: { kode: "D-01-OSK", nama: "Gamis A", value: 20 },
+        produkTerlaris: { kode: "D-01-OSK", value: 20 },
       },
     },
     advanced: {

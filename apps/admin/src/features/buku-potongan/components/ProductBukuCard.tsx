@@ -19,7 +19,7 @@ export default function ProductBukuCard({
   dikirimMap = {},
   onChangeExpected,
 }: {
-  product: Pick<Product, "kode" | "nama">;
+  product: Pick<Product, "kode">;
   rows: BukuRow[];
   isOpen: boolean;
   onToggle: (kode: string) => void;
@@ -89,7 +89,6 @@ export default function ProductBukuCard({
               </span>
             )}
           </div>
-          <p className="text-xs text-aurum-text-muted break-words mt-0.5">{product.nama}</p>
           <p className="text-xs text-aurum-text-muted mt-1">
             Target {totalExpected} · Terjual {totalSold} · Dikirim {totalDikirim} · Stok{" "}
             {totalActual}

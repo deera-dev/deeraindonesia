@@ -70,7 +70,7 @@ export default function BerandaPage() {
             type="search"
             value={cari}
             onChange={(e) => setCari(e.target.value)}
-            placeholder="Cari produk: kode atau nama"
+            placeholder="Cari produk: kode atau bahan"
             aria-label="Cari produk"
             className="flex-1 min-w-0 min-h-11 bg-transparent font-body text-base text-aurum-text placeholder:text-aurum-text-muted focus:outline-none"
           />

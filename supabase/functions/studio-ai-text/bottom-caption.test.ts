@@ -40,11 +40,12 @@ describe("parseBottomCaptionRequest", () => {
 describe("buildBottomCaptionPrompt", () => {
   it("carries the headline mood and leaves out missing facts", () => {
     const prompt = buildBottomCaptionPrompt({
-      product: { kode: "D-01", nama: "Gamis Osaka", bahan: null },
+      product: { kode: "D-01", bahan: null },
       theme: "brand_story",
       headlineText: "Anggun di Langkah",
     });
-    expect(prompt).toContain("- Nama: Gamis Osaka");
+    expect(prompt).toContain("- Kode: D-01");
+    expect(prompt).not.toContain("- Nama:");
     expect(prompt).not.toContain("- Bahan:");
     expect(prompt).toContain('lanjutkan mood-nya): "Anggun di Langkah"');
     expect(prompt).not.toContain("CATATAN TAMBAHAN");

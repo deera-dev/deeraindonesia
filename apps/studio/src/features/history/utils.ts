@@ -183,7 +183,7 @@ export function transferConfirmText(
   set: Pick<GenerationSet, "product_kode" | "published_at">,
   target: TransferTarget,
 ): string {
-  const base = `Set ini pindah dari "${set.product_kode}" ke "${target.kode}" (${target.nama}). Foto tidak digenerate ulang, hanya kode produknya yang berubah.`;
+  const base = `Set ini pindah dari "${set.product_kode}" ke "${target.kode}". Foto tidak digenerate ulang, hanya kode produknya yang berubah.`;
   if (!set.published_at) return base;
   return `${base} Set ini sudah pernah dipasang di katalog, jadi setelah pindah akan otomatis dipasang ulang ke katalog "${target.kode}". Katalog "${set.product_kode}" tidak dibersihkan otomatis, cek manual kalau perlu.`;
 }
@@ -279,7 +279,7 @@ export function filterUngenerated(
   const q = query.trim().toLowerCase();
   if (!q) return products;
   return products.filter(
-    (p) => p.kode.toLowerCase().includes(q) || (p.nama ?? "").toLowerCase().includes(q),
+    (p) => p.kode.toLowerCase().includes(q) || (p.bahan ?? "").toLowerCase().includes(q),
   );
 }
 

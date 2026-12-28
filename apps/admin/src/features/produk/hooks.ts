@@ -116,8 +116,7 @@ export function useDeleteProductCascade() {
 
 export function useToggleProductDiscontinued() {
   const { mutateAsync } = useToggleProductDiscontinuedMutation();
-  return (kode: string, discontinued: boolean, productMeta?: { nama?: string | null } | null) =>
-    mutateAsync({ kode, discontinued, productMeta });
+  return (kode: string, discontinued: boolean) => mutateAsync({ kode, discontinued });
 }
 
 export function useStokWarnaRows(kode: string, size: string) {

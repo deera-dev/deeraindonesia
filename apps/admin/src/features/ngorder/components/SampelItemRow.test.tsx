@@ -5,11 +5,7 @@ import SampelItemRow from "./SampelItemRow";
 function setup(status) {
   const p = { onMarkDipilih: vi.fn(), onMarkTidakDipilih: vi.fn(), onUndo: vi.fn() };
   render(
-    <SampelItemRow
-      item={{ id: "i1", kode: "D-01-OSK", nama: "Gamis", status } as never}
-      busy={false}
-      {...p}
-    />,
+    <SampelItemRow item={{ id: "i1", kode: "D-01-OSK", status } as never} busy={false} {...p} />,
   );
   return p;
 }

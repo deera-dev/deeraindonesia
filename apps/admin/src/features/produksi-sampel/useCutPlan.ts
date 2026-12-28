@@ -64,7 +64,6 @@ export function useCutPlan() {
       [
         {
           kode,
-          nama: kode,
           bahan: sampel.bahan_items?.[0]?.nama_bahan ?? "",
           activeVariants: SIZE_PRESETS.filter((p) => sizes.some((s) => s.size === p.size)),
           warnaList: input.warna,

@@ -14,9 +14,9 @@ describe("storeWaUrl", () => {
 });
 
 describe("productWaText", () => {
-  it("names the product code and name", () => {
-    expect(productWaText("D-07-OSK", "Gamis Alya")).toBe(
-      "Assalamu'alaikum, saya tertarik ambil grosir per seri produk D-07-OSK - Gamis Alya",
+  it("names only the product code", () => {
+    expect(productWaText("D-07-OSK")).toBe(
+      "Assalamu'alaikum, saya tertarik ambil grosir per seri produk D-07-OSK",
     );
   });
 });

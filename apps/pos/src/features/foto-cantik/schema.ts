@@ -1,6 +1,5 @@
 export interface ProductPhoto {
   kode: string;
-  nama?: string | null;
   image?: string | null;
   seri_warna?: string | null;
 }

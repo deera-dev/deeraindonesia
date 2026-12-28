@@ -64,11 +64,10 @@ export default function FavoritesPage() {
                 <Link to="/code/$kode" params={{ kode: p.kode }} className="block">
                   <img
                     src={cldUrl(p.image, { width: 400 }) ?? undefined}
-                    alt={p.nama}
+                    alt={p.kode}
                     className="w-full aspect-[3/4] object-cover"
                   />
                   <p className="mt-2 font-display text-aurum-accent text-sm">{p.kode}</p>
-                  <p className="font-display text-aurum-text/50 text-sm truncate">{p.nama}</p>
                 </Link>
                 <FavoriteButton
                   active

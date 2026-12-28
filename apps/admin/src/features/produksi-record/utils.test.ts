@@ -175,7 +175,6 @@ describe("filterAndSortBatches", () => {
     {
       id: "1",
       kode_produk: "D-01-OSK",
-      nama_produk: "Gamis Alpha",
       batch_no: "PROD-20260101-100",
       tanggal_produksi: "2026-01-01",
       total_kain: 50,
@@ -187,7 +186,6 @@ describe("filterAndSortBatches", () => {
     {
       id: "2",
       kode_produk: "D-02-SFN",
-      nama_produk: "Mukena Beta",
       batch_no: "PROD-20260215-200",
       tanggal_produksi: "2026-02-15",
       total_kain: 100,
@@ -199,7 +197,6 @@ describe("filterAndSortBatches", () => {
     {
       id: "3",
       kode_produk: "D-03-KTN",
-      nama_produk: "Gamis Gamma",
       batch_no: "PROD-20260320-300",
       tanggal_produksi: "2026-03-20",
       total_kain: 30,
@@ -220,11 +217,10 @@ describe("filterAndSortBatches", () => {
     expect(result.map((b) => b.id)).toEqual(["1"]);
   });
 
-  it("search cocok nama_produk (case-insensitive)", () => {
-    const result = filterAndSortBatches(BATCHES as never, DEFAULT_BATCH_FILTER, {
-      search: "gamis",
-    });
-    expect(result.map((b) => b.id).sort()).toEqual(["1", "3"]);
+  it("search tidak mencocokkan nama_produk dari data lama", () => {
+    const lama = BATCHES.map((b) => ({ ...b, nama_produk: "Gamis Alpha" }));
+    const result = filterAndSortBatches(lama as never, DEFAULT_BATCH_FILTER, { search: "gamis" });
+    expect(result).toEqual([]);
   });
 
   it("search cocok batch_no", () => {

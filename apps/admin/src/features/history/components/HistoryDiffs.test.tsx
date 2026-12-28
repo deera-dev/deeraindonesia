@@ -66,24 +66,28 @@ describe("ProdukDiff", () => {
   });
 
   it("tampil 'tidak ada perubahan' saat semua field identik", () => {
-    const prod = { nama: "X", bahan: "Y", hpp: 0, variants: [], warna: [] };
+    const prod = { bahan: "Y", hpp: 0, variants: [], warna: [] };
     render(<ProdukDiff before={prod} after={prod} />);
     expect(screen.getByText(/tidak ada perubahan/i)).toBeInTheDocument();
   });
 
-  it("menampilkan perubahan field nama, bahan, hpp", () => {
+  it("menampilkan perubahan field bahan dan hpp, nama produk dari data lama tidak", () => {
     const before = { nama: "Lama", bahan: "Katun", hpp: 50000, variants: [], warna: [] };
     const after = { nama: "Baru", bahan: "Ceruti", hpp: 75000, variants: [], warna: [] };
     render(<ProdukDiff before={before} after={after} />);
-    expect(screen.getByText("Nama")).toBeInTheDocument();
-    expect(screen.getByText("Lama")).toBeInTheDocument();
-    expect(screen.getByText("Baru")).toBeInTheDocument();
+    expect(screen.queryByText("Nama")).not.toBeInTheDocument();
+    expect(screen.queryByText("Lama")).not.toBeInTheDocument();
+    expect(screen.queryByText("Baru")).not.toBeInTheDocument();
     expect(screen.getByText("Bahan")).toBeInTheDocument();
+    expect(screen.getByText("Katun")).toBeInTheDocument();
+    expect(screen.getByText("Ceruti")).toBeInTheDocument();
+    expect(screen.getByText("HPP")).toBeInTheDocument();
+    expect(screen.getByText(/50\.000/)).toBeInTheDocument();
+    expect(screen.getByText(/75\.000/)).toBeInTheDocument();
   });
 
   it("perubahan variant: removed=dihapus, added=before dash", () => {
     const before = {
-      nama: "X",
       bahan: "Y",
       hpp: 0,
       variants: [
@@ -93,7 +97,6 @@ describe("ProdukDiff", () => {
       warna: [],
     };
     const after = {
-      nama: "X",
       bahan: "Y",
       hpp: 0,
       variants: [
@@ -108,8 +111,8 @@ describe("ProdukDiff", () => {
   });
 
   it("menampilkan perubahan warna", () => {
-    const before = { nama: "X", bahan: "Y", hpp: 0, variants: [], warna: ["HITAM"] };
-    const after = { nama: "X", bahan: "Y", hpp: 0, variants: [], warna: ["MERAH"] };
+    const before = { bahan: "Y", hpp: 0, variants: [], warna: ["HITAM"] };
+    const after = { bahan: "Y", hpp: 0, variants: [], warna: ["MERAH"] };
     render(<ProdukDiff before={before} after={after} />);
     expect(screen.getByText("Warna")).toBeInTheDocument();
     expect(screen.getByText("HITAM")).toBeInTheDocument();

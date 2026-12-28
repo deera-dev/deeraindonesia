@@ -8,7 +8,7 @@ const { buildFavoritesShareText, shareFavoritesViaWA } = await import("./utils")
 
 const products = [
   { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi.jpg" },
-  { kode: "D-08-SFN", nama: "Mukena Aisyah", image: "mukena-aisyah.jpg" },
+  { kode: "D-08-SFN", image: "mukena-aisyah.jpg" },
 ];
 
 describe("buildFavoritesShareText", () => {
@@ -18,10 +18,10 @@ describe("buildFavoritesShareText", () => {
     expect(text).not.toContain("Rp");
   });
 
-  it("mencantumkan kode, nama, & link tiap produk", () => {
+  it("mencantumkan kode & link tiap produk, tanpa nama produk", () => {
     const text = buildFavoritesShareText(products);
     expect(text).toContain("D-07-OSK");
-    expect(text).toContain("Gamis Dewi");
+    expect(text).not.toContain("Gamis Dewi");
     expect(text).toContain("https://catalog.deera.id/code/D-07-OSK");
     expect(text).toContain("D-08-SFN");
     expect(text).toContain("https://catalog.deera.id/code/D-08-SFN");
@@ -72,7 +72,6 @@ describe("shareFavoritesViaWA", () => {
   it("membatasi jumlah foto yang diunduh maksimal 6 produk", async () => {
     const manyProducts = Array.from({ length: 10 }, (_, i) => ({
       kode: `D-${i}`,
-      nama: `Produk ${i}`,
       image: `img-${i}.jpg`,
     }));
     globalThis.fetch = vi.fn().mockResolvedValue({
@@ -119,7 +118,7 @@ describe("shareFavoritesViaWA", () => {
     navigator.share = vi.fn().mockResolvedValue(undefined);
     navigator.canShare = vi.fn().mockReturnValue(true);
 
-    await shareFavoritesViaWA([{ kode: "D-99", nama: "Tanpa Foto" }]);
+    await shareFavoritesViaWA([{ kode: "D-99" }]);
 
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });

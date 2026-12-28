@@ -44,7 +44,6 @@ describe("groupCardsByKodeSizeWarna", () => {
       {
         id: "c1",
         kode_produk: "D-01",
-        nama_produk: "Gamis A",
         size: "Midi",
         warna: "HITAM",
         qty: 10,
@@ -53,7 +52,6 @@ describe("groupCardsByKodeSizeWarna", () => {
     expect(groupCardsByKodeSizeWarna(cards)).toEqual([
       {
         kode_produk: "D-01",
-        nama_produk: "Gamis A",
         size: "Midi",
         warna: "HITAM",
         qty: 10,
@@ -67,7 +65,6 @@ describe("groupCardsByKodeSizeWarna", () => {
       {
         id: "c1",
         kode_produk: "D-01",
-        nama_produk: "Gamis A",
         size: "Midi",
         warna: "HITAM",
         qty: 10,
@@ -75,7 +72,6 @@ describe("groupCardsByKodeSizeWarna", () => {
       {
         id: "c2",
         kode_produk: "D-01",
-        nama_produk: "Gamis A",
         size: "Midi",
         warna: "HITAM",
         qty: 4,
@@ -254,12 +250,12 @@ describe("groupRowsByKode", () => {
 
   it("satu kode, beberapa warna -> satu grup, totalQty dijumlah", () => {
     const rows = [
-      { kode_produk: "D-01", nama_produk: "Gamis A", size: "Midi", warna: "HITAM", qty: 10 },
-      { kode_produk: "D-01", nama_produk: "Gamis A", size: "Midi", warna: "PUTIH", qty: 4 },
+      { kode_produk: "D-01", size: "Midi", warna: "HITAM", qty: 10 },
+      { kode_produk: "D-01", size: "Midi", warna: "PUTIH", qty: 4 },
     ];
     const groups = groupRowsByKode(rows);
     expect(groups).toHaveLength(1);
-    expect(groups[0]).toMatchObject({ kode: "D-01", namaProduk: "Gamis A", totalQty: 14 });
+    expect(groups[0]).toMatchObject({ kode: "D-01", totalQty: 14 });
     expect(groups[0].rows).toHaveLength(2);
   });
 

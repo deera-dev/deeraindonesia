@@ -54,7 +54,7 @@ describe("transferGenerationSet", () => {
   it("calls the transfer action and parses the result", async () => {
     vi.mocked(supabase.functions.invoke).mockResolvedValueOnce({
       data: {
-        data: { oldKode: "D-01", newKode: "D-02", newNama: "Baru", republished: false },
+        data: { oldKode: "D-01", newKode: "D-02", republished: false },
       },
       error: null,
     });
@@ -76,10 +76,7 @@ describe("searchTransferTargets", () => {
   it("excludes the current kode", async () => {
     vi.mocked(supabase.functions.invoke).mockResolvedValueOnce({
       data: {
-        data: [
-          { kode: "D-01", nama: "Lama" },
-          { kode: "D-02", nama: "Baru" },
-        ],
+        data: [{ kode: "D-01" }, { kode: "D-02" }],
       },
       error: null,
     });
@@ -87,7 +84,7 @@ describe("searchTransferTargets", () => {
     expect(supabase.functions.invoke).toHaveBeenCalledWith("studio-data", {
       body: { action: "transferTargets", input: { search: "D-0", limit: 9 } },
     });
-    expect(res).toEqual([{ kode: "D-02", nama: "Baru" }]);
+    expect(res).toEqual([{ kode: "D-02" }]);
   });
 });
 

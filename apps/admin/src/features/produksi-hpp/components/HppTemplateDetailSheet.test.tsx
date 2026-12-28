@@ -33,7 +33,6 @@ function setup(overrides = {}) {
   render(
     <HppTemplateDetailSheet
       tpl={baseTpl as never}
-      produk={{ nama: "Gamis Oskelin" } as never}
       onClose={onClose}
       onEdit={onEdit}
       onDelete={onDelete}
@@ -45,9 +44,9 @@ function setup(overrides = {}) {
 }
 
 describe("HppTemplateDetailSheet", () => {
-  it("renders kode + nama produk in title", () => {
+  it("renders only the kode in title", () => {
     setup();
-    expect(screen.getByText(/D-07-OSK — Gamis Oskelin/)).toBeInTheDocument();
+    expect(screen.getByText("D-07-OSK")).toBeInTheDocument();
   });
 
   it("renders total HPP", () => {

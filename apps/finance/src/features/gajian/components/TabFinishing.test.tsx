@@ -65,7 +65,7 @@ const DEFAULT_FINISHING_RECORD = {
   id: "f1",
   karyawan_id: "k1",
   total_upah: 250000,
-  items: [{ nama_produk: "D-07-OSK", jumlah: 20, kancing_qty: 40 }],
+  items: [{ kode_produk: "D-07-OSK", nama_produk: "Gamis Lama", jumlah: 20, kancing_qty: 40 }],
 };
 
 const financeKaryawanList = [{ id: "k1", nama: "Siti Finishing", tim: "finishing" }];
@@ -115,7 +115,8 @@ describe("TabFinishing", () => {
 
   it("renders record data when exists", () => {
     render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList as never} />);
-    expect(screen.getByText(/D-07-OSK/)).toBeInTheDocument();
+    expect(screen.getByText(/D-07-OSK — 20 pcs finishing/)).toBeInTheDocument();
+    expect(screen.queryByText(/Gamis Lama/)).not.toBeInTheDocument();
   });
 
   it("menampilkan info lubang kalau pakai_lubang aktif & lubang_qty > 0", () => {
@@ -125,7 +126,7 @@ describe("TabFinishing", () => {
         total_upah: 250000,
         items: [
           {
-            nama_produk: "D-07-OSK",
+            kode_produk: "D-07-OSK",
             jumlah: 20,
             kancing_qty: 40,
             pakai_lubang: true,
@@ -146,7 +147,7 @@ describe("TabFinishing", () => {
         total_upah: 250000,
         items: [
           {
-            nama_produk: "D-07-OSK",
+            kode_produk: "D-07-OSK",
             jumlah: 20,
             kancing_qty: 40,
             pakai_lubang: false,
@@ -226,7 +227,7 @@ describe("TabFinishing — stok Gudang tidak berubah diam-diam (keputusan F3)", 
 
   it("tombol tidak tampil kalau belum ada record atau semua jumlah 0", () => {
     vi.mocked(useFinishing).mockReturnValueOnce({
-      record: { id: "f1", total_upah: 0, items: [{ nama_produk: "D-07-OSK", jumlah: 0 }] } as never,
+      record: { id: "f1", total_upah: 0, items: [{ kode_produk: "D-07-OSK", jumlah: 0 }] } as never,
       loading: false,
     });
     render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList as never} />);

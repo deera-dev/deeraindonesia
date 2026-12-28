@@ -47,7 +47,6 @@ const p1 = {
 };
 const p1NoWarna = {
   kode: "D-02",
-  nama: "Gamis B",
   hpp: 70000,
   image: null,
   warna: [],
@@ -55,7 +54,6 @@ const p1NoWarna = {
 };
 const p1Multi = {
   kode: "D-03",
-  nama: "Gamis C",
   hpp: 60000,
   image: null,
   warna: ["HITAM"],
@@ -64,7 +62,6 @@ const p1Multi = {
 };
 const p1MultiNoWarna = {
   kode: "D-04",
-  nama: "Gamis D",
   hpp: 50000,
   image: null,
   warna: [],

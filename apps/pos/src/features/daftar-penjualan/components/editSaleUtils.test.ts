@@ -103,8 +103,8 @@ describe("withoutPending / pendingRemoveFor", () => {
 });
 
 describe("addItemToList", () => {
-  const plainProduct = { kode: "D-01", nama: "A", hpp: 50000, warna: [] };
-  const warnaProduct = { kode: "D-02", nama: "B", hpp: 90000, warna: ["HITAM", "MERAH"] };
+  const plainProduct = { kode: "D-01", hpp: 50000, warna: [] };
+  const warnaProduct = { kode: "D-02", hpp: 90000, warna: ["HITAM", "MERAH"] };
 
   it("adds to an existing plain item at the sale location", () => {
     const next = addItemToList(
@@ -124,7 +124,6 @@ describe("addItemToList", () => {
     );
     expect(next[1]).toEqual({
       kode: "D-01",
-      nama: "A",
       size: "Midi",
       harga: 120000,
       qty: 2,

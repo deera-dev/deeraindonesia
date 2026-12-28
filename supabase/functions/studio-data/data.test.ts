@@ -127,10 +127,11 @@ describe("dashboard", () => {
 });
 
 describe("generateProducts", () => {
-  it("searches by kode or name", async () => {
+  it("searches by kode or fabric", async () => {
     const { db, calls } = fakeDb([{ data: [{ kode: "D-1" }] }]);
     expect(await generateProducts(db, { search: "d-1", limit: 30 })).toEqual([{ kode: "D-1" }]);
-    expect(op(calls[0], "or")).toEqual([["kode.ilike.%d-1%,nama.ilike.%d-1%"]]);
+    expect(op(calls[0], "select")).toEqual([["kode, warna, image"]]);
+    expect(op(calls[0], "or")).toEqual([["kode.ilike.%d-1%,bahan.ilike.%d-1%"]]);
     expect(op(calls[0], "order")).toEqual([["kode"]]);
   });
 

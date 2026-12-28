@@ -7,11 +7,11 @@ vi.mock("../../analytics", () => ({ trackEvent: (...args) => trackEvent(...args)
 const { default: AskButton } = await import("./AskButton");
 
 describe("AskButton", () => {
-  it("opens WhatsApp with a message that names the product", () => {
-    render(<AskButton kode="D-07-OSK" nama="Gamis Alya" />);
+  it("opens WhatsApp with a message that carries the product code", () => {
+    render(<AskButton kode="D-07-OSK" />);
     const link = screen.getByRole("link", { name: "Tanya D-07-OSK via WhatsApp" });
     expect(link.getAttribute("href")).toContain("https://wa.me/62811947254?text=");
-    expect(decodeURIComponent(link.getAttribute("href") ?? "")).toContain("D-07-OSK - Gamis Alya");
+    expect(decodeURIComponent(link.getAttribute("href") ?? "")).toMatch(/produk D-07-OSK$/);
     expect(link).toHaveAttribute("target", "_blank");
   });
 
@@ -19,7 +19,7 @@ describe("AskButton", () => {
     const parentClick = vi.fn();
     render(
       <div onClick={parentClick}>
-        <AskButton kode="D-07-OSK" nama="Gamis Alya" />
+        <AskButton kode="D-07-OSK" />
       </div>,
     );
     fireEvent.click(screen.getByRole("link"));

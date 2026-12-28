@@ -76,7 +76,6 @@ export type PollResult = z.infer<typeof pollResultSchema>;
 
 export const productOptionSchema = z.object({
   kode: z.string(),
-  nama: z.string(),
   warna: z.array(z.string()).nullable().catch(null),
   image: z.string().nullable(),
 });

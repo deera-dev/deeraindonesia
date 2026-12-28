@@ -5,7 +5,6 @@ const MAX_SHARE_PHOTOS = 6;
 
 export interface ShareableProduct {
   kode: string;
-  nama: string;
   image?: string | null;
 }
 
@@ -18,7 +17,7 @@ export type ShareResult =
 export function buildFavoritesShareText(products: ShareableProduct[]): string {
   const lines = [`*DEERA Indonesia*`, ``, `Produk pilihan:`, ``];
   for (const p of products) {
-    lines.push(`• *${p.kode}* — ${p.nama}`);
+    lines.push(`• *${p.kode}*`);
     lines.push(`  ${CATALOG_BASE_URL}/code/${p.kode}`);
   }
   return lines.join("\n");

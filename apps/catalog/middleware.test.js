@@ -8,14 +8,12 @@ const HUMAN = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari/604
 const rows = [
   {
     kode: "D-1-OSK",
-    nama: "Gamis A",
     bahan: "Katun",
     image: "https://res.cloudinary.com/x/image/upload/v1/a.jpg",
   },
   {
     kode: "D-2-OSK",
-    nama: "Gamis <B>",
-    bahan: null,
+    bahan: "Sifon <B>",
     image: "https://res.cloudinary.com/x/image/upload/v1/b.jpg",
   },
 ];
@@ -44,7 +42,8 @@ describe("middleware katalog", () => {
     expect(html).toContain("<h1>");
     expect(html).toContain('href="https://deera.id/code/D-1-OSK"');
     expect(html).toContain('"@type":"ItemList"');
-    expect(html).toContain("Gamis &lt;B&gt;");
+    expect(html).toContain("Sifon &lt;B&gt; (D-2-OSK)");
+    expect(html).not.toContain("<B>");
     expect(html).toContain('<link rel="canonical" href="https://deera.id/catalog" />');
   });
 
@@ -53,6 +52,7 @@ describe("middleware katalog", () => {
     const url = String(fetch.mock.calls[0][0]);
     expect(url).toContain("/rest/v1/products_public?");
     expect(url).not.toContain("/rest/v1/products?");
+    expect(url).toContain("select=kode,bahan,image,variants&");
   });
 
   it("crawler di / juga mendapat versi katalog", async () => {
@@ -68,14 +68,13 @@ describe("middleware katalog", () => {
           ? [
               {
                 kode: "D-107-TEN",
-                nama: "TENCEL",
                 bahan: "TENCEL",
                 image: rows[0].image,
                 warna: ["Navy", "Olive", "_"],
                 variants: [{ size: "Midi", ld: 110, pb: 130, harga: 150000 }],
               },
             ]
-          : [...rows, { kode: "D-107-TEN", nama: "TENCEL", image: rows[0].image }],
+          : [...rows, { kode: "D-107-TEN", image: rows[0].image }],
     }));
     const html = await (await middleware(req("/code/D-107-TEN", BOT))).text();
     expect(html).toContain("<title>Grosir Gamis Midi Tencel D-107-TEN | Deera Indonesia</title>");

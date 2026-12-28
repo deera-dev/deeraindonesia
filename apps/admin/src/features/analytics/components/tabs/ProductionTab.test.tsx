@@ -14,7 +14,6 @@ const BATCH = {
   id: "b1",
   batchNo: "BATCH-001",
   kodeProduk: "D-93-SWI",
-  namaProduk: "Gamis Swiss",
   tanggalProduksi: "2026-06-01",
   totalKain: 90,
   catatan: "Catatan batch",

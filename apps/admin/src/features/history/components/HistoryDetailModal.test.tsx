@@ -39,10 +39,36 @@ describe("HistoryDetailModal", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("menampilkan kode dan nama produk di header", () => {
-    render(<HistoryDetailModal item={makeItem() as never} onClose={vi.fn()} />);
+  it.each(["edit", "jahit-bagikan"])("%s: header hanya kode, nama produk tidak", (action) => {
+    render(<HistoryDetailModal item={makeItem({ action }) as never} onClose={vi.fn()} />);
     expect(screen.getByText("D-01-OSK")).toBeInTheDocument();
-    expect(screen.getByText("Gamis Aisyah")).toBeInTheDocument();
+    expect(screen.queryByText("Gamis Aisyah")).not.toBeInTheDocument();
+    expect(screen.queryByText("—")).not.toBeInTheDocument();
+  });
+
+  it("pelanggan: nama pelanggan tetap jadi judul", () => {
+    const item = makeItem({
+      action: "pelanggan-edit",
+      category: "pelanggan",
+      kode: "p1",
+      nama: "Pak Budi",
+      snapshot: { nama: "Pak Budi", no_hp: "0812" },
+    });
+    render(<HistoryDetailModal item={item as never} onClose={vi.fn()} />);
+    expect(screen.getByRole("dialog", { name: "Pak Budi" })).toBeInTheDocument();
+    expect(screen.getByText("0812", { selector: "p" })).toBeInTheDocument();
+  });
+
+  it("bahan: nama bahan tetap tampil di header", () => {
+    const item = makeItem({
+      action: "bahan-beli",
+      category: "produksi",
+      kode: "WLF",
+      nama: "Wolfis",
+      snapshot: {},
+    });
+    render(<HistoryDetailModal item={item as never} onClose={vi.fn()} />);
+    expect(screen.getByText("Wolfis")).toBeInTheDocument();
   });
 
   it("menampilkan user_name di header", () => {
@@ -108,9 +134,11 @@ describe("HistoryDetailModal", () => {
     const item = makeItem({
       action: "aksi-tidak-dikenal",
       category: "produksi",
-      snapshot: { kode: "D-99-OSK", data: "raw" },
+      snapshot: { kode: "D-99-OSK", data: "raw", rows: [{ nama_produk: "Gamis Aisyah" }] },
     });
     render(<HistoryDetailModal item={item as never} onClose={vi.fn()} />);
-    expect(screen.getByText(/D-99-OSK|raw|JSON/i)).toBeInTheDocument();
+    const json = screen.getByText(/D-99-OSK|raw|JSON/i);
+    expect(json).toBeInTheDocument();
+    expect(json).not.toHaveTextContent("nama_produk");
   });
 });

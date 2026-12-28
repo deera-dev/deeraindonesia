@@ -250,7 +250,7 @@ export function groupConfigRows(rows: HppConfigRow[] | null | undefined): Config
 
 export interface ProductLike {
   kode: string;
-  nama?: string | null;
+  bahan?: string | null;
 }
 
 export function filterAndSortHppTemplates(
@@ -262,13 +262,13 @@ export function filterAndSortHppTemplates(
   const hppMin = filter.hppMin === "" ? null : Number(filter.hppMin);
   const hppMax = filter.hppMax === "" ? null : Number(filter.hppMax);
 
-  const namaByKode = new Map((products ?? []).map((p) => [p.kode, p.nama ?? ""]));
+  const bahanByKode = new Map((products ?? []).map((p) => [p.kode, p.bahan ?? ""]));
   const kodeOrderIndex = new Map((products ?? []).map((p, i) => [p.kode, i]));
 
   const filtered = (templates ?? []).filter((tpl) => {
     if (q) {
-      const nama = (namaByKode.get(tpl.kode_produk) ?? "").toLowerCase();
-      const matchSearch = (tpl.kode_produk ?? "").toLowerCase().includes(q) || nama.includes(q);
+      const bahan = (bahanByKode.get(tpl.kode_produk) ?? "").toLowerCase();
+      const matchSearch = (tpl.kode_produk ?? "").toLowerCase().includes(q) || bahan.includes(q);
       if (!matchSearch) return false;
     }
 

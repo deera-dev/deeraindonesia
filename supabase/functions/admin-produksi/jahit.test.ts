@@ -52,7 +52,6 @@ describe("syncBatchCards", () => {
     const out = await syncBatchCards(db, {
       batchId: "b1",
       kode: "A",
-      nama: "Gamis",
       sizes: [
         {
           size: "Midi",
@@ -70,7 +69,6 @@ describe("syncBatchCards", () => {
       {
         batch_id: "b1",
         kode_produk: "A",
-        nama_produk: "Gamis",
         size: "Midi",
         warna: "PUTIH",
         qty: 3,
@@ -84,8 +82,11 @@ describe("card actions", () => {
     const { db, calls } = fakeDb([{}]);
     await renameBatchCards(db, {});
     expect(calls).toEqual([]);
-    await renameBatchCards(db, { batchId: "b1", kode: "B", nama: "N" });
+    await renameBatchCards(db, { batchId: "b1", kode: "B" });
     expect(opArgs(calls[0], "eq")).toEqual([["batch_id", "b1"]]);
+    expect(opArgs(calls[0], "update")).toEqual([
+      [{ kode_produk: "B", updated_at: expect.any(String) }],
+    ]);
   });
 
   it("receives a card, keeps the hand-out time of the same penjahit, and logs it", async () => {
@@ -100,7 +101,6 @@ describe("card actions", () => {
       karyawanNama: "Ani",
       qty: 4,
       kode: "A",
-      nama: "G",
     });
     expect(opArgs(calls[1], "update")[0]![0]).toMatchObject({
       status: "ready_finishing",
@@ -109,7 +109,7 @@ describe("card actions", () => {
     });
     expect(raw.rpc).toHaveBeenCalledWith(
       "log_history",
-      expect.objectContaining({ p_action: "jahit-terima-setoran", p_kode: "A" }),
+      expect.objectContaining({ p_action: "jahit-terima-setoran", p_kode: "A", p_nama: "A" }),
     );
     await expect(receiveCard(db, {})).rejects.toThrow("Kartu jahit tidak ditemukan.");
   });
@@ -149,7 +149,7 @@ describe("card actions", () => {
 
   it("cancelling a setor keeps the penjahit", async () => {
     const { db, calls } = fakeDb([{}, {}]);
-    await unassignCard(db, { cardId: "c1", kode: "A", nama: "G" });
+    await unassignCard(db, { cardId: "c1", kode: "A" });
     const patch = opArgs(calls[0], "update")[0]![0] as Record<string, unknown>;
     expect(patch).toMatchObject({ status: "belum_assign", moved_to_finishing_at: null });
     expect(patch).not.toHaveProperty("karyawan_id");
@@ -157,8 +157,8 @@ describe("card actions", () => {
 
   it("marks one or many cards done", async () => {
     const { db, raw, calls } = fakeDb([{}, {}, {}, {}]);
-    await markDone(db, { cardId: "c1", kode: "A", nama: "G" });
-    await markDone(db, { cardIds: ["c1", "c2"], kode: "A", nama: "G" });
+    await markDone(db, { cardId: "c1", kode: "A" });
+    await markDone(db, { cardIds: ["c1", "c2"], kode: "A" });
     expect(opArgs(calls[0], "in")).toEqual([["id", ["c1"]]]);
     expect(opArgs(calls[1], "in")).toEqual([["id", ["c1", "c2"]]]);
     expect(raw.rpc).toHaveBeenLastCalledWith(

@@ -25,7 +25,7 @@ export default function EditAddProduct({
     const q = search.trim().toLowerCase();
     if (!q) return products.slice(0, 30);
     return products
-      .filter((p) => p.kode.toLowerCase().includes(q) || (p.nama ?? "").toLowerCase().includes(q))
+      .filter((p) => p.kode.toLowerCase().includes(q) || (p.bahan ?? "").toLowerCase().includes(q))
       .slice(0, 20);
   }, [products, search]);
 
@@ -112,7 +112,7 @@ export default function EditAddProduct({
           setKode(null);
           setSize(null);
         }}
-        placeholder="Cari kode atau nama produk..."
+        placeholder="Cari kode atau bahan..."
         className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
       />
       {!kode && filtered.length > 0 && (
@@ -125,7 +125,6 @@ export default function EditAddProduct({
               className="w-full text-left px-3 py-2 text-sm hover:bg-aurum-accent-soft transition"
             >
               <span className="font-mono font-bold text-aurum-text">{prod.kode}</span>
-              {prod.nama && <span className="text-aurum-text-muted ml-2 text-xs">{prod.nama}</span>}
             </button>
           ))}
         </div>

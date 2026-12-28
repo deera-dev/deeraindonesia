@@ -45,7 +45,6 @@ describe("resyncBahan", () => {
   const batch = {
     id: "b1",
     kode_produk: "A",
-    nama_produk: "Gamis",
     total_kain: 10,
     hpp_per_item: 0,
   };
@@ -64,7 +63,7 @@ describe("resyncBahan", () => {
     expect(opArgs(calls[1], "update")[0]![0]).toMatchObject({ hpp_per_item: 50000 });
     expect(raw.rpc).toHaveBeenCalledWith(
       "log_history",
-      expect.objectContaining({ p_action: "batch-produksi" }),
+      expect.objectContaining({ p_action: "batch-produksi", p_kode: "A", p_nama: "A" }),
     );
   });
 });
@@ -75,7 +74,6 @@ describe("createBatch / updateBatch", () => {
     expect(
       await createBatch(db, {
         kode: "A",
-        nama: "Gamis",
         activeVariants: [{ size: "Midi", ld: 110, pb: 130 }],
         warnaList: ["HITAM"],
         totalKain: 5,
@@ -98,7 +96,7 @@ describe("createBatch / updateBatch", () => {
 
   it("links the new batch to its rencana and fills the rencana's product code", async () => {
     const { db, calls } = fakeDb([{ data: { id: "b1" } }, {}, {}]);
-    await createBatch(db, { kode: "D-07-OSK", nama: "Gamis", sizes: [], sampelId: "s1" });
+    await createBatch(db, { kode: "D-07-OSK", sizes: [], sampelId: "s1" });
     expect(calls[0]!.table).toBe("produksi_batch");
     expect(opArgs(calls[0], "update")).toEqual([[{ sampel_id: "s1" }]]);
     expect(opArgs(calls[0], "eq")).toEqual([["id", "b1"]]);
@@ -115,13 +113,15 @@ describe("createBatch / updateBatch", () => {
 
   it("sends every RPC argument, even when the form leaves catatan and batch no empty", async () => {
     const { db, raw } = fakeDb([{ data: { id: "b1" } }, {}]);
-    await createBatch(db, { kode: "A", nama: "Gamis", tanggal: "2026-12-26", sizes: [] });
+    await createBatch(db, { kode: "A", tanggal: "2026-12-26", sizes: [] });
     const created = raw.rpc.mock.calls[0][1];
     expect(Object.values(created)).not.toContain(undefined);
+    expect(created).not.toHaveProperty("p_nama");
     expect(created).toMatchObject({ p_catatan: null, p_batch_no: null });
     await updateBatch(db, { initial: { id: "b1", kode_produk: "A" }, kode: "A", sizes: [] });
     const updated = raw.rpc.mock.calls[1][1];
     expect(Object.values(updated)).not.toContain(undefined);
+    expect(updated).not.toHaveProperty("p_nama");
     expect(updated).toMatchObject({ p_catatan: null, p_bahan_dipakai: [], p_total_kain: 0 });
   });
 

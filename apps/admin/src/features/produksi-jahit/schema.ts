@@ -11,7 +11,6 @@ export interface JahitCard {
   id: string;
   batch_id: string;
   kode_produk: string;
-  nama_produk: string;
   size: string;
   warna: string;
   qty: number;
@@ -45,7 +44,6 @@ export interface BatchSizeInput {
 
 export interface KodeGroup {
   kode: string;
-  nama: string;
   cards: JahitCard[];
   totalQty: number;
 }

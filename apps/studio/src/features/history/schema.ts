@@ -58,7 +58,6 @@ export type PublishResult = z.infer<typeof publishResultSchema>;
 export const transferResultSchema = z.object({
   oldKode: z.string(),
   newKode: z.string(),
-  newNama: z.string(),
   republished: z.boolean(),
   republishSkippedReason: z.string().nullable().catch(null),
 });
@@ -72,7 +71,7 @@ export interface SeriDraft {
   image: string | null;
 }
 
-export const transferTargetSchema = z.object({ kode: z.string(), nama: z.string() });
+export const transferTargetSchema = z.object({ kode: z.string() });
 export type TransferTarget = z.infer<typeof transferTargetSchema>;
 export const transferTargetsResponseSchema = z.array(transferTargetSchema);
 
@@ -119,7 +118,7 @@ export interface ProductPhoto {
 
 export const ungeneratedProductSchema = z.object({
   kode: z.string(),
-  nama: z.string().nullable(),
+  bahan: z.string().nullish(),
   image: z.string(),
 });
 export type UngeneratedProduct = z.infer<typeof ungeneratedProductSchema>;

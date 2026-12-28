@@ -146,7 +146,6 @@ describe("productFotos", () => {
   const prod = {
     id: "p1",
     kode: "D-07-OSK",
-    nama: "Gamis Arkana",
     image: "main.jpg",
     detail: ["d1", "d2", "d3"],
   };

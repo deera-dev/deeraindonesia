@@ -45,7 +45,7 @@ export default function KirimSampelModal({
         tokoId: toko.id,
         tanggal,
         catatan,
-        items: selectedProducts.map((p) => ({ kode: p.kode, nama: p.nama })),
+        items: selectedProducts.map((p) => ({ kode: p.kode })),
       });
       toast.success(`${selectedKodes.size} sampel dicatat terkirim ke ${toko.nama}.`);
       onCreated?.();

@@ -126,8 +126,8 @@ describe("HistoryPage", () => {
 
   it("lists products with photos that were never generated and filters them by search", () => {
     mockUngenerated.mockReturnValue([
-      { kode: "D-90-SFN", nama: "Gamis Sifon", image: "https://res/a.jpg" } as never,
-      { kode: "D-91-OSK", nama: null, image: "https://res/b.jpg" } as never,
+      { kode: "D-90-SFN", bahan: "Sifon", image: "https://res/a.jpg" } as never,
+      { kode: "D-91-OSK", bahan: null, image: "https://res/b.jpg" } as never,
     ]);
     mockUseGenerationSets.mockReturnValue(page([set()]));
     render(<HistoryPage />);
@@ -138,9 +138,7 @@ describe("HistoryPage", () => {
   });
 
   it("opens a never-generated product on its detail page", async () => {
-    mockUngenerated.mockReturnValue([
-      { kode: "D-90-SFN", nama: null, image: "https://res/a.jpg" } as never,
-    ]);
+    mockUngenerated.mockReturnValue([{ kode: "D-90-SFN", image: "https://res/a.jpg" } as never]);
     mockEnsureSet.mockResolvedValueOnce("s-new");
     mockUseGenerationSets.mockReturnValue(page([set()]));
     render(<HistoryPage />);

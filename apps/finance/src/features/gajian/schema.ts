@@ -79,7 +79,6 @@ export interface PermakItem {
 
 export interface FinishingItem {
   kode_produk?: string;
-  nama_produk?: string;
   jumlah?: NumLike;
   kancing_per_pcs?: NumLike;
   kancing_qty?: NumLike;
@@ -121,7 +120,6 @@ export interface GajiFinishing extends GajiRowBase {
 export interface GajiQC extends GajiRowBase {
   karyawan_id: string | null;
   kode_produk?: string | null;
-  nama_produk?: string | null;
   jumlah_pcs: number | null;
   karyawan?: KaryawanRef | null;
 }
@@ -272,7 +270,6 @@ export interface ReconciliationRow {
 
 export interface KodeReconciliation {
   kode: string | undefined;
-  nama: string | undefined;
   jumlahFinance: number;
   cardsSum: number;
   mismatch: boolean;
@@ -295,7 +292,6 @@ export interface StockIntakeRow {
 
 export interface ProdukOption {
   kode: string;
-  nama: string;
   variants?: { size?: string | null }[] | null;
   warna?: string[] | null;
 }

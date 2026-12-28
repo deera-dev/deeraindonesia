@@ -49,7 +49,6 @@ interface SaveInput {
   isEdit: boolean;
   originalKode: string | null;
   finalKode: string;
-  nama: string;
   image: string | null;
   seriWarna: string | null;
   video: string | null;
@@ -66,7 +65,6 @@ async function saveProduct(supabase: SupabaseClient, input: SaveInput) {
     p_is_edit: input.isEdit,
     p_original_kode: input.originalKode,
     p_final_kode: input.finalKode,
-    p_nama: input.nama,
     p_image: input.image,
     p_seri_warna: input.seriWarna,
     p_video: input.video,

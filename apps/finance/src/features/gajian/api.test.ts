@@ -353,7 +353,7 @@ describe("fetchFinishingForRincian", () => {
 
 describe("fetchProdukList", () => {
   it("returns products", async () => {
-    serverReturns({ data: [{ kode: "D-01-OSK", nama: "GAMIS" }], error: null });
+    serverReturns({ data: [{ kode: "D-01-OSK" }], error: null });
     const res = await fetchProdukList();
     expect(res).toHaveLength(1);
   });
@@ -576,7 +576,7 @@ function mockServer(handlers) {
   });
 }
 
-const ITEM = { kode_produk: "D-01-OSK", nama_produk: "Gamis A", jumlah: 10 };
+const ITEM = { kode_produk: "D-01-OSK", jumlah: 10 };
 
 function reconData({ cards = [], cmt = [], stok = [], soldMap = {} } = {}) {
   return { soldMap, byKode: { "D-01-OSK": { cards, cmt, stok } } };

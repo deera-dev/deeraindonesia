@@ -26,8 +26,8 @@ const SORT_OPTIONS = [
   { value: "terlama", label: "Tanggal: Terlama" },
   { value: "terlaris", label: "Terlaris (Banyak → Sedikit)" },
   { value: "paling-sedikit", label: "Terlaris (Sedikit → Banyak)" },
-  { value: "nama-az", label: "Nama (A-Z)" },
-  { value: "nama-za", label: "Nama (Z-A)" },
+  { value: "kode-az", label: "Kode (A-Z)" },
+  { value: "kode-za", label: "Kode (Z-A)" },
 ];
 
 const labelCls = "block mb-2 font-body text-xs text-aurum-text-muted";

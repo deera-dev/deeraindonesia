@@ -4,7 +4,6 @@ export const WA_UTM = "utm_source=whatsapp&utm_medium=share";
 
 export interface WAProduct {
   kode: string;
-  nama?: string | null;
   bahan?: string | null;
   variants?: { size: string; harga: number }[] | null;
 }
@@ -27,7 +26,6 @@ export function generateWAText(product: WAProduct): string {
     `*DEERA Indonesia*`,
     ``,
     `*${product.kode}*`,
-    `*${product.nama}*`,
     ``,
     `Ukuran & Harga:`,
     ukuranLines,
@@ -61,7 +59,6 @@ export function generateProductBlocksText(products: WAProduct[] | null | undefin
 
     return [
       `*${product.kode}*`,
-      `*${product.nama}*`,
       ``,
       `Ukuran & Harga:`,
       ukuranLines,

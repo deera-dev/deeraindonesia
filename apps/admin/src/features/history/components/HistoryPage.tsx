@@ -11,6 +11,7 @@ import BackToTop from "@deera/shared/components/BackToTop";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
+import { historyName } from "@deera/shared/lib/productHistory";
 import { useMemo, useState } from "react";
 import GroupChips from "../../../shared/components/GroupChips";
 import { useDeleteHistory, useHistory } from "../hooks";
@@ -147,9 +148,11 @@ export default function HistoryPage() {
                               <p className="font-headline text-aurum-accent text-base leading-tight break-words">
                                 {item.kode}
                               </p>
-                              <p className="font-editorial text-xs text-aurum-text-muted break-words mt-0.5">
-                                {item.nama || snapshot?.nama || "—"}
-                              </p>
+                              {historyName(item) && (
+                                <p className="font-editorial text-xs text-aurum-text-muted break-words mt-0.5">
+                                  {historyName(item)}
+                                </p>
+                              )}
                             </>
                           )}
                           {summarizeHistory(item) && (

@@ -37,7 +37,6 @@ interface KancingExtraDraft {
 
 interface ProdukEntry {
   kode: string;
-  nama: string;
   upah_jahit: number;
   bordir: number;
   jumlah_baju_studio: string;
@@ -50,10 +49,9 @@ type WarnaRow = NonNullable<BahanItem["warna_qtys"]>[number];
 const DEFAULT_UPAH_JAHIT = 35000;
 const DEFAULT_KANCING_QTY = 4;
 
-function newProdukEntry(kode: string, nama: string): ProdukEntry {
+function newProdukEntry(kode: string): ProdukEntry {
   return {
     kode,
-    nama,
     upah_jahit: DEFAULT_UPAH_JAHIT,
     bordir: 0,
     jumlah_baju_studio: "",
@@ -62,17 +60,11 @@ function newProdukEntry(kode: string, nama: string): ProdukEntry {
   };
 }
 
-function buildProdukEntryFromKode(
-  kode: string,
-  products: Product[] | undefined,
-  templates: HppTemplate[] | undefined,
-): ProdukEntry {
-  const p = products?.find((x) => x.kode === kode);
+function buildProdukEntryFromKode(kode: string, templates: HppTemplate[] | undefined): ProdukEntry {
   const tpl = templates?.find((t) => t.kode_produk === kode);
   if (tpl) {
     return {
       kode,
-      nama: p?.nama ?? kode,
       upah_jahit: tpl.upah_jahit ?? 0,
       bordir: tpl.bordir ?? 0,
       jumlah_baju_studio: Number(tpl.jumlah_baju_studio) > 0 ? String(tpl.jumlah_baju_studio) : "",
@@ -80,7 +72,7 @@ function buildProdukEntryFromKode(
       kancing_extra: tpl.kancing_extra ?? [],
     };
   }
-  return newProdukEntry(kode, p?.nama ?? kode);
+  return newProdukEntry(kode);
 }
 
 function sumWarnaQty(warna_qtys: WarnaRow[] | undefined) {
@@ -104,14 +96,14 @@ function ProdukPicker({
       !selectedKodes.includes(p.kode) &&
       (q === "" ||
         p.kode.toLowerCase().includes(q.toLowerCase()) ||
-        p.nama.toLowerCase().includes(q.toLowerCase())),
+        (p.bahan ?? "").toLowerCase().includes(q.toLowerCase())),
   );
   return (
     <div className="border-2 border-aurum-accent bg-aurum-surface p-3 space-y-2 mt-2">
       <input
         type="text"
         autoFocus
-        placeholder="Cari kode / nama produk..."
+        placeholder="Cari kode atau bahan..."
         className={fieldFullCls}
         value={q}
         onChange={(e) => setQ(e.target.value)}
@@ -131,7 +123,6 @@ function ProdukPicker({
               className="w-full text-left px-3 py-2 hover:bg-aurum-surface-raised transition"
             >
               <span className="text-sm font-medium text-aurum-text">{p.kode}</span>
-              <span className="ml-2 text-xs text-aurum-text-muted">{p.nama}</span>
             </button>
           ))
         )}
@@ -174,7 +165,6 @@ export default function HPPForm({
     if (!initial) return [];
     const mainEntry: ProdukEntry = {
       kode: initial.kode_produk,
-      nama: products?.find((x) => x.kode === initial.kode_produk)?.nama ?? initial.kode_produk,
       upah_jahit: initial.upah_jahit ?? 0,
       bordir: initial.bordir ?? 0,
       jumlah_baju_studio:
@@ -183,7 +173,7 @@ export default function HPPForm({
       kancing_extra: initial.kancing_extra ?? [],
     };
     const siblingEntries = (siblingKodes ?? []).map((kode) =>
-      buildProdukEntryFromKode(kode, products, templates),
+      buildProdukEntryFromKode(kode, templates),
     );
     return [mainEntry, ...siblingEntries];
   }
@@ -310,7 +300,7 @@ export default function HPPForm({
   }
 
   function addProduk(p: Product) {
-    setProdukList((prev) => [...prev, newProdukEntry(p.kode, p.nama)]);
+    setProdukList((prev) => [...prev, newProdukEntry(p.kode)]);
     setExpandedIdx(produkList.length);
     setShowProdukPicker(false);
   }
@@ -458,7 +448,6 @@ export default function HPPForm({
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-aurum-text">{p.kode}</p>
-                    <p className="text-xs text-aurum-text-muted truncate">{p.nama}</p>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
                     <span className="font-bold text-aurum-accent">{fmtRp(hpp)}</span>
@@ -974,9 +963,7 @@ export default function HPPForm({
               return (
                 <div key={p.kode} className="border-2 border-aurum-accent p-4 space-y-1.5">
                   {produkList.length > 1 && (
-                    <p className="text-xs font-semibold text-aurum-text mb-2">
-                      {p.kode} — {p.nama}
-                    </p>
+                    <p className="text-xs font-semibold text-aurum-text mb-2">{p.kode}</p>
                   )}
                   {bahanItems.map((b, bi) => {
                     const qpb = calcQtyPerBaju(b);

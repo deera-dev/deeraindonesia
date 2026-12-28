@@ -22,7 +22,6 @@ import TotalBar from "./TotalBar";
 interface FinishingDraft {
   _o?: FinishingItem;
   kode_produk: string;
-  nama_produk: string;
   jumlah: string;
   kancing_per_pcs: string;
   pakai_lubang: boolean;
@@ -49,7 +48,6 @@ function deriveItem(it: FinishingDraft, kancingHppByKode: Record<string, NumLike
     it.lubang_per_pcs !== "" ? Number(it.lubang_per_pcs) || 0 : Number(it._o?.lubang_per_pcs) || 0;
   return {
     kode_produk: kode,
-    nama_produk: it.nama_produk || it._o?.nama_produk || "",
     jumlah,
     kancing_per_pcs: kancingPerPcs,
     kancing_qty: calcKancingQty(jumlah, kancingPerPcs),
@@ -80,7 +78,6 @@ export default function FinishingForm({
       ? initial.items.map((it) => ({
           _o: it,
           kode_produk: it.kode_produk ?? "",
-          nama_produk: it.nama_produk ?? "",
           jumlah: "",
           kancing_per_pcs: "",
           pakai_lubang: it.pakai_lubang ?? false,
@@ -195,23 +192,16 @@ export default function FinishingForm({
                     list={`produk-datalist-${i}`}
                     data-testid={`produk-input-${i}`}
                     value={it.kode_produk}
-                    onChange={(e) => {
-                      const kode = e.target.value;
-                      const p = produkList.find((x) => x.kode === kode);
-                      setItem(i, "kode_produk", kode);
-                      setItem(i, "nama_produk", p?.nama ?? "");
-                    }}
+                    onChange={(e) => setItem(i, "kode_produk", e.target.value)}
                     placeholder={
-                      it._o?.kode_produk || it._o?.nama_produk
-                        ? `↩ ${it._o?.kode_produk ?? it._o?.nama_produk}`
-                        : "— Pilih/cari produk —"
+                      it._o?.kode_produk ? `↩ ${it._o.kode_produk}` : "— Pilih/cari produk —"
                     }
                     className={inputCls}
                     autoComplete="off"
                   />
                   <datalist id={`produk-datalist-${i}`}>
                     {produkList.map((p) => (
-                      <option key={p.kode} value={p.kode} label={`${p.kode} — ${p.nama}`} />
+                      <option key={p.kode} value={p.kode} />
                     ))}
                   </datalist>
                   {d.kode_produk && (

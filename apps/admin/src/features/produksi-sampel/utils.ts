@@ -218,7 +218,6 @@ export function buildWoNotes(
 export interface ProductLike {
   id: string;
   kode: string;
-  nama?: string | null;
   image?: string | null;
   detail?: string[];
 }

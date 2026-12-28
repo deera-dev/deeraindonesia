@@ -6,7 +6,7 @@ vi.mock("@deera/shared/lib/cloudinary", () => ({ cldUrl: (u) => u }));
 import { sharePhotos } from "./hooks";
 
 const sale = { buyer_name: "A" };
-const photo = { kode: "D-1", nama: "G", blob: new Blob(["x"], { type: "image/jpeg" }) };
+const photo = { kode: "D-1", blob: new Blob(["x"], { type: "image/jpeg" }) };
 
 describe("sharePhotos", () => {
   beforeEach(() => {

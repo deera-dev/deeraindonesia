@@ -143,12 +143,13 @@ describe("ForecastTab", () => {
   it("renders Prediksi Permintaan per Produk — produk dengan forecast valid tampil di BarList", () => {
     render(<ForecastTab />);
     expect(screen.getByText("Prediksi Permintaan per Produk")).toBeInTheDocument();
-    expect(screen.getByText("D-01-OSK — Gamis A")).toBeInTheDocument();
+    expect(screen.getByText("D-01-OSK")).toBeInTheDocument();
+    expect(screen.queryByText(/Gamis A/)).not.toBeInTheDocument();
   });
 
   it("produk tanpa histori cukup (es null) dipisah, TIDAK dirender sebagai batang 0", () => {
     render(<ForecastTab />);
-    expect(screen.queryByText("D-05-XYZ — Gamis E")).not.toBeInTheDocument();
+    expect(screen.queryByText("D-05-XYZ")).not.toBeInTheDocument();
     expect(screen.getByText(/Data belum cukup untuk: D-05-XYZ/)).toBeInTheDocument();
   });
 

@@ -22,7 +22,7 @@ export const config = {
 const BOT_UA_REGEX =
   /facebookexternalhit|Facebot|WhatsApp|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Discordbot|Pinterest|redditbot|vkShare|SkypeUriPreview|Googlebot|Google-InspectionTool|Bingbot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot/i;
 
-const LIST_COLUMNS = "kode,nama,bahan,image,variants";
+const LIST_COLUMNS = "kode,bahan,image,variants";
 const RELATED_COUNT = 8;
 
 function escapeHtml(str) {
@@ -86,13 +86,13 @@ function nearbyProducts(products, kode) {
   return products.slice(start, start + RELATED_COUNT + 1).filter((p) => p.kode !== kode);
 }
 
-function productName(product) {
+function productAlt(product) {
   return `${productLabel(product)} (${product.kode})`;
 }
 
 function renderProductList(products) {
   const items = products.map((p) => {
-    const name = escapeHtml(productName(p));
+    const name = escapeHtml(productAlt(p));
     return `<li><a href="${escapeHtml(productUrl(p.kode))}"><img src="${escapeHtml(cldImage(p.image, 600))}" alt="${name}" width="300" height="300" loading="lazy" />${name}</a></li>`;
   });
   return `<ul>\n${items.join("\n")}\n</ul>`;
@@ -141,7 +141,7 @@ ${body}
 async function renderProduct(kode) {
   const [rows, listed] = await Promise.all([
     fetchPublicProducts(
-      `kode=eq.${encodeURIComponent(kode)}&select=kode,nama,bahan,image,variants,warna,detail&limit=1`,
+      `kode=eq.${encodeURIComponent(kode)}&select=kode,bahan,image,variants,warna,detail&limit=1`,
     ),
     fetchListedProducts("position.asc", 500),
   ]);
@@ -172,7 +172,7 @@ async function renderProduct(kode) {
     body: [
       `<p><a href="${SITE}/catalog">Katalog</a></p>`,
       `<h1>${escapeHtml(heading)}</h1>`,
-      `<img src="${escapeHtml(image)}" alt="${escapeHtml(productName(product))}" width="1200" height="1200" />`,
+      `<img src="${escapeHtml(image)}" alt="${escapeHtml(productAlt(product))}" width="1200" height="1200" />`,
       `<p>${escapeHtml(description)}</p>`,
       details.length ? `<ul>${details.join("")}</ul>` : "",
       related.length ? `<h2>Model lainnya</h2>\n${renderProductList(related)}` : "",
@@ -203,7 +203,7 @@ export async function renderCatalog() {
           "@type": "ListItem",
           position: i + 1,
           url: productUrl(p.kode),
-          name: productName(p),
+          name: productAlt(p),
           image: cldOgImage(p.image),
         })),
       },

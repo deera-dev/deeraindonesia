@@ -55,7 +55,6 @@ export function buildBottomCaptionPrompt(input: {
   return [
     "DATA PRODUK (fakta, jangan tambah-tambahi):",
     `- Kode: ${product.kode}`,
-    `- Nama: ${product.nama}`,
     product.bahan ? `- Bahan: ${product.bahan}` : null,
     "",
     `TEMA POSTINGAN: ${THEME_LABELS[theme]}`,
