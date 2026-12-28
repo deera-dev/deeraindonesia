@@ -510,17 +510,19 @@ dipakai di aplikasi.
 `push_subscriptions.app` ("admin" | "pos"): notify-sale hanya mengirim ke
 device POS (migrasi `20261007_push_subscriptions_app.sql`).
 
-#### `sampel` — Planning Repeat
+#### `sampel` — Produksi ulang
 Kolom `is_repeat boolean`, `repeat_dari_id uuid` (products.id),
 `repeat_dari_kode text` (products.kode) — migrasi
-`supabase/migrations/20261008_sampel_repeat.sql`. Repeat = model mengikuti
-PRODUK JADI (tabel `products`, punya kode), BUKAN sampel approved: dipilih di
-PlanningForm (`RepeatPicker`), lalu di-approve langsung lewat tombol "Approve
-Repeat" (`approveRepeat` di `features/produksi-sampel/api.ts`) TANPA
-upload foto sampel baru — foto produk (image + detail) disalin ke
-`sampel.foto`. Kalau ada perubahan, pakai alur biasa (✓ Tandai Sudah Dibuat +
-foto sampel ulang). Work Order: catatan dibuat poin tanpa nama, foto komentar
-dicetak sbg "Foto Referensi" berlabel A, B, C (`buildWoNotes`).
+`supabase/migrations/20261008_sampel_repeat.sql`. Produksi ulang = model yang
+sama (atau berubah sedikit) dengan BAHAN YANG BEDA. Yang disalin hanya modelnya:
+foto produk ke `model_foto` dan catatan per bagian (`modelNotes`) dari rencana
+terakhir dengan kode itu. Warna, ukuran, dan jumlah belum diketahui saat
+merencanakan: jangan diminta, jangan jadi syarat simpan atau siap potong;
+semuanya diisi di `CutPanel` saat memotong. Default langsung siap potong
+(`approveRepeat`), atau "Bikin sampel dulu". Bahan baru berarti kode baru:
+`suggestKode` menyarankan nomor berikutnya + huruf bahan, tetap bisa diganti;
+hubungan ke model lama ada di `repeat_dari_kode`. HPP kode baru belum ada, jadi
+simpan potongan memberi peringatan.
 
 #### RPC `get_product_badges(p_days)` — lencana produk istimewa
 Semua logika (terlaris, cepat habis, paling untung, margin tertinggi, hampir
@@ -862,10 +864,14 @@ warna" saat terjual.
 ### Workflow Produksi
 
 ```
-1. Rencana & Sampel: "+ Rencana" pilih Model Baru (Mulai → Sampel Jadi → Nilai → Buat WO)
-   atau Produksi Ulang (langsung disetujui, masuk tab Potong)
-2. "Mulai Potong" membuka form batch terisi dari rencana; simpan → batch dengan sampel_id,
-   kartu jahit terbuat, rencana pindah ke Selesai. Batch juga bisa dibuat langsung di Batch Produksi
+1. Rencana & Sampel: "+ Rencana" pilih Model baru (cukup foto atau bahan) atau Ulang model lama.
+   Empat tahap: Rencana → Sampel → Siap potong → Dipotong, satu tombol langkah berikutnya per kartu.
+   Tahap pindah lewat tombol itu, bukan lewat cetak Work Order. Work Order tersimpan sendiri
+   (`useWorkOrder`); ketuk foto → pilih bagian → potongan foto terambil (`PhotoMarker`).
+   Ukuran sampel dikosongkan saat sampel diterima supaya tidak terbawa ke ukuran potong
+2. "Potong" mengisi kode, ukuran, warna, jumlah, tukang di detail rencana (`CutPanel`, `useCutPlan`);
+   simpan → batch dengan sampel_id, kartu jahit terbuat, rencana pindah ke Dipotong.
+   Batch juga bisa dibuat langsung di Batch Produksi
 3. Jahit Tim Sendiri: kartu dibagikan ke penjahit (jahit-assign, karyawan_id + assigned_at, status
    tetap belum_assign), lalu disetor (status ready_finishing). Kartu yang dikirim ke CMT
    (cmt_jahit_kirim_id) tidak tampil di papan ini. Scan kartu memilih sendiri: Bagikan atau Setor

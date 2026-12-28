@@ -1,10 +1,10 @@
 import type {
-  BahanItemFoto,
   HistoryEntryLike,
-  ReorderUpdate,
   Sampel,
+  SampelProduksi,
   TimelineEntry,
   ZonaCatatan,
+  ZonaCrop,
   ZonaEntry,
 } from "./schema";
 
@@ -23,14 +23,20 @@ export const isWoSelesai = (s: Sampel | null | undefined): boolean =>
 export const isSedangDibuat = (s: Sampel | null | undefined): boolean =>
   s?.status === "planning" && !!s?.wo_sampel_at;
 
-export type RencanaTab = "sampel" | "siap" | "selesai" | "ditahan" | "rejected";
+export type StageKey = "rencana" | "sampel" | "siap" | "potong";
 
-export function filterRencanaTab(sampels: Sampel[] | null | undefined, tab: RencanaTab): Sampel[] {
-  const list = sampels ?? [];
-  if (tab === "sampel") return list.filter((s) => s.status === "planning" || s.status === "draft");
-  if (tab === "siap") return list.filter((s) => s.status === "approved" && !isWoSelesai(s));
-  if (tab === "selesai") return list.filter(isWoSelesai);
-  return list.filter((s) => s.status === tab);
+export const STAGES: Array<{ key: StageKey; label: string; tile: string }> = [
+  { key: "rencana", label: "Rencana", tile: "bg-aurum-lilac" },
+  { key: "sampel", label: "Sampel", tile: "bg-aurum-sky" },
+  { key: "siap", label: "Siap potong", tile: "bg-aurum-lime" },
+  { key: "potong", label: "Dipotong", tile: "bg-aurum-peach" },
+];
+
+export function stageOf(s: Sampel): StageKey | null {
+  if (s.status === "rejected") return null;
+  if (s.status === "approved") return isWoSelesai(s) ? "potong" : "siap";
+  if (s.status === "planning") return isSedangDibuat(s) ? "sampel" : "rencana";
+  return "sampel";
 }
 
 export const MACET_HARI = 7;
@@ -61,45 +67,71 @@ export function isMacet(s: Sampel, now: Date = new Date()): boolean {
   return d != null && d > MACET_HARI;
 }
 
-export type NextStepKey = "siap" | "mulai" | "jadi" | "nilai" | "wo" | "potong";
+export type NextStepKey = "siap" | "mulai" | "jadi" | "nilai" | "potong";
 
 export function nextStep(s: Sampel): { key: NextStepKey; label: string } | null {
-  if (s.status === "planning" && s.is_repeat) return { key: "siap", label: "Siap Potong" };
   if (s.status === "planning") {
-    return isSedangDibuat(s)
-      ? { key: "jadi", label: "Sampel Jadi" }
-      : { key: "mulai", label: "Mulai" };
+    if (isSedangDibuat(s)) return { key: "jadi", label: "Sampel jadi" };
+    return s.is_repeat
+      ? { key: "siap", label: "Siap potong" }
+      : { key: "mulai", label: "Mulai sampel" };
   }
-  if (s.status === "draft") return { key: "nilai", label: "Nilai" };
-  if (s.status === "ditahan") return { key: "nilai", label: "Nilai Ulang" };
-  if (s.status === "approved" && !isWoSelesai(s)) {
-    return (s.wo_sizes?.length ?? 0) > 0
-      ? { key: "potong", label: "Mulai Potong" }
-      : { key: "wo", label: "Buat WO" };
-  }
+  if (s.status === "draft" || s.status === "ditahan") return { key: "nilai", label: "Nilai" };
+  if (s.status === "approved" && !isWoSelesai(s)) return { key: "potong", label: "Potong" };
   return null;
 }
 
-export function stageLabel(s: Sampel): string {
-  if (isWoSelesai(s)) return "Selesai";
-  if (s.status === "approved") return (s.wo_sizes?.length ?? 0) > 0 ? "WO dibuat" : "Siap potong";
-  if (s.status === "draft") return "Perlu dinilai";
-  if (s.status === "ditahan") return "Ditahan";
+export function stageNote(s: Sampel): string {
+  if (isWoSelesai(s)) return "Sudah dipotong";
+  if (s.status === "approved") return "Tinggal dipotong";
+  if (s.status === "draft") return "Sampel jadi, belum dinilai";
+  if (s.status === "ditahan") return "Ditahan dulu";
   if (s.status === "rejected") return "Ditolak";
-  if (s.is_repeat) return "Produksi ulang";
-  return isSedangDibuat(s) ? "Sedang dibuat" : "Rencana";
+  return isSedangDibuat(s) ? "Sampel lagi dijahit" : "Belum mulai";
 }
 
-export function groupSampelTab(list: Sampel[]): {
-  nilai: Sampel[];
-  dibuat: Sampel[];
-  rencana: Sampel[];
-} {
-  return {
-    nilai: list.filter((s) => s.status === "draft"),
-    dibuat: list.filter((s) => isSedangDibuat(s) && !s.is_repeat),
-    rencana: sortPlanningQueue(list).filter((s) => !isSedangDibuat(s) || s.is_repeat),
-  };
+export function needsAction(s: Sampel, now: Date = new Date()): boolean {
+  return s.status === "draft" || stageOf(s) === "siap" || isMacet(s, now);
+}
+
+export function sortPlans(list: Sampel[]): Sampel[] {
+  const time = (s: Sampel) => new Date(stageSince(s) ?? 0).getTime() || 0;
+  return [...list].sort((a, b) => {
+    if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+    return isWoSelesai(a) && isWoSelesai(b) ? time(b) - time(a) : time(a) - time(b);
+  });
+}
+
+export function searchPlans(list: Sampel[], query: string): Sampel[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return list;
+  return list.filter((s) =>
+    [
+      s.nama,
+      s.nomor,
+      s.kode_produk,
+      s.repeat_dari_kode,
+      ...(s.bahan_items ?? []).map((b) => b?.nama_bahan),
+    ].some((v) => (v ?? "").toLowerCase().includes(q)),
+  );
+}
+
+export function planTitle(s: Sampel): string {
+  return s.kode_produk || s.nama || s.nomor;
+}
+
+export function planLabel(bahan: string | null | undefined, repeatKode?: string | null): string {
+  if (repeatKode) return `Ulang ${repeatKode}`;
+  return bahan?.trim() || "Model baru";
+}
+
+export function planFotos(s: Sampel): string[] {
+  const refs = [
+    ...(s.model_foto ?? []),
+    s.bahan_foto,
+    ...(s.bahan_items ?? []).map((b) => b?.foto),
+  ];
+  return [...new Set([...(s.foto ?? []), ...refs].filter((u): u is string => !!u))];
 }
 
 export function buildNomor(): string {
@@ -107,37 +139,6 @@ export function buildNomor(): string {
   const ymd = d.toISOString().slice(0, 10).replace(/-/g, "");
   const rand = Math.random().toString(36).slice(2, 5).toUpperCase();
   return `SPL-${ymd}-${rand}`;
-}
-
-export function sortPlanningQueue(sampels: Sampel[] | null | undefined): Sampel[] {
-  return (sampels ?? [])
-    .filter((s) => s.status === "planning")
-    .sort((a, b) => {
-      const ua = a.urutan ?? Infinity;
-      const ub = b.urutan ?? Infinity;
-      if (ua !== ub) return ua - ub;
-      return (a.created_at ?? "").localeCompare(b.created_at ?? "");
-    });
-}
-
-export function nextPlanningUrutan(sampels: Sampel[] | null | undefined): number {
-  const queue = sortPlanningQueue(sampels);
-  if (queue.length === 0) return 0;
-  const maxUrutan = Math.max(...queue.map((s) => s.urutan ?? -1));
-  return maxUrutan + 1;
-}
-
-export function buildReorderUpdates(orderedIds: string[] | null | undefined): ReorderUpdate[] {
-  return (orderedIds ?? []).map((id, urutan) => ({ id, urutan }));
-}
-
-export function sortWithPinnedFirst(sampels: Sampel[] | null | undefined): Sampel[] {
-  return [...(sampels ?? [])].sort((a, b) => {
-    const pa = a.pinned ? 1 : 0;
-    const pb = b.pinned ? 1 : 0;
-    if (pa !== pb) return pb - pa;
-    return 0;
-  });
 }
 
 export function formatDisplayName(nameOrEmail: string | null | undefined): string {
@@ -225,33 +226,6 @@ export function productFotos(product: ProductLike | null | undefined): string[] 
   return [product?.image, ...(product?.detail ?? [])].filter((f): f is string => !!f);
 }
 
-export function repeatCandidates(products: ProductLike[] | null | undefined): ProductLike[] {
-  return (products ?? []).filter((p) => !!p.image);
-}
-
-export function buildRepeatPrefill(product: ProductLike): {
-  nama: string;
-  modelFotos: string[];
-  repeat: { id: string; kode: string };
-} {
-  return {
-    nama: `Repeat ${product.kode}`,
-    modelFotos: productFotos(product).slice(0, 3),
-    repeat: { id: product.id, kode: product.kode },
-  };
-}
-
-export function repeatFotoFor(
-  sampel: Sampel | null | undefined,
-  products: ProductLike[] | null | undefined,
-): string[] {
-  const p = (products ?? []).find(
-    (x) => x.id === sampel?.repeat_dari_id || x.kode === sampel?.repeat_dari_kode,
-  );
-  const foto = p ? productFotos(p) : [];
-  return foto.length ? foto : (sampel?.model_foto ?? []);
-}
-
 export function buildPrintHtml(dataUrls: string | string[]): string {
   const list = Array.isArray(dataUrls) ? dataUrls : [dataUrls];
   const imgs = list
@@ -315,24 +289,6 @@ export function printImageA4(dataUrls: string | string[]): Promise<void> {
   });
 }
 
-export function distinctBahan(sampels: Sampel[] = []): string[] {
-  const set = new Set<string>();
-  for (const s of sampels ?? []) {
-    for (const b of s?.bahan_items ?? []) {
-      const n = (b?.nama_bahan ?? "").trim();
-      if (n) set.add(n);
-    }
-  }
-  return [...set].sort((a, b) => a.localeCompare(b));
-}
-
-export function filterByBahan(sampels: Sampel[] = [], bahan = ""): Sampel[] {
-  if (!bahan) return sampels;
-  return (sampels ?? []).filter((s) =>
-    (s?.bahan_items ?? []).some((b: BahanItemFoto) => (b?.nama_bahan ?? "").trim() === bahan),
-  );
-}
-
 export const WO_ZONA = [
   { key: "dada", label: "Dada" },
   { key: "bawah", label: "Bawah" },
@@ -347,12 +303,6 @@ export const MOTIF_OPTIONS = [
   { key: "motif", label: "Motif" },
   { key: "polos", label: "Polos" },
 ];
-
-export function emptyZonaCatatan(): ZonaCatatan {
-  return Object.fromEntries(
-    WO_ZONA.map((z) => [z.key, { catatan: "", crop: null, motif: null, aktif: true }]),
-  );
-}
 
 export function isZonaAktif(entry: ZonaEntry | null | undefined): boolean {
   return entry?.aktif !== false;
@@ -371,4 +321,138 @@ export function photoGridDims(n: number): { cols: number; rows: number } {
   if (n === 2) return { cols: 1, rows: 2 };
   if (n <= 4) return { cols: 2, rows: 2 };
   return { cols: 2, rows: 3 };
+}
+
+export function markedZones(zona: ZonaCatatan | null | undefined): string[] {
+  return WO_ZONA.filter((z) => {
+    const e = zona?.[z.key];
+    return !!e && e.aktif !== false && !!(e.catatan?.trim() || e.crop || e.motif);
+  }).map((z) => z.key);
+}
+
+export function onlyMarked(zona: ZonaCatatan | null | undefined): ZonaCatatan {
+  const keys = markedZones(zona);
+  return Object.fromEntries(keys.map((k) => [k, zona![k]!]));
+}
+
+const CROP_WIDTH = 0.42;
+const CROP_RATIO = 6 / 5;
+
+export function cropAround(url: string, x: number, y: number, aspect: number): ZonaCrop {
+  const width = CROP_WIDTH;
+  const height = Math.min(1, width * (aspect > 0 ? aspect : 0.75) * CROP_RATIO);
+  const place = (center: number, size: number) =>
+    Math.min(1 - size, Math.max(0, center - size / 2));
+  return { url, x: place(x, width), y: place(y, height), width, height };
+}
+
+export function modelNotes(sampels: Sampel[], kode: string): ZonaCatatan {
+  const source = sampels
+    .filter((s) => s.kode_produk === kode && markedZones(s.wo_catatan_zona).length > 0)
+    .sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""))[0];
+  return onlyMarked(source?.wo_catatan_zona);
+}
+
+export function suggestKode(
+  products: Array<{ kode: string; bahan?: string | null }>,
+  bahan: string | null | undefined,
+): { angka: string; huruf: string } {
+  const parts = products.map((p) => ({
+    angka: Number(p.kode.match(/^D-(\d+)-/i)?.[1]) || 0,
+    huruf: p.kode.match(/^D-\d+-([A-Z]+)$/i)?.[1]?.toUpperCase() ?? "",
+    bahan: (p.bahan ?? "").trim().toLowerCase(),
+  }));
+  const max = Math.max(0, ...parts.map((p) => p.angka).filter((n) => n < 10000));
+  const name = (bahan ?? "").trim().toLowerCase();
+  const same = name ? parts.filter((p) => p.huruf && p.bahan === name) : [];
+  return { angka: String(max + 1), huruf: same[same.length - 1]?.huruf ?? "" };
+}
+
+export function splitWarna(text: string): string[] {
+  return [
+    ...new Set(
+      text
+        .split(/[,;\n]/)
+        .map((w) => w.trim().toUpperCase())
+        .filter(Boolean),
+    ),
+  ];
+}
+
+export type QtyMap = Record<string, Record<string, string>>;
+
+export function qtyTotal(qty: QtyMap, sizes: string[], warna: string[]): number {
+  return sizes.reduce(
+    (sum, size) => sum + warna.reduce((n, w) => n + (Number(qty[size]?.[w]) || 0), 0),
+    0,
+  );
+}
+
+const tgl = (iso: string | null | undefined) =>
+  iso
+    ? new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
+    : null;
+
+export interface JejakItem {
+  label: string;
+  sub: string | null;
+  done: boolean;
+}
+
+export function buildJejak(s: Sampel, produksi?: SampelProduksi | null): JejakItem[] {
+  const who = (v?: string | null) => (v ? formatDisplayName(v) : null);
+  const join = (...p: Array<string | null | undefined>) => p.filter(Boolean).join(" · ") || null;
+  const approved = s.status === "approved";
+  const items: JejakItem[] = [
+    { label: "Rencana dibuat", sub: join(tgl(s.created_at), who(s.created_by)), done: true },
+  ];
+  if (!s.is_repeat) {
+    items.push({
+      label: "Sampel mulai dibuat",
+      sub: tgl(s.wo_sampel_at),
+      done: !!s.wo_sampel_at,
+    });
+    items.push({
+      label: "Sampel jadi",
+      sub: null,
+      done: s.status === "draft" || s.status === "ditahan" || approved || s.status === "rejected",
+    });
+  }
+  if (s.status === "rejected") {
+    items.push({ label: "Ditolak", sub: s.rejection_note ?? null, done: true });
+    return items;
+  }
+  if (s.status === "ditahan") {
+    items.push({ label: "Ditahan", sub: s.ditahan_note ?? null, done: true });
+    return items;
+  }
+  items.push({
+    label: s.is_repeat ? "Produksi ulang disetujui" : "Disetujui",
+    sub: approved ? join(tgl(s.approved_at), who(s.approved_by)) : null,
+    done: approved,
+  });
+  items.push({
+    label: "Work Order dibuat",
+    sub: (s.wo_sizes?.length ?? 0) > 0 ? (s.wo_sizes ?? []).join(", ") : null,
+    done: approved && (s.wo_sizes?.length ?? 0) > 0,
+  });
+  const batches = produksi?.batches ?? [];
+  const pcs = batches.reduce((n, b) => n + (Number(b.total_kain) || 0), 0);
+  items.push({
+    label: "Dipotong",
+    sub: batches.length
+      ? `${batches.map((b) => b.batch_no).join(", ")} · ${pcs} pcs`
+      : tgl(s.wo_selesai_at),
+    done: batches.length > 0 || isWoSelesai(s),
+  });
+  const j = produksi?.jahit;
+  if (j && j.total > 0) {
+    const sudah = j.disetor + j.selesai;
+    items.push({
+      label: `Jahit ${sudah} / ${j.total} pcs`,
+      sub: j.diCmt > 0 ? `${j.diCmt} pcs di vendor CMT` : null,
+      done: sudah >= j.total,
+    });
+  }
+  return items;
 }
