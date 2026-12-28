@@ -20,7 +20,7 @@ describe("RepeatPicker", () => {
     expect(onSelect).toHaveBeenCalledWith(options[1]);
   });
 
-  it("pencarian menyaring berdasarkan nama/nomor", async () => {
+  it("pencarian menyaring berdasarkan kode", async () => {
     render(<RepeatPicker options={options} onSelect={vi.fn()} onClose={vi.fn()} />);
     await userEvent.type(screen.getByPlaceholderText(/Cari kode/), "d-07");
     expect(screen.getByText("D-07-OSK")).toBeInTheDocument();

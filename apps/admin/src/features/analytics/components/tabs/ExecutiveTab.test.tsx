@@ -24,7 +24,7 @@ const BASE = {
     { status: "yellow", label: "Status Keuntungan", detail: "24%" },
     { status: "red", label: "Tingkat Retur", detail: "6%" },
   ],
-  bestProduct: { kode: "D-01-OSK", nama: "Gamis A", value: 20 },
+  bestProduct: { kode: "D-01-OSK", value: 20 },
   bestCustomer: { pelangganId: "p1", nama: "BUDI", value: 2000000 },
   bestMarket: { location: "cideng", value: 700000 },
   biggestOpportunity: [

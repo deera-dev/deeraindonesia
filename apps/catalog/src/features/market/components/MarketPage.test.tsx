@@ -40,12 +40,12 @@ describe("MarketPage", () => {
       products: [
         {
           kode: "D-107-TEN",
-          nama: "TENCEL",
+          bahan: "TENCEL",
           image: "a.jpg",
           created_at: "2026-12-01",
           variants: [{ size: "Midi" }],
         },
-        { kode: "D-108-QUE", nama: "QUEEN", image: null, created_at: "2026-12-02" },
+        { kode: "D-108-QUE", image: null, created_at: "2026-12-02" },
       ],
     });
     await renderAt("/pasar/tegalgubug");

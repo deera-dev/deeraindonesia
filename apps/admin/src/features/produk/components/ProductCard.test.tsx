@@ -8,7 +8,6 @@ vi.mock("@deera/shared/lib/cloudinary", () => ({
 
 const PRODUCT = {
   kode: "D-01-OSK",
-  nama: "Gamis Aisyah",
   image: "gamis.jpg",
 };
 

@@ -102,12 +102,9 @@ export const toggleTokoVisited = (
 ): TripToko[] =>
   (list ?? []).map((t) => (t.toko_id === tokoId ? { ...t, dikunjungi: !t.dikunjungi } : t));
 
-export function addSampelToTrip(
-  list: TripSampel[] | null | undefined,
-  { kode, nama }: { kode: string; nama?: string | null },
-): TripSampel[] {
+export function addSampelToTrip(list: TripSampel[] | null | undefined, kode: string): TripSampel[] {
   if ((list ?? []).some((s) => s.kode === kode)) return list ?? [];
-  return [...(list ?? []), { kode, nama: nama ?? "", qty: 1, terbagi: 0 }];
+  return [...(list ?? []), { kode, qty: 1, terbagi: 0 }];
 }
 export const removeSampelFromTrip = (
   list: TripSampel[] | null | undefined,

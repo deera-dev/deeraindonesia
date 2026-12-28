@@ -44,7 +44,7 @@ describe("useProduct", () => {
   });
 
   it("menemukan produk berdasarkan kode", () => {
-    const produk = { kode: "D-07-OSK", nama: "Gamis A" };
+    const produk = { kode: "D-07-OSK" };
     useProductsQuery.mockReturnValue({ data: [produk], isLoading: false, error: null });
 
     const { result } = renderHook(() => useProduct("D-07-OSK"), {

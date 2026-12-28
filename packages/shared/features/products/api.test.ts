@@ -11,7 +11,6 @@ const { fetchProducts } = await import("./api");
 
 const validProduct = {
   kode: "D-07-OSK",
-  nama: "Gamis Oscar",
   bahan: "OSK",
   hpp: 50000,
   image: null,
@@ -30,8 +29,10 @@ describe("fetchProducts", () => {
     resetSupabaseMock(supabaseMock);
   });
 
-  it("meminta daftar produk ke function products", async () => {
-    supabaseMock.functions.invoke.mockResolvedValueOnce(ok([validProduct]));
+  it("meminta daftar produk ke function products dan membuang nama lama", async () => {
+    supabaseMock.functions.invoke.mockResolvedValueOnce(
+      ok([{ ...validProduct, nama: "Gamis Lama" }]),
+    );
 
     await expect(fetchProducts()).resolves.toEqual([validProduct]);
     expect(supabaseMock.functions.invoke).toHaveBeenCalledWith("products", {

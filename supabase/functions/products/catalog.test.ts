@@ -20,14 +20,14 @@ function fakeDb(result: { data?: unknown; error?: unknown }) {
 }
 
 describe("listPublicProducts", () => {
-  it("reads the public view newest first, then by name", async () => {
+  it("reads the public view newest first, then by kode", async () => {
     const { db, ops } = fakeDb({ data: [{ kode: "D-1" }] });
     expect(await listPublicProducts(db as never)).toEqual([{ kode: "D-1" }]);
     expect(db.from).toHaveBeenCalledWith("products_public");
     expect(ops).toEqual([
       ["select", ["*"]],
       ["order", ["created_at", { ascending: false }]],
-      ["order", ["nama", { ascending: true }]],
+      ["order", ["kode", { ascending: true }]],
     ]);
   });
 

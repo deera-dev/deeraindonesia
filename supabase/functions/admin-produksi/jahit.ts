@@ -16,8 +16,8 @@ function cardId(raw: unknown) {
 }
 
 function produk(raw: unknown) {
-  const r = asRaw(raw);
-  return { kode: String(r.kode ?? ""), nama: String(r.nama ?? "") };
+  const kode = String(asRaw(raw).kode ?? "");
+  return { kode, nama: kode };
 }
 
 export async function cards(db: SupabaseClient) {
@@ -105,7 +105,6 @@ export async function syncBatchCards(db: SupabaseClient, raw: unknown) {
         rows.push({
           batch_id: batchId,
           kode_produk: r.kode,
-          nama_produk: r.nama,
           size: sz.size,
           warna: w.warna,
           qty,
@@ -137,7 +136,7 @@ export async function renameBatchCards(db: SupabaseClient, raw: unknown) {
   if (typeof r.batchId !== "string" || !r.batchId) return { ok: true };
   const { error } = await db
     .from("jahit_cards")
-    .update({ kode_produk: r.kode, nama_produk: r.nama, updated_at: new Date().toISOString() })
+    .update({ kode_produk: r.kode, updated_at: new Date().toISOString() })
     .eq("batch_id", r.batchId);
   check(error);
   return { ok: true };

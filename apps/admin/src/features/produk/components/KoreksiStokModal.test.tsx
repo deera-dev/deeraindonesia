@@ -27,7 +27,6 @@ function renderModal(overrides = {}) {
   return render(
     <KoreksiStokModal
       kode="D-07-OSK"
-      nama="Gamis Taqwa"
       size="Midi"
       target={9}
       currentTotal={19}
@@ -122,7 +121,7 @@ describe("KoreksiStokModal", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("klik Terapkan memanggil apply dgn kode/size/rows/changes/productMeta, toast sukses, lalu onClose", async () => {
+  it("klik Terapkan memanggil apply dgn kode/size/rows/changes, toast sukses, lalu onClose", async () => {
     applyMock.mockResolvedValue(undefined);
     const onClose = vi.fn();
     renderModal({ onClose });
@@ -138,7 +137,6 @@ describe("KoreksiStokModal", () => {
       changes: expect.arrayContaining([
         expect.objectContaining({ warna: "PUTIH", location: "gudang" }),
       ]),
-      productMeta: { nama: "Gamis Taqwa" },
     });
     expect(toastMock.success).toHaveBeenCalledWith("Stok Midi dikoreksi ke 9.");
     expect(onClose).toHaveBeenCalled();

@@ -292,8 +292,8 @@ ke dokumen ini.
 
 ```sql
 id          uuid PK
-kode        text UNIQUE  -- format: "D-{angka}-{bahan}", e.g. "D-07-OSK"
-nama        text
+kode        text UNIQUE  -- format: "D-{angka}-{bahan}", e.g. "D-07-OSK". Satu-satunya identitas produk
+nama        text         -- TIDAK dipakai lagi, dihapus setelah go-live (supabase/after-go-live/)
 bahan       text
 hpp         integer      -- harga pokok produk
 image       text         -- Cloudinary URL (bisa null)
@@ -333,7 +333,7 @@ location         text   -- "gudang" | "cideng" | "tegalgubug"
 buyer_name       text
 buyer_hp         text
 pelanggan_id     uuid   -- FK ke pelanggan (nullable)
-items            jsonb  -- [{kode, nama, size, warna, harga, qty, hpp}]
+items            jsonb  -- [{kode, size, warna, harga, qty, hpp}]
 discount         integer
 total            integer
 stok_adjustments jsonb  -- [{kode, size, warna, location, delta}]
@@ -440,7 +440,7 @@ updated_by  text
 id               uuid PK
 batch_no         text
 kode_produk      text
-nama_produk      text
+nama_produk      text    -- TIDAK dipakai lagi, dihapus setelah go-live
 tanggal_produksi date
 total_kain       integer
 sizes            jsonb   -- [{size, warna: [{warna, qty}]}]
@@ -459,7 +459,7 @@ id uuid PK, nama text, tanggal_mulai date, tanggal_selesai date,
 daerah jsonb      -- ["Tegal","Brebes"]
 peserta jsonb     -- ["Denny","Budi"]
 modal_awal bigint, status text  -- "rencana"|"berjalan"|"selesai"|"batal"
-sampel jsonb      -- [{kode, nama, qty, terbagi}]
+sampel jsonb      -- [{kode, qty, terbagi}]
 toko jsonb        -- [{toko_id, nama(snapshot), daerah, dikunjungi}]
 biaya jsonb       -- [{id, tanggal, kategori, jumlah, catatan}]
 catatan text, created_by_email text, created_at, updated_at
@@ -1098,7 +1098,7 @@ await logHistory({
   action: "nama-aksi", // string identifier (lihat ACTION_META di features/history/utils.ts)
   category: "produk", // "produk" | "transfer" | "stok" | "produksi"
   kode: produk.kode,
-  nama: produk.nama,
+  nama: produk.kode, // produk tidak punya nama, cukup kode
   snapshot: payloadSetelah, // state SETELAH
   before: payloadSebelum, // state SEBELUM (opsional)
 });

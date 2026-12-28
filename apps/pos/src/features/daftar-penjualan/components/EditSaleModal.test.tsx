@@ -386,7 +386,7 @@ describe("EditSaleModal", () => {
   it("shows add product panel when + Tambah Produk clicked", () => {
     render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={vi.fn()} />);
     fireEvent.click(screen.getByText("+ Tambah Produk"));
-    expect(screen.getByPlaceholderText("Cari kode atau nama produk...")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Cari kode atau bahan...")).toBeInTheDocument();
   });
 
   it("hides add product panel when Tutup clicked", () => {
@@ -400,18 +400,37 @@ describe("EditSaleModal", () => {
   it("shows filtered products in search results", () => {
     vi.mocked(useProducts).mockReturnValue({
       products: [
-        { kode: "D-01", nama: "Gamis Polos", hpp: 80000, variants: [] } as never,
-        { kode: "D-05", nama: "Mukena Bordir", hpp: 90000, variants: [] } as never,
+        { kode: "D-01", hpp: 80000, variants: [] } as never,
+        { kode: "D-05", hpp: 90000, variants: [] } as never,
       ],
       loading: false,
     } as never);
     render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={vi.fn()} />);
     fireEvent.click(screen.getByText("+ Tambah Produk"));
-    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau bahan..."), {
       target: { value: "D-05" },
     });
     expect(screen.getByText("D-05")).toBeInTheDocument();
     expect(screen.queryByText("D-01")).not.toBeInTheDocument();
+  });
+
+  it("finds products by fabric, and never by or with a product name", () => {
+    vi.mocked(useProducts).mockReturnValue({
+      products: [
+        { kode: "D-01", bahan: "Ceruti", hpp: 80000, variants: [] } as never,
+        { kode: "D-05", nama: "Mukena Lama", bahan: "Silk", hpp: 90000, variants: [] } as never,
+      ],
+      loading: false,
+    } as never);
+    render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByText("+ Tambah Produk"));
+    const search = screen.getByPlaceholderText("Cari kode atau bahan...");
+    fireEvent.change(search, { target: { value: "silk" } });
+    expect(screen.getByText("D-05")).toBeInTheDocument();
+    expect(screen.queryByText("D-01")).not.toBeInTheDocument();
+    expect(screen.queryByText("Mukena Lama")).not.toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "mukena" } });
+    expect(screen.queryByText("D-05")).not.toBeInTheDocument();
   });
 
   it("selects product kode and shows size options", () => {
@@ -419,7 +438,6 @@ describe("EditSaleModal", () => {
       products: [
         {
           kode: "D-03",
-          nama: "Test Gamis",
           hpp: 70000,
           variants: [{ size: "Midi", harga: 100000 }],
         } as never,
@@ -428,7 +446,7 @@ describe("EditSaleModal", () => {
     } as never);
     render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={vi.fn()} />);
     fireEvent.click(screen.getByText("+ Tambah Produk"));
-    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau bahan..."), {
       target: { value: "D-03" },
     });
     fireEvent.click(screen.getByText("D-03"));
@@ -440,7 +458,6 @@ describe("EditSaleModal", () => {
       products: [
         {
           kode: "D-03",
-          nama: "Test",
           hpp: 70000,
           variants: [{ size: "Midi", harga: 100000 }],
         } as never,
@@ -449,14 +466,14 @@ describe("EditSaleModal", () => {
     } as never);
     render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={vi.fn()} />);
     fireEvent.click(screen.getByText("+ Tambah Produk"));
-    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau bahan..."), {
       target: { value: "D-03" },
     });
     fireEvent.click(screen.getByText("D-03"));
     fireEvent.click(screen.getByText("Midi"));
     fireEvent.click(screen.getByText("+ Tambahkan"));
     await waitFor(() => expect(screen.getByText("D-03 — Midi")).toBeInTheDocument());
-    expect(screen.queryByPlaceholderText("Cari kode atau nama produk...")).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Cari kode atau bahan...")).not.toBeInTheDocument();
   });
 
   it("increments qty when adding product that already exists in items", async () => {
@@ -464,7 +481,6 @@ describe("EditSaleModal", () => {
       products: [
         {
           kode: "D-01",
-          nama: "Gamis",
           hpp: 80000,
           variants: [{ size: "Midi", harga: 100000 }],
         } as never,
@@ -474,7 +490,7 @@ describe("EditSaleModal", () => {
     render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={vi.fn()} />);
     expect(screen.getByText("2 pcs")).toBeInTheDocument();
     fireEvent.click(screen.getByText("+ Tambah Produk"));
-    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau bahan..."), {
       target: { value: "D-01" },
     });
     fireEvent.click(screen.getByText("D-01"));
@@ -488,7 +504,6 @@ describe("EditSaleModal", () => {
       products: [
         {
           kode: "D-01",
-          nama: "Gamis",
           hpp: 80000,
           variants: [{ size: "Midi", harga: 100000 }],
           stokByWarna: { Midi: { _: { gudang: 5, cideng: 5 } } },
@@ -504,7 +519,7 @@ describe("EditSaleModal", () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(<EditSaleModal sale={cidengSale as never} onClose={vi.fn()} onSave={onSave} />);
     fireEvent.click(screen.getByText("+ Tambah Produk"));
-    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau bahan..."), {
       target: { value: "D-01" },
     });
     fireEvent.click(screen.getByText("D-01"));
@@ -522,7 +537,6 @@ describe("EditSaleModal", () => {
       products: [
         {
           kode: "D-03",
-          nama: "Test",
           hpp: 70000,
           variants: [{ size: "Midi", harga: 100000 }],
         } as never,
@@ -531,14 +545,14 @@ describe("EditSaleModal", () => {
     } as never);
     render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={vi.fn()} />);
     fireEvent.click(screen.getByText("+ Tambah Produk"));
-    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau bahan..."), {
       target: { value: "D-03" },
     });
     fireEvent.click(screen.getByText("D-03"));
     fireEvent.click(screen.getByText("Midi"));
     const batalButtons = screen.getAllByRole("button", { name: "Batal" });
     fireEvent.click(batalButtons[0]);
-    expect(screen.getByPlaceholderText("Cari kode atau nama produk...")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Cari kode atau bahan...")).toBeInTheDocument();
     expect(screen.getByText("D-03")).toBeInTheDocument();
   });
 
@@ -547,7 +561,6 @@ describe("EditSaleModal", () => {
       products: [
         {
           kode: "D-04",
-          nama: "Gamis Warna",
           hpp: 70000,
           variants: [{ size: "Midi", harga: 100000 }],
           warna: ["HITAM", "MERAH"],
@@ -558,7 +571,7 @@ describe("EditSaleModal", () => {
     } as never);
     render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={vi.fn()} />);
     fireEvent.click(screen.getByText("+ Tambah Produk"));
-    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau bahan..."), {
       target: { value: "D-04" },
     });
     fireEvent.click(screen.getByText("D-04"));
@@ -572,7 +585,6 @@ describe("EditSaleModal", () => {
       products: [
         {
           kode: "D-04",
-          nama: "Gamis Warna",
           hpp: 70000,
           variants: [{ size: "Midi", harga: 100000 }],
           warna: ["HITAM", "MERAH"],
@@ -583,7 +595,7 @@ describe("EditSaleModal", () => {
     } as never);
     render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={vi.fn()} />);
     fireEvent.click(screen.getByText("+ Tambah Produk"));
-    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau bahan..."), {
       target: { value: "D-04" },
     });
     fireEvent.click(screen.getByText("D-04"));
@@ -596,7 +608,6 @@ describe("EditSaleModal", () => {
       products: [
         {
           kode: "D-04",
-          nama: "Gamis Warna",
           hpp: 70000,
           variants: [{ size: "Midi", harga: 100000 }],
           warna: ["HITAM", "MERAH"],
@@ -607,7 +618,7 @@ describe("EditSaleModal", () => {
     } as never);
     render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={vi.fn()} />);
     fireEvent.click(screen.getByText("+ Tambah Produk"));
-    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau bahan..."), {
       target: { value: "D-04" },
     });
     fireEvent.click(screen.getByText("D-04"));
@@ -622,7 +633,6 @@ describe("EditSaleModal", () => {
       products: [
         {
           kode: "D-04",
-          nama: "Gamis Warna",
           hpp: 70000,
           variants: [{ size: "Midi", harga: 100000 }],
           warna: ["HITAM", "MERAH"],
@@ -633,7 +643,7 @@ describe("EditSaleModal", () => {
     } as never);
     render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={vi.fn()} />);
     fireEvent.click(screen.getByText("+ Tambah Produk"));
-    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau bahan..."), {
       target: { value: "D-04" },
     });
     fireEvent.click(screen.getByText("D-04"));
@@ -648,7 +658,6 @@ describe("EditSaleModal", () => {
       products: [
         {
           kode: "D-04",
-          nama: "Gamis Warna",
           hpp: 70000,
           variants: [{ size: "Midi", harga: 100000 }],
           warna: ["HITAM"],
@@ -659,7 +668,7 @@ describe("EditSaleModal", () => {
     } as never);
     render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={vi.fn()} />);
     fireEvent.click(screen.getByText("+ Tambah Produk"));
-    fireEvent.change(screen.getByPlaceholderText("Cari kode atau nama produk..."), {
+    fireEvent.change(screen.getByPlaceholderText("Cari kode atau bahan..."), {
       target: { value: "D-04" },
     });
     fireEvent.click(screen.getByText("D-04"));
@@ -675,7 +684,6 @@ describe("EditSaleModal", () => {
       products: [
         {
           kode: "D-01",
-          nama: "Gamis",
           hpp: 80000,
           stokByWarna: { Midi: { _: { gudang: 1 } } },
         } as never,
@@ -694,7 +702,6 @@ describe("EditSaleModal", () => {
       products: [
         {
           kode: "D-02",
-          nama: "Gamis",
           hpp: 80000,
           stokByWarna: { Gamis: { HITAM: { gudang: 0 }, MERAH: { gudang: 1 } } },
         } as never,
@@ -712,7 +719,6 @@ describe("EditSaleModal", () => {
       products: [
         {
           kode: "D-02",
-          nama: "Gamis",
           hpp: 80000,
           stokByWarna: { Gamis: { HITAM: { gudang: 0 }, MERAH: { gudang: 2 } } },
         } as never,
@@ -753,7 +759,6 @@ describe("EditSaleModal", () => {
       products: [
         {
           kode: "D-01",
-          nama: "Gamis",
           hpp: 80000,
           stokByWarna: { Midi: { _: { gudang: 5, cideng: 0 } } },
         } as never,
@@ -788,7 +793,6 @@ describe("EditSaleModal", () => {
       products: [
         {
           kode: "D-01",
-          nama: "Gamis",
           hpp: 80000,
           stokByWarna: { Midi: { _: { gudang: 5, cideng: 0 } } },
         } as never,
@@ -827,7 +831,6 @@ describe("EditSaleModal", () => {
       products: [
         {
           kode: "D-02",
-          nama: "Gamis",
           hpp: 80000,
           stokByWarna: {
             Gamis: { HITAM: { gudang: 5, cideng: 0 }, MERAH: { gudang: 5, cideng: 0 } },
@@ -872,7 +875,6 @@ describe("EditSaleModal", () => {
       products: [
         {
           kode: "D-01",
-          nama: "Gamis",
           hpp: 80000,
           stokByWarna: { Midi: { _: { gudang: 5, cideng: 5 } } },
         } as never,

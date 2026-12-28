@@ -192,6 +192,24 @@ Saat ada perubahan schema:
 
 > Tidak ada automated migration runner. Semua dijalankan manual.
 
+### Menghapus nama produk
+
+Produk cuma dikenali dari kode. Kolom nama masih ada di database selama app live (`master`)
+masih membacanya. Urutannya:
+
+1. `supabase/after-go-live/check-product-name.sql` (hanya membaca). Kalau ada baris `BEDA dengan repo`,
+   `TIDAK ADA` atau `PERLU DICEK`, berhenti dan samakan dulu.
+2. `supabase/migrations/20261231_save_without_product_name.sql`, sebelum deploy edge function
+   `admin-cmt`, `admin-produksi` dan `produk-crud`. Aman untuk app live.
+3. Deploy edge function: `products`, `admin-stok`, `pos-foto`, `finance-gajian`, `admin-cmt`,
+   `admin-produksi`, `produk-crud`, `studio-data`, `studio-ai-text`, `studio-publish`.
+4. Setelah semua app live memakai versi `refactor` dan semua HP sudah pindah versi:
+   `supabase/after-go-live/drop-product-name.sql`. Nama disalin dulu ke skema `deera_backup`.
+   Pengembaliannya `undo-drop-product-name.sql`.
+
+`fill-bahan-from-name.sql` opsional: memindahkan nama lama ke `bahan` untuk produk yang bahannya
+kosong. Harus dijalankan sebelum langkah 4.
+
 ---
 
 ## 8. Environment per Branch (Opsional)

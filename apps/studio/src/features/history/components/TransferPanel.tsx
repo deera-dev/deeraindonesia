@@ -63,7 +63,7 @@ export function TransferPanel({ set, onClose }: { set: GenerationSet; onClose: (
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Cari kode atau nama produk tujuan..."
+          placeholder="Cari kode atau bahan produk tujuan..."
           aria-label="Cari produk tujuan"
           className="pl-9"
         />
@@ -85,7 +85,6 @@ export function TransferPanel({ set, onClose }: { set: GenerationSet; onClose: (
               className="flex min-h-11 flex-col justify-center rounded-[var(--radius-sm)] bg-aurum-bg px-4 py-2 text-left text-sm hover:bg-aurum-border disabled:opacity-50"
             >
               <span className="font-bold text-aurum-text">{p.kode}</span>
-              <span className="text-xs text-aurum-text-muted">{p.nama}</span>
             </button>
           ))}
         </div>

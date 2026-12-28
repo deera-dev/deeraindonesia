@@ -27,10 +27,9 @@ export type BenarkanHasil =
   | { id: string; kode: string; size: string; status: "berhasil"; dari: number; ke: number }
   | { id: string; kode: string; size: string; status: "gagal"; pesan: string };
 
-export type BenarkanApplyItem = Pick<
-  BenarkanItem,
-  "id" | "kode" | "size" | "nama" | "stok" | "target"
-> & { targetWarna?: Record<string, number> | null };
+export type BenarkanApplyItem = Pick<BenarkanItem, "id" | "kode" | "size" | "stok" | "target"> & {
+  targetWarna?: Record<string, number> | null;
+};
 
 const PARALEL = 6;
 
@@ -91,7 +90,6 @@ export async function applyBenarkanStokMassal(
             size: it.size,
             rows,
             changes,
-            productMeta: { nama: it.nama },
             sumber: "benarkan-stok-massal",
           });
           hasil.push({

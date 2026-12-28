@@ -46,7 +46,7 @@ export default function TripSampelSection({
     if (!q) return [];
     const have = new Set(list.map((s) => s.kode));
     return (products ?? [])
-      .filter((p) => !have.has(p.kode) && `${p.kode} ${p.nama ?? ""}`.toLowerCase().includes(q))
+      .filter((p) => !have.has(p.kode) && `${p.kode} ${p.bahan ?? ""}`.toLowerCase().includes(q))
       .slice(0, 6);
   }, [products, list, search]);
 
@@ -58,7 +58,6 @@ export default function TripSampelSection({
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm text-aurum-text truncate">
               <span className="font-semibold">{s.kode}</span>
-              {s.nama ? <span className="text-aurum-text-muted"> · {s.nama}</span> : null}
             </p>
             <button
               type="button"
@@ -90,7 +89,7 @@ export default function TripSampelSection({
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari kode / nama produk..."
+          placeholder="Cari kode atau bahan..."
           className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
         />
         {candidates.map((p) => (
@@ -98,13 +97,13 @@ export default function TripSampelSection({
             key={p.kode}
             type="button"
             onClick={() => {
-              save({ sampel: addSampelToTrip(list, { kode: p.kode, nama: p.nama }) });
+              save({ sampel: addSampelToTrip(list, p.kode) });
               setSearch("");
             }}
             className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left border border-aurum-border hover:border-aurum-accent transition"
           >
             <span className="min-w-0 text-sm text-aurum-text truncate">
-              <span className="font-semibold">{p.kode}</span> · {p.nama}
+              <span className="font-semibold">{p.kode}</span>
             </span>
             <span className="text-aurum-accent text-lg leading-none">+</span>
           </button>

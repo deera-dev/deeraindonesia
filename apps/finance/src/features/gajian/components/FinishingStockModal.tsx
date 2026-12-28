@@ -337,9 +337,7 @@ export default function FinishingStockModal({
               return (
                 <div key={state.kode} className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <p className="font-semibold text-sm text-aurum-text">
-                      {state.kode} — {state.nama}
-                    </p>
+                    <p className="font-semibold text-sm text-aurum-text">{state.kode}</p>
                     <p className="text-xs text-aurum-text-muted">
                       Finance: {state.jumlahFinance} pcs
                     </p>

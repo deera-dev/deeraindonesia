@@ -20,7 +20,6 @@ export const productSchema = z.object({
   // table_constraints), not from CLAUDE.md's documentation which is stale
   // on this point.
   kode: z.string(),
-  nama: z.string(),
   bahan: z.string().nullable(),
   hpp: z.number().nullable(),
   image: z.string().nullable(),

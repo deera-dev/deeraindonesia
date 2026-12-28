@@ -36,14 +36,14 @@ export default function SearchModal({
         inputMode="search"
         value={query}
         onChange={(e) => onSetQuery(e.target.value)}
-        placeholder="Cari kode atau nama produk..."
-        aria-label="Cari kode atau nama produk"
+        placeholder="Cari kode atau bahan..."
+        aria-label="Cari kode atau bahan"
         className="w-full h-11 px-3 mb-2 border border-aurum-border bg-aurum-bg font-body text-base text-aurum-text placeholder:text-aurum-text-muted outline-none focus:border-aurum-accent"
       />
 
       {query.trim() === "" && (
         <p className="py-10 text-center font-body text-aurum-text-muted text-sm">
-          Ketik kode atau nama produk.
+          Ketik kode atau bahan.
         </p>
       )}
       {query.trim() !== "" && results.length === 0 && (
@@ -68,7 +68,6 @@ export default function SearchModal({
                 </span>
               )}
             </p>
-            <p className="mt-1 font-display text-aurum-text-muted text-base truncate">{p.nama}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <button
                 type="button"

@@ -11,7 +11,7 @@ vi.mock("../hooks", () => ({
   })),
 }));
 vi.mock("../components/RiwayatCard", () => ({
-  default: ({ item }) => <div data-testid="riwayat-card">{item.nama || item.buyer_name}</div>,
+  default: ({ item }) => <div data-testid="riwayat-card">{item.kode || item.buyer_name}</div>,
 }));
 vi.mock("../utils", () => ({
   DATE_PRESETS: [
@@ -92,7 +92,7 @@ describe("RiwayatPage", () => {
         {
           _id: "h1",
           _type: "history",
-          nama: "Gamis A",
+          kode: "D-01",
           changed_at: "2026-07-04T10:00:00Z",
         } as never,
       ],
@@ -110,7 +110,7 @@ describe("RiwayatPage", () => {
         {
           _id: "h1",
           _type: "history",
-          nama: "Gamis A",
+          kode: "D-01",
           changed_at: "2026-07-04T10:00:00Z",
         } as never,
       ],

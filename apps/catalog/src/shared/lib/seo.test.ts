@@ -14,16 +14,19 @@ const midi = [{ size: "Midi", ld: 110, pb: 130 }];
 
 describe("productLabel", () => {
   it.each([
-    [{ kode: "D-107-TEN", nama: "TENCEL", variants: midi }, "Gamis Midi Tencel"],
+    [{ kode: "D-107-TEN", bahan: "TENCEL", variants: midi }, "Gamis Midi Tencel"],
     [
-      { kode: "D-1-ZAH", nama: "ZAHRA JACQUARD", variants: [{ size: "Gamis Jumbo" }] },
+      { kode: "D-1-ZAH", bahan: "ZAHRA JACQUARD", variants: [{ size: "Gamis Jumbo" }] },
       "Gamis Jumbo Zahra Jacquard",
     ],
-    [{ kode: "D-2-OSK", nama: "Gamis Oskar", variants: [{ size: "Gamis" }] }, "Gamis Oskar"],
-    [{ kode: "D-121-TUL", nama: "D-121-TUL", bahan: "TULLE", variants: midi }, "Gamis Midi Tulle"],
-    [{ kode: "D-121-TUL", nama: "D-121-TUL", bahan: null, variants: midi }, "Gamis Midi"],
-    [{ kode: "D-3-SLK", nama: "Aisha by DEERA", variants: midi }, "Gamis Midi Aisha by DEERA"],
-    [{ kode: "M-1", nama: "MUKENA SILK" }, "Mukena Silk"],
+    [{ kode: "D-2-OSK", bahan: "Gamis Oskar", variants: [{ size: "Gamis" }] }, "Gamis Oskar"],
+    [{ kode: "D-121-TUL", bahan: "TULLE", variants: midi }, "Gamis Midi Tulle"],
+    [{ kode: "D-121-TUL", bahan: "D-121-TUL", variants: midi }, "Gamis Midi"],
+    [{ kode: "D-121-TUL", bahan: null, variants: midi }, "Gamis Midi"],
+    [{ kode: "D-3-SLK", bahan: "Silk by DEERA", variants: midi }, "Gamis Midi Silk by DEERA"],
+    [{ kode: "M-1", bahan: "MUKENA SILK" }, "Mukena Silk"],
+    [{ kode: "D-20-OSK" }, "Busana Muslim"],
+    [{ kode: "D-20-OSK", nama: "Gamis Lama" }, "Busana Muslim"],
   ])("builds a readable label from %o", (product, expected) => {
     expect(productLabel(product)).toBe(expected);
   });
@@ -31,9 +34,7 @@ describe("productLabel", () => {
 
 describe("garmentType", () => {
   it("does not call an unknown garment a gamis", () => {
-    expect(garmentType({ kode: "X", nama: "Outer", variants: [{ size: "All Size" }] })).toBe(
-      "Busana Muslim",
-    );
+    expect(garmentType({ kode: "X", variants: [{ size: "All Size" }] })).toBe("Busana Muslim");
   });
 });
 
@@ -41,7 +42,6 @@ describe("buildProductMeta", () => {
   it("states material, sizes, colours and the wholesale terms", () => {
     const meta = buildProductMeta({
       kode: "D-107-TEN",
-      nama: "TENCEL",
       bahan: "TENCEL",
       warna: ["Navy", "_"],
       variants: midi,
@@ -55,19 +55,24 @@ describe("buildProductMeta", () => {
   it("does not repeat the code as a material", () => {
     const meta = buildProductMeta({
       kode: "D-121-TUL",
-      nama: "D-121-TUL",
       bahan: "D-121-TUL",
       variants: midi,
     });
     expect(meta.title).toBe("Grosir Gamis Midi D-121-TUL | Deera Indonesia");
     expect(meta.material).toBeNull();
   });
+
+  it("still gives a proper title when the product has no material and no sizes", () => {
+    expect(buildProductMeta({ kode: "D-20-OSK" }).title).toBe(
+      "Grosir Busana Muslim D-20-OSK | Deera Indonesia",
+    );
+  });
 });
 
 describe("buildProductJsonLd", () => {
   it("never carries a price, and skips images when there are none", () => {
     const jsonLd = buildProductJsonLd(
-      { kode: "D-1", nama: "TENCEL", variants: [{ size: "Midi", harga: 150000 }] },
+      { kode: "D-1", bahan: "TENCEL", variants: [{ size: "Midi", harga: 150000 }] },
       [],
     );
     expect(jsonLd.name).toBe("Grosir Gamis Midi Tencel (D-1)");

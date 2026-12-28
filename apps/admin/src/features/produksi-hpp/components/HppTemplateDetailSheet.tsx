@@ -1,4 +1,3 @@
-import type { Product } from "@deera/shared/features/products/schema";
 import BottomSheet from "../../../shared/components/BottomSheet";
 import OverflowMenu from "../../../shared/components/OverflowMenu";
 import { WhatsApp } from "../../../shared/components/WhatsApp";
@@ -7,14 +6,12 @@ import { biayaLainBreakdown, calcQtyPerBaju, fmt4, fmtRp } from "../utils";
 
 export default function HppTemplateDetailSheet({
   tpl,
-  produk,
   onClose,
   onEdit,
   onDelete,
   onShare,
 }: {
   tpl: HppTemplate;
-  produk?: Product | null;
   onClose: () => void;
   onEdit: (tpl: HppTemplate) => void;
   onDelete: (tpl: HppTemplate) => void;
@@ -38,7 +35,7 @@ export default function HppTemplateDetailSheet({
 
   return (
     <BottomSheet
-      title={`${tpl.kode_produk} — ${produk?.nama ?? "—"}`}
+      title={tpl.kode_produk}
       onClose={onClose}
       headerExtra={<OverflowMenu items={menuItems} label={`Menu ${tpl.kode_produk}`} />}
       footer={

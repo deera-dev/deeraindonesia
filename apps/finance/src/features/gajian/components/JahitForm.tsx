@@ -267,11 +267,7 @@ export default function JahitForm({
                       />
                       <datalist id={`kode-produk-datalist-${i}`}>
                         {produkList.map((p) => (
-                          <option
-                            key={p.kode}
-                            value={p.kode}
-                            label={p.nama ? `${p.kode} — ${p.nama}` : p.kode}
-                          />
+                          <option key={p.kode} value={p.kode} />
                         ))}
                       </datalist>
                     </div>

@@ -276,7 +276,7 @@ describe("CartPanel", () => {
 });
 
 describe("CartPanel — Keep (belum bayar)", () => {
-  const item = { key: "k1", kode: "D-01", nama: "Gamis", size: "Midi", qty: 1, harga: 100000 };
+  const item = { key: "k1", kode: "D-01", size: "Midi", qty: 1, harga: 100000 };
 
   it("tombol Keep tidak muncul kalau onKeep tidak diberikan", () => {
     render(<CartPanel {...emptyCartProps} cart={[item as never]} total={100000} totalItems={1} />);

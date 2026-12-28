@@ -10,7 +10,7 @@ vi.mock("./api", () => ({
   startLineup: vi.fn(async () => "r1"),
   finishLineup: vi.fn(async () => ({ status: "completed", imageUrl: "https://img/l.png" })),
   fetchProductPhotos: vi.fn(async () => [{ url: "u", thumb: "t", label: "Foto Utama" }]),
-  fetchUngeneratedProducts: vi.fn(async () => [{ kode: "D-09", nama: null, image: "i" }]),
+  fetchUngeneratedProducts: vi.fn(async () => [{ kode: "D-09", image: "i" }]),
   ensureProductSet: vi.fn(async () => "s-new"),
 }));
 

@@ -26,14 +26,12 @@ describe("JadwalTab", () => {
       dueList: [
         {
           kode: "D-01-OSK",
-          nama: "Gamis A",
           kategori: "A",
           lastCheckedAt: null,
           overdueBy: Infinity,
         },
         {
           kode: "D-02-OSK",
-          nama: "Gamis B",
           kategori: "C",
           lastCheckedAt: "2026-01-01T00:00:00Z",
           overdueBy: 5,

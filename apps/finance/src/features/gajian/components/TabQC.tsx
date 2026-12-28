@@ -57,7 +57,7 @@ export default function TabQC({
             <EntryCard
               key={r.id}
               nama={r.karyawan?.nama ?? "—"}
-              sub={(r.nama_produk ? `${r.nama_produk} · ` : "") + `${r.jumlah_pcs} pcs`}
+              sub={(r.kode_produk ? `${r.kode_produk} · ` : "") + `${r.jumlah_pcs} pcs`}
               amount={r.total_upah}
               onEdit={() => setForm(r)}
               onDelete={() => handleDelete(r.id)}

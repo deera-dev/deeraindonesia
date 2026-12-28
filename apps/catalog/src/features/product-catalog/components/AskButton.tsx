@@ -4,14 +4,13 @@ import { trackEvent } from "../../analytics";
 
 interface AskButtonProps {
   kode: string;
-  nama: string;
   className?: string;
 }
 
-export default function AskButton({ kode, nama, className = "" }: AskButtonProps) {
+export default function AskButton({ kode, className = "" }: AskButtonProps) {
   return (
     <a
-      href={storeWaUrl(productWaText(kode, nama))}
+      href={storeWaUrl(productWaText(kode))}
       target="_blank"
       rel="noopener noreferrer"
       onClick={(e) => {

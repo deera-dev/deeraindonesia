@@ -90,7 +90,7 @@ export function groupCardsByKode(cards: JahitCard[] | null | undefined): KodeGro
   const byKode: Record<string, KodeGroup> = {};
   for (const c of cards ?? []) {
     if (!byKode[c.kode_produk]) {
-      byKode[c.kode_produk] = { kode: c.kode_produk, nama: c.nama_produk, cards: [], totalQty: 0 };
+      byKode[c.kode_produk] = { kode: c.kode_produk, cards: [], totalQty: 0 };
       order.push(c.kode_produk);
     }
     byKode[c.kode_produk]!.cards.push(c);
@@ -150,7 +150,6 @@ export function filterCards(
   return (cards ?? []).filter((c) => {
     return (
       (c.kode_produk ?? "").toLowerCase().includes(q) ||
-      (c.nama_produk ?? "").toLowerCase().includes(q) ||
       (c.size ?? "").toLowerCase().includes(q) ||
       (c.warna ?? "").toLowerCase().includes(q) ||
       (c.karyawan_nama ?? "").toLowerCase().includes(q)

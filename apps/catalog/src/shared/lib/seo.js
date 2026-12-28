@@ -32,21 +32,16 @@ export function productColors(product) {
 }
 
 export function garmentType(product) {
-  if (/mukena/i.test(product.nama ?? "")) return "Mukena";
+  if (/mukena/i.test(product.bahan ?? "")) return "Mukena";
   const size = productSizes(product)[0]?.size ?? "";
   if (/gamis/i.test(size)) return titleCase(size.trim());
   if (/midi|jumbo/i.test(size)) return `Gamis ${titleCase(size.trim())}`;
-  return /gamis/i.test(product.nama ?? "") ? "Gamis" : "Busana Muslim";
+  return "Busana Muslim";
 }
 
 export function productLabel(product) {
-  const source = [product.nama, product.bahan].find(
-    (text) => text && !sameText(text, product.kode),
-  );
-  const extra = titleCase(source ?? "")
-    .replace(GARMENT_WORDS, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  const fabric = product.bahan && !sameText(product.bahan, product.kode) ? product.bahan : "";
+  const extra = titleCase(fabric).replace(GARMENT_WORDS, " ").replace(/\s+/g, " ").trim();
   return [garmentType(product), extra].filter(Boolean).join(" ");
 }
 

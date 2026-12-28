@@ -16,7 +16,6 @@ export interface TrendBucket {
 
 export interface SeriesPoint {
   kode?: string;
-  nama?: string;
   location?: string;
   periode?: string;
   value?: number;
@@ -62,7 +61,6 @@ export interface AnalyticsOverview {
 
 export interface ProductListItem {
   kode: string;
-  nama?: string;
   marginPct?: number;
   [key: string]: unknown;
 }
@@ -294,7 +292,6 @@ export interface ProduksiBatchRow {
   id: string;
   batchNo: string | null;
   kodeProduk: string;
-  namaProduk: string | null;
   tanggalProduksi: string | null;
   totalKain: number;
   catatan: string | null;

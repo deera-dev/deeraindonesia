@@ -15,7 +15,7 @@ export function AutoKodeSummary({
       <div className="flex items-center justify-between gap-2 px-3 py-2 bg-aurum-surface-raised">
         <p className="font-semibold text-sm text-aurum-text min-w-0 truncate">
           <Check className="inline w-4 h-4 mr-1 -mt-0.5 text-aurum-success" aria-hidden="true" />
-          {state.kode} — {state.nama}
+          {state.kode}
         </p>
         <Button variant="ghost" size="sm" className="shrink-0" onClick={onEdit}>
           Ubah

@@ -6,7 +6,7 @@ import { forwardRef } from "react";
 const BASE_URL = "https://deera.id";
 
 export interface ProductShareCardProps {
-  product: Pick<Product, "kode" | "nama" | "bahan" | "image" | "variants" | "warna">;
+  product: Pick<Product, "kode" | "bahan" | "image" | "variants" | "warna">;
 }
 
 const ProductShareCard = forwardRef<HTMLDivElement, ProductShareCardProps>(
@@ -55,9 +55,6 @@ const ProductShareCard = forwardRef<HTMLDivElement, ProductShareCardProps>(
         <div style={{ padding: "16px 20px 20px" }}>
           <p style={{ margin: "0 0 4px", fontSize: 22, color: "#CAB170", lineHeight: 1 }}>
             {p.kode}
-          </p>
-          <p style={{ margin: "0 0 6px", fontSize: 14, color: "#c0b090", lineHeight: 1.3 }}>
-            {p.nama}
           </p>
           {p.bahan && (
             <p

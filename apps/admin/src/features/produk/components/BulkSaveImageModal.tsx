@@ -8,7 +8,7 @@ import { DEFAULT_BULK_FILTER, fetchKolaseFile, filterAndSortBulkProducts } from 
 import BulkProductFilters from "./BulkProductFilters";
 import ProductCodeCard from "./ProductCodeCard";
 
-type BulkProduct = Pick<Product, "kode" | "nama" | "image" | "variants">;
+type BulkProduct = Pick<Product, "kode" | "image" | "variants">;
 
 function firstUkuranBerharga(product: BulkProduct): string | null {
   const variants = (product.variants ?? []).filter((v) => v.harga > 0);
@@ -163,7 +163,7 @@ export default function BulkSaveImageModal({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari kode atau nama produk..."
+            placeholder="Cari kode atau bahan..."
             disabled={exporting}
             className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70 disabled:opacity-60"
           />
@@ -246,7 +246,6 @@ export default function BulkSaveImageModal({
                   <span className="block text-sm font-semibold text-aurum-text truncate">
                     {p.kode}
                   </span>
-                  <span className="block text-xs text-aurum-text-muted truncate">{p.nama}</span>
                   <span className="block text-[10px] text-aurum-text-muted/70 font-body">
                     {kolase ? "Foto kolase" : p.image ? "Foto utama" : "Tanpa foto"}
                   </span>

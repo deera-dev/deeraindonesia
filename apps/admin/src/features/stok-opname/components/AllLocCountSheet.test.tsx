@@ -5,7 +5,7 @@ import AllLocCountSheet from "./AllLocCountSheet";
 const rows = [
   { id: "r1", kode: "D-1", size: "Midi", warna: "KREM", gudang: 20, cideng: 2, tegalgubug: 2 },
 ];
-const product = { kode: "D-1", nama: "Gamis" };
+const product = { kode: "D-1" };
 
 describe("AllLocCountSheet", () => {
   it("simpan mengirim hanya lokasi yang berubah", async () => {

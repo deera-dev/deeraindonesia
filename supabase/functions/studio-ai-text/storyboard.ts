@@ -63,7 +63,6 @@ export function buildStoryboardPrompt(input: {
   return [
     "DATA PRODUK (fakta, jangan tambah-tambahi):",
     `- Kode: ${product.kode}`,
-    `- Nama: ${product.nama}`,
     product.bahan ? `- Bahan: ${product.bahan}` : null,
     product.warna?.length ? `- Warna tersedia: ${product.warna.join(", ")}` : null,
     "",
@@ -173,15 +172,15 @@ export function parseGroupStoryboardRequest(raw: unknown): GroupStoryboardReques
 }
 
 export function buildGroupStoryboardPrompt(input: {
-  products: { nama: string }[];
+  productKodes: string[];
   theme: ContentTheme;
   extraNotes?: string;
   sceneCount: number;
 }): string {
-  const { products, theme, extraNotes, sceneCount } = input;
+  const { productKodes, theme, extraNotes, sceneCount } = input;
   return [
-    "PRODUK-PRODUK YANG TAMPIL DI GRUP INI (fakta, jangan tambah-tambahi -- cuma nama, JANGAN uraikan spesifikasi):",
-    ...products.map((p, i) => `- Orang ke-${i + 1}: ${p.nama}`),
+    "PRODUK-PRODUK YANG TAMPIL DI GRUP INI (kode cuma referensi internal, JANGAN ditulis di teks, JANGAN uraikan spesifikasi):",
+    ...productKodes.map((kode, i) => `- Orang ke-${i + 1}: ${kode}`),
     "",
     `TEMA POSTINGAN: ${THEME_LABELS[theme]}`,
     THEME_GUIDANCE[theme],

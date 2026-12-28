@@ -13,8 +13,8 @@ export function filterProducts(products: Product[] | null | undefined, query: st
   if (!q) return [];
   return (products ?? []).filter((p) => {
     const kode = (p.kode ?? "").toLowerCase();
-    const nama = (p.nama ?? "").toLowerCase();
-    return kode.includes(q) || nama.includes(q);
+    const bahan = (p.bahan ?? "").toLowerCase();
+    return kode.includes(q) || bahan.includes(q);
   });
 }
 
@@ -24,7 +24,7 @@ export function sortCatalogProducts(products: Product[] | null | undefined): Pro
     .sort((a, b) => {
       const d = (b.created_at ?? "").localeCompare(a.created_at ?? "");
       if (d !== 0) return d;
-      return (a.nama ?? "").localeCompare(b.nama ?? "", "id", { sensitivity: "base" });
+      return a.kode.localeCompare(b.kode, "id", { numeric: true });
     });
 }
 

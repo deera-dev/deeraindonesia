@@ -190,22 +190,22 @@ describe("createKiriman", () => {
       tokoId: "t1",
       tanggal: "2026-10-03",
       catatan: "dibawa Budi",
-      items: [{ kode: "D-01", nama: "Gamis A" }],
+      items: [{ kode: "D-01" }],
     });
 
     expect(supabaseMock.rpc).toHaveBeenCalledWith("create_kiriman", {
       p_toko_id: "t1",
       p_tanggal: "2026-10-03",
       p_catatan: "dibawa Budi",
-      p_items: [{ kode: "D-01", nama: "Gamis A" }],
+      p_items: [{ kode: "D-01" }],
     });
   });
 
   it("throws kalau RPC gagal", async () => {
     supabaseMock.rpc.mockResolvedValueOnce({ data: null, error: { message: "boom" } });
-    await expect(
-      createKiriman({ tokoId: "t1", items: [{ kode: "D-01", nama: "A" }] }),
-    ).rejects.toThrow("boom");
+    await expect(createKiriman({ tokoId: "t1", items: [{ kode: "D-01" }] })).rejects.toThrow(
+      "boom",
+    );
   });
 });
 

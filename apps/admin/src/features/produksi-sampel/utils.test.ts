@@ -280,13 +280,10 @@ describe("Planning Repeat utils (acuan = produk jadi)", () => {
     expect(repeatCandidates(null)).toEqual([]);
   });
 
-  it("buildRepeatPrefill: nama = Repeat + KODE (tanpa nama produk; fallback nama kalau kode kosong), model maks 3, ref berisi id & kode", () => {
+  it("buildRepeatPrefill: nama = Repeat + KODE (nama produk dari data lama diabaikan), model maks 3, ref berisi id & kode", () => {
     const r = buildRepeatPrefill(prod);
     expect(r).toMatchObject({ nama: "Repeat D-07-OSK", repeat: { id: "p1", kode: "D-07-OSK" } });
     expect(r.modelFotos).toEqual(["main.jpg", "d1", "d2"]);
-    expect(
-      buildRepeatPrefill({ ...prod, kode: null, nama: "Repeat Gamis Arkana" } as never).nama,
-    ).toBe("Repeat Gamis Arkana");
   });
 
   it("repeatFotoFor: foto produk acuan (by id/kode); fallback model_foto kalau produk hilang", () => {

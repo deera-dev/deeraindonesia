@@ -80,9 +80,9 @@ export async function dashboard(db: SupabaseClient, raw: unknown) {
 export async function generateProducts(db: SupabaseClient, raw: unknown) {
   const input = asInput(raw);
   const term = searchTerm(input.search);
-  const base = db.from("products").select("kode, nama, warna, image");
+  const base = db.from("products").select("kode, warna, image");
   const query = term
-    ? base.or(`kode.ilike.%${term}%,nama.ilike.%${term}%`).order("kode")
+    ? base.or(`kode.ilike.%${term}%,bahan.ilike.%${term}%`).order("kode")
     : base.order("position", { ascending: true });
   const { data, error } = await query.limit(clampInt(input.limit, 1, 100, 30));
   if (error) throw error;
@@ -93,11 +93,11 @@ export async function contentProducts(db: SupabaseClient, raw: unknown) {
   const input = asInput(raw);
   let query = db
     .from("products")
-    .select("kode, nama, image, detail, warna_images")
+    .select("kode, image, detail, warna_images")
     .order("created_at", { ascending: false })
     .limit(clampInt(input.limit, 1, 100, 30));
   const term = searchTerm(input.search);
-  if (term) query = query.or(`kode.ilike.%${term}%,nama.ilike.%${term}%`);
+  if (term) query = query.or(`kode.ilike.%${term}%,bahan.ilike.%${term}%`);
   const { data, error } = await query;
   if (error) throw error;
   return data ?? [];
@@ -120,8 +120,8 @@ export async function transferTargets(db: SupabaseClient, raw: unknown) {
   if (!term) return [];
   const { data, error } = await db
     .from("products")
-    .select("kode, nama")
-    .or(`kode.ilike.%${term}%,nama.ilike.%${term}%`)
+    .select("kode")
+    .or(`kode.ilike.%${term}%,bahan.ilike.%${term}%`)
     .order("kode")
     .limit(clampInt(input.limit, 1, 50, 9));
   if (error) throw error;
@@ -143,7 +143,7 @@ export async function ungeneratedProducts(db: SupabaseClient) {
   const [products, sets] = await Promise.all([
     db
       .from("products")
-      .select("kode, nama, image")
+      .select("kode, bahan, image")
       .not("image", "is", null)
       .neq("image", "")
       .order("kode", { ascending: false }),

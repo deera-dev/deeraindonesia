@@ -1,5 +1,6 @@
 import { Button, Modal } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { historyName } from "@deera/shared/lib/productHistory";
 import type { ReactNode } from "react";
 import type { HistoryEntry, HistorySnapshot } from "../schema";
 import { getMeta } from "../utils";
@@ -251,7 +252,7 @@ function ProduksiDetail({
 
   return (
     <pre className="text-xs text-aurum-text whitespace-pre-wrap break-all">
-      {JSON.stringify(data, null, 2)}
+      {JSON.stringify(data, (key, value) => (key === "nama_produk" ? undefined : value), 2)}
     </pre>
   );
 }
@@ -269,6 +270,10 @@ export default function HistoryDetailModal({
   const isPelanggan = item.action?.startsWith("pelanggan-");
   const snapshot = item.snapshot as HistorySnapshot | null;
   const beforeSnapshot = item.before_snapshot as HistorySnapshot | null;
+
+  const subtitle = isPelanggan
+    ? [snapshot?.no_hp, snapshot?.alamat].filter(Boolean).join(" · ") || "—"
+    : historyName(item);
 
   return (
     <Modal
@@ -288,11 +293,7 @@ export default function HistoryDetailModal({
         >
           {meta.label}
         </span>
-        <p className="mt-2 font-body text-sm text-aurum-text">
-          {isPelanggan
-            ? [snapshot?.no_hp, snapshot?.alamat].filter(Boolean).join(" · ") || "—"
-            : item.nama || snapshot?.nama || "—"}
-        </p>
+        {subtitle && <p className="mt-2 font-body text-sm text-aurum-text">{subtitle}</p>}
         <p className="mt-1 font-body text-xs text-aurum-text-muted">
           {new Date(item.changed_at).toLocaleString("id-ID", {
             day: "2-digit",

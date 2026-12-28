@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("./api", () => ({
   startGenerateSet: vi.fn().mockResolvedValue({ generationSetId: "s1" }),
   pollGenerateSet: vi.fn(),
-  searchProducts: vi.fn().mockResolvedValue([{ kode: "A", nama: "B", warna: null, image: null }]),
+  searchProducts: vi.fn().mockResolvedValue([{ kode: "A", warna: null, image: null }]),
 }));
 
 import { pollGenerateSet, searchProducts } from "./api";

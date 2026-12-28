@@ -96,7 +96,6 @@ const { default: ProductForm } = await import("./ProductForm");
 const NEW_PRODUCT = null;
 const EDIT_PRODUCT = {
   kode: "D-07-OSK",
-  nama: "Gamis Lama",
   bahan: "Ceruti",
   hpp: 100000,
   variants: [
@@ -140,7 +139,7 @@ describe("ProductForm", () => {
       expect(screen.getByRole("button", { name: "Tambah Produk" })).toBeInTheDocument();
     });
 
-    it("field kode kosong, nama kosong, bahan kosong", () => {
+    it("field kode kosong, bahan kosong", () => {
       const { container } = renderForm();
       const inputs = container.querySelectorAll('input[type="text"]');
       Array.from(inputs)
@@ -149,6 +148,12 @@ describe("ProductForm", () => {
           if ((inp as HTMLInputElement).placeholder !== "150000")
             expect((inp as HTMLInputElement).value).toBe("");
         });
+    });
+
+    it("tidak punya field Nama", () => {
+      const { container } = renderForm();
+      expect(screen.queryByText("Nama")).not.toBeInTheDocument();
+      expect(container.querySelector('input[placeholder="Bahan x Style"]')).toBeNull();
     });
 
     it("tidak memanggil useStokWarnaByKode saat isEdit=false (enabled=false)", () => {
@@ -179,11 +184,9 @@ describe("ProductForm", () => {
       expect(useStokWarnaByKodeMock).toHaveBeenCalledWith("D-07-OSK", { enabled: true });
     });
 
-    it("mengisi field nama & bahan dari product", () => {
-      const { container } = renderForm({ product: EDIT_PRODUCT });
-      expect(
-        (container.querySelector('input[placeholder="Bahan x Style"]') as HTMLInputElement).value,
-      ).toBe("Gamis Lama");
+    it("mengisi field bahan dari product, nama dari data lama tidak ditampilkan", () => {
+      const { container } = renderForm({ product: { ...EDIT_PRODUCT, nama: "Gamis Lama" } });
+      expect(screen.queryByDisplayValue("Gamis Lama")).not.toBeInTheDocument();
       expect(
         (
           container.querySelector(
@@ -514,20 +517,6 @@ describe("ProductForm", () => {
       expect(useSaveProductMock).not.toHaveBeenCalled();
     });
 
-    it("menampilkan error saat nama kosong", async () => {
-      const { container } = renderForm();
-      fireEvent.change(container.querySelector('input[placeholder="72"]') as never, {
-        target: { value: "07" },
-      });
-      fireEvent.change(container.querySelector('input[placeholder="JTB"]') as never, {
-        target: { value: "OSK" },
-      });
-      fireEvent.submit(container.querySelector("form") as never);
-      await waitFor(() => {
-        expect(screen.getByText(/Nama wajib diisi/)).toBeInTheDocument();
-      });
-    });
-
     it("menampilkan error saat tidak ada ukuran aktif", async () => {
       const { container } = renderForm();
       fireEvent.change(container.querySelector('input[placeholder="72"]') as never, {
@@ -535,9 +524,6 @@ describe("ProductForm", () => {
       });
       fireEvent.change(container.querySelector('input[placeholder="JTB"]') as never, {
         target: { value: "OSK" },
-      });
-      fireEvent.change(container.querySelector('input[placeholder="Bahan x Style"]') as never, {
-        target: { value: "Produk A" },
       });
       fireEvent.submit(container.querySelector("form") as never);
       await waitFor(() => {
@@ -547,7 +533,7 @@ describe("ProductForm", () => {
   });
 
   describe("submit sukses", () => {
-    it("memanggil saveProduct dengan payload lengkap & memanggil onSaved", async () => {
+    it("memanggil saveProduct dengan payload lengkap tanpa nama & memanggil onSaved", async () => {
       useSaveProductMock.mockResolvedValue({ kode: "D-07-OSK" });
       const onSaved = vi.fn();
       const { container } = renderForm({ onSaved });
@@ -557,9 +543,6 @@ describe("ProductForm", () => {
       });
       fireEvent.change(container.querySelector('input[placeholder="JTB"]') as never, {
         target: { value: "OSK" },
-      });
-      fireEvent.change(container.querySelector('input[placeholder="Bahan x Style"]') as never, {
-        target: { value: "Gamis X" },
       });
       fireEvent.click(screen.getByText("toggle-Midi"));
 
@@ -572,7 +555,7 @@ describe("ProductForm", () => {
           expect.objectContaining({
             isEdit: false,
             finalKode: "D-07-OSK",
-            fields: expect.objectContaining({ nama: "Gamis X" }),
+            fields: { bahan: "", hpp: "" },
           }),
         );
       });
@@ -604,9 +587,6 @@ describe("ProductForm", () => {
       });
       fireEvent.change(container.querySelector('input[placeholder="JTB"]') as never, {
         target: { value: "OSK" },
-      });
-      fireEvent.change(container.querySelector('input[placeholder="Bahan x Style"]') as never, {
-        target: { value: "Gamis Y" },
       });
       fireEvent.click(screen.getByText("toggle-Midi"));
 
@@ -677,9 +657,6 @@ describe("ProductForm", () => {
       fireEvent.change(container.querySelector('input[placeholder="JTB"]') as never, {
         target: { value: "OSK" },
       });
-      fireEvent.change(container.querySelector('input[placeholder="Bahan x Style"]') as never, {
-        target: { value: "Gamis X" },
-      });
       fireEvent.click(screen.getByText("toggle-Midi"));
 
       await act(async () => {
@@ -732,9 +709,6 @@ describe("ProductForm", () => {
       });
       fireEvent.change(container.querySelector('input[placeholder="JTB"]') as never, {
         target: { value: "OSK" },
-      });
-      fireEvent.change(container.querySelector('input[placeholder="Bahan x Style"]') as never, {
-        target: { value: "X" },
       });
       fireEvent.click(screen.getByText("toggle-Midi"));
 

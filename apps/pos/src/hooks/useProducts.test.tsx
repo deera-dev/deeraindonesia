@@ -44,7 +44,7 @@ describe("useProducts", () => {
   });
 
   it("loads from cache if products exist in IndexedDB", async () => {
-    await db.products.put({ kode: "D-01", nama: "Gamis A", created_at: "2026-01-01" });
+    await db.products.put({ kode: "D-01", created_at: "2026-01-01" });
     await db.stok_warna.put({
       kode: "D-01",
       size: "Midi",
@@ -59,7 +59,7 @@ describe("useProducts", () => {
   });
 
   it("enriches products with stokByWarna", async () => {
-    await db.products.put({ kode: "D-01", nama: "Gamis A", created_at: "2026-01-01" });
+    await db.products.put({ kode: "D-01", created_at: "2026-01-01" });
     await db.stok_warna.put({
       kode: "D-01",
       size: "Midi",
@@ -93,7 +93,7 @@ describe("useProducts", () => {
   });
 
   it("fromCache is true when only cache shown", async () => {
-    await db.products.put({ kode: "D-01", nama: "Gamis A", created_at: "2026-01-01" });
+    await db.products.put({ kode: "D-01", created_at: "2026-01-01" });
     vi.mocked(syncProducts).mockReturnValue(new Promise(() => {}));
     vi.mocked(syncStok).mockReturnValue(new Promise(() => {}));
     const { result } = renderHook(() => useProducts());
@@ -102,7 +102,7 @@ describe("useProducts", () => {
   });
 
   it("fromCache becomes false after fresh sync", async () => {
-    await db.products.put({ kode: "D-01", nama: "Gamis A", created_at: "2026-01-01" });
+    await db.products.put({ kode: "D-01", created_at: "2026-01-01" });
     const { result } = renderHook(() => useProducts());
     await waitFor(() => expect(result.current.fromCache).toBe(false), { timeout: 2000 });
   });
@@ -156,7 +156,7 @@ describe("useProducts", () => {
   });
 
   it("handles stok_warna empty during retry", async () => {
-    await db.products.put({ kode: "D-01", nama: "Gamis A", created_at: "2026-01-01" });
+    await db.products.put({ kode: "D-01", created_at: "2026-01-01" });
     const { result } = renderHook(() => useProducts());
     await waitFor(() => expect(result.current.loading).toBe(false), { timeout: 2000 });
     expect(result.current.products.length).toBeGreaterThan(0);
@@ -169,13 +169,11 @@ describe("useProducts", () => {
   it("produk discontinued disembunyikan dari hasil", async () => {
     await db.products.put({
       kode: "D-01",
-      nama: "Gamis Aktif",
       created_at: "2026-01-01",
       discontinued: false,
     });
     await db.products.put({
       kode: "D-02",
-      nama: "Gamis Lama",
       created_at: "2026-01-01",
       discontinued: true,
     });
@@ -185,20 +183,20 @@ describe("useProducts", () => {
   });
 
   it("produk tanpa field discontinued (data lama) tetap tampil", async () => {
-    await db.products.put({ kode: "D-01", nama: "Gamis A", created_at: "2026-01-01" });
+    await db.products.put({ kode: "D-01", created_at: "2026-01-01" });
     const { result } = renderHook(() => useProducts());
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.products.map((p) => p.kode)).toEqual(["D-01"]);
   });
 
-  it("urut produk: terbaru dibuat duluan, lalu nama A-Z sebagai tiebreak", async () => {
-    await db.products.put({ kode: "Z-OLD", nama: "Gamis Lama", created_at: "2026-01-01" });
-    await db.products.put({ kode: "Y-NEW-B", nama: "Zamrud Baru", created_at: "2026-03-01" });
-    await db.products.put({ kode: "X-NEW-A", nama: "Amanda Baru", created_at: "2026-03-01" });
+  it("urut produk: terbaru dibuat duluan, lalu kode (angka diurut sebagai angka) sebagai tiebreak", async () => {
+    await db.products.put({ kode: "D-01", created_at: "2026-01-01" });
+    await db.products.put({ kode: "D-10", created_at: "2026-03-01" });
+    await db.products.put({ kode: "D-9", created_at: "2026-03-01" });
 
     const { result } = renderHook(() => useProducts());
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    expect(result.current.products.map((p) => p.kode)).toEqual(["X-NEW-A", "Y-NEW-B", "Z-OLD"]);
+    expect(result.current.products.map((p) => p.kode)).toEqual(["D-9", "D-10", "D-01"]);
   });
 });

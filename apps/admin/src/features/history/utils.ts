@@ -1,3 +1,4 @@
+import { isProductHistory } from "@deera/shared/lib/productHistory";
 import { THEME } from "@deera/shared/lib/themeColors";
 import type { HistoryEntry } from "./schema";
 
@@ -326,7 +327,10 @@ export function summarizeHistory(item: HistoryEntry | null | undefined): string 
 
   if (isObj(before) && isObj(after)) {
     const keys = Object.keys(after).filter(
-      (k) => !SKIP_KEYS.has(k) && JSON.stringify(before[k]) !== JSON.stringify(after[k]),
+      (k) =>
+        !SKIP_KEYS.has(k) &&
+        !(k === "nama" && isProductHistory(item?.action)) &&
+        JSON.stringify(before[k]) !== JSON.stringify(after[k]),
     );
     if (keys.length === 0) return "";
     const parts = keys.slice(0, 3).map((k) => {

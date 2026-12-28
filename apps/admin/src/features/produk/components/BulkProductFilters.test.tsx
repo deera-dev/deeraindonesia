@@ -39,13 +39,13 @@ describe("BulkProductFilters", () => {
     const onChange = vi.fn();
     render(
       <BulkProductFilters
-        filter={{ ...DEFAULT_BULK_FILTER, sort: "nama-az", foto: "kolase", stokStatus: "ada" }}
+        filter={{ ...DEFAULT_BULK_FILTER, sort: "kode-az", foto: "kolase", stokStatus: "ada" }}
         onChange={onChange}
         products={PRODUCTS}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Filter (2)" }));
     fireEvent.click(screen.getByText("Reset filter"));
-    expect(onChange).toHaveBeenCalledWith({ ...DEFAULT_BULK_FILTER, sort: "nama-az" });
+    expect(onChange).toHaveBeenCalledWith({ ...DEFAULT_BULK_FILTER, sort: "kode-az" });
   });
 });

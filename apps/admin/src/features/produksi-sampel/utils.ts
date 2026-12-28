@@ -217,7 +217,6 @@ export function buildWoNotes(
 export interface ProductLike {
   id: string;
   kode: string;
-  nama?: string | null;
   image?: string | null;
   detail?: string[];
 }
@@ -236,7 +235,7 @@ export function buildRepeatPrefill(product: ProductLike): {
   repeat: { id: string; kode: string };
 } {
   return {
-    nama: `Repeat ${product.kode ?? String(product.nama ?? "").replace(/^repeat\s+/i, "")}`.trim(),
+    nama: `Repeat ${product.kode}`,
     modelFotos: productFotos(product).slice(0, 3),
     repeat: { id: product.id, kode: product.kode },
   };

@@ -23,7 +23,6 @@ export default function ItemRow({
     <div className={`flex items-center gap-3 px-4 py-2.5 ${SECTION_STYLE[item.status] ?? ""}`}>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold truncate">{item.kode}</span>
-        {item.nama && <span className="block text-xs opacity-70 truncate">{item.nama}</span>}
       </span>
       {item.status === "pending" ? (
         <div className="flex gap-2 flex-shrink-0">

@@ -63,10 +63,9 @@ const HPPShareCard = forwardRef<HTMLDivElement, { tpl: HppTemplate; produk?: Pro
         )}
 
         <div style={{ padding: "14px 20px 0" }}>
-          <p style={{ margin: "0 0 2px", fontSize: 18, color: "#CAB170", lineHeight: 1 }}>
+          <p style={{ margin: "0 0 6px", fontSize: 18, color: "#CAB170", lineHeight: 1 }}>
             {tpl.kode_produk}
           </p>
-          <p style={{ margin: "0 0 6px", fontSize: 12, color: "#a09070" }}>{produk?.nama ?? "—"}</p>
         </div>
 
         {bahanItems.length > 0 && (

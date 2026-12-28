@@ -94,7 +94,7 @@ export async function resyncBahan(db: SupabaseClient, raw: unknown) {
     action: "batch-produksi",
     category: "produksi",
     kode,
-    nama: String(batch.nama_produk ?? ""),
+    nama: kode,
     snapshot: { batch_no: batch.batch_no, bahan_dipakai: dipakai, sinkronisasi: true },
   });
   return dipakai;
@@ -108,7 +108,6 @@ export async function createBatch(db: SupabaseClient, raw: unknown) {
   const warnaList = Array.isArray(e.warnaList) ? e.warnaList : [];
   const { data, error } = await db.rpc("create_produksi_batch", {
     p_kode: text(e.kode, "Kode produk wajib diisi."),
-    p_nama: e.nama ?? null,
     p_bahan: e.bahan || null,
     p_variants: variants.map((v) => ({ size: v.size, harga: 0, ld: v.ld, pb: v.pb })),
     p_warna: warnaList,
@@ -153,7 +152,6 @@ export async function updateBatch(db: SupabaseClient, raw: unknown) {
     p_batch_id: text(initial.id, "Batch tidak ditemukan."),
     p_initial_kode: initial.kode_produk ?? null,
     p_kode: text(p.kode, "Kode produk wajib diisi."),
-    p_nama: p.nama ?? null,
     p_tanggal: p.tanggal ?? null,
     p_total_kain: Number(p.totalKain) || 0,
     p_sizes: p.sizes ?? [],

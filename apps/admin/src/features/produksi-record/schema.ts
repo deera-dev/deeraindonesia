@@ -33,7 +33,6 @@ export interface ProduksiBatch {
   id: string;
   batch_no: string;
   kode_produk: string;
-  nama_produk: string;
   tanggal_produksi: string;
   total_kain: number;
   sizes: BatchSize[];
@@ -71,7 +70,6 @@ export interface ActiveVariant {
 export interface BatchEntry {
   sampelId?: string | null;
   kode: string;
-  nama: string;
   bahan?: string | null;
   activeVariants: ActiveVariant[];
   warnaList: string[];
@@ -116,7 +114,6 @@ export interface UpdateBatchResult {
 export interface UpdateBatchPayload {
   initial: ProduksiBatch;
   kode: string;
-  nama: string;
   tanggal: string;
   totalKain: number;
   sizes: BatchSize[];

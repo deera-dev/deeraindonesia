@@ -44,7 +44,6 @@ export const THEME_GUIDANCE: Record<ContentTheme, string> = {
 
 export interface CaptionProductContext {
   kode: string;
-  nama: string;
   bahan?: string | null;
   warna?: string[] | null;
   hargaMin?: number | null;
@@ -65,7 +64,7 @@ export interface CaptionPromptInput {
   theme: ContentTheme;
   contentType: ContentType;
   extraNotes?: string;
-  additionalProducts?: { kode: string; nama: string }[];
+  additionalProducts?: { kode: string }[];
 }
 
 export interface CaptionResult {
@@ -78,7 +77,7 @@ export const CAPTION_SYSTEM_PROMPT = [
   "Gaya bahasa: Bahasa Indonesia, hangat, elegan, sedikit puitis tapi tetap mudah dibaca — sopan dan sesuai nilai brand modest fashion. Hindari bahasa yang terlalu formal/kaku atau terlalu gaul/alay.",
   "PENDEKATAN (PENTING): tulis caption bergaya STORYTELLING/naratif, BUKAN copy jualan yang berbunyi seperti brosur. Buka dengan sepenggal momen, suasana, atau perasaan yang relatable (mis. pagi yang tenang sebelum acara keluarga, rasa percaya diri saat melangkah keluar rumah, ketenangan saat mengenakan sesuatu yang nyaman) — biarkan produk hadir SEBAGAI BAGIAN dari cerita itu, bukan jadi subjek utama yang dijual keras. Hindari kalimat generik ala iklan seperti 'cocok untuk kamu yang...', 'yuk buruan order', 'dapatkan sekarang juga', atau daftar fitur produk yang terasa seperti spesifikasi. Boleh pakai emoji secukupnya, jangan berlebihan.",
   "Closing tetap boleh mengarahkan audiens untuk DM/chat WhatsApp kalau tertarik, tapi sampaikan dengan lembut dan menyatu dengan nada cerita — bukan CTA keras/mendesak bergaya sales.",
-  "ATURAN ANTI-HALUSINASI (WAJIB DIPATUHI): HANYA gunakan fakta produk yang diberikan di bawah (nama, bahan, warna, harga, ukuran) dan catatan tambahan dari admin. JANGAN PERNAH mengarang testimoni pelanggan, jumlah stok, tanggal promo, persentase diskon, statistik, atau klaim apa pun yang tidak eksplisit ada di input. Kalau informasi tertentu tidak diberikan, jangan sebutkan sama sekali daripada menebak.",
+  "ATURAN ANTI-HALUSINASI (WAJIB DIPATUHI): HANYA gunakan fakta produk yang diberikan di bawah (kode, bahan, warna, harga, ukuran) dan catatan tambahan dari admin. JANGAN PERNAH mengarang testimoni pelanggan, jumlah stok, tanggal promo, persentase diskon, statistik, atau klaim apa pun yang tidak eksplisit ada di input. Kalau informasi tertentu tidak diberikan, jangan sebutkan sama sekali daripada menebak.",
   "Caption harus PANJANG WAJAR untuk Instagram (sekitar 3-6 kalimat / 40-90 kata), bukan esai panjang.",
 ].join("\n");
 
@@ -107,7 +106,6 @@ export function parseCaptionRequest(raw: unknown): CaptionRequest {
 
 export function productContextFromRow(row: {
   kode: string;
-  nama: string;
   bahan?: string | null;
   warna?: unknown;
   variants?: unknown;
@@ -118,7 +116,6 @@ export function productContextFromRow(row: {
   const harga = variants.map((v) => v.harga).filter((h): h is number => typeof h === "number");
   return {
     kode: row.kode,
-    nama: row.nama,
     bahan: row.bahan ?? null,
     warna: Array.isArray(row.warna) ? (row.warna as string[]) : null,
     ukuran: variants.map((v) => v.size).filter((s): s is string => typeof s === "string"),
@@ -141,16 +138,15 @@ export function buildCaptionPrompt(input: CaptionPromptInput): string {
 
   const productBlock = isGroupContent
     ? [
-        "PRODUK-PRODUK YANG TAMPIL DI KONTEN INI (fakta, jangan tambah-tambahi):",
-        `- ${product.nama}`,
-        ...(additionalProducts ?? []).map((p) => `- ${p.nama}`),
+        "PRODUK-PRODUK YANG TAMPIL DI KONTEN INI (kode cuma referensi internal):",
+        `- ${product.kode}`,
+        ...(additionalProducts ?? []).map((p) => `- ${p.kode}`),
         "",
-        "PENTING (mode grup/multi-produk): konten ini menampilkan BEBERAPA produk sekaligus untuk satu cerita/momen bersama, BUKAN highlight 1 produk. JANGAN uraikan spesifikasi produk MANA PUN (jangan sebut kode, bahan, warna, ukuran, atau harga sama sekali) — cukup sebut nama produk sekilas kalau relevan secara natural dalam cerita. Fokus total ke momen/perasaan/kebersamaan, bukan ke detail barang.",
+        "PENTING (mode grup/multi-produk): konten ini menampilkan BEBERAPA produk sekaligus untuk satu cerita/momen bersama, BUKAN highlight 1 produk. JANGAN uraikan spesifikasi produk MANA PUN (jangan sebut kode, bahan, warna, ukuran, atau harga sama sekali). Fokus total ke momen/perasaan/kebersamaan, bukan ke detail barang.",
       ]
     : [
         "DATA PRODUK (fakta, jangan tambah-tambahi):",
         `- Kode: ${product.kode}`,
-        `- Nama: ${product.nama}`,
         product.bahan ? `- Bahan: ${product.bahan}` : null,
         product.warna?.length ? `- Warna tersedia: ${product.warna.join(", ")}` : null,
         product.ukuran?.length ? `- Ukuran tersedia: ${product.ukuran.join(", ")}` : null,

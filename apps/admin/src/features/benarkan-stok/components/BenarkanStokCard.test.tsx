@@ -5,7 +5,6 @@ import BenarkanStokCard from "./BenarkanStokCard";
 const ITEM = {
   id: "D-116-MIL|Midi",
   kode: "D-116-MIL",
-  nama: "Milky",
   image: null,
   size: "Midi",
   multiSize: false,

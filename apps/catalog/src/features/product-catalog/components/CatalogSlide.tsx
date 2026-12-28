@@ -150,7 +150,7 @@ export default function CatalogSlide({
       <Link
         to="/code/$kode"
         params={{ kode: model.kode }}
-        aria-label={`Lihat detail ${model.nama}`}
+        aria-label={`Lihat detail ${model.kode}`}
         className="absolute inset-0 z-20"
       />
 
@@ -169,7 +169,7 @@ export default function CatalogSlide({
             detailCount={detailCount}
           />
           <div className="ml-auto flex flex-shrink-0 items-center gap-2">
-            <AskButton kode={model.kode} nama={model.nama} />
+            <AskButton kode={model.kode} />
             <FavoriteButton
               active={isFavorite}
               onToggle={() => toggle(model.kode)}
@@ -181,7 +181,6 @@ export default function CatalogSlide({
           {soldOut && <SoldOutStamp className="-top-4 right-2" />}
           <p className="font-display text-aurum-accent text-[60px] leading-none">{model.kode}</p>
         </div>
-        <p className="mt-4 font-display text-aurum-text/65 text-3xl leading-tight">{model.nama}</p>
         <div className="w-16 h-px mt-7 bg-aurum-accent/40" />
         {sizeNames.length > 0 && (
           <div className="mt-5 flex flex-wrap gap-2">
@@ -198,7 +197,7 @@ export default function CatalogSlide({
         {model.seri_warna && (
           <img
             src={cldUrl(model.seri_warna, { width: 700 })}
-            alt={`Seri warna ${model.nama}`}
+            alt={`Seri warna ${model.kode}`}
             loading="lazy"
             className="pointer-events-auto mt-6 w-72 xl:w-80 aspect-[3/2] object-cover border-2 border-aurum-border/80 shadow-[0_4px_20px_rgba(0,0,0,0.55)]"
           />
@@ -213,7 +212,7 @@ export default function CatalogSlide({
       <div className="relative z-10 w-full h-full lg:flex lg:items-center lg:justify-center">
         <img
           src={heroSrc}
-          alt={model.nama}
+          alt={model.kode}
           loading={isFirst ? "eager" : "lazy"}
           fetchPriority={isFirst ? "high" : "auto"}
           decoding="async"
@@ -241,7 +240,7 @@ export default function CatalogSlide({
               detailCount={detailCount}
             />
             <div className="ml-auto flex flex-shrink-0 items-center gap-2">
-              <AskButton kode={model.kode} nama={model.nama} />
+              <AskButton kode={model.kode} />
               <FavoriteButton
                 active={isFavorite}
                 onToggle={() => toggle(model.kode)}
@@ -257,9 +256,6 @@ export default function CatalogSlide({
           </div>
           <div className="flex items-end justify-between gap-4">
             <div className="min-w-0">
-              <p className="mt-3 font-display text-aurum-text/60 text-2xl leading-tight sm:text-3xl">
-                {model.nama}
-              </p>
               {sizeNames.length > 0 && (
                 <div className="mt-4 flex flex-wrap gap-2">
                   {sizeNames.map((s) => (
@@ -278,7 +274,7 @@ export default function CatalogSlide({
                 {model.seri_warna && (
                   <img
                     src={cldUrl(model.seri_warna, { width: 480 })}
-                    alt={`Seri warna ${model.nama}`}
+                    alt={`Seri warna ${model.kode}`}
                     loading="lazy"
                     className="w-32 h-20 sm:w-40 sm:h-24 md:w-48 md:h-28 object-cover border-2 border-aurum-border/80 shadow-[0_4px_20px_rgba(0,0,0,0.55)]"
                   />

@@ -25,7 +25,7 @@ export default function ProductCountSheet({
   onPreviewOverflow,
   hasNext,
 }: {
-  product: Pick<Product, "kode" | "nama" | "image">;
+  product: Pick<Product, "kode" | "image">;
   rows: StokWarnaRow[];
   loc: LocKey;
   dikerjakanMap?: Record<string, number>;
@@ -182,7 +182,7 @@ export default function ProductCountSheet({
     >
       <div ref={bodyRef} onKeyDown={handleKeyDown} className="-m-5">
         <p className="px-4 pt-3 pb-2 text-sm text-aurum-text-muted">
-          {product.nama} · <b>{locLabel}</b>
+          <b>{locLabel}</b>
         </p>
         <ProductPhotoBanner image={product.image} kode={product.kode} />
         <div className="divide-y divide-aurum-border">

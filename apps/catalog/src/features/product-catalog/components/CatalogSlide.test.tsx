@@ -39,10 +39,11 @@ async function renderSlide(props) {
 const baseModel = { kode: "D-07-OSK", nama: "Gamis Dewi", image: "gamis-dewi" };
 
 describe("CatalogSlide", () => {
-  it("render kode & nama produk, img loading lazy saat bukan slide pertama", async () => {
+  it("render kode produk tanpa nama, img loading lazy saat bukan slide pertama", async () => {
     await renderSlide({ model: baseModel, isLast: false });
-    expect(screen.getAllByText("D-07-OSK").length).toBeGreaterThan(0);
-    const img = screen.getByAltText("Gamis Dewi");
+    expect(screen.getAllByText("D-07-OSK")).toHaveLength(2);
+    expect(screen.queryByText(/Gamis Dewi/)).toBeNull();
+    const img = screen.getByAltText("D-07-OSK");
     expect(img).toHaveAttribute("loading", "lazy");
     expect(img).toHaveAttribute("fetchpriority", "auto");
   });
@@ -51,14 +52,12 @@ describe("CatalogSlide", () => {
     await renderSlide({ model: baseModel, isLast: false });
     const links = screen.getAllByRole("link", { name: "Tanya D-07-OSK via WhatsApp" });
     expect(links.length).toBe(2);
-    expect(decodeURIComponent(links[0].getAttribute("href") ?? "")).toContain(
-      "D-07-OSK - Gamis Dewi",
-    );
+    expect(decodeURIComponent(links[0].getAttribute("href") ?? "")).toMatch(/produk D-07-OSK$/);
   });
 
   it("img loading eager saat isFirst (slide pertama)", async () => {
     await renderSlide({ model: baseModel, isLast: false, isFirst: true });
-    const img = screen.getByAltText("Gamis Dewi");
+    const img = screen.getByAltText("D-07-OSK");
     expect(img).toHaveAttribute("loading", "eager");
     expect(img).toHaveAttribute("fetchpriority", "high");
   });
@@ -98,15 +97,15 @@ describe("CatalogSlide", () => {
     expect(c2.querySelector(".animate-pulse")).toBeNull();
   });
 
-  it("Link mengarah ke /code/:kode dengan aria-label berisi nama produk", async () => {
+  it("Link mengarah ke /code/:kode dengan aria-label berisi kode produk", async () => {
     await renderSlide({ model: baseModel, isLast: false });
-    const link = screen.getByRole("link", { name: "Lihat detail Gamis Dewi" });
+    const link = screen.getByRole("link", { name: "Lihat detail D-07-OSK" });
     expect(link).toHaveAttribute("href", "/code/D-07-OSK");
   });
 
   it("opacity img berubah dari intersection observer callback (active state)", async () => {
     const { container } = await renderSlide({ model: baseModel, isLast: false });
-    const img = screen.getByAltText("Gamis Dewi");
+    const img = screen.getByAltText("D-07-OSK");
     expect(img.style.opacity).toBe("0");
 
     act(() => {
@@ -177,7 +176,7 @@ describe("CatalogSlide — badge Terlaris/Baru/Stok Terbatas/Video/Foto", () => 
 describe("CatalogSlide — thumbnail seri warna", () => {
   it("TIDAK render thumbnail seri warna saat model.seri_warna kosong/tidak ada", async () => {
     await renderSlide({ model: baseModel, isLast: false });
-    expect(screen.queryAllByAltText("Seri warna Gamis Dewi").length).toBe(0);
+    expect(screen.queryAllByAltText("Seri warna D-07-OSK").length).toBe(0);
   });
 
   it("render thumbnail seri warna (mobile & desktop) dengan src & alt yang benar saat model.seri_warna ada", async () => {
@@ -185,7 +184,7 @@ describe("CatalogSlide — thumbnail seri warna", () => {
       model: { ...baseModel, seri_warna: "seri-warna-d07" },
       isLast: false,
     });
-    const thumbs = screen.getAllByAltText("Seri warna Gamis Dewi");
+    const thumbs = screen.getAllByAltText("Seri warna D-07-OSK");
     expect(thumbs.length).toBe(2);
     for (const thumb of thumbs) {
       expect(thumb).toHaveAttribute("src", "seri-warna-d07");

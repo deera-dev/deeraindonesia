@@ -37,7 +37,7 @@ export function UngeneratedStrip({ query, onOpened }: Props) {
             type="button"
             disabled={ensuring}
             onClick={() => handleOpen(p.kode)}
-            title={p.nama ?? p.kode}
+            title={p.kode}
             aria-label={`Buka ${p.kode}`}
             className="flex min-w-0 flex-col items-center gap-1 rounded-[var(--radius-sm)] bg-white/70 p-1.5 disabled:opacity-50"
           >

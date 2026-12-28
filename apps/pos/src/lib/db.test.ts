@@ -25,10 +25,10 @@ describe("db schema (Dexie)", () => {
 
   it("can add and retrieve a product", async () => {
     await db.products.clear();
-    await db.products.put({ kode: "D-01-OSK", nama: "Test Gamis", created_at: "2026-01-01" });
+    await db.products.put({ kode: "D-01-OSK", bahan: "Ceruti", created_at: "2026-01-01" });
     const item = await db.products.get("D-01-OSK");
     expect(item).toBeDefined();
-    expect(item!.nama).toBe("Test Gamis");
+    expect(item!.bahan).toBe("Ceruti");
   });
 
   it("can add and retrieve stok_warna by compound key", async () => {

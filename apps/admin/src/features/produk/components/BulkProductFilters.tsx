@@ -7,8 +7,8 @@ const LOC_LABELS: Record<string, string | undefined> = LOCATION_LABELS;
 const SORT_OPTIONS = [
   { value: "terbaru", label: "Terbaru" },
   { value: "terlama", label: "Terlama" },
-  { value: "nama-az", label: "Nama A-Z" },
-  { value: "nama-za", label: "Nama Z-A" },
+  { value: "kode-az", label: "Kode A-Z" },
+  { value: "kode-za", label: "Kode Z-A" },
   { value: "stok-terbanyak", label: "Stok terbanyak" },
   { value: "stok-sedikit", label: "Stok paling sedikit" },
   { value: "terlaris", label: "Terlaris" },

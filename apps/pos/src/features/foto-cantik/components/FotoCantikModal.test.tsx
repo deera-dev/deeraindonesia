@@ -6,8 +6,8 @@ vi.mock("../hooks", () => ({
   useFotoCantik: () => ({
     loading: false,
     photos: [
-      { kode: "D-1", nama: "G", blob: null },
-      { kode: "D-2", nama: "H", blob: null },
+      { kode: "D-1", blob: null },
+      { kode: "D-2", blob: null },
     ],
   }),
   sharePhotos: (...a) => share(...a),
@@ -41,7 +41,7 @@ describe("FotoCantikModal — foto gagal di-blob (CORS) tapi url ada", () => {
     vi.doMock("../hooks", () => ({
       useFotoCantik: () => ({
         loading: false,
-        photos: [{ kode: "D-3", nama: "I", url: "https://cdn.deera.id/foto.jpg", blob: null }],
+        photos: [{ kode: "D-3", url: "https://cdn.deera.id/foto.jpg", blob: null }],
       }),
       sharePhotos: (...a) => share(...a),
     }));

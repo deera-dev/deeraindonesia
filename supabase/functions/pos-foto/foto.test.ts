@@ -6,7 +6,7 @@ describe("productPhotos", () => {
   it("reads the photo columns for the given codes", async () => {
     const { db, calls } = fakeDb([{ data: [{ kode: "D-01" }] }]);
     expect(await productPhotos(db, { kodes: ["D-01", ""] })).toEqual([{ kode: "D-01" }]);
-    expect(opArgs(calls[0], "select")).toEqual([["kode, nama, image, seri_warna"]]);
+    expect(opArgs(calls[0], "select")).toEqual([["kode, image, seri_warna"]]);
     expect(opArgs(calls[0], "in")).toEqual([["kode", ["D-01"]]]);
   });
 

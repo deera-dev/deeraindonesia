@@ -202,8 +202,8 @@ describe("useAnalyticsOverview", () => {
         aov: 625000,
       },
       quickInsight: {
-        produkTerlaris: { kode: "D-01", nama: "Gamis A", value: 20 },
-        produkProfitTertinggi: { kode: "D-01", nama: "Gamis A", value: 1000000 },
+        produkTerlaris: { kode: "D-01", value: 20 },
+        produkProfitTertinggi: { kode: "D-01", value: 1000000 },
         pasarTerbaik: { location: "cideng", value: 700000 },
         customerTerbaik: { pelangganId: "p1", nama: "BUDI", value: 2000000 },
       },
@@ -238,8 +238,8 @@ describe("useAnalyticsOverview", () => {
         aov: 625000,
       },
       quickInsight: {
-        produkTerlaris: { kode: "D-01", nama: "Gamis A", value: 20 },
-        produkProfitTertinggi: { kode: "D-01", nama: "Gamis A", value: 1000000 },
+        produkTerlaris: { kode: "D-01", value: 20 },
+        produkProfitTertinggi: { kode: "D-01", value: 1000000 },
         pasarTerbaik: { location: "cideng", value: 700000 },
         customerTerbaik: { pelangganId: "p1", nama: "BUDI", value: 2000000 },
       },
@@ -280,9 +280,7 @@ describe("useAnalyticsTrend", () => {
     const data = {
       granularity: "week",
       buckets: [{ periode: "2024-01-01", revenue: 500000, profit: 100000, qty: 5 }],
-      topProductTrend: [
-        { kode: "D-01", nama: "Gamis A", points: [{ periode: "2024-01-01", qty: 5 }] },
-      ],
+      topProductTrend: [{ kode: "D-01", points: [{ periode: "2024-01-01", qty: 5 }] }],
       marketTrend: [{ location: "cideng", points: [{ periode: "2024-01-01", revenue: 500000 }] }],
     };
     vi.mocked(useAnalyticsTrendQuery).mockReturnValue({
@@ -851,7 +849,6 @@ describe("useAnalyticsForecast (Phase 8)", () => {
       productDemandForecast: [
         {
           kode: "D-01-OSK",
-          nama: "Gamis A",
           history: [{ periode: "2024-03-25", value: 10 }],
           ma: 9,
           wma: 9.5,
@@ -1030,7 +1027,7 @@ describe("useAnalyticsExecutive (Phase 9)", () => {
           aov: 625000,
         },
         quickInsight: {
-          produkTerlaris: { kode: "D-01-OSK", nama: "Gamis A", value: 20 },
+          produkTerlaris: { kode: "D-01-OSK", value: 20 },
           produkProfitTertinggi: null,
           pasarTerbaik: { location: "cideng", value: 700000 },
           customerTerbaik: { pelangganId: "p1", nama: "BUDI", value: 2000000 },
@@ -1290,7 +1287,7 @@ describe("useAnalyticsExecutive (Phase 9)", () => {
   it("bestProduct/bestCustomer/bestMarket — pass-through quickInsight dari useAnalyticsOverview", () => {
     mockAllQueries();
     const { result } = renderHook(() => useAnalyticsExecutive(), { wrapper });
-    expect(result.current.bestProduct).toEqual({ kode: "D-01-OSK", nama: "Gamis A", value: 20 });
+    expect(result.current.bestProduct).toEqual({ kode: "D-01-OSK", value: 20 });
     expect(result.current.bestCustomer).toEqual({
       pelangganId: "p1",
       nama: "BUDI",

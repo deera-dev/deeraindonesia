@@ -34,7 +34,6 @@ import SetoranFullForm from "./SetoranFullForm";
 const PRODUCTS = [
   {
     kode: "D-02-SFN",
-    nama: "Mukena B",
     variants: [{ size: "Midi" }, { size: "Gamis" }],
     warna: ["HITAM", "MERAH"],
   },
@@ -76,7 +75,7 @@ describe("SetoranFullForm", () => {
     const args = mockCreateSetoranFull.mock.calls[0][0];
     expect(args.namaVendor).toBe("Vendor B");
     expect(args.kodeProduk).toBe("D-02-SFN");
-    expect(args.namaProduk).toBe("Mukena B");
+    expect(args).not.toHaveProperty("namaProduk");
     expect(args.hargaUpah).toBe("10000");
     expect(args.items).toEqual([{ size: "Midi", warna: "HITAM", qty: "5" }]);
     expect(mockToast.success).toHaveBeenCalled();

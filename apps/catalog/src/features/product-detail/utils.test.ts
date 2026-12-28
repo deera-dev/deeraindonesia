@@ -10,7 +10,6 @@ describe("buildShareText", () => {
   it("tidak menyertakan harga sama sekali", () => {
     const text = buildShareText({
       kode: "D-07-OSK",
-      nama: "Gamis Dewi",
       bahan: "Ceruti Babydoll",
       variants: [{ size: "Midi", harga: 250000 }],
     } as never);
@@ -19,16 +18,20 @@ describe("buildShareText", () => {
     expect(text).not.toContain("Rp");
   });
 
-  it("menyertakan kode, nama, bahan, & link katalog", () => {
-    const text = buildShareText({ kode: "D-07-OSK", nama: "Gamis Dewi", bahan: "Ceruti" });
-    expect(text).toContain("D-07-OSK");
-    expect(text).toContain("Gamis Dewi");
+  it("menyertakan kode, bahan, & link katalog, tanpa nama produk", () => {
+    const text = buildShareText({
+      kode: "D-07-OSK",
+      nama: "Gamis Dewi",
+      bahan: "Ceruti",
+    } as never);
+    expect(text).toContain("*D-07-OSK*");
+    expect(text).not.toContain("Gamis Dewi");
     expect(text).toContain("Bahan: Ceruti");
     expect(text).toContain("https://catalog.deera.id/code/D-07-OSK");
   });
 
   it("tidak menampilkan baris Bahan saat product.bahan kosong", () => {
-    const text = buildShareText({ kode: "D-07-OSK", nama: "Gamis Dewi" } as never);
+    const text = buildShareText({ kode: "D-07-OSK" } as never);
     expect(text).not.toContain("Bahan:");
   });
 });
@@ -36,7 +39,6 @@ describe("buildShareText", () => {
 describe("shareProductViaWA", () => {
   const product = {
     kode: "D-07-OSK",
-    nama: "Gamis Dewi",
     image: "gamis-dewi.jpg",
     video: null,
   };
@@ -326,13 +328,12 @@ describe("buildProductSeo", () => {
   it("builds the title, canonical and structured data without any price", () => {
     const seo = buildProductSeo({
       kode: "D-1-OSK",
-      nama: "Gamis A",
       bahan: "Katun",
       image: "i.jpg",
       warna: ["A", "B"],
       variants: [{ harga: 300000 }, { harga: 250000 }, { harga: 0 }],
     } as never);
-    expect(seo.title).toBe("Grosir Gamis A D-1-OSK | Deera Indonesia");
+    expect(seo.title).toBe("Grosir Busana Muslim Katun D-1-OSK | Deera Indonesia");
     expect(seo.canonical).toBe("https://deera.id/code/D-1-OSK");
     expect(seo.jsonLd["@type"]).toBe("ItemPage");
     expect(seo.jsonLd.image).toEqual(["i.jpg"]);

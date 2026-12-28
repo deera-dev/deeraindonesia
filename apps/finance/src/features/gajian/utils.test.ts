@@ -345,15 +345,15 @@ describe("rincianQC", () => {
 });
 
 describe("rincianFinishing", () => {
-  it("returns a line per item with jumlah>0", () => {
+  it("returns a line per item with jumlah>0, labelled by kode only", () => {
     const items = [
-      { jumlah: 10, nama_produk: "D-07-OSK" },
-      { jumlah: 0, nama_produk: "D-08" },
+      { jumlah: 10, kode_produk: "D-07-OSK", nama_produk: "Gamis Lama" },
+      { jumlah: 0, kode_produk: "D-08" },
     ];
     const r = { total_upah: calcUpahFinishing(items, cfg), items };
     const lines = rincianFinishing(r, cfg);
     expect(lines).toHaveLength(1);
-    expect(lines[0].label).toContain("D-07-OSK");
+    expect(lines[0].label).toBe("10 pcs finishing (D-07-OSK)");
   });
   it("adds a Tambahan manual line when total_upah differs from calculated", () => {
     const r = { total_upah: 999999, items: [] };
@@ -391,7 +391,7 @@ describe("buildPerKaryawanMap", () => {
       {
         karyawan: { nama: "SITI" },
         total_upah: 15000,
-        items: [{ jumlah: 10, nama_produk: "D-07" }],
+        items: [{ jumlah: 10, kode_produk: "D-07" }],
       },
     ];
     const res = buildPerKaryawanMap({ potong: [], jahit: [], qc: [], kreatif: [], finishing, cfg });
@@ -842,7 +842,7 @@ describe("isReconciliationRowValid", () => {
 });
 
 describe("buildKodeReconciliation", () => {
-  const item = { kode_produk: "D-01-OSK", nama_produk: "Gamis A", jumlah: 15 };
+  const item = { kode_produk: "D-01-OSK", jumlah: 15 };
 
   it("mismatch=false kalau total qty kartu sama dgn jumlah Finance", () => {
     const cards = [

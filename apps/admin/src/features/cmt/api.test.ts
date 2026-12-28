@@ -100,8 +100,8 @@ describe("cmt lewat admin-cmt", () => {
 
 describe("createKirimCmtJahit", () => {
   const cards = [
-    { id: "c1", kode_produk: "D-01", nama_produk: "G", size: "Midi", warna: "HITAM", qty: 2 },
-    { id: "c2", kode_produk: "D-01", nama_produk: "G", size: "Midi", warna: "HITAM", qty: "3" },
+    { id: "c1", kode_produk: "D-01", size: "Midi", warna: "HITAM", qty: 2 },
+    { id: "c2", kode_produk: "D-01", size: "Midi", warna: "HITAM", qty: "3" },
   ];
 
   it("cek isian di browser dulu", async () => {
@@ -128,7 +128,6 @@ describe("createKirimCmtJahit", () => {
     expect(input.groups).toEqual([
       {
         kode_produk: "D-01",
-        nama_produk: "G",
         size: "Midi",
         warna: "HITAM",
         qty: 5,

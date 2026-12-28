@@ -165,7 +165,6 @@ export function tambahKartu<
 }
 export const newProduk = () => ({
   kode_produk: "",
-  nama_produk: "",
   jumlah: "",
   kancing_per_pcs: "",
   pakai_lubang: false,
@@ -378,7 +377,7 @@ export function rincianFinishing(
     if (jumlah <= 0) continue;
     const sub = calcUpahFinishing([it], cfg);
     out.push({
-      label: `${jumlah} pcs finishing${it.nama_produk ? ` (${it.nama_produk})` : ""}`,
+      label: `${jumlah} pcs finishing${it.kode_produk ? ` (${it.kode_produk})` : ""}`,
       sub,
     });
   }
@@ -977,7 +976,6 @@ export function buildKodeReconciliation({
       : buildManualRowsFromLog(item.kode_produk, logRows);
   return {
     kode: item.kode_produk,
-    nama: item.nama_produk,
     jumlahFinance: Number(item.jumlah) || 0,
     cardsSum,
     mismatch,

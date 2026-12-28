@@ -128,9 +128,9 @@ describe("ModelPoseSection defaults", () => {
 });
 
 describe("ProductSection", () => {
-  it("selects a product and then shows its warna choices", () => {
+  it("selects a product by kode and then shows its warna choices", () => {
     state.products = [
-      { kode: "D-07-OSK", nama: "Gamis Osaka", warna: ["HITAM", "MERAH"], image: null } as never,
+      { kode: "D-07-OSK", nama: "Gamis Lama", warna: ["HITAM", "MERAH"], image: null } as never,
     ];
     const api = fakeApi();
     const { rerender } = render(<ProductSection api={api as never} />);
@@ -143,7 +143,8 @@ describe("ProductSection", () => {
         }
       />,
     );
-    expect(screen.getByText(/Terpilih/)).toBeInTheDocument();
+    expect(screen.getByText(/Terpilih/)).toHaveTextContent(/^Terpilih: D-07-OSK$/);
+    expect(screen.queryByText(/Gamis Lama/)).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Warna foto utama"), { target: { value: "MERAH" } });
     expect(api.setProductWarna).toHaveBeenCalledWith("MERAH");
   });
