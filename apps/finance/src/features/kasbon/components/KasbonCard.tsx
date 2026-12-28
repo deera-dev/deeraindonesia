@@ -31,6 +31,7 @@ export default function KasbonCard({
 
   return (
     <div
+      data-record={k.id}
       className={`bg-aurum-surface border ${k.status === "lunas" ? "border-aurum-success/30" : "border-aurum-border"} p-4`}
     >
       <div className="flex items-start justify-between gap-2">

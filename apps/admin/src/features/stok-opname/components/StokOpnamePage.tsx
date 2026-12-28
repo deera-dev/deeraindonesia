@@ -1,6 +1,7 @@
 import { OneLineChips, PageHeader } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useProducts } from "@deera/shared/features/products/hooks";
+import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
@@ -84,6 +85,13 @@ export default function StokOpnamePage() {
     nama: string;
     selisih: number;
   } | null>(null);
+
+  useSearchTarget("/stok/hitung", ({ tab }) => {
+    if (tab === "pindah") setShowPindahStok(true);
+    if (tab !== "jadwal") return;
+    if (!loc || loc === "semua") setLoc("gudang");
+    setView("jadwal");
+  });
 
   const locTotals = useMemo(() => {
     const t: Record<string, number> = { gudang: 0, cideng: 0, tegalgubug: 0, ngorder: 0 };

@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { useSearchDialog } from "@deera/shared/features/search/hooks";
+import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -216,5 +217,24 @@ describe("PenjualanPage", () => {
     expect(screen.getByTestId("keep-list")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("keep-paid"));
     expect(reload).toHaveBeenCalled();
+  });
+});
+
+describe("a result picked in the search", () => {
+  const pick = (target: { date?: string; tab?: string; open: string }) => {
+    const { result } = renderHook(() => useSearchDialog());
+    act(() => result.current.setTarget({ page: "/penjualan", ...target }));
+    render(<PenjualanPage />);
+  };
+
+  it("opens the sale on its own date", () => {
+    pick({ date: "2026-12-25", open: "local-s1" });
+    expect(vi.mocked(useSalesReport)).toHaveBeenLastCalledWith("2026-12-25:2026-12-25");
+    expect(screen.getByRole("dialog", { name: "Detail Transaksi" })).toBeInTheDocument();
+  });
+
+  it("opens the keep tab", () => {
+    pick({ tab: "keep", open: "k1" });
+    expect(screen.getByTestId("keep-list")).toBeInTheDocument();
   });
 });

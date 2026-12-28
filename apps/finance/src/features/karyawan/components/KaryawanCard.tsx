@@ -11,6 +11,7 @@ interface KaryawanCardProps {
 export default function KaryawanCard({ k, onEdit, onToggleAktif }: KaryawanCardProps) {
   return (
     <div
+      data-record={k.id}
       className={`bg-aurum-surface border border-aurum-border p-4 ${!k.aktif ? "opacity-50" : ""}`}
     >
       <div className="flex flex-col gap-3">

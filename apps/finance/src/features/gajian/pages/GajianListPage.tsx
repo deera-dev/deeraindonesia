@@ -1,4 +1,5 @@
 import { Button, EmptyState, StatusBadge } from "@deera/shared/components/aurum";
+import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useNavigate } from "@tanstack/react-router";
 import { type MouseEvent, useState } from "react";
@@ -25,6 +26,10 @@ export default function GajianListPage() {
   const deleteGajianPeriode = useDeleteGajianPeriode();
   const [showBuat, setShowBuat] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
+
+  useSearchTarget("/gajian", ({ create }) => {
+    if (create) setShowBuat(true);
+  });
 
   const askConfirm = useConfirm();
 

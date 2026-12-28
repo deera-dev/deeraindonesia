@@ -1,4 +1,5 @@
 import { Button, EmptyState, Tabs } from "@deera/shared/components/aurum";
+import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { ArrowDown, ArrowUp, TriangleAlert } from "lucide-react";
 import { useState } from "react";
@@ -25,6 +26,14 @@ export default function PettycashPage() {
   const [filterJenis, setFilterJenis] = useState<"semua" | "isi" | "keluar">("semua");
   const [filterBulan, setFilterBulan] = useState(() => localDateStr().slice(0, 7));
   const [semuaBulan, setSemuaBulan] = useState(true);
+
+  useSearchTarget("/pettycash", ({ open, create }) => {
+    if (create) setShowForm(true);
+    if (!open) return;
+    setFilterJenis("semua");
+    setSemuaBulan(true);
+    highlightRecord(open);
+  });
 
   const { rows, saldo, loading, loadError } = usePettycashAll();
   const deletePettycash = useDeletePettycash();
@@ -163,7 +172,11 @@ export default function PettycashPage() {
       ) : (
         <div className="space-y-2 lg:grid lg:grid-cols-2 2xl:grid-cols-3 lg:gap-3 lg:space-y-0">
           {filtered.map((r) => (
-            <div key={r.id} className="bg-aurum-surface border border-transparent p-4">
+            <div
+              key={r.id}
+              data-record={r.id}
+              className="bg-aurum-surface border border-transparent p-4"
+            >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 mb-0.5">

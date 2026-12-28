@@ -1,4 +1,5 @@
 import { Button, EmptyState, Tabs } from "@deera/shared/components/aurum";
+import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
@@ -29,6 +30,13 @@ export default function KasbonPage() {
     entry: KasbonRiwayat;
   } | null>(null);
   const [filterStatus, setFilterStatus] = useState<"belum" | "lunas" | "semua">("belum");
+
+  useSearchTarget("/kasbon", ({ tab, open, create }) => {
+    if (create) setShowForm(true);
+    if (!open) return;
+    setFilterStatus(tab === "lunas" ? "lunas" : "belum");
+    highlightRecord(open);
+  });
 
   const askConfirm = useConfirm();
 

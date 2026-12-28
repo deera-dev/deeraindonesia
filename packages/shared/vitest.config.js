@@ -20,7 +20,7 @@ export default defineConfig({
     setupFiles: [path.resolve(__dirname, "../../test/setup.js")],
     include: [
       "**/*.{test,spec}.{js,jsx,ts,tsx}",
-      "../../supabase/functions/{stok,keep,profiles,transfers}/**/*.test.ts",
+      "../../supabase/functions/{stok,keep,profiles,search,transfers}/**/*.test.ts",
     ],
     coverage: {
       provider: "v8",

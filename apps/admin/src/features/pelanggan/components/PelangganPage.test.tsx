@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { useSearchDialog } from "@deera/shared/features/search/hooks";
+import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@deera/shared/components/BackToTop", () => ({ default: () => null }));
@@ -92,5 +93,16 @@ describe("PelangganPage", () => {
   it("tombol Tambah Calon tidak tampil di tab Pelanggan", () => {
     render(<PelangganPage />);
     expect(screen.queryByRole("button", { name: "+ Tambah Calon" })).not.toBeInTheDocument();
+  });
+
+  it("hasil pencarian segalanya membuka pelanggan yang dipilih", () => {
+    const { result } = renderHook(() => useSearchDialog());
+    act(() => result.current.setTarget({ page: "/penjualan/pelanggan", open: "2" }));
+    render(<PelangganPage />);
+    expect(screen.getByTestId("detail")).toHaveTextContent("Pak Budi");
+    act(() =>
+      result.current.setTarget({ page: "/penjualan/pelanggan", tab: "calon", create: true }),
+    );
+    expect(screen.getByTestId("calon-list")).toHaveTextContent("form terbuka");
   });
 });

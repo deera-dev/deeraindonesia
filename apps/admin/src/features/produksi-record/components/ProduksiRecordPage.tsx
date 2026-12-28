@@ -1,5 +1,6 @@
 import { Button, ConfirmDialog } from "@deera/shared/components/aurum";
 import { useInvalidateProducts } from "@deera/shared/features/products/hooks";
+import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
@@ -76,6 +77,14 @@ export default function ProduksiRecordPage() {
     resetAll: resetFilters,
     hasActiveFilter,
   } = useBatchFilter();
+
+  useSearchTarget("/produksi/batch", ({ q, open, create }) => {
+    if (create) setShowForm(true);
+    if (!q) return;
+    resetFilters();
+    setSearch(q);
+    if (open) highlightRecord(open);
+  });
 
   const sorted = useMemo(
     () => filterAndSortBatches(batches, appliedFilter, { search }),

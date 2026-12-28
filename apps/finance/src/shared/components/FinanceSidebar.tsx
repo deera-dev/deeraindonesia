@@ -1,3 +1,4 @@
+import { SearchField } from "@deera/shared/components/search";
 import { Link } from "@tanstack/react-router";
 import { NAV_ITEMS, useIsNavActive } from "./FinanceBottomNav";
 
@@ -10,6 +11,7 @@ export default function FinanceSidebar() {
         <p className="font-display text-aurum-accent text-2xl leading-none">Finance</p>
         <p className="mt-1 font-body text-xs text-aurum-text-muted">Deera Indonesia</p>
       </div>
+      <SearchField className="mx-3 mt-3" />
       <nav className="flex-1 py-3" aria-label="Menu Finance">
         {NAV_ITEMS.map(({ to, exact, label, Icon }) => {
           const active = isActive(to, exact);

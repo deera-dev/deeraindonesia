@@ -1,3 +1,4 @@
+import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import type { LatLng } from "@deera/shared/lib/geocode";
@@ -85,6 +86,16 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
         ? new Map(nearestShown.map((t) => [t.id, t]))
         : null,
     [nearestMode, nearestShown],
+  );
+
+  useSearchTarget(
+    "/penjualan/ngorder#peta",
+    ({ open, create }) => {
+      const toko = open ? tokoById.get(open) : undefined;
+      if (toko) setModal({ type: "detail", toko });
+      if (create) setModal({ type: "form", toko: null });
+    },
+    tokoList.length > 0,
   );
 
   function toggleSelect(t: Toko) {

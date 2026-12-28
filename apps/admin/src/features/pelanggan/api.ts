@@ -1,10 +1,13 @@
+import { fetchAllRows } from "@deera/shared/lib/fetchAllRows";
 import { supabase } from "@deera/shared/lib/supabase";
 import type { Pelanggan, Sale } from "./schema";
 
 export async function fetchPelangganList(): Promise<Pelanggan[]> {
-  const { data, error } = await supabase.from("pelanggan").select("*").order("nama");
+  const { data, error } = await fetchAllRows<Pelanggan>((from, to) =>
+    supabase.from("pelanggan").select("*").order("nama").order("id").range(from, to),
+  );
   if (error) throw error;
-  return data ?? [];
+  return data;
 }
 
 export async function fetchSalesByPelanggan(pelangganId: string): Promise<Sale[]> {

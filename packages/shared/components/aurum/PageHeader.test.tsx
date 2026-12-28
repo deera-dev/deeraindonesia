@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { useSearchStore } from "../../features/search/store";
 import { PageHeader } from "./PageHeader";
 
 describe("PageHeader", () => {
@@ -23,6 +24,15 @@ describe("PageHeader", () => {
     rerender(<PageHeader title="X" onBack={onBack} />);
     fireEvent.click(screen.getByRole("button", { name: "Kembali" }));
     expect(onBack).toHaveBeenCalledOnce();
+  });
+
+  it("tombol cari muncul di tiap halaman kalau app punya pencarian", () => {
+    act(() => useSearchStore.getState().setReady(true, true));
+    const { rerender } = render(<PageHeader title="X" />);
+    expect(screen.getByRole("button", { name: "Cari apa saja" })).toBeInTheDocument();
+    rerender(<PageHeader title="X" hideSearch />);
+    expect(screen.queryByRole("button", { name: "Cari apa saja" })).toBeNull();
+    act(() => useSearchStore.getState().setReady(false, false));
   });
 
   it("render aksi dan menu", () => {

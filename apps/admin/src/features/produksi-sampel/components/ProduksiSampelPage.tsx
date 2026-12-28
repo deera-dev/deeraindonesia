@@ -8,6 +8,7 @@ import {
   Tabs,
 } from "@deera/shared/components/aurum";
 import { useProducts } from "@deera/shared/features/products/hooks";
+import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
@@ -102,6 +103,11 @@ export default function ProduksiSampelPage() {
   const [workOrderTarget, setWorkOrderTarget] = useState<Sampel | null>(null);
   const [potongTarget, setPotongTarget] = useState<Sampel | null>(null);
   useBackButtonClose(!!deleteTarget, () => !saving && setDeleteTarget(null));
+
+  useSearchTarget("/produksi/rencana", ({ open, create }) => {
+    if (open) setDetailId(open);
+    if (create) setNewMode("pilih");
+  });
 
   async function handleSave(data: SampelFormData, urls: string[]) {
     setSaving(true);

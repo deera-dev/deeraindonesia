@@ -6,6 +6,7 @@ import {
   Modal,
   PageHeader,
 } from "@deera/shared/components/aurum";
+import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { Pencil, Phone, Plus, Trash2 } from "lucide-react";
@@ -30,6 +31,15 @@ export default function Pelanggan() {
   const [saving, setSaving] = useState(false);
   const [deleteConf, setDeleteConf] = useState<LocalPelanggan | null>(null);
   const [riwayatPelanggan, setRiwayatPelanggan] = useState<LocalPelanggan | null>(null);
+
+  useSearchTarget(
+    "/pelanggan",
+    ({ open, create }) => {
+      if (create) setForm({ mode: "add" });
+      setRiwayatPelanggan(pelanggan.find((p) => p.id === open) ?? null);
+    },
+    !loading,
+  );
 
   const q = search.trim().toLowerCase();
   const filtered = pelanggan.filter(

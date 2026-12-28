@@ -81,7 +81,10 @@ export default function CmtJahitCard({
   }
 
   return (
-    <div className="bg-aurum-surface border border-transparent p-3 space-y-2">
+    <div
+      data-record={group.kirimNo}
+      className="bg-aurum-surface border border-transparent p-3 space-y-2"
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-semibold text-sm text-aurum-text truncate">{group.namaVendor}</p>

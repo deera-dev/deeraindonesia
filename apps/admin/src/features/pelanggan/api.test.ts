@@ -22,12 +22,20 @@ beforeEach(() => {
   resetSupabaseMock(supabaseMock);
 });
 
-describe("fetchPelangganList (existing, tidak diubah)", () => {
+describe("fetchPelangganList", () => {
   it("mengembalikan data pelanggan terurut nama", async () => {
     supabaseMock.from.mockReturnValueOnce(makeBuilder({ data: [{ id: "p1" }], error: null }));
     const result = await fetchPelangganList();
     expect(supabaseMock.from).toHaveBeenCalledWith("pelanggan");
     expect(result).toEqual([{ id: "p1" }]);
+  });
+
+  it("mengambil semua pelanggan walau lebih dari 1000", async () => {
+    const page = Array.from({ length: 1000 }, (_, i) => ({ id: `p${i}` }));
+    supabaseMock.from
+      .mockReturnValueOnce(makeBuilder({ data: page, error: null }))
+      .mockReturnValueOnce(makeBuilder({ data: [{ id: "p1000" }], error: null }));
+    expect(await fetchPelangganList()).toHaveLength(1001);
   });
 });
 

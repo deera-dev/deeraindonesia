@@ -1,4 +1,5 @@
 import { PageHeader } from "@deera/shared/components/aurum";
+import { SearchField } from "@deera/shared/components/search";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -8,9 +9,7 @@ import {
   Inbox,
   Layers,
   type LucideIcon,
-  Search,
 } from "lucide-react";
-import { useState } from "react";
 import ProfileMenu from "../../../shared/components/ProfileMenu";
 import { useBeranda } from "../hooks";
 import { fmtRupiah } from "../utils";
@@ -36,7 +35,6 @@ export default function BerandaPage() {
   const today = new Date();
   const b = useBeranda(today);
   const navigate = useNavigate();
-  const [cari, setCari] = useState("");
   const tanggal = today.toLocaleDateString("id-ID", {
     weekday: "long",
     day: "numeric",
@@ -47,6 +45,7 @@ export default function BerandaPage() {
   return (
     <main className="min-h-screen bg-aurum-bg text-aurum-text pb-24 md:pb-6 md:pl-64">
       <PageHeader
+        hideSearch
         title="Hari ini"
         menu={
           <div className="md:hidden">
@@ -56,31 +55,7 @@ export default function BerandaPage() {
       />
       <div className="px-4 pb-4 md:px-8 space-y-3 max-w-3xl">
         <p className="font-body text-sm font-semibold text-aurum-text-muted -mt-1">{tanggal}</p>
-        <form
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const q = cari.trim();
-            navigate({ to: "/stok/produk", search: q ? { q } : {} });
-          }}
-          className="flex items-center gap-2 rounded-full bg-aurum-surface pl-4 pr-1.5 py-1.5"
-        >
-          <Search size={20} aria-hidden="true" className="shrink-0 text-aurum-text-muted" />
-          <input
-            type="search"
-            value={cari}
-            onChange={(e) => setCari(e.target.value)}
-            placeholder="Cari produk: kode atau nama"
-            aria-label="Cari produk"
-            className="flex-1 min-w-0 min-h-11 bg-transparent font-body text-base text-aurum-text placeholder:text-aurum-text-muted focus:outline-none"
-          />
-          <button
-            type="submit"
-            className="min-h-11 px-5 rounded-full bg-aurum-accent text-aurum-on-accent font-body text-sm font-bold hover:bg-aurum-accent-hover"
-          >
-            Cari
-          </button>
-        </form>
+        <SearchField className="w-full min-h-14 bg-aurum-surface text-base" />
 
         <section aria-labelledby="perlu-tindakan" className="aurum-tile aurum-tile--ink">
           <div className="flex items-center justify-between gap-2">

@@ -1,5 +1,6 @@
 import { Button, ConfirmDialog, Tabs } from "@deera/shared/components/aurum";
 import { useInvalidateProducts, useProducts } from "@deera/shared/features/products/hooks";
+import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
@@ -77,6 +78,16 @@ export default function ProduksiHPPPage() {
     resetAll: resetFilters,
     hasActiveFilter,
   } = useHppTemplateFilter();
+
+  useSearchTarget("/produksi/hpp", ({ tab, q, create }) => {
+    if (!tab) return;
+    setActiveTab(tab);
+    if (q) {
+      resetFilters();
+      setSearch(q);
+    }
+    if (create) openNew();
+  });
 
   const sortedTemplates = useMemo(
     () => filterAndSortHppTemplates(templates, appliedFilter, { products, search }),

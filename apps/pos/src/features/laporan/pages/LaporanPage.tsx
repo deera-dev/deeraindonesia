@@ -6,6 +6,7 @@ import {
   Tabs,
 } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
+import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { useRef, useState } from "react";
 import type { LocalSale } from "../../../lib/db";
 import { useSalesReport } from "../../penjualan";
@@ -31,6 +32,10 @@ export default function Laporan({
     if (next === "transaksi") onOpenPenjualan?.();
     else setStoredTab(next);
   };
+
+  useSearchTarget("/laporan", ({ tab: nextTab }) => {
+    if (nextTab) setStoredTab(nextTab as LaporanTab);
+  });
 
   const { sales, loading } = useSalesReport(`${period.from}:${period.to}`) as {
     sales: LocalSale[];

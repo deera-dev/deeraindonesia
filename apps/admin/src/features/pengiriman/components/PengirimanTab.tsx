@@ -1,4 +1,5 @@
 import { OneLineChips } from "@deera/shared/components/aurum";
+import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
@@ -47,6 +48,16 @@ export default function PengirimanTab() {
   const { from: dateFrom, to: dateTo } = resolveDateRange(datePreset, customFrom, customTo);
   const { pengirimanList, loading, reload } = usePengiriman(dateFrom, dateTo);
   const deletePengiriman = useDeletePengiriman();
+
+  useSearchTarget("/stok/ekspedisi", ({ date, open, create }) => {
+    if (create) setShowForm(true);
+    if (date) {
+      setDatePreset("custom");
+      setCustomFrom(date);
+      setCustomTo(date);
+    }
+    if (open) highlightRecord(open);
+  });
 
   function handleFormSaved(pengiriman: Pengiriman) {
     setShowForm(false);

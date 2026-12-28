@@ -1,3 +1,4 @@
+import { SearchField } from "@deera/shared/components/search";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useState } from "react";
 import { NotifBell } from "../../features/notifikasi";
@@ -19,6 +20,8 @@ export default function AdminSidebar() {
           <ProfileMenu />
         </div>
       </div>
+
+      <SearchField className="mx-3 mt-3" />
 
       <nav aria-label="Menu utama" className="flex-1 overflow-y-auto py-3">
         {NAV_GROUPS.map((group) => {

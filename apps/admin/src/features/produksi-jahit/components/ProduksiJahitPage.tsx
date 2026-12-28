@@ -1,5 +1,6 @@
 import { Button, EmptyState, FilterBar, type TabItem, Tabs } from "@deera/shared/components/aurum";
 import ScanKartuModal from "@deera/shared/components/ScanKartuModal";
+import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { ScanLine } from "lucide-react";
@@ -45,6 +46,13 @@ export default function ProduksiJahitPage() {
   const [lastPenjahit, setLastPenjahit] = useState<string | null>(null);
   const [printTarget, setPrintTarget] = useState<JahitCard | null>(null);
   const [printGroupTarget, setPrintGroupTarget] = useState<JahitCard[] | null>(null);
+
+  useSearchTarget("/produksi/jahit", ({ tab: nextTab, q, create }) => {
+    if (create) setScannerOpen(true);
+    if (!nextTab) return;
+    setTab(nextTab as JahitTab);
+    setSearch(q ?? "");
+  });
 
   const status = useMemo(() => groupByStatus(filterCards(cards, search)), [cards, search]);
   const diPenjahit = useMemo(() => groupByPenjahit(status.belum_diterima), [status]);
