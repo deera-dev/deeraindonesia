@@ -74,7 +74,7 @@ describe("resyncBahanDipakai", () => {
 
 describe("deleteBatchAndProduct", () => {
   it("memanggil deleteProductCascade dengan kode & sumber produksi", async () => {
-    await deleteBatchAndProduct({ kode_produk: "D-01-OSK", nama_produk: "Gamis" } as never);
+    await deleteBatchAndProduct({ kode_produk: "D-01-OSK" } as never);
     expect(deleteProductCascade).toHaveBeenCalledWith("D-01-OSK", "produksi");
   });
 });
@@ -84,7 +84,6 @@ describe("createBatches", () => {
     invoke.mockResolvedValue({ id: "batch-1" });
     const entry = {
       kode: "D-01-OSK",
-      nama: "Gamis",
       sizes: [],
       activeVariants: [],
       warnaList: [],
@@ -102,11 +101,10 @@ describe("createBatches", () => {
     expect(invoke.mock.calls[0]![2]).not.toHaveProperty("sampelId");
   });
 
-  it("memanggil create_produksi_batch dengan field yang benar", async () => {
+  it("memanggil create_produksi_batch dengan field yang benar, tanpa nama produk", async () => {
     invoke.mockResolvedValue({ id: "batch-1" });
     const entry = {
       kode: "D-01-OSK",
-      nama: "Gamis",
       bahan: "OSK",
       activeVariants: [{ size: "Midi", ld: 110, pb: 130 }],
       warnaList: ["HITAM"],
@@ -127,13 +125,13 @@ describe("createBatches", () => {
         warnaList: ["HITAM"],
       }),
     );
+    expect(invoke.mock.calls[0]![2]).not.toHaveProperty("nama");
   });
 
   it("throw kalau RPC gagal", async () => {
     invoke.mockRejectedValue(new Error("gagal simpan batch"));
     const entry = {
       kode: "D-01-OSK",
-      nama: "Gamis",
       bahan: "OSK",
       activeVariants: [],
       warnaList: [],
@@ -152,7 +150,6 @@ describe("createBatches", () => {
     const sizes = [{ size: "Midi", warna: [{ warna: "HITAM", qty: 5 }] }];
     const entry = {
       kode: "D-01-OSK",
-      nama: "Gamis",
       bahan: "OSK",
       activeVariants: [{ size: "Midi", ld: 110, pb: 130 }],
       warnaList: ["HITAM"],
@@ -168,7 +165,6 @@ describe("createBatches", () => {
     expect(createJahitCardsForBatch).toHaveBeenCalledWith({
       batchId: "batch-new-1",
       kode: "D-01-OSK",
-      nama: "Gamis",
       sizes,
     });
   });
@@ -178,7 +174,6 @@ describe("createBatches", () => {
     vi.mocked(createJahitCardsForBatch).mockRejectedValueOnce(new Error("RLS violation"));
     const entry = {
       kode: "D-01-OSK",
-      nama: "Gamis",
       bahan: "OSK",
       activeVariants: [{ size: "Midi", ld: 110, pb: 130 }],
       warnaList: ["HITAM"],
@@ -198,7 +193,6 @@ describe("createBatches", () => {
     invoke.mockResolvedValue({ id: "batch-new-1" });
     const entry = {
       kode: "D-01-OSK",
-      nama: "Gamis",
       bahan: "OSK",
       activeVariants: [],
       warnaList: [],
@@ -227,7 +221,6 @@ describe("createBatches", () => {
     ];
     const entry = {
       kode: "D-01-OSK",
-      nama: "Gamis",
       bahan: "OSK",
       activeVariants: [{ size: "Midi", ld: 110, pb: 130 }],
       warnaList: ["HITAM"],
@@ -246,7 +239,6 @@ describe("createBatches", () => {
     invoke.mockResolvedValue({ id: "batch-new-1" });
     const entry = {
       kode: "D-01-OSK",
-      nama: "Gamis",
       bahan: "OSK",
       activeVariants: [],
       warnaList: [],
@@ -276,7 +268,6 @@ describe("createBatches", () => {
     ];
     const entry = {
       kode: "D-01-OSK",
-      nama: "Gamis",
       bahan: "OSK",
       activeVariants: [],
       warnaList: [],
@@ -303,7 +294,6 @@ describe("updateBatch", () => {
       total_kain: 10,
     },
     kode: "D-01-OSK",
-    nama: "Gamis",
     tanggal: "2024-01-15",
     totalKain: 12,
     sizes: [],
@@ -368,7 +358,6 @@ describe("updateBatch", () => {
     expect(createJahitCardsForBatch).toHaveBeenCalledWith({
       batchId: "b1",
       kode: "D-01-OSK",
-      nama: "Gamis",
       sizes,
     });
   });
@@ -393,7 +382,6 @@ describe("updateBatch", () => {
         total_kain: 10,
       },
       kode: "D-01-OSK",
-      nama: "Gamis",
       tanggal: "2024-01-15",
       totalKain: 12,
       sizes,
@@ -418,7 +406,6 @@ describe("updateBatch", () => {
         total_kain: 10,
       },
       kode: "D-01-OSK",
-      nama: "Gamis",
       tanggal: "2024-01-15",
       totalKain: 12,
       sizes: [],
@@ -440,7 +427,6 @@ describe("updateBatch", () => {
         total_kain: 10,
       },
       kode: "D-01-OSK",
-      nama: "Gamis",
       tanggal: "2024-01-15",
       totalKain: 12,
       sizes: [],
@@ -520,7 +506,6 @@ describe("updateBatch", () => {
     expect(renameJahitCardsForBatch).toHaveBeenCalledWith({
       batchId: "b1",
       kode: "D-02-OSK",
-      nama: "Gamis",
     });
   });
 });

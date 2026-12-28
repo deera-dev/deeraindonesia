@@ -48,14 +48,13 @@ const { default: StokOpnamePage } = await import("./StokOpnamePage");
 const PRODUCTS = [
   {
     kode: "D-02-OSK",
-    nama: "Gamis B",
+    bahan: "Katun Jepang",
     created_at: "2026-01-01",
     variants: [{ size: "Midi" }],
     warna: ["HITAM", "MERAH"],
   },
   {
     kode: "D-01-OSK",
-    nama: "Gamis A",
     created_at: "2026-03-01",
     variants: [{ size: "Midi" }],
     warna: ["HITAM"],
@@ -114,6 +113,22 @@ describe("StokOpnamePage (hitung per produk)", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Jadwal Hitung Stok" }));
     fireEvent.click(screen.getByRole("button", { name: "Menu lainnya" }));
     expect(screen.getByRole("menuitem", { name: "Kembali ke hitung" })).toBeInTheDocument();
+  });
+
+  it("pencarian mencocokkan bahan, bukan nama produk dari data lama", () => {
+    (session.loc as any) = "gudang";
+    useProductsMock.mockReturnValue({
+      products: PRODUCTS.map((p) => ({ ...p, nama: "Gamis Aisyah" })),
+      loading: false,
+    });
+    renderPage();
+    expect(screen.queryByText("Gamis Aisyah")).not.toBeInTheDocument();
+    const search = screen.getByPlaceholderText("Cari kode atau bahan...");
+    fireEvent.change(search, { target: { value: "katun" } });
+    expect(screen.getByText("D-02-OSK")).toBeInTheDocument();
+    expect(screen.queryByText("D-01-OSK")).not.toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "aisyah" } });
+    expect(screen.queryByText("D-02-OSK")).not.toBeInTheDocument();
   });
 
   it("pilih Semua di dropdown memanggil setLoc('semua')", () => {

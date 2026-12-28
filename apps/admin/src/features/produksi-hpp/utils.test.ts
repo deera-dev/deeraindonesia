@@ -416,9 +416,9 @@ describe("filterAndSortHppTemplates", () => {
     { id: "3", kode_produk: "D-03-KTN", total_hpp: 60000 },
   ];
   const PRODUCTS = [
-    { kode: "D-01-OSK", nama: "Gamis Alpha" },
-    { kode: "D-02-SFN", nama: "Mukena Beta" },
-    { kode: "D-03-KTN", nama: "Gamis Gamma" },
+    { kode: "D-01-OSK", bahan: "Ceruti Babydoll" },
+    { kode: "D-02-SFN", bahan: "Katun Jepang" },
+    { kode: "D-03-KTN", bahan: "Ceruti Armani" },
   ];
 
   it("tanpa filter aktif: default sort 'terbaru' mengikuti urutan produk resmi dari `products` (permintaan Denny 2026-08)", () => {
@@ -429,11 +429,7 @@ describe("filterAndSortHppTemplates", () => {
   });
 
   it("default sort 'terbaru' BUKAN alfabet kode — urutan murni ikut posisi di `products`", () => {
-    const reordered = [
-      { kode: "D-03-KTN", nama: "Gamis Gamma" },
-      { kode: "D-02-SFN", nama: "Mukena Beta" },
-      { kode: "D-01-OSK", nama: "Gamis Alpha" },
-    ];
+    const reordered = [{ kode: "D-03-KTN" }, { kode: "D-02-SFN" }, { kode: "D-01-OSK" }];
     const result = filterAndSortHppTemplates(TEMPLATES as never, DEFAULT_HPP_FILTER, {
       products: reordered,
     });
@@ -441,7 +437,7 @@ describe("filterAndSortHppTemplates", () => {
   });
 
   it("template yang kode_produk-nya sudah tidak ada di `products` ditaruh paling akhir, tiebreak alfabet", () => {
-    const partialProducts = [{ kode: "D-02-SFN", nama: "Mukena Beta" }];
+    const partialProducts = [{ kode: "D-02-SFN" }];
     const result = filterAndSortHppTemplates(TEMPLATES as never, DEFAULT_HPP_FILTER, {
       products: partialProducts,
     });
@@ -462,10 +458,10 @@ describe("filterAndSortHppTemplates", () => {
     expect(result.map((t) => t.id)).toEqual(["2"]);
   });
 
-  it("search cocok nama produk (join via products, case-insensitive)", () => {
+  it("search cocok bahan produk (join via products, case-insensitive)", () => {
     const result = filterAndSortHppTemplates(TEMPLATES as never, DEFAULT_HPP_FILTER, {
       products: PRODUCTS,
-      search: "gamis",
+      search: "ceruti",
     });
     expect(result.map((t) => t.id).sort()).toEqual(["1", "3"]);
   });

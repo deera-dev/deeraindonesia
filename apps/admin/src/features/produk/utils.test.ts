@@ -124,7 +124,6 @@ describe("processImageFile", () => {
 describe("shareProductViaWA", () => {
   const product = {
     kode: "D-07-OSK",
-    nama: "Gamis Dewi",
     image: "gamis-dewi.jpg",
     video: null,
     seri_warna: null,
@@ -358,8 +357,8 @@ describe("shareProductViaWA", () => {
 });
 
 describe("shareProductsViaWA", () => {
-  const productA = { kode: "D-01-OSK", nama: "Gamis A", image: "a.jpg", seri_warna: null };
-  const productB = { kode: "D-02-SFN", nama: "Mukena B", image: "b.jpg", seri_warna: null };
+  const productA = { kode: "D-01-OSK", image: "a.jpg", seri_warna: null };
+  const productB = { kode: "D-02-SFN", image: "b.jpg", seri_warna: null };
 
   let originalShare;
   let originalCanShare;
@@ -516,7 +515,7 @@ describe("shareProductsViaWA", () => {
     navigator.share = vi.fn().mockResolvedValue(undefined);
     navigator.canShare = vi.fn().mockReturnValue(true);
 
-    const noImageProduct = { kode: "D-03-XXX", nama: "Tanpa Foto", image: null, seri_warna: null };
+    const noImageProduct = { kode: "D-03-XXX", image: null, seri_warna: null };
     const result = await shareProductsViaWA([noImageProduct]);
 
     expect(globalThis.fetch).not.toHaveBeenCalled();
@@ -586,7 +585,6 @@ describe("shareProductsViaWA", () => {
 
     const secondResult = await shareProductViaWA({
       kode: "D-99-XXX",
-      nama: "Lain",
       image: "c.jpg",
     });
     expect(secondResult).toEqual({ method: "busy" });
@@ -608,9 +606,9 @@ describe("shareProductsViaWA", () => {
 });
 
 describe("filterAndSortProducts", () => {
-  const P1 = { kode: "A-01", nama: "Zamrud", created_at: "2026-03-01", variants: [], warna: [] };
-  const P2 = { kode: "A-02", nama: "Amanda", created_at: "2026-03-01", variants: [], warna: [] };
-  const P3 = { kode: "A-03", nama: "Kaila", created_at: "2026-01-01", variants: [], warna: [] };
+  const P1 = { kode: "A-01", created_at: "2026-03-01", variants: [], warna: [] };
+  const P2 = { kode: "A-02", created_at: "2026-03-01", variants: [], warna: [] };
+  const P3 = { kode: "A-03", created_at: "2026-01-01", variants: [], warna: [] };
   const DEFAULT_FILTER = {
     size: "",
     warna: "",
@@ -623,12 +621,12 @@ describe("filterAndSortProducts", () => {
     sort: "terbaru",
   };
 
-  it('default "terbaru": produk terbaru dibuat duluan, lalu nama A-Z sebagai tiebreak (permintaan Denny 2026-08)', () => {
-    const result = filterAndSortProducts([P1, P2, P3], DEFAULT_FILTER);
-    expect(result.map((p) => p.kode)).toEqual(["A-02", "A-01", "A-03"]);
+  it('default "terbaru": produk terbaru dibuat duluan, lalu kode sebagai tiebreak (permintaan Denny 2026-08)', () => {
+    const result = filterAndSortProducts([P3, P2, P1], DEFAULT_FILTER);
+    expect(result.map((p) => p.kode)).toEqual(["A-01", "A-02", "A-03"]);
   });
 
-  it('sort "terlaris" tidak terpengaruh (tiebreak nama hanya berlaku utk "terbaru")', () => {
+  it('sort "terlaris" tidak terpengaruh (tiebreak kode hanya berlaku utk "terbaru")', () => {
     const result = filterAndSortProducts(
       [P1, P2, P3],
       { ...DEFAULT_FILTER, sort: "terlaris" },
@@ -639,14 +637,32 @@ describe("filterAndSortProducts", () => {
     expect(result.map((p) => p.kode)).toEqual(["A-02", "A-01", "A-03"]);
   });
 
-  it('sort "nama-az" tetap murni alfabet (tidak terpengaruh created_at)', () => {
-    const result = filterAndSortProducts([P1, P2, P3], { ...DEFAULT_FILTER, sort: "nama-az" });
-    expect(result.map((p) => p.kode)).toEqual(["A-02", "A-03", "A-01"]);
+  it('sort "kode-az"/"kode-za" murni urutan kode (tidak terpengaruh created_at)', () => {
+    const acak = [P2, P3, P1];
+    const az = filterAndSortProducts(acak, { ...DEFAULT_FILTER, sort: "kode-az" });
+    expect(az.map((p) => p.kode)).toEqual(["A-01", "A-02", "A-03"]);
+    const za = filterAndSortProducts(acak, { ...DEFAULT_FILTER, sort: "kode-za" });
+    expect(za.map((p) => p.kode)).toEqual(["A-03", "A-02", "A-01"]);
+  });
+
+  it("urutan kode memakai angka, bukan huruf (D-9 sebelum D-10)", () => {
+    const base = { created_at: "2026-03-01", variants: [], warna: [] };
+    const list = ["D-100-SFN", "D-10-OSK", "D-9-OSK"].map((kode) => ({ ...base, kode }));
+    for (const sort of ["kode-az", "terbaru"]) {
+      const result = filterAndSortProducts(list, { ...DEFAULT_FILTER, sort });
+      expect(result.map((p) => p.kode)).toEqual(["D-9-OSK", "D-10-OSK", "D-100-SFN"]);
+    }
   });
 
   it("search & filter tetap jalan normal sebelum sort diterapkan", () => {
-    const result = filterAndSortProducts([P1, P2, P3], DEFAULT_FILTER, { search: "Amanda" });
+    const list = [P1, { ...P2, bahan: "Ceruti Babydoll" }, P3];
+    const result = filterAndSortProducts(list, DEFAULT_FILTER, { search: "ceruti" });
     expect(result.map((p) => p.kode)).toEqual(["A-02"]);
+  });
+
+  it("search tidak mencocokkan nama produk dari data lama", () => {
+    const list = [P1, { ...P2, nama: "Amanda" }, P3];
+    expect(filterAndSortProducts(list, DEFAULT_FILTER, { search: "Amanda" })).toEqual([]);
   });
 
   // Admin: "fitur sold out atau barang udah ga ready lagi dan udah ga
@@ -655,7 +671,6 @@ describe("filterAndSortProducts", () => {
   describe("statusProduk (sold out permanen / discontinued)", () => {
     const AKTIF = {
       kode: "A-01",
-      nama: "Aktif",
       created_at: "2026-03-01",
       variants: [],
       warna: [],
@@ -663,7 +678,6 @@ describe("filterAndSortProducts", () => {
     };
     const NONAKTIF = {
       kode: "A-02",
-      nama: "Lama",
       created_at: "2026-01-01",
       variants: [],
       warna: [],
@@ -1007,21 +1021,18 @@ describe("filterAndSortBulkProducts", () => {
   const P = [
     {
       kode: "D-01",
-      nama: "Bunga",
       image: "a.jpg",
       created_at: "2026-12-01",
       variants: [{ size: "Midi" }],
     },
     {
       kode: "D-02",
-      nama: "Anggrek",
       image: null,
       created_at: "2026-12-03",
       variants: [{ size: "Gamis" }],
     },
     {
       kode: "D-03",
-      nama: "Cempaka",
       image: "c.jpg",
       created_at: "2026-12-02",
       variants: [{ size: "Midi" }],
@@ -1042,11 +1053,14 @@ describe("filterAndSortBulkProducts", () => {
     ]);
   });
 
-  it("urut nama A-Z dan stok terbanyak/paling sedikit", () => {
+  it("urut kode A-Z/Z-A dan stok terbanyak/paling sedikit", () => {
     const all = { ...DEFAULT_BULK_FILTER, statusProduk: "semua" };
     expect(
-      kodes(filterAndSortBulkProducts(P as never, { ...all, sort: "nama-az" }, { stokMap })),
-    ).toEqual(["D-02", "D-01", "D-03"]);
+      kodes(filterAndSortBulkProducts(P as never, { ...all, sort: "kode-az" }, { stokMap })),
+    ).toEqual(["D-01", "D-02", "D-03"]);
+    expect(
+      kodes(filterAndSortBulkProducts(P as never, { ...all, sort: "kode-za" }, { stokMap })),
+    ).toEqual(["D-03", "D-02", "D-01"]);
     expect(
       kodes(filterAndSortBulkProducts(P as never, { ...all, sort: "stok-terbanyak" }, { stokMap })),
     ).toEqual(["D-02", "D-01", "D-03"]);
@@ -1077,7 +1091,7 @@ describe("filterAndSortBulkProducts", () => {
     expect(
       countActiveBulkFilters({
         ...DEFAULT_BULK_FILTER,
-        sort: "nama-az",
+        sort: "kode-az",
         foto: "kolase",
         size: "Midi",
       }),

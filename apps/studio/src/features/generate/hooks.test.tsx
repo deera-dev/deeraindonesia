@@ -48,7 +48,6 @@ describe("useGenerateForm", () => {
     act(() =>
       result.current.selectProduct({
         kode: "D-01",
-        nama: "G",
         warna: ["HITAM", "MERAH"],
         image: null,
       }),

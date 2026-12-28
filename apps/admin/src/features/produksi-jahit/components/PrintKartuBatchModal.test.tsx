@@ -14,7 +14,6 @@ const cards = [
   {
     id: "c1",
     kode_produk: "D-053-LBR",
-    nama_produk: "Brukat Bordir",
     size: "Midi",
     warna: "COKLAT MUDA",
     qty: 15,
@@ -22,7 +21,6 @@ const cards = [
   {
     id: "c2",
     kode_produk: "D-053-LBR",
-    nama_produk: "Brukat Bordir",
     size: "Midi",
     warna: "COKLAT TUA",
     qty: 12,
@@ -30,7 +28,6 @@ const cards = [
   {
     id: "c3",
     kode_produk: "D-053-LBR",
-    nama_produk: "Brukat Bordir",
     size: "Midi",
     warna: "UNGU",
     qty: 8,

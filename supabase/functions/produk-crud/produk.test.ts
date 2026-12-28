@@ -165,13 +165,13 @@ describe("polaBukuPotongan", () => {
 describe("toggleDiscontinued", () => {
   it("updates the product and logs history", async () => {
     const { db, raw, calls } = fakeDb([{}, {}]);
-    expect(await toggleDiscontinued(db, { kode: "A", discontinued: true, nama: "Gamis" })).toEqual({
+    expect(await toggleDiscontinued(db, { kode: "A", discontinued: true })).toEqual({
       ok: true,
     });
     expect(opArgs(calls[0], "update")[0]![0]).toMatchObject({ discontinued: true });
     expect(raw.rpc).toHaveBeenCalledWith(
       "log_history",
-      expect.objectContaining({ p_action: "nonaktifkan", p_kode: "A", p_nama: "Gamis" }),
+      expect.objectContaining({ p_action: "nonaktifkan", p_kode: "A", p_nama: "A" }),
     );
   });
 
@@ -196,7 +196,6 @@ describe("koreksiStok", () => {
       size: "Midi",
       rows,
       changes: [{ warna: "HITAM", location: "gudang", from: 5, to: 3 }],
-      nama: "Gamis",
       sumber: "benarkan-stok-massal",
     });
     const [upserted, opts] = opArgs(calls[0], "upsert")[0]!;
@@ -208,6 +207,7 @@ describe("koreksiStok", () => {
       "log_history",
       expect.objectContaining({
         p_action: "koreksi-stok",
+        p_nama: "A",
         p_snapshot: {
           size: "Midi",
           changes: [{ warna: "HITAM", location: "gudang", to: 3 }],

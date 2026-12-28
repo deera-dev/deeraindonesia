@@ -97,7 +97,7 @@ describe("fetchBenarkanStokData", () => {
 });
 
 describe("applyBenarkanStokMassal", () => {
-  const ITEM = { id: "A|Midi", kode: "A", nama: "Gamis A", size: "Midi", stok: 10, target: 6 };
+  const ITEM = { id: "A|Midi", kode: "A", size: "Midi", stok: 10, target: 6 };
   const ROWS = [
     { warna: "HITAM", gudang: 10, cideng: 0, tegalgubug: 0, ngorder: 0, updated_at: "2026-10-01" },
   ];
@@ -113,7 +113,6 @@ describe("applyBenarkanStokMassal", () => {
       size: "Midi",
       rows: ROWS,
       changes: [{ warna: "HITAM", location: "gudang", from: 10, to: 6 }],
-      productMeta: { nama: "Gamis A" },
       sumber: "benarkan-stok-massal",
     });
     expect(hasil).toEqual([

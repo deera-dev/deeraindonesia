@@ -69,11 +69,11 @@ describe("publishPlan", () => {
 });
 
 describe("transferConfirmText", () => {
-  const target = { kode: "D-02", nama: "Gamis Baru" };
+  const target = { kode: "D-02" };
 
   it("describes the move", () => {
     const text = transferConfirmText({ product_kode: "D-01", published_at: null }, target);
-    expect(text).toContain('"D-01" ke "D-02" (Gamis Baru)');
+    expect(text).toContain('pindah dari "D-01" ke "D-02". Foto');
     expect(text).not.toContain("dipasang ulang");
   });
 

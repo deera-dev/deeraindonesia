@@ -42,8 +42,8 @@ vi.mock("./ProductBukuCard", () => ({
 const { default: BukuPotonganPage } = await import("./BukuPotonganPage");
 
 const PRODUCTS = [
-  { kode: "D-02-OSK", nama: "Gamis B" },
-  { kode: "D-01-OSK", nama: "Gamis A" },
+  { kode: "D-02-OSK", bahan: "Katun Jepang" },
+  { kode: "D-01-OSK", bahan: "Ceruti" },
 ];
 const STOK_ROWS = [
   { kode: "D-01-OSK", size: "Midi", warna: "_", gudang: 10, cideng: 0, tegalgubug: 0 },
@@ -126,7 +126,7 @@ describe("BukuPotonganPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("menampilkan daftar produk sesuai urutan dari useProducts() (terbaru dulu, lalu nama A-Z), tidak di-override lagi (permintaan Denny 2026-08)", () => {
+  it("menampilkan daftar produk sesuai urutan dari useProducts() (terbaru dulu, lalu kode), tidak di-override lagi (permintaan Denny 2026-08)", () => {
     renderPage();
     const cards = screen.getAllByTestId(/^card-/);
     expect(cards.map((c) => c.getAttribute("data-testid"))).toEqual([
@@ -140,6 +140,13 @@ describe("BukuPotonganPage", () => {
     fireEvent.change(screen.getByPlaceholderText(/Cari/), { target: { value: "D-01" } });
     expect(screen.getByTestId("card-D-01-OSK")).toBeInTheDocument();
     expect(screen.queryByTestId("card-D-02-OSK")).toBeNull();
+  });
+
+  it("filter pencarian berdasarkan bahan", () => {
+    renderPage();
+    fireEvent.change(screen.getByPlaceholderText(/Cari/), { target: { value: "katun" } });
+    expect(screen.getByTestId("card-D-02-OSK")).toBeInTheDocument();
+    expect(screen.queryByTestId("card-D-01-OSK")).toBeNull();
   });
 
   it("klik 'Buka Semua' expand semua", () => {

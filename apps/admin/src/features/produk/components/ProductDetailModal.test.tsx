@@ -137,7 +137,6 @@ vi.mock("./KoreksiStokModal", () => ({
 
 const BASE_PRODUCT = {
   kode: "D-07-OSK",
-  nama: "Gamis Taqwa",
   bahan: "Ceruti",
   hpp: 150000,
   variants: [
@@ -179,9 +178,9 @@ describe("ProductDetailModal", () => {
     expect(screen.getByText("D-07-OSK")).toBeInTheDocument();
   });
 
-  it("menampilkan nama produk", () => {
-    renderModal();
-    expect(screen.getByText("Gamis Taqwa")).toBeInTheDocument();
+  it("tidak menampilkan nama produk walau data lama masih membawanya", () => {
+    renderModal({ nama: "Gamis Taqwa" });
+    expect(screen.queryByText("Gamis Taqwa")).not.toBeInTheDocument();
   });
 
   describe("baris info (bahan · HPP, redesign 2026-09)", () => {
@@ -452,7 +451,6 @@ describe("ProductDetailModal", () => {
         expect(screen.getByTestId("koreksi-stok-modal")).toBeInTheDocument();
         expect(lastKoreksiStokModalProps).toMatchObject({
           kode: "D-07-OSK",
-          nama: "Gamis Taqwa",
           size: "Midi",
           target: 9,
           currentTotal: 10,
@@ -931,7 +929,7 @@ describe("ProductDetailModal", () => {
   it("tombol Cetak Label membuka modal cetak label untuk kode produk", () => {
     render(
       <ProductDetailModal
-        product={{ kode: "D-1", nama: "A", image: "x.jpg", variants: [] } as never}
+        product={{ kode: "D-1", image: "x.jpg", variants: [] } as never}
         onClose={() => {}}
         onEdit={() => {}}
       />,

@@ -187,7 +187,7 @@ describe("FinishingForm — wajib pilih karyawan (finishing = 1 orang tetap)", (
 });
 
 describe("FinishingForm — pilih produk by kode", () => {
-  it("selects produk by kode and derives nama_produk for payload", async () => {
+  it("selects produk by kode and sends only the kode in the payload", async () => {
     render(
       <FinishingForm
         gajianId="g1"
@@ -204,10 +204,10 @@ describe("FinishingForm — pilih produk by kode", () => {
     await waitFor(() => expect(mockSaveFinishing).toHaveBeenCalled());
     const { payload } = mockSaveFinishing.mock.calls[0][0];
     expect(payload.items[0].kode_produk).toBe("D-07-OSK");
-    expect(payload.items[0].nama_produk).toBe("Gamis");
+    expect(payload.items[0]).not.toHaveProperty("nama_produk");
   });
 
-  it("shows kode — nama sbg label opsi datalist utk produk", () => {
+  it("opsi datalist produk cuma berisi kode, tanpa label nama", () => {
     render(
       <FinishingForm
         gajianId="g1"
@@ -218,7 +218,8 @@ describe("FinishingForm — pilih produk by kode", () => {
     );
     const option = document.querySelector("datalist option[value='D-07-OSK']")!;
     expect(option).not.toBeNull();
-    expect(option.getAttribute("label")).toBe("D-07-OSK — Gamis");
+    expect(option.getAttribute("label")).toBeNull();
+    expect(option).toHaveTextContent("");
   });
 });
 
@@ -292,7 +293,7 @@ describe("FinishingForm — Kancing per pcs (auto-kalkulasi, bukan total manual)
   it("record LAMA (cuma py kancing_qty total, tanpa kancing_per_pcs) tetap kepakai kalau field tidak diketik ulang", async () => {
     const initial = {
       id: "f1",
-      items: [{ kode_produk: "D-07-OSK", nama_produk: "Gamis", jumlah: 42, kancing_qty: 336 }],
+      items: [{ kode_produk: "D-07-OSK", jumlah: 42, kancing_qty: 336 }],
     };
     render(
       <FinishingForm
@@ -372,7 +373,7 @@ describe("FinishingForm — Kancing per pcs otomatis dari Template HPP (perminta
   it("record LAMA yang py snapshot kancing_per_pcs sendiri TETAP diutamakan drpd fallback HPP", async () => {
     const initial = {
       id: "f1",
-      items: [{ kode_produk: "D-07-OSK", nama_produk: "Gamis", jumlah: 42, kancing_qty: 84 }],
+      items: [{ kode_produk: "D-07-OSK", jumlah: 42, kancing_qty: 84 }],
     };
     render(
       <FinishingForm

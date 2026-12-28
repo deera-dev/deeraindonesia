@@ -36,12 +36,14 @@ describe("parseStoryboardRequest", () => {
 describe("buildStoryboardPrompt", () => {
   it("asks for the exact number of scenes", () => {
     const prompt = buildStoryboardPrompt({
-      product: { kode: "D-01", nama: "Gamis Osaka", warna: ["HITAM"] },
+      product: { kode: "D-01", warna: ["HITAM"] },
       theme: "promo",
       extraNotes: "Lebaran",
       sceneCount: 4,
     });
     expect(prompt).toContain("(sceneCount): 4");
+    expect(prompt).toContain("- Kode: D-01");
+    expect(prompt).not.toContain("- Nama:");
     expect(prompt).toContain("- Warna tersedia: HITAM");
     expect(prompt).toContain("Lebaran");
   });
@@ -112,14 +114,14 @@ describe("parseGroupStoryboardRequest", () => {
 });
 
 describe("buildGroupStoryboardPrompt", () => {
-  it("lists each person by product name only", () => {
+  it("lists each person by product code only", () => {
     const prompt = buildGroupStoryboardPrompt({
-      products: [{ nama: "Gamis Osaka" }, { nama: "Mukena Kyoto" }],
+      productKodes: ["D-01", "D-02"],
       theme: "promo",
       sceneCount: 2,
     });
-    expect(prompt).toContain("- Orang ke-1: Gamis Osaka");
-    expect(prompt).toContain("- Orang ke-2: Mukena Kyoto");
+    expect(prompt).toContain("- Orang ke-1: D-01");
+    expect(prompt).toContain("- Orang ke-2: D-02");
     expect(prompt).toContain("(sceneCount): 2");
     expect(prompt).not.toContain("CATATAN TAMBAHAN");
   });

@@ -136,7 +136,7 @@ function setup() {
   const saveFn = vi.fn().mockResolvedValue(undefined);
   const deleteFn = vi.fn().mockResolvedValue(undefined);
   const saveConfigFn = vi.fn().mockResolvedValue(undefined);
-  vi.mocked(useProducts).mockReturnValue([{ kode: "D-07-OSK", nama: "Gamis Oskelin" }] as never);
+  vi.mocked(useProducts).mockReturnValue([{ kode: "D-07-OSK" }] as never);
   vi.mocked(useInvalidateProducts).mockReturnValue(vi.fn());
   vi.mocked(useHppTemplates).mockReturnValue({ templates: [mockTpl as never], loading: false });
   vi.mocked(useHppTemplateFilter).mockReturnValue({
@@ -469,16 +469,14 @@ describe("ProduksiHPPPage", () => {
   describe("Search & Filter (tab Template HPP)", () => {
     it("menampilkan search box dan tombol Filter saat ada template", () => {
       renderPage();
-      expect(screen.getByPlaceholderText("Cari kode atau nama produk...")).toBeInTheDocument();
+      expect(screen.getByPlaceholderText("Cari kode atau bahan...")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
     });
 
     it("TIDAK menampilkan search box saat belum ada template", () => {
       vi.mocked(useHppTemplates).mockReturnValue({ templates: [], loading: false });
       renderPage();
-      expect(
-        screen.queryByPlaceholderText("Cari kode atau nama produk..."),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByPlaceholderText("Cari kode atau bahan...")).not.toBeInTheDocument();
     });
 
     it("mengetik di search box memfilter HPPCard berdasarkan kode_produk", async () => {
@@ -492,16 +490,16 @@ describe("ProduksiHPPPage", () => {
       const user = userEvent.setup();
       renderPage();
       expect(screen.getAllByTestId("hpp-card")).toHaveLength(2);
-      await user.type(screen.getByPlaceholderText("Cari kode atau nama produk..."), "D-08");
+      await user.type(screen.getByPlaceholderText("Cari kode atau bahan..."), "D-08");
       expect(screen.getAllByTestId("hpp-card")).toHaveLength(1);
       expect(screen.getByText("D-08-SFN")).toBeInTheDocument();
     });
 
-    it("mengetik di search box memfilter HPPCard berdasarkan nama produk (via join products)", async () => {
+    it("mengetik di search box memfilter HPPCard berdasarkan bahan produk (via join products)", async () => {
       vi.mocked(useProducts).mockReturnValue({
         products: [
-          { kode: "D-07-OSK", nama: "Gamis Oskelin" } as never,
-          { kode: "D-08-SFN", nama: "Mukena Safina" } as never,
+          { kode: "D-07-OSK", bahan: "Oskelin" } as never,
+          { kode: "D-08-SFN", bahan: "Safina" } as never,
         ],
       } as never);
       vi.mocked(useHppTemplates).mockReturnValue({
@@ -513,7 +511,7 @@ describe("ProduksiHPPPage", () => {
       });
       const user = userEvent.setup();
       renderPage();
-      await user.type(screen.getByPlaceholderText("Cari kode atau nama produk..."), "safina");
+      await user.type(screen.getByPlaceholderText("Cari kode atau bahan..."), "safina");
       expect(screen.getAllByTestId("hpp-card")).toHaveLength(1);
       expect(screen.getByText("D-08-SFN")).toBeInTheDocument();
     });
@@ -521,7 +519,7 @@ describe("ProduksiHPPPage", () => {
     it("search tanpa hasil menampilkan pesan 'tidak ada yang cocok'", async () => {
       const user = userEvent.setup();
       renderPage();
-      await user.type(screen.getByPlaceholderText("Cari kode atau nama produk..."), "zzzz");
+      await user.type(screen.getByPlaceholderText("Cari kode atau bahan..."), "zzzz");
       expect(screen.getByText(/Tidak ada template HPP yang cocok/)).toBeInTheDocument();
     });
 
@@ -592,9 +590,7 @@ describe("ProduksiHPPPage", () => {
       const user = userEvent.setup();
       renderPage();
       await user.click(screen.getByText("Kalkulator"));
-      expect(
-        screen.queryByPlaceholderText("Cari kode atau nama produk..."),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByPlaceholderText("Cari kode atau bahan...")).not.toBeInTheDocument();
     });
   });
 });

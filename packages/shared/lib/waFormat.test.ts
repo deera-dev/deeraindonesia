@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { generateProductBlocksText, generateWABulkText, generateWAText } from "./waFormat";
 
 describe("generateWAText", () => {
-  it("membangun teks WA lengkap dengan variant yang punya harga > 0", () => {
+  it("membangun teks WA lengkap dengan variant yang punya harga > 0, tanpa nama produk", () => {
     const product = {
       kode: "D-07-OSK",
       nama: "Gamis Cantik",
@@ -16,7 +16,8 @@ describe("generateWAText", () => {
     const text = generateWAText(product);
 
     expect(text).toContain("*D-07-OSK*");
-    expect(text).toContain("*Gamis Cantik*");
+    expect(text).not.toContain("Gamis Cantik");
+    expect(text).not.toContain("undefined");
     expect(text).toContain("Bahan: Ceruti Ottoman");
     expect(text).toContain("- Midi (LD 110 | PB 130) — Rp 150.000");
     expect(text).toContain("- Gamis (LD 110 | PB 140) — Rp 175.000");
@@ -26,7 +27,6 @@ describe("generateWAText", () => {
   it("memfilter variant dengan harga 0 atau negatif", () => {
     const product = {
       kode: "D-08-SFN",
-      nama: "Mukena Indah",
       bahan: "Sifon",
       variants: [
         { size: "Midi", harga: 0 },
@@ -43,7 +43,7 @@ describe("generateWAText", () => {
   });
 
   it("fallback ke array kosong saat variants tidak ada", () => {
-    const product = { kode: "D-09-XYZ", nama: "Produk Tanpa Variant" };
+    const product = { kode: "D-09-XYZ" };
 
     const text = generateWAText(product);
 
@@ -54,7 +54,6 @@ describe("generateWAText", () => {
   it("fallback bahan ke string kosong saat tidak ada", () => {
     const product = {
       kode: "D-10-ABC",
-      nama: "Produk Tanpa Bahan",
       variants: [{ size: "Midi", harga: 100000 }],
     };
 
@@ -66,7 +65,6 @@ describe("generateWAText", () => {
   it("menggunakan fallback '-' untuk ld/pb saat size tidak ada di SIZE_PRESETS", () => {
     const product = {
       kode: "D-11-UNK",
-      nama: "Produk Size Unik",
       bahan: "Katun",
       variants: [{ size: "Custom Size", harga: 90000 }],
     };
@@ -79,7 +77,6 @@ describe("generateWAText", () => {
   it("tidak menyertakan URL video mentah / label 'Video produk:' meskipun product.video ada — link /code/:kode sudah cukup", () => {
     const product = {
       kode: "D-12-VID",
-      nama: "Gamis Video",
       bahan: "Moscrepe",
       video: "https://res.cloudinary.com/deera/video/upload/v1234/sample.mp4",
       variants: [{ size: "Midi", harga: 160000 }],
@@ -96,7 +93,6 @@ describe("generateWAText", () => {
   it("output identik baik product.video ada maupun tidak (video tidak lagi mempengaruhi teks)", () => {
     const base = {
       kode: "D-13-NOV",
-      nama: "Gamis Tanpa Video",
       bahan: "Silk",
       variants: [{ size: "Gamis", harga: 200000 }],
     };
@@ -113,7 +109,6 @@ describe("generateWAText", () => {
   it("tidak menyertakan 'Stok terbatas' (dihapus dari template)", () => {
     const product = {
       kode: "D-14-ABC",
-      nama: "Produk X",
       bahan: "Katun",
       variants: [{ size: "Midi", harga: 100000 }],
     };
@@ -126,7 +121,6 @@ describe("generateWAText", () => {
   it("menyertakan baris 'Katalog Deera lain' SEBELUM baris Instagram", () => {
     const product = {
       kode: "D-15-XYZ",
-      nama: "Produk Y",
       bahan: "Sutra",
       variants: [{ size: "Midi", harga: 120000 }],
     };
@@ -147,27 +141,25 @@ describe("generateWAText", () => {
 describe("generateWABulkText", () => {
   const productA = {
     kode: "D-01-OSK",
-    nama: "Gamis A",
     bahan: "Ceruti",
     variants: [{ size: "Midi", harga: 150000 }],
   };
   const productB = {
     kode: "D-02-SFN",
-    nama: "Mukena B",
     bahan: "Sifon",
     variants: [{ size: "Gamis", harga: 175000 }],
   };
 
-  it("menyertakan blok tiap produk (kode, nama, ukuran, bahan, link)", () => {
-    const text = generateWABulkText([productA, productB]);
+  it("menyertakan blok tiap produk (kode, ukuran, bahan, link), tanpa nama produk", () => {
+    const text = generateWABulkText([{ ...productA, nama: "Gamis A" } as never, productB]);
 
     expect(text).toContain("*D-01-OSK*");
-    expect(text).toContain("*Gamis A*");
+    expect(text).not.toContain("Gamis A");
+    expect(text).not.toContain("undefined");
     expect(text).toContain("- Midi (LD 110 | PB 130) — Rp 150.000");
     expect(text).toContain("https://deera.id/code/D-01-OSK");
 
     expect(text).toContain("*D-02-SFN*");
-    expect(text).toContain("*Mukena B*");
     expect(text).toContain("- Gamis (LD 110 | PB 140) — Rp 175.000");
     expect(text).toContain("https://deera.id/code/D-02-SFN");
   });
@@ -214,13 +206,11 @@ describe("generateWABulkText", () => {
 describe("generateProductBlocksText", () => {
   const productA = {
     kode: "D-01-OSK",
-    nama: "Gamis A",
     bahan: "Ceruti",
     variants: [{ size: "Midi", harga: 150000 }],
   };
   const productB = {
     kode: "D-02-SFN",
-    nama: "Mukena B",
     bahan: "Sifon",
     variants: [{ size: "Gamis", harga: 175000 }],
   };

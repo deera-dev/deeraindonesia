@@ -41,13 +41,11 @@ vi.mock("../hooks", () => ({
     produkList: [
       {
         kode: "D-01-OSK",
-        nama: "Gamis A",
         variants: [{ size: "Midi" }, { size: "Gamis" }],
         warna: ["HITAM", "MERAH"],
       },
       {
         kode: "D-02-SATU",
-        nama: "Produk Satu Size",
         variants: [{ size: "Midi Jumbo" }],
         warna: ["HITAM"],
       },

@@ -19,11 +19,12 @@ describe("parseHeadlineRequest", () => {
 describe("buildHeadlinePrompt", () => {
   it("includes only the facts that exist", () => {
     const prompt = buildHeadlinePrompt({
-      product: { kode: "D-01", nama: "Gamis Osaka", bahan: null, warna: ["HITAM"] },
+      product: { kode: "D-01", bahan: null, warna: ["HITAM"] },
       theme: "brand_awareness",
       extraNotes: "Lebaran 2027",
     });
-    expect(prompt).toContain("- Nama: Gamis Osaka");
+    expect(prompt).toContain("- Kode: D-01");
+    expect(prompt).not.toContain("- Nama:");
     expect(prompt).toContain("- Warna tersedia: HITAM");
     expect(prompt).not.toContain("- Bahan:");
     expect(prompt).toContain("Lebaran 2027");

@@ -5,15 +5,14 @@ const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 const mockGroup = vi.hoisted(() => vi.fn());
 const mockStartCombo = vi.hoisted(() => vi.fn(async () => "c1"));
 const products = vi.hoisted(() => [
-  { kode: "D-01", nama: "Gamis Osaka", image: "https://img/1.jpg", detail: [], warna_images: null },
+  { kode: "D-01", image: "https://img/1.jpg", detail: [], warna_images: null },
   {
     kode: "D-02",
-    nama: "Mukena Kyoto",
     image: "https://img/2.jpg",
     detail: [],
     warna_images: null,
   },
-  { kode: "D-03", nama: "Gamis Nara", image: null, detail: [], warna_images: null },
+  { kode: "D-03", image: null, detail: [], warna_images: null },
 ]);
 
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));

@@ -105,36 +105,33 @@ describe("kodeNum", () => {
 describe("sortProductsTerbaru", () => {
   it("mengurutkan created_at desc (terbaru dulu)", () => {
     const products = [
-      { kode: "A", nama: "Aaa", created_at: "2026-01-01" },
-      { kode: "B", nama: "Bbb", created_at: "2026-03-01" },
-      { kode: "C", nama: "Ccc", created_at: "2026-02-01" },
+      { kode: "A", created_at: "2026-01-01" },
+      { kode: "B", created_at: "2026-03-01" },
+      { kode: "C", created_at: "2026-02-01" },
     ];
     const sorted = sortProductsTerbaru(products);
     expect(sorted.map((p) => p.kode)).toEqual(["B", "C", "A"]);
   });
 
-  it("tiebreak nama A-Z kalau created_at sama", () => {
+  it("tiebreak urutan kode (pakai angka) kalau created_at sama", () => {
     const products = [
-      { kode: "Z", nama: "Zamrud", created_at: "2026-03-01" },
-      { kode: "A", nama: "Amanda", created_at: "2026-03-01" },
+      { kode: "D-10", created_at: "2026-03-01" },
+      { kode: "D-9", created_at: "2026-03-01" },
     ];
     const sorted = sortProductsTerbaru(products);
-    expect(sorted.map((p) => p.kode)).toEqual(["A", "Z"]);
+    expect(sorted.map((p) => p.kode)).toEqual(["D-9", "D-10"]);
   });
 
   it("produk tanpa created_at tidak crash (fallback string kosong, ditaruh paling akhir)", () => {
-    const products = [
-      { kode: "A", nama: "Aaa", created_at: "2026-01-01" },
-      { kode: "B", nama: "Bbb" },
-    ];
+    const products = [{ kode: "A", created_at: "2026-01-01" }, { kode: "B" }];
     const sorted = sortProductsTerbaru(products);
     expect(sorted.map((p) => p.kode)).toEqual(["A", "B"]);
   });
 
   it("tidak memutasi array asli", () => {
     const products = [
-      { kode: "A", nama: "Aaa", created_at: "2026-01-01" },
-      { kode: "B", nama: "Bbb", created_at: "2026-02-01" },
+      { kode: "A", created_at: "2026-01-01" },
+      { kode: "B", created_at: "2026-02-01" },
     ];
     const original = [...products];
     sortProductsTerbaru(products);
@@ -482,10 +479,7 @@ describe("Cycle Counting berbasis risiko", () => {
 
   it("computeDueList: kode kategori A jatuh tempo lebih cepat dari C", () => {
     const eightDaysAgo = new Date(Date.now() - 8 * 86400000).toISOString();
-    const products = [
-      { kode: "D-A", nama: "Fast Mover" },
-      { kode: "D-C", nama: "Slow Mover" },
-    ];
+    const products = [{ kode: "D-A" }, { kode: "D-C" }];
     const kategoriMap = { "D-A": "A", "D-C": "C" };
     const checkedRows = [
       { kode: "D-A", location: "gudang", checked_at: eightDaysAgo },
@@ -505,7 +499,7 @@ describe("Cycle Counting berbasis risiko", () => {
   });
 
   it("computeDueList: kode tanpa kategori default ke C, kode belum pernah dihitung paling atas", () => {
-    const products = [{ kode: "D-X", nama: "Belum Pernah" }];
+    const products = [{ kode: "D-X" }];
     const due = computeDueList({ products, kategoriMap: {}, checkedRows: [], loc: "gudang" });
     expect(due[0]).toMatchObject({
       kode: "D-X",
@@ -516,7 +510,7 @@ describe("Cycle Counting berbasis risiko", () => {
   });
 
   it("computeDueList: mengabaikan checked_at di lokasi lain", () => {
-    const products = [{ kode: "D-01", nama: "Produk" }];
+    const products = [{ kode: "D-01" }];
     const checkedRows = [
       { kode: "D-01", location: "cideng", checked_at: new Date().toISOString() },
     ];
@@ -532,7 +526,7 @@ describe("Cycle Counting berbasis risiko", () => {
 
   it("computeDueList: tidak due kalau belum lewat batas kategorinya", () => {
     const recent = new Date(Date.now() - 1 * 86400000).toISOString();
-    const products = [{ kode: "D-01", nama: "Produk" }];
+    const products = [{ kode: "D-01" }];
     const checkedRows = [{ kode: "D-01", location: "gudang", checked_at: recent }];
     const due = computeDueList({
       products,
@@ -544,11 +538,7 @@ describe("Cycle Counting berbasis risiko", () => {
   });
 
   it("computeDueList: urut dari yang paling telat (belum pernah dulu, lalu overdueBy terbesar)", () => {
-    const products = [
-      { kode: "D-NEVER", nama: "Belum pernah" },
-      { kode: "D-LESS", nama: "Telat sedikit" },
-      { kode: "D-MORE", nama: "Telat banyak" },
-    ];
+    const products = [{ kode: "D-NEVER" }, { kode: "D-LESS" }, { kode: "D-MORE" }];
     const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString();
     const checkedRows = [
       { kode: "D-LESS", location: "gudang", checked_at: daysAgo(8) },

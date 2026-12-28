@@ -48,19 +48,19 @@ import BulkSaveImageModal from "./BulkSaveImageModal";
 const PRODUCTS = [
   {
     kode: "D-01-OSK",
-    nama: "Gamis A",
+    bahan: "Ceruti",
     image: "a.jpg",
     variants: [{ size: "Midi", harga: 280000 }],
   },
   {
     kode: "D-02-SFN",
-    nama: "Mukena B",
+    bahan: "Katun Jepang",
     image: null,
     variants: [],
   },
   {
     kode: "D-03-KTN",
-    nama: "Gamis C",
+    bahan: "Ceruti",
     image: "c.jpg",
     variants: [
       { size: "Gamis", harga: 0 },
@@ -134,10 +134,10 @@ describe("BulkSaveImageModal", () => {
     expect(screen.getByText("0 produk dipilih")).toBeInTheDocument();
   });
 
-  it("search box memfilter daftar produk berdasarkan kode atau nama", () => {
+  it("search box memfilter daftar produk berdasarkan kode atau bahan", () => {
     renderModal();
-    fireEvent.change(screen.getByPlaceholderText(/Cari kode atau nama/), {
-      target: { value: "mukena" },
+    fireEvent.change(screen.getByPlaceholderText(/Cari kode atau bahan/), {
+      target: { value: "katun" },
     });
     expect(screen.getByText("D-02-SFN")).toBeInTheDocument();
     expect(screen.queryByText("D-01-OSK")).toBeNull();
@@ -287,10 +287,10 @@ describe("BulkSaveImageModal", () => {
     expect(zipFileMock).toHaveBeenCalledWith("D-01-OSK-Midi.png", "TESTDATA", { base64: true });
   });
 
-  it("urutkan nama Z-A mengubah urutan daftar", () => {
+  it("urutkan kode Z-A mengubah urutan daftar", () => {
     renderModal();
-    fireEvent.change(screen.getByLabelText("Urutkan"), { target: { value: "nama-za" } });
+    fireEvent.change(screen.getByLabelText("Urutkan"), { target: { value: "kode-za" } });
     const kodes = screen.getAllByText(/^D-0\d/).map((el) => el.textContent);
-    expect(kodes).toEqual(["D-02-SFN", "D-03-KTN", "D-01-OSK"]);
+    expect(kodes).toEqual(["D-03-KTN", "D-02-SFN", "D-01-OSK"]);
   });
 });

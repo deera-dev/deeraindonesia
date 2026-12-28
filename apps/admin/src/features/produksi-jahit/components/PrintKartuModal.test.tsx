@@ -29,7 +29,6 @@ const card = {
   id: "11111111-2222-3333-4444-555555555555",
   batch_id: "b1",
   kode_produk: "D-07-OSK",
-  nama_produk: "Gamis Wolfis Polos",
   size: "Midi",
   warna: "HITAM",
   qty: 12,

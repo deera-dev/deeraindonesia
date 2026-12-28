@@ -9,7 +9,6 @@ const mockCreate = vi.fn();
 const mockPoster = vi.fn();
 const product = {
   kode: "D-01-OSK",
-  nama: "Gamis Osaka",
   image: "a.jpg",
   detail: ["b.jpg"],
   warna_images: null,

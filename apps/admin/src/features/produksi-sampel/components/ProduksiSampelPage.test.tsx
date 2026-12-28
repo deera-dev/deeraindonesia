@@ -127,8 +127,8 @@ vi.mock("../../produksi-record", () => ({
   BatchForm: ({ prefill, onSave }: any) => (
     <div>
       <span>
-        Batch:{prefill.sampelId}:{prefill.kode ?? "-"}:{prefill.nama}:{prefill.sizes.join(",")}:
-        {prefill.warna.join(",")}
+        Batch:{prefill.sampelId}:{prefill.kode ?? "-"}:{prefill.sizes.join(",")}:
+        {prefill.warna.join(",")}:{"nama" in prefill ? "ada nama" : "tanpa nama"}
       </span>
       <button type="button" onClick={onSave}>
         SimpanBatch
@@ -298,7 +298,7 @@ describe("ProduksiSampelPage", () => {
     render(<ProduksiSampelPage />);
     await userEvent.click(screen.getByRole("tab", { name: /Potong/ }));
     await userEvent.click(screen.getByText("Potong-a1"));
-    expect(screen.getByText("Batch:a1:D-07-OSK:Gamis OSK:Gamis:HITAM")).toBeInTheDocument();
+    expect(screen.getByText("Batch:a1:D-07-OSK:Gamis:HITAM:tanpa nama")).toBeInTheDocument();
     await userEvent.click(screen.getByText("SimpanBatch"));
     await waitFor(() =>
       expect(m.setWoSelesai).toHaveBeenCalledWith(expect.objectContaining({ id: "a1" }), true),

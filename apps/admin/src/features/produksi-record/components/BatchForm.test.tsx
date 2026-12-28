@@ -12,7 +12,6 @@ vi.mock("./KodeProdukList", () => ({
           <span data-testid={`warna-${idx}`}>
             {(entry.warnaList ?? []).length > 0 ? entry.warnaList.join(",") : "tanpa warna"}
           </span>
-          <span data-testid={`nama-${idx}`}>{entry.nama || "(kosong)"}</span>
           <span data-testid={`bahan-${idx}`}>{entry.bahan || "(kosong)"}</span>
           <span data-testid={`kodebahan-${idx}`}>{entry.kodeBahan || "(kosong)"}</span>
           <span data-testid={`upah-jahit-${idx}`}>{entry.upahJahit || "(kosong)"}</span>
@@ -338,7 +337,6 @@ describe("BatchForm — edit mode (isEdit=true)", () => {
     batch_no: "PROD-20240101-111",
     tanggal_produksi: "2024-01-01",
     kode_produk: "D-07-OSK",
-    nama_produk: "Gamis Oskelin",
     bahan: "OSK",
     sizes: [{ size: "Midi", warna: [{ warna: "HITAM", qty: 5 }] }],
     total_kain: 5,
@@ -578,7 +576,6 @@ describe("BatchForm — dari rencana (Mulai Potong)", () => {
         prefill={{
           sampelId: "s1",
           kode: "D-07-OSK",
-          nama: "Gamis OSK",
           sizes: ["Gamis"],
           warna: ["hitam", "_"],
         }}
@@ -588,7 +585,6 @@ describe("BatchForm — dari rencana (Mulai Potong)", () => {
     );
     expect(screen.getByTestId("kode-angka-0")).toHaveValue("07");
     expect(screen.getByTestId("kodebahan-0")).toHaveTextContent("OSK");
-    expect(screen.getByTestId("nama-0")).toHaveTextContent("Gamis OSK");
     expect(screen.getByTestId("warna-0")).toHaveTextContent("HITAM");
     submitForm(container);
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
@@ -600,7 +596,7 @@ describe("BatchForm — dari rencana (Mulai Potong)", () => {
     const { container } = render(
       <BatchForm
         initial={null}
-        prefill={{ sampelId: "s2", kodeBahan: "rny", nama: "Rayon Kotak", sizes: ["Midi"] }}
+        prefill={{ sampelId: "s2", kodeBahan: "rny", sizes: ["Midi"] }}
         onSave={onSave}
         onCancel={vi.fn()}
       />,

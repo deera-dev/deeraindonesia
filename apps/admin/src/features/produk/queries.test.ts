@@ -256,11 +256,10 @@ describe("useToggleProductDiscontinuedMutation", () => {
       await result.current.mutateAsync({
         kode: "D-01-OSK",
         discontinued: true,
-        productMeta: { nama: "Gamis" },
       });
     });
 
-    expect(toggleProductDiscontinued).toHaveBeenCalledWith("D-01-OSK", true, { nama: "Gamis" });
+    expect(toggleProductDiscontinued).toHaveBeenCalledWith("D-01-OSK", true);
     expect(invalidateProductsMock).toHaveBeenCalled();
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: produkKeys.stokMap });
   });

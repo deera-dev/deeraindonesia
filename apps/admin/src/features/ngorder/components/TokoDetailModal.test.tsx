@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@deera/shared/features/toast/hooks", () => ({
@@ -56,6 +56,7 @@ describe("TokoDetailModal", () => {
     fireEvent.click(screen.getByRole("tab", { name: /Belum Dikirim/ }));
     expect(screen.getByText("D-01-OSK")).toBeInTheDocument();
     expect(screen.getByText("D-02-OSK")).toBeInTheDocument();
+    expect(screen.queryByText("Gamis Satu")).not.toBeInTheDocument();
   });
 
   it("Kirim Sampel membuka modal kedua di atasnya lalu mencatat kiriman", async () => {
@@ -74,12 +75,14 @@ describe("TokoDetailModal", () => {
     fireEvent.click(screen.getByRole("button", { name: /Catat Kirim/ }));
     expect(screen.getByRole("alert")).toHaveTextContent("Pilih minimal satu produk");
 
-    fireEvent.click(screen.getByText("Gamis Satu"));
+    const kirim = within(screen.getByRole("dialog", { name: "Kirim Sampel ke Toko A" }));
+    expect(kirim.queryByText("Gamis Satu")).not.toBeInTheDocument();
+    fireEvent.click(kirim.getByText("D-01-OSK"));
     fireEvent.click(screen.getByRole("button", { name: /Catat Kirim \(1 produk\)/ }));
     await waitFor(() => expect(createMock).toHaveBeenCalled());
     expect(createMock.mock.calls[0][0]).toMatchObject({
       tokoId: "t1",
-      items: [{ kode: "D-01-OSK", nama: "Gamis Satu" }],
+      items: [{ kode: "D-01-OSK" }],
     });
     await waitFor(() =>
       expect(

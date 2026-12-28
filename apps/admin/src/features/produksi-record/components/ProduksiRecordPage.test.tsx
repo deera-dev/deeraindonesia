@@ -81,8 +81,8 @@ import { DEFAULT_BATCH_FILTER } from "../store";
 import ProduksiRecordPage from "./ProduksiRecordPage";
 
 const fakeBatches = [
-  { id: "b1", kode_produk: "D-07-OSK", nama_produk: "Gamis OSK", batch_no: "PROD-001" },
-  { id: "b2", kode_produk: "D-82-SFN", nama_produk: "Gamis SFN", batch_no: "PROD-002" },
+  { id: "b1", kode_produk: "D-07-OSK", batch_no: "PROD-001" },
+  { id: "b2", kode_produk: "D-82-SFN", batch_no: "PROD-002" },
 ];
 
 beforeEach(() => {
@@ -241,7 +241,7 @@ describe("ProduksiRecordPage", () => {
     it("menampilkan search box dan tombol Filter saat ada batch", () => {
       render(<ProduksiRecordPage />);
       expect(
-        screen.getByPlaceholderText("Cari kode, nama, bahan, no. batch, catatan..."),
+        screen.getByPlaceholderText("Cari kode, bahan, no. batch, catatan..."),
       ).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
     });
@@ -250,7 +250,7 @@ describe("ProduksiRecordPage", () => {
       vi.mocked(useBatches).mockReturnValue({ batches: [], loading: false });
       render(<ProduksiRecordPage />);
       expect(
-        screen.queryByPlaceholderText("Cari kode, nama, bahan, no. batch, catatan..."),
+        screen.queryByPlaceholderText("Cari kode, bahan, no. batch, catatan..."),
       ).not.toBeInTheDocument();
     });
 
@@ -258,7 +258,7 @@ describe("ProduksiRecordPage", () => {
       const user = userEvent.setup();
       render(<ProduksiRecordPage />);
       await user.type(
-        screen.getByPlaceholderText("Cari kode, nama, bahan, no. batch, catatan..."),
+        screen.getByPlaceholderText("Cari kode, bahan, no. batch, catatan..."),
         "D-07",
       );
       expect(screen.getByText("D-07-OSK")).toBeInTheDocument();
@@ -269,7 +269,7 @@ describe("ProduksiRecordPage", () => {
       const user = userEvent.setup();
       render(<ProduksiRecordPage />);
       await user.type(
-        screen.getByPlaceholderText("Cari kode, nama, bahan, no. batch, catatan..."),
+        screen.getByPlaceholderText("Cari kode, bahan, no. batch, catatan..."),
         "zzzz",
       );
       expect(screen.getByText(/Tidak ada catatan produksi yang cocok/)).toBeInTheDocument();

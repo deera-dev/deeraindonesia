@@ -27,7 +27,6 @@ const GROUP = {
     {
       id: "r1",
       kode_produk: "D-084-PRS",
-      nama_produk: "Gamis A",
       size: "Midi",
       warna: "PUTIH",
       qty: 13,
@@ -36,7 +35,6 @@ const GROUP = {
     {
       id: "r2",
       kode_produk: "D-084-PRS",
-      nama_produk: "Gamis A",
       size: "Midi",
       warna: "PINK",
       qty: 11,
@@ -45,7 +43,6 @@ const GROUP = {
     {
       id: "r3",
       kode_produk: "D-077-TEN",
-      nama_produk: "Gamis B",
       size: "Midi",
       warna: "ABU",
       qty: 10,
