@@ -1,6 +1,8 @@
 import { Modal } from "@deera/shared/components/aurum";
+import { Link } from "@tanstack/react-router";
 import { env } from "../../../env";
 import { WhatsApp } from "../../../shared/components/WhatsApp";
+import { MARKETS } from "../../../shared/lib/markets";
 import { storeWaUrl } from "../../../shared/whatsapp";
 import { trackEvent } from "../../analytics";
 
@@ -38,33 +40,31 @@ export default function VisitUsModal({ open, onClose, onGrosirInfo }: VisitUsMod
       </div>
 
       <div className="mb-7 space-y-6 font-body text-aurum-text/70 leading-relaxed">
-        <div>
-          <p className="mb-2 font-body text-xs tracking-[0.25em] text-aurum-accent/90 uppercase">
-            Pasar Tasik Cideng
-          </p>
-          <p className="text-base">
-            Jl. Cideng Timur, RT 5 RW 1.
-            <br />
-            Gg. 8 Zona C, Samping Pom Bensin
-            <br />
-            Petojo Selatan, Gambir, Jakarta Pusat
-          </p>
-          <p className="mt-2 text-sm text-aurum-text/40">
-            Buka: 03.00 – 12.00 WIB &nbsp;·&nbsp; Senin &amp; Kamis
-          </p>
-        </div>
-        <div>
-          <p className="mb-2 font-body text-xs tracking-[0.25em] text-aurum-accent/90 uppercase">
-            Pasar Sandang Tegalgubug
-          </p>
-          <p className="text-base">
-            Jl. Pantura, Blok E<br />
-            Tegalgubug, Arjawinangun, Cirebon
-          </p>
-          <p className="mt-2 text-sm text-aurum-text/40">
-            Buka: 04.00 – 14.00 WIB &nbsp;·&nbsp; Jumat
-          </p>
-        </div>
+        {MARKETS.map((market) => (
+          <div key={market.slug}>
+            <p className="mb-2 font-body text-xs tracking-[0.25em] text-aurum-accent/90 uppercase">
+              {market.name}
+            </p>
+            <p className="text-base">
+              {market.addressLines.map((line) => (
+                <span key={line} className="block">
+                  {line}
+                </span>
+              ))}
+            </p>
+            <p className="mt-2 text-sm text-aurum-text/40">
+              Buka: {market.hours} &nbsp;·&nbsp; {market.days}
+            </p>
+            <Link
+              to="/pasar/$slug"
+              params={{ slug: market.slug }}
+              onClick={onClose}
+              className="inline-block py-2 text-sm text-aurum-accent/90 hover:text-aurum-accent transition"
+            >
+              Info lapak &rarr;
+            </Link>
+          </div>
+        ))}
       </div>
 
       <a

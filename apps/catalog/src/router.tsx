@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 import { usePageTracking } from "./features/analytics";
 import { FavoritesPage } from "./features/favorites";
+import { MarketPage } from "./features/market";
 import { CatalogPage } from "./features/product-catalog";
 import { ProductDetailPage } from "./features/product-detail";
 
@@ -79,6 +80,12 @@ const productDetailRoute = createRoute({
   component: ProductDetailPage,
 });
 
+const marketRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/pasar/$slug",
+  component: MarketPage,
+});
+
 const favoritRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/favorit",
@@ -93,6 +100,7 @@ const routeTree = rootRoute.addChildren([
   shortLinkRoute,
   catalogRoute,
   productDetailRoute,
+  marketRoute,
   favoritRoute,
 ]);
 

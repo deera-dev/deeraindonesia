@@ -701,8 +701,9 @@ import { useTransferDraftStore } from "./store";          // hanya dari hooks.ts
 
 - **Publik** — tidak butuh auth. Data diambil langsung dari Supabase anon.
 - Full-screen snap-scroll: satu slide per produk, scroll vertikal.
-- Dipecah jadi 2 fitur: `features/product-catalog/` (slide, sold-out
-  stamp, modal "Visit Us") dan `features/product-detail/` (`/code/:kode`).
+- Dipecah jadi 3 fitur utama: `features/product-catalog/` (slide, sold-out
+  stamp, modal "Visit Us"), `features/product-detail/` (`/code/:kode`), dan
+  `features/market/` (halaman lapak `/pasar/:slug`).
 - Produk: `useProductsQuery()` dari `@deera/shared/features/products/hooks`
   (TanStack Query, ganti module-level cache lama). Sold-out:
   `useSoldOutSet()` di `features/product-catalog/hooks.ts`.
@@ -710,6 +711,8 @@ import { useTransferDraftStore } from "./store";          // hanya dari hooks.ts
   `deera-catalog-visit-us`) — bukan `localStorage` manual lagi.
 - Gambar via Cloudinary dengan auto-format (WebP/AVIF).
 - Filter produk: hanya produk dengan `image` yang tampil di katalog.
+- SEO: judul & deskripsi dibuat di `src/shared/lib/seo.js`, data lapak di `src/shared/lib/markets.js`.
+  Dipakai bersama oleh aplikasi, `middleware.js` (HTML untuk crawler), dan `api/sitemap.js`; jangan ditulis ulang di satu tempat saja.
 - Detail produk (`/code/:kode`): tampilkan video (tag `<video>`) jika ada, foto jika tidak.
 
 ### apps/admin
