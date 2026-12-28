@@ -45,15 +45,14 @@ export function kodeNum(kode: string | null | undefined): number {
   return m ? Number.parseInt(m[1]!, 10) : 0;
 }
 
-export function sortProductsTerbaru<T extends { nama?: string | null; created_at?: string | null }>(
+export function sortProductsTerbaru<T extends { kode: string; created_at?: string | null }>(
   products: T[],
 ): T[] {
-  const byNama = (a: T, b: T) =>
-    (a.nama ?? "").localeCompare(b.nama ?? "", "id", { sensitivity: "base" });
+  const byKode = (a: T, b: T) => a.kode.localeCompare(b.kode, "id", { numeric: true });
   const byTanggal = (a: T, b: T) => (a.created_at ?? "").localeCompare(b.created_at ?? "");
   return [...products].sort((a, b) => {
     const d = -byTanggal(a, b);
-    return d !== 0 ? d : byNama(a, b);
+    return d !== 0 ? d : byKode(a, b);
   });
 }
 
@@ -393,7 +392,6 @@ export function daysSince(dateStr: string | null | undefined): number {
 
 export interface DueItem {
   kode: string;
-  nama?: string | null;
   kategori: CycleCountKategori;
   lastCheckedAt: string | null;
   umur: number;
@@ -406,7 +404,7 @@ export function computeDueList({
   checkedRows,
   loc,
 }: {
-  products: Array<{ kode: string; nama?: string | null }> | null | undefined;
+  products: Array<{ kode: string }> | null | undefined;
   kategoriMap: CycleCountKategoriMap | null | undefined;
   checkedRows: CycleCountCheckedRow[] | null | undefined;
   loc: string;
@@ -424,7 +422,6 @@ export function computeDueList({
       const batas = CYCLE_COUNT_FREQUENCY_DAYS[kategori] ?? CYCLE_COUNT_FREQUENCY_DAYS.C;
       return {
         kode: p.kode,
-        nama: p.nama,
         kategori,
         lastCheckedAt,
         umur,

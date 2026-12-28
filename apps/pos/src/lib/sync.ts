@@ -16,7 +16,7 @@ export function syncProducts() {
       .from("products")
       .select("*")
       .order("created_at", { ascending: false })
-      .order("nama", { ascending: true });
+      .order("kode", { ascending: true });
     if (error) throw error;
     const rows = (data ?? []) as (Record<string, unknown> & { kode: string })[];
 

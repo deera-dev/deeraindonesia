@@ -38,7 +38,6 @@ export interface BatchPrefill {
   sampelId: string;
   kode?: string | null;
   kodeBahan?: string | null;
-  nama?: string | null;
   sizes?: string[];
   warna?: string[];
 }
@@ -50,7 +49,6 @@ function prefillEntry(p: BatchPrefill): DraftEntry {
     ...base,
     kodeAngka: angka,
     kodeBahan: bahan || (p.kodeBahan ?? "").toUpperCase(),
-    nama: p.nama ?? "",
     variants: base.variants.map((v) => ({ ...v, aktif: (p.sizes ?? []).includes(v.size) })),
     warnaList: (p.warna ?? []).filter((w) => w && w !== "_").map((w) => w.toUpperCase()),
   };
@@ -101,7 +99,6 @@ export default function BatchForm({
   );
 
   const editKode = buildKode(kodeAngka, kodeBahan);
-  const nama = (initial?.nama_produk || "").trim() || editKode;
   const editActiveVariants = variants.filter((v) => v.aktif);
   const editEffectiveWarna = warnaList.length > 0 ? warnaList : ["_"];
   const editTotalKain = Object.values(qtyMap).reduce(
@@ -291,7 +288,6 @@ export default function BatchForm({
 
     return {
       kode: entryKode,
-      nama: (entry.nama || "").trim() || entryKode,
       bahan: (entry.bahan || "").trim(),
       activeVariants: activeV,
       warnaList: entry.warnaList,
@@ -339,7 +335,6 @@ export default function BatchForm({
           {
             initial: initial!,
             kode: editKode,
-            nama: nama.trim(),
             tanggal,
             totalKain: editTotalKain,
             sizes,

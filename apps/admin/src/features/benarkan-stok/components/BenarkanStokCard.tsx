@@ -62,10 +62,7 @@ export default function BenarkanStokCard({
         <div className="flex-1 min-w-0 space-y-2">
           <div>
             <p className="font-bold text-aurum-text leading-tight">{judul}</p>
-            <p className="text-xs text-aurum-text-muted truncate">
-              {item.nama}
-              {!item.multiSize ? ` · ${item.size}` : ""}
-            </p>
+            {!item.multiSize && <p className="text-xs text-aurum-text-muted">{item.size}</p>}
           </div>
           <div className="flex flex-wrap gap-1.5">
             <Angka label="Stok" value={item.stok} />

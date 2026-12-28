@@ -313,7 +313,7 @@ async function lookups(supabase: SupabaseClient, raw: unknown) {
   switch (name) {
     case "produk":
       return rowsOrThrow(
-        await supabase.from("products").select("kode, nama, variants, warna").order("kode"),
+        await supabase.from("products").select("kode, variants, warna").order("kode"),
       );
     case "upah-jahit-batch":
       return rowsOrThrow(

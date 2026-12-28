@@ -328,7 +328,6 @@ export default function ProduksiSampelPage() {
       sampelId: sp.id,
       kode,
       kodeBahan: sp.bahan_items?.find((b) => b?.kode_bahan)?.kode_bahan ?? null,
-      nama: product?.nama || sp.nama,
       sizes: sp.wo_sizes ?? [],
       warna: product?.warna ?? [],
     };

@@ -16,13 +16,12 @@ import VendorInput from "./VendorInput";
 
 interface Block {
   kode_produk: string;
-  nama_produk: string;
   cards: JahitCardAvailable[] | null;
   fetching: boolean;
 }
 
 function newBlock(): Block {
-  return { kode_produk: "", nama_produk: "", cards: null, fetching: false };
+  return { kode_produk: "", cards: null, fetching: false };
 }
 
 export default function KirimForm({ onClose }: { onClose: () => void }) {
@@ -46,7 +45,7 @@ export default function KirimForm({ onClose }: { onClose: () => void }) {
 
   async function handleKodeChange(i: number, kode: string) {
     const produk = products?.find((p) => p.kode === kode);
-    setBlock(i, { kode_produk: kode, nama_produk: produk?.nama ?? "", cards: null });
+    setBlock(i, { kode_produk: kode, cards: null });
     if (!produk) return;
     setBlock(i, { fetching: true });
     try {
@@ -172,7 +171,7 @@ export default function KirimForm({ onClose }: { onClose: () => void }) {
                   />
                   <datalist id={`kirim-kode-${i}`}>
                     {(products ?? []).map((p) => (
-                      <option key={p.kode} value={p.kode} label={`${p.kode} — ${p.nama}`} />
+                      <option key={p.kode} value={p.kode} />
                     ))}
                   </datalist>
 

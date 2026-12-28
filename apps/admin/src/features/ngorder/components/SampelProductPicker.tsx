@@ -26,7 +26,7 @@ export default function SampelProductPicker({
     const q = search.trim().toLowerCase();
     if (!q) return products ?? [];
     return (products ?? []).filter(
-      (p) => p.kode.toLowerCase().includes(q) || (p.nama ?? "").toLowerCase().includes(q),
+      (p) => p.kode.toLowerCase().includes(q) || (p.bahan ?? "").toLowerCase().includes(q),
     );
   }, [products, search]);
 
@@ -45,7 +45,7 @@ export default function SampelProductPicker({
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari kode atau nama produk..."
+          placeholder="Cari kode atau bahan..."
           aria-label="Cari produk"
           className="w-full h-11 rounded-lg bg-aurum-bg border border-aurum-border px-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition"
         />
@@ -99,7 +99,6 @@ export default function SampelProductPicker({
                 <span className="block text-sm font-semibold text-aurum-text truncate">
                   {p.kode}
                 </span>
-                <span className="block text-xs text-aurum-text-muted truncate">{p.nama}</span>
               </span>
               {existingStatus && (
                 <span className="flex-shrink-0 text-xs font-body text-aurum-text-muted">

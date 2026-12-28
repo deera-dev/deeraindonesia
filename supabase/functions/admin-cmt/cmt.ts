@@ -38,7 +38,7 @@ export async function availablePotongan(db: SupabaseClient, raw: unknown) {
   if (typeof kode !== "string" || !kode) return [];
   const { data, error } = await db
     .from("jahit_cards")
-    .select("id, kode_produk, nama_produk, size, warna, qty, status")
+    .select("id, kode_produk, size, warna, qty, status")
     .eq("kode_produk", kode)
     .is("cmt_jahit_kirim_id", null)
     .neq("status", "done")
@@ -185,7 +185,6 @@ export async function createSetoranFull(db: SupabaseClient, raw: unknown) {
   return rpc(db, "create_setoran_full", {
     p_nama_vendor: text(r.namaVendor, "Nama vendor wajib diisi."),
     p_kode_produk: text(r.kodeProduk, "Kode produk wajib diisi."),
-    p_nama_produk: r.namaProduk || null,
     p_tanggal_setor: date(r.tanggalSetor),
     p_items: items,
     p_harga_upah: Number(r.hargaUpah) || 0,

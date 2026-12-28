@@ -191,7 +191,7 @@ export async function toggleDiscontinued(db: SupabaseClient, raw: unknown) {
     action: discontinued ? "nonaktifkan" : "aktifkan",
     category: "produk",
     kode,
-    nama: optionalText(r.nama) ?? kode,
+    nama: kode,
     snapshot: { discontinued },
   });
   return { ok: true };
@@ -250,7 +250,7 @@ export async function koreksiStok(db: SupabaseClient, raw: unknown) {
     action: "koreksi-stok",
     category: "stok",
     kode,
-    nama: optionalText(r.nama) ?? kode,
+    nama: kode,
     snapshot: {
       size,
       changes: changes.map(({ warna, location, to }) => ({ warna, location, to })),

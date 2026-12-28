@@ -22,7 +22,6 @@ export interface WarnaQty {
 
 export interface SaleItem {
   kode: string;
-  nama?: string;
   size?: string;
   warna?: string | WarnaQty[] | null;
   harga?: number;
@@ -48,7 +47,6 @@ export type StokByWarna = Record<string, Record<string, Record<string, number>>>
 
 export interface PosProduct {
   kode: string;
-  nama?: string;
   bahan?: string;
   image?: string | null;
   hpp?: number | null;

@@ -24,7 +24,6 @@ export async function setTukangPotongForBatch(input: {
 export async function createJahitCardsForBatch(input: {
   batchId: string;
   kode: string;
-  nama: string;
   sizes: BatchSizeInput[];
 }): Promise<JahitCard[]> {
   if (!input.batchId || !input.sizes?.length) return [];
@@ -39,7 +38,6 @@ export async function createJahitCardsForBatch(input: {
 export async function renameJahitCardsForBatch(input: {
   batchId: string;
   kode: string;
-  nama: string;
 }): Promise<void> {
   if (!input.batchId) return;
   await produksi("jahit-rename-batch", input);
@@ -52,7 +50,6 @@ export async function assignCards(input: {
   karyawanId: string | null;
   karyawanNama: string | null;
   kode: string;
-  nama: string;
 }): Promise<void> {
   if (!input.cardIds?.length) return;
   await produksi("jahit-assign", input);
@@ -64,32 +61,19 @@ export async function receiveCard(input: {
   karyawanNama: string;
   qty: number;
   kode: string;
-  nama: string;
 }): Promise<void> {
   await produksi("jahit-receive", input);
 }
 
-export async function unassignCard(input: {
-  cardId: string;
-  kode: string;
-  nama: string;
-}): Promise<void> {
+export async function unassignCard(input: { cardId: string; kode: string }): Promise<void> {
   await produksi("jahit-unassign", input);
 }
 
-export async function markCardDone(input: {
-  cardId: string;
-  kode: string;
-  nama: string;
-}): Promise<void> {
+export async function markCardDone(input: { cardId: string; kode: string }): Promise<void> {
   await produksi("jahit-done", input);
 }
 
-export async function markCardsDone(input: {
-  cardIds: string[];
-  kode: string;
-  nama: string;
-}): Promise<void> {
+export async function markCardsDone(input: { cardIds: string[]; kode: string }): Promise<void> {
   if (!input.cardIds?.length) return;
   await produksi("jahit-done", input);
 }

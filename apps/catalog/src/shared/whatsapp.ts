@@ -7,6 +7,6 @@ export function storeWaUrl(text?: string): string {
   return text ? `${base}?text=${encodeURIComponent(text)}` : base;
 }
 
-export function productWaText(kode: string, nama: string): string {
-  return `Assalamu'alaikum, saya tertarik ambil grosir per seri produk ${kode} - ${nama}`;
+export function productWaText(kode: string): string {
+  return `Assalamu'alaikum, saya tertarik ambil grosir per seri produk ${kode}`;
 }

@@ -22,7 +22,6 @@ export const contentPostsResponseSchema = z.array(contentPostSchema);
 
 export const productOptionSchema = z.object({
   kode: z.string(),
-  nama: z.string(),
   image: z.string().nullable(),
   detail: z.array(z.string()).nullable().catch(null),
   warna_images: z

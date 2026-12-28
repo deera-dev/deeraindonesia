@@ -94,7 +94,7 @@ export default function ProduksiRecordPage() {
       await deleteBatch(deleteTarget);
       invalidateProducts();
       invalidateStokBahan();
-      toast.success(`${deleteTarget.nama_produk ?? deleteTarget.kode_produk} berhasil dihapus.`);
+      toast.success(`${deleteTarget.kode_produk} berhasil dihapus.`);
       setDeleteTarget(null);
     } catch (e) {
       toast.error(friendlyError("menghapus batch & produk", e));
@@ -155,7 +155,7 @@ export default function ProduksiRecordPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari kode, nama, bahan, no. batch, catatan..."
+                placeholder="Cari kode, bahan, no. batch, catatan..."
                 className="flex-1 min-w-0 h-11 bg-aurum-surface border border-aurum-border px-4 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition font-body placeholder:text-aurum-text-muted/70"
               />
               {hasActiveFilter && (
@@ -242,7 +242,7 @@ export default function ProduksiRecordPage() {
       <ConfirmDialog
         open={!!deleteTarget}
         title="Hapus Batch & Produk"
-        message={`${deleteTarget?.kode_produk ?? ""} — ${deleteTarget?.nama_produk ?? ""}: semua batch produksi, data produk, template HPP, target produksi (buku potongan), dan stok di semua lokasi akan dihapus permanen. Tidak bisa dibatalkan.`}
+        message={`${deleteTarget?.kode_produk ?? ""}: semua batch produksi, data produk, template HPP, target produksi (buku potongan), dan stok di semua lokasi akan dihapus permanen. Tidak bisa dibatalkan.`}
         confirmLabel="Hapus Semua"
         danger
         loading={deleting}

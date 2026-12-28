@@ -137,7 +137,7 @@ export default function ForecastTab() {
 
   const demandWithForecast = productDemandForecast
     .filter((p) => p.es != null)
-    .map((p) => ({ label: `${p.kode} — ${p.nama}`, value: p.es }));
+    .map((p) => ({ label: p.kode, value: p.es }));
   const demandWithoutForecast = productDemandForecast.filter((p) => p.es == null);
 
   const restockBars = restockForecast.map((r) => ({

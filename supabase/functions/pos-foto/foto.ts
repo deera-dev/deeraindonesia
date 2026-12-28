@@ -14,7 +14,7 @@ export async function productPhotos(db: SupabaseClient, input: unknown) {
   if (!list.length) return [];
   const { data, error } = await db
     .from("products")
-    .select("kode, nama, image, seri_warna")
+    .select("kode, image, seri_warna")
     .in("kode", list);
   if (error) throw error;
   return data ?? [];

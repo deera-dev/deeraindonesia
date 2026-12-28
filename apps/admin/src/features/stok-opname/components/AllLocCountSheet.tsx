@@ -21,7 +21,7 @@ export default function AllLocCountSheet({
   onSubmit,
   onCheck,
 }: {
-  product: Pick<Product, "kode" | "nama" | "image">;
+  product: Pick<Product, "kode" | "image">;
   rows: StokWarnaRow[];
   onClose: () => void;
   onSubmit: (payload: { changed: ChangedMap }) => Promise<void>;
@@ -139,7 +139,7 @@ export default function AllLocCountSheet({
     >
       <div className="-m-5">
         <p className="px-4 pt-3 pb-2 text-sm text-aurum-text-muted">
-          {product.nama} · <b>Semua lokasi</b>
+          <b>Semua lokasi</b>
         </p>
         <ProductPhotoBanner image={product.image} kode={product.kode} />
         <div ref={bodyRef} className="divide-y divide-aurum-border">

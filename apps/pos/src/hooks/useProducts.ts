@@ -37,7 +37,7 @@ async function loadEnriched(): Promise<EnrichedProduct[]> {
       (a.created_at as string | undefined) ?? "",
     );
     if (d !== 0) return d;
-    return (a.nama ?? "").localeCompare(b.nama ?? "", "id", { sensitivity: "base" });
+    return a.kode.localeCompare(b.kode, "id", { numeric: true });
   });
 }
 

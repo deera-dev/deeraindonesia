@@ -67,12 +67,10 @@ export default function QCForm({
     }
     setSaving(true);
     try {
-      const produk = produkList.find((p) => p.kode === kodeProduk);
       const payload = {
         gajian_id: gajianId,
         karyawan_id: karyawanId,
         kode_produk: kodeProduk || null,
-        nama_produk: produk?.nama || initial?.nama_produk || null,
         jumlah_pcs: rPcs,
         total_upah: total,
         catatan: catatan.trim() || initial?.catatan || null,
@@ -116,13 +114,11 @@ export default function QCForm({
             className={inputCls}
           >
             <option value="">
-              {initial?.kode_produk || initial?.nama_produk
-                ? `↩ ${initial?.kode_produk ?? initial?.nama_produk}`
-                : "— Pilih produk —"}
+              {initial?.kode_produk ? `↩ ${initial.kode_produk}` : "— Pilih produk —"}
             </option>
             {produkList.map((p) => (
               <option key={p.kode} value={p.kode}>
-                {p.kode} — {p.nama}
+                {p.kode}
               </option>
             ))}
           </select>

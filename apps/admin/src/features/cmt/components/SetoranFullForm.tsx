@@ -38,7 +38,6 @@ export default function SetoranFullForm({ onClose }: { onClose: () => void }) {
       await createSetoranFull({
         namaVendor: nama,
         kodeProduk,
-        namaProduk: produk?.nama ?? "",
         tanggalSetor,
         hargaUpah,
         items,
@@ -90,7 +89,7 @@ export default function SetoranFullForm({ onClose }: { onClose: () => void }) {
               />
               <datalist id="setoran-full-kode">
                 {(products ?? []).map((p) => (
-                  <option key={p.kode} value={p.kode} label={`${p.kode} — ${p.nama}`} />
+                  <option key={p.kode} value={p.kode} />
                 ))}
               </datalist>
             </div>

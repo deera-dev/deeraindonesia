@@ -105,7 +105,7 @@ export default function BulkShareModal({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari kode atau nama produk..."
+            placeholder="Cari kode atau bahan..."
             className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
           />
           <BulkProductFilters
@@ -184,7 +184,6 @@ export default function BulkShareModal({
                   <span className="block text-sm font-semibold text-aurum-text truncate">
                     {p.kode}
                   </span>
-                  <span className="block text-xs text-aurum-text-muted truncate">{p.nama}</span>
                   <span className="block text-[10px] text-aurum-text-muted/70 font-body">
                     {kolase
                       ? "Foto kolase"

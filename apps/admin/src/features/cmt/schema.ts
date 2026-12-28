@@ -7,7 +7,6 @@ export interface CmtJahitKirimRow {
   tanggal_setor: string | null;
   harga_upah: number;
   kode_produk: string;
-  nama_produk: string;
   size: string;
   warna: string;
   qty: number;
@@ -24,7 +23,6 @@ export interface CmtJahitKirimRow {
 export interface JahitCardAvailable {
   id: string;
   kode_produk: string;
-  nama_produk: string;
   size: string;
   warna: string;
   qty: number;
@@ -35,7 +33,6 @@ export interface CmtSetoranFullRow {
   id: string;
   nama_vendor: string;
   kode_produk: string;
-  nama_produk: string | null;
   tanggal_setor: string;
   items: SetoranFullItem[];
   harga_upah: number;
@@ -69,7 +66,6 @@ export interface BahanKirimItem {
 
 export interface CardGroup {
   kode_produk: string;
-  nama_produk: string;
   size: string;
   warna: string;
   qty: number;
@@ -95,7 +91,6 @@ export interface KirimGroup {
 
 export interface KodeGroup<R = CmtJahitKirimRow> {
   kode: string;
-  namaProduk: string;
   rows: R[];
   totalQty: number;
 }

@@ -9,7 +9,7 @@ const KATEGORI_BADGE: Record<CycleCountKategori, string> = {
 };
 
 interface JadwalTabProps {
-  products: Array<{ kode: string; nama?: string | null }>;
+  products: Array<{ kode: string }>;
   loc: string;
   onPilihKode: (kode: string) => void;
 }
@@ -45,7 +45,6 @@ export default function JadwalTab({ products, loc, onPilihKode }: JadwalTabProps
             >
               <div className="min-w-0">
                 <p className="font-mono text-sm font-bold text-aurum-text">{d.kode}</p>
-                <p className="text-xs text-aurum-text-muted truncate">{d.nama}</p>
                 <p className="text-[11px] text-aurum-text-muted/70 mt-0.5">
                   {d.lastCheckedAt
                     ? `Terakhir dihitung ${d.umur} hari lalu`

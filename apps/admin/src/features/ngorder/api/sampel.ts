@@ -24,7 +24,7 @@ export async function createKiriman({
     p_toko_id: tokoId,
     p_tanggal: tanggal || new Date().toISOString().slice(0, 10),
     p_catatan: catatan?.trim() || null,
-    p_items: items.map((it) => ({ kode: it.kode, nama: it.nama ?? null })),
+    p_items: items.map((it) => ({ kode: it.kode })),
   });
   if (error) throw new Error(error.message);
 

@@ -416,7 +416,7 @@ export function buildWarnaStok(
 
 type DetailProduct = Pick<
   Product,
-  "kode" | "nama" | "bahan" | "hpp" | "image" | "detail" | "variants" | "warna"
+  "kode" | "bahan" | "hpp" | "image" | "detail" | "variants" | "warna"
 >;
 
 export interface ProductDetailModalProps {
@@ -613,7 +613,6 @@ export default function ProductDetailModal({
           )}
 
           <div className="space-y-1">
-            <p className="text-lg text-aurum-text font-semibold leading-snug">{p.nama}</p>
             {infoLine && <p className="text-sm text-aurum-text-muted">{infoLine}</p>}
             {variants.length > 0 && (
               <div data-testid="variant-chips" className="flex flex-wrap gap-x-3 gap-y-1 pt-1">
@@ -834,7 +833,6 @@ export default function ProductDetailModal({
       {koreksiStok && (
         <KoreksiStokModal
           kode={p.kode}
-          nama={p.nama}
           size={koreksiStok.size}
           target={koreksiStok.target}
           currentTotal={koreksiStok.currentTotal}

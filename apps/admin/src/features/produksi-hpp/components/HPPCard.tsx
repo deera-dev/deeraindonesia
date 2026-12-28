@@ -1,4 +1,3 @@
-import type { Product } from "@deera/shared/features/products/schema";
 import OverflowMenu from "../../../shared/components/OverflowMenu";
 import { WhatsApp } from "../../../shared/components/WhatsApp";
 import type { HppTemplate } from "../schema";
@@ -6,14 +5,12 @@ import { fmtRp } from "../utils";
 
 export default function HPPCard({
   tpl,
-  produk,
   onEdit,
   onDelete,
   onShare,
   onOpenDetail,
 }: {
   tpl: HppTemplate;
-  produk?: Product | null;
   onEdit: (tpl: HppTemplate) => void;
   onDelete: (tpl: HppTemplate) => void;
   onShare?: (tpl: HppTemplate) => void;
@@ -47,7 +44,6 @@ export default function HPPCard({
                 </span>
               )}
             </div>
-            <p className="text-xs text-aurum-text-muted truncate mt-0.5">{produk?.nama ?? "—"}</p>
           </div>
         </div>
 
