@@ -62,7 +62,7 @@ export default function PhotoLightbox({ media, index, onClose, onNavigate }: Pho
       aria-label="Galeri foto"
       className="fixed inset-0 z-[70] bg-aurum-bg flex items-center justify-center overflow-hidden"
       onClick={onClose}
-      {...swipe}
+      {...(item.type === "video" ? {} : swipe)}
     >
       <button
         ref={closeRef}
