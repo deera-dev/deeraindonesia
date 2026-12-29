@@ -11,6 +11,7 @@ export interface NumberPadProps {
   onClear: () => void;
   /** Replaces the clear key; holding delete still empties the field. */
   onSign?: () => void;
+  onDone?: () => void;
 }
 
 const HOLD_DELAY = 400;
@@ -46,7 +47,15 @@ const keepFocus = (e: SyntheticEvent) => {
   e.stopPropagation();
 };
 
-export function NumberPad({ field, extraKey, onKey, onDelete, onClear, onSign }: NumberPadProps) {
+export function NumberPad({
+  field,
+  extraKey,
+  onKey,
+  onDelete,
+  onClear,
+  onSign,
+  onDone,
+}: NumberPadProps) {
   const [home] = useState(() => padHome(field));
   const [next] = useState(() => nextNumberField(field));
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -147,7 +156,10 @@ export function NumberPad({ field, extraKey, onKey, onDelete, onClear, onSign }:
         type="button"
         tabIndex={-1}
         className={`${key} col-span-2 bg-aurum-accent text-[17px] text-aurum-on-accent`}
-        onClick={() => field.blur()}
+        onClick={() => {
+          field.blur();
+          onDone?.();
+        }}
       >
         Selesai
       </button>
