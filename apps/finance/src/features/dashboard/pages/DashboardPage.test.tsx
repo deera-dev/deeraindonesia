@@ -25,34 +25,10 @@ vi.mock("../hooks", () => ({
   useDashboardStats: vi.fn(),
   useBuatGajian: vi.fn(() => ({ buatGajian: mockBuat, creating: false })),
 }));
-vi.mock("../components/StatCard", () => ({
-  default: ({ label, value, sub, onClick }) => (
-    <div onClick={onClick} data-testid={`stat-${label}`}>
-      {value} {sub}
-    </div>
-  ),
-}));
-vi.mock("../components/SectionHeader", () => ({
-  default: ({ children }) => <p>{children}</p>,
-}));
-vi.mock("../components/TindakanList", () => ({
-  default: ({ items, onBuatGajian, onBukaGajian, onPettycash }) => (
-    <div data-testid="tindakan">
-      {items.length}
-      <button onClick={onBuatGajian}>t-buat</button>
-      <button onClick={() => onBukaGajian("gx")}>t-buka</button>
-      <button onClick={onPettycash}>t-pc</button>
-    </div>
-  ),
-}));
-vi.mock("../components/GajianRecentCard", () => ({
-  default: ({ g, onClick }) => (
-    <div data-testid={`gajian-${g.id}`} onClick={onClick}>
-      {g.tanggal_sabtu}
-    </div>
-  ),
-}));
+const mockProgress = vi.hoisted(() => vi.fn());
+vi.mock("../../gajian", () => ({ useGajianTimProgress: mockProgress }));
 
+import { useSearchStore } from "@deera/shared/features/search/store";
 import { useNavigate } from "@tanstack/react-router";
 import { useDashboardStats } from "../hooks";
 import DashboardPage from "./DashboardPage";
@@ -61,8 +37,7 @@ const BASE = {
   sabtuIni: "2026-07-04",
   gajianMingguIni: null,
   gajianLalu: { id: "g2", tanggal_sabtu: "2026-06-27", total_gaji: 9000000 },
-  perluTindakan: [{ key: "baru", kind: "gajian-baru", tanggal: "2026-07-04" }],
-  gajianRecent: [],
+  perluTindakan: [],
   pettycashSaldo: 300000,
   kasbonCount: 2,
   totalSisaKasbon: 150000,
@@ -77,66 +52,41 @@ function renderPage(over = {}) {
   return { navigate };
 }
 
-beforeEach(() => vi.clearAllMocks());
+const PEKAN_INI = { id: "g1", tanggal_sabtu: "2026-07-04", status: "draft" };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  useSearchStore.setState({ target: null });
+  mockProgress.mockReturnValue({
+    tim: [{ filled: true }, { filled: true }, { filled: false }],
+    loading: false,
+  });
+});
 
 describe("DashboardPage", () => {
-  it("shows loading state", () => {
+  it("shows the two form buttons while the numbers still load", () => {
     renderPage({ loading: true });
     expect(screen.getByText("Memuat...")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Catat pengeluaran" })).toBeEnabled();
+    expect(mockProgress).not.toHaveBeenCalled();
   });
 
-  it("has no subtitle under Beranda", () => {
-    renderPage();
-    expect(screen.queryByText(/Minggu ini/)).toBeNull();
-  });
-
-  it("passes the action list and wires its buttons", () => {
+  it.each([
+    ["Catat pengeluaran", "/pettycash"],
+    ["Kasbon baru", "/kasbon"],
+  ])("%s opens the form directly", (name, page) => {
     const { navigate } = renderPage();
-    expect(screen.getByTestId("tindakan")).toHaveTextContent("1");
-    fireEvent.click(screen.getByText("t-buka"));
-    expect(navigate).toHaveBeenCalledWith({ to: "/gajian/$id", params: { id: "gx" } });
-    fireEvent.click(screen.getByText("t-pc"));
-    expect(navigate).toHaveBeenCalledWith({ to: "/pettycash" });
+    fireEvent.click(screen.getByRole("button", { name }));
+    expect(useSearchStore.getState().target).toEqual({ page, create: true });
+    expect(navigate).toHaveBeenCalledWith({ to: page });
   });
 
-  it("renders the three summary numbers", () => {
-    renderPage();
-    expect(screen.getByTestId("stat-Saldo Petty Cash")).toHaveTextContent("Rp300000");
-    expect(screen.getByTestId("stat-Total Sisa Kasbon")).toHaveTextContent("Rp150000");
-    expect(screen.getByTestId("stat-Total Sisa Kasbon")).toHaveTextContent("2 kasbon belum lunas");
-    expect(screen.getByTestId("stat-Gaji Minggu Lalu")).toHaveTextContent("Rp9000000");
-    expect(screen.getByTestId("stat-Gaji Minggu Lalu")).toHaveTextContent("Sabtu 2026-06-27");
-  });
-
-  it("summary cards open their pages", () => {
-    const { navigate } = renderPage();
-    fireEvent.click(screen.getByTestId("stat-Saldo Petty Cash"));
-    expect(navigate).toHaveBeenCalledWith({ to: "/pettycash" });
-    fireEvent.click(screen.getByTestId("stat-Total Sisa Kasbon"));
-    expect(navigate).toHaveBeenCalledWith({ to: "/kasbon" });
-    fireEvent.click(screen.getByTestId("stat-Gaji Minggu Lalu"));
-    expect(navigate).toHaveBeenCalledWith({ to: "/gajian/$id", params: { id: "g2" } });
-  });
-
-  it("shows a dash when there is no earlier gajian", () => {
-    renderPage({ gajianLalu: null });
-    expect(screen.getByTestId("stat-Gaji Minggu Lalu")).toHaveTextContent("— Belum ada gajian");
-  });
-
-  it("quick button creates this week's gajian and opens it in one tap", async () => {
+  it("creates this week's gajian and opens it in one tap", async () => {
     mockBuat.mockResolvedValueOnce("gnew");
     const { navigate } = renderPage();
-    fireEvent.click(screen.getByText("Buat Gajian Minggu Ini"));
+    expect(screen.getByText("Belum dibuat")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Buat" }));
     expect(mockBuat).toHaveBeenCalledWith("2026-07-04");
-    await waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith({ to: "/gajian/$id", params: { id: "gnew" } }),
-    );
-  });
-
-  it("Buat in the action list also creates the gajian directly", async () => {
-    mockBuat.mockResolvedValueOnce("gnew");
-    const { navigate } = renderPage();
-    fireEvent.click(screen.getByText("t-buat"));
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith({ to: "/gajian/$id", params: { id: "gnew" } }),
     );
@@ -145,39 +95,61 @@ describe("DashboardPage", () => {
   it("shows an error when the gajian can't be created", async () => {
     mockBuat.mockRejectedValueOnce(new Error("sudah ada"));
     const { navigate } = renderPage();
-    fireEvent.click(screen.getByText("Buat Gajian Minggu Ini"));
+    fireEvent.click(screen.getByRole("button", { name: "Buat" }));
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith("Gajian belum dibuat. sudah ada"),
     );
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it("quick button opens this week's gajian when it exists", () => {
-    const { navigate } = renderPage({
-      gajianMingguIni: { id: "g1", tanggal_sabtu: "2026-07-04" },
-    });
-    fireEvent.click(screen.getByText("Buka Gajian Minggu Ini"));
+  it("says how far this week is and continues it", () => {
+    const { navigate } = renderPage({ gajianMingguIni: PEKAN_INI });
+    expect(mockProgress).toHaveBeenCalledWith("g1");
+    expect(screen.getByText("2 dari 3 tim sudah diisi")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Lanjut isi" }));
     expect(navigate).toHaveBeenCalledWith({ to: "/gajian/$id", params: { id: "g1" } });
   });
 
-  it("quick buttons open Petty Cash and Kasbon", () => {
-    const { navigate } = renderPage();
-    fireEvent.click(screen.getByText("Catat Petty Cash"));
+  it("a locked week only offers to open it", () => {
+    renderPage({ gajianMingguIni: { ...PEKAN_INI, status: "final" } });
+    expect(screen.getByText("Sudah dikunci")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Buka" })).toBeInTheDocument();
+    expect(mockProgress).not.toHaveBeenCalled();
+  });
+
+  it("wires the other actions", () => {
+    const { navigate } = renderPage({
+      gajianMingguIni: PEKAN_INI,
+      perluTindakan: [
+        { key: "d", kind: "gajian-draft", tanggal: "2026-06-20", gajianId: "gx" },
+        { key: "p", kind: "pettycash-habis", saldo: 0 },
+      ],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Buka" }));
+    expect(navigate).toHaveBeenCalledWith({ to: "/gajian/$id", params: { id: "gx" } });
+    fireEvent.click(screen.getByRole("button", { name: "Isi ulang" }));
     expect(navigate).toHaveBeenCalledWith({ to: "/pettycash" });
-    fireEvent.click(screen.getByText("Catat Kasbon"));
-    expect(navigate).toHaveBeenCalledWith({ to: "/kasbon" });
   });
 
-  it("shows empty gajian message when list is empty", () => {
-    renderPage();
-    expect(screen.getByText("Belum ada data gajian.")).toBeInTheDocument();
+  it("shows the three numbers and each opens its page", () => {
+    const { navigate } = renderPage();
+    const saldo = screen.getByRole("button", { name: /Saldo Petty Cash/ });
+    const kasbon = screen.getByRole("button", { name: /Sisa kasbon/ });
+    const lalu = screen.getByRole("button", { name: /Gaji minggu lalu/ });
+    expect(saldo).toHaveTextContent("Rp300000");
+    expect(kasbon).toHaveTextContent("2 kasbon belum lunasRp150000");
+    expect(lalu).toHaveTextContent("Sabtu, 2026-06-27Rp9000000");
+    fireEvent.click(saldo);
+    expect(navigate).toHaveBeenLastCalledWith({ to: "/pettycash" });
+    fireEvent.click(kasbon);
+    expect(navigate).toHaveBeenLastCalledWith({ to: "/kasbon" });
+    fireEvent.click(lalu);
+    expect(navigate).toHaveBeenLastCalledWith({ to: "/gajian/$id", params: { id: "g2" } });
   });
 
-  it("opens a recent gajian on click", () => {
-    const { navigate } = renderPage({
-      gajianRecent: [{ id: "g1", tanggal_sabtu: "2026-07-04", status: "final" }],
-    });
-    fireEvent.click(screen.getByTestId("gajian-g1"));
-    expect(navigate).toHaveBeenCalledWith({ to: "/gajian/$id", params: { id: "g1" } });
+  it("says so when there is no earlier gajian", () => {
+    renderPage({ gajianLalu: null });
+    expect(screen.getByRole("button", { name: /Gaji minggu lalu/ })).toBeDisabled();
+    expect(screen.getByText("Belum ada gajian")).toBeInTheDocument();
   });
 });

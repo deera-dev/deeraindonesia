@@ -58,7 +58,7 @@ function RowEditor({
       className={`bg-aurum-surface-raised p-2.5 space-y-2 ${invalid ? "border border-aurum-danger/50" : ""}`}
     >
       {invalid && (
-        <p className="text-[11px] text-aurum-danger leading-snug">
+        <p className="text-sm text-aurum-danger leading-snug">
           <TriangleAlert
             className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
             aria-hidden="true"
@@ -119,7 +119,7 @@ function RowEditor({
           className={inputCls}
         />
       </div>
-      <div className="grid grid-cols-3 gap-1 text-[11px] text-aurum-text-muted border-t border-aurum-border pt-1.5">
+      <div className="grid grid-cols-3 gap-1 text-sm text-aurum-text-muted border-t border-aurum-border pt-1.5">
         <span>
           Stok saat ini: <b className="text-aurum-text">{row.stokSaatIni}</b>
         </span>
@@ -134,7 +134,7 @@ function RowEditor({
         <button
           type="button"
           onClick={onRemove}
-          className="text-[11px] font-body text-aurum-danger hover:text-aurum-danger transition"
+          className="text-sm font-body text-aurum-danger hover:text-aurum-danger transition"
         >
           − Hapus baris
         </button>
@@ -298,7 +298,7 @@ export default function FinishingStockModal({
           <p className="text-sm text-aurum-text-muted text-center py-8">Memuat rekonsiliasi...</p>
         ) : (
           <>
-            <div className="flex flex-wrap gap-2 text-[11px]">
+            <div className="flex flex-wrap gap-2 text-sm">
               <span className="px-2 py-1 bg-aurum-success/10 text-aurum-success border border-aurum-success/30">
                 <Check
                   className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
@@ -338,13 +338,13 @@ export default function FinishingStockModal({
                 <div key={state.kode} className="space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="font-semibold text-sm text-aurum-text">{state.kode}</p>
-                    <p className="text-xs text-aurum-text-muted">
+                    <p className="text-sm text-aurum-text-muted">
                       Finance: {state.jumlahFinance} pcs
                     </p>
                   </div>
                   {state.mismatch && (
                     <div className="bg-aurum-warning/10 border border-aurum-warning/30 px-2.5 py-2">
-                      <p className="text-[11px] text-aurum-warning leading-snug">
+                      <p className="text-sm text-aurum-warning leading-snug">
                         <TriangleAlert
                           className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
                           aria-hidden="true"
@@ -357,7 +357,7 @@ export default function FinishingStockModal({
                   )}
                   {kodeInvalid && (
                     <div className="bg-aurum-danger/10 border border-aurum-danger/30 px-2.5 py-2">
-                      <p className="text-[11px] text-aurum-danger leading-snug">
+                      <p className="text-sm text-aurum-danger leading-snug">
                         <TriangleAlert
                           className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
                           aria-hidden="true"
@@ -384,7 +384,7 @@ export default function FinishingStockModal({
                   <button
                     type="button"
                     onClick={() => addManualRow(state.kode as string)}
-                    className="font-body text-xs text-aurum-accent hover:text-aurum-accent transition"
+                    className="font-body text-sm text-aurum-accent hover:text-aurum-accent transition"
                   >
                     + Tambah baris manual
                   </button>

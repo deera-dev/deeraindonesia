@@ -24,7 +24,6 @@ export function useDashboardStats() {
     gajianMingguIni,
     gajianLalu: gajianSebelum(gajianList, sabtuIni),
     perluTindakan: buildPerluTindakan(gajianList, sabtuIni, pettycashSaldo),
-    gajianRecent: gajianList.slice(0, 5),
     pettycashSaldo,
     kasbonCount,
     totalSisaKasbon,

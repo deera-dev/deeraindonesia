@@ -1,21 +1,18 @@
 import type { GajianMinggu } from "../gajian/schema";
 
 export type Tindakan =
-  | { key: string; kind: "gajian-baru"; tanggal: string }
   | { key: string; kind: "gajian-draft"; tanggal: string; gajianId: string }
   | { key: string; kind: "pettycash-habis"; saldo: number };
 
+/** This week has its own card, so only older weeks are listed here. */
 export function buildPerluTindakan(
   gajianList: GajianMinggu[],
   sabtuIni: string,
   pettycashSaldo: number,
 ): Tindakan[] {
   const items: Tindakan[] = [];
-  if (!gajianList.some((g) => g.tanggal_sabtu === sabtuIni)) {
-    items.push({ key: `baru-${sabtuIni}`, kind: "gajian-baru", tanggal: sabtuIni });
-  }
   for (const g of gajianList) {
-    if (g.status !== "final") {
+    if (g.status !== "final" && g.tanggal_sabtu !== sabtuIni) {
       items.push({
         key: `draft-${g.id}`,
         kind: "gajian-draft",
