@@ -78,6 +78,20 @@ describe("useGenerateForm", () => {
     expect(result.current.product).toBeNull();
   });
 
+  it("never sends one product's photos under another code", () => {
+    const { result } = renderHook(() => useGenerateForm());
+    act(() => result.current.setPickerMode("sampel"));
+    act(() => result.current.setImage("front", "sample"));
+    act(() => result.current.selectProduct({ kode: "D-01", warna: ["HITAM"], image: null }));
+    expect(result.current.form.pickerMode).toBe("produk");
+    expect(result.current.form.productImages.front).toBe("sample");
+    act(() => result.current.selectProduct({ kode: "D-02", warna: ["HITAM"], image: null }));
+    expect(result.current.form.productImages.front).toBeNull();
+    act(() => result.current.setImage("front", "d02"));
+    act(() => result.current.setPickerMode("sampel"));
+    expect(result.current.form.productImages.front).toBeNull();
+  });
+
   it("manages seri entries", () => {
     const { result } = renderHook(() => useGenerateForm());
     act(() => result.current.addSeri(" MERAH "));

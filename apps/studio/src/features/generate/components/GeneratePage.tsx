@@ -25,6 +25,7 @@ export default function GeneratePage({
   const navigate = useNavigate();
   const [wanted, setWanted] = useState(productKode);
   const [changing, setChanging] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const { product: found, missing } = useProductByKode(wanted);
   const isSample = form.pickerMode === "sampel";
   const chosen = isSample || !!form.productKode;
@@ -68,6 +69,11 @@ export default function GeneratePage({
             Kode {wanted} nggak ketemu. Pilih dari daftar ini.
           </p>
         )}
+        {changing && !isSample && (
+          <p className="mb-2 text-sm font-semibold text-aurum-text-muted">
+            Kalau pilih produk lain, foto {form.productKode} yang udah masuk dikosongin.
+          </p>
+        )}
         <ProductGrid
           opening={missing ? null : wanted}
           onPick={pick}
@@ -75,7 +81,7 @@ export default function GeneratePage({
           onSample={() => {
             setWanted(null);
             setChanging(false);
-            api.setPickerMode("sampel");
+            if (!isSample) api.setPickerMode("sampel");
           }}
           onCancel={changing ? () => setChanging(false) : undefined}
         />
@@ -96,7 +102,8 @@ export default function GeneratePage({
                 size="sm"
                 variant="outline"
                 aria-label="Ganti produk"
-                onClick={() => (isSample ? api.setPickerMode("produk") : setChanging(true))}
+                disabled={uploading}
+                onClick={() => setChanging(true)}
               >
                 Ganti
               </Button>
@@ -112,9 +119,9 @@ export default function GeneratePage({
           </PhotoRow>
           <LookCard api={api} />
         </div>
-        <PhotoBoard key={form.productKode ?? "sampel"} api={api} />
+        <PhotoBoard key={form.productKode ?? "sampel"} api={api} onUploading={setUploading} />
       </div>
-      <GenerateBar api={api} onStarted={onSetIdChange} />
+      <GenerateBar api={api} uploading={uploading} onStarted={onSetIdChange} />
     </>
   );
 }

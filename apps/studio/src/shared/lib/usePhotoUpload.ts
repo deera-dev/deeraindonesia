@@ -28,5 +28,9 @@ export function usePhotoUpload(onDone: (key: string, url: string) => void) {
     }
   }
 
-  return { upload, isUploading: (key: string) => busy.includes(key) };
+  return {
+    upload,
+    isUploading: (key: string) => busy.includes(key),
+    uploading: busy.length > 0,
+  };
 }

@@ -14,9 +14,12 @@ import {
 
 export function GenerateBar({
   api,
+  uploading = false,
   onStarted,
 }: {
   api: GenerateFormApi;
+  /** A photo is still on its way in. */
+  uploading?: boolean;
   onStarted: (setId: string) => void;
 }) {
   const { form } = api;
@@ -48,9 +51,11 @@ export function GenerateBar({
     <StickyActions
       className="-mx-4 mt-3 sm:-mx-6 lg:mx-0 lg:rounded-t-[22px]"
       summary={
-        missing.length > 0
-          ? `Belum: ${missing[0]}${missing.length > 1 ? ` +${missing.length - 1}` : ""}`
-          : `${photos} foto hasil`
+        uploading
+          ? "Foto masih diupload"
+          : missing.length > 0
+            ? `Belum: ${missing[0]}${missing.length > 1 ? ` +${missing.length - 1}` : ""}`
+            : `${photos} foto hasil`
       }
       total={
         missing.length > 0
@@ -65,7 +70,7 @@ export function GenerateBar({
         variant="highlight"
         className="flex-shrink-0"
         loading={starting}
-        disabled={missing.length > 0}
+        disabled={missing.length > 0 || uploading}
         onClick={handleGenerate}
       >
         <Sparkles className="h-4 w-4" aria-hidden="true" />

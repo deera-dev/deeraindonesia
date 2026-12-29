@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockNavigate = vi.fn();
@@ -9,6 +9,11 @@ const products = [
   { kode: "D-90-SFN", warna: ["MAROON"], image: "b.jpg" },
 ];
 const mockStart = vi.fn();
+const mockUpload = vi.hoisted(() => vi.fn());
+vi.mock("@deera/shared/lib/mediaUpload", () => ({
+  uploadMedia: mockUpload,
+  friendlyMediaErrorMessage: () => "Upload gagal.",
+}));
 vi.mock("../hooks", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   const search = (term: string) => products.filter((p) => p.kode.includes(term));
@@ -67,6 +72,33 @@ describe("GeneratePage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ganti produk" }));
     fireEvent.click(screen.getByRole("button", { name: "D-90-SFN" }));
     expect(screen.getByText("1 warna")).toBeInTheDocument();
+  });
+
+  it("keeps photos through a cancelled change and empties them for another product", async () => {
+    mockUpload.mockResolvedValue({ url: "https://img/front.jpg" });
+    render(<GeneratePage setId={null} onSetIdChange={vi.fn()} />);
+    const change = () => fireEvent.click(screen.getByRole("button", { name: "Ganti produk" }));
+    const upload = () =>
+      fireEvent.change(screen.getByLabelText("Foto Depan"), {
+        target: { files: [new File(["x"], "f.jpg", { type: "image/jpeg" })] },
+      });
+
+    fireEvent.click(screen.getByRole("button", { name: "Sampel, belum ada kode" }));
+    upload();
+    expect(screen.getByRole("button", { name: "Ganti produk" })).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Ganti produk" })).toBeEnabled());
+    change();
+    fireEvent.click(screen.getByRole("button", { name: "Batal ganti" }));
+    expect(screen.getByText("Belum ada kode produk")).toBeInTheDocument();
+    expect(screen.getByAltText("Depan")).toBeInTheDocument();
+
+    change();
+    fireEvent.click(screen.getByRole("button", { name: "D-118-RTW" }));
+    expect(screen.getByAltText("Depan")).toBeInTheDocument();
+    change();
+    expect(screen.getByText(/foto D-118-RTW yang udah masuk dikosongin/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "D-90-SFN" }));
+    expect(screen.queryByAltText("Depan")).not.toBeInTheDocument();
   });
 
   it("opens with the product from the link without starting anything", () => {

@@ -4,10 +4,12 @@ import { useGeneratePollQuery, useProductSearchQuery, useStartGenerateMutation }
 import type { GenerateForm, ImageSlotKey, PickerMode, ProductOption } from "./schema";
 import {
   canAddSeri,
+  emptyProductImages,
   initialForm,
   loadLastPick,
   saveLastPick,
   withMainWarna,
+  withProduct,
   withSeriImage,
 } from "./utils";
 
@@ -36,6 +38,7 @@ export function useProductByKode(kode: string | null) {
 export function useGenerateForm() {
   const [form, setForm] = useState<GenerateForm>(() => initialForm(loadLastPick()));
   const [product, setProduct] = useState<ProductOption | null>(null);
+  const colors = product?.kode === form.productKode ? (product?.warna ?? []) : [];
   const patch = (changes: Partial<GenerateForm>) => setForm((f) => ({ ...f, ...changes }));
 
   return {
@@ -44,10 +47,17 @@ export function useGenerateForm() {
     setModel: (modelId: string) => patch({ modelId, poseId: "" }),
     setPose: (poseId: string) => patch({ poseId }),
     setPickerMode: (pickerMode: PickerMode) =>
-      patch({ pickerMode, productKode: null, productWarna: "", seriEntries: [] }),
+      setForm((f) => ({
+        ...f,
+        pickerMode,
+        productKode: null,
+        productWarna: "",
+        productImages: f.productKode ? emptyProductImages() : f.productImages,
+        seriEntries: [],
+      })),
     selectProduct: (next: ProductOption) => {
       setProduct(next);
-      patch({ productKode: next.kode, productWarna: next.warna?.[0] ?? "", seriEntries: [] });
+      setForm((f) => withProduct(f, next));
     },
     setProductWarna: (productWarna: string) => patch({ productWarna }),
     pickMainWarna: (productWarna: string) => setForm((f) => withMainWarna(f, productWarna)),
@@ -63,7 +73,7 @@ export function useGenerateForm() {
     removeSeri: (warna: string) =>
       setForm((f) => ({ ...f, seriEntries: f.seriEntries.filter((e) => e.warna !== warna) })),
     setSeriImage: (warna: string, image: string | null) =>
-      setForm((f) => withSeriImage(f, warna, image)),
+      setForm((f) => withSeriImage(f, warna, image, colors)),
     setBackgroundMode: (backgroundMode: GenerateForm["backgroundMode"]) =>
       patch({ backgroundMode }),
     setBackgroundPreset: (backgroundPresetId: string) => patch({ backgroundPresetId }),
@@ -97,6 +107,7 @@ export {
   IMAGE_SLOTS,
   isFinished,
   MAX_SERI,
+  mainWarnaWarning,
   missingItems,
   optionsSummary,
   progressCount,

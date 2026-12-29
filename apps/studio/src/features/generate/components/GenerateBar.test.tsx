@@ -70,6 +70,12 @@ describe("GenerateBar", () => {
     expect(screen.getByText("Rp 5.370")).toBeInTheDocument();
   });
 
+  it("waits for a running upload", () => {
+    render(<GenerateBar api={readyApi() as never} uploading onStarted={vi.fn()} />);
+    expect(screen.getByText("Foto masih diupload")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Generate" })).toBeDisabled();
+  });
+
   it("starts after confirmation and remembers the model and pose", async () => {
     mockConfirm.mockResolvedValue(true);
     mockStart.mockResolvedValue({ generationSetId: "s1" });

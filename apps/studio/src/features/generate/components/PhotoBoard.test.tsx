@@ -108,6 +108,44 @@ describe("PhotoBoard", () => {
     expect(screen.getByText(/Udah penuh, maksimal 6/)).toBeInTheDocument();
   });
 
+  it("says which name the catalog gives the main photo, before and after choosing", () => {
+    const { rerender } = render(<PhotoBoard api={fakeApi(main, product as never) as never} />);
+    expect(screen.queryByText(/Awas salah warna/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ganti warna utama" }));
+    expect(screen.getByText(/selalu dikasih nama HITAM/)).toBeInTheDocument();
+    const navy = fakeApi({ ...main, productWarna: "NAVY" }, product as never);
+    rerender(<PhotoBoard api={navy as never} />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "pembeli lihat foto NAVY dengan nama HITAM",
+    );
+  });
+
+  it("locks changing and removing colours while a photo uploads, and tells the page", async () => {
+    let finish: (v: { url: string }) => void = () => {};
+    mockUpload.mockReturnValueOnce(new Promise((r) => (finish = r)));
+    const onUploading = vi.fn();
+    const api = fakeApi(
+      { ...main, seriEntries: [{ warna: "KHAKI", image: null }] },
+      product as never,
+    );
+    render(<PhotoBoard api={api as never} onUploading={onUploading} />);
+    fireEvent.change(screen.getByLabelText("Foto Depan KHAKI"), {
+      target: { files: [image("k.jpg")] },
+    });
+    expect(onUploading).toHaveBeenLastCalledWith(true);
+    expect(screen.getByRole("button", { name: "Hapus warna KHAKI" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Ganti warna utama" })).toBeDisabled();
+    finish({ url: "k" });
+    await waitFor(() => expect(onUploading).toHaveBeenLastCalledWith(false));
+    expect(screen.getByRole("button", { name: "Hapus warna KHAKI" })).toBeEnabled();
+  });
+
+  it("says that a colour still has its back photo", () => {
+    const seriEntries = [{ warna: "NAVY", image: "n", back: "nb" }];
+    render(<PhotoBoard api={fakeApi({ ...main, seriEntries }, product as never) as never} />);
+    expect(screen.getByText(/Foto belakangnya disimpan/)).toBeInTheDocument();
+  });
+
   it("folds the detail photos, counts them and uploads into the matching slot", async () => {
     const api = fakeApi({ ...main, productImages: { detailHem: "h" } }, product as never);
     render(<PhotoBoard api={api as never} />);

@@ -10,6 +10,7 @@ import {
   LAST_PICK_KEY,
   loadLastPick,
   MAX_SERI,
+  mainWarnaWarning,
   missingItems,
   optionsSummary,
   progressCount,
@@ -19,6 +20,7 @@ import {
   saveLastPick,
   seriWarnaOptions,
   withMainWarna,
+  withProduct,
   withSeriImage,
 } from "./utils";
 
@@ -226,12 +228,16 @@ describe("seriWarnaOptions", () => {
   });
 });
 
+const colors = ["HITAM", "NAVY", "MAROON"];
+
 describe("withSeriImage", () => {
   it("adds a product colour on its first photo and sends only filled colours", () => {
-    const f = withSeriImage(formWith({}), "NAVY", "n");
+    const f = withSeriImage(formWith({}), "NAVY", "n", colors);
     expect(f.seriEntries).toEqual([{ warna: "NAVY", image: "n" }]);
-    expect(withSeriImage(f, "MAROON", null)).toBe(f);
-    expect(withSeriImage(f, "NAVY", "n2").seriEntries).toEqual([{ warna: "NAVY", image: "n2" }]);
+    expect(withSeriImage(f, "MAROON", null, colors)).toBe(f);
+    expect(withSeriImage(f, "NAVY", "n2", colors).seriEntries).toEqual([
+      { warna: "NAVY", image: "n2" },
+    ]);
     expect(readySeri(f)).toEqual([{ warna: "NAVY", image: "n" }]);
   });
 
@@ -241,7 +247,14 @@ describe("withSeriImage", () => {
       image: "x",
     }));
     const f = formWith({ seriEntries });
-    expect(withSeriImage(f, "NAVY", "n")).toBe(f);
+    expect(withSeriImage(f, "NAVY", "n", colors)).toBe(f);
+  });
+
+  it("drops an upload that ends after its colour became the main one or was removed", () => {
+    const main = formWith({ productWarna: "NAVY" });
+    expect(withSeriImage(main, "NAVY", "late", colors)).toBe(main);
+    const f = formWith({ productWarna: "HITAM" });
+    expect(withSeriImage(f, "KHAKI", "late", colors)).toBe(f);
   });
 });
 
@@ -254,7 +267,7 @@ describe("withMainWarna", () => {
     expect(next.productImages.back).toBe("b");
   });
 
-  it("swaps the photos and never sends the old back photo with the new colour", () => {
+  it("swaps the photos and keeps every back photo with its own colour", () => {
     const f = formWith({
       productWarna: "HITAM",
       productImages: { front: "h", back: "b" },
@@ -263,6 +276,58 @@ describe("withMainWarna", () => {
     const next = withMainWarna(f, "NAVY");
     expect(next.productImages.front).toBe("n");
     expect(next.productImages.back).toBeNull();
-    expect(next.seriEntries).toEqual([{ warna: "HITAM", image: "h" }]);
+    expect(next.seriEntries).toEqual([{ warna: "HITAM", image: "h", back: "b" }]);
+    expect(buildPayload(next).productImages).toEqual({ front: "n" });
+    expect(buildPayload(next).seriEntries).toEqual([{ warna: "HITAM", image: "h" }]);
+    const again = withMainWarna(next, "HITAM");
+    expect(again.productImages).toMatchObject({ front: "h", back: "b" });
+    expect(again.seriEntries).toEqual([{ warna: "NAVY", image: "n", back: null }]);
+  });
+});
+
+describe("mainWarnaWarning", () => {
+  it("warns only when the main colour is not the product's first", () => {
+    expect(mainWarnaWarning("hitam", colors)).toBeNull();
+    expect(mainWarnaWarning("MERAH", [])).toBeNull();
+    expect(mainWarnaWarning("NAVY", colors)).toContain("foto NAVY dengan nama HITAM");
+  });
+});
+
+describe("withProduct", () => {
+  const next = { kode: "D-02", warna: ["HITAM", "NAVY"], image: null };
+
+  it("empties the photos when moving from one code to another", () => {
+    const f = formWith({
+      productKode: "D-01",
+      modelId: "m",
+      productImages: { front: "a", detailHem: "h" },
+      seriEntries: [{ warna: "NAVY", image: "n" }],
+    });
+    const moved = withProduct(f, next);
+    expect(moved).toMatchObject({ productKode: "D-02", productWarna: "HITAM", modelId: "m" });
+    expect(Object.values(moved.productImages).filter(Boolean)).toEqual([]);
+    expect(moved.seriEntries).toEqual([]);
+  });
+
+  it("keeps a sample's photos under the product's own colour names", () => {
+    const f = formWith({
+      pickerMode: "sampel",
+      productWarna: "navy",
+      productImages: { front: "a" },
+      seriEntries: [
+        { warna: "Hitam", image: "h" },
+        { warna: "Olive", image: "o" },
+      ],
+    });
+    expect(withProduct(f, next)).toMatchObject({
+      pickerMode: "produk",
+      productKode: "D-02",
+      productWarna: "NAVY",
+      productImages: { front: "a" },
+      seriEntries: [
+        { warna: "HITAM", image: "h" },
+        { warna: "Olive", image: "o" },
+      ],
+    });
   });
 });

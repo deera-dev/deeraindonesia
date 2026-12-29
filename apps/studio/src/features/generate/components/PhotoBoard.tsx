@@ -1,5 +1,5 @@
 import { ChoiceChips, Fold } from "@deera/shared/components/aurum";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AddWarna } from "../../../shared/components/ui/AddWarna";
 import { Input } from "../../../shared/components/ui/Field";
 import { PhotoSlot } from "../../../shared/components/ui/PhotoSlot";
@@ -9,6 +9,7 @@ import {
   type GenerateFormApi,
   IMAGE_SLOTS,
   MAX_SERI,
+  mainWarnaWarning,
   seriWarnaOptions,
 } from "../hooks";
 
@@ -17,7 +18,13 @@ type SlotKey = keyof GenerateForm["productImages"];
 const DETAIL_SLOTS = IMAGE_SLOTS.filter((s) => s.detail);
 const SERI = "seri:";
 
-export function PhotoBoard({ api }: { api: GenerateFormApi }) {
+export function PhotoBoard({
+  api,
+  onUploading,
+}: {
+  api: GenerateFormApi;
+  onUploading?: (uploading: boolean) => void;
+}) {
   const { form } = api;
   const [pickMain, setPickMain] = useState(false);
   const images = form.productImages;
@@ -25,10 +32,16 @@ export function PhotoBoard({ api }: { api: GenerateFormApi }) {
   const seri = seriWarnaOptions(form, warna);
   const full = form.seriEntries.length >= MAX_SERI;
   const detailCount = DETAIL_SLOTS.filter((s) => images[s.key]).length;
-  const { upload, isUploading } = usePhotoUpload((key, url) => {
+  const { upload, isUploading, uploading } = usePhotoUpload((key, url) => {
     if (key.startsWith(SERI)) api.setSeriImage(key.slice(SERI.length), url);
     else api.setImage(key as SlotKey, url);
   });
+  const warning = mainWarnaWarning(form.productWarna, warna);
+
+  useEffect(() => {
+    onUploading?.(uploading);
+    return () => onUploading?.(false);
+  }, [uploading, onUploading]);
 
   function fillMain(first: SlotKey, files: File[]) {
     const [file, second] = files;
@@ -66,8 +79,9 @@ export function PhotoBoard({ api }: { api: GenerateFormApi }) {
                   <button
                     type="button"
                     aria-expanded={pickMain}
+                    disabled={uploading}
                     onClick={() => setPickMain((v) => !v)}
-                    className="min-h-11 text-left text-sm font-bold text-aurum-text underline underline-offset-4"
+                    className="min-h-11 text-left text-sm font-bold text-aurum-text underline underline-offset-4 disabled:opacity-40"
                   >
                     Ganti warna utama
                   </button>
@@ -97,8 +111,19 @@ export function PhotoBoard({ api }: { api: GenerateFormApi }) {
           ))}
         </div>
 
-        {pickMain && (
+        {warning && (
+          <p role="status" className="pb-2 text-sm font-semibold text-aurum-warning">
+            {warning}
+          </p>
+        )}
+
+        {pickMain && !uploading && (
           <div className="pb-3">
+            {!warning && (
+              <p className="mb-2 text-sm font-semibold text-aurum-text-muted">
+                Di katalog, foto utama selalu dikasih nama {warna[0]}.
+              </p>
+            )}
             <ChoiceChips
               label="Warna foto utama"
               hideLabel
@@ -116,12 +141,18 @@ export function PhotoBoard({ api }: { api: GenerateFormApi }) {
           <div key={s.warna} className="flex items-center gap-3 border-t border-aurum-border py-2">
             <div className="min-w-0 flex-1">
               <p className="break-words text-base font-extrabold text-aurum-text">{s.warna}</p>
+              {s.back && (
+                <p className="text-sm font-semibold text-aurum-text-muted">
+                  Foto belakangnya disimpan, kepakai kalau jadi warna utama lagi.
+                </p>
+              )}
               {s.typed && (
                 <button
                   type="button"
                   aria-label={`Hapus warna ${s.warna}`}
+                  disabled={isUploading(SERI + s.warna)}
                   onClick={() => api.removeSeri(s.warna)}
-                  className="min-h-11 text-left text-sm font-bold text-aurum-text-muted underline underline-offset-4"
+                  className="min-h-11 text-left text-sm font-bold text-aurum-text-muted underline underline-offset-4 disabled:opacity-40"
                 >
                   Hapus
                 </button>
