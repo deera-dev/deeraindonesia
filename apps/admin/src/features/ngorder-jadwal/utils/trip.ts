@@ -60,6 +60,18 @@ export function sortTrips(trips: Trip[] | null | undefined): Trip[] {
   });
 }
 
+/** Trips to pin on top: marked as running, or planned for today. */
+export function activeTrips(
+  trips: Trip[] | null | undefined,
+  today: string = localDateStr(),
+): Trip[] {
+  return sortTrips(trips).filter(
+    (t) =>
+      t.status === "berjalan" ||
+      (t.status === "rencana" && t.tanggal_mulai <= today && t.tanggal_selesai >= today),
+  );
+}
+
 export function validateTrip({
   nama,
   tanggal_mulai,

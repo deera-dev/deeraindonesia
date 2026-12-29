@@ -20,6 +20,7 @@ describe("TripFormModal", () => {
     render(<TripFormModal defaultDate="2026-12-28" onClose={onClose} onSaved={onSaved} />);
     expect(screen.getByRole("dialog", { name: "Buat Jadwal" })).toBeInTheDocument();
 
+    expect(screen.queryByRole("group", { name: "Status" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Simpan Jadwal" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Nama jadwal wajib diisi.");
     expect(createMock).not.toHaveBeenCalled();
@@ -33,6 +34,7 @@ describe("TripFormModal", () => {
       nama: "Ngorder Pantura",
       tanggal_mulai: "2026-12-28",
       tanggal_selesai: "2026-12-28",
+      status: "rencana",
     });
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ id: "t9" }));
     expect(onClose).toHaveBeenCalled();
@@ -52,6 +54,7 @@ describe("TripFormModal", () => {
     };
     render(<TripFormModal initial={initial as never} onClose={onClose} />);
     expect(screen.getByRole("dialog", { name: "Ubah Jadwal" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rencana" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalled();
   });

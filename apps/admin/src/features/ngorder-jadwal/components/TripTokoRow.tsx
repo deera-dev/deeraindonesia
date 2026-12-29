@@ -43,7 +43,7 @@ function NoHpEditor({
           setValue(toko.no_hp ?? "");
           setEditing(true);
         }}
-        className="text-xs text-aurum-text-muted underline"
+        className="text-sm text-aurum-text-muted underline min-h-9"
       >
         {toko.no_hp ? `☎ ${toko.no_hp} · ubah` : "+ Nomor toko"}
       </button>
@@ -59,7 +59,7 @@ function NoHpEditor({
         onChange={(e) => setValue(e.target.value)}
         placeholder="08xxxxxxxxxx"
         aria-label={`Nomor ${toko.nama}`}
-        className="w-36 bg-aurum-bg border border-aurum-border px-2 py-1 text-xs text-aurum-text focus:outline-none focus:border-aurum-accent"
+        className="w-40 min-h-11 rounded-2xl bg-aurum-surface-raised border border-transparent px-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent"
       />
       <Button type="submit" size="sm" loading={saving}>
         Simpan
@@ -67,7 +67,7 @@ function NoHpEditor({
       <button
         type="button"
         onClick={() => setEditing(false)}
-        className="text-xs text-aurum-text-muted underline"
+        className="text-sm text-aurum-text-muted underline min-h-9"
       >
         Batal
       </button>
@@ -91,58 +91,64 @@ export default function TripTokoRow({
   onSaveNoHp?: (tokoId: string, value: string) => Promise<void>;
 }) {
   return (
-    <div className="flex items-center gap-3 px-3 py-3">
+    <div className="flex items-start gap-2 py-3">
       <button
         type="button"
         onClick={onToggle}
         aria-label="Tandai dikunjungi"
-        className={`flex-shrink-0 w-7 h-7 border-2 flex items-center justify-center text-sm font-bold ${
-          t.dikunjungi
-            ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
-            : "border-aurum-border text-transparent"
-        }`}
+        aria-pressed={t.dikunjungi}
+        className="flex-shrink-0 w-11 h-11 -mx-1.5 flex items-center justify-center"
       >
-        ✓
+        <span
+          aria-hidden="true"
+          className={`w-8 h-8 rounded-xl border-2 flex items-center justify-center text-base font-bold ${
+            t.dikunjungi
+              ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
+              : "border-aurum-border-strong text-transparent"
+          }`}
+        >
+          ✓
+        </span>
       </button>
-      <span className="flex-shrink-0 w-6 text-center text-xs font-bold text-aurum-text-muted tabular-nums">
+      <span className="flex-shrink-0 w-6 text-center text-sm font-bold text-aurum-text-muted tabular-nums">
         #{t.rank}
       </span>
       <div className="min-w-0 flex-1 space-y-0.5">
         <div className="flex items-center gap-1.5 flex-wrap">
           <p
-            className={`text-sm font-medium ${t.dikunjungi ? "text-aurum-text-muted line-through" : "text-aurum-text"}`}
+            className={`text-base font-bold ${t.dikunjungi ? "text-aurum-text-muted line-through" : "text-aurum-text"}`}
           >
             {t.nama}
           </p>
           {info ? (
             <span
-              className="flex-shrink-0 text-xs px-1.5 py-0.5 bg-aurum-success-soft text-aurum-success border border-aurum-success"
+              className="flex-shrink-0 text-sm px-2 rounded-full bg-aurum-success-soft text-aurum-success border border-aurum-success"
               title={info.produk?.length ? `Produk dilihat: ${info.produk.join(", ")}` : ""}
             >
               ✓ Dibuka{info.produk?.length ? ` · ${info.produk.length} produk` : ""}
             </span>
           ) : (
-            <span className="flex-shrink-0 text-xs px-1.5 py-0.5 bg-aurum-surface-raised text-aurum-text-muted border border-aurum-border">
+            <span className="flex-shrink-0 text-sm px-2 rounded-full bg-aurum-surface-raised text-aurum-text-muted border border-aurum-border">
               Belum dibuka
             </span>
           )}
         </div>
         <SosmedLinks items={parseSosmed(t.media_sosial as string | null, t.nama)} children={null} />
-        {t.skor != null && <p className="text-xs text-aurum-text-muted">Skor {t.skor}</p>}
+        {t.skor != null && <p className="text-sm text-aurum-text-muted">Skor {t.skor}</p>}
         {onSaveNoHp && <NoHpEditor toko={t} onSave={onSaveNoHp} />}
         <a
           href={buildTokoWaHref(trip, t)}
           target="_blank"
           rel="noreferrer"
           aria-label={`Bagikan katalog ke ${t.nama}`}
-          className="block text-xs text-aurum-success underline"
+          className="flex items-center min-h-9 text-sm font-bold text-aurum-success underline"
         >
           {t.no_hp ? "Kirim katalog ke WA toko" : "Bagikan katalog"}
         </a>
       </div>
       {t.prioritas && (
         <span
-          className={`flex-shrink-0 text-xs font-bold px-2 py-0.5 border ${PRIO_CLS[t.prioritas] ?? PRIO_CLS.C}`}
+          className={`flex-shrink-0 text-sm font-bold px-2 rounded-full border ${PRIO_CLS[t.prioritas] ?? PRIO_CLS.C}`}
           aria-label={`Prioritas ${t.prioritas}`}
         >
           {t.prioritas}
@@ -152,7 +158,7 @@ export default function TripTokoRow({
         type="button"
         onClick={onRemove}
         aria-label={`Keluarkan ${t.nama} dari jadwal`}
-        className="flex-shrink-0 text-aurum-text-muted hover:text-aurum-danger text-xl leading-none px-1"
+        className="flex-shrink-0 text-aurum-text-muted hover:text-aurum-danger text-xl leading-none w-11 h-11 -mr-2 rounded-full"
       >
         ×
       </button>

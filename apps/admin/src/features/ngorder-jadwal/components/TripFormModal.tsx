@@ -1,4 +1,11 @@
-import { Button, Modal, NumberField } from "@deera/shared/components/aurum";
+import {
+  Button,
+  ChoiceChips,
+  fieldInputClass,
+  fieldLabelClass,
+  Modal,
+  NumberField,
+} from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
@@ -13,9 +20,8 @@ import {
 import type { Trip, TripStatus } from "../schema";
 import ChipInput from "./ChipInput";
 
-const INPUT =
-  "w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition";
-const LABEL = "block text-sm font-body font-semibold text-aurum-text mb-1";
+const INPUT = fieldInputClass;
+const LABEL = fieldLabelClass;
 
 export default function TripFormModal({
   initial = null,
@@ -93,7 +99,7 @@ export default function TripFormModal({
         </div>
       }
     >
-      <form id="trip-form" onSubmit={handleSubmit} className="space-y-3">
+      <form id="trip-form" onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className={LABEL}>Nama Jadwal</label>
           <input
@@ -141,39 +147,34 @@ export default function TripFormModal({
           <label className={LABEL}>Yang Berangkat</label>
           <ChipInput value={peserta} onChange={setPeserta} placeholder="Ketik nama lalu Enter" />
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className={LABEL}>Modal Awal (Rp)</label>
-            <NumberField
-              kind="money"
-              value={modal}
-              onChange={setModal}
-              placeholder="0"
-              className={INPUT}
-            />
-          </div>
-          <div>
-            <label className={LABEL}>Status</label>
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value as TripStatus)}
-              className={INPUT}
-            >
-              {TRIP_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {TRIP_STATUS_LABEL[s]}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div>
+          <label className={LABEL}>Modal Awal (Rp)</label>
+          <NumberField
+            kind="money"
+            value={modal}
+            onChange={setModal}
+            placeholder="0"
+            className={INPUT}
+          />
         </div>
+        {initial && (
+          <ChoiceChips
+            label="Status"
+            options={TRIP_STATUSES.map((st) => ({
+              value: st as TripStatus,
+              label: TRIP_STATUS_LABEL[st],
+            }))}
+            value={[status]}
+            onToggle={setStatus}
+          />
+        )}
         <div>
           <label className={LABEL}>Catatan</label>
           <textarea
             value={catatan ?? ""}
             onChange={(e) => setCatatan(e.target.value)}
             rows={2}
-            className={INPUT + " resize-none"}
+            className={`${INPUT} py-3 resize-none`}
           />
         </div>
         {error && (
