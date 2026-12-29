@@ -55,3 +55,16 @@
   }
   run().catch((e) => { box.textContent += "\nERR " + e.message; });
 })();
+(() => {
+  if (!window.__q.get("pad")) return;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms)); let id = 50;
+  const key = (t) => [...document.querySelectorAll("[data-number-pad] button")].find((b) => b.textContent === t);
+  const send = (type, el, p) => { const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: p, pointerType: "touch", clientX: r.x + 9, clientY: r.y + 9 })); };
+  (async () => {
+    for (let i = 0; i < 80 && !document.querySelector("[data-number-pad]"); i++) { [...document.querySelectorAll("button")].find((b) => b.textContent.includes("Catat pengeluaran"))?.click(); await wait(200); }
+    const f = document.querySelector("#pettycash-jumlah");
+    for (const d of "1850275") { const el = key(d); const p = id++; send("pointerdown", el, p); setTimeout(() => send("pointerup", el, p), 70); await wait(45); }
+    await wait(900);
+    document.title = f.value === "1.850.275" ? "OVERLAP OK" : "OVERLAP BAD " + f.value;
+  })();
+})();
