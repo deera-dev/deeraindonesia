@@ -1,54 +1,56 @@
-import { Button, EmptyState, Tabs } from "@deera/shared/components/aurum";
+import {
+  Button,
+  ChoiceChips,
+  EmptyState,
+  Figure,
+  OverflowMenu,
+} from "@deera/shared/components/aurum";
 import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { ArrowDown, ArrowUp, TriangleAlert } from "lucide-react";
 import { useState } from "react";
+import BarPage from "../../../shared/components/BarPage";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { useConfirm } from "../../../shared/confirm/hooks";
 import { errorText } from "../../../shared/lib/errors";
-import { fmtRp, fmtTanggalPendek, localDateStr } from "../../../shared/lib/format";
+import { fmtRp, localDateStr } from "../../../shared/lib/format";
+import BulanPicker from "../components/BulanPicker";
+import HariPettycash from "../components/HariPettycash";
 import PettycashForm from "../components/PettycashForm";
 import PettycashShareModal from "../components/PettycashShareModal";
 import { useDeletePettycash, usePettycashAll } from "../hooks";
 import type { Pettycash } from "../schema";
+import { groupPerHari, namaBulan, sumJenis } from "../utils";
 
-const chipCls = (active: boolean) =>
-  `px-3 py-1.5 font-body text-[11px] tracking-[0.12em] uppercase border transition ${
-    active
-      ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
-      : "border-aurum-border text-aurum-text-muted"
-  }`;
+type Jenis = "isi" | "keluar";
+type FilterJenis = "semua" | Jenis;
 
 export default function PettycashPage() {
-  const [showForm, setShowForm] = useState(false);
-  const [editTarget, setEditTarget] = useState<Pettycash | null>(null);
+  const today = localDateStr();
+  const [form, setForm] = useState<Pettycash | Jenis | null>(null);
   const [showShare, setShowShare] = useState(false);
-  const [filterJenis, setFilterJenis] = useState<"semua" | "isi" | "keluar">("semua");
-  const [filterBulan, setFilterBulan] = useState(() => localDateStr().slice(0, 7));
-  const [semuaBulan, setSemuaBulan] = useState(true);
+  const [filterJenis, setFilterJenis] = useState<FilterJenis>("semua");
+  /** null shows every month. */
+  const [bulan, setBulan] = useState<string | null>(null);
 
   useSearchTarget("/pettycash", ({ open, create }) => {
-    if (create) setShowForm(true);
+    if (create) setForm("keluar");
     if (!open) return;
     setFilterJenis("semua");
-    setSemuaBulan(true);
+    setBulan(null);
     highlightRecord(open);
   });
 
   const { rows, saldo, loading, loadError } = usePettycashAll();
   const deletePettycash = useDeletePettycash();
-
   const askConfirm = useConfirm();
 
   async function handleDelete(id: string) {
-    if (
-      !(await askConfirm({
-        title: "Hapus entri petty cash ini?",
-        confirmLabel: "Ya, Hapus",
-        danger: true,
-      }))
-    )
-      return;
+    const ok = await askConfirm({
+      title: "Hapus entri petty cash ini?",
+      confirmLabel: "Ya, Hapus",
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await deletePettycash(id);
       toast.success("Entri dihapus.");
@@ -57,180 +59,92 @@ export default function PettycashPage() {
     }
   }
 
-  const filtered = rows.filter((r) => {
-    if (!semuaBulan && filterBulan && !r.tanggal?.startsWith(filterBulan)) return false;
-    if (filterJenis !== "semua" && r.jenis !== filterJenis) return false;
-    return true;
-  });
-  const periodeIsi = filtered
-    .filter((r) => r.jenis === "isi")
-    .reduce((s, r) => s + (r.jumlah || 0), 0);
-  const periodeKeluar = filtered
-    .filter((r) => r.jenis === "keluar")
-    .reduce((s, r) => s + (r.jumlah || 0), 0);
-
-  const headerAction = (
-    <div className="flex gap-2">
-      <Button
-        variant="outline"
-        size="sm"
-        className="whitespace-nowrap"
-        onClick={() => setShowShare(true)}
-      >
-        Bagikan
-      </Button>
-      <Button size="sm" className="whitespace-nowrap" onClick={() => setShowForm(true)}>
-        + Catat
-      </Button>
-    </div>
+  const sumMonth = bulan ?? today.slice(0, 7);
+  const inSumMonth = rows.filter((r) => r.tanggal?.startsWith(sumMonth));
+  const shown = (bulan ? inSumMonth : rows).filter(
+    (r) => filterJenis === "semua" || r.jenis === filterJenis,
   );
+  const editing = form !== null && typeof form === "object" ? form : null;
 
   return (
-    <FinanceLayout title="Petty Cash" headerAction={headerAction}>
-      <div className="bg-aurum-surface border-2 border-aurum-accent px-4 py-4 mb-4 text-center">
-        <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">Saldo</p>
-        <p
-          className={`font-body tabular-nums text-2xl leading-none mt-1 ${saldo >= 0 ? "text-aurum-accent" : "text-aurum-danger"}`}
-        >
-          {fmtRp(saldo)}
-        </p>
-      </div>
-
-      <div className="flex items-center gap-2 mb-2 flex-wrap" role="group" aria-label="Bulan">
-        <button
-          type="button"
-          aria-pressed={semuaBulan}
-          onClick={() => setSemuaBulan(true)}
-          className={chipCls(semuaBulan)}
-        >
-          Semua bulan
-        </button>
-        <button
-          type="button"
-          aria-pressed={!semuaBulan}
-          onClick={() => setSemuaBulan(false)}
-          className={chipCls(!semuaBulan)}
-        >
-          Pilih bulan
-        </button>
-        {!semuaBulan && (
-          <input
-            type="month"
-            aria-label="Bulan"
-            value={filterBulan}
-            onChange={(e) => setFilterBulan(e.target.value)}
-            className="bg-aurum-surface border border-aurum-border text-aurum-text px-3 py-2 font-body text-sm outline-none focus:border-aurum-accent transition"
-          />
-        )}
-      </div>
-
-      <div className="mb-3">
-        <Tabs
-          label="Jenis transaksi"
-          value={filterJenis}
-          onChange={setFilterJenis}
-          tabs={[
-            { value: "semua", label: "Semua" },
-            { value: "isi", label: "Isi Ulang" },
-            { value: "keluar", label: "Pengeluaran" },
+    <FinanceLayout
+      title="Petty Cash"
+      headerAction={
+        <OverflowMenu
+          items={[
+            { key: "isi", label: "Isi saldo", onClick: () => setForm("isi") },
+            { key: "bagikan", label: "Bagikan laporan", onClick: () => setShowShare(true) },
           ]}
         />
-      </div>
+      }
+    >
+      <BarPage
+        bar={
+          <Button variant="highlight" onClick={() => setForm("keluar")}>
+            Catat pengeluaran
+          </Button>
+        }
+      >
+        <div className="grid gap-3 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-8 items-start">
+          <div className="space-y-3 lg:sticky lg:top-20">
+            <Figure
+              label="Saldo"
+              value={fmtRp(saldo)}
+              highlight={saldo >= 0}
+              tone={saldo >= 0 ? "default" : "danger"}
+              note={`${namaBulan(sumMonth)}: keluar ${fmtRp(sumJenis(inSumMonth, "keluar"))}, isi ${fmtRp(sumJenis(inSumMonth, "isi"))}`}
+            />
+            <BulanPicker value={bulan} current={today.slice(0, 7)} onChange={setBulan} />
+            <ChoiceChips
+              label="Jenis transaksi"
+              hideLabel
+              options={[
+                { value: "semua", label: "Semua" },
+                { value: "keluar", label: "Keluar" },
+                { value: "isi", label: "Isi saldo" },
+              ]}
+              value={[filterJenis]}
+              onToggle={setFilterJenis}
+            />
+          </div>
 
-      <div className="grid grid-cols-2 gap-2 mb-4">
-        <div className="bg-aurum-surface border border-transparent px-3 py-3 text-center">
-          <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
-            Total Isi Ulang
-          </p>
-          <p className="font-body tabular-nums text-aurum-success text-base leading-none mt-1">
-            {fmtRp(periodeIsi)}
-          </p>
+          <div className="min-w-0">
+            {loadError && (
+              <p
+                role="alert"
+                className="mb-3 rounded-[22px] bg-aurum-danger-soft px-4 py-3 font-body text-sm font-semibold text-aurum-danger"
+              >
+                {errorText("Petty cash belum bisa dimuat.", { message: loadError })}
+              </p>
+            )}
+            {loading ? (
+              <p className="py-8 text-center font-body text-sm text-aurum-text-muted">Memuat...</p>
+            ) : shown.length === 0 ? (
+              <EmptyState message="Tidak ada transaksi petty cash." />
+            ) : (
+              groupPerHari(shown).map((hari) => (
+                <HariPettycash key={hari.tanggal} hari={hari} today={today} onOpen={setForm} />
+              ))
+            )}
+          </div>
         </div>
-        <div className="bg-aurum-surface border border-transparent px-3 py-3 text-center">
-          <p className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted">
-            Total Pengeluaran
-          </p>
-          <p className="font-body tabular-nums text-aurum-danger text-base leading-none mt-1">
-            {fmtRp(periodeKeluar)}
-          </p>
-        </div>
-      </div>
+      </BarPage>
 
-      {loadError && (
-        <div className="mb-4 px-4 py-3 bg-aurum-danger-soft border border-aurum-danger/30 text-aurum-danger text-sm font-body">
-          <TriangleAlert
-            className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
-            aria-hidden="true"
-          />
-          {errorText("Petty cash belum bisa dimuat.", { message: loadError })}
-        </div>
-      )}
-      {loading ? (
-        <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
-      ) : filtered.length === 0 ? (
-        <EmptyState message="Tidak ada transaksi petty cash." />
-      ) : (
-        <div className="space-y-2 lg:grid lg:grid-cols-2 2xl:grid-cols-3 lg:gap-3 lg:space-y-0">
-          {filtered.map((r) => (
-            <div
-              key={r.id}
-              data-record={r.id}
-              className="bg-aurum-surface border border-transparent p-4"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <span
-                      className={`whitespace-nowrap font-body text-[10px] tracking-[0.1em] uppercase ${r.jenis === "isi" ? "text-aurum-success" : "text-aurum-danger"}`}
-                    >
-                      {r.jenis === "isi" ? (
-                        <ArrowDown className="inline w-3 h-3 mr-0.5 -mt-0.5" aria-hidden="true" />
-                      ) : (
-                        <ArrowUp className="inline w-3 h-3 mr-0.5 -mt-0.5" aria-hidden="true" />
-                      )}
-                      {r.jenis === "isi" ? "isi ulang" : "keluar"}
-                    </span>
-                    <span className="font-body text-[10px] text-aurum-text-muted/70 uppercase tracking-wide">
-                      {r.kategori}
-                    </span>
-                  </div>
-                  <p className="font-body text-sm text-aurum-text break-words">
-                    {r.keterangan ?? "—"}
-                  </p>
-                  <p className="font-body text-xs text-aurum-text-muted mt-0.5">
-                    {fmtTanggalPendek(r.tanggal)}
-                  </p>
-                </div>
-                <div className="text-right shrink-0">
-                  <p
-                    className={`font-body tabular-nums text-base leading-none ${r.jenis === "isi" ? "text-aurum-success" : "text-aurum-danger"}`}
-                  >
-                    {r.jenis === "isi" ? "+" : "-"}
-                    {fmtRp(r.jumlah)}
-                  </p>
-                  <div className="flex gap-2 mt-1 justify-end">
-                    <Button variant="ghost" size="sm" onClick={() => setEditTarget(r)}>
-                      Edit
-                    </Button>
-                    <Button variant="danger" size="sm" onClick={() => handleDelete(r.id)}>
-                      Hapus
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {showForm && (
-        <PettycashForm onClose={() => setShowForm(false)} onSave={() => setShowForm(false)} />
-      )}
-      {editTarget && (
+      {form && (
         <PettycashForm
-          initial={editTarget}
-          onClose={() => setEditTarget(null)}
-          onSave={() => setEditTarget(null)}
+          initial={editing}
+          jenis={typeof form === "string" ? form : undefined}
+          rows={rows}
+          onClose={() => setForm(null)}
+          onSave={() => setForm(null)}
+          onDelete={
+            editing
+              ? () => {
+                  setForm(null);
+                  void handleDelete(editing.id);
+                }
+              : undefined
+          }
         />
       )}
       {showShare && (
