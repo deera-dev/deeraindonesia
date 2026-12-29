@@ -201,6 +201,15 @@ describe("PettycashForm: angka dulu", () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it("Enter in a field presses the normal Simpan, not Simpan & lagi", () => {
+    render(<PettycashForm onSave={vi.fn()} onClose={vi.fn()} />);
+    const form = document.querySelector("form") as HTMLFormElement;
+    const pressedByEnter = [...form.elements].find(
+      (el) => el instanceof HTMLButtonElement && el.type === "submit",
+    );
+    expect(pressedByEnter).toHaveTextContent(/^Simpan$/);
+  });
+
   it("an existing entry can be deleted from its form", () => {
     const onDelete = vi.fn();
     render(

@@ -106,6 +106,16 @@ export default function PettycashForm({
       closeOnBack
       footer={
         <>
+          {/* First in the page, so Enter in a field presses this one. */}
+          <Button
+            type="submit"
+            form="pettycash-form"
+            variant="highlight"
+            className="flex-[1.4] order-last"
+            loading={saving}
+          >
+            {saving ? "Menyimpan..." : rJumlah > 0 ? `Simpan ${fmtRp(rJumlah)}` : "Simpan"}
+          </Button>
           {isEdit && onDelete ? (
             <Button
               variant="ghost"
@@ -127,15 +137,6 @@ export default function PettycashForm({
               Simpan & lagi
             </Button>
           )}
-          <Button
-            type="submit"
-            form="pettycash-form"
-            variant="highlight"
-            className="flex-[1.4]"
-            loading={saving}
-          >
-            {saving ? "Menyimpan..." : rJumlah > 0 ? `Simpan ${fmtRp(rJumlah)}` : "Simpan"}
-          </Button>
         </>
       }
     >
