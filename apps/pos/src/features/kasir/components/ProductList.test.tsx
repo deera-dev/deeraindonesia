@@ -102,7 +102,7 @@ describe("ProductList", () => {
     it("says how many seri the stock allows, and when a color is missing", () => {
       setup();
       expect(screen.getByText("cukup 2 seri")).toBeInTheDocument();
-      expect(screen.getByText("1 dari 2 warna, cukup 4 seri")).toBeInTheDocument();
+      expect(screen.getByText("4 seri isi 1 warna")).toBeInTheDocument();
     });
 
     it("+ Seri adds that size without opening the sheet", () => {
@@ -157,7 +157,7 @@ describe("ProductList", () => {
     it("counts the stock of all locations when gabungan is on", () => {
       setup({ products: [soldOut], gabungan: true });
       expect(screen.queryByText("Habis")).not.toBeInTheDocument();
-      expect(screen.getByText("1 dari 2 warna, cukup 6 seri")).toBeInTheDocument();
+      expect(screen.getByText("6 seri isi 1 warna")).toBeInTheDocument();
     });
 
     it("a size without a price can't be sold", () => {

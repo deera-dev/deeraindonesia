@@ -10,8 +10,7 @@ function stockNote({ stok, sellable, warnaAda, seriMax }: SizeInfo, warnaTotal: 
   if (stok === 0) return "Habis";
   if (!sellable) return "Belum ada harga";
   if (warnaTotal === 0) return "";
-  const colors = warnaAda < warnaTotal ? `${warnaAda} dari ${warnaTotal} warna, ` : "";
-  return `${colors}cukup ${seriMax} seri`;
+  return warnaAda < warnaTotal ? `${seriMax} seri isi ${warnaAda} warna` : `cukup ${seriMax} seri`;
 }
 
 /** Repeatable amount: "+ Seri" turns into minus, the count written out, plus. */
