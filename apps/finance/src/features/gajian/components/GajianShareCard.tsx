@@ -100,7 +100,7 @@ const GajianShareCard = forwardRef<HTMLDivElement, GajianShareCardProps>(functio
           <DocTableHead left="TAMBAHAN & POTONGAN" right="JUMLAH" />
           {pc > 0 && (
             <DocRow>
-              <DocPair label="+ Petty Cash" value={fmtRp(pc)} />
+              <DocPair label="+ Kas" value={fmtRp(pc)} />
             </DocRow>
           )}
           {tambs.map((t, i) => (

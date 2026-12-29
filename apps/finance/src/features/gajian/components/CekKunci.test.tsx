@@ -125,12 +125,12 @@ const ready = async () => {
 const pause = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
 
 describe("CekKunci: tambahan", () => {
-  it("has Petty Cash on by default, and the weekly total follows every chip", async () => {
+  it("has Kas on by default, and the weekly total follows every chip", async () => {
     open();
     await ready();
-    expect(button("Petty Cash Rp 320.000")).toHaveAttribute("aria-pressed", "true");
+    expect(button("Kas Rp 320.000")).toHaveAttribute("aria-pressed", "true");
     await waitFor(() => expect(total()).toHaveTextContent("Rp 2.320.000"));
-    fireEvent.click(button("Petty Cash Rp 320.000"));
+    fireEvent.click(button("Kas Rp 320.000"));
     expect(total()).toHaveTextContent("Rp 2.000.000");
     fireEvent.click(button("Beli Gas Rp 100.000"));
     expect(total()).toHaveTextContent("Rp 2.100.000");
@@ -360,7 +360,7 @@ describe("CekKunci: kunci dan bagikan", () => {
     expect(screen.queryByText("Tim Jahit")).toBeNull();
     fireEvent.click(screen.getByText("Hitungan"));
     expect(screen.getByText("Total Gaji")).toBeInTheDocument();
-    expect(screen.getByText("+ Petty Cash")).toBeInTheDocument();
+    expect(screen.getByText("+ Kas")).toBeInTheDocument();
   });
 });
 

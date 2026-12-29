@@ -154,7 +154,7 @@ describe("GajianShareCard (draft mode)", () => {
         totalRequest={4700000}
       />,
     );
-    expect(screen.getByText("+ Petty Cash")).toBeInTheDocument();
+    expect(screen.getByText("+ Kas")).toBeInTheDocument();
   });
 
   it("renders kasbon deductions when > 0", () => {
