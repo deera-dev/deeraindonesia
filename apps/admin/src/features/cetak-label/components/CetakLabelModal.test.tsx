@@ -52,7 +52,7 @@ describe("CetakLabelModal", () => {
   it("menampilkan baris per ukuran dengan jumlah default dan mencetak", async () => {
     const onClose = vi.fn();
     render(<CetakLabelModal kode="D-1" onClose={onClose} />);
-    expect(screen.getByLabelText("Jumlah label Midi")).toHaveValue(45);
+    expect(screen.getByLabelText("Jumlah label Midi")).toHaveValue("45");
     expect(screen.getByText("D-1 MIDI")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Jumlah label Gamis"), { target: { value: "12" } });
     expect(setQty).toHaveBeenCalledWith("Gamis", "12");

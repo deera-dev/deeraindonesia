@@ -32,7 +32,7 @@ describe("KirimBahanForm", () => {
   it("TIDAK ada field kode produk / ukuran / warna sama sekali -- cuma bahan & yard", () => {
     render(<KirimBahanForm onClose={vi.fn()} />);
     expect(screen.queryByPlaceholderText(/pilih\/cari kode/i)).toBeNull();
-    expect(document.querySelectorAll('input[type="text"]').length).toBe(4); // vendor, nama bahan, kode bahan, catatan
+    expect(document.querySelectorAll('input[type="text"]:not([data-number-field])').length).toBe(4); // vendor, nama bahan, kode bahan, catatan
     expect(screen.getByPlaceholderText("Kode bahan (opsional)")).toBeInTheDocument();
   });
 

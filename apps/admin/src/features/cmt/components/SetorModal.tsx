@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
@@ -75,12 +76,12 @@ export default function SetorModal({ group, onClose }: { group: KirimGroup; onCl
                     {r.kode_produk} · {r.size} · {r.warna === "_" ? "(tanpa warna)" : r.warna}
                   </span>
                   <span className="text-xs text-aurum-text-muted/70">kirim {r.qty}</span>
-                  <input
-                    type="number"
-                    min="0"
+                  <NumberField
+                    kind="integer"
+                    min={0}
                     data-testid={`setor-qty-${r.id}`}
                     value={qtyByRow[r.id] ?? ""}
-                    onChange={(e) => setQtyByRow((p) => ({ ...p, [r.id]: e.target.value }))}
+                    onChange={(v) => setQtyByRow((p) => ({ ...p, [r.id]: v }))}
                     className="w-20 border border-aurum-border bg-aurum-surface px-2 py-1.5 text-sm text-aurum-text"
                   />
                 </div>

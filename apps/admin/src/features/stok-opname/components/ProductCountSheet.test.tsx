@@ -101,16 +101,16 @@ describe("ProductCountSheet", () => {
     const input = screen.getByLabelText("HITAM, ukuran Midi");
     fireEvent.change(input, { target: { value: "5" } });
     fireEvent.click(screen.getByLabelText("Tambah HITAM, ukuran Midi"));
-    expect(input).toHaveValue(6);
+    expect(input).toHaveValue("6");
     fireEvent.click(screen.getByLabelText("Kurangi HITAM, ukuran Midi"));
     fireEvent.click(screen.getByLabelText("Kurangi HITAM, ukuran Midi"));
-    expect(input).toHaveValue(4);
+    expect(input).toHaveValue("4");
   });
 
   it("tombol + pada kolom kosong mulai dari stok sekarang", () => {
     setup();
     const input = screen.getByLabelText("HITAM, ukuran Midi");
-    expect(input).toHaveValue(null);
+    expect(input).toHaveValue("");
     fireEvent.click(screen.getByLabelText("Tambah HITAM, ukuran Midi"));
     expect(Number((input as HTMLInputElement).value)).toBeGreaterThanOrEqual(1);
   });

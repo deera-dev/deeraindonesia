@@ -58,10 +58,7 @@ describe("RangeWithMarks", () => {
     unlock();
     const toggleBtn = screen.getByText("Input manual");
     await user.click(toggleBtn);
-    const numInput = screen
-      .getAllByDisplayValue("30000")
-      .find((el) => (el as HTMLInputElement).type === "number");
-    expect(numInput).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toHaveValue("30.000");
   });
 
   it("onChange called when typing in manual input (setelah unlock)", async () => {
@@ -70,10 +67,7 @@ describe("RangeWithMarks", () => {
     render(<RangeWithMarks {...defaultProps} onChange={onChange} />);
     unlock();
     await user.click(screen.getByText("Input manual"));
-    const numInput = screen
-      .getAllByDisplayValue("30000")
-      .find((el) => (el as HTMLInputElement).type === "number");
-    fireEvent.change(numInput as never, { target: { value: "45000" } });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "45000" } });
     expect(onChange).toHaveBeenCalledWith(45000);
   });
 });
@@ -130,15 +124,11 @@ describe("RangeWithMarks — Kunci/Unlock (permintaan Denny 2026-09)", () => {
     const { container } = render(<RangeWithMarks {...defaultProps} />);
     unlock();
     await user.click(screen.getByText("Input manual"));
-    expect(
-      screen.getAllByDisplayValue("30000").find((el) => (el as HTMLInputElement).type === "number"),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toHaveValue("30.000");
     fireEvent.click(screen.getByText("🔓 Kunci"));
     const input = container.querySelector('input[type="range"]')!;
     expect((input as HTMLInputElement).disabled).toBe(true);
     expect(screen.getByText("🔒 Ubah")).toBeInTheDocument();
-    expect(
-      screen.getAllByDisplayValue("30000").find((el) => (el as HTMLInputElement).type === "number"),
-    ).toBeUndefined();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 });

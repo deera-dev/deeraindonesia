@@ -492,13 +492,13 @@ describe("BatchForm — edit mode (isEdit=true)", () => {
         onCancel={vi.fn()}
       />,
     );
-    expect(screen.getByDisplayValue("25000")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("25.000")).toBeInTheDocument();
   });
 
   it("leaves Upah Jahit field empty when initial.upah_jahit is missing", () => {
     render(<BatchForm initial={batch as never} onSave={vi.fn()} onCancel={vi.fn()} />);
     const upahInputs = screen.getAllByPlaceholderText("Cth: 25000");
-    expect(upahInputs[0]).toHaveValue(null);
+    expect(upahInputs[0]).toHaveValue("");
   });
 
   it("leaves Upah Jahit field empty (placeholder only, not literal '0') when initial.upah_jahit is 0", () => {
@@ -510,7 +510,7 @@ describe("BatchForm — edit mode (isEdit=true)", () => {
       />,
     );
     const upahInputs = screen.getAllByPlaceholderText("Cth: 25000");
-    expect(upahInputs[0]).toHaveValue(null);
+    expect(upahInputs[0]).toHaveValue("");
   });
 
   it("includes edited upah_jahit in the update payload on submit", async () => {

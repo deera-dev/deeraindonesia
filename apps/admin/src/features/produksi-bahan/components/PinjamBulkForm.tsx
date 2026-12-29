@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import type { FormEvent } from "react";
 import { useState } from "react";
@@ -228,14 +229,13 @@ export default function PinjamBulkForm({
               <div className="flex gap-2">
                 <div className="flex-1 min-w-0">
                   <label className={labelCls}>Jumlah</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.1"
+                  <NumberField
+                    kind="decimal"
+                    min={0}
                     placeholder="0"
                     className={inputCls}
                     value={row.jumlah}
-                    onChange={(e) => updateRow(row._id, "jumlah", e.target.value)}
+                    onChange={(v) => updateRow(row._id, "jumlah", v)}
                   />
                 </div>
                 <div className="w-24 shrink-0">
@@ -255,13 +255,13 @@ export default function PinjamBulkForm({
               </div>
               <div>
                 <label className={labelCls}>Harga / {row.satuan}</label>
-                <input
-                  type="number"
-                  min="0"
+                <NumberField
+                  kind="money"
+                  min={0}
                   placeholder="0"
                   className={inputCls}
                   value={row.harga_satuan}
-                  onChange={(e) => updateRow(row._id, "harga_satuan", e.target.value)}
+                  onChange={(v) => updateRow(row._id, "harga_satuan", v)}
                 />
               </div>
               {subtotal > 0 && (

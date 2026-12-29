@@ -1,4 +1,4 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, NumberField } from "@deera/shared/components/aurum";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import { useMemo, useState } from "react";
 import { buildKode, type ProduksiBatch, parseKode, useKaryawanPotong } from "../../produksi-record";
@@ -59,7 +59,7 @@ export default function CutPanel({
   function setOne(size: string, color: string, value: string) {
     setQty((prev) => ({
       ...prev,
-      [size]: { ...prev[size], [color]: value.replace(/\D/g, "") },
+      [size]: { ...prev[size], [color]: value },
     }));
   }
 
@@ -85,11 +85,11 @@ export default function CutPanel({
         <p className={labelCls}>Kode produk</p>
         <div className="flex items-center gap-2 font-body font-bold">
           <span>D</span>
-          <input
+          <NumberField
+            kind="digits"
             value={angka}
-            inputMode="numeric"
             aria-label="Nomor kode"
-            onChange={(e) => setKodeEdit((k) => ({ ...k, angka: e.target.value.trim() }))}
+            onChange={(v) => setKodeEdit((k) => ({ ...k, angka: v }))}
             className={`${fieldCls} w-24`}
           />
           <input
@@ -159,12 +159,12 @@ export default function CutPanel({
             <p className="flex-1 font-body text-sm font-bold text-aurum-text-muted">
               Jumlah, total {total} pcs
             </p>
-            <input
+            <NumberField
+              kind="integer"
               value={fill}
-              inputMode="numeric"
               aria-label="Jumlah untuk semua"
               placeholder="20"
-              onChange={(e) => setFill(e.target.value.replace(/\D/g, ""))}
+              onChange={setFill}
               className={`${fieldCls} w-20 text-center`}
             />
             <Button variant="outline" size="sm" disabled={!fill} onClick={fillAll}>
@@ -184,12 +184,12 @@ export default function CutPanel({
                       className="flex-1 min-w-0 font-body text-xs font-semibold text-aurum-text-muted"
                     >
                       <span className="block min-h-8 leading-tight">{size}</span>
-                      <input
+                      <NumberField
+                        kind="integer"
                         value={qty[size]?.[color] ?? ""}
-                        inputMode="numeric"
                         placeholder="0"
                         aria-label={color === "_" ? size : `${color} ${size}`}
-                        onChange={(e) => setOne(size, color, e.target.value)}
+                        onChange={(v) => setOne(size, color, v)}
                         className={`${fieldCls} w-full !px-1 text-center font-bold tabular-nums`}
                       />
                     </label>
@@ -229,12 +229,12 @@ export default function CutPanel({
           Upah jahit per potong, boleh nyusul
         </label>
         <div className="flex flex-wrap items-center gap-2">
-          <input
+          <NumberField
+            kind="money"
             id="cut-upah"
             value={upah}
-            inputMode="numeric"
             placeholder="25000"
-            onChange={(e) => setUpah(e.target.value.replace(/\D/g, ""))}
+            onChange={setUpah}
             className={`${fieldCls} w-36`}
           />
           {lastUpah > 0 && upah !== String(lastUpah) && (

@@ -30,8 +30,8 @@ beforeEach(() => {
 describe("SetorModal", () => {
   it("hanya menampilkan baris berstatus dikirim utk dikoreksi, qty default = qty kirim", () => {
     render(<SetorModal group={GROUP as never} onClose={vi.fn()} />);
-    expect(screen.getByTestId("setor-qty-r1")).toHaveValue(10);
-    expect(screen.getByTestId("setor-qty-r2")).toHaveValue(5);
+    expect(screen.getByTestId("setor-qty-r1")).toHaveValue("10");
+    expect(screen.getByTestId("setor-qty-r2")).toHaveValue("5");
     expect(screen.queryByTestId("setor-qty-r3")).toBeNull();
   });
 

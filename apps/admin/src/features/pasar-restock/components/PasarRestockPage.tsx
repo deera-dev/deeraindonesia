@@ -1,4 +1,4 @@
-import { PageHeader } from "@deera/shared/components/aurum";
+import { NumberField, PageHeader } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
@@ -344,12 +344,12 @@ export default function PasarRestockPage() {
           <label htmlFor="target-seri" className="text-xs text-aurum-text-muted">
             Target minimal per warna di {marketLabel(market)}:
           </label>
-          <input
+          <NumberField
+            kind="integer"
             id="target-seri"
-            type="number"
-            min="1"
+            min={1}
             value={target}
-            onChange={(e) => setTarget(Math.max(1, Number.parseInt(e.target.value, 10) || 1))}
+            onChange={(v) => setTarget(Math.max(1, Number.parseInt(v, 10) || 1))}
             className="w-16 text-center py-1 px-1 text-sm border border-aurum-border bg-aurum-surface text-aurum-text focus:outline-none focus:border-aurum-accent"
             aria-label={`Target minimal seri ${marketLabel(market)}`}
           />

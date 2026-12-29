@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import type { BukuPotonganData } from "../schema";
 import {
   ALL_LOC,
@@ -41,16 +42,15 @@ function CountStepper({
       >
         −
       </button>
-      <input
+      <NumberField
+        kind="integer"
         data-count-input
-        type="number"
-        inputMode="numeric"
         enterKeyHint="next"
-        min="0"
+        min={0}
         aria-label={label}
         value={(value as string | number | null | undefined) ?? ""}
         placeholder={className.placeholder}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={onChange}
         className={className.input}
       />
       <button type="button" onClick={() => step(1)} aria-label={`Tambah ${label}`} className={btn}>

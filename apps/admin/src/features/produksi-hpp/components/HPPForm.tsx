@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import type { Product } from "@deera/shared/features/products/schema";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import type { FormEvent } from "react";
@@ -509,10 +510,9 @@ export default function HPPForm({
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="text-xs text-aurum-text-muted shrink-0">÷</span>
-                          <input
-                            type="number"
-                            min="0"
-                            step="1"
+                          <NumberField
+                            kind="integer"
+                            min={0}
                             data-testid={`jumlah-baju-studio-${idx}`}
                             placeholder={
                               (produksiTotalByKode[p.kode] ?? 0) > 0
@@ -521,9 +521,7 @@ export default function HPPForm({
                             }
                             className={"flex-1 min-w-0 " + fieldCls}
                             value={p.jumlah_baju_studio}
-                            onChange={(e) =>
-                              updateProduk(idx, "jumlah_baju_studio", e.target.value)
-                            }
+                            onChange={(v) => updateProduk(idx, "jumlah_baju_studio", v)}
                           />
                           <span className="text-xs text-aurum-text-muted shrink-0">baju</span>
                         </div>
@@ -654,14 +652,14 @@ export default function HPPForm({
                                 <label className="text-[10px] text-aurum-text-muted tracking-wide block mb-0.5">
                                   Pemakaian ({ke.satuan || "biji"})
                                 </label>
-                                <input
-                                  type="number"
-                                  min="0"
+                                <NumberField
+                                  kind="decimal"
+                                  min={0}
                                   value={ke.qty}
                                   placeholder={ke._o?.qty != null ? String(ke._o.qty) : "0"}
-                                  onChange={(e) => {
+                                  onChange={(v) => {
                                     const next = [...(p.kancing_extra ?? [])];
-                                    next[ki] = { ...ke, qty: e.target.value };
+                                    next[ki] = { ...ke, qty: v };
                                     updateProduk(idx, "kancing_extra", next);
                                   }}
                                   className="w-full px-2 py-1.5 text-xs border border-aurum-border bg-aurum-surface text-aurum-text focus:outline-none focus:border-aurum-accent"
@@ -671,16 +669,16 @@ export default function HPPForm({
                                 <label className="text-[10px] text-aurum-text-muted tracking-wide block mb-0.5">
                                   Harga per {ke.satuan || "biji"} (Rp)
                                 </label>
-                                <input
-                                  type="number"
-                                  min="0"
+                                <NumberField
+                                  kind="money"
+                                  min={0}
                                   value={ke.harga_per}
                                   placeholder={
                                     ke._o?.harga_per != null ? String(ke._o.harga_per) : "0"
                                   }
-                                  onChange={(e) => {
+                                  onChange={(v) => {
                                     const next = [...(p.kancing_extra ?? [])];
-                                    next[ki] = { ...ke, harga_per: e.target.value };
+                                    next[ki] = { ...ke, harga_per: v };
                                     updateProduk(idx, "kancing_extra", next);
                                   }}
                                   className="w-full px-2 py-1.5 text-xs border border-aurum-border bg-aurum-surface text-aurum-text focus:outline-none focus:border-aurum-accent"
@@ -775,12 +773,12 @@ export default function HPPForm({
 
                 <div>
                   <label className={labelCls}>Harga / {b.satuan}</label>
-                  <input
-                    type="number"
-                    min="0"
+                  <NumberField
+                    kind="money"
+                    min={0}
                     className={fieldFullCls}
                     value={b.harga_satuan}
-                    onChange={(e) => updateBahan(idx, "harga_satuan", e.target.value)}
+                    onChange={(v) => updateBahan(idx, "harga_satuan", v)}
                   />
                 </div>
 
@@ -817,14 +815,13 @@ export default function HPPForm({
                         <span className="shrink-0 w-24 px-2 py-1.5 bg-aurum-surface-raised border border-aurum-border text-xs font-body font-semibold text-aurum-text truncate">
                           {wRow.warna || "—"}
                         </span>
-                        <input
-                          type="number"
-                          min="0"
-                          step="any"
+                        <NumberField
+                          kind="decimal"
+                          min={0}
                           placeholder="0"
                           className={fieldCls + " flex-1 min-w-0"}
                           value={wRow.qty}
-                          onChange={(e) => updateWarnaRow(idx, wIdx, "qty", e.target.value)}
+                          onChange={(v) => updateWarnaRow(idx, wIdx, "qty", v)}
                         />
                         <span className="text-xs text-aurum-text-muted shrink-0 w-10 text-center">
                           {b.satuan_ukur || b.satuan}
@@ -846,14 +843,13 @@ export default function HPPForm({
                         </div>
                         <div className="flex items-center gap-2 pt-1 border-t border-aurum-border">
                           <span className="text-xs text-aurum-text-muted shrink-0">untuk</span>
-                          <input
-                            type="number"
-                            min="1"
-                            step="1"
+                          <NumberField
+                            kind="integer"
+                            min={1}
                             placeholder="1"
                             className={"flex-1 min-w-0 " + fieldCls}
                             value={b.untuk_n_baju}
-                            onChange={(e) => updateBahan(idx, "untuk_n_baju", e.target.value)}
+                            onChange={(v) => updateBahan(idx, "untuk_n_baju", v)}
                           />
                           <span className="text-xs text-aurum-text-muted shrink-0">baju</span>
                         </div>
@@ -885,14 +881,13 @@ export default function HPPForm({
                   <div className="space-y-2">
                     <label className={labelCls}>Total Pemakaian</label>
                     <div className="flex gap-2">
-                      <input
-                        type="number"
-                        min="0"
-                        step="any"
+                      <NumberField
+                        kind="decimal"
+                        min={0}
                         placeholder="0"
                         className={"flex-1 min-w-0 " + fieldCls}
                         value={b.qty_dipakai}
-                        onChange={(e) => updateBahan(idx, "qty_dipakai", e.target.value)}
+                        onChange={(v) => updateBahan(idx, "qty_dipakai", v)}
                       />
                       {opts.length > 1 ? (
                         <select
@@ -914,14 +909,13 @@ export default function HPPForm({
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-aurum-text-muted shrink-0">untuk</span>
-                      <input
-                        type="number"
-                        min="1"
-                        step="1"
+                      <NumberField
+                        kind="integer"
+                        min={1}
                         placeholder="1"
                         className={"flex-1 min-w-0 " + fieldCls}
                         value={b.untuk_n_baju}
-                        onChange={(e) => updateBahan(idx, "untuk_n_baju", e.target.value)}
+                        onChange={(v) => updateBahan(idx, "untuk_n_baju", v)}
                       />
                       <span className="text-xs text-aurum-text-muted shrink-0">baju</span>
                     </div>

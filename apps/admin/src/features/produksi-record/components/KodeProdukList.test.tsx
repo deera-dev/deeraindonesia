@@ -127,7 +127,7 @@ describe("KodeProdukList", () => {
       />,
     );
     const input = screen.getByLabelText("Upah jahit produk");
-    expect(input).toHaveValue(25000);
+    expect(input).toHaveValue("25.000");
     fireEvent.change(input, { target: { value: "30000" } });
     expect(onUpahJahitChange).toHaveBeenCalledWith(0, "30000");
   });

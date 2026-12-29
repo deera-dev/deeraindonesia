@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { useStokByLocation } from "@deera/shared/features/stok/hooks";
 import type { StokLocation, StokWarnaRow } from "@deera/shared/features/stok/schema";
@@ -737,13 +738,13 @@ export default function TransferForm({
                             >
                               −
                             </button>
-                            <input
-                              type="number"
-                              min="0"
+                            <NumberField
+                              kind="integer"
+                              min={0}
                               max={avail}
                               value={qty || ""}
                               placeholder="0"
-                              onChange={(e) => setQty(item, e.target.value)}
+                              onChange={(v) => setQty(item, v)}
                               className="w-10 text-center border border-aurum-border bg-aurum-surface text-aurum-text text-sm py-1 focus:outline-none focus:border-aurum-accent"
                             />
                             <button

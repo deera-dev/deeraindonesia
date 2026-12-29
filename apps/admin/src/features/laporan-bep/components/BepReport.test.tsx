@@ -200,10 +200,10 @@ describe("BepReport — BiayaPasarModal", () => {
     renderBep();
     await waitLoaded();
     await user.click(screen.getByText(/Atur Biaya Pasar/i));
-    const transInputs = screen.getAllByPlaceholderText(/180000|1250000/i);
+    const transInputs = screen.getAllByPlaceholderText(/180\.000|1\.250\.000/);
     await user.clear(transInputs[0]);
     await user.type(transInputs[0], "200000");
-    expect((transInputs[0] as HTMLInputElement).value).toBe("200000");
+    expect((transInputs[0] as HTMLInputElement).value).toBe("200.000");
   });
 
   it("shows toast.error when BiayaPasarModal save fails (upsert not in mock chain)", async () => {

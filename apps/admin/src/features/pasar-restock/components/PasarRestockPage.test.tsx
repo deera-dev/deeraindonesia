@@ -357,7 +357,7 @@ describe("PasarRestockPage", () => {
   describe("target minimal seri (editable, default beda per pasar)", () => {
     it("default cideng=2 ditampilkan di input & teks deskripsi", () => {
       renderPage();
-      expect(screen.getByLabelText("Target minimal seri Cideng")).toHaveValue(2);
+      expect(screen.getByLabelText("Target minimal seri Cideng")).toHaveValue("2");
       expect(screen.getByText(/target 2 pcs per warna/)).toBeInTheDocument();
     });
 
@@ -365,7 +365,7 @@ describe("PasarRestockPage", () => {
       const user = userEvent.setup();
       renderPage();
       await user.click(screen.getByRole("button", { name: "Tegalgubug" }));
-      expect(screen.getByLabelText("Target minimal seri Tegalgubug")).toHaveValue(3);
+      expect(screen.getByLabelText("Target minimal seri Tegalgubug")).toHaveValue("3");
     });
 
     it("mengubah angka memanggil setTarget dari hook", () => {

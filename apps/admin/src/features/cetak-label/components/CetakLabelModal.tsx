@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useEffect, useState } from "react";
 import {
@@ -142,13 +143,12 @@ export default function CetakLabelModal({ kode, onClose }: CetakLabelModalProps)
                   <p className="text-sm font-semibold text-aurum-text">{labelText(kode, r.size)}</p>
                   <p className="text-[11px] text-aurum-text-muted/70">Produksi {r.produced} pcs</p>
                 </div>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min="0"
+                <NumberField
+                  kind="integer"
+                  min={0}
                   aria-label={`Jumlah label ${r.size}`}
                   value={r.qty}
-                  onChange={(e) => setQty(r.size, e.target.value)}
+                  onChange={(v) => setQty(r.size, v)}
                   className="w-20 text-center bg-aurum-bg border border-aurum-border py-2 text-base text-aurum-text focus:outline-none focus:border-aurum-accent"
                 />
               </div>

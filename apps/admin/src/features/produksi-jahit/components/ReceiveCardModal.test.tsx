@@ -30,7 +30,7 @@ describe("ReceiveCardModal (Setor)", () => {
         receiving={false}
       />,
     );
-    expect(screen.getByLabelText("Jumlah disetor")).toHaveValue(20);
+    expect(screen.getByLabelText("Jumlah disetor")).toHaveValue("20");
     expect(screen.getByText("Rencana 20 pcs")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Simpan setoran" }));
     expect(onConfirm).toHaveBeenCalledWith({

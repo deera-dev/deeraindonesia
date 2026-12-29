@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import type { BatchFilter } from "../schema";
 
@@ -78,21 +79,19 @@ export default function BatchFilterModal({
           <div>
             <label className={labelCls}>Rentang Jumlah Potong</label>
             <div className="flex items-center gap-2">
-              <input
-                type="number"
-                inputMode="numeric"
+              <NumberField
+                kind="integer"
                 placeholder="Min"
                 value={draft.potongMin}
-                onChange={(e) => onChange({ potongMin: e.target.value })}
+                onChange={(v) => onChange({ potongMin: v })}
                 className={numberCls}
               />
               <span className="text-aurum-text-muted/70 flex-shrink-0">—</span>
-              <input
-                type="number"
-                inputMode="numeric"
+              <NumberField
+                kind="integer"
                 placeholder="Max"
                 value={draft.potongMax}
-                onChange={(e) => onChange({ potongMax: e.target.value })}
+                onChange={(v) => onChange({ potongMax: v })}
                 className={numberCls}
               />
             </div>
@@ -101,21 +100,19 @@ export default function BatchFilterModal({
           <div>
             <label className={labelCls}>Rentang HPP / pcs</label>
             <div className="flex items-center gap-2">
-              <input
-                type="number"
-                inputMode="numeric"
+              <NumberField
+                kind="money"
                 placeholder="Min"
                 value={draft.hppMin}
-                onChange={(e) => onChange({ hppMin: e.target.value })}
+                onChange={(v) => onChange({ hppMin: v })}
                 className={numberCls}
               />
               <span className="text-aurum-text-muted/70 flex-shrink-0">—</span>
-              <input
-                type="number"
-                inputMode="numeric"
+              <NumberField
+                kind="money"
                 placeholder="Max"
                 value={draft.hppMax}
-                onChange={(e) => onChange({ hppMax: e.target.value })}
+                onChange={(v) => onChange({ hppMax: v })}
                 className={numberCls}
               />
             </div>
@@ -124,21 +121,19 @@ export default function BatchFilterModal({
           <div>
             <label className={labelCls}>Rentang Upah Jahit / pcs</label>
             <div className="flex items-center gap-2">
-              <input
-                type="number"
-                inputMode="numeric"
+              <NumberField
+                kind="money"
                 placeholder="Min"
                 value={draft.upahJahitMin}
-                onChange={(e) => onChange({ upahJahitMin: e.target.value })}
+                onChange={(v) => onChange({ upahJahitMin: v })}
                 className={numberCls}
               />
               <span className="text-aurum-text-muted/70 flex-shrink-0">—</span>
-              <input
-                type="number"
-                inputMode="numeric"
+              <NumberField
+                kind="money"
                 placeholder="Max"
                 value={draft.upahJahitMax}
-                onChange={(e) => onChange({ upahJahitMax: e.target.value })}
+                onChange={(v) => onChange({ upahJahitMax: v })}
                 className={numberCls}
               />
             </div>

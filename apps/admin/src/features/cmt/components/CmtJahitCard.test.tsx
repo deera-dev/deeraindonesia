@@ -109,7 +109,7 @@ describe("CmtJahitCard", () => {
         onSuratJalan={vi.fn()}
       />,
     );
-    expect(screen.getByLabelText("Upah/pcs")).toHaveValue(0);
+    expect(screen.getByLabelText("Upah/pcs")).toHaveValue("0");
     expect(screen.queryByText("Simpan")).toBeNull();
     expect(screen.queryByText(/Perkiraan total modal/)).toBeNull();
   });
@@ -203,8 +203,8 @@ describe("CmtJahitCard", () => {
     );
     expect(screen.queryByTestId("qty-edit-r1")).toBeNull();
     fireEvent.click(screen.getByText("Edit Qty"));
-    expect(screen.getByTestId("qty-edit-r1")).toHaveValue(10);
-    expect(screen.getByTestId("qty-edit-r2")).toHaveValue(5);
+    expect(screen.getByTestId("qty-edit-r1")).toHaveValue("10");
+    expect(screen.getByTestId("qty-edit-r2")).toHaveValue("5");
     expect(screen.getByText("Batal Edit")).toBeInTheDocument();
   });
 
@@ -333,7 +333,7 @@ describe("CmtJahitCard", () => {
         onSuratJalan={vi.fn()}
       />,
     );
-    expect(screen.getByLabelText("Upah/pcs")).toHaveValue(5000);
+    expect(screen.getByLabelText("Upah/pcs")).toHaveValue("5.000");
     expect(screen.queryByText("Simpan")).toBeNull();
   });
 

@@ -62,7 +62,7 @@ describe("HargaDasarPanel", () => {
     const user = userEvent.setup();
     render(<HargaDasarPanel rows={rows} loading={false} error={false} onSave={vi.fn()} />);
     await user.click(screen.getByText("Bordir"));
-    expect(screen.getByDisplayValue("10000")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("10.000")).toBeInTheDocument();
   });
 
   it("calls onSave, shows success toast, and closes sheet on save", async () => {
@@ -70,13 +70,13 @@ describe("HargaDasarPanel", () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(<HargaDasarPanel rows={rows} loading={false} error={false} onSave={onSave} />);
     await user.click(screen.getByText("Bordir"));
-    const input = screen.getByDisplayValue("10000");
+    const input = screen.getByDisplayValue("10.000");
     await user.clear(input);
     await user.type(input, "12000");
     await user.click(screen.getByText("Simpan"));
     await waitFor(() => expect(onSave).toHaveBeenCalledWith("bordir", 12000));
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
-    expect(screen.queryByDisplayValue("12000")).not.toBeInTheDocument();
+    expect(screen.queryByDisplayValue("12.000")).not.toBeInTheDocument();
   });
 
   it("shows error toast and keeps sheet open when onSave rejects", async () => {
@@ -84,11 +84,11 @@ describe("HargaDasarPanel", () => {
     const onSave = vi.fn().mockRejectedValue(new Error("Network error"));
     render(<HargaDasarPanel rows={rows} loading={false} error={false} onSave={onSave} />);
     await user.click(screen.getByText("Bordir"));
-    const input = screen.getByDisplayValue("10000");
+    const input = screen.getByDisplayValue("10.000");
     await user.clear(input);
     await user.type(input, "12000");
     await user.click(screen.getByText("Simpan"));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Network error"));
-    expect(screen.getByDisplayValue("12000")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("12.000")).toBeInTheDocument();
   });
 });

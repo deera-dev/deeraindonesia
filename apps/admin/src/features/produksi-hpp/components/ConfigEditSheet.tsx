@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import { useState } from "react";
 import BottomSheet from "../../../shared/components/BottomSheet";
 import type { HppConfigRow } from "../schema";
@@ -61,12 +62,12 @@ export default function ConfigEditSheet({
 
         <div>
           <label className="block text-xs font-body text-aurum-text-muted mb-1">Nilai (Rp)</label>
-          <input
-            type="number"
-            min="0"
+          <NumberField
+            kind="money"
+            min={0}
             autoFocus
             value={val}
-            onChange={(e) => setVal(e.target.value)}
+            onChange={setVal}
             className={fieldFullCls + " text-lg"}
           />
         </div>

@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useEffect, useState } from "react";
@@ -137,13 +138,13 @@ export default function CmtJahitCard({
               {r.qty_setor != null && ` (setor ${r.qty_setor})`}
             </span>
             {editingQty && r.status === "dikirim" ? (
-              <input
-                type="number"
-                min="0"
+              <NumberField
+                kind="integer"
+                min={0}
                 aria-label={`qty-${r.id}`}
                 data-testid={`qty-edit-${r.id}`}
                 value={qtyDraft[r.id] ?? ""}
-                onChange={(e) => setQtyDraft((p) => ({ ...p, [r.id]: e.target.value }))}
+                onChange={(v) => setQtyDraft((p) => ({ ...p, [r.id]: v }))}
                 className="w-16 shrink-0 border border-transparent bg-aurum-surface px-1.5 py-0.5 text-xs text-aurum-text"
               />
             ) : (
@@ -170,12 +171,12 @@ export default function CmtJahitCard({
         >
           Upah/pcs
         </label>
-        <input
+        <NumberField
+          kind="money"
           id={`upah-${group.kirimNo}`}
-          type="number"
-          min="0"
+          min={0}
           value={hargaDraft}
-          onChange={(e) => setHargaDraft(e.target.value)}
+          onChange={setHargaDraft}
           placeholder="Belum sepakat harga? Kosongkan dulu"
           className="w-28 border border-transparent bg-aurum-surface px-2 py-1 text-xs text-aurum-text"
         />

@@ -258,6 +258,8 @@ describe("ProductForm", () => {
       const kodeAngkaInput = container.querySelector('input[placeholder="72"]')!;
       fireEvent.change(kodeAngkaInput, { target: { value: "abc72" } });
       expect((kodeAngkaInput as HTMLInputElement).value).toBe("72");
+      fireEvent.change(kodeAngkaInput, { target: { value: "07234" } });
+      expect((kodeAngkaInput as HTMLInputElement).value).toBe("0723");
     });
 
     it("input kodeBahan strips non-letter & uppercase", () => {

@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import type { BahanStat } from "../utils";
 
 export type KalkulatorJenis = "motif" | "polos";
@@ -74,12 +75,11 @@ export default function KalkulatorBahanRow({
       </div>
       <div className="flex gap-2">
         <div className="flex-1">
-          <input
-            type="number"
-            min="0"
-            step="0.01"
+          <NumberField
+            kind="decimal"
+            min={0}
             value={pakai}
-            onChange={(e) => onChange({ pakai: e.target.value })}
+            onChange={(v) => onChange({ pakai: v })}
             aria-label="Pemakaian (yard)"
             placeholder="Pemakaian (yard)"
             className={fieldFullCls}
@@ -91,11 +91,11 @@ export default function KalkulatorBahanRow({
               harga dicari
             </div>
           ) : (
-            <input
-              type="number"
-              min="0"
+            <NumberField
+              kind="money"
+              min={0}
               value={harga}
-              onChange={(e) => onChange({ harga: e.target.value })}
+              onChange={(v) => onChange({ harga: v })}
               aria-label="Harga per yard"
               placeholder="Harga / yard"
               className={fieldFullCls}
