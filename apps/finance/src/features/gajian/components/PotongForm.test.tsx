@@ -32,7 +32,10 @@ vi.mock("../../pengaturan/hooks", () => ({
 }));
 const mockSavePotong = vi.fn().mockResolvedValue(undefined);
 vi.mock("../hooks", () => ({ useSavePotong: vi.fn(() => mockSavePotong) }));
-vi.mock("../utils", () => ({ calcUpahPotong: vi.fn(() => 80000) }));
+vi.mock("../utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../utils")>()),
+  calcUpahPotong: vi.fn(() => 80000),
+}));
 
 import PotongForm from "./PotongForm";
 

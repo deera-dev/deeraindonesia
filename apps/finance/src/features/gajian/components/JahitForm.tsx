@@ -16,14 +16,18 @@ import {
 } from "../hooks";
 import type { GajiJahit, KartuItem, NumLike, PermakItem } from "../schema";
 import {
+  calcSavedManual,
+  calcUpahJahit,
   JAHIT_MARKS,
   kartuDariCard,
   newKartu,
   newPermak,
   parseJahitQr,
+  resolveManual,
   tambahKartu,
 } from "../utils";
 import KaryawanSelect from "./KaryawanSelect";
+import ManualTersimpan from "./ManualTersimpan";
 import { ModalFooter, wantsNext } from "./ModalFooter";
 import RangeSlider from "./RangeSlider";
 import TotalBar from "./TotalBar";
@@ -94,7 +98,7 @@ export default function JahitForm({
   const [saving, setSaving] = useState(false);
   const [manualJumlah, setManualJumlah] = useState("");
   const [manualCatatan, setManualCatatan] = useState("");
-  const [showManual, setShowManual] = useState(false);
+  const [showManual, setShowManual] = useState<boolean | null>(null);
 
   const setKartu = (i: number, k: keyof KartuDraft, v: string | number) =>
     setKartus((p) =>
@@ -173,7 +177,15 @@ export default function JahitForm({
     (s, it) => s + rPermakNum(it, "jumlah") * rPermakNum(it, "upah"),
     0,
   );
-  const total = totalKartu + totalPermak + (Number(manualJumlah) || 0);
+  const manualTersimpan = calcSavedManual(initial, calcUpahJahit(initial ?? {}));
+  const manual = resolveManual(manualJumlah, manualTersimpan);
+  const manualOpen = showManual ?? manualTersimpan !== 0;
+  const total = totalKartu + totalPermak + manual;
+
+  function toggleManual() {
+    if (manualOpen) setManualJumlah(manualTersimpan !== 0 ? "0" : "");
+    setShowManual(!manualOpen);
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -204,7 +216,7 @@ export default function JahitForm({
             jumlah: rPermakNum(it, "jumlah"),
             upah: rPermakNum(it, "upah"),
           })),
-        total_upah: totalKartu + totalPermak + (Number(manualJumlah) || 0),
+        total_upah: total,
       };
       await saveJahit({ payload, editingId: initial?.id });
       if (next && onSaveNext) onSaveNext();
@@ -469,12 +481,12 @@ export default function JahitForm({
         <div className="border-t border-aurum-border pt-3">
           <button
             type="button"
-            onClick={() => setShowManual((v) => !v)}
+            onClick={toggleManual}
             className="font-body text-[10px] tracking-[0.2em] uppercase text-aurum-accent hover:text-aurum-accent transition"
           >
-            {showManual ? "− Batalkan Tambahan Manual" : "+ Tambahan Manual"}
+            {manualOpen ? "− Batalkan Tambahan Manual" : "+ Tambahan Manual"}
           </button>
-          {showManual && (
+          {manualOpen && (
             <div className="mt-3 space-y-3">
               <div className="space-y-1">
                 <label className={labelCls}>Nominal (Rp)</label>
@@ -483,9 +495,10 @@ export default function JahitForm({
                   min="0"
                   value={manualJumlah}
                   onChange={(e) => setManualJumlah(e.target.value)}
-                  placeholder="0"
+                  placeholder={manualTersimpan !== 0 ? `↩ ${manualTersimpan}` : "0"}
                   className={inputCls}
                 />
+                <ManualTersimpan jumlah={manualTersimpan} />
               </div>
               <div className="space-y-1">
                 <label className={labelCls}>Keterangan</label>
