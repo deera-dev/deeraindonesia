@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { DEFAULT_BATCH_FILTER } from "./store";
 import {
+  activeBatchFilters,
   buildKode,
   entryTotalKain,
   filterAndSortBatches,
@@ -13,7 +14,11 @@ import {
   inputCls,
   labelCls,
   newEntry,
+  newestWage,
   parseKode,
+  sizesTotal,
+  toBatchSizes,
+  visibleQty,
 } from "./utils";
 
 describe("fmtRp", () => {
@@ -314,5 +319,57 @@ describe("filterAndSortBatches", () => {
   it("batches null/undefined tidak error", () => {
     expect(filterAndSortBatches(null, DEFAULT_BATCH_FILTER, {})).toEqual([]);
     expect(filterAndSortBatches(undefined, DEFAULT_BATCH_FILTER, {})).toEqual([]);
+  });
+});
+
+describe("quantities on screen", () => {
+  const qty = { Midi: { HITAM: "5", MERAH: 3 }, Gamis: { HITAM: "9" } };
+
+  it("counts only the sizes and colors that are shown", () => {
+    expect(visibleQty(qty, ["Midi"], ["HITAM"])).toEqual({ Midi: { HITAM: "5" } });
+    expect(toBatchSizes(qty, ["Midi", "Gamis"], ["HITAM", "MERAH", "NAVY"])).toEqual([
+      {
+        size: "Midi",
+        warna: [
+          { warna: "HITAM", qty: 5 },
+          { warna: "MERAH", qty: 3 },
+        ],
+      },
+      { size: "Gamis", warna: [{ warna: "HITAM", qty: 9 }] },
+    ]);
+  });
+
+  it("leaves out sizes without pieces and adds up the rest", () => {
+    const sizes = toBatchSizes({ ...qty, Gamis: { HITAM: "0" } }, ["Midi", "Gamis"], ["HITAM"]);
+    expect(sizes).toEqual([{ size: "Midi", warna: [{ warna: "HITAM", qty: 5 }] }]);
+    expect(sizesTotal(sizes)).toBe(5);
+  });
+});
+
+describe("newestWage", () => {
+  it("takes the wage of the newest batch that has one", () => {
+    const batches = [
+      { created_at: "2026-12-01", upah_jahit: 20000 },
+      { created_at: "2026-12-03", upah_jahit: 0 },
+      { created_at: "2026-12-02", upah_jahit: 25000 },
+    ];
+    expect(newestWage(batches as never)).toBe(25000);
+    expect(newestWage([])).toBe(0);
+  });
+});
+
+describe("activeBatchFilters", () => {
+  it("names each filter in use with the patch that switches it off", () => {
+    expect(activeBatchFilters(DEFAULT_BATCH_FILTER)).toEqual([]);
+    const list = activeBatchFilters({
+      ...DEFAULT_BATCH_FILTER,
+      sort: "terlama",
+      potongMin: "10",
+    });
+    expect(list.map((f) => f.label)).toEqual(["Terlama", "Jumlah potong 10 sampai berapa pun"]);
+    expect(list.map((f) => f.clear)).toEqual([
+      { sort: "terbaru" },
+      { potongMin: "", potongMax: "" },
+    ]);
   });
 });

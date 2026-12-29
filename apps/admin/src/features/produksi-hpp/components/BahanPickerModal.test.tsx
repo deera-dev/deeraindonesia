@@ -28,7 +28,7 @@ const options = [
 describe("BahanPickerModal", () => {
   it("renders modal title", () => {
     render(<BahanPickerModal options={options as never} onSelect={() => {}} onClose={() => {}} />);
-    expect(screen.getByText("Pilih Bahan")).toBeInTheDocument();
+    expect(screen.getByText("Pilih bahan")).toBeInTheDocument();
   });
 
   it("renders all options (by nama_bahan)", () => {
@@ -46,7 +46,7 @@ describe("BahanPickerModal", () => {
   it("filters options by search query (nama_bahan via _label)", async () => {
     const user = userEvent.setup();
     render(<BahanPickerModal options={options as never} onSelect={() => {}} onClose={() => {}} />);
-    await user.type(screen.getByPlaceholderText("Cari nama atau kode..."), "Wolfis");
+    await user.type(screen.getByPlaceholderText("Cari nama atau kode"), "Wolfis");
     expect(screen.getByText("Wolfis")).toBeInTheDocument();
     expect(screen.queryByText("Sifon")).not.toBeInTheDocument();
   });
@@ -54,7 +54,7 @@ describe("BahanPickerModal", () => {
   it("filters by kode_bahan", async () => {
     const user = userEvent.setup();
     render(<BahanPickerModal options={options as never} onSelect={() => {}} onClose={() => {}} />);
-    await user.type(screen.getByPlaceholderText("Cari nama atau kode..."), "WLF");
+    await user.type(screen.getByPlaceholderText("Cari nama atau kode"), "WLF");
     expect(screen.getByText("Wolfis")).toBeInTheDocument();
     expect(screen.queryByText("Sifon")).not.toBeInTheDocument();
   });
@@ -62,8 +62,8 @@ describe("BahanPickerModal", () => {
   it("shows empty state when no matches", async () => {
     const user = userEvent.setup();
     render(<BahanPickerModal options={options as never} onSelect={() => {}} onClose={() => {}} />);
-    await user.type(screen.getByPlaceholderText("Cari nama atau kode..."), "ZZZNOMATCH");
-    expect(screen.getByText("Tidak ditemukan.")).toBeInTheDocument();
+    await user.type(screen.getByPlaceholderText("Cari nama atau kode"), "ZZZNOMATCH");
+    expect(screen.getByText("Nggak ketemu.")).toBeInTheDocument();
   });
 
   it("calls onSelect when option clicked", async () => {
@@ -74,13 +74,11 @@ describe("BahanPickerModal", () => {
     expect(onSelect).toHaveBeenCalledWith(options[0]);
   });
 
-  it("calls onClose on backdrop click", async () => {
+  it("calls onClose from the close button", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    const { container } = render(
-      <BahanPickerModal options={options as never} onSelect={() => {}} onClose={onClose} />,
-    );
-    await user.click(container.querySelector(".absolute.inset-0") as never);
+    render(<BahanPickerModal options={options as never} onSelect={() => {}} onClose={onClose} />);
+    await user.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalled();
   });
 });

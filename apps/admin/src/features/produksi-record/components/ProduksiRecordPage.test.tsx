@@ -1,11 +1,22 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const searchState = { value: {} };
 vi.mock("../../../shared/components/GroupChips", () => ({ default: () => null }));
-vi.mock("@tanstack/react-router", () => ({ useSearch: () => searchState.value }));
+const mockNavigate = vi.fn();
+vi.mock("@tanstack/react-router", () => ({
+  useSearch: () => searchState.value,
+  useNavigate: () => mockNavigate,
+}));
+const mockSetTarget = vi.fn();
+vi.mock("@deera/shared/features/search/hooks", () => ({
+  useSearchDialog: () => ({ setTarget: mockSetTarget }),
+  useSearchTarget: vi.fn(),
+  highlightRecord: vi.fn(),
+}));
+const templatesState = { templates: [], loading: false };
+vi.mock("../../produksi-hpp", () => ({ useHppTemplates: () => templatesState }));
 
 vi.mock("../../../shared/components/ProduksiLayout", () => ({
   default: ({ children, title, headerAction }) => (
@@ -18,6 +29,7 @@ vi.mock("../../../shared/components/ProduksiLayout", () => ({
 }));
 vi.mock("@deera/shared/features/products/hooks", () => ({
   useInvalidateProducts: () => vi.fn(),
+  useProducts: () => ({ products: [{ kode: "D-07-OSK", image: "oskelin.jpg" }] }),
 }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -30,11 +42,11 @@ const mockCloseModal = vi.fn();
 const mockSetDraft = vi.fn();
 const mockApplyDraft = vi.fn();
 const mockResetAll = vi.fn();
+const mockPatchApplied = vi.fn();
 vi.mock("../hooks", () => ({
   useBatches: vi.fn(),
   useDeleteBatch: () => mockDeleteBatch,
   useResyncBahanDipakai: () => mockResyncBahanDipakai,
-  fetchHppTemplate: vi.fn().mockResolvedValue(null),
   useBatchFilter: vi.fn(),
 }));
 
@@ -43,23 +55,23 @@ vi.mock("../../produksi-bahan/hooks", () => ({
   useInvalidateStokBahan: () => mockInvalidateStokBahan,
 }));
 
-vi.mock("./BatchCard", () => ({
-  default: ({ batch, onEdit, onDelete, onSync }) => (
-    <div data-testid="batch-card">
-      <span>{batch.kode_produk}</span>
-      <button onClick={() => onEdit(batch)}>Edit</button>
-      <button onClick={() => onDelete(batch)}>Delete</button>
-      <button onClick={() => onSync(batch)}>Sync</button>
+vi.mock("./NewBatchScreen", () => ({
+  default: ({ onSaved, onClose, lastWage }) => (
+    <div>
+      <span>NewBatch {lastWage}</span>
+      <button onClick={onSaved}>SaveBatch</button>
+      <button onClick={onClose}>CancelBatch</button>
     </div>
   ),
 }));
 
-vi.mock("./BatchForm", () => ({
-  default: ({ onSave, onCancel }) => (
+vi.mock("./BatchDetailScreen", () => ({
+  default: ({ batch, onSaved, onDelete, onClose }) => (
     <div>
-      <span>BatchForm</span>
-      <button onClick={onSave}>SaveBatch</button>
-      <button onClick={onCancel}>CancelBatch</button>
+      <span>Detail {batch.batch_no}</span>
+      <button onClick={onSaved}>SaveBatch</button>
+      <button onClick={() => onDelete(batch)}>Delete</button>
+      <button onClick={onClose}>CloseDetail</button>
     </div>
   ),
 }));
@@ -75,40 +87,62 @@ vi.mock("./BatchFilterModal", () => ({
   ),
 }));
 
+import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBatches, useBatchFilter } from "../hooks";
 import { DEFAULT_BATCH_FILTER } from "../store";
 import ProduksiRecordPage from "./ProduksiRecordPage";
 
 const fakeBatches = [
-  { id: "b1", kode_produk: "D-07-OSK", batch_no: "PROD-001" },
-  { id: "b2", kode_produk: "D-82-SFN", batch_no: "PROD-002" },
+  {
+    id: "b1",
+    kode_produk: "D-07-OSK",
+    batch_no: "PROD-001",
+    bahan_dipakai: [],
+    upah_jahit: 25000,
+    created_at: "2026-12-02",
+  },
+  {
+    id: "b2",
+    kode_produk: "D-82-SFN",
+    batch_no: "PROD-002",
+    bahan_dipakai: [{ nama_bahan: "Sifon", jumlah: 2 }],
+    upah_jahit: 30000,
+    created_at: "2026-12-01",
+  },
 ];
+const openRow = (user, kode = "D-07-OSK") =>
+  user.click(screen.getByRole("button", { name: new RegExp(`^Buka ${kode}`) }));
+const filterState = (patch = {}) => ({
+  applied: { ...DEFAULT_BATCH_FILTER },
+  draft: { ...DEFAULT_BATCH_FILTER },
+  isModalOpen: false,
+  openModal: mockOpenModal,
+  closeModal: mockCloseModal,
+  setDraft: mockSetDraft,
+  applyDraft: mockApplyDraft,
+  patchApplied: mockPatchApplied,
+  resetAll: mockResetAll,
+  hasActiveFilter: false,
+  ...patch,
+});
 
 beforeEach(() => {
   searchState.value = {};
   vi.clearAllMocks();
+  templatesState.templates = [{ kode_produk: "D-07-OSK" }, { kode_produk: "D-82-SFN" }];
   mockDeleteBatch.mockResolvedValue(undefined);
   mockResyncBahanDipakai.mockResolvedValue([]);
   vi.mocked(useBatches).mockReturnValue({ batches: fakeBatches, loading: false } as never);
-  vi.mocked(useBatchFilter).mockReturnValue({
-    applied: { ...DEFAULT_BATCH_FILTER },
-    draft: { ...DEFAULT_BATCH_FILTER },
-    isModalOpen: false,
-    openModal: mockOpenModal,
-    closeModal: mockCloseModal,
-    setDraft: mockSetDraft,
-    applyDraft: mockApplyDraft,
-    resetAll: mockResetAll,
-    hasActiveFilter: false,
-  });
+  vi.mocked(useBatchFilter).mockReturnValue(filterState());
 });
 
 describe("ProduksiRecordPage", () => {
-  it("shows BatchCard for each batch", () => {
-    render(<ProduksiRecordPage />);
-    expect(screen.getAllByTestId("batch-card")).toHaveLength(2);
+  it("shows a photo row for each batch", () => {
+    const { container } = render(<ProduksiRecordPage />);
+    expect(screen.getAllByRole("article")).toHaveLength(2);
     expect(screen.getByText("D-07-OSK")).toBeInTheDocument();
+    expect(container.querySelector('[data-record="b1"] img')).toBeInTheDocument();
   });
 
   it("shows loading state", () => {
@@ -120,59 +154,63 @@ describe("ProduksiRecordPage", () => {
   it("shows empty state when no batches", () => {
     vi.mocked(useBatches).mockReturnValue({ batches: [], loading: false });
     render(<ProduksiRecordPage />);
-    expect(screen.getByText(/Belum ada catatan produksi/)).toBeInTheDocument();
+    expect(screen.getByText(/Belum ada yang dipotong/)).toBeInTheDocument();
   });
 
-  it("opens form modal on + Tambah Produk click", async () => {
+  it("opens the cutting form on + Potong and offers the newest wage", async () => {
     const user = userEvent.setup();
     render(<ProduksiRecordPage />);
-    await user.click(screen.getByRole("button", { name: "Produk Baru" }));
-    expect(screen.getByText("BatchForm")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "+ Potong" }));
+    expect(screen.getByText("NewBatch 25000")).toBeInTheDocument();
   });
 
   it("?baru=1 dari tombol Produk Baru di halaman Produk langsung membuka form batch", () => {
     searchState.value = { baru: 1 };
     render(<ProduksiRecordPage />);
-    expect(screen.getByText("BatchForm")).toBeInTheDocument();
+    expect(screen.getByText(/^NewBatch/)).toBeInTheDocument();
   });
 
   it("closes form modal on CancelBatch", async () => {
     const user = userEvent.setup();
     render(<ProduksiRecordPage />);
-    await user.click(screen.getByRole("button", { name: "Produk Baru" }));
+    await user.click(screen.getByRole("button", { name: "+ Potong" }));
     await user.click(screen.getByText("CancelBatch"));
-    expect(screen.queryByText("BatchForm")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^NewBatch/)).not.toBeInTheDocument();
   });
 
-  it("opens edit modal when Edit clicked on BatchCard", async () => {
+  it("opens the batch from its row", async () => {
     const user = userEvent.setup();
     render(<ProduksiRecordPage />);
-    await user.click(screen.getAllByText("Edit")[0]);
-    expect(screen.getByText("BatchForm")).toBeInTheDocument();
-    expect(screen.getByText(/Edit Batch/)).toBeInTheDocument();
+    await openRow(user);
+    expect(screen.getByText("Detail PROD-001")).toBeInTheDocument();
+    await user.click(screen.getByText("CloseDetail"));
+    expect(screen.queryByText("Detail PROD-001")).not.toBeInTheDocument();
   });
 
   it("shows delete confirm modal when Delete clicked", async () => {
     const user = userEvent.setup();
     render(<ProduksiRecordPage />);
-    await user.click(screen.getAllByText("Delete")[0]);
-    expect(screen.getByText(/Hapus Batch & Produk/i)).toBeInTheDocument();
-    expect(screen.getByText("D-07-OSK")).toBeInTheDocument();
+    await openRow(user);
+    await user.click(screen.getByText("Delete"));
+    expect(screen.getByText(/Hapus batch dan produk/i)).toBeInTheDocument();
+    expect(screen.getByText(/D-07-OSK: semua batch produksi/)).toBeInTheDocument();
   });
 
   it("cancels delete modal on Batal", async () => {
     const user = userEvent.setup();
     render(<ProduksiRecordPage />);
-    await user.click(screen.getAllByText("Delete")[0]);
+    await openRow(user);
+    await user.click(screen.getByText("Delete"));
     await user.click(screen.getByText("Batal"));
-    expect(screen.queryByText(/Hapus Batch & Produk/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Hapus batch dan produk/i)).not.toBeInTheDocument();
   });
 
   it("confirms delete and calls deleteBatch", async () => {
     const user = userEvent.setup();
     render(<ProduksiRecordPage />);
-    await user.click(screen.getAllByText("Delete")[0]);
-    await user.click(screen.getByText("Hapus Semua"));
+    await openRow(user);
+    await user.click(screen.getByText("Delete"));
+    await user.click(screen.getByText("Hapus semua"));
     await waitFor(() => expect(mockDeleteBatch).toHaveBeenCalledWith(fakeBatches[0]));
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
   });
@@ -180,8 +218,9 @@ describe("ProduksiRecordPage", () => {
   it("invalidates Stok Bahan cache after delete succeeds", async () => {
     const user = userEvent.setup();
     render(<ProduksiRecordPage />);
-    await user.click(screen.getAllByText("Delete")[0]);
-    await user.click(screen.getByText("Hapus Semua"));
+    await openRow(user);
+    await user.click(screen.getByText("Delete"));
+    await user.click(screen.getByText("Hapus semua"));
     await waitFor(() => expect(mockInvalidateStokBahan).toHaveBeenCalled());
   });
 
@@ -189,16 +228,17 @@ describe("ProduksiRecordPage", () => {
     mockDeleteBatch.mockRejectedValue(new Error("fail"));
     const user = userEvent.setup();
     render(<ProduksiRecordPage />);
-    await user.click(screen.getAllByText("Delete")[0]);
-    await user.click(screen.getByText("Hapus Semua"));
+    await openRow(user);
+    await user.click(screen.getByText("Delete"));
+    await user.click(screen.getByText("Hapus semua"));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(mockInvalidateStokBahan).not.toHaveBeenCalled();
   });
 
-  it("calls resyncBahanDipakai + invalidates Stok Bahan + toasts on Sync click", async () => {
+  it("calls resyncBahanDipakai + invalidates Stok Bahan + toasts from the row's button", async () => {
     const user = userEvent.setup();
     render(<ProduksiRecordPage />);
-    await user.click(screen.getAllByText("Sync")[0]);
+    await user.click(screen.getByRole("button", { name: "Hitung bahan" }));
     await waitFor(() => expect(mockResyncBahanDipakai).toHaveBeenCalledWith(fakeBatches[0]));
     await waitFor(() => expect(mockInvalidateStokBahan).toHaveBeenCalled());
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
@@ -207,7 +247,7 @@ describe("ProduksiRecordPage", () => {
   it("invalidates Stok Bahan cache after add-batch save", async () => {
     const user = userEvent.setup();
     render(<ProduksiRecordPage />);
-    await user.click(screen.getByRole("button", { name: "Produk Baru" }));
+    await user.click(screen.getByRole("button", { name: "+ Potong" }));
     await user.click(screen.getByText("SaveBatch"));
     await waitFor(() => expect(mockInvalidateStokBahan).toHaveBeenCalled());
   });
@@ -216,23 +256,56 @@ describe("ProduksiRecordPage", () => {
     mockDeleteBatch.mockRejectedValue(new Error("fail"));
     const user = userEvent.setup();
     render(<ProduksiRecordPage />);
-    await user.click(screen.getAllByText("Delete")[0]);
-    await user.click(screen.getByText("Hapus Semua"));
+    await openRow(user);
+    await user.click(screen.getByText("Delete"));
+    await user.click(screen.getByText("Hapus semua"));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
   });
 
-  it("shows success toast after edit save", async () => {
+  it("closes the batch after saving", async () => {
     const user = userEvent.setup();
     render(<ProduksiRecordPage />);
-    await user.click(screen.getAllByText("Edit")[0]);
+    await openRow(user);
     await user.click(screen.getByText("SaveBatch"));
-    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(screen.queryByText("Detail PROD-001")).not.toBeInTheDocument();
+  });
+
+  it("a failed count says so", async () => {
+    mockResyncBahanDipakai.mockRejectedValue(new Error("fail"));
+    const user = userEvent.setup();
+    render(<ProduksiRecordPage />);
+    await user.click(screen.getByRole("button", { name: "Hitung bahan" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(mockInvalidateStokBahan).not.toHaveBeenCalled();
+  });
+
+  it("a code without HPP opens the HPP form for that code", async () => {
+    templatesState.templates = [{ kode_produk: "D-82-SFN" }];
+    const user = userEvent.setup();
+    render(<ProduksiRecordPage />);
+    await user.click(screen.getByRole("button", { name: "Isi HPP" }));
+    expect(mockSetTarget).toHaveBeenCalledWith({
+      page: "/produksi/hpp",
+      tab: "belum",
+      open: "D-07-OSK",
+    });
+    expect(mockNavigate).toHaveBeenCalledWith({ to: "/produksi/hpp" });
+  });
+
+  it("the search box can open the form or find one batch", () => {
+    render(<ProduksiRecordPage />);
+    const apply = vi.mocked(useSearchTarget).mock.calls[0]?.[1];
+    act(() => apply?.({ page: "/produksi/batch", create: true }));
+    expect(screen.getByText(/^NewBatch/)).toBeInTheDocument();
+    act(() => apply?.({ page: "/produksi/batch", q: "D-82" }));
+    expect(mockResetAll).toHaveBeenCalled();
+    expect(screen.queryByText("D-07-OSK")).not.toBeInTheDocument();
   });
 
   it("invalidates Stok Bahan cache after edit save", async () => {
     const user = userEvent.setup();
     render(<ProduksiRecordPage />);
-    await user.click(screen.getAllByText("Edit")[0]);
+    await openRow(user);
     await user.click(screen.getByText("SaveBatch"));
     await waitFor(() => expect(mockInvalidateStokBahan).toHaveBeenCalled());
   });
@@ -240,9 +313,7 @@ describe("ProduksiRecordPage", () => {
   describe("Search & Filter", () => {
     it("menampilkan search box dan tombol Filter saat ada batch", () => {
       render(<ProduksiRecordPage />);
-      expect(
-        screen.getByPlaceholderText("Cari kode, bahan, no. batch, catatan..."),
-      ).toBeInTheDocument();
+      expect(screen.getByPlaceholderText("Cari kode, bahan, nomor batch")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
     });
 
@@ -250,17 +321,14 @@ describe("ProduksiRecordPage", () => {
       vi.mocked(useBatches).mockReturnValue({ batches: [], loading: false });
       render(<ProduksiRecordPage />);
       expect(
-        screen.queryByPlaceholderText("Cari kode, bahan, no. batch, catatan..."),
+        screen.queryByPlaceholderText("Cari kode, bahan, nomor batch"),
       ).not.toBeInTheDocument();
     });
 
     it("mengetik di search box memfilter BatchCard yang tampil", async () => {
       const user = userEvent.setup();
       render(<ProduksiRecordPage />);
-      await user.type(
-        screen.getByPlaceholderText("Cari kode, bahan, no. batch, catatan..."),
-        "D-07",
-      );
+      await user.type(screen.getByPlaceholderText("Cari kode, bahan, nomor batch"), "D-07");
       expect(screen.getByText("D-07-OSK")).toBeInTheDocument();
       expect(screen.queryByText("D-82-SFN")).not.toBeInTheDocument();
     });
@@ -268,11 +336,8 @@ describe("ProduksiRecordPage", () => {
     it("search tanpa hasil menampilkan pesan 'tidak ada yang cocok'", async () => {
       const user = userEvent.setup();
       render(<ProduksiRecordPage />);
-      await user.type(
-        screen.getByPlaceholderText("Cari kode, bahan, no. batch, catatan..."),
-        "zzzz",
-      );
-      expect(screen.getByText(/Tidak ada catatan produksi yang cocok/)).toBeInTheDocument();
+      await user.type(screen.getByPlaceholderText("Cari kode, bahan, nomor batch"), "zzzz");
+      expect(screen.getByText(/Nggak ada batch yang cocok/)).toBeInTheDocument();
     });
 
     it("klik tombol Filter memanggil openModal", async () => {
@@ -282,53 +347,42 @@ describe("ProduksiRecordPage", () => {
       expect(mockOpenModal).toHaveBeenCalled();
     });
 
-    it("tombol Filter menampilkan badge count & 'Hapus Filter' saat hasActiveFilter true", () => {
-      vi.mocked(useBatchFilter).mockReturnValue({
-        applied: { ...DEFAULT_BATCH_FILTER, bahanStatus: "belum" },
-        draft: { ...DEFAULT_BATCH_FILTER },
-        isModalOpen: false,
-        openModal: mockOpenModal,
-        closeModal: mockCloseModal,
-        setDraft: mockSetDraft,
-        applyDraft: mockApplyDraft,
-        resetAll: mockResetAll,
-        hasActiveFilter: true,
-      });
+    it("each filter in use shows as a chip that removes only itself", async () => {
+      vi.mocked(useBatchFilter).mockReturnValue(
+        filterState({
+          applied: { ...DEFAULT_BATCH_FILTER, bahanStatus: "belum", potongMin: "1" },
+        }) as never,
+      );
+      const user = userEvent.setup();
       render(<ProduksiRecordPage />);
-      expect(screen.getByLabelText(/Filter \(\d+\)/)).toBeInTheDocument();
-      expect(screen.getByText("Hapus")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Hapus filter Bahan belum dihitung" }));
+      expect(mockPatchApplied).toHaveBeenCalledWith({ bahanStatus: "semua" });
+    });
+
+    it("the chips show what still misses HPP or fabric use", async () => {
+      templatesState.templates = [{ kode_produk: "D-07-OSK" }];
+      const user = userEvent.setup();
+      render(<ProduksiRecordPage />);
+      await user.click(screen.getByRole("radio", { name: /^Tanpa HPP/ }));
+      expect(screen.queryByText("D-07-OSK")).not.toBeInTheDocument();
+      expect(screen.getByText("D-82-SFN")).toBeInTheDocument();
+      await user.click(screen.getByRole("radio", { name: /^Tanpa bahan/ }));
+      expect(screen.getByText("D-07-OSK")).toBeInTheDocument();
+      expect(screen.queryByText("D-82-SFN")).not.toBeInTheDocument();
     });
 
     it("klik 'Hapus Filter' memanggil resetAll", async () => {
-      vi.mocked(useBatchFilter).mockReturnValue({
-        applied: { ...DEFAULT_BATCH_FILTER, bahanStatus: "belum" },
-        draft: { ...DEFAULT_BATCH_FILTER },
-        isModalOpen: false,
-        openModal: mockOpenModal,
-        closeModal: mockCloseModal,
-        setDraft: mockSetDraft,
-        applyDraft: mockApplyDraft,
-        resetAll: mockResetAll,
-        hasActiveFilter: true,
-      });
+      vi.mocked(useBatchFilter).mockReturnValue(
+        filterState({ applied: { ...DEFAULT_BATCH_FILTER, bahanStatus: "belum" } }),
+      );
       const user = userEvent.setup();
       render(<ProduksiRecordPage />);
-      await user.click(screen.getByText("Hapus"));
+      await user.click(screen.getByText("Hapus filter"));
       expect(mockResetAll).toHaveBeenCalled();
     });
 
     it("menampilkan BatchFilterModal saat isModalOpen true", () => {
-      vi.mocked(useBatchFilter).mockReturnValue({
-        applied: { ...DEFAULT_BATCH_FILTER },
-        draft: { ...DEFAULT_BATCH_FILTER },
-        isModalOpen: true,
-        openModal: mockOpenModal,
-        closeModal: mockCloseModal,
-        setDraft: mockSetDraft,
-        applyDraft: mockApplyDraft,
-        resetAll: mockResetAll,
-        hasActiveFilter: false,
-      });
+      vi.mocked(useBatchFilter).mockReturnValue(filterState({ isModalOpen: true }));
       render(<ProduksiRecordPage />);
       expect(screen.getByTestId("batch-filter-modal")).toBeInTheDocument();
     });

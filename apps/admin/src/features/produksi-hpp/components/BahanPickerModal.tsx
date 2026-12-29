@@ -1,4 +1,4 @@
-import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { EmptyState, FilterBar, Modal } from "@deera/shared/components/aurum";
 import { useState } from "react";
 import type { BahanOption } from "../schema";
 import { fmtRp } from "../utils";
@@ -12,56 +12,36 @@ export default function BahanPickerModal({
   onSelect: (o: BahanOption) => void;
   onClose: () => void;
 }) {
-  useBackButtonClose(true, onClose);
   const [q, setQ] = useState("");
+  const query = q.toLowerCase();
   const filtered = options.filter(
     (o) =>
-      o._label.toLowerCase().includes(q.toLowerCase()) ||
-      (o.kode_bahan ?? "").toLowerCase().includes(q.toLowerCase()),
+      o._label.toLowerCase().includes(query) || (o.kode_bahan ?? "").toLowerCase().includes(query),
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-sm h-[100dvh] md:h-auto md:max-h-[85dvh] flex flex-col border-t-2 md:border border-aurum-border shadow-xl">
-        <div className="p-4 border-b border-aurum-border">
-          <p className="font-body text-xs text-aurum-text mb-2">Pilih Bahan</p>
-          <input
-            autoFocus
-            type="text"
-            placeholder="Cari nama atau kode..."
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            className="w-full px-3 py-2 bg-aurum-surface border border-aurum-border text-aurum-text text-sm focus:outline-none focus:border-aurum-accent"
-          />
-        </div>
-        <div className="flex-1 overflow-y-auto divide-y divide-aurum-border">
-          {filtered.length === 0 && (
-            <p className="p-4 text-sm text-aurum-text-muted text-center">Tidak ditemukan.</p>
-          )}
-          {filtered.map((o) => (
+    <Modal open compact closeOnBack title="Pilih bahan" onClose={onClose}>
+      <div className="[&_input]:!bg-aurum-surface-raised">
+        <FilterBar search={q} onSearch={setQ} placeholder="Cari nama atau kode" />
+      </div>
+      {filtered.length === 0 && <EmptyState message="Nggak ketemu." />}
+      <ul className="mt-2">
+        {filtered.map((o) => (
+          <li key={`${o._type}-${o.id}`}>
             <button
-              key={`${o._type}-${o.id}`}
+              type="button"
               onClick={() => onSelect(o)}
-              className="w-full text-left px-4 py-3 hover:bg-aurum-surface-raised transition"
+              className="w-full min-h-14 px-4 py-2 rounded-2xl text-left font-body hover:bg-aurum-surface-raised"
             >
-              <p className="text-sm text-aurum-text">{o.nama_bahan}</p>
-              <p className="text-xs text-aurum-text-muted">
+              <span className="block text-base font-bold text-aurum-text">{o.nama_bahan}</span>
+              <span className="block text-sm font-semibold text-aurum-text-muted">
                 {o._type === "pinjam" ? "Pinjam" : "Beli"} · {fmtRp(o.harga_satuan)}/{o.satuan}
                 {o.kode_bahan ? ` · ${o.kode_bahan}` : ""}
-              </p>
+              </span>
             </button>
-          ))}
-        </div>
-        <div className="p-3 border-t border-aurum-border">
-          <button
-            onClick={onClose}
-            className="w-full py-2.5 font-body text-xs border border-aurum-border text-aurum-text-muted hover:text-aurum-text transition"
-          >
-            Batal
-          </button>
-        </div>
-      </div>
-    </div>
+          </li>
+        ))}
+      </ul>
+    </Modal>
   );
 }

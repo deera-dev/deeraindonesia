@@ -1,100 +1,82 @@
-import { Button, ConfirmDialog } from "@deera/shared/components/aurum";
-import { useInvalidateProducts } from "@deera/shared/features/products/hooks";
-import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
+import {
+  Button,
+  ChipSelect,
+  ConfirmDialog,
+  EmptyState,
+  FilterBar,
+  RowList,
+} from "@deera/shared/components/aurum";
+import { useInvalidateProducts, useProducts } from "@deera/shared/features/products/hooks";
+import {
+  highlightRecord,
+  useSearchDialog,
+  useSearchTarget,
+} from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
-import { useSearch } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import ProduksiLayout from "../../../shared/components/ProduksiLayout";
 import { useInvalidateStokBahan } from "../../produksi-bahan/hooks";
+import { useHppTemplates } from "../../produksi-hpp";
 import { useBatches, useBatchFilter, useDeleteBatch, useResyncBahanDipakai } from "../hooks";
 import type { ProduksiBatch } from "../schema";
-import { filterAndSortBatches } from "../utils";
+import { activeBatchFilters, filterAndSortBatches, isBahanUnsynced, newestWage } from "../utils";
 import BatchCard from "./BatchCard";
+import BatchDetailScreen from "./BatchDetailScreen";
 import BatchFilterModal from "./BatchFilterModal";
-import BatchForm from "./BatchForm";
+import NewBatchScreen from "./NewBatchScreen";
 
-function BatchModal({
-  title,
-  batch,
-  onClose,
-  onSave,
-}: {
-  title: string;
-  batch?: ProduksiBatch | null;
-  onClose: () => void;
-  onSave: () => unknown;
-}) {
-  useBackButtonClose(true, onClose);
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[95dvh] flex flex-col border border-aurum-border shadow-xl">
-        <div className="shrink-0 flex items-center justify-between px-4 py-4 border-b border-aurum-border">
-          <h2 className="font-body text-sm text-aurum-text">{title}</h2>
-          <button
-            aria-label="Tutup"
-            onClick={onClose}
-            className="text-aurum-text-muted hover:text-aurum-text transition text-xl leading-none"
-          >
-            ×
-          </button>
-        </div>
-        <div className="flex-1 overflow-hidden">
-          <BatchForm initial={batch} onSave={onSave} onCancel={onClose} />
-        </div>
-      </div>
-    </div>
-  );
-}
+type Quick = "semua" | "hpp" | "bahan";
+const HPP_PAGE = "/produksi/hpp";
 
 export default function ProduksiRecordPage() {
   const invalidateProducts = useInvalidateProducts();
   const invalidateStokBahan = useInvalidateStokBahan();
+  const navigate = useNavigate();
+  const { setTarget } = useSearchDialog();
   const { batches, loading } = useBatches();
+  const { templates, loading: loadingTemplates } = useHppTemplates();
+  const { products } = useProducts();
   const deleteBatch = useDeleteBatch();
   const resyncBahanDipakai = useResyncBahanDipakai();
   const routeSearch: { baru?: unknown } = useSearch({ strict: false });
-  const [showForm, setShowForm] = useState(() => String(routeSearch.baru ?? "") === "1");
-  const [editTarget, setEditTarget] = useState<ProduksiBatch | null>(null);
+  const [isNew, setIsNew] = useState(() => String(routeSearch.baru ?? "") === "1");
+  const [current, setCurrent] = useState<ProduksiBatch | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ProduksiBatch | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [syncingId, setSyncingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-
-  useBackButtonClose(!!deleteTarget, () => !deleting && setDeleteTarget(null));
-
-  const {
-    applied: appliedFilter,
-    draft: draftFilter,
-    isModalOpen,
-    openModal,
-    closeModal,
-    setDraft,
-    applyDraft,
-    resetAll: resetFilters,
-    hasActiveFilter,
-  } = useBatchFilter();
+  const [quick, setQuick] = useState<Quick>("semua");
+  const filter = useBatchFilter();
 
   useSearchTarget("/produksi/batch", ({ q, open, create }) => {
-    if (create) setShowForm(true);
+    if (create) setIsNew(true);
     if (!q) return;
-    resetFilters();
+    filter.resetAll();
+    setQuick("semua");
     setSearch(q);
     if (open) highlightRecord(open);
   });
 
-  const sorted = useMemo(
-    () => filterAndSortBatches(batches, appliedFilter, { search }),
-    [batches, appliedFilter, search],
+  const photos = useMemo(
+    () => new Map((products ?? []).map((p) => [p.kode, p.image ?? null])),
+    [products],
   );
+  const withHpp = useMemo(() => new Set(templates.map((t) => t.kode_produk)), [templates]);
+  const hasHpp = (b: ProduksiBatch) => loadingTemplates || withHpp.has(b.kode_produk);
 
-  const previewCount = useMemo(
-    () => (isModalOpen ? filterAndSortBatches(batches, draftFilter, { search }).length : 0),
-    [isModalOpen, batches, draftFilter, search],
+  const found = useMemo(
+    () => filterAndSortBatches(batches, filter.applied, { search }),
+    [batches, filter.applied, search],
   );
+  const previewCount = filter.isModalOpen
+    ? filterAndSortBatches(batches, filter.draft, { search }).length
+    : 0;
+  const noHpp = found.filter((b) => !hasHpp(b));
+  const unsynced = found.filter(isBahanUnsynced);
+  const shown = quick === "hpp" ? noHpp : quick === "bahan" ? unsynced : found;
+  const active = activeBatchFilters(filter.applied);
 
   async function handleDelete() {
     if (!deleteTarget) return;
@@ -103,8 +85,9 @@ export default function ProduksiRecordPage() {
       await deleteBatch(deleteTarget);
       invalidateProducts();
       invalidateStokBahan();
-      toast.success(`${deleteTarget.kode_produk} berhasil dihapus.`);
+      toast.success(`${deleteTarget.kode_produk} kehapus.`);
       setDeleteTarget(null);
+      setCurrent(null);
     } catch (e) {
       toast.error(friendlyError("menghapus batch & produk", e));
     } finally {
@@ -113,149 +96,127 @@ export default function ProduksiRecordPage() {
   }
 
   async function handleSync(batch: ProduksiBatch) {
-    await resyncBahanDipakai(batch);
-    invalidateStokBahan();
-    toast.success(`Pemakaian bahan batch ${batch.batch_no} berhasil disinkronkan.`);
+    setSyncingId(batch.id);
+    try {
+      await resyncBahanDipakai(batch);
+      invalidateStokBahan();
+      toast.success(`Pemakaian bahan ${batch.kode_produk} udah dihitung.`);
+    } catch (e) {
+      toast.error(friendlyError("menghitung pemakaian bahan", e));
+    } finally {
+      setSyncingId(null);
+    }
   }
 
-  const headerAction = (
-    <Button onClick={() => setShowForm(true)}>
-      <Plus size={18} aria-hidden />
-      Produk Baru
-    </Button>
-  );
+  function fillHpp(batch: ProduksiBatch) {
+    setTarget({ page: HPP_PAGE, tab: "belum", open: batch.kode_produk });
+    void navigate({ to: HPP_PAGE });
+  }
 
   return (
-    <ProduksiLayout headerAction={headerAction}>
-      <div>
-        {!loading && batches.length > 0 && (
-          <div className="mb-4">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={openModal}
-                aria-label={hasActiveFilter ? `Filter (${sorted.length})` : "Filter"}
-                title="Filter"
-                className={`relative flex-shrink-0 w-11 h-11 flex items-center justify-center border-2 transition ${
-                  hasActiveFilter
-                    ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
-                    : "bg-aurum-surface border-aurum-border text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent"
-                }`}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  className="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M3 5h18l-7 8v5l-4 2v-7L3 5z" />
-                </svg>
-                {hasActiveFilter && (
-                  <span className="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-aurum-surface border-2 border-aurum-accent text-aurum-accent text-[10px] font-bold flex items-center justify-center">
-                    {sorted.length}
-                  </span>
-                )}
-              </button>
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari kode, bahan, no. batch, catatan..."
-                className="flex-1 min-w-0 h-11 bg-aurum-surface border border-aurum-border px-4 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition font-body placeholder:text-aurum-text-muted/70"
-              />
-              {hasActiveFilter && (
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="flex-shrink-0 text-xs font-body text-aurum-text-muted hover:text-aurum-danger underline"
-                >
-                  Hapus
-                </button>
-              )}
-            </div>
-            {search.trim() && (
-              <p className="mt-2 text-sm text-aurum-text-muted font-body">
-                {sorted.length} batch &middot; &ldquo;{search}&rdquo;
-              </p>
-            )}
-          </div>
+    <ProduksiLayout
+      headerAction={
+        <Button size="sm" onClick={() => setIsNew(true)}>
+          + Potong
+        </Button>
+      }
+    >
+      <div className="space-y-3">
+        {batches.length > 0 && (
+          <FilterBar
+            search={search}
+            onSearch={setSearch}
+            placeholder="Cari kode, bahan, nomor batch"
+            onOpenFilter={filter.openModal}
+            activeFilters={active}
+            onRemoveFilter={(key) =>
+              filter.patchApplied(active.find((f) => f.key === key)?.clear ?? {})
+            }
+            onClearFilters={filter.resetAll}
+          >
+            <ChipSelect<Quick>
+              label="Tampilkan"
+              value={quick}
+              onChange={setQuick}
+              items={[
+                { value: "semua", label: "Semua" },
+                { value: "hpp", label: "Tanpa HPP", count: noHpp.length },
+                { value: "bahan", label: "Tanpa bahan", count: unsynced.length },
+              ]}
+            />
+          </FilterBar>
         )}
 
         {loading ? (
-          <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
+          <p className="py-10 text-center font-body text-sm text-aurum-text-muted">Memuat...</p>
         ) : batches.length === 0 ? (
-          <p className="text-sm text-aurum-text-muted text-center py-8">
-            Belum ada catatan produksi.
-          </p>
-        ) : sorted.length === 0 ? (
-          <p className="text-sm text-aurum-text-muted text-center py-8">
-            Tidak ada catatan produksi yang cocok.
-          </p>
+          <EmptyState
+            message="Belum ada yang dipotong."
+            action={{ label: "+ Potong", onClick: () => setIsNew(true) }}
+          />
+        ) : shown.length === 0 ? (
+          <EmptyState message="Nggak ada batch yang cocok." />
         ) : (
-          <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 2xl:grid-cols-3 lg:gap-3 lg:items-stretch">
-            {sorted.map((b) => (
-              <div key={b.id} className="lg:h-full [&>*]:lg:h-full">
-                <BatchCard
-                  batch={b}
-                  onEdit={setEditTarget}
-                  onDelete={setDeleteTarget}
-                  onSync={handleSync}
-                />
-              </div>
+          <RowList>
+            {shown.map((b) => (
+              <BatchCard
+                key={b.id}
+                batch={b}
+                photo={photos.get(b.kode_produk)}
+                hasHpp={hasHpp(b)}
+                syncing={syncingId === b.id}
+                onOpen={setCurrent}
+                onFillHpp={fillHpp}
+                onSync={(batch) => void handleSync(batch)}
+              />
             ))}
-          </div>
+          </RowList>
         )}
       </div>
 
-      {isModalOpen && (
+      {filter.isModalOpen && (
         <BatchFilterModal
-          draft={draftFilter}
-          onChange={setDraft}
+          draft={filter.draft}
+          onChange={filter.setDraft}
           previewCount={previewCount}
-          onApply={applyDraft}
-          onReset={resetFilters}
-          onClose={closeModal}
+          onApply={filter.applyDraft}
+          onReset={filter.resetAll}
+          onClose={filter.closeModal}
         />
       )}
 
-      {showForm && (
-        <BatchModal
-          title="Produk Baru & Batch"
-          onClose={() => setShowForm(false)}
-          onSave={async () => {
+      {isNew && (
+        <NewBatchScreen
+          lastWage={newestWage(batches)}
+          onClose={() => setIsNew(false)}
+          onSaved={() => {
             invalidateStokBahan();
-            setShowForm(false);
+            setIsNew(false);
           }}
         />
       )}
 
-      {editTarget && (
-        <BatchModal
-          title={`Edit Batch — ${editTarget.kode_produk}`}
-          batch={editTarget}
-          onClose={() => setEditTarget(null)}
-          onSave={async () => {
+      {current && (
+        <BatchDetailScreen
+          key={current.id}
+          batch={current}
+          onClose={() => setCurrent(null)}
+          onDelete={setDeleteTarget}
+          onSaved={() => {
             invalidateStokBahan();
-            toast.success(
-              `Batch ${editTarget.batch_no ?? editTarget.kode_produk ?? ""} berhasil diperbarui.`,
-            );
-            setEditTarget(null);
+            setCurrent(null);
           }}
         />
       )}
 
       <ConfirmDialog
         open={!!deleteTarget}
-        title="Hapus Batch & Produk"
-        message={`${deleteTarget?.kode_produk ?? ""}: semua batch produksi, data produk, template HPP, target produksi (buku potongan), dan stok di semua lokasi akan dihapus permanen. Tidak bisa dibatalkan.`}
-        confirmLabel="Hapus Semua"
+        title="Hapus batch dan produk?"
+        message={`${deleteTarget?.kode_produk ?? ""}: semua batch produksi, data produk, HPP, target produksi di Buku Potongan, dan stok di semua lokasi ikut kehapus. Nggak bisa dibalikin.`}
+        confirmLabel="Hapus semua"
         danger
         loading={deleting}
-        onConfirm={handleDelete}
+        onConfirm={() => void handleDelete()}
         onCancel={() => !deleting && setDeleteTarget(null)}
       />
     </ProduksiLayout>

@@ -3,86 +3,52 @@ import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_BATCH_FILTER } from "../store";
 import BatchFilterModal from "./BatchFilterModal";
 
-function renderModal(props = {}) {
-  return render(
-    <BatchFilterModal
-      draft={{ ...DEFAULT_BATCH_FILTER }}
-      onChange={vi.fn()}
-      previewCount={5}
-      onApply={vi.fn()}
-      onReset={vi.fn()}
-      onClose={vi.fn()}
-      {...props}
-    />,
-  );
+function renderModal() {
+  const props = { onChange: vi.fn(), onApply: vi.fn(), onReset: vi.fn(), onClose: vi.fn() };
+  render(<BatchFilterModal draft={{ ...DEFAULT_BATCH_FILTER }} previewCount={7} {...props} />);
+  return props;
 }
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
 describe("BatchFilterModal", () => {
-  it("menampilkan judul dan semua bagian filter", () => {
-    renderModal();
-    expect(screen.getByText("Filter Catatan Produksi")).toBeInTheDocument();
-    expect(screen.getByText("Rentang Tanggal Produksi")).toBeInTheDocument();
-    expect(screen.getByText("Rentang Jumlah Potong")).toBeInTheDocument();
-    expect(screen.getByText("Rentang HPP / pcs")).toBeInTheDocument();
-    expect(screen.getByText("Rentang Upah Jahit / pcs")).toBeInTheDocument();
-    expect(screen.getByText("Status Bahan")).toBeInTheDocument();
-    expect(screen.getByText("Urutkan")).toBeInTheDocument();
-  });
-
-  it("tombol Terapkan menampilkan previewCount", () => {
-    renderModal({ previewCount: 7 });
-    expect(screen.getByRole("button", { name: "Terapkan (7)" })).toBeInTheDocument();
-  });
-
-  it("ubah input potongMin memanggil onChange dengan patch yang benar", () => {
-    const onChange = vi.fn();
-    renderModal({ onChange });
-    const [potongMin] = screen.getAllByPlaceholderText("Min");
-    fireEvent.change(potongMin, { target: { value: "10" } });
-    expect(onChange).toHaveBeenCalledWith({ potongMin: "10" });
-  });
-
-  it("ubah select Status Bahan memanggil onChange", () => {
-    const onChange = vi.fn();
-    renderModal({ onChange });
-    fireEvent.change(screen.getByDisplayValue("Semua"), { target: { value: "belum" } });
+  it("sorts and filters with one tap on a chip", () => {
+    const { onChange } = renderModal();
+    expect(screen.getByRole("button", { name: "Terbaru" })).toHaveAttribute("aria-pressed", "true");
+    press("HPP tertinggi");
+    expect(onChange).toHaveBeenCalledWith({ sort: "hpp-tertinggi" });
+    press("Belum dihitung");
     expect(onChange).toHaveBeenCalledWith({ bahanStatus: "belum" });
   });
 
-  it("ubah select Urutkan memanggil onChange", () => {
-    const onChange = vi.fn();
-    renderModal({ onChange });
-    fireEvent.change(screen.getByDisplayValue("Tanggal: Terbaru"), {
-      target: { value: "hpp-tertinggi" },
-    });
-    expect(onChange).toHaveBeenCalledWith({ sort: "hpp-tertinggi" });
+  it("filters by date", () => {
+    const { onChange } = renderModal();
+    fireEvent.change(screen.getByLabelText("Dari tanggal"), { target: { value: "2026-12-01" } });
+    expect(onChange).toHaveBeenCalledWith({ tanggalMin: "2026-12-01" });
+    fireEvent.change(screen.getByLabelText("Sampai tanggal"), { target: { value: "2026-12-31" } });
+    expect(onChange).toHaveBeenCalledWith({ tanggalMax: "2026-12-31" });
   });
 
-  it("klik Terapkan memanggil onApply", () => {
-    const onApply = vi.fn();
-    renderModal({ onApply });
-    fireEvent.click(screen.getByRole("button", { name: /Terapkan/ }));
+  it.each([
+    ["Jumlah potong, dari", "potongMin"],
+    ["Jumlah potong, sampai", "potongMax"],
+    ["HPP per potong, dari", "hppMin"],
+    ["HPP per potong, sampai", "hppMax"],
+    ["Upah jahit per potong, dari", "upahJahitMin"],
+    ["Upah jahit per potong, sampai", "upahJahitMax"],
+  ])("the number range %s is still there, folded", (label, key) => {
+    const { onChange } = renderModal();
+    press("Saring pakai angka");
+    fireEvent.change(screen.getByLabelText(label), { target: { value: "10" } });
+    expect(onChange).toHaveBeenCalledWith({ [key]: "10" });
+  });
+
+  it("the main button says how many are left", () => {
+    const { onApply, onReset, onClose } = renderModal();
+    press("Lihat 7 batch");
     expect(onApply).toHaveBeenCalled();
-  });
-
-  it("klik Reset memanggil onReset", () => {
-    const onReset = vi.fn();
-    renderModal({ onReset });
-    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    press("Hapus semua");
     expect(onReset).toHaveBeenCalled();
-  });
-
-  it("klik tombol close (×) memanggil onClose", () => {
-    const onClose = vi.fn();
-    renderModal({ onClose });
-    fireEvent.click(screen.getByText("×"));
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  it("klik overlay memanggil onClose", () => {
-    const onClose = vi.fn();
-    const { container } = renderModal({ onClose });
-    fireEvent.click(container.querySelector(".absolute.inset-0") as never);
+    press("Tutup");
     expect(onClose).toHaveBeenCalled();
   });
 });
