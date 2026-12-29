@@ -5,7 +5,14 @@ const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: toastMock }));
 vi.mock("./TripTokoSection", () => ({ default: () => <div>IsiToko</div> }));
 vi.mock("./TripSampelSection", () => ({ default: () => <div>IsiSampel</div> }));
-vi.mock("./TripBiayaSection", () => ({ default: () => <div>IsiBiaya</div> }));
+vi.mock("./TripBiayaSection", () => ({
+  default: () => (
+    <div>
+      IsiBiaya
+      <input aria-label="Jumlah" />
+    </div>
+  ),
+}));
 
 const deleteMock = vi.fn();
 const createMock = vi.fn();
@@ -106,6 +113,16 @@ describe("TripDetailModal", () => {
     expect(screen.queryByText("IsiToko")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Sampel" }));
     expect(screen.getByText("IsiSampel")).toBeInTheDocument();
+  });
+
+  it("biaya yang baru diketik separuh masih ada sesudah pindah tab", () => {
+    renderModal({ initialTab: "biaya" });
+    fireEvent.change(screen.getByLabelText("Jumlah"), { target: { value: "75000" } });
+    fireEvent.click(screen.getByRole("tab", { name: "Toko 0/0" }));
+    expect(screen.getByText(/IsiBiaya/)).not.toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "Biaya" }));
+    expect(screen.getByLabelText("Jumlah")).toBeVisible();
+    expect(screen.getByLabelText("Jumlah")).toHaveValue("75000");
   });
 
   it("status jadwal diganti lewat pilihan di tab Info", async () => {

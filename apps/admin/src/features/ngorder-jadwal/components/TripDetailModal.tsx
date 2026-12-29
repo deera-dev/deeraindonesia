@@ -165,12 +165,11 @@ export default function TripDetailModal({
             onSaveNoHp={saveNoHp}
           />
         )}
-        {tab === "biaya" && (
-          <div className="space-y-4">
-            <TripBudget trip={trip} />
-            <TripBiayaSection trip={trip} save={save} />
-          </div>
-        )}
+        {/* Stays mounted, so an expense typed halfway survives a look at another tab. */}
+        <div hidden={tab !== "biaya"} className="space-y-4">
+          <TripBudget trip={trip} />
+          <TripBiayaSection key={trip.id} trip={trip} save={save} />
+        </div>
         {tab === "sampel" && (
           <div className="space-y-2">
             {s.sampelBawa > 0 && (
