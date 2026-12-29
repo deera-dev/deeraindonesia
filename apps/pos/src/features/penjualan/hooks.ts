@@ -13,7 +13,7 @@ import {
   updateSaleWithStok,
   waitForPendingInsert,
 } from "../../lib/sync";
-import { returRefOf } from "../../shared/lib/returUtils";
+import { returRefOf, sameSaleContents } from "../../shared/lib/returUtils";
 import type {
   PosLocation,
   SaleItem,
@@ -38,11 +38,12 @@ export interface CreateReturInput {
   originalSale: LocalSale;
   items: SaleItem[];
   total: number;
+  clientRef?: string;
 }
 
 export type UpdateSaleInput = LocalSale & { _editNote?: string };
 
-function newClientRef() {
+export function newClientRef() {
   return (
     globalThis.crypto?.randomUUID?.() ?? `c${Date.now()}${Math.random().toString(16).slice(2)}`
   );
@@ -419,6 +420,24 @@ export function useReverseStokAdjustments() {
   };
 }
 
+const ORIGINAL_SALE_SYNC_MS = 3000;
+
+async function findLocalSale({ id, supabase_id: supabaseId }: LocalSale) {
+  const synced = supabaseId
+    ? await db.sales.where("supabase_id").equals(supabaseId).first()
+    : undefined;
+  return synced ?? (await db.sales.get(id as number));
+}
+
+export async function isSaleUnchanged(sale: LocalSale): Promise<boolean> {
+  await Promise.race([
+    syncSalesForRange(sale.date, sale.date),
+    new Promise((resolve) => setTimeout(resolve, ORIGINAL_SALE_SYNC_MS)),
+  ]);
+  const current = await findLocalSale(sale);
+  return !!current && sameSaleContents(current, sale);
+}
+
 export function useCreateRetur() {
   const { user } = useAuth();
 
@@ -426,7 +445,12 @@ export function useCreateRetur() {
     originalSale,
     items,
     total,
+    clientRef,
   }: CreateReturInput): Promise<number> {
+    if (clientRef) {
+      const recorded = await db.sales.filter((s) => s.client_ref === clientRef).first();
+      if (recorded) return recorded.id as number;
+    }
     const now = new Date();
     const location = originalSale.location ?? getMarketLocation(now);
     const adjs = buildReturnAdjustments(originalSale, items, location);
@@ -447,7 +471,7 @@ export function useCreateRetur() {
       stok_adjustments: adjs,
       created_by_email: user?.email ?? null,
       created_by_name: displayName(user),
-      client_ref: newClientRef(),
+      client_ref: clientRef ?? newClientRef(),
     };
 
     const localId = await db.sales.add(retur);

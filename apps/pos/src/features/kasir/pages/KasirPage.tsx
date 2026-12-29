@@ -25,8 +25,8 @@ import ProductList from "../components/ProductList";
 import SearchBar from "../components/SearchBar";
 import TukarTambahModal from "../components/TukarTambahModal";
 import WarnaPanel from "../components/WarnaPanel";
-import { useCart, useCheckout, useKasirView } from "../hooks";
-import type { CartItem, ExchangeInput, KasirStruk } from "../schema";
+import { useCart, useCheckout, useExchange, useKasirView } from "../hooks";
+import type { CartItem, KasirStruk } from "../schema";
 
 const actionChip = (active: boolean) =>
   `min-h-11 px-3 rounded-full font-body text-sm font-bold ${
@@ -49,6 +49,7 @@ export default function Kasir({
   };
   const productListRef = useRef<HTMLDivElement>(null);
   const cart = useCart(location);
+  const { exchange, startExchange, clearExchange } = useExchange();
 
   const [search, setSearch] = useState("");
   useSearchTarget("/", ({ q }) => {
@@ -57,15 +58,15 @@ export default function Kasir({
     setSearch(q);
   });
   const { showPhotos, setShowPhotos } = useKasirView();
-  const [buyerName, setBuyerName] = useState(() => cart.editingKeep?.buyer_name ?? "");
-  const [buyerHp, setBuyerHp] = useState(() => cart.editingKeep?.buyer_hp ?? "");
+  const draftBuyer = cart.editingKeep ?? exchange?.originalSale;
+  const [buyerName, setBuyerName] = useState(() => draftBuyer?.buyer_name ?? "");
+  const [buyerHp, setBuyerHp] = useState(() => draftBuyer?.buyer_hp ?? "");
   const [pelangganId, setPelangganId] = useState<string | null>(
-    () => cart.editingKeep?.pelanggan_id ?? null,
+    () => draftBuyer?.pelanggan_id ?? null,
   );
   const [struk, setStruk] = useState<KasirStruk | KeepStruk | null>(null);
   const [strukAutoPrint, setStrukAutoPrint] = useState(false);
 
-  const [exchange, setExchange] = useState<ExchangeInput | null>(null);
   const [showTukarTambah, setShowTukarTambah] = useState(false);
 
   const [confirmClear, setConfirmClear] = useState(false);
@@ -82,7 +83,7 @@ export default function Kasir({
     pelangganId,
     setPelangganId,
     exchange,
-    onExchangeApplied: () => setExchange(null),
+    onExchangeApplied: clearExchange,
   });
 
   const {
@@ -183,7 +184,7 @@ export default function Kasir({
     setBuyerName(k.buyer_name ?? "");
     setBuyerHp(k.buyer_hp ?? "");
     setPelangganId(k.pelanggan_id ?? null);
-    setExchange(null);
+    clearExchange();
     if (k.location && k.location !== location) onLocationChange?.(k.location);
     setShowKeepList(false);
   }
@@ -230,7 +231,7 @@ export default function Kasir({
           <button
             type="button"
             data-testid="cancel-exchange-btn"
-            onClick={() => setExchange(null)}
+            onClick={clearExchange}
             className="flex-shrink-0 min-h-11 px-3 text-sm font-bold text-aurum-warning hover:underline"
           >
             Batal
@@ -373,7 +374,7 @@ export default function Kasir({
         <TukarTambahModal
           onClose={() => setShowTukarTambah(false)}
           onConfirm={(ex) => {
-            setExchange(ex);
+            startExchange(ex);
             setBuyerName(ex.originalSale?.buyer_name ?? "");
             setBuyerHp(ex.originalSale?.buyer_hp ?? "");
             setPelangganId(ex.originalSale?.pelanggan_id ?? null);
@@ -388,9 +389,10 @@ export default function Kasir({
       {confirmClear && (
         <ClearCartConfirm
           itemCount={cart.cart.length}
+          hasExchange={!!exchange}
           onClose={() => setConfirmClear(false)}
           onConfirm={() => {
-            if (cart.editingKeep) clearBuyer();
+            if (cart.editingKeep || exchange) clearBuyer();
             cart.resetCart();
             setConfirmClear(false);
           }}

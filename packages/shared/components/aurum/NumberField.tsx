@@ -36,13 +36,20 @@ export interface NumberFieldProps extends NativeProps {
   /** Checked when the form is submitted, like a native number input. */
   min?: number;
   max?: number;
+  /** Corrections that may lower a total. */
+  allowNegative?: boolean;
   ref?: Ref<HTMLInputElement>;
 }
 
-const same = (a: string, b: string) => a === b || (a !== "" && b !== "" && Number(a) === Number(b));
+/** A minus without digits counts as empty for the parent. */
+const settled = (raw: string) => (raw === "-" ? "" : raw);
+const same = (draft: string, stored: string) => {
+  const a = settled(draft);
+  return a === stored || (a !== "" && stored !== "" && Number(a) === Number(stored));
+};
 
 function rangeError(raw: string, kind: NumberKind, min?: number, max?: number): string {
-  if (raw === "") return "";
+  if (settled(raw) === "") return "";
   const n = Number(raw);
   if (min !== undefined && n < min) return `Paling sedikit ${formatNumberText(min, kind)}.`;
   if (max !== undefined && n > max) return `Paling banyak ${formatNumberText(max, kind)}.`;
@@ -56,6 +63,7 @@ export function NumberField({
   onChange,
   min,
   max,
+  allowNegative = false,
   ref,
   placeholder,
   disabled,
@@ -89,10 +97,10 @@ export function NumberField({
   }, [raw, kind, min, max]);
 
   function commit(text: string, right: number) {
-    const nextRaw = parseNumberText(text, kind, hasFraction(latest.current.raw));
+    const nextRaw = parseNumberText(text, kind, hasFraction(latest.current.raw), allowNegative);
     digitsRight.current = right;
     setDraft({ raw: nextRaw });
-    if (nextRaw !== latest.current.raw) onChange(nextRaw);
+    if (settled(nextRaw) !== settled(latest.current.raw)) onChange(settled(nextRaw));
   }
   function edit(insert: string | null) {
     const el = inputRef.current;
@@ -101,6 +109,11 @@ export function NumberField({
     const end = el?.selectionEnd ?? shown.length;
     const result = editNumberText(shown, start, end, insert);
     commit(result.text, result.digitsRight);
+  }
+  function toggleSign() {
+    const shown = latest.current.display;
+    const flipped = shown.startsWith("-") ? shown.slice(1) : `-${shown}`;
+    commit(flipped, digitsRightOf(shown, inputRef.current?.selectionEnd ?? null));
   }
   function handleFocus(e: FocusEvent<HTMLInputElement>) {
     setFocused(true);
@@ -150,6 +163,7 @@ export function NumberField({
           onKey={edit}
           onDelete={() => edit(null)}
           onClear={() => commit("", 0)}
+          onSign={allowNegative ? toggleSign : undefined}
         />
       )}
     </>

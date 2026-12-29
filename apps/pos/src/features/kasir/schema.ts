@@ -44,8 +44,10 @@ export interface SizeDraft {
 
 export interface ExchangeInput {
   originalSale: LocalSale | null;
+  pickedSale?: LocalSale | null;
   items: SaleItem[];
   total: number;
+  clientRef?: string;
 }
 
 export interface KasirStruk {

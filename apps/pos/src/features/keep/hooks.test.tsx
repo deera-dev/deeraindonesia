@@ -280,6 +280,17 @@ describe("usePayKeep", () => {
     expect(toastMock.error).toHaveBeenCalledWith(expect.stringContaining("Dikirim"));
   });
 
+  it("refuses a keep saved with a negative total, so no negative sale is recorded", async () => {
+    const { result } = renderHook(() => usePayKeep());
+    let out;
+    await act(async () => {
+      out = await result.current.payKeep({ ...keepRow, discount: 300000, total: -100000 });
+    });
+    expect(out).toBeNull();
+    expect(createSaleMock).not.toHaveBeenCalled();
+    expect(toastMock.error).toHaveBeenCalledWith(expect.stringContaining("diskon yang benar"));
+  });
+
   it("createSale gagal: keep TIDAK ditandai lunas, hasil null", async () => {
     createSaleMock.mockRejectedValue(new Error("db error"));
     const { result } = renderHook(() => usePayKeep());

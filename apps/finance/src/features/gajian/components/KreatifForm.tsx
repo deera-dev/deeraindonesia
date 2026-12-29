@@ -7,8 +7,9 @@ import type { Karyawan } from "../../karyawan/schema";
 import { useFinanceConfig } from "../../pengaturan/hooks";
 import { useSaveKreatif } from "../hooks";
 import type { GajiKreatif } from "../schema";
-import { calcUpahKreatif } from "../utils";
+import { calcSavedManual, calcUpahKreatif, resolveManual } from "../utils";
 import KaryawanSelect from "./KaryawanSelect";
+import ManualTersimpan from "./ManualTersimpan";
 import { ModalFooter, wantsNext } from "./ModalFooter";
 import TotalBar from "./TotalBar";
 
@@ -39,7 +40,7 @@ export default function KreatifForm({
   const [logo, setLogo] = useState("");
   const [manualJumlah, setManualJumlah] = useState("");
   const [manualCatatan, setManualCatatan] = useState("");
-  const [showManual, setShowManual] = useState(false);
+  const [showManual, setShowManual] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
 
   const rVideo = video !== "" ? Number(video) : (initial?.jumlah_video ?? 0);
@@ -50,7 +51,20 @@ export default function KreatifForm({
     { jumlah_video: rVideo, jumlah_foto: rFoto, jumlah_logo: rLogo },
     cfg,
   );
-  const total = sistemKreatif + (Number(manualJumlah) || 0);
+  const manualTersimpan = calcSavedManual(
+    initial,
+    calcUpahKreatif(
+      {
+        jumlah_video: initial?.jumlah_video ?? 0,
+        jumlah_foto: initial?.jumlah_foto ?? 0,
+        jumlah_logo: initial?.jumlah_logo ?? 0,
+      },
+      cfg,
+    ),
+  );
+  const manual = resolveManual(manualJumlah, manualTersimpan);
+  const manualOpen = showManual ?? manualTersimpan !== 0;
+  const total = sistemKreatif + manual;
 
   const fields: [string, string, (v: string) => void, string, string][] = [
     ["Video", video, setVideo, `×${fmtRp(cfg.tarif_video)}`, String(initial?.jumlah_video ?? 0)],
@@ -132,21 +146,24 @@ export default function KreatifForm({
         <div className="border border-aurum-border">
           <button
             type="button"
-            onClick={() => setShowManual((v) => !v)}
+            onClick={() => setShowManual(!manualOpen)}
             className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs text-aurum-text-muted"
           >
             Tambahan Manual
-            <span>{showManual ? "−" : "+"}</span>
+            <span>{manualOpen ? "−" : "+"}</span>
           </button>
-          {showManual && (
+          {manualOpen && (
             <div className="px-3 pb-3 space-y-2">
               <input
                 type="number"
                 value={manualJumlah}
                 onChange={(e) => setManualJumlah(e.target.value)}
-                placeholder="Jumlah tambahan (Rp)"
+                placeholder={
+                  manualTersimpan !== 0 ? `↩ ${manualTersimpan}` : "Jumlah tambahan (Rp)"
+                }
                 className={inputCls}
               />
+              <ManualTersimpan jumlah={manualTersimpan} />
               <input
                 type="text"
                 value={manualCatatan}

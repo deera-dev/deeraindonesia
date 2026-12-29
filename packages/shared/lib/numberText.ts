@@ -3,7 +3,15 @@ export type NumberKind = "integer" | "money" | "decimal" | "digits";
 const MAX_LENGTH = 15;
 
 /** Stored text ("1500", "2.5") from what the field shows ("1.500", "2,5"). */
-export function parseNumberText(text: string, kind: NumberKind, keepFraction = false): string {
+export function parseNumberText(
+  text: string,
+  kind: NumberKind,
+  keepFraction = false,
+  allowNegative = false,
+): string {
+  if (allowNegative && /^\s*[-−]/.test(text)) {
+    return `-${parseNumberText(text.replace(/^\s*[-−]/, ""), kind, keepFraction)}`;
+  }
   if (kind === "digits") return text.replace(/\D/g, "").slice(0, MAX_LENGTH);
   const fraction = kind === "decimal" || keepFraction;
   const normal = kind === "decimal" ? text.replace(/\./g, ",") : text.replace(/\./g, "");
@@ -26,6 +34,7 @@ export function formatNumberText(
   if (value === null || value === undefined) return "";
   const raw = String(value);
   if (kind === "digits") return raw;
+  if (raw.startsWith("-")) return `-${formatNumberText(raw.slice(1), kind)}`;
   if (raw !== "" && !/^\d*\.?\d*$/.test(raw)) return "";
   const [whole = "", part] = raw.split(".");
   const shown = kind === "money" ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, ".") : whole;

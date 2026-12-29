@@ -61,6 +61,10 @@ vi.mock("../hooks", () => ({
     bayar: vi.fn().mockResolvedValue(null),
     saving: false,
   })),
+  useExchange: () => {
+    const [exchange, setExchange] = React.useState(null);
+    return { exchange, startExchange: setExchange, clearExchange: () => setExchange(null) };
+  },
 }));
 const simpanKeepMock = vi.fn();
 const tandaiKeepLunasMock = vi.fn();

@@ -22,8 +22,10 @@ import {
   calcFinishingPerPcs,
   calcKancingQty,
   calcLubangQty,
+  calcSavedManual,
   calcTotalRequest,
   calcUpahFinishing,
+  calcUpahJahit,
   calcUpahKreatif,
   calcUpahPotong,
   cleanTambahan,
@@ -44,6 +46,7 @@ import {
   pickPendingCards,
   pickPendingCmtKirim,
   recalcReconciliationRow,
+  resolveManual,
   resolveSizeOptions,
   resolveWarnaOptions,
   rincianFinishing,
@@ -219,6 +222,32 @@ describe("summarizeFinishingItems", () => {
       totalLubangBiaya: 0,
       grandTotal: 0,
     });
+  });
+});
+
+describe("Tambahan Manual helpers", () => {
+  it("calcUpahJahit adds cards and permak, and copes with missing lists", () => {
+    expect(
+      calcUpahJahit({
+        kartu_items: [{ jumlah: 10, upah: 22000 }],
+        permak_items: [{ jumlah: "2", upah: "5000" }],
+      }),
+    ).toBe(230000);
+    expect(calcUpahJahit({ kartu_items: null })).toBe(0);
+    expect(calcUpahJahit()).toBe(0);
+  });
+
+  it("calcSavedManual is the saved pay minus the work pay, and 0 for a new entry", () => {
+    expect(calcSavedManual({ id: "r1", total_upah: 125000 }, 50000)).toBe(75000);
+    expect(calcSavedManual({ id: "r1", total_upah: 40000 }, 50000)).toBe(-10000);
+    expect(calcSavedManual(null, 0)).toBe(0);
+    expect(calcSavedManual({ total_upah: 125000 }, 50000)).toBe(0);
+  });
+
+  it("resolveManual keeps the saved amount only while the field is empty", () => {
+    expect(resolveManual("", 75000)).toBe(75000);
+    expect(resolveManual("0", 75000)).toBe(0);
+    expect(resolveManual("20000", 75000)).toBe(20000);
   });
 });
 

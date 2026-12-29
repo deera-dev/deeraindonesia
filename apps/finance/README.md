@@ -73,5 +73,5 @@ apps/finance/src/
 ## Hal yang JANGAN Dilakukan
 
 - Jangan gunakan `toISOString()` untuk date filter kas — gunakan local date string
-- Jangan pre-populate input tambahan manual dari `manual_overrides` lama — init dengan `""`
+- Jangan pre-fill input tambahan manual — init dengan `""`; kosong = nominal tersimpan tetap, 0 = hapus (lihat `src/features/gajian/DECISIONS.md` §13)
 - Jangan gunakan state tab — navigasi via React Router

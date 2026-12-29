@@ -9,6 +9,8 @@ export interface NumberPadProps {
   onKey: (text: string) => void;
   onDelete: () => void;
   onClear: () => void;
+  /** Replaces the clear key; holding delete still empties the field. */
+  onSign?: () => void;
 }
 
 const HOLD_DELAY = 400;
@@ -44,7 +46,7 @@ const keepFocus = (e: SyntheticEvent) => {
   e.stopPropagation();
 };
 
-export function NumberPad({ field, extraKey, onKey, onDelete, onClear }: NumberPadProps) {
+export function NumberPad({ field, extraKey, onKey, onDelete, onClear, onSign }: NumberPadProps) {
   const [home] = useState(() => padHome(field));
   const [next] = useState(() => nextNumberField(field));
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -126,8 +128,8 @@ export function NumberPad({ field, extraKey, onKey, onDelete, onClear }: NumberP
         </svg>
       </button>
       {["4", "5", "6"].map(digit)}
-      <button type="button" tabIndex={-1} className={sideKey} onClick={onClear}>
-        Kosongkan
+      <button type="button" tabIndex={-1} className={sideKey} onClick={onSign ?? onClear}>
+        {onSign ? "Minus" : "Kosongkan"}
       </button>
       {["7", "8", "9"].map(digit)}
       <button

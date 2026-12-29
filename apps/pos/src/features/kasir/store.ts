@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { CartItem, DiskonMode, EditingKeep } from "./schema";
+import type { CartItem, DiskonMode, EditingKeep, ExchangeInput } from "./schema";
 
 interface KasirDraft {
   cart: CartItem[];
@@ -8,6 +8,7 @@ interface KasirDraft {
   diskonInput: string;
   diskonMode: DiskonMode;
   editingKeep: EditingKeep | null;
+  exchange: ExchangeInput | null;
 }
 
 interface KasirDraftState extends KasirDraft {
@@ -16,6 +17,7 @@ interface KasirDraftState extends KasirDraft {
   setDiskonInput: (v: string) => void;
   setDiskonMode: (v: DiskonMode) => void;
   setEditingKeep: (v: EditingKeep | null) => void;
+  setExchange: (v: ExchangeInput | null) => void;
   resetDraft: () => void;
 }
 
@@ -27,6 +29,7 @@ const EMPTY_DRAFT: KasirDraft = {
   diskonInput: "",
   diskonMode: "rp",
   editingKeep: null,
+  exchange: null,
 };
 
 export const useKasirDraftStore = create<KasirDraftState>()(
@@ -39,6 +42,7 @@ export const useKasirDraftStore = create<KasirDraftState>()(
       setDiskonInput: (v) => set({ diskonInput: v }),
       setDiskonMode: (v) => set({ diskonMode: v }),
       setEditingKeep: (v) => set({ editingKeep: v }),
+      setExchange: (v) => set({ exchange: v }),
       resetDraft: () => set({ ...EMPTY_DRAFT }),
     }),
     {
@@ -49,6 +53,7 @@ export const useKasirDraftStore = create<KasirDraftState>()(
         diskonInput: state.diskonInput,
         diskonMode: state.diskonMode,
         editingKeep: state.editingKeep,
+        exchange: state.exchange,
       }),
     },
   ),

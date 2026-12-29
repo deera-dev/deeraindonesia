@@ -191,6 +191,7 @@ describe("TukarTambahModal", () => {
     await userEvent.click(screen.getByText("ReturConfirm"));
     expect(onConfirm).toHaveBeenCalledWith({
       originalSale: sale,
+      pickedSale: sale,
       items: [{ kode: "D-01", size: "Midi", harga: 100000, qty: 1 }],
       total: 100000,
     });
