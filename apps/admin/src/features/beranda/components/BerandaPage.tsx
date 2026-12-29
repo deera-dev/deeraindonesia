@@ -1,5 +1,6 @@
 import { PageHeader } from "@deera/shared/components/aurum";
 import { SearchField } from "@deera/shared/components/search";
+import { useSearchDialog } from "@deera/shared/features/search/hooks";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -35,6 +36,7 @@ export default function BerandaPage() {
   const today = new Date();
   const b = useBeranda(today);
   const navigate = useNavigate();
+  const { setTarget } = useSearchDialog();
   const tanggal = today.toLocaleDateString("id-ID", {
     weekday: "long",
     day: "numeric",
@@ -78,7 +80,11 @@ export default function BerandaPage() {
             <ul className="mt-1 divide-y divide-white/10">
               {b.tindakan.map((t) => (
                 <li key={t.key}>
-                  <Link to={t.to} className="flex items-center gap-3 py-3 min-h-12 group">
+                  <Link
+                    to={t.to}
+                    onClick={() => t.target && setTarget(t.target)}
+                    className="flex items-center gap-3 py-3 min-h-12 group"
+                  >
                     <span
                       aria-hidden="true"
                       className={`w-2.5 h-2.5 shrink-0 rounded-full ${t.status === "warning" ? "bg-aurum-peach" : "bg-aurum-sky"}`}

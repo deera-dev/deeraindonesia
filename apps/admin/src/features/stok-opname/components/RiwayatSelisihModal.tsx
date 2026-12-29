@@ -71,7 +71,7 @@ export default function RiwayatSelisihModal({ kode, selisih, onClose }: RiwayatS
           {selisih} pcs
         </p>
         <p className="text-xs text-aurum-text-muted">
-          Kejadian terbaru dulu — cek transfer/stok-opname sebelumnya atau penjualan yang mungkin
+          Kejadian terbaru dulu. Cek transfer, hitungan sebelumnya, atau penjualan yang mungkin
           menjelaskan selisih ini.
         </p>
         {loading && (

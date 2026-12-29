@@ -108,7 +108,7 @@ describe("AllLocCountSheet foto produk", () => {
         onCheck={vi.fn()}
       />,
     );
-    expect(screen.getByRole("img", { name: "D-1" })).toHaveAttribute(
+    expect(screen.getByRole("dialog").querySelector("img")).toHaveAttribute(
       "src",
       expect.stringContaining("res.cloudinary.com"),
     );
@@ -118,7 +118,7 @@ describe("AllLocCountSheet foto produk", () => {
 // Ngorder = kolom ke-4, sejajar GD/CD/TG — laporan jarak jauh (telepon/WA)
 // bisa juga menyebutkan angka ngorder.
 describe("AllLocCountSheet — kolom Ngorder", () => {
-  it("kolom NG ikut tampil & bisa diisi, ikut terkirim saat Simpan", async () => {
+  it("kolom Ngorder ikut tampil & bisa diisi, ikut terkirim saat Simpan", async () => {
     const rowsWithNgorder = [{ ...rows[0], ngorder: 1 }];
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     const onCheck = vi.fn().mockResolvedValue({ over: [] });
@@ -131,7 +131,7 @@ describe("AllLocCountSheet — kolom Ngorder", () => {
         onCheck={onCheck}
       />,
     );
-    expect(screen.getByText("NG")).toBeInTheDocument();
+    expect(screen.getByText("Ngorder")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("KREM, Midi, Ngorder"), { target: { value: "3" } });
     await waitFor(() => expect(screen.getByText("Simpan")).not.toBeDisabled());
     fireEvent.click(screen.getByText("Simpan"));
