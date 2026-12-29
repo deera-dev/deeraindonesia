@@ -51,7 +51,10 @@ describe("PosterPanel", () => {
     fireEvent.change(screen.getByLabelText("Judul baris 2"), { target: { value: "Langkah" } });
     fireEvent.click(screen.getByLabelText("Tampilkan kode produk"));
     fireEvent.click(screen.getByRole("button", { name: "Buat Poster" }));
+    expect(screen.getByAltText("Foto yang dipakai")).toHaveAttribute("src", "https://img/a.jpg");
     await waitFor(() => expect(screen.getByAltText("Pratinjau poster")).toBeInTheDocument());
+    expect(screen.getByText(/Belum kepakai sampai kamu tap Pakai Foto/)).toBeInTheDocument();
+    expect(onUse).not.toHaveBeenCalled();
     expect(mockPoster).toHaveBeenCalledWith({
       photoUrl: "https://img/a.jpg",
       headline: [{ text: "Langkah", script: true }],

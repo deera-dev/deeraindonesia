@@ -66,7 +66,7 @@ describe("fetchContentPosts", () => {
   it("asks the server for one page with a cleaned search", async () => {
     respond({ posts: [post], total: 12 });
     const res = await fetchContentPosts({ search: " d-01 ", page: 1 });
-    expect(data).toHaveBeenCalledWith("contentPosts", { search: "d-01", page: 1, pageSize: 10 });
+    expect(data).toHaveBeenCalledWith("contentPosts", { search: "d-01", page: 1, pageSize: 50 });
     expect(res).toEqual({ posts: [post], total: 12 });
   });
 

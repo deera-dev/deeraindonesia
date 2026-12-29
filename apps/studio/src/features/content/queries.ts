@@ -53,10 +53,11 @@ export const useDeleteContentPostMutation = () => useContentMutation(deleteConte
 export const useGenerateCaptionMutation = () => useMutation({ mutationFn: generateCaption });
 export const useCreateContentPostMutation = () => useContentMutation(createContentPost);
 
-export function useProductSearchQuery(search: string) {
+export function useProductSearchQuery(search: string, enabled = true) {
   return useQuery({
     queryKey: productSearchKeys.list(search),
     queryFn: () => searchProducts(search),
+    enabled,
     placeholderData: keepPreviousData,
   });
 }

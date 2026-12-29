@@ -102,10 +102,10 @@ export function GroupComboPanel({
           </span>
         ))}
       </div>
+      <p className="text-sm font-bold text-aurum-text-muted">
+        Tambah produk lain, maksimal {MAX_GROUP_EXTRAS}
+      </p>
       <ProductPicker
-        inputId="group-product"
-        label={`Tambah produk lain (maks ${MAX_GROUP_EXTRAS})`}
-        selected={null}
         selectedKodes={group.map((p) => p.kode)}
         onSelect={(p) => setExtras((prev) => toggleGroupProduct(prev, p, mainProduct.kode))}
       />

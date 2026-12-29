@@ -1,5 +1,4 @@
-import { cldUrl } from "@deera/shared/lib/cloudinary";
-import { Label } from "../../../shared/components/ui/Field";
+import { PhotoTile } from "@deera/shared/components/aurum";
 import { MAX_PHOTOS, type PhotoOption } from "../hooks";
 
 export function PhotoPicker({
@@ -18,39 +17,25 @@ export function PhotoPicker({
   }
   return (
     <div>
-      <Label>
-        {multiple ? `Foto (pilih sampai ${MAX_PHOTOS}, urutan sesuai klik)` : "Foto (pilih satu)"}
-      </Label>
-      <div className="flex flex-wrap gap-2">
+      <p className="mb-1 text-sm font-bold text-aurum-text-muted">
+        {multiple ? `Pilih sampai ${MAX_PHOTOS} foto, urutannya sesuai tap` : "Pilih satu foto"}
+      </p>
+      <div className="flex gap-2 overflow-x-auto p-1">
         {options.map((o) => {
           const index = selected.indexOf(o.url);
           return (
-            <button
-              key={o.url}
-              type="button"
-              onClick={() => onToggle(o.url)}
-              aria-pressed={index >= 0}
-              aria-label={o.label}
-              className={`relative h-24 w-20 overflow-hidden rounded-[var(--radius-sm)] border-2 ${
-                index >= 0 ? "border-aurum-text" : "border-transparent opacity-70 hover:opacity-100"
-              }`}
-            >
-              <img
-                src={cldUrl(o.url, { width: 240 })}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className="h-full w-full object-cover"
+            <div key={o.url} className="w-[84px] shrink-0">
+              <PhotoTile
+                photo={o.url}
+                title={<span className="text-[13px]">{o.label}</span>}
+                openLabel={o.label}
+                count={index >= 0 && multiple ? index + 1 : undefined}
+                pressed={index >= 0}
+                selected={index >= 0}
+                width={240}
+                onOpen={() => onToggle(o.url)}
               />
-              {index >= 0 && multiple && (
-                <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-aurum-lime text-[10px] font-bold text-aurum-on-tile">
-                  {index + 1}
-                </span>
-              )}
-              <span className="absolute inset-x-0 bottom-0 bg-black/55 px-1 text-[10px] text-white">
-                {o.label}
-              </span>
-            </button>
+            </div>
           );
         })}
       </div>

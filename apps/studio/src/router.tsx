@@ -151,8 +151,15 @@ const freeformRoute = createRoute({
 const contentRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/content",
-  component: ContentPage,
+  validateSearch: (search: Record<string, unknown>): { produk?: string } =>
+    textParam(search, "produk"),
+  component: ContentRouteComponent,
 });
+
+function ContentRouteComponent() {
+  const { produk } = contentRoute.useSearch();
+  return <ContentPage productKode={produk ?? null} />;
+}
 
 const routeTree = rootRoute.addChildren([
   loginRoute,

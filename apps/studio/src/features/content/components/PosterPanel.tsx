@@ -1,8 +1,7 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { Sparkles, X } from "lucide-react";
-import { useState } from "react";
-import { Input, Label } from "../../../shared/components/ui/Field";
+import { Sparkles } from "lucide-react";
+import { useRef, useState } from "react";
 import {
   buildPosterRequest,
   emptyPosterLines,
@@ -13,6 +12,8 @@ import {
   useSuggestBottomCaption,
   useSuggestHeadline,
 } from "../hooks";
+import { PosterFields } from "./PosterFields";
+import { PostPhoto } from "./PostPhoto";
 
 export function PosterPanel({
   photoUrl,
@@ -37,6 +38,7 @@ export function PosterPanel({
   const [showCode, setShowCode] = useState(true);
   const [showColors, setShowColors] = useState(colors.length > 0);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
   const { createPoster, creating } = useCreatePoster();
   const { suggest, suggesting } = useSuggestHeadline();
   const { suggestBottom, suggestingBottom } = useSuggestBottomCaption();
@@ -86,136 +88,91 @@ export function PosterPanel({
         }),
       );
       setPreviewUrl(result.url);
+      previewRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Poster gagal dibuat. Coba lagi.");
     }
   }
 
   return (
-    <div className="rounded-[var(--radius-md)] bg-aurum-bg p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <p className="text-sm text-aurum-text">Poster dari foto pertama yang dipilih</p>
-        <button
-          type="button"
-          aria-label="Tutup poster"
-          onClick={onClose}
-          className="text-aurum-text-muted hover:text-aurum-text"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        className="mb-3"
-        loading={suggesting}
-        disabled={busy && !suggesting}
-        onClick={handleSuggest}
-      >
-        {!suggesting && <Sparkles className="h-3.5 w-3.5" />}
-        Saran Judul dari AI
-      </Button>
-      <div className="flex flex-col gap-2">
-        {lines.map((line, i) => (
-          <div key={`line-${i + 1}`} className="flex items-end gap-2">
-            <div className="flex-1">
-              <Label htmlFor={`poster-line-${i}`}>Judul baris {i + 1}</Label>
-              <Input
-                id={`poster-line-${i}`}
-                maxLength={40}
-                value={line.text}
-                onChange={(e) => updateLine(i, { text: e.target.value })}
-              />
-            </div>
-            <label className="mb-2 flex items-center gap-1 text-xs text-aurum-text-muted">
-              <input
-                type="checkbox"
-                checked={line.script}
-                onChange={(e) => updateLine(i, { script: e.target.checked })}
-              />
-              Tulisan tangan
-            </label>
-          </div>
-        ))}
-        <Label htmlFor="poster-subtitle">Subjudul (opsional)</Label>
-        <Input
-          id="poster-subtitle"
-          maxLength={60}
-          value={subtitle}
-          onChange={(e) => setSubtitle(e.target.value)}
-        />
-        <div className="flex items-end justify-between gap-2">
-          <Label htmlFor="poster-bottom">Teks bawah (opsional)</Label>
+    <Modal
+      open
+      size="wide"
+      compact
+      closeOnBack
+      title="Poster"
+      subtitle="Dari foto pertama yang dipilih"
+      onClose={onClose}
+      footer={
+        <>
+          <Button
+            type="button"
+            variant={previewUrl ? "outline" : "highlight"}
+            className="flex-1"
+            loading={creating}
+            disabled={!hasHeadline || (busy && !creating)}
+            onClick={handleRender}
+          >
+            {previewUrl ? "Buat Ulang" : "Buat Poster"}
+          </Button>
+          {previewUrl && (
+            <Button
+              type="button"
+              variant="highlight"
+              className="flex-1"
+              disabled={creating}
+              onClick={() => onUse(previewUrl)}
+            >
+              Pakai Foto
+            </Button>
+          )}
+        </>
+      }
+    >
+      <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+        <div ref={previewRef} className="sm:sticky sm:top-0">
+          <PostPhoto
+            url={previewUrl ?? photoUrl}
+            alt={previewUrl ? "Pratinjau poster" : "Foto yang dipakai"}
+          />
+          <p role="status" className="mt-1.5 text-sm font-semibold text-aurum-text-muted">
+            {previewUrl
+              ? "Ini posternya. Belum kepakai sampai kamu tap Pakai Foto."
+              : hasHeadline
+                ? "Posternya muncul di sini."
+                : "Tulis minimal 1 baris judul dulu."}
+          </p>
+        </div>
+        <div className="flex flex-col gap-3">
           <Button
             type="button"
             size="sm"
-            variant="ghost"
-            loading={suggestingBottom}
-            disabled={busy && !suggestingBottom}
-            onClick={handleSuggestBottom}
-          >
-            {!suggestingBottom && <Sparkles className="h-3.5 w-3.5" />}
-            Ganti dari AI
-          </Button>
-        </div>
-        <Input
-          id="poster-bottom"
-          maxLength={200}
-          value={bottomCaption}
-          onChange={(e) => setBottomCaption(e.target.value)}
-        />
-        <label className="flex items-center gap-2 text-sm text-aurum-text">
-          <input
-            type="checkbox"
-            checked={showCode}
-            onChange={(e) => setShowCode(e.target.checked)}
-          />
-          Tampilkan kode produk
-        </label>
-        {colors.length > 0 && (
-          <label className="flex items-center gap-2 text-sm text-aurum-text">
-            <input
-              type="checkbox"
-              checked={showColors}
-              onChange={(e) => setShowColors(e.target.checked)}
-            />
-            Tampilkan pilihan warna ({colors.length})
-          </label>
-        )}
-      </div>
-      <div className="mt-3 flex gap-2">
-        <Button
-          type="button"
-          className="flex-1"
-          loading={creating}
-          disabled={!hasHeadline || (busy && !creating)}
-          onClick={handleRender}
-        >
-          {previewUrl ? "Buat Ulang" : "Buat Poster"}
-        </Button>
-        {previewUrl && (
-          <Button
-            type="button"
             variant="outline"
-            className="flex-1"
-            disabled={creating}
-            onClick={() => onUse(previewUrl)}
+            loading={suggesting}
+            disabled={busy && !suggesting}
+            onClick={handleSuggest}
           >
-            Pakai Foto
+            {!suggesting && <Sparkles className="h-4 w-4" aria-hidden="true" />}
+            Saran Judul dari AI
           </Button>
-        )}
+          <PosterFields
+            lines={lines}
+            subtitle={subtitle}
+            bottomCaption={bottomCaption}
+            showCode={showCode}
+            showColors={showColors}
+            colorCount={colors.length}
+            suggestingBottom={suggestingBottom}
+            suggestBottomDisabled={busy && !suggestingBottom}
+            onLine={updateLine}
+            onSubtitle={setSubtitle}
+            onBottomCaption={setBottomCaption}
+            onShowCode={setShowCode}
+            onShowColors={setShowColors}
+            onSuggestBottom={handleSuggestBottom}
+          />
+        </div>
       </div>
-      {!hasHeadline && (
-        <p className="mt-2 text-xs text-aurum-text-muted">Tulis minimal 1 baris judul dulu.</p>
-      )}
-      {previewUrl && (
-        <img
-          src={previewUrl}
-          alt="Pratinjau poster"
-          className="mt-3 w-48 max-w-full rounded-[var(--radius-sm)]"
-        />
-      )}
-    </div>
+    </Modal>
   );
 }

@@ -1,20 +1,14 @@
-import { cldUrl } from "@deera/shared/lib/cloudinary";
-import { Check, Search } from "lucide-react";
+import { FilterBar, PhotoGrid, PhotoTile } from "@deera/shared/components/aurum";
 import { useEffect, useState } from "react";
-import { Input, Label } from "../../../shared/components/ui/Field";
 import { type ProductOption, useProductSearch } from "../hooks";
 
+/** Products as photos: a grid to pick one, or a single row when more can be picked. */
 export function ProductPicker({
-  selected,
   onSelect,
-  inputId = "new-post-product",
-  label = "Produk",
   selectedKodes,
 }: {
-  selected: ProductOption | null;
   onSelect: (product: ProductOption) => void;
-  inputId?: string;
-  label?: string;
+  /** Pass the chosen codes to keep the picker open for more than one product. */
   selectedKodes?: string[];
 }) {
   const [input, setInput] = useState("");
@@ -26,61 +20,34 @@ export function ProductPicker({
     return () => clearTimeout(timer);
   }, [input]);
 
+  const tiles = products.map((p) => {
+    const active = selectedKodes?.includes(p.kode);
+    return (
+      <PhotoTile
+        key={p.kode}
+        photo={p.image}
+        title={p.kode}
+        pressed={active}
+        selected={active}
+        onOpen={() => onSelect(p)}
+      />
+    );
+  });
+
   return (
-    <div>
-      <Label htmlFor={inputId}>{label}</Label>
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-aurum-text-muted" />
-        <Input
-          id={inputId}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Cari kode atau bahan..."
-          className="pl-9"
-        />
-      </div>
-      <div className="mt-2 flex max-h-56 flex-col gap-1 overflow-y-auto">
-        {error ? (
-          <p className="text-xs text-aurum-danger">Gagal memuat produk. Coba lagi.</p>
-        ) : loading ? (
-          <p className="text-xs text-aurum-text-muted">Memuat produk...</p>
-        ) : products.length === 0 ? (
-          <p className="text-xs text-aurum-text-muted">Tidak ada produk yang cocok.</p>
-        ) : (
-          products.map((p) => {
-            const active = selectedKodes
-              ? selectedKodes.includes(p.kode)
-              : selected?.kode === p.kode;
-            return (
-              <button
-                key={p.kode}
-                type="button"
-                onClick={() => onSelect(p)}
-                aria-pressed={active}
-                className={`flex min-h-12 items-center gap-3 rounded-[var(--radius-sm)] border-2 px-2 py-1.5 text-left text-sm transition-colors ${
-                  active
-                    ? "border-aurum-text bg-aurum-lime text-aurum-on-tile"
-                    : "border-transparent bg-aurum-bg text-aurum-text-muted hover:border-aurum-border-strong"
-                }`}
-              >
-                {p.image ? (
-                  <img
-                    src={cldUrl(p.image, { width: 80 })}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    className="h-10 w-10 rounded-[10px] object-cover"
-                  />
-                ) : (
-                  <span className="h-10 w-10 rounded-[10px] bg-aurum-surface" />
-                )}
-                <span className="flex-1 font-bold">{p.kode}</span>
-                {active && <Check className="h-4 w-4 text-aurum-accent" />}
-              </button>
-            );
-          })
-        )}
-      </div>
+    <div className="flex flex-col gap-2">
+      <FilterBar search={input} onSearch={setInput} placeholder="Cari kode atau bahan" />
+      {error ? (
+        <p className="text-sm text-aurum-danger">Gagal memuat produk. Coba lagi.</p>
+      ) : loading ? (
+        <p className="text-sm text-aurum-text-muted">Memuat produk...</p>
+      ) : products.length === 0 ? (
+        <p className="text-sm text-aurum-text-muted">Tidak ada produk yang cocok.</p>
+      ) : selectedKodes ? (
+        <div className="flex gap-2 overflow-x-auto p-1 [&>*]:w-24 [&>*]:shrink-0">{tiles}</div>
+      ) : (
+        <PhotoGrid>{tiles}</PhotoGrid>
+      )}
     </div>
   );
 }

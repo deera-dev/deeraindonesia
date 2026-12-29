@@ -8,8 +8,10 @@ import {
   clipProgress,
   emptyPosterLines,
   estimateVideoCost,
+  formatPostTime,
   formatRupiah,
   fromDatetimeLocalValue,
+  groupPosts,
   headlineText,
   linesFromSuggestion,
   MAX_PHOTOS,
@@ -63,7 +65,7 @@ describe("content utils", () => {
   it("cleans search text and counts pages", () => {
     expect(sanitizeSearch(" D-0%1, ")).toBe("D-01");
     expect(totalPages(0)).toBe(1);
-    expect(totalPages(21)).toBe(3);
+    expect(totalPages(101)).toBe(3);
   });
 
   it("lists unique photos of a product", () => {
@@ -263,5 +265,46 @@ describe("newPostMissing", () => {
     expect(newPostMissing(draft({ photoCount: 0 }) as never)).toEqual(["foto"]);
     expect(newPostMissing(draft({ contentType: "reel" }) as never)).toEqual(["video Reel"]);
     expect(newPostMissing(draft({ contentType: "reel", hasVideo: true }) as never)).toEqual([]);
+  });
+});
+
+describe("groupPosts", () => {
+  const now = new Date(2027, 0, 4, 12);
+  const at = (day: number, hour = 9) => new Date(2027, 0, day, hour).toISOString();
+  const post = (id: string, over: Record<string, unknown> = {}) =>
+    ({ id, status: "scheduled", scheduled_at: null, published_at: null, ...over }) as never;
+  const ids = (posts: unknown[]) =>
+    groupPosts(posts as never, now).map((g) => [g.key, g.posts.map((p) => p.id)]);
+
+  it("puts today first, then what was missed, and sorts by time", () => {
+    expect(
+      ids([
+        post("draft", { status: "draft" }),
+        post("next2", { scheduled_at: at(9) }),
+        post("next1", { scheduled_at: at(5) }),
+        post("done1", { status: "published", published_at: at(1) }),
+        post("done2", { status: "published", published_at: at(2) }),
+        post("failed", { status: "failed", scheduled_at: at(4) }),
+        post("evening", { scheduled_at: at(4, 19) }),
+        post("morning", { scheduled_at: at(4, 8) }),
+        post("missed", { scheduled_at: at(3) }),
+        post("no-date"),
+      ]),
+    ).toEqual([
+      ["today", ["morning", "evening"]],
+      ["late", ["missed"]],
+      ["failed", ["failed"]],
+      ["upcoming", ["next1", "next2"]],
+      ["draft", ["draft", "no-date"]],
+      ["published", ["done2", "done1"]],
+    ]);
+  });
+
+  it("leaves out empty groups", () => {
+    expect(ids([])).toEqual([]);
+  });
+
+  it("writes the time short", () => {
+    expect(formatPostTime(at(4))).toBe("Sen 4 Jan, 09.00");
   });
 });

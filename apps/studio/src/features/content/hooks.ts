@@ -55,6 +55,12 @@ export function useProductSearch(search: string) {
   return { products: data ?? [], loading: isLoading, error };
 }
 
+/** Finds one product by its exact code, for links like /content?produk=D-118-RTW. */
+export function useProductByKode(kode: string | null) {
+  const { data } = useProductSearchQuery(kode ?? "", !!kode);
+  return { product: kode ? (data?.find((p) => p.kode === kode) ?? null) : null };
+}
+
 export function useContentCalendar() {
   const m = useGenerateCalendarMutation();
   const [progress, setProgress] = useState<CalendarProgress | null>(null);
@@ -214,9 +220,11 @@ export {
   emptyPosterLines,
   estimateVideoCost,
   formatDateTime,
+  formatPostTime,
   formatRupiah,
   fromDatetimeLocalValue,
   GROUP_SCENE_OPTIONS,
+  groupPosts,
   headlineText,
   linesFromSuggestion,
   MAX_GROUP_EXTRAS,
@@ -225,7 +233,9 @@ export {
   type NewPostDraft,
   newPostMissing,
   nextMonthValue,
+  POST_GROUP_LABELS,
   POSTS_PER_WEEK_OPTIONS,
+  type PostGroupKey,
   parseHashtags,
   photoOptionsForProduct,
   photosForContentType,

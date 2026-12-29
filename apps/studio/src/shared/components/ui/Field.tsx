@@ -16,10 +16,7 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return <input className={cn(fieldBase, className)} {...props} />;
 }
 
-export function Textarea({
-  className,
-  ...props
-}: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function Textarea({ className, ...props }: React.ComponentPropsWithRef<"textarea">) {
   return <textarea className={cn(fieldBase, "resize-none", className)} {...props} />;
 }
 
