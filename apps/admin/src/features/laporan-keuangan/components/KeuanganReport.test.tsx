@@ -1,16 +1,11 @@
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { render, screen } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@deera/shared/lib/constants", () => ({
   formatHarga: (n) => String(n),
 }));
-vi.mock("html-to-image", () => ({
-  toPng: vi.fn().mockResolvedValue("data:image/png;base64,abc"),
-}));
 
-import { toPng } from "html-to-image";
 import LaporanKeuangan from "./KeuanganReport";
 
 const sales = [
@@ -32,16 +27,93 @@ const sales = [
   },
 ];
 
+const item = (harga: number, hpp: number, qty: number) => ({ kode: "D-01", harga, hpp, qty });
+const twoWeeks = [
+  {
+    id: "a",
+    type: "sale",
+    date: "2026-07-06",
+    total: 300000,
+    discount: 20000,
+    items: [item(160000, 90000, 2)],
+  },
+  {
+    id: "b",
+    type: "sale",
+    date: "2026-07-08",
+    total: 150000,
+    discount: 0,
+    items: [item(150000, 95000, 1)],
+  },
+  {
+    id: "c",
+    type: "retur",
+    date: "2026-07-14",
+    total: 160000,
+    discount: 0,
+    items: [item(160000, 90000, 1)],
+  },
+  {
+    id: "d",
+    type: "sale",
+    date: "2026-07-15",
+    total: 80000,
+    discount: 5000,
+    items: [item(85000, 60000, 1)],
+  },
+];
+
+const EXPECTED = [
+  "Omset",
+  "Rp 530000",
+  "3 transaksi",
+  "Keuntungan",
+  "Rp 220000",
+  "Margin 42%",
+  "Modal (HPP)",
+  "Rp 335000",
+  "total biaya produk",
+  "Total Diskon",
+  "Rp 25000",
+  "dari semua transaksi",
+  "↩ Total Retur: Rp 160000 (1 transaksi)",
+  "Ringkasan Mingguan",
+  "Rata-rata/Minggu",
+  "185000",
+  "Minggu Terbaik",
+  "450000",
+  "13 Jul – 19 Jul 2026",
+  "2 transaksi",
+  "-80000",
+  "-45000",
+  "6 Jul – 12 Jul 2026",
+  "2 transaksi",
+  "450000",
+  "+195000",
+  "Omset per Hari",
+  "Rab, 15 Jul",
+  "1 transaksi",
+  "80000",
+  "+25000",
+  "Sel, 14 Jul",
+  "1 transaksi",
+  "-160000",
+  "-70000",
+  "Rab, 8 Jul",
+  "1 transaksi",
+  "150000",
+  "+55000",
+  "Sen, 6 Jul",
+  "1 transaksi",
+  "300000",
+  "+140000",
+];
+
 describe("KeuanganReport", () => {
-  it("Simpan PNG memotret lembar laporan gaya surat jalan, lalu lembarnya dilepas", async () => {
-    HTMLAnchorElement.prototype.click = vi.fn();
-    const user = userEvent.setup();
-    render(<LaporanKeuangan sales={sales as never} />);
-    expect(screen.queryByText("LAPORAN KEUANGAN")).toBeNull();
-    await user.click(screen.getByText("Simpan PNG"));
-    await waitFor(() => expect(toPng).toHaveBeenCalled());
-    expect(vi.mocked(toPng).mock.calls[0][0]).toHaveTextContent("LAPORAN KEUANGAN");
-    await waitFor(() => expect(screen.queryByText("LAPORAN KEUANGAN")).toBeNull());
+  it("semua angka tetap sama untuk data dua minggu dengan diskon dan retur", () => {
+    const { container } = render(<LaporanKeuangan sales={twoWeeks as never} />);
+    const shown = [...container.querySelectorAll("p")].map((p) => p.textContent);
+    expect(shown).toEqual(EXPECTED);
   });
 
   it("renders Omset section", () => {

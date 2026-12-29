@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockUseKeuanganSales = vi.fn();
@@ -6,6 +6,9 @@ vi.mock("../hooks", () => ({ useKeuanganSales: (...a) => mockUseKeuanganSales(..
 vi.mock("../../../shared/components/AdminSidebar", () => ({ default: () => null }));
 vi.mock("../../../shared/components/AdminBottomNav", () => ({ default: () => null }));
 vi.mock("@deera/shared/components/BackToTop", () => ({ default: () => null }));
+vi.mock("./KeuanganExport", () => ({
+  default: ({ sales }) => <div data-testid="ekspor">{sales.length}</div>,
+}));
 vi.mock("./KeuanganReport", () => ({
   default: ({ sales }) => <div>Report {sales.length}</div>,
 }));
@@ -19,6 +22,7 @@ describe("KeuanganPage", () => {
     mockUseKeuanganSales.mockReturnValue({ sales: [{}, {}], loading: false, error: null });
     render(<KeuanganPage />);
     expect(screen.getByText("Report 2")).toBeInTheDocument();
+    expect(within(screen.getAllByRole("banner")[0]).getByTestId("ekspor")).toHaveTextContent("2");
     const [from, to] = mockUseKeuanganSales.mock.calls[0];
     expect(from.endsWith("-01")).toBe(true);
     expect(to >= from).toBe(true);
@@ -28,6 +32,7 @@ describe("KeuanganPage", () => {
     mockUseKeuanganSales.mockReturnValue({ sales: [], loading: true, error: null });
     render(<KeuanganPage />);
     expect(screen.getByText(/Memuat data keuangan/)).toBeInTheDocument();
+    expect(screen.getByTestId("ekspor")).toHaveTextContent("0");
   });
 
   it("tampilkan error dan tombol coba lagi", () => {
