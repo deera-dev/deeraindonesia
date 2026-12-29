@@ -22,7 +22,7 @@ describe("PettycashShareCard", () => {
       />,
     );
     expect(ref.current!.style.width).toBe("320px");
-    expect(screen.getByText("PETTY CASH")).toBeInTheDocument();
+    expect(screen.getByText("KAS")).toBeInTheDocument();
     expect(screen.getByText("Laporan internal Deera Indonesia")).toBeInTheDocument();
     expect(screen.getByText("Saldo Sekarang")).toBeInTheDocument();
     expect(screen.getByText(/474\.000/)).toBeInTheDocument();

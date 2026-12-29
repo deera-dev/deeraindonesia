@@ -32,7 +32,7 @@ beforeEach(() => {
 describe("PettycashShareModal", () => {
   it("shows the title and only this month's transactions by default", () => {
     render(<PettycashShareModal rows={rows as never} saldo={0} onClose={vi.fn()} />);
-    expect(screen.getByText("Bagikan Petty Cash")).toBeInTheDocument();
+    expect(screen.getByText("Bagikan laporan kas")).toBeInTheDocument();
     expect(screen.getByText("1 transaksi ditemukan")).toBeInTheDocument();
   });
 

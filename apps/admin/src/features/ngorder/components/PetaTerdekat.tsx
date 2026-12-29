@@ -58,7 +58,7 @@ export default function PetaTerdekat({
               className="w-full flex items-center gap-3 px-4 py-2 text-left hover:bg-aurum-bg"
             >
               {isRencana ? (
-                <span className="flex-shrink-0 w-5 h-5 rounded-full bg-aurum-accent text-aurum-on-accent flex items-center justify-center text-xs font-bold">
+                <span className="flex-shrink-0 min-w-5 h-5 px-1 rounded-full bg-aurum-accent text-aurum-on-accent flex items-center justify-center text-xs font-bold">
                   {i + 1}
                 </span>
               ) : (

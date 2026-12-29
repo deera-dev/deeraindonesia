@@ -25,12 +25,7 @@ const PettycashShareCard = forwardRef<HTMLDivElement, PettycashShareCardProps>(
         : `${fmtTanggalPendek(fromDate)} — ${fmtTanggalPendek(toDate)}`;
 
     return (
-      <DocSheet
-        ref={ref}
-        width={320}
-        title="PETTY CASH"
-        subtitle="Laporan internal Deera Indonesia"
-      >
+      <DocSheet ref={ref} width={320} title="KAS" subtitle="Laporan internal Deera Indonesia">
         <DocHero
           label="Saldo Sekarang"
           value={fmtRp(saldo)}

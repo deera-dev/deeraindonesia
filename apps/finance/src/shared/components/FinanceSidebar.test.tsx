@@ -11,7 +11,7 @@ describe("FinanceSidebar", () => {
   it("shows the Finance name and the same 5 menus as the bottom bar", async () => {
     await renderSidebar();
     expect(screen.getByText("Finance")).toBeInTheDocument();
-    for (const label of ["Beranda", "Gajian", "Kasbon", "Petty Cash", "Karyawan"]) {
+    for (const label of ["Beranda", "Gajian", "Kasbon", "Kas", "Karyawan"]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
     expect(document.querySelectorAll("a")).toHaveLength(5);

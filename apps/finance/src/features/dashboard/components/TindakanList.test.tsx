@@ -31,13 +31,13 @@ describe("TindakanList", () => {
 
   it("shows empty and negative petty cash", () => {
     const h = renderList([{ key: "c", kind: "pettycash-habis", saldo: 0 }]);
-    expect(screen.getByText("Saldo Petty Cash habis.")).toBeInTheDocument();
+    expect(screen.getByText("Saldo kas habis.")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Isi ulang"));
     expect(h.onPettycash).toHaveBeenCalled();
   });
 
   it("shows how much petty cash is below zero", () => {
     renderList([{ key: "c", kind: "pettycash-habis", saldo: -25000 }]);
-    expect(screen.getByText("Saldo Petty Cash minus Rp25000.")).toBeInTheDocument();
+    expect(screen.getByText("Saldo kas minus Rp25000.")).toBeInTheDocument();
   });
 });

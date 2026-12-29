@@ -41,7 +41,7 @@ export default function PettycashShareModal({ rows, saldo, onClose }: PettycashS
       const dataUrl = await toPng(cardRef.current as HTMLDivElement, { pixelRatio: 3 });
       const a = document.createElement("a");
       a.href = dataUrl;
-      a.download = `pettycash-${fromDate}-${toDate}.png`;
+      a.download = `kas-${fromDate}-${toDate}.png`;
       a.click();
     } finally {
       setGenerating(false);
@@ -55,9 +55,9 @@ export default function PettycashShareModal({ rows, saldo, onClose }: PettycashS
       const dataUrl = await toPng(cardRef.current as HTMLDivElement, { pixelRatio: 3 });
       const res = await fetch(dataUrl);
       const blob = await res.blob();
-      const file = new File([blob], `pettycash-${fromDate}-${toDate}.png`, { type: "image/png" });
+      const file = new File([blob], `kas-${fromDate}-${toDate}.png`, { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: "Laporan Petty Cash" });
+        await navigator.share({ files: [file], title: "Laporan Kas" });
       } else {
         const a = document.createElement("a");
         a.href = dataUrl;
@@ -74,7 +74,7 @@ export default function PettycashShareModal({ rows, saldo, onClose }: PettycashS
   return (
     <Modal
       open
-      title="Bagikan Petty Cash"
+      title="Bagikan laporan kas"
       onClose={onClose}
       footer={
         <>

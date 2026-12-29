@@ -85,7 +85,7 @@ export function useFinanceSearchResults(query: string): SearchResults {
       },
       {
         key: "petty-cash",
-        label: "Petty Cash",
+        label: "Kas",
         items: foundPettyCash.slice(0, MAX_ROWS).map((r) => ({
           key: `petty-cash-${r.id}`,
           title: r.keterangan || r.kategori,

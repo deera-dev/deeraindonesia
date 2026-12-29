@@ -8,12 +8,12 @@ function renderNav(path = "/") {
 }
 
 describe("FinanceBottomNav", () => {
-  it("shows the 5 menus, Petty Cash as the short Kas", async () => {
+  it("shows the 5 menus", async () => {
     await renderNav();
     for (const label of ["Beranda", "Gajian", "Kasbon", "Kas", "Karyawan"]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
-    expect(screen.getByRole("link", { name: "Petty Cash" })).toHaveTextContent(/^Kas$/);
+    expect(screen.getByRole("link", { name: "Kas" })).toHaveTextContent(/^Kas$/);
     expect(document.querySelectorAll("a")).toHaveLength(5);
     expect(screen.queryByText("Setelan")).toBeNull();
   });
@@ -21,7 +21,7 @@ describe("FinanceBottomNav", () => {
   it("links each menu to its page", async () => {
     await renderNav();
     expect(screen.getByText("Beranda").closest("a")).toHaveAttribute("href", "/");
-    expect(screen.getByRole("link", { name: "Petty Cash" })).toHaveAttribute("href", "/pettycash");
+    expect(screen.getByRole("link", { name: "Kas" })).toHaveAttribute("href", "/pettycash");
     expect(NAV_ITEMS.map((n) => n.to)).toEqual([
       "/",
       "/gajian",

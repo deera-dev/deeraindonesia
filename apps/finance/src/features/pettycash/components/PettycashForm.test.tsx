@@ -59,9 +59,7 @@ describe("PettycashForm", () => {
     if (numInput) fireEvent.change(numInput, { target: { value: "50000" } });
     fireEvent.click(screen.getByRole("button", { name: "ATK" }));
     fireEvent.submit(document.querySelector("form") as never);
-    await waitFor(() =>
-      expect(mockToast.error).toHaveBeenCalledWith("Petty cash belum tersimpan. fail"),
-    );
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Kas belum tersimpan. fail"));
   });
 
   it("calls onClose on backdrop click", () => {
@@ -94,9 +92,9 @@ describe("PettycashForm — edit mode", () => {
     jumlah: 100000,
   };
 
-  it("shows Edit Petty Cash title", () => {
+  it("shows the edit title", () => {
     render(<PettycashForm initial={editInitial as never} onSave={vi.fn()} onClose={vi.fn()} />);
-    expect(screen.getByText("Edit Petty Cash")).toBeInTheDocument();
+    expect(screen.getByText("Edit entri kas")).toBeInTheDocument();
   });
 
   it("shows fmtRp preview using initial.jumlah when form.jumlah empty", () => {
