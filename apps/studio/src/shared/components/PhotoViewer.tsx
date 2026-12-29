@@ -22,6 +22,7 @@ const isTyping = (el: EventTarget | null) =>
 export function PhotoViewer({
   photos,
   id,
+  caption,
   footer,
   children,
   onMove,
@@ -30,6 +31,8 @@ export function PhotoViewer({
   photos: ViewerPhoto[];
   /** Photo on show. The viewer is closed when it is not in the list. */
   id: string | null;
+  /** Text under the photo, e.g. what was asked for. */
+  caption?: string;
   footer?: ReactNode;
   /** Panel under the photo. The photo gets smaller and stays in view. */
   children?: ReactNode;
@@ -120,6 +123,9 @@ export function PhotoViewer({
             )}
           </div>
           {children && <div className="min-w-0">{children}</div>}
+          {caption && !children && (
+            <p className="whitespace-pre-line text-base text-aurum-text">{caption}</p>
+          )}
         </div>
       )}
     </Modal>

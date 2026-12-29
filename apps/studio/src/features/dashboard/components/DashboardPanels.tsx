@@ -66,19 +66,18 @@ export function CostBreakdownPanel({ stats }: { stats: DashboardStats }) {
 const ATTENTION_ACTION: Record<AttentionItem["to"], string> = {
   "/hasil-foto/$setId": "Lihat",
   "/content": "Buka",
-  "/generate": "Generate",
 };
 
-const attentionCls = "flex items-center gap-3 py-3 text-sm hover:opacity-90";
+const attentionCls = "flex min-h-14 items-center gap-3 py-2 text-base hover:opacity-90";
 
 function AttentionRow({ item }: { item: AttentionItem }) {
   const body = (
     <>
       <span className="min-w-0 flex-1">
         <span className="block font-bold">{item.label}</span>
-        <span className="block text-xs text-white/60">{item.sub}</span>
+        <span className="block text-sm text-white/70">{item.sub}</span>
       </span>
-      <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-aurum-lime">
+      <span className="flex shrink-0 items-center gap-1 text-sm font-bold text-aurum-lime">
         {ATTENTION_ACTION[item.to]}
         <ChevronRight className="h-4 w-4" aria-hidden="true" />
       </span>
@@ -141,7 +140,7 @@ function ActivityRow({ item, now }: { item: ActivityItem; now: Date }) {
         <span className="block font-semibold text-aurum-text">{item.label}</span>
         <span className="mt-0.5 flex items-center gap-2">
           <Badge status={item.tone}>{item.sub}</Badge>
-          <span className="text-xs text-aurum-text-muted">{timeAgo(item.createdAt, now)}</span>
+          <span className="text-sm text-aurum-text-muted">{timeAgo(item.createdAt, now)}</span>
         </span>
       </span>
     </>

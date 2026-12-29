@@ -1,6 +1,5 @@
 import type {
   ActivityItem,
-  AttentionItem,
   DashboardData,
   DashboardSet,
   DashboardStats,
@@ -211,16 +210,5 @@ export function computeStats(data: DashboardData, now: Date): DashboardStats {
     breakdown,
     attention,
     recent,
-  };
-}
-
-export function ungeneratedItem(kodes: string[]): AttentionItem | null {
-  if (kodes.length === 0) return null;
-  const shown = kodes.slice(0, 3).join(", ");
-  return {
-    key: "ungenerated",
-    label: `${kodes.length} produk tanpa foto AI`,
-    sub: kodes.length > 3 ? `${shown}, dll` : shown,
-    to: "/generate",
   };
 }

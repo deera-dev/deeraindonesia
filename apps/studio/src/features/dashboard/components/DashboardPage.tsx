@@ -1,9 +1,10 @@
+import { Fold } from "@deera/shared/components/aurum";
 import { displayName, useAuth } from "@deera/shared/features/auth/hooks";
 import { Link } from "@tanstack/react-router";
 import { Banknote, ImageIcon, Images, Megaphone, Sparkles, UsersRound, Wand2 } from "lucide-react";
 import { InfoTip } from "../../../shared/components/ui/InfoTip";
-import { useUngeneratedProducts } from "../../history";
-import { formatRpShort, greeting, ungeneratedItem, useDashboard } from "../hooks";
+import { UngeneratedRow, useUngeneratedProducts } from "../../history";
+import { formatRpShort, greeting, useDashboard } from "../hooks";
 import { AttentionPanel, CostBreakdownPanel, RecentActivityPanel } from "./DashboardPanels";
 import { FalCreditCard } from "./FalCreditCard";
 import { StatCard } from "./StatCard";
@@ -42,7 +43,6 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const { stats, loading, error } = useDashboard();
   const { products: ungenerated } = useUngeneratedProducts();
-  const todo = ungeneratedItem(ungenerated.map((p) => p.kode));
   const now = new Date();
   const today = now.toLocaleDateString("id-ID", {
     weekday: "long",
@@ -66,30 +66,39 @@ export default function DashboardPage() {
       ) : loading || !stats ? (
         <p className="text-sm text-aurum-text-muted">Memuat...</p>
       ) : (
-        <AttentionPanel items={todo ? [todo, ...stats.attention] : stats.attention} />
+        (stats.attention.length > 0 || ungenerated.length === 0) && (
+          <AttentionPanel items={stats.attention} />
+        )
       )}
+
+      <UngeneratedRow />
 
       <QuickTiles />
 
       {stats && !error && (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatCard label="Difoto" value={String(stats.skuThisMonth)} icon={ImageIcon} />
-            <StatCard label="Konten" value={String(stats.contentThisMonth)} icon={Megaphone} />
-            <StatCard label="Model aktif" value={String(stats.activeModels)} icon={UsersRound} />
-            <StatCard label="Biaya (Rp)" value={formatRpShort(stats.costThisMonth)} icon={Banknote}>
-              <InfoTip label="Tentang biaya tercatat">
-                Biaya tercatat bisa lebih kecil dari tagihan asli. Angka pasti ada di kartu sisa
-                kredit fal.ai.
-              </InfoTip>
-            </StatCard>
-          </div>
-          <p className="-mt-1 text-xs text-aurum-text-muted">Angka bulan ini</p>
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-            <FalCreditCard />
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start">
             <RecentActivityPanel stats={stats} now={now} />
-            <CostBreakdownPanel stats={stats} />
+            <FalCreditCard />
           </div>
+          <Fold title="Angka bulan ini" summary={`Biaya Rp ${formatRpShort(stats.costThisMonth)}`}>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-1 lg:grid-cols-4">
+              <StatCard label="Difoto" value={String(stats.skuThisMonth)} icon={ImageIcon} />
+              <StatCard label="Konten" value={String(stats.contentThisMonth)} icon={Megaphone} />
+              <StatCard label="Model aktif" value={String(stats.activeModels)} icon={UsersRound} />
+              <StatCard
+                label="Biaya (Rp)"
+                value={formatRpShort(stats.costThisMonth)}
+                icon={Banknote}
+              >
+                <InfoTip label="Tentang biaya tercatat">
+                  Biaya tercatat bisa lebih kecil dari tagihan asli. Angka pasti ada di kartu sisa
+                  kredit fal.ai.
+                </InfoTip>
+              </StatCard>
+            </div>
+            <CostBreakdownPanel stats={stats} />
+          </Fold>
         </>
       )}
     </div>

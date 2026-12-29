@@ -20,12 +20,13 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("../../../shared/components/ui/ConfirmDialog", () => ({
   confirmDialog: (...args) => mockConfirm(...args),
 }));
-vi.mock("../../../shared/components/ui/ImageUploadField", () => ({
-  ImageUploadField: ({ label, onChange }) => (
-    <button type="button" onClick={() => onChange(`https://img/${label}.jpg`)}>
-      Upload {label}
-    </button>
-  ),
+vi.mock("@deera/shared/lib/mediaUpload", () => ({
+  uploadMedia: async (file: File) => ({ url: `https://img/${file.name}` }),
+  friendlyMediaErrorMessage: () => "Upload gagal.",
+}));
+const mockDownload = vi.fn();
+vi.mock("../../../shared/lib/download", () => ({
+  downloadImage: (...args) => mockDownload(...args),
 }));
 vi.mock("../hooks", async () => {
   const utils = await vi.importActual<Record<string, unknown>>("../utils");
@@ -72,14 +73,17 @@ describe("FreeformPage", () => {
     }));
     render(<FreeformPage />);
     fireEvent.change(screen.getByLabelText("Deskripsi gambar"), { target: { value: " kopi " } });
-    fireEvent.click(screen.getByText("Upload Referensi 2"));
-    fireEvent.change(screen.getByLabelText("Rasio gambar"), { target: { value: "9:16" } });
+    fireEvent.change(screen.getByLabelText("Foto Referensi 2"), {
+      target: { files: [new File(["x"], "ref.jpg", { type: "image/jpeg" })] },
+    });
+    await screen.findByAltText("Referensi 2");
+    fireEvent.click(screen.getByRole("button", { name: "Story/Reel (9:16)" }));
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
     await waitFor(() => expect(mockStart).toHaveBeenCalled());
     expect(mockConfirm.mock.calls[0][0].description).toContain("Rp 2.685");
     expect(mockStart).toHaveBeenCalledWith({
       prompt: "kopi",
-      referenceImageUrls: ["https://img/Referensi 2.jpg"],
+      referenceImageUrls: ["https://img/ref.jpg"],
       aspectRatio: "9:16",
     });
     await waitFor(() => expect(screen.getByText(/Gambar sedang dibuat/)).toBeInTheDocument());
@@ -106,15 +110,47 @@ describe("FreeformPage", () => {
     );
   });
 
-  it("lists finished, failed and running history items", () => {
+  it("opens a finished image inside the app, downloads it and reuses it without generating", () => {
     mockHistory.mockReturnValue({
       items: [item(), item({ id: "f2", status: "failed", output_image_url: null })],
       loading: false,
       error: null,
     });
     render(<FreeformPage />);
-    expect(screen.getByAltText("kopi")).toHaveAttribute("src", "https://img/f1.png");
-    expect(screen.getByText("Gagal")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "kopi" }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent("kopi");
+    expect(screen.getByAltText("Generate Bebas")).toHaveAttribute("src", "https://img/f1.png");
+    fireEvent.click(screen.getByRole("button", { name: "Unduh" }));
+    expect(mockDownload).toHaveBeenCalledWith("https://img/f1.png", "generate-bebas-f1.jpg");
+    fireEvent.click(screen.getByRole("button", { name: "Pakai Deskripsi Ini" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByLabelText("Deskripsi gambar")).toHaveValue("kopi");
+    expect(mockConfirm).not.toHaveBeenCalled();
+    expect(mockStart).not.toHaveBeenCalled();
+  });
+
+  it("puts a finished image in the first empty reference box, once", () => {
+    mockHistory.mockReturnValue({ items: [item()], loading: false, error: null });
+    render(<FreeformPage />);
+    for (let i = 0; i < 2; i++) {
+      fireEvent.click(screen.getByRole("button", { name: "kopi" }));
+      fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Jadikan foto referensi" }));
+    }
+    expect(screen.getByAltText("Referensi 1")).toHaveAttribute("src", "https://img/f1.png");
+    expect(screen.queryByAltText("Referensi 2")).toBeNull();
+  });
+
+  it("says why an image failed", () => {
+    mockHistory.mockReturnValue({
+      items: [item({ status: "failed", output_image_url: null, error_message: "Ditolak." })],
+      loading: false,
+      error: null,
+    });
+    render(<FreeformPage />);
+    fireEvent.click(screen.getByRole("button", { name: /Gagal/ }));
+    expect(screen.getByText("Gagal. Ditolak.")).toBeInTheDocument();
   });
 
   it("resumes checking a generation that is still running", () => {
@@ -124,7 +160,7 @@ describe("FreeformPage", () => {
       error: null,
     });
     render(<FreeformPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Cek progres gambar ini" }));
+    fireEvent.click(screen.getByRole("button", { name: /Cek progres/ }));
     expect(mockResult).toHaveBeenLastCalledWith("f3");
   });
 

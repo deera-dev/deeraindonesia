@@ -35,6 +35,7 @@ export type { FreeformItem, FreeformPoll } from "./schema";
 export {
   ASPECT_OPTIONS,
   COST_PER_IMAGE,
+  downloadName,
   formatRp,
   isFinished,
   MAX_PROMPT_LENGTH,

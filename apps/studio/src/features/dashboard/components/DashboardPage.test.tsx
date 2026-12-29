@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithRouter } from "../../../../../../test/helpers/renderWithRouter.jsx";
 
@@ -15,7 +15,16 @@ vi.mock("../hooks", async (importOriginal) => {
   return { ...actual, useDashboard: () => mockUseDashboard() };
 });
 const mockUngenerated = vi.fn(() => ({ products: [] }));
-vi.mock("../../history", () => ({ useUngeneratedProducts: () => mockUngenerated() }));
+vi.mock("../../history", () => ({
+  useUngeneratedProducts: () => mockUngenerated(),
+  UngeneratedRow: () => (
+    <section aria-label="Belum punya foto">
+      {mockUngenerated().products.map((p: { kode: string }) => (
+        <span key={p.kode}>{p.kode}</span>
+      ))}
+    </section>
+  ),
+}));
 vi.mock("./FalCreditCard", () => ({ FalCreditCard: () => <div>kartu kredit fal</div> }));
 
 const { default: DashboardPage } = await import("./DashboardPage");
@@ -68,6 +77,8 @@ const render = () =>
     },
   });
 
+const openNumbers = () => fireEvent.click(screen.getByRole("button", { name: /Angka bulan ini/ }));
+
 beforeEach(() => {
   mockUseDashboard.mockReset();
   mockUngenerated.mockReturnValue({ products: [] });
@@ -96,8 +107,11 @@ describe("DashboardPage", () => {
   it("menampilkan angka, rincian, perhatian, dan aktivitas", async () => {
     mockUseDashboard.mockReturnValue({ stats, loading: false, error: null });
     await render();
+    expect(screen.queryByText("Rp 25.000")).not.toBeInTheDocument();
+    openNumbers();
     expect(screen.getByText("4")).toBeInTheDocument();
     expect(screen.getByText("Rp 25.000")).toBeInTheDocument();
+    expect(screen.getByText("Biaya Rp 25 rb")).toBeInTheDocument();
     expect(screen.getByText("25 rb")).toBeInTheDocument();
     expect(screen.getByText("kartu kredit fal")).toBeInTheDocument();
     expect(screen.getByText("Generate foto gagal").closest("a")).toHaveAttribute(
@@ -116,24 +130,33 @@ describe("DashboardPage", () => {
       error: null,
     });
     await render();
+    openNumbers();
     expect(screen.getByText("Belum ada biaya tercatat bulan ini.")).toBeInTheDocument();
     expect(screen.getByText(/Semua lancar/)).toBeInTheDocument();
     expect(screen.getByText("Belum ada aktivitas.")).toBeInTheDocument();
   });
 
-  it("puts products without AI photos first in Perlu tindakan", async () => {
+  it("shows products without AI photos as a row right after Perlu tindakan", async () => {
     mockUseDashboard.mockReturnValue({ stats, loading: false, error: null });
-    mockUngenerated.mockReturnValue({
-      products: ["D-01", "D-02", "D-03", "D-04"].map((kode) => ({ kode })),
-    } as never);
+    mockUngenerated.mockReturnValue({ products: [{ kode: "D-01-SFN" }] } as never);
     await render();
-    const item = screen.getByText("4 produk tanpa foto AI").closest("a");
-    expect(item).toHaveAttribute("href", "/generate");
-    expect(screen.getByText("D-01, D-02, D-03, dll")).toBeInTheDocument();
-    const failed = screen.getByText("Set D-01").closest("a");
-    expect(
-      item!.compareDocumentPosition(failed as never) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    const row = screen.getByRole("region", { name: "Belum punya foto" });
+    expect(row).toHaveTextContent("D-01-SFN");
+    const failed = screen.getByRole("region", { name: "Perlu tindakan" });
+    expect(failed.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const tiles = screen.getByRole("link", { name: "Generate Produk" });
+    expect(row.compareDocumentPosition(tiles) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("does not say everything is fine while products still have no photo", async () => {
+    mockUseDashboard.mockReturnValue({
+      stats: { ...stats, attention: [] },
+      loading: false,
+      error: null,
+    });
+    mockUngenerated.mockReturnValue({ products: [{ kode: "D-01-SFN" }] } as never);
+    await render();
+    expect(screen.queryByText(/Semua lancar/)).not.toBeInTheDocument();
   });
 
   it("shows the four work tiles even while loading", async () => {
