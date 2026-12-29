@@ -132,6 +132,22 @@ export function calcUpahKreatif({ jumlah_video = 0, jumlah_foto = 0, jumlah_logo
   );
 }
 
+export function calcUpahJahit({ kartu_items, permak_items } = {}) {
+  return [...(kartu_items ?? []), ...(permak_items ?? [])].reduce(
+    (sum, it) => sum + (Number(it.jumlah) || 0) * (Number(it.upah) || 0),
+    0,
+  );
+}
+
+// total_upah menyimpan upah sistem + tambahan manual jadi satu (lihat DECISIONS.md §13).
+export function calcSavedManual(saved, savedSistem) {
+  return saved?.id ? (Number(saved.total_upah) || 0) - savedSistem : 0;
+}
+
+export function resolveManual(typed, savedManual) {
+  return typed !== "" ? Number(typed) || 0 : savedManual;
+}
+
 export function rincianPotong(r, cfg) {
   const out = [];
   const jp = Number(r.jumlah_pola) || 0;

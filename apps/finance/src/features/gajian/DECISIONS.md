@@ -259,3 +259,21 @@ Gajian" hilang begitu `gajian.status === "final"` (lihat `TabRingkasan.jsx`).
   Zustand persist (`gajian_ringkasan_draft_v1`, per gajianId) supaya tahan
   pindah tab/refresh; dibersihkan setelah Simpan/Finalisasi.
 
+## 13. Tambahan Manual saat edit entri gajian
+
+**File:** `utils.js` (`calcSavedManual`, `resolveManual`) · keenam form tim ·
+`ManualTersimpan.jsx`
+
+- Tabel `gaji_*` cuma menyimpan `total_upah`, tanpa kolom khusus tambahan
+  manual. Nominalnya dihitung balik: `total_upah` tersimpan − upah sistem dari
+  isi entri yang tersimpan (rumus yang sama dengan baris "Tambahan manual" di
+  rincian).
+- Kolom nominal tetap mulai kosong. Kosong = nominal lama dipertahankan, isi
+  angka = diganti, isi 0 = dihapus. Dulu kosong dihitung 0, jadi edit apa pun
+  menghapus tambahan manual dan upahnya kurang.
+- Di Jahit dan Finishing, "Batalkan Tambahan Manual" menghapus nominalnya. Di
+  form lain tombolnya cuma menutup bagian itu.
+- Kalau tarif di Pengaturan berubah setelah entri disimpan, selisihnya ikut
+  terbaca sebagai tambahan manual, jadi menyimpan ulang tidak mengubah upah.
+  Mau pakai tarif baru: isi 0.
+- Keterangan tambahan manual belum tersimpan di mana pun (butuh kolom baru).
