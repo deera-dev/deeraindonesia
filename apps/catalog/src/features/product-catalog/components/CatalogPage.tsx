@@ -8,6 +8,7 @@ import { AskFavoritesBar, useFavorites } from "../../favorites";
 import {
   useBaruSet,
   useCatalogFilter,
+  useCatalogScrollPosition,
   useCatalogSearch,
   useCatalogView,
   useGrosirInfo,
@@ -48,6 +49,7 @@ export default function CatalogPage() {
   const filter = useCatalogFilter();
   const grosir = useGrosirInfo();
   const { view, setView } = useCatalogView();
+  const { lastActiveKode } = useCatalogScrollPosition();
   const { favoriteKodes, count: favoriteCount } = useFavorites();
   const [focus, setFocus] = useState<{ kode: string } | null>(null);
   const navigate = useNavigate();
@@ -82,7 +84,7 @@ export default function CatalogPage() {
   const menuProps = { favoriteCount, onVisitUs: visitUs.show, onGrosirInfo: grosir.show };
 
   function switchView(next: typeof view) {
-    setFocus(null);
+    setFocus(next === "grid" && lastActiveKode ? { kode: lastActiveKode } : null);
     setView(next);
   }
 

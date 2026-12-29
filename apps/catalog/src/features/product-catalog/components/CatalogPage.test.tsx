@@ -461,26 +461,52 @@ describe("CatalogPage — favorit (via MenuButton)", () => {
 });
 
 describe("CatalogPage — restore posisi scroll saat kembali dari halaman detail", () => {
-  it.each([
-    ["slides", "start"],
-    ["grid", "center"],
-  ])(
-    "tampilan %s kembali ke produk terakhir (lastActiveKode) saat mount, BUKAN mulai dari atas",
-    async (view, block) => {
-      viewState.view = view;
-      productsState.products = [
-        { kode: "A", image: "a.jpg", created_at: "2026-01-01" },
-        { kode: "C", image: "c.jpg", created_at: "2026-02-01" },
-      ];
-      scrollPositionState.lastActiveKode = "C";
-      const scrollIntoViewSpy = vi.fn();
-      Element.prototype.scrollIntoView = scrollIntoViewSpy;
+  const twoProducts = [
+    { kode: "A", image: "a.jpg", created_at: "2026-01-01" },
+    { kode: "C", image: "c.jpg", created_at: "2026-02-01" },
+  ];
 
-      await renderPage();
+  it("tampilan slides kembali ke produk terakhir (lastActiveKode) saat mount, BUKAN mulai dari atas", async () => {
+    viewState.view = "slides";
+    productsState.products = twoProducts;
+    scrollPositionState.lastActiveKode = "C";
+    const scrollIntoViewSpy = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoViewSpy;
 
-      expect(scrollIntoViewSpy).toHaveBeenCalledWith({ behavior: "auto", block });
-    },
-  );
+    await renderPage();
+
+    expect(scrollIntoViewSpy).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
+  });
+
+  it("tampilan grid menyerahkan posisi ke router, tidak loncat ke produk terakhir saat mount", async () => {
+    viewState.view = "grid";
+    productsState.products = twoProducts;
+    scrollPositionState.lastActiveKode = "C";
+    const scrollIntoViewSpy = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoViewSpy;
+
+    await renderPage();
+
+    expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+  });
+
+  it("pindah dari slides ke grid tetap di produk yang sedang dilihat", async () => {
+    viewState.view = "slides";
+    viewState.setView.mockImplementationOnce((next) => {
+      viewState.view = next;
+    });
+    productsState.products = twoProducts;
+    scrollPositionState.lastActiveKode = "C";
+    await renderPage();
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.id);
+    };
+
+    fireEvent.click(screen.getByText("bar-grid"));
+
+    expect(scrolled).toEqual(["model-C"]);
+  });
 
   it("TIDAK melakukan restore scroll saat lastActiveKode masih null (kunjungan pertama)", async () => {
     productsState.products = [{ kode: "A", image: "a.jpg", created_at: "2026-01-01" }];

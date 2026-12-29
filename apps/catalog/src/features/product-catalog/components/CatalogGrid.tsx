@@ -1,5 +1,5 @@
 import { PhotoGrid } from "@deera/shared/components/aurum";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import ProductTile from "../../../shared/components/ProductTile";
 import type { Product } from "../../../shared/products/schema";
 import { FavoriteButton, useFavorites } from "../../favorites";
@@ -9,22 +9,15 @@ import type { CatalogViewProps } from "./CatalogSlides";
 
 const EAGER_COUNT = 4;
 
-function tileOf(kode: string) {
-  return document.getElementById(`model-${kode}`);
-}
-
 export default function CatalogGrid({ products, status, focus }: CatalogViewProps) {
   const { favoriteKodes, toggle } = useFavorites();
-  const { lastActiveKode, setLastActiveKode } = useCatalogScrollPosition();
-  const startKode = useRef(lastActiveKode);
+  const { setLastActiveKode } = useCatalogScrollPosition();
 
   useEffect(() => {
-    if (startKode.current)
-      tileOf(startKode.current)?.scrollIntoView({ behavior: "auto", block: "center" });
-  }, []);
-
-  useEffect(() => {
-    if (focus) tileOf(focus.kode)?.scrollIntoView({ behavior: "auto", block: "start" });
+    if (!focus) return;
+    document
+      .getElementById(`model-${focus.kode}`)
+      ?.scrollIntoView({ behavior: "auto", block: "start" });
   }, [focus]);
 
   function badgeOf({ kode }: Product) {
