@@ -9,6 +9,7 @@ import type { GajianMinggu, GajiJahit } from "../schema";
 import EntryCard from "./EntryCard";
 import JahitForm from "./JahitForm";
 import KartuSheet from "./KartuSheet";
+import LoadError from "./LoadError";
 import SewerRow from "./SewerRow";
 import { TeamList, useDeleteEntry } from "./TeamList";
 import TeamScanner from "./TeamScanner";
@@ -87,16 +88,11 @@ export default function TabJahit({ gajianId, karyawanList, gajian }: TabJahitPro
         </div>
       )}
       {(team.failedNames.length > 0 || team.rowsFailed) && (
-        <div className="mt-3 flex items-center justify-between gap-3 rounded-[22px] bg-aurum-danger-soft px-4 py-2">
-          <p className="font-body text-sm font-semibold text-aurum-danger">
-            {team.rowsFailed
-              ? "Entri gajian minggu ini belum bisa dimuat."
-              : `Setoran ${team.failedNames.join(", ")} belum bisa dimuat.`}
-          </p>
-          <Button variant="outline" size="sm" onClick={team.retry}>
-            Coba lagi
-          </Button>
-        </div>
+        <LoadError onRetry={team.retry}>
+          {team.rowsFailed
+            ? "Entri gajian minggu ini belum bisa dimuat."
+            : `Setoran ${team.failedNames.join(", ")} belum bisa dimuat.`}
+        </LoadError>
       )}
 
       {groups.length > 0 && (
@@ -113,6 +109,16 @@ export default function TabJahit({ gajianId, karyawanList, gajian }: TabJahitPro
             />
           ))}
         </TeamList>
+      )}
+      {team.removedCount > 0 && (
+        <div className="mt-2 flex items-center justify-between gap-3 px-1">
+          <p className="font-body text-sm font-semibold text-aurum-text-muted">
+            {team.removedCount} kartu dikeluarkan dari daftar
+          </p>
+          <Button variant="ghost" size="sm" onClick={team.restoreRemoved}>
+            Kembalikan
+          </Button>
+        </div>
       )}
       {rows.length > 0 && (
         <TeamList title="Sudah masuk gajian" count={rows.length}>

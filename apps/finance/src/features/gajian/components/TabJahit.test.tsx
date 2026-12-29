@@ -31,6 +31,7 @@ vi.mock("../api", async (importOriginal) => ({
   ...api,
 }));
 
+import { useJahitTeamStore } from "../jahitTeamStore";
 import JahitForm from "./JahitForm";
 import TabJahit from "./TabJahit";
 
@@ -59,6 +60,7 @@ let rows;
 let deposits;
 beforeEach(() => {
   vi.clearAllMocks();
+  useJahitTeamStore.setState({ drafts: {} });
   rows = [];
   deposits = {
     k1: [card("D-01-OSK", 12, 25000), card("D-01-OSK", 10, 25000, { warna: "_" })],
@@ -396,5 +398,213 @@ describe("TabJahit: entries and final weeks", () => {
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith("Entri gaji belum terhapus. DB error"),
     );
+  });
+});
+
+describe("TabJahit: another device was faster", () => {
+  const entry = (id: string, karyawan_id: string, nama: string, card: { id: string }) => ({
+    id,
+    karyawan_id,
+    karyawan: { nama },
+    kartu_items: [{ kode: "D-01-OSK", jumlah: 8, upah: 25000, jahit_card_id: card.id }],
+    permak_items: [],
+    total_upah: 200000,
+  });
+
+  it("leaves out cards that are paid by now, and says it in one line", async () => {
+    open();
+    await screen.findByText("BUDI");
+    rows = [entry("other", "k2", "BUDI", deposits.k2[0])];
+    deposits = { ...deposits, k2: [] };
+    fireEvent.click(button("Masukkan 2 orang"));
+    await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith("1 orang masuk gajian."));
+    expect(api.saveJahit.mock.calls.map((c) => c[0].payload.karyawan_id)).toEqual(["k1"]);
+    expect(mockToast.warn).toHaveBeenCalledTimes(1);
+    expect(mockToast.warn).toHaveBeenCalledWith(
+      "1 kartu dilewati karena sudah digaji atau berubah di tempat lain: BUDI.",
+    );
+    expect(mockToast.error).not.toHaveBeenCalled();
+  });
+
+  it("adds the rest to the entry as it is now, not as it was when the page opened", async () => {
+    open();
+    await screen.findByText("ANI");
+    fireEvent.click(tick("BUDI"));
+    const [first, second] = deposits.k1;
+    rows = [entry("other", "k1", "ANI", first)];
+    deposits = { ...deposits, k1: [second] };
+    fireEvent.click(button("Masukkan 1 orang"));
+    await waitFor(() => expect(api.saveJahit).toHaveBeenCalledTimes(1));
+    const [{ payload, editingId }] = api.saveJahit.mock.calls[0];
+    expect(editingId).toBe("other");
+    expect(payload.kartu_items.map((it) => it.jahit_card_id)).toEqual([first.id, second.id]);
+    expect(payload.total_upah).toBe(200000 + 250000);
+  });
+
+  it("saves nothing when the check itself fails", async () => {
+    open();
+    await screen.findByText("BUDI");
+    api.fetchJahit.mockRejectedValue(new Error("putus"));
+    fireEvent.click(button("Masukkan 2 orang"));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("ANI, BUDI belum masuk gajian. putus"),
+    );
+    expect(api.saveJahit).not.toHaveBeenCalled();
+  });
+});
+
+describe("TabJahit: what was picked survives leaving the page", () => {
+  const openCard = (nama: string, name: string) => {
+    fireEvent.click(button(`Lihat kartu ${nama}`));
+    fireEvent.click(button(name));
+  };
+  async function scanCard(c) {
+    api.fetchJahitCardById.mockImplementation(async (id) => (id === c.id ? c : null));
+    fireEvent.click(button("Scan kartu"));
+    scanText.current = c.id;
+    await act(async () => {
+      fireEvent.click(button("kamera"));
+    });
+    fireEvent.click(await screen.findByRole("button", { name: /^Selesai/ }));
+  }
+
+  it("keeps wages, scans, removals and ticks per week, and forgets them after saving", async () => {
+    const view = open();
+    await screen.findByText("BUDI");
+    openCard("BUDI", "Ubah D-01-OSK Gamis, HITAM");
+    fireEvent.click(button("30.000"));
+    fireEvent.click(button("Simpan kartu ini"));
+    await scanCard(card("D-09", 3, 20000, { karyawan_id: "k2" }));
+    fireEvent.click(button("Lihat kartu ANI"));
+    fireEvent.click(screen.getAllByRole("button", { name: "Ubah D-01-OSK Gamis, HITAM" })[0]);
+    fireEvent.click(button("Keluarkan dari daftar"));
+    fireEvent.click(tick("ANI"));
+    view.unmount();
+
+    open();
+    expect(await screen.findByText("2 kartu, 11 pcs")).toBeInTheDocument();
+    expect(tick("ANI")).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByText("1 kartu, 10 pcs")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("1 orangRp 300.000");
+    fireEvent.click(button("Masukkan 1 orang"));
+    await waitFor(() => expect(api.saveJahit).toHaveBeenCalledTimes(1));
+    expect(api.saveJahit.mock.calls[0][0].payload.total_upah).toBe(8 * 30000 + 3 * 20000);
+    await waitFor(() => {
+      const left = useJahitTeamStore.getState().drafts.g1;
+      expect([left?.scanned, left?.edits, left?.ticks]).toEqual([{}, {}, { k1: false }]);
+    });
+  });
+
+  it("a card that was taken out can be put back", async () => {
+    open();
+    await screen.findByText("BUDI");
+    openCard("BUDI", "Ubah D-01-OSK Gamis, HITAM");
+    fireEvent.click(button("Keluarkan dari daftar"));
+    expect(screen.queryByText("BUDI")).not.toBeInTheDocument();
+    expect(screen.getByText("1 kartu dikeluarkan dari daftar")).toBeInTheDocument();
+    fireEvent.click(button("Kembalikan"));
+    expect(screen.getByText("BUDI")).toBeInTheDocument();
+    expect(screen.queryByText(/dikeluarkan dari daftar/)).not.toBeInTheDocument();
+  });
+
+  it("an old draft does not bring back a scanned card that is paid by now", async () => {
+    deposits = {};
+    const thisWeek = card("D-01", 5, 20000, { karyawan_id: "k1" });
+    const otherWeek = card("D-02", 6, 20000, { karyawan_id: "k2" });
+    const view = open();
+    await screen.findByText(/Belum ada setoran jahit/);
+    await scanCard(thisWeek);
+    await scanCard(otherWeek);
+    expect(screen.getByRole("status")).toHaveTextContent("2 orang");
+    view.unmount();
+
+    rows = [
+      {
+        id: "j1",
+        karyawan_id: "k1",
+        karyawan: { nama: "ANI" },
+        kartu_items: [{ kode: "D-01", jumlah: 5, upah: 20000, jahit_card_id: thisWeek.id }],
+        permak_items: [],
+        total_upah: 100000,
+      },
+    ];
+    api.fetchJahitCardById.mockImplementation(async () => ({ ...otherWeek, status: "done" }));
+    open();
+    await waitFor(() => expect(useJahitTeamStore.getState().drafts).toEqual({}));
+    expect(await screen.findByText("Sudah masuk gajian")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("a locked week shows no kept scans", async () => {
+    deposits = {};
+    const view = open();
+    await screen.findByText(/Belum ada setoran jahit/);
+    await scanCard(card("D-01", 5, 20000, { karyawan_id: "k1" }));
+    expect(tick("ANI")).toBeInTheDocument();
+    view.unmount();
+    open("final");
+    await screen.findByText(/Belum ada setoran jahit/);
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("a card without a wage that arrives later is not saved on an older tick", async () => {
+    const view = open();
+    await screen.findByText("BUDI");
+    fireEvent.click(tick("BUDI"));
+    fireEvent.click(tick("BUDI"));
+    view.unmount();
+    deposits = { ...deposits, k2: [...deposits.k2, card("D-02-CRA", 5, null)] };
+    open();
+    expect(await screen.findByText("1 kartu belum ada upah di batch")).toBeInTheDocument();
+    expect(tick("BUDI")).toHaveAttribute("aria-checked", "false");
+  });
+});
+
+describe("TabJahit: a card without a wage", () => {
+  async function openFlagged() {
+    deposits = { k1: [card("D-02-CRA", 5, null), card("D-02-CRA", 6, null)] };
+    open();
+    await screen.findByText("2 kartu belum ada upah di batch");
+    fireEvent.click(button("Lihat kartu ANI"));
+    fireEvent.click(screen.getAllByRole("button", { name: /^Ubah D-02-CRA/ })[0]);
+    return within(screen.getByRole("dialog"));
+  }
+
+  it("stays flagged when only the pcs change", async () => {
+    const sheet = await openFlagged();
+    fireEvent.change(sheet.getByLabelText("Jumlah (pcs)"), { target: { value: "4" } });
+    fireEvent.click(sheet.getByRole("button", { name: "Simpan kartu ini" }));
+    expect(screen.getByText("2 kartu, 10 pcs")).toBeInTheDocument();
+    expect(screen.getByText("2 kartu belum ada upah di batch")).toBeInTheDocument();
+    expect(tick("ANI")).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("is no longer flagged once the default itself is tapped", async () => {
+    const sheet = await openFlagged();
+    fireEvent.click(sheet.getByRole("button", { name: "20.000" }));
+    fireEvent.click(sheet.getByRole("button", { name: "Simpan kartu ini" }));
+    expect(screen.getByText("1 kartu belum ada upah di batch")).toBeInTheDocument();
+  });
+
+  it("Enter saves only this card: the wage for all cards is not a submit button", async () => {
+    const sheet = await openFlagged();
+    fireEvent.click(sheet.getByRole("button", { name: "30.000" }));
+    const form = document.querySelector("#kartu-form") as HTMLFormElement;
+    const submits = [...form.elements].filter(
+      (el) => el instanceof HTMLButtonElement && el.type === "submit",
+    );
+    expect(submits.map((b) => b.textContent)).toEqual(["Simpan kartu ini"]);
+    fireEvent.click(submits[0] as HTMLElement);
+    expect(screen.getByText("1 kartu belum ada upah di batch")).toBeInTheDocument();
+  });
+
+  it("a typed wage out of range is not given to the other cards", async () => {
+    const sheet = await openFlagged();
+    fireEvent.click(sheet.getByRole("button", { name: "Lain" }));
+    fireEvent.change(sheet.getByLabelText("Upah per pcs lain"), { target: { value: "2" } });
+    fireEvent.click(sheet.getByRole("button", { name: /^Pakai upah ini/ }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(sheet.getByText(/Upahnya harus 20.000 sampai 35.000/)).toBeInTheDocument();
+    expect(screen.getByText("2 kartu belum ada upah di batch")).toBeInTheDocument();
   });
 });

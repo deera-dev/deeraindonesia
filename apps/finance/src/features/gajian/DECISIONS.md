@@ -274,6 +274,13 @@ Gajian" hilang begitu `gajian.status === "final"` (lihat `TabRingkasan.jsx`).
 - Mengunci menunggu simpanan yang sedang berjalan (`settle`), supaya simpanan
   itu tidak masuk sesudah gajian dikunci. Isi yang dikirim saat mengunci sama
   dengan isi autosave.
+- Isian lokal baru dihapus setelah minggu ini selesai dimuat ulang dari server.
+  Kalau dihapus lebih dulu, potongan kasbon kedua yang ditekan cepat membuang
+  yang pertama.
+- Autosave dan Kunci mati sampai kasbon, petty cash, dan total gaji termuat
+  (`ready`). Kasbon yang gagal dimuat bukan berarti "tidak ada kasbon".
+- Isi yang sama dengan yang di server tidak disimpan. Baris "+ Lain" yang masih
+  kosong tidak masuk isian lokal, jadi tidak hilang sendiri.
 - Nominal per orang di sini TIDAK termasuk Beli Gas/ATK (§9). Halaman cuma
   menyebut berapa yang dipegang orang itu, karena teks WA menambahkannya.
 
@@ -313,5 +320,12 @@ Gajian" hilang begitu `gajian.status === "final"` (lihat `TabRingkasan.jsx`).
 - Gajian final tidak menawarkan setoran, supaya setoran minggu ini tidak masuk
   ke minggu yang sudah dikunci. Entri di dalamnya masih bisa diubah seperti
   sebelumnya.
+- Sebelum menyimpan, entri minggu ini dan setoran diambil ulang
+  (`jahitTeamFresh.ts`). Kartu yang sudah digaji dari HP lain dilewati dan
+  disebut di pesan, sisanya digabung ke entri terbaru. Dua HP yang menekan di
+  detik yang sama masih bisa lolos; itu cuma bisa dicegah di `save_gaji_jahit`.
+- Upah pilihan, hasil scan, kartu yang dikeluarkan, dan centang disimpan per
+  gajian (`jahitTeamStore.ts`, `gajian_jahit_draft_v1`). Kartu yang sudah
+  digaji dibuang dari situ.
 - `ScanKartuModal` berhenti setelah satu kartu, jadi `KartuScanner` memasangnya
   ulang sampai tombol Selesai ditekan.
