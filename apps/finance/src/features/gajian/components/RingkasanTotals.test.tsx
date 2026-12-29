@@ -1,7 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../../../shared/lib/format", () => ({ fmtRp: (v) => `Rp${v}` }));
+vi.mock("../../../shared/lib/format", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/lib/format")>()),
+  fmtRp: (v) => `Rp${v}`,
+}));
 
 import RingkasanTotals from "./RingkasanTotals";
 

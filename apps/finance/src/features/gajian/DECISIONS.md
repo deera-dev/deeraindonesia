@@ -183,6 +183,10 @@ Kancing Y/pcs" saat pilih kode) — TIDAK otomatis mengisi field, karena
 jumlah pcs Finishing aktual bisa lebih sedikit dari total produksi (belum
 semua selesai difinishing).
 
+Sejak 2026-12-29 form Finishing menawarkan kode dari kartu Jahit minggu yang
+sama (`pcsPerKode`). Kodenya baru masuk setelah ditap, dengan pcs yang bisa
+diubah. Tetap tidak ada yang terisi sendiri.
+
 ## 9. "Beli Gas" & "Persiapan ATK" (Ringkasan Gaji)
 
 **File:** `utils.js` (`BELI_GAS_LABEL`, `BELI_GAS_AMOUNT`,
@@ -255,18 +259,23 @@ Jahit Kanban (§2, PALING TERAKHIR, boleh gagal tanpa membatalkan yang di
 atas). Aman dipanggil cuma sekali per periode karena tombol "Finalisasi
 Gajian" hilang begitu `gajian.status === "final"` (lihat `TabRingkasan.jsx`).
 
-## 12. Tab "Tambahan" terpisah dari "Ringkasan" (2026-10-17)
+## 12. "Cek dan kunci" (2026-12-29, gabungan Tambahan + Ringkasan)
 
-**File:** `TabTambahan.jsx` · `TabRingkasan.jsx` · `RingkasanTotals.jsx` ·
-`hooks.js` (`useRingkasanValues`, `useRingkasanDraftField`) · `store.js`
+**File:** `CekKunci.tsx` · `TambahanPanel.tsx` · `DibayarKe.tsx` ·
+`KasbonChips.tsx` · `RingkasanTotals.tsx` · `autosaveTambahan.ts` ·
+`hooks.ts` (`useRingkasanValues`, `useRingkasanDraftField`) · `store.ts`
 
-- **Tambahan** = semua INPUT: Pettycash (switch), Beli Gas, Persiapan ATK,
-  Tambahan Lain, potongan Kasbon + tombol "Simpan sebagai Draft".
-- **Ringkasan** = hanya MELIHAT: total per tim, total mingguan, rincian per
-  karyawan, Finalisasi & Bagikan. `compact` = panel samping tab tim lain.
+- Satu halaman: tambahan (chip), siapa dibayar berapa, potongan kasbon, lalu
+  Kunci dan Bagikan. Alamat lama `?bagian=Tambahan` dan `?bagian=Ringkasan`
+  tetap membuka halaman ini.
 - Satu sumber nilai: `useRingkasanValues(gajianId, gajian)`. Isian disimpan di
-  Zustand persist (`gajian_ringkasan_draft_v1`, per gajianId) supaya tahan
-  pindah tab/refresh; dibersihkan setelah Simpan/Finalisasi.
+  Zustand persist (`gajian_ringkasan_draft_v1`, per gajianId) dan dikirim ke
+  server sendiri 1,2 detik setelah perubahan terakhir.
+- Mengunci menunggu simpanan yang sedang berjalan (`settle`), supaya simpanan
+  itu tidak masuk sesudah gajian dikunci. Isi yang dikirim saat mengunci sama
+  dengan isi autosave.
+- Nominal per orang di sini TIDAK termasuk Beli Gas/ATK (§9). Halaman cuma
+  menyebut berapa yang dipegang orang itu, karena teks WA menambahkannya.
 
 ## 13. Tambahan Manual saat edit entri gajian
 
@@ -277,6 +286,8 @@ Gajian" hilang begitu `gajian.status === "final"` (lihat `TabRingkasan.jsx`).
   manual. Nominalnya dihitung balik: `total_upah` tersimpan − upah sistem dari
   isi entri yang tersimpan (rumus yang sama dengan baris "Tambahan manual" di
   rincian).
+- Kolom keterangannya dihapus dari semua form (2026-12-29): tabel `gaji_*` tidak
+  punya kolom untuk itu, jadi isinya selalu hilang.
 - Kolom nominal tetap mulai kosong. Kosong = nominal lama dipertahankan, isi
   angka = diganti, isi 0 = dihapus. Dulu kosong dihitung 0, jadi edit apa pun
   menghapus tambahan manual dan upahnya kurang.
@@ -285,4 +296,22 @@ Gajian" hilang begitu `gajian.status === "final"` (lihat `TabRingkasan.jsx`).
 - Kalau tarif di Pengaturan berubah setelah entri disimpan, selisihnya ikut
   terbaca sebagai tambahan manual, jadi menyimpan ulang tidak mengubah upah.
   Mau pakai tarif baru: isi 0.
-- Keterangan tambahan manual belum tersimpan di mana pun (butuh kolom baru).
+
+## 14. Jahit: satu daftar untuk semua penjahit (2026-12-29)
+
+**File:** `jahitTeam.ts` · `jahitDraft.ts` · `TabJahit.tsx` · `SewerRow.tsx` ·
+`KartuSheet.tsx` · `TeamScanner.tsx` · `KartuScanner.tsx`
+
+- Halaman mengambil setoran tiap penjahit sekaligus (satu panggilan per orang).
+  Yang disimpan tetap satu entri per orang, dengan isi yang sama seperti dari
+  `JahitForm` (`buildJahitPayload` dipakai dua-duanya).
+- Kalau orangnya sudah punya entri minggu ini, kartu baru ditambahkan ke entri
+  itu, bukan jadi entri kedua. Karena itu tombol simpan mati selama entri
+  minggu ini belum termuat.
+- Kartu tanpa upah di batch tetap dihitung Rp 20.000 seperti sebelumnya, tapi
+  sekarang ditandai dan orangnya tidak ikut tercentang sampai upahnya dipilih.
+- Gajian final tidak menawarkan setoran, supaya setoran minggu ini tidak masuk
+  ke minggu yang sudah dikunci. Entri di dalamnya masih bisa diubah seperti
+  sebelumnya.
+- `ScanKartuModal` berhenti setelah satu kartu, jadi `KartuScanner` memasangnya
+  ulang sampai tombol Selesai ditekan.

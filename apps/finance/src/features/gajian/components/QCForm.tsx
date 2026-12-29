@@ -1,4 +1,4 @@
-import { Modal, NumberField } from "@deera/shared/components/aurum";
+import { Fold, Modal, NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useEffect, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
@@ -9,13 +9,15 @@ import { useCmt, useFinishing, useProdukList, useSaveQC } from "../hooks";
 import type { GajiQC } from "../schema";
 import {
   calcSavedManual,
+  onlyMember,
   resolveManual,
   sumCmtJumlahTerima,
   sumFinishingItemsJumlah,
 } from "../utils";
-import ManualTersimpan from "./ManualTersimpan";
+import KaryawanSelect from "./KaryawanSelect";
+import KodeField from "./KodeField";
+import ManualSection from "./ManualSection";
 import { ModalFooter, wantsNext } from "./ModalFooter";
-import TotalBar from "./TotalBar";
 
 interface QCFormProps {
   gajianId: string;
@@ -44,12 +46,13 @@ export default function QCForm({
   const totalCmtPcs = sumCmtJumlahTerima(cmtRows);
 
   const [kodeProduk, setKodeProduk] = useState(initial?.kode_produk ?? "");
-  const [karyawanId, setKaryawanId] = useState(initial?.karyawan_id ?? "");
+  const [picked, setPicked] = useState(initial?.karyawan_id ?? "");
+  const single = onlyMember(karyawanList, "qc");
+  const karyawanId = picked || (isEdit ? "" : single);
   const [jumlahPcs, setJumlahPcs] = useState("");
   const [jumlahPcsTouched, setJumlahPcsTouched] = useState(false);
   const [catatan, setCatatan] = useState("");
   const [manualJumlah, setManualJumlah] = useState("");
-  const [manualCatatan, setManualCatatan] = useState("");
   const [showManual, setShowManual] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -57,8 +60,6 @@ export default function QCForm({
     if (isEdit || jumlahPcsTouched) return;
     if (totalFinishingPcs > 0) setJumlahPcs(String(totalFinishingPcs));
   }, [isEdit, jumlahPcsTouched, totalFinishingPcs]);
-
-  const qcKaryawan = karyawanList.filter((k) => k.tim === "qc");
 
   const rPcs = jumlahPcs !== "" ? Number(jumlahPcs) : (initial?.jumlah_pcs ?? 0);
   const sistemQC = rPcs * cfg.tarif_qc;
@@ -75,6 +76,14 @@ export default function QCForm({
     const next = wantsNext(e);
     if (!karyawanId) {
       toast.error("Pilih karyawan.");
+      return;
+    }
+    if (
+      kodeProduk !== (initial?.kode_produk ?? "") &&
+      kodeProduk &&
+      !produkList.some((p) => p.kode === kodeProduk)
+    ) {
+      toast.error(`Kode ${kodeProduk} tidak ada. Pilih dari daftar atau kosongkan.`);
       return;
     }
     setSaving(true);
@@ -104,58 +113,25 @@ export default function QCForm({
       title={isEdit ? "Edit QC" : "Tambah QC"}
       onClose={onClose}
       size="wide"
+      compact
+      closeOnBack
       footer={
         <ModalFooter
           formId="qc-form"
           onCancel={onClose}
           saving={saving}
-          withNext={!isEdit && !!onSaveNext}
+          withNext={!isEdit && !!onSaveNext && !single}
+          total={total}
         />
       }
     >
-      <form
-        onSubmit={handleSubmit}
-        id="qc-form"
-        className="space-y-4 md:grid md:grid-cols-2 md:gap-x-6 md:gap-y-4 md:space-y-0 md:items-start"
-      >
-        <div className="space-y-1.5">
-          <label className={labelCls}>Produk</label>
-          <select
-            value={kodeProduk}
-            onChange={(e) => setKodeProduk(e.target.value)}
-            className={inputCls}
-          >
-            <option value="">
-              {initial?.kode_produk ? `↩ ${initial.kode_produk}` : "— Pilih produk —"}
-            </option>
-            {produkList.map((p) => (
-              <option key={p.kode} value={p.kode}>
-                {p.kode}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="space-y-1.5">
-          <label className={labelCls}>Karyawan *</label>
-          <select
-            value={karyawanId}
-            onChange={(e) => setKaryawanId(e.target.value)}
-            className={inputCls}
-            required
-          >
-            <option value="">Pilih karyawan...</option>
-            {qcKaryawan.length === 0 ? (
-              <option disabled>Belum ada karyawan Tim QC</option>
-            ) : (
-              qcKaryawan.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.nama}
-                </option>
-              ))
-            )}
-          </select>
-        </div>
+      <form onSubmit={handleSubmit} id="qc-form" className="space-y-5">
+        <KaryawanSelect
+          value={karyawanId}
+          onChange={setPicked}
+          list={karyawanList}
+          timFilter="qc"
+        />
 
         <div className="space-y-1.5">
           <label htmlFor="qc-jumlah-pcs-input" className={labelCls}>
@@ -173,77 +149,42 @@ export default function QCForm({
             placeholder={String(initial?.jumlah_pcs ?? 0)}
             className={inputCls}
           />
-          {!isEdit && totalFinishingPcs > 0 && (
-            <p className="text-[11px] text-aurum-text-muted/70 font-body">
-              Dari Finishing:{" "}
-              <span className="font-body tabular-nums text-aurum-text-muted">
-                {totalFinishingPcs} pcs
-              </span>
-            </p>
-          )}
-          {totalCmtPcs > 0 && (
-            <p className="text-[11px] text-aurum-text-muted/70 font-body">
-              Setoran CMT:{" "}
-              <span className="font-body tabular-nums text-aurum-text-muted">
-                {totalCmtPcs} pcs
-              </span>{" "}
-              (isi manual)
-            </p>
-          )}
-          {rPcs > 0 && (
-            <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
-              = {fmtRp(sistemQC)} ({rPcs} × {fmtRp(cfg.tarif_qc)})
-            </p>
-          )}
+          <div className="font-body text-sm font-semibold tabular-nums text-aurum-text-muted">
+            {rPcs > 0 && (
+              <p>
+                {rPcs} x {fmtRp(cfg.tarif_qc)} = {fmtRp(sistemQC)}
+              </p>
+            )}
+            {!isEdit && totalFinishingPcs > 0 && <p>Dari Finishing: {totalFinishingPcs} pcs</p>}
+            {totalCmtPcs > 0 && <p>Setoran CMT: {totalCmtPcs} pcs, belum dihitung di sini</p>}
+          </div>
         </div>
 
-        <div className="space-y-1.5">
-          <label className={labelCls}>Catatan</label>
-          <input
-            type="text"
-            value={catatan}
-            onChange={(e) => setCatatan(e.target.value)}
-            placeholder={initial?.catatan || "Opsional"}
-            className={inputCls}
-          />
-        </div>
-
-        <div className="border border-aurum-border md:col-span-2">
-          <button
-            type="button"
-            onClick={() => setShowManual(!manualOpen)}
-            className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs text-aurum-text-muted"
-          >
-            Tambahan Manual
-            <span>{manualOpen ? "−" : "+"}</span>
-          </button>
-          {manualOpen && (
-            <div className="px-3 pb-3 space-y-2">
-              <NumberField
-                kind="money"
-                allowNegative
-                value={manualJumlah}
-                onChange={setManualJumlah}
-                placeholder={
-                  manualTersimpan !== 0 ? `↩ ${manualTersimpan}` : "Jumlah tambahan (Rp)"
-                }
-                className={inputCls}
-              />
-              <ManualTersimpan jumlah={manualTersimpan} />
+        <ManualSection
+          open={manualOpen}
+          onToggle={() => setShowManual(!manualOpen)}
+          value={manualJumlah}
+          onChange={setManualJumlah}
+          saved={manualTersimpan}
+        />
+        <Fold
+          title="Kode dan catatan"
+          summary={kodeProduk || catatan || initial?.catatan || "Boleh kosong"}
+        >
+          <div className="space-y-4">
+            <KodeField value={kodeProduk} produkList={produkList} onChange={setKodeProduk} />
+            <label className="block space-y-1.5">
+              <span className={labelCls}>Catatan</span>
               <input
                 type="text"
-                value={manualCatatan}
-                onChange={(e) => setManualCatatan(e.target.value)}
-                placeholder="Catatan (opsional)"
+                value={catatan}
+                onChange={(e) => setCatatan(e.target.value)}
+                placeholder={initial?.catatan || "Boleh kosong"}
                 className={inputCls}
               />
-            </div>
-          )}
-        </div>
-
-        <div className="md:col-span-2">
-          <TotalBar label="Total Upah" value={total} />
-        </div>
+            </label>
+          </div>
+        </Fold>
       </form>
     </Modal>
   );

@@ -6,16 +6,9 @@ vi.mock("../../../shared/confirm/hooks", () => ({ useConfirm: () => mockAskConfi
 
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
-vi.mock("../../../shared/lib/format", () => ({
+vi.mock("../../../shared/lib/format", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/lib/format")>()),
   fmtRp: vi.fn((v) => `Rp${v}`),
-}));
-vi.mock("./TabHeader", () => ({
-  default: ({ title, onAdd }) => (
-    <div>
-      <span>{title}</span>
-      {onAdd && <button onClick={onAdd}>+ Tambah</button>}
-    </div>
-  ),
 }));
 vi.mock("./EntryCard", () => ({
   default: ({ nama, amount, onEdit, onDelete }) => (
@@ -23,13 +16,6 @@ vi.mock("./EntryCard", () => ({
       <span>{nama}</span>
       <button onClick={onEdit}>Edit</button>
       <button onClick={onDelete}>Del</button>
-    </div>
-  ),
-}));
-vi.mock("./TotalBar", () => ({
-  default: ({ label, value }) => (
-    <div data-testid="total-bar">
-      {label}:{value}
     </div>
   ),
 }));
@@ -76,9 +62,9 @@ beforeEach(() => {
 });
 
 describe("TabCmt", () => {
-  it("renders CMT Luar title", () => {
+  it("keeps the CMT total in view", () => {
     render(<TabCmt gajianId="g1" />);
-    expect(screen.getByText("CMT")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Total CMTRp450000");
   });
 
   it("shows loading state", () => {
@@ -98,9 +84,9 @@ describe("TabCmt", () => {
     expect(screen.getByTestId("entry-Vendor A")).toBeInTheDocument();
   });
 
-  it("opens CmtForm on + Tambah", () => {
+  it("opens CmtForm on + Ketik manual", () => {
     render(<TabCmt gajianId="g1" />);
-    fireEvent.click(screen.getByText("+ Tambah"));
+    fireEvent.click(screen.getByText("+ Ketik manual"));
     expect(screen.getByTestId("cmt-form")).toBeInTheDocument();
   });
 
@@ -123,7 +109,7 @@ describe("TabCmt", () => {
   describe("Setoran CMT Belum Tergaji (auto-sync)", () => {
     it("tidak render seksi kalau groups kosong", () => {
       render(<TabCmt gajianId="g1" />);
-      expect(screen.queryByText("Setoran CMT Belum Tergaji")).toBeNull();
+      expect(screen.queryByText("Setoran CMT belum digaji")).toBeNull();
     });
 
     it("render tiap grup vendor + tombol Tambahkan", () => {
@@ -142,7 +128,7 @@ describe("TabCmt", () => {
         loading: false,
       });
       render(<TabCmt gajianId="g1" />);
-      expect(screen.getByText("Setoran CMT Belum Tergaji")).toBeInTheDocument();
+      expect(screen.getByText("Setoran CMT belum digaji")).toBeInTheDocument();
       expect(screen.getByText("Vendor B")).toBeInTheDocument();
       expect(screen.getByText("Tambahkan")).toBeInTheDocument();
     });

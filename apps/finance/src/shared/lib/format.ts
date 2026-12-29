@@ -42,7 +42,18 @@ export function getSenin(date: Date | string | number = new Date()): string {
   return localDateStr(d);
 }
 
-export const inputCls =
-  "w-full bg-aurum-surface border border-aurum-border text-aurum-text px-3 py-2.5 font-body text-sm rounded-none outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70";
+export function fmtSingkat(value: number): string {
+  if (value >= 1_000_000) return `${(value / 1_000_000).toLocaleString("id-ID")} jt`;
+  return value >= 1000 ? `${(value / 1000).toLocaleString("id-ID")} rb` : String(value);
+}
 
-export const labelCls = "font-body text-xs tracking-[0.15em] uppercase text-aurum-text-muted";
+export const inputCls =
+  "w-full min-h-12 px-4 rounded-2xl border border-transparent bg-aurum-surface-raised font-body text-base text-aurum-text placeholder:text-aurum-text-muted outline-none focus:border-aurum-accent transition";
+
+export const amountCls =
+  "w-full bg-transparent border-0 p-0 font-body text-[34px] font-extrabold leading-tight tabular-nums text-aurum-text placeholder:text-aurum-text-muted outline-none";
+
+export const labelCls = "block font-body text-sm font-bold text-aurum-text-muted";
+
+export const linkCls =
+  "font-body text-sm font-bold text-aurum-text underline underline-offset-4 decoration-aurum-border-strong";

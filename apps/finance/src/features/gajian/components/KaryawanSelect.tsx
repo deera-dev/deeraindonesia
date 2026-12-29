@@ -1,9 +1,6 @@
-import { ChipSelect } from "@deera/shared/components/aurum";
-import { inputCls } from "../../../shared/lib/format";
+import { ChoiceChips } from "@deera/shared/components/aurum";
 import { timLabel } from "../../karyawan";
 import type { Karyawan } from "../../karyawan/schema";
-
-const MAX_CHIPS = 12;
 
 interface KaryawanSelectProps {
   value: string;
@@ -13,29 +10,27 @@ interface KaryawanSelectProps {
 }
 
 export default function KaryawanSelect({ value, onChange, list, timFilter }: KaryawanSelectProps) {
-  const filtered = list.filter((k) => k.tim === timFilter);
-  const opts = filtered.length > 0 ? filtered : list;
+  const team = list.filter((k) => k.tim === timFilter);
+  const options = team.length > 0 ? team : list;
 
-  if (filtered.length > 0 && filtered.length <= MAX_CHIPS) {
+  if (options.length === 0) {
     return (
-      <ChipSelect
-        label="Karyawan"
-        value={value || null}
-        onChange={onChange}
-        items={filtered.map((k) => ({ value: k.id, label: k.nama }))}
-      />
+      <p className="font-body text-sm font-semibold text-aurum-text-muted">
+        Belum ada karyawan {timLabel(timFilter)}.
+      </p>
     );
   }
-
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} className={inputCls}>
-      <option value="">Pilih karyawan...</option>
-      {opts.map((k) => (
-        <option key={k.id} value={k.id}>
-          {k.nama}
-          {k.tim !== timFilter ? ` (${timLabel(k.tim)})` : ""}
-        </option>
-      ))}
-    </select>
+    <ChoiceChips
+      label="Siapa?"
+      options={options.map((k) => ({
+        value: k.id,
+        label: k.tim === timFilter ? k.nama : `${k.nama} (${timLabel(k.tim)})`,
+      }))}
+      value={[value]}
+      onToggle={(id) => {
+        if (id !== value) onChange(id);
+      }}
+    />
   );
 }

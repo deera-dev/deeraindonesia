@@ -1,21 +1,10 @@
-import { ChevronRight, Circle, CircleCheck, Plus } from "lucide-react";
-import type { ReactNode } from "react";
-import { fmtRp } from "../../../shared/lib/format";
-import { useGajianTimProgress } from "../hooks";
+import { Button } from "@deera/shared/components/aurum";
+import { Circle, CircleCheck, Plus } from "lucide-react";
+import BarPage from "../../../shared/components/BarPage";
+import { fmtRp, labelCls } from "../../../shared/lib/format";
+import { useGajianTimProgress, usePendingCmtSetoran, useRingkasanValues } from "../hooks";
+import type { GajianMinggu } from "../schema";
 import type { GajianSection, TimKey } from "../utils";
-
-function Row({ onClick, label }: { onClick: () => void; label: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="w-full min-h-14 flex items-center gap-3 rounded-[22px] bg-aurum-surface px-4 py-3 text-left hover:bg-aurum-surface-raised transition"
-    >
-      <span className="flex-1 min-w-0 font-body text-base font-bold text-aurum-text">{label}</span>
-      <ChevronRight size={18} className="text-aurum-text-muted shrink-0" aria-hidden="true" />
-    </button>
-  );
-}
 
 function TimTile({
   label,
@@ -68,50 +57,56 @@ function TimTile({
   );
 }
 
-function Step({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="space-y-2.5">
-      <h2 className="font-body text-sm font-bold text-aurum-text-muted">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
 export default function GajianLangkah({
   gajianId,
+  gajian,
   onOpen,
   onAdd,
 }: {
   gajianId: string;
+  gajian: GajianMinggu;
   onOpen: (section: GajianSection) => void;
   onAdd?: (tim: TimKey) => void;
 }) {
   const { tim, loading } = useGajianTimProgress(gajianId);
+  const { groups: waitingCmt } = usePendingCmtSetoran();
+  const { totalRequest, isFinal } = useRingkasanValues(gajianId, gajian);
   const filledCount = tim.filter((t) => t.filled).length;
 
+  function detail(t: (typeof tim)[number]) {
+    if (loading) return "Memuat...";
+    if (t.key === "CMT" && waitingCmt.length > 0 && !isFinal) {
+      return `${waitingCmt.length} setoran menunggu`;
+    }
+    return t.filled ? t.detail : "Belum diisi";
+  }
+
   return (
-    <div className="space-y-5">
-      <Step title={loading ? "1. Isi per tim" : `1. Isi per tim (${filledCount}/6)`}>
-        <div className="grid grid-cols-2 gap-3">
-          {tim.map((t) => (
-            <TimTile
-              key={t.key}
-              label={t.key}
-              filled={t.filled}
-              detail={loading ? "Memuat..." : t.filled ? t.detail : "Belum diisi"}
-              amount={t.filled ? fmtRp(t.total) : undefined}
-              onClick={() => onOpen(t.key)}
-              onAdd={onAdd ? () => onAdd(t.key) : undefined}
-            />
-          ))}
-        </div>
-      </Step>
-      <Step title="2. Tambahan">
-        <Row onClick={() => onOpen("Tambahan")} label="Tambahan & potongan kasbon" />
-      </Step>
-      <Step title="3. Kunci">
-        <Row onClick={() => onOpen("Ringkasan")} label="Ringkasan & kunci gajian" />
-      </Step>
-    </div>
+    <BarPage
+      summary="Total mingguan"
+      total={fmtRp(totalRequest)}
+      bar={
+        <Button variant="highlight" onClick={() => onOpen("Cek")}>
+          {isFinal ? "Lihat & bagikan" : "Cek & kunci"}
+        </Button>
+      }
+    >
+      <h2 className={`${labelCls} px-1 pb-2`}>
+        {loading ? "Isi per tim" : `Isi per tim, ${filledCount} dari 6 sudah`}
+      </h2>
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+        {tim.map((t) => (
+          <TimTile
+            key={t.key}
+            label={t.key}
+            filled={t.filled}
+            detail={detail(t)}
+            amount={t.filled ? fmtRp(t.total) : undefined}
+            onClick={() => onOpen(t.key)}
+            onAdd={onAdd ? () => onAdd(t.key) : undefined}
+          />
+        ))}
+      </div>
+    </BarPage>
   );
 }

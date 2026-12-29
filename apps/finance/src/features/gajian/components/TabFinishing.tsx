@@ -1,108 +1,105 @@
 import { Button, EmptyState } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
+import BarPage from "../../../shared/components/BarPage";
 import { useConfirm } from "../../../shared/confirm/hooks";
 import { errorText } from "../../../shared/lib/errors";
 import { fmtRp } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useDeleteFinishing, useFinishing } from "../hooks";
 import type { FinishingItem } from "../schema";
+import EntryCard from "./EntryCard";
 import FinishingForm from "./FinishingForm";
 import FinishingStockModal from "./FinishingStockModal";
-import TabHeader from "./TabHeader";
 
-export default function TabFinishing({
-  gajianId,
-  karyawanList,
-}: {
+interface TabFinishingProps {
   gajianId: string;
   karyawanList: Karyawan[];
-}) {
+}
+
+export default function TabFinishing({ gajianId, karyawanList }: TabFinishingProps) {
   const { record, loading } = useFinishing(gajianId);
   const deleteFinishing = useDeleteFinishing();
+  const askConfirm = useConfirm();
   const [showForm, setShowForm] = useState(false);
   const [reconcile, setReconcile] = useState<{
     items: FinishingItem[];
     gajianFinishingId: string | null;
   } | null>(null);
-  const stokItems = (record?.items ?? []).filter((it) => Number(it.jumlah) > 0);
+  const items = record?.items ?? [];
+  const stokItems = items.filter((it) => Number(it.jumlah) > 0);
   const stokPcs = stokItems.reduce((n, it) => n + (Number(it.jumlah) || 0), 0);
 
-  const askConfirm = useConfirm();
-
-  async function handleDelete() {
-    if (
-      !(await askConfirm({
-        title: "Hapus data finishing ini?",
-        confirmLabel: "Ya, Hapus",
-        danger: true,
-      }))
-    )
-      return;
+  async function handleDelete(id: string) {
+    const ok = await askConfirm({
+      title: "Hapus data finishing ini?",
+      confirmLabel: "Ya, Hapus",
+      danger: true,
+    });
+    if (!ok) return;
     try {
-      await deleteFinishing(record!.id);
+      await deleteFinishing(id);
       toast.success("Data finishing dihapus.");
     } catch (err) {
       toast.error(errorText("Data finishing belum terhapus.", err));
     }
   }
 
-  if (loading) return <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>;
+  if (loading) {
+    return <p className="py-8 text-center font-body text-sm text-aurum-text-muted">Memuat...</p>;
+  }
 
   return (
-    <div>
-      <TabHeader title="Finishing" />
-
-      {!record ? (
-        <EmptyState
-          message="Belum ada data finishing."
-          action={{ label: "+ Input Finishing", onClick: () => setShowForm(true) }}
-        />
-      ) : (
-        <div className="bg-aurum-surface-raised p-3 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="font-body text-sm text-aurum-text">
-              {karyawanList.find((k) => k.id === record.karyawan_id)?.nama ?? "— Belum dipilih —"}
-            </span>
-            <span className="font-body tabular-nums text-sm font-semibold text-aurum-text">
-              {fmtRp(record.total_upah)}
-            </span>
-          </div>
-          <p className="font-body text-xs text-aurum-text-muted/70">
-            {(record.items ?? []).length} produk
-          </p>
-          <div className="space-y-1 border-t border-aurum-border pt-2">
-            {(record.items ?? []).map((it, i) => (
-              <p key={i} className="font-body text-xs text-aurum-text-muted">
-                {it.kode_produk || `Produk ${i + 1}`} — {it.jumlah} pcs finishing
-                {it.kancing_qty ? ` + ${it.kancing_qty} kancing` : ""}
-                {it.pakai_lubang && it.lubang_qty ? ` + ${it.lubang_qty} lubang` : ""}
-              </p>
-            ))}
-          </div>
-          <div className="flex gap-3 pt-1">
-            <Button variant="ghost" size="sm" onClick={() => setShowForm(true)}>
-              Edit
-            </Button>
-            <Button variant="danger" size="sm" onClick={handleDelete}>
-              Hapus
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {record && stokItems.length > 0 && (
-        <div className="mt-4 rounded-[22px] border border-transparent bg-aurum-surface p-4 space-y-3">
-          <p className="font-body text-sm font-semibold text-aurum-text">Stok Gudang</p>
-          <p className="font-body text-sm tabular-nums text-aurum-text-muted">
-            {stokItems.length} produk · {stokPcs} pcs
-          </p>
+    <BarPage
+      summary={record ? `${stokItems.length} kode, ${stokPcs} pcs` : undefined}
+      total={record ? fmtRp(record.total_upah) : undefined}
+      bar={
+        record && stokItems.length > 0 ? (
           <Button
-            className="w-full"
+            variant="highlight"
             onClick={() => setReconcile({ items: stokItems, gajianFinishingId: record.id })}
           >
             Masukkan ke Stok Gudang
           </Button>
+        ) : (
+          !record && (
+            <Button variant="highlight" onClick={() => setShowForm(true)}>
+              + Input Finishing
+            </Button>
+          )
+        )
+      }
+    >
+      {!record ? (
+        <EmptyState message="Belum ada data finishing." />
+      ) : (
+        <div className="space-y-2">
+          <EntryCard
+            done
+            nama={karyawanList.find((k) => k.id === record.karyawan_id)?.nama ?? "Belum dipilih"}
+            sub={`${items.length} kode, ${stokPcs} pcs`}
+            amount={record.total_upah}
+            onEdit={() => setShowForm(true)}
+            onDelete={() => handleDelete(record.id)}
+          />
+          <ul className="rounded-[22px] bg-aurum-surface px-4 py-1 divide-y divide-aurum-border font-body">
+            {items.map((it, i) => (
+              <li key={i} className="flex items-baseline justify-between gap-3 py-2.5">
+                <span className="min-w-0 text-base font-bold text-aurum-text break-words">
+                  {it.kode_produk || `Produk ${i + 1}`}
+                </span>
+                <span className="shrink-0 text-right text-sm font-semibold tabular-nums text-aurum-text-muted">
+                  {[
+                    `${it.jumlah} pcs`,
+                    it.kancing_qty ? `${it.kancing_qty} kancing` : "",
+                    it.pakai_lubang && it.lubang_qty ? `${it.lubang_qty} lubang` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
@@ -115,7 +112,6 @@ export default function TabFinishing({
           onSave={() => setShowForm(false)}
         />
       )}
-
       {reconcile && (
         <FinishingStockModal
           items={reconcile.items}
@@ -123,6 +119,6 @@ export default function TabFinishing({
           onClose={() => setReconcile(null)}
         />
       )}
-    </div>
+    </BarPage>
   );
 }

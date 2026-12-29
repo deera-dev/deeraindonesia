@@ -3,13 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
-vi.mock("../../../shared/lib/format", () => ({
+vi.mock("../../../shared/lib/format", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/lib/format")>()),
   fmtRp: vi.fn((v) => `Rp${v}`),
   inputCls: "",
   labelCls: "",
-}));
-vi.mock("./TotalBar", () => ({
-  default: ({ label, value }) => <div data-testid="total-bar">{value}</div>,
 }));
 vi.mock("../../pengaturan/hooks", () => ({
   useFinanceConfig: vi.fn(() => ({
@@ -31,8 +29,10 @@ vi.mock("../hooks", () => ({
   useSaveFinishing: vi.fn(() => mockSaveFinishing),
   useProduksiTotalMap: vi.fn(() => ({ produksiTotalByKode: { "D-07-OSK": 67 } })),
   useKancingHppMap: vi.fn(() => ({ kancingHppByKode: { "D-07-OSK": 5 } })),
+  useJahit: vi.fn(() => ({ rows: [], loading: false })),
 }));
 
+import { useJahit } from "../hooks";
 import FinishingForm from "./FinishingForm";
 
 const financeKaryawanList = [{ id: "k1", nama: "Siti Finishing", tim: "finishing" }];
@@ -65,7 +65,7 @@ describe("FinishingForm", () => {
         onClose={vi.fn()}
       />,
     );
-    fireEvent.change(document.querySelector("select") as never, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Siti Finishing" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveFinishing).toHaveBeenCalled());
     expect(onSave).toHaveBeenCalled();
@@ -82,7 +82,7 @@ describe("FinishingForm", () => {
         onClose={vi.fn()}
       />,
     );
-    fireEvent.change(document.querySelector("select") as never, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Siti Finishing" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith(
@@ -100,7 +100,7 @@ describe("FinishingForm", () => {
         onClose={vi.fn()}
       />,
     );
-    fireEvent.change(document.querySelector("select") as never, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Siti Finishing" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith("Data Finishing disimpan."));
   });
@@ -115,7 +115,7 @@ describe("FinishingForm", () => {
         onClose={vi.fn()}
       />,
     );
-    fireEvent.change(document.querySelector("select") as never, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Siti Finishing" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith("Data gaji belum tersimpan. err"),
@@ -128,7 +128,9 @@ describe("FinishingForm — wajib pilih karyawan (finishing = 1 orang tetap)", (
     render(
       <FinishingForm
         gajianId="g1"
-        karyawanList={financeKaryawanList as never}
+        karyawanList={
+          [...financeKaryawanList, { id: "k2", nama: "Ani", tim: "finishing" }] as never
+        }
         onSave={vi.fn()}
         onClose={vi.fn()}
       />,
@@ -147,14 +149,28 @@ describe("FinishingForm — wajib pilih karyawan (finishing = 1 orang tetap)", (
         onClose={vi.fn()}
       />,
     );
-    fireEvent.change(document.querySelector("select") as never, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Siti Finishing" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveFinishing).toHaveBeenCalled());
     const { payload } = mockSaveFinishing.mock.calls[0][0];
     expect(payload.karyawan_id).toBe("k1");
   });
 
-  it("dropdown hanya menampilkan karyawan tim finishing", () => {
+  it("satu-satunya orang finishing langsung terpilih, tidak perlu ditap", async () => {
+    render(
+      <FinishingForm
+        gajianId="g1"
+        karyawanList={financeKaryawanList as never}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.submit(document.querySelector("form") as never);
+    await waitFor(() => expect(mockSaveFinishing).toHaveBeenCalled());
+    expect(mockSaveFinishing.mock.calls[0][0].payload.karyawan_id).toBe("k1");
+  });
+
+  it("hanya menampilkan karyawan tim finishing", () => {
     const mixedList = [
       { id: "k1", nama: "Siti Finishing", tim: "finishing" },
       { id: "k2", nama: "Budi Jahit", tim: "jahit" },
@@ -171,7 +187,7 @@ describe("FinishingForm — wajib pilih karyawan (finishing = 1 orang tetap)", (
     expect(screen.queryByText("Budi Jahit")).not.toBeInTheDocument();
   });
 
-  it("record LAMA dgn karyawan_id tersimpan -> select otomatis terisi nilai itu", () => {
+  it("record LAMA dgn karyawan_id tersimpan -> nama itu yang terpilih", () => {
     const initial = { id: "f1", karyawan_id: "k1", items: [] };
     render(
       <FinishingForm
@@ -182,7 +198,10 @@ describe("FinishingForm — wajib pilih karyawan (finishing = 1 orang tetap)", (
         onClose={vi.fn()}
       />,
     );
-    expect(document.querySelector("select")!.value).toBe("k1");
+    expect(screen.getByRole("button", { name: "Siti Finishing" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 });
 
@@ -199,7 +218,7 @@ describe("FinishingForm — pilih produk by kode", () => {
     fireEvent.change(screen.getByTestId("produk-input-0"), { target: { value: "D-07-OSK" } });
     const jumlahInput = document.querySelectorAll("input[data-number-field]")[0];
     fireEvent.change(jumlahInput, { target: { value: "5" } });
-    fireEvent.change(document.querySelector("select") as never, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Siti Finishing" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveFinishing).toHaveBeenCalled());
     const { payload } = mockSaveFinishing.mock.calls[0][0];
@@ -233,7 +252,7 @@ describe("FinishingForm — acuan Produksi & HPP saat pilih produk", () => {
         onClose={vi.fn()}
       />,
     );
-    expect(screen.queryByText(/Acuan:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Total produksi/)).not.toBeInTheDocument();
   });
 
   it("menampilkan acuan Produksi (pcs) & HPP Kancing (/pcs) setelah kode dipilih", () => {
@@ -246,9 +265,7 @@ describe("FinishingForm — acuan Produksi & HPP saat pilih produk", () => {
       />,
     );
     fireEvent.change(screen.getByTestId("produk-input-0"), { target: { value: "D-07-OSK" } });
-    expect(screen.getByText(/Acuan:/)).toBeInTheDocument();
-    expect(screen.getByText("67 pcs")).toBeInTheDocument();
-    expect(screen.getByText("5/pcs")).toBeInTheDocument();
+    expect(screen.getByText("Total produksi 67 pcs, kancing di HPP 5 per pcs")).toBeInTheDocument();
   });
 
   it("acuan HPP disembunyikan kalau kode belum punya Template HPP (beda dari HPP kancing_qty=0)", () => {
@@ -261,9 +278,8 @@ describe("FinishingForm — acuan Produksi & HPP saat pilih produk", () => {
       />,
     );
     fireEvent.change(screen.getByTestId("produk-input-0"), { target: { value: "D-99-XXX" } });
-    expect(screen.getByText(/Acuan:/)).toBeInTheDocument();
-    expect(screen.getByText("0 pcs")).toBeInTheDocument();
-    expect(screen.queryByText(/HPP Kancing/)).not.toBeInTheDocument();
+    expect(screen.getByText("Total produksi 0 pcs")).toBeInTheDocument();
+    expect(screen.queryByText(/kancing di HPP/)).not.toBeInTheDocument();
   });
 });
 
@@ -281,9 +297,9 @@ describe("FinishingForm — Kancing per pcs (auto-kalkulasi, bukan total manual)
     const kancingPerPcsInput = screen.getByTestId("kancing-per-pcs-0");
     fireEvent.change(jumlahInput, { target: { value: "42" } });
     fireEvent.change(kancingPerPcsInput, { target: { value: "8" } });
-    expect(screen.getByText(/= 42 × 8 = 336 kancing/)).toBeInTheDocument();
+    expect(screen.getByText("Kancing, 336 buah")).toBeInTheDocument();
 
-    fireEvent.change(document.querySelector("select") as never, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Siti Finishing" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveFinishing).toHaveBeenCalled());
     const { payload } = mockSaveFinishing.mock.calls[0][0];
@@ -304,7 +320,7 @@ describe("FinishingForm — Kancing per pcs (auto-kalkulasi, bukan total manual)
         onClose={vi.fn()}
       />,
     );
-    fireEvent.change(document.querySelector("select") as never, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Siti Finishing" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveFinishing).toHaveBeenCalled());
     const { payload } = mockSaveFinishing.mock.calls[0][0];
@@ -329,7 +345,7 @@ describe("FinishingForm — Kancing per pcs otomatis dari Template HPP (perminta
     const kancingInput = screen.getByTestId("kancing-per-pcs-0");
     expect((kancingInput as HTMLInputElement).placeholder).toBe("5");
 
-    fireEvent.change(document.querySelector("select") as never, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Siti Finishing" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveFinishing).toHaveBeenCalled());
     const { payload } = mockSaveFinishing.mock.calls[0][0];
@@ -363,7 +379,7 @@ describe("FinishingForm — Kancing per pcs otomatis dari Template HPP (perminta
     fireEvent.change(jumlahInput, { target: { value: "10" } });
     fireEvent.change(screen.getByTestId("kancing-per-pcs-0"), { target: { value: "3" } });
 
-    fireEvent.change(document.querySelector("select") as never, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Siti Finishing" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveFinishing).toHaveBeenCalled());
     const { payload } = mockSaveFinishing.mock.calls[0][0];
@@ -384,7 +400,7 @@ describe("FinishingForm — Kancing per pcs otomatis dari Template HPP (perminta
         onClose={vi.fn()}
       />,
     );
-    fireEvent.change(document.querySelector("select") as never, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Siti Finishing" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveFinishing).toHaveBeenCalled());
     const { payload } = mockSaveFinishing.mock.calls[0][0];
@@ -393,7 +409,7 @@ describe("FinishingForm — Kancing per pcs otomatis dari Template HPP (perminta
 });
 
 describe("FinishingForm — opsi Lubang (toggle per produk, qty terpisah dari Kancing)", () => {
-  it("input Lubang/pcs tersembunyi sebelum toggle 'Pakai Lubang?' dicentang", () => {
+  it("input Lubang/pcs tersembunyi sebelum 'Pakai lubang' dipilih", () => {
     render(
       <FinishingForm
         gajianId="g1"
@@ -405,7 +421,7 @@ describe("FinishingForm — opsi Lubang (toggle per produk, qty terpisah dari Ka
     expect(screen.queryByTestId("lubang-per-pcs-0")).not.toBeInTheDocument();
   });
 
-  it("centang 'Pakai Lubang?' menampilkan input Lubang/pcs, hitung lubang_qty = jumlah x lubang/pcs", async () => {
+  it("'Pakai lubang' menampilkan input Lubang/pcs, hitung lubang_qty = jumlah x lubang/pcs", async () => {
     render(
       <FinishingForm
         gajianId="g1"
@@ -417,12 +433,12 @@ describe("FinishingForm — opsi Lubang (toggle per produk, qty terpisah dari Ka
     const jumlahInput = document.querySelectorAll("input[data-number-field]")[0];
     fireEvent.change(jumlahInput, { target: { value: "42" } });
 
-    fireEvent.click(screen.getByLabelText("Pakai Lubang?"));
+    fireEvent.click(screen.getByRole("button", { name: "Pakai lubang" }));
     const lubangInput = screen.getByTestId("lubang-per-pcs-0");
     fireEvent.change(lubangInput, { target: { value: "3" } });
-    expect(screen.getByText(/= 42 × 3 = 126 lubang/)).toBeInTheDocument();
+    expect(screen.getByText("Lubang, 126 buah")).toBeInTheDocument();
 
-    fireEvent.change(document.querySelector("select") as never, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Siti Finishing" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveFinishing).toHaveBeenCalled());
     const { payload } = mockSaveFinishing.mock.calls[0][0];
@@ -445,12 +461,11 @@ describe("FinishingForm — opsi Lubang (toggle per produk, qty terpisah dari Ka
     const jumlahInput = document.querySelectorAll("input[data-number-field]")[0];
     fireEvent.change(jumlahInput, { target: { value: "42" } });
 
-    const toggle = screen.getByLabelText("Pakai Lubang?");
-    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("button", { name: "Pakai lubang" }));
     fireEvent.change(screen.getByTestId("lubang-per-pcs-0"), { target: { value: "3" } });
-    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("button", { name: "Tidak" }));
 
-    fireEvent.change(document.querySelector("select") as never, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Siti Finishing" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveFinishing).toHaveBeenCalled());
     const { payload } = mockSaveFinishing.mock.calls[0][0];
@@ -475,14 +490,115 @@ describe("FinishingForm — breakdown Total Finishing/Kancing/Lubang", () => {
     const jumlahInput = document.querySelectorAll("input[data-number-field]")[0];
     fireEvent.change(jumlahInput, { target: { value: "10" } });
     fireEvent.change(screen.getByTestId("kancing-per-pcs-0"), { target: { value: "2" } });
-    fireEvent.click(screen.getByLabelText("Pakai Lubang?"));
+    fireEvent.click(screen.getByRole("button", { name: "Pakai lubang" }));
     fireEvent.change(screen.getByTestId("lubang-per-pcs-0"), { target: { value: "1" } });
 
-    expect(screen.getByText("Total Finishing")).toBeInTheDocument();
+    expect(screen.getByText("Finishing")).toBeInTheDocument();
     expect(screen.getByText("Rp15000")).toBeInTheDocument();
-    expect(screen.getByText("Total Kancing (20 buah)")).toBeInTheDocument();
+    expect(screen.getByText("Kancing, 20 buah")).toBeInTheDocument();
     expect(screen.getByText("Rp1000")).toBeInTheDocument();
-    expect(screen.getByText("Total Lubang (10 buah)")).toBeInTheDocument();
+    expect(screen.getByText("Lubang, 10 buah")).toBeInTheDocument();
     expect(screen.getByText("Rp750")).toBeInTheDocument();
+  });
+});
+
+describe("FinishingForm: kode dari Jahit minggu ini", () => {
+  const sewn = [
+    {
+      kartu_items: [
+        { kode: "D-07-OSK", jumlah: 12 },
+        { kode: "D-08-RTW", jumlah: 10 },
+      ],
+    },
+    { kartu_items: [{ kode: "D-07-OSK", jumlah: "24" }] },
+  ];
+  function open(initial: unknown = null) {
+    render(
+      <FinishingForm
+        gajianId="g1"
+        karyawanList={financeKaryawanList as never}
+        initial={initial as never}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+  }
+  const chip = (name: string) => screen.getByRole("button", { name });
+  async function saved() {
+    fireEvent.submit(document.querySelector("form") as never);
+    await waitFor(() => expect(mockSaveFinishing).toHaveBeenCalled());
+    return mockSaveFinishing.mock.calls[0][0].payload;
+  }
+
+  beforeEach(() => {
+    vi.mocked(useJahit).mockReturnValue({ rows: sewn, loading: false } as never);
+  });
+
+  it("adds nothing by itself, a code only comes in after a tap", async () => {
+    open();
+    expect(screen.queryByTestId("produk-input-0")).not.toBeInTheDocument();
+    expect((await saved()).items).toEqual([]);
+  });
+
+  it("one tap adds the code with its sewn pcs, and saves the same as typing it", async () => {
+    open();
+    fireEvent.click(chip("D-07-OSK, 36 pcs"));
+    fireEvent.click(chip("D-08-RTW, 10 pcs"));
+    expect(chip("D-07-OSK, 36 pcs")).toHaveAttribute("aria-pressed", "true");
+    expect(await saved()).toEqual({
+      gajian_id: "g1",
+      karyawan_id: "k1",
+      items: [
+        {
+          kode_produk: "D-07-OSK",
+          jumlah: 36,
+          kancing_per_pcs: 5,
+          kancing_qty: 180,
+          pakai_lubang: false,
+          lubang_per_pcs: 0,
+          lubang_qty: 0,
+        },
+        {
+          kode_produk: "D-08-RTW",
+          jumlah: 10,
+          kancing_per_pcs: 0,
+          kancing_qty: 0,
+          pakai_lubang: false,
+          lubang_per_pcs: 0,
+          lubang_qty: 0,
+        },
+      ],
+      total_upah: 46 * 1500 + 180 * 50,
+    });
+  });
+
+  it("the pcs can be changed on the row, a second tap on the chip takes the code out", async () => {
+    open();
+    fireEvent.click(chip("D-07-OSK, 36 pcs"));
+    fireEvent.click(chip("Kurangi D-07-OSK"));
+    expect(screen.getByLabelText("Jumlah D-07-OSK")).toHaveValue("35");
+    fireEvent.click(chip("D-08-RTW, 10 pcs"));
+    fireEvent.click(chip("D-08-RTW, 10 pcs"));
+    const { items } = await saved();
+    expect(items.map((it) => [it.kode_produk, it.jumlah])).toEqual([["D-07-OSK", 35]]);
+  });
+
+  it("a code that is saved already is opened, never thrown out by its chip", async () => {
+    open({
+      id: "f1",
+      karyawan_id: "k1",
+      total_upah: 30000,
+      items: [{ kode_produk: "D-07-OSK", jumlah: 20 }],
+    });
+    fireEvent.click(chip("D-07-OSK, 36 pcs"));
+    expect(screen.getByTestId("produk-input-0")).toBeInTheDocument();
+    const { items } = await saved();
+    expect(items.map((it) => [it.kode_produk, it.jumlah])).toEqual([["D-07-OSK", 20]]);
+  });
+
+  it("+ Kode lain opens an empty row for a code that was not sewn this week", () => {
+    open();
+    fireEvent.click(chip("+ Kode lain"));
+    expect(screen.getByTestId("produk-input-0")).toHaveValue("");
   });
 });

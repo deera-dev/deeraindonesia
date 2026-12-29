@@ -17,7 +17,7 @@ export default function InfoTip({ title, children }: { title: ReactNode; childre
           <Info size={16} aria-hidden="true" />
         </button>
       </div>
-      {open && <p className="mt-1 text-xs">{children}</p>}
+      {open && <p className="mt-1">{children}</p>}
     </div>
   );
 }

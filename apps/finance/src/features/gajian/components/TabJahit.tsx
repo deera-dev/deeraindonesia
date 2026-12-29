@@ -1,67 +1,125 @@
-import { EmptyState } from "@deera/shared/components/aurum";
-import { toast } from "@deera/shared/features/toast/hooks";
+import { Button, EmptyState } from "@deera/shared/components/aurum";
 import { useState } from "react";
-import { useConfirm } from "../../../shared/confirm/hooks";
-import { errorText } from "../../../shared/lib/errors";
+import BarPage from "../../../shared/components/BarPage";
+import { fmtRp } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
-import { useDeleteJahit, useJahit } from "../hooks";
-import type { GajiJahit } from "../schema";
+import { useDeleteJahit, useJahitTeam, useUpahJahitHistoryMap } from "../hooks";
+import { draftWithCards } from "../jahitDraft";
+import type { GajianMinggu, GajiJahit } from "../schema";
 import EntryCard from "./EntryCard";
 import JahitForm from "./JahitForm";
-import TabHeader from "./TabHeader";
-import TotalBar from "./TotalBar";
+import KartuSheet from "./KartuSheet";
+import SewerRow from "./SewerRow";
+import { TeamList, useDeleteEntry } from "./TeamList";
+import TeamScanner from "./TeamScanner";
+import { reportSaved } from "./teamSaveToast";
 
 function kartuDesc(r: GajiJahit) {
-  const kartuTotal = (r.kartu_items ?? []).reduce((s, it) => s + (Number(it.jumlah) || 0), 0);
-  const permakTotal = (r.permak_items ?? []).length;
-  return `${kartuTotal} pcs · ${permakTotal} permak`;
+  const pcs = (r.kartu_items ?? []).reduce((s, it) => s + (Number(it.jumlah) || 0), 0);
+  const permak = (r.permak_items ?? []).length;
+  return `${(r.kartu_items ?? []).length} kartu, ${pcs} pcs${permak ? `, ${permak} permak` : ""}`;
 }
 
-export default function TabJahit({
-  gajianId,
-  karyawanList,
-}: {
+interface TabJahitProps {
   gajianId: string;
   karyawanList: Karyawan[];
-}) {
-  const { rows, loading } = useJahit(gajianId);
-  const deleteJahit = useDeleteJahit();
+  gajian?: Pick<GajianMinggu, "status">;
+}
+
+export default function TabJahit({ gajianId, karyawanList, gajian }: TabJahitProps) {
+  const isFinal = gajian?.status === "final";
+  const team = useJahitTeam(gajianId, karyawanList, !isFinal);
+  const { upahHistoryByKode } = useUpahJahitHistoryMap();
+  const handleDelete = useDeleteEntry(useDeleteJahit());
   const [form, setForm] = useState<GajiJahit | "new" | null>(null);
   const [formKey, setFormKey] = useState(0);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [cardAt, setCardAt] = useState<number | null>(null);
+  const [moreId, setMoreId] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(false);
 
-  const askConfirm = useConfirm();
-
-  async function handleDelete(id: string) {
-    if (
-      !(await askConfirm({
-        title: "Hapus entri gaji ini?",
-        confirmLabel: "Ya, Hapus",
-        danger: true,
-      }))
-    )
-      return;
-    try {
-      await deleteJahit(id);
-      toast.success("Entri dihapus.");
-    } catch (err) {
-      toast.error(errorText("Entri gaji belum terhapus.", err));
-    }
-  }
-
-  const sistemTotal = rows.reduce((s, r) => s + (r.total_upah || 0), 0);
+  const { rows, groups } = team;
+  const ticked = groups.filter((g) => g.on);
+  const total = groups.length > 0 ? ticked : rows.map((r) => ({ total: r.total_upah || 0 }));
+  const sum = total.reduce((s, g) => s + g.total, 0);
+  const openGroup = groups.find((g) => g.id === openId) ?? null;
+  const card = openGroup && cardAt !== null ? openGroup.cards[cardAt] : undefined;
+  const sameKode = openGroup?.cards.filter((it) => it.kode === card?.kode) ?? [];
+  const more = groups.find((g) => g.id === moreId) ?? null;
 
   return (
-    <div>
-      <TabHeader title="Tim Jahit" onAdd={() => setForm("new")} />
-      {loading ? (
-        <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
-      ) : rows.length === 0 ? (
-        <EmptyState message="Belum ada entri." />
-      ) : (
-        <div className="space-y-2 mb-3 md:grid md:grid-cols-2 2xl:grid-cols-3 md:gap-2 md:space-y-0">
+    <BarPage
+      summary={
+        groups.length > 0
+          ? `${ticked.length} orang`
+          : rows.length > 0
+            ? `Tim Jahit, ${new Set(rows.map((r) => r.karyawan_id ?? r.id)).size} orang`
+            : undefined
+      }
+      total={groups.length + rows.length > 0 ? fmtRp(sum) : undefined}
+      bar={
+        groups.length > 0 ? (
+          <Button
+            variant="highlight"
+            disabled={ticked.length === 0 || !team.canSave}
+            loading={team.saving}
+            onClick={async () => reportSaved(await team.saveAll())}
+          >
+            Masukkan {ticked.length} orang
+          </Button>
+        ) : (
+          isFinal && (
+            <Button variant="highlight" onClick={() => setForm("new")}>
+              + Tambah
+            </Button>
+          )
+        )
+      }
+    >
+      {!isFinal && (
+        <div className="flex gap-2">
+          <Button className="flex-1" onClick={() => setScanning(true)}>
+            Scan kartu
+          </Button>
+          <Button variant="outline" onClick={() => setForm("new")}>
+            Ketik
+          </Button>
+        </div>
+      )}
+      {(team.failedNames.length > 0 || team.rowsFailed) && (
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-[22px] bg-aurum-danger-soft px-4 py-2">
+          <p className="font-body text-sm font-semibold text-aurum-danger">
+            {team.rowsFailed
+              ? "Entri gajian minggu ini belum bisa dimuat."
+              : `Setoran ${team.failedNames.join(", ")} belum bisa dimuat.`}
+          </p>
+          <Button variant="outline" size="sm" onClick={team.retry}>
+            Coba lagi
+          </Button>
+        </div>
+      )}
+
+      {groups.length > 0 && (
+        <TeamList title="Sudah setor, belum digaji" count={groups.length}>
+          {groups.map((g) => (
+            <SewerRow
+              key={g.id}
+              g={g}
+              open={openId === g.id}
+              onOpen={() => setOpenId((p) => (p === g.id ? null : g.id))}
+              onToggle={() => team.toggle(g)}
+              onCard={setCardAt}
+              onMore={() => setMoreId(g.id)}
+            />
+          ))}
+        </TeamList>
+      )}
+      {rows.length > 0 && (
+        <TeamList title="Sudah masuk gajian" count={rows.length}>
           {rows.map((r) => (
             <EntryCard
               key={r.id}
+              done
               nama={r.karyawan?.nama ?? "—"}
               sub={kartuDesc(r)}
               amount={r.total_upah}
@@ -69,9 +127,19 @@ export default function TabJahit({
               onDelete={() => handleDelete(r.id)}
             />
           ))}
-        </div>
+        </TeamList>
       )}
-      {sistemTotal > 0 && <TotalBar label="Total Tim Jahit" value={sistemTotal} />}
+      {team.loading ? (
+        <p className="py-8 text-center font-body text-sm text-aurum-text-muted">
+          Memuat setoran...
+        </p>
+      ) : (
+        groups.length + rows.length === 0 && (
+          <div className="pt-4">
+            <EmptyState message="Belum ada setoran jahit. Scan kartunya, nanti masuk sendiri ke nama penjahitnya." />
+          </div>
+        )
+      )}
 
       {form && (
         <JahitForm
@@ -79,11 +147,50 @@ export default function TabJahit({
           gajianId={gajianId}
           initial={form === "new" ? null : form}
           karyawanList={karyawanList}
+          paidIds={rows.map((r) => r.karyawan_id ?? "")}
           onClose={() => setForm(null)}
           onSave={() => setForm(null)}
           onSaveNext={form === "new" ? () => setFormKey((k) => k + 1) : undefined}
         />
       )}
-    </div>
+      {more && (
+        <JahitForm
+          gajianId={gajianId}
+          initial={more.existing}
+          start={{ karyawanId: more.id, draft: draftWithCards(more.existing, more.cards) }}
+          karyawanList={karyawanList}
+          onClose={() => setMoreId(null)}
+          onSave={async () => {
+            await team.afterFormSave(more.id);
+            setMoreId(null);
+          }}
+        />
+      )}
+      {openGroup && card && (
+        <KartuSheet
+          key={card.jahitCardId}
+          it={card}
+          nama={openGroup.nama}
+          sameKode={sameKode.length}
+          lastRate={Number(upahHistoryByKode[card.kode]) || null}
+          onSave={(patch) => {
+            team.editCards([card.jahitCardId as string], patch);
+            setCardAt(null);
+          }}
+          onSaveRateForKode={(patch) =>
+            team.editCards(
+              sameKode.map((it) => it.jahitCardId as string),
+              patch,
+            )
+          }
+          onRemove={() => {
+            team.removeCard(card.jahitCardId as string);
+            setCardAt(null);
+          }}
+          onClose={() => setCardAt(null)}
+        />
+      )}
+      {scanning && <TeamScanner team={team} onClose={() => setScanning(false)} />}
+    </BarPage>
   );
 }

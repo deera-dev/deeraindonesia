@@ -29,6 +29,7 @@ import {
   calcUpahKreatif,
   calcUpahPotong,
   cleanTambahan,
+  cmtRates,
   deriveKancingPerPcs,
   findTambahanByLabel,
   generateWAText,
@@ -40,6 +41,7 @@ import {
   newManualReconciliationRow,
   newPermak,
   newProduk,
+  onlyMember,
   otherTambahan,
   PERSIAPAN_ATK_LABEL,
   pettycashTerpakaiFromSaldo,
@@ -292,6 +294,33 @@ describe("sumFinishingItemsJumlah", () => {
   });
   it("mengabaikan jumlah non-numerik (NaN -> 0)", () => {
     expect(sumFinishingItemsJumlah([{ jumlah: "abc" }, { jumlah: 10 }])).toBe(10);
+  });
+});
+
+describe("onlyMember", () => {
+  const list = [
+    { id: "a", tim: "qc" },
+    { id: "b", tim: "jahit" },
+    { id: "c", tim: "jahit" },
+  ];
+  it("gives the team's only person, and nobody when there are more or none", () => {
+    expect(onlyMember(list, "qc")).toBe("a");
+    expect(onlyMember(list, "jahit")).toBe("");
+    expect(onlyMember(list, "potong")).toBe("");
+  });
+});
+
+describe("cmtRates", () => {
+  const rows = [{ nama_vendor: "A", harga_upah: 8000 }] as never[];
+  const pending = [
+    { namaVendor: "B", hargaUpah: 7000 },
+    { namaVendor: "A", hargaUpah: 7500 },
+    { namaVendor: "B", hargaUpah: 0 },
+  ];
+  it("gives the vendor's own wages, or all of them for a vendor without any", () => {
+    expect(cmtRates("A", rows, pending)).toEqual([7500, 8000]);
+    expect(cmtRates("C", rows, pending)).toEqual([7000, 7500, 8000]);
+    expect(cmtRates("C", [], [])).toEqual([]);
   });
 });
 

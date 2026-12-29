@@ -25,21 +25,26 @@ vi.mock("../../../shared/components/FinanceLayout", () => ({
     </div>
   ),
 }));
-vi.mock("../../../shared/lib/format", () => ({
+vi.mock("../../../shared/lib/format", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/lib/format")>()),
   fmtTanggalPendek: vi.fn((v) => v || ""),
 }));
 vi.mock("../components/GajianLangkah", () => ({
   default: ({ onOpen, onAdd }) => (
     <div data-testid="GajianLangkah">
-      {["Potong", "Jahit", "Tambahan", "Ringkasan"].map((k) => (
+      {["Potong", "Jahit", "Cek"].map((k) => (
         <button key={k} type="button" onClick={() => onOpen(k)}>
           buka {k}
         </button>
       ))}
       {onAdd && (
-        <button type="button" onClick={() => onAdd("QC")}>
-          tambah QC
-        </button>
+        <>
+          {["QC", "Jahit", "CMT"].map((k) => (
+            <button key={k} type="button" onClick={() => onAdd(k)}>
+              tambah {k}
+            </button>
+          ))}
+        </>
       )}
     </div>
   ),
@@ -73,11 +78,11 @@ vi.mock("../components/TabKreatif", () => ({
 vi.mock("../components/TabCmt", () => ({
   default: ({ gajianId }) => <div data-testid="TabCmt">TabCmt-{gajianId}</div>,
 }));
-vi.mock("../components/TabTambahan", () => ({
-  default: ({ gajianId }) => <div data-testid="TabTambahan">TabTambahan-{gajianId}</div>,
+vi.mock("../components/CekKunci", () => ({
+  default: ({ gajianId }) => <div data-testid="CekKunci">CekKunci-{gajianId}</div>,
 }));
-vi.mock("../components/TabRingkasan", () => ({
-  default: ({ gajianId }) => <div data-testid="TabRingkasan">TabRingkasan-{gajianId}</div>,
+vi.mock("../components/RingkasanTotals", () => ({
+  RingkasanPanel: ({ gajianId }) => <div data-testid="RingkasanPanel">panel-{gajianId}</div>,
 }));
 
 vi.mock("../hooks", () => ({
@@ -142,7 +147,7 @@ describe("GajianDetailPage", () => {
     renderPage("g1", { bagian: "Jahit" });
     expect(screen.getByTestId("TabJahit")).toBeInTheDocument();
     expect(screen.getByText("Tim Jahit")).toBeInTheDocument();
-    expect(screen.getByTestId("TabRingkasan")).toBeInTheDocument();
+    expect(screen.getByTestId("RingkasanPanel")).toBeInTheDocument();
   });
 
   it("ignores an unknown section in the address", () => {
@@ -192,15 +197,25 @@ describe("GajianDetailPage", () => {
     expect(screen.getByText("Final")).toBeInTheDocument();
   });
 
-  it("Ringkasan section shows only one TabRingkasan (no duplicate side panel)", () => {
-    renderPage("g1", { bagian: "Ringkasan" });
-    expect(screen.getAllByTestId("TabRingkasan")).toHaveLength(1);
-  });
+  it.each(["Cek", "Tambahan", "Ringkasan"])(
+    "address %s opens Cek dan kunci, without the totals a second time beside it",
+    (bagian) => {
+      renderPage("g1", { bagian });
+      expect(screen.getByTestId("CekKunci")).toBeInTheDocument();
+      expect(screen.getByText("Cek dan kunci")).toBeInTheDocument();
+      expect(screen.queryByTestId("RingkasanPanel")).not.toBeInTheDocument();
+    },
+  );
 
-  it("Tambahan section has no side Ringkasan panel", () => {
-    renderPage("g1", { bagian: "Tambahan" });
-    expect(screen.getByTestId("TabTambahan")).toBeInTheDocument();
-    expect(screen.queryByTestId("TabRingkasan")).not.toBeInTheDocument();
+  it.each(["Jahit", "CMT"])("+ on %s opens its list, where the deposits are", (tim) => {
+    const { navigate } = renderPage();
+    fireEvent.click(screen.getByText(`tambah ${tim}`));
+    expect(screen.queryByTestId("TimQuickForm")).toBeNull();
+    expect(navigate).toHaveBeenCalledWith({
+      to: "/gajian/$id",
+      params: { id: "g1" },
+      search: { bagian: tim },
+    });
   });
 
   it("opens a team's form over the step list from the + button", () => {

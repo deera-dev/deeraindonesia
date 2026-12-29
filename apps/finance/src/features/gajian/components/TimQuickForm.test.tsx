@@ -25,10 +25,8 @@ function fakeForm(name: string) {
   };
 }
 vi.mock("./PotongForm", () => fakeForm("PotongForm"));
-vi.mock("./JahitForm", () => fakeForm("JahitForm"));
 vi.mock("./QCForm", () => fakeForm("QCForm"));
 vi.mock("./KreatifForm", () => fakeForm("KreatifForm"));
-vi.mock("./CmtForm", () => fakeForm("CmtForm"));
 vi.mock("./FinishingForm", () => fakeForm("FinishingForm"));
 
 import TimQuickForm from "./TimQuickForm";
@@ -36,10 +34,8 @@ import TimQuickForm from "./TimQuickForm";
 describe("TimQuickForm", () => {
   it.each([
     ["Potong", "PotongForm"],
-    ["Jahit", "JahitForm"],
     ["QC", "QCForm"],
     ["Kreatif", "KreatifForm"],
-    ["CMT", "CmtForm"],
   ] as const)("opens the %s form for a new person", (tim, form) => {
     render(<TimQuickForm tim={tim} gajianId="g1" karyawanList={[]} onClose={vi.fn()} />);
     expect(screen.getByTestId(form)).toBeInTheDocument();
@@ -47,8 +43,8 @@ describe("TimQuickForm", () => {
 
   it("closes after Simpan", () => {
     const onClose = vi.fn();
-    render(<TimQuickForm tim="Jahit" gajianId="g1" karyawanList={[]} onClose={onClose} />);
-    fireEvent.click(screen.getByText("simpan JahitForm"));
+    render(<TimQuickForm tim="QC" gajianId="g1" karyawanList={[]} onClose={onClose} />);
+    fireEvent.click(screen.getByText("simpan QCForm"));
     expect(onClose).toHaveBeenCalled();
   });
 

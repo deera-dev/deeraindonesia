@@ -3,13 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
-vi.mock("../../../shared/lib/format", () => ({
+vi.mock("../../../shared/lib/format", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/lib/format")>()),
   fmtRp: vi.fn((v) => `Rp${v}`),
   inputCls: "",
   labelCls: "",
-}));
-vi.mock("./TotalBar", () => ({
-  default: ({ label, value }) => <div data-testid="total-bar">{value}</div>,
 }));
 vi.mock("./KaryawanSelect", () => ({
   default: ({ value, onChange }) => (
@@ -17,14 +15,6 @@ vi.mock("./KaryawanSelect", () => ({
       <option value="">Pilih...</option>
       <option value="k1">BUDI</option>
     </select>
-  ),
-}));
-vi.mock("./RangeSlider", () => ({
-  default: ({ label, value, onChange }) => (
-    <div>
-      <span>{label}</span>
-      <input type="range" value={value} onChange={(e) => onChange(Number(e.target.value))} />
-    </div>
   ),
 }));
 vi.mock("../../pengaturan/hooks", () => ({

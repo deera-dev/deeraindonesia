@@ -10,25 +10,16 @@ vi.mock("./KaryawanSelect", () => ({
   ),
 }));
 
-vi.mock("./RangeSlider", () => ({
-  default: ({ label, value, onChange, min, max, step }) => (
+vi.mock("./UpahChips", () => ({
+  default: ({ label, value, onChange, min, max }) => (
     <input
       data-testid={`slider-${label}`}
       type="range"
       min={min}
       max={max}
-      step={step}
       value={value}
       onChange={(e) => onChange(Number(e.target.value))}
     />
-  ),
-}));
-
-vi.mock("./TotalBar", () => ({
-  default: ({ label, value }) => (
-    <div data-testid="total-bar">
-      {label}:{value}
-    </div>
   ),
 }));
 
@@ -85,7 +76,8 @@ vi.mock("@deera/shared/features/toast/hooks", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));
 
-vi.mock("../../../shared/lib/format", () => ({
+vi.mock("../../../shared/lib/format", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/lib/format")>()),
   fmtRp: (n) => `Rp${n}`,
   inputCls: "input-cls",
   labelCls: "label-cls",
@@ -94,6 +86,9 @@ vi.mock("../../../shared/lib/format", () => ({
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useUpahJahitHistoryMap, useUpahJahitMap } from "../hooks";
 import JahitForm from "./JahitForm";
+
+const chip = (name: string) => screen.getByRole("button", { name });
+const cardLines = () => screen.queryAllByRole("button", { name: /^Ubah / });
 
 const karyawanList = [{ id: "k1", nama: "Budi", tim: "jahit" }];
 const defaultProps = {
@@ -125,19 +120,19 @@ describe("JahitForm — create mode", () => {
     expect(screen.getByText("Kartu Jahit")).toBeInTheDocument();
   });
 
-  it("renders Permak section header", () => {
+  it("offers to add permak", () => {
     renderForm();
-    expect(screen.getByText("Permak")).toBeInTheDocument();
+    expect(screen.getByText("+ Permak")).toBeInTheDocument();
   });
 
-  it("shows TotalBar", () => {
+  it("keeps the total in view in the footer", () => {
     renderForm();
-    expect(screen.getByTestId("total-bar")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Total upahRp0");
   });
 
   it("shows initial upah slider", () => {
     renderForm();
-    expect(screen.getAllByTestId("slider-Upah / pcs")).toHaveLength(1);
+    expect(screen.getAllByTestId("slider-Upah per pcs")).toHaveLength(1);
   });
 });
 
@@ -156,7 +151,11 @@ describe("JahitForm — edit mode", () => {
 
   it("shows kode fallback option from initial kartu", () => {
     renderForm({ initial });
+    expect(screen.getByText("D-01-OSK")).toBeInTheDocument();
+    expect(screen.getByText("Midi, HITAM, 5 pcs x 20.000")).toBeInTheDocument();
+    fireEvent.click(chip("Ubah D-01-OSK Midi, HITAM"));
     expect(screen.getByPlaceholderText(/↩ D-01-OSK/)).toBeInTheDocument();
+    expect(chip("HITAM")).toHaveAttribute("aria-pressed", "true");
   });
 
   it("renders existing permak keterangan as placeholder", () => {
@@ -204,24 +203,61 @@ describe("JahitForm — form submission", () => {
 });
 
 describe("JahitForm — kartu interactions", () => {
-  it("adds a new kartu row on + Tambah kartu manual", () => {
+  it("adds a new kartu row on + Ketik kartu and only that one is open", () => {
     renderForm();
-    expect(screen.getAllByTestId("slider-Upah / pcs")).toHaveLength(1);
-    fireEvent.click(screen.getByText("+ Tambah kartu manual"));
-    expect(screen.getAllByTestId("slider-Upah / pcs")).toHaveLength(2);
+    expect(cardLines()).toHaveLength(0);
+    fireEvent.click(screen.getByText("+ Ketik kartu"));
+    expect(cardLines()).toHaveLength(1);
+    expect(screen.getAllByTestId("slider-Upah per pcs")).toHaveLength(1);
+    expect(screen.getByTestId("kode-input-1")).toBeInTheDocument();
   });
 
-  it("removes a kartu row when − Hapus kartu clicked", () => {
+  it("+ Warna lain copies the code, size and wage, not the color and the pcs", async () => {
     renderForm();
-    fireEvent.click(screen.getByText("+ Tambah kartu manual"));
-    expect(screen.getAllByTestId("slider-Upah / pcs")).toHaveLength(2);
-    fireEvent.click(screen.getAllByText("− Hapus kartu")[0]);
-    expect(screen.getAllByTestId("slider-Upah / pcs")).toHaveLength(1);
+    fireEvent.change(screen.getByTestId("kar-sel"), { target: { value: "k1" } });
+    fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-01-OSK" } });
+    fireEvent.click(chip("Gamis"));
+    fireEvent.click(chip("HITAM"));
+    fireEvent.change(screen.getByLabelText("Jumlah (pcs)"), { target: { value: "12" } });
+    fireEvent.click(screen.getByText("+ Warna lain"));
+    expect(screen.getByLabelText("Jumlah (pcs)")).toHaveValue("");
+    fireEvent.click(chip("MERAH"));
+    fireEvent.change(screen.getByLabelText("Jumlah (pcs)"), { target: { value: "6" } });
+    fireEvent.submit(document.querySelector("form") as never);
+    await waitFor(() => expect(mockSaveJahit).toHaveBeenCalled());
+    const { payload } = mockSaveJahit.mock.calls[0][0];
+    expect(payload.kartu_items).toEqual([
+      {
+        kode: "D-01-OSK",
+        ukuran: "Gamis",
+        warna: "HITAM",
+        jumlah: 12,
+        upah: 27000,
+        jahit_card_id: null,
+      },
+      {
+        kode: "D-01-OSK",
+        ukuran: "Gamis",
+        warna: "MERAH",
+        jumlah: 6,
+        upah: 27000,
+        jahit_card_id: null,
+      },
+    ]);
+    expect(payload.total_upah).toBe(18 * 27000);
+  });
+
+  it("removes a kartu row when Hapus kartu clicked", () => {
+    renderForm();
+    fireEvent.click(screen.getByText("+ Ketik kartu"));
+    fireEvent.click(screen.getByText("Hapus kartu"));
+    expect(cardLines()).toHaveLength(1);
+    expect(screen.queryByTestId("kode-input-1")).not.toBeInTheDocument();
   });
 
   it("does not show Hapus kartu button when only one kartu", () => {
     renderForm();
-    expect(screen.queryByText("− Hapus kartu")).not.toBeInTheDocument();
+    expect(screen.queryByText("Hapus kartu")).not.toBeInTheDocument();
   });
 
   it("selecting kode shows ukuran options from produkList", () => {
@@ -238,64 +274,66 @@ describe("JahitForm — kartu interactions", () => {
     expect(screen.getByText("MERAH")).toBeInTheDocument();
   });
 
-  it("selecting ukuran updates select value", () => {
+  it("selecting ukuran marks its chip", () => {
     renderForm();
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-01-OSK" } });
-    const ukuranSelect = document.querySelectorAll("select")[1];
-    fireEvent.change(ukuranSelect, { target: { value: "Midi" } });
-    expect(ukuranSelect.value).toBe("Midi");
+    fireEvent.click(chip("Midi"));
+    expect(chip("Midi")).toHaveAttribute("aria-pressed", "true");
+    expect(chip("Gamis")).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("selecting warna updates select value", () => {
+  it("selecting warna marks its chip", () => {
     renderForm();
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-01-OSK" } });
-    const warnaSelect = document.querySelectorAll("select")[2];
-    fireEvent.change(warnaSelect, { target: { value: "HITAM" } });
-    expect(warnaSelect.value).toBe("HITAM");
+    fireEvent.click(chip("HITAM"));
+    expect(chip("HITAM")).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("entering jumlah shows subtotal line", () => {
+  it("entering jumlah updates the total and the line of that card", () => {
     renderForm();
     const jumlahInput = document.querySelector("input[data-number-field]")!;
     fireEvent.change(jumlahInput, { target: { value: "3" } });
-    expect(screen.getByText(/Subtotal:/)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Rp60000");
+    fireEvent.click(screen.getByText("Beres"));
+    expect(cardLines()).toHaveLength(1);
+    expect(screen.getByText("3 pcs x 20.000")).toBeInTheDocument();
   });
 
   it("slider onChange updates upah state without error", () => {
     renderForm();
-    const slider = screen.getAllByTestId("slider-Upah / pcs")[0];
+    const slider = screen.getAllByTestId("slider-Upah per pcs")[0];
     fireEvent.change(slider, { target: { value: "25000" } });
     expect(slider).toBeTruthy();
   });
 });
 
 describe("JahitForm — permak interactions", () => {
-  it("adds permak row on + Tambah permak", () => {
+  it("adds permak row on + Permak", () => {
     renderForm();
-    expect(screen.queryByPlaceholderText("Deskripsi permak")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText("+ Tambah permak"));
-    expect(screen.getByPlaceholderText("Deskripsi permak")).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Permak apa?")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("+ Permak"));
+    expect(screen.getByPlaceholderText("Permak apa?")).toBeInTheDocument();
   });
 
-  it("removes permak row on − Hapus", () => {
+  it("removes permak row on Hapus permak", () => {
     renderForm();
-    fireEvent.click(screen.getByText("+ Tambah permak"));
-    expect(screen.getByPlaceholderText("Deskripsi permak")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("− Hapus"));
-    expect(screen.queryByPlaceholderText("Deskripsi permak")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("+ Permak"));
+    expect(screen.getByPlaceholderText("Permak apa?")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Hapus permak"));
+    expect(screen.queryByPlaceholderText("Permak apa?")).not.toBeInTheDocument();
   });
 
   it("can type keterangan in permak row", () => {
     renderForm();
-    fireEvent.click(screen.getByText("+ Tambah permak"));
-    const input = screen.getByPlaceholderText("Deskripsi permak");
+    fireEvent.click(screen.getByText("+ Permak"));
+    const input = screen.getByPlaceholderText("Permak apa?");
     fireEvent.change(input, { target: { value: "Kancing baju" } });
     expect((input as HTMLInputElement).value).toBe("Kancing baju");
   });
 
   it("can type jumlah in permak row", () => {
     renderForm();
-    fireEvent.click(screen.getByText("+ Tambah permak"));
+    fireEvent.click(screen.getByText("+ Permak"));
     const jumlahInputs = document.querySelectorAll("input[data-number-field]");
     fireEvent.change(jumlahInputs[1], { target: { value: "5" } });
     expect((jumlahInputs[1] as HTMLInputElement).value).toBe("5");
@@ -305,24 +343,28 @@ describe("JahitForm — permak interactions", () => {
 describe("JahitForm — manual tambahan", () => {
   it("shows manual fields when + Tambahan Manual clicked", () => {
     renderForm();
-    expect(screen.queryByPlaceholderText("Alasan tambahan manual")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Nominal tambahan manual")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("+ Tambahan Manual"));
-    expect(screen.getByPlaceholderText("Alasan tambahan manual")).toBeInTheDocument();
+    expect(screen.getByLabelText("Nominal tambahan manual")).toBeInTheDocument();
   });
 
   it("hides manual fields when toggled off", () => {
     renderForm();
     fireEvent.click(screen.getByText("+ Tambahan Manual"));
     fireEvent.click(screen.getByText("− Batalkan Tambahan Manual"));
-    expect(screen.queryByPlaceholderText("Alasan tambahan manual")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Nominal tambahan manual")).not.toBeInTheDocument();
   });
 
-  it("can type keterangan in manual section", () => {
+  it("adds the typed amount to the saved pay", async () => {
     renderForm();
+    fireEvent.change(screen.getByTestId("kar-sel"), { target: { value: "k1" } });
     fireEvent.click(screen.getByText("+ Tambahan Manual"));
-    const input = screen.getByPlaceholderText("Alasan tambahan manual");
-    fireEvent.change(input, { target: { value: "Lembur" } });
-    expect((input as HTMLInputElement).value).toBe("Lembur");
+    fireEvent.change(screen.getByLabelText("Nominal tambahan manual"), {
+      target: { value: "50000" },
+    });
+    fireEvent.submit(document.querySelector("form") as never);
+    await waitFor(() => expect(mockSaveJahit).toHaveBeenCalled());
+    expect(mockSaveJahit.mock.calls[0][0].payload.total_upah).toBe(50000);
   });
 });
 
@@ -360,7 +402,7 @@ describe("JahitForm — payload coverage (lines 62-71, 148, 190, 221)", () => {
     const onSave = vi.fn();
     renderForm({ onSave });
     fireEvent.change(screen.getByTestId("kar-sel"), { target: { value: "k1" } });
-    fireEvent.click(screen.getByText("+ Tambah permak"));
+    fireEvent.click(screen.getByText("+ Permak"));
     const numberInputs = document.querySelectorAll("input[data-number-field]");
     fireEvent.change(numberInputs[1], { target: { value: "3" } });
     fireEvent.submit(document.querySelector("form") as never);
@@ -373,7 +415,7 @@ describe("JahitForm — payload coverage (lines 62-71, 148, 190, 221)", () => {
   it("slider onChange actually updates upah via setKartu (line 148)", async () => {
     renderForm();
     fireEvent.change(screen.getByTestId("kar-sel"), { target: { value: "k1" } });
-    const slider = screen.getAllByTestId("slider-Upah / pcs")[0];
+    const slider = screen.getAllByTestId("slider-Upah per pcs")[0];
     fireEvent.change(slider, { target: { value: "25000" } });
     const jumlahInput = document.querySelector("input[data-number-field]")!;
     fireEvent.change(jumlahInput, { target: { value: "2" } });
@@ -385,7 +427,7 @@ describe("JahitForm — payload coverage (lines 62-71, 148, 190, 221)", () => {
 
   it("permak upah input onChange fires setPermak (line 190)", () => {
     renderForm();
-    fireEvent.click(screen.getByText("+ Tambah permak"));
+    fireEvent.click(screen.getByText("+ Permak"));
     const numberInputs = document.querySelectorAll("input[data-number-field]");
     fireEvent.change(numberInputs[2], { target: { value: "7000" } });
     expect((numberInputs[2] as HTMLInputElement).value).toBe("7.000");
@@ -405,23 +447,23 @@ describe("JahitForm — auto-pilih ukuran kalau produk cuma punya 1 size (permin
   it("auto-selects the single size when a kode with exactly 1 variant is chosen", () => {
     renderForm();
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-02-SATU" } });
-    const ukuranSelect = document.querySelectorAll("select")[1];
-    expect(ukuranSelect.value).toBe("Midi Jumbo");
+    expect(chip("Midi Jumbo")).toHaveAttribute("aria-pressed", "true");
   });
 
   it("still leaves ukuran empty (user must choose) when a kode has MORE than 1 variant", () => {
     renderForm();
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-01-OSK" } });
-    const ukuranSelect = document.querySelectorAll("select")[1];
-    expect(ukuranSelect.value).toBe("");
+    expect(chip("Midi")).toHaveAttribute("aria-pressed", "false");
+    expect(chip("Gamis")).toHaveAttribute("aria-pressed", "false");
   });
 
   it("re-resets ukuran to empty when switching from a 1-size kode to a multi-size kode", () => {
     renderForm();
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-02-SATU" } });
-    expect(document.querySelectorAll("select")[1].value).toBe("Midi Jumbo");
+    expect(chip("Midi Jumbo")).toHaveAttribute("aria-pressed", "true");
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-01-OSK" } });
-    expect(document.querySelectorAll("select")[1].value).toBe("");
+    expect(chip("Midi")).toHaveAttribute("aria-pressed", "false");
+    expect(chip("Gamis")).toHaveAttribute("aria-pressed", "false");
   });
 });
 
@@ -429,7 +471,7 @@ describe("JahitForm — auto-isi upah dari upah_jahit produksi_batch", () => {
   it("auto-fills upah slider when a kode with known upah_jahit is selected", () => {
     renderForm();
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-01-OSK" } });
-    const slider = screen.getAllByTestId("slider-Upah / pcs")[0];
+    const slider = screen.getAllByTestId("slider-Upah per pcs")[0];
     expect((slider as HTMLInputElement).value).toBe("27000");
   });
 
@@ -437,14 +479,14 @@ describe("JahitForm — auto-isi upah dari upah_jahit produksi_batch", () => {
     vi.mocked(useUpahJahitMap).mockReturnValueOnce({ upahJahitByKode: {} } as never);
     renderForm();
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-01-OSK" } });
-    const slider = screen.getAllByTestId("slider-Upah / pcs")[0];
+    const slider = screen.getAllByTestId("slider-Upah per pcs")[0];
     expect((slider as HTMLInputElement).value).toBe("20000");
   });
 
   it("auto-filled upah is still editable manually afterwards", () => {
     renderForm();
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-01-OSK" } });
-    const slider = screen.getAllByTestId("slider-Upah / pcs")[0];
+    const slider = screen.getAllByTestId("slider-Upah per pcs")[0];
     expect((slider as HTMLInputElement).value).toBe("27000");
     fireEvent.change(slider, { target: { value: "31000" } });
     expect((slider as HTMLInputElement).value).toBe("31000");
@@ -454,7 +496,7 @@ describe("JahitForm — auto-isi upah dari upah_jahit produksi_batch", () => {
     vi.mocked(useUpahJahitMap).mockReturnValueOnce({ upahJahitByKode: { "D-01-OSK": 0 } } as never);
     renderForm();
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-01-OSK" } });
-    const slider = screen.getAllByTestId("slider-Upah / pcs")[0];
+    const slider = screen.getAllByTestId("slider-Upah per pcs")[0];
     expect((slider as HTMLInputElement).value).toBe("20000");
   });
 });
@@ -466,7 +508,7 @@ describe("JahitForm — prioritas upah dari riwayat gaji_jahit + catatan beda (p
     } as never);
     renderForm();
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-01-OSK" } });
-    const slider = screen.getAllByTestId("slider-Upah / pcs")[0];
+    const slider = screen.getAllByTestId("slider-Upah per pcs")[0];
     expect((slider as HTMLInputElement).value).toBe("25000");
   });
 
@@ -474,7 +516,7 @@ describe("JahitForm — prioritas upah dari riwayat gaji_jahit + catatan beda (p
     vi.mocked(useUpahJahitHistoryMap).mockReturnValueOnce({ upahHistoryByKode: {} } as never);
     renderForm();
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-01-OSK" } });
-    const slider = screen.getAllByTestId("slider-Upah / pcs")[0];
+    const slider = screen.getAllByTestId("slider-Upah per pcs")[0];
     expect((slider as HTMLInputElement).value).toBe("27000");
   });
 
@@ -493,7 +535,7 @@ describe("JahitForm — prioritas upah dari riwayat gaji_jahit + catatan beda (p
     } as never);
     renderForm();
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-01-OSK" } });
-    const slider = screen.getAllByTestId("slider-Upah / pcs")[0];
+    const slider = screen.getAllByTestId("slider-Upah per pcs")[0];
     fireEvent.change(slider, { target: { value: "31000" } });
     expect(screen.getByText("Sebelumnya upah kode ini Rp25000")).toBeInTheDocument();
   });
@@ -502,7 +544,7 @@ describe("JahitForm — prioritas upah dari riwayat gaji_jahit + catatan beda (p
     vi.mocked(useUpahJahitHistoryMap).mockReturnValueOnce({ upahHistoryByKode: {} } as never);
     renderForm();
     fireEvent.change(screen.getByTestId("kode-input-0"), { target: { value: "D-01-OSK" } });
-    const slider = screen.getAllByTestId("slider-Upah / pcs")[0];
+    const slider = screen.getAllByTestId("slider-Upah per pcs")[0];
     fireEvent.change(slider, { target: { value: "31000" } });
     expect(screen.queryByText(/Sebelumnya upah kode ini/)).toBeNull();
   });
@@ -534,7 +576,7 @@ describe("JahitForm — scan kartu jahit (barcode)", () => {
       produksi_batch: { upah_jahit: 27000 },
     });
     renderForm();
-    expect(screen.getAllByTestId("slider-Upah / pcs")).toHaveLength(1);
+    expect(screen.getAllByTestId("slider-Upah per pcs")).toHaveLength(1);
 
     fireEvent.click(screen.getByText("Scan kartu"));
     fireEvent.click(screen.getByText("SimulateScan"));
@@ -542,9 +584,12 @@ describe("JahitForm — scan kartu jahit (barcode)", () => {
     await waitFor(() =>
       expect(mockLookupJahitCard).toHaveBeenCalledWith("11111111-2222-3333-4444-555555555555"),
     );
-    await waitFor(() => expect(screen.getAllByTestId("slider-Upah / pcs")).toHaveLength(1));
-    expect(screen.getByDisplayValue("D-01-OSK")).toBeInTheDocument();
-    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    await waitFor(() => expect(cardLines()).toHaveLength(1));
+    expect(screen.getByText("D-01-OSK")).toBeInTheDocument();
+    expect(screen.getByText("Midi, HITAM, 7 pcs x 27.000")).toBeInTheDocument();
+    expect(screen.getByText("D-01-OSK, Midi, HITAM, 7 pcs")).toBeInTheDocument();
+    expect(screen.getByTestId("scan-modal")).toBeInTheDocument();
+    expect(screen.getByText("Selesai, 1 kartu")).toBeInTheDocument();
   });
 
   it("scan sukses dengan kartu sudah terisi menambah baris baru (bukan menimpa)", async () => {
@@ -563,7 +608,7 @@ describe("JahitForm — scan kartu jahit (barcode)", () => {
     fireEvent.click(screen.getByText("Scan kartu"));
     fireEvent.click(screen.getByText("SimulateScan"));
 
-    await waitFor(() => expect(screen.getAllByTestId("slider-Upah / pcs")).toHaveLength(2));
+    await waitFor(() => expect(cardLines()).toHaveLength(2));
   });
 
   it("menampilkan peringatan kalau kartu yang di-scan sudah berstatus done", async () => {
@@ -605,7 +650,7 @@ describe("JahitForm — scan kartu jahit (barcode)", () => {
     renderForm();
     fireEvent.click(screen.getByText("Scan kartu"));
     fireEvent.click(screen.getByText("SimulateScan"));
-    await waitFor(() => expect(screen.getByDisplayValue("D-01-OSK")).toBeInTheDocument());
+    await waitFor(() => expect(cardLines()).toHaveLength(1));
 
     fireEvent.change(screen.getByTestId("kar-sel"), { target: { value: "k1" } });
     fireEvent.submit(document.querySelector("form") as never);
@@ -648,9 +693,9 @@ describe("JahitForm — ambil setoran", () => {
     fireEvent.change(screen.getByTestId("kar-sel"), { target: { value: "k1" } });
 
     await waitFor(() => expect(mockAmbilSetoran).toHaveBeenCalledWith("k1"));
-    await waitFor(() => expect(screen.getAllByTestId("slider-Upah / pcs")).toHaveLength(2));
-    expect(screen.getByDisplayValue("D-01-OSK")).toBeInTheDocument();
-    expect(screen.getByDisplayValue("D-02-SATU")).toBeInTheDocument();
+    await waitFor(() => expect(cardLines()).toHaveLength(2));
+    expect(screen.getByText("D-01-OSK")).toBeInTheDocument();
+    expect(screen.getByText("D-02-SATU")).toBeInTheDocument();
     expect(toast.success).toHaveBeenCalledWith("2 setoran masuk ke daftar kartu.");
   });
 
@@ -665,11 +710,11 @@ describe("JahitForm — ambil setoran", () => {
     mockAmbilSetoran.mockResolvedValue(setoran);
     renderForm();
     fireEvent.change(screen.getByTestId("kar-sel"), { target: { value: "k1" } });
-    await waitFor(() => expect(screen.getAllByTestId("slider-Upah / pcs")).toHaveLength(2));
+    await waitFor(() => expect(cardLines()).toHaveLength(2));
 
     fireEvent.click(screen.getByText("Ambil setoran"));
     await waitFor(() => expect(mockAmbilSetoran).toHaveBeenCalledTimes(2));
-    expect(screen.getAllByTestId("slider-Upah / pcs")).toHaveLength(2);
+    expect(cardLines()).toHaveLength(2);
     expect(toast.warn).toHaveBeenCalledWith("Belum ada setoran baru dari penjahit ini.");
   });
 
@@ -691,7 +736,7 @@ describe("JahitForm — ambil setoran", () => {
     mockAmbilSetoran.mockResolvedValue(setoran);
     renderForm();
     fireEvent.change(screen.getByTestId("kar-sel"), { target: { value: "k1" } });
-    await waitFor(() => expect(screen.getAllByTestId("slider-Upah / pcs")).toHaveLength(2));
+    await waitFor(() => expect(cardLines()).toHaveLength(2));
     fireEvent.submit(document.querySelector("form") as never);
 
     await waitFor(() => expect(mockSaveJahit).toHaveBeenCalled());

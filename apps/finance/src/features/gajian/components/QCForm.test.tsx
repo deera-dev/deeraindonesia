@@ -3,13 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
-vi.mock("../../../shared/lib/format", () => ({
+vi.mock("../../../shared/lib/format", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/lib/format")>()),
   fmtRp: vi.fn((v) => `Rp${v}`),
   inputCls: "",
   labelCls: "",
-}));
-vi.mock("./TotalBar", () => ({
-  default: ({ label, value }) => <div data-testid="total-bar">{value}</div>,
 }));
 vi.mock("../../pengaturan/hooks", () => ({
   useFinanceConfig: vi.fn(() => ({ config: { tarif_qc: 1500 } })),
@@ -54,9 +52,7 @@ describe("QCForm", () => {
         onClose={vi.fn()}
       />,
     );
-    const qcSelects = document.querySelectorAll("select");
-    const karyawanSelect = [...qcSelects].find((s) => s.innerHTML.includes("RINI"));
-    if (karyawanSelect) fireEvent.change(karyawanSelect, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "RINI" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveQC).toHaveBeenCalled());
     expect(onSave).toHaveBeenCalled();
@@ -71,12 +67,41 @@ describe("QCForm", () => {
         onClose={vi.fn()}
       />,
     );
-    const karyawanSelect = [...document.querySelectorAll("select")].find((s) =>
-      s.innerHTML.includes("RINI"),
-    );
-    if (karyawanSelect) fireEvent.change(karyawanSelect, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "RINI" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith("Entri QC disimpan."));
+  });
+});
+
+describe("QCForm: siapa yang QC", () => {
+  const two = [
+    { id: "k1", nama: "RINI", tim: "qc" },
+    { id: "k2", nama: "DEWI", tim: "qc" },
+  ];
+  it("starts with the only QC person chosen", async () => {
+    render(
+      <QCForm
+        gajianId="g1"
+        karyawanList={[two[0]] as never}
+        onSave={vi.fn()}
+        onSaveNext={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("Simpan & Lanjut")).not.toBeInTheDocument();
+    fireEvent.submit(document.querySelector("form") as never);
+    await waitFor(() => expect(mockSaveQC).toHaveBeenCalled());
+    expect(mockSaveQC.mock.calls[0][0].payload.karyawan_id).toBe("k1");
+  });
+
+  it("asks who when there are two", async () => {
+    render(<QCForm gajianId="g1" karyawanList={two as never} onSave={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.submit(document.querySelector("form") as never);
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Pilih karyawan."));
+    fireEvent.click(screen.getByRole("button", { name: "DEWI" }));
+    fireEvent.submit(document.querySelector("form") as never);
+    await waitFor(() => expect(mockSaveQC).toHaveBeenCalled());
+    expect(mockSaveQC.mock.calls[0][0].payload.karyawan_id).toBe("k2");
   });
 });
 
@@ -90,11 +115,9 @@ describe("QCForm — pilih produk by kode", () => {
         onClose={vi.fn()}
       />,
     );
-    const selects = document.querySelectorAll("select");
-    const produkSelect = [...selects].find((s) => s.innerHTML.includes("D-07-OSK"));
-    const karyawanSelect = [...selects].find((s) => s.innerHTML.includes("RINI"));
-    fireEvent.change(produkSelect as never, { target: { value: "D-07-OSK" } });
-    fireEvent.change(karyawanSelect as never, { target: { value: "k1" } });
+    fireEvent.click(screen.getByText("Kode dan catatan"));
+    fireEvent.change(screen.getByLabelText("Kode"), { target: { value: "D-07-OSK" } });
+    fireEvent.click(screen.getByRole("button", { name: "RINI" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveQC).toHaveBeenCalled());
     const { payload } = mockSaveQC.mock.calls[0][0];
@@ -102,10 +125,29 @@ describe("QCForm — pilih produk by kode", () => {
     expect(payload).not.toHaveProperty("nama_produk");
   });
 
-  it("shows only the kode in the produk select", () => {
+  it("offers only the kode, without a product name", () => {
     render(<QCForm gajianId="g1" karyawanList={[]} onSave={vi.fn()} onClose={vi.fn()} />);
-    expect(screen.getByRole("option", { name: "D-07-OSK" })).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Kode dan catatan"));
+    expect(document.querySelector("datalist option[value='D-07-OSK']")).not.toBeNull();
     expect(screen.queryByText(/Gamis/)).not.toBeInTheDocument();
+  });
+
+  it("does not save a half-typed kode", async () => {
+    render(
+      <QCForm
+        gajianId="g1"
+        karyawanList={[{ id: "k1", nama: "RINI", tim: "qc" } as never]}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByText("Kode dan catatan"));
+    fireEvent.change(screen.getByLabelText("Kode"), { target: { value: "D-07" } });
+    fireEvent.submit(document.querySelector("form") as never);
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining("D-07 tidak ada")),
+    );
+    expect(mockSaveQC).not.toHaveBeenCalled();
   });
 });
 
@@ -144,10 +186,7 @@ describe("QCForm — auto-isi Jumlah QC dari total Finishing (permintaan Denny 2
     expect((qtyInput as HTMLInputElement).value).toBe("20");
     fireEvent.change(qtyInput, { target: { value: "18" } });
     expect((qtyInput as HTMLInputElement).value).toBe("18");
-    const karyawanSelect = [...document.querySelectorAll("select")].find((s) =>
-      s.innerHTML.includes("RINI"),
-    );
-    fireEvent.change(karyawanSelect as never, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "RINI" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveQC).toHaveBeenCalled());
     const { payload } = mockSaveQC.mock.calls[0][0];
@@ -193,10 +232,7 @@ describe("QCForm — auto-isi Jumlah QC dari total Finishing (permintaan Denny 2
         onClose={vi.fn()}
       />,
     );
-    const karyawanSelect = [...document.querySelectorAll("select")].find((s) =>
-      s.innerHTML.includes("RINI"),
-    );
-    fireEvent.change(karyawanSelect as never, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "RINI" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveQC).toHaveBeenCalled());
     const { payload } = mockSaveQC.mock.calls[0][0];

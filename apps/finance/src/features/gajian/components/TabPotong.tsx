@@ -1,93 +1,71 @@
-import { EmptyState } from "@deera/shared/components/aurum";
-import { toast } from "@deera/shared/features/toast/hooks";
+import { Button, EmptyState } from "@deera/shared/components/aurum";
 import { useState } from "react";
-import { useConfirm } from "../../../shared/confirm/hooks";
-import { errorText } from "../../../shared/lib/errors";
+import BarPage from "../../../shared/components/BarPage";
 import { fmtRp } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useDeletePotong, usePotong } from "../hooks";
 import type { GajiPotong } from "../schema";
 import EntryCard from "./EntryCard";
 import PotongForm from "./PotongForm";
-import TabHeader from "./TabHeader";
-import TotalBar from "./TotalBar";
+import { TeamList, useDeleteEntry } from "./TeamList";
 
-export default function TabPotong({
-  gajianId,
-  karyawanList,
-}: {
+interface TabPotongProps {
   gajianId: string;
   karyawanList: Karyawan[];
-}) {
+}
+
+export default function TabPotong({ gajianId, karyawanList }: TabPotongProps) {
   const { rows, loading } = usePotong(gajianId);
-  const deletePotong = useDeletePotong();
-  const [showForm, setShowForm] = useState(false);
+  const handleDelete = useDeleteEntry(useDeletePotong());
+  const [form, setForm] = useState<GajiPotong | "new" | null>(null);
   const [formKey, setFormKey] = useState(0);
-  const [editTarget, setEditTarget] = useState<GajiPotong | null>(null);
-
-  const askConfirm = useConfirm();
-
-  async function handleDelete(id: string) {
-    if (
-      !(await askConfirm({
-        title: "Hapus entri gaji ini?",
-        confirmLabel: "Ya, Hapus",
-        danger: true,
-      }))
-    )
-      return;
-    try {
-      await deletePotong(id);
-      toast.success("Entri dihapus.");
-    } catch (err) {
-      toast.error(errorText("Entri gaji belum terhapus.", err));
-    }
-  }
-
-  const sistemTotal = rows.reduce((s, r) => s + (r.total_upah || 0), 0);
+  const total = rows.reduce((s, r) => s + (r.total_upah || 0), 0);
 
   return (
-    <div>
-      <TabHeader title="Tim Potong" onAdd={() => setShowForm(true)} />
+    <BarPage
+      summary={rows.length > 0 ? "Total Tim Potong" : undefined}
+      total={rows.length > 0 ? fmtRp(total) : undefined}
+      bar={
+        <Button variant="highlight" onClick={() => setForm("new")}>
+          + Tambah
+        </Button>
+      }
+    >
       {loading ? (
-        <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
+        <p className="py-8 text-center font-body text-sm text-aurum-text-muted">Memuat...</p>
       ) : rows.length === 0 ? (
         <EmptyState message="Belum ada entri." />
       ) : (
-        <div className="space-y-2 mb-3 md:grid md:grid-cols-2 2xl:grid-cols-3 md:gap-2 md:space-y-0">
+        <TeamList title="Sudah masuk gajian" count={rows.length}>
           {rows.map((r) => (
             <EntryCard
               key={r.id}
+              done
               nama={r.karyawan?.nama ?? "—"}
-              sub={`${r.qty_potongan} pcs × ${fmtRp(r.tarif_potongan)} · ${r.jumlah_pola} pola · ${r.jumlah_sampel} sampel`}
+              sub={[
+                `${r.qty_potongan} pcs x ${fmtRp(r.tarif_potongan)}`,
+                `${r.jumlah_pola} pola`,
+                `${r.jumlah_sampel} sampel`,
+              ].join(", ")}
               amount={r.total_upah}
-              onEdit={() => setEditTarget(r)}
+              onEdit={() => setForm(r)}
               onDelete={() => handleDelete(r.id)}
             />
           ))}
-        </div>
+        </TeamList>
       )}
-      {sistemTotal > 0 && <TotalBar label="Total Tim Potong" value={sistemTotal} />}
 
-      {showForm && (
+      {form && (
         <PotongForm
           key={formKey}
           gajianId={gajianId}
+          initial={form === "new" ? null : form}
           karyawanList={karyawanList}
-          onClose={() => setShowForm(false)}
-          onSave={() => setShowForm(false)}
-          onSaveNext={() => setFormKey((k) => k + 1)}
+          onClose={() => setForm(null)}
+          onSave={() => setForm(null)}
+          onSaveNext={form === "new" ? () => setFormKey((k) => k + 1) : undefined}
         />
       )}
-      {editTarget && (
-        <PotongForm
-          gajianId={gajianId}
-          initial={editTarget}
-          karyawanList={karyawanList}
-          onClose={() => setEditTarget(null)}
-          onSave={() => setEditTarget(null)}
-        />
-      )}
-    </div>
+    </BarPage>
   );
 }

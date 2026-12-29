@@ -3,17 +3,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
-vi.mock("../../../shared/lib/format", () => ({
+vi.mock("../../../shared/lib/format", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/lib/format")>()),
   fmtRp: vi.fn((v) => `Rp${v}`),
   inputCls: "",
   labelCls: "",
 }));
-vi.mock("./TotalBar", () => ({
-  default: ({ label, value }) => <div data-testid="total-bar">{value}</div>,
-}));
 const mockSaveCmt = vi.fn().mockResolvedValue(undefined);
 vi.mock("../hooks", () => ({
   useSaveCmt: vi.fn(() => mockSaveCmt),
+  useCmt: vi.fn(() => ({ rows: [{ nama_vendor: "CMT SARI", harga_upah: 8000 }] })),
+  usePendingCmtSetoran: vi.fn(() => ({ groups: [{ namaVendor: "CMT BUDI", hargaUpah: 7500 }] })),
   useCmtVendorList: vi.fn(() => ({ vendorList: ["CMT BUDI", "CMT SARI"], loading: false })),
 }));
 
@@ -28,13 +28,30 @@ describe("CmtForm — pilihan vendor dari Admin", () => {
   it("offers the saved vendor names and still allows typing a new one", () => {
     render(<CmtForm gajianId="g1" onSave={vi.fn()} onClose={vi.fn()} />);
     const input = screen.getByLabelText("Nama Vendor");
-    expect(input).toHaveAttribute("list", "cmt-vendor-list");
-    const options = [...document.querySelectorAll("#cmt-vendor-list option")].map(
-      (o) => (o as HTMLInputElement).value,
+    fireEvent.click(screen.getByRole("button", { name: "CMT SARI" }));
+    expect(input).toHaveValue("CMT SARI");
+    expect(screen.getByRole("button", { name: "CMT SARI" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
-    expect(options).toEqual(["CMT BUDI", "CMT SARI"]);
     fireEvent.change(input, { target: { value: "VENDOR BARU" } });
     expect(input).toHaveValue("VENDOR BARU");
+  });
+
+  it("offers the wage this vendor already has, one tap instead of typing", async () => {
+    render(<CmtForm gajianId="g1" onSave={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "8.000" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "CMT BUDI" }));
+    expect(screen.queryByRole("button", { name: "8.000" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "7.500" }));
+    fireEvent.change(screen.getByLabelText("Jumlah terima"), { target: { value: "10" } });
+    fireEvent.submit(document.querySelector("form") as never);
+    await waitFor(() => expect(mockSaveCmt).toHaveBeenCalled());
+    expect(mockSaveCmt.mock.calls[0][0].payload).toMatchObject({
+      nama_vendor: "CMT BUDI",
+      harga_upah: 7500,
+      total_upah: 75000,
+    });
   });
 });
 
@@ -69,7 +86,7 @@ describe("CmtForm", () => {
     fireEvent.change(wage!, { target: { value: "7500" } });
     expect(wage).toHaveValue("7.500");
     fireEvent.click(screen.getByText("Tambahan Manual"));
-    fireEvent.change(screen.getByPlaceholderText("Jumlah tambahan (Rp)"), {
+    fireEvent.change(screen.getByLabelText("Nominal tambahan manual"), {
       target: { value: "-50000" },
     });
     fireEvent.submit(document.querySelector("form") as never);

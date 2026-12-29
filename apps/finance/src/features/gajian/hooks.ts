@@ -24,6 +24,7 @@ import {
   useJahitForRincianQuery,
   useJahitQuery,
   useJahitSetoranMutation,
+  useJahitSetoranQueries,
   useKancingHppMapQuery,
   useKaryawanIdsInGajianQuery,
   useKreatifForRincianQuery,
@@ -37,6 +38,7 @@ import {
   useProduksiTotalMapQuery,
   useQCForRincianQuery,
   useQCQuery,
+  useRefreshJahit,
   useSaveCmtMutation,
   useSaveFinishingMutation,
   useSaveGajianRequestMutation,
@@ -78,6 +80,10 @@ import {
   sumKasbonDeduction,
   sumTambahan,
 } from "./utils";
+
+export { useAutosaveTambahan } from "./autosaveTambahan";
+export { useJahitTeam } from "./jahitTeam";
+export { useRefreshJahit };
 
 type GajianId = string | undefined;
 type SetDraft<T> = (next: T | ((prev: T) => T)) => void;
@@ -193,8 +199,8 @@ export function useDeletePotong() {
 }
 
 export function useJahit(gajianId: GajianId) {
-  const { data, isLoading } = useJahitQuery(gajianId);
-  return { rows: data ?? [], loading: isLoading };
+  const { data, isLoading, isError } = useJahitQuery(gajianId);
+  return { rows: data ?? [], loading: isLoading, failed: isError };
 }
 export function useSaveJahit() {
   const { mutateAsync } = useSaveJahitMutation();
@@ -211,6 +217,18 @@ export function useLookupJahitCard() {
 export function useJahitSetoran() {
   const { mutateAsync, isPending } = useJahitSetoranMutation();
   return { ambilSetoran: mutateAsync, mengambil: isPending };
+}
+
+export function useJahitSetoranTim(karyawanIds: string[]) {
+  const results = useJahitSetoranQueries(karyawanIds);
+  return {
+    byKaryawan: Object.fromEntries(karyawanIds.map((id, i) => [id, results[i]?.data ?? []])),
+    loading: results.some((r) => r.isLoading),
+    failedIds: karyawanIds.filter((_, i) => results[i]?.isError),
+    retry: () => {
+      for (const r of results) if (r.isError) void r.refetch();
+    },
+  };
 }
 
 export function useFinishing(gajianId: GajianId) {
