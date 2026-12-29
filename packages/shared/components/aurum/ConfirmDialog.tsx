@@ -38,6 +38,7 @@ export function ConfirmDialog({
     <Modal
       open={open}
       title={title}
+      closeOnBack
       onClose={close}
       footer={
         <div className="flex gap-2 w-full">
