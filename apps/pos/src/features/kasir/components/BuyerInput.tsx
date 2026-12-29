@@ -59,6 +59,7 @@ export default function BuyerInput({
         disabled={disabled}
         placeholder="Nama pembeli (opsional)"
         autoComplete="off"
+        autoCapitalize="characters"
         className={`${fieldInputClass} ${menuBelow ? "!bg-aurum-surface" : ""}`}
       />
 

@@ -70,3 +70,4 @@ export { StatusBadge, type StatusBadgeProps, type StatusKey } from "./StatusBadg
 export { Stepper, type StepperProps } from "./Stepper";
 export { StickyActions, type StickyActionsProps } from "./StickyActions";
 export { type TabItem, Tabs, type TabsProps } from "./Tabs";
+export { TextKeyboardHost, type TextKeyboardHostProps } from "./TextKeyboard";

@@ -85,6 +85,7 @@ export default function PengirimanForm({
               <textarea
                 value={f.alamat ?? ""}
                 onChange={(e) => f.setAlamat(e.target.value.toUpperCase())}
+                autoCapitalize="characters"
                 className={`${fieldInputClass} py-3`}
                 rows={2}
                 placeholder="Alamat lengkap penerima (opsional)"
@@ -117,6 +118,7 @@ export default function PengirimanForm({
           <textarea
             value={f.isiKarung ?? ""}
             onChange={(e) => f.setIsiKarung(e.target.value.toUpperCase())}
+            autoCapitalize="characters"
             className={`${fieldInputClass} py-3`}
             rows={2}
             placeholder="mis. Gamis dan mukena campur"

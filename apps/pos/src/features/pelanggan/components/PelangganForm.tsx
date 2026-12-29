@@ -41,6 +41,7 @@ export default function PelangganForm({
         required
         disabled={saving}
         placeholder="IBU SARI"
+        autoCapitalize="characters"
         autoFocus
       />
       <Input

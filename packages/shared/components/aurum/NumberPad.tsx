@@ -1,6 +1,7 @@
 import { type SyntheticEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { holdPadInset, revealField } from "../../lib/keyboardInset";
+import { neighbourField } from "../../lib/textField";
 
 export interface NumberPadProps {
   field: HTMLInputElement;
@@ -21,17 +22,18 @@ const key = "h-12 rounded-2xl font-body font-bold touch-manipulation select-none
 const digitKey = `${key} bg-aurum-surface text-[22px] text-aurum-text`;
 const sideKey = `${key} bg-aurum-surface-raised text-[15px] text-aurum-text disabled:opacity-40`;
 
-/** Next number field in the same dialog, form or page. */
-export function nextNumberField(field: HTMLElement): HTMLInputElement | null {
+/** Next number field in the same dialog, form or page, or the text field after the last one. */
+export function nextNumberField(field: HTMLElement): HTMLElement | null {
   const scope = field.closest('[role="dialog"], form, main') ?? document.body;
   const all = Array.from(
     scope.querySelectorAll<HTMLInputElement>("input[data-number-field]:not([disabled])"),
   );
-  return all[all.indexOf(field as HTMLInputElement) + 1] ?? null;
+  const at = all.indexOf(field as HTMLInputElement);
+  return (at >= 0 && all[at + 1]) || neighbourField(field, 1);
 }
 
 /** Inside an open dialog screen readers skip everything outside it. */
-function padHome(field: HTMLElement): HTMLElement {
+export function padHome(field: HTMLElement): HTMLElement {
   const dialog = field.closest<HTMLElement>('[role="dialog"]');
   if (!dialog) return document.body;
   for (let el: HTMLElement | null = dialog; el; el = el.parentElement) {
@@ -39,6 +41,18 @@ function padHome(field: HTMLElement): HTMLElement {
     if ([s.transform, s.filter, s.perspective].some((v) => v && v !== "none")) return document.body;
   }
   return dialog;
+}
+
+/** Lets the Android back button close the keyboard instead of leaving the page. */
+export function useBackCloses(field: HTMLElement) {
+  useEffect(() => {
+    const Watcher = (window as { CloseWatcher?: new () => EventTarget & { destroy(): void } })
+      .CloseWatcher;
+    if (!Watcher) return;
+    const watcher = new Watcher();
+    watcher.addEventListener("close", () => field.blur());
+    return () => watcher.destroy();
+  }, [field]);
 }
 
 const stop = (e: SyntheticEvent) => e.stopPropagation();
@@ -69,15 +83,7 @@ export function NumberPad({
     return release;
   }, [field]);
 
-  useEffect(() => {
-    // Lets the Android back button close the pad instead of leaving the page.
-    const Watcher = (window as { CloseWatcher?: new () => EventTarget & { destroy(): void } })
-      .CloseWatcher;
-    if (!Watcher) return;
-    const watcher = new Watcher();
-    watcher.addEventListener("close", () => field.blur());
-    return () => watcher.destroy();
-  }, [field]);
+  useBackCloses(field);
 
   useEffect(() => () => clearTimeout(hold.current), []);
 
