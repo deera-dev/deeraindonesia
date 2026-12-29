@@ -46,7 +46,7 @@ const significant = (text: string) => text.replace(/[^\d,]/g, "").length;
 
 /** Caret position that keeps the same number of digits on its right. */
 export function caretFor(display: string, digitsRight: number): number {
-  for (let i = 0; i <= display.length; i++) {
+  for (let i = display.startsWith("-") ? 1 : 0; i <= display.length; i++) {
     if (significant(display.slice(i)) <= digitsRight) return i;
   }
   return display.length;
