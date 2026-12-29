@@ -1,5 +1,6 @@
 import {
   DOC,
+  DocHero,
   DocNote,
   DocRow,
   DocSheet,
@@ -30,8 +31,8 @@ const LaporanPasarShareSheet = forwardRef<HTMLDivElement, { data: PasarSheetData
           <DocNote>Belum ada transaksi di {locLabel} hari ini</DocNote>
         ) : (
           <>
+            <DocHero label="Omset" value={`Rp ${formatHarga(omset) || "0"}`} negative={omset < 0} />
             <DocStats>
-              <DocStat label="Omset" value={`Rp ${formatHarga(omset)}`} />
               <DocStat label="Barang" value={`${pcs} pcs`} />
               <DocStat label="Transaksi" value={String(transaksi)} />
               <DocStat

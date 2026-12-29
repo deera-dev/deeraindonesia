@@ -1,5 +1,6 @@
 import {
   DOC,
+  DocHero,
   DocLine,
   DocNote,
   DocPair,
@@ -60,8 +61,13 @@ const KeuanganShareSheet = forwardRef<
     summary;
   return (
     <DocSheet ref={ref} width={420} title="LAPORAN KEUANGAN" subtitle={periode(days)}>
+      <DocHero
+        label="Omset"
+        value={`Rp ${formatHarga(omset) || "0"}`}
+        note={`${transaksi} transaksi`}
+        negative={omset < 0}
+      />
       <DocStats>
-        <DocStat label="Omset" value={`Rp ${formatHarga(omset)}`} sub={`${transaksi} transaksi`} />
         <DocStat
           label="Keuntungan"
           value={keuntungan > 0 ? `Rp ${formatHarga(keuntungan)}` : "—"}
