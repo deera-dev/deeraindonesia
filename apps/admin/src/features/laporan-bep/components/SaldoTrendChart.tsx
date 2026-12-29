@@ -33,7 +33,7 @@ function BepChartTooltip({
   if (!active || !payload || !payload.length) return null;
   const d = payload[0]!.payload;
   return (
-    <div className="bg-aurum-surface border border-transparent px-3 py-2 shadow-lg text-xs space-y-1 max-w-[230px]">
+    <div className="bg-aurum-surface border border-transparent px-3 py-2 rounded-2xl shadow-lg text-sm space-y-1 max-w-[230px]">
       <p className="font-semibold text-aurum-text">{fmtTanggalLong(d.tanggal)}</p>
       <p className="text-aurum-text-muted">
         {d.isMarketDay ? LOC_LABEL[d.lokasi as string] : "Bukan hari pasar"}
@@ -87,7 +87,7 @@ export default function SaldoTrendChart({ ledger }: { ledger: LedgerPoint[] }) {
           />
           <XAxis
             dataKey="tanggalLabel"
-            tick={{ fontSize: 9, fill: CHART_MUTED }}
+            tick={{ fontSize: 11, fill: CHART_MUTED }}
             axisLine={{ stroke: CHART_MUTED, opacity: 0.3 }}
             tickLine={false}
             tickMargin={8}
@@ -96,7 +96,7 @@ export default function SaldoTrendChart({ ledger }: { ledger: LedgerPoint[] }) {
           />
           <YAxis
             yAxisId="net"
-            tick={{ fontSize: 9, fill: CHART_MUTED }}
+            tick={{ fontSize: 11, fill: CHART_MUTED }}
             tickFormatter={fmtRpCompact}
             width={40}
             axisLine={false}
@@ -105,7 +105,7 @@ export default function SaldoTrendChart({ ledger }: { ledger: LedgerPoint[] }) {
           <YAxis
             yAxisId="saldo"
             orientation="right"
-            tick={{ fontSize: 9, fill: CHART_MUTED }}
+            tick={{ fontSize: 11, fill: CHART_MUTED }}
             tickFormatter={fmtRpCompact}
             width={40}
             axisLine={false}
@@ -135,7 +135,7 @@ export default function SaldoTrendChart({ ledger }: { ledger: LedgerPoint[] }) {
           />
         </ComposedChart>
       </ResponsiveContainer>
-      <div className="flex items-center flex-wrap gap-3 mt-1 text-[9px] text-aurum-text-muted/70">
+      <div className="flex items-center flex-wrap gap-3 mt-1 text-sm text-aurum-text-muted">
         <span className="flex items-center gap-1">
           <span className="w-2.5 h-2.5 inline-block bg-aurum-success rounded-sm" /> Posisi harian
           (surplus)

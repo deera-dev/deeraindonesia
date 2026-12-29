@@ -12,12 +12,14 @@ export default function StatCard({
   accent?: string;
 }) {
   return (
-    <div className="bg-aurum-surface-raised border border-aurum-border px-3 py-2.5 space-y-0.5">
-      <p className="text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
-        {label}
+    <div className="min-w-0 rounded-2xl bg-aurum-surface-raised px-3 py-2.5 font-body">
+      <p className="text-sm font-semibold leading-snug text-aurum-text-muted">{label}</p>
+      <p
+        className={`text-[17px] font-extrabold leading-snug tabular-nums break-words ${accent ?? "text-aurum-text"}`}
+      >
+        {value}
       </p>
-      <p className={`font-body text-base leading-tight ${accent ?? "text-aurum-text"}`}>{value}</p>
-      {sub && <p className="text-[10px] text-aurum-text-muted/70">{sub}</p>}
+      {sub && <p className="text-sm text-aurum-text-muted">{sub}</p>}
     </div>
   );
 }

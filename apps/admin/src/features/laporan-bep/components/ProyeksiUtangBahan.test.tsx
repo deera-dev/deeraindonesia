@@ -26,10 +26,24 @@ describe("ProyeksiUtangBahan", () => {
 
   it("renders skedul rows when proyeksi has data", () => {
     const proyeksi = {
+      totalUtang: 500000,
+      netPerMinggu: 100000,
       bulanKekurangan: "2024-03",
-      skedul: [{ bulan: "2024-03", utang: 500000, proyeksiSaldo: 300000, selisih: -200000 }],
+      skedul: [
+        {
+          bulan: "2024-03",
+          utangBulanIni: 500000,
+          cumulativeUtang: 500000,
+          saldoProyeksi: 300000,
+          gap: -200000,
+          aman: false,
+          pcsTambahanPerMinggu: 4,
+        },
+      ],
     };
     render(<ProyeksiUtangBahan proyeksi={proyeksi as never} />);
-    expect(screen.getByText(/Proyeksi Utang Bahan/i)).toBeInTheDocument();
+    expect(screen.getByText("Maret 2024", { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByText("Kurang Rp 200.000")).toBeInTheDocument();
+    expect(screen.getByText(/4 pcs\/minggu/)).toBeInTheDocument();
   });
 });
