@@ -42,7 +42,7 @@ describe("PettycashForm", () => {
   it("calls savePettycash on valid submit and shows success", async () => {
     const onSave = vi.fn();
     render(<PettycashForm onSave={onSave} onClose={vi.fn()} />);
-    const numInput = document.querySelector('input[type="number"]')!;
+    const numInput = document.querySelector("input[data-number-field]")!;
     if (numInput) fireEvent.change(numInput, { target: { value: "50000" } });
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSave).toHaveBeenCalled());
@@ -53,7 +53,7 @@ describe("PettycashForm", () => {
   it("shows error toast when save throws", async () => {
     mockSave.mockRejectedValueOnce(new Error("fail"));
     render(<PettycashForm onSave={vi.fn()} onClose={vi.fn()} />);
-    const numInput = document.querySelector('input[type="number"]')!;
+    const numInput = document.querySelector("input[data-number-field]")!;
     if (numInput) fireEvent.change(numInput, { target: { value: "50000" } });
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() =>
@@ -71,7 +71,9 @@ describe("PettycashForm", () => {
   it("shows isi ulang in toast when jenis=isi", async () => {
     render(<PettycashForm onSave={vi.fn()} onClose={vi.fn()} />);
     fireEvent.click(screen.getByText(/Isi Ulang/i));
-    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "50000" } });
+    fireEvent.change(document.querySelector("input[data-number-field]")!, {
+      target: { value: "50000" },
+    });
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() =>
       expect(mockToast.success).toHaveBeenCalledWith(expect.stringContaining("Isi ulang")),
@@ -137,16 +139,18 @@ describe("PettycashForm — onChange handlers", () => {
 
   it("keterangan onChange updates form state", () => {
     render(<PettycashForm onSave={vi.fn()} onClose={vi.fn()} />);
-    const ket = document.querySelector('input[type="text"]')!;
+    const ket = document.querySelector('input[type="text"]:not([data-number-field])')!;
     fireEvent.change(ket, { target: { value: "test ket" } });
   });
 
   it("keterangan.trim() truthy path in payload", async () => {
     const onSave = vi.fn();
     render(<PettycashForm onSave={onSave} onClose={vi.fn()} />);
-    const ket = document.querySelector('input[type="text"]')!;
+    const ket = document.querySelector('input[type="text"]:not([data-number-field])')!;
     fireEvent.change(ket, { target: { value: "bayar listrik" } });
-    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "50000" } });
+    fireEvent.change(document.querySelector("input[data-number-field]")!, {
+      target: { value: "50000" },
+    });
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() =>
       expect(mockSave).toHaveBeenCalledWith(
@@ -186,7 +190,7 @@ describe("PettycashForm — Aurum buttons", () => {
     );
     const onSave = vi.fn();
     render(<PettycashForm onSave={onSave} onClose={vi.fn()} />);
-    fireEvent.change(document.querySelector('input[type="number"]') as never, {
+    fireEvent.change(document.querySelector("input[data-number-field]") as never, {
       target: { value: "50000" },
     });
     expect(screen.getByText("Simpan").closest("button")!.getAttribute("form")).toBe(

@@ -1,4 +1,4 @@
-import { Modal } from "@deera/shared/components/aurum";
+import { Modal, NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
@@ -117,11 +117,11 @@ export default function PotongForm({
         <div className="grid grid-cols-3 gap-2 md:col-span-2">
           <div className="space-y-1.5">
             <label className={labelCls}>Pola</label>
-            <input
-              type="number"
-              min="0"
+            <NumberField
+              kind="integer"
+              min={0}
               value={pola}
-              onChange={(e) => setPola(e.target.value)}
+              onChange={setPola}
               placeholder={String(initial?.jumlah_pola ?? 0)}
               className={inputCls}
             />
@@ -131,11 +131,11 @@ export default function PotongForm({
           </div>
           <div className="space-y-1.5">
             <label className={labelCls}>Sampel</label>
-            <input
-              type="number"
-              min="0"
+            <NumberField
+              kind="integer"
+              min={0}
               value={sampel}
-              onChange={(e) => setSampel(e.target.value)}
+              onChange={setSampel}
               placeholder={String(initial?.jumlah_sampel ?? 0)}
               className={inputCls}
             />
@@ -145,11 +145,11 @@ export default function PotongForm({
           </div>
           <div className="space-y-1.5">
             <label className={labelCls}>Potongan</label>
-            <input
-              type="number"
-              min="0"
+            <NumberField
+              kind="integer"
+              min={0}
               value={qty}
-              onChange={(e) => setQty(e.target.value)}
+              onChange={setQty}
               placeholder={String(initial?.qty_potongan ?? 0)}
               className={inputCls}
             />

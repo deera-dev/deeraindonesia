@@ -1,4 +1,4 @@
-import { Button, Modal } from "@deera/shared/components/aurum";
+import { Button, Modal, NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
@@ -84,12 +84,12 @@ export default function CicilanModal({ kasbon, onClose, onSave }: CicilanModalPr
         </div>
         <div className="space-y-1.5">
           <label className={labelCls}>Jumlah Cicilan (Rp)</label>
-          <input
-            type="number"
-            min="1"
+          <NumberField
+            kind="money"
+            min={1}
             max={kasbon.sisa}
             value={jumlah}
-            onChange={(e) => setJumlah(e.target.value)}
+            onChange={setJumlah}
             placeholder="0"
             required
             className={inputCls}

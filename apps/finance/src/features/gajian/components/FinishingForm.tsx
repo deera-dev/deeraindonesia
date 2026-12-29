@@ -1,4 +1,4 @@
-import { Modal } from "@deera/shared/components/aurum";
+import { Modal, NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
@@ -225,11 +225,11 @@ export default function FinishingForm({
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
                     <label className={labelCls}>Jumlah (pcs)</label>
-                    <input
-                      type="number"
-                      min="0"
+                    <NumberField
+                      kind="integer"
+                      min={0}
                       value={it.jumlah}
-                      onChange={(e) => setItem(i, "jumlah", e.target.value)}
+                      onChange={(v) => setItem(i, "jumlah", v)}
                       placeholder={it._o?.jumlah != null ? String(it._o.jumlah) : "0"}
                       className={inputCls}
                     />
@@ -241,12 +241,12 @@ export default function FinishingForm({
                   </div>
                   <div className="space-y-1">
                     <label className={labelCls}>Kancing / pcs</label>
-                    <input
-                      type="number"
-                      min="0"
+                    <NumberField
+                      kind="integer"
+                      min={0}
                       data-testid={`kancing-per-pcs-${i}`}
                       value={it.kancing_per_pcs}
-                      onChange={(e) => setItem(i, "kancing_per_pcs", e.target.value)}
+                      onChange={(v) => setItem(i, "kancing_per_pcs", v)}
                       placeholder={String(
                         deriveKancingPerPcs(it._o) || Number(kancingHppByKode[d.kode_produk]) || 0,
                       )}
@@ -274,12 +274,12 @@ export default function FinishingForm({
                   {it.pakai_lubang && (
                     <div className="space-y-1">
                       <label className={labelCls}>Lubang / pcs</label>
-                      <input
-                        type="number"
-                        min="0"
+                      <NumberField
+                        kind="integer"
+                        min={0}
                         data-testid={`lubang-per-pcs-${i}`}
                         value={it.lubang_per_pcs}
-                        onChange={(e) => setItem(i, "lubang_per_pcs", e.target.value)}
+                        onChange={(v) => setItem(i, "lubang_per_pcs", v)}
                         placeholder={
                           it._o?.lubang_per_pcs != null ? String(it._o.lubang_per_pcs) : "0"
                         }
@@ -333,11 +333,11 @@ export default function FinishingForm({
             <div className="mt-3 space-y-3">
               <div className="space-y-1">
                 <label className={labelCls}>Nominal (Rp)</label>
-                <input
-                  type="number"
-                  min="0"
+                <NumberField
+                  kind="money"
+                  min={0}
                   value={manualJumlah}
-                  onChange={(e) => setManualJumlah(e.target.value)}
+                  onChange={setManualJumlah}
                   placeholder="0"
                   className={inputCls}
                 />

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   JAM_3_PAGI_WIB_SABTU,
@@ -86,7 +87,7 @@ describe("KasbonForm — new", () => {
     );
     const select = document.querySelector("select")!;
     fireEvent.change(select, { target: { value: "k1" } });
-    const numInput = document.querySelector('input[type="number"]')!;
+    const numInput = document.querySelector("input[data-number-field]")!;
     fireEvent.change(numInput, { target: { value: "100000001" } });
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() =>
@@ -95,6 +96,25 @@ describe("KasbonForm — new", () => {
       ),
     );
     expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it("saves plain rupiah when the typed amount shows separators", async () => {
+    render(
+      <KasbonForm
+        karyawanList={kList as never}
+        existingRows={existingRows}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.change(document.querySelector("select")!, { target: { value: "k1" } });
+    const field = document.querySelector<HTMLInputElement>("input[data-number-field]")!;
+    await userEvent.type(field, "1500000");
+    expect(field).toHaveValue("1.500.000");
+    fireEvent.submit(document.querySelector("form") as never);
+    await waitFor(() =>
+      expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ jumlah: 1500000 })),
+    );
   });
 
   it("calls createOrAccumulate on valid submit", async () => {
@@ -109,7 +129,7 @@ describe("KasbonForm — new", () => {
     );
     const select = document.querySelector("select")!;
     fireEvent.change(select, { target: { value: "k1" } });
-    const numInput = document.querySelector('input[type="number"]')!;
+    const numInput = document.querySelector("input[data-number-field]")!;
     if (numInput) fireEvent.change(numInput, { target: { value: "500000" } });
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockCreate).toHaveBeenCalled());
@@ -132,7 +152,7 @@ describe("KasbonForm — new", () => {
     );
     const select = document.querySelector("select")!;
     fireEvent.change(select, { target: { value: "k1" } });
-    const numInput = document.querySelector('input[type="number"]')!;
+    const numInput = document.querySelector("input[data-number-field]")!;
     if (numInput) fireEvent.change(numInput, { target: { value: "500000" } });
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() =>
@@ -168,7 +188,7 @@ describe("KasbonForm — edit", () => {
         onClose={vi.fn()}
       />,
     );
-    const numInput = document.querySelector('input[type="number"]')!;
+    const numInput = document.querySelector("input[data-number-field]")!;
     if (numInput) fireEvent.change(numInput, { target: { value: "1200000" } });
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
@@ -200,7 +220,7 @@ describe("KasbonForm — field interactions", () => {
         onClose={vi.fn()}
       />,
     );
-    const ketInput = document.querySelector('input[type="text"]')!;
+    const ketInput = document.querySelector('input[type="text"]:not([data-number-field])')!;
     fireEvent.change(ketInput, { target: { value: "keperluan darurat" } });
     expect((ketInput as HTMLInputElement).value).toBe("keperluan darurat");
   });
@@ -243,7 +263,7 @@ describe("KasbonForm — field interactions", () => {
         onClose={vi.fn()}
       />,
     );
-    const numInput = document.querySelector('input[type="number"]')!;
+    const numInput = document.querySelector("input[data-number-field]")!;
     fireEvent.change(numInput, { target: { value: "250000" } });
     expect(screen.getByText("Rp250000")).toBeInTheDocument();
   });
@@ -278,7 +298,7 @@ describe("KasbonForm — edit mode edge cases", () => {
         onClose={vi.fn()}
       />,
     );
-    const numInput = document.querySelector('input[type="number"]')!;
+    const numInput = document.querySelector("input[data-number-field]")!;
     fireEvent.change(numInput, { target: { value: "100000" } });
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() =>
@@ -297,7 +317,7 @@ describe("KasbonForm — edit mode edge cases", () => {
         onClose={vi.fn()}
       />,
     );
-    const numInput = document.querySelector('input[type="number"]')!;
+    const numInput = document.querySelector("input[data-number-field]")!;
     fireEvent.change(numInput, { target: { value: "1200000" } });
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() =>
@@ -317,7 +337,7 @@ describe("KasbonForm — edit mode edge cases", () => {
     );
     const select = document.querySelector("select")!;
     fireEvent.change(select, { target: { value: "k1" } });
-    const numInput = document.querySelector('input[type="number"]')!;
+    const numInput = document.querySelector("input[data-number-field]")!;
     fireEvent.change(numInput, { target: { value: "500000" } });
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() =>
@@ -336,7 +356,7 @@ describe("KasbonForm — Number(jumlah) || 0 false branch", () => {
         onClose={vi.fn()}
       />,
     );
-    const numInput = document.querySelector('input[type="number"]')!;
+    const numInput = document.querySelector("input[data-number-field]")!;
     fireEvent.change(numInput, { target: { value: "0" } });
     expect(screen.getByText("Rp0")).toBeInTheDocument();
   });
@@ -379,7 +399,7 @@ describe("KasbonForm — Aurum buttons", () => {
       />,
     );
     fireEvent.change(document.querySelector("select") as never, { target: { value: "k1" } });
-    fireEvent.change(document.querySelector('input[type="number"]') as never, {
+    fireEvent.change(document.querySelector("input[data-number-field]") as never, {
       target: { value: "1000" },
     });
     const simpan = screen.getByText("Simpan").closest("button");

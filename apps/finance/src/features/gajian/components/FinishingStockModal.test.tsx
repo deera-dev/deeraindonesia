@@ -168,7 +168,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
     render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
     await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
     fireEvent.click(screen.getByText("Ubah"));
-    const qtyInputs = document.querySelectorAll('input[type="number"]');
+    const qtyInputs = document.querySelectorAll("input[data-number-field]");
     fireEvent.change(qtyInputs[0], { target: { value: "5" } });
     await waitFor(() => expect(screen.getByText("12 pcs")).toBeInTheDocument());
   });
@@ -248,9 +248,9 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
       await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
       fireEvent.click(screen.getByText("Ubah"));
       fireEvent.click(screen.getByText("+ Tambah baris manual"));
-      const qtyInputs = document.querySelectorAll('input[type="number"]');
+      const qtyInputs = document.querySelectorAll("input[data-number-field]");
       const manualQtyInput = qtyInputs[qtyInputs.length - 1];
-      expect(manualQtyInput).toHaveValue(null);
+      expect(manualQtyInput).toHaveValue("");
       expect(manualQtyInput).toHaveAttribute("placeholder", "0");
     });
 
@@ -258,9 +258,9 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
       render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
       await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
       fireEvent.click(screen.getByText("Ubah"));
-      const qtyInputs = document.querySelectorAll('input[type="number"]');
-      expect(qtyInputs[0]).toHaveValue(10);
-      expect(qtyInputs[1]).toHaveValue(10);
+      const qtyInputs = document.querySelectorAll("input[data-number-field]");
+      expect(qtyInputs[0]).toHaveValue("10");
+      expect(qtyInputs[1]).toHaveValue("10");
     });
 
     it("mengetik di baris manual tetap memicu recalc qtyDitambahkan yang benar", async () => {
@@ -268,7 +268,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
       await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
       fireEvent.click(screen.getByText("Ubah"));
       fireEvent.click(screen.getByText("+ Tambah baris manual"));
-      const qtyInputs = document.querySelectorAll('input[type="number"]');
+      const qtyInputs = document.querySelectorAll("input[data-number-field]");
       const manualQtyInput = qtyInputs[qtyInputs.length - 1];
       fireEvent.change(manualQtyInput, { target: { value: "6" } });
       await waitFor(() => expect(screen.getByText("23 pcs")).toBeInTheDocument());
@@ -300,8 +300,8 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
       });
       render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
       await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
-      const qtyInput = document.querySelector('input[type="number"]')!;
-      expect(qtyInput).toHaveValue(null);
+      const qtyInput = document.querySelector("input[data-number-field]")!;
+      expect(qtyInput).toHaveValue("");
       expect(qtyInput).toHaveAttribute("placeholder", "18");
     });
   });

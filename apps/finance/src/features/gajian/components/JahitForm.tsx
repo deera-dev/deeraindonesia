@@ -1,4 +1,4 @@
-import { Modal } from "@deera/shared/components/aurum";
+import { Modal, NumberField } from "@deera/shared/components/aurum";
 import ScanKartuModal from "@deera/shared/components/ScanKartuModal";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { Check, Inbox, ScanLine, TriangleAlert } from "lucide-react";
@@ -315,11 +315,11 @@ export default function JahitForm({
                     </div>
                     <div className="space-y-1">
                       <label className={labelCls}>Jumlah (pcs)</label>
-                      <input
-                        type="number"
-                        min="0"
+                      <NumberField
+                        kind="integer"
+                        min={0}
                         value={it.jumlah}
-                        onChange={(e) => setKartu(i, "jumlah", e.target.value)}
+                        onChange={(v) => setKartu(i, "jumlah", v)}
                         placeholder={it._o?.jumlah != null ? String(it._o.jumlah) : "0"}
                         className={inputCls}
                       />
@@ -426,22 +426,22 @@ export default function JahitForm({
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
                     <label className={labelCls}>Jumlah</label>
-                    <input
-                      type="number"
-                      min="0"
+                    <NumberField
+                      kind="integer"
+                      min={0}
                       value={it.jumlah}
-                      onChange={(e) => setPermak(i, "jumlah", e.target.value)}
+                      onChange={(v) => setPermak(i, "jumlah", v)}
                       placeholder={it._o?.jumlah != null ? String(it._o.jumlah) : "0"}
                       className={inputCls}
                     />
                   </div>
                   <div className="space-y-1">
                     <label className={labelCls}>Upah / item</label>
-                    <input
-                      type="number"
-                      min="0"
+                    <NumberField
+                      kind="money"
+                      min={0}
                       value={it.upah}
-                      onChange={(e) => setPermak(i, "upah", e.target.value)}
+                      onChange={(v) => setPermak(i, "upah", v)}
                       placeholder={it._o?.upah != null ? String(it._o.upah) : "0"}
                       className={inputCls}
                     />
@@ -478,11 +478,11 @@ export default function JahitForm({
             <div className="mt-3 space-y-3">
               <div className="space-y-1">
                 <label className={labelCls}>Nominal (Rp)</label>
-                <input
-                  type="number"
-                  min="0"
+                <NumberField
+                  kind="money"
+                  min={0}
                   value={manualJumlah}
-                  onChange={(e) => setManualJumlah(e.target.value)}
+                  onChange={setManualJumlah}
                   placeholder="0"
                   className={inputCls}
                 />

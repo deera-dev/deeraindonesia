@@ -197,7 +197,7 @@ describe("FinishingForm — pilih produk by kode", () => {
       />,
     );
     fireEvent.change(screen.getByTestId("produk-input-0"), { target: { value: "D-07-OSK" } });
-    const jumlahInput = document.querySelectorAll('input[type="number"]')[0];
+    const jumlahInput = document.querySelectorAll("input[data-number-field]")[0];
     fireEvent.change(jumlahInput, { target: { value: "5" } });
     fireEvent.change(document.querySelector("select") as never, { target: { value: "k1" } });
     fireEvent.submit(document.querySelector("form") as never);
@@ -277,7 +277,7 @@ describe("FinishingForm — Kancing per pcs (auto-kalkulasi, bukan total manual)
         onClose={vi.fn()}
       />,
     );
-    const jumlahInput = document.querySelectorAll('input[type="number"]')[0];
+    const jumlahInput = document.querySelectorAll("input[data-number-field]")[0];
     const kancingPerPcsInput = screen.getByTestId("kancing-per-pcs-0");
     fireEvent.change(jumlahInput, { target: { value: "42" } });
     fireEvent.change(kancingPerPcsInput, { target: { value: "8" } });
@@ -323,7 +323,7 @@ describe("FinishingForm — Kancing per pcs otomatis dari Template HPP (perminta
       />,
     );
     fireEvent.change(screen.getByTestId("produk-input-0"), { target: { value: "D-07-OSK" } });
-    const jumlahInput = document.querySelectorAll('input[type="number"]')[0];
+    const jumlahInput = document.querySelectorAll("input[data-number-field]")[0];
     fireEvent.change(jumlahInput, { target: { value: "10" } });
 
     const kancingInput = screen.getByTestId("kancing-per-pcs-0");
@@ -359,7 +359,7 @@ describe("FinishingForm — Kancing per pcs otomatis dari Template HPP (perminta
       />,
     );
     fireEvent.change(screen.getByTestId("produk-input-0"), { target: { value: "D-07-OSK" } });
-    const jumlahInput = document.querySelectorAll('input[type="number"]')[0];
+    const jumlahInput = document.querySelectorAll("input[data-number-field]")[0];
     fireEvent.change(jumlahInput, { target: { value: "10" } });
     fireEvent.change(screen.getByTestId("kancing-per-pcs-0"), { target: { value: "3" } });
 
@@ -414,7 +414,7 @@ describe("FinishingForm — opsi Lubang (toggle per produk, qty terpisah dari Ka
         onClose={vi.fn()}
       />,
     );
-    const jumlahInput = document.querySelectorAll('input[type="number"]')[0];
+    const jumlahInput = document.querySelectorAll("input[data-number-field]")[0];
     fireEvent.change(jumlahInput, { target: { value: "42" } });
 
     fireEvent.click(screen.getByLabelText("Pakai Lubang?"));
@@ -442,7 +442,7 @@ describe("FinishingForm — opsi Lubang (toggle per produk, qty terpisah dari Ka
         onClose={vi.fn()}
       />,
     );
-    const jumlahInput = document.querySelectorAll('input[type="number"]')[0];
+    const jumlahInput = document.querySelectorAll("input[data-number-field]")[0];
     fireEvent.change(jumlahInput, { target: { value: "42" } });
 
     const toggle = screen.getByLabelText("Pakai Lubang?");
@@ -472,7 +472,7 @@ describe("FinishingForm — breakdown Total Finishing/Kancing/Lubang", () => {
         onClose={vi.fn()}
       />,
     );
-    const jumlahInput = document.querySelectorAll('input[type="number"]')[0];
+    const jumlahInput = document.querySelectorAll("input[data-number-field]")[0];
     fireEvent.change(jumlahInput, { target: { value: "10" } });
     fireEvent.change(screen.getByTestId("kancing-per-pcs-0"), { target: { value: "2" } });
     fireEvent.click(screen.getByLabelText("Pakai Lubang?"));

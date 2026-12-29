@@ -1,4 +1,4 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useEffect, useRef, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
@@ -133,12 +133,12 @@ export default function TabTambahan({
           <label htmlFor="persiapan-atk-input" className={labelCls}>
             Persiapan ATK
           </label>
-          <input
+          <NumberField
             id="persiapan-atk-input"
-            type="number"
-            min="0"
+            kind="money"
+            min={0}
             value={atkInput}
-            onChange={(e) => setAtkInput(e.target.value)}
+            onChange={setAtkInput}
             placeholder={String(atkPrevJumlah || "0")}
             className={inputCls}
           />
@@ -198,12 +198,12 @@ export default function TabTambahan({
                       Sisa: <span className="font-body tabular-nums">{fmtRp(kb.sisa)}</span>
                     </p>
                   </div>
-                  <input
-                    type="number"
-                    min="0"
+                  <NumberField
+                    kind="money"
+                    min={0}
                     max={kb.sisa}
                     value={kasbonDeds[kb.id] ?? ""}
-                    onChange={(e) => setKasbonDeds((p) => ({ ...p, [kb.id]: e.target.value }))}
+                    onChange={(v) => setKasbonDeds((p) => ({ ...p, [kb.id]: v }))}
                     placeholder="0"
                     className={inputCls.replace("w-full", "w-28 shrink-0")}
                   />

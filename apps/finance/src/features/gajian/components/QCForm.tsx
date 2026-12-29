@@ -1,4 +1,4 @@
-import { Modal } from "@deera/shared/components/aurum";
+import { Modal, NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useEffect, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
@@ -149,14 +149,14 @@ export default function QCForm({
           <label htmlFor="qc-jumlah-pcs-input" className={labelCls}>
             Jumlah QC (pcs)
           </label>
-          <input
+          <NumberField
             id="qc-jumlah-pcs-input"
-            type="number"
-            min="0"
+            kind="integer"
+            min={0}
             value={jumlahPcs}
-            onChange={(e) => {
+            onChange={(v) => {
               setJumlahPcsTouched(true);
-              setJumlahPcs(e.target.value);
+              setJumlahPcs(v);
             }}
             placeholder={String(initial?.jumlah_pcs ?? 0)}
             className={inputCls}

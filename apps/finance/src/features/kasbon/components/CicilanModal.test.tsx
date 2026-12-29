@@ -45,7 +45,7 @@ describe("CicilanModal", () => {
 
   it("shows error when cicilan melebihi sisa", async () => {
     render(<CicilanModal kasbon={kasbon as never} onClose={vi.fn()} onSave={vi.fn()} />);
-    const input = document.querySelector('input[type="number"]')!;
+    const input = document.querySelector("input[data-number-field]")!;
     fireEvent.change(input, { target: { value: "800000" } });
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() =>
@@ -56,7 +56,7 @@ describe("CicilanModal", () => {
   it("calls payCicilan on valid submit", async () => {
     const onSave = vi.fn();
     render(<CicilanModal kasbon={kasbon as never} onClose={vi.fn()} onSave={onSave} />);
-    const input = document.querySelector('input[type="number"]')!;
+    const input = document.querySelector("input[data-number-field]")!;
     fireEvent.change(input, { target: { value: "300000" } });
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockPayCicilan).toHaveBeenCalled());
@@ -66,7 +66,7 @@ describe("CicilanModal", () => {
   it("shows Kasbon lunas toast when newStatus=lunas", async () => {
     mockPayCicilan.mockResolvedValueOnce({ newSisa: 0, newStatus: "lunas" });
     render(<CicilanModal kasbon={kasbon as never} onClose={vi.fn()} onSave={vi.fn()} />);
-    const input = document.querySelector('input[type="number"]')!;
+    const input = document.querySelector("input[data-number-field]")!;
     fireEvent.change(input, { target: { value: "700000" } });
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith("Kasbon lunas!"));
@@ -82,7 +82,7 @@ describe("CicilanModal", () => {
   it("shows error toast when payCicilan throws", async () => {
     mockPayCicilan.mockRejectedValueOnce(new Error("DB error"));
     render(<CicilanModal kasbon={kasbon as never} onClose={vi.fn()} onSave={vi.fn()} />);
-    const input = document.querySelector('input[type="number"]')!;
+    const input = document.querySelector("input[data-number-field]")!;
     fireEvent.change(input, { target: { value: "300000" } });
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() =>
@@ -102,9 +102,9 @@ describe("CicilanModal — field interactions", () => {
   it("changes keterangan field and submits with non-null keterangan", async () => {
     const onSave = vi.fn();
     render(<CicilanModal kasbon={kasbon as never} onClose={vi.fn()} onSave={onSave} />);
-    const numInput = document.querySelector('input[type="number"]')!;
+    const numInput = document.querySelector("input[data-number-field]")!;
     fireEvent.change(numInput, { target: { value: "300000" } });
-    const ketInput = document.querySelector('input[type="text"]')!;
+    const ketInput = document.querySelector('input[type="text"]:not([data-number-field])')!;
     fireEvent.change(ketInput, { target: { value: "potong gaji" } });
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() =>
@@ -117,7 +117,7 @@ describe("CicilanModal — field interactions", () => {
 
   it("shows jumlah fmtRp preview when jumlah entered", () => {
     render(<CicilanModal kasbon={kasbon as never} onClose={vi.fn()} onSave={vi.fn()} />);
-    const numInput = document.querySelector('input[type="number"]')!;
+    const numInput = document.querySelector("input[data-number-field]")!;
     fireEvent.change(numInput, { target: { value: "150000" } });
     expect(screen.getByText("Rp150000")).toBeInTheDocument();
   });
@@ -132,7 +132,7 @@ describe("CicilanModal — field interactions", () => {
   it("shows Cicilan dicatat toast when newStatus is belum", async () => {
     mockPayCicilan.mockResolvedValueOnce({ newSisa: 400000, newStatus: "belum" });
     render(<CicilanModal kasbon={kasbon as never} onClose={vi.fn()} onSave={vi.fn()} />);
-    const numInput = document.querySelector('input[type="number"]')!;
+    const numInput = document.querySelector("input[data-number-field]")!;
     fireEvent.change(numInput, { target: { value: "300000" } });
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() =>
@@ -144,7 +144,7 @@ describe("CicilanModal — field interactions", () => {
 describe("CicilanModal — Number(jumlah) || 0 false branch", () => {
   it("renders fmtRp(0) preview when jumlah is '0' (Number=0 is falsy)", () => {
     render(<CicilanModal kasbon={kasbon as never} onClose={vi.fn()} onSave={vi.fn()} />);
-    const numInput = document.querySelector('input[type="number"]')!;
+    const numInput = document.querySelector("input[data-number-field]")!;
     fireEvent.change(numInput, { target: { value: "0" } });
     expect(screen.getByText("Rp0")).toBeInTheDocument();
   });
