@@ -38,6 +38,8 @@ export interface NumberFieldProps extends NativeProps {
   max?: number;
   /** Corrections that may lower a total. */
   allowNegative?: boolean;
+  /** The pad's Selesai key, for fields that save on Enter. */
+  onDone?: () => void;
   ref?: Ref<HTMLInputElement>;
 }
 
@@ -64,6 +66,7 @@ export function NumberField({
   min,
   max,
   allowNegative = false,
+  onDone,
   ref,
   placeholder,
   disabled,
@@ -164,6 +167,7 @@ export function NumberField({
           onDelete={() => edit(null)}
           onClear={() => commit("", 0)}
           onSign={allowNegative ? toggleSign : undefined}
+          onDone={onDone}
         />
       )}
     </>

@@ -116,6 +116,17 @@ describe("NumberField on a phone", () => {
     expect(screen.queryByRole("group", { name: "Keyboard angka" })).not.toBeInTheDocument();
   });
 
+  it("Selesai saves where the field asks for it", async () => {
+    useFinger();
+    const onDone = vi.fn();
+    render(<Host onDone={onDone} />);
+    await userEvent.click(field());
+    await press("5");
+    expect(onDone).not.toHaveBeenCalled();
+    await press("Selesai");
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
   it("replaces the old value on the first key", async () => {
     useFinger();
     render(<Host start="5000" />);
