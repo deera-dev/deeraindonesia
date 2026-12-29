@@ -45,4 +45,11 @@ describe("LaporanPasarShareSheet", () => {
     expect(screen.getByText("tidak ada")).toBeInTheDocument();
     expect(screen.queryByText("TOP PRODUK TERJUAL")).toBeNull();
   });
+
+  it("shows omset as the main figure", () => {
+    const { rerender } = render(<LaporanPasarShareSheet data={data} />);
+    expect(screen.getByText("Rp 750.000").style.fontSize).toBe("34px");
+    rerender(<LaporanPasarShareSheet data={{ ...data, omset: 0 }} />);
+    expect(screen.getByText("Rp 0")).toBeInTheDocument();
+  });
 });

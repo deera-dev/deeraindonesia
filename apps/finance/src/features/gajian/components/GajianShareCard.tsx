@@ -1,5 +1,6 @@
 import {
   DOC,
+  DocHero,
   DocLine,
   DocPair,
   DocRow,
@@ -83,6 +84,8 @@ const GajianShareCard = forwardRef<HTMLDivElement, GajianShareCardProps>(functio
           FINAL
         </div>
       )}
+
+      <DocHero label="Total Mingguan" value={fmtRp(treq)} negative={treq < 0} />
 
       <DocTableHead left="RINCIAN PER TIM" right="JUMLAH" />
       {timRows.map(([label, val], i) => (
