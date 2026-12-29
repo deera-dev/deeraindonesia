@@ -51,7 +51,7 @@ export default function TukarTambahModal({
   }, [sales, search, viewOf]);
 
   function handleReturConfirm(items: SaleItem[], total: number) {
-    onConfirm({ originalSale: pickedSale && viewOf(pickedSale), items, total });
+    onConfirm({ originalSale: pickedSale && viewOf(pickedSale), pickedSale, items, total });
   }
 
   if (pickedSale) {
