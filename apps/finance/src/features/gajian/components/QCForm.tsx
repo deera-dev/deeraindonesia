@@ -7,7 +7,13 @@ import type { Karyawan } from "../../karyawan/schema";
 import { useFinanceConfig } from "../../pengaturan/hooks";
 import { useCmt, useFinishing, useProdukList, useSaveQC } from "../hooks";
 import type { GajiQC } from "../schema";
-import { sumCmtJumlahTerima, sumFinishingItemsJumlah } from "../utils";
+import {
+  calcSavedManual,
+  resolveManual,
+  sumCmtJumlahTerima,
+  sumFinishingItemsJumlah,
+} from "../utils";
+import ManualTersimpan from "./ManualTersimpan";
 import { ModalFooter, wantsNext } from "./ModalFooter";
 import TotalBar from "./TotalBar";
 
@@ -44,7 +50,7 @@ export default function QCForm({
   const [catatan, setCatatan] = useState("");
   const [manualJumlah, setManualJumlah] = useState("");
   const [manualCatatan, setManualCatatan] = useState("");
-  const [showManual, setShowManual] = useState(false);
+  const [showManual, setShowManual] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -56,7 +62,13 @@ export default function QCForm({
 
   const rPcs = jumlahPcs !== "" ? Number(jumlahPcs) : (initial?.jumlah_pcs ?? 0);
   const sistemQC = rPcs * cfg.tarif_qc;
-  const total = sistemQC + (Number(manualJumlah) || 0);
+  const manualTersimpan = calcSavedManual(
+    initial,
+    (Number(initial?.jumlah_pcs) || 0) * cfg.tarif_qc,
+  );
+  const manual = resolveManual(manualJumlah, manualTersimpan);
+  const manualOpen = showManual ?? manualTersimpan !== 0;
+  const total = sistemQC + manual;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -199,21 +211,24 @@ export default function QCForm({
         <div className="border border-aurum-border md:col-span-2">
           <button
             type="button"
-            onClick={() => setShowManual((v) => !v)}
+            onClick={() => setShowManual(!manualOpen)}
             className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs text-aurum-text-muted"
           >
             Tambahan Manual
-            <span>{showManual ? "−" : "+"}</span>
+            <span>{manualOpen ? "−" : "+"}</span>
           </button>
-          {showManual && (
+          {manualOpen && (
             <div className="px-3 pb-3 space-y-2">
               <input
                 type="number"
                 value={manualJumlah}
                 onChange={(e) => setManualJumlah(e.target.value)}
-                placeholder="Jumlah tambahan (Rp)"
+                placeholder={
+                  manualTersimpan !== 0 ? `↩ ${manualTersimpan}` : "Jumlah tambahan (Rp)"
+                }
                 className={inputCls}
               />
+              <ManualTersimpan jumlah={manualTersimpan} />
               <input
                 type="text"
                 value={manualCatatan}

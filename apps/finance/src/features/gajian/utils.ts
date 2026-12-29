@@ -290,6 +290,28 @@ export function calcUpahKreatif(
   );
 }
 
+export function calcUpahJahit({
+  kartu_items,
+  permak_items,
+}: Partial<Pick<GajiJahit, "kartu_items" | "permak_items">> = {}): number {
+  return [...(kartu_items ?? []), ...(permak_items ?? [])].reduce(
+    (sum, it) => sum + (Number(it.jumlah) || 0) * (Number(it.upah) || 0),
+    0,
+  );
+}
+
+// total_upah menyimpan upah sistem + tambahan manual jadi satu (lihat DECISIONS.md §13).
+export function calcSavedManual(
+  saved: { id?: string; total_upah?: number | null } | null | undefined,
+  savedSistem: number,
+): number {
+  return saved?.id ? (Number(saved.total_upah) || 0) - savedSistem : 0;
+}
+
+export function resolveManual(typed: string, savedManual: number): number {
+  return typed !== "" ? Number(typed) || 0 : savedManual;
+}
+
 export function rincianPotong(
   r: Partial<RincianRow<GajiPotong>>,
   cfg: FinanceConfig,
