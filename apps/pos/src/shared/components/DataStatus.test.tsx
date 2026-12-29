@@ -59,6 +59,19 @@ describe("DataStatus", () => {
     expect(screen.getByRole("button", { name: "Kirim ulang" })).toBeDisabled();
   });
 
+  it("is only a dot when all is well, and still opens the detail", () => {
+    render(<DataStatus sync={base} />);
+    const dot = screen.getByRole("button", { name: "Status data: Tersimpan" });
+    expect(dot).toHaveTextContent("");
+    fireEvent.click(dot);
+    expect(screen.getByText(/Semua transaksi sudah sampai/)).toBeInTheDocument();
+  });
+
+  it("uses words when something is wrong", () => {
+    render(<DataStatus sync={{ ...base, isOnline: false }} />);
+    expect(screen.getByRole("button")).toHaveTextContent("Tidak ada internet");
+  });
+
   it("shows Mengirim while sending", () => {
     render(<DataStatus sync={{ ...base, syncing: true }} />);
     expect(screen.getByRole("button", { name: /Mengirim/ })).toBeInTheDocument();

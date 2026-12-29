@@ -1,14 +1,23 @@
-import { Button, ConfirmDialog, Modal } from "@deera/shared/components/aurum";
+import {
+  Button,
+  ConfirmDialog,
+  fieldInputClass,
+  fieldLabelClass,
+  Modal,
+  NumberField,
+} from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useProductPhotos } from "../../../hooks/useProductPhotos";
 import { useProducts } from "../../../hooks/useProducts";
 import type { LocalPelanggan, LocalSale } from "../../../lib/db";
 import type { PosLocation, PosProduct } from "../../../shared/types";
 import BuyerInput from "../../kasir/components/BuyerInput";
 import EditAddProduct from "./EditAddProduct";
 import EditItemCard from "./EditItemCard";
+import EditReasonField from "./EditReasonField";
 import {
   type AddItemSpec,
   addItemToList,
@@ -49,6 +58,8 @@ export default function EditSaleModal({
   const saleLocation: PosLocation = (sale.location as PosLocation | null) ?? "gudang";
 
   const { products: allProducts } = useProducts() as { products: PosProduct[] };
+  const photoOf = useProductPhotos();
+  const reasonRef = useRef<HTMLDivElement>(null);
   const originalItems = (sale.items ?? []) as EditItem[];
 
   function maxByLocFor(kode: string, size: string, warnaName: string) {
@@ -66,9 +77,9 @@ export default function EditSaleModal({
     setItems((prev) => addItemToList(prev, spec, saleLocation));
   }
 
-  const discountNum = parseInt(discount.replace(/\D/g, ""), 10) || 0;
   const subtotal = items.reduce((s, item) => s + effectiveQty(item) * item.harga, 0);
-  const total = Math.max(0, subtotal - discountNum);
+  const discountNum = Math.min(parseInt(discount.replace(/\D/g, ""), 10) || 0, subtotal);
+  const total = subtotal - discountNum;
 
   function confirmPendingRemove() {
     if (!pendingRemove) return;
@@ -104,6 +115,7 @@ export default function EditSaleModal({
   async function handleSave() {
     if (!note.trim()) {
       toast.warn("Isi alasan perubahan dulu sebelum menyimpan.");
+      reasonRef.current?.scrollIntoView?.({ block: "nearest" });
       return;
     }
     setSaving(true);
@@ -123,27 +135,36 @@ export default function EditSaleModal({
     <>
       <Modal
         open
+        compact
         title="Ubah Transaksi"
         onClose={onClose}
         footer={
           <>
-            <Button variant="outline" onClick={onClose}>
-              Batal
-            </Button>
-            <Button className="flex-1" onClick={handleSave} loading={saving}>
+            <div role="status" className="flex-1 min-w-0 font-body">
+              <span className="block text-sm font-semibold text-aurum-text-muted">Total</span>
+              <span className="block text-[17px] font-extrabold leading-tight tabular-nums">
+                Rp {formatHarga(total) || "0"}
+              </span>
+            </div>
+            <Button variant="highlight" onClick={handleSave} loading={saving}>
               Simpan Perubahan
             </Button>
           </>
         }
       >
         <div className="space-y-5 font-body">
+          <div ref={reasonRef}>
+            <EditReasonField note={note} onChange={setNote} />
+          </div>
+
           <section>
-            <p className="text-sm text-aurum-text-muted font-semibold mb-3">Produk</p>
+            <h3 className={fieldLabelClass}>Barang</h3>
             <div className="space-y-2">
               {items.map((item, idx) => (
                 <EditItemCard
                   key={idx}
                   item={item}
+                  photo={photoOf(item.kode)}
                   saleLocation={saleLocation}
                   maxByLocFor={(warnaName) => maxByLocFor(item.kode, item.size, warnaName)}
                   onRemoveItem={() => setPendingRemove(pendingRemoveFor(items, idx))}
@@ -161,78 +182,48 @@ export default function EditSaleModal({
                 />
               ))}
             </div>
-
             <EditAddProduct products={allProducts} saleLocation={saleLocation} onAdd={addItem} />
           </section>
 
-          <section>
-            <p className="text-sm text-aurum-text-muted font-semibold mb-3">Pembeli</p>
-            <div className="space-y-2">
-              <BuyerInput
-                value={buyerName}
-                onChange={(v) => {
-                  setBuyerName(v);
-                  setPelangganId(null);
-                }}
-                onSelect={handleBuyerSelect}
-                disabled={saving}
-              />
-              <input
-                type="tel"
-                value={buyerHp}
-                onChange={(e) => setBuyerHp(e.target.value)}
-                placeholder="No HP (opsional)"
-                className="w-full bg-aurum-bg border border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
-              />
-            </div>
-          </section>
-
-          <section>
-            <p className="text-sm text-aurum-text-muted font-semibold mb-3">Diskon</p>
-            <div className="flex items-center gap-2">
-              <span className="text-base text-aurum-text">Rp</span>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={discount}
-                onChange={(e) => setDiscount(e.target.value.replace(/\D/g, ""))}
-                placeholder="0"
-                className="flex-1 min-w-0 bg-aurum-bg border border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
-              />
-            </div>
-          </section>
-
-          <section className="bg-aurum-bg border border-aurum-border p-4 space-y-2">
-            <div className="flex justify-between text-base text-aurum-text">
-              <span>Subtotal</span>
-              <span>Rp {formatHarga(subtotal)}</span>
-            </div>
-            {discountNum > 0 && (
-              <div className="flex justify-between text-base text-aurum-text">
-                <span>Diskon</span>
-                <span>- Rp {formatHarga(discountNum)}</span>
-              </div>
-            )}
-            <div className="flex justify-between text-xl font-bold text-aurum-text pt-2 border-t border-aurum-border">
-              <span>Total</span>
-              <span>Rp {formatHarga(total)}</span>
-            </div>
-          </section>
-
-          <section>
-            <p className="text-sm text-aurum-text-muted font-semibold mb-2">
-              Alasan perubahan <span className="text-aurum-danger">*</span>
-            </p>
-            <textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Contoh: salah input harga, koreksi jumlah barang..."
-              rows={2}
-              className="w-full bg-aurum-bg border border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition resize-none placeholder:text-aurum-text-muted/70"
+          <section className="space-y-2">
+            <h3 className={fieldLabelClass}>Pembeli</h3>
+            <BuyerInput
+              value={buyerName}
+              onChange={(v) => {
+                setBuyerName(v);
+                setPelangganId(null);
+              }}
+              onSelect={handleBuyerSelect}
+              disabled={saving}
             />
-            <p className="text-xs text-aurum-text-muted mt-1">
-              Catatan ini disimpan sebagai riwayat audit.
-            </p>
+            <input
+              type="tel"
+              aria-label="No HP pembeli"
+              value={buyerHp}
+              onChange={(e) => setBuyerHp(e.target.value)}
+              placeholder="No HP (opsional)"
+              className={fieldInputClass}
+            />
+          </section>
+
+          <section>
+            <label htmlFor="edit-sale-discount" className={fieldLabelClass}>
+              Diskon (Rp)
+            </label>
+            <NumberField
+              id="edit-sale-discount"
+              kind="money"
+              value={discount}
+              onChange={setDiscount}
+              placeholder="0"
+              className={fieldInputClass}
+            />
+            {discountNum > 0 && (
+              <p className="flex justify-between gap-3 pt-2 text-sm font-semibold tabular-nums text-aurum-text-muted">
+                <span>Subtotal Rp {formatHarga(subtotal)}</span>
+                <span>- Rp {formatHarga(discountNum)}</span>
+              </p>
+            )}
           </section>
         </div>
       </Modal>

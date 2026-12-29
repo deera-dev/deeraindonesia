@@ -1,18 +1,25 @@
-import { ConfirmDialog } from "@deera/shared/components/aurum";
+import {
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  FilterBar,
+  GroupLabel,
+  RowList,
+} from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
-import { getMarketLabel } from "@deera/shared/lib/marketDay";
 import { useState } from "react";
+import { useProductPhotos } from "../../../hooks/useProductPhotos";
 import Struk from "../../../shared/components/Struk";
 import {
   buildKeepStruk,
-  fmtKeepTanggal,
-  keepPcs,
+  groupKeeps,
   useKeepFulfillment,
   useKeepOrdersQuery,
   usePayKeep,
 } from "../hooks";
 import type { KeepOrder, KeepStruk } from "../schema";
+import KeepRow from "./KeepRow";
 
 type ConfirmType = "edit" | "kirim" | "bayar" | "batal";
 
@@ -33,6 +40,7 @@ export default function KeepList({
   const [confirm, setConfirm] = useState<{ type: ConfirmType; keep: KeepOrder } | null>(null);
   const [struk, setStruk] = useState<KeepStruk | null>(null);
   const [search, setSearch] = useState("");
+  const photoOf = useProductPhotos();
 
   useBackButtonClose(!!confirm, () => setConfirm(null));
 
@@ -44,6 +52,14 @@ export default function KeepList({
           (k.items ?? []).some((it) => (it.kode ?? "").toLowerCase().includes(q)),
       )
     : allList;
+
+  const groups = groupKeeps(list);
+  const lastIds = new Set(
+    groups
+      .flatMap((g) => g.keeps)
+      .slice(-2)
+      .map((k) => k.id),
+  );
 
   function handleEdit(keep: KeepOrder) {
     if (cartHasItems && keep.id !== editingKeepId) setConfirm({ type: "edit", keep });
@@ -73,107 +89,48 @@ export default function KeepList({
     <>
       <div className="flex flex-col min-h-0 flex-1">
         {allList.length > 0 && (
-          <div className="px-4 py-2.5 border-b border-aurum-border flex-shrink-0">
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nama pembeli atau kode produk..."
-              className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
-            />
+          <div className="shrink-0 pb-1">
+            <FilterBar search={search} onSearch={setSearch} placeholder="Cari pembeli atau kode" />
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto divide-y divide-aurum-border">
+        <div className="flex-1 min-h-[300px] overflow-y-auto pb-4">
           {isLoading && (
-            <p className="text-sm text-aurum-text-muted/70 py-10 text-center">Memuat...</p>
+            <p className="py-10 text-center font-body text-base text-aurum-text-muted">Memuat...</p>
           )}
           {isError && (
-            <p className="text-sm text-aurum-danger py-10 text-center px-4">
-              Keep belum bisa dimuat. Cek internet, lalu coba lagi.
-            </p>
+            <ErrorState message="Keep belum bisa dimuat. Cek internet, lalu coba lagi." />
           )}
-          {!isLoading && !isError && allList.length === 0 && (
-            <p className="text-sm text-aurum-text-muted/70 py-10 text-center">
-              Tidak ada keep yang belum dibayar.
-            </p>
+          {!isLoading && !isError && list.length === 0 && (
+            <EmptyState
+              message={
+                allList.length === 0
+                  ? "Tidak ada keep yang belum dibayar."
+                  : `Tidak ada keep yang cocok dengan "${search}".`
+              }
+            />
           )}
-          {!isLoading && !isError && allList.length > 0 && list.length === 0 && (
-            <p className="text-sm text-aurum-text-muted/70 py-10 text-center">
-              Tidak ada keep yang cocok dengan "{search}".
-            </p>
-          )}
-          {list.map((k) => (
-            <div key={k.id} data-record={k.id} className="px-4 py-3 space-y-2">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-aurum-text truncate">
-                    {k.buyer_name || "Tanpa nama"}
-                    {k.status === "terkirim" ? (
-                      <span className="ml-2 align-middle text-[10px] font-semibold tracking-[0.05em] uppercase px-1.5 py-0.5 bg-aurum-accent-soft text-aurum-accent">
-                        Terkirim
-                      </span>
-                    ) : (
-                      <span className="ml-2 align-middle text-[10px] font-semibold tracking-[0.05em] uppercase px-1.5 py-0.5 bg-aurum-warning-soft text-aurum-warning">
-                        Belum Dikirim
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-xs text-aurum-text-muted">
-                    {fmtKeepTanggal(k.date)} · {keepPcs(k.items)} pcs
-                    {k.location ? ` · ${getMarketLabel(k.location)}` : ""}
-                  </p>
-                </div>
-                <p className="text-base text-aurum-text font-body flex-shrink-0">
-                  Rp {formatHarga(k.total)}
-                </p>
-              </div>
-              <div className="flex items-center gap-4 text-xs font-semibold">
-                {k.status === "terkirim" ? (
-                  <button
-                    type="button"
-                    onClick={() => setConfirm({ type: "bayar", keep: k })}
-                    disabled={payingId === k.id}
-                    className="px-3 py-1.5 bg-aurum-accent text-aurum-on-accent hover:bg-aurum-accent-hover transition disabled:opacity-40"
-                  >
-                    {payingId === k.id ? "..." : "Bayar"}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirm({ type: "kirim", keep: k })}
-                    disabled={processingId === k.id}
-                    className="px-3 py-1.5 border-2 border-aurum-accent text-aurum-accent hover:bg-aurum-accent hover:text-aurum-on-accent transition disabled:opacity-40"
-                  >
-                    {processingId === k.id ? "..." : "Kirim"}
-                  </button>
-                )}
-                {onEdit && k.status === "aktif" && (
-                  <button
-                    type="button"
-                    onClick={() => handleEdit(k)}
-                    className="text-aurum-accent underline"
-                  >
-                    Edit
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setStruk(buildKeepStruk(k))}
-                  className="text-aurum-accent underline"
-                >
-                  Struk
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirm({ type: "batal", keep: k })}
-                  disabled={processingId === k.id}
-                  className="text-aurum-text-muted hover:text-aurum-danger underline ml-auto disabled:opacity-40"
-                >
-                  Batalkan
-                </button>
-              </div>
-            </div>
+          {groups.map((group) => (
+            <section key={group.key}>
+              <GroupLabel aside={group.keeps.length}>{group.label}</GroupLabel>
+              <RowList className="!gap-1.5">
+                {group.keeps.map((k) => (
+                  <div key={k.id} data-record={k.id} className="rounded-[22px]">
+                    <KeepRow
+                      keep={k}
+                      photo={photoOf(k.items?.[0]?.kode)}
+                      busy={processingId === k.id || payingId === k.id}
+                      menuUp={list.length > 3 && lastIds.has(k.id)}
+                      onShip={() => setConfirm({ type: "kirim", keep: k })}
+                      onPay={() => setConfirm({ type: "bayar", keep: k })}
+                      onStruk={() => setStruk(buildKeepStruk(k))}
+                      onEdit={onEdit && (() => handleEdit(k))}
+                      onCancel={() => setConfirm({ type: "batal", keep: k })}
+                    />
+                  </div>
+                ))}
+              </RowList>
+            </section>
           ))}
         </div>
       </div>

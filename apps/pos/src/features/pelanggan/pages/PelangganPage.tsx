@@ -2,14 +2,17 @@ import {
   Button,
   ConfirmDialog,
   EmptyState,
-  Input,
+  FilterBar,
   Modal,
   PageHeader,
+  PhotoRow,
+  RowList,
+  RowMeta,
 } from "@deera/shared/components/aurum";
 import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
-import { Pencil, Phone, Plus, Trash2 } from "lucide-react";
+import { Pencil, Phone, Plus } from "lucide-react";
 import { useState } from "react";
 import type { LocalPelanggan } from "../../../lib/db";
 import PelangganForm from "../components/PelangganForm";
@@ -59,6 +62,11 @@ export default function Pelanggan() {
     }
   }
 
+  function askDelete(target: LocalPelanggan) {
+    setForm(null);
+    setDeleteConf(target);
+  }
+
   async function handleDelete(id: string) {
     setSaving(true);
     try {
@@ -76,7 +84,7 @@ export default function Pelanggan() {
     <div className="flex flex-col flex-1 min-h-0 overflow-y-auto bg-aurum-bg">
       <PageHeader
         title="Pelanggan"
-        description={loading ? undefined : `${pelanggan.length} pelanggan terdaftar`}
+        count={loading ? undefined : pelanggan.length}
         action={
           <Button onClick={() => setForm({ mode: "add" })}>
             <Plus size={18} aria-hidden="true" />
@@ -85,17 +93,11 @@ export default function Pelanggan() {
         }
       />
 
-      <div className="px-4 py-3">
-        <Input
-          type="search"
-          aria-label="Cari pelanggan"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari nama atau no HP"
-        />
+      <div className="px-4 pb-2">
+        <FilterBar search={search} onSearch={setSearch} placeholder="Cari nama atau no HP" />
       </div>
 
-      <div className="px-4 pb-8 flex flex-col gap-2">
+      <div className="px-4 pb-8">
         {loading ? (
           <p className="text-center text-base text-aurum-text-muted py-10">Memuat...</p>
         ) : filtered.length === 0 ? (
@@ -108,51 +110,40 @@ export default function Pelanggan() {
             }
           />
         ) : (
-          filtered.map((p) => (
-            <div
-              key={p.id}
-              className="bg-aurum-surface border border-transparent rounded-[22px] px-4 py-3 flex items-start gap-3"
-            >
-              <button
-                type="button"
-                onClick={() => setRiwayatPelanggan(p)}
-                className="min-w-0 flex-1 text-left"
+          <RowList className="!gap-1.5">
+            {filtered.map((p) => (
+              <PhotoRow
+                key={p.id}
+                showPhoto={false}
+                className="!py-1 !pl-4 !pr-1.5"
+                title={p.nama}
+                onOpen={() => setRiwayatPelanggan(p)}
+                action={
+                  <>
+                    {p.no_hp && (
+                      <a
+                        href={`tel:${p.no_hp}`}
+                        aria-label={`Telepon ${p.no_hp}`}
+                        className="w-11 h-11 flex items-center justify-center rounded-full text-aurum-accent hover:bg-aurum-surface-raised"
+                      >
+                        <Phone size={20} aria-hidden="true" />
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setForm({ mode: "edit", pelanggan: p })}
+                      aria-label={`Ubah ${p.nama}`}
+                      className="w-11 h-11 flex items-center justify-center rounded-full text-aurum-text-muted hover:bg-aurum-surface-raised hover:text-aurum-text"
+                    >
+                      <Pencil size={20} aria-hidden="true" />
+                    </button>
+                  </>
+                }
               >
-                <p className="text-base font-semibold text-aurum-text">{p.nama}</p>
-                {p.alamat && (
-                  <p className="text-sm text-aurum-text-muted break-words">{p.alamat}</p>
-                )}
-                <p className="text-sm text-aurum-accent mt-0.5">Lihat riwayat belanja</p>
-              </button>
-              <div className="flex items-center gap-1 shrink-0">
-                {p.no_hp && (
-                  <a
-                    href={`tel:${p.no_hp}`}
-                    aria-label={`Telepon ${p.no_hp}`}
-                    className="w-11 h-11 flex items-center justify-center rounded-full text-aurum-accent hover:bg-aurum-surface-raised"
-                  >
-                    <Phone size={20} aria-hidden="true" />
-                  </a>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setForm({ mode: "edit", pelanggan: p })}
-                  aria-label={`Ubah ${p.nama}`}
-                  className="w-11 h-11 flex items-center justify-center rounded-full text-aurum-text-muted hover:bg-aurum-surface-raised hover:text-aurum-text"
-                >
-                  <Pencil size={20} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDeleteConf(p)}
-                  aria-label={`Hapus ${p.nama}`}
-                  className="w-11 h-11 flex items-center justify-center rounded-full text-aurum-text-muted hover:bg-aurum-danger-soft hover:text-aurum-danger"
-                >
-                  <Trash2 size={20} aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          ))
+                {(p.alamat || p.no_hp) && <RowMeta truncate>{p.alamat || p.no_hp}</RowMeta>}
+              </PhotoRow>
+            ))}
+          </RowList>
         )}
       </div>
 
@@ -166,6 +157,7 @@ export default function Pelanggan() {
             initial={form.mode === "edit" ? form.pelanggan : null}
             onSave={handleSave}
             onCancel={() => setForm(null)}
+            onDelete={form.mode === "edit" ? () => askDelete(form.pelanggan) : undefined}
             saving={saving}
           />
         </Modal>

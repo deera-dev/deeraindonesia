@@ -50,6 +50,18 @@ describe("PelangganForm", () => {
     expect(onCancel).toHaveBeenCalled();
   });
 
+  it("offers Hapus only when it can delete", () => {
+    const onDelete = vi.fn();
+    const onSave = vi.fn();
+    const props = { initial: { nama: "BUDI" }, onSave, onCancel: vi.fn(), saving: false };
+    const { rerender } = render(<PelangganForm {...props} />);
+    expect(screen.queryByRole("button", { name: "Hapus" })).not.toBeInTheDocument();
+    rerender(<PelangganForm {...props} onDelete={onDelete} />);
+    fireEvent.click(screen.getByRole("button", { name: "Hapus" }));
+    expect(onDelete).toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
   it("locks the buttons while saving", () => {
     render(<PelangganForm initial={null} onSave={vi.fn()} onCancel={vi.fn()} saving={true} />);
     expect(screen.getByRole("button", { name: "Simpan Pelanggan" })).toBeDisabled();

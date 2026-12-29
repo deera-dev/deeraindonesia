@@ -6,8 +6,8 @@ vi.mock("@deera/shared/lib/constants", () => ({
   formatHarga: (n) => String(n),
 }));
 vi.mock("./CartItem", () => ({
-  default: ({ item, onRemove }) => (
-    <div data-testid={`cart-item-${item.key}`}>
+  default: ({ item, onRemove, onEditWarna }) => (
+    <div data-testid={`cart-item-${item.key}`} data-open={onEditWarna ? "1" : "0"}>
       <span>{item.kode}</span>
       <button onClick={onRemove} data-testid={`remove-${item.key}`}>
         hapus
@@ -51,6 +51,8 @@ const emptyCartProps: any = {
   onClose: vi.fn(),
   saving: false,
   onBayar: vi.fn(),
+  warnaTotalOf: () => 2,
+  stokOf: () => undefined,
 };
 
 describe("CartPanel", () => {
@@ -133,7 +135,7 @@ describe("CartPanel", () => {
 
   it("shows total amount", () => {
     render(<CartPanel {...emptyCartProps} total={150000} />);
-    expect(screen.getByText("150000")).toBeInTheDocument();
+    expect(screen.getByText("Rp 150000")).toBeInTheDocument();
   });
 
   it("shows Keranjang header", () => {
@@ -141,22 +143,38 @@ describe("CartPanel", () => {
     expect(screen.getByText("Keranjang")).toBeInTheDocument();
   });
 
-  it("shows totalItems badge when > 0", () => {
-    const item = {
-      key: "D-01-Midi",
+  it("shows how many codes and pieces are in the cart", () => {
+    const line = (size: string) => ({
+      key: `D-01-${size}`,
       kode: "D-01",
-      size: "Midi",
+      size,
       harga: 100000,
-      qty: 2,
+      qty: 1,
       warna: null,
-    };
-    render(<CartPanel {...emptyCartProps} cart={[item as never]} totalItems={2} />);
-    expect(screen.getByText("2")).toBeInTheDocument();
+    });
+    render(
+      <CartPanel
+        {...emptyCartProps}
+        cart={[line("Midi") as never, line("Gamis") as never]}
+        totalItems={2}
+      />,
+    );
+    expect(screen.getByText("1 kode, 2 pcs")).toBeInTheDocument();
   });
 
-  it("shows diskon section when showDiskon=true", () => {
-    render(<CartPanel {...emptyCartProps} showDiskon={true} />);
-    expect(screen.getAllByText("Diskon").length).toBe(2);
+  it("the discount row replaces the Diskon button", () => {
+    const onRemoveDiskon = vi.fn();
+    render(<CartPanel {...emptyCartProps} showDiskon={true} onRemoveDiskon={onRemoveDiskon} />);
+    expect(screen.queryByRole("button", { name: "Diskon" })).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Jumlah diskon" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Hapus diskon" }));
+    expect(onRemoveDiskon).toHaveBeenCalled();
+  });
+
+  it("an item that is no longer sold can't open its colors", () => {
+    const item = { key: "D-01-Midi", kode: "D-01", size: "Midi", harga: 1, qty: 1, warna: null };
+    render(<CartPanel {...emptyCartProps} cart={[item as never]} warnaTotalOf={() => undefined} />);
+    expect(screen.getByTestId("cart-item-D-01-Midi")).toHaveAttribute("data-open", "0");
   });
 
   it("shows subtotal and diskon breakdown when diskon>0", () => {
@@ -179,6 +197,8 @@ describe("CartPanel", () => {
       />,
     );
     expect(screen.getByText("Subtotal")).toBeInTheDocument();
+    expect(screen.getByText("− Rp 10000")).toBeInTheDocument();
+    expect(screen.getByText("Rp 90000")).toBeInTheDocument();
   });
 
   it("calls onToggleDiskon when the Diskon button is clicked (not showing diskon)", () => {
@@ -198,7 +218,7 @@ describe("CartPanel", () => {
       warna: null,
     };
     render(<CartPanel {...emptyCartProps} cart={[item as never]} />);
-    expect(screen.getByText("Kosongkan keranjang")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Kosongkan keranjang" })).toBeInTheDocument();
   });
 
   it("calls onReset when Kosongkan clicked", () => {
@@ -212,7 +232,7 @@ describe("CartPanel", () => {
       warna: null,
     };
     render(<CartPanel {...emptyCartProps} cart={[item as never]} onReset={onReset} />);
-    fireEvent.click(screen.getByText("Kosongkan keranjang"));
+    fireEvent.click(screen.getByRole("button", { name: "Kosongkan keranjang" }));
     expect(onReset).toHaveBeenCalled();
   });
 
@@ -243,7 +263,14 @@ describe("CartPanel", () => {
       );
       expect(screen.getByText("Retur")).toBeInTheDocument();
       expect(screen.getByText(/200000/)).toBeInTheDocument();
-      expect(screen.getByText("10000")).toBeInTheDocument();
+      expect(screen.getByText("Selisih")).toBeInTheDocument();
+      expect(screen.getByText("Rp 10000")).toBeInTheDocument();
+    });
+
+    it("money going back to the buyer is shown without a minus sign", () => {
+      render(<CartPanel {...emptyCartProps} total={-50000} exchange={exchange as never} />);
+      expect(screen.getByText("Kembalikan")).toBeInTheDocument();
+      expect(screen.getByText("Rp 50000")).toBeInTheDocument();
     });
 
     it("tidak lagi menampilkan banner status/nama pembeli asal atau tombol Batal (sudah pindah ke KasirPage)", () => {

@@ -1,15 +1,10 @@
-import {
-  EmptyState,
-  ErrorState,
-  OneLineChips,
-  PageHeader,
-  Tabs,
-} from "@deera/shared/components/aurum";
+import { EmptyState, ErrorState, GroupLabel, PageHeader } from "@deera/shared/components/aurum";
 import { useState } from "react";
 import RiwayatCard from "../components/RiwayatCard";
+import RiwayatFilters from "../components/RiwayatFilters";
 import { useRiwayat } from "../hooks";
 import type { RiwayatCategory, RiwayatPreset } from "../schema";
-import { CATEGORY_FILTERS, DATE_PRESETS, groupByDate } from "../utils";
+import { groupByDate } from "../utils";
 
 export default function Riwayat() {
   const [preset, setPreset] = useState<RiwayatPreset>("week");
@@ -21,28 +16,16 @@ export default function Riwayat() {
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
       <PageHeader title="Riwayat Perubahan" onBack={() => window.history.back()} />
-      <div className="flex-shrink-0 px-4 pt-4 pb-3 space-y-3 border-b border-aurum-border bg-aurum-surface">
-        <Tabs
-          tabs={DATE_PRESETS.map((p) => ({ value: p.value, label: p.label }))}
-          value={preset}
-          onChange={setPreset}
-          label="Rentang waktu"
-        />
+      <RiwayatFilters
+        preset={preset}
+        onPreset={setPreset}
+        category={category}
+        onCategory={setCategory}
+      />
 
-        <OneLineChips
-          mode="pressed"
-          label="Kategori"
-          value={category}
-          onChange={setCategory}
-          items={CATEGORY_FILTERS.map((c) => ({ value: c.value, label: c.label }))}
-        />
-      </div>
-
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto px-4 pb-6">
         {loading && (
-          <div className="flex items-center justify-center h-32">
-            <p className="text-aurum-text-muted text-sm tracking-[0.15em]">Memuat...</p>
-          </div>
+          <p className="py-10 text-center font-body text-base text-aurum-text-muted">Memuat...</p>
         )}
 
         {!loading && error && <ErrorState message={error} onRetry={reload} />}
@@ -52,25 +35,15 @@ export default function Riwayat() {
         {!loading &&
           !error &&
           groups.map((group) => (
-            <div key={group.key}>
-              <div className="sticky top-0 z-10 px-4 py-2 bg-aurum-bg/90 backdrop-blur-sm border-b border-aurum-border">
-                <p className="text-xs font-semibold text-aurum-text-muted">
-                  {group.label}
-                  <span className="ml-2 text-aurum-text-muted/70 normal-case tracking-normal font-normal">
-                    ({group.items.length} aktivitas)
-                  </span>
-                </p>
-              </div>
-
-              <div className="divide-y divide-aurum-border/50">
+            <section key={group.key}>
+              <GroupLabel aside={`${group.items.length} aktivitas`}>{group.label}</GroupLabel>
+              <div className="space-y-1.5">
                 {group.items.map((item) => (
                   <RiwayatCard key={item._id} item={item} />
                 ))}
               </div>
-            </div>
+            </section>
           ))}
-
-        <div className="h-4" />
       </div>
     </div>
   );

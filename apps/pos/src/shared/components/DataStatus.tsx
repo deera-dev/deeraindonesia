@@ -15,8 +15,7 @@ export function dataStatus({ isOnline, syncError, failedCount }: PosSyncState): 
   return { label: "Tersimpan", tone: "success" };
 }
 
-const TONE_CLS: Record<Tone, string> = {
-  success: "border-aurum-success/40 text-aurum-success bg-aurum-success-soft",
+const TONE_CLS: Record<Exclude<Tone, "success">, string> = {
   warning: "border-aurum-warning/40 text-aurum-warning bg-aurum-warning-soft",
   danger: "border-aurum-danger/40 text-aurum-danger bg-aurum-danger-soft",
 };
@@ -34,18 +33,25 @@ function jam(d: Date) {
 export default function DataStatus({ sync }: { sync: PosSyncState }) {
   const [open, setOpen] = useState(false);
   const { label, tone } = dataStatus(sync);
+  const text = sync.syncing ? "Mengirim…" : label;
+  const quiet = tone === "success";
 
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`flex items-center gap-1.5 min-h-[36px] px-3 text-sm font-semibold border rounded-full ${TONE_CLS[tone]}`}
+        aria-label={quiet ? `Status data: ${text}` : undefined}
+        className={
+          quiet
+            ? "w-11 h-11 flex items-center justify-center rounded-full"
+            : `flex items-center gap-1.5 min-h-11 max-sm:max-w-[7.5rem] px-3 text-left text-sm font-semibold leading-tight border rounded-full ${TONE_CLS[tone]}`
+        }
       >
         <span
-          className={`w-2 h-2 rounded-full ${DOT_CLS[tone]} ${sync.syncing ? "animate-pulse" : ""}`}
+          className={`shrink-0 w-2.5 h-2.5 rounded-full ${DOT_CLS[tone]} ${sync.syncing ? "animate-pulse" : ""}`}
         />
-        {sync.syncing ? "Mengirim…" : label}
+        {!quiet && text}
       </button>
 
       <Modal

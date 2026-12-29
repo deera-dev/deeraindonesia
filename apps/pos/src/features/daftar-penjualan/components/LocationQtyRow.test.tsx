@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import LocationQtyRow from "./LocationQtyRow";
 
 describe("LocationQtyRow", () => {
-  it("menampilkan 3 lokasi dengan batas & qty masing-masing", () => {
+  it("menampilkan batas tiap lokasi, tanpa lokasi yang stok dan jumlahnya kosong", () => {
     render(
       <LocationQtyRow
         breakdown={[{ location: "gudang", qty: 2 }]}
@@ -12,9 +12,9 @@ describe("LocationQtyRow", () => {
         onChange={vi.fn()}
       />,
     );
-    expect(screen.getByText("GD · 5 pcs")).toBeInTheDocument();
-    expect(screen.getByText("CD · 3 pcs")).toBeInTheDocument();
-    expect(screen.getByText("TG · 0 pcs")).toBeInTheDocument();
+    expect(screen.getByText("Gudang · 5")).toBeInTheDocument();
+    expect(screen.getByText("Cideng · 3")).toBeInTheDocument();
+    expect(screen.queryByText(/Tegalgubug/)).not.toBeInTheDocument();
   });
 
   it("tombol Tambah nonaktif begitu qty mencapai batas lokasi itu", () => {
@@ -25,9 +25,9 @@ describe("LocationQtyRow", () => {
         onChange={vi.fn()}
       />,
     );
-    expect(screen.getByRole("button", { name: "Tambah GD" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Tambah CD" })).not.toBeDisabled();
-    expect(screen.getByRole("button", { name: "Tambah TG" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Tambah Gudang" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Tambah Cideng" })).not.toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Tambah Tegalgubug" })).not.toBeInTheDocument();
   });
 
   it("tombol Kurangi nonaktif begitu qty lokasi itu sudah 0", () => {
@@ -38,8 +38,8 @@ describe("LocationQtyRow", () => {
         onChange={vi.fn()}
       />,
     );
-    expect(screen.getByRole("button", { name: "Kurangi GD" })).not.toBeDisabled();
-    expect(screen.getByRole("button", { name: "Kurangi CD" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Kurangi Gudang" })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: "Kurangi Cideng" })).toBeDisabled();
   });
 
   it("klik Tambah memanggil onChange dgn lokasi & qty+1", async () => {
@@ -55,7 +55,7 @@ describe("LocationQtyRow", () => {
         onChange={onChange}
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Tambah CD" }));
+    await user.click(screen.getByRole("button", { name: "Tambah Cideng" }));
     expect(onChange).toHaveBeenCalledWith("cideng", 2);
   });
 
@@ -69,7 +69,7 @@ describe("LocationQtyRow", () => {
         onChange={onChange}
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Kurangi GD" }));
+    await user.click(screen.getByRole("button", { name: "Kurangi Gudang" }));
     expect(onChange).toHaveBeenCalledWith("gudang", 1);
   });
 
@@ -81,7 +81,31 @@ describe("LocationQtyRow", () => {
         onChange={vi.fn()}
       />,
     );
-    expect(screen.getByRole("button", { name: "Kurangi CD" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Kurangi TG" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Kurangi Cideng" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Kurangi Tegalgubug" })).not.toBeInTheDocument();
+  });
+
+  it("lokasi yang stoknya habis tetap tampil kalau barangnya dulu diambil dari situ", () => {
+    render(
+      <LocationQtyRow
+        breakdown={[{ location: "tegalgubug", qty: 1 }]}
+        maxByLoc={{ gudang: 0, cideng: 0, tegalgubug: 1 }}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Kurangi Tegalgubug" })).not.toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Tambah Gudang" })).not.toBeInTheDocument();
+  });
+
+  it("tanpa batas (produk tidak ketemu) tidak menulis angka stok", () => {
+    render(
+      <LocationQtyRow
+        breakdown={[{ location: "gudang", qty: 1 }]}
+        maxByLoc={{ gudang: Infinity }}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Gudang")).toBeInTheDocument();
+    expect(screen.queryByText(/Infinity/)).not.toBeInTheDocument();
   });
 });

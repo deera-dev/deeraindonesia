@@ -37,6 +37,11 @@ export interface WarnaPanelState {
 
 export type LocationQtyMap = Partial<Record<PosLocation, number>>;
 
+export interface SizeDraft {
+  warna: Record<string, number>;
+  breakdown: Record<string, LocationQtyMap>;
+}
+
 export interface ExchangeInput {
   originalSale: LocalSale | null;
   pickedSale?: LocalSale | null;

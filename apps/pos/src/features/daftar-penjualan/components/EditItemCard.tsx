@@ -1,10 +1,13 @@
+import { Button, NumberField, PhotoRow, RowMeta } from "@deera/shared/components/aurum";
 import { formatHarga } from "@deera/shared/lib/constants";
+import { Trash2, X } from "lucide-react";
 import type { PosLocation, WarnaQty } from "../../../shared/types";
 import { breakdownOf, type EditItem, effectiveQty } from "./editSaleUtils";
 import LocationQtyRow from "./LocationQtyRow";
 
 export interface EditItemCardProps {
   item: EditItem;
+  photo: string | null;
   saleLocation: PosLocation;
   maxByLocFor: (warnaName: string) => Record<string, number>;
   onRemoveItem: () => void;
@@ -19,29 +22,12 @@ export interface EditItemCardProps {
   onCancelEditHarga: () => void;
 }
 
-function TrashIcon() {
-  return (
-    <svg
-      width="15"
-      height="15"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3 6h18" />
-      <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-      <line x1="10" y1="11" x2="10" y2="17" />
-      <line x1="14" y1="11" x2="14" y2="17" />
-    </svg>
-  );
-}
+const iconBtn =
+  "w-11 h-11 shrink-0 flex items-center justify-center rounded-full text-aurum-text-muted hover:text-aurum-danger";
 
 export default function EditItemCard({
   item,
+  photo,
   saleLocation,
   maxByLocFor,
   onRemoveItem,
@@ -59,102 +45,101 @@ export default function EditItemCard({
   const isWarna = Array.isArray(item.warna) && item.warna.length > 0;
 
   return (
-    <div className="bg-aurum-bg border border-aurum-border p-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-base font-bold text-aurum-text">
-            {item.kode} — {item.size}
-          </p>
-        </div>
-        <button
-          onClick={onRemoveItem}
-          className="text-aurum-danger hover:text-aurum-danger text-xl leading-none flex-shrink-0 p-1"
-          title="Hapus item"
-        >
-          ✕
-        </button>
-      </div>
+    <article
+      aria-label={`${item.kode} ${item.size}`}
+      className="p-2 rounded-[22px] bg-aurum-bg font-body"
+    >
+      <PhotoRow
+        className="!p-0 !rounded-none !bg-transparent"
+        photo={photo}
+        title={item.kode}
+        note={item.size}
+        action={
+          <>
+            {!editingHarga && (
+              <button
+                type="button"
+                onClick={onStartEditHarga}
+                className="min-h-11 px-1 text-sm font-bold text-aurum-accent"
+              >
+                Ubah harga
+              </button>
+            )}
+            <button type="button" onClick={onRemoveItem} className={iconBtn} title="Hapus item">
+              <X size={20} aria-hidden="true" />
+            </button>
+          </>
+        }
+      >
+        <RowMeta>Rp {formatHarga(item.harga)} /pcs</RowMeta>
+        <RowMeta tone="strong">
+          {!isWarna && (
+            <>
+              <span>{item.qty ?? 0} pcs</span> ·{" "}
+            </>
+          )}
+          Rp {formatHarga(line)}
+        </RowMeta>
+      </PhotoRow>
 
-      {isWarna ? (
-        <div className="mt-2 space-y-2.5">
-          {(item.warna as WarnaQty[]).map((w) => (
-            <div key={w.nama} className="space-y-1.5" data-testid={`warna-row-${w.nama}`}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex items-baseline gap-1.5 min-w-0">
-                  <span className="text-sm text-aurum-text font-semibold truncate">{w.nama}</span>
-                  <span className="text-xs text-aurum-text-muted flex-shrink-0">{w.qty} pcs</span>
-                </span>
-                <button
-                  onClick={() => onRemoveWarna(w.nama)}
-                  className="w-7 h-7 flex items-center justify-center text-aurum-text-muted/70 hover:text-aurum-danger transition flex-shrink-0"
-                  title="Hapus warna ini"
-                >
-                  <TrashIcon />
-                </button>
-              </div>
-              <LocationQtyRow
-                breakdown={breakdownOf(w.breakdown, w.qty, saleLocation)}
-                maxByLoc={maxByLocFor(w.nama)}
-                onChange={(loc, newQty) => onWarnaLocQty(w.nama, loc, newQty)}
-              />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="mt-2 space-y-1.5">
-          <p className="text-sm text-aurum-text font-semibold">{item.qty ?? 0} pcs</p>
-          <LocationQtyRow
-            breakdown={breakdownOf(item.breakdown, item.qty, saleLocation)}
-            maxByLoc={maxByLocFor("_")}
-            onChange={onSimpleLocQty}
-          />
-        </div>
-      )}
-
-      {editingHarga ? (
-        <div className="flex items-center gap-2 mt-2">
-          <span className="text-sm text-aurum-text-muted">Rp</span>
-          <input
-            type="text"
-            inputMode="numeric"
+      {editingHarga && (
+        <div className="flex items-center gap-2 py-1">
+          <NumberField
+            kind="money"
+            aria-label={`Harga ${item.kode}`}
             autoFocus
             value={hargaInput}
-            onChange={(e) => onHargaInput(e.target.value.replace(/\D/g, ""))}
+            onChange={onHargaInput}
+            onDone={onSaveHarga}
             onKeyDown={(e) => {
               if (e.key === "Enter") onSaveHarga();
-              if (e.key === "Escape") onCancelEditHarga();
+              if (e.key === "Escape") {
+                e.stopPropagation();
+                onCancelEditHarga();
+              }
             }}
-            className="flex-1 bg-aurum-bg border-2 border-aurum-accent px-3 py-2 text-base text-aurum-text focus:outline-none"
+            className="flex-1 min-w-0 h-11 px-4 rounded-2xl bg-aurum-surface border border-aurum-accent text-base font-bold tabular-nums text-aurum-text focus:outline-none"
           />
-          <button
-            onClick={onSaveHarga}
-            className="bg-aurum-accent text-aurum-on-accent px-3 py-2 text-sm font-semibold"
-          >
+          <Button size="sm" onClick={onSaveHarga} aria-label="Pakai harga">
             ✓
-          </button>
-          <button
-            onClick={onCancelEditHarga}
-            className="border border-aurum-border text-aurum-text px-3 py-2 text-sm"
-          >
+          </Button>
+          <Button variant="outline" size="sm" onClick={onCancelEditHarga} aria-label="Batal harga">
             ✕
-          </button>
-        </div>
-      ) : (
-        <div className="flex items-center justify-between mt-2">
-          <p className="text-base text-aurum-accent font-semibold">
-            Rp {formatHarga(item.harga)} /pcs
-          </p>
-          <div className="flex items-center gap-2">
-            <p className="text-sm text-aurum-text font-bold">= Rp {formatHarga(line)}</p>
-            <button
-              onClick={onStartEditHarga}
-              className="text-xs text-aurum-accent border border-aurum-accent/40 bg-aurum-accent-soft px-2 py-1 whitespace-nowrap hover:bg-aurum-accent/20 transition"
-            >
-              Ubah
-            </button>
-          </div>
+          </Button>
         </div>
       )}
-    </div>
+
+      {isWarna ? (
+        (item.warna as WarnaQty[]).map((w) => (
+          <div key={w.nama} data-testid={`warna-row-${w.nama}`} className="pt-1">
+            <div className="flex items-center justify-between gap-2 -mb-2.5">
+              <p className="min-w-0 truncate text-base font-bold text-aurum-text">
+                <span>{w.nama}</span>{" "}
+                <span className="text-sm font-semibold text-aurum-text-muted">{w.qty} pcs</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => onRemoveWarna(w.nama)}
+                className={iconBtn}
+                title="Hapus warna ini"
+              >
+                <Trash2 size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <LocationQtyRow
+              breakdown={breakdownOf(w.breakdown, w.qty, saleLocation)}
+              maxByLoc={maxByLocFor(w.nama)}
+              onChange={(loc, newQty) => onWarnaLocQty(w.nama, loc, newQty)}
+            />
+          </div>
+        ))
+      ) : (
+        <LocationQtyRow
+          breakdown={breakdownOf(item.breakdown, item.qty, saleLocation)}
+          maxByLoc={maxByLocFor("_")}
+          onChange={onSimpleLocQty}
+        />
+      )}
+    </article>
   );
 }

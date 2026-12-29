@@ -23,7 +23,8 @@ vi.mock("../../../shared/components/Struk", () => ({
     </div>
   ),
 }));
-vi.mock("../hooks", () => ({
+vi.mock("../hooks", async () => ({
+  groupKeeps: (await vi.importActual<typeof import("../utils")>("../utils")).groupKeeps,
   useKeepOrdersQuery: () => useKeepOrdersQueryMock(),
   useKeepFulfillment: () => ({
     kirimKeep: kirimKeepMock,
@@ -58,7 +59,17 @@ const terkirimKeep = {
 };
 
 function rowOf(name) {
-  return screen.getByText(name).closest("div.space-y-2");
+  return screen.getByText(name).closest("article");
+}
+
+function pickFromMenu(name, label) {
+  fireEvent.click(screen.getByRole("button", { name: `Menu lainnya ${name}` }));
+  fireEvent.click(screen.getByRole("menuitem", { name: label }));
+}
+
+function menuOf(name) {
+  fireEvent.click(screen.getByRole("button", { name: `Menu lainnya ${name}` }));
+  return screen.getAllByRole("menuitem").map((el) => el.textContent);
 }
 
 beforeEach(() => {
@@ -81,37 +92,64 @@ describe("KeepListModal — window", () => {
 });
 
 describe("KeepListModal — status aktif vs terkirim", () => {
-  it("keep aktif: badge 'Belum Dikirim', tombol Kirim & Edit tampil, Bayar TIDAK tampil", () => {
+  it("keep aktif: di kelompok Belum dikirim, satu tombol Tandai Dikirim, sisanya di menu", () => {
     render(<KeepListModal onClose={vi.fn()} onEdit={vi.fn()} />);
     const row = rowOf("BUDI");
-    expect(row).toHaveTextContent("Belum Dikirim");
-    expect(within(row as never).getByText("Kirim")).toBeInTheDocument();
-    expect(within(row as never).getByText("Edit")).toBeInTheDocument();
-    expect(within(row as never).queryByText("Bayar")).not.toBeInTheDocument();
+    const group = screen.getByRole("heading", { name: "Belum dikirim" }).closest("section");
+    expect(group).toContainElement(row as never);
+    expect(within(row as never).getByText("Tandai Dikirim")).toBeInTheDocument();
+    expect(within(row as never).queryByText("Terima Bayar")).not.toBeInTheDocument();
+    expect(menuOf("BUDI")).toEqual(["Edit", "Struk", "Batalkan"]);
   });
 
-  it("keep terkirim: badge 'Terkirim', tombol Bayar tampil, Kirim & Edit TIDAK tampil", () => {
+  it("keep terkirim: di kelompok Menunggu bayar, satu tombol Terima Bayar, tanpa Edit", () => {
     render(<KeepListModal onClose={vi.fn()} onEdit={vi.fn()} />);
     const row = rowOf("SITI");
-    expect(row).toHaveTextContent("Terkirim");
-    expect(within(row as never).getByText("Bayar")).toBeInTheDocument();
-    expect(within(row as never).queryByText("Kirim")).not.toBeInTheDocument();
-    expect(within(row as never).queryByText("Edit")).not.toBeInTheDocument();
+    const group = screen.getByRole("heading", { name: "Menunggu bayar" }).closest("section");
+    expect(group).toContainElement(row as never);
+    expect(within(row as never).getByText("Terima Bayar")).toBeInTheDocument();
+    expect(within(row as never).queryByText("Tandai Dikirim")).not.toBeInTheDocument();
+    expect(menuOf("SITI")).toEqual(["Struk", "Batalkan"]);
   });
 
-  it("klik Kirim -> konfirmasi -> Ya, Kirim -> panggil kirimKeep dgn keep itu", async () => {
+  it("tanpa onEdit (halaman Penjualan) menu tidak punya Edit", () => {
+    render(<KeepListModal onClose={vi.fn()} />);
+    expect(menuOf("BUDI")).toEqual(["Struk", "Batalkan"]);
+  });
+
+  it("menampilkan kode, dan tap barisnya membuka struk", () => {
     render(<KeepListModal onClose={vi.fn()} onEdit={vi.fn()} />);
-    fireEvent.click(within(rowOf("BUDI") as never).getByText("Kirim"));
+    expect(within(rowOf("BUDI") as never).getByText("D-01-SFN")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("BUDI"));
+    expect(screen.getByTestId("struk")).toBeInTheDocument();
+  });
+
+  it("Edit: keranjang kosong langsung, keranjang berisi tanya dulu", () => {
+    const onEdit = vi.fn();
+    const { rerender } = render(<KeepListModal onClose={vi.fn()} onEdit={onEdit} />);
+    pickFromMenu("BUDI", "Edit");
+    expect(onEdit).toHaveBeenCalledWith(aktifKeep);
+    onEdit.mockClear();
+    rerender(<KeepListModal onClose={vi.fn()} onEdit={onEdit} cartHasItems />);
+    pickFromMenu("BUDI", "Edit");
+    expect(onEdit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Ya, Ubah"));
+    expect(onEdit).toHaveBeenCalledWith(aktifKeep);
+  });
+
+  it("klik Tandai Dikirim -> konfirmasi -> Ya, Kirim -> panggil kirimKeep dgn keep itu", async () => {
+    render(<KeepListModal onClose={vi.fn()} onEdit={vi.fn()} />);
+    fireEvent.click(within(rowOf("BUDI") as never).getByText("Tandai Dikirim"));
     expect(await screen.findByText(/Stok langsung berkurang/)).toBeInTheDocument();
     fireEvent.click(screen.getByText("Ya, Kirim"));
     await waitFor(() => expect(kirimKeepMock).toHaveBeenCalledWith(aktifKeep));
   });
 
-  it("klik Bayar (keep terkirim) -> konfirmasi -> Ya, Bayar -> panggil payKeep, tampilkan struk", async () => {
+  it("klik Terima Bayar (keep terkirim) -> konfirmasi -> Ya, Bayar -> panggil payKeep, tampilkan struk", async () => {
     payKeepMock.mockResolvedValue({ struk: true });
     const onPaid = vi.fn();
     render(<KeepListModal onClose={vi.fn()} onEdit={vi.fn()} onPaid={onPaid} />);
-    fireEvent.click(within(rowOf("SITI") as never).getByText("Bayar"));
+    fireEvent.click(within(rowOf("SITI") as never).getByText("Terima Bayar"));
     expect(await screen.findByText(/^Bayar Rp/)).toBeInTheDocument();
     fireEvent.click(screen.getByText("Ya, Bayar"));
     await waitFor(() => expect(payKeepMock).toHaveBeenCalledWith(terkirimKeep));
@@ -121,7 +159,7 @@ describe("KeepListModal — status aktif vs terkirim", () => {
 
   it("Batalkan keep aktif -> teks konfirmasi bilang stok tidak berubah", async () => {
     render(<KeepListModal onClose={vi.fn()} onEdit={vi.fn()} />);
-    fireEvent.click(within(rowOf("BUDI") as never).getByText("Batalkan"));
+    pickFromMenu("BUDI", "Batalkan");
     expect(await screen.findByText(/Tidak ada stok yang berubah/)).toBeInTheDocument();
     fireEvent.click(screen.getByText("Ya, Batalkan"));
     await waitFor(() => expect(batalkanKeepMock).toHaveBeenCalledWith(aktifKeep));
@@ -129,7 +167,7 @@ describe("KeepListModal — status aktif vs terkirim", () => {
 
   it("Batalkan keep terkirim -> teks konfirmasi bilang stok akan dikembalikan", async () => {
     render(<KeepListModal onClose={vi.fn()} onEdit={vi.fn()} />);
-    fireEvent.click(within(rowOf("SITI") as never).getByText("Batalkan"));
+    pickFromMenu("SITI", "Batalkan");
     expect(await screen.findByText(/akan dikembalikan/)).toBeInTheDocument();
     fireEvent.click(screen.getByText("Ya, Batalkan"));
     await waitFor(() => expect(batalkanKeepMock).toHaveBeenCalledWith(terkirimKeep));
@@ -141,7 +179,7 @@ describe("KeepListModal — cari", () => {
     render(<KeepListModal onClose={vi.fn()} onEdit={vi.fn()} />);
     expect(screen.getByText("BUDI")).toBeInTheDocument();
     expect(screen.getByText("SITI")).toBeInTheDocument();
-    fireEvent.change(screen.getByPlaceholderText(/Cari nama pembeli/), {
+    fireEvent.change(screen.getByPlaceholderText(/Cari pembeli/), {
       target: { value: "siti" },
     });
     expect(screen.queryByText("BUDI")).not.toBeInTheDocument();
@@ -150,7 +188,7 @@ describe("KeepListModal — cari", () => {
 
   it("filter by kode produk juga cocok", () => {
     render(<KeepListModal onClose={vi.fn()} onEdit={vi.fn()} />);
-    fireEvent.change(screen.getByPlaceholderText(/Cari nama pembeli/), {
+    fireEvent.change(screen.getByPlaceholderText(/Cari pembeli/), {
       target: { value: "d-02-zur" },
     });
     expect(screen.queryByText("BUDI")).not.toBeInTheDocument();
@@ -159,7 +197,7 @@ describe("KeepListModal — cari", () => {
 
   it("tidak ada yang cocok -> pesan khusus, bukan pesan 'tidak ada keep'", () => {
     render(<KeepListModal onClose={vi.fn()} onEdit={vi.fn()} />);
-    fireEvent.change(screen.getByPlaceholderText(/Cari nama pembeli/), {
+    fireEvent.change(screen.getByPlaceholderText(/Cari pembeli/), {
       target: { value: "zzz" },
     });
     expect(screen.getByText(/Tidak ada keep yang cocok dengan "zzz"/)).toBeInTheDocument();
@@ -168,7 +206,7 @@ describe("KeepListModal — cari", () => {
   it("list kosong -> kotak cari tidak ditampilkan", () => {
     useKeepOrdersQueryMock.mockReturnValue({ data: [], isLoading: false, isError: false });
     render(<KeepListModal onClose={vi.fn()} onEdit={vi.fn()} />);
-    expect(screen.queryByPlaceholderText(/Cari nama pembeli/)).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/Cari pembeli/)).not.toBeInTheDocument();
     expect(screen.getByText("Tidak ada keep yang belum dibayar.")).toBeInTheDocument();
   });
 });

@@ -1,17 +1,10 @@
-import { LOCATIONS } from "@deera/shared/lib/marketDay";
+import { getMarketLabel, LOCATIONS } from "@deera/shared/lib/marketDay";
 import type { PosLocation, StokBreakdown } from "../../../shared/types";
 
-const LOC_TEXT_CLASS: Record<string, string | undefined> = {
-  gudang: "text-aurum-accent",
-  cideng: "text-violet-500 dark:text-violet-400",
-  tegalgubug: "text-rose-500 dark:text-rose-400",
-};
-const LOC_SHORT: Record<string, string | undefined> = {
-  gudang: "GD",
-  cideng: "CD",
-  tegalgubug: "TG",
-};
+const btn =
+  "w-11 h-11 shrink-0 rounded-full bg-aurum-surface-raised text-aurum-text text-xl font-extrabold leading-none disabled:opacity-30";
 
+/** One small stepper per location that has pieces to give or to take back. */
 export default function LocationQtyRow({
   breakdown,
   maxByLoc,
@@ -21,43 +14,45 @@ export default function LocationQtyRow({
   maxByLoc: Record<string, number | undefined>;
   onChange: (location: PosLocation, qty: number) => void;
 }) {
-  const qtyAtLoc = (loc: string) => breakdown.find((b) => b.location === loc)?.qty ?? 0;
+  const rows = LOCATIONS.map((loc) => ({
+    loc,
+    label: getMarketLabel(loc),
+    max: maxByLoc[loc] ?? 0,
+    qty: breakdown.find((b) => b.location === loc)?.qty ?? 0,
+  })).filter((r) => r.max > 0 || r.qty > 0);
+
   return (
-    <div className="grid grid-cols-3 gap-2">
-      {LOCATIONS.map((loc) => {
-        const max = maxByLoc[loc] ?? 0;
-        const qty = qtyAtLoc(loc);
-        return (
-          <div key={loc} className="flex flex-col items-center gap-1">
-            <span
-              className={`text-[10px] font-bold uppercase tracking-wide ${LOC_TEXT_CLASS[loc]}`}
+    <div className="grid grid-cols-3 gap-1 font-body">
+      {rows.map(({ loc, label, max, qty }) => (
+        <div key={loc} role="group" aria-label={label} className="min-w-0">
+          <span className="block text-center text-sm font-semibold text-aurum-text-muted">
+            {Number.isFinite(max) ? `${label} · ${max}` : label}
+          </span>
+          <div className="flex items-center justify-center">
+            <button
+              type="button"
+              onClick={() => onChange(loc, Math.max(0, qty - 1))}
+              disabled={qty <= 0}
+              className={btn}
+              aria-label={`Kurangi ${label}`}
             >
-              {LOC_SHORT[loc]} · {max} pcs
+              −
+            </button>
+            <span className="w-6 text-center text-base font-extrabold tabular-nums text-aurum-text">
+              {qty}
             </span>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => onChange(loc, Math.max(0, qty - 1))}
-                disabled={qty <= 0}
-                className="w-7 h-7 border border-aurum-border text-sm text-aurum-text hover:border-aurum-danger hover:text-aurum-danger transition flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
-                aria-label={`Kurangi ${LOC_SHORT[loc]}`}
-              >
-                −
-              </button>
-              <span className="text-sm font-bold text-aurum-text w-5 text-center">{qty}</span>
-              <button
-                type="button"
-                onClick={() => onChange(loc, Math.min(max, qty + 1))}
-                disabled={qty >= max}
-                className="w-7 h-7 border border-aurum-border text-sm text-aurum-text hover:border-aurum-accent hover:text-aurum-accent transition flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
-                aria-label={`Tambah ${LOC_SHORT[loc]}`}
-              >
-                +
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => onChange(loc, Math.min(max, qty + 1))}
+              disabled={qty >= max}
+              className={btn}
+              aria-label={`Tambah ${label}`}
+            >
+              +
+            </button>
           </div>
-        );
-      })}
+        </div>
+      ))}
     </div>
   );
 }

@@ -37,8 +37,8 @@ vi.mock("../../keep", () => ({
   KeepLocationModal: () => null,
 }));
 vi.mock("../components/ProductList", () => ({
-  default: ({ onAddItem }) => (
-    <button onClick={() => onAddItem(products[0], products[0].variants[0])}>add product</button>
+  default: ({ onAddSeri }) => (
+    <button onClick={() => onAddSeri(products[0], products[0].variants[0])}>add product</button>
   ),
 }));
 vi.mock("../components/CartPanel", () => ({

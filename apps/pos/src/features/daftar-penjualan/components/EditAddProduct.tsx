@@ -1,3 +1,13 @@
+import {
+  Button,
+  choiceChipClass,
+  fieldInputClass,
+  NumberField,
+  NumberStepper,
+  PhotoRow,
+  RowMeta,
+} from "@deera/shared/components/aurum";
+import { formatHarga } from "@deera/shared/lib/constants";
 import { useMemo, useState } from "react";
 import { getStokWarna } from "../../../shared/lib/salesUtils";
 import type { PosLocation, PosProduct, ProductVariant } from "../../../shared/types";
@@ -17,7 +27,7 @@ export default function EditAddProduct({
   const [search, setSearch] = useState("");
   const [kode, setKode] = useState<string | null>(null);
   const [size, setSize] = useState<string | null>(null);
-  const [qty, setQty] = useState(1);
+  const [qty, setQty] = useState<number | null>(1);
   const [harga, setHarga] = useState("");
   const [warnaQty, setWarnaQty] = useState<Record<string, number>>({});
 
@@ -82,19 +92,27 @@ export default function EditAddProduct({
     if (!p || !size) return;
     const isWarnaProduct = Array.isArray(p.warna) && p.warna.length > 0;
     if (isWarnaProduct && !Object.values(warnaQty).some((q) => q > 0)) return;
-    onAdd({ product: p, size, harga: parseInt(harga) || 0, qty, warnaQty });
+    onAdd({ product: p, size, harga: parseInt(harga) || 0, qty: qty ?? 1, warnaQty });
     reset();
+  }
+
+  function close() {
+    setOpen(false);
+    setKode(null);
+    setSearch("");
+  }
+
+  function backToList() {
+    setSize(null);
+    setKode(null);
+    setWarnaQty({});
   }
 
   if (!open) {
     return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="mt-3 w-full py-2.5 border-2 border-dashed border-aurum-border text-sm text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition"
-      >
+      <Button variant="outline" className="mt-3 w-full" onClick={() => setOpen(true)}>
         + Tambah Produk
-      </button>
+      </Button>
     );
   }
 
@@ -102,132 +120,119 @@ export default function EditAddProduct({
   const isWarnaProduct = !!p && Array.isArray(p.warna) && p.warna.length > 0;
 
   return (
-    <div className="border border-aurum-border mt-3 p-3 space-y-3 bg-aurum-surface-raised">
-      <p className="text-sm font-semibold text-aurum-text">Tambah Produk</p>
-      <input
-        type="text"
-        value={search}
-        onChange={(e) => {
-          setSearch(e.target.value);
-          setKode(null);
-          setSize(null);
-        }}
-        placeholder="Cari kode atau bahan..."
-        className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
-      />
+    <section
+      aria-label="Tambah Produk"
+      className="mt-3 p-2 space-y-2 rounded-[22px] bg-aurum-bg font-body"
+    >
+      <div className="flex items-center gap-1">
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setKode(null);
+            setSize(null);
+          }}
+          placeholder="Cari kode atau bahan..."
+          aria-label="Cari produk"
+          className={`${fieldInputClass} !bg-aurum-surface`}
+        />
+        <button
+          type="button"
+          onClick={close}
+          className="shrink-0 min-h-11 px-2 text-sm font-bold text-aurum-accent"
+        >
+          Tutup
+        </button>
+      </div>
       {!kode && filtered.length > 0 && (
-        <div className="max-h-40 overflow-y-auto border border-aurum-border divide-y divide-aurum-border">
+        <div className="max-h-64 overflow-y-auto space-y-1">
           {filtered.map((prod) => (
-            <button
+            <PhotoRow
               key={prod.kode}
-              type="button"
-              onClick={() => selectKode(prod.kode)}
-              className="w-full text-left px-3 py-2 text-sm hover:bg-aurum-accent-soft transition"
+              compact
+              className="!p-1.5"
+              photo={prod.image}
+              title={prod.kode}
+              onOpen={() => selectKode(prod.kode)}
             >
-              <span className="font-mono font-bold text-aurum-text">{prod.kode}</span>
-            </button>
+              {prod.bahan && <RowMeta truncate>{prod.bahan}</RowMeta>}
+            </PhotoRow>
           ))}
         </div>
       )}
       {p && (
-        <div className="space-y-2">
-          <p className="text-sm font-bold text-aurum-accent">{p.kode}</p>
-          {!size ? (
-            <div className="grid grid-cols-2 gap-1.5">
-              {(p.variants ?? []).map((v) => (
-                <button
-                  key={v.size}
-                  type="button"
-                  onClick={() => selectSize(v)}
-                  className="border border-aurum-border px-3 py-2 text-sm text-left hover:border-aurum-accent transition"
-                >
-                  <span className="font-semibold">{v.size}</span>
-                  <span className="text-xs text-aurum-text-muted ml-1">
-                    Rp {(v.harga ?? 0).toLocaleString("id-ID")}
-                  </span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <p className="text-xs text-aurum-text-muted">{size}</p>
-              <div className="flex items-center gap-3">
-                {!isWarnaProduct && (
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setQty((q) => Math.max(1, q - 1))}
-                      className="w-8 h-8 border border-aurum-border flex items-center justify-center text-lg"
-                    >
-                      −
-                    </button>
-                    <span className="w-8 text-center font-bold">{qty}</span>
-                    <button
-                      type="button"
-                      onClick={() => setQty((q) => q + 1)}
-                      className="w-8 h-8 border border-aurum-border flex items-center justify-center text-lg"
-                    >
-                      +
-                    </button>
-                  </div>
-                )}
-                <div className="flex items-center gap-1 flex-1">
-                  <span className="text-xs text-aurum-text-muted">Rp</span>
-                  <input
-                    type="number"
-                    value={harga}
-                    onChange={(e) => setHarga(e.target.value)}
-                    className="flex-1 min-w-0 bg-aurum-bg border border-aurum-border px-2 py-1.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent"
-                  />
-                </div>
-              </div>
-              {isWarnaProduct && (
-                <EditAddItemWarnaPicker
-                  product={p}
-                  size={size}
-                  location={saleLocation}
-                  selected={warnaQty}
-                  onSetQty={setWarnaQtyFor}
-                  onSelectAll={() => selectAllWarna(p)}
-                  onReset={() => setWarnaQty({})}
-                />
-              )}
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={confirm}
-                  disabled={isWarnaProduct && Object.values(warnaQty).every((q) => !q)}
-                  className="flex-1 py-2 bg-aurum-accent text-aurum-on-accent text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  + Tambahkan
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSize(null);
-                    setKode(null);
-                    setWarnaQty({});
-                  }}
-                  className="px-3 py-2 border border-aurum-border text-sm text-aurum-text-muted"
-                >
-                  Batal
-                </button>
-              </div>
-            </div>
-          )}
+        <PhotoRow
+          compact
+          className="!p-0 !rounded-none !bg-transparent"
+          photo={p.image}
+          title={p.kode}
+          note={size}
+        />
+      )}
+      {p && !size && (
+        <div className="flex flex-wrap gap-2">
+          {(p.variants ?? []).map((v) => (
+            <button
+              key={v.size}
+              type="button"
+              onClick={() => selectSize(v)}
+              className={choiceChipClass(false)}
+            >
+              <span>{v.size}</span>
+              <span className="font-semibold text-aurum-text-muted">
+                Rp {formatHarga(v.harga) || "0"}
+              </span>
+            </button>
+          ))}
         </div>
       )}
-      <button
-        type="button"
-        onClick={() => {
-          setOpen(false);
-          setKode(null);
-          setSearch("");
-        }}
-        className="text-xs text-aurum-text-muted underline"
-      >
-        Tutup
-      </button>
-    </div>
+      {p && size && (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            {!isWarnaProduct && (
+              <NumberStepper
+                label={`${p.kode} ${size}`}
+                value={qty}
+                min={1}
+                placeholder="1"
+                onChange={setQty}
+              />
+            )}
+            <span className="text-sm font-semibold text-aurum-text-muted">Rp</span>
+            <NumberField
+              kind="money"
+              aria-label={`Harga ${p.kode} ${size}`}
+              value={harga}
+              onChange={setHarga}
+              className={`${fieldInputClass} !bg-aurum-surface min-w-0`}
+            />
+          </div>
+          {isWarnaProduct && (
+            <EditAddItemWarnaPicker
+              product={p}
+              size={size}
+              location={saleLocation}
+              selected={warnaQty}
+              onSetQty={setWarnaQtyFor}
+              onSelectAll={() => selectAllWarna(p)}
+              onReset={() => setWarnaQty({})}
+            />
+          )}
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={backToList}>
+              Batal
+            </Button>
+            <Button
+              className="flex-1"
+              onClick={confirm}
+              disabled={isWarnaProduct && Object.values(warnaQty).every((q) => !q)}
+            >
+              + Tambahkan
+            </Button>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }

@@ -80,6 +80,15 @@ describe("BuyerInput", () => {
     expect(screen.queryByRole("button", { name: /BUDI/ })).not.toBeInTheDocument();
   });
 
+  it("opens above the field unless told to open under it", async () => {
+    vi.mocked(searchPelanggan).mockResolvedValue([{ id: "p1", nama: "BUDI", no_hp: "" }]);
+    const menu = () => screen.getByText("BUDI").closest("div");
+    const { rerender } = render(<BuyerInput value="BU" onChange={vi.fn()} onSelect={vi.fn()} />);
+    await waitFor(() => expect(menu()).toHaveClass("bottom-full"));
+    rerender(<BuyerInput value="BU" onChange={vi.fn()} onSelect={vi.fn()} menuBelow />);
+    expect(menu()).toHaveClass("top-full");
+  });
+
   it("is disabled when disabled=true", () => {
     render(<BuyerInput value="" onChange={vi.fn()} onSelect={vi.fn()} disabled={true} />);
     expect(screen.getByPlaceholderText("Nama pembeli (opsional)")).toBeDisabled();

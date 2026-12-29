@@ -1,5 +1,5 @@
 import { getMarketLabel, getMarketLocation, LOCATIONS } from "@deera/shared/lib/marketDay";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, RotateCcw } from "lucide-react";
 import type { PosLocation } from "../types";
 
 export default function LocationPicker({
@@ -13,13 +13,15 @@ export default function LocationPicker({
   const manual = location !== autoLocation;
 
   return (
-    <div className="flex items-center gap-2 min-w-0">
+    <div className="flex items-center min-w-0">
       <label className="relative flex items-center min-w-0">
         <span className="sr-only">Lokasi jualan</span>
         <select
           value={location}
           onChange={(e) => onChange(e.target.value)}
-          className="appearance-none min-h-[40px] pl-3 pr-8 bg-transparent font-display text-xl text-aurum-text focus:outline-none cursor-pointer truncate"
+          className={`appearance-none min-h-11 pl-1 pr-7 bg-transparent font-display text-xl font-extrabold rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-aurum-accent cursor-pointer truncate ${
+            manual ? "text-aurum-warning" : "text-aurum-text"
+          }`}
         >
           {LOCATIONS.map((loc) => (
             <option key={loc} value={loc}>
@@ -33,18 +35,15 @@ export default function LocationPicker({
           aria-hidden="true"
         />
       </label>
-      <span
-        className={`text-xs font-medium shrink-0 ${manual ? "text-aurum-warning" : "text-aurum-text-muted"}`}
-      >
-        {manual ? "diganti manual" : "otomatis"}
-      </span>
       {manual && (
         <button
           type="button"
           onClick={() => onChange(autoLocation)}
-          className="min-h-[36px] px-2 text-xs font-semibold text-aurum-accent hover:underline shrink-0"
+          aria-label={`Diganti manual, kembalikan ke ${getMarketLabel(autoLocation)}`}
+          title={`Kembalikan ke ${getMarketLabel(autoLocation)}`}
+          className="w-11 h-11 flex items-center justify-center rounded-full text-aurum-warning hover:bg-aurum-surface shrink-0"
         >
-          Kembalikan
+          <RotateCcw size={18} aria-hidden="true" />
         </button>
       )}
     </div>

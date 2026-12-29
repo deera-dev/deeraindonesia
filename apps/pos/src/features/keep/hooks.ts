@@ -19,6 +19,7 @@ export { useKeepOrdersQuery } from "./queries";
 export {
   buildKeepStruk,
   fmtKeepTanggal,
+  groupKeeps,
   keepPcs,
   keepToCartItems,
   keepUsesOtherLocations,
@@ -165,7 +166,7 @@ export function usePayKeep() {
 
   async function payKeep(keep: KeepOrder): Promise<KeepStruk | null> {
     if (keep.status !== "terkirim") {
-      toast.error('Keep harus ditandai "Kirim" dulu sebelum bisa dibayar.');
+      toast.error('Keep harus ditandai "Dikirim" dulu sebelum bisa dibayar.');
       return null;
     }
     if ((keep.total ?? 0) < 0) {

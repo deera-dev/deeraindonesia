@@ -58,3 +58,18 @@ export const useKasirDraftStore = create<KasirDraftState>()(
     },
   ),
 );
+
+interface KasirViewState {
+  showPhotos: boolean;
+  setShowPhotos: (v: boolean) => void;
+}
+
+export const useKasirViewStore = create<KasirViewState>()(
+  persist(
+    (set) => ({
+      showPhotos: false,
+      setShowPhotos: (v) => set({ showPhotos: v }),
+    }),
+    { name: "pos_kasir_view_v1" },
+  ),
+);

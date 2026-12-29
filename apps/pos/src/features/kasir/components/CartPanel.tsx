@@ -1,10 +1,12 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, StickyActions } from "@deera/shared/components/aurum";
 import { formatHarga } from "@deera/shared/lib/constants";
-import { ShoppingBag } from "lucide-react";
+import { ArrowLeft, ShoppingBag } from "lucide-react";
 import type { LocalPelanggan } from "../../../lib/db";
 import type { CartItem as CartItemData, DiskonMode, ExchangeInput } from "../schema";
 import BuyerInput from "./BuyerInput";
 import CartItem from "./CartItem";
+import DiskonInput from "./DiskonInput";
+import { TotalAmount, totalLabel } from "./TotalAmount";
 
 export default function CartPanel({
   cart,
@@ -37,6 +39,8 @@ export default function CartPanel({
   keepLabel = "Keep",
   bayarLabel = "Bayar",
   exchange,
+  warnaTotalOf,
+  stokOf,
 }: {
   cart: CartItemData[];
   subtotal: number;
@@ -70,207 +74,141 @@ export default function CartPanel({
   keepLabel?: string;
   bayarLabel?: string;
   exchange?: ExchangeInput | null;
+  /** Number of colors of a product still on sale; undefined when it's gone. */
+  warnaTotalOf: (item: CartItemData) => number | undefined;
+  stokOf: (item: CartItemData) => number | undefined;
 }) {
+  const kodeCount = new Set(cart.map((i) => i.kode)).size;
+  const roomy = "flex-wrap [&>:first-child]:basis-full [&>button]:flex-1";
+
   return (
-    <div className="flex flex-col h-full bg-aurum-surface">
-      <div className="px-4 py-3 border-b border-aurum-border flex items-center justify-between flex-shrink-0">
-        <div className="flex items-center gap-2">
-          <h2 className="text-base font-semibold text-aurum-text">Keranjang</h2>
-          {totalItems > 0 && (
-            <span className="text-xs bg-aurum-accent text-aurum-on-accent font-bold px-2 py-0.5 rounded-full">
-              {totalItems}
-            </span>
+    <div className="flex flex-col h-full bg-aurum-bg">
+      <div className="flex items-center gap-1 px-3 md:pl-4 min-h-[52px] flex-shrink-0">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Tambah barang"
+          className="md:hidden -ml-1 w-11 h-11 flex items-center justify-center rounded-full text-aurum-text hover:bg-aurum-surface"
+        >
+          <ArrowLeft size={22} aria-hidden="true" />
+        </button>
+        <div className="flex-1 min-w-0 font-body">
+          <h2 className="text-lg font-extrabold leading-tight text-aurum-text">Keranjang</h2>
+          {cart.length > 0 && (
+            <p className="text-sm font-semibold leading-tight tabular-nums text-aurum-text-muted">
+              {kodeCount} kode, {totalItems} pcs
+            </p>
           )}
         </div>
-        <button
-          onClick={onClose}
-          className="md:hidden text-sm text-aurum-text-muted hover:text-aurum-accent transition px-2 py-1"
-        >
-          ← Produk
-        </button>
-      </div>
-
-      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2">
-        {cart.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <ShoppingBag className="w-8 h-8 text-aurum-text-muted/70 mb-3" aria-hidden="true" />
-            <p className="text-sm text-aurum-text-muted/70">Keranjang masih kosong</p>
-            <p className="text-xs text-aurum-text-muted/70 mt-1">
-              Ketuk ukuran produk untuk menambahkan
-            </p>
-          </div>
+        {cart.length > 0 && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onReset}
+            aria-label="Kosongkan keranjang"
+            className="!text-aurum-danger"
+          >
+            Kosongkan
+          </Button>
         )}
-        {cart.map((item) => (
-          <CartItem
-            key={item.key}
-            item={item}
-            isEditingPrice={editingPrice === item.key}
-            onEditPrice={() => onSetEditingPrice(item.key)}
-            onSavePrice={(v) => onSavePrice(item.key, v)}
-            onCancelPrice={() => onSetEditingPrice(null)}
-            onUpdateQty={(delta) => onUpdateQty(item.key, delta)}
-            onRemove={() => onRemoveItem(item.key)}
-            onEditWarna={() => onEditWarnaItem(item)}
-          />
-        ))}
       </div>
 
-      <div className="border-t border-aurum-border px-3 pt-2.5 pb-3 space-y-2 flex-shrink-0">
-        <div className="flex items-center gap-1.5">
+      <div className="px-3 pb-2 space-y-2 flex-shrink-0">
+        <div className="flex items-center gap-2">
           <div className="flex-1 min-w-0">
             <BuyerInput
               value={buyerName}
               onChange={onBuyerNameChange}
               onSelect={onBuyerSelect}
               disabled={saving}
+              menuBelow
             />
           </div>
-          <button
-            type="button"
-            onClick={showDiskon ? onRemoveDiskon : onToggleDiskon}
-            aria-pressed={showDiskon}
-            className={`flex-shrink-0 min-h-[44px] px-3 border-2 transition text-sm font-semibold ${
-              showDiskon
-                ? "border-aurum-success text-aurum-success bg-aurum-success-soft"
-                : "border-aurum-border text-aurum-text hover:border-aurum-accent hover:text-aurum-accent"
-            }`}
-          >
-            Diskon
-          </button>
+          {!showDiskon && (
+            <Button variant="outline" size="sm" className="shrink-0" onClick={onToggleDiskon}>
+              Diskon
+            </Button>
+          )}
         </div>
-
         {showDiskon && (
           <DiskonInput
             diskonInput={diskonInput}
             diskonMode={diskonMode}
-            diskon={diskon}
             onInputChange={onDiskonInputChange}
             onModeChange={onDiskonModeChange}
             onRemove={onRemoveDiskon}
           />
         )}
+      </div>
 
-        {diskon > 0 && (
-          <div className="space-y-0.5 text-sm">
-            <div className="flex justify-between text-aurum-text-muted">
-              <span>Subtotal</span>
-              <span>Rp {formatHarga(subtotal)}</span>
-            </div>
+      <div className="flex-1 overflow-y-auto px-3 pb-3 space-y-1">
+        {cart.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-16 text-center font-body text-aurum-text-muted">
+            <ShoppingBag className="w-8 h-8 mb-3" aria-hidden="true" />
+            <p className="text-base font-bold text-aurum-text">Keranjang masih kosong</p>
+            <p className="text-sm mt-1">Ketuk + Seri di daftar produk buat nambah.</p>
+          </div>
+        )}
+        {cart.map((item) => {
+          const warnaTotal = warnaTotalOf(item);
+          return (
+            <CartItem
+              key={item.key}
+              item={item}
+              warnaTotal={warnaTotal}
+              stok={stokOf(item)}
+              isEditingPrice={editingPrice === item.key}
+              onEditPrice={() => onSetEditingPrice(item.key)}
+              onSavePrice={(v) => onSavePrice(item.key, v)}
+              onCancelPrice={() => onSetEditingPrice(null)}
+              onUpdateQty={(delta) => onUpdateQty(item.key, delta)}
+              onRemove={() => onRemoveItem(item.key)}
+              onEditWarna={warnaTotal === undefined ? undefined : () => onEditWarnaItem(item)}
+            />
+          );
+        })}
+      </div>
+
+      {(diskon > 0 || exchange) && (
+        <dl className="px-4 py-2 border-t border-aurum-border bg-aurum-surface flex-shrink-0 font-body text-sm font-semibold tabular-nums">
+          <div className="flex justify-between text-aurum-text-muted">
+            <dt>{exchange ? "Barang baru" : "Subtotal"}</dt>
+            <dd>Rp {formatHarga(subtotal) || "0"}</dd>
+          </div>
+          {diskon > 0 && (
             <div className="flex justify-between text-aurum-success">
-              <span>Diskon</span>
-              <span>− Rp {formatHarga(diskon)}</span>
+              <dt>Potongan</dt>
+              <dd>− Rp {formatHarga(diskon)}</dd>
             </div>
-          </div>
-        )}
-
-        {exchange && (
-          <div className="flex justify-between text-sm text-orange-500">
-            <span>Retur</span>
-            <span>− Rp {formatHarga(exchange.total)}</span>
-          </div>
-        )}
-
-        <div className="pt-1 border-t border-aurum-border text-right">
-          <p className="text-sm text-aurum-text-muted font-semibold leading-none mb-1">Total</p>
-          <p className="text-[30px] text-aurum-text leading-none font-display tabular-nums">
-            {formatHarga(total) || "0"}
-          </p>
-        </div>
-
-        {cart.length > 0 && (
-          <div className="text-right -mb-1">
-            <button
-              type="button"
-              onClick={onReset}
-              className="min-h-[36px] px-2 text-sm text-aurum-danger hover:underline"
-            >
-              Kosongkan keranjang
-            </button>
-          </div>
-        )}
-
-        <div className="flex gap-2">
-          {onKeep && !exchange && (
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={onKeep}
-              disabled={!cart.length || saving}
-              loading={savingKeep}
-              className="flex-shrink-0"
-            >
-              {keepLabel}
-            </Button>
           )}
-          <Button
-            size="lg"
-            variant="highlight"
-            onClick={onBayar}
-            disabled={!cart.length}
-            loading={saving}
-            className="flex-1"
-          >
-            {exchange ? "Proses Tukar Tambah" : bayarLabel}
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function DiskonInput({
-  diskonInput,
-  diskonMode,
-  diskon,
-  onInputChange,
-  onModeChange,
-  onRemove,
-}: {
-  diskonInput: string;
-  diskonMode: DiskonMode;
-  diskon: number;
-  onInputChange: (value: string) => void;
-  onModeChange: (mode: DiskonMode) => void;
-  onRemove: () => void;
-}) {
-  return (
-    <div className="bg-aurum-surface border border-aurum-border p-3 space-y-2.5">
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-aurum-text-muted font-semibold">Diskon</span>
-        <button
-          onClick={onRemove}
-          className="text-xs text-aurum-text-muted/70 hover:text-aurum-danger transition"
-        >
-          Hapus
-        </button>
-      </div>
-      <div className="flex gap-2">
-        <div className="flex border border-aurum-border overflow-hidden flex-shrink-0">
-          <button
-            onClick={() => onModeChange("rp")}
-            className={`px-3 py-2.5 text-sm font-medium transition ${diskonMode === "rp" ? "bg-aurum-accent text-aurum-on-accent" : "bg-aurum-surface text-aurum-text"}`}
-          >
-            Rp
-          </button>
-          <button
-            onClick={() => onModeChange("persen")}
-            className={`px-3 py-2.5 text-sm font-medium transition border-l border-aurum-border ${diskonMode === "persen" ? "bg-aurum-accent text-aurum-on-accent" : "bg-aurum-surface text-aurum-text"}`}
-          >
-            %
-          </button>
-        </div>
-        <input
-          type="text"
-          inputMode="numeric"
-          value={diskonInput}
-          onChange={(e) => onInputChange(e.target.value.replace(/\D/g, ""))}
-          placeholder={diskonMode === "rp" ? "Jumlah diskon" : "Persentase"}
-          className="flex-1 min-w-0 bg-aurum-surface border border-aurum-border px-3 py-2.5 text-base text-aurum-text text-right focus:outline-none focus:border-aurum-accent transition"
-        />
-      </div>
-      {diskon > 0 && (
-        <p className="text-sm text-aurum-success font-medium">Hemat Rp {formatHarga(diskon)}</p>
+          {exchange && (
+            <div className="flex justify-between text-aurum-warning">
+              <dt>Retur</dt>
+              <dd>− Rp {formatHarga(exchange.total)}</dd>
+            </div>
+          )}
+        </dl>
       )}
+
+      <StickyActions
+        summary={totalLabel(total, !!exchange)}
+        total={<TotalAmount net={total} />}
+        className={`flex-shrink-0 ${keepLabel === "Keep" ? "md:flex-wrap md:[&>:first-child]:basis-full md:[&>button]:flex-1" : roomy}`}
+      >
+        {onKeep && !exchange && (
+          <Button
+            variant="outline"
+            onClick={onKeep}
+            disabled={!cart.length || saving}
+            loading={savingKeep}
+          >
+            {keepLabel}
+          </Button>
+        )}
+        <Button variant="highlight" onClick={onBayar} disabled={!cart.length} loading={saving}>
+          {exchange ? "Proses Tukar Tambah" : bayarLabel}
+        </Button>
+      </StickyActions>
     </div>
   );
 }

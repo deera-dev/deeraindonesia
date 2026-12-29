@@ -29,13 +29,13 @@ vi.mock("../../shared/hooks/useTransactionNotification", () => ({
   useTransactionNotification: vi.fn(() => ({ notifyTransaction: vi.fn() })),
 }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));
 
 import { toast } from "@deera/shared/features/toast/hooks";
 import { addPelanggan, searchPelanggan } from "../pelanggan";
 import { isSaleSynced, isSaleUnchanged, useCreateRetur, useCreateSale } from "../penjualan";
-import { useCart, useCheckout } from "./hooks";
+import { useCart, useCheckout, useKasirView } from "./hooks";
 import { useKasirDraftStore } from "./store";
 
 const p1 = {
@@ -430,6 +430,199 @@ describe("useCart", () => {
       result.current.openWarnaPanel(p1NoWarna, p1NoWarna.variants[0]);
     });
     expect(result.current.subtotal).toBe(180000);
+  });
+
+  describe("addSeri", () => {
+    const twoSizes = {
+      ...p1,
+      variants: [
+        { size: "Midi", harga: 100000 },
+        { size: "Gamis", harga: 120000 },
+      ],
+      stokByWarna: {
+        Midi: { HITAM: { gudang: 5 }, MERAH: { gudang: 1 } },
+        Gamis: { HITAM: { gudang: 2 }, MERAH: { gudang: 0 } },
+      },
+    };
+    const [midi, gamis] = twoSizes.variants;
+
+    it("adds one of every color in stock, straight into the cart", () => {
+      const { result } = renderHook(() => useCart("gudang"));
+      act(() => result.current.addSeri(twoSizes, midi!));
+      expect(result.current.warnaPanel).toBeNull();
+      expect(result.current.cart).toEqual([
+        {
+          key: "D-01-Midi",
+          kode: "D-01",
+          size: "Midi",
+          harga: 100000,
+          hpp: 80000,
+          qty: null,
+          image: null,
+          warna: [
+            { nama: "HITAM", qty: 1, breakdown: [{ location: "gudang", qty: 1 }] },
+            { nama: "MERAH", qty: 1, breakdown: [{ location: "gudang", qty: 1 }] },
+          ],
+        },
+      ]);
+    });
+
+    it("adds to the line already in the cart and keeps a changed price", () => {
+      const { result } = renderHook(() => useCart("gudang"));
+      act(() => result.current.addSeri(twoSizes, gamis!));
+      act(() => result.current.setItemHarga("D-01-Gamis", 90000));
+      act(() => result.current.addSeri(twoSizes, gamis!));
+      expect(result.current.cart).toHaveLength(1);
+      expect(result.current.cart[0]!.harga).toBe(90000);
+      expect(result.current.cart[0]!.warna!.map((w) => [w.nama, w.qty])).toEqual([["HITAM", 2]]);
+    });
+
+    it("opens the colors instead of adding an incomplete seri", () => {
+      const { result } = renderHook(() => useCart("gudang"));
+      act(() => result.current.addSeri(twoSizes, midi!));
+      const before = result.current.cart;
+      act(() => result.current.addSeri(twoSizes, midi!));
+      expect(result.current.cart).toBe(before);
+      expect(result.current.warnaPanel).toMatchObject({ variant: midi });
+      expect(result.current.selectedWarna).toEqual({ HITAM: 1, MERAH: 1 });
+    });
+
+    it("leaves a line above today's stock alone and opens the colors", () => {
+      const { result } = renderHook(() => useCart("gudang"));
+      const line = {
+        key: "D-01-Midi",
+        kode: "D-01",
+        size: "Midi",
+        harga: 100000,
+        hpp: 0,
+        qty: null,
+        warna: [{ nama: "MERAH", qty: 4, breakdown: [{ location: "cideng", qty: 4 }] }],
+      };
+      act(() => useKasirDraftStore.getState().setCart([line]));
+      act(() => result.current.addSeri(twoSizes, midi!));
+      expect(result.current.cart).toEqual([line]);
+      expect(result.current.warnaPanel).not.toBeNull();
+    });
+
+    it("removeSeri takes one seri out, then the whole line", () => {
+      const { result } = renderHook(() => useCart("gudang"));
+      act(() => result.current.addSeri(twoSizes, gamis!));
+      act(() => result.current.addSeri(twoSizes, gamis!));
+      act(() => result.current.removeSeri(twoSizes, gamis!));
+      expect(result.current.cart[0]!.warna!.map((w) => [w.nama, w.qty])).toEqual([["HITAM", 1]]);
+      act(() => result.current.removeSeri(twoSizes, gamis!));
+      expect(result.current.cart).toEqual([]);
+    });
+
+    it("removeSeri opens the colors when only loose pieces are in the cart", () => {
+      const { result } = renderHook(() => useCart("gudang"));
+      act(() => result.current.openWarnaPanel(twoSizes, midi!));
+      act(() => result.current.setSelectedWarna({ HITAM: 2 }));
+      act(() => result.current.confirmWarna());
+      const before = result.current.cart;
+      act(() => result.current.removeSeri(twoSizes, midi!));
+      expect(result.current.cart).toBe(before);
+      expect(result.current.warnaPanel).not.toBeNull();
+    });
+
+    it("takes from other locations when all locations are on", () => {
+      const { result } = renderHook(() => useCart("tegalgubug"));
+      act(() => result.current.setGabungan(true));
+      act(() => result.current.addSeri(p1Multi, p1Multi.variants[0]!));
+      expect(result.current.cart[0]!.warna).toEqual([
+        { nama: "HITAM", qty: 1, breakdown: [{ location: "gudang", qty: 1 }] },
+      ]);
+    });
+
+    it("adds and removes one piece of a product without colors", () => {
+      const { result } = renderHook(() => useCart("gudang"));
+      act(() => result.current.addSeri(p1NoWarna, p1NoWarna.variants[0]!));
+      expect(result.current.cart[0]).toMatchObject({ kode: "D-02", qty: 1, warna: null });
+      act(() => result.current.removeSeri(p1NoWarna, p1NoWarna.variants[0]!));
+      expect(result.current.cart).toEqual([]);
+    });
+  });
+
+  describe("one sheet for all sizes", () => {
+    const product = {
+      ...p1,
+      variants: [
+        { size: "Midi", harga: 100000 },
+        { size: "Gamis", harga: 120000 },
+      ],
+      stokByWarna: {
+        Midi: { HITAM: { gudang: 5 }, MERAH: { gudang: 3 } },
+        Gamis: { HITAM: { gudang: 5 }, MERAH: { gudang: 3 } },
+      },
+    };
+    const [midi, gamis] = product.variants;
+
+    it("keeps each size's choice and saves them together", () => {
+      const { result } = renderHook(() => useCart("gudang"));
+      act(() => result.current.openWarnaPanel(product, midi!));
+      act(() => result.current.setSelectedWarna({ HITAM: 2 }));
+      act(() => result.current.selectSize(gamis!));
+      expect(result.current.selectedWarna).toEqual({});
+      act(() => result.current.selectFullSeri());
+      expect(result.current.panelQty).toEqual({ Midi: 2, Gamis: 2 });
+      act(() => result.current.selectSize(midi!));
+      expect(result.current.selectedWarna).toEqual({ HITAM: 2 });
+      act(() => result.current.confirmWarna());
+      expect(result.current.cart.map((i) => [i.key, i.harga, i.warna!.length])).toEqual([
+        ["D-01-Midi", 100000, 1],
+        ["D-01-Gamis", 120000, 2],
+      ]);
+      expect(result.current.warnaPanel).toBeNull();
+    });
+
+    it("leaves a size alone when only another one changed", () => {
+      const { result } = renderHook(() => useCart("gudang"));
+      act(() => result.current.addSeri(product, midi!));
+      act(() => result.current.setItemHarga("D-01-Midi", 95000));
+      const midiLine = result.current.cart[0];
+      act(() => result.current.openWarnaPanel(product, midi!));
+      act(() => result.current.selectSize(gamis!));
+      act(() => result.current.setSelectedWarna({ MERAH: 1 }));
+      act(() => result.current.confirmWarna());
+      expect(result.current.cart[0]).toBe(midiLine);
+      expect(result.current.cart[1]!.key).toBe("D-01-Gamis");
+    });
+
+    it("takes a size out when its choice is emptied", () => {
+      const { result } = renderHook(() => useCart("gudang"));
+      act(() => result.current.addSeri(product, midi!));
+      act(() => result.current.openWarnaPanel(product, midi!));
+      act(() => result.current.setSelectedWarna({}));
+      act(() => result.current.confirmWarna());
+      expect(result.current.cart).toEqual([]);
+    });
+
+    it("Kosongkan also empties the counts per location", () => {
+      const { result } = renderHook(() => useCart("gudang"));
+      act(() => result.current.setGabungan(true));
+      act(() => result.current.openWarnaPanel(product, midi!));
+      act(() => result.current.selectFullSeri());
+      act(() => result.current.resetPanel());
+      expect(result.current.selectedWarna).toEqual({});
+      expect(result.current.selectedBreakdown).toEqual({});
+    });
+
+    it("removePanelItem removes only the open size", () => {
+      const { result } = renderHook(() => useCart("gudang"));
+      act(() => result.current.addSeri(product, midi!));
+      act(() => result.current.addSeri(product, gamis!));
+      act(() => result.current.openWarnaPanel(product, gamis!));
+      act(() => result.current.removePanelItem());
+      expect(result.current.cart.map((i) => i.key)).toEqual(["D-01-Midi"]);
+      expect(result.current.warnaPanel).toBeNull();
+    });
+  });
+
+  it("remembers the photo view on this phone", () => {
+    const { result } = renderHook(() => useKasirView());
+    expect(result.current.showPhotos).toBe(false);
+    act(() => result.current.setShowPhotos(true));
+    expect(JSON.parse(localStorage.getItem("pos_kasir_view_v1")!).state.showPhotos).toBe(true);
   });
 
   describe("mode gabungan", () => {

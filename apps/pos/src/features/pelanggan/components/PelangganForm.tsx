@@ -8,11 +8,13 @@ export default function PelangganForm({
   initial,
   onSave,
   onCancel,
+  onDelete,
   saving,
 }: {
   initial?: Partial<LocalPelanggan> | null;
   onSave: (data: PelangganInput) => Promise<void> | void;
   onCancel: () => void;
+  onDelete?: () => void;
   saving: boolean;
 }) {
   const [nama, setNama] = useState(initial?.nama ?? "");
@@ -66,11 +68,16 @@ export default function PelangganForm({
       </div>
       {err && <p className="text-sm text-aurum-danger">{err}</p>}
       <div className="flex gap-2 justify-end">
+        {onDelete && (
+          <Button variant="danger" className="mr-auto" onClick={onDelete} disabled={saving}>
+            Hapus
+          </Button>
+        )}
         <Button variant="outline" onClick={onCancel} disabled={saving}>
           Batal
         </Button>
         <Button type="submit" loading={saving}>
-          Simpan Pelanggan
+          {onDelete ? "Simpan" : "Simpan Pelanggan"}
         </Button>
       </div>
     </form>

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildKeepStruk,
   fmtKeepTanggal,
+  groupKeeps,
   keepPcs,
   keepToCartItems,
   keepUsesOtherLocations,
@@ -107,5 +108,26 @@ describe("keepUsesOtherLocations", () => {
       ),
     ).toBe(true);
     expect(keepUsesOtherLocations(keep([{ qty: 1 }]))).toBe(false);
+  });
+});
+
+describe("groupKeeps", () => {
+  const keep = (id: string, status: string, created_at: string) =>
+    ({ id, status, created_at, date: created_at.slice(0, 10) }) as never;
+
+  it("splits by stage, the longest waiting first", () => {
+    const groups = groupKeeps([
+      keep("new", "aktif", "2026-12-28T10:00:00Z"),
+      keep("sent", "terkirim", "2026-12-27T10:00:00Z"),
+      keep("old", "aktif", "2026-12-20T10:00:00Z"),
+    ]);
+    expect(groups.map((g) => [g.label, g.keeps.map((k) => k.id)])).toEqual([
+      ["Belum dikirim", ["old", "new"]],
+      ["Menunggu bayar", ["sent"]],
+    ]);
+  });
+
+  it("leaves out empty stages", () => {
+    expect(groupKeeps([])).toEqual([]);
   });
 });

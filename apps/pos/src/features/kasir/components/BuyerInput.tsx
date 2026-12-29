@@ -1,3 +1,4 @@
+import { fieldInputClass } from "@deera/shared/components/aurum";
 import { useEffect, useRef, useState } from "react";
 import type { LocalPelanggan } from "../../../lib/db";
 import { addPelanggan, searchPelanggan } from "../../pelanggan";
@@ -7,11 +8,14 @@ export default function BuyerInput({
   onChange,
   onSelect,
   disabled,
+  menuBelow = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   onSelect: (pelanggan: LocalPelanggan) => void;
   disabled?: boolean;
+  /** Opens the suggestions under the field instead of above it. */
+  menuBelow?: boolean;
 }) {
   const [suggestions, setSuggestions] = useState<LocalPelanggan[]>([]);
   const [open, setOpen] = useState(false);
@@ -54,11 +58,16 @@ export default function BuyerInput({
         onFocus={() => suggestions.length > 0 && setOpen(true)}
         disabled={disabled}
         placeholder="Nama pembeli (opsional)"
-        className="w-full bg-aurum-bg border border-aurum-border px-4 py-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition placeholder:text-aurum-text-muted/70"
+        autoComplete="off"
+        className={`${fieldInputClass} ${menuBelow ? "!bg-aurum-surface" : ""}`}
       />
 
       {open && (
-        <div className="absolute bottom-full left-0 right-0 bg-aurum-surface border border-transparent border-b-0 shadow-lg z-20 max-h-48 overflow-y-auto">
+        <div
+          className={`absolute left-0 right-0 rounded-2xl bg-aurum-surface border border-aurum-border shadow-lg z-40 max-h-48 overflow-y-auto ${
+            menuBelow ? "top-full mt-1" : "bottom-full mb-1"
+          }`}
+        >
           {suggestions.map((p) => (
             <button
               key={p.id}
@@ -67,7 +76,7 @@ export default function BuyerInput({
                 onSelect(p);
                 setOpen(false);
               }}
-              className="w-full text-left px-4 py-4 hover:bg-aurum-accent-soft border-b border-aurum-border last:border-0 transition"
+              className="w-full text-left px-4 py-3 min-h-12 hover:bg-aurum-accent-soft border-b border-aurum-border last:border-0 transition"
             >
               <p className="text-base font-medium text-aurum-text">{p.nama}</p>
               {p.no_hp && <p className="text-sm text-aurum-text mt-0.5">{p.no_hp}</p>}

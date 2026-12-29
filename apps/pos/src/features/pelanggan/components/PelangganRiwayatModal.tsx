@@ -1,10 +1,11 @@
-import { EmptyState, ErrorState, Modal } from "@deera/shared/components/aurum";
+import { EmptyState, ErrorState, Modal, RowList } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { Phone } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useProductPhotos } from "../../../hooks/useProductPhotos";
 import type { LocalSale } from "../../../lib/db";
 import Struk from "../../../shared/components/Struk";
 import { buildReturView } from "../../../shared/lib/returUtils";
@@ -32,6 +33,7 @@ export default function PelangganRiwayatModal({
   const byName = useSalesByBuyerName(!isRegistered ? pelanggan?.nama : null);
   const { sales, loading, error, reload } = isRegistered ? byId : byName;
   const createRetur = useCreateRetur();
+  const photoOf = useProductPhotos();
   const returView = useMemo(() => buildReturView(sales), [sales]);
   const viewOf = returView.viewOf;
 
@@ -69,13 +71,13 @@ export default function PelangganRiwayatModal({
 
   return (
     <>
-      <Modal open title={pelanggan?.nama || "Riwayat Belanja"} onClose={onClose}>
-        <div className="space-y-4 font-body">
+      <Modal open compact title={pelanggan?.nama || "Riwayat Belanja"} onClose={onClose}>
+        <div className="space-y-3 font-body">
           <div className="space-y-1">
             {pelanggan?.no_hp && (
               <a
                 href={`tel:${pelanggan.no_hp}`}
-                className="inline-flex items-center gap-1.5 text-sm text-aurum-accent hover:underline"
+                className="inline-flex items-center gap-1.5 min-h-11 text-base font-bold text-aurum-accent"
               >
                 <Phone size={16} aria-hidden="true" />
                 {pelanggan.no_hp}
@@ -103,12 +105,13 @@ export default function PelangganRiwayatModal({
           ) : sales.length === 0 ? (
             <EmptyState message="Belum ada belanja yang tercatat untuk pelanggan ini." />
           ) : (
-            <div className="space-y-2">
+            <RowList className="!gap-1.5 !grid-cols-1 [&>article]:bg-aurum-bg">
               {sales.map((sale) => (
                 <SaleRow
                   key={sale.id}
                   sale={sale}
                   view={viewOf(sale)}
+                  photo={photoOf(sale.items?.[0]?.kode)}
                   byDate
                   note={originNote(sale)}
                   onOpen={setDetail}
@@ -116,7 +119,7 @@ export default function PelangganRiwayatModal({
                   onRetur={(s) => setReturSale(viewOf(s))}
                 />
               ))}
-            </div>
+            </RowList>
           )}
         </div>
       </Modal>
