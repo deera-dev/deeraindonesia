@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id" class="h-full antialiased dark">
+  <head>
+    <meta charset="UTF-8" />
+<script>(() => {
+  const dir = location.href.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
+  const q = new URLSearchParams(location.hash.slice(1));
+  window.__q = q;
+  document.write(`<base href="${dir}">`);
+  history.replaceState(null, "", (q.get("to") || "/"));
+  const user = { id: "u1", aud: "authenticated", role: "authenticated", email: "contoh@deera.id", user_metadata: { full_name: "Contoh" }, app_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
+  const b = (o) => btoa(JSON.stringify(o)).replace(/=+$/, "");
+  const exp = Math.floor(Date.now() / 1000) + 86400 * 30;
+  const session = { access_token: `${b({ alg: "HS256" })}.${b({ sub: "u1", exp })}.x`, refresh_token: "x", token_type: "bearer", expires_in: 86400 * 30, expires_at: exp, user };
+  localStorage.setItem("sb-demo-auth-token", JSON.stringify(session));
+  if (q.get("dark")) localStorage.setItem("deera-theme", "dark"); else localStorage.setItem("deera-theme", "light");
+  const mm = window.matchMedia.bind(window);
+  window.matchMedia = (s) => { const m = mm(s); if (!/coarse/.test(s)) return m; return { matches: true, media: s, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }; };
+  try { Object.defineProperty(window.Notification, "permission", { get: () => "granted" }); } catch {}
+  window.WebSocket = class { constructor() { this.readyState = 0; } send() {} close() {} addEventListener() {} removeEventListener() {} };
+  const kode = [["D-137-ZUR", "ZURICH", ["HITAM", "NAVY", "MAROON"]], ["D-140-OSK", "OSKAR", ["MOCCA", "SAGE"]], ["D-142-SFN", "SIFON", ["DUSTY", "HITAM"]], ["D-145-TOY", "TOYOBO", ["ARMY", "CREAM"]], ["D-148-CRK", "CRINKLE", ["HITAM", "TAUPE"]]];
+  const variants = [{ size: "Midi", harga: 185000, ld: 110, pb: 130 }, { size: "Gamis", harga: 195000, ld: 110, pb: 140 }];
+  const products = kode.map(([k, bahan, warna], i) => ({ id: "p" + i, kode: k, nama: "", bahan, hpp: 100000, image: null, video: null, detail: [], variants, warna, position: i, created_at: `2026-12-0${i + 1}T00:00:00Z` }));
+  const stok = products.flatMap((p) => p.variants.flatMap((v) => p.warna.map((w, i) => ({ id: p.kode + v.size + w, kode: p.kode, size: v.size, warna: w, gudang: 12 + i, cideng: 8 + i, tegalgubug: 5 + i, updated_at: "2026-12-20T00:00:00Z" }))));
+  const kas = [["2026-12-28", "isi", "Isi saldo", "Dari Bu Ani", 1500000], ["2026-12-28", "keluar", "Operasional", "Bensin ke Cideng", 85000]].map(([tanggal, jenis, kategori, keterangan, jumlah], i) => ({ id: "k" + i, tanggal, jenis, kategori, keterangan, jumlah, created_at: tanggal + "T03:00:00Z" }));
+  const json = (v, h = {}) => new Response(JSON.stringify(v), { status: 200, headers: { "content-type": "application/json", ...h } });
+  const real = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const url = typeof input === "string" ? input : input.url || String(input);
+    if (!url.includes("supabase.co")) return real(input, init);
+    if (url.includes("/auth/v1/user")) return json(user);
+    if (url.includes("/auth/v1")) return json(session);
+    if (url.includes("/functions/v1/")) {
+      const fn = url.split("/functions/v1/")[1].split("?")[0];
+      let action = ""; try { action = JSON.parse(init?.body ?? "{}").action; } catch {}
+      if (fn === "app-version") return json({ data: null });
+      if (fn === "finance-pettycash") return json({ data: kas });
+      if (fn === "products") return json({ data: products });
+      if (fn === "stok") return json({ data: stok });
+      return json({ data: [] });
+    }
+    if (url.includes("/rest/v1/")) {
+      const t = url.split("/rest/v1/")[1].split("?")[0];
+      const from = Number(new URL(url).searchParams.get("offset") ?? 0);
+      const rows = { products, stok_warna: stok }[t] ?? [];
+      return json(from ? [] : rows, { "content-range": `0-${rows.length}/${rows.length}` });
+    }
+    return json([]);
+  };
+  window.addEventListener("error", (e) => { document.title = "ERR " + e.message; });
+  const s = document.createElement("script");
+  s.src = dir + "../auto.js";
+  addEventListener("DOMContentLoaded", () => document.body.append(s));
+})();
+</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, interactive-widget=resizes-content" />
+    <title>Deera Studio</title>
+    <meta
+      name="description"
+      content="Deera Studio — generate foto katalog & konten marketing gamis pakai AI."
+    />
+    <meta name="theme-color" content="#0F1013" />
+    <style>html{background:#F1F1F4}@media (prefers-color-scheme:dark){html{background:#0F1013}}</style>
+    <script type="module" crossorigin src="./assets/index-B_CBz3yC.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-IEvWujMY.css">
+  </head>
+  <body class="min-h-full flex flex-col font-sans">
+    <div id="root"></div>
+  </body>
+</html>
