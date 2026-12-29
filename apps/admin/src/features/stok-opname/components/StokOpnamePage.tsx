@@ -1,4 +1,4 @@
-import { OneLineChips, PageHeader } from "@deera/shared/components/aurum";
+import { OneLineChips, OverflowMenu, PageHeader } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { useSearchTarget } from "@deera/shared/features/search/hooks";
@@ -8,7 +8,6 @@ import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import GroupChips from "../../../shared/components/GroupChips";
-import OverflowMenu from "../../../shared/components/OverflowMenu";
 import { PindahStokLokasiModal } from "../../pindah-stok-lokasi";
 import {
   useBukuPotonganInfo,

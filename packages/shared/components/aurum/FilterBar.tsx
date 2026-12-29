@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export interface ActiveFilter {
   key: string;
   label: string;
@@ -11,6 +13,8 @@ export interface FilterBarProps {
   activeFilters?: ActiveFilter[];
   onRemoveFilter?: (key: string) => void;
   onClearFilters?: () => void;
+  /** Chips under the search field for the filters used every day. */
+  children?: ReactNode;
 }
 
 export function FilterBar({
@@ -21,6 +25,7 @@ export function FilterBar({
   activeFilters = [],
   onRemoveFilter,
   onClearFilters,
+  children,
 }: FilterBarProps) {
   return (
     <div className="space-y-2">
@@ -46,6 +51,7 @@ export function FilterBar({
           </button>
         )}
       </div>
+      {children}
       {activeFilters.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           {activeFilters.map((f) => (

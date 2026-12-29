@@ -23,7 +23,7 @@ function PosLayout() {
   return (
     <AppShell sidebar={<PosSidebar />} bottomNav={<PosBottomNav />}>
       <RouteProgress />
-      <div className="h-[calc(100dvh-5rem)] md:h-[100dvh] flex flex-col overflow-hidden">
+      <div className="h-[calc(100dvh-var(--aurum-kb-h,5rem))] md:h-[calc(100dvh-var(--aurum-kb-h,0px))] flex flex-col overflow-hidden">
         <PendingSalesBanner />
         <PosHeader />
         <Outlet />

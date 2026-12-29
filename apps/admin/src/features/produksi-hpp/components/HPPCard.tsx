@@ -1,4 +1,4 @@
-import OverflowMenu from "../../../shared/components/OverflowMenu";
+import { OverflowMenu } from "@deera/shared/components/aurum";
 import { WhatsApp } from "../../../shared/components/WhatsApp";
 import type { HppTemplate } from "../schema";
 import { fmtRp } from "../utils";

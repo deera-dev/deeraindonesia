@@ -127,4 +127,40 @@ describe("Modal", () => {
     );
     expect(screen.getByRole("dialog")).toHaveClass("aurum-modal", "aurum-modal--wide");
   });
+
+  it("shows a photo frame and second line in the title bar", () => {
+    render(
+      <Modal
+        open
+        title="D-118-RTW"
+        subtitle="Rp 125.000, sisa 24"
+        photo={null}
+        compact
+        onClose={() => {}}
+      >
+        Isi
+      </Modal>,
+    );
+    expect(screen.getByRole("dialog", { name: "D-118-RTW" })).toHaveClass("aurum-modal--compact");
+    expect(screen.getByText("Rp 125.000, sisa 24")).toBeInTheDocument();
+  });
+
+  it("closes with the phone's back button only when asked", () => {
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <Modal open title="A" onClose={onClose}>
+        Isi
+      </Modal>,
+    );
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(onClose).not.toHaveBeenCalled();
+    rerender(
+      <Modal open title="A" onClose={onClose} closeOnBack>
+        Isi
+      </Modal>,
+    );
+    window.history.replaceState(null, "");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

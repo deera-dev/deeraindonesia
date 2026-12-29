@@ -1,6 +1,6 @@
+import type { OverflowMenuItem } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
-import type { OverflowMenuItem } from "../../../shared/components/OverflowMenu";
 import { type PlanActions, shareForApproval } from "../hooks";
 import type { Sampel } from "../schema";
 import { stageOf } from "../utils";

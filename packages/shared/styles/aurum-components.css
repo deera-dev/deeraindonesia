@@ -284,6 +284,32 @@
   color: rgb(var(--text));
   margin: 0;
 }
+.aurum-modal__header {
+  gap: 11px;
+}
+.aurum-modal__heading {
+  flex: 1;
+  min-width: 0;
+}
+.aurum-modal__subtitle {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: rgb(var(--text-muted));
+}
+.aurum-modal--compact .aurum-modal__header {
+  padding: 18px 14px 10px;
+}
+.aurum-modal--compact .aurum-modal__body {
+  padding: 0 14px 14px;
+}
+.aurum-modal--compact .aurum-modal__footer {
+  padding: 9px 14px calc(9px + env(safe-area-inset-bottom));
+  align-items: center;
+  gap: 8px;
+}
 .aurum-modal__close {
   width: 44px;
   height: 44px;
@@ -292,12 +318,10 @@
   justify-content: center;
   border-radius: var(--radius-full);
   border: none;
-  background: transparent;
+  flex: none;
+  background: rgb(var(--surface-raised));
   color: rgb(var(--text-muted));
   cursor: pointer;
-}
-.aurum-modal__close {
-  background: rgb(var(--surface-raised));
 }
 .aurum-modal__close:hover {
   background: rgb(var(--surface-raised));
@@ -496,4 +520,40 @@
   50% {
     box-shadow: 0 0 0 4px rgb(var(--accent));
   }
+}
+
+.aurum-number-pad {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 400;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) minmax(96px, 1.05fr);
+  gap: 6px;
+  padding: 8px max(8px, calc((100vw - 520px) / 2)) calc(8px + env(safe-area-inset-bottom));
+  background: rgb(var(--border));
+}
+
+/* Keyboard open: lib/keyboardInset.ts sets data-keyboard and --aurum-kb-h. */
+html[data-keyboard] {
+  scroll-padding-bottom: calc(var(--aurum-kb-h, 0px) + 88px);
+}
+/* 4 rows of 48px, 3 gaps of 6px and 16px of padding. */
+html[data-keyboard="pad"] {
+  --aurum-kb-h: calc(226px + env(safe-area-inset-bottom));
+}
+html[data-keyboard] body {
+  padding-bottom: var(--aurum-kb-h, 0px);
+}
+html[data-keyboard] .aurum-dock {
+  display: none;
+}
+html[data-keyboard] .aurum-modal-overlay,
+html[data-keyboard] .fixed.inset-0:has(:is(input, textarea):focus) {
+  bottom: var(--aurum-kb-h, 0px);
+}
+html[data-keyboard] .aurum-modal,
+html[data-keyboard] .fixed.inset-0:has(:is(input, textarea):focus) > * {
+  max-height: 100%;
 }

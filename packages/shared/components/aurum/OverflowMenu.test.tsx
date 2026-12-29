@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
-import OverflowMenu from "./OverflowMenu";
+import { OverflowMenu } from "./OverflowMenu";
 
 function makeItems(onEdit, onDelete) {
   return [
