@@ -41,4 +41,30 @@ describe("PettycashShareCard", () => {
     expect(screen.queryByText(/TRANSAKSI/)).toBeNull();
     expect(screen.getByText(/5\.000/).style.color).toBe("rgb(183, 28, 28)");
   });
+
+  it("shows the balance much larger than everything else, on one line", () => {
+    const size = (saldo: number) => {
+      const { container, unmount } = render(
+        <PettycashShareCard
+          rows={ROWS as never}
+          fromDate="2026-12-01"
+          toDate="2026-12-31"
+          saldo={saldo}
+        />,
+      );
+      const amount = screen.getByText("Saldo Sekarang").nextElementSibling as HTMLElement;
+      const others = [...container.querySelectorAll<HTMLElement>("[style]")]
+        .filter((el) => el !== amount)
+        .map((el) => Number.parseFloat(el.style.fontSize) || 0);
+      const result = { px: Number.parseFloat(amount.style.fontSize), other: Math.max(...others) };
+      expect(amount.style.whiteSpace).toBe("nowrap");
+      expect(result.px * (amount.textContent?.length ?? 0)).toBeLessThanOrEqual(480);
+      unmount();
+      return result;
+    };
+    const usual = size(3456000);
+    expect(usual.px).toBe(34);
+    expect(usual.px).toBeGreaterThan(usual.other * 2);
+    expect(size(-1234567890).px).toBeGreaterThan(usual.other * 1.5);
+  });
 });
