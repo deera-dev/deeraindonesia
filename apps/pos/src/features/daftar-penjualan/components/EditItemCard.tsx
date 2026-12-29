@@ -90,6 +90,7 @@ export default function EditItemCard({
             autoFocus
             value={hargaInput}
             onChange={onHargaInput}
+            onDone={onSaveHarga}
             onKeyDown={(e) => {
               if (e.key === "Enter") onSaveHarga();
               if (e.key === "Escape") {

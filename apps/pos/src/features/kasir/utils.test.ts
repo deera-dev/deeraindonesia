@@ -73,6 +73,12 @@ describe("seriLeft", () => {
     expect(seriLeft(full, "Midi", picked, gudang)).toBe(1);
   });
 
+  it("lets pieces without a color fill up a short color", () => {
+    const stok = { HITAM: { gudang: 1 }, MERAH: { gudang: 1 }, NAVY: { gudang: 1 } };
+    const pending = { ...product, stokByWarna: { Midi: { ...stok, _: { gudang: 4 } } } };
+    expect(seriLeft(pending, "Midi", empty, gudang)).toBe(2);
+  });
+
   it("counts other locations when they are on", () => {
     expect(seriLeft(product, "Midi", empty, { location: "gudang", gabungan: true })).toBe(1);
   });
@@ -107,6 +113,31 @@ describe("removeSeriFromLine", () => {
     const all = { location: "gudang", gabungan: true };
     expect(removeSeriFromLine(product, "Midi", line, all)).toEqual([
       { nama: "HITAM", qty: 2, breakdown: [{ location: "gudang", qty: 2 }] },
+    ]);
+  });
+});
+
+describe("a line built at another location", () => {
+  const atGudang = {
+    key: "D-01-Midi",
+    kode: "D-01",
+    size: "Midi",
+    harga: 1,
+    hpp: 0,
+    qty: null,
+    warna: ["HITAM", "MERAH"].map((nama) => ({
+      nama,
+      qty: 2,
+      breakdown: [{ location: "gudang", qty: 2 }],
+    })),
+  } satisfies CartItem;
+  const cideng = { location: "cideng", gabungan: false };
+
+  it("still counts as the seri it was, and minus takes from where it came from", () => {
+    expect(sizeInfos(product, [atGudang], cideng)[0]).toMatchObject({ pcs: 4 });
+    expect(removeSeriFromLine(product, "Midi", atGudang, cideng)).toEqual([
+      { nama: "HITAM", qty: 1, breakdown: [{ location: "gudang", qty: 1 }] },
+      { nama: "MERAH", qty: 1, breakdown: [{ location: "gudang", qty: 1 }] },
     ]);
   });
 });

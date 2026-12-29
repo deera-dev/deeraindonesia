@@ -25,6 +25,7 @@ export default function PriceEditor({
         value={val}
         onChange={setVal}
         autoFocus
+        onDone={save}
         onKeyDown={(e) => {
           if (e.key === "Enter") save();
           if (e.key === "Escape") onCancel();

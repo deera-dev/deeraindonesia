@@ -52,6 +52,7 @@ const emptyCartProps: any = {
   saving: false,
   onBayar: vi.fn(),
   warnaTotalOf: () => 2,
+  stokOf: () => undefined,
 };
 
 describe("CartPanel", () => {

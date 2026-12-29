@@ -21,6 +21,7 @@ function locationSplit(item: CartItemData): string | null {
 export default function CartItem({
   item,
   warnaTotal,
+  stok,
   isEditingPrice,
   onEditPrice,
   onSavePrice,
@@ -32,6 +33,8 @@ export default function CartItem({
   item: CartItemData;
   /** How many colors the product has, to recognise a full seri. */
   warnaTotal?: number;
+  /** Highest count for a product without colors. */
+  stok?: number;
   isEditingPrice: boolean;
   onEditPrice: () => void;
   onSavePrice: (harga: number) => void;
@@ -76,7 +79,7 @@ export default function CartItem({
               {item.warna ? (
                 <RowMeta>Kode ini udah nggak ada di daftar produk.</RowMeta>
               ) : (
-                <SimpleQty name={name} qty={qty} onUpdateQty={onUpdateQty} />
+                <SimpleQty name={name} qty={qty} stok={stok} onUpdateQty={onUpdateQty} />
               )}
               <Button
                 variant="ghost"
@@ -111,10 +114,12 @@ export default function CartItem({
 function SimpleQty({
   name,
   qty,
+  stok,
   onUpdateQty,
 }: {
   name: string;
   qty: number;
+  stok?: number;
   onUpdateQty: (delta: number) => void;
 }) {
   // An emptied field waits for the next digit; the line only goes away at 0.
@@ -125,6 +130,7 @@ function SimpleQty({
         label={name}
         value={empty ? null : qty}
         placeholder={String(qty)}
+        max={stok === undefined ? undefined : Math.max(stok, qty)}
         onChange={(n) => {
           setEmpty(n === null);
           if (n !== null) onUpdateQty(n - qty);

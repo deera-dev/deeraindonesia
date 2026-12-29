@@ -94,7 +94,7 @@ export default function KeepList({
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto pb-4">
+        <div className="flex-1 min-h-[300px] overflow-y-auto pb-4">
           {isLoading && (
             <p className="py-10 text-center font-body text-base text-aurum-text-muted">Memuat...</p>
           )}

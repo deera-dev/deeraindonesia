@@ -40,6 +40,7 @@ export default function CartPanel({
   bayarLabel = "Bayar",
   exchange,
   warnaTotalOf,
+  stokOf,
 }: {
   cart: CartItemData[];
   subtotal: number;
@@ -75,6 +76,7 @@ export default function CartPanel({
   exchange?: ExchangeInput | null;
   /** Number of colors of a product still on sale; undefined when it's gone. */
   warnaTotalOf: (item: CartItemData) => number | undefined;
+  stokOf: (item: CartItemData) => number | undefined;
 }) {
   const kodeCount = new Set(cart.map((i) => i.kode)).size;
   const roomy = "flex-wrap [&>:first-child]:basis-full [&>button]:flex-1";
@@ -154,6 +156,7 @@ export default function CartPanel({
               key={item.key}
               item={item}
               warnaTotal={warnaTotal}
+              stok={stokOf(item)}
               isEditingPrice={editingPrice === item.key}
               onEditPrice={() => onSetEditingPrice(item.key)}
               onSavePrice={(v) => onSavePrice(item.key, v)}

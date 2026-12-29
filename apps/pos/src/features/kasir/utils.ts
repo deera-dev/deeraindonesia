@@ -4,7 +4,9 @@ import {
   getCombinedStok,
   getCombinedStokVariant,
   getEffectiveStokWarna,
+  getPendingStok,
   getStokAllLocations,
+  getStokWarna,
   getTotalStokVariant,
 } from "../../shared/lib/salesUtils";
 import type {
@@ -108,10 +110,27 @@ export function nextSeri(
 
 const EMPTY: SizeDraft = { warna: {}, breakdown: {} };
 
-/** Colors one seri holds. A color with no stock at all is left out, as the shop always did. */
-function seriColors(product: PosProduct, size: string, scope: StokScope): string[] {
-  const one = nextSeri(product, size, EMPTY, scope).warna;
-  return Object.keys(one).filter((w) => (one[w] ?? 0) > 0);
+const ownStok = (product: PosProduct, size: string, w: string, scope: StokScope) =>
+  scope.gabungan
+    ? getCombinedStok(product, size, w)
+    : getStokWarna(product, size, w, scope.location);
+
+/**
+ * Colors one seri holds: every color with stock, as the shop always did, plus the
+ * colors already picked, which may come from another location.
+ */
+function seriColors(
+  product: PosProduct,
+  size: string,
+  scope: StokScope,
+  draft: SizeDraft = EMPTY,
+): string[] {
+  const one = scope.gabungan ? null : nextSeri(product, size, EMPTY, scope).warna;
+  return (product.warna ?? []).filter(
+    (w) =>
+      (draft.warna[w] ?? 0) > 0 ||
+      (one ? (one[w] ?? 0) > 0 : getCombinedStok(product, size, w) > 0),
+  );
 }
 
 /** How many more complete seri fit on top of the draft. */
@@ -121,15 +140,17 @@ export function seriLeft(
   draft: SizeDraft,
   scope: StokScope,
 ): number {
-  const colors = seriColors(product, size, scope);
+  const colors = seriColors(product, size, scope, draft).map((w) => ({
+    qty: draft.warna[w] ?? 0,
+    stok: ownStok(product, size, w, scope),
+  }));
+  if (colors.length === 0) return 0;
+  // Pieces without a color yet can fill up whichever color runs short.
+  const pending = scope.gabungan ? 0 : getPendingStok(product, size, scope.location);
+  const short = (seri: number) =>
+    colors.reduce((sum, c) => sum + Math.max(0, c.qty + seri - c.stok), 0);
   let count = 0;
-  let current = draft;
-  while (colors.length > 0) {
-    const next = nextSeri(product, size, current, scope);
-    if (!colors.every((w) => (next.warna[w] ?? 0) > (current.warna[w] ?? 0))) break;
-    current = next;
-    count += 1;
-  }
+  while (short(count + 1) <= pending) count += 1;
   return count;
 }
 
@@ -150,26 +171,24 @@ export function addSeriToLine(
   return [...kept, ...added.filter((a) => !kept.includes(a))];
 }
 
-/** The line's colors after taking out one complete seri. */
+/** The line's colors after taking out one complete seri. Each piece goes back where it came from. */
 export function removeSeriFromLine(
   product: PosProduct,
   size: string,
   line: CartItem,
-  { location, gabungan }: StokScope,
+  scope: StokScope,
 ): WarnaQty[] {
-  const colors = seriColors(product, size, { location, gabungan });
+  const colors = seriColors(product, size, scope, lineDraft(line));
   return (line.warna ?? [])
     .map((w) => {
       if (!colors.includes(w.nama)) return w;
       const qty = w.qty - 1;
-      const breakdown = gabungan
-        ? allocateAcrossLocations({
-            stokByLoc: breakdownArrToMap(w.breakdown),
-            primaryLocation: location,
-            currentBreakdown: w.breakdown ?? [],
-            want: qty,
-          })
-        : [{ location, qty }];
+      const breakdown = allocateAcrossLocations({
+        stokByLoc: breakdownArrToMap(w.breakdown),
+        primaryLocation: scope.location,
+        currentBreakdown: w.breakdown ?? [],
+        want: qty,
+      });
       return { ...w, qty, breakdown };
     })
     .filter((w) => w.qty > 0);
@@ -200,6 +219,22 @@ export interface SizeInfo {
   adaSisa: boolean;
 }
 
+/** Whether any color still has a piece left. */
+export function canAddAny(
+  product: PosProduct,
+  size: string,
+  draft: SizeDraft,
+  scope: StokScope,
+): boolean {
+  if (scope.gabungan) {
+    return (product.warna ?? []).some(
+      (w) => getCombinedStok(product, size, w) > (draft.warna[w] ?? 0),
+    );
+  }
+  const next = nextSeri(product, size, draft, scope).warna;
+  return Object.keys(next).some((w) => (next[w] ?? 0) > (draft.warna[w] ?? 0));
+}
+
 export function sizeInfos(product: PosProduct, cart: CartItem[], scope: StokScope): SizeInfo[] {
   return availableVariants(product).map((variant) => {
     const { size } = variant;
@@ -208,22 +243,20 @@ export function sizeInfos(product: PosProduct, cart: CartItem[], scope: StokScop
       : getTotalStokVariant(product, size, scope.location);
     const line = cart.find((i) => i.key === lineKey(product.kode, size));
     const draft = lineDraft(line);
-    const colors = seriColors(product, size, scope);
+    const colors = seriColors(product, size, scope, draft);
     const seri = colors.length ? Math.min(...colors.map((w) => draft.warna[w] ?? 0)) : 0;
     const pcs = line ? itemQty(line) : 0;
     return {
       variant,
       stok,
       sellable: stok > 0 && variant.harga > 0,
-      warnaAda: colors.length,
+      warnaAda: seriColors(product, size, scope).length,
       pcs,
       seri,
       lebih: pcs - seri * colors.length,
       seriMax: seriLeft(product, size, EMPTY, scope),
       seriLeft: seriLeft(product, size, draft, scope),
-      adaSisa: product.warna?.length
-        ? draftQty(nextSeri(product, size, draft, scope)) > draftQty(draft)
-        : pcs < stok,
+      adaSisa: product.warna?.length ? canAddAny(product, size, draft, scope) : pcs < stok,
     };
   });
 }

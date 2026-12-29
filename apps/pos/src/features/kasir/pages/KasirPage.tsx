@@ -8,6 +8,7 @@ import { useProducts } from "../../../hooks/useProducts";
 import type { LocalPelanggan } from "../../../lib/db";
 import Struk from "../../../shared/components/Struk";
 import { hasSavedPrinter } from "../../../shared/lib/printerSettings";
+import { getCombinedStokVariant, getTotalStokVariant } from "../../../shared/lib/salesUtils";
 import type { PosLocation, PosProduct } from "../../../shared/types";
 import {
   KeepListModal,
@@ -124,6 +125,14 @@ export default function Kasir({
     const product = productByKode.get(item.kode);
     const onSale = product?.variants?.some((v) => v.size === item.size);
     return onSale ? (product?.warna?.length ?? 0) : undefined;
+  }
+
+  function stokOf(item: CartItem) {
+    const product = productByKode.get(item.kode);
+    if (!product) return undefined;
+    return cart.gabungan
+      ? getCombinedStokVariant(product, item.size)
+      : getTotalStokVariant(product, item.size, location);
   }
 
   function clearBuyer() {
@@ -349,6 +358,7 @@ export default function Kasir({
             bayarLabel={autoPrint ? "Bayar & Print" : "Bayar"}
             exchange={exchange}
             warnaTotalOf={warnaTotalOf}
+            stokOf={stokOf}
           />
         </div>
       </div>
@@ -366,7 +376,7 @@ export default function Kasir({
         onRemove={cart.removePanelItem}
         onSelectSize={cart.selectSize}
         onSelectAll={cart.selectFullSeri}
-        onReset={() => cart.setSelectedWarna({})}
+        onReset={cart.resetPanel}
         onSetWarna={(w, qty) => cart.setSelectedWarna((prev) => ({ ...prev, [w]: qty }))}
         onSetWarnaLoc={cart.setWarnaLoc}
       />

@@ -597,6 +597,16 @@ describe("useCart", () => {
       expect(result.current.cart).toEqual([]);
     });
 
+    it("Kosongkan also empties the counts per location", () => {
+      const { result } = renderHook(() => useCart("gudang"));
+      act(() => result.current.setGabungan(true));
+      act(() => result.current.openWarnaPanel(product, midi!));
+      act(() => result.current.selectFullSeri());
+      act(() => result.current.resetPanel());
+      expect(result.current.selectedWarna).toEqual({});
+      expect(result.current.selectedBreakdown).toEqual({});
+    });
+
     it("removePanelItem removes only the open size", () => {
       const { result } = renderHook(() => useCart("gudang"));
       act(() => result.current.addSeri(product, midi!));

@@ -191,7 +191,13 @@ export default function EditAddProduct({
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             {!isWarnaProduct && (
-              <NumberStepper label={`${p.kode} ${size}`} value={qty} min={1} onChange={setQty} />
+              <NumberStepper
+                label={`${p.kode} ${size}`}
+                value={qty}
+                min={1}
+                placeholder="1"
+                onChange={setQty}
+              />
             )}
             <span className="text-sm font-semibold text-aurum-text-muted">Rp</span>
             <NumberField

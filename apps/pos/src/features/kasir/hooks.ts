@@ -151,6 +151,10 @@ export function useCart(location: PosLocation) {
     showDraft(undefined);
   }
 
+  function resetPanel() {
+    showDraft(undefined);
+  }
+
   function selectFullSeri() {
     if (!warnaPanel) return;
     const { product, variant } = warnaPanel;
@@ -402,6 +406,7 @@ export function useCart(location: PosLocation) {
     openWarnaPanel,
     closeWarnaPanel,
     selectFullSeri,
+    resetPanel,
     selectSize,
     panelQty,
     confirmWarna,

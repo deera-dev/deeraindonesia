@@ -3,7 +3,7 @@ import { formatHarga } from "@deera/shared/lib/constants";
 import { getMarketLabel } from "@deera/shared/lib/marketDay";
 import type { PosLocation, ProductVariant } from "../../../shared/types";
 import type { CartItem, LocationQtyMap, WarnaPanelState } from "../schema";
-import { nextSeri, seriLeft, sizeInfos } from "../utils";
+import { canAddAny, seriLeft, sizeInfos } from "../utils";
 import WarnaRow from "./WarnaRow";
 
 export default function WarnaPanel({
@@ -50,8 +50,7 @@ export default function WarnaPanel({
   const scope = { location, gabungan };
   const draft = { warna: selectedWarna, breakdown: selectedBreakdown };
   const canAddSeri = seriLeft(product, variant.size, draft, scope) > 0;
-  const more = nextSeri(product, variant.size, draft, scope).warna;
-  const someLeft = Object.keys(more).some((w) => (more[w] ?? 0) > (selectedWarna[w] ?? 0));
+  const someLeft = canAddAny(product, variant.size, draft, scope);
 
   return (
     <Modal

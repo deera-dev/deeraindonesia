@@ -138,6 +138,14 @@ describe("CartItem", () => {
       expect(field).toHaveValue("2");
     });
 
+    it("a typed count stops at the stock", () => {
+      const { onUpdateQty } = setup({ item: simpleItem, stok: 10 });
+      fireEvent.change(screen.getByRole("textbox", { name: "Jumlah D-01 Midi" }), {
+        target: { value: "100" },
+      });
+      expect(onUpdateQty).toHaveBeenCalledWith(8);
+    });
+
     it("has a remove button and no colors to open", () => {
       const { onRemove } = setup({ item: simpleItem });
       expect(screen.queryByRole("button", { name: /Ubah warna/ })).not.toBeInTheDocument();
