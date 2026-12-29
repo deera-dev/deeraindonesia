@@ -18,7 +18,7 @@ import {
 import { useBahanOptionsQuery, useHppConfigQuery, useHppTemplatesQuery } from "./queries";
 import type { BahanOption, HppTemplate, SaveHppTemplatePayload } from "./schema";
 import { copyBahan, copyCosts, similarTemplates } from "./similarUtils";
-import { getBatchSiblingKodes, produksiTotalPcsByKode } from "./utils";
+import { getBatchSiblingKodes, hasHpp, produksiTotalPcsByKode } from "./utils";
 
 /** Either a saved HPP to correct, or codes to fill for the first time. */
 export type HppFormStart = { tpl: HppTemplate } | { kodes: string[] };
@@ -34,14 +34,21 @@ export function useHppForm(
   const { data: config = {} } = useHppConfigQuery();
   const { data: bahanOptions = [] } = useBahanOptionsQuery();
   const templateOf = (kode: string) => templates.find((t) => t.kode_produk === kode);
+  /** Saved costs when there are any: a row with only fabrics isn't filled in yet. */
+  const entryOf = (kode: string) => {
+    const tpl = templateOf(kode);
+    return tpl && hasHpp(tpl) ? entryFromTemplate(tpl) : newProdukEntry(kode);
+  };
+  const siblings = editing ? getBatchSiblingKodes(batches, editing.kode_produk) : [];
+  const onlyFabrics = siblings.filter((kode) => {
+    const tpl = templateOf(kode);
+    return tpl !== undefined && !hasHpp(tpl);
+  });
 
   const [produkList, setProdukList] = useState<ProdukEntry[]>(() => {
     if (!editing) return "kodes" in start ? start.kodes.map(newProdukEntry) : [];
-    const siblings = getBatchSiblingKodes(batches, editing.kode_produk).map((kode) => {
-      const tpl = templateOf(kode);
-      return tpl ? entryFromTemplate(tpl) : newProdukEntry(kode);
-    });
-    return [entryFromTemplate(editing), ...siblings];
+    const together = siblings.filter((kode) => !onlyFabrics.includes(kode));
+    return [entryFromTemplate(editing), ...together.map(entryOf)];
   });
   const [bahanItems, setBahanItems] = useState<BahanDraft[]>(() =>
     draftBahan(
@@ -109,7 +116,9 @@ export function useHppForm(
     similar: editing
       ? []
       : similarTemplates(templates, kodes, getBatchSiblingKodes(batches, kodes[0])),
-    addProduk: (kode: string) => setProdukList((prev) => [...prev, newProdukEntry(kode)]),
+    /** Cut together with the opened code but still without HPP: saved only when added. */
+    leftOut: onlyFabrics.filter((kode) => !kodes.includes(kode)),
+    addProduk: (kode: string) => setProdukList((prev) => [...prev, entryOf(kode)]),
     removeProduk: (kode: string) => setProdukList((prev) => prev.filter((p) => p.kode !== kode)),
     patchProduk: (kode: string, patch: Partial<ProdukEntry>) => {
       setIsTouched(true);

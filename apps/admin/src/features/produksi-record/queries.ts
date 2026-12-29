@@ -40,7 +40,8 @@ export function useCreateBatchesMutation() {
   return useMutation({
     mutationFn: ({ entries, shared }: { entries: BatchEntryInput[]; shared: SharedBatchFields }) =>
       createBatches(entries, shared),
-    onSuccess: () => qc.invalidateQueries({ queryKey: produksiRecordKeys.batches }),
+    // Also after an error: some codes may be saved already.
+    onSettled: () => qc.invalidateQueries({ queryKey: produksiRecordKeys.batches }),
   });
 }
 
@@ -56,7 +57,7 @@ export function useUpdateBatchMutation() {
       extraEntries?: BatchEntryInput[] | null;
       shared?: SharedBatchFields;
     }) => updateBatch(payload, extraEntries, shared),
-    onSuccess: () => {
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: produksiRecordKeys.batches });
       qc.invalidateQueries({ queryKey: jahitCardsKeys.all });
       qc.invalidateQueries({ queryKey: cmtJahitKirimKeys.all });

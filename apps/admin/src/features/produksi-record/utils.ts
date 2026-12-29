@@ -1,5 +1,12 @@
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
-import type { BatchFilter, BatchSize, HppTemplate, ProduksiBatch } from "./schema";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
+import type {
+  BatchFilter,
+  BatchSize,
+  CreateBatchesResult,
+  HppTemplate,
+  ProduksiBatch,
+} from "./schema";
 
 export function fmtRp(n: number | string | null | undefined): string {
   return `Rp ${(Number(n) || 0).toLocaleString("id-ID")}`;
@@ -29,6 +36,29 @@ export function buildKode(
     .toUpperCase();
   if (!a && !b) return "";
   return `D-${a}-${b}`;
+}
+
+/** Digits, with room for a letter behind them: 118 or 118A. */
+export const cleanAngka = (value: string) => value.toUpperCase().replace(/[^0-9A-Z]/g, "");
+
+/** An error whose message is already written for the person. */
+export class BatchStoppedError extends Error {}
+
+/** Some codes were saved before one failed, so a retry has to leave those out. */
+export class PartialBatchError extends Error {
+  constructor(
+    readonly reason: unknown,
+    /** How many codes from the start of the list are saved. */
+    readonly saved: number,
+    readonly result: CreateBatchesResult,
+  ) {
+    super(reason instanceof Error ? reason.message : String(reason));
+  }
+}
+
+export function batchErrorText(action: string, err: unknown): string {
+  if (err instanceof PartialBatchError) return batchErrorText(action, err.reason);
+  return err instanceof BatchStoppedError ? err.message : friendlyError(action, err);
 }
 
 export const inputCls =
@@ -112,7 +142,9 @@ export function newestWage(batches: ProduksiBatch[]): number {
   return Number(newest?.upah_jahit) || 0;
 }
 
-export const isBahanUnsynced = (b: ProduksiBatch): boolean => !b.bahan_dipakai?.length;
+/** Rows with amount 0 come from an HPP whose usage was still empty: nothing was counted. */
+export const isBahanUnsynced = (b: Pick<ProduksiBatch, "bahan_dipakai">): boolean =>
+  (b.bahan_dipakai ?? []).every((x) => Number(x.jumlah) === 0);
 
 export interface DraftEntry {
   _key: number;
@@ -252,9 +284,8 @@ export function filterAndSortBatches(
     if (upahMin !== null && upah < upahMin) return false;
     if (upahMax !== null && upah > upahMax) return false;
 
-    const belumTersinkron = !b.bahan_dipakai || b.bahan_dipakai.length === 0;
-    if (filter.bahanStatus === "belum" && !belumTersinkron) return false;
-    if (filter.bahanStatus === "sinkron" && belumTersinkron) return false;
+    if (filter.bahanStatus === "belum" && !isBahanUnsynced(b)) return false;
+    if (filter.bahanStatus === "sinkron" && isBahanUnsynced(b)) return false;
 
     return true;
   });

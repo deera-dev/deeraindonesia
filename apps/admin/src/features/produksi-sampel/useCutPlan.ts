@@ -27,6 +27,7 @@ export interface CutResult {
   kode: string;
   total: number;
   cardsFailed: boolean;
+  lostPrices?: string[];
   noHpp: boolean;
   notMarked: boolean;
 }
@@ -60,7 +61,7 @@ export function useCutPlan() {
       return found ? [found] : [];
     });
 
-    const { failures } = await createBatches(
+    const { failures, lostPrices } = await createBatches(
       [
         {
           kode,
@@ -88,6 +89,13 @@ export function useCutPlan() {
       () => false,
       () => true,
     );
-    return { kode, total, cardsFailed: failures.length > 0, noHpp: !template, notMarked };
+    return {
+      kode,
+      total,
+      cardsFailed: failures.length > 0,
+      lostPrices,
+      noHpp: !template,
+      notMarked,
+    };
   };
 }

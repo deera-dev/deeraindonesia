@@ -30,6 +30,7 @@ vi.mock("../../produksi-sampel/hooks", async () => ({
   useSampels: () => ({ sampels: h.sampels, loading: false }),
 }));
 
+import { PartialBatchError } from "../utils";
 import NewBatchScreen from "./NewBatchScreen";
 
 const user = userEvent.setup();
@@ -242,7 +243,110 @@ describe("NewBatchScreen, saving", () => {
   });
 });
 
+/** Two codes, 4 pieces each, with a wage of their own. */
+async function twoCodes() {
+  await user.type(field("Huruf bahan 1"), "OSK");
+  for (const [i, angka, upah] of [
+    [1, "201", "21000"],
+    [2, "202", "22000"],
+  ] as const) {
+    if (i === 2) await press("+ Kode lain dalam gelaran ini");
+    await user.type(field(`Nomor kode ${i}`), angka);
+    const card = within(screen.getByRole("region", { name: `D-${angka}-OSK` }));
+    await user.click(card.getByRole("button", { name: "Midi" }));
+    await user.type(card.getByLabelText(/Midi$/), "4");
+    if (i === 1) continue;
+    for (const [kode, wage] of [
+      ["D-201-OSK", "21000"],
+      ["D-202-OSK", upah],
+    ] as const) {
+      await user.clear(field(`Upah jahit ${kode}`));
+      await user.type(field(`Upah jahit ${kode}`), wage);
+    }
+  }
+}
+
+describe("NewBatchScreen, several codes", () => {
+  it.each([
+    ["D-202-OSK", "21.000", { kode: "D-201-OSK", upahJahit: 21000 }],
+    ["D-201-OSK", "22.000", { kode: "D-202-OSK", upahJahit: 22000 }],
+  ])("after removing %s the wage on screen is the one saved", async (removed, shown, saved) => {
+    open();
+    await twoCodes();
+    await press(`Hapus ${removed}`);
+    expect(field("Upah jahit per potong, boleh nyusul")).toHaveValue(shown);
+    await press("Simpan 4 pcs");
+    await waitFor(() => expect(api.createBatches).toHaveBeenCalled());
+    expect(api.createBatches.mock.calls[0]?.[0]).toMatchObject([saved]);
+  });
+
+  it("a retry leaves out the codes that are already saved", async () => {
+    api.createBatches.mockRejectedValueOnce(
+      new PartialBatchError(new Error("Failed to fetch"), 1, { failures: ["D-201-OSK"] }),
+    );
+    const { onSaved } = open();
+    await twoCodes();
+    await press("Simpan 8 pcs");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /D-201-OSK udah kesimpan.*Periksa internet/,
+    );
+    expect(h.toast.warn).toHaveBeenCalledWith(expect.stringContaining("kartu jahit D-201-OSK"));
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(field("Upah jahit per potong, boleh nyusul")).toHaveValue("22.000");
+    await press("Simpan 4 pcs");
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    const [first, second] = api.createBatches.mock.calls as [unknown[], { batchNo: string }][];
+    expect(second![0]).toMatchObject([{ kode: "D-202-OSK", upahJahit: 22000, totalKain: 4 }]);
+    expect(second![0]).toHaveLength(1);
+    expect(second![1].batchNo).toBe(first![1].batchNo);
+  });
+
+  it("shows prices that could not be put back", async () => {
+    api.createBatches.mockResolvedValue({ failures: [], lostPrices: ["D-7-OSK: Midi Rp 1.000"] });
+    open();
+    await user.type(field("Nomor kode 1"), "7");
+    await user.type(field("Huruf bahan 1"), "OSK");
+    await press("Midi");
+    await user.type(field("Midi"), "1");
+    await press("Simpan 1 pcs");
+    await waitFor(() =>
+      expect(h.toast.warn).toHaveBeenCalledWith(expect.stringContaining("D-7-OSK: Midi Rp 1.000")),
+    );
+  });
+});
+
 describe("NewBatchScreen, form", () => {
+  it("another fabric brings its own letters, until they are typed by hand", async () => {
+    open();
+    await pickBahan("Wolfis Premium");
+    expect(field("Huruf bahan 1")).toHaveValue("WLF");
+    await press("Lepas Wolfis Premium");
+    await pickBahan("Sifon Napolly");
+    expect(field("Huruf bahan 1")).toHaveValue("");
+    await pickBahan("Wolfis Premium");
+    await press("Lepas Sifon Napolly");
+    expect(field("Huruf bahan 1")).toHaveValue("WLF");
+    await user.clear(field("Huruf bahan 1"));
+    await user.type(field("Huruf bahan 1"), "WP");
+    await press("Lepas Wolfis Premium");
+    await pickBahan("Sifon Napolly");
+    expect(field("Huruf bahan 1")).toHaveValue("WP");
+  });
+
+  it("a number may end in a letter, typed on the phone's own keyboard", async () => {
+    open();
+    const number = field("Nomor kode 1");
+    expect(number).not.toHaveAttribute("inputmode");
+    await user.type(number, "118 a");
+    await user.type(field("Huruf bahan 1"), "RTW");
+    expect(number).toHaveValue("118A");
+    await press("Midi");
+    await user.type(field("Midi"), "2");
+    await press("Simpan 2 pcs");
+    await waitFor(() => expect(api.createBatches).toHaveBeenCalled());
+    expect(api.createBatches.mock.calls[0]?.[0]).toMatchObject([{ kode: "D-118A-RTW" }]);
+  });
+
   it("fabrics: several can be picked, a picked one leaves the list, one can be removed", async () => {
     open();
     await pickBahan("Wolfis Premium");

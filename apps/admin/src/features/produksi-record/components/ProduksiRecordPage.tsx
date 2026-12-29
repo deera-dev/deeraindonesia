@@ -101,8 +101,12 @@ export default function ProduksiRecordPage() {
   async function handleSync(batch: ProduksiBatch) {
     setSyncingId(batch.id);
     try {
-      await resyncBahanDipakai(batch);
+      const bahan_dipakai = await resyncBahanDipakai(batch);
       invalidateStokBahan();
+      if (bahan_dipakai?.length && isBahanUnsynced({ bahan_dipakai })) {
+        toast.warn(`Pemakaian bahan di HPP ${batch.kode_produk} masih 0. Isi dulu di HPP.`);
+        return;
+      }
       toast.success(`Pemakaian bahan ${batch.kode_produk} udah dihitung.`);
     } catch (e) {
       toast.error(friendlyError("menghitung pemakaian bahan", e));

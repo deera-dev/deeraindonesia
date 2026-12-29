@@ -47,11 +47,18 @@ export const newProdukEntry = (kode: string): ProdukEntry => ({
   kancing_extra: [],
 });
 
+/** Before cutting, an unknown count is saved as 1 without studio cost. That is not a real 1. */
+const savedStudioCount = (tpl: HppTemplate): string => {
+  const n = Number(tpl.jumlah_baju_studio);
+  const isUnknown = n === 1 && !Number(tpl.biaya_studio);
+  return n > 0 && !isUnknown ? String(tpl.jumlah_baju_studio) : "";
+};
+
 export const entryFromTemplate = (tpl: HppTemplate): ProdukEntry => ({
   kode: tpl.kode_produk,
   upah_jahit: tpl.upah_jahit ?? 0,
   bordir: tpl.bordir ?? 0,
-  jumlah_baju_studio: Number(tpl.jumlah_baju_studio) > 0 ? String(tpl.jumlah_baju_studio) : "",
+  jumlah_baju_studio: savedStudioCount(tpl),
   kancing_qty: tpl.kancing_qty ?? 0,
   kancing_extra: tpl.kancing_extra ?? [],
 });

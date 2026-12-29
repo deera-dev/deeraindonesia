@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createWrapper } from "../../../../../../test/utils";
@@ -180,6 +180,36 @@ describe("HPPFormScreen, correcting a saved HPP", () => {
     });
   });
 
+  it("leaves a code with only its fabrics recorded alone, until it is added", async () => {
+    const seed = seeded("D-08-OSK");
+    const { save, onSave } = await open({ tpl }, { ...kit, templates: [tpl, seed] });
+    expect(screen.queryByRole("region", { name: "D-08-OSK" })).not.toBeInTheDocument();
+    expect((await save()).map((p: { kode_produk: string }) => p.kode_produk)).toEqual(["D-07-OSK"]);
+    onSave.mockClear();
+    await press("+ D-08-OSK, belum ada HPP");
+    expect(screen.queryByRole("button", { name: /belum ada HPP$/ })).not.toBeInTheDocument();
+    expect((await save())[1]).toMatchObject({
+      kode_produk: "D-08-OSK",
+      upah_jahit: 35000,
+      kancing_qty: 4,
+      jumlah_baju_studio: 1,
+      biaya_studio: 0,
+    });
+  });
+
+  it("an unknown count saved as 1 stays unknown", async () => {
+    const early = template({ jumlah_baju_studio: 1, biaya_studio: 0 });
+    const { save } = await open({ tpl: early }, { templates: [early] });
+    expect(screen.getByLabelText("Biaya studio dibagi berapa baju")).toHaveValue("");
+    expect((await save())[0]).toMatchObject({ jumlah_baju_studio: 1, biaya_studio: 0 });
+  });
+
+  it("a real count of 1 is kept", async () => {
+    const single = template({ jumlah_baju_studio: 1, biaya_studio: 100000 });
+    const { save } = await open({ tpl: single }, { templates: [single] });
+    expect((await save())[0]).toMatchObject({ jumlah_baju_studio: 1, biaya_studio: 100000 });
+  });
+
   it("can leave out the other code but never the opened one", async () => {
     const { save } = await open({ tpl }, kit);
     expect(screen.queryByRole("button", { name: "Hapus D-07-OSK" })).not.toBeInTheDocument();
@@ -330,6 +360,28 @@ describe("HPPFormScreen, a new HPP", () => {
   });
 });
 
+it("a code added with an HPP starts from its saved costs", async () => {
+  const saved = template({
+    kode_produk: "D-10-SFN",
+    upah_jahit: 27000,
+    bordir: 1500,
+    kancing_qty: 6,
+    jumlah_baju_studio: 20,
+    biaya_studio: 5000,
+  });
+  const { save } = await open({ kodes: ["D-07-OSK"] }, { templates: [saved] });
+  await press("+ Kode yang bahannya sama");
+  await press("Pilih D-10-SFN");
+  expect((await save())[1]).toMatchObject({
+    kode_produk: "D-10-SFN",
+    upah_jahit: 27000,
+    bordir: 1500,
+    kancing_qty: 6,
+    kancing_extra: [{ label: "Renda", qty: 30, satuan: "cm", harga_per: 50 }],
+    jumlah_baju_studio: 20,
+  });
+});
+
 describe("HPPFormScreen, Samain", () => {
   const source = template({ updated_at: "2026-12-01" });
   const older = template({ id: "t0", kode_produk: "D-01-OSK", updated_at: "2026-01-01" });
@@ -433,6 +485,16 @@ describe("HPPFormScreen, Samain", () => {
     const [saved] = await save();
     expect(saved.bahan_items[0]).toMatchObject({ bahan_id: "b7", harga_satuan: 24000 });
     expect(saved.bahan_items[0]).not.toHaveProperty("priceFrom");
+  });
+
+  it("the phone's back closes only the question", async () => {
+    const { onClose } = await open({ kodes: ["D-09-OSK"] }, { templates: [source] });
+    await press("Upah jahit 45rb");
+    await press(chip);
+    act(() => window.history.back());
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Upah jahit")).toHaveValue("45.000");
   });
 
   it("asks before replacing numbers typed by hand", async () => {

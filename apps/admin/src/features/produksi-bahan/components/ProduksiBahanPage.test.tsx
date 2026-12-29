@@ -225,6 +225,30 @@ describe("ProduksiBahanPage, purchases and loans", () => {
     );
   });
 
+  it("marking paid from the form keeps it open, with what was being corrected", async () => {
+    await open();
+    await press("Buka Wolfis, Rp 150.000");
+    await user.type(screen.getByLabelText("Catatan"), "cek");
+    const paid = { ...wolfis, status_bayar: "lunas" as const };
+    api.fetchBahanItems.mockImplementation(async (table: string) =>
+      table === "bahan_pinjam" ? [] : [paid],
+    );
+    await press("Aksi lain untuk Wolfis");
+    await pick("Tandai lunas");
+    const form = within(screen.getByRole("region", { name: "Wolfis" }));
+    expect(await form.findByText("Lunas")).toBeInTheDocument();
+    expect(form.getByLabelText("Catatan")).toHaveValue("cek");
+    await press("Aksi lain untuk Wolfis");
+    expect(screen.getByRole("menuitem", { name: "Tandai belum lunas" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await user.click(form.getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(api.saveBahanItem).toHaveBeenCalled());
+    const [sent] = api.saveBahanItem.mock.calls[0]!;
+    expect(sent.payload).toMatchObject({ catatan: "cek", total_harga: 150000 });
+    expect(sent.payload).not.toHaveProperty("status_bayar");
+    expect(sent.editing).toEqual(paid);
+  });
+
   it("deletes only after a yes", async () => {
     await open();
     await press("Buka Wolfis, Rp 150.000");

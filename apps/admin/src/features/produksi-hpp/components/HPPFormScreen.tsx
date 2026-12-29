@@ -81,6 +81,16 @@ export default function HPPFormScreen({
               canRemove={isMany && (!editing || i > 0)}
             />
           ))}
+          {form.leftOut.map((kode) => (
+            <Button
+              key={kode}
+              variant="outline"
+              className="w-full"
+              onClick={() => form.addProduk(kode)}
+            >
+              + {kode}, belum ada HPP
+            </Button>
+          ))}
           {!editing && (
             <Button variant="outline" className="w-full" onClick={() => setPicking("kode")}>
               + Kode yang bahannya sama

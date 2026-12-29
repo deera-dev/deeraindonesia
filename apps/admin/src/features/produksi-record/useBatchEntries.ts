@@ -73,7 +73,10 @@ export function useBatchEntries({
   );
   const [bahanList, setBahanList] = useState<BahanOption[]>([]);
   const [huruf, setHurufState] = useState(first.kodeBahan);
-  const [upah, setUpahState] = useState("");
+  const [suggestedHuruf, setSuggestedHuruf] = useState("");
+  const [sharedUpah, setSharedUpah] = useState("");
+  // A new batch with one code shows a single wage field, so that is the code's own wage.
+  const upah = !startEmpty && entries.length === 1 ? entries[0]!.upahJahit : sharedUpah;
 
   useEffect(() => {
     for (const entry of entries) {
@@ -103,21 +106,42 @@ export function useBatchEntries({
 
   function setUpah(value: string) {
     setEntries((prev) => prev.map((e) => (e.upahJahit === upah ? { ...e, upahJahit: value } : e)));
-    setUpahState(value);
+    setSharedUpah(value);
   }
 
-  function addBahan(option: BahanOption) {
-    if (bahanList.some((b) => bahanKey(b) === bahanKey(option))) return;
-    setBahanList((prev) => [...prev, option]);
-    if (bahanList.length > 0) return;
+  /** The first fabric names the code. Letters typed by hand are never replaced. */
+  function suggestFrom(option: BahanOption) {
     const suggested = suggestKode(products, option.nama_bahan);
-    if (!huruf && suggested.huruf) setHuruf(suggested.huruf);
+    if (huruf === "" || huruf === suggestedHuruf) {
+      setHuruf(suggested.huruf);
+      setSuggestedHuruf(suggested.huruf);
+    }
     setEntries((prev) =>
       prev.map((e, i) =>
         i === 0 && !e.kodeAngka && !startEmpty ? { ...e, kodeAngka: suggested.angka } : e,
       ),
     );
   }
+
+  function addBahan(option: BahanOption) {
+    if (bahanList.some((b) => bahanKey(b) === bahanKey(option))) return;
+    setBahanList((prev) => [...prev, option]);
+    if (bahanList.length === 0) suggestFrom(option);
+  }
+
+  function removeBahan(option: BahanOption) {
+    const left = bahanList.filter((b) => bahanKey(b) !== bahanKey(option));
+    setBahanList(left);
+    if (left[0] && left[0] !== bahanList[0]) suggestFrom(left[0]);
+  }
+
+  function add() {
+    setSharedUpah(upah);
+    setEntries((prev) => [...prev, { ...newEntry(), kodeBahan: huruf, upahJahit: upah }]);
+  }
+
+  const dropEntries = (keys: number[]) =>
+    setEntries((prev) => prev.filter((e) => !keys.includes(e._key)));
 
   const activeSizes = (entry: DraftEntry) =>
     entry.variants.filter((v) => v.aktif).map((v) => v.size);
@@ -157,11 +181,10 @@ export function useBatchEntries({
     setUpah,
     bahanList,
     addBahan,
-    removeBahan: (b: BahanOption) =>
-      setBahanList((prev) => prev.filter((x) => bahanKey(x) !== bahanKey(b))),
-    add: () =>
-      setEntries((prev) => [...prev, { ...newEntry(), kodeBahan: huruf, upahJahit: upah }]),
-    remove: (key: number) => setEntries((prev) => prev.filter((e) => e._key !== key)),
+    removeBahan,
+    add,
+    remove: (key: number) => dropEntries([key]),
+    dropSaved: dropEntries,
     update,
     totalOf,
     total: entries.reduce((n, e) => n + totalOf(e), 0),

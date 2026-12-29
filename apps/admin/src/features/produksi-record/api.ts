@@ -2,6 +2,7 @@ import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
 import { deleteProductCascade } from "../produk/api";
 import { seedHppTemplateBahan } from "../produksi-hpp/api";
 import { createJahitCardsForBatch, renameJahitCardsForBatch } from "../produksi-jahit/api";
+import { keepProduct, needsPutBack, putBack, readProduct } from "./productKeep";
 import type {
   BatchEntry,
   BatchEntryInput,
@@ -14,6 +15,7 @@ import type {
   UpdateBatchPayload,
   UpdateBatchResult,
 } from "./schema";
+import { PartialBatchError } from "./utils";
 
 function produksi<T>(action: string, input?: unknown): Promise<T> {
   return invokeEdgeFunction<T>("admin-produksi", action, input);
@@ -54,11 +56,13 @@ async function saveEntry({
   bahanList,
   sampelId,
 }: BatchEntry): Promise<SaveEntryResult> {
+  const existing = await readProduct(kode);
+  const kept = existing && keepProduct(existing, { bahan, activeVariants, warnaList, template });
   const data = await produksi<{ id: string } | null>("batch-create", {
     kode,
-    bahan,
-    activeVariants,
-    warnaList,
+    bahan: kept ? kept.bahan : bahan,
+    activeVariants: kept ? kept.variants : activeVariants,
+    warnaList: kept ? kept.warna : warnaList,
     sizes,
     totalKain,
     template,
@@ -70,6 +74,7 @@ async function saveEntry({
     tukangPotongNama,
     ...(sampelId ? { sampelId } : {}),
   });
+  const lostPrice = kept && needsPutBack(kept, { template }) ? await putBack(kode, kept) : null;
 
   let jahitCardsError: unknown = null;
   try {
@@ -87,19 +92,35 @@ async function saveEntry({
     }
   }
 
-  return { jahitCardsError };
+  return { jahitCardsError, lostPrice };
+}
+
+/** One by one; when one fails, the error says which ones are already saved. */
+async function saveEntries(entries: BatchEntry[]): Promise<CreateBatchesResult> {
+  const failures: string[] = [];
+  const lost: string[] = [];
+  const result = () => ({ failures, ...(lost.length > 0 ? { lostPrices: lost } : {}) });
+  for (const [i, entry] of entries.entries()) {
+    try {
+      const { jahitCardsError, lostPrice } = await saveEntry(entry);
+      if (jahitCardsError) failures.push(entry.kode);
+      if (lostPrice) lost.push(lostPrice);
+    } catch (err) {
+      throw new PartialBatchError(err, i, result());
+    }
+  }
+  return result();
 }
 
 export async function createBatches(
   entries: BatchEntryInput[],
   shared: SharedBatchFields,
 ): Promise<CreateBatchesResult> {
-  const failures: string[] = [];
-  for (const entry of entries) {
-    const { jahitCardsError } = await saveEntry({ ...entry, ...shared });
-    if (jahitCardsError) failures.push(entry.kode);
+  try {
+    return await saveEntries(entries.map((entry) => ({ ...entry, ...shared })));
+  } catch (err) {
+    throw err instanceof PartialBatchError && err.saved === 0 ? err.reason : err;
   }
-  return { failures };
 }
 
 export async function updateBatch(
@@ -150,12 +171,14 @@ export async function updateBatch(
     );
   }
 
-  const extraFailures: string[] = [];
   const sharedFields: SharedBatchFields = { batchNo, tanggal, ...shared };
-  for (const entry of extraEntries ?? []) {
-    const { jahitCardsError: extraErr } = await saveEntry({ ...entry, ...sharedFields });
-    if (extraErr) extraFailures.push(entry.kode);
+  try {
+    const { failures: extraFailures, lostPrices } = await saveEntries(
+      (extraEntries ?? []).map((entry) => ({ ...entry, ...sharedFields })),
+    );
+    return { jahitCardsError, extraFailures, lostPrices };
+  } catch (err) {
+    if (jahitCardsError && err instanceof PartialBatchError) err.result.failures.unshift(kode);
+    throw err;
   }
-
-  return { jahitCardsError, extraFailures };
 }

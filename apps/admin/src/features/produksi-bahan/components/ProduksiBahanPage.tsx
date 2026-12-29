@@ -53,6 +53,12 @@ export default function ProduksiBahanPage() {
   const deletePembelian = useDeleteBahan("bahan_pembelian");
   const deletePinjam = useDeleteBahan("bahan_pinjam");
   const { toggle } = useMarkPaid();
+  // The form stays open after marking it paid, so the row has to follow the list.
+  const rows = opened?.table === "bahan_pinjam" ? pinjam : pembelian;
+  const current = opened && {
+    ...opened,
+    row: rows.find((r) => r.id === opened.row.id) ?? opened.row,
+  };
 
   // Decided once, so paying the last bill doesn't move the person to another tab.
   useEffect(() => {
@@ -103,7 +109,7 @@ export default function ProduksiBahanPage() {
       {
         key: "lunas",
         label: row.status_bayar === "lunas" ? "Tandai belum lunas" : "Tandai lunas",
-        onClick: () => void toggle(from, row).then((ok) => ok && setOpened(null)),
+        onClick: () => void toggle(from, row),
       },
       ...(from === "bahan_pinjam"
         ? [
@@ -198,13 +204,13 @@ export default function ProduksiBahanPage() {
           onClose={() => setIsNew(false)}
         />
       )}
-      {opened && (
+      {current && (
         <BahanForm
-          key={opened.row.id}
-          mode={tabKey(opened.table)}
-          initial={opened.row}
-          menu={rowMenu(opened)}
-          onSave={(payload) => handleSave(payload, opened.table, opened.row)}
+          key={current.row.id}
+          mode={tabKey(current.table)}
+          initial={current.row}
+          menu={rowMenu(current)}
+          onSave={(payload) => handleSave(payload, current.table, current.row)}
           onClose={() => setOpened(null)}
         />
       )}

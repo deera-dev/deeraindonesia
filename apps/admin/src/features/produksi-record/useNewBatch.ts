@@ -1,11 +1,12 @@
 import { useInvalidateProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
+import { warnBatchResult } from "./batchToasts";
 import { useCreateBatchesMutation } from "./queries";
 import type { BatchEntryInput } from "./schema";
 import { type BatchPrefill, type ProductKode, useBatchEntries } from "./useBatchEntries";
 import { useBatchInfo } from "./useBatchInfo";
+import { batchErrorText, PartialBatchError } from "./utils";
 
 export function useNewBatch({
   prefill,
@@ -32,9 +33,10 @@ export function useNewBatch({
       setError((e as Error).message);
       return;
     }
+    const keys = draft.entries.map((e) => e._key);
     setSaving(true);
     try {
-      const { failures } = await createBatches({
+      const result = await createBatches({
         entries,
         shared: {
           sampelId: prefill?.sampelId ?? null,
@@ -43,11 +45,7 @@ export function useNewBatch({
         },
       });
       invalidateProducts();
-      if (failures.length > 0) {
-        toast.warn(
-          `Batch ${info.batchNo} kesimpan, tapi kartu jahit ${failures.join(", ")} gagal dibuat. Buka lagi batchnya lalu Simpan buat coba ulang.`,
-        );
-      }
+      warnBatchResult(info.batchNo, result);
       toast.success(
         entries.length > 1
           ? `${entries.length} kode kesimpan di batch ${info.batchNo}.`
@@ -55,7 +53,14 @@ export function useNewBatch({
       );
       await onSaved();
     } catch (e) {
-      const message = friendlyError("menyimpan batch", e);
+      let message = batchErrorText("menyimpan batch", e);
+      if (e instanceof PartialBatchError) {
+        const saved = entries.slice(0, e.saved).map((x) => x.kode);
+        message = `${saved.join(", ")} udah kesimpan, yang masih di sini belum. ${message}`;
+        draft.dropSaved(keys.slice(0, e.saved));
+        invalidateProducts();
+        warnBatchResult(info.batchNo, e.result);
+      }
       setError(message);
       toast.error(message);
     } finally {
