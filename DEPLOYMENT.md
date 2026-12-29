@@ -199,6 +199,8 @@ masih membacanya. Urutannya:
 
 1. `supabase/after-go-live/check-product-name.sql` (hanya membaca). Kalau ada baris `BEDA dengan repo`,
    `TIDAK ADA` atau `PERLU DICEK`, berhenti dan samakan dulu.
+   Isi production dibaca 29 Des 2026: `analytics_production` di sana versi cepat
+   (`20261229_analytics_production_from_live.sql`), dan `drop-product-name.sql` dibuat dari versi itu.
 2. `supabase/migrations/20261231_save_without_product_name.sql`, sebelum deploy edge function
    `admin-cmt`, `admin-produksi` dan `produk-crud`. Aman untuk app live.
 3. Deploy edge function: `products`, `admin-stok`, `pos-foto`, `finance-gajian`, `admin-cmt`,

@@ -714,7 +714,7 @@ STABLE
 SECURITY INVOKER
 SET search_path = public
 AS $$
-  WITH base AS (
+  WITH base AS MATERIALIZED (
     SELECT
       pb.id, pb.batch_no, pb.kode_produk, pb.tanggal_produksi,
       pb.total_kain, pb.catatan,
@@ -778,7 +778,7 @@ AS $$
       AND (p_kode IS NULL OR pb.kode_produk = p_kode)
   ),
 
-  jenis_lookup AS (
+  jenis_lookup AS MATERIALIZED (
     SELECT
       b.id AS batch_id,
       COALESCE(NULLIF(UPPER(TRIM(bi ->> 'kode_bahan')), ''), UPPER(TRIM(bi ->> 'nama_bahan'))) AS match_key,
@@ -786,7 +786,7 @@ AS $$
     FROM base b
     CROSS JOIN LATERAL jsonb_array_elements(b.jenis_source_items) bi
   ),
-  bahan_flat AS (
+  bahan_flat AS MATERIALIZED (
     SELECT
       b.id AS batch_id,
       bh ->> 'nama_bahan' AS nama_bahan,
@@ -799,7 +799,7 @@ AS $$
       AND jl.match_key = COALESCE(NULLIF(UPPER(TRIM(bh ->> 'kode_bahan')), ''), UPPER(TRIM(bh ->> 'nama_bahan')))
   ),
 
-  item_rows AS (
+  item_rows AS MATERIALIZED (
     SELECT
       s.type AS sale_type,
       s.date AS sale_date,
@@ -816,22 +816,30 @@ AS $$
     FROM sales s
     CROSS JOIN LATERAL jsonb_array_elements(COALESCE(s.items, '[]'::jsonb)) item
     WHERE s.type IN ('sale', 'retur')
-      AND (item ->> 'kode') IN (SELECT kode_produk FROM base)
   ),
-  sell_through AS (
+  item_daily AS MATERIALIZED (
+    SELECT
+      ir.kode,
+      ir.sale_date,
+      SUM(CASE WHEN ir.sale_type = 'sale' THEN ir.qty ELSE -ir.qty END) AS net_qty,
+      SUM(ir.qty * ir.harga) FILTER (WHERE ir.sale_type = 'sale') AS revenue_sale,
+      SUM(ir.qty) FILTER (WHERE ir.sale_type = 'sale') AS units_sale
+    FROM item_rows ir
+    WHERE ir.kode IN (SELECT DISTINCT kode_produk FROM base)
+    GROUP BY ir.kode, ir.sale_date
+  ),
+  sell_through AS MATERIALIZED (
     SELECT
       b.id AS batch_id,
-      COALESCE(SUM(
-        CASE WHEN ir.sale_type = 'sale' THEN ir.qty WHEN ir.sale_type = 'retur' THEN -ir.qty ELSE 0 END
-      ) FILTER (WHERE ir.sale_date >= b.tanggal_produksi), 0) AS units_sold,
-      COALESCE(SUM(ir.qty * ir.harga) FILTER (WHERE ir.sale_type = 'sale' AND ir.sale_date >= b.tanggal_produksi), 0) AS revenue_sale,
-      COALESCE(SUM(ir.qty) FILTER (WHERE ir.sale_type = 'sale' AND ir.sale_date >= b.tanggal_produksi), 0) AS units_sale
+      COALESCE(SUM(d.net_qty), 0) AS units_sold,
+      COALESCE(SUM(d.revenue_sale), 0) AS revenue_sale,
+      COALESCE(SUM(d.units_sale), 0) AS units_sale
     FROM base b
-    LEFT JOIN item_rows ir ON ir.kode = b.kode_produk
+    LEFT JOIN item_daily d ON d.kode = b.kode_produk AND d.sale_date >= b.tanggal_produksi
     GROUP BY b.id
   ),
 
-  batches_enriched AS (
+  batches_enriched AS MATERIALIZED (
     SELECT
       b.id, b.batch_no, b.kode_produk, b.tanggal_produksi,
       b.total_kain, b.catatan,
