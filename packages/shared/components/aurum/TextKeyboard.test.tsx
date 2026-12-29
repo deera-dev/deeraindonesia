@@ -255,10 +255,21 @@ describe("typing", () => {
     await userEvent.click(field());
     field().setSelectionRange(5, 5);
     fireEvent.pointerDown(cell("space"), { pointerId: 1, clientX: 200 });
-    fireEvent.pointerMove(window, { pointerId: 1, clientX: 180 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 176 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 157 });
     up();
     expect(field()).toHaveValue("deera");
     expect(field().selectionStart).toBe(3);
+  });
+
+  it("still types a space when the thumb rolls a little", async () => {
+    show(<Field start="deera" type="search" />);
+    await userEvent.click(field());
+    field().setSelectionRange(5, 5);
+    fireEvent.pointerDown(cell("space"), { pointerId: 1, clientX: 200 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 182 });
+    up();
+    expect(field()).toHaveValue("deera ");
   });
 
   it("answers a screen reader's click once", async () => {
@@ -331,6 +342,22 @@ describe("Enter and moving on", () => {
     expect(cell("enter")).toHaveTextContent("Cari");
     tap("enter");
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
+  });
+
+  it("never saves the bigger form around a search box", async () => {
+    const onSubmit = vi.fn((e: FormEvent) => e.preventDefault());
+    show(
+      <form onSubmit={onSubmit}>
+        <Field />
+        <Field label="Cari alamat" />
+        <button type="submit">Simpan</button>
+      </form>,
+    );
+    await userEvent.click(field("Cari alamat"));
+    expect(cell("enter")).toHaveTextContent("Cari");
+    tap("enter");
+    await waitFor(() => expect(closed()).toBe(true));
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("lets the field's own Enter handler decide", async () => {

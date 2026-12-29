@@ -159,7 +159,7 @@ function SearchDialog({
         aria-modal="true"
         aria-label="Cari apa saja"
         onKeyDown={onKeyDown}
-        className="aurum-modal !max-w-2xl !max-h-none h-[100dvh] !rounded-none before:!hidden md:h-auto md:!max-h-[76vh] md:!rounded-3xl"
+        className="aurum-modal !max-w-2xl !max-h-full h-[100dvh] !rounded-none before:!hidden md:h-auto md:!max-h-[min(76vh,100%)] md:!rounded-3xl"
       >
         <div className="flex items-center gap-2 p-3 pt-[calc(0.75rem+env(safe-area-inset-top))] md:pt-3 border-b border-aurum-border">
           <input

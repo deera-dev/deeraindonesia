@@ -90,10 +90,11 @@ function TextKeyboard({ field, capitals, onPhoneKeyboard }: TextKeyboardProps) {
   const previewRef = useRef<HTMLDivElement>(null);
   const shiftedAt = useRef(0);
   const settledAt = useRef("");
+  const [, setLength] = useState(field.value.length);
 
   const enter = enterAction(field);
-  const previous = neighbourField(field, -1);
-  const next = neighbourField(field, 1);
+  const hasPrevious = neighbourField(field, -1) !== null;
+  const hasNext = neighbourField(field, 1) !== null;
   const upper = capitals || shift !== "off";
   const hasList = field instanceof HTMLInputElement && field.list !== null;
 
@@ -112,6 +113,8 @@ function TextKeyboard({ field, capitals, onPhoneKeyboard }: TextKeyboardProps) {
     if (!field.isConnected || at === settledAt.current) return;
     settledAt.current = at;
     if (hasList) setPicks(listMatches(field));
+    // Typing can show or hide fields around this one, so the arrows look again.
+    setLength(field.value.length);
     setShift((s) => (s === "lock" ? s : startsSentence(field) ? "once" : "off"));
   }, [field, hasList]);
 
@@ -130,7 +133,7 @@ function TextKeyboard({ field, capitals, onPhoneKeyboard }: TextKeyboardProps) {
     const now = performance.now();
     const double = now - shiftedAt.current < DOUBLE_TAP;
     shiftedAt.current = now;
-    setShift(double ? "lock" : shift === "off" ? "once" : "off");
+    setShift((s) => (double ? "lock" : s === "off" ? "once" : "off"));
   }
 
   useKeyTouches(boardRef, {
@@ -210,8 +213,8 @@ function TextKeyboard({ field, capitals, onPhoneKeyboard }: TextKeyboardProps) {
               tabIndex={-1}
               aria-label="Isian sebelumnya"
               className="aurum-text-keyboard__tool"
-              disabled={!previous}
-              onClick={() => previous?.focus()}
+              disabled={!hasPrevious}
+              onClick={() => neighbourField(field, -1)?.focus()}
             >
               <ChevronLeft size={22} aria-hidden="true" />
             </button>
@@ -220,8 +223,8 @@ function TextKeyboard({ field, capitals, onPhoneKeyboard }: TextKeyboardProps) {
               tabIndex={-1}
               aria-label="Isian berikutnya"
               className="aurum-text-keyboard__tool"
-              disabled={!next}
-              onClick={() => next?.focus()}
+              disabled={!hasNext}
+              onClick={() => neighbourField(field, 1)?.focus()}
             >
               <ChevronRight size={22} aria-hidden="true" />
             </button>

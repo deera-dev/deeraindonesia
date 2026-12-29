@@ -4,7 +4,7 @@ const HOLD_DELAY = 400;
 const HOLD_REPEAT = 70;
 const WORDS_AFTER = 14;
 const SLACK = 10;
-const SLIDE_START = 12;
+const SLIDE_START = 24;
 const SLIDE_STEP = 9;
 
 export interface KeyActions {
@@ -104,10 +104,12 @@ export function useKeyTouches(ref: RefObject<HTMLElement | null>, actions: KeyAc
       if (!touch) return;
       const name = nameOf(touch.key);
       if (name === "space") {
-        if (touch.slideX === null && Math.abs(e.clientX - touch.startX) < SLIDE_START) return;
-        const from = touch.slideX ?? touch.startX;
-        const steps = Math.trunc((e.clientX - from) / SLIDE_STEP);
-        touch.slideX = from + steps * SLIDE_STEP;
+        if (touch.slideX === null) {
+          if (Math.abs(e.clientX - touch.startX) >= SLIDE_START) touch.slideX = e.clientX;
+          return;
+        }
+        const steps = Math.trunc((e.clientX - touch.slideX) / SLIDE_STEP);
+        touch.slideX += steps * SLIDE_STEP;
         if (steps) latest.current.onSlide(steps);
         return;
       }

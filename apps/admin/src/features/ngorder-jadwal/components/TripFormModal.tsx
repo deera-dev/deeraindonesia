@@ -140,12 +140,16 @@ export default function TripFormModal({
             onChange={setDaerah}
             options={daerahOptions}
             listId="jadwal-daerah-options"
-            placeholder="Ketik daerah lalu Enter"
+            placeholder="Ketik daerah lalu Enter atau koma"
           />
         </div>
         <div>
           <label className={LABEL}>Yang Berangkat</label>
-          <ChipInput value={peserta} onChange={setPeserta} placeholder="Ketik nama lalu Enter" />
+          <ChipInput
+            value={peserta}
+            onChange={setPeserta}
+            placeholder="Ketik nama lalu Enter atau koma"
+          />
         </div>
         <div>
           <label className={LABEL}>Modal Awal (Rp)</label>

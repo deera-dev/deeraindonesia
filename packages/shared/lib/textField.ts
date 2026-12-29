@@ -84,6 +84,7 @@ function nativeEdit(command: "insertText" | "delete", text?: string): boolean {
 }
 
 export function insertText(field: TextField, text: string) {
+  if (!isTextField(field)) return;
   const [start, end] = selection(field);
   const length = field.value.length - (end - start) + text.length;
   if (!nativeEdit("insertText", text)) replace(field, start, end, text, "insertText");
@@ -100,6 +101,7 @@ function deleteRange(field: TextField, start: number, end: number) {
 
 /** Removes the selection, or the character (or word) before the caret. */
 export function deleteBack(field: TextField, wholeWord = false) {
+  if (!isTextField(field)) return;
   const [start, end] = selection(field);
   if (start !== end) return deleteRange(field, start, end);
   if (start === 0) return;
@@ -147,7 +149,10 @@ export function listMatches(field: TextField, max = 12): string[] {
     .slice(0, max);
 }
 
-const blocksSubmit = (el: Element) => isField(el) || el.matches("[data-number-field]");
+const isOnlyField = (field: TextField) =>
+  field.form !== null &&
+  Array.from(field.form.elements).filter((el) => isField(el) || el.matches("[type=password]"))
+    .length === 1;
 
 export type EnterAction = "newline" | "search" | "next" | "submit" | "close";
 
@@ -155,8 +160,7 @@ export function enterAction(field: TextField): EnterAction {
   if (field instanceof HTMLTextAreaElement) return "newline";
   if (isSearchField(field)) return "search";
   if (neighbourField(field, 1)) return "next";
-  const only = field.form && Array.from(field.form.elements).filter(blocksSubmit).length === 1;
-  return only ? "submit" : "close";
+  return isOnlyField(field) ? "submit" : "close";
 }
 
 export function submitButton(form: HTMLFormElement) {
@@ -193,7 +197,8 @@ export function pressEnter(field: TextField) {
   // After the page has drawn what its handler changed.
   setTimeout(() => {
     if (!field.isConnected || document.activeElement !== field || field.value !== value) return;
-    const { form } = field;
+    // A search box inside a bigger form must not save that form.
+    const form = isOnlyField(field) ? field.form : null;
     if (action === "next") neighbourField(field, 1)?.focus();
     else field.blur();
     if (form && (action === "submit" || action === "search")) submit(form);
