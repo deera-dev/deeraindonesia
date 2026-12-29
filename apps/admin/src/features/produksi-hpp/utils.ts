@@ -11,6 +11,9 @@ export function fmtRp(n: number | string | null | undefined): string {
   return `Rp ${(Number(n) || 0).toLocaleString("id-ID")}`;
 }
 
+export const fmtDay = (d: string): string =>
+  new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+
 export function fmt4(n: number | string): string {
   return Number(n)
     .toFixed(4)
@@ -148,16 +151,41 @@ export function calcTotal({
   return { total, biayaKain, breakdown };
 }
 
-export const fieldCls =
-  "px-3 py-2.5 bg-aurum-surface border border-aurum-border text-aurum-text text-sm focus:outline-none focus:border-aurum-accent transition";
-export const fieldFullCls = `w-full ${fieldCls}`;
-export const labelCls = "block text-xs font-body text-aurum-text-muted mb-1";
+/** Cutting a batch can leave a row with only the fabrics and a total of 0: not filled in yet. */
+export const hasHpp = (tpl: Pick<HppTemplate, "total_hpp"> | null | undefined): boolean =>
+  Number(tpl?.total_hpp) > 0;
 
-export const HPP_TABS = [
-  { key: "template", label: "Template HPP" },
-  { key: "kalkulator", label: "Kalkulator" },
-  { key: "harga-dasar", label: "Harga Dasar" },
-];
+export interface KodeWithoutHpp {
+  kode: string;
+  /** Pieces cut so far; 0 when the code was never cut. */
+  pcs: number;
+  /** Last day it was cut. */
+  tanggal: string | null;
+}
+
+/** Codes that still need an HPP, the ones cut last on top, never cut at the end. */
+export function kodesWithoutHpp(
+  batches: ProduksiBatchLike[],
+  templates: HppTemplate[],
+  products: ProductLike[],
+): { cut: KodeWithoutHpp[]; notCut: KodeWithoutHpp[] } {
+  const done = new Set(templates.filter(hasHpp).map((t) => t.kode_produk));
+  const pcs = produksiTotalPcsByKode(batches);
+  const lastCut = new Map<string, string>();
+  for (const b of batches) {
+    if (!b.kode_produk || done.has(b.kode_produk)) continue;
+    const day = b.tanggal_produksi ?? "";
+    if (day >= (lastCut.get(b.kode_produk) ?? "")) lastCut.set(b.kode_produk, day);
+  }
+  return {
+    cut: [...lastCut]
+      .map(([kode, day]) => ({ kode, pcs: pcs[kode] ?? 0, tanggal: day || null }))
+      .sort((a, b) => (b.tanggal ?? "").localeCompare(a.tanggal ?? "")),
+    notCut: products
+      .filter((p) => !done.has(p.kode) && !lastCut.has(p.kode))
+      .map((p) => ({ kode: p.kode, pcs: 0, tanggal: null })),
+  };
+}
 
 export function produksiTotalPcsByKode(
   batches: ProduksiBatchLike[] | null | undefined,
@@ -251,6 +279,33 @@ export function groupConfigRows(rows: HppConfigRow[] | null | undefined): Config
 export interface ProductLike {
   kode: string;
   bahan?: string | null;
+}
+
+export const SORT_OPTIONS = [
+  { value: "terbaru", label: "Terbaru" },
+  { value: "kode-az", label: "Kode A ke Z" },
+  { value: "kode-za", label: "Kode Z ke A" },
+  { value: "hpp-tertinggi", label: "HPP tertinggi" },
+  { value: "hpp-terendah", label: "HPP terendah" },
+];
+
+export function activeHppFilters(
+  f: HppFilter,
+): Array<{ key: string; label: string; clear: Partial<HppFilter> }> {
+  const list: Array<{ key: string; label: string; clear: Partial<HppFilter> }> = [];
+  if (f.sort !== "terbaru") {
+    const label = SORT_OPTIONS.find((o) => o.value === f.sort)?.label ?? f.sort;
+    list.push({ key: "sort", label, clear: { sort: "terbaru" } });
+  }
+  if (f.hppMin !== "" || f.hppMax !== "") {
+    const rp = (v: string | number) => (v === "" ? "berapa pun" : fmtRp(v));
+    list.push({
+      key: "hpp",
+      label: `HPP ${rp(f.hppMin)} sampai ${rp(f.hppMax)}`,
+      clear: { hppMin: "", hppMax: "" },
+    });
+  }
+  return list;
 }
 
 export function filterAndSortHppTemplates(

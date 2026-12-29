@@ -53,6 +53,7 @@ export function useHppTemplateFilter() {
   const closeModal = useHppTemplateFilterStore((s) => s.closeModal);
   const setDraft = useHppTemplateFilterStore((s) => s.setDraft);
   const applyDraft = useHppTemplateFilterStore((s) => s.applyDraft);
+  const patchApplied = useHppTemplateFilterStore((s) => s.patchApplied);
   const resetAll = useHppTemplateFilterStore((s) => s.resetAll);
 
   const hasActiveFilter = (Object.keys(DEFAULT_HPP_FILTER) as Array<keyof HppFilter>).some(
@@ -67,7 +68,10 @@ export function useHppTemplateFilter() {
     closeModal,
     setDraft,
     applyDraft,
+    patchApplied,
     resetAll,
     hasActiveFilter,
   };
 }
+
+export { type HppFormStart, type HppFormState, useHppForm } from "./useHppForm";

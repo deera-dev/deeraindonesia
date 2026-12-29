@@ -1,5 +1,12 @@
-import { NumberField } from "@deera/shared/components/aurum";
-import type { BahanStat } from "../utils";
+import {
+  Button,
+  ChoiceChips,
+  choiceChipClass,
+  fieldInputClass,
+  NumberField,
+} from "@deera/shared/components/aurum";
+import { type BahanStat, fmtRp } from "../utils";
+import { cardCls, Field, mutedCls } from "./fields";
 
 export type KalkulatorJenis = "motif" | "polos";
 
@@ -14,8 +21,6 @@ export interface KalkulatorRow {
 export default function KalkulatorBahanRow({
   row,
   stat,
-  fmtRp,
-  fieldFullCls,
   canRemove,
   onChange,
   onJenis,
@@ -23,8 +28,6 @@ export default function KalkulatorBahanRow({
 }: {
   row: KalkulatorRow;
   stat: BahanStat | null | undefined;
-  fmtRp: (n: number | string | null | undefined) => string;
-  fieldFullCls: string;
   canRemove: boolean;
   onChange: (patch: Partial<KalkulatorRow>) => void;
   onJenis: (jenis: KalkulatorJenis) => void;
@@ -32,82 +35,73 @@ export default function KalkulatorBahanRow({
 }) {
   const pakai = row.pakai ?? (stat ? String(stat.avg) : "");
   const harga = row.harga ?? (stat?.avgHarga ? String(stat.avgHarga) : "");
-  const jenisBtn = (value: KalkulatorJenis, label: string) => (
-    <button
-      type="button"
-      onClick={() => onJenis(value)}
-      className={`px-3 py-1.5 text-[11px] font-body transition ${
-        row.jenis === value
-          ? "bg-aurum-accent text-aurum-on-accent"
-          : "text-aurum-text-muted hover:text-aurum-text"
-      }`}
-    >
-      {label}
-    </button>
-  );
 
   return (
-    <div className="border border-aurum-border p-3 space-y-2" data-testid="kalkulator-bahan-row">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex border border-aurum-border">
-          {jenisBtn("motif", "Motif")}
-          {jenisBtn("polos", "Polos")}
-        </div>
-        <label className="flex items-center gap-1.5 text-[11px] text-aurum-text cursor-pointer">
-          <input
-            type="checkbox"
-            checked={row.cari}
-            onChange={(e) => onChange({ cari: e.target.checked })}
-            className="accent-aurum-accent"
-          />
-          Cari harga maksimal
-        </label>
+    <section
+      aria-label={`Bahan ${row.jenis}`}
+      className={cardCls}
+      data-testid="kalkulator-bahan-row"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ChoiceChips<KalkulatorJenis>
+          label="Jenis bahan"
+          hideLabel
+          options={[
+            { value: "motif", label: "Motif" },
+            { value: "polos", label: "Polos" },
+          ]}
+          value={[row.jenis]}
+          onToggle={onJenis}
+        />
         {canRemove && (
-          <button
-            type="button"
-            onClick={onRemove}
-            aria-label="Hapus bahan"
-            className="text-aurum-danger hover:text-aurum-danger text-xl leading-none"
-          >
-            ×
-          </button>
+          <Button variant="ghost" size="sm" aria-label="Hapus bahan" onClick={onRemove}>
+            Hapus
+          </Button>
         )}
       </div>
-      <div className="flex gap-2">
-        <div className="flex-1">
-          <NumberField
-            kind="decimal"
-            min={0}
-            value={pakai}
-            onChange={(v) => onChange({ pakai: v })}
-            aria-label="Pemakaian (yard)"
-            placeholder="Pemakaian (yard)"
-            className={fieldFullCls}
-          />
-        </div>
-        <div className="flex-1">
-          {row.cari ? (
-            <div className="px-3 py-2 text-xs text-aurum-accent border border-dashed border-aurum-accent/50">
-              harga dicari
-            </div>
-          ) : (
+      <button
+        type="button"
+        aria-pressed={row.cari}
+        onClick={() => onChange({ cari: !row.cari })}
+        className={choiceChipClass(row.cari)}
+      >
+        Cari harga maksimal
+      </button>
+      <div className="grid grid-cols-2 gap-2">
+        <Field label="Pemakaian (yard)">
+          {(id) => (
             <NumberField
-              kind="money"
+              id={id}
+              kind="decimal"
               min={0}
-              value={harga}
-              onChange={(v) => onChange({ harga: v })}
-              aria-label="Harga per yard"
-              placeholder="Harga / yard"
-              className={fieldFullCls}
+              value={pakai}
+              onChange={(v) => onChange({ pakai: v })}
+              className={fieldInputClass}
             />
           )}
-        </div>
+        </Field>
+        {row.cari ? (
+          <p className={`self-end pb-3 ${mutedCls}`}>Harganya dicari</p>
+        ) : (
+          <Field label="Harga per yard">
+            {(id) => (
+              <NumberField
+                id={id}
+                kind="money"
+                min={0}
+                value={harga}
+                onChange={(v) => onChange({ harga: v })}
+                className={fieldInputClass}
+              />
+            )}
+          </Field>
+        )}
       </div>
-      <p className="text-[10px] text-aurum-text-muted/70">
+      <p className={mutedCls}>
         {stat
-          ? `Rata-rata ${stat.n} bahan ${row.jenis}: ${stat.avg} yard${stat.avgHarga ? `, ${fmtRp(stat.avgHarga)} / yard` : ""} (rentang ${stat.min}–${stat.max}).`
-          : `Belum ada data ${row.jenis} di template HPP — isi manual.`}
+          ? `Rata-rata ${stat.n} bahan ${row.jenis}: ${stat.avg} yard${stat.avgHarga ? `, ${fmtRp(stat.avgHarga)} per yard` : ""}. Paling sedikit ${stat.min}, paling banyak ${stat.max}.`
+          : `Belum ada data ${row.jenis} di HPP, isi sendiri.`}
       </p>
-    </div>
+    </section>
   );
 }

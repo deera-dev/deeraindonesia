@@ -1,7 +1,23 @@
-import { NumberField } from "@deera/shared/components/aurum";
+import {
+  Button,
+  ChoiceChips,
+  Fold,
+  fieldInputClass,
+  NumberField,
+  StickyActions,
+} from "@deera/shared/components/aurum";
 import { useMemo, useState } from "react";
 import type { HppConfigMap, HppTemplate } from "../schema";
-import { avgPemakaianBahan, biayaTetapKalkulator, hitungBahanMulti, hppTargetDari } from "../utils";
+import {
+  avgPemakaianBahan,
+  type BiayaLainRow,
+  biayaTetapKalkulator,
+  fmtRp,
+  type HitungBahanResult,
+  hitungBahanMulti,
+  hppTargetDari,
+} from "../utils";
+import { cardCls, Field, headingCls, MoneyLine, mutedCls } from "./fields";
 import KalkulatorBahanRow, { type KalkulatorJenis, type KalkulatorRow } from "./KalkulatorBahanRow";
 
 const DEFAULT_MARGIN = 40;
@@ -15,45 +31,62 @@ const mkRow = (jenis: KalkulatorJenis, cari: boolean): KalkulatorRow => ({
 });
 const initialRows = () => [mkRow("motif", true), mkRow("polos", false)];
 
-function Toggle<T extends string>({
-  value,
-  onChange,
-  options,
+/** The answer in two short lines, for the bar that never scrolls away. */
+function answer(hasil: HitungBahanResult, cariLabel: string) {
+  if (!hasil) return { summary: "Isi targetnya dulu", total: undefined };
+  if (hasil.tipe === "cek") {
+    return {
+      summary: hasil.over ? "Lebih dari target" : "Sisa dari target",
+      total: `${fmtRp(Math.abs(hasil.selisih))} per baju`,
+    };
+  }
+  return hasil.over
+    ? { summary: `${cariLabel}, harga maksimal`, total: "Nggak kebagian" }
+    : {
+        summary: `${cariLabel}, harga maksimal`,
+        total: `${fmtRp(hasil.hargaMaksPerYard)} per yard`,
+      };
+}
+
+function Rincian({
+  hasil,
+  tetap,
 }: {
-  value: T;
-  onChange: (v: T) => void;
-  options: { value: T; label: string }[];
+  hasil: NonNullable<HitungBahanResult>;
+  tetap: { rows: BiayaLainRow[]; total: number };
 }) {
   return (
-    <div className="flex border border-aurum-border">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          onClick={() => onChange(o.value)}
-          className={`flex-1 py-2 text-xs font-body transition ${
-            value === o.value
-              ? "bg-aurum-accent text-aurum-on-accent"
-              : "text-aurum-text-muted hover:text-aurum-text"
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
+    <section aria-label="Hitungannya" className={cardCls}>
+      <h2 className={headingCls}>Hitungannya</h2>
+      <div className="space-y-1.5">
+        <MoneyLine label="Target HPP" value={fmtRp(hasil.hppMaks)} />
+        <MoneyLine label="Biaya tetap" value={`− ${fmtRp(tetap.total)}`} />
+        {hasil.bahanDiketahui > 0 && (
+          <MoneyLine label="Bahan lain" value={`− ${fmtRp(hasil.bahanDiketahui)}`} />
+        )}
+        {hasil.tipe === "cari" && (
+          <MoneyLine
+            label="Sisa buat bahan yang dicari"
+            value={fmtRp(Math.max(hasil.budgetCari, 0))}
+          />
+        )}
+      </div>
+      <Fold title="Isi biaya tetap" summary={fmtRp(tetap.total)}>
+        <div className="space-y-1.5">
+          {tetap.rows.map((r) => (
+            <MoneyLine key={r.label} label={r.label} value={fmtRp(r.val)} />
+          ))}
+        </div>
+      </Fold>
+    </section>
   );
 }
 
+/** Highest fabric price that still fits the target. Nothing here is saved. */
 export default function KalkulatorHPP({
-  fmtRp,
-  fieldFullCls,
-  labelCls,
   config,
   templates,
 }: {
-  fmtRp: (n: number | string | null | undefined) => string;
-  fieldFullCls: string;
-  labelCls: string;
   config: HppConfigMap | null | undefined;
   templates: HppTemplate[] | null | undefined;
 }) {
@@ -70,7 +103,6 @@ export default function KalkulatorHPP({
     [tipe, config, templates],
   );
   const hppMaks = hppTargetDari({ mode, hargaJual, marginPct, hppTarget });
-
   const effRows = rows.map((r) => ({
     cari: r.cari,
     pakai: r.pakai ?? stats[r.jenis]?.avg ?? 0,
@@ -78,10 +110,10 @@ export default function KalkulatorHPP({
     jenis: r.jenis,
   }));
   const hasil = hitungBahanMulti({ hppMaks, biayaTetap: tetap.total, rows: effRows });
-  const cariRows = effRows.filter((r) => r.cari);
-  const cariJenis = [...new Set(cariRows.map((r) => r.jenis))];
-  const refHarga = cariJenis.length === 1 ? stats[cariJenis[0]!]?.avgHarga : null;
-  const cariLabel = cariJenis.length === 1 ? `Bahan ${cariJenis[0]}` : "Bahan";
+  const cariJenis = [...new Set(effRows.filter((r) => r.cari).map((r) => r.jenis))];
+  const onlyJenis = cariJenis.length === 1 ? cariJenis[0]! : null;
+  const refHarga = onlyJenis && stats[onlyJenis]?.avgHarga;
+  const { summary, total } = answer(hasil, onlyJenis ? `Bahan ${onlyJenis}` : "Bahan");
 
   const patchRow = (id: number, patch: Partial<KalkulatorRow>) =>
     setRows((p) => p.map((r) => (r.id === id ? { ...r, ...patch } : r)));
@@ -95,190 +127,125 @@ export default function KalkulatorHPP({
   }
 
   return (
-    <div className="space-y-5">
-      <p className="text-xs text-aurum-text-muted">
-        Berapa harga bahan per yard paling mahal yang masih masuk target? Tandai bahan yang dicari,
-        isi harga bahan lainnya. Biaya tetap otomatis dari Harga Dasar. Tidak disimpan.
-      </p>
-
-      <Toggle
-        value={mode}
-        onChange={setMode}
-        options={[
-          { value: "jual", label: "Dari Harga Jual" },
-          { value: "hpp", label: "Dari HPP Target" },
-        ]}
-      />
-
-      {mode === "jual" ? (
-        <div className="flex gap-2">
-          <div className="flex-[2]">
-            <label className={labelCls}>Harga Jual (Rp)</label>
-            <NumberField
-              kind="money"
-              min={0}
-              value={hargaJual}
-              onChange={setHargaJual}
-              placeholder="cth. 285000"
-              className={fieldFullCls}
+    <div>
+      <div className="max-w-6xl space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
+        <div className="space-y-3">
+          <section aria-label="Target" className={cardCls}>
+            <p className={mutedCls}>
+              Cari harga bahan paling mahal yang masih masuk target. Nggak ada yang kesimpan.
+            </p>
+            <ChoiceChips<"jual" | "hpp">
+              label="Targetnya dari"
+              options={[
+                { value: "jual", label: "Harga jual" },
+                { value: "hpp", label: "HPP" },
+              ]}
+              value={[mode]}
+              onToggle={setMode}
             />
-          </div>
-          <div className="flex-1">
-            <label className={labelCls}>Margin (%)</label>
-            <NumberField
-              kind="decimal"
-              min={0}
-              max={95}
-              value={marginPct}
-              onChange={setMarginPct}
-              className={fieldFullCls}
+            {mode === "jual" ? (
+              <div className="grid grid-cols-[2fr_1fr] gap-2">
+                <Field label="Harga jual per baju">
+                  {(id) => (
+                    <NumberField
+                      id={id}
+                      kind="money"
+                      min={0}
+                      value={hargaJual}
+                      onChange={setHargaJual}
+                      placeholder="285.000"
+                      className={fieldInputClass}
+                    />
+                  )}
+                </Field>
+                <Field label="Margin (%)">
+                  {(id) => (
+                    <NumberField
+                      id={id}
+                      kind="decimal"
+                      min={0}
+                      max={95}
+                      value={marginPct}
+                      onChange={setMarginPct}
+                      className={fieldInputClass}
+                    />
+                  )}
+                </Field>
+              </div>
+            ) : (
+              <Field label="HPP paling tinggi per baju">
+                {(id) => (
+                  <NumberField
+                    id={id}
+                    kind="money"
+                    min={0}
+                    value={hppTarget}
+                    onChange={setHppTarget}
+                    placeholder="160.000"
+                    className={fieldInputClass}
+                  />
+                )}
+              </Field>
+            )}
+            <ChoiceChips<"gamis" | "midi">
+              label="Model"
+              options={[
+                { value: "gamis", label: "Gamis" },
+                { value: "midi", label: "Midi" },
+              ]}
+              value={[tipe]}
+              onToggle={setTipe}
             />
-          </div>
+          </section>
         </div>
-      ) : (
-        <div>
-          <label className={labelCls}>HPP Maksimal / Baju (Rp)</label>
-          <NumberField
-            kind="money"
-            min={0}
-            value={hppTarget}
-            onChange={setHppTarget}
-            placeholder="cth. 160000"
-            className={fieldFullCls}
-          />
-        </div>
-      )}
-
-      <div>
-        <label className={labelCls}>Model</label>
-        <Toggle
-          value={tipe}
-          onChange={setTipe}
-          options={[
-            { value: "gamis", label: "Gamis" },
-            { value: "midi", label: "Midi" },
-          ]}
-        />
-      </div>
-
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <label className={labelCls + " mb-0"}>Bahan</label>
-          <button
-            type="button"
+        <div className="space-y-3">
+          {rows.map((r) => (
+            <KalkulatorBahanRow
+              key={r.id}
+              row={r}
+              stat={stats[r.jenis]}
+              canRemove={rows.length > 1}
+              onChange={(patch) => patchRow(r.id, patch)}
+              onJenis={(jenis) => patchRow(r.id, { jenis, pakai: null, harga: null })}
+              onRemove={() => setRows((p) => p.filter((x) => x.id !== r.id))}
+            />
+          ))}
+          <Button
+            variant="outline"
+            className="w-full"
             onClick={() => setRows((p) => [...p, mkRow("polos", false)])}
-            className="text-[10px] font-body text-aurum-accent hover:text-aurum-accent transition"
           >
-            + Tambah Bahan
-          </button>
-        </div>
-        {rows.map((r) => (
-          <KalkulatorBahanRow
-            key={r.id}
-            row={r}
-            stat={stats[r.jenis]}
-            fmtRp={fmtRp}
-            fieldFullCls={fieldFullCls}
-            canRemove={rows.length > 1}
-            onChange={(patch) => patchRow(r.id, patch)}
-            onJenis={(jenis) => patchRow(r.id, { jenis, pakai: null, harga: null })}
-            onRemove={() => setRows((p) => p.filter((x) => x.id !== r.id))}
-          />
-        ))}
-        <p className="text-[10px] text-aurum-text-muted/70">
-          Rata-rata dihitung langsung dari semua template HPP, jadi otomatis ikut berubah saat
-          template ditambah atau diubah.
-        </p>
-      </div>
-
-      {hasil && (
-        <div
-          className="border-2 border-aurum-accent bg-aurum-accent-soft p-4 space-y-3"
-          data-testid="kalkulator-hasil"
-        >
-          {hasil.tipe === "cari" ? (
-            <>
-              <p className="text-xs font-body text-aurum-accent">{cariLabel}: Harga Maksimal</p>
-              {hasil.over ? (
-                <p className="text-sm text-aurum-danger">
-                  Biaya tetap dan bahan lain sudah melebihi target. Naikkan harga jual, turunkan
-                  margin, atau cari bahan lain yang lebih murah.
-                </p>
-              ) : (
-                <p className="text-3xl font-bold text-aurum-accent">
-                  {fmtRp(hasil.hargaMaksPerYard)}{" "}
-                  <span className="text-sm font-normal">/ yard</span>
-                </p>
-              )}
-            </>
-          ) : (
-            <>
-              <p className="text-xs font-body text-aurum-accent">Cek Target</p>
-              <p
-                className={`text-2xl font-bold ${hasil.over ? "text-aurum-danger" : "text-aurum-accent"}`}
-              >
-                {hasil.over ? "Lebih " : "Sisa "}
-                {fmtRp(Math.abs(hasil.selisih))} / baju
-              </p>
-            </>
-          )}
-          <div className="space-y-1 text-xs">
-            <div className="flex justify-between">
-              <span className="text-aurum-text-muted">Target HPP</span>
-              <span className="font-semibold text-aurum-text">{fmtRp(hasil.hppMaks)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-aurum-text-muted">Biaya tetap</span>
-              <span className="font-semibold text-aurum-text">− {fmtRp(tetap.total)}</span>
-            </div>
-            {hasil.bahanDiketahui > 0 && (
-              <div className="flex justify-between">
-                <span className="text-aurum-text-muted">Bahan lain (harga diketahui)</span>
-                <span className="font-semibold text-aurum-text">
-                  − {fmtRp(hasil.bahanDiketahui)}
-                </span>
-              </div>
-            )}
-            {hasil.tipe === "cari" && (
-              <div className="flex justify-between border-t border-aurum-accent/40 pt-1">
-                <span className="text-aurum-text-muted">Sisa untuk bahan dicari</span>
-                <span className="font-semibold text-aurum-text">
-                  {fmtRp(Math.max(hasil.budgetCari, 0))}
-                </span>
-              </div>
-            )}
-          </div>
-          {refHarga && hasil.tipe === "cari" && !hasil.over && (
-            <p className="text-[11px] text-aurum-text-muted">
-              Harga bahan {cariJenis[0]} di template saat ini rata-rata {fmtRp(refHarga)} / yard
-              {refHarga <= hasil.hargaMaksPerYard
-                ? " — masih di bawah batas."
-                : " — di atas batas."}
+            + Bahan
+          </Button>
+          <p className={`px-1 ${mutedCls}`}>
+            Rata-ratanya dari semua HPP, jadi ikut berubah kalau ada HPP baru.
+          </p>
+          {hasil && <Rincian hasil={hasil} tetap={tetap} />}
+          {hasil?.tipe === "cari" && hasil.over && (
+            <p className="px-1 font-body text-sm font-semibold text-aurum-danger">
+              Biaya tetap sama bahan lain udah lebih dari target. Naikin harga jual, turunin margin,
+              atau cari bahan yang lebih murah.
             </p>
           )}
-          <details className="text-xs">
-            <summary className="cursor-pointer text-aurum-text-muted hover:text-aurum-text">
-              Rincian biaya tetap
-            </summary>
-            <div className="mt-2 space-y-1">
-              {tetap.rows.map((r) => (
-                <div key={r.label} className="flex justify-between">
-                  <span className="text-aurum-text-muted">{r.label}</span>
-                  <span className="text-aurum-text">{fmtRp(r.val)}</span>
-                </div>
-              ))}
-            </div>
-          </details>
+          {!!refHarga && hasil?.tipe === "cari" && !hasil.over && (
+            <p className={`px-1 ${mutedCls}`}>
+              Harga bahan {onlyJenis} sekarang rata-rata {fmtRp(refHarga)} per yard,{" "}
+              {refHarga <= hasil.hargaMaksPerYard ? "masih masuk." : "kemahalan."}
+            </p>
+          )}
         </div>
-      )}
-
-      <button
-        type="button"
-        onClick={reset}
-        className="w-full py-2.5 font-body text-xs text-aurum-text-muted border border-aurum-border hover:text-aurum-text transition"
-      >
-        Reset
-      </button>
+      </div>
+      <div data-testid="kalkulator-hasil" className="contents">
+        <StickyActions
+          summary={summary}
+          total={total}
+          className="mt-4 -mx-4 md:mx-0 md:rounded-[22px]"
+        >
+          <Button variant="outline" onClick={reset}>
+            Ulang dari awal
+          </Button>
+        </StickyActions>
+      </div>
     </div>
   );
 }

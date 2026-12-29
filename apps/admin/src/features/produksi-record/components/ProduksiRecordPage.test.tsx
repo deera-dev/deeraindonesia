@@ -16,7 +16,10 @@ vi.mock("@deera/shared/features/search/hooks", () => ({
   highlightRecord: vi.fn(),
 }));
 const templatesState = { templates: [], loading: false };
-vi.mock("../../produksi-hpp", () => ({ useHppTemplates: () => templatesState }));
+vi.mock("../../produksi-hpp", async () => ({
+  useHppTemplates: () => templatesState,
+  hasHpp: (await import("../../produksi-hpp/utils")).hasHpp,
+}));
 
 vi.mock("../../../shared/components/ProduksiLayout", () => ({
   default: ({ children, title, headerAction }) => (
@@ -130,7 +133,10 @@ const filterState = (patch = {}) => ({
 beforeEach(() => {
   searchState.value = {};
   vi.clearAllMocks();
-  templatesState.templates = [{ kode_produk: "D-07-OSK" }, { kode_produk: "D-82-SFN" }];
+  templatesState.templates = [
+    { kode_produk: "D-07-OSK", total_hpp: 90000 },
+    { kode_produk: "D-82-SFN", total_hpp: 80000 },
+  ];
   mockDeleteBatch.mockResolvedValue(undefined);
   mockResyncBahanDipakai.mockResolvedValue([]);
   vi.mocked(useBatches).mockReturnValue({ batches: fakeBatches, loading: false } as never);
@@ -280,7 +286,11 @@ describe("ProduksiRecordPage", () => {
   });
 
   it("a code without HPP opens the HPP form for that code", async () => {
-    templatesState.templates = [{ kode_produk: "D-82-SFN" }];
+    // Cutting leaves a row with only the fabrics: still nothing filled in.
+    templatesState.templates = [
+      { kode_produk: "D-82-SFN", total_hpp: 80000 },
+      { kode_produk: "D-07-OSK", total_hpp: 0 },
+    ];
     const user = userEvent.setup();
     render(<ProduksiRecordPage />);
     await user.click(screen.getByRole("button", { name: "Isi HPP" }));
@@ -360,7 +370,7 @@ describe("ProduksiRecordPage", () => {
     });
 
     it("the chips show what still misses HPP or fabric use", async () => {
-      templatesState.templates = [{ kode_produk: "D-07-OSK" }];
+      templatesState.templates = [{ kode_produk: "D-07-OSK", total_hpp: 90000 }];
       const user = userEvent.setup();
       render(<ProduksiRecordPage />);
       await user.click(screen.getByRole("radio", { name: /^Tanpa HPP/ }));

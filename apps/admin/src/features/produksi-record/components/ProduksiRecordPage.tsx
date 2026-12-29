@@ -18,7 +18,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import ProduksiLayout from "../../../shared/components/ProduksiLayout";
 import { useInvalidateStokBahan } from "../../produksi-bahan/hooks";
-import { useHppTemplates } from "../../produksi-hpp";
+import { hasHpp as isHppFilled, useHppTemplates } from "../../produksi-hpp";
 import { useBatches, useBatchFilter, useDeleteBatch, useResyncBahanDipakai } from "../hooks";
 import type { ProduksiBatch } from "../schema";
 import { activeBatchFilters, filterAndSortBatches, isBahanUnsynced, newestWage } from "../utils";
@@ -63,7 +63,10 @@ export default function ProduksiRecordPage() {
     () => new Map((products ?? []).map((p) => [p.kode, p.image ?? null])),
     [products],
   );
-  const withHpp = useMemo(() => new Set(templates.map((t) => t.kode_produk)), [templates]);
+  const withHpp = useMemo(
+    () => new Set(templates.filter(isHppFilled).map((t) => t.kode_produk)),
+    [templates],
+  );
   const hasHpp = (b: ProduksiBatch) => loadingTemplates || withHpp.has(b.kode_produk);
 
   const found = useMemo(
