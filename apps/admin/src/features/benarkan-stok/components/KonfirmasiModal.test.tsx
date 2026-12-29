@@ -34,10 +34,10 @@ describe("KonfirmasiModal", () => {
         onClose={vi.fn()}
       />,
     );
-    expect(screen.getByText("Periksa Sebelum Simpan")).toBeInTheDocument();
-    expect(screen.getByText("7 pcs")).toBeInTheDocument();
+    expect(screen.getByText("Periksa sebelum simpan")).toBeInTheDocument();
+    expect(screen.getByText("2 ukuran dari 2 produk, kurang 7 pcs")).toBeInTheDocument();
     expect(screen.getByText("10 → 6")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Benarkan 2 Ukuran"));
+    fireEvent.click(screen.getByText("Benarkan 2 ukuran"));
     expect(onConfirm).toHaveBeenCalled();
   });
 
@@ -108,7 +108,7 @@ describe("KonfirmasiModal", () => {
         onClose={onClose}
       />,
     );
-    expect(screen.getByText("Hasil Benarkan Stok")).toBeInTheDocument();
+    expect(screen.getByText("Hasil benarkan stok")).toBeInTheDocument();
     expect(screen.getByTestId("hasil-ringkas")).toHaveTextContent(
       "1 berhasil dibenarkan, 1 dilewati",
     );

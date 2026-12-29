@@ -44,36 +44,48 @@ const ITEM = {
 };
 
 describe("BenarkanStokCard", () => {
-  it("menampilkan angka stok, terjual, dikirim, produksi, seharusnya, dan yang dikurangi", () => {
-    render(<BenarkanStokCard item={ITEM as never} dipilih onToggle={vi.fn()} />);
+  it("menampilkan stok dari berapa jadi berapa; asal angkanya di rincian", () => {
+    render(<BenarkanStokCard item={ITEM as never} dipilih terbuka onToggle={vi.fn()} />);
     expect(screen.getByText("D-116-MIL")).toBeInTheDocument();
-    expect(screen.getByText("72")).toBeInTheDocument();
-    expect(screen.getByText("86")).toBeInTheDocument();
-    expect(screen.getByText("58")).toBeInTheDocument();
-    expect(screen.getByText("14")).toBeInTheDocument();
+    expect(screen.getByText("72 → 58")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Produksi 86, sudah laku 28 (terjual 28, dikirim 0). Stok harusnya 58, tercatat 72.",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/belum dibagi ke warna/)).toBeInTheDocument();
   });
 
   it("langsung menampilkan stok diambil dari lokasi & warna mana", () => {
     render(<BenarkanStokCard item={ITEM as never} dipilih onToggle={vi.fn()} />);
-    expect(screen.getByTestId("ambil-info")).toHaveTextContent("Gudang −14: PUTIH 14");
+    expect(screen.getByTestId("ambil-info")).toHaveTextContent("Gudang −14: Putih 14");
   });
 
   it("mode Gudang saja dgn gudang kosong -> info selisih ada di pasar, tidak bisa dipilih", () => {
     render(
       <BenarkanStokCard
-        item={{ ...ITEM, hanyaGudang: true, changes: [], ambil: [], sisaKurang: 14 } as never}
+        item={
+          {
+            ...ITEM,
+            hanyaGudang: true,
+            changes: [],
+            ambil: [],
+            sisaKurang: 14,
+            hasilAkhir: 72,
+          } as never
+        }
         onToggle={vi.fn()}
       />,
     );
     expect(screen.getByText(/Stok Gudang kosong, tidak ada yang dikurangi/)).toBeInTheDocument();
-    expect(screen.getByRole("checkbox")).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /^Pilih/ })).toBeNull();
+    expect(screen.getByText("72")).toBeInTheDocument();
   });
 
-  it("centang memanggil onToggle dgn id", () => {
+  it("tap barisnya memanggil onToggle dgn id", () => {
     const onToggle = vi.fn();
     render(<BenarkanStokCard item={ITEM as never} dipilih onToggle={onToggle} />);
-    fireEvent.click(screen.getByRole("checkbox", { name: "Pilih D-116-MIL" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pilih D-116-MIL" }));
     expect(onToggle).toHaveBeenCalledWith("D-116-MIL|Midi");
   });
 
@@ -82,7 +94,7 @@ describe("BenarkanStokCard", () => {
     const { rerender } = render(
       <BenarkanStokCard item={ITEM as never} onToggleDetail={onToggleDetail} />,
     );
-    fireEvent.click(screen.getByText("Lihat rincian per warna"));
+    fireEvent.click(screen.getByRole("button", { name: "Rincian D-116-MIL" }));
     expect(onToggleDetail).toHaveBeenCalledWith("D-116-MIL|Midi");
     rerender(<BenarkanStokCard item={ITEM as never} terbuka onToggleDetail={onToggleDetail} />);
     expect(screen.getByTestId("warna-detail")).toBeInTheDocument();
@@ -92,14 +104,14 @@ describe("BenarkanStokCard", () => {
     expect(screen.getByText(/belum pernah/)).toBeInTheDocument();
   });
 
-  it("mode cek: tanpa centang, menjelaskan Terjual + Dikirim melebihi Produksi", () => {
+  it("mode cek: tidak bisa dipilih, menjelaskan Terjual + Dikirim melebihi Produksi", () => {
     render(
       <BenarkanStokCard
         item={{ ...ITEM, target: -3, sudahLaku: 89, changes: [] } as never}
         mode="cek"
       />,
     );
-    expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(screen.getByText(/sudah melebihi Produksi/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Pilih/ })).toBeNull();
+    expect(screen.getByText("Yang laku 89, lebih 3 dari produksi 86")).toBeInTheDocument();
   });
 });

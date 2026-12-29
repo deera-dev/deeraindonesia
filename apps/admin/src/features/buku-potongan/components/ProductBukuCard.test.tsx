@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { bukuLines } from "../utils";
 import ProductBukuCard from "./ProductBukuCard";
 
 const product = { kode: "D-01-OSK" };
@@ -16,21 +17,34 @@ const actualMap = {
   "D-01-OSK__Gamis__MERAH": 6,
 };
 
-function renderCard(overrides = {}) {
+function renderCard({
+  changed = {},
+  soldMap = {},
+  dikirimMap = {},
+  actualMap: actual = actualMap,
+  rows: cardRows = rows,
+  ...overrides
+}: any = {}) {
   return render(
     <ProductBukuCard
-      product={product}
-      rows={rows}
+      product={product as never}
+      lines={bukuLines(
+        cardRows,
+        { expected: expectedMap, actual, sold: soldMap, dikirim: dikirimMap },
+        changed,
+      )}
       isOpen={false}
       onToggle={vi.fn()}
-      changed={{}}
-      expectedMap={expectedMap}
-      actualMap={actualMap}
       onChangeExpected={vi.fn()}
       {...overrides}
     />,
   );
 }
+
+const tableRow = (name: string) =>
+  [...screen.getByRole("rowheader", { name }).closest("tr")!.querySelectorAll("td")].map(
+    (td) => td.querySelector("input")?.value ?? td.textContent,
+  );
 
 describe("ProductBukuCard", () => {
   it("menampilkan kode saja, tanpa nama produk dari data lama", () => {
@@ -63,13 +77,14 @@ describe("ProductBukuCard", () => {
     expect(screen.queryByText("-1")).toBeNull();
   });
 
-  it("tidak menampilkan badge selisih saat (sisa + dikirim + terjual) === expected", () => {
+  it("tanda cocok saat (sisa + dikirim + terjual) === expected", () => {
     const exactActual = {
       "D-01-OSK__Midi__HITAM": 10,
       "D-01-OSK__Gamis__MERAH": 5,
     };
     renderCard({ actualMap: exactActual });
-    expect(screen.queryByText("✓")).toBeNull();
+    expect(screen.getByText("✓")).toBeInTheDocument();
+    expect(screen.getByText("Lihat per warna")).toBeInTheDocument();
     expect(screen.queryByText("-1")).toBeNull();
   });
 
@@ -85,22 +100,11 @@ describe("ProductBukuCard", () => {
     expect(onToggle).toHaveBeenCalledWith("D-01-OSK");
   });
 
-  it("▼ saat closed, ▲ saat open", () => {
-    const { rerender } = renderCard();
-    expect(screen.getByText("▼")).toBeInTheDocument();
-    rerender(
-      <ProductBukuCard
-        product={product}
-        rows={rows}
-        isOpen={true}
-        onToggle={vi.fn()}
-        changed={{}}
-        expectedMap={expectedMap}
-        actualMap={actualMap}
-        onChangeExpected={vi.fn()}
-      />,
-    );
-    expect(screen.getByText("▲")).toBeInTheDocument();
+  it("warna yang saling menutupi tetap disebut beda walau totalnya 0", () => {
+    renderCard({ actualMap: { "D-01-OSK__Midi__HITAM": 8, "D-01-OSK__Gamis__MERAH": 7 } });
+    expect(screen.getByText("2 warna beda")).toBeInTheDocument();
+    expect(screen.getByText("0")).toBeInTheDocument();
+    expect(screen.queryByText("✓")).toBeNull();
   });
 
   it("body tersembunyi saat isOpen=false", () => {
@@ -126,25 +130,23 @@ describe("ProductBukuCard", () => {
     expect(inputs[0]).toHaveValue("10");
   });
 
-  it("isOpen=true: kolom 'Terjual' menampilkan nilai dari soldMap per row", () => {
-    const soldMap = { "D-01-OSK__Midi__HITAM": 3, "D-01-OSK__Gamis__MERAH": 0 };
-    renderCard({ isOpen: true, soldMap });
-    expect(screen.getAllByText("Terjual").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("3").length).toBeGreaterThan(0);
+  it("isOpen=true: satu baris per warna berisi target, terjual, dikirim, stok, selisih", () => {
+    renderCard({
+      isOpen: true,
+      soldMap: { "D-01-OSK__Midi__HITAM": 3 },
+      dikirimMap: { "D-01-OSK__Midi__HITAM": 2 },
+    });
+    expect(tableRow("Hitam")).toEqual(["10", "3", "2", "8", "+3"]);
+    expect(tableRow("Merah")).toEqual(["5", "0", "0", "6", "+1"]);
+    expect(screen.getAllByRole("table")).toHaveLength(2);
   });
 
-  it("isOpen=true: kolom 'Dikirim' menampilkan nilai dari dikirimMap per row", () => {
-    const dikirimMap = { "D-01-OSK__Midi__HITAM": 2, "D-01-OSK__Gamis__MERAH": 0 };
-    renderCard({ isOpen: true, dikirimMap });
-    expect(screen.getAllByText("Dikirim").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("2").length).toBeGreaterThan(0);
-  });
-
-  it("isOpen=true: kolom 'Sisa Stok' (dulu 'Stok Saat Ini') tetap menampilkan actualMap apa adanya", () => {
-    renderCard({ isOpen: true });
-    expect(screen.getAllByText("Sisa Stok").length).toBeGreaterThan(0);
-    expect(screen.getByText("8")).toBeInTheDocument();
-    expect(screen.getByText("6")).toBeInTheDocument();
+  it("baris tanpa angka sama sekali bukan 'cocok'", () => {
+    renderCard({
+      isOpen: true,
+      rows: [{ kode: "D-01-OSK", size: "Midi", warna: "_" }],
+    });
+    expect(tableRow("Tanpa warna")).toEqual(["", "0", "0", "0", "–"]);
   });
 
   it("perubahan input memanggil onChangeExpected dengan kode, size, warna, val", () => {
@@ -159,9 +161,5 @@ describe("ProductBukuCard", () => {
     renderCard({ rows: [] });
     expect(screen.getByText("D-01-OSK")).toBeInTheDocument();
     expect(screen.getByText(/Target 0 · Terjual 0 · Dikirim 0 · Stok 0/)).toBeInTheDocument();
-  });
-
-  it("soldMap/dikirimMap tidak diberikan sama sekali: default ke {} tanpa crash", () => {
-    expect(() => renderCard({ soldMap: undefined, dikirimMap: undefined })).not.toThrow();
   });
 });
