@@ -16,7 +16,7 @@ import {
 import PhotoLink from "./PhotoLink";
 
 const LOC_SHORT: Record<string, string> = { tegalgubug: "Tegal" };
-const grid = "grid grid-cols-[1fr_repeat(4,54px)] gap-1.5 items-center";
+const grid = "grid grid-cols-[minmax(0,1fr)_repeat(4,54px)] gap-1.5 items-center";
 
 export default function AllLocCountSheet({
   product,

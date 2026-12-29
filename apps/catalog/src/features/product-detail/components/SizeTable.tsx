@@ -17,7 +17,7 @@ function Measure({ name, value }: { name: string; value: number | null | undefin
 export default function SizeTable({ variants }: { variants: Product["variants"] }) {
   if (variants.length === 0) return null;
   return (
-    <section>
+    <section className="overflow-x-auto">
       <SectionLabel>Ukuran</SectionLabel>
       <table className="w-full font-body text-base font-semibold tabular-nums">
         <tbody className="divide-y divide-aurum-border">

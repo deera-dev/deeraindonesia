@@ -106,6 +106,6 @@ export function PhotoGrid({
       ? "grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]"
       : "grid-cols-3 sm:grid-cols-[repeat(auto-fill,minmax(130px,1fr))]";
   return (
-    <div className={["grid gap-2", cols, className].filter(Boolean).join(" ")}>{children}</div>
+    <div className={[`grid gap-2 ${cols}`, className].filter(Boolean).join(" ")}>{children}</div>
   );
 }

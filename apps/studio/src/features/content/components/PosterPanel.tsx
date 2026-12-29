@@ -129,7 +129,7 @@ export function PosterPanel({
         </>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-start">
         <div ref={previewRef} className="sm:sticky sm:top-0">
           <PostPhoto
             url={previewUrl ?? photoUrl}

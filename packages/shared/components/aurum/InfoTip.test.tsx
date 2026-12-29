@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { InfoTip } from "./InfoTip";
 
 describe("InfoTip", () => {
@@ -19,5 +19,17 @@ describe("InfoTip", () => {
     fireEvent.click(btn);
     fireEvent.mouseDown(document.body);
     expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
+  it("moves the bubble back inside the screen near an edge", () => {
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ left: 208, right: 464 } as DOMRect);
+    const width = vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(360);
+    render(<InfoTip text="Tepi kanan" />);
+    fireEvent.click(screen.getByRole("button"));
+    expect(screen.getByRole("tooltip").style.marginLeft).toBe("-116px");
+    rect.mockRestore();
+    width.mockRestore();
   });
 });

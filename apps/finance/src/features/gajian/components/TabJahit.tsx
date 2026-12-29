@@ -62,6 +62,7 @@ export default function TabJahit({ gajianId, karyawanList, gajian }: TabJahitPro
         groups.length > 0 ? (
           <Button
             variant="highlight"
+            className="max-w-[55%] leading-tight"
             disabled={ticked.length === 0 || !team.canSave}
             loading={team.saving}
             onClick={async () => reportSaved(await team.saveAll())}

@@ -42,7 +42,7 @@ function InfoBadges({ terlarisLabel, baru, limitedStok, hasVideo, detailCount }:
   return (
     <div className="flex flex-wrap gap-2">
       {terlarisLabel && (
-        <span className="animate-chip-in inline-flex items-center gap-1 px-2.5 py-1 font-body text-[10px] tracking-[0.2em] whitespace-nowrap text-aurum-bg bg-aurum-warning uppercase">
+        <span className="animate-chip-in inline-flex items-center gap-1 px-2.5 py-1 font-body text-[10px] tracking-[0.2em] text-aurum-bg bg-aurum-warning uppercase">
           <Flame className="w-3 h-3" aria-hidden="true" />
           {terlarisLabel}
         </span>

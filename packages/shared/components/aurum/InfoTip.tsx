@@ -1,14 +1,28 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 export interface InfoTipProps {
   text: string;
   label?: string;
 }
 
+/** Room kept between the bubble and the screen edge. */
+const EDGE = 12;
+
 export function InfoTip({ text, label = "Penjelasan" }: InfoTipProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
+  const tipRef = useRef<HTMLSpanElement>(null);
   const id = useId();
+
+  // The icon can sit near either edge, so move the bubble back inside the screen.
+  useLayoutEffect(() => {
+    const tip = tipRef.current;
+    if (!open || !tip) return;
+    const { left, right } = tip.getBoundingClientRect();
+    const width = document.documentElement.clientWidth;
+    const shift = left < EDGE ? EDGE - left : Math.min(0, width - EDGE - right);
+    if (shift !== 0) tip.style.marginLeft = `${shift}px`;
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -44,6 +58,7 @@ export function InfoTip({ text, label = "Penjelasan" }: InfoTipProps) {
       </button>
       {open && (
         <span
+          ref={tipRef}
           id={id}
           role="tooltip"
           className="absolute z-50 top-full left-1/2 -translate-x-1/2 mt-2 w-64 max-w-[80vw] p-3 rounded-[var(--radius-sm)] bg-aurum-surface border border-aurum-border shadow-[var(--shadow-md)] font-body text-sm font-normal normal-case tracking-normal text-aurum-text"

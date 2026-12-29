@@ -27,7 +27,7 @@ export default function ToastContainer() {
   if (!toasts.length) return null;
 
   return (
-    <div className="fixed top-4 right-4 z-[70] flex flex-col gap-2 pointer-events-none max-w-xs w-full">
+    <div className="fixed top-4 inset-x-4 ml-auto z-[70] flex flex-col gap-2 pointer-events-none max-w-xs">
       {toasts.map((t) => (
         <div
           key={t.id}
@@ -40,7 +40,7 @@ export default function ToastContainer() {
           >
             {ICONS[t.type]}
           </span>
-          <p className="text-sm font-medium leading-snug flex-1">{t.msg}</p>
+          <p className="text-sm font-medium leading-snug flex-1 min-w-0 break-words">{t.msg}</p>
           {t.action && (
             <button
               type="button"

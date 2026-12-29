@@ -7,7 +7,7 @@ export default function PasarFigures({ summary }: { summary: PasarSummary }) {
   const { omset, pcs, transaksi, totalRetur, returCount, topProds } = summary;
   return (
     <div>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Figure
           label="Omset"
           value={`Rp ${formatHarga(omset) || "0"}`}

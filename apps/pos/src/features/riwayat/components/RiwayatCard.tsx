@@ -16,15 +16,15 @@ export default function RiwayatCard({ item }: { item: RiwayatItem }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-start gap-3 px-4 py-3 text-left"
+        className="w-full flex flex-wrap items-start gap-x-3 gap-y-1 px-4 py-3 text-left"
       >
         <span
-          className={`flex-shrink-0 mt-0.5 px-2 py-0.5 rounded-full text-[13px] font-bold border ${meta.badgeCls}`}
+          className={`flex-shrink-0 mr-auto mt-0.5 px-2 py-0.5 rounded-full text-[13px] font-bold border ${meta.badgeCls}`}
         >
           {meta.label}
         </span>
 
-        <div className="flex-1 min-w-0">
+        <div className="order-last basis-full min-w-0">
           <p className="text-base font-bold text-aurum-text leading-snug break-words">
             {item._type === "sale"
               ? item.buyer_name || "Tanpa nama"
@@ -39,9 +39,7 @@ export default function RiwayatCard({ item }: { item: RiwayatItem }) {
             {item._type === "sale" && item.location && (
               <span className="whitespace-nowrap">{getMarketLabel(item.location)}</span>
             )}
-            {locBreakdown && (
-              <span className="whitespace-nowrap text-aurum-accent">{locBreakdown}</span>
-            )}
+            {locBreakdown && <span className="text-aurum-accent">{locBreakdown}</span>}
           </p>
         </div>
 

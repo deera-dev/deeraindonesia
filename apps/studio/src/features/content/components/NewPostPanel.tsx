@@ -170,7 +170,7 @@ export function NewPostPanel({
       {/* Hidden, not removed: a paid video or photo in here must survive opening the picker. */}
       {product && (
         <div key={product.kode} hidden={changing}>
-          <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
             <div className="flex flex-col gap-2">
               <PhotoRow
                 photo={product.image}

@@ -139,7 +139,7 @@ export default function TrafikKatalogPage() {
             {bars.length > 0 && (
               <section>
                 <h2 className="text-xs text-aurum-text-muted mb-2">Kunjungan per hari</h2>
-                <div className="flex items-end gap-1 h-24" data-testid="daily-bars">
+                <div className="flex items-end gap-px sm:gap-1 h-24" data-testid="daily-bars">
                   {bars.map((d) => (
                     <div
                       key={d.date}

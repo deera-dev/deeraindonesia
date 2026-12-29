@@ -283,6 +283,7 @@
   letter-spacing: -0.01em;
   color: rgb(var(--text));
   margin: 0;
+  overflow-wrap: break-word;
 }
 .aurum-modal__header {
   gap: 11px;
@@ -335,6 +336,7 @@
   flex: 1;
   color: rgb(var(--text));
   font-family: var(--font-body);
+  overflow-wrap: break-word;
 }
 .aurum-modal__body:last-child {
   padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
