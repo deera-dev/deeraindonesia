@@ -23,15 +23,18 @@ export default function KeepListModal({
   return (
     <Modal
       open
+      compact
       title={`Keep belum dibayar${allList.length ? ` (${allList.length})` : ""}`}
       onClose={onClose}
     >
-      <KeepList
-        onPaid={onPaid}
-        onEdit={onEdit}
-        cartHasItems={cartHasItems}
-        editingKeepId={editingKeepId}
-      />
+      <div className="[&_article]:bg-aurum-bg [&_.grid]:!grid-cols-1 [&_input]:bg-aurum-surface-raised">
+        <KeepList
+          onPaid={onPaid}
+          onEdit={onEdit}
+          cartHasItems={cartHasItems}
+          editingKeepId={editingKeepId}
+        />
+      </div>
     </Modal>
   );
 }
