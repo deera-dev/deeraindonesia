@@ -25,7 +25,7 @@ describe("fetchPettycashAll", () => {
       "finance-pettycash",
       "list",
       {},
-      "Data petty cash belum bisa dimuat.",
+      "Data kas belum bisa dimuat.",
     );
   });
 
@@ -43,7 +43,7 @@ describe("savePettycash", () => {
       "finance-pettycash",
       "save",
       { id: null, payload },
-      "Petty cash belum tersimpan.",
+      "Kas belum tersimpan.",
     );
   });
 
@@ -75,7 +75,7 @@ describe("deletePettycash", () => {
       "finance-pettycash",
       "remove",
       { id: "p1" },
-      "Entri petty cash belum terhapus.",
+      "Entri kas belum terhapus.",
     );
   });
 

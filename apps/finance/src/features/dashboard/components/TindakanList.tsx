@@ -12,7 +12,7 @@ interface TindakanListProps {
 function teks(t: Tindakan): string {
   if (t.kind === "gajian-draft")
     return `Gajian Sabtu ${fmtTanggalPendek(t.tanggal)} belum dikunci.`;
-  return t.saldo < 0 ? `Saldo Petty Cash minus ${fmtRp(-t.saldo)}.` : "Saldo Petty Cash habis.";
+  return t.saldo < 0 ? `Saldo kas minus ${fmtRp(-t.saldo)}.` : "Saldo kas habis.";
 }
 
 export default function TindakanList({ items, onBukaGajian, onPettycash }: TindakanListProps) {

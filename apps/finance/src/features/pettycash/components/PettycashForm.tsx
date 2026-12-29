@@ -88,13 +88,13 @@ export default function PettycashForm({
         onSave();
       }
     } catch (err) {
-      toast.error(errorText("Petty cash belum tersimpan.", err));
+      toast.error(errorText("Kas belum tersimpan.", err));
     } finally {
       setSaving(false);
     }
   }
 
-  const title = isEdit ? "Edit Petty Cash" : isIsi ? "Isi saldo" : "Catat pengeluaran";
+  const title = isEdit ? "Edit entri kas" : isIsi ? "Isi saldo" : "Catat pengeluaran";
   const tanggal = form.tanggal === localDateStr() ? "Hari ini" : fmtTanggalPendek(form.tanggal);
 
   return (

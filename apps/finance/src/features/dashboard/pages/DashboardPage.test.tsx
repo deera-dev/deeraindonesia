@@ -133,7 +133,7 @@ describe("DashboardPage", () => {
 
   it("shows the three numbers and each opens its page", () => {
     const { navigate } = renderPage();
-    const saldo = screen.getByRole("button", { name: /Saldo Petty Cash/ });
+    const saldo = screen.getByRole("button", { name: /Saldo kas/ });
     const kasbon = screen.getByRole("button", { name: /Sisa kasbon/ });
     const lalu = screen.getByRole("button", { name: /Gaji minggu lalu/ });
     expect(saldo).toHaveTextContent("Rp300000");

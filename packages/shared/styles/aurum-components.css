@@ -446,6 +446,19 @@
     display: none;
   }
 }
+
+/* Fills the strip behind and below the dock, so the list doesn't show there.
+   Shadows, because they add no scroll height; without a dock --aurum-nav-h is 0 and they stay hidden. */
+.aurum-bar {
+  --bar-fill: rgb(var(--bg));
+  box-shadow:
+    0 calc(var(--aurum-nav-h, 0px) * 0.5) 0 0 var(--bar-fill),
+    0 var(--aurum-nav-h, 0px) 0 0 var(--bar-fill),
+    0 calc(var(--aurum-nav-h, 0px) * 1.5) 0 0 var(--bar-fill);
+}
+.aurum-bar--surface {
+  --bar-fill: rgb(var(--surface));
+}
 .aurum-dock__item {
   position: relative;
   flex: 1 1 0;

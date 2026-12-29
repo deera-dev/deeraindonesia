@@ -32,7 +32,7 @@ export default function RiwayatFilters({
               type="button"
               aria-pressed={preset === p.value}
               onClick={() => onPreset(p.value)}
-              className={`flex-1 min-w-0 min-h-11 px-1 rounded-full text-sm font-bold whitespace-nowrap ${
+              className={`flex-auto min-h-11 px-1 rounded-full text-sm font-bold leading-tight ${
                 preset === p.value
                   ? "bg-aurum-accent text-aurum-on-accent"
                   : "text-aurum-text-muted hover:text-aurum-text"

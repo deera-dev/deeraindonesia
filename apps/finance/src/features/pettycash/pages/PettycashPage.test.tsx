@@ -83,7 +83,7 @@ beforeEach(() => {
 describe("PettycashPage", () => {
   it("renders title", () => {
     render(<PettycashPage />);
-    expect(screen.getByText("Petty Cash")).toBeInTheDocument();
+    expect(screen.getByText("Kas")).toBeInTheDocument();
   });
 
   it("shows loading state", () => {
@@ -136,7 +136,7 @@ describe("PettycashPage", () => {
     openEntry("isi kas");
     fireEvent.click(screen.getByText("Hapus"));
     await waitFor(() => expect(mockDelete).toHaveBeenCalledWith("pc1"));
-    expect(mockToast.error).toHaveBeenCalledWith("Entri petty cash belum terhapus. DB error");
+    expect(mockToast.error).toHaveBeenCalledWith("Entri kas belum terhapus. DB error");
     expect(mockToast.success).not.toHaveBeenCalled();
   });
 
@@ -159,7 +159,7 @@ describe("PettycashPage — additional branches", () => {
       loadError: "DB error",
     });
     render(<PettycashPage />);
-    expect(screen.getByText(/Petty cash belum bisa dimuat/)).toBeInTheDocument();
+    expect(screen.getByText(/Kas belum bisa dimuat/)).toBeInTheDocument();
   });
 
   it("negative saldo uses red class (renders without crash)", () => {
@@ -246,7 +246,7 @@ describe("PettycashPage — additional branches", () => {
       loadError: null,
     });
     render(<PettycashPage />);
-    expect(screen.getByText("Tidak ada transaksi petty cash.")).toBeInTheDocument();
+    expect(screen.getByText("Tidak ada transaksi kas.")).toBeInTheDocument();
   });
 });
 
@@ -355,12 +355,13 @@ describe("PettycashPage: daftar per hari", () => {
     expect(days[1].parentElement).toHaveTextContent("+Rp300000");
   });
 
-  it("Isi saldo and the report are in the menu", () => {
+  it("tops up from the bottom bar and shares from the header, without a menu", () => {
     render(<PettycashPage />);
-    fireEvent.click(filter("Menu lainnya"));
-    expect(screen.getByText("Bagikan laporan")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("menuitem", { name: "Isi saldo" }));
+    expect(screen.queryByRole("button", { name: "Menu lainnya" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "+ Isi saldo" }));
     expect(screen.getByTestId("form")).toHaveAttribute("data-jenis", "isi");
+    fireEvent.click(screen.getByRole("button", { name: "Bagikan" }));
+    expect(screen.getByText("Bagikan laporan kas")).toBeInTheDocument();
   });
 });
 

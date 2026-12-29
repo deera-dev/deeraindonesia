@@ -1,10 +1,4 @@
-import {
-  Button,
-  ChoiceChips,
-  EmptyState,
-  Figure,
-  OverflowMenu,
-} from "@deera/shared/components/aurum";
+import { Button, ChoiceChips, EmptyState, Figure } from "@deera/shared/components/aurum";
 import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
@@ -46,7 +40,7 @@ export default function PettycashPage() {
 
   async function handleDelete(id: string) {
     const ok = await askConfirm({
-      title: "Hapus entri petty cash ini?",
+      title: "Hapus entri kas ini?",
       confirmLabel: "Ya, Hapus",
       danger: true,
     });
@@ -55,7 +49,7 @@ export default function PettycashPage() {
       await deletePettycash(id);
       toast.success("Entri dihapus.");
     } catch (err) {
-      toast.error(errorText("Entri petty cash belum terhapus.", err));
+      toast.error(errorText("Entri kas belum terhapus.", err));
     }
   }
 
@@ -68,21 +62,23 @@ export default function PettycashPage() {
 
   return (
     <FinanceLayout
-      title="Petty Cash"
+      title="Kas"
       headerAction={
-        <OverflowMenu
-          items={[
-            { key: "isi", label: "Isi saldo", onClick: () => setForm("isi") },
-            { key: "bagikan", label: "Bagikan laporan", onClick: () => setShowShare(true) },
-          ]}
-        />
+        <Button variant="outline" size="sm" onClick={() => setShowShare(true)}>
+          Bagikan
+        </Button>
       }
     >
       <BarPage
         bar={
-          <Button variant="highlight" onClick={() => setForm("keluar")}>
-            Catat pengeluaran
-          </Button>
+          <>
+            <Button variant="outline" className="!flex-none !px-3" onClick={() => setForm("isi")}>
+              + Isi saldo
+            </Button>
+            <Button variant="highlight" className="!px-2.5" onClick={() => setForm("keluar")}>
+              Catat pengeluaran
+            </Button>
+          </>
         }
       >
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-8 items-start">
@@ -114,13 +110,13 @@ export default function PettycashPage() {
                 role="alert"
                 className="mb-3 rounded-[22px] bg-aurum-danger-soft px-4 py-3 font-body text-sm font-semibold text-aurum-danger"
               >
-                {errorText("Petty cash belum bisa dimuat.", { message: loadError })}
+                {errorText("Kas belum bisa dimuat.", { message: loadError })}
               </p>
             )}
             {loading ? (
               <p className="py-8 text-center font-body text-sm text-aurum-text-muted">Memuat...</p>
             ) : shown.length === 0 ? (
-              <EmptyState message="Tidak ada transaksi petty cash." />
+              <EmptyState message="Tidak ada transaksi kas." />
             ) : (
               groupPerHari(shown).map((hari) => (
                 <HariPettycash key={hari.tanggal} hari={hari} today={today} onOpen={setForm} />

@@ -70,7 +70,7 @@ export default function DashboardPage() {
             <AngkaList
               items={[
                 {
-                  label: "Saldo Petty Cash",
+                  label: "Saldo kas",
                   value: fmtRp(pettycashSaldo),
                   minus: pettycashSaldo < 0,
                   onOpen: () => navigate({ to: "/pettycash" }),

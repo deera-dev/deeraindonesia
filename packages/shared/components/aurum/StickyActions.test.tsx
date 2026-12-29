@@ -34,4 +34,12 @@ describe("StickyActions", () => {
     );
     expect(screen.getByRole("status")).toHaveTextContent("Belum ada yang dipilih");
   });
+
+  it("fills the strip behind the dock in the bar's own color", () => {
+    const { container, rerender } = render(<StickyActions summary="2 orang">x</StickyActions>);
+    expect(container.firstChild).toHaveClass("aurum-bar", "aurum-bar--surface");
+    rerender(<StickyActions>x</StickyActions>);
+    expect(container.firstChild).toHaveClass("aurum-bar", "bg-aurum-bg");
+    expect(container.firstChild).not.toHaveClass("aurum-bar--surface");
+  });
 });
