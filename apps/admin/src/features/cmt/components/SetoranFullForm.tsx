@@ -1,41 +1,81 @@
-import { NumberField } from "@deera/shared/components/aurum";
+import { Button, ChoiceChips } from "@deera/shared/components/aurum";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
-import { useCmtVendors, useCreateSetoranFull, useSaveCmtVendor, useUpahVendor } from "../hooks";
+import TaskScreen from "../../../shared/components/TaskScreen";
+import { QtyGrid, type QtyMap } from "../../produksi-record";
+import {
+  useCmtSetoranFull,
+  useCmtVendors,
+  useCreateSetoranFull,
+  useSaveCmtVendor,
+  useUpahVendor,
+} from "../hooks";
 import type { SetoranFullItem } from "../schema";
-import { calcTotalUpahSetoranFull, findCmtVendor, newSetoranFullItem } from "../utils";
+import { calcTotalUpahSetoranFull, findCmtVendor, fmtRp } from "../utils";
+import { cardCls, DateNoteFold, WageField } from "./fields";
+import KodePicker from "./KodePicker";
 import VendorInput from "./VendorInput";
 
+const NO_COLOR = "";
+
 export default function SetoranFullForm({ onClose }: { onClose: () => void }) {
-  useBackButtonClose(true, onClose);
   const { products } = useProducts();
+  const { rows } = useCmtSetoranFull();
   const { createSetoranFull, creating } = useCreateSetoranFull();
   const { vendors } = useCmtVendors();
   const { saveVendor } = useSaveCmtVendor();
 
   const [namaVendor, setNamaVendor] = useState("");
   const [kodeProduk, setKodeProduk] = useState("");
-  const [tanggalSetor, setTanggalSetor] = useState(() => new Date().toISOString().slice(0, 10));
-  const { hargaUpah, otomatis: upahOtomatis, ubahUpah, isiDariVendor } = useUpahVendor();
+  const [sizes, setSizes] = useState<string[]>([]);
+  const [isWithoutColor, setIsWithoutColor] = useState(false);
+  const [qty, setQty] = useState<QtyMap>({});
+  const [tanggalSetor, setTanggalSetor] = useState(() => localDateStr());
+  const { hargaUpah, otomatis, ubahUpah, isiDariVendor } = useUpahVendor();
   const [catatan, setCatatan] = useState("");
-  const [items, setItems] = useState<SetoranFullItem[]>([newSetoranFullItem()]);
+  const [error, setError] = useState("");
 
-  const produk = products?.find((p) => p.kode === kodeProduk);
-  const sizeOpts = (produk?.variants ?? []).map((v) => v.size).filter(Boolean);
-  const warnaOpts = produk?.warna ?? [];
-  const totalUpah = calcTotalUpahSetoranFull(items, hargaUpah);
+  const sizesOf = (kode: string) =>
+    (products?.find((p) => p.kode === kode)?.variants ?? []).map((v) => v.size).filter(Boolean);
+  const own = sizesOf(kodeProduk);
+  const sizeOptions = own.length > 0 ? own : SIZE_PRESETS.map((s) => s.size);
+  const warna = products?.find((p) => p.kode === kodeProduk)?.warna ?? [];
+  const columns = warna.length === 0 || isWithoutColor ? [...warna, NO_COLOR] : warna;
 
-  const setItem = <K extends keyof SetoranFullItem>(i: number, k: K, v: SetoranFullItem[K]) =>
-    setItems((p) => p.map((it, idx) => (idx === i ? { ...it, [k]: v } : it)));
+  const items: SetoranFullItem[] = sizeOptions
+    .filter((s) => sizes.includes(s))
+    .flatMap((size) =>
+      columns
+        .map((w) => ({ size, warna: w, qty: qty[size]?.[w] ?? "" }))
+        .filter((it) => Number(it.qty) > 0),
+    );
+  const total = items.reduce((n, it) => n + Number(it.qty), 0);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  function pickKode(kode: string) {
+    setKodeProduk(kode);
+    setSizes(sizesOf(kode));
+    setQty({});
+    setIsWithoutColor(false);
+  }
+
+  async function handleSubmit() {
+    const nama = findCmtVendor(vendors, namaVendor)?.nama ?? namaVendor.trim();
+    const problem = !nama
+      ? "Pilih vendornya dulu."
+      : !kodeProduk
+        ? "Pilih kodenya dulu."
+        : items.length === 0
+          ? "Isi jumlahnya dulu, minimal 1."
+          : !tanggalSetor
+            ? "Isi tanggal terimanya dulu."
+            : "";
+    setError(problem);
+    if (problem) return;
     try {
-      const nama = findCmtVendor(vendors, namaVendor)?.nama ?? namaVendor.trim();
       await createSetoranFull({
         namaVendor: nama,
         kodeProduk,
@@ -44,168 +84,77 @@ export default function SetoranFullForm({ onClose }: { onClose: () => void }) {
         items,
         catatan,
       });
-      toast.success("Setoran CMT Full dicatat — stok Gudang bertambah.");
+      toast.success(`${kodeProduk} ${total} pcs masuk, stok Gudang nambah.`);
       saveVendor({ nama }).catch(() => {});
       onClose();
     } catch (err) {
-      toast.error(friendlyError("menyimpan setoran CMT Full", err));
+      const message = friendlyError("menyimpan setoran CMT Full", err);
+      setError(message);
+      toast.error(message);
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border border-aurum-border shadow-xl">
-        <form onSubmit={handleSubmit} className="flex flex-col h-full min-h-0">
-          <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
-            <h2 className="font-display text-aurum-accent text-lg">Terima Setoran CMT Full</h2>
-            <button
-              aria-label="Tutup"
-              type="button"
-              onClick={onClose}
-              className="text-aurum-text-muted text-xl leading-none"
-            >
-              ×
-            </button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            <VendorInput
-              vendors={vendors}
-              nama={namaVendor}
-              onNamaChange={setNamaVendor}
-              onVendorMatch={isiDariVendor}
-            />
-            <div className="space-y-1">
-              <label className="text-xs text-aurum-text-muted">Kode Produk *</label>
-              <input
-                type="text"
-                list="setoran-full-kode"
-                required
-                value={kodeProduk}
-                onChange={(e) => setKodeProduk(e.target.value)}
-                placeholder="— Pilih/cari kode —"
-                className="w-full border border-aurum-border bg-aurum-surface px-3 py-2 text-sm text-aurum-text"
-                autoComplete="off"
+    <TaskScreen
+      title="Terima dari CMT Full"
+      onBack={onClose}
+      summary={`${total} pcs masuk stok Gudang`}
+      total={`Upah ${fmtRp(calcTotalUpahSetoranFull(items, hargaUpah))}`}
+      error={error}
+      footer={
+        <Button variant="highlight" loading={creating} onClick={() => void handleSubmit()}>
+          Simpan
+        </Button>
+      }
+    >
+      <div className="max-w-5xl space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
+        <section aria-label="Dari siapa" className={cardCls}>
+          <VendorInput
+            vendors={vendors}
+            recent={rows.map((r) => r.nama_vendor)}
+            nama={namaVendor}
+            onNamaChange={setNamaVendor}
+            onVendorMatch={isiDariVendor}
+          />
+          <WageField value={hargaUpah} otomatis={otomatis} onChange={ubahUpah} />
+        </section>
+        <section aria-label="Barang yang diterima" className={cardCls}>
+          <KodePicker value={kodeProduk} onPick={pickKode} />
+          {kodeProduk && (
+            <>
+              <ChoiceChips
+                label="Ukuran"
+                options={sizeOptions.map((s) => ({ value: s, label: s }))}
+                value={sizes}
+                onToggle={(s) =>
+                  setSizes((prev) =>
+                    prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s],
+                  )
+                }
               />
-              <datalist id="setoran-full-kode">
-                {(products ?? []).map((p) => (
-                  <option key={p.kode} value={p.kode} />
-                ))}
-              </datalist>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <label className="text-xs text-aurum-text-muted">Tgl Setor *</label>
-                <input
-                  type="date"
-                  required
-                  value={tanggalSetor}
-                  onChange={(e) => setTanggalSetor(e.target.value)}
-                  className="w-full border border-aurum-border bg-aurum-surface px-3 py-2 text-sm text-aurum-text"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs text-aurum-text-muted">Upah/pcs (boleh nanti)</label>
-                <NumberField
-                  kind="money"
-                  min={0}
-                  value={hargaUpah}
-                  onChange={ubahUpah}
-                  placeholder="Belum sepakat harga? Kosongkan dulu"
-                  className="w-full border border-aurum-border bg-aurum-surface px-3 py-2 text-sm text-aurum-text"
-                />
-                {upahOtomatis && (
-                  <p className="text-[11px] text-aurum-text-muted/70">
-                    Terisi otomatis dari upah terakhir vendor ini. Bisa diubah.
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-xs text-aurum-text-muted">Breakdown size/warna</p>
-              {items.map((it, i) => (
-                <div key={i} className="grid grid-cols-3 gap-2 bg-aurum-surface-raised p-2.5">
-                  <select
-                    value={it.size}
-                    onChange={(e) => setItem(i, "size", e.target.value)}
-                    className="border border-aurum-border bg-aurum-surface px-2 py-2 text-sm text-aurum-text"
-                  >
-                    <option value="">Ukuran</option>
-                    {(sizeOpts.length ? sizeOpts : SIZE_PRESETS.map((s) => s.size)).map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={it.warna}
-                    onChange={(e) => setItem(i, "warna", e.target.value)}
-                    className="border border-aurum-border bg-aurum-surface px-2 py-2 text-sm text-aurum-text"
-                  >
-                    <option value="">{warnaOpts.length ? "Warna" : "(tanpa warna)"}</option>
-                    {warnaOpts.map((w) => (
-                      <option key={w} value={w}>
-                        {w}
-                      </option>
-                    ))}
-                  </select>
-                  <NumberField
-                    kind="integer"
-                    min={0}
-                    placeholder="Qty"
-                    value={it.qty}
-                    onChange={(v) => setItem(i, "qty", v)}
-                    className="border border-aurum-border bg-aurum-surface px-2 py-2 text-sm text-aurum-text"
-                  />
-                </div>
-              ))}
-              <button
-                type="button"
-                onClick={() => setItems((p) => [...p, newSetoranFullItem()])}
-                className="font-body text-xs text-aurum-accent"
-              >
-                + Tambah baris
-              </button>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs text-aurum-text-muted">Catatan</label>
-              <input
-                type="text"
-                value={catatan}
-                onChange={(e) => setCatatan(e.target.value)}
-                className="w-full border border-aurum-border bg-aurum-surface px-3 py-2 text-sm text-aurum-text"
+              <QtyGrid
+                sizes={sizeOptions.filter((s) => sizes.includes(s))}
+                columns={columns}
+                qty={qty}
+                total={total}
+                onChange={setQty}
               />
-            </div>
-
-            {totalUpah > 0 && (
-              <p className="text-sm font-semibold text-aurum-text text-right border-t border-aurum-border pt-3">
-                Total Upah:{" "}
-                <span className="text-aurum-accent">{totalUpah.toLocaleString("id-ID")}</span>
-              </p>
-            )}
-          </div>
-
-          <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-3 text-sm font-body border border-aurum-border text-aurum-text"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              disabled={creating}
-              className="flex-1 py-3 text-sm font-body text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
-            >
-              {creating ? "Menyimpan..." : "Simpan & Tambah Stok"}
-            </button>
-          </div>
-        </form>
+              {warna.length > 0 && !isWithoutColor && sizes.length > 0 && (
+                <Button variant="ghost" size="sm" onClick={() => setIsWithoutColor(true)}>
+                  + Baris tanpa warna
+                </Button>
+              )}
+            </>
+          )}
+        </section>
+        <DateNoteFold
+          dateLabel="Tanggal terima"
+          date={tanggalSetor}
+          onDate={setTanggalSetor}
+          note={catatan}
+          onNote={setCatatan}
+        />
       </div>
-    </div>
+    </TaskScreen>
   );
 }

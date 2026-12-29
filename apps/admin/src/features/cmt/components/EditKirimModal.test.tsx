@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
@@ -39,24 +38,25 @@ beforeEach(() => {
 describe("EditKirimModal", () => {
   it("form terisi dari kiriman + lokasi vendor tersimpan", () => {
     render(<EditKirimModal group={GROUP as never} onClose={vi.fn()} />);
-    expect(screen.getByText("Edit Kiriman CMT-1")).toBeInTheDocument();
-    expect(screen.getByLabelText("Nama Vendor *")).toHaveValue("Pak Ebot");
-    expect(screen.getByLabelText("Lokasi Vendor (info internal, tidak dicetak)")).toHaveValue(
-      "Cideng",
+    expect(screen.getByText("Ubah kiriman")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pak Ebot" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
-    expect(screen.getByLabelText("Tgl Kirim *")).toHaveValue("2026-12-10");
+    expect(screen.getByLabelText(/^Lokasi vendor/)).toHaveValue("Cideng");
+    expect(screen.getByLabelText("Tanggal kirim")).toHaveValue("2026-12-10");
     expect(screen.getByDisplayValue("lama")).toBeInTheDocument();
   });
 
   it("simpan -> update kiriman, simpan vendor + lokasi, lalu tutup", async () => {
     const onClose = vi.fn();
     render(<EditKirimModal group={GROUP as never} onClose={onClose} />);
-    fireEvent.change(screen.getByLabelText("Nama Vendor *"), { target: { value: "bu ani" } });
-    fireEvent.change(screen.getByLabelText("Lokasi Vendor (info internal, tidak dicetak)"), {
+    fireEvent.click(screen.getByRole("button", { name: "Bu Ani" }));
+    fireEvent.change(screen.getByLabelText(/^Lokasi vendor/), {
       target: { value: "Tegal" },
     });
-    fireEvent.change(screen.getByLabelText("Tgl Kirim *"), { target: { value: "2026-12-11" } });
-    fireEvent.submit(screen.getByLabelText("Nama Vendor *").closest("form")!);
+    fireEvent.change(screen.getByLabelText("Tanggal kirim"), { target: { value: "2026-12-11" } });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(mockUpdateKirim).toHaveBeenCalledWith({
@@ -67,14 +67,14 @@ describe("EditKirimModal", () => {
       catatan: "lama",
     });
     expect(mockSaveVendor).toHaveBeenCalledWith({ nama: "Bu Ani", lokasi: "Tegal" });
-    expect(mockToast.success).toHaveBeenCalledWith("Kiriman diperbarui.");
+    expect(mockToast.success).toHaveBeenCalledWith("Kiriman kesimpan.");
   });
 
   it("update gagal -> toast error, vendor tidak disimpan, modal tetap terbuka", async () => {
     mockUpdateKirim.mockRejectedValue(new Error("boom"));
     const onClose = vi.fn();
     render(<EditKirimModal group={GROUP as never} onClose={onClose} />);
-    fireEvent.submit(screen.getByLabelText("Nama Vendor *").closest("form")!);
+    fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
 
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith(
@@ -89,11 +89,11 @@ describe("EditKirimModal", () => {
     mockSaveVendor.mockRejectedValue(new Error("no table"));
     const onClose = vi.fn();
     render(<EditKirimModal group={GROUP as never} onClose={onClose} />);
-    fireEvent.submit(screen.getByLabelText("Nama Vendor *").closest("form")!);
+    fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(mockToast.error).toHaveBeenCalledWith(
-      "Kiriman diperbarui, tapi lokasi vendor belum tersimpan.",
+      "Kiriman kesimpan, tapi lokasi vendor belum kesimpan.",
     );
   });
 });

@@ -10,25 +10,24 @@ import {
   calcTotalBersihKirim,
   calcTotalUpahKirim,
   calcTotalUpahSetoranFull,
+  daysLate,
   findCmtVendor,
   groupCardsByKodeSizeWarna,
   groupKirimByNo,
   groupRowsByKode,
   isKirimDibayar,
+  kartuDiPenjahit,
   kirimGroupStatus,
+  kodeDenganPotongan,
   latestUpahByVendor,
   mergeCmtVendors,
   newBahanItem,
-  newSetoranFullItem,
   nextUpahDariVendor,
-  splitGroupsByStatus,
-  statusLabel,
+  tabOfGroup,
+  vendorsByRecent,
 } from "./utils";
 
-describe("newSetoranFullItem / newBahanItem", () => {
-  it("newSetoranFullItem returns blank fields", () => {
-    expect(newSetoranFullItem()).toEqual({ size: "", warna: "", qty: "" });
-  });
+describe("newBahanItem", () => {
   it("newBahanItem returns blank fields, satuan default yard", () => {
     expect(newBahanItem()).toEqual({ nama_bahan: "", kode_bahan: "", satuan: "yard", jumlah: "" });
   });
@@ -117,16 +116,6 @@ describe("kirimGroupStatus", () => {
     expect(kirimGroupStatus([{ status: "selesai" } as never, { status: "batal" } as never])).toBe(
       "selesai",
     );
-  });
-});
-
-describe("statusLabel", () => {
-  it("setor", () => expect(statusLabel("setor")).toBe("Sudah Setor — Menunggu Finishing"));
-  it("selesai", () => expect(statusLabel("selesai")).toBe("Selesai"));
-  it("batal", () => expect(statusLabel("batal")).toBe("Dibatalkan"));
-  it("dikirim / unknown", () => {
-    expect(statusLabel("dikirim")).toBe("Dikirim ke Vendor");
-    expect(statusLabel("apa-saja")).toBe("Dikirim ke Vendor");
   });
 });
 
@@ -398,26 +387,6 @@ describe("isKirimDibayar", () => {
 
   it("tidak ada gajiCmtId & tidak dibayarLangsung -> belum dibayar", () => {
     expect(isKirimDibayar({ dibayarLangsung: false, gajiCmtId: null }, new Set())).toBe(false);
-  });
-});
-
-describe("splitGroupsByStatus", () => {
-  it("kosong -> dua array kosong", () => {
-    expect(splitGroupsByStatus([])).toEqual({ aktif: [], riwayat: [] });
-    expect(splitGroupsByStatus(undefined)).toEqual({ aktif: [], riwayat: [] });
-  });
-
-  it("dikirim/setor -> aktif; selesai/batal -> riwayat, urutan dipertahankan", () => {
-    const groups = [
-      { kirimNo: "CMT-1", status: "dikirim" },
-      { kirimNo: "CMT-2", status: "setor" },
-      { kirimNo: "CMT-3", status: "selesai" },
-      { kirimNo: "CMT-4", status: "batal" },
-    ];
-    expect(splitGroupsByStatus(groups)).toEqual({
-      aktif: [groups[0], groups[1]],
-      riwayat: [groups[2], groups[3]],
-    });
   });
 });
 
@@ -770,5 +739,58 @@ describe("bisaDikirimCmt", () => {
     [{ status: "done" }, false],
   ])("%o -> %s", (card, expected) => {
     expect(bisaDikirimCmt(card)).toBe(expected);
+  });
+});
+
+describe("tabOfGroup", () => {
+  it.each([
+    ["dikirim", false, "vendor"],
+    ["setor", false, "bayar"],
+    ["selesai", false, "bayar"],
+    ["setor", true, "selesai"],
+    ["selesai", true, "selesai"],
+    ["batal", false, "selesai"],
+  ] as const)("%s, paid %s -> %s", (status, dibayar, expected) => {
+    expect(tabOfGroup({ status }, dibayar)).toBe(expected);
+  });
+});
+
+describe("daysLate", () => {
+  it("counts from the promised date", () => {
+    expect(daysLate("2026-12-26", "2026-12-29")).toBe(3);
+    expect(daysLate("2026-12-29", "2026-12-29")).toBe(0);
+    expect(daysLate("2026-12-30", "2026-12-29")).toBeNull();
+    expect(daysLate(null, "2026-12-29")).toBeNull();
+  });
+});
+
+describe("vendorsByRecent", () => {
+  it("last used first, the others in their own order", () => {
+    const vendors = ["Ani", "Budi", "Cici"].map((nama) => ({
+      nama,
+      lokasi: null,
+      upahTerakhir: null,
+    }));
+    expect(vendorsByRecent(vendors, ["cici", "Budi", "cici"]).map((v) => v.nama)).toEqual([
+      "Cici",
+      "Budi",
+      "Ani",
+    ]);
+  });
+});
+
+describe("cut pieces per code", () => {
+  const cards = [
+    { id: "1", kode_produk: "A", qty: 10, status: "belum_assign" },
+    { id: "2", kode_produk: "A", qty: 4, status: "belum_assign", karyawan_nama: "Sri" },
+    { id: "3", kode_produk: "B", qty: 6, status: "ready_finishing", karyawan_nama: "Sri" },
+  ];
+
+  it("counts free and held pieces apart and skips what was handed in", () => {
+    expect(kodeDenganPotongan(cards)).toEqual([{ kode: "A", free: 10, held: 4 }]);
+  });
+
+  it("knows who holds which card", () => {
+    expect([...kartuDiPenjahit(cards)]).toEqual([["2", "Sri"]]);
   });
 });

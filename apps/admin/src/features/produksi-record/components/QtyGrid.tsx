@@ -2,6 +2,8 @@ import { Button, fieldInputClass, NumberField } from "@deera/shared/components/a
 import { useState } from "react";
 import type { QtyMap } from "../utils";
 
+const colorName = (warna: string) => (warna === "_" || warna === "" ? null : warna);
+
 /** One row per color, sizes side by side. */
 export default function QtyGrid({
   sizes,
@@ -60,10 +62,10 @@ export default function QtyGrid({
           <div
             key={warna}
             role="group"
-            aria-label={`${prefix}${warna === "_" ? "Tanpa warna" : warna}`}
+            aria-label={`${prefix}${colorName(warna) ?? "Tanpa warna"}`}
           >
             <p className="font-body text-sm font-bold text-aurum-text mb-1">
-              {warna === "_" ? "Tanpa warna" : warna}
+              {colorName(warna) ?? "Tanpa warna"}
             </p>
             <div className="flex gap-1.5">
               {sizes.map((size) => (
@@ -79,7 +81,7 @@ export default function QtyGrid({
                     min={0}
                     value={qty[size]?.[warna] ?? ""}
                     placeholder="0"
-                    aria-label={`${prefix}${warna === "_" ? size : `${warna} ${size}`}`}
+                    aria-label={`${prefix}${colorName(warna) ? `${warna} ${size}` : size}`}
                     onChange={(v) => setOne(size, warna, v)}
                     className={`${fieldInputClass} !px-1 text-center font-bold tabular-nums`}
                   />

@@ -17,7 +17,6 @@ vi.mock("./queries", () => ({
 }));
 
 import {
-  useAvailablePotongan,
   useBatalKirimCmtJahit,
   useCmtFullKirim,
   useCmtJahitKirim,
@@ -99,15 +98,6 @@ describe("useCmtJahitKirim", () => {
     const { result: r2 } = renderHook(() => useCmtJahitKirim(), { wrapper });
     expect(r2.current.rows).toEqual([]);
     expect(r2.current.loading).toBe(true);
-  });
-});
-
-describe("useAvailablePotongan", () => {
-  it("expose fetchPotongan(kode) + fetching flag, meneruskan kode ke mutateAsync", async () => {
-    const { result } = renderHook(() => useAvailablePotongan(), { wrapper });
-    expect(result.current.fetching).toBe(false);
-    await result.current.fetchPotongan("D-01-OSK");
-    expect(mockMutate).toHaveBeenCalledWith("D-01-OSK");
   });
 });
 
