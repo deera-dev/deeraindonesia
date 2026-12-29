@@ -1,11 +1,11 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, ChoiceChips } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { Sparkles } from "lucide-react";
 import { useState } from "react";
-import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
-import { FieldHint, Label, Select, Textarea } from "../../../shared/components/ui/Field";
-import { ImageUploadField } from "../../../shared/components/ui/ImageUploadField";
+import { FieldHint, Label, Textarea } from "../../../shared/components/ui/Field";
+import { PhotoSlot } from "../../../shared/components/ui/PhotoSlot";
+import { usePhotoUpload } from "../../../shared/lib/usePhotoUpload";
 import {
   ASPECT_OPTIONS,
   COST_PER_IMAGE,
@@ -16,19 +16,33 @@ import {
   useStartFreeform,
 } from "../hooks";
 
-const SLOTS = Array.from({ length: REFERENCE_SLOTS }, (_, i) => i);
+export interface FreeformDraft {
+  prompt: string;
+  references: (string | null)[];
+}
+
+export const emptyDraft = (): FreeformDraft => ({
+  prompt: "",
+  references: Array.from({ length: REFERENCE_SLOTS }, () => null),
+});
 
 export function FreeformForm({
   busy,
+  draft,
+  onPrompt,
+  onReference,
   onStarted,
 }: {
   busy: boolean;
+  draft: FreeformDraft;
+  onPrompt: (prompt: string) => void;
+  onReference: (index: number, url: string | null) => void;
   onStarted: (id: string) => void;
 }) {
-  const [prompt, setPrompt] = useState("");
+  const { prompt, references } = draft;
   const [aspectRatio, setAspectRatio] = useState("1:1");
-  const [references, setReferences] = useState<(string | null)[]>(SLOTS.map(() => null));
   const { start, starting } = useStartFreeform();
+  const { upload, isUploading } = usePhotoUpload((key, url) => onReference(Number(key), url));
 
   async function handleGenerate() {
     const ok = await confirmDialog({
@@ -50,70 +64,66 @@ export function FreeformForm({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Prompt</CardTitle>
-      </CardHeader>
-      <CardBody className="flex flex-col gap-4">
-        <div>
-          <Label htmlFor="freeform-prompt">Deskripsi gambar</Label>
-          <Textarea
-            id="freeform-prompt"
-            rows={5}
-            maxLength={MAX_PROMPT_LENGTH}
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Contoh: poster minimalis kopi hitam di atas meja kayu, cahaya pagi dari jendela, gaya majalah"
-          />
-          <FieldHint>Bahasa Inggris biasanya lebih tepat.</FieldHint>
+    <section
+      aria-label="Bikin gambar"
+      className="flex flex-col gap-4 rounded-[22px] bg-aurum-surface p-3.5"
+    >
+      <div>
+        <Label htmlFor="freeform-prompt">Deskripsi gambar</Label>
+        <Textarea
+          id="freeform-prompt"
+          rows={5}
+          maxLength={MAX_PROMPT_LENGTH}
+          value={prompt}
+          onChange={(e) => onPrompt(e.target.value)}
+          placeholder="Contoh: poster minimalis kopi hitam di atas meja kayu, cahaya pagi dari jendela, gaya majalah"
+          className="bg-aurum-surface-raised"
+        />
+        <FieldHint>Bahasa Inggris biasanya lebih tepat.</FieldHint>
+      </div>
+      <ChoiceChips
+        label="Rasio gambar"
+        options={ASPECT_OPTIONS}
+        value={[aspectRatio]}
+        onToggle={setAspectRatio}
+      />
+      <div>
+        <p className="mb-1 text-sm font-bold text-aurum-text-muted">
+          Foto referensi, boleh kosong, maksimal {REFERENCE_SLOTS}
+        </p>
+        <div className="grid grid-cols-4 gap-2">
+          {references.map((value, i) => (
+            <PhotoSlot
+              key={`ref-${i + 1}`}
+              className="aspect-[3/4] h-auto w-full"
+              label={`Foto ${i + 1}`}
+              name={`Referensi ${i + 1}`}
+              value={value}
+              uploading={isUploading(String(i))}
+              onFiles={([file]) => file && upload(String(i), file)}
+              onClear={() => onReference(i, null)}
+            />
+          ))}
         </div>
-        <div className="max-w-xs">
-          <Label htmlFor="freeform-aspect">Rasio gambar</Label>
-          <Select
-            id="freeform-aspect"
-            value={aspectRatio}
-            onChange={(e) => setAspectRatio(e.target.value)}
-          >
-            {ASPECT_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div>
-          <p className="mb-1 text-sm text-aurum-text">
-            Foto referensi (opsional, maks {REFERENCE_SLOTS})
-          </p>
-          <div className="flex flex-wrap gap-3">
-            {SLOTS.map((i) => (
-              <div key={i} className="w-24">
-                <ImageUploadField
-                  label={`Referensi ${i + 1}`}
-                  folder="freeform"
-                  value={references[i] ?? null}
-                  onChange={(url) => setReferences((all) => all.map((r, j) => (j === i ? url : r)))}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
+      </div>
+      <div>
         <Button
           type="button"
-          className="self-start"
+          variant="highlight"
+          className="w-full sm:w-auto"
           loading={starting}
           disabled={!prompt.trim() || busy}
           onClick={handleGenerate}
         >
-          {!starting && <Sparkles className="h-4 w-4" />}
+          {!starting && <Sparkles className="h-4 w-4" aria-hidden="true" />}
           Generate
         </Button>
         {busy && (
-          <p className="text-xs text-aurum-text-muted">
+          <p className="mt-2 text-sm text-aurum-text-muted">
             Tunggu gambar yang sedang dibuat selesai dulu.
           </p>
         )}
-      </CardBody>
-    </Card>
+      </div>
+    </section>
   );
 }

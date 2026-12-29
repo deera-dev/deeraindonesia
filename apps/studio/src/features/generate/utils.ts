@@ -5,6 +5,7 @@ import type {
   PolledGeneration,
   PollStatus,
   ProductImages,
+  ProductOption,
 } from "./schema";
 
 export const COST_PER_PHOTO = 2685;
@@ -34,7 +35,7 @@ export const BACKGROUND_MODE_OPTIONS: {
   label: string;
 }[] = [
   { value: "auto", label: "Otomatis" },
-  { value: "preset", label: "Pilih Preset" },
+  { value: "preset", label: "Pilih Gaya" },
   { value: "ai_improvised", label: "Improvisasi AI" },
 ];
 
@@ -124,12 +125,13 @@ export function optionsSummary(form: GenerateForm, backgroundName?: string): str
   const bg =
     form.backgroundMode === "preset"
       ? (backgroundName ?? "Gaya belum dipilih")
-      : (BACKGROUND_MODE_OPTIONS.find((o) => o.value === form.backgroundMode)?.label ?? "");
+      : form.backgroundMode === "auto"
+        ? "Gaya otomatis"
+        : "Improvisasi AI";
   const parts = [bg];
   if (form.accessoryPresetIds.length) parts.push(`${form.accessoryPresetIds.length} aksesoris`);
-  const seri = readySeri(form).length;
-  if (seri) parts.push(`${seri} seri`);
-  return parts.join(" · ");
+  if (form.usePin) parts.push("pakai pin");
+  return parts.join(", ");
 }
 
 export function buildPayload(form: GenerateForm): GenerateSetPayload {
@@ -161,6 +163,97 @@ export function canAddSeri(form: GenerateForm, warna: string): boolean {
   return !form.seriEntries.some((e) => e.warna.trim().toUpperCase() === name);
 }
 
+const sameWarna = (a: string, b: string) => a.trim().toUpperCase() === b.trim().toUpperCase();
+
+/** Another product starts without the old one's photos. A sample keeps them when it gets its code. */
+export function withProduct(form: GenerateForm, next: ProductOption): GenerateForm {
+  const colors = next.warna ?? [];
+  const base = { ...form, pickerMode: "produk" as const, productKode: next.kode };
+  if (form.productKode) {
+    return {
+      ...base,
+      productWarna: colors[0] ?? "",
+      productImages: emptyProductImages(),
+      seriEntries: [],
+    };
+  }
+  const own = (warna: string) => colors.find((c) => sameWarna(c, warna));
+  const productWarna = own(form.productWarna) ?? colors[0] ?? form.productWarna;
+  return {
+    ...base,
+    productWarna,
+    seriEntries: form.seriEntries
+      .map((e) => ({ ...e, warna: own(e.warna) ?? e.warna }))
+      .filter((e) => !sameWarna(e.warna, productWarna)),
+  };
+}
+
+/**
+ * Fills one colour's photo. A colour of the product gets its entry on the first photo. An upload
+ * that ends after its colour became the main one or was removed is dropped, or it would be paid
+ * for without showing on the page.
+ */
+export function withSeriImage(
+  form: GenerateForm,
+  warna: string,
+  image: string | null,
+  productColors: string[],
+): GenerateForm {
+  if (sameWarna(warna, form.productWarna)) return form;
+  if (form.seriEntries.some((e) => sameWarna(e.warna, warna))) {
+    return {
+      ...form,
+      seriEntries: form.seriEntries.map((e) => (sameWarna(e.warna, warna) ? { ...e, image } : e)),
+    };
+  }
+  const known = productColors.some((c) => sameWarna(c, warna));
+  if (!image || !known || !canAddSeri(form, warna)) return form;
+  return { ...form, seriEntries: [...form.seriEntries, { warna: warna.trim(), image }] };
+}
+
+/** Picks another main colour. Photos stay with their own colour, front and back. */
+export function withMainWarna(form: GenerateForm, productWarna: string): GenerateForm {
+  const taken = form.seriEntries.find((e) => sameWarna(e.warna, productWarna));
+  if (!taken) return { ...form, productWarna };
+  const rest = form.seriEntries.filter((e) => e !== taken);
+  const { front, back } = form.productImages;
+  if (!taken.image) return { ...form, productWarna, seriEntries: rest };
+  return {
+    ...form,
+    productWarna,
+    productImages: { ...form.productImages, front: taken.image, back: taken.back ?? null },
+    seriEntries:
+      (front || back) && form.productWarna
+        ? [...rest, { warna: form.productWarna, image: front, back }]
+        : rest,
+  };
+}
+
+/** The catalog names the main photo after the product's first colour, whatever colour it shows. */
+export function mainWarnaWarning(productWarna: string, productColors: string[]): string | null {
+  const first = productColors[0];
+  if (!first || !productWarna.trim() || sameWarna(first, productWarna)) return null;
+  return `Awas salah warna: di katalog, foto utama selalu dikasih nama ${first}. Kalau utamanya ${productWarna.trim()}, pembeli lihat foto ${productWarna.trim()} dengan nama ${first}.`;
+}
+
+/** Every colour that can get its own photo: the product's colours, then the typed ones. */
+export function seriWarnaOptions(
+  form: GenerateForm,
+  productWarna: string[],
+): { warna: string; image: string | null; back?: string | null; typed: boolean }[] {
+  const own = productWarna
+    .filter((w, i) => w.trim() && productWarna.findIndex((x) => sameWarna(x, w)) === i)
+    .filter((w) => !sameWarna(w, form.productWarna))
+    .map((warna) => {
+      const entry = form.seriEntries.find((e) => sameWarna(e.warna, warna));
+      return { warna, image: entry?.image ?? null, back: entry?.back, typed: false };
+    });
+  const typed = form.seriEntries
+    .filter((e) => !productWarna.some((w) => sameWarna(w, e.warna)))
+    .map((e) => ({ warna: e.warna, image: e.image, back: e.back, typed: true }));
+  return [...own, ...typed];
+}
+
 export function isFinished(status: PollStatus | undefined): boolean {
   return status === "completed" || status === "partial" || status === "failed";
 }
@@ -176,9 +269,9 @@ export function roleLabel(gen: Pick<PolledGeneration, "image_role" | "variant_wa
 }
 
 export function finishMessage(status: PollStatus): string {
-  if (status === "completed") return "Semua foto selesai. Hasilnya juga ada di halaman History.";
+  if (status === "completed") return "Semua foto selesai. Hasilnya juga ada di Hasil Foto.";
   if (status === "partial")
-    return "Sebagian foto gagal. Foto yang berhasil sudah tersimpan di History.";
+    return "Sebagian foto gagal. Foto yang berhasil sudah tersimpan di Hasil Foto.";
   return "Semua foto gagal dibuat. Cek pesan di tiap foto lalu coba lagi.";
 }
 

@@ -1,11 +1,10 @@
-import { type ChipItem, OneLineChips } from "@deera/shared/components/aurum";
-import { Select } from "../../../shared/components/ui/Field";
+import { type Choice, ChoiceChips, PhotoGrid, PhotoTile } from "@deera/shared/components/aurum";
 import { useBackgroundPresets } from "../../presets";
 import { type RegenerateBackground, recommendedPresetId } from "../hooks";
 
-const MODES: ChipItem<RegenerateBackground["mode"]>[] = [
-  { value: "auto", label: "Auto" },
-  { value: "preset", label: "Preset" },
+const MODES: Choice<RegenerateBackground["mode"]>[] = [
+  { value: "auto", label: "Otomatis" },
+  { value: "preset", label: "Pilih Gaya" },
 ];
 
 interface Props {
@@ -26,29 +25,26 @@ export function RegenerateBackgroundPicker({ value, onChange }: Props) {
 
   return (
     <div className="mt-3">
-      <p className="mb-1 text-sm text-aurum-text">Background</p>
-      <OneLineChips
-        mode="pressed"
+      <ChoiceChips
         label="Background"
-        items={MODES}
-        value={value.mode}
-        onChange={pickMode}
+        options={MODES}
+        value={[value.mode]}
+        onToggle={(mode) => mode !== value.mode && pickMode(mode)}
       />
       {value.mode === "preset" && (
-        <div className="mt-2 max-w-sm">
-          <Select
-            aria-label="Preset background"
-            value={value.presetId}
-            onChange={(e) => onChange({ mode: "preset", presetId: e.target.value })}
-          >
-            {active.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-                {p.id === recommended ? " (Direkomendasikan)" : ""}
-              </option>
-            ))}
-          </Select>
-        </div>
+        <PhotoGrid className="mt-3">
+          {active.map((p) => (
+            <PhotoTile
+              key={p.id}
+              photo={p.reference_image_url}
+              title={p.name}
+              label={p.id === recommended ? "Disarankan" : undefined}
+              pressed={value.presetId === p.id}
+              selected={value.presetId === p.id}
+              onOpen={() => onChange({ mode: "preset", presetId: p.id })}
+            />
+          ))}
+        </PhotoGrid>
       )}
     </div>
   );

@@ -57,9 +57,12 @@ export function ImageUploadField({
             <button
               type="button"
               onClick={() => onChange(null)}
-              className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
+              aria-label={`Hapus foto ${label}`}
+              className="absolute right-0 top-0 flex h-11 w-11 items-start justify-end p-1.5"
             >
-              <X className="h-3.5 w-3.5" />
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white">
+                <X className="h-4 w-4" aria-hidden="true" />
+              </span>
             </button>
           </>
         ) : uploading ? (
@@ -67,7 +70,7 @@ export function ImageUploadField({
         ) : (
           <label className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-1 text-aurum-text-muted">
             <ImageIcon className="h-6 w-6" />
-            <span className="text-xs">Upload</span>
+            <span className="text-sm font-semibold">Upload</span>
             <input
               ref={inputRef}
               type="file"

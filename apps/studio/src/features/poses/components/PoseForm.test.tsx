@@ -16,7 +16,11 @@ vi.mock("../../../shared/components/ui/ImageUploadField", () => ({
 }));
 
 const mockCreatePose = vi.fn().mockResolvedValue({ id: "p1" });
-vi.mock("../hooks", () => ({ useCreatePose: () => mockCreatePose }));
+vi.mock("../hooks", () => ({
+  useCreatePose: () => mockCreatePose,
+  useUpdatePose: () => vi.fn(),
+}));
+const onDone = vi.fn();
 
 import { PoseForm } from "./PoseForm";
 
@@ -26,24 +30,19 @@ beforeEach(() => {
 });
 
 describe("PoseForm", () => {
-  it("renders Tambah Pose title", () => {
-    render(<PoseForm modelId="m1" />);
-    expect(screen.getByRole("heading", { name: "Tambah Pose" })).toBeInTheDocument();
-  });
-
   it("submit disabled without name and reference url", () => {
-    render(<PoseForm modelId="m1" />);
+    render(<PoseForm modelId="m1" onDone={onDone} />);
     expect(screen.getByRole("button", { name: /Tambah Pose/ })).toBeDisabled();
   });
 
   it("submit stays disabled with only a name, no uploaded reference", () => {
-    render(<PoseForm modelId="m1" />);
+    render(<PoseForm modelId="m1" onDone={onDone} />);
     fireEvent.change(screen.getByLabelText("Nama Pose"), { target: { value: "Berdiri" } });
     expect(screen.getByRole("button", { name: /Tambah Pose/ })).toBeDisabled();
   });
 
   it("calls createPose with model_id and trimmed fields on submit", async () => {
-    render(<PoseForm modelId="m1" />);
+    render(<PoseForm modelId="m1" onDone={onDone} />);
     fireEvent.change(screen.getByLabelText("Nama Pose"), { target: { value: "  Berdiri  " } });
     fireEvent.click(screen.getByText("simulate-upload"));
     fireEvent.click(screen.getByRole("button", { name: /Tambah Pose/ }));
@@ -56,22 +55,23 @@ describe("PoseForm", () => {
       reference_image_url: "http://cdn.test/pose.jpg",
     });
     expect(mockToast.success).toHaveBeenCalledWith('Pose "Berdiri" ditambahkan');
+    expect(onDone).toHaveBeenCalled();
   });
 
   it("shows error toast when createPose throws", async () => {
     mockCreatePose.mockRejectedValueOnce(new Error("gagal"));
-    render(<PoseForm modelId="m1" />);
+    render(<PoseForm modelId="m1" onDone={onDone} />);
     fireEvent.change(screen.getByLabelText("Nama Pose"), { target: { value: "A" } });
     fireEvent.click(screen.getByText("simulate-upload"));
     fireEvent.click(screen.getByRole("button", { name: /Tambah Pose/ }));
     await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("gagal"));
   });
 
-  it("changing source dropdown is reflected before submit", async () => {
-    render(<PoseForm modelId="m1" />);
+  it("the chosen source is reflected before submit", async () => {
+    render(<PoseForm modelId="m1" onDone={onDone} />);
     fireEvent.change(screen.getByLabelText("Nama Pose"), { target: { value: "A" } });
     fireEvent.click(screen.getByText("simulate-upload"));
-    fireEvent.change(screen.getByLabelText("Sumber Foto"), { target: { value: "ai_generated" } });
+    fireEvent.click(screen.getByRole("button", { name: "Hasil AI" }));
     fireEvent.click(screen.getByRole("button", { name: /Tambah Pose/ }));
     await waitFor(() =>
       expect(mockCreatePose).toHaveBeenCalledWith(

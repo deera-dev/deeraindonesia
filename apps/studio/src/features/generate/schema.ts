@@ -19,6 +19,8 @@ export type ProductImages = Record<ImageSlotKey, string | null>;
 export interface SeriEntryDraft {
   warna: string;
   image: string | null;
+  /** Kept for when this colour becomes the main one again. Never sent. */
+  back?: string | null;
 }
 
 export type PickerMode = "produk" | "sampel";

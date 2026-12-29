@@ -23,6 +23,5 @@ export {
   formatUsd,
   greeting,
   timeAgo,
-  ungeneratedItem,
   usdToRp,
 } from "./utils";

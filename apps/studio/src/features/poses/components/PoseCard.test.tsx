@@ -18,6 +18,7 @@ vi.mock("../hooks", () => ({
   useUpdatePose: () => mockUpdatePose,
   useDeletePose: () => mockDeletePose,
   useSetBackView: () => mockSetBackView,
+  useCreatePose: () => vi.fn(),
 }));
 
 import { PoseCard } from "./PoseCard";
@@ -48,12 +49,14 @@ beforeEach(() => {
 });
 
 describe("PoseCard", () => {
-  it("renders name, source label, description, and active badge", () => {
+  it("shows the photo and name, and the details after a tap", () => {
     render(<PoseCard pose={pose as never} />);
     expect(screen.getByText("Berdiri Depan")).toBeInTheDocument();
-    expect(screen.getByText("Arsip vendor lama")).toBeInTheDocument();
+    expect(screen.queryByText("cocok gamis longgar")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Aksi Berdiri Depan" }));
+    expect(screen.getByText("Arsip vendor lama, Aktif")).toBeInTheDocument();
     expect(screen.getByText("cocok gamis longgar")).toBeInTheDocument();
-    expect(screen.getByText("Aktif")).toBeInTheDocument();
+    expect(screen.getByAltText("Berdiri Depan")).toBeInTheDocument();
   });
 
   it("does not show Pose Belakang badge when is_back_view is false", () => {
@@ -80,12 +83,14 @@ describe("PoseCard", () => {
     await waitFor(() =>
       expect(mockSetBackView).toHaveBeenCalledWith({ id: "p1", model_id: "m1", value: true }),
     );
-    expect(mockToast.success).toHaveBeenCalledWith('"Berdiri Depan" ditandai sbg Pose Belakang');
+    expect(mockToast.success).toHaveBeenCalledWith(
+      '"Berdiri Depan" ditandai sebagai Pose Belakang',
+    );
   });
 
   it("unmarks back view", async () => {
     render(<PoseCard pose={{ ...pose, is_back_view: true } as never} />);
-    pick("Batal Tandai");
+    pick("Batal Tandai Belakang");
     await waitFor(() =>
       expect(mockSetBackView).toHaveBeenCalledWith({ id: "p1", model_id: "m1", value: false }),
     );

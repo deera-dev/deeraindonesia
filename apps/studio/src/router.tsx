@@ -42,6 +42,11 @@ export const FREQUENT_PAGES = [
   () => import("./features/presets"),
 ];
 
+function textParam<K extends string>(search: Record<string, unknown>, key: K) {
+  const value = search[key];
+  return (typeof value === "string" && value ? { [key]: value } : {}) as { [P in K]?: string };
+}
+
 function RootComponent() {
   return (
     <>
@@ -118,17 +123,20 @@ const oldHistoryRoute = createRoute({
 const generateRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/generate",
-  validateSearch: (search: Record<string, unknown>): { set?: string } =>
-    typeof search.set === "string" && search.set ? { set: search.set } : {},
+  validateSearch: (search: Record<string, unknown>): { set?: string; produk?: string } => ({
+    ...textParam(search, "set"),
+    ...textParam(search, "produk"),
+  }),
   component: GenerateRouteComponent,
 });
 
 function GenerateRouteComponent() {
-  const { set } = generateRoute.useSearch();
+  const { set, produk } = generateRoute.useSearch();
   const navigate = useNavigate();
   return (
     <GeneratePage
       setId={set ?? null}
+      productKode={produk ?? null}
       onSetIdChange={(id) => navigate({ to: "/generate", search: id ? { set: id } : {} })}
     />
   );
@@ -143,8 +151,15 @@ const freeformRoute = createRoute({
 const contentRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/content",
-  component: ContentPage,
+  validateSearch: (search: Record<string, unknown>): { produk?: string } =>
+    textParam(search, "produk"),
+  component: ContentRouteComponent,
 });
+
+function ContentRouteComponent() {
+  const { produk } = contentRoute.useSearch();
+  return <ContentPage productKode={produk ?? null} />;
+}
 
 const routeTree = rootRoute.addChildren([
   loginRoute,

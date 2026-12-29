@@ -1,9 +1,6 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, ChoiceChips, PhotoRow } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { ChevronDown, Sparkles } from "lucide-react";
-import { useCallback, useState } from "react";
-import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
-import { FieldHint, Label, Select, Textarea } from "../../../shared/components/ui/Field";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   allowsManyPhotos,
   CONTENT_TYPE_LABELS,
@@ -20,14 +17,33 @@ import {
   togglePhotoUrl,
   useCreateContentPost,
   useGenerateCaption,
+  useProductByKode,
 } from "../hooks";
+import { CaptionFields } from "./CaptionFields";
+import { NewPostBar } from "./NewPostBar";
 import { PhotoPicker } from "./PhotoPicker";
 import { PhotoTools } from "./PhotoTools";
+import { PostPhoto } from "./PostPhoto";
 import { ProductPicker } from "./ProductPicker";
 import { VideoPanel } from "./VideoPanel";
 
-export function NewPostPanel({ onClose }: { onClose: () => void }) {
+const TYPE_OPTIONS = (Object.keys(CONTENT_TYPE_LABELS) as ContentType[]).map((value) => ({
+  value,
+  label: CONTENT_TYPE_LABELS[value],
+}));
+const THEME_OPTIONS = Object.entries(THEME_LABELS).map(([value, label]) => ({ value, label }));
+
+export function NewPostPanel({
+  productKode = null,
+  onClose,
+}: {
+  /** Product to start with, from the result page. */
+  productKode?: string | null;
+  onClose: () => void;
+}) {
   const [product, setProduct] = useState<ProductOption | null>(null);
+  const [changing, setChanging] = useState(false);
+  const { product: linked } = useProductByKode(productKode);
   const [photos, setPhotos] = useState<string[]>([]);
   const [contentType, setContentType] = useState<ContentType>("feed_single");
   const [theme, setTheme] = useState(DEFAULT_NEW_THEME);
@@ -36,14 +52,23 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
   const [hashtags, setHashtags] = useState("");
   const [posters, setPosters] = useState<PhotoOption[]>([]);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const captionRef = useRef<HTMLTextAreaElement>(null);
   const handleVideo = useCallback((url: string | null) => setVideoUrl(url), []);
   const { generate, generating } = useGenerateCaption();
   const { create, creating } = useCreateContentPost();
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only the first match may fill the form
+  useEffect(() => {
+    if (linked && !product) selectProduct(linked);
+  }, [linked]);
+
   function selectProduct(p: ProductOption) {
+    setChanging(false);
+    if (p.kode === product?.kode) return;
     setProduct(p);
     setPhotos(p.image ? [p.image] : []);
     setPosters([]);
+    setVideoUrl(null);
     setCaption("");
     setHashtags("");
   }
@@ -71,8 +96,8 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
     toast.success("Foto marketing menggantikan foto aslinya.");
   }
 
-  async function makeCaption(): Promise<{ caption: string; hashtags: string } | null> {
-    if (!product) return null;
+  async function makeCaption() {
+    if (!product) return;
     try {
       const result = await generate({
         productKode: product.kode,
@@ -80,28 +105,24 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
         contentType,
         extraNotes: notes,
       });
-      const next = { caption: result.caption, hashtags: result.hashtags.join(" ") };
-      setCaption(next.caption);
-      setHashtags(next.hashtags);
-      return next;
+      setCaption(result.caption);
+      setHashtags(result.hashtags.join(" "));
+      captionRef.current?.scrollIntoView?.({ block: "center", behavior: "smooth" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Gagal membuat caption AI");
-      return null;
     }
   }
 
   async function handleSave() {
     if (!product) return;
-    const text = caption.trim() ? { caption, hashtags } : await makeCaption();
-    if (!text) return;
     try {
       await create({
         productKode: product.kode,
         imageUrls: photos,
         contentType,
         theme,
-        caption: text.caption,
-        hashtags: parseHashtags(text.hashtags),
+        caption,
+        hashtags: parseHashtags(hashtags),
         extraNotes: notes,
         videoUrl: contentType === "reel" ? (videoUrl ?? undefined) : undefined,
       });
@@ -121,121 +142,109 @@ export function NewPostPanel({ onClose }: { onClose: () => void }) {
   });
 
   return (
-    <Card className="mb-6">
-      <CardHeader>
-        <CardTitle>Buat Konten</CardTitle>
-      </CardHeader>
-      <CardBody className="flex flex-col gap-4">
-        <ProductPicker selected={product} onSelect={selectProduct} />
-        {product && (
-          <>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="new-post-type">Format</Label>
-                <Select
-                  id="new-post-type"
-                  value={contentType}
-                  onChange={(e) => changeContentType(e.target.value as ContentType)}
-                >
-                  {Object.entries(CONTENT_TYPE_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="new-post-theme">Tema</Label>
-                <Select
-                  id="new-post-theme"
-                  value={theme}
-                  onChange={(e) => setTheme(e.target.value)}
-                >
-                  {Object.entries(THEME_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            </div>
-            <PhotoPicker
-              options={[...posters, ...photoOptionsForProduct(product)]}
-              selected={photos}
-              multiple={allowsManyPhotos(contentType)}
-              onToggle={(url) => setPhotos((prev) => togglePhotoUrl(prev, url, contentType))}
-            />
-            <PhotoTools
-              product={product}
-              photos={photos}
-              theme={theme}
-              notes={notes}
-              onPoster={applyPoster}
-              onMarketing={applyMarketing}
-              onCombo={applyCombo}
-            />
-            {contentType === "reel" && <VideoPanel photos={photos} onVideo={handleVideo} />}
-            <details className="group">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm text-aurum-text-muted hover:text-aurum-text">
-                <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
-                {caption.trim() ? "Caption" : "Caption (otomatis)"}
-              </summary>
-              <div className="mt-3 flex flex-col gap-4">
-                <div>
-                  <Label htmlFor="new-post-notes">Catatan untuk AI (opsional)</Label>
-                  <Textarea
-                    id="new-post-notes"
-                    rows={2}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder='mis. "promo 15% sampai 31 Desember"'
-                  />
-                  <FieldHint>AI tidak mengarang diskon atau klaim lain.</FieldHint>
-                </div>
-                <Button
-                  variant="outline"
-                  loading={generating}
-                  disabled={creating || photos.length === 0}
-                  onClick={makeCaption}
-                >
-                  {!generating && <Sparkles className="h-4 w-4" aria-hidden="true" />}
-                  {caption ? "Buat Ulang Caption" : "Buat Caption dengan AI"}
-                </Button>
-                <div>
-                  <Label htmlFor="new-post-caption">Caption</Label>
-                  <Textarea
-                    id="new-post-caption"
-                    rows={6}
-                    value={caption}
-                    onChange={(e) => setCaption(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="new-post-hashtags">Hashtag</Label>
-                  <Textarea
-                    id="new-post-hashtags"
-                    rows={2}
-                    value={hashtags}
-                    onChange={(e) => setHashtags(e.target.value)}
-                  />
-                </div>
-              </div>
-            </details>
-          </>
-        )}
+    <section aria-label="Buat Konten">
+      <div className="mb-3 flex items-center gap-2">
+        <h1 className="min-w-0 flex-1 font-display text-[26px] leading-tight text-aurum-text">
+          Buat Konten
+        </h1>
+        <Button variant="ghost" disabled={busy} onClick={onClose}>
+          Batal
+        </Button>
+      </div>
 
-        {missing.length > 0 && (
-          <p className="text-sm text-aurum-danger">Belum: {missing.join(", ")}</p>
-        )}
-        <div className="flex items-center justify-between gap-3">
-          <Button variant="ghost" disabled={busy} onClick={onClose}>
-            Batal
-          </Button>
-          <Button loading={busy} disabled={busy || missing.length > 0} onClick={handleSave}>
-            Simpan
-          </Button>
+      {(!product || changing) && (
+        <>
+          {product && (
+            <div className="mb-2">
+              <Button variant="ghost" size="sm" onClick={() => setChanging(false)}>
+                Batal ganti
+              </Button>
+              <p className="px-1 text-sm font-semibold text-aurum-text-muted">
+                Kalau pilih produk lain, foto, video, dan caption {product.kode} di sini dibuang.
+              </p>
+            </div>
+          )}
+          <ProductPicker onSelect={selectProduct} />
+        </>
+      )}
+      {/* Hidden, not removed: a paid video or photo in here must survive opening the picker. */}
+      {product && (
+        <div key={product.kode} hidden={changing}>
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+            <div className="flex flex-col gap-2">
+              <PhotoRow
+                photo={product.image}
+                title={product.kode}
+                action={
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => setChanging(true)}
+                  >
+                    Ganti
+                  </Button>
+                }
+              />
+              <PostPhoto url={photos[0]} alt="Foto pertama konten" />
+              <PhotoPicker
+                options={[...posters, ...photoOptionsForProduct(product)]}
+                selected={photos}
+                multiple={allowsManyPhotos(contentType)}
+                onToggle={(url) => setPhotos((prev) => togglePhotoUrl(prev, url, contentType))}
+              />
+            </div>
+            <div className="flex flex-col gap-4 rounded-[22px] bg-aurum-surface p-3.5">
+              <ChoiceChips
+                label="Format"
+                options={TYPE_OPTIONS}
+                value={[contentType]}
+                onToggle={changeContentType}
+              />
+              <ChoiceChips
+                label="Tema"
+                options={THEME_OPTIONS}
+                value={[theme]}
+                onToggle={setTheme}
+              />
+              <PhotoTools
+                product={product}
+                photos={photos}
+                theme={theme}
+                notes={notes}
+                onPoster={applyPoster}
+                onMarketing={applyMarketing}
+                onCombo={applyCombo}
+              />
+              <div hidden={contentType !== "reel"}>
+                <VideoPanel photos={photos} onVideo={handleVideo} />
+              </div>
+              <CaptionFields
+                caption={caption}
+                hashtags={hashtags}
+                notes={notes}
+                generating={generating}
+                disabled={creating || photos.length === 0}
+                captionRef={captionRef}
+                onCaption={setCaption}
+                onHashtags={setHashtags}
+                onNotes={setNotes}
+                onRemake={makeCaption}
+              />
+            </div>
+          </div>
+
+          <NewPostBar
+            missing={missing}
+            photoCount={photos.length}
+            hasCaption={!!caption.trim()}
+            generating={generating}
+            creating={creating}
+            onCaption={makeCaption}
+            onSave={handleSave}
+          />
         </div>
-      </CardBody>
-    </Card>
+      )}
+    </section>
   );
 }

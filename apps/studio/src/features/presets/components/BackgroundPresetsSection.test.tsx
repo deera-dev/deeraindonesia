@@ -66,20 +66,24 @@ describe("BackgroundPresetsSection", () => {
     expect(screen.getByText("Belum ada background.")).toBeInTheDocument();
   });
 
-  it("renders preset card with name, warna, and use count", () => {
+  it("shows the photo tile with name and use count, and the rest after a tap", () => {
     render(<BackgroundPresetsSection />);
     expect(screen.getByText("Lounge Marmer")).toBeInTheDocument();
-    expect(screen.getByText("Warna: HITAM")).toBeInTheDocument();
     expect(screen.getByText("dipakai 3x")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Nama")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Aksi Lounge Marmer" }));
+    expect(screen.getByText("Aktif, dipakai 3x, warna HITAM")).toBeInTheDocument();
+    expect(screen.getByText("lounge butik mewah")).toBeInTheDocument();
   });
 
-  it("shows active-count badge", () => {
+  it("shows the active count", () => {
     render(<BackgroundPresetsSection />);
     expect(screen.getByText(/1 aktif dari 1/)).toBeInTheDocument();
   });
 
   it("creates a preset with parsed tag lists on submit", async () => {
     render(<BackgroundPresetsSection />);
+    fireEvent.click(screen.getByRole("button", { name: "Background" }));
     fireEvent.change(screen.getByLabelText("Nama"), { target: { value: "Taman Senja" } });
     fireEvent.change(screen.getByLabelText("Deskripsi (dipakai sebagai prompt)"), {
       target: { value: "taman senja romantis" },
@@ -91,6 +95,7 @@ describe("BackgroundPresetsSection", () => {
         expect.objectContaining({ name: "Taman Senja", mood_tags: ["hangat", "romantis"] }),
       ),
     );
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
   it("toggles active status", async () => {
@@ -111,10 +116,10 @@ describe("BackgroundPresetsSection", () => {
   it("enters edit mode, changes name, and saves with re-parsed tags", async () => {
     render(<BackgroundPresetsSection />);
     pick("Ubah");
-    fireEvent.change(document.getElementById("edit-bg-name-bg1") as never, {
+    fireEvent.change(screen.getByLabelText("Nama"), {
       target: { value: "Lounge Baru" },
     });
-    fireEvent.click(screen.getByText("Simpan"));
+    fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
     await waitFor(() =>
       expect(mockUpdate).toHaveBeenCalledWith(
         expect.objectContaining({

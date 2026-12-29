@@ -6,7 +6,6 @@ import {
   greeting,
   startOfMonthISO,
   timeAgo,
-  ungeneratedItem,
   usdToRp,
 } from "./utils";
 
@@ -193,19 +192,6 @@ describe("computeStats", () => {
       recent: [],
       activeModels: 4,
     });
-  });
-});
-
-describe("ungeneratedItem", () => {
-  it("names up to three products and links to Generate", () => {
-    expect(ungeneratedItem([])).toBeNull();
-    expect(ungeneratedItem(["D-01", "D-02"])).toEqual({
-      key: "ungenerated",
-      label: "2 produk tanpa foto AI",
-      sub: "D-01, D-02",
-      to: "/generate",
-    });
-    expect(ungeneratedItem(["A", "B", "C", "D"])!.sub).toBe("A, B, C, dll");
   });
 });
 

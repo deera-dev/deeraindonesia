@@ -20,11 +20,17 @@ import {
   useUpdateContentPostMutation,
 } from "./queries";
 import type { CalendarProgress, CalendarResult, ClipJob, VideoStartRequest } from "./schema";
-import { INSTAGRAM_POLL_MS, VIDEO_POLL_MS } from "./utils";
+import { INSTAGRAM_POLL_MS, PAGES_AT_ONCE, VIDEO_POLL_MS } from "./utils";
 
-export function useContentPosts(search: string, page: number) {
-  const { data, isLoading, error } = useContentPostsQuery(search, page);
-  return { posts: data?.posts ?? [], total: data?.total ?? 0, loading: isLoading, error };
+export function useContentPosts(search: string, maxPages: number = PAGES_AT_ONCE) {
+  const { data, isLoading, isFetching, error } = useContentPostsQuery(search, maxPages);
+  return {
+    posts: data?.posts ?? [],
+    total: data?.total ?? 0,
+    loading: isLoading,
+    fetching: isFetching,
+    error,
+  };
 }
 
 export function useUpdateContentPost() {
@@ -53,6 +59,12 @@ export function useCreateContentPost() {
 export function useProductSearch(search: string) {
   const { data, isLoading, error } = useProductSearchQuery(search);
   return { products: data ?? [], loading: isLoading, error };
+}
+
+/** Finds one product by its exact code, for links like /content?produk=D-118-RTW. */
+export function useProductByKode(kode: string | null) {
+  const { data } = useProductSearchQuery(kode ?? "", !!kode);
+  return { product: kode ? (data?.find((p) => p.kode === kode) ?? null) : null };
 }
 
 export function useContentCalendar() {
@@ -214,9 +226,11 @@ export {
   emptyPosterLines,
   estimateVideoCost,
   formatDateTime,
+  formatPostTime,
   formatRupiah,
   fromDatetimeLocalValue,
   GROUP_SCENE_OPTIONS,
+  groupPosts,
   headlineText,
   linesFromSuggestion,
   MAX_GROUP_EXTRAS,
@@ -225,7 +239,10 @@ export {
   type NewPostDraft,
   newPostMissing,
   nextMonthValue,
+  PAGES_AT_ONCE,
+  POST_GROUP_LABELS,
   POSTS_PER_WEEK_OPTIONS,
+  type PostGroupKey,
   parseHashtags,
   photoOptionsForProduct,
   photosForContentType,
@@ -240,6 +257,5 @@ export {
   toDatetimeLocalValue,
   toggleGroupProduct,
   togglePhotoUrl,
-  totalPages,
   VIDEO_DURATION_OPTIONS,
 } from "./utils";

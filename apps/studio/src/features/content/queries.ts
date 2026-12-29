@@ -5,7 +5,7 @@ import {
   createContentPost,
   createPoster,
   deleteContentPost,
-  fetchContentPosts,
+  fetchContentPostPages,
   fetchInstagramStatus,
   generateCalendar,
   generateCaption,
@@ -23,17 +23,17 @@ import type { CalendarProgress } from "./schema";
 
 export const contentKeys = {
   all: ["content-posts"] as const,
-  list: (search: string, page: number) => ["content-posts", "list", search, page] as const,
+  list: (search: string, maxPages: number) => ["content-posts", "list", search, maxPages] as const,
 };
 
 export const productSearchKeys = {
   list: (search: string) => ["content-products", search] as const,
 };
 
-export function useContentPostsQuery(search: string, page: number) {
+export function useContentPostsQuery(search: string, maxPages: number) {
   return useQuery({
-    queryKey: contentKeys.list(search, page),
-    queryFn: () => fetchContentPosts({ search, page }),
+    queryKey: contentKeys.list(search, maxPages),
+    queryFn: () => fetchContentPostPages({ search, maxPages }),
     placeholderData: keepPreviousData,
   });
 }
@@ -53,10 +53,11 @@ export const useDeleteContentPostMutation = () => useContentMutation(deleteConte
 export const useGenerateCaptionMutation = () => useMutation({ mutationFn: generateCaption });
 export const useCreateContentPostMutation = () => useContentMutation(createContentPost);
 
-export function useProductSearchQuery(search: string) {
+export function useProductSearchQuery(search: string, enabled = true) {
   return useQuery({
     queryKey: productSearchKeys.list(search),
     queryFn: () => searchProducts(search),
+    enabled,
     placeholderData: keepPreviousData,
   });
 }

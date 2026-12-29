@@ -16,6 +16,7 @@ const mockDeleteModel = vi.fn().mockResolvedValue(undefined);
 vi.mock("../hooks", () => ({
   useUpdateModel: () => mockUpdateModel,
   useDeleteModel: () => mockDeleteModel,
+  useCreateModel: () => vi.fn(),
 }));
 
 import { ModelCard } from "./ModelCard";
@@ -53,9 +54,9 @@ describe("ModelCard", () => {
         model={{ ...model, thumbnail_url: "https://res.cloudinary.com/x/image/upload/v1/a.jpg" }}
       />,
     );
-    expect(screen.getByAltText("Model A")).toHaveAttribute(
+    expect(document.querySelector("img")).toHaveAttribute(
       "src",
-      "https://res.cloudinary.com/x/image/upload/f_auto,q_auto,w_400/v1/a.jpg",
+      "https://res.cloudinary.com/x/image/upload/f_auto,q_auto,w_120,h_156,c_fill/v1/a.jpg",
     );
   });
 
@@ -80,12 +81,13 @@ describe("ModelCard", () => {
       }),
     );
     expect(mockToast.success).toHaveBeenCalledWith("Model diperbarui");
+    await waitFor(() => expect(screen.queryByLabelText("Nama Model")).toBeNull());
   });
 
   it("cancels edit mode without saving", () => {
     render(<ModelCard model={model} />);
     pick("Model A", "Ubah");
-    fireEvent.click(screen.getByText("Batal"));
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(screen.getByText("Model A")).toBeInTheDocument();
     expect(mockUpdateModel).not.toHaveBeenCalled();
   });

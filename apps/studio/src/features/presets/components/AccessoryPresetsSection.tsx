@@ -1,305 +1,33 @@
-import { Badge, Button } from "@deera/shared/components/aurum";
-import { toast } from "@deera/shared/features/toast/hooks";
-import { cldUrl } from "@deera/shared/lib/cloudinary";
-import { Check, ImageIcon, Plus, X } from "lucide-react";
-import { useState } from "react";
-import { MoreMenu } from "../../../shared/components/MoreMenu";
-import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
-import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
-import { Input, Label, Select, Textarea } from "../../../shared/components/ui/Field";
-import { ImageUploadField } from "../../../shared/components/ui/ImageUploadField";
-import {
-  useAccessoryPresets,
-  useCreateAccessoryPreset,
-  useDeleteAccessoryPreset,
-  useUpdateAccessoryPreset,
-} from "../hooks";
-import { ACCESSORY_CATEGORIES, type AccessoryCategory, type AccessoryPreset } from "../schema";
-
-function AccessoryPresetCard({ preset }: { preset: AccessoryPreset }) {
-  const updatePreset = useUpdateAccessoryPreset();
-  const deletePreset = useDeleteAccessoryPreset();
-  const [editing, setEditing] = useState(false);
-  const [editCategory, setEditCategory] = useState<AccessoryCategory>(preset.category);
-  const [editName, setEditName] = useState(preset.name);
-  const [editPromptFragment, setEditPromptFragment] = useState(preset.prompt_fragment);
-  const [editReferenceUrl, setEditReferenceUrl] = useState<string | null>(
-    preset.reference_image_url,
-  );
-  const [saving, setSaving] = useState(false);
-
-  async function toggleActive() {
-    try {
-      await updatePreset({ id: preset.id, patch: { is_active: !preset.is_active } });
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal mengubah status");
-    }
-  }
-
-  async function handleDelete() {
-    const ok = await confirmDialog({
-      title: `Hapus preset "${preset.name}"?`,
-      confirmLabel: "Hapus",
-      danger: true,
-    });
-    if (!ok) return;
-    try {
-      await deletePreset(preset.id);
-      toast.success("Gaya dihapus");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal menghapus gaya");
-    }
-  }
-
-  function startEdit() {
-    setEditCategory(preset.category);
-    setEditName(preset.name);
-    setEditPromptFragment(preset.prompt_fragment);
-    setEditReferenceUrl(preset.reference_image_url);
-    setEditing(true);
-  }
-
-  async function saveEdit() {
-    if (!editName.trim() || !editPromptFragment.trim()) return;
-    setSaving(true);
-    try {
-      await updatePreset({
-        id: preset.id,
-        patch: {
-          category: editCategory,
-          name: editName.trim(),
-          prompt_fragment: editPromptFragment.trim(),
-          reference_image_url: editReferenceUrl,
-        },
-      });
-      toast.success("Gaya diperbarui");
-      setEditing(false);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal memperbarui gaya");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  if (editing) {
-    return (
-      <Card className="overflow-hidden">
-        <CardBody className="flex flex-col gap-3">
-          <div className="w-32">
-            <ImageUploadField
-              label="Foto referensi"
-              folder="accessory-presets"
-              value={editReferenceUrl}
-              onChange={setEditReferenceUrl}
-              aspect="aspect-square"
-            />
-          </div>
-          <div>
-            <Label htmlFor={`edit-acc-category-${preset.id}`}>Kategori</Label>
-            <Select
-              id={`edit-acc-category-${preset.id}`}
-              value={editCategory}
-              onChange={(e) => setEditCategory(e.target.value as AccessoryCategory)}
-            >
-              {ACCESSORY_CATEGORIES.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor={`edit-acc-name-${preset.id}`}>Nama</Label>
-            <Input
-              id={`edit-acc-name-${preset.id}`}
-              value={editName}
-              onChange={(e) => setEditName(e.target.value)}
-            />
-          </div>
-          <div>
-            <Label htmlFor={`edit-acc-prompt-${preset.id}`}>Deskripsi</Label>
-            <Textarea
-              id={`edit-acc-prompt-${preset.id}`}
-              value={editPromptFragment}
-              onChange={(e) => setEditPromptFragment(e.target.value)}
-              rows={2}
-            />
-          </div>
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              loading={saving}
-              disabled={!editName.trim() || !editPromptFragment.trim()}
-              onClick={saveEdit}
-            >
-              <Check className="h-3.5 w-3.5" />
-              Simpan
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => setEditing(false)}>
-              <X className="h-3.5 w-3.5" />
-              Batal
-            </Button>
-          </div>
-        </CardBody>
-      </Card>
-    );
-  }
-
-  return (
-    <Card className="overflow-hidden">
-      {preset.reference_image_url ? (
-        <img
-          src={cldUrl(preset.reference_image_url, { width: 480 })}
-          alt={preset.name}
-          loading="lazy"
-          decoding="async"
-          className="h-24 w-full object-cover"
-        />
-      ) : (
-        <div className="flex h-24 w-full items-center justify-center bg-aurum-surface-raised">
-          <ImageIcon className="h-6 w-6 text-aurum-text-muted" />
-        </div>
-      )}
-      <CardBody>
-        <Badge status="info" className="mb-2">
-          {ACCESSORY_CATEGORIES.find((c) => c.value === preset.category)?.label}
-        </Badge>
-        <div className="mb-1 flex items-start justify-between gap-2">
-          <span className="min-w-0 font-bold text-aurum-text">{preset.name}</span>
-          <MoreMenu
-            label={`Aksi ${preset.name}`}
-            title={preset.name}
-            items={[
-              { label: preset.is_active ? "Nonaktifkan" : "Aktifkan", onSelect: toggleActive },
-              { label: "Ubah", onSelect: startEdit },
-              { label: "Hapus", onSelect: handleDelete, danger: true },
-            ]}
-          />
-        </div>
-        <div>
-          <Badge status={preset.is_active ? "success" : "neutral"}>
-            {preset.is_active ? "Aktif" : "Nonaktif"}
-          </Badge>
-        </div>
-      </CardBody>
-    </Card>
-  );
-}
+import { useAccessoryPresets, useDeleteAccessoryPreset, useUpdateAccessoryPreset } from "../hooks";
+import { ACCESSORY_CATEGORIES } from "../schema";
+import { AccessoryForm } from "./AccessoryForm";
+import { PresetSection } from "./PresetSection";
+import { PresetTile } from "./PresetTile";
 
 export function AccessoryPresetsSection() {
   const { presets, loading } = useAccessoryPresets();
-  const createPreset = useCreateAccessoryPreset();
-
-  const [category, setCategory] = useState<AccessoryCategory>("tas");
-  const [name, setName] = useState("");
-  const [promptFragment, setPromptFragment] = useState("");
-  const [referenceUrl, setReferenceUrl] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  async function handleAdd(e: React.FormEvent) {
-    e.preventDefault();
-    if (!name.trim() || !promptFragment.trim()) return;
-    setSaving(true);
-    try {
-      await createPreset({
-        category,
-        name: name.trim(),
-        prompt_fragment: promptFragment.trim(),
-        reference_image_url: referenceUrl,
-      });
-      toast.success(`Preset "${name.trim()}" ditambahkan`);
-      setName("");
-      setPromptFragment("");
-      setReferenceUrl(null);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal menambah gaya");
-    } finally {
-      setSaving(false);
-    }
-  }
+  const updatePreset = useUpdateAccessoryPreset();
+  const deletePreset = useDeleteAccessoryPreset();
+  const activeCount = presets.filter((p) => p.is_active).length;
 
   return (
-    <div className="flex flex-col gap-6">
-      <Card className="h-fit">
-        <CardHeader>
-          <CardTitle>Tambah Aksesoris</CardTitle>
-        </CardHeader>
-        <CardBody>
-          <form onSubmit={handleAdd} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-4 sm:flex-row sm:justify-between">
-              <div className="w-full sm:w-40 sm:shrink-0">
-                <ImageUploadField
-                  label="Foto referensi"
-                  folder="accessory-presets"
-                  value={referenceUrl}
-                  onChange={setReferenceUrl}
-                  aspect="aspect-square"
-                />
-              </div>
-              <div className="flex flex-1 flex-col gap-4">
-                <div>
-                  <Label htmlFor="acc-category">Kategori</Label>
-                  <Select
-                    id="acc-category"
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value as AccessoryCategory)}
-                  >
-                    {ACCESSORY_CATEGORIES.map((c) => (
-                      <option key={c.value} value={c.value}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                <div>
-                  <Label htmlFor="acc-name">Nama</Label>
-                  <Input
-                    id="acc-name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="mis. Clutch Beludru Emas"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="acc-prompt">Deskripsi (dipakai sebagai prompt)</Label>
-                  <Textarea
-                    id="acc-prompt"
-                    value={promptFragment}
-                    onChange={(e) => setPromptFragment(e.target.value)}
-                    placeholder="mis. clutch kecil beludru hitam dengan aksen rantai emas"
-                    rows={2}
-                  />
-                </div>
-              </div>
-            </div>
-            <Button
-              type="submit"
-              loading={saving}
-              disabled={!name.trim() || !promptFragment.trim()}
-            >
-              <Plus className="h-4 w-4" />
-              Simpan Aksesoris
-            </Button>
-          </form>
-        </CardBody>
-      </Card>
-
-      <div>
-        {loading ? (
-          <p className="text-sm text-aurum-text-muted">Memuat...</p>
-        ) : presets.length === 0 ? (
-          <Card className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-            <ImageIcon className="h-8 w-8 text-aurum-text-muted" />
-            <p className="text-sm text-aurum-text-muted">Belum ada aksesoris.</p>
-          </Card>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {presets.map((preset) => (
-              <AccessoryPresetCard key={preset.id} preset={preset} />
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+    <PresetSection
+      noun="Aksesoris"
+      summary={`${activeCount} aktif dari ${presets.length}`}
+      loading={loading}
+      empty={presets.length === 0}
+      form={(close) => <AccessoryForm onDone={close} />}
+    >
+      {presets.map((p) => (
+        <PresetTile
+          key={p.id}
+          preset={p}
+          meta={ACCESSORY_CATEGORIES.find((c) => c.value === p.category)?.label}
+          form={(close) => <AccessoryForm preset={p} onDone={close} />}
+          onToggleActive={() => updatePreset({ id: p.id, patch: { is_active: !p.is_active } })}
+          onDelete={() => deletePreset(p.id)}
+        />
+      ))}
+    </PresetSection>
   );
 }

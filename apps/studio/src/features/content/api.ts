@@ -45,6 +45,7 @@ import {
   PRODUCT_SEARCH_LIMIT,
   planCalendar,
   sanitizeSearch,
+  totalPages,
 } from "./utils";
 
 const contentPostPageSchema = z.object({ posts: contentPostsResponseSchema, total: z.number() });
@@ -60,6 +61,22 @@ export function fetchContentPosts(params: {
     contentPostPageSchema,
     "Daftar konten gagal dimuat. Coba muat ulang halaman.",
   );
+}
+
+/** The newest posts of up to maxPages pages. Fewer posts than the total means older ones are left. */
+export async function fetchContentPostPages(params: {
+  search: string;
+  maxPages: number;
+}): Promise<ContentPostPage> {
+  const { search, maxPages } = params;
+  const first = await fetchContentPosts({ search, page: 0 });
+  const count = Math.min(maxPages, totalPages(first.total));
+  const rest = await Promise.all(
+    Array.from({ length: count - 1 }, (_, i) => fetchContentPosts({ search, page: i + 1 })),
+  );
+  // A post made while loading shifts the pages, so the same post can come twice.
+  const byId = new Map([first, ...rest].flatMap((p) => p.posts).map((post) => [post.id, post]));
+  return { posts: [...byId.values()], total: first.total };
 }
 
 async function updateUnpublished(input: Record<string, unknown>): Promise<void> {

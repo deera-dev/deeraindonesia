@@ -13,7 +13,7 @@ export function FalCreditCard() {
       {loading ? (
         <div className="mt-1 text-sm text-aurum-text-muted">Memuat...</div>
       ) : error || !account ? (
-        <p className="mt-1 text-xs leading-relaxed text-aurum-text-muted">
+        <p className="mt-1 text-sm leading-relaxed text-aurum-text-muted">
           {error instanceof Error ? error.message : "Sisa kredit fal.ai belum bisa dibaca."}
         </p>
       ) : (
@@ -21,7 +21,7 @@ export function FalCreditCard() {
           <span className="font-display text-3xl leading-tight">
             {formatUsd(account.balanceUsd)}
           </span>
-          <p className="text-xs text-aurum-text-muted">
+          <p className="text-sm text-aurum-text-muted">
             ±{formatRp(usdToRp(account.balanceUsd))} · bulan ini {formatUsd(account.monthCostUsd)}
           </p>
         </>

@@ -16,10 +16,7 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return <input className={cn(fieldBase, className)} {...props} />;
 }
 
-export function Textarea({
-  className,
-  ...props
-}: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function Textarea({ className, ...props }: React.ComponentPropsWithRef<"textarea">) {
   return <textarea className={cn(fieldBase, "resize-none", className)} {...props} />;
 }
 
@@ -43,9 +40,9 @@ export function Select({
 }
 
 export function FieldHint({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn("mt-1.5 text-xs text-aurum-text-muted", className)} {...props} />;
+  return <p className={cn("mt-1.5 text-sm text-aurum-text-muted", className)} {...props} />;
 }
 
 export function FieldError({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn("mt-1.5 text-xs text-aurum-danger", className)} {...props} />;
+  return <p className={cn("mt-1.5 text-sm text-aurum-danger", className)} {...props} />;
 }

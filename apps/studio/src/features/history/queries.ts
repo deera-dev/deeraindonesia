@@ -6,6 +6,7 @@ import {
   ensureProductSet,
   fetchGenerationSet,
   fetchGenerationSets,
+  fetchProductColors,
   fetchProductPhotos,
   fetchUngeneratedProducts,
   finishLineup,
@@ -24,6 +25,7 @@ export const historyKeys = {
   transferTargets: (search: string, excludeKode: string | null) =>
     ["transfer-targets", search, excludeKode] as const,
   productPhotos: (kode: string | null) => ["product-photos", kode] as const,
+  productColors: (kode: string | null) => ["product-colors", kode] as const,
   ungenerated: ["ungenerated-products"] as const,
 };
 
@@ -31,6 +33,14 @@ export function useProductPhotosQuery(kode: string | null) {
   return useQuery({
     queryKey: historyKeys.productPhotos(kode),
     queryFn: () => fetchProductPhotos(kode as string),
+    enabled: !!kode,
+  });
+}
+
+export function useProductColorsQuery(kode: string | null) {
+  return useQuery({
+    queryKey: historyKeys.productColors(kode),
+    queryFn: () => fetchProductColors(kode as string),
     enabled: !!kode,
   });
 }

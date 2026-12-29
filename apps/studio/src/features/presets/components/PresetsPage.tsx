@@ -21,7 +21,7 @@ export default function PresetsPage() {
         <h1 className="font-display text-[26px] leading-tight text-aurum-text">Gaya</h1>
       </div>
 
-      <div className="mb-6">
+      <div className="mb-4">
         <OneLineChips mode="radio" items={TABS} value={tab} onChange={setTab} label="Jenis gaya" />
       </div>
 

@@ -8,6 +8,18 @@ vi.mock("../../../shared/components/ui/ConfirmDialog", () => ({
   confirmDialog: (...args) => mockConfirm(...args),
 }));
 
+const device = vi.hoisted(() => ({ touch: false }));
+const mockShare = vi.fn();
+const mockDownload = vi.fn();
+vi.mock("@deera/shared/hooks/useTouchDevice", () => ({ useTouchDevice: () => device.touch }));
+vi.mock("../../../shared/lib/share", () => ({
+  canSharePhotos: () => true,
+  sharePhotos: (...args) => mockShare(...args),
+}));
+vi.mock("../../../shared/lib/download", () => ({
+  downloadImage: (...args) => mockDownload(...args),
+}));
+
 const mockSave = vi.fn();
 const mockSchedule = vi.fn();
 const mockDelete = vi.fn();
@@ -27,7 +39,7 @@ vi.mock("../hooks", async (importOriginal) => {
   };
 });
 
-import { PostCard } from "./PostCard";
+import { PostRow } from "./PostRow";
 
 const post = (over = {}) => ({
   id: "p1",
@@ -47,6 +59,7 @@ const post = (over = {}) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  device.touch = false;
   ig.connected = false;
   ig.state = { status: "idle" };
   mockSave.mockResolvedValue(undefined);
@@ -54,19 +67,34 @@ beforeEach(() => {
   mockDelete.mockResolvedValue(undefined);
 });
 
-describe("PostCard", () => {
-  it("shows the post details", () => {
-    render(<PostCard post={post() as never} />);
-    expect(screen.getByText("D-01-OSK")).toBeInTheDocument();
-    expect(screen.getByText("Draft")).toBeInTheDocument();
-    expect(screen.getByText("Promo / CTA · Feed — Carousel")).toBeInTheDocument();
-    expect(screen.getByText("#deera")).toBeInTheDocument();
+const openSheet = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Buka konten D-01-OSK" }));
+
+describe("PostRow", () => {
+  it("shows a short row with one button, and the full post after a tap", () => {
+    render(
+      <PostRow
+        post={
+          post({
+            status: "scheduled",
+            scheduled_at: new Date(2027, 0, 4, 9).toISOString(),
+          }) as never
+        }
+        group="upcoming"
+      />,
+    );
+    expect(screen.getByText("Sen 4 Jan, 09.00")).toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toHaveLength(2);
+    openSheet();
+    expect(screen.getByText("Dijadwalkan, Feed carousel")).toBeInTheDocument();
+    expect(screen.getByText("Tema Promo / CTA")).toBeInTheDocument();
+    expect(screen.getByAltText("Foto D-01-OSK")).toHaveAttribute("src", "https://img/1.jpg");
+    expect(screen.getByLabelText(/Hashtag/)).toHaveValue("#deera");
   });
 
   it("edits caption and hashtags", async () => {
-    render(<PostCard post={post() as never} />);
-    fireEvent.click(screen.getByRole("button", { name: "Aksi lain D-01-OSK" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Ubah" }));
+    render(<PostRow post={post() as never} group="draft" />);
+    openSheet();
     fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "Caption baru" } });
     fireEvent.change(screen.getByLabelText(/Hashtag/), { target: { value: "#a b #c" } });
     fireEvent.click(screen.getByRole("button", { name: "Simpan Perubahan" }));
@@ -78,14 +106,62 @@ describe("PostCard", () => {
       }),
     );
     expect(mockToast.success).toHaveBeenCalledWith("Perubahan tersimpan");
+  });
+
+  it("never posts or drops a caption that is not saved yet", async () => {
+    ig.connected = true;
+    mockConfirm.mockResolvedValueOnce(false);
+    render(<PostRow post={post() as never} group="draft" />);
+    openSheet();
+    fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "Caption baru" } });
+    expect(screen.getByRole("button", { name: "Simpan caption dulu" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
+    expect(screen.getByLabelText("Caption")).toHaveValue("Caption baru");
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     await waitFor(() => expect(screen.queryByLabelText("Caption")).toBeNull());
+    expect(mockConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks again on every back press while the caption is not saved", async () => {
+    mockConfirm.mockResolvedValue(false);
+    window.history.pushState({ page: "beranda" }, "");
+    window.history.pushState({ page: "konten" }, "");
+    render(<PostRow post={post() as never} group="draft" />);
+    openSheet();
+    fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "Caption baru" } });
+    for (const times of [1, 2, 3]) {
+      window.history.back();
+      await waitFor(() => expect(mockConfirm).toHaveBeenCalledTimes(times));
+      expect(window.history.state.page).toBeUndefined();
+      expect(screen.getByLabelText("Caption")).toHaveValue("Caption baru");
+    }
+    mockConfirm.mockReset();
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+    window.history.back();
+    await waitFor(() => expect(screen.queryByLabelText("Caption")).toBeNull());
+    expect(mockConfirm).not.toHaveBeenCalled();
+    expect(window.history.state.page).toBe("konten");
+  });
+
+  it("saves the shown photo to the device", () => {
+    render(
+      <PostRow
+        post={post({ image_urls: ["https://img/1.jpg", "https://img/2.jpg"] }) as never}
+        group="draft"
+      />,
+    );
+    openSheet();
+    fireEvent.click(screen.getByRole("button", { name: "Lihat foto 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Unduh foto" }));
+    expect(mockDownload).toHaveBeenCalledWith("https://img/2.jpg", "d-01-osk-2.jpg");
   });
 
   it("fills caption and hashtags from AI without saving", async () => {
     mockGenerate.mockResolvedValueOnce({ caption: "Caption AI", hashtags: ["#gamis", "#deera"] });
-    render(<PostCard post={post() as never} />);
-    fireEvent.click(screen.getByRole("button", { name: "Aksi lain D-01-OSK" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Ubah" }));
+    render(<PostRow post={post() as never} group="draft" />);
+    openSheet();
     fireEvent.click(screen.getByRole("button", { name: "Buat dengan AI" }));
     await waitFor(() => expect(screen.getByLabelText("Caption")).toHaveValue("Caption AI"));
     expect(mockGenerate).toHaveBeenCalledWith({
@@ -102,9 +178,8 @@ describe("PostCard", () => {
 
   it("keeps the old caption when AI fails", async () => {
     mockGenerate.mockRejectedValueOnce(new Error("Produk tidak ditemukan."));
-    render(<PostCard post={post() as never} />);
-    fireEvent.click(screen.getByRole("button", { name: "Aksi lain D-01-OSK" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Ubah" }));
+    render(<PostRow post={post() as never} group="draft" />);
+    openSheet();
     fireEvent.click(screen.getByRole("button", { name: "Buat dengan AI" }));
     await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Produk tidak ditemukan."));
     expect(screen.getByLabelText("Caption")).toHaveValue("Caption lama");
@@ -112,9 +187,9 @@ describe("PostCard", () => {
 
   it("shows the error when saving fails and keeps the editor open", async () => {
     mockSave.mockRejectedValueOnce(new Error("Caption tidak boleh kosong."));
-    render(<PostCard post={post() as never} />);
-    fireEvent.click(screen.getByRole("button", { name: "Aksi lain D-01-OSK" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Ubah" }));
+    render(<PostRow post={post() as never} group="draft" />);
+    openSheet();
+    fireEvent.change(screen.getByLabelText("Caption"), { target: { value: " " } });
     fireEvent.click(screen.getByRole("button", { name: "Simpan Perubahan" }));
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith("Caption tidak boleh kosong."),
@@ -123,8 +198,9 @@ describe("PostCard", () => {
   });
 
   it("saves and clears the schedule", async () => {
-    render(<PostCard post={post() as never} />);
-    const input = screen.getByLabelText("Jadwal posting D-01-OSK");
+    render(<PostRow post={post() as never} group="draft" />);
+    openSheet();
+    const input = screen.getByLabelText("Jadwal posting");
     fireEvent.change(input, { target: { value: "2026-12-20T09:30" } });
     await waitFor(() =>
       expect(mockSchedule).toHaveBeenCalledWith({
@@ -136,18 +212,21 @@ describe("PostCard", () => {
 
   it("clears an existing schedule", async () => {
     render(
-      <PostCard
+      <PostRow
         post={post({ status: "scheduled", scheduled_at: "2026-12-20T02:30:00Z" }) as never}
+        group="late"
       />,
     );
-    fireEvent.change(screen.getByLabelText("Jadwal posting D-01-OSK"), { target: { value: "" } });
+    openSheet();
+    fireEvent.change(screen.getByLabelText("Jadwal posting"), { target: { value: "" } });
     await waitFor(() => expect(mockSchedule).toHaveBeenCalledWith({ id: "p1", scheduledAt: null }));
     expect(mockToast.success).toHaveBeenCalledWith("Jadwal dihapus, kembali ke draft");
   });
 
   it("deletes only after confirmation", async () => {
     mockConfirm.mockResolvedValueOnce(false);
-    render(<PostCard post={post() as never} />);
+    render(<PostRow post={post() as never} group="draft" />);
+    openSheet();
     fireEvent.click(screen.getByRole("button", { name: "Aksi lain D-01-OSK" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Hapus" }));
     await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
@@ -162,35 +241,59 @@ describe("PostCard", () => {
   it("copies caption with hashtags", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
-    render(<PostCard post={post() as never} />);
+    render(<PostRow post={post() as never} group="draft" />);
     fireEvent.click(screen.getByRole("button", { name: "Salin" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("Caption lama\n\n#deera"));
   });
 
   it("hides edit, schedule and delete on posted posts", () => {
     render(
-      <PostCard
+      <PostRow
         post={post({ status: "published", published_at: "2026-12-02T03:00:00Z" }) as never}
+        group="published"
       />,
     );
-    expect(screen.queryByRole("button", { name: "Aksi lain D-01-OSK" })).toBeNull();
+    openSheet();
     expect(screen.queryByRole("button", { name: /Aksi lain/ })).toBeNull();
+    expect(screen.queryByLabelText("Caption")).toBeNull();
     expect(screen.queryByLabelText(/Jadwal posting/)).toBeNull();
-    expect(screen.getByRole("button", { name: "Salin" })).toBeInTheDocument();
-    expect(screen.getByText(/^Diposting /)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Salin" }).length).toBeGreaterThan(0);
+    expect(screen.getByText(/^Diposting \d/)).toBeInTheDocument();
   });
 });
 
-describe("PostCard Instagram", () => {
+describe("PostRow share", () => {
+  it("shares photo and caption from a phone when Instagram is not connected", async () => {
+    device.touch = true;
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    mockShare.mockResolvedValueOnce("failed");
+    render(<PostRow post={post() as never} group="today" />);
+    fireEvent.click(screen.getByRole("button", { name: "Bagikan" }));
+    await waitFor(() =>
+      expect(mockShare).toHaveBeenCalledWith(
+        ["https://img/1.jpg"],
+        "Caption lama\n\n#deera",
+        "D-01-OSK",
+      ),
+    );
+    expect(writeText).toHaveBeenCalledWith("Caption lama\n\n#deera");
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Menu bagikan gagal dibuka. Coba sekali lagi."),
+    );
+  });
+});
+
+describe("PostRow Instagram", () => {
   it("hides the publish button while Instagram is not connected", () => {
-    render(<PostCard post={post() as never} />);
+    render(<PostRow post={post() as never} group="draft" />);
     expect(screen.queryByRole("button", { name: "Posting" })).toBeNull();
   });
 
   it("asks first, then publishes", async () => {
     ig.connected = true;
     mockConfirm.mockResolvedValueOnce(true);
-    render(<PostCard post={post() as never} />);
+    render(<PostRow post={post() as never} group="draft" />);
     fireEvent.click(screen.getByRole("button", { name: "Posting" }));
     await waitFor(() => expect(mockIgPublish).toHaveBeenCalled());
     expect(mockConfirm.mock.calls[0][0].title).toBe("Posting ke Instagram sekarang?");
@@ -199,24 +302,24 @@ describe("PostCard Instagram", () => {
   it("does not publish when cancelled or already published", async () => {
     ig.connected = true;
     mockConfirm.mockResolvedValueOnce(false);
-    const { unmount } = render(<PostCard post={post() as never} />);
+    const { unmount } = render(<PostRow post={post() as never} group="draft" />);
     fireEvent.click(screen.getByRole("button", { name: "Posting" }));
     await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
     expect(mockIgPublish).not.toHaveBeenCalled();
     unmount();
-    render(<PostCard post={post({ status: "published" }) as never} />);
+    render(<PostRow post={post({ status: "published" }) as never} group="draft" />);
     expect(screen.queryByRole("button", { name: "Posting" })).toBeNull();
   });
 
   it("shows reel progress and Instagram errors", () => {
     ig.connected = true;
     ig.state = { status: "processing", containerId: "c1" } as never;
-    const { unmount } = render(<PostCard post={post() as never} />);
+    const { unmount } = render(<PostRow post={post() as never} group="draft" />);
     expect(screen.getByText(/Instagram memproses video/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Posting" })).toBeDisabled();
     unmount();
     ig.state = { status: "failed", error: "Instagram menolak: Invalid image" } as never;
-    render(<PostCard post={post({ error_message: "lama" }) as never} />);
+    render(<PostRow post={post({ error_message: "lama" }) as never} group="draft" />);
     expect(screen.getByText("Instagram menolak: Invalid image")).toBeInTheDocument();
     expect(screen.queryByText("lama")).toBeNull();
   });

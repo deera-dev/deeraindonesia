@@ -131,17 +131,38 @@ describe("HistoryPage", () => {
     ]);
     mockUseGenerationSets.mockReturnValue(page([set()]));
     render(<HistoryPage />);
-    expect(screen.getByText("Belum digenerate (2)")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Cari hasil foto"), { target: { value: "sifon" } });
-    expect(screen.getByText("Belum digenerate (1)")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Buka D-91-OSK" })).not.toBeInTheDocument();
+    expect(screen.getByText("Belum punya foto (2)")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Cari kode atau nomor sampel"), {
+      target: { value: "sifon" },
+    });
+    expect(screen.getByText("Belum punya foto (1)")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Generate D-91-OSK" })).not.toBeInTheDocument();
   });
 
-  it("opens a never-generated product on its detail page", async () => {
+  it("opens Generate with the tapped product and saves no empty set", () => {
+    mockUngenerated.mockReturnValue([{ kode: "D-90-SFN", image: "https://res/a.jpg" } as never]);
+    mockUseGenerationSets.mockReturnValue(page([set()]));
+    render(<HistoryPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Generate D-90-SFN" }));
+    expect(mockNavigate).toHaveBeenCalledWith({ to: "/generate", search: { produk: "D-90-SFN" } });
+    expect(mockEnsureSet).not.toHaveBeenCalled();
+  });
+
+  it("says in words which sets still have to go to the catalog", () => {
+    mockUseGenerationSets.mockReturnValue(
+      page([set(), set({ id: "s2", product_kode: "D-02", published_at: "2026-02-01T00:00:00Z" })]),
+    );
+    render(<HistoryPage />);
+    expect(screen.getByText("D-01-OSK").closest("a")).toHaveTextContent("Belum dipasang");
+    expect(screen.getByText("D-02").closest("a")).toHaveTextContent(/Terpasang 1 Feb/);
+  });
+
+  it("opens a product for a collage from its old photos", async () => {
     mockUngenerated.mockReturnValue([{ kode: "D-90-SFN", image: "https://res/a.jpg" } as never]);
     mockEnsureSet.mockResolvedValueOnce("s-new");
     mockUseGenerationSets.mockReturnValue(page([set()]));
     render(<HistoryPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Kolase dari foto lama" }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Buka D-90-SFN" }));
     });
@@ -157,7 +178,9 @@ describe("HistoryPage", () => {
     render(<HistoryPage />);
     fireEvent.click(screen.getByRole("button", { name: /Berikutnya/ }));
     expect(mockUseGenerationSets).toHaveBeenLastCalledWith("", 1);
-    fireEvent.change(screen.getByLabelText("Cari hasil foto"), { target: { value: "D-01" } });
+    fireEvent.change(screen.getByLabelText("Cari kode atau nomor sampel"), {
+      target: { value: "D-01" },
+    });
     act(() => vi.advanceTimersByTime(300));
     expect(mockUseGenerationSets).toHaveBeenLastCalledWith("D-01", 0);
   });

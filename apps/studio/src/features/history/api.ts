@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { invokeAction } from "../../shared/lib/edgeFunction";
+import { searchProducts } from "../generate/api";
 import {
   type CollageResult,
   collageResultSchema,
@@ -239,4 +240,9 @@ export function finishLineup(input: {
     lineupFinishSchema,
     "Status lineup warna gagal dicek. Coba lagi.",
   );
+}
+
+export async function fetchProductColors(kode: string): Promise<string[]> {
+  const products = await searchProducts(kode);
+  return products.find((p) => p.kode === kode)?.warna ?? [];
 }

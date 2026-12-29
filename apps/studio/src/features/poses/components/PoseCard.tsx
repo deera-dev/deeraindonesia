@@ -1,25 +1,20 @@
-import { Badge, Button } from "@deera/shared/components/aurum";
+import { Modal, PhotoTile } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { Check, X } from "lucide-react";
 import { useState } from "react";
-import { MoreMenu } from "../../../shared/components/MoreMenu";
-import { Card, CardBody } from "../../../shared/components/ui/Card";
+import { ActionSheet } from "../../../shared/components/ActionSheet";
+import { SheetPhoto } from "../../../shared/components/SheetPhoto";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
-import { Input, Label, Select, Textarea } from "../../../shared/components/ui/Field";
-import { ImageUploadField } from "../../../shared/components/ui/ImageUploadField";
 import { useDeletePose, useSetBackView, useUpdatePose } from "../hooks";
-import { type AiPose, type PoseSource, SOURCE_OPTIONS } from "../schema";
+import { type AiPose, SOURCE_OPTIONS } from "../schema";
+import { PoseForm } from "./PoseForm";
 
 export function PoseCard({ pose }: { pose: AiPose }) {
   const updatePose = useUpdatePose();
   const deletePose = useDeletePose();
   const setBackView = useSetBackView();
+  const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [editName, setEditName] = useState(pose.name);
-  const [editDescription, setEditDescription] = useState(pose.description ?? "");
-  const [editSource, setEditSource] = useState<PoseSource>(pose.source);
-  const [editReferenceUrl, setEditReferenceUrl] = useState<string | null>(pose.reference_image_url);
-  const [saving, setSaving] = useState(false);
+  const source = SOURCE_OPTIONS.find((o) => o.value === pose.source)?.label;
 
   async function toggleActive() {
     try {
@@ -35,7 +30,7 @@ export function PoseCard({ pose }: { pose: AiPose }) {
       await setBackView({ id: pose.id, model_id: pose.model_id, value: nextValue });
       toast.success(
         nextValue
-          ? `"${pose.name}" ditandai sbg Pose Belakang`
+          ? `"${pose.name}" ditandai sebagai Pose Belakang`
           : `Tanda Pose Belakang dilepas dari "${pose.name}"`,
       );
     } catch (err) {
@@ -58,139 +53,48 @@ export function PoseCard({ pose }: { pose: AiPose }) {
     }
   }
 
-  function startEdit() {
-    setEditName(pose.name);
-    setEditDescription(pose.description ?? "");
-    setEditSource(pose.source);
-    setEditReferenceUrl(pose.reference_image_url);
-    setEditing(true);
-  }
-
-  async function saveEdit() {
-    if (!editName.trim() || !editReferenceUrl) return;
-    setSaving(true);
-    try {
-      await updatePose({
-        id: pose.id,
-        patch: {
-          name: editName.trim(),
-          description: editDescription.trim() || null,
-          source: editSource,
-          reference_image_url: editReferenceUrl,
-        },
-      });
-      toast.success("Pose diperbarui");
-      setEditing(false);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal memperbarui pose");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  if (editing) {
-    return (
-      <Card className="overflow-hidden">
-        <CardBody className="flex flex-col gap-3">
-          <div className="w-32">
-            <ImageUploadField
-              label="Foto Referensi"
-              folder="poses"
-              value={editReferenceUrl}
-              onChange={setEditReferenceUrl}
-              required
-            />
-          </div>
-          <div>
-            <Label htmlFor={`edit-pose-name-${pose.id}`}>Nama Pose</Label>
-            <Input
-              id={`edit-pose-name-${pose.id}`}
-              value={editName}
-              onChange={(e) => setEditName(e.target.value)}
-            />
-          </div>
-          <div>
-            <Label htmlFor={`edit-pose-source-${pose.id}`}>Sumber Foto</Label>
-            <Select
-              id={`edit-pose-source-${pose.id}`}
-              value={editSource}
-              onChange={(e) => setEditSource(e.target.value as PoseSource)}
-            >
-              {SOURCE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor={`edit-pose-desc-${pose.id}`}>Catatan (opsional)</Label>
-            <Textarea
-              id={`edit-pose-desc-${pose.id}`}
-              value={editDescription}
-              onChange={(e) => setEditDescription(e.target.value)}
-              rows={2}
-            />
-          </div>
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              loading={saving}
-              disabled={!editName.trim() || !editReferenceUrl}
-              onClick={saveEdit}
-            >
-              <Check className="h-3.5 w-3.5" />
-              Simpan
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => setEditing(false)}>
-              <X className="h-3.5 w-3.5" />
-              Batal
-            </Button>
-          </div>
-        </CardBody>
-      </Card>
-    );
-  }
-
   return (
-    <Card className="overflow-hidden">
-      <div className="aspect-[3/4] w-full bg-aurum-surface-raised">
-        <img
-          src={pose.reference_image_url}
-          alt={pose.name}
-          className="h-full w-full object-cover"
-        />
-      </div>
-      <CardBody>
-        <div className="mb-1 flex items-start justify-between gap-2">
-          <span className="min-w-0 font-bold text-aurum-text">{pose.name}</span>
-          <MoreMenu
-            label={`Aksi ${pose.name}`}
-            title={pose.name}
-            items={[
-              { label: pose.is_active ? "Nonaktifkan" : "Aktifkan", onSelect: toggleActive },
-              {
-                label: pose.is_back_view ? "Batal Tandai" : "Tandai Belakang",
-                onSelect: toggleBackView,
-              },
-              { label: "Ubah", onSelect: startEdit },
-              { label: "Hapus", onSelect: handleDelete, danger: true },
-            ]}
-          />
-        </div>
-        <div className="mb-2 text-xs text-aurum-text-muted">
-          {SOURCE_OPTIONS.find((o) => o.value === pose.source)?.label}
-        </div>
-        {pose.description && (
-          <p className="mb-3 text-xs text-aurum-text-muted">{pose.description}</p>
-        )}
-        <div className="flex gap-1.5">
-          <Badge status={pose.is_active ? "success" : "neutral"}>
-            {pose.is_active ? "Aktif" : "Nonaktif"}
-          </Badge>
-          {pose.is_back_view && <Badge status="info">Belakang</Badge>}
-        </div>
-      </CardBody>
-    </Card>
+    <>
+      <PhotoTile
+        photo={pose.reference_image_url}
+        title={<span className="text-sm">{pose.name}</span>}
+        label={!pose.is_active ? "Nonaktif" : pose.is_back_view ? "Belakang" : undefined}
+        dimmed={!pose.is_active}
+        openLabel={`Aksi ${pose.name}`}
+        onOpen={() => setOpen(true)}
+      />
+      <ActionSheet
+        open={open}
+        title={pose.name}
+        subtitle={[
+          source,
+          pose.is_active ? "Aktif" : "Nonaktif",
+          pose.is_back_view ? "Pose Belakang" : null,
+        ]
+          .filter(Boolean)
+          .join(", ")}
+        items={[
+          { label: pose.is_active ? "Nonaktifkan" : "Aktifkan", onSelect: toggleActive },
+          {
+            label: pose.is_back_view ? "Batal Tandai Belakang" : "Tandai Belakang",
+            onSelect: toggleBackView,
+          },
+          { label: "Ubah", onSelect: () => setEditing(true) },
+          { label: "Hapus", onSelect: handleDelete, danger: true },
+        ]}
+        onClose={() => setOpen(false)}
+      >
+        <SheetPhoto url={pose.reference_image_url} alt={pose.name} text={pose.description} />
+      </ActionSheet>
+      <Modal
+        open={editing}
+        compact
+        closeOnBack
+        title={`Ubah ${pose.name}`}
+        onClose={() => setEditing(false)}
+      >
+        <PoseForm modelId={pose.model_id} pose={pose} onDone={() => setEditing(false)} />
+      </Modal>
+    </>
   );
 }

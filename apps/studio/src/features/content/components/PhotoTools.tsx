@@ -42,7 +42,7 @@ export function PhotoTools({
     );
   }
 
-  if (tool === "marketing" && photos.length > 0) {
+  if (tool === "marketing") {
     return (
       <MarketingPhotoPanel
         photos={photos}

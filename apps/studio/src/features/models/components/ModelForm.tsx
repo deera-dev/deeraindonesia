@@ -1,67 +1,64 @@
 import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { Plus } from "lucide-react";
 import { useState } from "react";
-import { Card, CardBody, CardHeader, CardTitle } from "../../../shared/components/ui/Card";
 import { Input, Label } from "../../../shared/components/ui/Field";
 import { ImageUploadField } from "../../../shared/components/ui/ImageUploadField";
-import { useCreateModel } from "../hooks";
+import { useCreateModel, useUpdateModel } from "../hooks";
+import type { AiModel } from "../schema";
 
-export function ModelForm() {
+/** Adds a model, or changes the given one. */
+export function ModelForm({ model, onDone }: { model?: AiModel; onDone: () => void }) {
   const createModel = useCreateModel();
-  const [name, setName] = useState("");
-  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+  const updateModel = useUpdateModel();
+  const [name, setName] = useState(model?.name ?? "");
+  const [thumbnailUrl, setThumbnailUrl] = useState(model?.thumbnail_url ?? null);
   const [saving, setSaving] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
+    const input = { name: name.trim(), thumbnail_url: thumbnailUrl };
     setSaving(true);
     try {
-      await createModel({ name: name.trim(), thumbnail_url: thumbnailUrl });
-      toast.success(`Model "${name.trim()}" ditambahkan`);
-      setName("");
-      setThumbnailUrl(null);
+      if (model) {
+        await updateModel({ id: model.id, patch: input });
+        toast.success("Model diperbarui");
+      } else {
+        await createModel(input);
+        toast.success(`Model "${input.name}" ditambahkan`);
+      }
+      onDone();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal menambah model");
+      const fallback = model ? "Gagal memperbarui model" : "Gagal menambah model";
+      toast.error(err instanceof Error ? err.message : fallback);
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <Card className="h-fit">
-      <CardHeader>
-        <CardTitle>Tambah Model</CardTitle>
-      </CardHeader>
-      <CardBody>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-4 sm:flex-row sm:justify-between">
-            <div className="w-full sm:w-40 sm:shrink-0">
-              <ImageUploadField
-                label="Thumbnail"
-                folder="models"
-                value={thumbnailUrl}
-                onChange={setThumbnailUrl}
-                aspect="aspect-square"
-              />
-            </div>
-            <div className="flex-1">
-              <Label htmlFor="model-name">Nama Model</Label>
-              <Input
-                id="model-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="mis. Model A"
-              />
-            </div>
-          </div>
-          <Button type="submit" loading={saving} disabled={!name.trim()}>
-            <Plus className="h-4 w-4" />
-            Tambah Model
-          </Button>
-        </form>
-      </CardBody>
-    </Card>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <div className="w-36">
+        <ImageUploadField
+          label="Foto"
+          folder="models"
+          value={thumbnailUrl}
+          onChange={setThumbnailUrl}
+          aspect="aspect-[3/4]"
+        />
+      </div>
+      <div>
+        <Label htmlFor="model-name">Nama Model</Label>
+        <Input
+          id="model-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="mis. Model A"
+        />
+      </div>
+      <Button type="submit" variant="highlight" loading={saving} disabled={!name.trim()}>
+        {model ? "Simpan" : "Tambah Model"}
+      </Button>
+    </form>
   );
 }

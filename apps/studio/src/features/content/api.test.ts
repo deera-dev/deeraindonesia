@@ -16,6 +16,7 @@ import {
   createContentPost,
   createPoster,
   deleteContentPost,
+  fetchContentPostPages,
   fetchContentPosts,
   fetchInstagramStatus,
   generateCalendar,
@@ -66,13 +67,45 @@ describe("fetchContentPosts", () => {
   it("asks the server for one page with a cleaned search", async () => {
     respond({ posts: [post], total: 12 });
     const res = await fetchContentPosts({ search: " d-01 ", page: 1 });
-    expect(data).toHaveBeenCalledWith("contentPosts", { search: "d-01", page: 1, pageSize: 10 });
+    expect(data).toHaveBeenCalledWith("contentPosts", { search: "d-01", page: 1, pageSize: 50 });
     expect(res).toEqual({ posts: [post], total: 12 });
   });
 
   it("shows the server's message on error", async () => {
     fail("fail");
     await expect(fetchContentPosts({ search: "", page: 0 })).rejects.toThrow("fail");
+  });
+});
+
+describe("fetchContentPostPages", () => {
+  const many = (from: number, count: number) =>
+    Array.from({ length: count }, (_, i) => ({ ...post, id: `p${from + i}` }));
+
+  it("loads every page, so an old post that is due today is in", async () => {
+    respond({ posts: many(0, 50), total: 101 });
+    respond({ posts: many(50, 50), total: 101 });
+    respond({ posts: [{ ...post, id: "old", scheduled_at: "2026-12-29T02:00:00Z" }], total: 101 });
+    const res = await fetchContentPostPages({ search: "", maxPages: 10 });
+    expect(data.mock.calls.slice(-3).map(([, input]) => input.page)).toEqual([0, 1, 2]);
+    expect(res.posts).toHaveLength(101);
+    expect(res.posts.at(-1)?.id).toBe("old");
+  });
+
+  it("stops at the limit and keeps the real total", async () => {
+    data.mockClear();
+    respond({ posts: many(0, 50), total: 900 });
+    respond({ posts: many(50, 50), total: 900 });
+    const res = await fetchContentPostPages({ search: "", maxPages: 2 });
+    expect(data).toHaveBeenCalledTimes(2);
+    expect(res.posts).toHaveLength(100);
+    expect(res.total).toBe(900);
+  });
+
+  it("counts a post once when the pages shifted while loading", async () => {
+    respond({ posts: many(0, 50), total: 60 });
+    respond({ posts: many(49, 11), total: 61 });
+    const res = await fetchContentPostPages({ search: "", maxPages: 10 });
+    expect(res.posts).toHaveLength(60);
   });
 });
 

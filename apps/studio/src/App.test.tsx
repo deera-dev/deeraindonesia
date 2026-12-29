@@ -12,12 +12,16 @@ vi.mock("./features/history", () => ({
   GenerationSetPage: ({ setId }) => <div data-testid="set-page">{setId}</div>,
 }));
 vi.mock("./features/generate", () => ({
-  GeneratePage: ({ setId }) => <div data-testid="generate-page">{setId ?? "baru"}</div>,
+  GeneratePage: ({ setId, productKode }) => (
+    <div data-testid="generate-page">{`${setId ?? "baru"} ${productKode ?? "tanpa produk"}`}</div>
+  ),
 }));
 vi.mock("./features/freeform", () => ({
   FreeformPage: () => <div data-testid="freeform-page" />,
 }));
-vi.mock("./features/content", () => ({ ContentPage: () => <div data-testid="content-page" /> }));
+vi.mock("./features/content", () => ({
+  ContentPage: ({ productKode }) => <div data-testid="content-page">{productKode}</div>,
+}));
 vi.mock("./shared/components/ProtectedRoute", () => ({
   default: ({ children }) => <>{children}</>,
 }));
@@ -57,6 +61,13 @@ describe("Studio routing (halaman dimuat terpisah)", () => {
   it("meneruskan set dari URL ke halaman Generate", async () => {
     await renderAt("/generate?set=s1");
     expect(await screen.findByTestId("generate-page")).toHaveTextContent("s1");
+  });
+
+  it("meneruskan kode produk dari URL ke Generate dan Konten", async () => {
+    await renderAt("/generate?produk=D-118-RTW");
+    expect(await screen.findByTestId("generate-page")).toHaveTextContent("baru D-118-RTW");
+    await router.navigate({ to: "/content", search: { produk: "D-118-RTW" } });
+    expect(await screen.findByTestId("content-page")).toHaveTextContent("D-118-RTW");
   });
 
   it("mengarahkan /history lama ke /hasil-foto", async () => {

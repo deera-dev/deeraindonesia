@@ -34,7 +34,14 @@ export const generationSetSchema = z.object({
   created_at: z.string(),
   lineup_color_refs: z.array(z.object({ warna: z.string(), image: z.string() })).catch([]),
   lineup_color_order: z.array(z.string()).catch([]),
-  product_images: z.object({ usePin: z.boolean().optional() }).nullish().catch(null),
+  product_images: z
+    .object({
+      usePin: z.boolean().optional(),
+      front: z.string().nullish().catch(null),
+      back: z.string().nullish().catch(null),
+    })
+    .nullish()
+    .catch(null),
   ai_generations: z.array(generationSchema),
 });
 export type GenerationSet = z.infer<typeof generationSetSchema>;

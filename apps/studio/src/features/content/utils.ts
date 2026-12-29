@@ -10,7 +10,16 @@ import type {
   ProductOption,
 } from "./schema";
 
-export const PAGE_SIZE = 10;
+/** The most the server gives per page. */
+export const PAGE_SIZE = 50;
+
+/**
+ * The server sorts by creation date and can't filter by status, so an old post that is due today
+ * can be on any page. All pages are loaded up to this many, then on request.
+ */
+export const PAGES_AT_ONCE = 10;
+
+const pad = (n: number) => String(n).padStart(2, "0");
 
 export const THEME_LABELS: Record<string, string> = {
   brand_awareness: "Brand Awareness / Cerita",
@@ -21,8 +30,8 @@ export const THEME_LABELS: Record<string, string> = {
 };
 
 export const CONTENT_TYPE_LABELS: Record<ContentType, string> = {
-  feed_single: "Feed — 1 Foto",
-  carousel: "Feed — Carousel",
+  feed_single: "Feed 1 foto",
+  carousel: "Feed carousel",
   reel: "Reel",
 };
 
@@ -56,10 +65,54 @@ export function formatDateTime(iso: string): string {
   });
 }
 
+/** Short day and time for a row, e.g. "Sen 4 Jan, 09.00". */
+export function formatPostTime(iso: string): string {
+  const d = new Date(iso);
+  const part = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString("id-ID", o);
+  const day = `${part({ weekday: "short" })} ${part({ day: "numeric", month: "short" })}`;
+  return `${day}, ${pad(d.getHours())}.${pad(d.getMinutes())}`;
+}
+
+export type PostGroupKey = "today" | "late" | "failed" | "upcoming" | "draft" | "published";
+
+export const POST_GROUP_LABELS: Record<PostGroupKey, string> = {
+  today: "Hari ini",
+  late: "Terlewat",
+  failed: "Gagal diposting",
+  upcoming: "Terjadwal",
+  draft: "Draft",
+  published: "Sudah diposting",
+};
+
+function postGroup(post: ContentPost, now: Date): PostGroupKey {
+  if (post.status === "published" || post.status === "failed") return post.status;
+  if (post.status !== "scheduled" || !post.scheduled_at) return "draft";
+  const at = new Date(post.scheduled_at);
+  if (at.toDateString() === now.toDateString()) return "today";
+  return at < now ? "late" : "upcoming";
+}
+
+/** Sorts posts into a to-do list: today first, the finished ones last. Empty groups are left out. */
+export function groupPosts(
+  posts: ContentPost[],
+  now: Date,
+): { key: PostGroupKey; posts: ContentPost[] }[] {
+  return (Object.keys(POST_GROUP_LABELS) as PostGroupKey[])
+    .map((key) => {
+      const list = posts.filter((p) => postGroup(p, now) === key);
+      if (key === "published") {
+        list.sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""));
+      } else if (key !== "draft") {
+        list.sort((a, b) => (a.scheduled_at ?? "").localeCompare(b.scheduled_at ?? ""));
+      }
+      return { key, posts: list };
+    })
+    .filter((g) => g.posts.length > 0);
+}
+
 export function toDatetimeLocalValue(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
@@ -224,7 +277,6 @@ const THEME_ROTATION = [
   "brand_awareness",
   "promo",
 ];
-const pad = (n: number) => String(n).padStart(2, "0");
 
 export function calendarDates(month: string, postsPerWeek: number): string[] {
   const match = /^(\d{4})-(\d{2})$/.exec(month);

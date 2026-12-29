@@ -62,7 +62,7 @@ describe("AccessoryPresetsSection", () => {
     expect(screen.getByText("Belum ada aksesoris.")).toBeInTheDocument();
   });
 
-  it("renders preset card with category badge and name", () => {
+  it("shows the photo tile with category and name", () => {
     render(<AccessoryPresetsSection />);
     expect(screen.getByText("Clutch Emas")).toBeInTheDocument();
     expect(screen.getAllByText("Tas").length).toBeGreaterThan(0);
@@ -70,7 +70,8 @@ describe("AccessoryPresetsSection", () => {
 
   it("creates a preset with selected category on submit", async () => {
     render(<AccessoryPresetsSection />);
-    fireEvent.change(screen.getByLabelText("Kategori"), { target: { value: "kalung" } });
+    fireEvent.click(screen.getByRole("button", { name: "Aksesoris" }));
+    fireEvent.click(screen.getByRole("button", { name: "Kalung" }));
     fireEvent.change(screen.getByLabelText("Nama"), { target: { value: "Kalung Mutiara" } });
     fireEvent.change(screen.getByLabelText("Deskripsi (dipakai sebagai prompt)"), {
       target: { value: "kalung mutiara klasik" },
@@ -104,10 +105,10 @@ describe("AccessoryPresetsSection", () => {
   it("enters edit mode and saves", async () => {
     render(<AccessoryPresetsSection />);
     pick("Ubah");
-    fireEvent.change(document.getElementById("edit-acc-name-acc1") as never, {
+    fireEvent.change(screen.getByLabelText("Nama"), {
       target: { value: "Clutch Baru" },
     });
-    fireEvent.click(screen.getByText("Simpan"));
+    fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
     await waitFor(() =>
       expect(mockUpdate).toHaveBeenCalledWith({
         id: "acc1",

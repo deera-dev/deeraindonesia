@@ -99,11 +99,90 @@ export function readyLineupColors(colors: LineupColorDraft[]): { warna: string; 
 export function generationLabel(gen: Pick<Generation, "image_role" | "variant_warna">): string {
   const base = roleLabel(gen.image_role);
   const isSeri = gen.image_role === "seri" || gen.image_role === "seri_angle";
-  return isSeri && gen.variant_warna ? `${base} — ${gen.variant_warna}` : base;
+  return isSeri && gen.variant_warna ? `${base} ${gen.variant_warna}` : base;
 }
 
 export function displayLabel(set: Pick<GenerationSet, "product_kode" | "sampel_nomor">): string {
   return set.sampel_nomor ?? set.product_kode ?? "—";
+}
+
+export function formatShortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+}
+
+/** What still has to happen with a set, in one or two words. Null when it is in the catalog. */
+export function setTodo(
+  set: Pick<GenerationSet, "status" | "published_at" | "product_kode">,
+): string | null {
+  if (set.status !== "completed") {
+    return set.status === "partial" ? "Sebagian gagal" : STATUS_LABELS[set.status];
+  }
+  if (set.published_at) return null;
+  return set.product_kode ? "Belum dipasang" : "Sampel";
+}
+
+/** The uploaded product photo that belongs to a result, to compare them. */
+export function sourcePhoto(
+  set: Pick<GenerationSet, "product_images">,
+  gen: Pick<Generation, "image_role">,
+): string | null {
+  if (gen.image_role === "utama") return set.product_images?.front || null;
+  if (gen.image_role === "angle") return set.product_images?.back || null;
+  return null;
+}
+
+const upper = (warna: string) => warna.trim().toUpperCase();
+
+/** Product colours that have no photo in this set yet. */
+export function missingWarna(
+  colors: string[],
+  set: Pick<GenerationSet, "ai_generations">,
+): string[] {
+  const made = new Set(set.ai_generations.map((g) => upper(g.variant_warna ?? "")));
+  return colors.filter((w) => upper(w) && !made.has(upper(w)));
+}
+
+export interface MainWarna {
+  warna: string | null;
+  /** False when the colour is only the most likely one. */
+  sure: boolean;
+}
+
+/** The colour of the main photo. The server doesn't send it, so it is worked out from the rest. */
+export function mainWarna(set: Pick<GenerationSet, "ai_generations">, colors: string[]): MainWarna {
+  if (!set.ai_generations.some((g) => g.image_role === "utama")) return { warna: null, sure: true };
+  const missing = missingWarna(colors, set);
+  const [only] = missing;
+  if (only && missing.length === 1) return { warna: only, sure: true };
+  const first = missing.find((w) => w === colors[0]);
+  return { warna: first ?? null, sure: false };
+}
+
+export function isSameWarna(a: string, b: string | null): boolean {
+  return b !== null && upper(a) === upper(b);
+}
+
+/** Said before paying for a colour that may already be the main photo. */
+export function doublePayWarning(warna: string[], main: MainWarna): string | null {
+  if (warna.some((w) => isSameWarna(w, main.warna))) {
+    return `${main.warna} kayaknya udah jadi foto utama set ini, jadi kamu bisa bayar warna yang sama dua kali.`;
+  }
+  if (main.sure) return null;
+  return `Cek foto utamanya dulu. Kalau warnanya ${warna.join(" atau ")}, kamu bayar warna yang sama dua kali.`;
+}
+
+/** The catalog names the main photo after the product's first colour, whatever colour it shows. */
+export function publishWarnaText(
+  set: Pick<GenerationSet, "ai_generations">,
+  colors: string[],
+): string {
+  const [first] = colors;
+  if (!first) return "Foto utamanya dikasih nama warna pertama produk ini. Pastiin warnanya sama.";
+  if (colors.length === 1) return "";
+  if (set.ai_generations.some((g) => isSameWarna(g.variant_warna ?? "", first))) {
+    return `Awas salah warna: set ini punya foto ${first} sendiri, jadi foto utamanya kayaknya warna lain. Di katalog foto utama itu tetap dikasih nama ${first}.`;
+  }
+  return `Foto utamanya dikasih nama ${first}. Pastiin warnanya emang ${first}.`;
 }
 
 export function sortGenerations(gens: Generation[]): Generation[] {
@@ -185,7 +264,7 @@ export function transferConfirmText(
 ): string {
   const base = `Set ini pindah dari "${set.product_kode}" ke "${target.kode}". Foto tidak digenerate ulang, hanya kode produknya yang berubah.`;
   if (!set.published_at) return base;
-  return `${base} Set ini sudah pernah dipasang di katalog, jadi setelah pindah akan otomatis dipasang ulang ke katalog "${target.kode}". Katalog "${set.product_kode}" tidak dibersihkan otomatis, cek manual kalau perlu.`;
+  return `${base} Set ini sudah pernah dipasang di katalog, jadi setelah pindah akan otomatis dipasang ulang ke katalog "${target.kode}". Katalog "${set.product_kode}" tidak dibersihkan otomatis, cek manual kalau perlu. Foto utamanya dikasih nama warna pertama "${target.kode}", pastiin warnanya sama.`;
 }
 
 export const MAX_ADD_SERI = 6;
@@ -251,7 +330,7 @@ export function collagePhotos(gens: Generation[]): Generation[] {
   return gens.filter((g) => g.status === "completed" && !!g.output_image_url);
 }
 
-export const UNGENERATED_SHOWN = 8;
+export const UNGENERATED_SHOWN = 12;
 const UPLOAD_MARKER = "/image/upload/";
 
 export function cloudinaryThumb(url: string, width = 240): string {

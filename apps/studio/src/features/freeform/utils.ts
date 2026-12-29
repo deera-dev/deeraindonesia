@@ -25,3 +25,7 @@ export function formatRp(value: number): string {
 export function readyReferences(slots: (string | null)[]): string[] {
   return slots.filter((s): s is string => !!s);
 }
+
+export function downloadName(id: string): string {
+  return `generate-bebas-${id.slice(0, 8)}.jpg`;
+}
