@@ -156,7 +156,7 @@ export default function PotongForm({
           marks={[4000, 4500, 5000, 5500, 6000]}
           min={4000}
           max={6000}
-          onChange={setTarif}
+          onChange={(v) => setTarif(v)}
         />
 
         <ManualSection

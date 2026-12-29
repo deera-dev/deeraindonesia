@@ -73,12 +73,12 @@ export default function JahitForm({
   const setKartus = (change: (p: KartuDraft[]) => KartuDraft[]) =>
     setDraft((d) => ({ ...d, kartus: change(d.kartus) }));
 
-  const setKartu = (i: number, k: keyof KartuDraft, v: string | number) =>
+  const setKartu = (i: number, k: keyof KartuDraft, v: string | number, rateMissing = false) =>
     setKartus((p) =>
       p.map((it, idx) => {
         if (idx !== i) return it;
         const next = { ...it, [k]: v } as KartuDraft;
-        if (k === "upah") next.rateMissing = false;
+        if (k === "upah") next.rateMissing = rateMissing;
         if (k === "kode") {
           const kode = v as string;
           const produk = produkList.find((prod) => prod.kode === kode);

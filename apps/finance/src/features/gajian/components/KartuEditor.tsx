@@ -11,7 +11,12 @@ interface KartuEditorProps {
   it: KartuDraft;
   index: number;
   produkList: ProdukOption[];
-  onChange: (k: "kode" | "ukuran" | "warna" | "jumlah" | "upah", v: string | number) => void;
+  onChange: (
+    k: "kode" | "ukuran" | "warna" | "jumlah" | "upah",
+    v: string | number,
+    /** With a wage: true when it is only the default again, not a choice. */
+    rateMissing?: boolean,
+  ) => void;
   /** A deposited card: its code, size and color come from the card itself. */
   fixed?: boolean;
   lastRate?: number | null;
@@ -81,13 +86,15 @@ export default function KartuEditor({
         />
       </div>
       <UpahChips
+        key={kartuText(it, "kode")}
         label="Upah per pcs"
         value={it.upah}
+        unpicked={it.rateMissing}
         marks={JAHIT_MARKS}
         min={20000}
         max={35000}
         extra={last}
-        onChange={(v) => onChange("upah", v)}
+        onChange={(v, unpicked) => onChange("upah", v, unpicked)}
       />
       {last
         ? Number(it.upah) !== last && (

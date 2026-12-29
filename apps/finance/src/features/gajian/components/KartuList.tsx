@@ -1,5 +1,5 @@
 import { Button } from "@deera/shared/components/aurum";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useRef } from "react";
 import { labelCls } from "../../../shared/lib/format";
 import { type KartuDraft, kartuJumlah, kartuText } from "../jahitDraft";
 import type { ProdukOption } from "../schema";
@@ -34,22 +34,31 @@ export default function KartuList({
   children,
 }: KartuListProps) {
   const openIt = kartus[openCard];
+  const editor = useRef<HTMLDivElement>(null);
+
+  /** A wage out of range keeps the card open, with the reason under the field. */
+  function leave(go: () => void) {
+    const wrong = editor.current?.querySelector<HTMLInputElement>("input:invalid");
+    if (wrong) wrong.focus();
+    else go();
+  }
+
   return (
     <section>
       <h3 className={labelCls}>Kartu Jahit</h3>
       <div className="divide-y divide-aurum-border">
         {kartus.map((it, i) =>
           i === openCard ? (
-            <div key={i} className="py-3 space-y-3">
+            <div key={i} ref={editor} className="py-3 space-y-3">
               <KartuEditor
                 it={it}
                 index={i}
                 produkList={produkList}
-                onChange={(k, v) => onChange(i, k, v)}
+                onChange={(...change) => onChange(i, ...change)}
               />
               <div className="flex flex-wrap gap-2">
                 {kartuJumlah(it) > 0 && (
-                  <Button variant="outline" size="sm" onClick={() => onOpen(-1)}>
+                  <Button variant="outline" size="sm" onClick={() => leave(() => onOpen(-1))}>
                     Beres
                   </Button>
                 )}
@@ -66,17 +75,17 @@ export default function KartuList({
               </div>
             </div>
           ) : (
-            <KartuLine key={i} it={it} onOpen={() => onOpen(i)} />
+            <KartuLine key={i} it={it} onOpen={() => leave(() => onOpen(i))} />
           ),
         )}
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
         {openIt && kartuText(openIt, "kode") && (
-          <Button variant="outline" size="sm" onClick={() => onAdd(openIt)}>
+          <Button variant="outline" size="sm" onClick={() => leave(() => onAdd(openIt))}>
             + Warna lain
           </Button>
         )}
-        <Button variant="outline" size="sm" onClick={() => onAdd()}>
+        <Button variant="outline" size="sm" onClick={() => leave(() => onAdd())}>
           + Ketik kartu
         </Button>
         {children}

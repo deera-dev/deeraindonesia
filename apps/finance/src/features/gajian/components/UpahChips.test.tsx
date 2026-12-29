@@ -67,4 +67,42 @@ describe("UpahChips", () => {
     fireEvent.change(input, { target: { value: "9000" } });
     expect((screen.getByTestId("form") as HTMLFormElement).checkValidity()).toBe(false);
   });
+
+  it("goes back to the wage from before when the typed one is deleted", () => {
+    const onChange = vi.fn();
+    render(<Field start={5000} onChange={onChange} />);
+    fireEvent.click(screen.getByText("Lain"));
+    const input = screen.getByLabelText("Upah lain");
+    for (const value of ["4", "41", "410", "4100", "410", "41", "4", ""]) {
+      fireEvent.change(input, { target: { value } });
+    }
+    expect(onChange.mock.calls.map((c) => c[0])).toEqual([4100, 5000]);
+    fireEvent.click(screen.getByText("Lain"));
+    expect(pressed()).toBe("5.000");
+  });
+
+  it("never passes on a wage out of range, and says why", () => {
+    const onChange = vi.fn();
+    render(<Field start={5000} onChange={onChange} />);
+    fireEvent.click(screen.getByText("Lain"));
+    fireEvent.change(screen.getByLabelText("Upah lain"), { target: { value: "9000" } });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("Upahnya harus 4.000 sampai 6.000. Yang dipakai masih 5.000."),
+    ).toBeInTheDocument();
+  });
+
+  it("a default nobody picked is not shown as chosen, and comes back as unpicked", () => {
+    const onChange = vi.fn();
+    const props = { label: "Upah", marks: [4000, 5000], min: 4000, max: 6000, onChange };
+    const { rerender } = render(<UpahChips {...props} value={4000} unpicked />);
+    expect(screen.queryByRole("button", { pressed: true })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Lain"));
+    const input = screen.getByLabelText("Upah lain");
+    fireEvent.change(input, { target: { value: "5500" } });
+    expect(onChange).toHaveBeenLastCalledWith(5500, false);
+    rerender(<UpahChips {...props} value={5500} />);
+    fireEvent.change(input, { target: { value: "" } });
+    expect(onChange).toHaveBeenLastCalledWith(4000, true);
+  });
 });

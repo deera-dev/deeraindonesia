@@ -1,5 +1,5 @@
 import { Button, Modal } from "@deera/shared/components/aurum";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { fmtRp } from "../../../shared/lib/format";
 import { type KartuDraft, kartuSub } from "../jahitDraft";
 import KartuEditor from "./KartuEditor";
@@ -27,15 +27,23 @@ export default function KartuSheet({
   onClose,
 }: KartuSheetProps) {
   const [draft, setDraft] = useState(it);
-  const rate = { upah: draft.upah, rateMissing: false };
+  const formRef = useRef<HTMLFormElement>(null);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     e.stopPropagation();
+    const samePay = draft.upah === it.upah && draft.rateMissing === it.rateMissing;
+    onSave({
+      jumlah: draft.jumlah,
+      ...(!samePay && { upah: draft.upah, rateMissing: draft.rateMissing }),
+    });
+  }
+
+  function saveForAll() {
+    if (!formRef.current?.reportValidity()) return;
+    const rate = { upah: draft.upah, rateMissing: false };
     onSave({ jumlah: draft.jumlah, ...rate });
-    if ((e.nativeEvent as SubmitEvent).submitter?.getAttribute("data-all") === "1") {
-      onSaveRateForKode(rate);
-    }
+    onSaveRateForKode(rate);
   }
 
   return (
@@ -49,13 +57,7 @@ export default function KartuSheet({
       footer={
         <div className="w-full space-y-2">
           {sameKode > 1 && (
-            <Button
-              type="submit"
-              form="kartu-form"
-              variant="outline"
-              className="w-full"
-              data-all="1"
-            >
+            <Button variant="outline" className="w-full" onClick={saveForAll}>
               Pakai upah ini ke {sameKode} kartu {it.kode}
             </Button>
           )}
@@ -65,15 +67,23 @@ export default function KartuSheet({
         </div>
       }
     >
-      <form id="kartu-form" onSubmit={handleSubmit} className="space-y-4">
+      <form ref={formRef} id="kartu-form" onSubmit={handleSubmit} className="space-y-4">
         <KartuEditor
           fixed
           it={draft}
           index={0}
           produkList={[]}
           lastRate={lastRate}
-          onChange={(k, v) => setDraft((d) => ({ ...d, [k]: v }))}
+          onChange={(k, v, rateMissing = false) =>
+            setDraft((d) => ({ ...d, [k]: v, ...(k === "upah" && { rateMissing }) }))
+          }
         />
+        {draft.rateMissing && (
+          <p className="font-body text-sm font-semibold text-aurum-warning">
+            Upahnya belum ada di batch, sementara dihitung {fmtRp(Number(draft.upah) || 0)}. Pilih
+            upahnya dulu.
+          </p>
+        )}
         <Button variant="ghost" size="sm" className="text-aurum-danger" onClick={onRemove}>
           Keluarkan dari daftar
         </Button>
