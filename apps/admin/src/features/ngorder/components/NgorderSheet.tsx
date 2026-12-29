@@ -13,6 +13,7 @@ export default function NgorderSheet({
   daerahOptions,
   rencana,
   jarakByToko,
+  routeTokoIds,
   onClose,
   onFeedback,
   onOpenToko,
@@ -26,6 +27,7 @@ export default function NgorderSheet({
   daerahOptions: string[];
   rencana: ReturnType<typeof usePetaRencana>;
   jarakByToko: ReadonlyMap<string, JarakInfo> | null;
+  routeTokoIds?: readonly string[];
   onClose: () => void;
   onFeedback: (row: TokoKunjungan) => void;
   onOpenToko: (t: Toko) => void;
@@ -75,6 +77,7 @@ export default function NgorderSheet({
             tokoById={tokoById}
             rencana={rencana}
             jarakByToko={jarakByToko}
+            routeTokoIds={routeTokoIds}
             onFeedback={onFeedback}
             onFocus={onFocus}
             onOpenToko={onOpenToko}

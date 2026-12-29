@@ -1,9 +1,13 @@
+import { Button } from "@deera/shared/components/aurum";
 import type { Ranked } from "@deera/shared/lib/geocode";
-import type { Toko } from "../schema";
+import type { Toko, TokoKunjungan } from "../schema";
+import NextShopCard, { type NextShop } from "./NextShopCard";
 import PetaTerdekat from "./PetaTerdekat";
 import type { PetaRoute } from "./petaPins";
 
 export interface PetaBottomBarProps {
+  next: NextShop | null;
+  onCatat: (row: TokoKunjungan) => void;
   nearestShown: Ranked<Toko>[];
   nearestMode: "rencana" | "semua" | null;
   sheetOpen: boolean;
@@ -23,6 +27,8 @@ export interface PetaBottomBarProps {
 }
 
 export default function PetaBottomBar({
+  next,
+  onCatat,
   nearestShown,
   nearestMode,
   sheetOpen,
@@ -56,40 +62,40 @@ export default function PetaBottomBar({
           />
         </div>
       )}
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={onOpenSheet}
-          className="flex-1 min-w-0 flex items-center justify-between gap-3 rounded-full shadow-xl bg-aurum-surface px-5 py-3 text-left"
-        >
-          <span className="min-w-0 text-sm font-semibold text-aurum-text truncate">
-            {visibleCount} toko
-            {selected.size > 0 && (
-              <span className="text-aurum-accent"> · {selected.size} rencana</span>
-            )}
-            {noLocCount > 0 && (
-              <span className="block text-xs font-normal text-amber-600">
-                {noLocCount} belum ada titik
-              </span>
-            )}
-          </span>
-          <span className="flex-shrink-0 whitespace-nowrap text-xs font-semibold text-aurum-text-muted">
-            Daftar ▲
-          </span>
-        </button>
-        {routeStopCount > 0 && (
+      <div className="rounded-[22px] shadow-xl bg-aurum-surface">
+        {next && nearestShown.length === 0 && (
+          <NextShopCard next={next} onCatat={onCatat} onFocus={onFocus} />
+        )}
+        <div className="flex items-center gap-2 pl-4 pr-2 py-1 font-body">
           <button
             type="button"
-            onClick={onHitungRute}
-            disabled={computingRoute}
-            className="flex-shrink-0 rounded-full shadow-xl bg-aurum-accent hover:bg-aurum-accent-hover text-aurum-on-accent px-5 py-3 text-sm font-semibold disabled:opacity-50 transition"
+            onClick={onOpenSheet}
+            className="flex-1 min-w-0 min-h-11 flex items-center justify-between gap-3 text-left"
           >
-            {computingRoute ? "Menghitung..." : `Rute (${routeStopCount})`}
+            <span className="min-w-0 truncate text-sm font-semibold text-aurum-text">
+              {visibleCount} toko
+              {selected.size > 0 && (
+                <span className="text-aurum-accent"> · {selected.size} rencana</span>
+              )}
+              {noLocCount > 0 && !next && (
+                <span className="block text-sm font-normal text-aurum-warning">
+                  {noLocCount} belum ada titik
+                </span>
+              )}
+            </span>
+            <span className="flex-shrink-0 text-sm font-bold text-aurum-text underline underline-offset-4">
+              Daftar
+            </span>
           </button>
-        )}
+          {routeStopCount > 0 && (
+            <Button size="sm" variant="ghost" onClick={onHitungRute} disabled={computingRoute}>
+              {computingRoute ? "Menghitung..." : `Rute (${routeStopCount})`}
+            </Button>
+          )}
+        </div>
       </div>
       {route && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl shadow-xl bg-aurum-surface px-4 py-2.5 text-xs text-aurum-text">
+        <div className="flex items-center justify-between gap-3 rounded-2xl shadow-xl bg-aurum-surface pl-4 pr-3 text-sm text-aurum-text">
           <span>
             ≈ {route.totalKm.toFixed(1)} km
             {route.directionsResult
@@ -101,7 +107,7 @@ export default function PetaBottomBar({
               href={gmapsUrl}
               target="_blank"
               rel="noreferrer"
-              className="font-semibold text-aurum-accent"
+              className="min-h-11 inline-flex items-center font-bold text-aurum-accent underline underline-offset-4"
             >
               Buka di Google Maps
             </a>

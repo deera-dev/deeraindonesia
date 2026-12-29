@@ -4,6 +4,9 @@ import { PIN } from "./petaPins";
 const fab =
   "w-11 h-11 rounded-full bg-aurum-surface backdrop-blur shadow-lg flex items-center justify-center text-aurum-text hover:text-aurum-accent transition";
 
+// Phones zoom with two fingers, so the buttons only show on wider screens.
+const zoomFab = `${fab} max-md:hidden`;
+
 function LegendItem({ src, label }: { src: string; label: string }) {
   return (
     <span className="flex items-center gap-1">
@@ -14,12 +17,15 @@ function LegendItem({ src, label }: { src: string; label: string }) {
 }
 
 export default function PetaMapControls({
+  bottomClass = "bottom-28",
   locating,
   showPelanggan,
   onZoomIn,
   onZoomOut,
   onLocate,
 }: {
+  /** Leaves room for the bar at the bottom. */
+  bottomClass?: string;
   locating: boolean;
   showPelanggan: boolean;
   onZoomIn: () => void;
@@ -29,7 +35,7 @@ export default function PetaMapControls({
   const [showLegend, setShowLegend] = useState(false);
   return (
     <>
-      <div className="absolute right-3 bottom-28 flex flex-col gap-2">
+      <div className={`absolute right-3 ${bottomClass} flex flex-col gap-2`}>
         <button
           type="button"
           onClick={() => setShowLegend((v) => !v)}
@@ -38,10 +44,10 @@ export default function PetaMapControls({
         >
           <span className="text-sm font-bold">?</span>
         </button>
-        <button type="button" onClick={onZoomIn} aria-label="Perbesar" className={fab}>
+        <button type="button" onClick={onZoomIn} aria-label="Perbesar" className={zoomFab}>
           <span className="text-xl leading-none">+</span>
         </button>
-        <button type="button" onClick={onZoomOut} aria-label="Perkecil" className={fab}>
+        <button type="button" onClick={onZoomOut} aria-label="Perkecil" className={zoomFab}>
           <span className="text-xl leading-none">−</span>
         </button>
         <button
@@ -62,7 +68,9 @@ export default function PetaMapControls({
       </div>
 
       {showLegend && (
-        <div className="absolute right-16 bottom-28 rounded-2xl shadow-lg bg-aurum-surface backdrop-blur p-3 space-y-1.5 text-xs text-aurum-text">
+        <div
+          className={`absolute right-16 ${bottomClass} rounded-2xl shadow-lg bg-aurum-surface backdrop-blur p-3 space-y-1.5 text-sm text-aurum-text`}
+        >
           <LegendItem src={PIN.user} label="Anda" />
           <LegendItem src={PIN.belum} label="Belum didatangi" />
           <LegendItem src={PIN.tertarik} label="Tertarik" />

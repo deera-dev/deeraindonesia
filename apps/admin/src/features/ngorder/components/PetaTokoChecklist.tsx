@@ -1,4 +1,4 @@
-import { Badge, type BadgeProps } from "@deera/shared/components/aurum";
+import { Button, OverflowMenu } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { geocodeAddressMulti } from "@deera/shared/lib/geocode";
@@ -13,9 +13,9 @@ import {
 } from "../hooks";
 import type { Kesan, Toko } from "../schema";
 
-const KESAN_TONE: Record<Kesan, NonNullable<BadgeProps["status"]>> = {
-  tertarik: "success",
-  belum_tertarik: "danger",
+const KESAN_CLS: Record<Kesan, string> = {
+  tertarik: "text-aurum-success",
+  belum_tertarik: "text-aurum-danger",
 };
 
 export default function PetaTokoChecklist({
@@ -40,7 +40,7 @@ export default function PetaTokoChecklist({
       const loc = await geocodeAddressMulti(buildGeocodeQueries(t));
       if (!loc) {
         toast.error(
-          `Lokasi "${t.nama}" tidak ketemu — sederhanakan alamat, atau pakai "Taruh pin" lalu ketuk peta.`,
+          `Lokasi "${t.nama}" tidak ketemu. Sederhanakan alamat, atau pakai "Taruh pin di peta".`,
         );
         return;
       }
@@ -66,86 +66,83 @@ export default function PetaTokoChecklist({
         const isSelected = selected.has(t.id);
         const gmaps = buildGmapsPlaceUrl(t);
         return (
-          <div key={t.id} className="flex items-start gap-3 px-4 py-2.5">
-            <button
-              type="button"
-              aria-label={
-                isSelected ? `Keluarkan ${t.nama} dari rencana` : `Masukkan ${t.nama} ke rencana`
-              }
-              aria-pressed={isSelected}
-              onClick={() => onToggle(t)}
-              className={`mt-0.5 flex-shrink-0 w-5 h-5 border-2 flex items-center justify-center text-xs font-bold ${
-                isSelected
-                  ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
-                  : "border-aurum-border text-transparent"
-              }`}
-            >
-              ✓
-            </button>
-            <div className="min-w-0 flex-1">
-              <button type="button" onClick={() => onOpen?.(t)} className="block w-full text-left">
-                <p className="text-sm font-semibold text-aurum-text truncate">{t.nama}</p>
-                <p className="text-xs text-aurum-text-muted truncate">
-                  {t.daerah ? `${t.daerah} · ` : ""}
-                  {t.alamat || "- alamat belum diisi -"}
-                </p>
+          <div key={t.id} className="pl-4 pr-2 py-1.5 font-body">
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-label={
+                  isSelected ? `Keluarkan ${t.nama} dari rencana` : `Masukkan ${t.nama} ke rencana`
+                }
+                aria-pressed={isSelected}
+                onClick={() => onToggle(t)}
+                className="flex-1 min-w-0 min-h-14 flex items-center gap-3 text-left"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`flex-shrink-0 w-7 h-7 rounded-lg border-2 flex items-center justify-center text-sm font-bold ${
+                    isSelected
+                      ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
+                      : "border-aurum-border-strong text-transparent"
+                  }`}
+                >
+                  ✓
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-bold leading-snug text-aurum-text break-words">
+                    {t.nama}
+                  </span>
+                  <span className="block text-sm text-aurum-text-muted truncate">
+                    {[t.daerah, t.alamat].filter(Boolean).join(" · ") || "Alamat belum diisi"}
+                  </span>
+                  <span className="block text-sm font-semibold text-aurum-text-muted">
+                    {STATUS_APPROACH_LABEL[t.status_approach] ?? t.status_approach}
+                    {t.kesan && (
+                      <span className={KESAN_CLS[t.kesan]}>
+                        {" · "}
+                        {KESAN_LABEL[t.kesan] ?? t.kesan}
+                      </span>
+                    )}
+                    {!hasLoc && <span className="text-aurum-warning"> · Belum ada titik</span>}
+                  </span>
+                </span>
               </button>
-              <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                <Badge status="neutral">
-                  {STATUS_APPROACH_LABEL[t.status_approach] ?? t.status_approach}
-                </Badge>
-                {t.kesan && (
-                  <Badge status={KESAN_TONE[t.kesan] ?? "neutral"}>
-                    {KESAN_LABEL[t.kesan] ?? t.kesan}
-                  </Badge>
-                )}
-                {!hasLoc && <Badge status="warning">Belum ada titik</Badge>}
-              </div>
-              <SosmedLinks items={parseSosmed(t.media_sosial, t.nama)} className="mt-1">
-                {gmaps && (
-                  <a
-                    href={gmaps}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-aurum-accent hover:underline"
-                  >
-                    Google Maps
-                  </a>
-                )}
-              </SosmedLinks>
-              {(!hasLoc || onEdit) && (
-                <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs font-semibold">
-                  {!hasLoc && (
-                    <button
-                      type="button"
-                      onClick={() => handleCariTitik(t)}
-                      disabled={setTokoLocation.isPending}
-                      className="text-aurum-accent underline disabled:opacity-40"
-                    >
-                      Cari titik
-                    </button>
-                  )}
-                  {!hasLoc && onPlacePin && (
-                    <button
-                      type="button"
-                      onClick={() => onPlacePin(t)}
-                      className="text-sky-600 underline"
-                    >
-                      Taruh pin
-                    </button>
-                  )}
-                  {onEdit && (
-                    <button
-                      type="button"
-                      onClick={() => onEdit(t)}
-                      className="text-aurum-text-muted hover:text-aurum-text underline"
-                    >
-                      Edit
-                    </button>
-                  )}
-                </div>
-              )}
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={`Detail ${t.nama}`}
+                onClick={() => onOpen(t)}
+              >
+                Detail
+              </Button>
+              <OverflowMenu
+                label={`Menu ${t.nama}`}
+                items={[
+                  ...(hasLoc
+                    ? []
+                    : [
+                        {
+                          key: "cari",
+                          label: "Cari titik otomatis",
+                          onClick: () => handleCariTitik(t),
+                        },
+                        { key: "pin", label: "Taruh pin di peta", onClick: () => onPlacePin(t) },
+                      ]),
+                  ...(onEdit ? [{ key: "ubah", label: "Ubah", onClick: () => onEdit(t) }] : []),
+                ]}
+              />
             </div>
+            <SosmedLinks items={parseSosmed(t.media_sosial, t.nama)} className="pl-10">
+              {gmaps && (
+                <a
+                  href={gmaps}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-aurum-accent hover:underline"
+                >
+                  Google Maps
+                </a>
+              )}
+            </SosmedLinks>
           </div>
         );
       })}

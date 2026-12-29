@@ -42,10 +42,15 @@ export {
   guessDaerahFromAddress,
   isDuplicateToko,
   isGoogleMapsLink,
+  isVisitOpen,
   KESAN_LABEL,
   KUNJUNGAN_STATUS_LABEL,
   latestItemByKode,
   mapStyles,
+  OUTCOMES,
+  type Outcome,
+  orderKunjungan,
+  outcomeOf,
   parseGoogleMapsUrlLocal,
   parseSosmed,
   STATUS_APPROACH_LABEL,
@@ -57,6 +62,7 @@ export {
   tokoAutoGeocodeQueue,
   tokoNeedingGeocode,
   tokoWithLocation,
+  withClosedNote,
 } from "./utils";
 
 export function useCurrentActor(): Actor {
