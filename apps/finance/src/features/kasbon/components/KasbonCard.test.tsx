@@ -46,6 +46,7 @@ describe("KasbonCard", () => {
         onDelete={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByText("Riwayat"));
     expect(screen.getByText("Pinjaman darurat")).toBeInTheDocument();
   });
 
@@ -62,7 +63,7 @@ describe("KasbonCard", () => {
     expect(screen.getByText("Rp700000")).toBeInTheDocument();
   });
 
-  it("renders status badge belum", () => {
+  it("an open kasbon shows what is left, not a badge that repeats the tab", () => {
     render(
       <KasbonCard
         onEditRiwayat={vi.fn()}
@@ -72,10 +73,12 @@ describe("KasbonCard", () => {
         onDelete={vi.fn()}
       />,
     );
-    expect(screen.getByText("Belum Lunas")).toBeInTheDocument();
+    expect(screen.getByText("Rp700000")).toBeInTheDocument();
+    expect(screen.queryByText("Lunas")).toBeNull();
+    expect(screen.getByText("bayar 2026-07-10")).toBeInTheDocument();
   });
 
-  it("renders status badge lunas", () => {
+  it("a paid kasbon says Lunas", () => {
     render(
       <KasbonCard
         onEditRiwayat={vi.fn()}
@@ -88,7 +91,7 @@ describe("KasbonCard", () => {
     expect(screen.getByText("Lunas")).toBeInTheDocument();
   });
 
-  it("shows + Bayar Cicilan button when status != lunas", () => {
+  it("shows Bayar button when status != lunas", () => {
     render(
       <KasbonCard
         onEditRiwayat={vi.fn()}
@@ -98,10 +101,10 @@ describe("KasbonCard", () => {
         onDelete={vi.fn()}
       />,
     );
-    expect(screen.getByText("+ Bayar Cicilan")).toBeInTheDocument();
+    expect(screen.getByText("Bayar")).toBeInTheDocument();
   });
 
-  it("hides + Bayar Cicilan when status = lunas", () => {
+  it("hides Bayar when status = lunas", () => {
     render(
       <KasbonCard
         onEditRiwayat={vi.fn()}
@@ -111,10 +114,10 @@ describe("KasbonCard", () => {
         onDelete={vi.fn()}
       />,
     );
-    expect(screen.queryByText("+ Bayar Cicilan")).toBeNull();
+    expect(screen.queryByText("Bayar")).toBeNull();
   });
 
-  it("calls onCicilan when + Bayar Cicilan clicked", () => {
+  it("calls onCicilan when Bayar clicked", () => {
     const onCicilan = vi.fn();
     render(
       <KasbonCard
@@ -125,11 +128,11 @@ describe("KasbonCard", () => {
         onDelete={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText("+ Bayar Cicilan"));
+    fireEvent.click(screen.getByText("Bayar"));
     expect(onCicilan).toHaveBeenCalledWith(kBelum);
   });
 
-  it("calls onEdit when Edit clicked", () => {
+  it("calls onEdit from the sheet, which closes", () => {
     const onEdit = vi.fn();
     render(
       <KasbonCard
@@ -140,7 +143,9 @@ describe("KasbonCard", () => {
         onDelete={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText("Edit"));
+    fireEvent.click(screen.getByText("Riwayat"));
+    fireEvent.click(screen.getByText("Ubah kasbon"));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(onEdit).toHaveBeenCalledWith(kBelum);
   });
 
@@ -155,8 +160,9 @@ describe("KasbonCard", () => {
         onDelete={onDelete}
       />,
     );
-    fireEvent.click(screen.getByText("Hapus"));
-    expect(screen.getByText("Hapus").closest("button")).toHaveClass("!text-aurum-danger");
+    fireEvent.click(screen.getByText("Riwayat"));
+    expect(screen.getByText("Hapus kasbon")).toHaveClass("text-aurum-danger");
+    fireEvent.click(screen.getByText("Hapus kasbon"));
     expect(onDelete).toHaveBeenCalledWith("kb1");
   });
 
@@ -170,8 +176,8 @@ describe("KasbonCard", () => {
         onDelete={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText(/Riwayat/));
-    expect(screen.getByText(/2026-07-10/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Riwayat"));
+    expect(screen.getByText("2026-07-10")).toBeInTheDocument();
   });
 
   it("shows Belum ada riwayat when no cicilan and expanded", () => {
@@ -185,7 +191,7 @@ describe("KasbonCard", () => {
         onDelete={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText(/Riwayat/));
+    fireEvent.click(screen.getByText("Riwayat"));
     expect(screen.getByText("Belum ada riwayat.")).toBeInTheDocument();
   });
 
@@ -199,7 +205,10 @@ describe("KasbonCard", () => {
         onDelete={vi.fn()}
       />,
     );
-    expect(screen.getByText("30% terbayar")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "30");
+    fireEvent.click(screen.getByText("Riwayat"));
+    expect(screen.getByText(/30% terbayar/)).toBeInTheDocument();
+    expect(screen.getByText("Sisa Rp700000 dari Rp1000000")).toBeInTheDocument();
   });
 });
 
@@ -231,7 +240,7 @@ describe("KasbonCard — jumlah=0 → persen=0 branch", () => {
         onDelete={vi.fn()}
       />,
     );
-    expect(screen.getByText("0% terbayar")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
   });
 });
 
@@ -247,12 +256,13 @@ describe("KasbonCard — keterangan null → no keterangan paragraph", () => {
         onDelete={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByText("Riwayat"));
     expect(screen.queryByText("Pinjaman darurat")).toBeNull();
   });
 });
 
 describe("KasbonCard — tambahan entries (jenis=tambah branch)", () => {
-  it("shows '· tambahan' and '+' prefix for tambahan entries in riwayat", () => {
+  it("shows 'tambah pinjaman' and '+' prefix for tambahan entries in riwayat", () => {
     const kWithTambahan = {
       ...kBelum,
       tambahan: [{ tanggal: "2026-07-05", jumlah: 200000, keterangan: "tambah bon" }],
@@ -266,8 +276,9 @@ describe("KasbonCard — tambahan entries (jenis=tambah branch)", () => {
         onDelete={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText(/Riwayat/));
-    expect(screen.getByText(/tambahan/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Riwayat"));
+    expect(screen.getByText("tambah pinjaman")).toBeInTheDocument();
+    expect(screen.getByText("+Rp200000")).toBeInTheDocument();
   });
 });
 
@@ -286,8 +297,8 @@ describe("KasbonCard — cicilan without keterangan (falsy branch)", () => {
         onDelete={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText(/Riwayat/));
-    expect(screen.getByText(/2026-07-10/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Riwayat"));
+    expect(screen.getByText("2026-07-10")).toBeInTheDocument();
   });
 });
 
@@ -306,8 +317,8 @@ describe("KasbonCard — potongan dari gajian", () => {
         onDelete={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText(/Riwayat/));
-    expect(screen.getByText("· dipotong dari gaji")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Riwayat"));
+    expect(screen.getByText("dipotong dari gaji")).toBeInTheDocument();
     expect(screen.getByText("Gajian Sabtu 2026-12-19")).toBeInTheDocument();
     expect(screen.queryByText("Potongan gajian 2026-12-19")).toBeNull();
   });
@@ -322,8 +333,8 @@ describe("KasbonCard — potongan dari gajian", () => {
         onDelete={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText(/Riwayat/));
-    expect(screen.getByText("· bayar")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Riwayat"));
+    expect(screen.getByText("bayar")).toBeInTheDocument();
     expect(screen.getByText("cicil 1")).toBeInTheDocument();
   });
 });
@@ -345,7 +356,7 @@ describe("KasbonCard — edit riwayat spesifik (cicilan/tambahan)", () => {
         onEditRiwayat={onEditRiwayat}
       />,
     );
-    fireEvent.click(screen.getByText(/Riwayat/));
+    fireEvent.click(screen.getByText("Riwayat"));
     fireEvent.click(screen.getByTestId("riwayat-edit-bayar-0"));
     expect(onEditRiwayat).toHaveBeenCalledWith(
       k,
@@ -375,7 +386,7 @@ describe("KasbonCard — edit riwayat spesifik (cicilan/tambahan)", () => {
         onEditRiwayat={onEditRiwayat}
       />,
     );
-    fireEvent.click(screen.getByText(/Riwayat/));
+    fireEvent.click(screen.getByText("Riwayat"));
     fireEvent.click(screen.getByTestId("riwayat-edit-tambah-2"));
     expect(onEditRiwayat).toHaveBeenCalledWith(
       k,

@@ -1,10 +1,12 @@
-import { Button, Modal, NumberField } from "@deera/shared/components/aurum";
+import { Button, Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
+import TanggalField from "../../../shared/components/TanggalField";
 import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls, localDateStr } from "../../../shared/lib/format";
 import { usePayCicilan } from "../hooks";
 import type { Kasbon } from "../schema";
+import JumlahCepat from "./JumlahCepat";
 
 interface CicilanModalProps {
   kasbon: Kasbon;
@@ -49,64 +51,55 @@ export default function CicilanModal({ kasbon, onClose, onSave }: CicilanModalPr
     }
   }
 
+  const last = Number(kasbon.cicilan?.at(-1)?.jumlah) || 0;
+  const amounts = [...new Set([last, 50_000, 100_000, 200_000])].filter((n) => n > 0);
+
   return (
     <Modal
       open
       title="Bayar Cicilan"
+      subtitle={[kasbon.karyawan?.nama, `sisa ${fmtRp(kasbon.sisa)}`].filter(Boolean).join(", ")}
       onClose={onClose}
+      compact
+      closeOnBack
       footer={
         <>
           <Button variant="outline" className="flex-1" onClick={onClose} disabled={saving}>
             Batal
           </Button>
-          <Button type="submit" form="cicilan-form" className="flex-1" loading={saving}>
-            {saving ? "Menyimpan..." : "Bayar"}
+          <Button
+            type="submit"
+            form="cicilan-form"
+            variant="highlight"
+            className="flex-[1.6]"
+            loading={saving}
+          >
+            {saving ? "Menyimpan..." : jumlah ? `Bayar ${fmtRp(Number(jumlah) || 0)}` : "Bayar"}
           </Button>
         </>
       }
     >
-      <form id="cicilan-form" onSubmit={handleSubmit} className="space-y-4">
-        <div className="bg-aurum-accent-soft border border-aurum-accent p-3 flex items-center justify-between">
-          <span className="font-body text-xs text-aurum-text-muted">Sisa Kasbon</span>
-          <span className="font-body tabular-nums text-aurum-accent text-lg leading-none">
-            {fmtRp(kasbon.sisa)}
-          </span>
-        </div>
+      <form id="cicilan-form" onSubmit={handleSubmit} className="space-y-5">
+        <JumlahCepat
+          id="cicilan-jumlah"
+          label="Jumlah cicilan"
+          value={jumlah}
+          onChange={setJumlah}
+          amounts={amounts}
+          all={kasbon.sisa}
+          max={kasbon.sisa}
+        />
+        <TanggalField label="Tanggal bayar" value={tanggal} onChange={setTanggal} />
         <div className="space-y-1.5">
-          <label className={labelCls}>Tanggal Bayar</label>
+          <label htmlFor="cicilan-keterangan" className={labelCls}>
+            Keterangan, boleh kosong
+          </label>
           <input
-            type="date"
-            value={tanggal}
-            onChange={(e) => setTanggal(e.target.value)}
-            required
-            className={inputCls}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <label className={labelCls}>Jumlah Cicilan (Rp)</label>
-          <NumberField
-            kind="money"
-            min={1}
-            max={kasbon.sisa}
-            value={jumlah}
-            onChange={setJumlah}
-            placeholder="0"
-            required
-            className={inputCls}
-          />
-          {jumlah && (
-            <p className="font-body tabular-nums text-xs text-aurum-text-muted">
-              {fmtRp(Number(jumlah) || 0)}
-            </p>
-          )}
-        </div>
-        <div className="space-y-1.5">
-          <label className={labelCls}>Keterangan</label>
-          <input
+            id="cicilan-keterangan"
             type="text"
             value={keterangan}
             onChange={(e) => setKeterangan(e.target.value)}
-            placeholder="Potong gaji, dll"
+            placeholder="Transfer, tunai, dll"
             className={inputCls}
           />
         </div>

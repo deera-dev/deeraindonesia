@@ -1,10 +1,9 @@
-import { OneLineActions, StatusBadge } from "@deera/shared/components/aurum";
+import { Button, PhotoRow, RowMeta } from "@deera/shared/components/aurum";
 import { useState } from "react";
-import { fmtRp, fmtTanggalPendek } from "../../../shared/lib/format";
+import { fmtRp, fmtTanggalPendek, linkCls } from "../../../shared/lib/format";
 import type { Kasbon, KasbonRiwayat } from "../schema";
-import { potonganGajianTanggal } from "../utils";
-
-type RiwayatJenis = "bayar" | "tambah";
+import { persenTerbayar, potonganGajianTanggal, type RiwayatJenis, riwayatKasbon } from "../utils";
+import KasbonDetail from "./KasbonDetail";
 
 interface KasbonCardProps {
   k: Kasbon;
@@ -14,6 +13,7 @@ interface KasbonCardProps {
   onEditRiwayat: (k: Kasbon, jenis: RiwayatJenis, index: number, entry: KasbonRiwayat) => void;
 }
 
+/** One person who owes: name, what is left, last change, and Bayar. */
 export default function KasbonCard({
   k,
   onEdit,
@@ -21,130 +21,73 @@ export default function KasbonCard({
   onDelete,
   onEditRiwayat,
 }: KasbonCardProps) {
-  const [expanded, setExpanded] = useState(false);
-  const persen = k.jumlah > 0 ? Math.round(((k.jumlah - k.sisa) / k.jumlah) * 100) : 0;
+  const [open, setOpen] = useState(false);
+  const nama = k.karyawan?.nama ?? "—";
+  const isLunas = k.status === "lunas";
+  const last = riwayatKasbon(k)[0];
+  const lastText = last
+    ? `${
+        last.jenis === "tambah"
+          ? "tambah"
+          : potonganGajianTanggal(last.keterangan)
+            ? "potong gaji"
+            : "bayar"
+      } ${fmtTanggalPendek(last.tanggal)}`
+    : `pinjam ${fmtTanggalPendek(k.tanggal)}`;
 
-  const riwayat = [
-    ...(k.cicilan ?? []).map((c, i) => ({ ...c, jenis: "bayar" as RiwayatJenis, _idx: i })),
-    ...(k.tambahan ?? []).map((t, i) => ({ ...t, jenis: "tambah" as RiwayatJenis, _idx: i })),
-  ].sort((a, b) => new Date(b.tanggal).getTime() - new Date(a.tanggal).getTime());
+  function leave(action: () => void) {
+    setOpen(false);
+    action();
+  }
 
   return (
-    <div
-      data-record={k.id}
-      className={`bg-aurum-surface border ${k.status === "lunas" ? "border-aurum-success/30" : "border-aurum-border"} p-4`}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <p className="font-body text-sm font-semibold text-aurum-text">
-              {k.karyawan?.nama ?? "—"}
-            </p>
-            {k.status === "lunas" ? (
-              <StatusBadge status="lunas" />
-            ) : (
-              <StatusBadge status="menunggu" label="Belum Lunas" />
-            )}
-          </div>
-          <p className="font-body text-xs text-aurum-text-muted mt-0.5">
-            {fmtTanggalPendek(k.tanggal)}
-          </p>
-          {k.keterangan && (
-            <p className="font-body text-xs text-aurum-text-muted">{k.keterangan}</p>
-          )}
-        </div>
-        <div className="text-right shrink-0">
-          <p className="font-body text-xs text-aurum-text-muted">Sisa</p>
-          <p
-            className={`font-body tabular-nums text-base leading-none ${k.status === "lunas" ? "text-aurum-success" : "text-aurum-warning"}`}
-          >
-            {fmtRp(k.sisa)}
-          </p>
-          <p className="font-body text-xs text-aurum-text-muted/70 mt-0.5">
-            dari <span className="font-body tabular-nums">{fmtRp(k.jumlah)}</span>
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-3 h-1.5 bg-aurum-surface-raised rounded-full overflow-hidden">
-        <div
-          className="h-full bg-aurum-accent rounded-full transition-all"
-          style={{ width: `${persen}%` }}
+    <div data-record={k.id}>
+      <PhotoRow
+        showPhoto={false}
+        className="pl-4"
+        title={nama}
+        aside={isLunas ? <span className="text-aurum-success">Lunas</span> : fmtRp(k.sisa)}
+        onOpen={() => setOpen(true)}
+        openLabel={`Riwayat kasbon ${nama}`}
+        action={
+          !isLunas && (
+            <Button size="sm" aria-label={`Bayar kasbon ${nama}`} onClick={() => onCicilan(k)}>
+              Bayar
+            </Button>
+          )
+        }
+        footer={
+          !isLunas && (
+            <div
+              role="progressbar"
+              aria-label="Sudah dibayar"
+              aria-valuenow={persenTerbayar(k)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="mt-2 mr-1.5 h-1.5 rounded-full bg-aurum-surface-raised overflow-hidden"
+            >
+              <div
+                className="h-full rounded-full bg-aurum-accent"
+                style={{ width: `${persenTerbayar(k)}%` }}
+              />
+            </div>
+          )
+        }
+      >
+        <span className="flex flex-wrap items-baseline gap-x-3">
+          <RowMeta>{lastText}</RowMeta>
+          <span className={linkCls}>Riwayat</span>
+        </span>
+      </PhotoRow>
+      {open && (
+        <KasbonDetail
+          k={k}
+          onClose={() => setOpen(false)}
+          onEdit={() => leave(() => onEdit(k))}
+          onCicilan={() => leave(() => onCicilan(k))}
+          onDelete={() => leave(() => onDelete(k.id))}
+          onEditRiwayat={(entry) => onEditRiwayat(k, entry.jenis, entry.index, entry)}
         />
-      </div>
-      <p className="font-body text-[10px] text-aurum-text-muted/70 mt-1">{persen}% terbayar</p>
-
-      <div className="mt-3">
-        <OneLineActions
-          label="Aksi kasbon"
-          items={[
-            ...(k.status !== "lunas"
-              ? [{ key: "cicilan", label: "+ Bayar Cicilan", onClick: () => onCicilan(k) }]
-              : []),
-            {
-              key: "riwayat",
-              label: expanded ? "Tutup" : `Riwayat (${riwayat.length})`,
-              onClick: () => setExpanded((v) => !v),
-            },
-            { key: "edit", label: "Edit", onClick: () => onEdit(k) },
-            { key: "hapus", label: "Hapus", danger: true, onClick: () => onDelete(k.id) },
-          ]}
-        />
-      </div>
-
-      {expanded && riwayat.length > 0 && (
-        <div className="mt-3 border-t border-aurum-border pt-3 space-y-1.5">
-          {riwayat.map((r, i) => {
-            const tglGajian = r.jenis === "bayar" ? potonganGajianTanggal(r.keterangan) : null;
-            return (
-              <div key={i} className="flex items-center justify-between gap-2">
-                <div>
-                  <p className="font-body text-xs text-aurum-text">
-                    {fmtTanggalPendek(r.tanggal)}{" "}
-                    <span
-                      className={`text-[10px] uppercase tracking-wide ${r.jenis === "tambah" ? "text-aurum-warning" : "text-aurum-success"}`}
-                    >
-                      {r.jenis === "tambah"
-                        ? "· tambahan"
-                        : tglGajian
-                          ? "· dipotong dari gaji"
-                          : "· bayar"}
-                    </span>
-                  </p>
-                  {tglGajian ? (
-                    <p className="font-body text-[10px] text-aurum-text-muted">
-                      Gajian Sabtu {fmtTanggalPendek(tglGajian)}
-                    </p>
-                  ) : (
-                    r.keterangan && (
-                      <p className="font-body text-[10px] text-aurum-text-muted">{r.keterangan}</p>
-                    )
-                  )}
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <p
-                    className={`font-body text-sm ${r.jenis === "tambah" ? "text-aurum-warning" : "text-aurum-success"}`}
-                  >
-                    {r.jenis === "tambah" ? "+" : "−"}
-                    <span className="font-body tabular-nums">{fmtRp(r.jumlah)}</span>
-                  </p>
-                  <button
-                    data-testid={`riwayat-edit-${r.jenis}-${r._idx}`}
-                    onClick={() => onEditRiwayat(k, r.jenis, r._idx, r)}
-                    className="font-body text-[10px] uppercase tracking-wide text-aurum-text-muted hover:text-aurum-accent transition"
-                  >
-                    Edit
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-      {expanded && riwayat.length === 0 && (
-        <p className="mt-3 font-body text-xs text-aurum-text-muted pt-3 border-t border-aurum-border">
-          Belum ada riwayat.
-        </p>
       )}
     </div>
   );

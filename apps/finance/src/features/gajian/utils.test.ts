@@ -16,7 +16,6 @@ import {
   buildPendingUnits,
   buildPerKaryawanMap,
   buildReconciliationRow,
-  buildRequestBreakdown,
   buildTambahanPayload,
   buildTimProgress,
   calcFinishingPerPcs,
@@ -1013,27 +1012,6 @@ describe("buildTambahanPayload", () => {
 
   it("default params -> array kosong", () => {
     expect(buildTambahanPayload({})).toEqual([]);
-  });
-});
-
-describe("buildRequestBreakdown", () => {
-  it("menguraikan Request = gaji + petty + tambahan − kasbon", () => {
-    const b = buildRequestBreakdown({
-      total_gaji: 6000000,
-      pettycash: 5000000,
-      tambahan: [{ jumlah: 100000 } as never, { jumlah: 50000 } as never],
-      kasbon_deductions: [{ jumlah: 200000 } as never],
-      total_request: 10950000,
-    });
-    expect(b.parts.map((p) => [p.key, p.value])).toEqual([
-      ["pettycash", 5000000],
-      ["tambahan", 150000],
-      ["kasbon", 200000],
-    ]);
-    expect(b.selisih).toBe(4950000);
-  });
-  it("tanpa komponen tambahan -> parts kosong", () => {
-    expect(buildRequestBreakdown({ total_gaji: 100, total_request: 100 }).parts).toEqual([]);
   });
 });
 

@@ -585,20 +585,6 @@ export function calcTotalRequest({
   );
 }
 
-export function buildRequestBreakdown(g: Partial<GajianMinggu> = {}) {
-  const gaji = Number(g.total_gaji) || 0;
-  const pettycash = Number(g.pettycash) || 0;
-  const tambahan = sumTambahan(g.tambahan ?? []);
-  const kasbon = (g.kasbon_deductions ?? []).reduce((s, k) => s + (Number(k.jumlah) || 0), 0);
-  const request = Number(g.total_request) || 0;
-  const parts = [
-    { key: "pettycash", label: "Petty Cash", sign: "+", value: pettycash },
-    { key: "tambahan", label: "Tambahan", sign: "+", value: tambahan },
-    { key: "kasbon", label: "Potongan Kasbon", sign: "−", value: kasbon },
-  ].filter((p) => p.value > 0);
-  return { gaji, pettycash, tambahan, kasbon, request, parts, selisih: request - gaji };
-}
-
 export function generateWAText({
   gajian,
   totals,

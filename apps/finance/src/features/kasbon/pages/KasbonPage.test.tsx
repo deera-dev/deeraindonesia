@@ -228,7 +228,7 @@ describe("KasbonPage — additional coverage", () => {
 
   it("shows Belum Lunas count", () => {
     render(<KasbonPage />);
-    expect(screen.getByText("1 orang")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Sisa dari 1 orangRp500000");
   });
 });
 
