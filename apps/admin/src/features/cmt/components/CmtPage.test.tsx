@@ -35,7 +35,7 @@ vi.mock("../../../shared/components/ProduksiLayout", () => ({
 vi.mock("./KirimForm", () => ({ default: () => <div>KirimForm</div> }));
 vi.mock("./KirimBahanForm", () => ({ default: () => <div>KirimBahanForm</div> }));
 vi.mock("./SetoranFullForm", () => ({ default: () => <div>SetoranFullForm</div> }));
-vi.mock("./PdfModal", () => ({
+vi.mock("../../../shared/components/PdfModal", () => ({
   default: ({ title, spec }: { title: string; spec: { total: { value: string } } }) => (
     <div>
       {title} {spec.total.value}

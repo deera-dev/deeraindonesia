@@ -1,208 +1,155 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./FotoUpload", () => ({
-  default: ({ value, onChange }) => (
-    <div>
-      <span data-testid="foto-value">{value || "no-foto"}</span>
-      <button type="button" onClick={() => onChange("https://new-foto.jpg")}>
-        Set Foto
-      </button>
-    </div>
+  default: ({ value, onChange }: { value: string; onChange: (url: string) => void }) => (
+    <button type="button" data-foto={value} onClick={() => onChange("https://new-foto.jpg")}>
+      Set Foto
+    </button>
   ),
 }));
 
+import type { BahanItemRow } from "../schema";
 import BahanForm from "./BahanForm";
+import { bahanRow } from "./bahanTestKit";
 
-const today = new Date().toISOString().split("T")[0];
+const loan = bahanRow({
+  satuan: "meter",
+  arah_pinjam: "masuk",
+  nama_pemberi: "Toko A",
+  nama_peminjam: null,
+  jumlah_warna: 2,
+});
 
-describe("BahanForm — pembelian mode", () => {
-  it("renders Tambah button for new item (no initial)", () => {
-    render(
-      <BahanForm
-        mode="pembelian"
-        initial={null}
-        onSave={(() => {}) as never}
-        onCancel={() => {}}
-      />,
+function setup(
+  mode: "pembelian" | "pinjam",
+  initial: BahanItemRow,
+  onSave = vi.fn().mockResolvedValue(undefined),
+) {
+  const onClose = vi.fn();
+  render(
+    <BahanForm
+      mode={mode}
+      initial={initial}
+      menu={[{ key: "hapus", label: "Hapus", onClick: vi.fn() }]}
+      onSave={onSave}
+      onClose={onClose}
+    />,
+  );
+  const save = () => userEvent.click(screen.getByRole("button", { name: "Simpan" }));
+  return { onSave, onClose, save, user: userEvent.setup() };
+}
+
+describe("BahanForm, a purchase", () => {
+  it("saves an untouched row back as it was", async () => {
+    const { onSave, save } = setup("pembelian", bahanRow());
+    await save();
+    expect(onSave).toHaveBeenCalledWith({
+      tanggal: "2026-01-05",
+      nama_pemberi: undefined,
+      nama_peminjam: undefined,
+      nama_bahan: "Wolfis",
+      kode_bahan: "WLF-01",
+      satuan: "yard",
+      jumlah: 10,
+      jumlah_warna: undefined,
+      harga_satuan: 15000,
+      total_harga: 150000,
+      jatuh_tempo: "2026-05-05",
+      catatan: null,
+      foto_url: null,
+    });
+    expect(onSave.mock.calls[0]![0]).not.toHaveProperty("arah_pinjam");
+    expect(onSave.mock.calls[0]![0]).not.toHaveProperty("status_bayar");
+  });
+
+  it("saves the corrected amount, price, photo and note", async () => {
+    const { onSave, save, user } = setup("pembelian", bahanRow());
+    await user.clear(screen.getByLabelText("Jumlah (yard)"));
+    await user.type(screen.getByLabelText("Jumlah (yard)"), "2.5");
+    await user.clear(screen.getByLabelText("Harga per yard"));
+    await user.type(screen.getByLabelText("Harga per yard"), "9999");
+    await user.type(screen.getByLabelText("Catatan"), "cacat 1");
+    await user.click(screen.getByRole("button", { name: "Set Foto" }));
+    await save();
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        jumlah: 2.5,
+        harga_satuan: 9999,
+        total_harga: 24998,
+        catatan: "cacat 1",
+        foto_url: "https://new-foto.jpg",
+      }),
     );
-    expect(screen.getByText("Tambah")).toBeInTheDocument();
   });
 
-  it("renders Simpan Perubahan button when initial provided", () => {
-    render(
-      <BahanForm
-        mode="pembelian"
-        initial={{ nama_bahan: "X", jumlah: 5, satuan: "yard", jatuh_tempo: "2024-06-01" } as never}
-        onSave={(() => {}) as never}
-        onCancel={() => {}}
-      />,
+  it("moves the due date along with the date", () => {
+    setup("pembelian", bahanRow());
+    fireEvent.change(screen.getByLabelText("Tanggal terima"), { target: { value: "2024-01-01" } });
+    expect(screen.getByLabelText("Jatuh tempo")).toHaveValue("2024-05-01");
+  });
+
+  it("asks for a name and an amount", async () => {
+    const { onSave, save, user } = setup("pembelian", bahanRow());
+    await user.clear(screen.getByLabelText("Nama bahan"));
+    await save();
+    expect(screen.getByRole("alert")).toHaveTextContent("Isi nama bahannya dulu.");
+    await user.type(screen.getByLabelText("Nama bahan"), "Wolfis");
+    await user.clear(screen.getByLabelText("Jumlah (yard)"));
+    await save();
+    expect(screen.getByRole("alert")).toHaveTextContent("Jumlahnya harus lebih dari 0.");
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("stays open with a message when saving fails, and closes on back", async () => {
+    const { save, user, onClose } = setup(
+      "pembelian",
+      bahanRow(),
+      vi.fn().mockRejectedValue(new Error("Server error")),
     );
-    expect(screen.getByText("Simpan Perubahan")).toBeInTheDocument();
-  });
-
-  it("shows satuan fixed as 'yard' for pembelian", () => {
-    render(
-      <BahanForm
-        mode="pembelian"
-        initial={null}
-        onSave={(() => {}) as never}
-        onCancel={() => {}}
-      />,
+    await save();
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(/Gagal menyimpan data bahan/),
     );
-    expect(screen.getByText("yard")).toBeInTheDocument();
-  });
-
-  it("shows validation error when nama_bahan is empty on submit", async () => {
-    const user = userEvent.setup();
-    render(
-      <BahanForm
-        mode="pembelian"
-        initial={null}
-        onSave={(() => {}) as never}
-        onCancel={() => {}}
-      />,
-    );
-    await user.click(screen.getByText("Tambah"));
-    expect(screen.getByText("Nama bahan wajib diisi.")).toBeInTheDocument();
-  });
-
-  it("shows validation error when jumlah is 0 on submit", async () => {
-    const user = userEvent.setup();
-    render(
-      <BahanForm
-        mode="pembelian"
-        initial={null}
-        onSave={(() => {}) as never}
-        onCancel={() => {}}
-      />,
-    );
-    await user.type(screen.getByPlaceholderText("Cth: Wolfis, Sifon, Katun"), "Wolfis");
-    await user.click(screen.getByText("Tambah"));
-    expect(screen.getByText(/Jumlah harus lebih dari 0/)).toBeInTheDocument();
-  });
-
-  it("calls onSave with correct payload on valid submit", async () => {
-    const user = userEvent.setup();
-    const onSave = vi.fn().mockResolvedValue(undefined);
-    render(<BahanForm mode="pembelian" initial={null} onSave={onSave} onCancel={() => {}} />);
-    await user.type(screen.getByPlaceholderText("Cth: Wolfis, Sifon, Katun"), "Wolfis");
-    await user.type(screen.getAllByPlaceholderText("0")[0], "5");
-    await user.click(screen.getByText("Tambah"));
-    await waitFor(() => expect(onSave).toHaveBeenCalled());
-    const payload = onSave.mock.calls[0][0];
-    expect(payload.nama_bahan).toBe("Wolfis");
-    expect(payload.jumlah).toBe(5);
-    expect(payload.satuan).toBe("yard");
-  });
-
-  it("calls onCancel when Batal clicked", async () => {
-    const user = userEvent.setup();
-    const onCancel = vi.fn();
-    render(
-      <BahanForm
-        mode="pembelian"
-        initial={null}
-        onSave={(() => {}) as never}
-        onCancel={onCancel}
-      />,
-    );
-    await user.click(screen.getByText("Batal"));
-    expect(onCancel).toHaveBeenCalledTimes(1);
-  });
-
-  it("shows error from onSave exception", async () => {
-    const user = userEvent.setup();
-    const onSave = vi.fn().mockRejectedValue(new Error("Server error"));
-    render(<BahanForm mode="pembelian" initial={null} onSave={onSave} onCancel={() => {}} />);
-    await user.type(screen.getByPlaceholderText("Cth: Wolfis, Sifon, Katun"), "Wolfis");
-    await user.type(screen.getAllByPlaceholderText("0")[0], "5");
-    await user.click(screen.getByText("Tambah"));
-    await waitFor(() => expect(screen.getByText(/Gagal menyimpan data bahan/)).toBeInTheDocument());
-  });
-
-  it("updates jatuh_tempo when tanggal changes", () => {
-    render(
-      <BahanForm
-        mode="pembelian"
-        initial={null}
-        onSave={(() => {}) as never}
-        onCancel={() => {}}
-      />,
-    );
-    const dateInput = screen.getAllByDisplayValue(today)[0];
-    fireEvent.change(dateInput, { target: { value: "2024-01-01" } });
-    expect(screen.getAllByDisplayValue("2024-05-01").length).toBeGreaterThan(0);
-  });
-
-  it("prefills nama_bahan from initial", () => {
-    render(
-      <BahanForm
-        mode="pembelian"
-        initial={
-          { nama_bahan: "Sifon", jumlah: 3, satuan: "yard", jatuh_tempo: "2024-06-01" } as never
-        }
-        onSave={(() => {}) as never}
-        onCancel={() => {}}
-      />,
-    );
-    expect(screen.getByDisplayValue("Sifon")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Kembali" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
 
-describe("BahanForm — pinjam mode", () => {
-  it("shows arah pinjam toggle (Masuk/Keluar)", () => {
-    render(
-      <BahanForm mode="pinjam" initial={null} onSave={(() => {}) as never} onCancel={() => {}} />,
-    );
-    expect(screen.getByText(/Masuk/)).toBeInTheDocument();
-    expect(screen.getByText(/Keluar/)).toBeInTheDocument();
+describe("BahanForm, a loan", () => {
+  it("saves an untouched loan back as it was", async () => {
+    const { onSave, save } = setup("pinjam", loan);
+    await save();
+    expect(onSave).toHaveBeenCalledWith({
+      tanggal: "2026-01-05",
+      arah_pinjam: "masuk",
+      nama_pemberi: "Toko A",
+      nama_peminjam: "",
+      nama_bahan: "Wolfis",
+      kode_bahan: "WLF-01",
+      satuan: "meter",
+      jumlah: 10,
+      jumlah_warna: 2,
+      harga_satuan: 15000,
+      total_harga: 150000,
+      jatuh_tempo: "2026-05-05",
+      catatan: null,
+      foto_url: null,
+    });
   });
 
-  it("shows satuan select for pinjam", () => {
-    render(
-      <BahanForm mode="pinjam" initial={null} onSave={(() => {}) as never} onCancel={() => {}} />,
-    );
-    expect(screen.getByDisplayValue("meter")).toBeInTheDocument();
-  });
-
-  it("validates nama_pemberi when arah=masuk", async () => {
-    const user = userEvent.setup();
-    render(
-      <BahanForm mode="pinjam" initial={null} onSave={(() => {}) as never} onCancel={() => {}} />,
-    );
-    await user.type(screen.getByPlaceholderText("Cth: Wolfis, Sifon, Katun"), "Wolfis");
-    await user.type(screen.getAllByPlaceholderText("0")[0], "5");
-    await user.click(screen.getByText("Tambah"));
-    expect(screen.getByText(/Nama pemberi pinjaman wajib diisi/)).toBeInTheDocument();
-  });
-
-  it("validates nama_peminjam when arah=keluar", async () => {
-    const user = userEvent.setup();
-    render(
-      <BahanForm mode="pinjam" initial={null} onSave={(() => {}) as never} onCancel={() => {}} />,
-    );
-    await user.click(screen.getByText(/Keluar/));
-    await user.type(screen.getByPlaceholderText("Cth: Wolfis, Sifon, Katun"), "Wolfis");
-    await user.type(screen.getAllByPlaceholderText("0")[0], "5");
-    await user.click(screen.getByText("Tambah"));
-    expect(screen.getByText(/Nama peminjam wajib diisi/)).toBeInTheDocument();
-  });
-
-  it("includes arah_pinjam in onSave payload", async () => {
-    const user = userEvent.setup();
-    const onSave = vi.fn().mockResolvedValue(undefined);
-    render(<BahanForm mode="pinjam" initial={null} onSave={onSave} onCancel={() => {}} />);
-    await user.type(screen.getByPlaceholderText("Cth: Wolfis, Sifon, Katun"), "Wolfis");
-    await user.type(screen.getAllByPlaceholderText("0")[0], "5");
-    await user.type(screen.getByPlaceholderText("Nama supplier / toko"), "Toko A");
-    await user.click(screen.getByText("Tambah"));
-    await waitFor(() =>
-      expect(onSave).toHaveBeenCalledWith(
-        expect.objectContaining({ arah_pinjam: expect.any(String) }),
-      ),
+  it("needs a name on the side that applies", async () => {
+    const { onSave, save, user } = setup("pinjam", { ...loan, nama_pemberi: null });
+    await save();
+    expect(screen.getByRole("alert")).toHaveTextContent("Isi pinjam dari siapa dulu.");
+    await user.click(screen.getByRole("button", { name: "Kita pinjamin" }));
+    await save();
+    expect(screen.getByRole("alert")).toHaveTextContent("Isi siapa yang pinjam dulu.");
+    await user.type(screen.getByLabelText("Nama yang pinjam"), "Bu Sri");
+    await save();
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ arah_pinjam: "keluar", nama_peminjam: "Bu Sri" }),
     );
   });
 });

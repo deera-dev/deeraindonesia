@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@deera/shared/lib/cloudinary", () => ({
@@ -38,7 +37,7 @@ describe("FotoUpload", () => {
 
   it("shows foto tersimpan and hapus button when value present", () => {
     render(<FotoUpload value="https://cloudinary.com/bahan.jpg" onChange={() => {}} />);
-    expect(screen.getByText("Foto tersimpan")).toBeInTheDocument();
+    expect(screen.getByText("Foto kesimpan")).toBeInTheDocument();
     expect(screen.getByText("Hapus foto")).toBeInTheDocument();
   });
 
@@ -86,7 +85,7 @@ describe("FotoUpload", () => {
     const input = document.querySelector("input[type=file]")!;
     const file = new File(["x"], "test.jpg", { type: "image/jpeg" });
     fireEvent.change(input, { target: { files: [file] } });
-    await waitFor(() => expect(document.querySelector("button")!.textContent).toMatch(/Uploading/));
+    await waitFor(() => expect(document.querySelector("button")!.textContent).toMatch(/Ngunggah/));
   });
 
   it("shows friendly error message when upload fails", async () => {

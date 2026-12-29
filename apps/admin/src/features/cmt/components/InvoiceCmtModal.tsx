@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import PdfModal from "../../../shared/components/PdfModal";
 import type { CmtKasbonRow, KirimGroup } from "../schema";
 import {
   buildInvoiceCmt,
@@ -7,7 +8,6 @@ import {
   fmtRp,
   groupRowsByKode,
 } from "../utils";
-import PdfModal from "./PdfModal";
 
 export default function InvoiceCmtModal({
   group,
@@ -30,7 +30,7 @@ export default function InvoiceCmtModal({
   return (
     <PdfModal
       title="Invoice CMT"
-      kirimNo={group.kirimNo}
+      subtitle={group.kirimNo}
       spec={spec}
       docName={docName}
       fallbackName="invoice-cmt"

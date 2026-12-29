@@ -67,6 +67,6 @@ export function useMergeDupesMutation(table: BahanTable) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (groups: DupeGroup[]) => mergeDupeGroups(table, groups),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["bahan", table] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: produksiBahanKeys.items(table) }),
   });
 }

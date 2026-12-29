@@ -1,4 +1,6 @@
 export { detectDupes } from "./api";
+export { type BahanDraft, type DraftRow, useBahanDraft } from "./useBahanDraft";
+export { useBills, useMarkPaid } from "./useBills";
 
 import {
   useBahanItemsQuery,
@@ -7,7 +9,6 @@ import {
   useMergeDupesMutation,
   useSaveBahanMutation,
   useStokBahanQuery,
-  useToggleLunasMutation,
 } from "./queries";
 import type { BahanItemRow, BahanTable, SaveBahanItemArgs } from "./schema";
 
@@ -31,11 +32,6 @@ export function useSaveBahan(table: BahanTable) {
     meta?: Record<string, unknown>,
     activeTab?: string,
   ) => mutateAsync({ payload, editing, meta, activeTab });
-}
-
-export function useToggleLunas(table: BahanTable) {
-  const { mutateAsync } = useToggleLunasMutation(table);
-  return (item: BahanItemRow) => mutateAsync(item);
 }
 
 export function useDeleteBahan(table: BahanTable) {

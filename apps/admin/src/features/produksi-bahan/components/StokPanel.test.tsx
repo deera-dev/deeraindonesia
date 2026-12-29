@@ -1,83 +1,58 @@
-import { render, screen } from "@testing-library/react";
-import React from "react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../hooks", () => ({
-  useStokBahan: vi.fn(),
-}));
+vi.mock("../hooks", () => ({ useStokBahan: vi.fn() }));
 
 import { useStokBahan } from "../hooks";
+import type { StokBahanRow } from "../schema";
 import StokPanel from "./StokPanel";
+
+const stok = (nama_bahan: string, stok_sisa: number, total_masuk = 0, total_keluar = 0) => ({
+  nama_bahan,
+  satuan: "yard",
+  stok_sisa,
+  total_masuk,
+  total_keluar,
+});
+const show = (data: StokBahanRow[], loading = false) => {
+  vi.mocked(useStokBahan).mockReturnValue({ data, loading });
+  render(<StokPanel />);
+};
 
 describe("StokPanel", () => {
   it("shows loading text while loading", () => {
-    vi.mocked(useStokBahan).mockReturnValue({ data: [], loading: true });
-    render(<StokPanel />);
+    show([], true);
     expect(screen.getByText("Memuat...")).toBeInTheDocument();
   });
 
   it("shows empty message when no data", () => {
-    vi.mocked(useStokBahan).mockReturnValue({ data: [], loading: false });
-    render(<StokPanel />);
+    show([]);
     expect(screen.getByText("Belum ada data bahan.")).toBeInTheDocument();
   });
 
-  it("renders stok rows with nama_bahan and satuan", () => {
-    vi.mocked(useStokBahan).mockReturnValue({
-      loading: false,
-      data: [
-        {
-          nama_bahan: "Wolfis",
-          satuan: "yard",
-          stok_sisa: 10.5,
-          total_masuk: 20,
-          total_keluar: 9.5,
-        },
-        { nama_bahan: "Sifon", satuan: "meter", stok_sisa: 0, total_masuk: 5, total_keluar: 5 },
-      ],
-    });
-    render(<StokPanel />);
-    expect(screen.getByText("Wolfis")).toBeInTheDocument();
-    expect(screen.getByText("Sifon")).toBeInTheDocument();
-    expect(screen.getByText("yard")).toBeInTheDocument();
+  it("shows what is left, came in and was used", () => {
+    show([stok("Wolfis", 10.5, 20, 9.5)]);
+    expect(screen.getByText("10,5 yard")).toBeInTheDocument();
+    expect(screen.getByText("Masuk 20, kepakai 9,5")).toBeInTheDocument();
   });
 
-  it("shows stok_sisa with 2 decimal places", () => {
-    vi.mocked(useStokBahan).mockReturnValue({
-      loading: false,
-      data: [{ nama_bahan: "X", satuan: "yard", stok_sisa: 7, total_masuk: 12, total_keluar: 5 }],
-    });
-    render(<StokPanel />);
-    expect(screen.getByText("7.00")).toBeInTheDocument();
+  it("puts stock below zero on top, the lowest first, in red", () => {
+    show([stok("Katun", 7), stok("Sifon", -2), stok("Wolfis", -30), stok("Rayon", 0)]);
+    const minus = screen.getByRole("region", { name: "Stok minus" });
+    expect(minus.textContent).toMatch(/Wolfis.*Sifon/);
+    expect(within(minus).getByText("-2 yard").className).toContain("danger");
+    const rest = within(screen.getByRole("region", { name: "Stok ada" }));
+    expect(rest.getByText("0 yard").className).toContain("warning");
+    expect(rest.getByText("7 yard").className).not.toMatch(/danger|warning/);
   });
 
-  it("applies red color class for negative stok", () => {
-    vi.mocked(useStokBahan).mockReturnValue({
-      loading: false,
-      data: [{ nama_bahan: "X", satuan: "yard", stok_sisa: -2, total_masuk: 0, total_keluar: 2 }],
-    });
-    render(<StokPanel />);
-    const sisa = screen.getByText("-2.00");
-    expect(sisa.className).toContain("danger");
-  });
-
-  it("applies amber color class for zero stok", () => {
-    vi.mocked(useStokBahan).mockReturnValue({
-      loading: false,
-      data: [{ nama_bahan: "X", satuan: "yard", stok_sisa: 0, total_masuk: 5, total_keluar: 5 }],
-    });
-    render(<StokPanel />);
-    const sisa = screen.getByText("0.00");
-    expect(sisa.className).toContain("warning");
-  });
-
-  it("shows Masuk and Keluar values", () => {
-    vi.mocked(useStokBahan).mockReturnValue({
-      loading: false,
-      data: [{ nama_bahan: "X", satuan: "yard", stok_sisa: 3, total_masuk: 10, total_keluar: 7 }],
-    });
-    render(<StokPanel />);
-    expect(screen.getByText("10.00")).toBeInTheDocument();
-    expect(screen.getByText("7.00")).toBeInTheDocument();
+  it("finds a fabric by name", async () => {
+    show([stok("Katun", 7), stok("Sifon", -2)]);
+    await userEvent.type(screen.getByPlaceholderText("Cari bahan"), "kat");
+    expect(screen.getByText("Katun")).toBeInTheDocument();
+    expect(screen.queryByText("Sifon")).not.toBeInTheDocument();
+    await userEvent.type(screen.getByPlaceholderText("Cari bahan"), "xx");
+    expect(screen.getByText("Nggak ada bahan yang cocok.")).toBeInTheDocument();
   });
 });

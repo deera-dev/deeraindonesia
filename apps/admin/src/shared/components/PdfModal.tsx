@@ -12,30 +12,34 @@ function toFileName(name: string, fallback: string): string {
   return name.replace(/[^A-Za-z0-9 ._-]+/g, "").trim() || fallback;
 }
 
-/** A printed document of a shipment: the paper, and one button to share it. */
+/** A printed document: the paper itself and one main button to share it. */
 export default function PdfModal({
   title,
-  kirimNo,
+  subtitle,
   spec,
   docName,
-  fallbackName,
+  fileName,
+  fallbackName = "dokumen",
   shareText,
   shareTitle,
   failMessage,
   onClose,
 }: {
   title: string;
-  kirimNo: string;
+  subtitle: string;
   spec: SuratJalanSpec;
+  /** Name of the browser tab while the paper is open, and of the file. */
   docName: string;
-  fallbackName: string;
+  /** Set when the file is named after something else. */
+  fileName?: string;
+  fallbackName?: string;
   shareText: string;
   shareTitle?: string;
   failMessage: string;
   onClose: () => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const fname = `${toFileName(docName, fallbackName)}.pdf`;
+  const fname = fileName ?? `${toFileName(docName, fallbackName)}.pdf`;
 
   useEffect(() => {
     const prevTitle = document.title;
@@ -64,7 +68,7 @@ export default function PdfModal({
       compact
       size="wide"
       title={title}
-      subtitle={kirimNo}
+      subtitle={subtitle}
       onClose={onClose}
       footer={
         <>

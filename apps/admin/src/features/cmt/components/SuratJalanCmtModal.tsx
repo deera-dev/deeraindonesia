@@ -1,7 +1,7 @@
 import { useMemo } from "react";
+import PdfModal from "../../../shared/components/PdfModal";
 import type { KirimGroup } from "../schema";
 import { buildSuratJalanCmtName, buildSuratJalanCmtSpec, groupRowsByKode } from "../utils";
-import PdfModal from "./PdfModal";
 
 export default function SuratJalanCmtModal({
   group,
@@ -14,7 +14,7 @@ export default function SuratJalanCmtModal({
   return (
     <PdfModal
       title="Surat Jalan CMT"
-      kirimNo={group.kirimNo}
+      subtitle={group.kirimNo}
       spec={spec}
       docName={buildSuratJalanCmtName(group.namaVendor, groupRowsByKode(group.rows))}
       fallbackName="surat-jalan-cmt"

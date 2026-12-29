@@ -1,5 +1,5 @@
 import type { SuratJalanSpec } from "@deera/shared/lib/suratJalanPdf";
-import type { BahanItemRow, StatusBayar, TagihanGroup } from "./schema";
+import type { BahanItemRow, BahanTable, StatusBayar, StokBahanRow, TagihanGroup } from "./schema";
 
 export function fmtRp(n: number | string | null | undefined): string {
   return `Rp ${(Number(n) || 0).toLocaleString("id-ID")}`;
@@ -34,17 +34,6 @@ export function daysUntil(dateStr: string): number {
   today.setHours(0, 0, 0, 0);
   return Math.round((new Date(dateStr).getTime() - today.getTime()) / 86400000);
 }
-
-export const inputCls =
-  "w-full px-3 py-2.5 bg-aurum-surface border border-aurum-border text-aurum-text text-sm focus:outline-none focus:border-aurum-accent transition";
-
-export const labelCls = "block text-xs font-body text-aurum-text-muted mb-1";
-
-export const TABS = [
-  { key: "pembelian", label: "Pembelian" },
-  { key: "pinjam", label: "Pinjam" },
-  { key: "stok", label: "Stok Bahan" },
-];
 
 export function fmtBulan(dateStr: string | null | undefined): string {
   if (!dateStr) return "—";
@@ -211,4 +200,110 @@ export function buildSuratJalanPinjamSpec(
     ],
     fileName: `${no}.pdf`,
   };
+}
+
+/** Money we owe: every purchase, and only the loans that came in. */
+export type Bill = { table: BahanTable; row: BahanItemRow };
+
+export function collectBills(
+  pembelian: BahanItemRow[],
+  pinjam: BahanItemRow[],
+  status: StatusBayar,
+): Bill[] {
+  const of = (table: BahanTable, rows: BahanItemRow[]) =>
+    rows.filter((r) => r.status_bayar === status).map((row) => ({ table, row }));
+  return [
+    ...of("bahan_pembelian", pembelian),
+    ...of(
+      "bahan_pinjam",
+      pinjam.filter((r) => r.arah_pinjam !== "keluar"),
+    ),
+  ];
+}
+
+export interface BillGroup {
+  key: string;
+  label: string;
+  total: number;
+  bills: Bill[];
+}
+
+const LATE = "lewat";
+const NO_DATE = "tanpa";
+
+/** Overdue first, then per month, the ones without a date last. */
+export function groupBills(bills: Bill[], today: string): BillGroup[] {
+  const map = new Map<string, BillGroup>();
+  const sorted = [...bills].sort((a, b) =>
+    (a.row.jatuh_tempo || "9999").localeCompare(b.row.jatuh_tempo || "9999"),
+  );
+  for (const bill of sorted) {
+    const due = bill.row.jatuh_tempo;
+    const key = !due ? NO_DATE : due < today ? LATE : due.slice(0, 7);
+    const label =
+      key === LATE ? "Lewat jatuh tempo" : key === NO_DATE ? "Tanpa jatuh tempo" : fmtBulan(key);
+    const group = map.get(key) ?? { key, label, total: 0, bills: [] };
+    group.total += bill.row.total_harga ?? 0;
+    group.bills.push(bill);
+    map.set(key, group);
+  }
+  return [...map.values()];
+}
+
+export const sumBills = (bills: Bill[]): number =>
+  bills.reduce((n, b) => n + (b.row.total_harga ?? 0), 0);
+
+/** A fabric used before, with the values of its newest row. */
+export interface KnownBahan {
+  key: string;
+  nama_bahan: string;
+  kode_bahan: string;
+  satuan: string;
+  harga: number;
+}
+
+export function knownBahan(rows: BahanItemRow[]): KnownBahan[] {
+  const newestFirst = [...rows].sort((a, b) => (b.tanggal ?? "").localeCompare(a.tanggal ?? ""));
+  const map = new Map<string, KnownBahan>();
+  for (const r of newestFirst) {
+    const nama = r.nama_bahan?.trim();
+    if (!nama) continue;
+    const kode = r.kode_bahan?.trim() ?? "";
+    const key = `${nama}|${kode}`.toLowerCase();
+    if (map.has(key)) continue;
+    map.set(key, {
+      key,
+      nama_bahan: nama,
+      kode_bahan: kode,
+      satuan: r.satuan,
+      harga: hargaSatuanEfektif(r),
+    });
+  }
+  return [...map.values()];
+}
+
+/** Stock below zero on top, the rest by name. */
+export function splitStok(rows: StokBahanRow[], search: string) {
+  const q = search.trim().toLowerCase();
+  const found = rows.filter((r) => (r.nama_bahan ?? "").toLowerCase().includes(q));
+  return {
+    minus: found
+      .filter((r) => Number(r.stok_sisa) < 0)
+      .sort((a, b) => Number(a.stok_sisa) - Number(b.stok_sisa)),
+    rest: found.filter((r) => !(Number(r.stok_sisa) < 0)),
+  };
+}
+
+export const fmtJumlah = (n: number | string | null | undefined): string =>
+  (Number(n) || 0).toLocaleString("id-ID", { maximumFractionDigits: 2 });
+
+/** "3 hari lagi" and how loud to say it; null when there is nothing to pay. */
+export function dueNote(
+  row: Pick<BahanItemRow, "jatuh_tempo" | "status_bayar">,
+): { text: string; tone: "danger" | "warning" | "muted" } | null {
+  if (row.status_bayar === "lunas" || !row.jatuh_tempo) return null;
+  const days = daysUntil(row.jatuh_tempo);
+  if (days < 0) return { text: `Lewat ${-days} hari`, tone: "danger" };
+  if (days === 0) return { text: "Jatuh tempo hari ini", tone: "danger" };
+  return { text: `${days} hari lagi`, tone: days <= 30 ? "warning" : "muted" };
 }
