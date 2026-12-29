@@ -81,6 +81,26 @@ function itemUnits(items: ReturSale["items"]): Units {
   return units;
 }
 
+function pricedUnits(sale: ReturSale): string {
+  const units = (sale.items ?? []).flatMap((item) => {
+    const rows =
+      Array.isArray(item.warna) && item.warna.length > 0
+        ? item.warna
+        : [{ nama: "_", qty: item.qty }];
+    return rows.map(
+      (w) =>
+        `${unitKey(item.kode, item.size, w.nama)}|${Number(item.harga) || 0}|${Number(w.qty) || 0}`,
+    );
+  });
+  return units.sort().join("\n");
+}
+
+export function sameSaleContents(a: ReturSale, b: ReturSale): boolean {
+  return (
+    (Number(a.discount) || 0) === (Number(b.discount) || 0) && pricedUnits(a) === pricedUnits(b)
+  );
+}
+
 function covers(remaining: Units, units: Units): boolean {
   for (const [k, q] of units) if ((remaining.get(k) ?? 0) < q) return false;
   return true;
