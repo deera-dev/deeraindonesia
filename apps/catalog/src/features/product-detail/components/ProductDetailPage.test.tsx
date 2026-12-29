@@ -816,10 +816,16 @@ describe("ProductDetailPage — foto dulu", () => {
     );
   });
 
-  it("tombol bawah menanyakan semua bintang kalau produk ini ikut dibintangi", async () => {
+  it("tombol utama tetap menanyakan model ini, semua bintang jadi tombol kedua", async () => {
     favoriteKodesValue = new Set(["D-07-OSK", "B"]);
     await renderAt();
-    const link = screen.getByRole("link", { name: "Tanya 2 model" });
+    const main = screen.getByRole("link", { name: "Tanya model ini" });
+    expect(decodeURIComponent(main.getAttribute("href") ?? "")).toMatch(/produk D-07-OSK$/);
+    expect(main).toHaveClass("aurum-btn--highlight");
+    fireEvent.click(main);
+    expect(trackEvent).toHaveBeenCalledWith("click_wa", { kode: "D-07-OSK", place: "detail" });
+    const link = screen.getByRole("link", { name: "Tanya 2 favorit" });
+    expect(link).toHaveClass("aurum-btn--outline");
     expect(decodeURIComponent(link.getAttribute("href") ?? "")).toMatch(/• D-07-OSK\n• B$/);
     fireEvent.click(link);
     expect(trackEvent).toHaveBeenCalledWith("click_wa", {

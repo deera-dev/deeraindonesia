@@ -30,24 +30,14 @@ export default function DetailActions({ product, favoriteKodes }: DetailActionsP
 
   return (
     <StickyActions className="lg:px-12 lg:py-4 xl:px-16">
-      <div className="flex gap-2">
-        {askAll ? (
-          <WaLink
-            href={storeWaUrl(productsWaText(favoriteKodes))}
-            onClick={() => trackEvent("click_wa", { kode, place: "detail_favorites", count })}
-            className="flex-1"
-          >
-            Tanya {count} model
-          </WaLink>
-        ) : (
-          <WaLink
-            href={storeWaUrl(productWaText(kode))}
-            onClick={() => trackEvent("click_wa", { kode, place: "detail" })}
-            className="flex-1"
-          >
-            Tanya via WhatsApp
-          </WaLink>
-        )}
+      <div className="flex flex-wrap gap-2">
+        <WaLink
+          href={storeWaUrl(productWaText(kode))}
+          onClick={() => trackEvent("click_wa", { kode, place: "detail" })}
+          className="flex-1"
+        >
+          {askAll ? "Tanya model ini" : "Tanya via WhatsApp"}
+        </WaLink>
         <Button
           variant="outline"
           loading={sharing}
@@ -57,6 +47,16 @@ export default function DetailActions({ product, favoriteKodes }: DetailActionsP
           {!sharing && <Share2 className="w-4 h-4" aria-hidden="true" />}
           {sharing ? "Membagikan..." : "Bagikan"}
         </Button>
+        {askAll && (
+          <WaLink
+            variant="outline"
+            href={storeWaUrl(productsWaText(favoriteKodes))}
+            onClick={() => trackEvent("click_wa", { kode, place: "detail_favorites", count })}
+            className="basis-full"
+          >
+            Tanya {count} favorit
+          </WaLink>
+        )}
       </div>
     </StickyActions>
   );
