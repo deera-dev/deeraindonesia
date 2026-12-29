@@ -116,7 +116,7 @@ describe("ProductDetailPage", () => {
     expect(screen.getByText("Produk gagal dimuat")).toBeInTheDocument();
     expect(screen.getByText("Periksa internet lalu coba lagi.")).toBeInTheDocument();
     expect(screen.queryByText("Network down")).toBeNull();
-    expect(screen.getByRole("button", { name: "Coba Lagi" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Coba lagi" })).toBeInTheDocument();
   });
 
   it("redirect ke /catalog saat product null", async () => {
@@ -177,10 +177,10 @@ describe("ProductDetailPage", () => {
     expect(screen.queryByText("Ukuran")).toBeNull();
   });
 
-  it("menampilkan FOTO BELUM TERSEDIA & tidak render background blur saat tidak ada foto/video sama sekali", async () => {
+  it("menampilkan pesan foto belum tersedia & tidak render background blur saat tidak ada foto/video sama sekali", async () => {
     productState.product = { kode: "D-07-OSK" };
     const { container } = await renderAt();
-    expect(screen.getByText("FOTO BELUM TERSEDIA")).toBeInTheDocument();
+    expect(screen.getByText("Foto belum tersedia")).toBeInTheDocument();
     expect(container.querySelector(".blur-md")).toBeNull();
   });
 
@@ -188,7 +188,7 @@ describe("ProductDetailPage", () => {
     productState.product = { kode: "D-07-OSK", video: null };
     const { container } = await renderAt();
     expect(container.querySelector("video")).toBeNull();
-    expect(screen.getByText("FOTO BELUM TERSEDIA")).toBeInTheDocument();
+    expect(screen.getByText("Foto belum tersedia")).toBeInTheDocument();
   });
 });
 
@@ -535,18 +535,19 @@ describe("ProductDetailPage — tombol favorit", () => {
   });
 });
 
-describe("ProductDetailPage — chip Ukuran mobile menampilkan LD/PB ringkas (redesign putaran 2)", () => {
-  it("chip mobile menggabungkan size + LD/PB dalam satu elemen ringkas", async () => {
+describe("ProductDetailPage — ukuran", () => {
+  it("tiap ukuran satu baris dengan LD dan PB", async () => {
     productState.product = {
       kode: "D-07-OSK",
       image: "gamis-dewi.jpg",
-      variants: [{ size: "Midi", ld: 110, pb: 130 }],
+      variants: [
+        { size: "Midi", ld: 110, pb: 130 },
+        { size: "Gamis", ld: 110 },
+      ],
     };
     await renderAt();
-    const chip = screen.getByText((_content, node) => {
-      return node?.tagName === "SPAN" && node.textContent.replace(/\s+/g, "") === "·LD110PB130";
-    });
-    expect(chip).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /^Midi/ }).textContent).toBe("MidiLD110 cmPB130 cm");
+    expect(screen.getByRole("row", { name: /^Gamis/ }).textContent).toBe("GamisLD110 cm");
   });
 });
 
@@ -590,8 +591,7 @@ describe("ProductDetailPage — Foto Seri Warna ikut galeri & section sidebar de
     };
     await renderAt();
 
-    const seriWarnaButton = screen.getByText("Seri Warna").closest("div")!.querySelector("button");
-    fireEvent.click(seriWarnaButton as never);
+    fireEvent.click(screen.getByRole("button", { name: "Lihat seri warna D-07-OSK" }));
 
     expect(screen.getByRole("button", { name: "Tutup galeri" })).toBeInTheDocument();
     expect(screen.getAllByText("2 / 3").length).toBeGreaterThanOrEqual(1);
@@ -757,5 +757,87 @@ describe("ProductDetailPage — info grosir", () => {
     productState.product = { kode: "D-07-OSK", image: "gamis-dewi.jpg" };
     await renderAt();
     expect(screen.getByText(/Pembelian per seri/)).toBeInTheDocument();
+  });
+});
+
+describe("ProductDetailPage — foto dulu", () => {
+  const products = [
+    { kode: "D-07-OSK", image: "a.jpg", created_at: "2026-02-01" },
+    { kode: "B", image: "b.jpg", created_at: "2026-01-01" },
+  ];
+
+  beforeEach(() => {
+    trackEvent.mockReset();
+    productState.product = {
+      kode: "D-07-OSK",
+      image: "a.jpg",
+      detail: ["d1.jpg"],
+      warna: ["HITAM", "NAVY"],
+      variants: [{ size: "Midi", ld: 110, pb: 130 }],
+    };
+    productsListState.products = products;
+  });
+
+  it("foto datang sebelum kode, warna, dan ukuran", async () => {
+    await renderAt();
+    const photo = screen.getByAltText("D-07-OSK");
+    for (const el of [
+      screen.getByRole("heading", { level: 1, name: "D-07-OSK" }),
+      screen.getByText("Warna"),
+      screen.getByText("Ukuran"),
+    ]) {
+      expect(photo.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
+  it("menulis nama warna dan jumlah isi seri", async () => {
+    await renderAt();
+    expect(screen.getByText("1 seri isi 2 warna")).toBeInTheDocument();
+    expect(screen.getByText("hitam")).toBeInTheDocument();
+    expect(screen.getByText("navy")).toBeInTheDocument();
+  });
+
+  it("geser foto ke kiri pindah ke foto berikutnya, tanpa membuka galeri", async () => {
+    await renderAt();
+    const photo = screen.getByAltText("D-07-OSK");
+    fireEvent.touchStart(photo, { touches: [{ clientX: 300, clientY: 200 }] });
+    fireEvent.touchEnd(photo, { changedTouches: [{ clientX: 100, clientY: 210 }] });
+    expect(screen.getByText("2 / 2")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("menampilkan model lain dan balik ke katalog dari foto", async () => {
+    await renderAt();
+    expect(screen.getByText("Model lain")).toBeInTheDocument();
+    expect(screen.getByText("B").closest("a")).toHaveAttribute("href", "/code/B");
+    expect(screen.getByRole("link", { name: "Kembali ke katalog" })).toHaveAttribute(
+      "href",
+      "/catalog",
+    );
+  });
+
+  it("tombol bawah menanyakan semua bintang kalau produk ini ikut dibintangi", async () => {
+    favoriteKodesValue = new Set(["D-07-OSK", "B"]);
+    await renderAt();
+    const link = screen.getByRole("link", { name: "Tanya 2 model" });
+    expect(decodeURIComponent(link.getAttribute("href") ?? "")).toMatch(/• D-07-OSK\n• B$/);
+    fireEvent.click(link);
+    expect(trackEvent).toHaveBeenCalledWith("click_wa", {
+      kode: "D-07-OSK",
+      place: "detail_favorites",
+      count: 2,
+    });
+    expect(screen.getByRole("button", { name: "Bagikan Produk" })).toBeInTheDocument();
+  });
+
+  it("tetap menanyakan produk ini saja kalau yang dibintangi cuma produk lain", async () => {
+    favoriteKodesValue = new Set(["B", "C"]);
+    await renderAt();
+    expect(screen.getByRole("link", { name: "Tanya via WhatsApp" })).toBeInTheDocument();
+  });
+
+  it("tidak pernah menampilkan harga", async () => {
+    await renderAt();
+    expect(document.body.textContent).not.toMatch(/Rp|harga/i);
   });
 });

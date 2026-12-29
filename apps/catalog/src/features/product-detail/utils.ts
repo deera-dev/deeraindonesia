@@ -151,6 +151,17 @@ export function getAdjacentKodes(
   };
 }
 
+/** The models after this one, then the ones before it, so tapping on keeps moving forward. */
+export function getNearbyProducts(
+  products: Product[] | null | undefined,
+  kode: string,
+  limit = 6,
+): Product[] {
+  const sorted = sortCatalogProducts(products);
+  const index = sorted.findIndex((p) => p.kode === kode);
+  return [...sorted.slice(index + 1), ...sorted.slice(0, Math.max(index, 0))].slice(0, limit);
+}
+
 export interface ProductSeo {
   title: string;
   description: string;

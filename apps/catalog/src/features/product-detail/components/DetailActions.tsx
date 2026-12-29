@@ -1,0 +1,63 @@
+import { Button, StickyActions } from "@deera/shared/components/aurum";
+import { Share2 } from "lucide-react";
+import { useState } from "react";
+import WaLink from "../../../shared/components/WaLink";
+import type { Product } from "../../../shared/products/schema";
+import { productsWaText, productWaText, storeWaUrl } from "../../../shared/whatsapp";
+import { trackEvent } from "../../analytics";
+import { shareProductViaWA } from "../utils";
+
+interface DetailActionsProps {
+  product: Product;
+  favoriteKodes: string[];
+}
+
+export default function DetailActions({ product, favoriteKodes }: DetailActionsProps) {
+  const [sharing, setSharing] = useState(false);
+  const { kode } = product;
+  const count = favoriteKodes.length;
+  const askAll = count > 1 && favoriteKodes.includes(kode);
+
+  async function handleShare() {
+    setSharing(true);
+    trackEvent("share_product", { kode });
+    try {
+      await shareProductViaWA(product);
+    } finally {
+      setSharing(false);
+    }
+  }
+
+  return (
+    <StickyActions className="lg:px-12 lg:py-4 xl:px-16">
+      <div className="flex gap-2">
+        {askAll ? (
+          <WaLink
+            href={storeWaUrl(productsWaText(favoriteKodes))}
+            onClick={() => trackEvent("click_wa", { kode, place: "detail_favorites", count })}
+            className="flex-1"
+          >
+            Tanya {count} model
+          </WaLink>
+        ) : (
+          <WaLink
+            href={storeWaUrl(productWaText(kode))}
+            onClick={() => trackEvent("click_wa", { kode, place: "detail" })}
+            className="flex-1"
+          >
+            Tanya via WhatsApp
+          </WaLink>
+        )}
+        <Button
+          variant="outline"
+          loading={sharing}
+          onClick={handleShare}
+          aria-label={sharing ? "Membagikan produk" : "Bagikan Produk"}
+        >
+          {!sharing && <Share2 className="w-4 h-4" aria-hidden="true" />}
+          {sharing ? "Membagikan..." : "Bagikan"}
+        </Button>
+      </div>
+    </StickyActions>
+  );
+}
