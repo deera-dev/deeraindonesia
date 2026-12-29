@@ -173,7 +173,7 @@ export const ADMIN_PLACES: SearchPlace[] = [
     page: "/produksi/vendor",
     tab: "full",
   }),
-  inside("Kasbon vendor", "CMT", "utang vendor cmt", { page: "/produksi/vendor", tab: "jahit" }),
+  inside("Kasbon vendor", "CMT", "utang vendor cmt", { page: "/produksi/vendor", tab: "kasbon" }),
   inside("Bahan pinjam", "Bahan", "kain pinjaman utang bahan", {
     page: "/produksi/bahan",
     tab: "pinjam",

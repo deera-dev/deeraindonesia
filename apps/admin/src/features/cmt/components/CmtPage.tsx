@@ -61,8 +61,13 @@ export default function CmtPage() {
   useSearchTarget(
     "/produksi/vendor",
     ({ tab: next, open, create }) => {
-      if (next === "full") {
+      if (next === "kasbon") {
+        setIsKasbon(true);
+        return;
+      }
+      if (next === "full" || next === "full-barang") {
         setTab("full");
+        setFullKind(next === "full" ? "bahan" : "barang");
         if (open) highlightRecord(open);
         return;
       }

@@ -18,7 +18,8 @@ vi.mock("@deera/shared/features/auth/hooks", () => ({
 vi.mock("@deera/shared/features/products/hooks", () => ({
   useProducts: () => ({ products: PRODUCTS }),
 }));
-vi.mock("@deera/shared/features/search/hooks", () => ({
+vi.mock("@deera/shared/features/search/hooks", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useSearchDialog: () => ({ hasHeaderButton: false }),
   useSearchTarget: h.target,
   highlightRecord: h.highlight,
@@ -43,6 +44,8 @@ vi.mock("../../../shared/components/PdfModal", () => ({
   ),
 }));
 
+import { ADMIN_PLACES } from "../../search/places";
+import { groupRecords } from "../../search/records";
 import CmtPage from "./CmtPage";
 
 const user = userEvent.setup();
@@ -144,6 +147,25 @@ describe("CmtPage, tabs", () => {
     expect(screen.getByRole("tab", { name: "CMT Full" })).toHaveAttribute("aria-selected", "true");
     go({ tab: "jahit", create: true });
     expect(screen.getByText("KirimForm")).toBeInTheDocument();
+  });
+
+  it("the search box opens the right CMT Full list and the vendor advances", async () => {
+    open([back()]);
+    await waitFor(() => expect(h.target.mock.lastCall?.[2]).toBe(true));
+    const go = (kind: string) => {
+      const [group] = groupRecords([
+        { kind, id: "f1", title: "Bu Tini", detail: null, status: null, date: null },
+      ]);
+      act(() => h.target.mock.lastCall?.[1](group!.items[0]!.target));
+    };
+    go("cmtFinished");
+    expect(screen.getByRole("radio", { name: "Barang diterima" })).toBeChecked();
+    expect(h.highlight).toHaveBeenLastCalledWith("f1");
+    go("cmtFabric");
+    expect(screen.getByRole("radio", { name: "Bahan dikirim" })).toBeChecked();
+    const kasbon = ADMIN_PLACES.find((p) => p.title === "Kasbon vendor");
+    act(() => h.target.mock.lastCall?.[1](kasbon!.target));
+    expect(screen.getByRole("dialog", { name: "Kasbon vendor" })).toBeInTheDocument();
   });
 });
 
