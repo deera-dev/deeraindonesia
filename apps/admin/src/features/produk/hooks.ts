@@ -45,18 +45,18 @@ export function useStokWarnaByKode(kode: string, options?: { enabled?: boolean }
 // data = { [size]: { gudang, cideng, tegalgubug, total } } -- per ukuran,
 // lihat catatan di api.js.
 export function useSalesByKode(kode: string) {
-  const { data, isLoading } = useSalesByKodeQuery(kode);
-  return { data: data ?? {}, isLoading };
+  const { data, isLoading, isError } = useSalesByKodeQuery(kode);
+  return { data: data ?? {}, isLoading, isError };
 }
 
 export function useReturBySize(kode: string) {
-  const { data, isLoading } = useReturByKodeQuery(kode);
-  return { returBySize: sumReturBySize(data)[kode] ?? {}, isLoading };
+  const { data, isLoading, isError } = useReturByKodeQuery(kode);
+  return { returBySize: sumReturBySize(data)[kode] ?? {}, isLoading, isError };
 }
 
 export function useDikirimByKode(kode: string) {
-  const { data, isLoading } = useDikirimByKodeQuery(kode);
-  return { data: data ?? {}, isLoading };
+  const { data, isLoading, isError } = useDikirimByKodeQuery(kode);
+  return { data: data ?? {}, isLoading, isError };
 }
 
 export function useSalesDetailByKode(kode: string) {
@@ -100,8 +100,8 @@ export function useSoldQtyMap() {
 }
 
 export function useProducedByKode(kode: string) {
-  const { data, isLoading } = useProducedByKodeQuery(kode);
-  return { producedBySize: data ?? {}, isLoading };
+  const { data, isLoading, isError } = useProducedByKodeQuery(kode);
+  return { producedBySize: data ?? {}, isLoading, isError };
 }
 
 export function useSaveProduct() {

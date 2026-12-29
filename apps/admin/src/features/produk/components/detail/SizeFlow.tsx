@@ -1,35 +1,48 @@
 import { Button, InfoTip } from "@deera/shared/components/aurum";
-import { checkSize, type SizeStat } from "../../detail";
+import { checkSize, type FlowState, type SizeStat } from "../../detail";
+
+const LABEL: Record<keyof FlowState, string> = {
+  produksi: "produksi",
+  terjual: "penjualan",
+  retur: "retur",
+  dikirim: "barang dikirim",
+};
+const KEYS = Object.keys(LABEL) as (keyof FlowState)[];
+const SIGN = { loading: "…", error: "?" };
 
 export default function SizeFlow({
   stat: s,
   showSize,
-  ready,
+  state,
   onFix,
 }: {
   stat: SizeStat;
   showSize: boolean;
-  /** False while production is still loading, so no wrong warning shows up. */
-  ready: boolean;
+  /** One missing number makes the expected stock wrong, so nothing is offered until all are in. */
+  state: FlowState;
   onFix: (target: number) => void;
 }) {
-  const check = ready ? checkSize(s) : null;
+  const failed = KEYS.filter((k) => state[k] === "error");
+  const check = KEYS.every((k) => state[k] === "ready") ? checkSize(s) : null;
+  const num = (k: keyof FlowState) => {
+    const now = state[k];
+    return <strong className="text-aurum-text">{now === "ready" ? s[k] : SIGN[now]}</strong>;
+  };
   const retur = s.retur > 0 ? `, retur ${s.retur}` : "";
   return (
     <div data-testid={`sizestat-${s.size}`} className="font-body text-sm tabular-nums">
       <p className="font-semibold text-aurum-text-muted">
         {showSize && <strong className="font-extrabold text-aurum-text">{s.size}: </strong>}
-        Produksi <strong className="text-aurum-text">{ready ? s.produksi : "…"}</strong> · Terjual{" "}
-        <strong className="text-aurum-text">{s.terjual}</strong>
-        {s.retur > 0 && (
-          <>
-            {" "}
-            · Retur <strong className="text-aurum-text">{s.retur}</strong>
-          </>
-        )}{" "}
-        · Dikirim <strong className="text-aurum-text">{s.dikirim}</strong> · Sisa{" "}
+        Produksi {num("produksi")} · Terjual {num("terjual")}
+        {s.retur > 0 && <> · Retur {num("retur")}</>} · Dikirim {num("dikirim")} · Sisa{" "}
         <strong className="text-aurum-text">{s.stok}</strong>
       </p>
+      {failed.length > 0 && (
+        <p className="mt-2 p-3 rounded-2xl bg-aurum-warning-soft font-semibold text-aurum-warning">
+          Stok seharusnya belum bisa dihitung, data {failed.map((k) => LABEL[k]).join(" dan ")}{" "}
+          gagal dimuat. Tutup lalu buka lagi untuk mencoba.
+        </p>
+      )}
       {check && (
         <div className="mt-2 flex items-center gap-2 p-3 rounded-2xl bg-aurum-warning-soft text-aurum-warning">
           <p className="flex-1 min-w-0 font-semibold">

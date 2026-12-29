@@ -2,7 +2,7 @@ import { Button, Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { warnaName } from "../../../shared/warna";
 import { useApplyKoreksiStok, usePolaBukuPotongan, useStokWarnaRows } from "../hooks";
-import { buildTargetWarna, KOREKSI_LOC_LABEL, planKoreksiStok } from "../utils";
+import { buildTargetWarna, KOREKSI_LOC_LABEL, planKoreksiStok, totalStok } from "../utils";
 
 interface KoreksiStokModalProps {
   kode: string;
@@ -27,10 +27,13 @@ export default function KoreksiStokModal({
   const targetWarna = pola ? buildTargetWarna(pola, kode, size) : null;
   const { changes, sisaKurang, pakaiPola } = planKoreksiStok(rows, deficit, { targetWarna });
 
+  const removed = changes.reduce((s, c) => s + c.from - c.to, 0);
+  const left = rows.reduce((s, r) => s + totalStok(r), 0) - removed;
+
   async function handleTerapkan() {
     try {
       await apply({ kode, size, rows, changes });
-      toast.success(`Stok ${size} dikoreksi ke ${(target ?? 0) - sisaKurang}.`);
+      toast.success(`Stok ${size} dikoreksi ke ${left}.`);
       onClose();
     } catch (err) {
       toast.error(`Gagal koreksi stok: ${err instanceof Error ? err.message : String(err)}`);

@@ -2,7 +2,13 @@ import { Button, Fold, Modal } from "@deera/shared/components/aurum";
 import type { Product } from "@deera/shared/features/products/schema";
 import { useState } from "react";
 import { CetakLabelModal } from "../../cetak-label";
-import { buildSizeStats, type DetailStok, sumSalesByLocation } from "../detail";
+import {
+  buildSizeStats,
+  type DetailStok,
+  type FlowState,
+  loadState,
+  sumSalesByLocation,
+} from "../detail";
 import {
   useDikirimByKode,
   useProducedByKode,
@@ -62,18 +68,25 @@ export default function ProductDetailModal({
   const { share, sent } = useShareProduct();
 
   const { stokWarnaMap, loading: warnaLoading } = useStokWarnaByKode(p.kode);
-  const { data: salesRaw, isLoading: salesLoading } = useSalesByKode(p.kode);
-  const { data: dikirimRaw } = useDikirimByKode(p.kode);
-  const { producedBySize, isLoading: producedLoading } = useProducedByKode(p.kode);
-  const { returBySize } = useReturBySize(p.kode);
-  const sales = salesRaw ?? NO_SALES;
+  const salesQuery = useSalesByKode(p.kode);
+  const dikirimQuery = useDikirimByKode(p.kode);
+  const producedQuery = useProducedByKode(p.kode);
+  const returQuery = useReturBySize(p.kode);
+  const salesLoading = salesQuery.isLoading;
+  const flow: FlowState = {
+    produksi: loadState(producedQuery),
+    terjual: loadState(salesQuery),
+    retur: loadState(returQuery),
+    dikirim: loadState(dikirimQuery),
+  };
+  const sales = salesQuery.data ?? NO_SALES;
   const sizeStats = buildSizeStats(
     p,
     stok,
     sales,
-    dikirimRaw ?? NO_SALES,
-    producedBySize,
-    returBySize,
+    dikirimQuery.data ?? NO_SALES,
+    producedQuery.producedBySize,
+    returQuery.returBySize,
   );
   const salesByLocation = sumSalesByLocation(sales);
 
@@ -131,7 +144,7 @@ export default function ProductDetailModal({
               key={s.size}
               stat={s}
               showSize={sizeStats.length > 1}
-              ready={!producedLoading}
+              state={flow}
               onFix={(target) => setFix({ size: s.size, target, currentTotal: s.stok })}
             />
           ))}

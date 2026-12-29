@@ -453,6 +453,64 @@ describe("ProductDetailModal", () => {
         expect(screen.queryByText(/harusnya|Yang laku sudah/)).toBeNull();
       });
 
+      // Without returns the target is too low, and applying it removes real stock.
+      describe("selama ada data yang belum lengkap, koreksi tidak ditawarkan", () => {
+        const HOOKS = {
+          useSalesByKode: { data: {} },
+          useDikirimByKode: { data: {} },
+          useReturBySize: { returBySize: {} },
+          useProducedByKode: { producedBySize: {} },
+        } as const;
+        const names = Object.keys(HOOKS) as (keyof typeof HOOKS)[];
+
+        beforeEach(async () => {
+          const { useSalesByKode } = await import("../hooks");
+          vi.mocked(useSalesByKode).mockReturnValue({
+            data: { Midi: { total: 8 } as never },
+            isLoading: false,
+            isError: false,
+          });
+        });
+
+        it.each(names)("%s masih dimuat", async (name) => {
+          const hooks = await import("../hooks");
+          vi.mocked(hooks[name]).mockReturnValue({
+            ...HOOKS[name],
+            isLoading: true,
+            isError: false,
+          } as never);
+          renderSingleSize();
+          expect(screen.queryByText(/Benarkan ke|harusnya|Yang laku sudah/)).toBeNull();
+          expect(screen.queryByText(/belum bisa dihitung/)).toBeNull();
+        });
+
+        it.each(names)("%s gagal dimuat: disebut belum bisa dihitung", async (name) => {
+          const hooks = await import("../hooks");
+          vi.mocked(hooks[name]).mockReturnValue({
+            ...HOOKS[name],
+            isLoading: false,
+            isError: true,
+          } as never);
+          renderSingleSize();
+          expect(screen.queryByText(/Benarkan ke/)).toBeNull();
+          expect(screen.getByText(/Stok seharusnya belum bisa dihitung/)).toBeInTheDocument();
+        });
+
+        it("angka yang belum ada tidak ditulis 0", async () => {
+          const { useDikirimByKode, useSalesByKode } = await import("../hooks");
+          vi.mocked(useDikirimByKode).mockReturnValue({
+            data: {},
+            isLoading: true,
+            isError: false,
+          });
+          vi.mocked(useSalesByKode).mockReturnValue({ data: {}, isLoading: false, isError: true });
+          renderSingleSize();
+          expect(screen.getByTestId("sizestat-Midi")).toHaveTextContent(
+            "Produksi 14 · Terjual ? · Dikirim … · Sisa 10",
+          );
+        });
+      });
+
       it("ukuran lain yang TIDAK over tidak ikut kena info (per ukuran, bukan gabungan)", () => {
         // Default fixture: Midi over (10+0+18=28>14), Gamis tidak (0+0+0 vs
         // produksi 7) -- info cuma boleh sebut Midi.

@@ -40,6 +40,12 @@ export function buildSizeStats(
   }));
 }
 
+export type LoadState = "loading" | "error" | "ready";
+export type FlowState = Record<"produksi" | "terjual" | "retur" | "dikirim", LoadState>;
+
+export const loadState = (q: { isLoading: boolean; isError?: boolean }): LoadState =>
+  q.isLoading ? "loading" : q.isError ? "error" : "ready";
+
 /** What the stock should be, or null when the numbers of this size add up. */
 export function checkSize(s: SizeStat): { laku: number; seharusnya: number } | null {
   const laku = s.terjual - s.retur + s.dikirim;

@@ -124,7 +124,7 @@ describe("KoreksiStokModal", () => {
   it("klik Terapkan memanggil apply dgn kode/size/rows/changes, toast sukses, lalu onClose", async () => {
     applyMock.mockResolvedValue(undefined);
     const onClose = vi.fn();
-    renderModal({ onClose });
+    renderModal({ onClose, currentTotal: 13 });
 
     fireEvent.click(screen.getByText("Terapkan"));
     await Promise.resolve();
@@ -140,6 +140,22 @@ describe("KoreksiStokModal", () => {
     });
     expect(toastMock.success).toHaveBeenCalledWith("Stok Midi dikoreksi ke 9.");
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it.each([
+    { currentTotal: 13, target: 9, akhir: 9 },
+    { currentTotal: 20, target: 9, akhir: 2 },
+    { currentTotal: 50, target: 5, akhir: 0 },
+  ])("pesan sesudahnya menyebut stok yang benar-benar tersisa ($akhir)", async (o) => {
+    applyMock.mockResolvedValue(undefined);
+    renderModal({ currentTotal: o.currentTotal, target: o.target });
+    fireEvent.click(screen.getByText("Terapkan"));
+    await Promise.resolve();
+    await Promise.resolve();
+    const { changes } = applyMock.mock.calls[0]![0];
+    const removed = changes.reduce((s, c) => s + c.from - c.to, 0);
+    expect(13 - removed).toBe(o.akhir);
+    expect(toastMock.success).toHaveBeenCalledWith(`Stok Midi dikoreksi ke ${o.akhir}.`);
   });
 
   it("apply gagal -> toast error, onClose TIDAK dipanggil", async () => {
