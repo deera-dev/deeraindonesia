@@ -124,6 +124,27 @@ describe("PostRow", () => {
     expect(mockConfirm).toHaveBeenCalledTimes(1);
   });
 
+  it("asks again on every back press while the caption is not saved", async () => {
+    mockConfirm.mockResolvedValue(false);
+    window.history.pushState({ page: "beranda" }, "");
+    window.history.pushState({ page: "konten" }, "");
+    render(<PostRow post={post() as never} group="draft" />);
+    openSheet();
+    fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "Caption baru" } });
+    for (const times of [1, 2, 3]) {
+      window.history.back();
+      await waitFor(() => expect(mockConfirm).toHaveBeenCalledTimes(times));
+      expect(window.history.state.page).toBeUndefined();
+      expect(screen.getByLabelText("Caption")).toHaveValue("Caption baru");
+    }
+    mockConfirm.mockReset();
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+    window.history.back();
+    await waitFor(() => expect(screen.queryByLabelText("Caption")).toBeNull());
+    expect(mockConfirm).not.toHaveBeenCalled();
+    expect(window.history.state.page).toBe("konten");
+  });
+
   it("saves the shown photo to the device", () => {
     render(
       <PostRow

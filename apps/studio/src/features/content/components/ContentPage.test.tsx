@@ -52,22 +52,29 @@ describe("ContentPage", () => {
     expect(screen.getByText("Belum ada konten dibuat.")).toBeInTheDocument();
   });
 
-  it("lists posts with pagination", () => {
-    mockUseContentPosts.mockReturnValue(page([{ id: "p1", product_kode: "D-01" }], 60));
+  it("shows no extra line when every post is in", () => {
+    mockUseContentPosts.mockReturnValue(page([{ id: "p1", product_kode: "D-01" }]));
     render(<ContentPage />);
     expect(screen.getByText("D-01")).toBeInTheDocument();
-    expect(screen.getByText("1 / 2 · 60 konten")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Berikutnya/ }));
-    expect(mockUseContentPosts).toHaveBeenLastCalledWith("", 1);
+    expect(screen.queryByRole("button", { name: "Muat yang lebih lama" })).toBeNull();
   });
 
-  it("debounces search and resets the page", () => {
+  it("says when older posts are not loaded and loads them on request", () => {
+    mockUseContentPosts.mockReturnValue(page([{ id: "p1", product_kode: "D-01" }], 620));
+    render(<ContentPage />);
+    expect(mockUseContentPosts).toHaveBeenLastCalledWith("", 10);
+    expect(screen.getByText(/Baru 1 konten terbaru yang dimuat dari 620/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Muat yang lebih lama" }));
+    expect(mockUseContentPosts).toHaveBeenLastCalledWith("", 20);
+  });
+
+  it("debounces search and starts again from the newest posts", () => {
     mockUseContentPosts.mockReturnValue(page([{ id: "p1", product_kode: "D-01" }], 60));
     render(<ContentPage />);
-    fireEvent.click(screen.getByRole("button", { name: /Berikutnya/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Muat yang lebih lama" }));
     fireEvent.change(screen.getByLabelText("Cari kode produk"), { target: { value: "D-09" } });
     act(() => vi.advanceTimersByTime(300));
-    expect(mockUseContentPosts).toHaveBeenLastCalledWith("D-09", 0);
+    expect(mockUseContentPosts).toHaveBeenLastCalledWith("D-09", 10);
   });
 
   it("opens and closes the new post panel", () => {

@@ -1,9 +1,9 @@
 import { Button, FilterBar } from "@deera/shared/components/aurum";
-import { ChevronLeft, ChevronRight, Plus, Sparkles } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { MoreMenu } from "../../../shared/components/MoreMenu";
 import { Card } from "../../../shared/components/ui/Card";
-import { totalPages, useContentPosts } from "../hooks";
+import { PAGES_AT_ONCE, useContentPosts } from "../hooks";
 import { CalendarPanel } from "./CalendarPanel";
 import { NewPostPanel } from "./NewPostPanel";
 import { PostGroups } from "./PostGroups";
@@ -11,21 +11,19 @@ import { PostGroups } from "./PostGroups";
 export default function ContentPage({ productKode = null }: { productKode?: string | null }) {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState(0);
+  const [maxPages, setMaxPages] = useState(PAGES_AT_ONCE);
   const [startKode, setStartKode] = useState(productKode);
   const [creating, setCreating] = useState(!!productKode);
   const [planning, setPlanning] = useState(false);
-  const { posts, total, loading, error } = useContentPosts(search, page);
+  const { posts, total, loading, fetching, error } = useContentPosts(search, maxPages);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       setSearch(searchInput);
-      setPage(0);
+      setMaxPages(PAGES_AT_ONCE);
     }, 300);
     return () => clearTimeout(timer);
   }, [searchInput]);
-
-  const pages = totalPages(total);
 
   return (
     <>
@@ -79,36 +77,24 @@ export default function ContentPage({ productKode = null }: { productKode?: stri
           </Card>
         ) : (
           <div className="flex flex-col gap-3">
-            <PostGroups posts={posts} now={new Date()} />
-            {pages > 1 && (
-              <div className="mt-1 flex items-center justify-between gap-3 text-sm text-aurum-text-muted">
-                <span>
-                  {page + 1} / {pages} · {total} konten
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={page === 0}
-                    aria-label="Sebelumnya"
-                    onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={page >= pages - 1}
-                    aria-label="Berikutnya"
-                    onClick={() => setPage((p) => Math.min(pages - 1, p + 1))}
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                </div>
+            {posts.length < total && (
+              <div className="rounded-[22px] bg-aurum-surface p-3.5">
+                <p className="text-sm font-semibold text-aurum-text">
+                  Baru {posts.length} konten terbaru yang dimuat dari {total}. Konten yang lebih
+                  lama bisa aja ada yang jadwalnya hari ini.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-2"
+                  loading={fetching}
+                  onClick={() => setMaxPages((n) => n + PAGES_AT_ONCE)}
+                >
+                  Muat yang lebih lama
+                </Button>
               </div>
             )}
+            <PostGroups posts={posts} now={new Date()} />
           </div>
         )}
       </div>

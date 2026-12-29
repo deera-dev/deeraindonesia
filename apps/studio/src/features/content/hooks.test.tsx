@@ -51,7 +51,7 @@ import {
 import { useContentPostsQuery } from "./queries";
 
 describe("content hooks", () => {
-  it("unwraps the page", () => {
+  it("unwraps the posts", () => {
     const { result } = renderHook(() => useContentPosts("D", 2));
     expect(useContentPostsQuery).toHaveBeenCalledWith("D", 2);
     expect(result.current.posts).toHaveLength(1);

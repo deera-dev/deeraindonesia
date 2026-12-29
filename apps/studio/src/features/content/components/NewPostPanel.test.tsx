@@ -221,6 +221,55 @@ describe("NewPostPanel group photo", () => {
   });
 });
 
+describe("NewPostPanel changing the product", () => {
+  const change = () => fireEvent.click(screen.getByRole("button", { name: "Ganti" }));
+
+  it("keeps a paid marketing photo and the caption when the change is cancelled", async () => {
+    render(<NewPostPanel onClose={vi.fn()} />);
+    pickProduct();
+    fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "Halo" } });
+    fireEvent.click(screen.getByRole("button", { name: "Marketing" }));
+    fireEvent.change(screen.getByLabelText("Arahan suasana foto 1"), {
+      target: { value: "a sunlit courtyard" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Buat Foto" }));
+    const use = await screen.findByRole("button", { name: "Pakai Foto Ini" });
+    change();
+    expect(use).not.toBeVisible();
+    expect(screen.getByText(/video, dan caption D-01-OSK di sini dibuang/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Batal ganti" }));
+    expect(screen.queryByRole("button", { name: "D-02-SFN" })).toBeNull();
+    expect(screen.getByLabelText("Caption")).toHaveValue("Halo");
+    fireEvent.click(screen.getByRole("button", { name: "Pakai Foto Ini" }));
+    expect(screen.getByRole("button", { name: "Foto Marketing 1" })).toBeInTheDocument();
+  });
+
+  it("keeps the video through a cancelled change and another format, not for another product", () => {
+    render(<NewPostPanel onClose={vi.fn()} />);
+    pickProduct();
+    fireEvent.click(screen.getByRole("button", { name: "Reel" }));
+    const video = document.querySelector("video");
+    expect(video).toBeVisible();
+    change();
+    fireEvent.click(screen.getByRole("button", { name: "Batal ganti" }));
+    fireEvent.click(screen.getByRole("button", { name: "Feed 1 foto" }));
+    expect(video).not.toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Reel" }));
+    expect(document.querySelector("video")).toBe(video);
+    change();
+    fireEvent.click(screen.getByRole("button", { name: "D-02-SFN" }));
+    expect(video).not.toBeInTheDocument();
+  });
+
+  it("keeps running marketing photos when every photo is unticked", () => {
+    render(<NewPostPanel onClose={vi.fn()} />);
+    pickProduct();
+    fireEvent.click(screen.getByRole("button", { name: "Marketing" }));
+    fireEvent.click(screen.getByRole("button", { name: "Utama" }));
+    expect(screen.getByLabelText("Arahan suasana foto 1")).toBeInTheDocument();
+  });
+});
+
 describe("NewPostPanel reel", () => {
   it("saves a reel with its video", async () => {
     mockGenerate.mockResolvedValueOnce({ caption: "Halo", hashtags: [] });

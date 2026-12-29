@@ -10,8 +10,14 @@ import type {
   ProductOption,
 } from "./schema";
 
-/** The most the server gives per page, so the groups hold every open post. */
+/** The most the server gives per page. */
 export const PAGE_SIZE = 50;
+
+/**
+ * The server sorts by creation date and can't filter by status, so an old post that is due today
+ * can be on any page. All pages are loaded up to this many, then on request.
+ */
+export const PAGES_AT_ONCE = 10;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 

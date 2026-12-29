@@ -1,7 +1,9 @@
 import { Button, Modal } from "@deera/shared/components/aurum";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { Download } from "lucide-react";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { MoreMenu } from "../../../shared/components/MoreMenu";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { Input, Label } from "../../../shared/components/ui/Field";
@@ -18,6 +20,12 @@ import { PostCaptionEditor } from "./PostCaptionEditor";
 import { PostPhoto } from "./PostPhoto";
 import type { PostActions } from "./usePostActions";
 
+/** One back press uses it up, so a new key puts a fresh one in place. */
+function BackGuard({ onBack }: { onBack: () => void }) {
+  useBackButtonClose(true, onBack);
+  return null;
+}
+
 export function PostSheet({
   post,
   actions,
@@ -29,6 +37,7 @@ export function PostSheet({
 }) {
   const [shown, setShown] = useState(0);
   const [dirty, setDirty] = useState(false);
+  const [guard, setGuard] = useState(0);
   const { main, published, handleCopy } = actions;
   const url = post.image_urls[shown] ?? post.image_urls[0];
   const kode = post.product_kode;
@@ -46,12 +55,17 @@ export function PostSheet({
     onClose();
   }
 
+  function handleBack() {
+    // The new guard has to be in the history before the question adds its own.
+    if (dirty) flushSync(() => setGuard((n) => n + 1));
+    close();
+  }
+
   return (
     <Modal
       open
       size="wide"
       compact
-      closeOnBack
       title={kode}
       subtitle={[STATUS_LABELS[post.status], CONTENT_TYPE_LABELS[post.content_type]].join(", ")}
       onClose={close}
@@ -81,6 +95,7 @@ export function PostSheet({
         </>
       }
     >
+      <BackGuard key={guard} onBack={handleBack} />
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <PostPhoto url={url} alt={`Foto ${kode}`} />

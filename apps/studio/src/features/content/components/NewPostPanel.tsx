@@ -68,6 +68,7 @@ export function NewPostPanel({
     setProduct(p);
     setPhotos(p.image ? [p.image] : []);
     setPosters([]);
+    setVideoUrl(null);
     setCaption("");
     setHashtags("");
   }
@@ -151,17 +152,36 @@ export function NewPostPanel({
         </Button>
       </div>
 
-      {!product || changing ? (
-        <ProductPicker onSelect={selectProduct} />
-      ) : (
+      {(!product || changing) && (
         <>
+          {product && (
+            <div className="mb-2">
+              <Button variant="ghost" size="sm" onClick={() => setChanging(false)}>
+                Batal ganti
+              </Button>
+              <p className="px-1 text-sm font-semibold text-aurum-text-muted">
+                Kalau pilih produk lain, foto, video, dan caption {product.kode} di sini dibuang.
+              </p>
+            </div>
+          )}
+          <ProductPicker onSelect={selectProduct} />
+        </>
+      )}
+      {/* Hidden, not removed: a paid video or photo in here must survive opening the picker. */}
+      {product && (
+        <div key={product.kode} hidden={changing}>
           <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
             <div className="flex flex-col gap-2">
               <PhotoRow
                 photo={product.image}
                 title={product.kode}
                 action={
-                  <Button size="sm" variant="outline" onClick={() => setChanging(true)}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => setChanging(true)}
+                  >
                     Ganti
                   </Button>
                 }
@@ -196,7 +216,9 @@ export function NewPostPanel({
                 onMarketing={applyMarketing}
                 onCombo={applyCombo}
               />
-              {contentType === "reel" && <VideoPanel photos={photos} onVideo={handleVideo} />}
+              <div hidden={contentType !== "reel"}>
+                <VideoPanel photos={photos} onVideo={handleVideo} />
+              </div>
               <CaptionFields
                 caption={caption}
                 hashtags={hashtags}
@@ -221,7 +243,7 @@ export function NewPostPanel({
             onCaption={makeCaption}
             onSave={handleSave}
           />
-        </>
+        </div>
       )}
     </section>
   );

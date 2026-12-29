@@ -20,11 +20,17 @@ import {
   useUpdateContentPostMutation,
 } from "./queries";
 import type { CalendarProgress, CalendarResult, ClipJob, VideoStartRequest } from "./schema";
-import { INSTAGRAM_POLL_MS, VIDEO_POLL_MS } from "./utils";
+import { INSTAGRAM_POLL_MS, PAGES_AT_ONCE, VIDEO_POLL_MS } from "./utils";
 
-export function useContentPosts(search: string, page: number) {
-  const { data, isLoading, error } = useContentPostsQuery(search, page);
-  return { posts: data?.posts ?? [], total: data?.total ?? 0, loading: isLoading, error };
+export function useContentPosts(search: string, maxPages: number = PAGES_AT_ONCE) {
+  const { data, isLoading, isFetching, error } = useContentPostsQuery(search, maxPages);
+  return {
+    posts: data?.posts ?? [],
+    total: data?.total ?? 0,
+    loading: isLoading,
+    fetching: isFetching,
+    error,
+  };
 }
 
 export function useUpdateContentPost() {
@@ -233,6 +239,7 @@ export {
   type NewPostDraft,
   newPostMissing,
   nextMonthValue,
+  PAGES_AT_ONCE,
   POST_GROUP_LABELS,
   POSTS_PER_WEEK_OPTIONS,
   type PostGroupKey,
@@ -250,6 +257,5 @@ export {
   toDatetimeLocalValue,
   toggleGroupProduct,
   togglePhotoUrl,
-  totalPages,
   VIDEO_DURATION_OPTIONS,
 } from "./utils";
