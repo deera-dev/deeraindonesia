@@ -1,4 +1,4 @@
-import type { JarakInfo, KunjunganStatus, Toko, TokoKunjungan } from "../schema";
+import type { JarakInfo, Kesan, KunjunganStatus, Toko, TokoKunjungan } from "../schema";
 
 export const KUNJUNGAN_STATUS_LABEL: Record<KunjunganStatus, string> = {
   rencana: "Rencana",
@@ -28,9 +28,65 @@ export function sortRencana(
   );
 }
 
+function visitRank(r: TokoKunjungan): number {
+  if (r.status === "berlangsung") return 0;
+  if (r.status === "rencana") return r.hasil?.trim() ? 2 : 1;
+  return r.status === "selesai" ? 3 : 4;
+}
+
+/**
+ * Visiting order: the shop being visited, shops still to visit, shops to come
+ * back to (planned, but with a note), then the finished ones. Inside a group
+ * the computed route wins, then the distance, then the order of the plan.
+ */
+export function orderKunjungan(
+  rows: TokoKunjungan[] | null | undefined,
+  jarakByToko: ReadonlyMap<string, JarakInfo> | null = null,
+  routeTokoIds: readonly string[] = [],
+): TokoKunjungan[] {
+  // Without a GPS point the route starts at a shop and leaves it out of the list: -1 puts it first.
+  const onRoute = (r: TokoKunjungan) => routeTokoIds.indexOf(r.toko_id);
+  const jarak = (r: TokoKunjungan) =>
+    jarakByToko?.get(r.toko_id)?.distanceKm ?? Number.MAX_SAFE_INTEGER;
+  return [...(rows ?? [])].sort(
+    (a, b) =>
+      visitRank(a) - visitRank(b) ||
+      onRoute(a) - onRoute(b) ||
+      jarak(a) - jarak(b) ||
+      String(a.created_at ?? "").localeCompare(String(b.created_at ?? "")),
+  );
+}
+
+export const isVisitOpen = (r: TokoKunjungan) =>
+  r.status === "rencana" || r.status === "berlangsung";
+
+export interface Outcome {
+  key: "tertarik" | "belum_tertarik" | "tutup";
+  label: string;
+  status: KunjunganStatus;
+  kesan?: Kesan;
+}
+
+export const OUTCOMES: Outcome[] = [
+  { key: "tertarik", label: "Tertarik", status: "selesai", kesan: "tertarik" },
+  { key: "belum_tertarik", label: "Belum tertarik", status: "selesai", kesan: "belum_tertarik" },
+  { key: "tutup", label: "Tutup, balik lagi", status: "rencana" },
+];
+
+export function outcomeOf(status: KunjunganStatus, kesan: Kesan | ""): Outcome["key"] | null {
+  return OUTCOMES.find((o) => o.kesan && o.status === status && o.kesan === kesan)?.key ?? null;
+}
+
+const CLOSED_NOTE = "Tutup, balik lagi";
+export function withClosedNote(hasil: string): string {
+  const text = hasil.trim();
+  if (!text) return CLOSED_NOTE;
+  return text.startsWith(CLOSED_NOTE) ? text : `${CLOSED_NOTE}. ${text}`;
+}
+
 export function fmtJarak(item: JarakInfo | null | undefined): string {
   if (!item) return "";
-  return `${item.distanceKm.toFixed(1)} km${item.durationMin != null ? ` · ${Math.round(item.durationMin)} mnt` : ""}`;
+  return `${item.isEstimate && item.durationMin == null ? "± " : ""}${item.distanceKm.toFixed(1)} km${item.durationMin != null ? ` · ${Math.round(item.durationMin)} mnt` : ""}`;
 }
 
 export function summarizeRencana(rows: TokoKunjungan[] | null | undefined): {

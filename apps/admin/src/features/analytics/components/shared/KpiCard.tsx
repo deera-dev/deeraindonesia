@@ -12,9 +12,7 @@ interface KpiCardProps {
 function KpiCard({ label, value, sub, hint, accent, warn }: KpiCardProps) {
   return (
     <div className="bg-aurum-surface border border-transparent rounded-[22px] p-3.5 sm:p-4 min-w-0 flex flex-col gap-1">
-      <p className="text-xs sm:text-sm font-bold text-aurum-text-muted leading-[1.15] break-words">
-        {label}
-      </p>
+      <p className="text-sm font-bold text-aurum-text-muted leading-[1.15] break-words">{label}</p>
       <p
         className={`text-2xl sm:text-3xl font-extrabold leading-tight tabular-nums break-words ${
           accent ? "text-aurum-accent" : warn ? "text-amber-500" : "text-aurum-text"
@@ -22,9 +20,9 @@ function KpiCard({ label, value, sub, hint, accent, warn }: KpiCardProps) {
       >
         {value}
       </p>
-      {sub && <p className="text-xs text-aurum-text-muted leading-snug break-words">{sub}</p>}
+      {sub && <p className="text-sm text-aurum-text-muted leading-snug break-words">{sub}</p>}
       {hint && (
-        <p className="text-[11px] text-aurum-text-muted leading-snug break-words mt-0.5">{hint}</p>
+        <p className="text-sm text-aurum-text-muted leading-snug break-words mt-0.5">{hint}</p>
       )}
     </div>
   );

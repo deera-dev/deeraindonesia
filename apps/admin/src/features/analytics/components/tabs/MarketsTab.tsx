@@ -32,10 +32,10 @@ export default function MarketsTab() {
     <div className="space-y-7 sm:space-y-8">
       <section>
         <h2 className={sectionTitleCls}>Ringkasan per Cabang</h2>
-        <p className="text-xs text-aurum-text-muted -mt-1.5 mb-1">
+        <p className="text-sm text-aurum-text-muted -mt-1.5 mb-1">
           Perbandingan penjualan tiap cabang/lokasi penjualan Anda.
         </p>
-        <p className="text-xs text-aurum-text-muted mb-3">
+        <p className="text-sm text-aurum-text-muted mb-3">
           Filter Pasar pada Global Filter tidak berlaku di halaman ini — seluruh cabang selalu
           ditampilkan.
         </p>
@@ -105,7 +105,7 @@ export default function MarketsTab() {
                   <button
                     onClick={() => setExpandedLocation(isExpanded ? null : m.location)}
                     aria-expanded={isExpanded}
-                    className="w-full mt-3 py-2 text-xs font-editorial border border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-accent transition"
+                    className="w-full mt-3 py-2 text-sm border border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-accent transition"
                   >
                     {isExpanded ? "Tutup Detail" : "Lihat Detail"}
                   </button>
@@ -121,7 +121,7 @@ export default function MarketsTab() {
           </div>
         )}
         {bepBawaan && (
-          <p className="text-xs text-aurum-text-muted mt-3">
+          <p className="text-sm text-aurum-text-muted mt-3">
             BEP per hari memakai biaya pasar bawaan, karena biaya lapak dan transport belum diatur.
             Atur di halaman BEP supaya angkanya pas.
           </p>

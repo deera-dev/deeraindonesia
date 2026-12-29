@@ -1,8 +1,14 @@
-import { Button } from "@deera/shared/components/aurum";
+import {
+  Button,
+  Fold,
+  fieldInputClass,
+  fieldLabelClass,
+  StickyActions,
+} from "@deera/shared/components/aurum";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useCreateCampaignMutation } from "../hooks";
 import type { BlastCampaign, CreateCampaignInput } from "../schema";
 import { composeBlastMessage } from "../utils";
@@ -22,12 +28,19 @@ export default function BlastCreateForm({
   const [step, setStep] = useState(0);
   const [nama, setNama] = useState("");
   const [message, setMessage] = useState("");
-  const [showProductPicker, setShowProductPicker] = useState(false);
   const [selectedKodes, setSelectedKodes] = useState<Set<string>>(() => new Set());
   const [selectedTargets, setSelectedTargets] = useState<Map<string, BlastTargetSelection>>(
     () => new Map(),
   );
   const [error, setError] = useState("");
+  const autoNama = useRef("");
+
+  function pickTemplate(pesan: string, templateNama: string) {
+    setMessage(pesan);
+    const suggested = `${templateNama} ${new Date().toLocaleDateString("id-ID", { day: "numeric", month: "short" })}`;
+    if (!nama.trim() || nama === autoNama.current) setNama(suggested);
+    autoNama.current = suggested;
+  }
 
   function toggleTarget(t: BlastTargetSelection) {
     setSelectedTargets((prev) => {
@@ -80,116 +93,86 @@ export default function BlastCreateForm({
   }
 
   return (
-    <div className="flex-1 overflow-hidden flex flex-col">
-      <div className="flex-1 overflow-hidden flex flex-col">
-        {step === 0 && (
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            <div>
-              <label className="block text-sm font-semibold font-body text-aurum-text mb-1">
-                Nama WA Massal
-              </label>
-              <input
-                type="text"
-                value={nama}
-                onChange={(e) => setNama(e.target.value)}
-                placeholder="Mis. Perkenalan Toko ke Prospek Baru"
-                className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
-              />
-            </div>
+    <div>
+      {step === 0 && (
+        <div className="px-4 pt-2 pb-4 space-y-5">
+          <BlastTemplatePicker onPick={pickTemplate} />
 
-            <BlastTemplatePicker onPick={(pesan) => setMessage(pesan)} />
-
-            <div>
-              <label className="block text-sm font-semibold font-body text-aurum-text mb-1">
-                Pesan (boleh diubah setelah memilih template)
-              </label>
-              <textarea
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                rows={8}
-                placeholder="Pilih template di atas, atau tulis pesan sendiri di sini"
-                className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition font-mono"
-              />
-              <p className="mt-1 text-sm text-aurum-text-muted">
-                Tulis <code className="text-aurum-text-muted">{"{{nama}}"}</code> di pesan supaya
-                otomatis diganti nama tiap penerima saat dikirim (mis. template "Konfirmasi Nomor
-                WA").
-              </p>
-            </div>
-
-            <div className="border border-aurum-border">
-              <button
-                type="button"
-                onClick={() => setShowProductPicker((v) => !v)}
-                className="w-full flex items-center justify-between px-3 py-2.5 text-left"
-              >
-                <span className="text-sm font-semibold font-body text-aurum-text">
-                  + Lampirkan Produk (boleh kosong)
-                  {selectedKodes.size > 0 ? ` · ${selectedKodes.size} dipilih` : ""}
-                </span>
-                <span className="text-aurum-text-muted text-xs">
-                  {showProductPicker ? "▲" : "▼"}
-                </span>
-              </button>
-              {showProductPicker && (
-                <div className="h-64 border-t border-aurum-border">
-                  <BlastProductPicker
-                    products={products}
-                    selectedKodes={selectedKodes}
-                    onChange={setSelectedKodes}
-                  />
-                </div>
-              )}
-            </div>
+          <div>
+            <label htmlFor="blast-pesan" className={fieldLabelClass}>
+              Pesan
+            </label>
+            <textarea
+              id="blast-pesan"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              rows={7}
+              placeholder="Pilih template di atas, atau tulis pesan sendiri di sini"
+              className={`${fieldInputClass} py-3`}
+            />
+            <p className="mt-1 text-sm text-aurum-text-muted">
+              Tulis <code>{"{{nama}}"}</code> di pesan supaya diganti nama tiap penerima.
+            </p>
           </div>
-        )}
 
-        {step === 1 && (
-          <BlastTargetPicker
-            selected={selectedTargets}
-            onToggle={toggleTarget}
-            onSelectMany={selectManyTargets}
-          />
-        )}
-      </div>
+          <div>
+            <label htmlFor="blast-nama" className={fieldLabelClass}>
+              Nama di riwayat
+            </label>
+            <input
+              id="blast-nama"
+              type="text"
+              value={nama}
+              onChange={(e) => setNama(e.target.value)}
+              placeholder="Mis. Perkenalan toko baru"
+              className={fieldInputClass}
+            />
+          </div>
 
-      <div className="flex-shrink-0 border-t border-aurum-border p-4 space-y-2">
-        {error && (
-          <p role="alert" className="text-sm text-aurum-danger font-body">
-            {error}
-          </p>
-        )}
-        <div className="flex gap-2">
-          {step === 1 && (
-            <Button
-              variant="outline"
-              size="lg"
-              className="flex-1"
-              onClick={() => setStep(0)}
-              disabled={createMutation.isPending}
-            >
-              Kembali
-            </Button>
-          )}
-          {step === 0 && (
-            <Button size="lg" className="flex-1" onClick={goToTarget}>
-              Lanjut Pilih Penerima
-            </Button>
-          )}
-          {step === 1 && (
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={createMutation.isPending}
-              className="flex-1 py-3 font-body text-sm text-white bg-[#25D366] hover:bg-[#20bb5a] transition disabled:opacity-40"
-            >
-              {createMutation.isPending
-                ? "Membuat..."
-                : `Buat WA Massal (${selectedTargets.size} penerima)`}
-            </button>
-          )}
+          <Fold
+            title="Lampirkan produk"
+            summary={selectedKodes.size > 0 ? `${selectedKodes.size} dipilih` : "Boleh kosong"}
+          >
+            <div className="h-72 -mx-4">
+              <BlastProductPicker
+                products={products}
+                selectedKodes={selectedKodes}
+                onChange={setSelectedKodes}
+              />
+            </div>
+          </Fold>
         </div>
-      </div>
+      )}
+
+      {step === 1 && (
+        <BlastTargetPicker
+          selected={selectedTargets}
+          onToggle={toggleTarget}
+          onSelectMany={selectManyTargets}
+        />
+      )}
+
+      {error && (
+        <p role="alert" className="px-4 pb-2 text-sm font-semibold text-aurum-danger font-body">
+          {error}
+        </p>
+      )}
+      {step === 0 ? (
+        <StickyActions>
+          <Button variant="highlight" onClick={goToTarget}>
+            Lanjut Pilih Penerima
+          </Button>
+        </StickyActions>
+      ) : (
+        <StickyActions summary={nama} total={`${selectedTargets.size} penerima`}>
+          <Button variant="outline" onClick={() => setStep(0)} disabled={createMutation.isPending}>
+            Kembali
+          </Button>
+          <Button variant="highlight" onClick={handleSubmit} loading={createMutation.isPending}>
+            Buat
+          </Button>
+        </StickyActions>
+      )}
     </div>
   );
 }

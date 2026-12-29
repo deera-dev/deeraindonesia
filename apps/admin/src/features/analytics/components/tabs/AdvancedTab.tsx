@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { FOCUS } from "../../constants";
 import { useAnalyticsAdvanced } from "../../hooks";
 import type { PeriodComparisonEntry } from "../../schema";
 import { fmtDecimal, fmtNumber, fmtPercent, fmtRp, fmtRpShort } from "../../utils";
@@ -19,7 +20,7 @@ function fmtPct1(v: MetricValue) {
 }
 
 function InnerLabel({ children }: { children: ReactNode }) {
-  return <h4 className="text-xs font-semibold text-aurum-text mb-2">{children}</h4>;
+  return <h4 className="text-sm font-semibold text-aurum-text mb-2">{children}</h4>;
 }
 
 function AccordionHeader({ children }: { children: ReactNode }) {
@@ -56,7 +57,7 @@ function PeriodComparisonCard({
   );
 }
 
-export default function AdvancedTab() {
+export default function AdvancedTab({ focus }: { focus?: string } = {}) {
   const {
     kpi,
     growth,
@@ -327,7 +328,7 @@ export default function AdvancedTab() {
           />
         </div>
         {newVsReturning.anonymousRevenue > 0 && (
-          <p className="text-xs text-aurum-text-muted mt-3">
+          <p className="text-sm text-aurum-text-muted mt-3">
             {fmtRp(newVsReturning.anonymousRevenue)} dari transaksi tanpa nama pembeli tidak
             termasuk di atas.
           </p>
@@ -363,7 +364,11 @@ export default function AdvancedTab() {
         </div>
       </details>
 
-      <details className="group">
+      <details
+        id={FOCUS.marginRisk}
+        open={focus === FOCUS.marginRisk}
+        className="group scroll-mt-32"
+      >
         <AccordionHeader>Risiko Keuntungan</AccordionHeader>
         <div className="space-y-4 sm:space-y-5">
           <div>

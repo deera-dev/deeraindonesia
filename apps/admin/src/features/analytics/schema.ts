@@ -384,9 +384,17 @@ export interface RiskItem {
   detail: string;
 }
 
+export interface QuickActionTarget {
+  /** Key of the Dasbor section to open. */
+  section: string;
+  /** Element id inside that section to unfold and scroll to. */
+  focus?: string;
+}
+
 export interface QuickActionItem {
   label: string;
   detail: string | null;
+  to: QuickActionTarget;
 }
 
 export interface PrioritizedQuickActions {

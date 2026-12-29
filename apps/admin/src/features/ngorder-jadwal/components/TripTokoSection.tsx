@@ -1,3 +1,4 @@
+import { fieldInputClass } from "@deera/shared/components/aurum";
 import { useMemo, useState } from "react";
 import type { Toko } from "../../ngorder/schema";
 import { addTokoToTrip, groupTripToko, removeTokoFromTrip } from "../hooks";
@@ -48,25 +49,28 @@ export default function TripTokoSection({
   return (
     <div className="space-y-2">
       {list.length === 0 && (
-        <p className="text-xs text-aurum-text-muted">Belum ada toko di jadwal ini.</p>
+        <p className="text-sm text-aurum-text-muted">Belum ada toko di jadwal ini.</p>
       )}
       {groups.map((g) => {
         const open = !!opened[g.daerah];
         return (
-          <section key={g.daerah} className="border border-aurum-border">
+          <section
+            key={g.daerah}
+            className="rounded-[22px] bg-aurum-surface-raised overflow-hidden"
+          >
             <button
               type="button"
               onClick={() => setOpened((c) => ({ ...c, [g.daerah]: !open }))}
               aria-expanded={open}
-              className="w-full flex items-center justify-between gap-2 px-3 py-2.5 bg-aurum-surface-raised text-left"
+              className="w-full flex items-center justify-between gap-2 min-h-12 px-4 text-left"
             >
-              <span className="text-sm font-bold text-aurum-text">{g.daerah}</span>
-              <span className="text-xs text-aurum-text-muted tabular-nums">
+              <span className="text-base font-extrabold text-aurum-text">{g.daerah}</span>
+              <span className="text-sm text-aurum-text-muted tabular-nums">
                 {g.dikunjungi}/{g.total} {open ? "▴" : "▾"}
               </span>
             </button>
             {open && (
-              <div className="divide-y divide-aurum-border">
+              <div className="px-3 divide-y divide-aurum-border">
                 {g.items.map((t) => (
                   <TripTokoRow
                     key={t.toko_id}
@@ -88,14 +92,14 @@ export default function TripTokoSection({
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari toko untuk ditambahkan..."
-          className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
+          placeholder="Cari toko untuk ditambahkan"
+          className={fieldInputClass}
         />
         {!search && daerahPool.length > 0 && (
           <button
             type="button"
             onClick={() => save({ toko: daerahPool.reduce(addTokoToTrip, list) })}
-            className="text-xs text-aurum-accent underline"
+            className="min-h-11 text-sm font-bold text-aurum-accent underline"
           >
             + Semua toko di daerah tujuan ({daerahPool.length})
           </button>
@@ -105,11 +109,11 @@ export default function TripTokoSection({
             key={t.id}
             type="button"
             onClick={() => save({ toko: addTokoToTrip(list, t) })}
-            className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left border border-aurum-border hover:border-aurum-accent transition"
+            className="w-full flex items-center justify-between gap-2 min-h-12 px-4 py-2 rounded-2xl text-left border border-aurum-border hover:border-aurum-accent transition"
           >
             <span className="min-w-0">
               <span className="block text-sm text-aurum-text truncate">{t.nama}</span>
-              <span className="block text-xs text-aurum-text-muted truncate">
+              <span className="block text-sm text-aurum-text-muted truncate">
                 {t.daerah || t.alamat || ""}
               </span>
             </span>

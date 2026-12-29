@@ -1,4 +1,4 @@
-import { Tabs } from "@deera/shared/components/aurum";
+import { choiceChipClass, FilterBar, Tabs } from "@deera/shared/components/aurum";
 import { ISTILAH_ADMIN } from "@deera/shared/lib/istilah";
 import { useMemo, useState } from "react";
 import { CalonCustomerFormModal, useCalonCustomerListQuery } from "../../calon-customer";
@@ -73,8 +73,8 @@ export default function BlastTargetPicker({
   const allVisibleSelected = filtered.length > 0 && filtered.every((c) => selected.has(keyFor(c)));
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex-shrink-0">
+    <div>
+      <div>
         <Tabs
           label="Sumber penerima"
           value={tab}
@@ -87,52 +87,40 @@ export default function BlastTargetPicker({
         />
       </div>
 
-      <div className="px-4 pt-3 pb-2 space-y-2 flex-shrink-0">
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari nama atau no HP"
-          aria-label="Cari penerima"
-          className="w-full min-h-11 rounded-lg bg-aurum-bg border border-aurum-border px-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition"
-        />
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs text-aurum-text-muted font-body">{selected.size} dipilih</p>
-          <div className="flex gap-3 whitespace-nowrap">
-            {tab === "toko" && (
-              <button
-                type="button"
-                onClick={() => setBelumSaja((v) => !v)}
-                aria-pressed={belumSaja}
-                className={`text-xs font-body underline ${
-                  belumSaja ? "text-aurum-accent font-bold" : "text-aurum-text-muted"
-                }`}
-              >
-                Belum didatangi
-              </button>
-            )}
-            {(tab === "toko" || tab === "calon") && (
-              <button
-                type="button"
-                onClick={() => (tab === "toko" ? setAddingToko(true) : setAddingCalon(true))}
-                className="text-xs font-body text-aurum-accent hover:text-aurum-accent underline"
-              >
-                {tab === "toko" ? "+ Toko" : "+ Calon"}
-              </button>
-            )}
+      <div className="px-4 pb-2 space-y-2">
+        <FilterBar search={search} onSearch={setSearch} placeholder="Cari nama atau no HP" />
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={selectAllVisible}
+            disabled={allVisibleSelected}
+            className={choiceChipClass(false)}
+          >
+            Pilih semua
+          </button>
+          {tab === "toko" && (
             <button
               type="button"
-              onClick={selectAllVisible}
-              disabled={allVisibleSelected}
-              className="text-xs font-body text-aurum-accent hover:text-aurum-accent underline disabled:opacity-40 disabled:no-underline"
+              onClick={() => setBelumSaja((v) => !v)}
+              aria-pressed={belumSaja}
+              className={choiceChipClass(belumSaja)}
             >
-              Semua
+              Belum didatangi
             </button>
-          </div>
+          )}
+          {(tab === "toko" || tab === "calon") && (
+            <button
+              type="button"
+              onClick={() => (tab === "toko" ? setAddingToko(true) : setAddingCalon(true))}
+              className={choiceChipClass(false)}
+            >
+              {tab === "toko" ? "+ Toko" : "+ Calon"}
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto divide-y divide-aurum-border">
+      <div className="mx-4 mb-4 rounded-[22px] bg-aurum-surface overflow-hidden divide-y divide-aurum-border">
         {filtered.length === 0 && (
           <p className="text-center text-sm text-aurum-text-muted py-12">{SOURCE_EMPTY[tab]}</p>
         )}

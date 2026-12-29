@@ -36,7 +36,7 @@ export default function CustomersTab() {
     <div className="space-y-7 sm:space-y-8">
       <section>
         <h2 className={sectionTitleCls}>Ringkasan Pelanggan</h2>
-        <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">
+        <p className="text-sm text-aurum-text-muted -mt-1.5 mb-3">
           Pelanggan Baru dan Rata-rata Nilai Transaksi mengikuti periode yang dipilih di filter
           atas. Pelanggan Kembali dan Nilai Pelanggan dihitung dari seluruh riwayat transaksi.
         </p>
@@ -68,7 +68,7 @@ export default function CustomersTab() {
           />
         </div>
         {(insight.anonymousTransactionCount > 0 || insight.anonymousRevenue > 0) && (
-          <p className="text-xs text-aurum-text-muted mt-3">
+          <p className="text-sm text-aurum-text-muted mt-3">
             {fmtNumber(insight.anonymousTransactionCount)} transaksi tanpa nama pembeli (
             {fmtRp(insight.anonymousRevenue)}) pada periode ini tidak dihitung di daftar pelanggan
             di bawah.
@@ -131,7 +131,7 @@ export default function CustomersTab() {
                 className="bg-aurum-surface border border-transparent p-3 sm:p-4"
               >
                 <div className="flex items-center gap-2 mb-2.5">
-                  <span className="flex-shrink-0 w-5 h-5 rounded-full bg-aurum-bg text-aurum-text-muted text-[10px] font-bold flex items-center justify-center">
+                  <span className="flex-shrink-0 w-5 h-5 rounded-full bg-aurum-bg text-aurum-text-muted text-sm font-bold flex items-center justify-center">
                     {i + 1}
                   </span>
                   <p className="font-semibold text-aurum-text text-sm sm:text-base break-words">

@@ -43,30 +43,23 @@ vi.mock("@deera/shared/lib/bepUtils", () => ({
   },
 }));
 
-vi.mock("@deera/shared/lib/supabase", () => {
-  const makeChain = () => {
-    const chain = {};
-    ["select", "order", "eq", "in", "gte", "lte", "filter", "limit", "single"].forEach((m) => {
-      chain[m] = vi.fn(() => chain);
-    });
-    (chain as any).then = (res) => Promise.resolve({ data: [], error: null }).then(res);
-    return chain;
-  };
-  return { supabase: { from: vi.fn(() => makeChain()) } };
-});
+const api = vi.hoisted(() => ({ fetchBepSources: vi.fn(), saveBiayaPasar: vi.fn() }));
+vi.mock("../api", () => api);
 
+vi.mock("../../../shared/components/GroupChips", () => ({ default: () => null }));
+vi.mock("@deera/shared/components/BackToTop", () => ({ default: () => null }));
 vi.mock("./ProyeksiUtangBahan", () => ({
   default: () => <div data-testid="proyeksi-utang" />,
 }));
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import BepReport from "./BepReport";
+import BepPage from "./BepPage";
 
 function renderBep() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <BepReport />
+      <BepPage />
     </QueryClientProvider>,
   );
 }
@@ -86,11 +79,13 @@ describe("BepReport", () => {
     expect(matches.length).toBeGreaterThan(0);
   });
 
-  it("renders ProyeksiUtangBahan after loading completes", async () => {
+  it("Proyeksi utang bahan terlipat, tampil setelah dibuka", async () => {
     renderBep();
     await waitFor(() => expect(screen.queryByText("Memuat data BEP...")).not.toBeInTheDocument(), {
       timeout: 3000,
     });
+    expect(screen.queryByTestId("proyeksi-utang")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Proyeksi utang bahan/ }));
     expect(screen.getByTestId("proyeksi-utang")).toBeInTheDocument();
   });
 });
@@ -101,7 +96,6 @@ import {
   findEarliestMarketDate,
 } from "@deera/shared/lib/bepUtils";
 import { getMarketLocation } from "@deera/shared/lib/marketDay";
-import { supabase } from "@deera/shared/lib/supabase";
 import userEvent from "@testing-library/user-event";
 import { beforeEach } from "vitest";
 
@@ -111,12 +105,21 @@ vi.mock("@deera/shared/features/toast/hooks", () => ({
 
 import { toast } from "@deera/shared/features/toast/hooks";
 
-beforeEach(() => vi.clearAllMocks());
+const EMPTY = { biayaRows: [], salesRows: [], hppTotals: [], utangRows: [] };
+beforeEach(() => {
+  vi.clearAllMocks();
+  api.fetchBepSources.mockResolvedValue(EMPTY);
+});
 
 async function waitLoaded() {
   await waitFor(() => expect(screen.queryByText("Memuat data BEP...")).not.toBeInTheDocument(), {
     timeout: 4000,
   });
+}
+
+async function openBiaya(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: "Menu lainnya" }));
+  await user.click(screen.getByRole("menuitem", { name: "Atur Biaya Pasar" }));
 }
 
 describe("BepReport — no market transactions", () => {
@@ -130,15 +133,9 @@ describe("BepReport — no market transactions", () => {
 });
 
 describe("BepReport — load error", () => {
-  it("shows error banner when supabase returns error", async () => {
-    const chain = {
-      select: vi.fn().mockReturnThis(),
-      order: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      then: (res) =>
-        Promise.resolve({ data: null, error: { message: "DB unavailable" } }).then(res),
-    };
-    vi.mocked(supabase.from).mockReturnValueOnce(chain as never);
+  it("shows error banner when the data fails to load", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    api.fetchBepSources.mockRejectedValue(new Error("DB unavailable"));
     renderBep();
     await waitLoaded();
     expect(screen.getByText(/Gagal memuat data BEP/i)).toBeInTheDocument();
@@ -168,8 +165,8 @@ describe("BepReport — BiayaPasarModal", () => {
     vi.mocked(computeSaldoHarian).mockReturnValue({ ledger: [], saldoAkhir: 500000 });
     renderBep();
     await waitLoaded();
-    await user.click(screen.getByText(/Atur Biaya Pasar/i));
-    expect(screen.getByText("Atur Biaya Pasar")).toBeInTheDocument();
+    await openBiaya(user);
+    expect(screen.getByRole("dialog", { name: "Atur Biaya Pasar" })).toBeInTheDocument();
     expect(screen.getAllByText(/Transport per trip/i).length).toBeGreaterThan(0);
   });
 
@@ -178,7 +175,7 @@ describe("BepReport — BiayaPasarModal", () => {
     vi.mocked(computeSaldoHarian).mockReturnValue({ ledger: [], saldoAkhir: 500000 });
     renderBep();
     await waitLoaded();
-    await user.click(screen.getByText(/Atur Biaya Pasar/i));
+    await openBiaya(user);
     const batals = screen.getAllByText("Batal");
     await user.click(batals.at(-1) as never);
     expect(screen.queryByText(/Transport per trip/i)).not.toBeInTheDocument();
@@ -189,7 +186,7 @@ describe("BepReport — BiayaPasarModal", () => {
     vi.mocked(computeSaldoHarian).mockReturnValue({ ledger: [], saldoAkhir: 500000 });
     renderBep();
     await waitLoaded();
-    await user.click(screen.getByText(/Atur Biaya Pasar/i));
+    await openBiaya(user);
     await user.click(screen.getByRole("button", { name: "Tutup" }));
     expect(screen.queryByText(/Transport per trip/i)).not.toBeInTheDocument();
   });
@@ -199,19 +196,20 @@ describe("BepReport — BiayaPasarModal", () => {
     vi.mocked(computeSaldoHarian).mockReturnValue({ ledger: [], saldoAkhir: 500000 });
     renderBep();
     await waitLoaded();
-    await user.click(screen.getByText(/Atur Biaya Pasar/i));
+    await openBiaya(user);
     const transInputs = screen.getAllByPlaceholderText(/180\.000|1\.250\.000/);
     await user.clear(transInputs[0]);
     await user.type(transInputs[0], "200000");
     expect((transInputs[0] as HTMLInputElement).value).toBe("200.000");
   });
 
-  it("shows toast.error when BiayaPasarModal save fails (upsert not in mock chain)", async () => {
+  it("shows toast.error when BiayaPasarModal save fails ", async () => {
     const user = userEvent.setup();
     vi.mocked(computeSaldoHarian).mockReturnValue({ ledger: [], saldoAkhir: 500000 });
     renderBep();
     await waitLoaded();
-    await user.click(screen.getByText(/Atur Biaya Pasar/i));
+    await openBiaya(user);
+    api.saveBiayaPasar.mockRejectedValue(new Error("offline"));
     await user.click(screen.getByText("Simpan"));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
   });
@@ -264,8 +262,10 @@ describe("BepReport — market day status card", () => {
     vi.mocked(getMarketLocation).mockReturnValue("cideng");
     renderBep();
     await waitLoaded();
-    expect(screen.getByText(/Status BEP Hari Ini/i)).toBeInTheDocument();
-    expect(screen.getByText("Cideng")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Hari ini di Cideng" })).toBeInTheDocument();
+    expect(screen.getByText("3 pcs")).toBeInTheDocument();
+    expect(screen.getByText("5 pcs")).toBeInTheDocument();
+    expect(screen.getByText("Kurang 2 pcs lagi supaya balik modal hari ini.")).toBeInTheDocument();
   });
 });
 
@@ -281,6 +281,7 @@ describe("BepReport — kejar utang text", () => {
     } as never);
     renderBep();
     await waitLoaded();
+    await userEvent.click(screen.getAllByRole("button", { name: "Dari mana angkanya?" })[0]);
     expect(screen.getAllByText(/porsi cicilan/i).length).toBeGreaterThan(0);
   });
 });

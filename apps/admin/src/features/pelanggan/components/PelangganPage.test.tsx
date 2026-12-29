@@ -57,6 +57,15 @@ describe("PelangganPage", () => {
     expect(screen.getByTestId("detail")).toHaveTextContent("Pak Budi");
   });
 
+  it("tombol WA di kartu, hanya untuk yang punya nomor, tidak membuka detail", () => {
+    render(<PelangganPage />);
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAccessibleName("WA Bu Ani");
+    expect(links[0]).toHaveAttribute("href", "https://wa.me/62812?text=Halo%20Bu%20Ani");
+    expect(links[0].closest("button")).toBeNull();
+  });
+
   it("tombol Filter bertulisan membuka pilihan dan menampilkan chip filter aktif", () => {
     render(<PelangganPage />);
     fireEvent.click(screen.getByRole("button", { name: "Filter" }));

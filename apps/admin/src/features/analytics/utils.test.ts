@@ -663,9 +663,21 @@ describe("buildPrioritizedQuickActions", () => {
       negativeMarginCount: 1,
     });
     expect(result.tinggi).toEqual([
-      { label: "3 produk perlu segera ditambah stoknya.", detail: "Termasuk: D-01, D-02." },
-      { label: "2 produk stoknya kritis, hampir habis.", detail: null },
-      { label: "1 produk terjual di bawah harga modal (rugi).", detail: null },
+      {
+        label: "3 produk perlu segera ditambah stoknya.",
+        detail: "Termasuk: D-01, D-02.",
+        to: { section: "inventory", focus: "saran-restock" },
+      },
+      {
+        label: "2 produk stoknya kritis, hampir habis.",
+        detail: null,
+        to: { section: "inventory", focus: "stok-kurang" },
+      },
+      {
+        label: "1 produk terjual di bawah harga modal (rugi).",
+        detail: null,
+        to: { section: "advanced", focus: "risiko-keuntungan" },
+      },
     ]);
     expect(result.sedang).toEqual([]);
     expect(result.rendah).toEqual([]);
@@ -676,14 +688,23 @@ describe("buildPrioritizedQuickActions", () => {
     expect(result.tinggi[0]).toEqual({
       label: "2 produk perlu segera ditambah stoknya.",
       detail: null,
+      to: { section: "inventory", focus: "saran-restock" },
     });
   });
 
   it("Prioritas Sedang: stok menipis, dead stock", () => {
     const result = buildPrioritizedQuickActions({ ...EMPTY, lowStockCount: 4, deadStockCount: 5 });
     expect(result.sedang).toEqual([
-      { label: "4 produk stoknya mulai menipis.", detail: null },
-      { label: "5 produk sudah lama tidak terjual sama sekali.", detail: null },
+      {
+        label: "4 produk stoknya mulai menipis.",
+        detail: null,
+        to: { section: "inventory", focus: "stok-kurang" },
+      },
+      {
+        label: "5 produk sudah lama tidak terjual sama sekali.",
+        detail: null,
+        to: { section: "inventory", focus: "stok-tidak-bergerak" },
+      },
     ]);
     expect(result.tinggi).toEqual([]);
   });
@@ -695,8 +716,16 @@ describe("buildPrioritizedQuickActions", () => {
       revenueMomPctChange: 12,
     });
     expect(result.rendah).toEqual([
-      { label: "Perkiraan permintaan produk meningkat pada periode berikutnya.", detail: null },
-      { label: "Penjualan naik 12% dibanding bulan sebelumnya.", detail: null },
+      {
+        label: "Perkiraan permintaan produk meningkat pada periode berikutnya.",
+        detail: null,
+        to: { section: "forecast" },
+      },
+      {
+        label: "Penjualan naik 12% dibanding bulan sebelumnya.",
+        detail: null,
+        to: { section: "trends" },
+      },
     ]);
   });
 

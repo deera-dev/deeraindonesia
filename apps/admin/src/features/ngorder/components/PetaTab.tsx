@@ -25,7 +25,7 @@ import PetaMap from "./PetaMap";
 import PetaMapControls from "./PetaMapControls";
 import PetaTopBar from "./PetaTopBar";
 import { type ActiveMarker, hasLoc, type MarkerItem } from "./petaPins";
-import { useGoogleMapsLoader, usePetaClusters, usePetaData } from "./usePetaData";
+import { useGoogleMapsLoader, useNextShop, usePetaClusters, usePetaData } from "./usePetaData";
 import { usePetaLokasi } from "./usePetaLokasi";
 
 export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
@@ -80,13 +80,15 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
         : nearest,
     [nearest, nearestMode, routeStops],
   );
-  const jarakByToko = useMemo(
-    () =>
-      nearestMode === "rencana" && nearestShown.length
-        ? new Map(nearestShown.map((t) => [t.id, t]))
-        : null,
-    [nearestMode, nearestShown],
-  );
+  const { jarakByToko, routeTokoIds, next } = useNextShop({
+    rows: rencana.rows,
+    tokoById,
+    nearestMode,
+    nearestShown,
+    routeStops,
+    route,
+    userPoint,
+  });
 
   useSearchTarget(
     "/penjualan/ngorder#peta",
@@ -244,6 +246,7 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
       />
 
       <PetaMapControls
+        bottomClass={next ? (route ? "bottom-[252px]" : "bottom-[196px]") : undefined}
         locating={locating}
         showPelanggan={showPelanggan}
         onZoomIn={() => zoomBy(1)}
@@ -252,6 +255,8 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
       />
 
       <PetaBottomBar
+        next={next}
+        onCatat={(row) => setModal({ type: "feedback", row })}
         nearestShown={nearestShown}
         nearestMode={nearestMode}
         sheetOpen={showDaftar}
@@ -277,6 +282,7 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
           daerahOptions={daerahOptions}
           rencana={rencana}
           jarakByToko={jarakByToko}
+          routeTokoIds={routeTokoIds}
           onClose={() => setShowDaftar(false)}
           onFeedback={(row) => setModal({ type: "feedback", row })}
           onOpenToko={(t) => setModal({ type: "detail", toko: t })}

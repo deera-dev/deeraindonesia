@@ -6,7 +6,7 @@ import PetaGeocodeControls from "./PetaGeocodeControls";
 import PetaSearchBox from "./PetaSearchBox";
 
 export const petaChip = (active: boolean) =>
-  `flex-shrink-0 px-3.5 py-2 text-xs font-semibold rounded-full shadow-md backdrop-blur transition ${
+  `flex-shrink-0 min-h-11 px-3.5 text-sm font-semibold rounded-full shadow-md backdrop-blur transition ${
     active
       ? "bg-aurum-accent text-aurum-on-accent"
       : "bg-aurum-surface text-aurum-text hover:text-aurum-text"
@@ -70,7 +70,7 @@ export default function PetaTopBar({
           value={filterDaerah}
           onChange={(e) => setFilter({ daerah: e.target.value })}
           aria-label="Filter daerah"
-          className="flex-none max-w-[40%] bg-aurum-surface backdrop-blur shadow-md rounded-full px-3.5 py-2 text-xs font-semibold text-aurum-text focus:outline-none"
+          className="flex-none max-w-[40%] bg-aurum-surface backdrop-blur shadow-md rounded-full min-h-11 px-3.5 text-sm font-semibold text-aurum-text focus:outline-none"
         >
           <option value="">Semua daerah</option>
           {daerahOptions.map((d) => (
@@ -117,12 +117,12 @@ export default function PetaTopBar({
         </div>
       </div>
 
-      <div className="flex justify-end empty:hidden [&>button]:rounded-full [&>button]:shadow-md [&>button]:bg-aurum-surface [&>button]:border-0 [&>button]:py-2 [&>button]:px-3.5 [&>button]:font-semibold [&>button]:normal-case [&>button]:tracking-normal">
+      <div className="flex justify-end empty:hidden [&>button]:rounded-full [&>button]:shadow-md [&>button]:bg-aurum-surface [&>button]:border-0 [&>button]:min-h-11 [&>button]:px-3.5 [&>button]:font-semibold [&>button]:normal-case [&>button]:tracking-normal">
         <PetaGeocodeControls tokoList={tokoList} />
       </div>
 
       {(search || approach) && (
-        <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-2xl shadow-lg bg-aurum-surface text-xs text-aurum-text">
+        <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-2xl shadow-lg bg-aurum-surface text-sm text-aurum-text">
           <span>
             Filter aktif:{" "}
             {[
@@ -135,7 +135,7 @@ export default function PetaTopBar({
           <button
             type="button"
             onClick={() => setFilter({ search: "", approach: "" })}
-            className="font-semibold text-aurum-accent"
+            className="min-h-11 px-2 -my-2 font-semibold text-aurum-accent"
           >
             Hapus
           </button>
@@ -143,18 +143,22 @@ export default function PetaTopBar({
       )}
 
       {geocodeProgress && (
-        <div className="px-4 py-2 rounded-2xl shadow-lg bg-aurum-surface text-xs text-aurum-text">
+        <div className="px-4 py-2 rounded-2xl shadow-lg bg-aurum-surface text-sm text-aurum-text">
           Menaruh toko yang belum ada titiknya ke peta... {geocodeProgress.done}/
           {geocodeProgress.total}
         </div>
       )}
 
       {moveTargetName && (
-        <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl shadow-lg bg-aurum-surface text-xs text-aurum-text">
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl shadow-lg bg-aurum-surface text-sm text-aurum-text">
           <span>
             Ketuk lokasi baru di peta untuk <strong>{moveTargetName}</strong>.
           </span>
-          <button type="button" onClick={onCancelMove} className="font-semibold text-aurum-accent">
+          <button
+            type="button"
+            onClick={onCancelMove}
+            className="min-h-11 px-2 -my-2 font-semibold text-aurum-accent"
+          >
             Batal
           </button>
         </div>

@@ -2,11 +2,19 @@ import { Button, EmptyState, ErrorState } from "@deera/shared/components/aurum";
 import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { useMemo, useState } from "react";
 import type { Toko } from "../../ngorder/schema";
-import { fmtTanggalRange, localDateStr, tripsInMonth, tripsOnDate, useTripsQuery } from "../hooks";
+import {
+  activeTrips,
+  fmtTanggalRange,
+  localDateStr,
+  tripsInMonth,
+  tripsOnDate,
+  useTripsQuery,
+} from "../hooks";
 import type { Trip } from "../schema";
 import JadwalKalender from "./JadwalKalender";
+import RunningTripCard from "./RunningTripCard";
 import TripCard from "./TripCard";
-import TripDetailModal from "./TripDetailModal";
+import TripDetailModal, { type TripTab } from "./TripDetailModal";
 import TripFormModal from "./TripFormModal";
 
 export default function JadwalTab({
@@ -23,14 +31,21 @@ export default function JadwalTab({
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Trip | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [openTab, setOpenTab] = useState<TripTab>("toko");
 
+  const pinned = useMemo(() => activeTrips(trips), [trips]);
   const shown = useMemo(
     () =>
       selectedDate
         ? tripsOnDate(trips, selectedDate)
-        : tripsInMonth(trips, cursor.year, cursor.month),
-    [trips, selectedDate, cursor],
+        : tripsInMonth(trips, cursor.year, cursor.month).filter((t) => !pinned.includes(t)),
+    [trips, pinned, selectedDate, cursor],
   );
+
+  function openTrip(id: string, tab: TripTab = "toko") {
+    setOpenTab(tab);
+    setOpenId(id);
+  }
 
   function shiftMonth(delta: number) {
     const d = new Date(cursor.year, cursor.month + delta, 1);
@@ -49,7 +64,7 @@ export default function JadwalTab({
   }
 
   useSearchTarget("/penjualan/ngorder#jadwal", ({ open, create }) => {
-    if (open) setOpenId(open);
+    if (open) openTrip(open);
     if (create) openForm();
   });
 
@@ -59,20 +74,24 @@ export default function JadwalTab({
         <ErrorState message="Jadwal gagal dimuat. Periksa internet lalu buka lagi halaman ini." />
       )}
 
+      {pinned.map((t) => (
+        <RunningTripCard key={t.id} trip={t} onOpen={openTrip} />
+      ))}
+
       <JadwalKalender
         year={cursor.year}
         month={cursor.month}
         trips={trips}
         selectedDate={selectedDate}
         onSelectDate={(d) => setSelectedDate((prev) => (prev === d ? null : d))}
-        onOpenTrip={setOpenId}
+        onOpenTrip={openTrip}
         onPrev={() => shiftMonth(-1)}
         onNext={() => shiftMonth(1)}
         onToday={goToday}
       />
 
       <div className="flex items-center justify-between gap-2">
-        <p className="font-body text-sm font-semibold text-aurum-text">
+        <p className="font-body text-base font-extrabold text-aurum-text">
           {selectedDate ? fmtTanggalRange(selectedDate, selectedDate) : "Jadwal bulan ini"}
         </p>
         <Button size="sm" onClick={() => openForm()}>
@@ -88,25 +107,31 @@ export default function JadwalTab({
       {!isLoading && !isError && shown.length === 0 && (
         <EmptyState
           message={
-            selectedDate ? "Tidak ada jadwal di tanggal ini." : "Belum ada jadwal di bulan ini."
+            selectedDate
+              ? "Tidak ada jadwal di tanggal ini."
+              : pinned.length > 0
+                ? "Tidak ada jadwal lain di bulan ini."
+                : "Belum ada jadwal di bulan ini."
           }
         />
       )}
       {shown.length > 0 && (
         <div className="grid grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-3">
           {shown.map((t) => (
-            <TripCard key={t.id} trip={t} onOpen={setOpenId} />
+            <TripCard key={t.id} trip={t} onOpen={openTrip} />
           ))}
         </div>
       )}
 
       {openId && (
         <TripDetailModal
+          key={openId}
           tripId={openId}
+          initialTab={openTab}
           tokoList={tokoList}
           onClose={() => setOpenId(null)}
           onEdit={openForm}
-          onOpen={setOpenId}
+          onOpen={openTrip}
         />
       )}
       {formOpen && (
@@ -115,7 +140,7 @@ export default function JadwalTab({
           daerahOptions={daerahOptions}
           defaultDate={selectedDate}
           onClose={() => setFormOpen(false)}
-          onSaved={(row) => !editing && setOpenId(row.id)}
+          onSaved={(row) => !editing && openTrip(row.id)}
         />
       )}
     </div>

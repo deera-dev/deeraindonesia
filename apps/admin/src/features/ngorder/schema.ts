@@ -107,4 +107,6 @@ export interface ResolvedMapsLink {
 export interface JarakInfo {
   distanceKm: number;
   durationMin?: number | null;
+  /** Straight line, not measured along the road. */
+  isEstimate?: boolean;
 }

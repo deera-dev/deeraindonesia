@@ -16,21 +16,17 @@ function JatuhTempoBadge({
 }: Pick<TagihanItem, "jatuh_tempo" | "status_bayar">) {
   if (status_bayar === "lunas") {
     return (
-      <span className="text-[10px] font-semibold uppercase text-emerald-600 dark:text-emerald-400">
-        Lunas
-      </span>
+      <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">Lunas</span>
     );
   }
   const d = daysUntil(jatuh_tempo);
   if (d < 0) {
-    return (
-      <span className="text-[10px] font-semibold uppercase text-red-600">Lewat {Math.abs(d)}h</span>
-    );
+    return <span className="text-sm font-semibold text-red-600">Lewat {Math.abs(d)}h</span>;
   }
   if (d <= 30) {
-    return <span className="text-[10px] font-semibold uppercase text-amber-600">{d}h lagi</span>;
+    return <span className="text-sm font-semibold text-amber-600">{d}h lagi</span>;
   }
-  return <span className="text-[10px] text-aurum-text-muted">{d}h lagi</span>;
+  return <span className="text-sm text-aurum-text-muted">{d}h lagi</span>;
 }
 
 export default function ProductionTab() {
@@ -122,7 +118,7 @@ export default function ProductionTab() {
         </div>
         {dataQuality.batchesMissingHpp > 0 && (
           <div className="mt-2 sm:mt-3 border border-amber-500/40 bg-amber-500/10 px-3 py-2.5">
-            <p className="text-xs text-amber-600 dark:text-amber-400">
+            <p className="text-sm text-amber-600 dark:text-amber-400">
               {dataQuality.batchesMissingHpp} dari {dataQuality.batchesTotal} batch pada periode ini
               belum punya Template HPP maupun modal manual — modal batch tsb tercatat Rp 0 dan TIDAK
               ikut menghitung Modal Rata-rata di atas.
@@ -152,7 +148,7 @@ export default function ProductionTab() {
                     >
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold text-sm text-aurum-text">{b.kodeProduk}</p>
-                        <p className="text-xs text-aurum-text-muted">
+                        <p className="text-sm text-aurum-text-muted">
                           {b.batchNo} · {fmtDate(b.tanggalProduksi)} · {b.totalKain} baju
                         </p>
                       </div>
@@ -161,21 +157,21 @@ export default function ProductionTab() {
                           <>
                             <p className="text-sm font-semibold text-aurum-accent">
                               {fmtRp(b.hppPerItem)}
-                              <span className="text-[10px] font-normal text-aurum-text-muted">
+                              <span className="text-sm font-normal text-aurum-text-muted">
                                 /baju
                               </span>
                             </p>
                             <p
-                              className={`text-[10px] ${lowSellThrough ? "text-amber-600" : "text-aurum-text-muted"}`}
+                              className={`text-sm ${lowSellThrough ? "text-amber-600" : "text-aurum-text-muted"}`}
                             >
                               {fmtDecimal(b.sellThroughPct, 1)}% terjual
                             </p>
                           </>
                         ) : (
-                          <p className="text-xs text-aurum-text-muted">belum ada HPP</p>
+                          <p className="text-sm text-aurum-text-muted">belum ada HPP</p>
                         )}
                       </div>
-                      <span className="text-aurum-text-muted text-xs ml-1">
+                      <span className="text-aurum-text-muted text-sm ml-1">
                         {isOpen ? "▴" : "▾"}
                       </span>
                     </div>
@@ -183,43 +179,33 @@ export default function ProductionTab() {
                       <div className="border-t border-aurum-border px-3 py-3 space-y-3">
                         <div>
                           <h3 className={subTitleCls}>Komponen Biaya</h3>
-                          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+                          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-sm">
                             <div className="bg-aurum-bg px-2 py-1.5">
-                              <p className="text-aurum-text-muted uppercase text-[10px] tracking-wide">
-                                Bahan
-                              </p>
+                              <p className="text-aurum-text-muted text-sm">Bahan</p>
                               <p className="font-semibold text-aurum-text">
                                 {fmtRp(b.costBreakdown.bahan)}
                               </p>
                             </div>
                             <div className="bg-aurum-bg px-2 py-1.5">
-                              <p className="text-aurum-text-muted uppercase text-[10px] tracking-wide">
-                                Jahit
-                              </p>
+                              <p className="text-aurum-text-muted text-sm">Jahit</p>
                               <p className="font-semibold text-aurum-text">
                                 {fmtRp(b.costBreakdown.jahit)}
                               </p>
                             </div>
                             <div className="bg-aurum-bg px-2 py-1.5">
-                              <p className="text-aurum-text-muted uppercase text-[10px] tracking-wide">
-                                Bordir
-                              </p>
+                              <p className="text-aurum-text-muted text-sm">Bordir</p>
                               <p className="font-semibold text-aurum-text">
                                 {fmtRp(b.costBreakdown.bordir)}
                               </p>
                             </div>
                             <div className="bg-aurum-bg px-2 py-1.5">
-                              <p className="text-aurum-text-muted uppercase text-[10px] tracking-wide">
-                                Studio
-                              </p>
+                              <p className="text-aurum-text-muted text-sm">Studio</p>
                               <p className="font-semibold text-aurum-text">
                                 {fmtRp(b.costBreakdown.studio)}
                               </p>
                             </div>
                             <div className="bg-aurum-bg px-2 py-1.5">
-                              <p className="text-aurum-text-muted uppercase text-[10px] tracking-wide">
-                                Lainnya
-                              </p>
+                              <p className="text-aurum-text-muted text-sm">Lainnya</p>
                               <p className="font-semibold text-aurum-text">
                                 {fmtRp(b.costBreakdown.lainnya)}
                               </p>
@@ -228,9 +214,9 @@ export default function ProductionTab() {
                         </div>
                         <div>
                           <h3 className={subTitleCls}>Performa Penjualan</h3>
-                          <div className="grid grid-cols-2 gap-2 text-xs">
+                          <div className="grid grid-cols-2 gap-2 text-sm">
                             <div className="bg-aurum-bg px-2 py-1.5">
-                              <p className="text-aurum-text-muted uppercase text-[10px] tracking-wide">
+                              <p className="text-aurum-text-muted text-sm">
                                 Terjual Sejak Produksi
                               </p>
                               <p className="font-semibold text-aurum-text">
@@ -238,15 +224,13 @@ export default function ProductionTab() {
                               </p>
                             </div>
                             <div className="bg-aurum-bg px-2 py-1.5">
-                              <p className="text-aurum-text-muted uppercase text-[10px] tracking-wide">
-                                Harga Jual Realisasi
-                              </p>
+                              <p className="text-aurum-text-muted text-sm">Harga Jual Realisasi</p>
                               <p className="font-semibold text-aurum-text">
                                 {b.avgHargaJualRealized > 0 ? fmtRp(b.avgHargaJualRealized) : "—"}
                               </p>
                             </div>
                             <div className="bg-aurum-bg px-2 py-1.5 col-span-2">
-                              <p className="text-aurum-text-muted uppercase text-[10px] tracking-wide">
+                              <p className="text-aurum-text-muted text-sm">
                                 Keuntungan Realisasi / Baju
                               </p>
                               <p
@@ -261,16 +245,14 @@ export default function ProductionTab() {
                         </div>
                         {b.modal > 0 && (
                           <div className="flex justify-between items-center px-3 py-2 border border-aurum-accent">
-                            <span className="text-[10px] font-editorial tracking-[0.15em] uppercase text-aurum-text-muted">
-                              Modal Batch Ini
-                            </span>
+                            <span className="text-sm text-aurum-text-muted">Modal Batch Ini</span>
                             <span className="font-bold text-sm text-aurum-accent">
                               {fmtRp(b.modal)}
                             </span>
                           </div>
                         )}
                         {b.catatan && (
-                          <p className="text-xs text-aurum-text-muted italic">{b.catatan}</p>
+                          <p className="text-sm text-aurum-text-muted italic">{b.catatan}</p>
                         )}
                       </div>
                     )}
@@ -280,9 +262,7 @@ export default function ProductionTab() {
             </div>
             {ringkasan.totalModal > 0 && (
               <div className="flex justify-between items-center px-3 py-2.5 border border-aurum-accent mt-2">
-                <span className="text-xs font-editorial text-aurum-text-muted">
-                  Total Modal Periode Ini
-                </span>
+                <span className="text-sm text-aurum-text-muted">Total Modal Periode Ini</span>
                 <span className="font-bold text-aurum-accent">{fmtRp(ringkasan.totalModal)}</span>
               </div>
             )}
@@ -319,7 +299,7 @@ export default function ProductionTab() {
                   <div className="flex items-center gap-2 min-w-0">
                     <p className="text-sm text-aurum-text truncate">{r.nama}</p>
                     <span
-                      className={`shrink-0 text-[10px] px-1.5 py-0.5 border uppercase font-bold tracking-wide ${
+                      className={`shrink-0 text-sm px-1.5 py-0.5 border font-bold ${
                         r.jenis === "motif"
                           ? "border-aurum-accent/40 text-aurum-accent bg-aurum-accent/10"
                           : "border-aurum-border text-aurum-text-muted"
@@ -380,16 +360,16 @@ export default function ProductionTab() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="font-semibold text-sm text-aurum-text">{t.nama_bahan}</p>
-                    <span className="text-[10px] px-1.5 py-0.5 border border-aurum-border text-aurum-text-muted uppercase">
+                    <span className="text-sm px-1.5 py-0.5 border border-aurum-border text-aurum-text-muted">
                       {t._type === "pinjam" ? "Pinjam" : "Beli"}
                     </span>
                   </div>
                   {(t.dari_siapa || t.nama_pemberi) && (
-                    <p className="text-xs text-aurum-text-muted">
+                    <p className="text-sm text-aurum-text-muted">
                       dari: {t.dari_siapa ?? t.nama_pemberi}
                     </p>
                   )}
-                  <p className="text-xs text-aurum-text-muted mt-0.5">
+                  <p className="text-sm text-aurum-text-muted mt-0.5">
                     JT: <span className="text-aurum-text">{fmtDate(t.jatuh_tempo)}</span>
                     <span className="ml-2">
                       {Number(t.jumlah)} {t.satuan}

@@ -27,7 +27,7 @@ export const ANALYTICS_SECTION_GROUPS: AnalyticsSectionGroup[] = [
       {
         key: "executive",
         label: "Ringkasan Bisnis",
-        description: "Kondisi bisnis Anda hari ini — masalah, peluang, dan langkah berikutnya.",
+        description: "Kondisi bisnis Anda hari ini: masalah, peluang, dan langkah berikutnya.",
       },
       {
         key: "overview",
@@ -69,7 +69,7 @@ export const ANALYTICS_SECTION_GROUPS: AnalyticsSectionGroup[] = [
       {
         key: "inventory",
         label: "Persediaan",
-        description: "Kesehatan stok gudang — mana yang aman, menipis, atau tidak bergerak.",
+        description: "Kesehatan stok gudang: mana yang aman, menipis, atau tidak bergerak.",
       },
       {
         key: "production",
@@ -98,6 +98,13 @@ export const ANALYTICS_SECTION_GROUPS: AnalyticsSectionGroup[] = [
 
 export const DEFAULT_ANALYTICS_SECTION = "executive";
 
+export const FOCUS = {
+  restock: "saran-restock",
+  stockShort: "stok-kurang",
+  deadStock: "stok-tidak-bergerak",
+  marginRisk: "risiko-keuntungan",
+};
+
 export const TOP_PRODUCT_TREND_LIMIT = 5;
 
 export const PRODUCTS_LEADERBOARD_LIMIT = 10;
@@ -110,7 +117,7 @@ export const DATE_PRESETS = [
   { key: "7d", label: "7 Hari", days: 7 },
   { key: "30d", label: "30 Hari", days: 30 },
   { key: "1y", label: "1 Tahun", days: 365 },
-  { key: "custom", label: "Custom", days: null },
+  { key: "custom", label: "Pilih tanggal", days: null },
 ];
 
 export const DEFAULT_DATE_PRESET = "30d";

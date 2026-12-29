@@ -17,18 +17,16 @@ export default function BlastPanel() {
   });
 
   return (
-    <div className="mx-4 mt-4 md:mx-8 rounded-lg overflow-hidden bg-aurum-surface border border-aurum-border flex flex-col h-[calc(100dvh-16rem)] min-h-[420px]">
-      <div className="flex-shrink-0">
-        <Tabs<Mode>
-          label="WA Massal"
-          value={mode}
-          onChange={setMode}
-          tabs={[
-            { value: "create", label: "Buat Baru" },
-            { value: "history", label: "Riwayat" },
-          ]}
-        />
-      </div>
+    <div className="max-w-3xl">
+      <Tabs<Mode>
+        label="WA Massal"
+        value={mode}
+        onChange={setMode}
+        tabs={[
+          { value: "create", label: "Buat Baru" },
+          { value: "history", label: "Riwayat" },
+        ]}
+      />
 
       {mode === "create" ? (
         <BlastCreateForm

@@ -133,4 +133,12 @@ describe("InventoryTab", () => {
     );
     expect(offenders).toHaveLength(0);
   });
+
+  it("fokus dari Tindakan Prioritas membuka lipatan yang dituju saja", () => {
+    const { container } = render(<InventoryTab focus="stok-kurang" />);
+    const open = [...container.querySelectorAll("details[open]")];
+    expect(open).toHaveLength(1);
+    expect(open[0]).toHaveTextContent("Stok Berlebih & Kurang");
+    expect(container.querySelector("#stok-kurang")).not.toBeNull();
+  });
 });

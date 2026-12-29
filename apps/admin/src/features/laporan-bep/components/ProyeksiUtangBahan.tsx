@@ -1,4 +1,6 @@
 import type { computeProyeksiUtangVsSaldo } from "@deera/shared/lib/bepUtils";
+import Explain from "./Explain";
+import StatCard from "./StatCard";
 
 function fmtRp(n: number | null | undefined) {
   const v = Math.round(n ?? 0);
@@ -20,46 +22,31 @@ export default function ProyeksiUtangBahan({
   proyeksi: ReturnType<typeof computeProyeksiUtangVsSaldo>;
 }) {
   return (
-    <div className="bg-aurum-surface border border-transparent px-4 py-3 space-y-2">
-      <p className="text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
-        Proyeksi Utang Bahan vs Saldo BEP
-      </p>
-
+    <div className="space-y-2 font-body text-sm">
       {proyeksi.skedul.length === 0 ? (
-        <p className="text-[11px] text-aurum-success font-medium leading-snug">
-          Tidak ada utang bahan belum lunas yang tercatat — tidak ada jatuh tempo yang perlu dikejar
-          saat ini.
+        <p className="font-semibold text-aurum-success">
+          Tidak ada utang bahan yang belum lunas, jadi tidak ada jatuh tempo yang perlu dikejar.
         </p>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-2">
-            <div className="bg-aurum-surface-raised border border-aurum-border px-3 py-2.5 space-y-0.5">
-              <p className="text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
-                Utang Belum Lunas
-              </p>
-              <p className="font-body text-base leading-tight text-aurum-danger">
-                {fmtRp(proyeksi.totalUtang)}
-              </p>
-            </div>
-            <div className="bg-aurum-surface-raised border border-aurum-border px-3 py-2.5 space-y-0.5">
-              <p className="text-[10px] font-semibold text-aurum-text-muted uppercase tracking-[0.1em]">
-                Saldo Bersih/Minggu
-              </p>
-              <p
-                className={`font-body text-base leading-tight ${
-                  proyeksi.netPerMinggu < 0 ? "text-aurum-danger" : "text-aurum-success"
-                }`}
-              >
-                {fmtRp(proyeksi.netPerMinggu)}
-              </p>
-            </div>
+            <StatCard
+              label="Utang belum lunas"
+              value={fmtRp(proyeksi.totalUtang)}
+              accent="text-aurum-danger"
+            />
+            <StatCard
+              label="Saldo bersih per minggu"
+              value={fmtRp(proyeksi.netPerMinggu)}
+              accent={proyeksi.netPerMinggu < 0 ? "text-aurum-danger" : "text-aurum-success"}
+            />
           </div>
 
           {proyeksi.bulanKekurangan ? (
-            <div className="px-3 py-2.5 bg-aurum-danger-soft border border-aurum-danger/40 text-aurum-danger text-[11px] leading-snug">
+            <div className="px-3 py-2.5 rounded-2xl bg-aurum-danger-soft text-aurum-danger">
               Mulai <span className="font-bold">{fmtBulanTahun(proyeksi.bulanKekurangan)}</span>,
-              proyeksi saldo BELUM CUKUP untuk bayar utang yang jatuh tempo bulan itu. Perlu jual
-              tambahan ±
+              saldonya diperkirakan belum cukup untuk bayar utang yang jatuh tempo bulan itu. Perlu
+              jual tambahan ±
               <span className="font-bold">
                 {" "}
                 {fmtPcs(
@@ -71,26 +58,24 @@ export default function ProyeksiUtangBahan({
               di atas tren sekarang, mulai dari sekarang sampai bulan itu.
             </div>
           ) : (
-            <div className="px-3 py-2.5 bg-aurum-success-soft border border-aurum-success/40 text-aurum-success text-[11px] leading-snug">
-              Aman — berdasarkan tren penjualan saat ini, proyeksi saldo diperkirakan cukup untuk
-              semua utang bahan sampai jatuh tempo masing-masing.
+            <div className="px-3 py-2.5 rounded-2xl bg-aurum-success-soft text-aurum-success">
+              Aman. Dengan jualan seperti sekarang, saldo diperkirakan cukup untuk semua utang bahan
+              sampai jatuh temponya.
             </div>
           )}
 
-          <div className="border border-aurum-border divide-y divide-aurum-border">
+          <div className="divide-y divide-aurum-border">
             {proyeksi.skedul.map((s) => (
-              <div key={s.bulan} className="px-3 py-2 flex items-center justify-between gap-2">
+              <div key={s.bulan} className="py-2 flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-semibold text-aurum-text">{fmtBulanTahun(s.bulan)}</p>
-                  <p className="text-[10px] text-aurum-text-muted/70">
+                  <p className="text-base font-bold text-aurum-text">{fmtBulanTahun(s.bulan)}</p>
+                  <p className="text-aurum-text-muted">
                     Utang bulan ini {fmtRp(s.utangBulanIni)} · kumulatif {fmtRp(s.cumulativeUtang)}
                   </p>
-                  <p className="text-[10px] text-aurum-text-muted/70">
-                    Proyeksi saldo {fmtRp(s.saldoProyeksi)}
-                  </p>
+                  <p className="text-aurum-text-muted">Proyeksi saldo {fmtRp(s.saldoProyeksi)}</p>
                 </div>
                 <span
-                  className={`shrink-0 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.08em] ${
+                  className={`shrink-0 px-2.5 py-0.5 rounded-full font-bold ${
                     s.aman
                       ? "bg-aurum-success-soft text-aurum-success"
                       : "bg-aurum-danger-soft text-aurum-danger"
@@ -102,12 +87,12 @@ export default function ProyeksiUtangBahan({
             ))}
           </div>
 
-          <p className="text-[10px] text-aurum-text-muted/70 leading-snug">
-            Proyeksi pakai tren mingguan saat ini (untung per pcs × pcs laku/minggu, dikurangi
-            ongkos pasar) — ESTIMASI, bukan jaminan. Berubah otomatis kalau pola jualan berubah.
-            Utang yang dihitung: semua pembelian bahan dan pinjaman bahan yang statusnya masih
-            &quot;belum lunas&quot;.
-          </p>
+          <Explain>
+            Perkiraan ini memakai jualan mingguan sekarang: untung per pcs dikali pcs laku per
+            minggu, dikurangi ongkos pasar. Ini perkiraan, bukan jaminan, dan berubah kalau pola
+            jualan berubah. Utang yang dihitung: semua pembelian dan pinjaman bahan yang statusnya
+            masih &quot;belum lunas&quot;.
+          </Explain>
         </>
       )}
     </div>

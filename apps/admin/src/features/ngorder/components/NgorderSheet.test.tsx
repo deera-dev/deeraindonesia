@@ -55,6 +55,11 @@ beforeEach(() => {
   filter.sheetTab = "rencana";
 });
 
+function pickMenu(name: string) {
+  fireEvent.click(screen.getByRole("button", { name: "Menu rencana" }));
+  fireEvent.click(screen.getByRole("menuitem", { name }));
+}
+
 describe("NgorderSheet", () => {
   it("tab Aurum Rencana dan Semua Toko dengan jumlah, pindah tab menyimpan pilihan", () => {
     setup();
@@ -68,7 +73,7 @@ describe("NgorderSheet", () => {
 
   it("Kosongkan rencana memakai dialog konfirmasi Aurum", () => {
     const rencana = setup();
-    fireEvent.click(screen.getByRole("button", { name: "Kosongkan" }));
+    pickMenu("Kosongkan");
     const dialog = screen.getByRole("dialog", { name: "Kosongkan rencana kunjungan?" });
     expect(dialog).toHaveTextContent("semua akun");
     fireEvent.click(within(dialog).getByRole("button", { name: "Kosongkan" }));
@@ -77,7 +82,7 @@ describe("NgorderSheet", () => {
 
   it("Arsipkan selesai hanya mengarsipkan yang selesai atau batal", () => {
     const rencana = setup();
-    fireEvent.click(screen.getByRole("button", { name: "Arsipkan selesai" }));
+    pickMenu("Arsipkan selesai");
     expect(rencana.clear).toHaveBeenCalledWith([ROWS[1]]);
   });
 

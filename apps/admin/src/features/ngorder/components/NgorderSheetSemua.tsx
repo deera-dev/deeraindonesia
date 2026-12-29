@@ -5,7 +5,7 @@ import type { Toko } from "../schema";
 import PetaTokoChecklist from "./PetaTokoChecklist";
 
 const fieldCls =
-  "h-11 min-w-0 rounded-lg bg-aurum-bg border border-aurum-border px-3 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition";
+  "h-11 min-w-0 rounded-full bg-aurum-surface-raised border border-transparent px-4 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition";
 
 export default function NgorderSheetSemua({
   tokoList,
@@ -37,7 +37,7 @@ export default function NgorderSheetSemua({
           type="search"
           value={search}
           onChange={(e) => setFilter({ search: e.target.value })}
-          placeholder="Cari nama toko, alamat, daerah..."
+          placeholder="Cari nama toko, alamat, daerah"
           className={`${fieldCls} w-full`}
         />
         <div className="flex items-center gap-2">
@@ -68,11 +68,11 @@ export default function NgorderSheetSemua({
             + Tambah Toko
           </Button>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
           <button
             type="button"
             onClick={() => setShowSummary((v) => !v)}
-            className="text-aurum-text-muted hover:text-aurum-text"
+            className="min-h-11 text-aurum-text-muted hover:text-aurum-text"
           >
             Ringkasan per daerah {showSummary ? "▲" : "▼"}
           </button>
@@ -80,7 +80,7 @@ export default function NgorderSheetSemua({
             <button
               type="button"
               onClick={() => rencana.addMany(unselectedFiltered.map((t) => t.id))}
-              className="text-aurum-accent underline"
+              className="min-h-11 text-aurum-accent underline"
             >
               + Rencanakan {unselectedFiltered.length} toko ini
             </button>
@@ -95,12 +95,12 @@ export default function NgorderSheetSemua({
                 key={g.daerah}
                 type="button"
                 onClick={() => setFilter({ daerah: daerah === g.daerah ? "" : g.daerah })}
-                className={`w-full flex items-center justify-between gap-2 px-5 py-2 text-left transition ${
+                className={`w-full flex items-center justify-between gap-2 min-h-11 px-5 py-2 text-left transition ${
                   daerah === g.daerah ? "bg-aurum-accent/10" : "hover:bg-aurum-bg"
                 }`}
               >
                 <span className="text-sm font-semibold text-aurum-text">{g.daerah}</span>
-                <span className="text-xs text-aurum-text-muted text-right">
+                <span className="text-sm text-aurum-text-muted text-right">
                   {g.total} toko · {g.sudahApproach} sudah didatangi
                   {g.tertarik > 0 ? ` · ${g.tertarik} tertarik` : ""}
                 </span>

@@ -12,7 +12,7 @@ export default function ErrorState({
         <button
           type="button"
           onClick={onRetry}
-          className="px-4 py-1.5 text-xs font-editorial tracking-[0.12em] uppercase border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 transition"
+          className="px-4 py-1.5 text-sm border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 transition"
         >
           Coba Lagi
         </button>

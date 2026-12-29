@@ -15,15 +15,15 @@ export default function TripCard({ trip, onOpen }: { trip: Trip; onOpen: (id: st
     <button
       type="button"
       onClick={() => onOpen(trip.id)}
-      className="w-full text-left rounded-lg px-4 py-3 bg-aurum-surface border border-transparent hover:border-aurum-accent transition"
+      className="w-full text-left rounded-[22px] px-4 py-3 bg-aurum-surface border border-transparent hover:border-aurum-accent transition"
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="font-body text-base font-semibold text-aurum-text">{trip.nama}</p>
+        <p className="font-body text-base font-extrabold text-aurum-text">{trip.nama}</p>
         <Badge status={STATUS_TONE[trip.status] ?? "neutral"} className="flex-shrink-0">
           {TRIP_STATUS_LABEL[trip.status] ?? trip.status}
         </Badge>
       </div>
-      <p className="text-xs text-aurum-text-muted mt-0.5">
+      <p className="text-sm text-aurum-text-muted mt-0.5">
         {fmtTanggalRange(trip.tanggal_mulai, trip.tanggal_selesai)} · {s.hari} hari
         {trip.peserta?.length ? ` · ${trip.peserta.length} orang` : ""}
       </p>
@@ -32,14 +32,14 @@ export default function TripCard({ trip, onOpen }: { trip: Trip; onOpen: (id: st
           {trip.daerah.map((d) => (
             <span
               key={d}
-              className="text-xs px-2 rounded-full py-0.5 bg-aurum-surface-raised text-aurum-text"
+              className="text-sm px-2 rounded-full py-0.5 bg-aurum-surface-raised text-aurum-text"
             >
               {d}
             </span>
           ))}
         </div>
       )}
-      <div className="flex items-center justify-between text-xs text-aurum-text-muted mt-2">
+      <div className="flex items-center justify-between text-sm text-aurum-text-muted mt-2">
         <span>
           Toko {s.dikunjungi}/{s.totalToko}
           {s.sampelBawa > 0 ? ` · Sampel ${s.sampelTerbagi}/${s.sampelBawa}` : ""}
@@ -51,7 +51,7 @@ export default function TripCard({ trip, onOpen }: { trip: Trip; onOpen: (id: st
         )}
       </div>
       {s.modal > 0 && (
-        <div className="h-1 bg-aurum-surface-raised mt-1">
+        <div className="h-1.5 rounded-full overflow-hidden bg-aurum-surface-raised mt-1">
           <div
             className={`h-full ${s.overBudget ? "bg-aurum-danger" : "bg-aurum-accent"}`}
             style={{ width: `${s.persenModal}%` }}

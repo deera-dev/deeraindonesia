@@ -48,7 +48,7 @@ describe("BlastTargetPicker", () => {
 
   it("Pilih Semua memilih semua yang tampil", () => {
     const p = setup();
-    fireEvent.click(screen.getByRole("button", { name: "Semua" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pilih semua" }));
     expect(p.onSelectMany).toHaveBeenCalledWith([
       expect.objectContaining({ key: "toko:a" }),
       expect.objectContaining({ key: "toko:b" }),
