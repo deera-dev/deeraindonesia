@@ -13,9 +13,9 @@ import {
   saveSaleWithStok,
   updateSaleWithStok,
 } from "../../lib/sync";
-import { returRefOf } from "../../shared/lib/returUtils";
+import { returRefOf, sameSaleContents } from "../../shared/lib/returUtils";
 
-function newClientRef() {
+export function newClientRef() {
   return (
     globalThis.crypto?.randomUUID?.() ?? `c${Date.now()}${Math.random().toString(16).slice(2)}`
   );
@@ -353,10 +353,32 @@ export function useReverseStokAdjustments() {
   };
 }
 
+const ORIGINAL_SALE_SYNC_MS = 3000;
+
+async function findLocalSale({ id, supabase_id: supabaseId }) {
+  const synced = supabaseId
+    ? await db.sales.where("supabase_id").equals(supabaseId).first()
+    : undefined;
+  return synced ?? (await db.sales.get(id));
+}
+
+export async function isSaleUnchanged(sale) {
+  await Promise.race([
+    syncSalesForRange(sale.date, sale.date),
+    new Promise((resolve) => setTimeout(resolve, ORIGINAL_SALE_SYNC_MS)),
+  ]);
+  const current = await findLocalSale(sale);
+  return !!current && sameSaleContents(current, sale);
+}
+
 export function useCreateRetur() {
   const { user } = useAuth();
 
-  return async function createRetur({ originalSale, items, total }) {
+  return async function createRetur({ originalSale, items, total, clientRef }) {
+    if (clientRef) {
+      const recorded = await db.sales.filter((s) => s.client_ref === clientRef).first();
+      if (recorded) return recorded.id;
+    }
     const now = new Date();
     const location = originalSale.location ?? getMarketLocation(now);
     const adjs = buildReturnAdjustments(originalSale, items, location);
@@ -377,7 +399,7 @@ export function useCreateRetur() {
       stok_adjustments: adjs,
       created_by_email: user?.email ?? null,
       created_by_name: displayName(user),
-      client_ref: newClientRef(),
+      client_ref: clientRef ?? newClientRef(),
     };
 
     const localId = await db.sales.add(retur);

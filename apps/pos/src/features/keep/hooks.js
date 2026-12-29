@@ -95,6 +95,10 @@ export function usePayKeep() {
       toast.error('Keep harus ditandai "Kirim" dulu sebelum bisa dibayar.');
       return null;
     }
+    if (keep.total < 0) {
+      toast.error("Total keep ini minus karena diskonnya kebesaran. Batalkan keep ini, lalu buat ulang dengan diskon yang benar.");
+      return null;
+    }
     setPayingId(keep.id);
     try {
       await createSale({

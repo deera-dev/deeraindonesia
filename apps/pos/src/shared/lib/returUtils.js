@@ -52,6 +52,22 @@ function itemUnits(items) {
   return units;
 }
 
+function pricedUnits(sale) {
+  const units = (sale.items ?? []).flatMap((item) => {
+    const rows = item.warna?.length > 0 ? item.warna : [{ nama: "_", qty: item.qty }];
+    return rows.map(
+      (w) => `${unitKey(item.kode, item.size, w.nama)}|${Number(item.harga) || 0}|${Number(w.qty) || 0}`,
+    );
+  });
+  return units.sort().join("\n");
+}
+
+export function sameSaleContents(a, b) {
+  return (
+    (Number(a.discount) || 0) === (Number(b.discount) || 0) && pricedUnits(a) === pricedUnits(b)
+  );
+}
+
 function covers(remaining, units) {
   for (const [k, q] of units) if ((remaining.get(k) ?? 0) < q) return false;
   return true;

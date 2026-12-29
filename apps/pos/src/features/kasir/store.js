@@ -9,6 +9,7 @@ const EMPTY_DRAFT = {
   diskonInput: "",
   diskonMode: "rp",
   editingKeep: null,
+  exchange: null,
 };
 
 export const useKasirDraftStore = create(
@@ -21,6 +22,7 @@ export const useKasirDraftStore = create(
       setDiskonInput: (v) => set({ diskonInput: v }),
       setDiskonMode: (v) => set({ diskonMode: v }),
       setEditingKeep: (v) => set({ editingKeep: v }),
+      setExchange: (v) => set({ exchange: v }),
       resetDraft: () => set({ ...EMPTY_DRAFT }),
     }),
     {
@@ -31,6 +33,7 @@ export const useKasirDraftStore = create(
         diskonInput: state.diskonInput,
         diskonMode: state.diskonMode,
         editingKeep: state.editingKeep,
+        exchange: state.exchange,
       }),
     },
   ),
