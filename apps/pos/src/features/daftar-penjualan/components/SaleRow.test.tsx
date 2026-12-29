@@ -25,8 +25,35 @@ describe("SaleRow", () => {
   it("shows the buyer, place and pieces", () => {
     render(<SaleRow sale={sale} onOpen={vi.fn()} onStruk={vi.fn()} />);
     expect(screen.getByText("BUDI")).toBeInTheDocument();
-    expect(screen.getByText(/Gudang · 2 pcs/)).toBeInTheDocument();
+    expect(screen.getByText(/2 pcs · Gudang/)).toBeInTheDocument();
     expect(screen.getByText("Rp 150.000")).toBeInTheDocument();
+  });
+
+  it("shows the codes, and how many more there are on the photo", () => {
+    const items = [
+      { kode: "D-07-OSK", size: "Midi", harga: 1, qty: 1 },
+      { kode: "D-07-OSK", size: "Gamis", harga: 1, qty: 1 },
+      { kode: "D-118-RTW", size: "Midi", harga: 1, qty: 1 },
+    ];
+    render(<SaleRow sale={{ ...sale, items }} onOpen={vi.fn()} onStruk={vi.fn()} />);
+    expect(screen.getByText("D-07-OSK, D-118-RTW")).toBeInTheDocument();
+    expect(screen.getByText("+1")).toBeInTheDocument();
+  });
+
+  it("shows the photo it is given", () => {
+    const { container } = render(
+      <SaleRow sale={sale} photo="https://x.test/a.jpg" onOpen={vi.fn()} onStruk={vi.fn()} />,
+    );
+    expect(container.querySelector("img")).toHaveAttribute("src", "https://x.test/a.jpg");
+  });
+
+  it("says when a sale was changed or is not sent", () => {
+    const changed = { ...sale, status: "error", edit_history: [{ note: "x" }] };
+    const { rerender } = render(<SaleRow sale={changed} onOpen={vi.fn()} onStruk={vi.fn()} />);
+    expect(screen.getByText("Diubah")).toBeInTheDocument();
+    expect(screen.getByText("Gagal kirim")).toBeInTheDocument();
+    rerender(<SaleRow sale={{ ...sale, status: "pending" }} onOpen={vi.fn()} onStruk={vi.fn()} />);
+    expect(screen.getByText("Belum kirim")).toBeInTheDocument();
   });
 
   it("shows the date in place of the buyer when asked", () => {
@@ -42,7 +69,7 @@ describe("SaleRow", () => {
     render(<SaleRow sale={sale} onOpen={onOpen} onStruk={onStruk} />);
     fireEvent.click(screen.getByRole("button", { name: "Struk" }));
     expect(onStruk).toHaveBeenCalledWith(sale);
-    fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
+    fireEvent.click(screen.getByRole("button", { name: /BUDI/ }));
     expect(onOpen).toHaveBeenCalledWith(sale);
   });
 

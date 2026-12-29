@@ -30,10 +30,10 @@ describe("ReturModal", () => {
     expect(screen.getByText(/D-01/)).toBeInTheDocument();
   });
 
-  it("calls onClose when Batal clicked", () => {
+  it("calls onClose when Tutup clicked", () => {
     const onClose = vi.fn();
     render(<ReturModal sale={sale} onClose={onClose} onConfirm={vi.fn()} saving={false} />);
-    fireEvent.click(screen.getByText("Batal"));
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -46,16 +46,18 @@ describe("ReturModal", () => {
   it("calls onConfirm after incrementing qty with + button", () => {
     const onConfirm = vi.fn();
     render(<ReturModal sale={sale} onClose={vi.fn()} onConfirm={onConfirm} saving={false} />);
-    const plusBtns = screen.getAllByLabelText("Tambah");
+    const plusBtns = screen.getAllByLabelText(/^Tambah/);
     fireEvent.click(plusBtns[0]);
     fireEvent.click(screen.getByText(/Konfirmasi Retur/i));
     expect(onConfirm).toHaveBeenCalled();
   });
 
-  it("locks the buttons while saving", () => {
-    render(<ReturModal sale={sale} onClose={vi.fn()} onConfirm={vi.fn()} saving={true} />);
+  it("locks confirming and closing while saving", () => {
+    const onClose = vi.fn();
+    render(<ReturModal sale={sale} onClose={onClose} onConfirm={vi.fn()} saving={true} />);
     expect(screen.getByRole("button", { name: "Konfirmasi Retur" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Batal" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("warna item: shows warna list", () => {
@@ -79,6 +81,30 @@ describe("ReturModal", () => {
     expect(screen.getByText("MERAH")).toBeInTheDocument();
   });
 
+  it("Semua fills every color of the code, Kosongkan empties it", () => {
+    const onConfirm = vi.fn();
+    const warna = [
+      { nama: "HITAM", qty: 2 },
+      { nama: "MERAH", qty: 1 },
+    ];
+    const saleWarna = { ...sale, items: [{ ...sale.items[0], qty: null, warna }] };
+    render(<ReturModal sale={saleWarna} onClose={vi.fn()} onConfirm={onConfirm} saving={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Semua" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Total retur, 3 pcsRp 300000");
+    fireEvent.click(screen.getByRole("button", { name: "Konfirmasi Retur" }));
+    expect(onConfirm).toHaveBeenCalledWith([expect.objectContaining({ warna })], 300000);
+    fireEvent.click(screen.getByRole("button", { name: "Kosongkan" }));
+    expect(screen.getByRole("button", { name: "Konfirmasi Retur" })).toBeDisabled();
+  });
+
+  it("a typed amount never goes above what was bought", () => {
+    const onConfirm = vi.fn();
+    render(<ReturModal sale={sale} onClose={vi.fn()} onConfirm={onConfirm} saving={false} />);
+    fireEvent.change(screen.getByLabelText("Jumlah D-01 Midi"), { target: { value: "9" } });
+    fireEvent.click(screen.getByRole("button", { name: "Konfirmasi Retur" }));
+    expect(onConfirm).toHaveBeenCalledWith([expect.objectContaining({ qty: 2 })], 200000);
+  });
+
   describe("diskon transaksi asal dialokasikan proporsional ke retur", () => {
     const saleWithDiscount = {
       id: "s2",
@@ -98,7 +124,7 @@ describe("ReturModal", () => {
           saving={false}
         />,
       );
-      fireEvent.click(screen.getAllByLabelText("Tambah")[0]);
+      fireEvent.click(screen.getAllByLabelText(/^Tambah/)[0]);
       fireEvent.click(screen.getByText(/Konfirmasi Retur/i));
       expect(onConfirm).toHaveBeenCalledWith(
         [expect.objectContaining({ harga: 100000, qty: 1 })],
@@ -110,8 +136,8 @@ describe("ReturModal", () => {
       render(
         <ReturModal sale={saleWithDiscount} onClose={vi.fn()} onConfirm={vi.fn()} saving={false} />,
       );
-      fireEvent.click(screen.getAllByLabelText("Tambah")[0]);
-      const label = screen.getByText("Total retur");
+      fireEvent.click(screen.getAllByLabelText(/^Tambah/)[0]);
+      const label = screen.getByText(/Total retur/);
       const row = label.closest("div")!;
       expect(row).toHaveTextContent("Rp 100000");
       expect(row).not.toHaveTextContent("140000");
@@ -121,13 +147,13 @@ describe("ReturModal", () => {
       render(
         <ReturModal sale={saleWithDiscount} onClose={vi.fn()} onConfirm={vi.fn()} saving={false} />,
       );
-      fireEvent.click(screen.getAllByLabelText("Tambah")[0]);
+      fireEvent.click(screen.getAllByLabelText(/^Tambah/)[0]);
       expect(screen.getByText(/Termasuk potongan diskon/i)).toBeInTheDocument();
     });
 
     it("TIDAK menampilkan catatan diskon kalau transaksi asal tidak ada diskon", () => {
       render(<ReturModal sale={sale} onClose={vi.fn()} onConfirm={vi.fn()} saving={false} />);
-      fireEvent.click(screen.getAllByLabelText("Tambah")[0]);
+      fireEvent.click(screen.getAllByLabelText(/^Tambah/)[0]);
       expect(screen.queryByText(/Termasuk potongan diskon/i)).not.toBeInTheDocument();
     });
   });

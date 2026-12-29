@@ -40,7 +40,7 @@ describe("SaleDetail", () => {
       "Surat Jalan",
       "Retur",
       "Ubah",
-      "Pembeli",
+      "Riwayat belanja",
       "Hapus",
     ]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
@@ -50,7 +50,7 @@ describe("SaleDetail", () => {
   it("leaves out actions that are not given", () => {
     render(<SaleDetail sale={sale} onClose={vi.fn()} onStruk={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Struk" })).toBeInTheDocument();
-    for (const name of ["Kirim Foto", "Surat Jalan", "Retur", "Ubah", "Hapus", "Pembeli"]) {
+    for (const name of ["Kirim Foto", "Surat Jalan", "Retur", "Ubah", "Hapus", "Riwayat belanja"]) {
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
     }
   });
@@ -62,6 +62,19 @@ describe("SaleDetail", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retur" }));
     expect(onClose).toHaveBeenCalled();
     expect(actions.onRetur).toHaveBeenCalledWith(sale);
+  });
+
+  it("keeps the total, Struk and Retur in the bottom bar", () => {
+    render(<SaleDetail sale={sale} onClose={vi.fn()} {...all()} />);
+    const bar = screen.getByRole("button", { name: "Struk" }).parentElement as HTMLElement;
+    expect(bar).toContainElement(screen.getByRole("button", { name: "Retur" }));
+    expect(bar).toHaveTextContent("Rp 150.000");
+  });
+
+  it("shows subtotal and discount", () => {
+    render(<SaleDetail sale={{ ...sale, discount: 5000 }} onClose={vi.fn()} {...all()} />);
+    expect(screen.getByText("Rp 155.000")).toBeInTheDocument();
+    expect(screen.getByText("− Rp 5.000")).toBeInTheDocument();
   });
 
   it("renders nothing without a sale", () => {
