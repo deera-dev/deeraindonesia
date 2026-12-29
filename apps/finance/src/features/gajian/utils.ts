@@ -6,6 +6,7 @@ import type {
   CmtSetoranFull,
   FinishingItem,
   GajianMinggu,
+  GajianRequestPayload,
   GajianTotals,
   GajiCmt,
   GajiFinishing,
@@ -583,6 +584,22 @@ export function calcTotalRequest({
     sumTambahan(tambahan) -
     sumKasbonDeduction(kasbon, kasbonDeds)
   );
+}
+
+/** What autosave and locking send for a week. */
+export function buildRequestPayload(input: {
+  totalGaji: number;
+  pettycash: NumLike;
+  tambahan: TambahanItem[];
+  kasbon: KasbonForDeduction[];
+  kasbonDeds: KasbonDeds;
+}): GajianRequestPayload {
+  return {
+    pettycash: Number(input.pettycash) || 0,
+    tambahan: cleanTambahan(input.tambahan),
+    kasbonDeductions: buildKasbonDeductionsPayload(input.kasbon, input.kasbonDeds),
+    totalRequest: calcTotalRequest(input),
+  };
 }
 
 export function generateWAText({

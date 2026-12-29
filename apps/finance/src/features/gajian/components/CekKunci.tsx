@@ -6,10 +6,16 @@ import BarPage from "../../../shared/components/BarPage";
 import { useConfirm } from "../../../shared/confirm/hooks";
 import { errorText } from "../../../shared/lib/errors";
 import { fmtRp } from "../../../shared/lib/format";
-import { useAutosaveTambahan, useFinalizeGajian, useRingkasanValues } from "../hooks";
+import {
+  useAutosaveTambahan,
+  useFinalizeGajian,
+  useRetryFailedLoads,
+  useRingkasanValues,
+} from "../hooks";
 import type { GajianMinggu, GajianTotals } from "../schema";
 import type { TimKey } from "../utils";
 import DibayarKe from "./DibayarKe";
+import LoadError from "./LoadError";
 import RingkasanTotals from "./RingkasanTotals";
 import ShareModal from "./ShareModal";
 import TambahanPanel from "./TambahanPanel";
@@ -27,6 +33,7 @@ interface CekKunciProps {
 export default function CekKunci({ gajianId, gajian, onOpen }: CekKunciProps) {
   const v = useRingkasanValues(gajianId, gajian);
   const finalizeGajian = useFinalizeGajian();
+  const retryLoads = useRetryFailedLoads();
   const askConfirm = useConfirm();
   const [finalizing, setFinalizing] = useState(false);
   const [showShare, setShowShare] = useState(false);
@@ -71,13 +78,19 @@ export default function CekKunci({ gajianId, gajian, onOpen }: CekKunciProps) {
             variant="highlight"
             onClick={handleFinalize}
             loading={finalizing}
-            disabled={v.loadingTotals || v.loadingPettycashTerpakai}
+            disabled={!v.ready}
           >
             {finalizing ? "Memproses..." : "Kunci Gajian"}
           </Button>
         )
       }
     >
+      {v.loadFailed && (
+        <LoadError onRetry={retryLoads}>
+          Data kasbon atau total gaji belum bisa dimuat, jadi gajian belum bisa disimpan atau
+          dikunci.
+        </LoadError>
+      )}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 items-start">
         <div className="space-y-4 lg:order-2">
           {isFinal && (
@@ -99,7 +112,12 @@ export default function CekKunci({ gajianId, gajian, onOpen }: CekKunciProps) {
         <div className="min-w-0 lg:order-1">
           <DibayarKe gajianId={gajianId} gajian={gajian} v={v} />
           {!isFinal && (
-            <Button variant="outline" className="w-full mt-4" onClick={() => setShowShare(true)}>
+            <Button
+              variant="outline"
+              className="w-full mt-4"
+              disabled={!v.ready}
+              onClick={() => setShowShare(true)}
+            >
               Bagikan draf
             </Button>
           )}

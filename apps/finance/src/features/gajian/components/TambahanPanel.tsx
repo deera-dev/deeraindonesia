@@ -5,6 +5,8 @@ import type { RingkasanValues, useAutosaveTambahan } from "../hooks";
 import type { TambahanItem } from "../schema";
 import { BELI_GAS_AMOUNT } from "../utils";
 
+const EMPTY_ROW: TambahanItem = { label: "", jumlah: "" };
+
 interface TambahanPanelProps {
   v: RingkasanValues;
   autosave: Pick<ReturnType<typeof useAutosaveTambahan>, "status" | "saveNow">;
@@ -29,12 +31,26 @@ function Chip({
 /** Extras on top of the wages: each one is a chip, amounts open only when needed. */
 export default function TambahanPanel({ v, autosave }: TambahanPanelProps) {
   const [atkOpen, setAtkOpen] = useState(false);
+  /** A new row stays out of the draft until something is typed in it. */
+  const [newRow, setNewRow] = useState(false);
   const { tambahan, setTambahan, atkPrevJumlah, atkInput } = v;
+  const items: TambahanItem[] = newRow ? [...tambahan, EMPTY_ROW] : tambahan;
   const atkJumlah = Number(v.atkJumlah) || 0;
   const showAtk = atkOpen || atkInput !== "";
 
-  const setItem = (i: number, k: keyof TambahanItem, val: string) =>
-    setTambahan((p) => p.map((it, idx) => (idx === i ? { ...it, [k]: val } : it)));
+  function setItem(i: number, k: keyof TambahanItem, val: string) {
+    if (i < tambahan.length) {
+      setTambahan((p) => p.map((it, idx) => (idx === i ? { ...it, [k]: val } : it)));
+    } else if (val !== "") {
+      setNewRow(false);
+      setTambahan((p) => [...p, { ...EMPTY_ROW, [k]: val }]);
+    }
+  }
+
+  function removeItem(i: number) {
+    if (i < tambahan.length) setTambahan((p) => p.filter((_, idx) => idx !== i));
+    else setNewRow(false);
+  }
 
   return (
     <section className="space-y-3">
@@ -49,7 +65,7 @@ export default function TambahanPanel({ v, autosave }: TambahanPanelProps) {
         <Chip on={atkJumlah > 0} onClick={() => setAtkOpen((p) => !p)}>
           {atkJumlah > 0 ? `ATK ${fmtRp(atkJumlah)}` : "+ ATK"}
         </Chip>
-        <Chip on={false} onClick={() => setTambahan((p) => [...p, { label: "", jumlah: "" }])}>
+        <Chip on={false} onClick={() => setNewRow(true)}>
           + Lain
         </Chip>
       </div>
@@ -72,7 +88,7 @@ export default function TambahanPanel({ v, autosave }: TambahanPanelProps) {
         </div>
       )}
 
-      {tambahan.map((it, i) => (
+      {items.map((it, i) => (
         <div key={i} className="flex items-center gap-2">
           <input
             type="text"
@@ -96,7 +112,7 @@ export default function TambahanPanel({ v, autosave }: TambahanPanelProps) {
           <button
             type="button"
             aria-label={`Hapus ${it.label || "tambahan"}`}
-            onClick={() => setTambahan((p) => p.filter((_, idx) => idx !== i))}
+            onClick={() => removeItem(i)}
             className="shrink-0 w-11 h-11 rounded-full text-xl font-bold text-aurum-danger"
           >
             ×
@@ -110,7 +126,9 @@ export default function TambahanPanel({ v, autosave }: TambahanPanelProps) {
             ? "Menyimpan..."
             : autosave.status === "error"
               ? "Belum tersimpan."
-              : "Tersimpan otomatis."}
+              : autosave.status === "waiting"
+                ? "Belum tersimpan, menunggu data dimuat."
+                : "Tersimpan otomatis."}
         </p>
         {autosave.status === "error" && (
           <Button variant="outline" size="sm" onClick={autosave.saveNow}>

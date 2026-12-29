@@ -21,15 +21,17 @@ const saldo = vi.hoisted(() => ({ value: -320000 }));
 vi.mock("../../pettycash/hooks", () => ({
   usePettycashAll: () => ({ saldo: saldo.value, loading: false }),
 }));
-const kasbonRows = vi.hoisted(() => ({ value: [] as unknown[] }));
-vi.mock("../../kasbon/hooks", () => ({
-  useKasbonBelumLunasByKaryawanIds: () => ({ kasbon: kasbonRows.value }),
+const kasbonApi = vi.hoisted(() => ({ getKasbonBelumLunasByKaryawanIds: vi.fn() }));
+vi.mock("../../kasbon/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../kasbon/api")>()),
+  ...kasbonApi,
 }));
 vi.mock("../../pengaturan/hooks", () => ({
   useFinanceConfig: () => ({ config: { tarif_qc: 500 } }),
 }));
 
 const api = vi.hoisted(() => ({
+  fetchGajianDetail: vi.fn(),
   fetchGajianTotals: vi.fn(),
   fetchKaryawanIdsInGajian: vi.fn(async () => ["k1", "k2"]),
   fetchPotong: vi.fn(async () => []),
@@ -51,6 +53,7 @@ vi.mock("../api", async (importOriginal) => ({
   ...api,
 }));
 
+import { useGajianDetail } from "../hooks";
 import { useRingkasanDraftStore } from "../store";
 import CekKunci from "./CekKunci";
 
@@ -85,7 +88,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   useRingkasanDraftStore.setState({ drafts: {} });
   saldo.value = -320000;
-  kasbonRows.value = [ANI_KASBON];
+  kasbonApi.getKasbonBelumLunasByKaryawanIds.mockResolvedValue([ANI_KASBON]);
   mockAskConfirm.mockResolvedValue(true);
   api.fetchGajianTotals.mockResolvedValue(TOTALS);
   api.fetchJahitForRincian.mockResolvedValue([
@@ -115,7 +118,11 @@ function open(gajian: unknown = draft, onOpen = vi.fn()) {
 }
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const total = () => screen.getAllByRole("status").at(-1);
-const ready = () => screen.findByText("ANI");
+const ready = async () => {
+  await screen.findByText("ANI");
+  await waitFor(() => expect(button(/Kunci Gajian|Bagikan$/)).toBeEnabled());
+};
+const pause = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
 
 describe("CekKunci: tambahan", () => {
   it("has Petty Cash on by default, and the weekly total follows every chip", async () => {
@@ -182,7 +189,10 @@ describe("CekKunci: tambahan", () => {
     open();
     await ready();
     fireEvent.click(button("Beli Gas Rp 100.000"));
-    fireEvent.click(await screen.findByText("Coba Lagi", undefined, { timeout: 3000 }));
+    await screen.findByText("Coba Lagi", undefined, { timeout: 3000 });
+    await pause(1400);
+    expect(api.saveGajianRequest).toHaveBeenCalledTimes(1);
+    fireEvent.click(button("Coba Lagi"));
     expect(mockToast.error).toHaveBeenCalledWith("Tambahan belum tersimpan. err");
     await waitFor(() => expect(api.saveGajianRequest).toHaveBeenCalledTimes(2));
   });
@@ -351,5 +361,145 @@ describe("CekKunci: kunci dan bagikan", () => {
     fireEvent.click(screen.getByText("Hitungan"));
     expect(screen.getByText("Total Gaji")).toBeInTheDocument();
     expect(screen.getByText("+ Petty Cash")).toBeInTheDocument();
+  });
+});
+
+describe("CekKunci: with the week on the server", () => {
+  let server;
+  let finishLoad: (() => void) | null;
+
+  function Page() {
+    const { gajian } = useGajianDetail("g1");
+    return gajian ? <CekKunci gajianId="g1" gajian={gajian} /> : null;
+  }
+  beforeEach(() => {
+    server = { ...draft };
+    finishLoad = null;
+    api.fetchGajianDetail.mockImplementation(async () => ({ ...server }));
+    api.saveGajianRequest.mockImplementation(async (_id, p) => {
+      server = { ...server, tambahan: p.tambahan, kasbon_deductions: p.kasbonDeductions };
+    });
+    kasbonApi.getKasbonBelumLunasByKaryawanIds.mockResolvedValue([
+      ANI_KASBON,
+      { ...ANI_KASBON, id: "kb2", karyawan_id: "k2", karyawan: { nama: "RINI" }, cicilan: [] },
+    ]);
+  });
+  const row = (nama: string) => within(screen.getByText(nama).closest("article") as HTMLElement);
+  const openPage = async () => {
+    render(<Page />, { wrapper: createWrapper() });
+    await ready();
+  };
+  const saves = (n: number) =>
+    waitFor(() => expect(api.saveGajianRequest).toHaveBeenCalledTimes(n), { timeout: 3000 });
+  const lastDeductions = () =>
+    api.saveGajianRequest.mock.calls.at(-1)?.[1].kasbonDeductions.map((d) => [d.nama, d.jumlah]);
+
+  it("a second kasbon cut made before the week has loaded again keeps the first", async () => {
+    await openPage();
+    api.fetchGajianDetail.mockImplementation(
+      () =>
+        new Promise((done) => {
+          finishLoad = () => done({ ...server });
+        }),
+    );
+    fireEvent.click(row("ANI").getByText("100 rb"));
+    await saves(1);
+    await waitFor(() => expect(finishLoad).not.toBeNull());
+    expect(row("ANI").getByText("100 rb")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(row("RINI").getByText("200 rb"));
+    await act(async () => finishLoad?.());
+    await saves(2);
+    expect(lastDeductions()).toEqual([
+      ["ANI", 100000],
+      ["RINI", 200000],
+    ]);
+  });
+
+  it("clears the local draft once the week holds the saved numbers", async () => {
+    await openPage();
+    fireEvent.click(row("ANI").getByText("100 rb"));
+    await saves(1);
+    await waitFor(() => expect(useRingkasanDraftStore.getState().drafts).toEqual({}));
+    expect(row("ANI").getByText("100 rb")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("status-simpan")).toHaveTextContent("Tersimpan otomatis.");
+    await pause(1400);
+    expect(api.saveGajianRequest).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the draft when the week could not be loaded again", async () => {
+    await openPage();
+    api.fetchGajianDetail.mockRejectedValue(new Error("putus"));
+    fireEvent.click(row("ANI").getByText("100 rb"));
+    await saves(1);
+    await pause(100);
+    expect(row("ANI").getByText("100 rb")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(row("RINI").getByText("200 rb"));
+    await saves(2);
+    expect(lastDeductions()).toEqual([
+      ["ANI", 100000],
+      ["RINI", 200000],
+    ]);
+  });
+
+  it("an empty + Lain row stays open and saves nothing until something is typed", async () => {
+    await openPage();
+    fireEvent.click(button("+ Lain"));
+    await pause(1500);
+    const label = screen.getByLabelText("Keterangan tambahan");
+    expect(api.saveGajianRequest).not.toHaveBeenCalled();
+    fireEvent.change(label, { target: { value: "Lakban" } });
+    expect(screen.getByLabelText("Keterangan tambahan")).toBe(label);
+    await saves(1);
+    expect(api.saveGajianRequest.mock.calls[0][1].tambahan).toEqual([
+      { label: "Lakban", jumlah: "" },
+    ]);
+  });
+
+  it("a change that is taken back at once saves nothing and leaves no draft", async () => {
+    await openPage();
+    fireEvent.click(button("Beli Gas Rp 100.000"));
+    fireEvent.click(button("Beli Gas Rp 100.000"));
+    await waitFor(() => expect(useRingkasanDraftStore.getState().drafts).toEqual({}), {
+      timeout: 3000,
+    });
+    expect(api.saveGajianRequest).not.toHaveBeenCalled();
+  });
+});
+
+describe("CekKunci: kasbon that is not known yet", () => {
+  const withCut = {
+    ...draft,
+    kasbon_deductions: [{ kasbon_id: "kb1", karyawan_id: "k1", nama: "ANI", jumlah: 150000 }],
+  };
+
+  it("neither saves nor locks while kasbon is still loading", async () => {
+    kasbonApi.getKasbonBelumLunasByKaryawanIds.mockReturnValue(new Promise(() => {}));
+    open(withCut);
+    await screen.findByText("ANI");
+    fireEvent.click(button("Beli Gas Rp 100.000"));
+    await pause(1500);
+    expect(api.saveGajianRequest).not.toHaveBeenCalled();
+    expect(button("Kunci Gajian")).toBeDisabled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["the kasbon list", kasbonApi.getKasbonBelumLunasByKaryawanIds],
+    ["the people of this week", api.fetchKaryawanIdsInGajian],
+  ])("says so when %s fails, and goes on after Coba lagi", async (_what, load) => {
+    load.mockRejectedValueOnce(new Error("putus"));
+    open(withCut);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/belum bisa dimuat/);
+    fireEvent.click(button("Beli Gas Rp 100.000"));
+    await pause(1500);
+    expect(api.saveGajianRequest).not.toHaveBeenCalled();
+    expect(button("Kunci Gajian")).toBeDisabled();
+    fireEvent.click(button("Coba lagi"));
+    await waitFor(() => expect(button("Kunci Gajian")).toBeEnabled());
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await waitFor(() => expect(api.saveGajianRequest).toHaveBeenCalledTimes(1), { timeout: 3000 });
+    expect(api.saveGajianRequest.mock.calls[0][1].kasbonDeductions).toEqual(
+      withCut.kasbon_deductions,
+    );
   });
 });
