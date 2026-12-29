@@ -1,5 +1,6 @@
 import { Button, EmptyState, FilterBar, type TabItem, Tabs } from "@deera/shared/components/aurum";
 import ScanKartuModal from "@deera/shared/components/ScanKartuModal";
+import { useProducts } from "@deera/shared/features/products/hooks";
 import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
@@ -30,6 +31,7 @@ type JahitTab = "penjahit" | "setor" | "selesai";
 export default function ProduksiJahitPage() {
   const { cards, loading } = useJahitCards();
   const { karyawanList } = useKaryawanJahit();
+  const { products } = useProducts();
   const { lookup } = useLookupJahitCard();
   const { receive, receiving } = useReceiveCard();
   const { assign, assigning } = useAssignCards();
@@ -54,6 +56,10 @@ export default function ProduksiJahitPage() {
     setSearch(q ?? "");
   });
 
+  const photos = useMemo(
+    () => new Map((products ?? []).map((p) => [p.kode, p.image ?? null])),
+    [products],
+  );
   const status = useMemo(() => groupByStatus(filterCards(cards, search)), [cards, search]);
   const diPenjahit = useMemo(() => groupByPenjahit(status.belum_diterima), [status]);
   const disetor = useMemo(() => groupByPenjahit(status.ready_finishing), [status]);
@@ -221,6 +227,7 @@ export default function ProduksiJahitPage() {
                   <PenjahitGroupCard
                     key={g.key}
                     group={g}
+                    photos={photos}
                     onRow={setActionCard}
                     onBagikan={
                       tab === "penjahit"

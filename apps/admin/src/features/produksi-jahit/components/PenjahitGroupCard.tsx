@@ -1,4 +1,4 @@
-import { Badge, Button } from "@deera/shared/components/aurum";
+import { Badge, Button, PhotoThumb } from "@deera/shared/components/aurum";
 import { ChevronDown, Printer } from "lucide-react";
 import { useState } from "react";
 import type { JahitCard, KodeGroup } from "../schema";
@@ -12,8 +12,11 @@ import {
   type PenjahitGroup,
 } from "../utils";
 
+type Photos = Map<string, string | null>;
+
 function KodeBlock({
   group,
+  photo,
   now,
   onRow,
   onBagikan,
@@ -21,6 +24,7 @@ function KodeBlock({
   defaultOpen,
 }: {
   group: KodeGroup;
+  photo?: string | null;
   defaultOpen: boolean;
   now?: Date;
   onRow: (card: JahitCard) => void;
@@ -30,13 +34,14 @@ function KodeBlock({
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="rounded-xl bg-aurum-surface-raised">
-      <div className="flex items-center gap-1 pl-3 pr-1 py-1">
+      <div className="flex items-center gap-1 pl-1.5 pr-1 py-1">
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           className="flex-1 min-w-0 flex items-center gap-2 py-1 text-left"
         >
+          <PhotoThumb photo={photo} compact />
           <span className="flex-1 min-w-0 flex flex-col">
             <span className="font-body text-sm font-bold text-aurum-text">{group.kode}</span>
             <span className="font-body text-xs text-aurum-text-muted">
@@ -103,12 +108,14 @@ function KodeBlock({
 
 export default function PenjahitGroupCard({
   group,
+  photos,
   now,
   onRow,
   onBagikan,
   onPrintAll,
 }: {
   group: PenjahitGroup;
+  photos?: Photos;
   now?: Date;
   onRow: (card: JahitCard) => void;
   onBagikan?: (cards: JahitCard[]) => void;
@@ -139,6 +146,7 @@ export default function PenjahitGroupCard({
           <KodeBlock
             key={k.kode}
             group={k}
+            photo={photos?.get(k.kode)}
             defaultOpen={!belum}
             now={now}
             onRow={onRow}
