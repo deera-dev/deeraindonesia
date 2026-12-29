@@ -8,13 +8,20 @@ vi.mock("../poses", () => ({
     error: null,
   }),
 }));
+const mockProducts = vi.fn();
 vi.mock("./queries", () => ({
   useStartGenerateMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useGeneratePollQuery: () => ({ data: undefined, error: null, isLoading: true }),
-  useProductSearchQuery: () => ({ data: undefined, isFetching: false, error: null }),
+  useProductSearchQuery: () => ({ data: mockProducts(), isFetching: false, error: null }),
 }));
 
-import { useGenerateForm, useGenerateProgress, useHasBackPose, useProductSearch } from "./hooks";
+import {
+  useGenerateForm,
+  useGenerateProgress,
+  useHasBackPose,
+  useProductByKode,
+  useProductSearch,
+} from "./hooks";
 
 describe("useGenerateForm", () => {
   it("starts with the last model and pose and can remember a new pick", () => {
@@ -58,6 +65,19 @@ describe("useGenerateForm", () => {
     expect(result.current.form.productKode).toBeNull();
   });
 
+  it("keeps the chosen product for its colours and photo", () => {
+    const { result } = renderHook(() => useGenerateForm());
+    const product = { kode: "D-01", warna: ["HITAM", "MERAH"], image: "p.jpg" };
+    act(() => result.current.selectProduct(product));
+    expect(result.current.product).toEqual(product);
+    act(() => result.current.setSeriImage("MERAH", "m"));
+    expect(result.current.form.seriEntries).toEqual([{ warna: "MERAH", image: "m" }]);
+    act(() => result.current.pickMainWarna("MERAH"));
+    expect(result.current.form.productImages.front).toBe("m");
+    act(() => result.current.setPickerMode("sampel"));
+    expect(result.current.product).toBeNull();
+  });
+
   it("manages seri entries", () => {
     const { result } = renderHook(() => useGenerateForm());
     act(() => result.current.addSeri(" MERAH "));
@@ -84,6 +104,19 @@ describe("useGenerateForm", () => {
     act(() => result.current.reset());
     expect(result.current.form.productImages.front).toBeNull();
     expect(result.current.form.backgroundMode).toBe("auto");
+  });
+});
+
+describe("useProductByKode", () => {
+  it("matches the exact code only", () => {
+    mockProducts.mockReturnValue([{ kode: "D-10", warna: null, image: null }]);
+    expect(renderHook(() => useProductByKode("D-1")).result.current).toMatchObject({
+      product: null,
+      missing: true,
+    });
+    expect(renderHook(() => useProductByKode("D-10")).result.current.product?.kode).toBe("D-10");
+    expect(renderHook(() => useProductByKode(null)).result.current.missing).toBe(false);
+    mockProducts.mockReturnValue(undefined);
   });
 });
 

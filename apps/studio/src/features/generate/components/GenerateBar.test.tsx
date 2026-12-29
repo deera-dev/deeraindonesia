@@ -45,7 +45,23 @@ describe("GenerateBar", () => {
   it("lists what is missing in one short line and disables Generate", () => {
     render(<GenerateBar api={{ form: initialForm() } as never} onStarted={vi.fn()} />);
     expect(screen.getByText("Belum: produk +3")).toBeInTheDocument();
+    expect(screen.getByText("Mulai dari foto")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Generate" })).toBeDisabled();
+  });
+
+  it("counts the photos that are in while something is still missing", () => {
+    const api = readyApi();
+    api.form = {
+      ...api.form,
+      poseId: "",
+      seriEntries: [
+        { warna: "NAVY", image: "n" },
+        { warna: "KHAKI", image: null },
+      ] as never,
+    };
+    render(<GenerateBar api={api as never} onStarted={vi.fn()} />);
+    expect(screen.getByText("Belum: pose")).toBeInTheDocument();
+    expect(screen.getByText("2 foto masuk")).toBeInTheDocument();
   });
 
   it("shows the photo count and cost when ready", () => {

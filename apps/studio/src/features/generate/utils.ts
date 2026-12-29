@@ -34,7 +34,7 @@ export const BACKGROUND_MODE_OPTIONS: {
   label: string;
 }[] = [
   { value: "auto", label: "Otomatis" },
-  { value: "preset", label: "Pilih Preset" },
+  { value: "preset", label: "Pilih Gaya" },
   { value: "ai_improvised", label: "Improvisasi AI" },
 ];
 
@@ -124,12 +124,13 @@ export function optionsSummary(form: GenerateForm, backgroundName?: string): str
   const bg =
     form.backgroundMode === "preset"
       ? (backgroundName ?? "Gaya belum dipilih")
-      : (BACKGROUND_MODE_OPTIONS.find((o) => o.value === form.backgroundMode)?.label ?? "");
+      : form.backgroundMode === "auto"
+        ? "Gaya otomatis"
+        : "Improvisasi AI";
   const parts = [bg];
   if (form.accessoryPresetIds.length) parts.push(`${form.accessoryPresetIds.length} aksesoris`);
-  const seri = readySeri(form).length;
-  if (seri) parts.push(`${seri} seri`);
-  return parts.join(" · ");
+  if (form.usePin) parts.push("pakai pin");
+  return parts.join(", ");
 }
 
 export function buildPayload(form: GenerateForm): GenerateSetPayload {
@@ -161,6 +162,59 @@ export function canAddSeri(form: GenerateForm, warna: string): boolean {
   return !form.seriEntries.some((e) => e.warna.trim().toUpperCase() === name);
 }
 
+const sameWarna = (a: string, b: string) => a.trim().toUpperCase() === b.trim().toUpperCase();
+
+/** Fills one colour's photo. A colour of the product gets its entry on the first photo. */
+export function withSeriImage(
+  form: GenerateForm,
+  warna: string,
+  image: string | null,
+): GenerateForm {
+  if (form.seriEntries.some((e) => e.warna === warna)) {
+    return {
+      ...form,
+      seriEntries: form.seriEntries.map((e) => (e.warna === warna ? { ...e, image } : e)),
+    };
+  }
+  if (!image || !canAddSeri(form, warna)) return form;
+  return { ...form, seriEntries: [...form.seriEntries, { warna: warna.trim(), image }] };
+}
+
+/** Picks another main colour. Its photo moves to the front slot when it already had one. */
+export function withMainWarna(form: GenerateForm, productWarna: string): GenerateForm {
+  const taken = form.seriEntries.find((e) => sameWarna(e.warna, productWarna));
+  if (!taken) return { ...form, productWarna };
+  const rest = form.seriEntries.filter((e) => e !== taken);
+  const { front } = form.productImages;
+  if (!taken.image) return { ...form, productWarna, seriEntries: rest };
+  return {
+    ...form,
+    productWarna,
+    productImages: { ...form.productImages, front: taken.image, back: null },
+    seriEntries:
+      front && form.productWarna ? [...rest, { warna: form.productWarna, image: front }] : rest,
+  };
+}
+
+/** Every colour that can get its own photo: the product's colours, then the typed ones. */
+export function seriWarnaOptions(
+  form: GenerateForm,
+  productWarna: string[],
+): { warna: string; image: string | null; typed: boolean }[] {
+  const own = productWarna
+    .filter((w, i) => w.trim() && productWarna.findIndex((x) => sameWarna(x, w)) === i)
+    .filter((w) => !sameWarna(w, form.productWarna))
+    .map((warna) => ({
+      warna,
+      image: form.seriEntries.find((e) => sameWarna(e.warna, warna))?.image ?? null,
+      typed: false,
+    }));
+  const typed = form.seriEntries
+    .filter((e) => !productWarna.some((w) => sameWarna(w, e.warna)))
+    .map((e) => ({ warna: e.warna, image: e.image, typed: true }));
+  return [...own, ...typed];
+}
+
 export function isFinished(status: PollStatus | undefined): boolean {
   return status === "completed" || status === "partial" || status === "failed";
 }
@@ -176,9 +230,9 @@ export function roleLabel(gen: Pick<PolledGeneration, "image_role" | "variant_wa
 }
 
 export function finishMessage(status: PollStatus): string {
-  if (status === "completed") return "Semua foto selesai. Hasilnya juga ada di halaman History.";
+  if (status === "completed") return "Semua foto selesai. Hasilnya juga ada di Hasil Foto.";
   if (status === "partial")
-    return "Sebagian foto gagal. Foto yang berhasil sudah tersimpan di History.";
+    return "Sebagian foto gagal. Foto yang berhasil sudah tersimpan di Hasil Foto.";
   return "Semua foto gagal dibuat. Cek pesan di tiap foto lalu coba lagi.";
 }
 

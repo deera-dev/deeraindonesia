@@ -2,7 +2,14 @@ import { useState } from "react";
 import { usePoses } from "../poses";
 import { useGeneratePollQuery, useProductSearchQuery, useStartGenerateMutation } from "./queries";
 import type { GenerateForm, ImageSlotKey, PickerMode, ProductOption } from "./schema";
-import { canAddSeri, initialForm, loadLastPick, saveLastPick } from "./utils";
+import {
+  canAddSeri,
+  initialForm,
+  loadLastPick,
+  saveLastPick,
+  withMainWarna,
+  withSeriImage,
+} from "./utils";
 
 export function useStartGenerate() {
   const m = useStartGenerateMutation();
@@ -19,19 +26,31 @@ export function useProductSearch(search: string, enabled = true) {
   return { products: data ?? [], searching: isFetching, error };
 }
 
+/** Finds one product by its exact code, for links like /generate?produk=D-118-RTW. */
+export function useProductByKode(kode: string | null) {
+  const { products, searching, error } = useProductSearch(kode ?? "", !!kode);
+  const product = kode ? (products.find((p) => p.kode === kode) ?? null) : null;
+  return { product, missing: !!kode && !product && !searching, error };
+}
+
 export function useGenerateForm() {
   const [form, setForm] = useState<GenerateForm>(() => initialForm(loadLastPick()));
+  const [product, setProduct] = useState<ProductOption | null>(null);
   const patch = (changes: Partial<GenerateForm>) => setForm((f) => ({ ...f, ...changes }));
 
   return {
     form,
+    product: product?.kode === form.productKode ? product : null,
     setModel: (modelId: string) => patch({ modelId, poseId: "" }),
     setPose: (poseId: string) => patch({ poseId }),
     setPickerMode: (pickerMode: PickerMode) =>
       patch({ pickerMode, productKode: null, productWarna: "", seriEntries: [] }),
-    selectProduct: (product: ProductOption) =>
-      patch({ productKode: product.kode, productWarna: product.warna?.[0] ?? "", seriEntries: [] }),
+    selectProduct: (next: ProductOption) => {
+      setProduct(next);
+      patch({ productKode: next.kode, productWarna: next.warna?.[0] ?? "", seriEntries: [] });
+    },
     setProductWarna: (productWarna: string) => patch({ productWarna }),
+    pickMainWarna: (productWarna: string) => setForm((f) => withMainWarna(f, productWarna)),
     setUsePin: (usePin: boolean) => patch({ usePin }),
     setImage: (key: ImageSlotKey, url: string | null) =>
       setForm((f) => ({ ...f, productImages: { ...f.productImages, [key]: url } })),
@@ -44,10 +63,7 @@ export function useGenerateForm() {
     removeSeri: (warna: string) =>
       setForm((f) => ({ ...f, seriEntries: f.seriEntries.filter((e) => e.warna !== warna) })),
     setSeriImage: (warna: string, image: string | null) =>
-      setForm((f) => ({
-        ...f,
-        seriEntries: f.seriEntries.map((e) => (e.warna === warna ? { ...e, image } : e)),
-      })),
+      setForm((f) => withSeriImage(f, warna, image)),
     setBackgroundMode: (backgroundMode: GenerateForm["backgroundMode"]) =>
       patch({ backgroundMode }),
     setBackgroundPreset: (backgroundPresetId: string) => patch({ backgroundPresetId }),
@@ -85,4 +101,5 @@ export {
   optionsSummary,
   progressCount,
   roleLabel,
+  seriWarnaOptions,
 } from "./utils";
