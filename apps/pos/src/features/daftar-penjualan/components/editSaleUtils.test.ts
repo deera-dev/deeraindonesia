@@ -71,12 +71,12 @@ describe("withLocationQty", () => {
 
 describe("withoutPending / pendingRemoveFor", () => {
   it("labels what will be removed", () => {
-    expect(pendingRemoveFor([simple], 0)).toEqual({ kind: "item", idx: 0, label: "D-01 — Midi" });
+    expect(pendingRemoveFor([simple], 0)).toEqual({ kind: "item", idx: 0, label: "D-01 Midi" });
     expect(pendingRemoveFor([warna], 0, "HITAM")).toEqual({
       kind: "warna",
       itemIdx: 0,
       warnaName: "HITAM",
-      label: "HITAM (D-02 — Gamis)",
+      label: "HITAM (D-02 Gamis)",
     });
   });
 

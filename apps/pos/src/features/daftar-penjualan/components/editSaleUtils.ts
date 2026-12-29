@@ -233,7 +233,7 @@ export function pendingRemoveFor(
 ): PendingRemove | null {
   const item = items[idx];
   if (!item) return null;
-  const label = `${item.kode} — ${item.size}`;
+  const label = `${item.kode} ${item.size}`;
   return warnaName === undefined
     ? { kind: "item", idx, label }
     : { kind: "warna", itemIdx: idx, warnaName, label: `${warnaName} (${label})` };
