@@ -1,0 +1,559 @@
+/* Aurum component styles. Every color/spacing/radius/shadow reads from aurum-tokens.css custom properties. */
+
+.aurum-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 700;
+  border-radius: var(--radius-full);
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    box-shadow 150ms ease-out,
+    opacity 150ms ease-out;
+}
+.aurum-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.aurum-btn:focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 2px;
+}
+
+.aurum-btn--sm {
+  height: 44px;
+  padding: 0 var(--space-3);
+  font-size: 13px;
+}
+.aurum-btn--md {
+  height: 48px;
+  padding: 0 var(--space-4);
+}
+.aurum-btn--lg {
+  height: 56px;
+  padding: 0 var(--space-6);
+  font-size: 16px;
+}
+
+.aurum-btn--primary {
+  background: rgb(var(--accent));
+  color: rgb(var(--on-accent));
+}
+.aurum-btn--primary:hover:not(:disabled) {
+  background: rgb(var(--accent-hover));
+}
+.aurum-btn--primary.aurum-btn--glow {
+  box-shadow: var(--shadow-glow-accent);
+}
+
+.aurum-btn--highlight {
+  background: rgb(var(--lime));
+  color: rgb(var(--on-tile));
+}
+.aurum-btn--highlight:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+
+.aurum-btn--outline {
+  background: transparent;
+  color: rgb(var(--text));
+  border-color: rgb(var(--border-strong));
+}
+.aurum-btn--outline:hover:not(:disabled) {
+  border-color: rgb(var(--accent));
+  color: rgb(var(--accent));
+}
+
+.aurum-btn--ghost {
+  background: transparent;
+  color: rgb(var(--text-muted));
+}
+.aurum-btn--ghost:hover:not(:disabled) {
+  background: rgb(var(--surface-raised));
+  color: rgb(var(--text));
+}
+
+.aurum-btn--danger {
+  background: transparent;
+  color: rgb(var(--danger));
+  border-color: rgb(var(--danger));
+}
+.aurum-btn--danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+}
+
+.aurum-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: aurum-spin 700ms linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .aurum-spinner {
+    animation-duration: 1400ms;
+  }
+}
+@keyframes aurum-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.aurum-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.aurum-field__label {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  color: rgb(var(--text-muted));
+}
+.aurum-field__input {
+  font-family: var(--font-body);
+  font-size: 16px;
+  color: rgb(var(--text));
+  background: rgb(var(--surface-raised));
+  border: 1px solid rgb(var(--border-strong));
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  min-height: 48px;
+  transition:
+    border-color 150ms ease-out,
+    box-shadow 150ms ease-out;
+}
+.aurum-field__input::placeholder {
+  color: rgb(var(--text-muted));
+}
+.aurum-field__input:focus {
+  outline: none;
+  border-color: rgb(var(--accent));
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.aurum-field__input--error {
+  border-color: rgb(var(--danger));
+}
+.aurum-field__msg {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: rgb(var(--text-muted));
+}
+.aurum-field__msg--error {
+  color: rgb(var(--danger));
+}
+
+.aurum-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+}
+.aurum-badge--success {
+  color: rgb(var(--success));
+  background: var(--success-soft);
+}
+.aurum-badge--warning {
+  color: rgb(var(--warning));
+  background: var(--warning-soft);
+}
+.aurum-badge--danger {
+  color: rgb(var(--danger));
+  background: var(--danger-soft);
+}
+.aurum-badge--info {
+  color: rgb(var(--accent));
+  background: var(--accent-soft);
+}
+.aurum-badge--neutral {
+  color: rgb(var(--text-muted));
+  background: rgb(var(--surface-raised));
+}
+.aurum-badge--info .aurum-badge-pulse {
+  animation: aurum-badge-pulse 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .aurum-badge--info .aurum-badge-pulse {
+    animation: none;
+  }
+}
+@keyframes aurum-badge-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.aurum-card {
+  background: rgb(var(--surface));
+  border: 1px solid rgb(var(--border));
+  border-radius: var(--radius-md);
+}
+.aurum-card--pad-sm {
+  padding: var(--space-4);
+}
+.aurum-card--pad-md {
+  padding: var(--space-5);
+}
+.aurum-card--pad-lg {
+  padding: var(--space-6);
+}
+.aurum-card--elevated {
+  box-shadow: var(--shadow-sm);
+  border-color: transparent;
+}
+
+.aurum-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.aurum-modal-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 9, 7, 0.55);
+  backdrop-filter: blur(2px);
+}
+.aurum-modal {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: 100vh;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: rgb(var(--surface));
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  box-shadow: var(--shadow-modal);
+}
+.aurum-modal--wide {
+  max-width: 720px;
+}
+@media (min-width: 640px) {
+  .aurum-modal-overlay {
+    align-items: center;
+  }
+  .aurum-modal {
+    max-height: 85vh;
+    max-height: 85dvh;
+    border-radius: var(--radius-lg);
+  }
+}
+.aurum-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-6) var(--space-5) var(--space-3);
+}
+@media (max-width: 639px) {
+  .aurum-modal::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 44px;
+    height: 5px;
+    margin-left: -22px;
+    border-radius: 999px;
+    background: rgb(var(--border-strong));
+  }
+}
+.aurum-modal__title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: rgb(var(--text));
+  margin: 0;
+}
+.aurum-modal__header {
+  gap: 11px;
+}
+.aurum-modal__heading {
+  flex: 1;
+  min-width: 0;
+}
+.aurum-modal__subtitle {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: rgb(var(--text-muted));
+}
+.aurum-modal--compact .aurum-modal__header {
+  padding: 18px 14px 10px;
+}
+.aurum-modal--compact .aurum-modal__body {
+  padding: 0 14px 14px;
+}
+.aurum-modal--compact .aurum-modal__footer {
+  padding: 9px 14px calc(9px + env(safe-area-inset-bottom));
+  align-items: center;
+  gap: 8px;
+}
+.aurum-modal__close {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  border: none;
+  flex: none;
+  background: rgb(var(--surface-raised));
+  color: rgb(var(--text-muted));
+  cursor: pointer;
+}
+.aurum-modal__close:hover {
+  background: rgb(var(--surface-raised));
+  color: rgb(var(--text));
+}
+.aurum-modal__body {
+  padding: var(--space-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  flex: 1;
+  color: rgb(var(--text));
+  font-family: var(--font-body);
+}
+.aurum-modal__body:last-child {
+  padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
+}
+.aurum-modal__footer {
+  padding: var(--space-3) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom));
+  border-top: 1px solid rgb(var(--border));
+  display: flex;
+  gap: var(--space-3);
+}
+
+.aurum-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.aurum-stepper__btn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  border: 1px solid rgb(var(--border-strong));
+  background: rgb(var(--surface-raised));
+  color: rgb(var(--text));
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 150ms ease-out;
+}
+.aurum-stepper__btn:hover:not(:disabled) {
+  border-color: rgb(var(--accent));
+  color: rgb(var(--accent));
+}
+.aurum-stepper__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.aurum-stepper__value {
+  min-width: 22px;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  color: rgb(var(--text));
+  font-variant-numeric: tabular-nums;
+}
+
+.aurum-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes aurum-route-progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.aurum-route-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.aurum-route-progress-bar {
+  width: 33%;
+  height: 100%;
+  background: rgb(var(--accent));
+  border-radius: 0 999px 999px 0;
+  animation: aurum-route-progress 1.1s ease-in-out infinite;
+}
+
+.aurum-route-pending {
+  min-height: 100dvh;
+  background: rgb(var(--bg));
+}
+
+.font-display {
+  letter-spacing: -0.02em;
+  font-weight: 800;
+}
+
+.aurum-dock {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  z-index: 40;
+  display: flex;
+  gap: 2px;
+  padding: 6px;
+  border-radius: var(--radius-full);
+  background: rgb(var(--dock-bg));
+  box-shadow: var(--shadow-md);
+}
+@media (min-width: 768px) {
+  .aurum-dock {
+    display: none;
+  }
+}
+.aurum-dock__item {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 2px 4px;
+  border-radius: var(--radius-full);
+  color: rgb(var(--dock-text));
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+.aurum-dock__item:hover {
+  color: rgb(255 255 255);
+}
+.aurum-dock__item[aria-current="page"] {
+  background: rgb(var(--lime));
+  color: rgb(var(--on-tile));
+}
+.aurum-dock__item:focus-visible {
+  outline: 2px solid rgb(var(--lime));
+  outline-offset: 2px;
+}
+.aurum-dock__label {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.aurum-tile {
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  color: rgb(var(--on-tile));
+}
+.aurum-tile--lime {
+  background: rgb(var(--lime));
+}
+.aurum-tile--sky {
+  background: rgb(var(--sky));
+}
+.aurum-tile--peach {
+  background: rgb(var(--peach));
+}
+.aurum-tile--lilac {
+  background: rgb(var(--lilac));
+}
+.aurum-tile--ink {
+  background: rgb(var(--dock-bg));
+  color: rgb(255 255 255);
+}
+.aurum-tile--plain {
+  background: rgb(var(--surface));
+  color: rgb(var(--text));
+}
+
+.aurum-found {
+  animation: aurum-found 1.3s ease-in-out 3;
+}
+@keyframes aurum-found {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgb(var(--accent));
+  }
+}
+
+.aurum-number-pad {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 400;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) minmax(96px, 1.05fr);
+  gap: 6px;
+  padding: 8px max(8px, calc((100vw - 520px) / 2)) calc(8px + env(safe-area-inset-bottom));
+  background: rgb(var(--border));
+}
+
+/* Keyboard open: lib/keyboardInset.ts sets data-keyboard and --aurum-kb-h. */
+html[data-keyboard] {
+  scroll-padding-bottom: calc(var(--aurum-kb-h, 0px) + 88px);
+}
+/* 4 rows of 48px, 3 gaps of 6px and 16px of padding. */
+html[data-keyboard="pad"] {
+  --aurum-kb-h: calc(226px + env(safe-area-inset-bottom));
+}
+html[data-keyboard] body {
+  padding-bottom: var(--aurum-kb-h, 0px);
+}
+html[data-keyboard] .aurum-dock {
+  display: none;
+}
+html[data-keyboard] .aurum-modal-overlay,
+html[data-keyboard] .fixed.inset-0:has(:is(input, textarea):focus) {
+  bottom: var(--aurum-kb-h, 0px);
+}
+html[data-keyboard] .aurum-modal,
+html[data-keyboard] .fixed.inset-0:has(:is(input, textarea):focus) > * {
+  max-height: 100%;
+}

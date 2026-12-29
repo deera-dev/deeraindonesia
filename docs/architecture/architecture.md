@@ -2,6 +2,16 @@
 
 # Deera Indonesia
 
+> **Status dokumen (26 Des 2026):** sejak dokumen ini ditulis, semua app (sekarang
+> 5, termasuk `apps/studio`) sudah pindah ke TypeScript (`.ts/.tsx`) dan TanStack
+> Router, dan sedang pindah ke Edge Functions dan design system Aurum. Stack dan
+> konvensi terkini ada di [`CLAUDE.md`](../../CLAUDE.md) dan
+> [`docs/decisions/stack-rewrite-2026.md`](../decisions/stack-rewrite-2026.md).
+> Yang masih berlaku dari dokumen ini: Bagian 9–10 (race condition stok POS,
+> skema Dexie), Bagian 11.3–11.6 (konvensi shared, TanStack Query, Zustand,
+> pengecualian offline-sync POS; nama file sekarang `.ts`). Bagian 1–8, 11.7 dan
+> 11.8 adalah catatan sejarah.
+>
 > **Catatan migrasi (mulai 2026-06):** Bagian 1–10 di bawah ini mendeskripsikan
 > arsitektur yang berjalan sebelum refactor Zustand + TanStack Query + Vertical
 > Slice. Bagian 9 dan 10 (race condition prevention POS, Dexie schema) TETAP
@@ -365,7 +375,7 @@ if (products.length > 0 && stokRows.length === 0) {
 ## 10. Dexie Schema Evolution
 
 ```js
-// db.js
+// db.ts
 db.version(1) → products, sales
 db.version(2) → + stok_warna [kode+size+warna], kode
 db.version(3) → + pelanggan
@@ -464,21 +474,21 @@ slice"-nya dikelompokkan per domain lintas-app:
 ```
 packages/shared/
   features/
-    auth/        { api.js, hooks.js }                     # signIn, signOut, useAuth
-    products/    { api.js, queries.js, hooks.js }          # ganti module-level cache → TanStack Query
-    transfers/   { api.js, queries.js, hooks.js }
-    stok/        { api.js, queries.js, hooks.js }          # useStokByLocation
-    theme/       { store.js, hooks.js }                    # Zustand, no server data
-    toast/       { store.js, hooks.js }                    # Zustand pub-sub
+    auth/        { api.ts, hooks.ts }                     # signIn, signOut, useAuth
+    products/    { api.ts, queries.ts, hooks.ts }          # ganti module-level cache → TanStack Query
+    transfers/   { api.ts, queries.ts, hooks.ts }
+    stok/        { api.ts, queries.ts, hooks.ts }          # useStokByLocation
+    theme/       { store.ts, hooks.ts }                    # Zustand, no server data
+    toast/       { store.ts, hooks.ts }                    # Zustand pub-sub
   lib/
-    supabase.js        # client mentah — TIDAK pindah, tetap titik akses tunggal ke Supabase
-    queryClient.js       # factory createAppQueryClient()
-    constants.js
-    marketDay.js
-    storeInfo.js
-    cloudinary.js
-    waFormat.js
-    bepUtils.js           # pure calculation, tidak berubah
+    supabase.ts        # client mentah — TIDAK pindah, tetap titik akses tunggal ke Supabase
+    queryClient.ts       # factory createAppQueryClient()
+    constants.ts
+    marketDay.ts
+    storeInfo.ts
+    cloudinary.ts
+    waFormat.ts
+    bepUtils.ts           # pure calculation, tidak berubah
   components/
     BackToTop.jsx
     ThemeToggle.jsx
@@ -492,13 +502,13 @@ shim kompatibilitas, sesuai keputusan "restrukturisasi total sekali jalan".
 ### 11.4 Konvensi TanStack Query
 
 - Satu `QueryClient` per app, dibuat dari factory `createAppQueryClient()` di
-  `packages/shared/lib/queryClient.js`, diinstansiasi di
+  `packages/shared/lib/queryClient.ts`, diinstansiasi di
   `apps/<app>/src/main.jsx`, dibungkus `<QueryClientProvider client={queryClient}>`.
 - Default options: `staleTime: 30_000`, `refetchOnWindowFocus: false`,
   `retry: 1` (aplikasi bisnis internal trafik rendah, koneksi kadang lambat
   di pasar — refetch agresif tidak perlu, retry sekali cukup untuk transient
   network blip).
-- `queryKeys` per fitur didefinisikan di `queries.js` fitur tersebut, contoh:
+- `queryKeys` per fitur didefinisikan di `queries.ts` fitur tersebut, contoh:
   ```js
   export const transferKeys = {
     list: (status, from, to) => ["transfers", status, from, to],
@@ -507,7 +517,7 @@ shim kompatibilitas, sesuai keputusan "restrukturisasi total sekali jalan".
   ```
 - Mutation WAJIB `invalidateQueries` ke key relevan setelah sukses
   (menggantikan pola `invalidateProducts()` manual yang ada sekarang).
-- `api.js` tidak boleh import React/hooks apapun — murni async function yang
+- `api.ts` tidak boleh import React/hooks apapun — murni async function yang
   menerima parameter dan mengembalikan data/melempar error.
 
 ### 11.5 Konvensi Zustand
@@ -516,9 +526,9 @@ shim kompatibilitas, sesuai keputusan "restrukturisasi total sekali jalan".
   (form multi-step, draft, filter, tab aktif, modal visibility). State
   `useState` lokal sederhana yang tidak dibagi ke komponen lain TETAP
   `useState` biasa — Zustand bukan pengganti `useState` untuk semua kasus.
-- Store diekspos lewat `hooks.js` fitur (re-export), bukan diimport langsung
-  dari `store.js` oleh komponen — supaya boundary Dependency Inversion
-  konsisten: komponen → `hooks.js` (abstraksi) → `store.js`/`queries.js`
+- Store diekspos lewat `hooks.ts` fitur (re-export), bukan diimport langsung
+  dari `store.ts` oleh komponen — supaya boundary Dependency Inversion
+  konsisten: komponen → `hooks.ts` (abstraksi) → `store.ts`/`queries.ts`
   (implementasi).
 - Draft yang sebelumnya manual localStorage (`stok_opname_draft_v1`,
   `transfer_draft_v1`) pindah ke Zustand `persist` middleware dengan key
@@ -529,9 +539,9 @@ shim kompatibilitas, sesuai keputusan "restrukturisasi total sekali jalan".
 File berikut tetap seperti sekarang — tidak dipindah, tidak ditulis ulang,
 tidak dibungkus (lihat juga Bagian 9–10):
 
-- `apps/pos/src/lib/sync.js`
-- `apps/pos/src/lib/db.js`
-- `apps/pos/src/hooks/useProducts.js`
+- `apps/pos/src/lib/sync.ts`
+- `apps/pos/src/lib/db.ts`
+- `apps/pos/src/hooks/useProducts.ts`
 
 Fitur lain di apps/pos (kasir, laporan, pelanggan, riwayat) boleh dipindah ke
 `features/` dan boleh memakai Zustand untuk state UI (cart, filter, modal) dan

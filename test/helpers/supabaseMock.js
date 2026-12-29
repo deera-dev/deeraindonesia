@@ -1,11 +1,32 @@
 import { vi } from "vitest";
 
 const CHAIN_METHODS = [
-  "select", "insert", "update", "upsert", "delete",
-  "eq", "neq", "is", "in", "order", "limit", "gte", "lte", "gt", "lt",
-  "like", "ilike", "not", "or", "range", "match", "contains", "filter",
+  "select",
+  "insert",
+  "update",
+  "upsert",
+  "delete",
+  "eq",
+  "neq",
+  "is",
+  "in",
+  "order",
+  "limit",
+  "gte",
+  "lte",
+  "gt",
+  "lt",
+  "like",
+  "ilike",
+  "not",
+  "or",
+  "range",
+  "match",
+  "contains",
+  "filter",
 ];
 
+/** @param {{data?: any, error?: any}} [result] */
 export function makeBuilder(result = { data: null, error: null }) {
   const builder = {};
   CHAIN_METHODS.forEach((m) => {
@@ -33,12 +54,14 @@ export function makeChannel() {
   return channel;
 }
 
+/** @typedef {{ data: any, error: any }} SupabaseResult */
+
 export function createSupabaseMock() {
   return {
     from: vi.fn(() => makeBuilder()),
     channel: vi.fn(() => makeChannel()),
     removeChannel: vi.fn(),
-    rpc: vi.fn(() => Promise.resolve({ data: null, error: null })),
+    rpc: vi.fn(() => Promise.resolve(/** @type {SupabaseResult} */ ({ data: null, error: null }))),
     auth: {
       signInWithPassword: vi.fn(() => Promise.resolve({ data: {}, error: null })),
       signOut: vi.fn(() => Promise.resolve({ error: null })),
@@ -53,7 +76,9 @@ export function createSupabaseMock() {
       })),
     },
     functions: {
-      invoke: vi.fn(() => Promise.resolve({ data: null, error: null })),
+      invoke: vi.fn(() =>
+        Promise.resolve(/** @type {SupabaseResult} */ ({ data: null, error: null })),
+      ),
     },
   };
 }

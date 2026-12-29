@@ -1,14 +1,20 @@
-import { statusColors, accentColors } from "../../packages/shared/tailwind.status.js";
+import { statusColors } from "../../packages/shared/tailwind.status.js";
 
 export default {
   darkMode: "class",
-  content: ["./index.html", "./src/**/*.{js,jsx}", "../../packages/shared/**/*.{js,jsx}"],
+  content: [
+    "./index.html",
+    "./src/**/*.{js,jsx,ts,tsx}",
+    "../../packages/shared/**/*.{js,jsx,ts,tsx}",
+  ],
   theme: {
     extend: {
       fontFamily: {
-        headline: ["Braise", "serif"],
+        headline: ["Plus Jakarta Sans Variable", "ui-sans-serif", "system-ui", "sans-serif"],
         script: ["Hallrack", "cursive"],
-        editorial: ["TheFabricant", "sans-serif"],
+        editorial: ["Plus Jakarta Sans Variable", "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ["Plus Jakarta Sans Variable", "ui-sans-serif", "system-ui", "sans-serif"],
+        body: ["Plus Jakarta Sans Variable", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       colors: {
         ...statusColors,
@@ -16,24 +22,30 @@ export default {
           gold: "#cab170",
           "gold-dim": "#a8925a",
         },
-        skin: {
-          page: "var(--skin-page)",
-          card: "var(--skin-card)",
-          raised: "var(--skin-raised)",
-          input: "var(--skin-input)",
-          gold: "var(--skin-gold)",
-          "gold-deep": "var(--skin-gold-deep)",
-          bdr: "var(--skin-bdr)",
-          "bdr-lt": "var(--skin-bdr-lt)",
-          "bdr-gold": "var(--skin-bdr-gold)",
-          text: "var(--skin-text)",
-          text2: "var(--skin-text2)",
-          text3: "var(--skin-text3)",
-          text4: "var(--skin-text4)",
-          "hover-gold": "var(--skin-hover-gold)",
-          "active-gold": "var(--skin-active-gold)",
-          divider: "var(--skin-divider)",
-          ...accentColors,
+        aurum: {
+          bg: "rgb(var(--bg) / <alpha-value>)",
+          surface: "rgb(var(--surface) / <alpha-value>)",
+          "surface-raised": "rgb(var(--surface-raised) / <alpha-value>)",
+          border: "rgb(var(--border) / <alpha-value>)",
+          "border-strong": "rgb(var(--border-strong) / <alpha-value>)",
+          text: "rgb(var(--text) / <alpha-value>)",
+          "text-muted": "rgb(var(--text-muted) / <alpha-value>)",
+          accent: "rgb(var(--accent) / <alpha-value>)",
+          "accent-hover": "rgb(var(--accent-hover) / <alpha-value>)",
+          "accent-soft": "var(--accent-soft)",
+          "on-accent": "rgb(var(--on-accent) / <alpha-value>)",
+          success: "rgb(var(--success) / <alpha-value>)",
+          "success-soft": "var(--success-soft)",
+          danger: "rgb(var(--danger) / <alpha-value>)",
+          "danger-soft": "var(--danger-soft)",
+          warning: "rgb(var(--warning) / <alpha-value>)",
+          "warning-soft": "var(--warning-soft)",
+          lime: "rgb(var(--lime) / <alpha-value>)",
+          sky: "rgb(var(--sky) / <alpha-value>)",
+          peach: "rgb(var(--peach) / <alpha-value>)",
+          lilac: "rgb(var(--lilac) / <alpha-value>)",
+          "on-tile": "rgb(var(--on-tile) / <alpha-value>)",
+          dock: "rgb(var(--dock-bg) / <alpha-value>)",
         },
       },
       keyframes: {

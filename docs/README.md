@@ -12,6 +12,7 @@ Desain arsitektur teknis — sumber kebenaran untuk *mengapa* struktur kodebase 
 |---|---|
 | [architecture.md](architecture/architecture.md) | Arsitektur teknis keseluruhan monorepo (Zustand + TanStack Query + Vertical Slice Architecture). |
 | [analytics-architecture-plan.md](architecture/analytics-architecture-plan.md) | Desain arsitektur modul Analytics (BI) `apps/admin` — audit skema, RPC, roadmap bertahap. |
+| [rencana-scale-up-2026.md](architecture/rencana-scale-up-2026.md) | Rencana scale up: batas 1000 baris, query berat, ukuran unduhan tiap app, keandalan, struktur kode (diukur 26 Des 2026). |
 
 ## implementation/analytics/
 
@@ -64,6 +65,12 @@ Dokumen level produk — requirement, roadmap, dan rencana eksekusi PR.
 | [prd.md](product/prd.md) | Product Requirements Document — Sistem Manajemen Bisnis Fashion. |
 | [roadmap.md](product/roadmap.md) | Implementation Roadmap — hasil sequencing temuan `audit-report.md` jadi PR. |
 | [pr-plan.md](product/pr-plan.md) | Production-Ready Pull Request Plan — 82 PR terurut dari Phase 0–4. |
+| [ux-admin-plan.md](product/ux-admin-plan.md) | Rencana UX Admin — peta halaman sekarang, susunan menu 5 kelompok, pola komponen Aurum, urutan pengerjaan, keputusan Denny (disetujui 24 Des). |
+| [ux-pedoman-bersama.md](product/ux-pedoman-bersama.md) | Pedoman UX bersama semua app — kerangka layar, tata letak, komponen Aurum, format angka/tanggal/lokasi, istilah lintas app, keterhubungan data antar app. |
+| [ux-pos-plan.md](product/ux-pos-plan.md) | Rencana UX POS — peta, masalah, menu baru, halaman Penjualan, urutan kerja, keputusan Denny (disetujui 25 Des). |
+| [ux-finance-plan.md](product/ux-finance-plan.md) | Rencana UX Finance — gajian sebagai daftar langkah, menu 5, keterhubungan CMT dan stok, keputusan Denny (disetujui 25 Des). |
+| [ux-studio-plan.md](product/ux-studio-plan.md) | Rencana UX Studio — menu 5, alur buat foto bertahap, detail hasil bertab, keputusan Denny (disetujui 25 Des). |
+| [ux-catalog-plan.md](product/ux-catalog-plan.md) | Rencana UX Catalog — tombol tanya per produk, istilah Indonesia, modal Aurum, keputusan Denny (disetujui 25 Des). |
 
 ## reports/
 
@@ -75,6 +82,11 @@ Laporan audit, investigasi, dan verifikasi coverage — sifatnya retrospektif/te
 | [test-coverage-report.md](reports/test-coverage-report.md) | Verifikasi coverage test seluruh workspace. |
 | [investigasi-hpp-poin.md](reports/investigasi-hpp-poin.md) | Investigasi komponen Poin yang hilang dari Total HPP. |
 | [sinkronisasi-stok-bahan.md](reports/sinkronisasi-stok-bahan.md) | Investigasi sinkronisasi pemakaian bahan dengan produksi batch. |
+| [audit-report-m4-admin.md](reports/audit-report-m4-admin.md) | Audit M4 Admin sebelum porting (19 Nov 2026): 24 fitur + cek RLS di database. |
+| [ux-audit-m4-admin.md](reports/ux-audit-m4-admin.md) | Audit 7 Prinsip UX Admin (M4): tombol ikon, elemen yang bisa diklik, pesan error. |
+| [audit-report-m5-finance.md](reports/audit-report-m5-finance.md) | Audit M5 Finance sebelum porting (12 Des 2026). |
+| [audit-report-m6-pos.md](reports/audit-report-m6-pos.md) | Audit M6 POS sebelum porting (24 Des 2026), termasuk temuan stok yang tidak berkurang. |
+| [audit-report-m7-studio.md](reports/audit-report-m7-studio.md) | Audit M7 Studio bagian AI (12 Des 2026). |
 
 ## decisions/
 
@@ -83,6 +95,17 @@ Dokumen keputusan final yang menggantikan/menuntaskan draft rencana sebelumnya.
 | Dokumen | Ringkasan |
 |---|---|
 | [migration-plan.md](decisions/migration-plan.md) | Migration Plan FINAL — hasil review adversarial atas `migration-roadmap.md`, menggantikan prioritas & desain di dalamnya. |
+| [stack-rewrite-2026.md](decisions/stack-rewrite-2026.md) | **Baca ini dulu kalau melanjutkan rewrite stack (TS/TanStack/Zod/Edge Functions/Aurum/+app Studio)** — status tiap milestone, aturan kerja tetap, keputusan final yang jangan dibahas ulang, dan daftar risiko yang belum beres. |
+
+## reference/
+
+Teks sumber asli yang dijadikan acuan, disimpan apa adanya (bukan ringkasan).
+
+| Dokumen | Ringkasan |
+|---|---|
+| [coding-principles.md](reference/coding-principles.md) | Prinsip kerja umum (think before coding, simplicity first, surgical changes, goal-driven). |
+| [coding-principles-examples.md](reference/coding-principles-examples.md) | Contoh kode untuk prinsip kerja umum. |
+| [target-stack-readme.md](reference/target-stack-readme.md) | Arsitektur target ("doubleco") yang jadi acuan rewrite stack. |
 
 ## operations/
 
@@ -91,3 +114,5 @@ Panduan operasional — hal yang dijalankan rutin untuk menjaga sistem productio
 | Dokumen | Ringkasan |
 |---|---|
 | [backup-database.md](operations/backup-database.md) | Backup database harian lewat GitHub Actions (terenkripsi), setup secret, dan cara restore. |
+| [versi-app.md](operations/versi-app.md) | Versi tiap app, versi production di database, dan ajakan muat ulang. |
+| [tes-lokal.md](operations/tes-lokal.md) | Menjalankan app dengan Supabase lokal berisi data contoh, plus tes browser alur Transfer. |

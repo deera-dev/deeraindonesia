@@ -1,0 +1,69 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
+vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
+vi.mock("../../../shared/lib/format", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/lib/format")>()),
+  fmtRp: vi.fn((v) => `Rp${v}`),
+  inputCls: "",
+  labelCls: "",
+}));
+vi.mock("./KaryawanSelect", () => ({
+  default: ({ value, onChange }) => (
+    <select data-testid="karyawan-select" value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">Pilih...</option>
+      <option value="k1">BUDI</option>
+    </select>
+  ),
+}));
+vi.mock("../../pengaturan/hooks", () => ({
+  useFinanceConfig: vi.fn(() => ({
+    config: { tarif_video: 50000, tarif_foto: 10000, tarif_logo: 20000 },
+  })),
+}));
+const mockSaveKreatif = vi.fn().mockResolvedValue(undefined);
+vi.mock("../hooks", () => ({ useSaveKreatif: vi.fn(() => mockSaveKreatif) }));
+vi.mock("../utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../utils")>()),
+  calcUpahKreatif: vi.fn(() => 150000),
+}));
+
+import KreatifForm from "./KreatifForm";
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockSaveKreatif.mockResolvedValue(undefined);
+});
+
+describe("KreatifForm", () => {
+  it("renders Tambah Kreatif title", () => {
+    render(<KreatifForm gajianId="g1" karyawanList={[]} onSave={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText("Tambah Kreatif")).toBeInTheDocument();
+  });
+
+  it("shows error when no karyawan selected", async () => {
+    render(<KreatifForm gajianId="g1" karyawanList={[]} onSave={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.submit(document.querySelector("form") as never);
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Pilih karyawan."));
+  });
+
+  it("calls saveKreatif on valid submit", async () => {
+    const onSave = vi.fn();
+    render(<KreatifForm gajianId="g1" karyawanList={[]} onSave={onSave} onClose={vi.fn()} />);
+    fireEvent.change(screen.getByTestId("karyawan-select"), { target: { value: "k1" } });
+    fireEvent.submit(document.querySelector("form") as never);
+    await waitFor(() => expect(mockSaveKreatif).toHaveBeenCalled());
+    expect(onSave).toHaveBeenCalled();
+  });
+
+  it("shows error toast when save fails", async () => {
+    mockSaveKreatif.mockRejectedValueOnce(new Error("error"));
+    render(<KreatifForm gajianId="g1" karyawanList={[]} onSave={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.change(screen.getByTestId("karyawan-select"), { target: { value: "k1" } });
+    fireEvent.submit(document.querySelector("form") as never);
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Data gaji belum tersimpan. error"),
+    );
+  });
+});

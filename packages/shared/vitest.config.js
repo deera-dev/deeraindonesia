@@ -1,6 +1,6 @@
+import react from "@vitejs/plugin-react";
 import path from "path";
 import { fileURLToPath } from "url";
-import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -18,16 +18,21 @@ export default defineConfig({
     environment: "jsdom",
     css: true,
     setupFiles: [path.resolve(__dirname, "../../test/setup.js")],
+    include: [
+      "**/*.{test,spec}.{js,jsx,ts,tsx}",
+      "../../supabase/functions/{stok,keep,profiles,search,transfers}/**/*.test.ts",
+    ],
     coverage: {
       provider: "v8",
       reportsDirectory: path.resolve(__dirname, "coverage"),
       reporter: ["text", "html", "lcov"],
-      include: ["**/*.{js,jsx}"],
+      include: ["**/*.{js,jsx,ts,tsx}"],
       exclude: [
-        "**/*.{test,spec}.{js,jsx}",
+        "**/*.{test,spec}.{js,jsx,ts,tsx}",
         "vitest.config.js",
         "README.md",
-        "**/index.js",
+        "**/index.{js,ts}",
+        "**/*.d.ts",
       ],
       thresholds: {
         statements: 85,

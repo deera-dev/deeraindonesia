@@ -1,0 +1,196 @@
+import { Figure } from "@deera/shared/components/aurum";
+import { useAnalyticsExecutive } from "../../hooks";
+import type { BusinessHealthItem, QuickActionTarget } from "../../schema";
+import { fmtNumber, fmtPercent, fmtRpShort } from "../../utils";
+import { sectionTitleCls } from "../shared/classNames";
+import ErrorState from "../shared/ErrorState";
+import InsightCard from "../shared/InsightCard";
+import KpiCard from "../shared/KpiCard";
+import LoadingState from "../shared/LoadingState";
+import { Empty, ListRow, Section, TextList } from "./ExecutiveParts";
+import PriorityActions from "./PriorityActions";
+
+const STATUS_DOT: Record<BusinessHealthItem["status"], string> = {
+  green: "bg-aurum-success",
+  yellow: "bg-aurum-warning",
+  red: "bg-aurum-danger",
+};
+
+function fmtSignedPct(v: number | null | undefined) {
+  if (v == null) return "Data belum cukup";
+  const n = Number(v) || 0;
+  return `${n > 0 ? "+" : ""}${n}%`;
+}
+
+export default function ExecutiveTab({ onOpen }: { onOpen: (target: QuickActionTarget) => void }) {
+  const {
+    kpi,
+    businessHealth,
+    biggestOpportunity,
+    biggestRisk,
+    insights,
+    recommendations,
+    forecastSummary,
+    inventorySummary,
+    quickActionsPrioritized,
+    loading,
+    error,
+    refetch,
+  } = useAnalyticsExecutive();
+
+  if (error) {
+    return <ErrorState message="Gagal memuat Ringkasan Bisnis." onRetry={refetch} />;
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <LoadingState variant="kpi" />
+        <h2 className={sectionTitleCls}>Tindakan Prioritas</h2>
+        <LoadingState variant="list" rows={3} />
+      </div>
+    );
+  }
+
+  const hasForecast = forecastSummary.revenue.es != null || forecastSummary.sales.es != null;
+  const needCheck = businessHealth.filter((h) => h.status !== "green").length;
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-2">
+        <Figure
+          label="Total Penjualan"
+          value={fmtRpShort(kpi.revenue)}
+          note="Total nilai seluruh penjualan."
+          highlight
+        />
+        <Figure
+          label="Keuntungan"
+          value={fmtRpShort(kpi.profit)}
+          note="Total keuntungan setelah dikurangi modal."
+        />
+      </div>
+
+      <section>
+        <h2 className="px-1 pt-2 font-body text-lg font-extrabold text-aurum-text">
+          Tindakan Prioritas
+        </h2>
+        <PriorityActions actions={quickActionsPrioritized} onOpen={onOpen} />
+      </section>
+
+      <div className="grid gap-2 pt-2 lg:grid-cols-2 items-start">
+        <Section title="Angka lainnya">
+          <div className="grid grid-cols-2 gap-2">
+            <KpiCard
+              label="% Untung"
+              value={fmtPercent(kpi.marginPct)}
+              hint="Berapa persen dari penjualan yang menjadi keuntungan."
+            />
+            <KpiCard
+              label="Naik per Bulan"
+              value={fmtSignedPct(kpi.growthMomPct)}
+              hint="Perbandingan penjualan bulan ini vs bulan lalu."
+            />
+            <KpiCard label="Pelanggan" value={fmtNumber(kpi.customer)} sub="pelanggan" />
+            <KpiCard label="Transaksi" value={fmtNumber(kpi.transaksi)} sub="transaksi" />
+            <KpiCard
+              label="Pelanggan Ulang"
+              value={fmtNumber(kpi.repeatCustomer)}
+              sub="belanja lagi"
+            />
+          </div>
+        </Section>
+
+        <Section
+          title="Kesehatan Bisnis"
+          note={needCheck > 0 ? `${needCheck} perlu dicek` : "semua baik"}
+        >
+          <div className="divide-y divide-aurum-border">
+            {businessHealth.map((h, i) => (
+              <ListRow
+                key={i}
+                title={h.label}
+                detail={h.detail}
+                dotClassName={STATUS_DOT[h.status] ?? "bg-aurum-text-muted"}
+              />
+            ))}
+          </div>
+        </Section>
+
+        <Section title="Risiko Terbesar" note={`${biggestRisk.length} produk`}>
+          {biggestRisk.length === 0 ? (
+            <Empty>Tidak ada risiko besar yang kelihatan.</Empty>
+          ) : (
+            <div className="divide-y divide-aurum-border">
+              {biggestRisk.map((r, i) => (
+                <ListRow
+                  key={i}
+                  title={`${r.kode} · ${r.category}`}
+                  detail={r.detail}
+                  dotClassName="bg-aurum-danger"
+                />
+              ))}
+            </div>
+          )}
+        </Section>
+
+        <Section title="Peluang Terbesar" note={`${biggestOpportunity.length} produk`}>
+          {biggestOpportunity.length === 0 ? (
+            <Empty>Belum ada saran tambah stok dari perkiraan penjualan di periode ini.</Empty>
+          ) : (
+            <div className="divide-y divide-aurum-border">
+              {biggestOpportunity.map((o, i) => (
+                <ListRow key={i} title={o.kode} detail={o.detail} dotClassName="bg-aurum-success" />
+              ))}
+            </div>
+          )}
+        </Section>
+
+        <Section title="Insight Bisnis">
+          <TextList
+            items={insights}
+            emptyMessage="Belum ada insight yang bisa disimpulkan dari data periode ini."
+            bulletClassName="bg-aurum-accent"
+          />
+        </Section>
+
+        <Section title="Rekomendasi">
+          <TextList
+            items={recommendations}
+            emptyMessage="Belum ada rekomendasi untuk periode ini."
+            bulletClassName="bg-aurum-success"
+          />
+        </Section>
+
+        <Section title="Prediksi Singkat">
+          {!hasForecast ? (
+            <Empty>Riwayat penjualan belum cukup panjang untuk membuat perkiraan.</Empty>
+          ) : (
+            <InsightCard
+              label="Perkiraan Berikutnya"
+              primary={
+                forecastSummary.revenue.es != null
+                  ? fmtRpShort(forecastSummary.revenue.es)
+                  : "Data belum cukup"
+              }
+              metric={
+                forecastSummary.profit.es != null && forecastSummary.sales.es != null
+                  ? `Keuntungan sekitar ${fmtRpShort(forecastSummary.profit.es)} · ${fmtNumber(forecastSummary.sales.es)} pcs terjual`
+                  : "Lihat halaman Prediksi Penjualan untuk detail lengkap."
+              }
+              accent
+            />
+          )}
+        </Section>
+
+        <Section title="Ringkasan Persediaan">
+          <InsightCard
+            label="Nilai & Ketahanan Stok"
+            primary={fmtRpShort(inventorySummary.totalInventoryValue)}
+            metric={`Cukup untuk sekitar ${fmtNumber(inventorySummary.daysOfInventory)} hari penjualan, jika penjualan tetap seperti sekarang.`}
+          />
+        </Section>
+      </div>
+    </div>
+  );
+}

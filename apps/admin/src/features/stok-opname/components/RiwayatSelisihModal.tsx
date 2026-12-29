@@ -1,0 +1,105 @@
+import { Button, Modal } from "@deera/shared/components/aurum";
+import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { useMemo } from "react";
+import { useHistoryByKode } from "../../history/hooks";
+import { getMeta, summarizeHistory } from "../../history/utils";
+import { useSalesDetailByKode } from "../../produk/hooks";
+
+function fmtDateTime(iso: string | null | undefined): string {
+  if (!iso) return "";
+  return new Date(iso).toLocaleString("id-ID", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+interface TimelineItem {
+  at: string;
+  label: string;
+  badgeCls: string;
+  detail: string;
+  by?: string | null;
+}
+
+interface RiwayatSelisihModalProps {
+  kode: string;
+  selisih: number;
+  onClose: () => void;
+}
+
+export default function RiwayatSelisihModal({ kode, selisih, onClose }: RiwayatSelisihModalProps) {
+  useBackButtonClose(true, onClose);
+  const { history, loading: loadingHistory } = useHistoryByKode(kode);
+  const { data: sales, isLoading: loadingSales } = useSalesDetailByKode(kode);
+  const loading = loadingHistory || loadingSales;
+
+  const timeline = useMemo<TimelineItem[]>(() => {
+    const fromHistory = history.map((h) => ({
+      at: h.changed_at,
+      label: getMeta(h.action).label,
+      badgeCls: getMeta(h.action).badgeCls,
+      detail: summarizeHistory(h),
+      by: h.user_name,
+    }));
+    const fromSales = sales.map((s) => ({
+      at: s.created_at,
+      label: "Penjualan",
+      badgeCls: "text-aurum-text-muted bg-aurum-surface-raised border-aurum-border",
+      detail: `${s.qty} pcs · ${s.location ?? "-"}${s.buyer_name ? ` · ${s.buyer_name}` : ""}`,
+    }));
+    return [...fromHistory, ...fromSales]
+      .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
+      .slice(0, 30);
+  }, [history, sales]);
+
+  return (
+    <Modal
+      open
+      title={`Riwayat ${kode}`}
+      onClose={onClose}
+      footer={
+        <Button className="w-full" onClick={onClose}>
+          Tutup
+        </Button>
+      }
+    >
+      <div className="space-y-2">
+        <p className="text-sm text-aurum-text-muted">
+          Selisih {selisih > 0 ? "+" : ""}
+          {selisih} pcs
+        </p>
+        <p className="text-xs text-aurum-text-muted">
+          Kejadian terbaru dulu. Cek transfer, hitungan sebelumnya, atau penjualan yang mungkin
+          menjelaskan selisih ini.
+        </p>
+        {loading && (
+          <p className="text-center text-sm text-aurum-text-muted py-8">Memuat riwayat...</p>
+        )}
+        {!loading && timeline.length === 0 && (
+          <p className="text-center text-sm text-aurum-text-muted/70 py-8">
+            Belum ada riwayat untuk kode ini.
+          </p>
+        )}
+        {!loading &&
+          timeline.map((t, i) => (
+            <div key={`${t.at}-${i}`} className="border border-aurum-border px-3 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={`inline-block px-2 py-0.5 text-[11px] font-semibold border ${t.badgeCls}`}
+                >
+                  {t.label}
+                </span>
+                <span className="text-[11px] text-aurum-text-muted/70 tabular-nums flex-shrink-0">
+                  {fmtDateTime(t.at)}
+                </span>
+              </div>
+              {t.detail && <p className="text-xs text-aurum-text mt-1">{t.detail}</p>}
+              {t.by && <p className="text-[11px] text-aurum-text-muted/70 mt-0.5">oleh {t.by}</p>}
+            </div>
+          ))}
+      </div>
+    </Modal>
+  );
+}

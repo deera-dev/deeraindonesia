@@ -1,0 +1,67 @@
+import { Button, EmptyState } from "@deera/shared/components/aurum";
+import { useState } from "react";
+import BarPage from "../../../shared/components/BarPage";
+import { fmtRp } from "../../../shared/lib/format";
+import type { Karyawan } from "../../karyawan/schema";
+import { useDeleteQC, useQC } from "../hooks";
+import type { GajiQC } from "../schema";
+import EntryCard from "./EntryCard";
+import QCForm from "./QCForm";
+import { TeamList, useDeleteEntry } from "./TeamList";
+
+interface TabQCProps {
+  gajianId: string;
+  karyawanList: Karyawan[];
+}
+
+export default function TabQC({ gajianId, karyawanList }: TabQCProps) {
+  const { rows, loading } = useQC(gajianId);
+  const handleDelete = useDeleteEntry(useDeleteQC());
+  const [form, setForm] = useState<GajiQC | "new" | null>(null);
+  const [formKey, setFormKey] = useState(0);
+  const total = rows.reduce((s, r) => s + (r.total_upah || 0), 0);
+
+  return (
+    <BarPage
+      summary={rows.length > 0 ? "Total Tim QC" : undefined}
+      total={rows.length > 0 ? fmtRp(total) : undefined}
+      bar={
+        <Button variant="highlight" onClick={() => setForm("new")}>
+          + Tambah
+        </Button>
+      }
+    >
+      {loading ? (
+        <p className="py-8 text-center font-body text-sm text-aurum-text-muted">Memuat...</p>
+      ) : rows.length === 0 ? (
+        <EmptyState message="Belum ada entri." />
+      ) : (
+        <TeamList title="Sudah masuk gajian" count={rows.length}>
+          {rows.map((r) => (
+            <EntryCard
+              key={r.id}
+              done
+              nama={r.karyawan?.nama ?? "—"}
+              sub={[r.kode_produk, `${r.jumlah_pcs} pcs`].filter(Boolean).join(", ")}
+              amount={r.total_upah}
+              onEdit={() => setForm(r)}
+              onDelete={() => handleDelete(r.id)}
+            />
+          ))}
+        </TeamList>
+      )}
+
+      {form && (
+        <QCForm
+          key={formKey}
+          gajianId={gajianId}
+          initial={form === "new" ? null : form}
+          karyawanList={karyawanList}
+          onClose={() => setForm(null)}
+          onSave={() => setForm(null)}
+          onSaveNext={form === "new" ? () => setFormKey((k) => k + 1) : undefined}
+        />
+      )}
+    </BarPage>
+  );
+}

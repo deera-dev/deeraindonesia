@@ -1,0 +1,228 @@
+import {
+  ConfirmDialog,
+  EmptyState,
+  FilterBar,
+  type Period,
+  PeriodPicker,
+  periodRange,
+  Tabs,
+} from "@deera/shared/components/aurum";
+import BackToTop from "@deera/shared/components/BackToTop";
+import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
+import { toast } from "@deera/shared/features/toast/hooks";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { LocalSale } from "../../../lib/db";
+import Struk from "../../../shared/components/Struk";
+import { buildReturView } from "../../../shared/lib/returUtils";
+import type { SaleItem } from "../../../shared/types";
+import { FotoCantikModal } from "../../foto-cantik";
+import { KeepList } from "../../keep";
+import { PelangganRiwayatModal } from "../../pelanggan";
+import { useCreateRetur, useDeleteSale, useSalesReport, useUpdateSale } from "../../penjualan";
+import { SuratJalanModal } from "../../surat-jalan";
+import { searchSales, widerPeriod } from "../utils";
+import EditSaleModal from "./EditSaleModal";
+import ReturModal from "./ReturModal";
+import SaleDetail from "./SaleDetail";
+import SaleList from "./SaleList";
+import SalesSummaryLine from "./SalesSummaryLine";
+
+type Tab = "transaksi" | "keep";
+type Buyer = { id?: string | null; nama?: string | null; no_hp?: string | null };
+
+export default function PenjualanPage() {
+  const [tab, setTab] = useState<Tab>("transaksi");
+  const [period, setPeriod] = useState<Period>(() => periodRange("hari-ini"));
+  const { sales, returs, loading, reload } = useSalesReport(`${period.from}:${period.to}`) as {
+    sales: LocalSale[];
+    returs: LocalSale[];
+    loading: boolean;
+    reload: () => void;
+  };
+  const returView = useMemo(() => buildReturView(sales, returs), [sales, returs]);
+  const viewOf = returView.viewOf;
+  const [search, setSearch] = useState("");
+  const shownSales = useMemo(() => searchSales(sales, search), [sales, search]);
+  const wider = widerPeriod(period);
+
+  const createRetur = useCreateRetur();
+  const deleteSale = useDeleteSale();
+  const updateSale = useUpdateSale();
+
+  const [detail, setDetail] = useState<LocalSale | null>(null);
+  const [strukSale, setStrukSale] = useState<LocalSale | null>(null);
+  const [fotoSale, setFotoSale] = useState<LocalSale | null>(null);
+  const [suratJalanSale, setSuratJalanSale] = useState<LocalSale | null>(null);
+  const [returSale, setReturSale] = useState<LocalSale | null>(null);
+  const [editSale, setEditSale] = useState<LocalSale | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<LocalSale | null>(null);
+  const [buyer, setBuyer] = useState<Buyer | null>(null);
+  const [returSaving, setReturSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [wantedSale, setWantedSale] = useState<string | null>(null);
+
+  useSearchTarget("/penjualan", ({ tab: nextTab, date, open }) => {
+    if (nextTab === "keep") {
+      setTab("keep");
+      if (open) highlightRecord(open);
+    } else if (date && open) {
+      setTab("transaksi");
+      setSearch("");
+      setPeriod({ preset: "pilih", from: date, to: date });
+      setWantedSale(open);
+    }
+  });
+
+  useEffect(() => {
+    if (!wantedSale) return;
+    const sale = sales.find((s) => (s.supabase_id ?? `local-${s.id}`) === wantedSale);
+    if (!sale) return;
+    setDetail(sale);
+    setWantedSale(null);
+  }, [wantedSale, sales]);
+
+  async function handleRetur(items: SaleItem[], total: number) {
+    setReturSaving(true);
+    try {
+      await createRetur({ originalSale: returSale as LocalSale, items, total });
+      setReturSale(null);
+      setDetail(null);
+      toast.success("Retur dicatat, stok sudah kembali.");
+      reload();
+    } catch (err) {
+      toast.error(friendlyError("mencatat retur", err));
+    }
+    setReturSaving(false);
+  }
+
+  async function handleDelete() {
+    setDeleting(true);
+    try {
+      await deleteSale(deleteTarget as LocalSale);
+      setDeleteTarget(null);
+      toast.success("Transaksi dihapus.");
+      reload();
+    } catch (err) {
+      toast.error(friendlyError("menghapus transaksi", err));
+    }
+    setDeleting(false);
+  }
+
+  async function handleEdit(updated: LocalSale) {
+    try {
+      await updateSale(updated);
+      setEditSale(null);
+      toast.success("Perubahan transaksi disimpan.");
+      reload();
+    } catch (err) {
+      toast.error(friendlyError("menyimpan perubahan transaksi", err));
+    }
+  }
+
+  return (
+    <div className="flex flex-col flex-1 min-h-0 overflow-hidden bg-aurum-bg">
+      <h1 className="sr-only">Penjualan</h1>
+      <div className="-my-1 shrink-0">
+        <Tabs
+          tabs={[
+            { value: "transaksi", label: "Transaksi" },
+            { value: "keep", label: "Keep" },
+          ]}
+          value={tab}
+          onChange={setTab}
+          label="Jenis penjualan"
+        />
+      </div>
+
+      {tab === "keep" ? (
+        <div className="flex flex-col flex-1 min-h-0 px-4">
+          <KeepList onPaid={reload} />
+        </div>
+      ) : (
+        <>
+          <div className="px-4 pb-2 shrink-0">
+            <FilterBar search={search} onSearch={setSearch} placeholder="Cari pembeli atau kode" />
+          </div>
+          <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 pb-6">
+            <PeriodPicker value={period} onChange={setPeriod} />
+            <SalesSummaryLine sales={sales} found={search.trim() ? shownSales.length : null} />
+            {loading ? (
+              <p className="text-center text-base text-aurum-text-muted py-16">Memuat...</p>
+            ) : shownSales.length > 0 ? (
+              <SaleList
+                sales={shownSales}
+                viewOf={viewOf}
+                onOpen={setDetail}
+                onStruk={(s) => setStrukSale(viewOf(s))}
+                onRetur={(s) => setReturSale(viewOf(s))}
+              />
+            ) : (
+              <EmptyState
+                message={
+                  search.trim()
+                    ? `Tidak ada transaksi yang cocok dengan "${search.trim()}" di periode ini.`
+                    : "Belum ada transaksi di periode ini."
+                }
+                action={
+                  search.trim() && wider
+                    ? { label: `Cari di ${wider.label}`, onClick: () => setPeriod(wider.period) }
+                    : undefined
+                }
+              />
+            )}
+            <BackToTop scrollEl={scrollRef} threshold={150} />
+          </div>
+        </>
+      )}
+
+      <SaleDetail
+        sale={detail}
+        view={detail ? viewOf(detail) : undefined}
+        onClose={() => setDetail(null)}
+        onStruk={(s) => setStrukSale(viewOf(s))}
+        onFoto={(s) => setFotoSale(viewOf(s))}
+        onSuratJalan={(s) => setSuratJalanSale(viewOf(s))}
+        onRetur={(s) => setReturSale(viewOf(s))}
+        onEdit={setEditSale}
+        onDelete={setDeleteTarget}
+        onBuyer={(s) =>
+          setBuyer(
+            s.pelanggan_id
+              ? { id: s.pelanggan_id, nama: s.buyer_name, no_hp: s.buyer_hp }
+              : { nama: s.buyer_name },
+          )
+        }
+      />
+
+      {strukSale && <Struk sale={strukSale} onClose={() => setStrukSale(null)} />}
+      {fotoSale && <FotoCantikModal sale={fotoSale} onClose={() => setFotoSale(null)} />}
+      {suratJalanSale && (
+        <SuratJalanModal sale={suratJalanSale} onClose={() => setSuratJalanSale(null)} />
+      )}
+      {returSale && (
+        <ReturModal
+          sale={returSale}
+          onClose={() => setReturSale(null)}
+          onConfirm={handleRetur}
+          saving={returSaving}
+        />
+      )}
+      {editSale && (
+        <EditSaleModal sale={editSale} onClose={() => setEditSale(null)} onSave={handleEdit} />
+      )}
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Hapus transaksi?"
+        message="Stok dikembalikan dan transaksi dihapus permanen. Ini tidak bisa dibatalkan."
+        confirmLabel="Ya, Hapus"
+        danger
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+      {buyer && <PelangganRiwayatModal pelanggan={buyer} onClose={() => setBuyer(null)} />}
+    </div>
+  );
+}

@@ -1,0 +1,63 @@
+import { Modal } from "@deera/shared/components/aurum";
+import { WhatsApp } from "../../../shared/components/WhatsApp";
+import { storeWaUrl } from "../../../shared/whatsapp";
+import { trackEvent } from "../../analytics";
+import { GROSIR_POINTS, GROSIR_STEPS } from "../utils";
+
+const WA_TEXT = "Assalamu'alaikum, saya ingin tanya cara order grosir per seri di Deera.";
+
+interface GrosirInfoModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+export default function GrosirInfoModal({ open, onClose }: GrosirInfoModalProps) {
+  return (
+    <Modal open={open} title="Cara Order Grosir" onClose={onClose}>
+      <div className="space-y-5">
+        {GROSIR_POINTS.map((p, i) => (
+          <div key={p.title} className="flex gap-4">
+            <span className="flex-shrink-0 w-7 h-7 flex items-center justify-center border border-aurum-accent/40 font-body text-xs text-aurum-accent">
+              {i + 1}
+            </span>
+            <div>
+              <p className="font-body text-xs tracking-[0.25em] text-aurum-accent/90 uppercase">
+                {p.title}
+              </p>
+              <p className="mt-1.5 font-body text-sm text-aurum-text/70 leading-relaxed">
+                {p.body}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-7 p-4 border border-aurum-border/10 bg-aurum-text/[0.03]">
+        <p className="font-body text-[10px] tracking-[0.3em] text-aurum-text/40 uppercase mb-3">
+          Langkah Order
+        </p>
+        <ol className="space-y-2 font-body text-sm text-aurum-text/65 leading-relaxed list-decimal pl-4">
+          {GROSIR_STEPS.map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ol>
+      </div>
+
+      <p className="mt-6 font-body text-sm text-aurum-text/45 leading-relaxed">
+        Terima kasih atas pengertiannya. Ketentuan ini membantu kami menjaga harga grosir tetap
+        bersahabat untuk para mitra toko.
+      </p>
+
+      <a
+        href={storeWaUrl(WA_TEXT)}
+        onClick={() => trackEvent("click_wa", { place: "grosir_info" })}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-6 flex items-center justify-center w-full gap-3 py-4 font-body text-sm tracking-wide border border-aurum-border/20 hover:border-aurum-accent/60 text-aurum-text/70 hover:text-aurum-accent transition"
+      >
+        <WhatsApp className="w-5 h-5 text-[#25D366]" />
+        Tanya via WhatsApp
+      </a>
+    </Modal>
+  );
+}

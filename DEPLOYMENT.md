@@ -7,7 +7,7 @@
 ## 1. Stack Deployment
 
 ```
-Hosting    : Vercel (3 project terpisah)
+Hosting    : Vercel (1 project per app; Catalog, Admin, POS, Finance punya vercel.json)
 Database   : Supabase (1 project, shared semua app)
 CDN Gambar : Cloudinary
 ```
@@ -24,6 +24,8 @@ CDN Gambar : Cloudinary
    - Catalog: `apps/catalog`
    - Admin: `apps/admin`
    - POS: `apps/pos`
+   - Finance: `apps/finance`
+   - Studio: `apps/studio` (belum ada `vercel.json` di repo)
 4. **Framework Preset:** Vite
 5. **Build Command:** `npm run build`
 6. **Output Directory:** `dist`
@@ -35,6 +37,7 @@ CDN Gambar : Cloudinary
 - Catalog: `catalog.deera.id` (atau domain sesuai preferensi)
 - Admin: `admin.deera.id`
 - POS: `pos.deera.id`
+- Finance: `finance.deera.id`
 
 ---
 
@@ -125,6 +128,8 @@ Selain itu tiap `apps/*/vercel.json` memakai `ignoreCommand: bash ../../scripts/
 
 - **Preview (branch selain production) dilewati** — lapisan cadangan; penanda `[preview]` di
   pesan commit tidak berlaku lagi karena preview sudah dimatikan oleh `git.deploymentEnabled`.
+  Pengecualian: branch `refactor` (versi `-dev`, lihat di bawah) tetap build kalau app itu berubah
+  sejak deploy `refactor` terakhir, atau kalau belum pernah ada deploy `refactor`.
 - **Production** hanya build app yang benar-benar berubah sejak deploy production terakhir
   (`VERCEL_GIT_PREVIOUS_SHA`; fallback `HEAD^`): folder app itu, `packages/shared`, atau
   `package-lock.json`. Perubahan test (`*.test.js(x)`, `test/`) dan `.md` tidak memicu build.
@@ -132,17 +137,80 @@ Selain itu tiap `apps/*/vercel.json` memakai `ignoreCommand: bash ../../scripts/
 - Kumpulkan beberapa perubahan dalam satu PR lalu merge sekali, jangan push langsung ke
   production berkali-kali — satu merge = maksimal satu build per app.
 
+### Versi refactor di subdomain `-dev`
+
+Isi branch `refactor` bisa dicoba di alamat terpisah, tanpa mengganggu app live dari `master`:
+
+| App     | Alamat dev               | Project Vercel     |
+| ------- | ------------------------ | ------------------ |
+| Admin   | admin-dev.deera.id       | deera-admin        |
+| POS     | pos-dev.deera.id         | deera-pos          |
+| Finance | finance-dev.deera.id     | deera-finance      |
+| Catalog | catalog-dev.deera.id     | deera-catalog      |
+| Studio  | ai-dev.deera.id          | deera-studio-dev   |
+
+- Domain ini dipasang di project Vercel dengan **git branch `refactor`**, jadi selalu menunjuk ke
+  deploy `refactor` terbaru.
+- Push ke `refactor` **tidak** deploy otomatis (preview Vercel dimatikan supaya kuota 100
+  deploy/hari aman). Deploy `-dev` dijalankan manual lewat API/dashboard Vercel
+  ("Create Deployment" → branch `refactor`) untuk tiap app; `vercel-ignore.sh` melewati app yang
+  tidak berubah.
+- Versi `-dev` memakai **database production yang sama**: simpan/hapus mengubah data asli.
+- DNS `deera.id` dikelola di Cloudflare; tiap subdomain `-dev` punya record `CNAME` ke
+  `cname.vercel-dns.com` (DNS only).
+
+### Memindahkan Studio live (ai.deera.id) ke monorepo
+
+Sampai refactor digabung ke `master`, `ai.deera.id` masih dilayani project Vercel `deerastudio`
+dari repo lama. Folder `apps/studio` baru ada di `master` setelah penggabungan itu, jadi
+pemindahan dilakukan pada hari yang sama dengan go-live refactor:
+
+1. Buat project Vercel baru `deera-studio` dari repo `deeraindonesia`: Root Directory
+   `apps/studio`, framework Vite, production branch `master`, Node 24.x. Install command diambil
+   dari `apps/studio/vercel.json`.
+2. Matikan preview deployment di project itu (Settings → Git), sama seperti app lain, supaya
+   kuota 100 deploy/hari aman.
+3. Isi env (Production + Preview): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`,
+   `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET` (nilainya sama dengan app lain).
+   Kunci server lama (`SUPABASE_SERVICE_ROLE_KEY`, `FAL_KEY`, `FAL_ADMIN_KEY`, `CLOUDINARY_API_*`,
+   `R2_*`) tidak perlu di Vercel karena Studio baru memanggil Edge Function Supabase.
+4. Deploy `master`, buka URL `*.vercel.app` project itu, coba login dan satu alur Generate.
+5. Pindahkan domain: hapus `ai.deera.id` dari project `deerastudio`, tambahkan ke `deera-studio`.
+   DNS tidak berubah (CNAME tetap ke Vercel).
+6. Kalau ada masalah, kembalikan domain ke project `deerastudio` (deploy lamanya masih ada).
+   Setelah beberapa hari aman, project `deerastudio` dan repo lama boleh dihapus.
+
 ---
 
 ## 7. Update Database (Migration)
 
 Saat ada perubahan schema:
 
-1. Buat file SQL baru: `supabase-migration-{nama-fitur}.sql`
+1. Buat file SQL baru di `supabase/migrations/` dengan nama `YYYYMMDD_nama-fitur.sql`
 2. Jalankan di Supabase Dashboard → SQL Editor → Run
 3. Commit file SQL ke repository (sebagai dokumentasi)
 
 > Tidak ada automated migration runner. Semua dijalankan manual.
+
+### Menghapus nama produk
+
+Produk cuma dikenali dari kode. Kolom nama masih ada di database selama app live (`master`)
+masih membacanya. Urutannya:
+
+1. `supabase/after-go-live/check-product-name.sql` (hanya membaca). Kalau ada baris `BEDA dengan repo`,
+   `TIDAK ADA` atau `PERLU DICEK`, berhenti dan samakan dulu.
+   Isi production dibaca 29 Des 2026: `analytics_production` di sana versi cepat
+   (`20261229_analytics_production_from_live.sql`), dan `drop-product-name.sql` dibuat dari versi itu.
+2. `supabase/migrations/20261231_save_without_product_name.sql`, sebelum deploy edge function
+   `admin-cmt`, `admin-produksi` dan `produk-crud`. Aman untuk app live.
+3. Deploy edge function: `products`, `admin-stok`, `pos-foto`, `finance-gajian`, `admin-cmt`,
+   `admin-produksi`, `produk-crud`, `studio-data`, `studio-ai-text`, `studio-publish`.
+4. Setelah semua app live memakai versi `refactor` dan semua HP sudah pindah versi:
+   `supabase/after-go-live/drop-product-name.sql`. Nama disalin dulu ke skema `deera_backup`.
+   Pengembaliannya `undo-drop-product-name.sql`.
+
+`fill-bahan-from-name.sql` opsional: memindahkan nama lama ke `bahan` untuk produk yang bahannya
+kosong. Harus dijalankan sebelum langkah 4.
 
 ---
 
@@ -173,7 +241,7 @@ Dan di Vercel, set environment berbeda untuk Preview vs Production.
 
 | Masalah                        | Penyebab                     | Solusi                                                 |
 | ------------------------------ | ---------------------------- | ------------------------------------------------------ |
-| POS stok tidak update          | Realtime tidak dikonfigurasi | Jalankan `supabase-migration-realtime-and-history.sql` |
+| POS stok tidak update          | Realtime tidak dikonfigurasi | Jalankan SQL di CLAUDE.md §12 (Realtime `stok_warna`)   |
 | Upload gambar gagal            | Cloudinary env tidak di-set  | Cek `VITE_CLOUDINARY_*` di Vercel                      |
 | Login gagal di admin           | Supabase URL/key salah       | Cek `VITE_SUPABASE_*` di Vercel                        |
 | Produk tidak muncul di catalog | Produk tidak punya foto      | Tambah foto via admin                                  |
@@ -183,6 +251,9 @@ Dan di Vercel, set environment berbeda untuk Preview vs Production.
 ---
 
 ## 10. Backup Data
+
+Backup harian lewat GitHub Actions (setup secret dan cara restore): lihat
+[`docs/operations/backup-database.md`](docs/operations/backup-database.md).
 
 ### Manual Backup Database
 

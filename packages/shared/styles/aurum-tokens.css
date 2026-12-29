@@ -1,0 +1,106 @@
+@import "@fontsource-variable/plus-jakarta-sans";
+
+/* Aurum design tokens, arah "Ubin". Light is :root, dark is html.dark, same selector
+   the existing theme store already toggles (features/theme/store.ts). Solid colors
+   are space-separated RGB triples so plain CSS (rgb(...)) and Tailwind's opacity
+   modifiers (rgb(var(--x) / <alpha-value>)) can read the same variable. */
+
+:root {
+  --bg: 241 241 244;
+  --surface: 255 255 255;
+  --surface-raised: 247 247 249;
+  --border: 228 228 233;
+  --border-strong: 205 205 213;
+  --text: 21 22 26;
+  --text-muted: 92 94 102;
+  --accent: 21 22 26;
+  --accent-hover: 52 54 61;
+  --accent-soft: rgba(206, 236, 64, 0.42);
+  --on-accent: 255 255 255;
+  --success: 29 120 69;
+  --success-soft: rgba(29, 120, 69, 0.12);
+  --danger: 191 52 41;
+  --danger-soft: rgba(191, 52, 41, 0.11);
+  --warning: 138 90 0;
+  --warning-soft: rgba(214, 150, 20, 0.16);
+
+  --lime: 221 242 92;
+  --sky: 191 227 255;
+  --peach: 255 205 174;
+  --lilac: 220 208 255;
+  --on-tile: 21 22 26;
+  --dock-bg: 21 22 26;
+  --dock-text: 200 202 208;
+
+  --shadow-sm: 0 1px 2px rgba(21, 22, 26, 0.05);
+  --shadow-md: 0 12px 28px -16px rgba(21, 22, 26, 0.22);
+  --shadow-modal: 0 28px 60px -24px rgba(21, 22, 26, 0.3);
+  --shadow-glow-accent: 0 10px 24px -12px rgba(21, 22, 26, 0.45);
+
+  --font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  --radius-sm: 14px;
+  --radius-md: 22px;
+  --radius-lg: 28px;
+  --radius-full: 999px;
+}
+
+html.dark {
+  --bg: 15 16 19;
+  --surface: 27 28 33;
+  --surface-raised: 36 38 44;
+  --border: 46 48 56;
+  --border-strong: 66 69 79;
+  --text: 241 241 244;
+  --text-muted: 168 170 179;
+  --accent: 221 242 92;
+  --accent-hover: 233 248 140;
+  --accent-soft: rgba(221, 242, 92, 0.16);
+  --on-accent: 21 22 26;
+  --success: 102 214 145;
+  --success-soft: rgba(102, 214, 145, 0.15);
+  --danger: 255 138 122;
+  --danger-soft: rgba(255, 138, 122, 0.15);
+  --warning: 245 196 81;
+  --warning-soft: rgba(245, 196, 81, 0.15);
+
+  --lime: 205 226 82;
+  --sky: 150 197 233;
+  --peach: 238 176 140;
+  --lilac: 186 170 240;
+  --on-tile: 21 22 26;
+  --dock-bg: 36 38 44;
+  --dock-text: 168 170 179;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 16px 36px -16px rgba(0, 0, 0, 0.6);
+  --shadow-modal: 0 32px 64px -24px rgba(0, 0, 0, 0.65);
+  --shadow-glow-accent: 0 10px 26px -10px rgba(221, 242, 92, 0.35);
+}
+
+@media (max-width: 767px) {
+  :root:has([data-aurum-bottom-nav]) {
+    --aurum-nav-h: calc(5rem + env(safe-area-inset-bottom));
+  }
+}
+
+html {
+  background-color: rgb(var(--bg));
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}

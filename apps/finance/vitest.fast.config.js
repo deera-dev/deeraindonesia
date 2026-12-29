@@ -20,9 +20,9 @@ export default mergeConfig(
         provider: "v8",
         reportsDirectory: path.resolve(__dirname, "coverage"),
         reporter: ["json-summary"],
-        include: ["src/**/*.{js,jsx}"],
-        exclude: ["src/**/*.{test,spec}.{js,jsx}", "src/main.jsx"],
+        include: ["src/**/*.{js,jsx,ts,tsx}"],
+        exclude: ["src/**/*.{test,spec}.{js,jsx}", "src/main.tsx"],
       },
     },
-  })
+  }),
 );

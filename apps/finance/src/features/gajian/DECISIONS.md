@@ -36,11 +36,11 @@ bawah.
   di-seed dari riwayat `stok_masuk_log` terakhir per size+warna, qty lama
   jadi PLACEHOLDER (bukan value) — supaya admin tidak mulai dari nol tapi
   juga tidak ke-submit ulang otomatis.
-- `applyFinishingStockIntake` jalan **berurutan** (bukan `Promise.all`) per
-  baris: increment stok (RPC atomik `increment_stok_gudang`) → tandai kartu
-  `done` (kalau dari kartu asli) → catat `stok_masuk_log`. Kalau satu baris
-  gagal di tengah, baris sebelumnya yang sudah sukses TETAP tersimpan (tidak
-  di-rollback).
+- `applyFinishingStockIntake` memanggil RPC `apply_finishing_stock_intake`
+  (2026-12-20): per baris increment stok → tandai kartu `done` / CMT
+  `selesai` → catat `stok_masuk_log`, semua dalam **satu transaksi**. Kalau
+  satu baris gagal, semuanya batal (tidak ada lagi stok setengah masuk).
+  Nama pencatat diambil dari akun yang login (`profiles`), bukan dari browser.
 - **Terjual per warna** diambil dari RPC `get_sold_summary_by_variant` (sama
   dgn Buku Potongan; baca `warna[].nama` dari item POS, sudah dikurangi
   retur). Dulu pakai `get_sold_qty_by_kode` yang membaca `warna[].warna`,
@@ -51,15 +51,24 @@ bawah.
 - **Anti dobel:** saat Konfirmasi, stok & terjual diambil ULANG dari server
   (bukan angka saat modal dibuka), dan tiap baris dicek dulu di
   `stok_masuk_log` (per kartu / setoran CMT / baris manual per gajian
-  finishing + kode + ukuran + warna). Baris yang sudah pernah masuk dilewati.
+  finishing + kode + ukuran + warna). Baris yang sudah pernah masuk dilewati,
+  baru sisanya dikirim ke RPC di atas.
   Kasus 5 Des 2026: Konfirmasi gagal di tengah, modal tetap terbuka, ditekan
   lagi 17 menit kemudian → semua baris masuk dua kali (+183 pcs).
 
 ## 2. Sinkronisasi Otomatis Kartu Jahit Kanban dari Finalisasi Gajian
 
-**File:** `api.js` (`syncJahitCardsFromGajian`) · `utils.js`
-(`buildJahitContributionsByKode`, `buildJahitCardSync`) · `hooks.js`
-(`useFinalizeGajian`)
+**File:** RPC `sync_jahit_cards_from_gajian` (dipanggil di dalam
+`finalize_gajian`, `supabase/migrations/20261219_gajian_atomic_rpc.sql`).
+Versi JS lama di `utils.ts` (`buildJahitContributionsByKode`,
+`buildJahitCardSync`) sudah dihapus, begitu juga potong kasbon dari browser
+(`applyKasbonDeductionFromGajian` dan hook-nya).
+
+**Sejak 2026-12-20:** finalisasi, potong kasbon, isi ulang petty cash dan
+sinkron kartu Jahit berjalan dalam **satu transaksi** di server. Kalau sinkron
+kartu gagal, finalisasi juga batal (dulu finalisasi tetap tersimpan dan error
+baru muncul sesudahnya). Poin "Trigger & urutan" di bawah adalah catatan
+versi lama.
 
 **Latar:** admin sering kekurangan tangan untuk jalanin papan Jahit manual
 (assign penjahit → geser On Progress → Ready Finishing → tandai Selesai),
@@ -174,6 +183,10 @@ Kancing Y/pcs" saat pilih kode) — TIDAK otomatis mengisi field, karena
 jumlah pcs Finishing aktual bisa lebih sedikit dari total produksi (belum
 semua selesai difinishing).
 
+Sejak 2026-12-29 form Finishing menawarkan kode dari kartu Jahit minggu yang
+sama (`pcsPerKode`). Kodenya baru masuk setelah ditap, dengan pcs yang bisa
+diubah. Tetap tidak ada yang terisi sendiri.
+
 ## 9. "Beli Gas" & "Persiapan ATK" (Ringkasan Gaji)
 
 **File:** `utils.js` (`BELI_GAS_LABEL`, `BELI_GAS_AMOUNT`,
@@ -246,18 +259,30 @@ Jahit Kanban (§2, PALING TERAKHIR, boleh gagal tanpa membatalkan yang di
 atas). Aman dipanggil cuma sekali per periode karena tombol "Finalisasi
 Gajian" hilang begitu `gajian.status === "final"` (lihat `TabRingkasan.jsx`).
 
-## 12. Tab "Tambahan" terpisah dari "Ringkasan" (2026-10-17)
+## 12. "Cek dan kunci" (2026-12-29, gabungan Tambahan + Ringkasan)
 
-**File:** `TabTambahan.jsx` · `TabRingkasan.jsx` · `RingkasanTotals.jsx` ·
-`hooks.js` (`useRingkasanValues`, `useRingkasanDraftField`) · `store.js`
+**File:** `CekKunci.tsx` · `TambahanPanel.tsx` · `DibayarKe.tsx` ·
+`KasbonChips.tsx` · `RingkasanTotals.tsx` · `autosaveTambahan.ts` ·
+`hooks.ts` (`useRingkasanValues`, `useRingkasanDraftField`) · `store.ts`
 
-- **Tambahan** = semua INPUT: Pettycash (switch), Beli Gas, Persiapan ATK,
-  Tambahan Lain, potongan Kasbon + tombol "Simpan sebagai Draft".
-- **Ringkasan** = hanya MELIHAT: total per tim, total mingguan, rincian per
-  karyawan, Finalisasi & Bagikan. `compact` = panel samping tab tim lain.
+- Satu halaman: tambahan (chip), siapa dibayar berapa, potongan kasbon, lalu
+  Kunci dan Bagikan. Alamat lama `?bagian=Tambahan` dan `?bagian=Ringkasan`
+  tetap membuka halaman ini.
 - Satu sumber nilai: `useRingkasanValues(gajianId, gajian)`. Isian disimpan di
-  Zustand persist (`gajian_ringkasan_draft_v1`, per gajianId) supaya tahan
-  pindah tab/refresh; dibersihkan setelah Simpan/Finalisasi.
+  Zustand persist (`gajian_ringkasan_draft_v1`, per gajianId) dan dikirim ke
+  server sendiri 1,2 detik setelah perubahan terakhir.
+- Mengunci menunggu simpanan yang sedang berjalan (`settle`), supaya simpanan
+  itu tidak masuk sesudah gajian dikunci. Isi yang dikirim saat mengunci sama
+  dengan isi autosave.
+- Isian lokal baru dihapus setelah minggu ini selesai dimuat ulang dari server.
+  Kalau dihapus lebih dulu, potongan kasbon kedua yang ditekan cepat membuang
+  yang pertama.
+- Autosave dan Kunci mati sampai kasbon, petty cash, dan total gaji termuat
+  (`ready`). Kasbon yang gagal dimuat bukan berarti "tidak ada kasbon".
+- Isi yang sama dengan yang di server tidak disimpan. Baris "+ Lain" yang masih
+  kosong tidak masuk isian lokal, jadi tidak hilang sendiri.
+- Nominal per orang di sini TIDAK termasuk Beli Gas/ATK (§9). Halaman cuma
+  menyebut berapa yang dipegang orang itu, karena teks WA menambahkannya.
 
 ## 13. Tambahan Manual saat edit entri gajian
 
@@ -268,6 +293,8 @@ Gajian" hilang begitu `gajian.status === "final"` (lihat `TabRingkasan.jsx`).
   manual. Nominalnya dihitung balik: `total_upah` tersimpan − upah sistem dari
   isi entri yang tersimpan (rumus yang sama dengan baris "Tambahan manual" di
   rincian).
+- Kolom keterangannya dihapus dari semua form (2026-12-29): tabel `gaji_*` tidak
+  punya kolom untuk itu, jadi isinya selalu hilang.
 - Kolom nominal tetap mulai kosong. Kosong = nominal lama dipertahankan, isi
   angka = diganti, isi 0 = dihapus. Dulu kosong dihitung 0, jadi edit apa pun
   menghapus tambahan manual dan upahnya kurang.
@@ -276,4 +303,29 @@ Gajian" hilang begitu `gajian.status === "final"` (lihat `TabRingkasan.jsx`).
 - Kalau tarif di Pengaturan berubah setelah entri disimpan, selisihnya ikut
   terbaca sebagai tambahan manual, jadi menyimpan ulang tidak mengubah upah.
   Mau pakai tarif baru: isi 0.
-- Keterangan tambahan manual belum tersimpan di mana pun (butuh kolom baru).
+
+## 14. Jahit: satu daftar untuk semua penjahit (2026-12-29)
+
+**File:** `jahitTeam.ts` · `jahitDraft.ts` · `TabJahit.tsx` · `SewerRow.tsx` ·
+`KartuSheet.tsx` · `TeamScanner.tsx` · `KartuScanner.tsx`
+
+- Halaman mengambil setoran tiap penjahit sekaligus (satu panggilan per orang).
+  Yang disimpan tetap satu entri per orang, dengan isi yang sama seperti dari
+  `JahitForm` (`buildJahitPayload` dipakai dua-duanya).
+- Kalau orangnya sudah punya entri minggu ini, kartu baru ditambahkan ke entri
+  itu, bukan jadi entri kedua. Karena itu tombol simpan mati selama entri
+  minggu ini belum termuat.
+- Kartu tanpa upah di batch tetap dihitung Rp 20.000 seperti sebelumnya, tapi
+  sekarang ditandai dan orangnya tidak ikut tercentang sampai upahnya dipilih.
+- Gajian final tidak menawarkan setoran, supaya setoran minggu ini tidak masuk
+  ke minggu yang sudah dikunci. Entri di dalamnya masih bisa diubah seperti
+  sebelumnya.
+- Sebelum menyimpan, entri minggu ini dan setoran diambil ulang
+  (`jahitTeamFresh.ts`). Kartu yang sudah digaji dari HP lain dilewati dan
+  disebut di pesan, sisanya digabung ke entri terbaru. Dua HP yang menekan di
+  detik yang sama masih bisa lolos; itu cuma bisa dicegah di `save_gaji_jahit`.
+- Upah pilihan, hasil scan, kartu yang dikeluarkan, dan centang disimpan per
+  gajian (`jahitTeamStore.ts`, `gajian_jahit_draft_v1`). Kartu yang sudah
+  digaji dibuang dari situ.
+- `ScanKartuModal` berhenti setelah satu kartu, jadi `KartuScanner` memasangnya
+  ulang sampai tombol Selesai ditekan.

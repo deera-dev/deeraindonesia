@@ -1,0 +1,166 @@
+import { Button, ChoiceChips, fieldInputClass, NumberField } from "@deera/shared/components/aurum";
+import { toast } from "@deera/shared/features/toast/hooks";
+import { localDateStr } from "@deera/shared/lib/bepUtils";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
+import { useState } from "react";
+import TaskScreen from "../../../shared/components/TaskScreen";
+import { BahanPickerModal, useBahanOptions } from "../../produksi-hpp";
+import { useCmtFullKirim, useCmtVendors, useCreateCmtFullKirim, useSaveCmtVendor } from "../hooks";
+import type { BahanKirimItem } from "../schema";
+import { findCmtVendor, newBahanItem } from "../utils";
+import { cardCls, DateNoteFold } from "./fields";
+import VendorInput from "./VendorInput";
+
+const SATUAN = ["yard", "meter", "cm", "kg", "lembar", "roll"];
+
+export default function KirimBahanForm({ onClose }: { onClose: () => void }) {
+  const { rows } = useCmtFullKirim();
+  const { createKirimBahan, creating } = useCreateCmtFullKirim();
+  const { vendors } = useCmtVendors();
+  const { saveVendor } = useSaveCmtVendor();
+  const options = useBahanOptions();
+
+  const [namaVendor, setNamaVendor] = useState("");
+  const [tanggalKirim, setTanggalKirim] = useState(() => localDateStr());
+  const [estimasiSelesai, setEstimasiSelesai] = useState("");
+  const [catatan, setCatatan] = useState("");
+  const [bahan, setBahan] = useState<BahanKirimItem[]>([newBahanItem()]);
+  const [pickFor, setPickFor] = useState<number | null>(null);
+  const [error, setError] = useState("");
+
+  const patch = (i: number, updates: Partial<BahanKirimItem>) =>
+    setBahan((prev) => prev.map((it, idx) => (idx === i ? { ...it, ...updates } : it)));
+  const cleanBahan = bahan.filter((b) => b.nama_bahan.trim() && Number(b.jumlah) > 0);
+
+  async function handleSubmit() {
+    const nama = findCmtVendor(vendors, namaVendor)?.nama ?? namaVendor.trim();
+    const problem = !nama
+      ? "Pilih vendornya dulu."
+      : cleanBahan.length === 0
+        ? "Isi minimal 1 bahan dan jumlahnya."
+        : !tanggalKirim
+          ? "Isi tanggal kirimnya dulu."
+          : "";
+    setError(problem);
+    if (problem) return;
+    try {
+      await createKirimBahan({
+        namaVendor: nama,
+        tanggalKirim,
+        estimasiSelesai,
+        bahan: cleanBahan,
+        catatan,
+      });
+      toast.success(`Bahan ke ${nama} dicatat.`);
+      saveVendor({ nama }).catch(() => {});
+      onClose();
+    } catch (err) {
+      const message = friendlyError("menyimpan pengiriman bahan", err);
+      setError(message);
+      toast.error(message);
+    }
+  }
+
+  return (
+    <TaskScreen
+      title="Kirim bahan ke CMT"
+      note="Kode sama jumlah jadinya diisi nanti pas barangnya balik"
+      onBack={onClose}
+      summary={namaVendor.trim() || "Vendor belum dipilih"}
+      total={`${cleanBahan.length} bahan`}
+      error={error}
+      footer={
+        <Button variant="highlight" loading={creating} onClick={() => void handleSubmit()}>
+          Kirim
+        </Button>
+      }
+    >
+      <div className="max-w-5xl space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
+        <section aria-label="Ke siapa" className={cardCls}>
+          <VendorInput
+            vendors={vendors}
+            recent={rows.map((r) => r.nama_vendor)}
+            nama={namaVendor}
+            onNamaChange={setNamaVendor}
+          />
+        </section>
+        <div className="space-y-3">
+          {bahan.map((b, i) => (
+            <section key={i} aria-label={`Bahan ${i + 1}`} className={`${cardCls} !space-y-3`}>
+              <Button variant="outline" onClick={() => setPickFor(i)}>
+                Pilih dari bahan yang ada
+              </Button>
+              <input
+                placeholder="Nama bahan (cth: Wolfis)"
+                value={b.nama_bahan}
+                onChange={(e) => patch(i, { nama_bahan: e.target.value })}
+                className={fieldInputClass}
+              />
+              <input
+                placeholder="Kode bahan (opsional)"
+                value={b.kode_bahan ?? ""}
+                onChange={(e) => patch(i, { kode_bahan: e.target.value })}
+                className={fieldInputClass}
+              />
+              <NumberField
+                kind="decimal"
+                min={0}
+                placeholder="Jumlah"
+                aria-label={`Jumlah bahan ${i + 1}`}
+                value={b.jumlah}
+                onChange={(v) => patch(i, { jumlah: v })}
+                className={fieldInputClass}
+              />
+              <ChoiceChips
+                label={`Satuan bahan ${i + 1}`}
+                hideLabel
+                options={[...new Set([...SATUAN, b.satuan])].map((s) => ({ value: s, label: s }))}
+                value={[b.satuan]}
+                onToggle={(satuan) => patch(i, { satuan })}
+              />
+              {bahan.length > 1 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setBahan((prev) => prev.filter((_, idx) => idx !== i))}
+                >
+                  Hapus bahan ini
+                </Button>
+              )}
+            </section>
+          ))}
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={() => setBahan((prev) => [...prev, newBahanItem()])}
+          >
+            + Bahan lain
+          </Button>
+        </div>
+        <DateNoteFold
+          dateLabel="Tanggal kirim"
+          date={tanggalKirim}
+          onDate={setTanggalKirim}
+          estimasi={estimasiSelesai}
+          onEstimasi={setEstimasiSelesai}
+          note={catatan}
+          onNote={setCatatan}
+        />
+      </div>
+      {pickFor !== null && (
+        <BahanPickerModal
+          options={options}
+          onSelect={(o) => {
+            patch(pickFor, {
+              nama_bahan: o.nama_bahan,
+              kode_bahan: o.kode_bahan ?? "",
+              satuan: o.satuan,
+            });
+            setPickFor(null);
+          }}
+          onClose={() => setPickFor(null)}
+        />
+      )}
+    </TaskScreen>
+  );
+}

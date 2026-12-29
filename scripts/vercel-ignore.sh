@@ -4,8 +4,15 @@
 if [ "$VERCEL_ENV" != "production" ]; then
   case "$VERCEL_GIT_COMMIT_MESSAGE" in
     *"[preview]"*) echo "Preview diminta lewat [preview] → build" ; exit 1 ;;
-    *) echo "Preview ($VERCEL_GIT_COMMIT_REF) dilewati; tambahkan [preview] di pesan commit kalau perlu" ; exit 0 ;;
   esac
+  if [ "$VERCEL_GIT_COMMIT_REF" != "refactor" ]; then
+    echo "Preview ($VERCEL_GIT_COMMIT_REF) dilewati; tambahkan [preview] di pesan commit kalau perlu"
+    exit 0
+  fi
+  if [ -z "$VERCEL_GIT_PREVIOUS_SHA" ]; then
+    echo "Deploy pertama branch refactor (versi -dev) → build"
+    exit 1
+  fi
 fi
 
 case "$VERCEL_GIT_COMMIT_MESSAGE" in

@@ -1,16 +1,16 @@
 import { next } from "@vercel/edge";
-import { MARKETS, findMarket } from "./src/shared/lib/markets.js";
+import { findMarket, MARKETS } from "./src/shared/lib/markets.js";
 import {
-  CATALOG_HEADING,
-  CATALOG_TITLE,
-  SITE,
   buildMarketJsonLd,
   buildProductJsonLd,
   buildProductMeta,
+  CATALOG_HEADING,
+  CATALOG_TITLE,
   marketUrl,
   productColors,
   productLabel,
   productUrl,
+  SITE,
   sizeTexts,
 } from "./src/shared/lib/seo.js";
 import { GROSIR_POINTS, GROSIR_STEPS } from "./src/shared/lib/wholesale.js";
@@ -22,17 +22,21 @@ export const config = {
 const BOT_UA_REGEX =
   /facebookexternalhit|Facebot|WhatsApp|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Discordbot|Pinterest|redditbot|vkShare|SkypeUriPreview|Googlebot|Google-InspectionTool|Bingbot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot/i;
 
-const LIST_COLUMNS = "kode,nama,bahan,image,variants";
+const LIST_COLUMNS = "kode,bahan,image,variants";
 const RELATED_COUNT = 8;
 
 function escapeHtml(str) {
-  return String(str ?? "").replace(/[&<>"']/g, (c) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  })[c]);
+  return String(str ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[c],
+  );
 }
 
 function cldImage(url, size) {
@@ -67,23 +71,28 @@ async function fetchPublicProducts(query) {
 }
 
 function fetchListedProducts(order, limit) {
-  return fetchPublicProducts(`select=${LIST_COLUMNS}&image=not.is.null&order=${order}&limit=${limit}`);
+  return fetchPublicProducts(
+    `select=${LIST_COLUMNS}&image=not.is.null&order=${order}&limit=${limit}`,
+  );
 }
 
 function nearbyProducts(products, kode) {
   const index = products.findIndex((p) => p.kode === kode);
   if (index === -1) return products.slice(0, RELATED_COUNT);
-  const start = Math.max(0, Math.min(index - RELATED_COUNT / 2, products.length - RELATED_COUNT - 1));
+  const start = Math.max(
+    0,
+    Math.min(index - RELATED_COUNT / 2, products.length - RELATED_COUNT - 1),
+  );
   return products.slice(start, start + RELATED_COUNT + 1).filter((p) => p.kode !== kode);
 }
 
-function productName(product) {
+function productAlt(product) {
   return `${productLabel(product)} (${product.kode})`;
 }
 
 function renderProductList(products) {
   const items = products.map((p) => {
-    const name = escapeHtml(productName(p));
+    const name = escapeHtml(productAlt(p));
     return `<li><a href="${escapeHtml(productUrl(p.kode))}"><img src="${escapeHtml(cldImage(p.image, 600))}" alt="${name}" width="300" height="300" loading="lazy" />${name}</a></li>`;
   });
   return `<ul>\n${items.join("\n")}\n</ul>`;
@@ -91,7 +100,8 @@ function renderProductList(products) {
 
 function renderMarketLinks(markets) {
   const items = markets.map(
-    (m) => `<li><a href="${marketUrl(m)}">${escapeHtml(m.heading)}</a> (${escapeHtml(`${m.days}, ${m.hours}`)})</li>`,
+    (m) =>
+      `<li><a href="${marketUrl(m)}">${escapeHtml(m.heading)}</a> (${escapeHtml(`${m.days}, ${m.hours}`)})</li>`,
   );
   return `<ul>${items.join("")}</ul>`;
 }
@@ -122,13 +132,16 @@ function htmlResponse({ title, description, url, image, type = "website", jsonLd
 ${body}
 </body>
 </html>`;
-  return new Response(html, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+  return new Response(html, {
+    status: 200,
+    headers: { "content-type": "text/html; charset=utf-8" },
+  });
 }
 
 async function renderProduct(kode) {
   const [rows, listed] = await Promise.all([
     fetchPublicProducts(
-      `kode=eq.${encodeURIComponent(kode)}&select=kode,nama,bahan,image,variants,warna,detail&limit=1`,
+      `kode=eq.${encodeURIComponent(kode)}&select=kode,bahan,image,variants,warna,detail&limit=1`,
     ),
     fetchListedProducts("position.asc", 500),
   ]);
@@ -159,7 +172,7 @@ async function renderProduct(kode) {
     body: [
       `<p><a href="${SITE}/catalog">Katalog</a></p>`,
       `<h1>${escapeHtml(heading)}</h1>`,
-      `<img src="${escapeHtml(image)}" alt="${escapeHtml(productName(product))}" width="1200" height="1200" />`,
+      `<img src="${escapeHtml(image)}" alt="${escapeHtml(productAlt(product))}" width="1200" height="1200" />`,
       `<p>${escapeHtml(description)}</p>`,
       details.length ? `<ul>${details.join("")}</ul>` : "",
       related.length ? `<h2>Model lainnya</h2>\n${renderProductList(related)}` : "",
@@ -190,7 +203,7 @@ export async function renderCatalog() {
           "@type": "ListItem",
           position: i + 1,
           url: productUrl(p.kode),
-          name: productName(p),
+          name: productAlt(p),
           image: cldOgImage(p.image),
         })),
       },

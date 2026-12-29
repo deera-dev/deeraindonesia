@@ -1,0 +1,155 @@
+import {
+  Button,
+  ChoiceChips,
+  EmptyState,
+  Figure,
+  OverflowMenu,
+} from "@deera/shared/components/aurum";
+import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
+import { toast } from "@deera/shared/features/toast/hooks";
+import { useState } from "react";
+import BarPage from "../../../shared/components/BarPage";
+import FinanceLayout from "../../../shared/components/FinanceLayout";
+import { useConfirm } from "../../../shared/confirm/hooks";
+import { errorText } from "../../../shared/lib/errors";
+import { fmtRp, localDateStr } from "../../../shared/lib/format";
+import BulanPicker from "../components/BulanPicker";
+import HariPettycash from "../components/HariPettycash";
+import PettycashForm from "../components/PettycashForm";
+import PettycashShareModal from "../components/PettycashShareModal";
+import { useDeletePettycash, usePettycashAll } from "../hooks";
+import type { Pettycash } from "../schema";
+import { groupPerHari, namaBulan, sumJenis } from "../utils";
+
+type Jenis = "isi" | "keluar";
+type FilterJenis = "semua" | Jenis;
+
+export default function PettycashPage() {
+  const today = localDateStr();
+  const [form, setForm] = useState<Pettycash | Jenis | null>(null);
+  const [showShare, setShowShare] = useState(false);
+  const [filterJenis, setFilterJenis] = useState<FilterJenis>("semua");
+  /** null shows every month. */
+  const [bulan, setBulan] = useState<string | null>(null);
+
+  useSearchTarget("/pettycash", ({ open, create }) => {
+    if (create) setForm("keluar");
+    if (!open) return;
+    setFilterJenis("semua");
+    setBulan(null);
+    highlightRecord(open);
+  });
+
+  const { rows, saldo, loading, loadError } = usePettycashAll();
+  const deletePettycash = useDeletePettycash();
+  const askConfirm = useConfirm();
+
+  async function handleDelete(id: string) {
+    const ok = await askConfirm({
+      title: "Hapus entri petty cash ini?",
+      confirmLabel: "Ya, Hapus",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await deletePettycash(id);
+      toast.success("Entri dihapus.");
+    } catch (err) {
+      toast.error(errorText("Entri petty cash belum terhapus.", err));
+    }
+  }
+
+  const sumMonth = bulan ?? today.slice(0, 7);
+  const inSumMonth = rows.filter((r) => r.tanggal?.startsWith(sumMonth));
+  const shown = (bulan ? inSumMonth : rows).filter(
+    (r) => filterJenis === "semua" || r.jenis === filterJenis,
+  );
+  const editing = form !== null && typeof form === "object" ? form : null;
+
+  return (
+    <FinanceLayout
+      title="Petty Cash"
+      headerAction={
+        <OverflowMenu
+          items={[
+            { key: "isi", label: "Isi saldo", onClick: () => setForm("isi") },
+            { key: "bagikan", label: "Bagikan laporan", onClick: () => setShowShare(true) },
+          ]}
+        />
+      }
+    >
+      <BarPage
+        bar={
+          <Button variant="highlight" onClick={() => setForm("keluar")}>
+            Catat pengeluaran
+          </Button>
+        }
+      >
+        <div className="grid gap-3 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-8 items-start">
+          <div className="space-y-3 lg:sticky lg:top-20">
+            <Figure
+              label="Saldo"
+              value={fmtRp(saldo)}
+              highlight={saldo >= 0}
+              tone={saldo >= 0 ? "default" : "danger"}
+              note={`${namaBulan(sumMonth)}: keluar ${fmtRp(sumJenis(inSumMonth, "keluar"))}, isi ${fmtRp(sumJenis(inSumMonth, "isi"))}`}
+            />
+            <BulanPicker value={bulan} current={today.slice(0, 7)} onChange={setBulan} />
+            <ChoiceChips
+              label="Jenis transaksi"
+              hideLabel
+              options={[
+                { value: "semua", label: "Semua" },
+                { value: "keluar", label: "Keluar" },
+                { value: "isi", label: "Isi saldo" },
+              ]}
+              value={[filterJenis]}
+              onToggle={setFilterJenis}
+            />
+          </div>
+
+          <div className="min-w-0">
+            {loadError && (
+              <p
+                role="alert"
+                className="mb-3 rounded-[22px] bg-aurum-danger-soft px-4 py-3 font-body text-sm font-semibold text-aurum-danger"
+              >
+                {errorText("Petty cash belum bisa dimuat.", { message: loadError })}
+              </p>
+            )}
+            {loading ? (
+              <p className="py-8 text-center font-body text-sm text-aurum-text-muted">Memuat...</p>
+            ) : shown.length === 0 ? (
+              <EmptyState message="Tidak ada transaksi petty cash." />
+            ) : (
+              groupPerHari(shown).map((hari) => (
+                <HariPettycash key={hari.tanggal} hari={hari} today={today} onOpen={setForm} />
+              ))
+            )}
+          </div>
+        </div>
+      </BarPage>
+
+      {form && (
+        <PettycashForm
+          initial={editing}
+          jenis={typeof form === "string" ? form : undefined}
+          rows={rows}
+          onClose={() => setForm(null)}
+          onSave={() => setForm(null)}
+          onDelete={
+            editing
+              ? () => {
+                  setForm(null);
+                  void handleDelete(editing.id);
+                }
+              : undefined
+          }
+        />
+      )}
+      {showShare && (
+        <PettycashShareModal rows={rows} saldo={saldo} onClose={() => setShowShare(false)} />
+      )}
+    </FinanceLayout>
+  );
+}

@@ -14,16 +14,16 @@ export default mergeConfig(
       environment: "jsdom",
       css: true,
       setupFiles: [path.resolve(__dirname, "../../test/setup.js")],
+      include: [
+        "src/**/*.{test,spec}.{js,jsx,ts,tsx}",
+        "../../supabase/functions/products/**/*.test.ts",
+      ],
       coverage: {
         provider: "v8",
         reportsDirectory: path.resolve(__dirname, "coverage"),
         reporter: ["text", "html", "lcov"],
         include: ["src/**/*.{js,jsx}"],
-        exclude: [
-          "src/**/*.{test,spec}.{js,jsx}",
-          "src/main.jsx",
-          "src/**/index.js",
-        ],
+        exclude: ["src/**/*.{test,spec}.{js,jsx}", "src/main.jsx", "src/**/index.js"],
         thresholds: {
           statements: 78,
           branches: 70,
@@ -32,5 +32,5 @@ export default mergeConfig(
         },
       },
     },
-  })
+  }),
 );

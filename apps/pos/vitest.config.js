@@ -12,6 +12,10 @@ export default mergeConfig(
     test: {
       name: "pos",
       environment: "jsdom",
+      include: [
+        "src/**/*.{test,spec}.{js,jsx,ts,tsx}",
+        "../../supabase/functions/pos-*/**/*.test.ts",
+      ],
       css: true,
       setupFiles: [
         path.resolve(__dirname, "../../test/setup.js"),
@@ -21,11 +25,12 @@ export default mergeConfig(
         provider: "v8",
         reportsDirectory: path.resolve(__dirname, "coverage"),
         reporter: ["text", "html", "lcov"],
-        include: ["src/**/*.{js,jsx}"],
+        include: ["src/**/*.{js,jsx,ts,tsx}"],
         exclude: [
-          "src/**/*.{test,spec}.{js,jsx}",
-          "src/main.jsx",
-          "src/**/index.js",
+          "src/**/*.{test,spec}.{js,jsx,ts,tsx}",
+          "src/main.{jsx,tsx}",
+          "src/**/index.{js,ts}",
+          "src/**/schema.ts",
           "src/shared/hooks/useTsplPrinter.js",
           "src/shared/hooks/usePushSubscription.js",
         ],
@@ -37,5 +42,5 @@ export default mergeConfig(
         },
       },
     },
-  })
+  }),
 );
