@@ -1,6 +1,6 @@
 {
   "git": {
-    "deploymentEnabled": { "**": false, "master": true, "refactor": true }
+    "deploymentEnabled": { "**": false, "master": true }
   },
   "ignoreCommand": "bash ../../scripts/vercel-ignore.sh",
   "rewrites": [
