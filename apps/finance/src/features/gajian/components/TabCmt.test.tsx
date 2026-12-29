@@ -152,6 +152,21 @@ describe("TabCmt", () => {
       expect(mockToast.success).toHaveBeenCalled();
     });
 
+    it("a locked week offers no deposits to add", () => {
+      vi.mocked(usePendingCmtSetoran).mockReturnValue({
+        groups: [
+          { namaVendor: "CMT BUDI", hargaUpah: 8000, jumlahTerima: 40, totalUpah: 320000 },
+        ] as never,
+        loading: false,
+      });
+      const { unmount } = render(<TabCmt gajianId="g1" gajian={{ status: "draft" }} />);
+      expect(screen.getByText("Tambahkan")).toBeInTheDocument();
+      unmount();
+      render(<TabCmt gajianId="g1" gajian={{ status: "final" }} />);
+      expect(screen.queryByText("Tambahkan")).not.toBeInTheDocument();
+      vi.mocked(usePendingCmtSetoran).mockReturnValue({ groups: [], loading: false });
+    });
+
     it("gagal sync -> toast.error", async () => {
       mockSyncPendingCmt.mockRejectedValueOnce(new Error("gagal jaringan"));
       const group = {

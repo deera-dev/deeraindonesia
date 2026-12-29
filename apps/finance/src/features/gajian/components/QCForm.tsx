@@ -1,11 +1,11 @@
 import { Fold, Modal, NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useFinanceConfig } from "../../pengaturan/hooks";
-import { useCmt, useFinishing, useProdukList, useSaveQC } from "../hooks";
+import { useCmt, useFinishing, useProdukList, useQC, useSaveQC } from "../hooks";
 import type { GajiQC } from "../schema";
 import {
   calcSavedManual,
@@ -49,17 +49,17 @@ export default function QCForm({
   const [picked, setPicked] = useState(initial?.karyawan_id ?? "");
   const single = onlyMember(karyawanList, "qc");
   const karyawanId = picked || (isEdit ? "" : single);
-  const [jumlahPcs, setJumlahPcs] = useState("");
-  const [jumlahPcsTouched, setJumlahPcsTouched] = useState(false);
+  const { rows: qcRows, loading: loadingRows, failed: rowsFailed } = useQC(gajianId);
+  const alreadyIn = !isEdit && !!karyawanId && qcRows.some((r) => r.karyawan_id === karyawanId);
+  const [typedPcs, setTypedPcs] = useState<string | null>(null);
+  // A second entry for the same person must be typed, never one tap.
+  const canPrefill = !isEdit && !loadingRows && !rowsFailed && !alreadyIn;
+  const jumlahPcs =
+    typedPcs ?? (canPrefill && totalFinishingPcs > 0 ? String(totalFinishingPcs) : "");
   const [catatan, setCatatan] = useState("");
   const [manualJumlah, setManualJumlah] = useState("");
   const [showManual, setShowManual] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (isEdit || jumlahPcsTouched) return;
-    if (totalFinishingPcs > 0) setJumlahPcs(String(totalFinishingPcs));
-  }, [isEdit, jumlahPcsTouched, totalFinishingPcs]);
 
   const rPcs = jumlahPcs !== "" ? Number(jumlahPcs) : (initial?.jumlah_pcs ?? 0);
   const sistemQC = rPcs * cfg.tarif_qc;
@@ -84,6 +84,10 @@ export default function QCForm({
       !produkList.some((p) => p.kode === kodeProduk)
     ) {
       toast.error(`Kode ${kodeProduk} tidak ada. Pilih dari daftar atau kosongkan.`);
+      return;
+    }
+    if (alreadyIn && total === 0) {
+      toast.error("Isi dulu jumlah QC buat entri kedua ini.");
       return;
     }
     setSaving(true);
@@ -126,12 +130,19 @@ export default function QCForm({
       }
     >
       <form onSubmit={handleSubmit} id="qc-form" className="space-y-5">
-        <KaryawanSelect
-          value={karyawanId}
-          onChange={setPicked}
-          list={karyawanList}
-          timFilter="qc"
-        />
+        <div className="space-y-2">
+          <KaryawanSelect
+            value={karyawanId}
+            onChange={setPicked}
+            list={karyawanList}
+            timFilter="qc"
+          />
+          {alreadyIn && (
+            <p className="font-body text-sm font-semibold text-aurum-warning">
+              Orang ini sudah punya entri minggu ini. Kalau disimpan, jadi entri kedua.
+            </p>
+          )}
+        </div>
 
         <div className="space-y-1.5">
           <label htmlFor="qc-jumlah-pcs-input" className={labelCls}>
@@ -142,10 +153,7 @@ export default function QCForm({
             kind="integer"
             min={0}
             value={jumlahPcs}
-            onChange={(v) => {
-              setJumlahPcsTouched(true);
-              setJumlahPcs(v);
-            }}
+            onChange={setTypedPcs}
             placeholder={String(initial?.jumlah_pcs ?? 0)}
             className={inputCls}
           />

@@ -27,6 +27,7 @@ vi.mock("../hooks", () => ({
   useKancingHppMap: () => ({ kancingHppByKode: {} }),
   useFinishing: () => ({ record: null }),
   useCmt: () => ({ rows: [] }),
+  useQC: () => ({ rows: [] }),
   useJahit: () => ({ rows: [] }),
   usePendingCmtSetoran: () => ({ groups: [] }),
 }));

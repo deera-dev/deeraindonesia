@@ -3,7 +3,7 @@ import { useState } from "react";
 import BarPage from "../../../shared/components/BarPage";
 import { fmtRp } from "../../../shared/lib/format";
 import { useCmt, useDeleteCmt } from "../hooks";
-import type { GajiCmt } from "../schema";
+import type { GajianMinggu, GajiCmt } from "../schema";
 import CmtForm from "./CmtForm";
 import EntryCard from "./EntryCard";
 import SetoranCmt from "./SetoranCmt";
@@ -11,9 +11,10 @@ import { TeamList, useDeleteEntry } from "./TeamList";
 
 interface TabCmtProps {
   gajianId: string;
+  gajian?: Pick<GajianMinggu, "status">;
 }
 
-export default function TabCmt({ gajianId }: TabCmtProps) {
+export default function TabCmt({ gajianId, gajian }: TabCmtProps) {
   const { rows, loading } = useCmt(gajianId);
   const handleDelete = useDeleteEntry(useDeleteCmt());
   const [form, setForm] = useState<GajiCmt | "new" | null>(null);
@@ -30,7 +31,7 @@ export default function TabCmt({ gajianId }: TabCmtProps) {
         </Button>
       }
     >
-      <SetoranCmt gajianId={gajianId} />
+      {gajian?.status !== "final" && <SetoranCmt gajianId={gajianId} />}
       {loading ? (
         <p className="py-8 text-center font-body text-sm text-aurum-text-muted">Memuat...</p>
       ) : rows.length === 0 ? (
