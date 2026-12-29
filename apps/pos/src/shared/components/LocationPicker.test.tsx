@@ -14,8 +14,7 @@ describe("LocationPicker", () => {
   it("shows the market of the day as automatic", () => {
     render(<LocationPicker location="cideng" onChange={vi.fn()} />);
     expect(screen.getByRole("combobox")).toHaveValue("cideng");
-    expect(screen.getByText("otomatis")).toBeInTheDocument();
-    expect(screen.queryByText("Kembalikan")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("changes the location", () => {
@@ -28,8 +27,7 @@ describe("LocationPicker", () => {
   it("marks a manual choice and can go back to automatic", () => {
     const onChange = vi.fn();
     render(<LocationPicker location="gudang" onChange={onChange} />);
-    expect(screen.getByText("diganti manual")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Kembalikan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Diganti manual, kembalikan ke Cideng" }));
     expect(onChange).toHaveBeenCalledWith("cideng");
   });
 });

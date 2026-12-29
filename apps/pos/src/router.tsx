@@ -21,12 +21,18 @@ import { usePosShell } from "./shared/posShell";
 
 function PosLayout() {
   return (
-    <AppShell sidebar={<PosSidebar />} bottomNav={<PosBottomNav />}>
+    <AppShell bottomNav={<PosBottomNav />}>
       <RouteProgress />
-      <div className="h-[calc(100dvh-var(--aurum-kb-h,5rem))] md:h-[calc(100dvh-var(--aurum-kb-h,0px))] flex flex-col overflow-hidden">
-        <PendingSalesBanner />
-        <PosHeader />
-        <Outlet />
+      <div className="flex">
+        <PosSidebar />
+        <div className="flex-1 min-w-0 h-[calc(100dvh-var(--aurum-kb-h,calc(5rem_+_env(safe-area-inset-bottom))))] md:h-[calc(100dvh-var(--aurum-kb-h,0px))]">
+          {/* The column already ends above the menu and keyboard, so sticky bars inside sit at 0. */}
+          <div className="h-full flex flex-col overflow-hidden [--aurum-kb-h:0px] [--aurum-nav-h:0px]">
+            <PendingSalesBanner />
+            <PosHeader />
+            <Outlet />
+          </div>
+        </div>
       </div>
       <PosSearch />
     </AppShell>
