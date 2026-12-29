@@ -290,6 +290,7 @@ export default function Kasir({
               gabungan={cart.gabungan}
               onOpen={cart.openWarnaPanel}
               onAddSeri={cart.addSeri}
+              onRemoveSeri={cart.removeSeri}
             />
           </div>
           {cartBarVisible && (

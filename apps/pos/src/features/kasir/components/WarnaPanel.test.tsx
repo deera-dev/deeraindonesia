@@ -95,6 +95,23 @@ describe("WarnaPanel", () => {
     expect(onSelectAll).toHaveBeenCalled();
   });
 
+  it("+ Seri stops at the stock", () => {
+    setup({ selectedWarna: { HITAM: 5 }, panelQty: { Midi: 5 } });
+    expect(button("+ Seri")).toBeDisabled();
+    expect(screen.queryByText(/nggak cukup buat 1 seri utuh/)).not.toBeInTheDocument();
+  });
+
+  it("asks to pick colors when some stock is left but no complete seri", () => {
+    const stokByWarna = { Midi: { HITAM: { gudang: 5 }, MERAH: { gudang: 1 } } };
+    setup({
+      warnaPanel: { product: { ...product, stokByWarna }, variant: midi! },
+      selectedWarna: { HITAM: 1, MERAH: 1 },
+      panelQty: { Midi: 2 },
+    });
+    expect(button("+ Seri")).toBeDisabled();
+    expect(screen.getByText(/nggak cukup buat 1 seri utuh/)).toBeInTheDocument();
+  });
+
   it("tapping a color row adds one each time", () => {
     const { onSetWarna, view } = setup();
     fireEvent.click(button("Tambah satu HITAM, stok 5"));

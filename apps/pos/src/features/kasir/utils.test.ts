@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { PosProduct } from "../../shared/types";
 import type { CartItem } from "./schema";
-import { addSeriToLine, nextSeri, sameDraft, sizeInfos, warnaSummary } from "./utils";
+import {
+  addSeriToLine,
+  nextSeri,
+  removeSeriFromLine,
+  sameDraft,
+  seriLeft,
+  sizeInfos,
+  warnaSummary,
+} from "./utils";
 
 const gudang = { location: "gudang", gabungan: false };
 const empty = { warna: {}, breakdown: {} };
@@ -45,6 +53,62 @@ describe("addSeriToLine", () => {
     const soldOut = { ...product, stokByWarna: {} };
     expect(addSeriToLine(soldOut, "Midi", undefined, gudang)).toBeNull();
   });
+
+  it("never adds a seri that misses a color, however much of the others is left", () => {
+    const line = { warna: addSeriToLine(product, "Midi", undefined, gudang) } as CartItem;
+    expect(line.warna!.map((w) => [w.nama, w.qty])).toEqual([
+      ["HITAM", 1],
+      ["MERAH", 1],
+    ]);
+    expect(addSeriToLine(product, "Midi", line, gudang)).toBeNull();
+  });
+});
+
+describe("seriLeft", () => {
+  it("is set by the color with the least stock", () => {
+    const stok = { HITAM: { gudang: 9 }, MERAH: { gudang: 4 }, NAVY: { gudang: 2 } };
+    const full = { ...product, stokByWarna: { Midi: stok } };
+    expect(seriLeft(full, "Midi", empty, gudang)).toBe(2);
+    const picked = { warna: { NAVY: 1 }, breakdown: {} };
+    expect(seriLeft(full, "Midi", picked, gudang)).toBe(1);
+  });
+
+  it("counts other locations when they are on", () => {
+    expect(seriLeft(product, "Midi", empty, { location: "gudang", gabungan: true })).toBe(1);
+  });
+});
+
+describe("removeSeriFromLine", () => {
+  it("takes one of each color and leaves loose pieces", () => {
+    const line = {
+      warna: [
+        { nama: "HITAM", qty: 2, breakdown: [{ location: "gudang", qty: 2 }] },
+        { nama: "MERAH", qty: 1, breakdown: [{ location: "gudang", qty: 1 }] },
+      ],
+    } as CartItem;
+    expect(removeSeriFromLine(product, "Midi", line, gudang)).toEqual([
+      { nama: "HITAM", qty: 1, breakdown: [{ location: "gudang", qty: 1 }] },
+    ]);
+  });
+
+  it("gives other locations their pieces back first", () => {
+    const line = {
+      warna: [
+        {
+          nama: "HITAM",
+          qty: 3,
+          breakdown: [
+            { location: "gudang", qty: 2 },
+            { location: "cideng", qty: 1 },
+          ],
+        },
+      ],
+    } as CartItem;
+    const all = { location: "gudang", gabungan: true };
+    expect(removeSeriFromLine(product, "Midi", line, all)).toEqual([
+      { nama: "HITAM", qty: 2, breakdown: [{ location: "gudang", qty: 2 }] },
+    ]);
+  });
 });
 
 describe("sizeInfos", () => {
@@ -69,6 +133,10 @@ describe("sizeInfos", () => {
         warnaAda: 2,
         pcs: 3,
         seri: 1,
+        lebih: 1,
+        seriMax: 1,
+        seriLeft: 0,
+        adaSisa: false,
       },
     ]);
   });

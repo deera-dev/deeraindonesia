@@ -98,6 +98,9 @@ export default function CartItem({
       {item.warna && (
         <RowMeta>
           <span className="line-clamp-2">{warnaSummary(item.warna, warnaTotal)}</span>
+          {canOpen && (
+            <span className="text-aurum-text underline underline-offset-4">Ubah warna</span>
+          )}
         </RowMeta>
       )}
       {split && <RowMeta>{split}</RowMeta>}

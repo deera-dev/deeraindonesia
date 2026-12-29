@@ -175,6 +175,18 @@ describe("EditSaleModal", () => {
     );
   });
 
+  it("never saves a discount above the subtotal", async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={onSave} />);
+    const subtotal = simpleSale.items.reduce((s, i) => s + i.qty * i.harga, 0);
+    fireEvent.change(screen.getByLabelText("Diskon (Rp)"), { target: { value: "999.999.999" } });
+    fillNote();
+    fireEvent.click(screen.getByRole("button", { name: "Simpan Perubahan" }));
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ discount: subtotal })),
+    );
+  });
+
   it("allows buyer name change", () => {
     render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={vi.fn()} />);
     const input = screen.getByTestId("buyer-input");

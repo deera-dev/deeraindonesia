@@ -28,10 +28,8 @@ vi.mock("@deera/shared/features/auth/hooks", () => ({
 vi.mock("../../shared/hooks/useTransactionNotification", () => ({
   useTransactionNotification: vi.fn(() => ({ notifyTransaction: vi.fn() })),
 }));
-const removeToast = vi.hoisted(() => vi.fn());
 vi.mock("@deera/shared/features/toast/hooks", () => ({
-  toast: { success: vi.fn(), error: vi.fn(), warn: vi.fn(), undo: vi.fn(() => 7) },
-  useToastStore: { getState: () => ({ remove: removeToast }) },
+  toast: { success: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));
 
 import { toast } from "@deera/shared/features/toast/hooks";
@@ -447,7 +445,6 @@ describe("useCart", () => {
       },
     };
     const [midi, gamis] = twoSizes.variants;
-    const undoToast = () => vi.mocked(toast.undo).mock.lastCall!;
 
     it("adds one of every color in stock, straight into the cart", () => {
       const { result } = renderHook(() => useCart("gudang"));
@@ -468,53 +465,64 @@ describe("useCart", () => {
           ],
         },
       ]);
-      expect(undoToast()[0]).toBe("D-01 Midi, 2 pcs masuk");
     });
 
-    it("adds to the line already in the cart, skips colors that ran out, keeps a changed price", () => {
+    it("adds to the line already in the cart and keeps a changed price", () => {
       const { result } = renderHook(() => useCart("gudang"));
-      act(() => result.current.addSeri(twoSizes, midi!));
-      act(() => result.current.setItemHarga("D-01-Midi", 90000));
-      act(() => result.current.addSeri(twoSizes, midi!));
+      act(() => result.current.addSeri(twoSizes, gamis!));
+      act(() => result.current.setItemHarga("D-01-Gamis", 90000));
+      act(() => result.current.addSeri(twoSizes, gamis!));
       expect(result.current.cart).toHaveLength(1);
       expect(result.current.cart[0]!.harga).toBe(90000);
-      expect(result.current.cart[0]!.warna!.map((w) => [w.nama, w.qty])).toEqual([
-        ["HITAM", 2],
-        ["MERAH", 1],
-      ]);
-      expect(undoToast()[0]).toBe("D-01 Midi, 1 pcs masuk");
+      expect(result.current.cart[0]!.warna!.map((w) => [w.nama, w.qty])).toEqual([["HITAM", 2]]);
     });
 
-    it("says so when no stock is left and leaves the cart alone", () => {
+    it("opens the colors instead of adding an incomplete seri", () => {
       const { result } = renderHook(() => useCart("gudang"));
-      act(() => result.current.addSeri(twoSizes, gamis!));
-      act(() => result.current.addSeri(twoSizes, gamis!));
-      const before = result.current.cart;
-      act(() => result.current.addSeri(twoSizes, gamis!));
-      expect(result.current.cart).toBe(before);
-      expect(toast.warn).toHaveBeenCalledWith("Stok D-01 Gamis sudah masuk keranjang semua.");
-    });
-
-    it("never lowers a count that is above today's stock", () => {
-      const { result } = renderHook(() => useCart("gudang"));
-      act(() => {
-        useKasirDraftStore.getState().setCart([
-          {
-            key: "D-01-Midi",
-            kode: "D-01",
-            size: "Midi",
-            harga: 100000,
-            hpp: 0,
-            qty: null,
-            warna: [{ nama: "MERAH", qty: 4, breakdown: [{ location: "cideng", qty: 4 }] }],
-          },
-        ]);
-      });
       act(() => result.current.addSeri(twoSizes, midi!));
-      expect(result.current.cart[0]!.warna).toEqual([
-        { nama: "MERAH", qty: 4, breakdown: [{ location: "cideng", qty: 4 }] },
-        { nama: "HITAM", qty: 1, breakdown: [{ location: "gudang", qty: 1 }] },
-      ]);
+      const before = result.current.cart;
+      act(() => result.current.addSeri(twoSizes, midi!));
+      expect(result.current.cart).toBe(before);
+      expect(result.current.warnaPanel).toMatchObject({ variant: midi });
+      expect(result.current.selectedWarna).toEqual({ HITAM: 1, MERAH: 1 });
+    });
+
+    it("leaves a line above today's stock alone and opens the colors", () => {
+      const { result } = renderHook(() => useCart("gudang"));
+      const line = {
+        key: "D-01-Midi",
+        kode: "D-01",
+        size: "Midi",
+        harga: 100000,
+        hpp: 0,
+        qty: null,
+        warna: [{ nama: "MERAH", qty: 4, breakdown: [{ location: "cideng", qty: 4 }] }],
+      };
+      act(() => useKasirDraftStore.getState().setCart([line]));
+      act(() => result.current.addSeri(twoSizes, midi!));
+      expect(result.current.cart).toEqual([line]);
+      expect(result.current.warnaPanel).not.toBeNull();
+    });
+
+    it("removeSeri takes one seri out, then the whole line", () => {
+      const { result } = renderHook(() => useCart("gudang"));
+      act(() => result.current.addSeri(twoSizes, gamis!));
+      act(() => result.current.addSeri(twoSizes, gamis!));
+      act(() => result.current.removeSeri(twoSizes, gamis!));
+      expect(result.current.cart[0]!.warna!.map((w) => [w.nama, w.qty])).toEqual([["HITAM", 1]]);
+      act(() => result.current.removeSeri(twoSizes, gamis!));
+      expect(result.current.cart).toEqual([]);
+    });
+
+    it("removeSeri opens the colors when only loose pieces are in the cart", () => {
+      const { result } = renderHook(() => useCart("gudang"));
+      act(() => result.current.openWarnaPanel(twoSizes, midi!));
+      act(() => result.current.setSelectedWarna({ HITAM: 2 }));
+      act(() => result.current.confirmWarna());
+      const before = result.current.cart;
+      act(() => result.current.removeSeri(twoSizes, midi!));
+      expect(result.current.cart).toBe(before);
+      expect(result.current.warnaPanel).not.toBeNull();
     });
 
     it("takes from other locations when all locations are on", () => {
@@ -526,29 +534,11 @@ describe("useCart", () => {
       ]);
     });
 
-    it("adds one piece of a product without colors", () => {
+    it("adds and removes one piece of a product without colors", () => {
       const { result } = renderHook(() => useCart("gudang"));
       act(() => result.current.addSeri(p1NoWarna, p1NoWarna.variants[0]!));
       expect(result.current.cart[0]).toMatchObject({ kode: "D-02", qty: 1, warna: null });
-      expect(undoToast()[0]).toBe("D-02 Midi, 1 pcs masuk");
-    });
-
-    it("Batalkan puts the cart back", () => {
-      const { result } = renderHook(() => useCart("gudang"));
-      act(() => result.current.addSeri(twoSizes, midi!));
-      const before = result.current.cart;
-      act(() => result.current.addSeri(twoSizes, gamis!));
-      act(() => undoToast()[1]());
-      expect(result.current.cart).toBe(before);
-    });
-
-    it("Batalkan goes away and does nothing once the cart changed or was paid", () => {
-      const { result } = renderHook(() => useCart("gudang"));
-      act(() => result.current.addSeri(twoSizes, midi!));
-      expect(removeToast).not.toHaveBeenCalled();
-      act(() => result.current.resetCart());
-      expect(removeToast).toHaveBeenCalledWith(7);
-      act(() => undoToast()[1]());
+      act(() => result.current.removeSeri(p1NoWarna, p1NoWarna.variants[0]!));
       expect(result.current.cart).toEqual([]);
     });
   });

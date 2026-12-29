@@ -3,7 +3,7 @@ import { formatHarga } from "@deera/shared/lib/constants";
 import { getMarketLabel } from "@deera/shared/lib/marketDay";
 import type { PosLocation, ProductVariant } from "../../../shared/types";
 import type { CartItem, LocationQtyMap, WarnaPanelState } from "../schema";
-import { sizeInfos } from "../utils";
+import { nextSeri, seriLeft, sizeInfos } from "../utils";
 import WarnaRow from "./WarnaRow";
 
 export default function WarnaPanel({
@@ -47,6 +47,11 @@ export default function WarnaPanel({
   const line = lines.find((i) => i.size === variant.size);
   const totalPcs = Object.values(panelQty).reduce((s, q) => s + q, 0);
   const totalRp = sizes.reduce((s, i) => s + (panelQty[i.variant.size] ?? 0) * i.variant.harga, 0);
+  const scope = { location, gabungan };
+  const draft = { warna: selectedWarna, breakdown: selectedBreakdown };
+  const canAddSeri = seriLeft(product, variant.size, draft, scope) > 0;
+  const more = nextSeri(product, variant.size, draft, scope).warna;
+  const someLeft = Object.keys(more).some((w) => (more[w] ?? 0) > (selectedWarna[w] ?? 0));
 
   return (
     <Modal
@@ -95,10 +100,22 @@ export default function WarnaPanel({
             if (next) onSelectSize(next);
           }}
         />
-        <Button variant="outline" size="sm" className="shrink-0" onClick={onSelectAll}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="shrink-0"
+          disabled={!canAddSeri}
+          onClick={onSelectAll}
+        >
           + Seri
         </Button>
       </div>
+
+      {!canAddSeri && someLeft && (
+        <RowMeta tone="warning">
+          Sisa stoknya nggak cukup buat 1 seri utuh. Pilih warna yang masih ada di bawah.
+        </RowMeta>
+      )}
 
       {line && line.harga !== variant.harga && (
         <RowMeta tone="warning">

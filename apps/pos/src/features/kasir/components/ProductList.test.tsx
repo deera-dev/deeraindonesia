@@ -48,6 +48,7 @@ const line = (size: string, warna: Record<string, number>, kode = "D-01"): CartI
 function setup(props: Partial<Parameters<typeof ProductList>[0]> = {}) {
   const onOpen = vi.fn();
   const onAddSeri = vi.fn();
+  const onRemoveSeri = vi.fn();
   render(
     <ProductList
       products={[p1]}
@@ -58,10 +59,11 @@ function setup(props: Partial<Parameters<typeof ProductList>[0]> = {}) {
       gabungan={false}
       onOpen={onOpen}
       onAddSeri={onAddSeri}
+      onRemoveSeri={onRemoveSeri}
       {...props}
     />,
   );
-  return { onOpen, onAddSeri };
+  return { onOpen, onAddSeri, onRemoveSeri };
 }
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 
@@ -86,14 +88,21 @@ describe("ProductList", () => {
       setup();
       expect(document.querySelector("img")).toHaveAttribute("src", "img.jpg");
       expect(screen.getByText("D-01")).toBeInTheDocument();
-      const midi = button("Pilih warna D-01 Midi");
-      expect(midi).toHaveTextContent("Midi Rp 100.000");
-      expect(within(midi).getByText("5 pcs")).toBeInTheDocument();
+      expect(screen.getByText("Midi").parentElement).toHaveTextContent("Midi 5 pcs");
+      expect(screen.getByText("Rp 100.000")).toBeInTheDocument();
+      expect(screen.getByText("Rp 120.000")).toBeInTheDocument();
     });
 
-    it("says when a seri is not complete", () => {
+    it("shows one price under the code when every size costs the same", () => {
+      const variants = p1.variants!.map((v) => ({ ...v, harga: 100000 }));
+      setup({ products: [{ ...p1, variants }] });
+      expect(screen.getAllByText("Rp 100.000")).toHaveLength(1);
+    });
+
+    it("says how many seri the stock allows, and when a color is missing", () => {
       setup();
-      expect(screen.getByText("4 pcs, 1 dari 2 warna")).toBeInTheDocument();
+      expect(screen.getByText("cukup 2 seri")).toBeInTheDocument();
+      expect(screen.getByText("1 dari 2 warna, cukup 4 seri")).toBeInTheDocument();
     });
 
     it("+ Seri adds that size without opening the sheet", () => {
@@ -103,17 +112,38 @@ describe("ProductList", () => {
       expect(onOpen).not.toHaveBeenCalled();
     });
 
-    it("counts the complete seri already in the cart", () => {
-      setup({ cart: [line("Midi", { HITAM: 2, MERAH: 1 }), line("Gamis", { HITAM: 2 })] });
-      expect(button("1 seri ✓ D-01 Midi")).toBeEnabled();
-      expect(button("2 seri ✓ D-01 Gamis")).toBeEnabled();
+    it("becomes minus, the amount written out, and plus", () => {
+      const { onAddSeri, onRemoveSeri } = setup({ cart: [line("Midi", { HITAM: 1, MERAH: 1 })] });
+      const control = screen.getByRole("group", { name: "Di keranjang D-01 Midi" });
+      expect(within(control).getByRole("status")).toHaveTextContent("1 seri2 pcs");
+      fireEvent.click(button("Tambah 1 seri D-01 Midi"));
+      expect(onAddSeri).toHaveBeenCalledWith(p1, p1.variants![0]);
+      fireEvent.click(button("Kurangi 1 seri D-01 Midi"));
+      expect(onRemoveSeri).toHaveBeenCalledWith(p1, p1.variants![0]);
     });
 
-    it("tapping a size opens the sheet at that size, the photo opens the first one", () => {
+    it("names loose pieces apart from the seri", () => {
+      setup({ cart: [line("Midi", { HITAM: 3, MERAH: 1 }), line("Gamis", { MERAH: 2 })] });
+      const amount = (size: string) =>
+        within(screen.getByRole("group", { name: `Di keranjang D-01 ${size}` })).getByRole(
+          "status",
+        );
+      expect(amount("Midi")).toHaveTextContent("1 seri+ 2 pcs");
+      expect(amount("Gamis")).toHaveTextContent("2 pcs");
+      expect(button("Ubah warna D-01 Gamis")).toBeEnabled();
+    });
+
+    it("plus leads to the colors when no complete seri is left, and stops at the stock", () => {
+      setup({ cart: [line("Midi", { HITAM: 2, MERAH: 2 }), line("Gamis", { HITAM: 4 })] });
+      expect(button("Pilih warna yang masih ada D-01 Midi")).toBeEnabled();
+      expect(button("Pilih warna yang masih ada D-01 Gamis")).toBeDisabled();
+    });
+
+    it("Warna and the photo open the sheet", () => {
       const { onOpen } = setup();
-      fireEvent.click(button("Pilih warna D-01 Gamis"));
-      expect(onOpen).toHaveBeenLastCalledWith(p1, p1.variants![1]);
+      fireEvent.click(button("Pilih warna D-01"));
       fireEvent.click(button("Buka D-01"));
+      expect(onOpen).toHaveBeenCalledTimes(2);
       expect(onOpen).toHaveBeenLastCalledWith(p1, p1.variants![0]);
     });
 
@@ -127,19 +157,20 @@ describe("ProductList", () => {
     it("counts the stock of all locations when gabungan is on", () => {
       setup({ products: [soldOut], gabungan: true });
       expect(screen.queryByText("Habis")).not.toBeInTheDocument();
-      expect(screen.getByText("6 pcs, 1 dari 2 warna")).toBeInTheDocument();
+      expect(screen.getByText("1 dari 2 warna, cukup 6 seri")).toBeInTheDocument();
     });
 
     it("a size without a price can't be sold", () => {
       setup({ products: [{ ...p1, variants: [{ size: "Midi", harga: 0 }] }] });
-      expect(screen.getAllByText(/belum ada harga/)).toHaveLength(2);
+      expect(screen.getAllByText("Belum ada harga")).toHaveLength(2);
       expect(button("+ Seri D-01 Midi")).toBeDisabled();
     });
 
     it("a product without colors adds one piece at a time", () => {
       const inCart = { ...line("Midi", {}, "D-03"), warna: null, qty: 2 };
       const { onAddSeri } = setup({ products: [plain], cart: [inCart] });
-      fireEvent.click(button("2 pcs ✓ D-03 Midi"));
+      expect(screen.getByRole("status")).toHaveTextContent("2 pcs");
+      fireEvent.click(button("Tambah 1 pcs D-03 Midi"));
       expect(onAddSeri).toHaveBeenCalledWith(plain, plain.variants![0]);
     });
   });

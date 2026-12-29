@@ -1,14 +1,17 @@
 import {
+  Button,
   EmptyState,
   Modal,
   PhotoGrid,
   PhotoThumb,
   PhotoTile,
+  RowMeta,
 } from "@deera/shared/components/aurum";
+import { formatHarga } from "@deera/shared/lib/constants";
 import { useState } from "react";
 import type { PosLocation, PosProduct, ProductVariant } from "../../../shared/types";
 import type { CartItem } from "../schema";
-import { sizeInfos } from "../utils";
+import { type SizeInfo, sizeInfos } from "../utils";
 import SizeLines from "./SizeLines";
 
 interface ListProps {
@@ -18,9 +21,15 @@ interface ListProps {
   gabungan: boolean;
   onOpen: (product: PosProduct, variant: ProductVariant) => void;
   onAddSeri: (product: PosProduct, variant: ProductVariant) => void;
+  onRemoveSeri: (product: PosProduct, variant: ProductVariant) => void;
 }
 
 const piecesOf = (sizes: { pcs: number }[]) => sizes.reduce((s, i) => s + i.pcs, 0) || null;
+
+/** The price sits once under the code when every size costs the same. */
+const onePrice = (sizes: SizeInfo[]) =>
+  (sizes[0]?.variant.harga ?? 0) > 0 &&
+  sizes.every((s) => s.variant.harga === sizes[0]!.variant.harga);
 
 export default function ProductList({
   showPhotos,
@@ -38,7 +47,15 @@ export default function ProductList({
   return showPhotos ? <PhotoMode {...list} /> : <RowMode {...list} />;
 }
 
-function RowMode({ products, cart, location, gabungan, onOpen, onAddSeri }: ListProps) {
+function RowMode({
+  products,
+  cart,
+  location,
+  gabungan,
+  onOpen,
+  onAddSeri,
+  onRemoveSeri,
+}: ListProps) {
   return (
     <div className="grid gap-2 items-start grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))]">
       {products.map((product) => {
@@ -64,14 +81,31 @@ function RowMode({ products, cart, location, gabungan, onOpen, onAddSeri }: List
               photo
             )}
             <div className="flex-1 min-w-0">
-              <h3 className="font-body text-base font-extrabold leading-snug tabular-nums text-aurum-text break-words">
-                {product.kode}
-              </h3>
+              <div className="flex items-center gap-2 min-h-11">
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-body text-base font-extrabold leading-snug tabular-nums text-aurum-text break-words">
+                    {product.kode}
+                  </h3>
+                  {onePrice(sizes) && <RowMeta>Rp {formatHarga(sizes[0]!.variant.harga)}</RowMeta>}
+                </div>
+                {canOpen && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="shrink-0 !bg-aurum-surface-raised"
+                    onClick={() => onOpen(product, first)}
+                    aria-label={`Pilih warna ${product.kode}`}
+                  >
+                    Warna
+                  </Button>
+                )}
+              </div>
               <SizeLines
                 product={product}
                 sizes={sizes}
-                onOpen={canOpen ? (v) => onOpen(product, v) : undefined}
+                showPrice={!onePrice(sizes)}
                 onAddSeri={(v) => onAddSeri(product, v)}
+                onRemoveSeri={(v) => onRemoveSeri(product, v)}
               />
             </div>
           </article>
@@ -81,7 +115,15 @@ function RowMode({ products, cart, location, gabungan, onOpen, onAddSeri }: List
   );
 }
 
-function PhotoMode({ products, cart, location, gabungan, onOpen, onAddSeri }: ListProps) {
+function PhotoMode({
+  products,
+  cart,
+  location,
+  gabungan,
+  onOpen,
+  onAddSeri,
+  onRemoveSeri,
+}: ListProps) {
   const [pickedKode, setPickedKode] = useState<string | null>(null);
   const picked = products.find((p) => p.kode === pickedKode);
   const scope = { location, gabungan };
@@ -99,7 +141,7 @@ function PhotoMode({ products, cart, location, gabungan, onOpen, onAddSeri }: Li
               photo={product.image}
               title={product.kode}
               meta={stok === 0 ? "Habis" : `${stok} pcs`}
-              count={piecesOf(sizes)}
+              count={piecesOf(sizes) ?? (first ? "+" : null)}
               dimmed={!first}
               openLabel={`Buka ${product.kode}`}
               onOpen={
@@ -123,7 +165,9 @@ function PhotoMode({ products, cart, location, gabungan, onOpen, onAddSeri }: Li
           <SizeLines
             product={picked}
             sizes={sizeInfos(picked, cart, scope)}
+            showPrice
             onAddSeri={(v) => onAddSeri(picked, v)}
+            onRemoveSeri={(v) => onRemoveSeri(picked, v)}
           />
         )}
       </Modal>

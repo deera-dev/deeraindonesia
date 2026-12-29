@@ -106,7 +106,34 @@ export function nextSeri(
   return { warna, breakdown };
 }
 
-/** The line's colors after one more seri, or null when no color has stock left. */
+const EMPTY: SizeDraft = { warna: {}, breakdown: {} };
+
+/** Colors one seri holds. A color with no stock at all is left out, as the shop always did. */
+function seriColors(product: PosProduct, size: string, scope: StokScope): string[] {
+  const one = nextSeri(product, size, EMPTY, scope).warna;
+  return Object.keys(one).filter((w) => (one[w] ?? 0) > 0);
+}
+
+/** How many more complete seri fit on top of the draft. */
+export function seriLeft(
+  product: PosProduct,
+  size: string,
+  draft: SizeDraft,
+  scope: StokScope,
+): number {
+  const colors = seriColors(product, size, scope);
+  let count = 0;
+  let current = draft;
+  while (colors.length > 0) {
+    const next = nextSeri(product, size, current, scope);
+    if (!colors.every((w) => (next.warna[w] ?? 0) > (current.warna[w] ?? 0))) break;
+    current = next;
+    count += 1;
+  }
+  return count;
+}
+
+/** The line's colors after one more complete seri, or null when none is left. */
 export function addSeriToLine(
   product: PosProduct,
   size: string,
@@ -114,14 +141,38 @@ export function addSeriToLine(
   scope: StokScope,
 ): WarnaQty[] | null {
   const draft = lineDraft(line);
+  if (seriLeft(product, size, draft, scope) === 0) return null;
   const next = nextSeri(product, size, draft, scope);
-  const raised = Object.keys(next.warna).filter(
-    (w) => (next.warna[w] ?? 0) > (draft.warna[w] ?? 0),
+  const added = draftToWarna(next, scope).filter(
+    (w) => (next.warna[w.nama] ?? 0) > (draft.warna[w.nama] ?? 0),
   );
-  if (!raised.length) return null;
-  const added = draftToWarna(next, scope).filter((w) => raised.includes(w.nama));
   const kept = (line?.warna ?? []).map((w) => added.find((a) => a.nama === w.nama) ?? w);
   return [...kept, ...added.filter((a) => !kept.includes(a))];
+}
+
+/** The line's colors after taking out one complete seri. */
+export function removeSeriFromLine(
+  product: PosProduct,
+  size: string,
+  line: CartItem,
+  { location, gabungan }: StokScope,
+): WarnaQty[] {
+  const colors = seriColors(product, size, { location, gabungan });
+  return (line.warna ?? [])
+    .map((w) => {
+      if (!colors.includes(w.nama)) return w;
+      const qty = w.qty - 1;
+      const breakdown = gabungan
+        ? allocateAcrossLocations({
+            stokByLoc: breakdownArrToMap(w.breakdown),
+            primaryLocation: location,
+            currentBreakdown: w.breakdown ?? [],
+            want: qty,
+          })
+        : [{ location, qty }];
+      return { ...w, qty, breakdown };
+    })
+    .filter((w) => w.qty > 0);
 }
 
 export function availableVariants(product: PosProduct): ProductVariant[] {
@@ -139,6 +190,14 @@ export interface SizeInfo {
   pcs: number;
   /** Complete seri already in the cart. */
   seri: number;
+  /** Pieces in the cart on top of the complete seri. */
+  lebih: number;
+  /** Complete seri the stock allows in total. */
+  seriMax: number;
+  /** Complete seri that can still be added. */
+  seriLeft: number;
+  /** Any color that can still be added. */
+  adaSisa: boolean;
 }
 
 export function sizeInfos(product: PosProduct, cart: CartItem[], scope: StokScope): SizeInfo[] {
@@ -148,17 +207,23 @@ export function sizeInfos(product: PosProduct, cart: CartItem[], scope: StokScop
       ? getCombinedStokVariant(product, size)
       : getTotalStokVariant(product, size, scope.location);
     const line = cart.find((i) => i.key === lineKey(product.kode, size));
-    const inCart = lineDraft(line).warna;
-    const oneSeri = Object.entries(
-      nextSeri(product, size, { warna: {}, breakdown: {} }, scope).warna,
-    ).filter(([, q]) => q > 0);
+    const draft = lineDraft(line);
+    const colors = seriColors(product, size, scope);
+    const seri = colors.length ? Math.min(...colors.map((w) => draft.warna[w] ?? 0)) : 0;
+    const pcs = line ? itemQty(line) : 0;
     return {
       variant,
       stok,
       sellable: stok > 0 && variant.harga > 0,
-      warnaAda: oneSeri.length,
-      pcs: line ? itemQty(line) : 0,
-      seri: oneSeri.length ? Math.min(...oneSeri.map(([w]) => inCart[w] ?? 0)) : 0,
+      warnaAda: colors.length,
+      pcs,
+      seri,
+      lebih: pcs - seri * colors.length,
+      seriMax: seriLeft(product, size, EMPTY, scope),
+      seriLeft: seriLeft(product, size, draft, scope),
+      adaSisa: product.warna?.length
+        ? draftQty(nextSeri(product, size, draft, scope)) > draftQty(draft)
+        : pcs < stok,
     };
   });
 }

@@ -55,6 +55,7 @@ vi.mock("../hooks", () => ({
     panelQty: {},
     selectSize: vi.fn(),
     addSeri: vi.fn(),
+    removeSeri: vi.fn(),
     removePanelItem: vi.fn(),
   })),
   useCheckout: vi.fn(() => ({
@@ -344,6 +345,7 @@ const baseCart = {
   panelQty: {},
   selectSize: vi.fn(),
   addSeri: vi.fn(),
+  removeSeri: vi.fn(),
   removePanelItem: vi.fn(),
 };
 

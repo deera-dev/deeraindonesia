@@ -77,9 +77,9 @@ export default function EditSaleModal({
     setItems((prev) => addItemToList(prev, spec, saleLocation));
   }
 
-  const discountNum = parseInt(discount.replace(/\D/g, ""), 10) || 0;
   const subtotal = items.reduce((s, item) => s + effectiveQty(item) * item.harga, 0);
-  const total = Math.max(0, subtotal - discountNum);
+  const discountNum = Math.min(parseInt(discount.replace(/\D/g, ""), 10) || 0, subtotal);
+  const total = subtotal - discountNum;
 
   function confirmPendingRemove() {
     if (!pendingRemove) return;

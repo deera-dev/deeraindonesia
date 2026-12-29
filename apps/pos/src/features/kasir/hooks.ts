@@ -1,8 +1,8 @@
 import { displayName, useAuth } from "@deera/shared/features/auth/hooks";
-import { toast, useToastStore } from "@deera/shared/features/toast/hooks";
+import { toast } from "@deera/shared/features/toast/hooks";
 import { errorHint, friendlyError } from "@deera/shared/lib/friendlyError";
 import { LOCATIONS } from "@deera/shared/lib/marketDay";
-import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { LocalSale } from "../../lib/db";
 import { useTransactionNotification } from "../../shared/hooks/useTransactionNotification";
 import { localDateStr } from "../../shared/lib/localDate";
@@ -42,23 +42,15 @@ import {
   lineDraft,
   lineKey,
   nextSeri,
+  removeSeriFromLine,
   sameDraft,
+  sizeInfos,
 } from "./utils";
 
 export function useKasirView() {
   const showPhotos = useKasirViewStore((s) => s.showPhotos);
   const setShowPhotos = useKasirViewStore((s) => s.setShowPhotos);
   return { showPhotos, setShowPhotos };
-}
-
-interface AddUndo {
-  toastId: number;
-  after: CartItem[];
-}
-
-function dropUndo(ref: RefObject<AddUndo | null>) {
-  if (ref.current) useToastStore.getState().remove(ref.current.toastId);
-  ref.current = null;
 }
 
 export function useExchange() {
@@ -85,7 +77,6 @@ export function useCart(location: PosLocation) {
   const [gabungan, setGabungan] = useState(false);
   const [selectedBreakdown, setSelectedBreakdown] = useState<Record<string, LocationQtyMap>>({});
   const [otherSizes, setOtherSizes] = useState<Record<string, SizeDraft>>({});
-  const undoRef = useRef<AddUndo | null>(null);
 
   const showDiskon = useKasirDraftStore((s) => s.showDiskon);
   const setShowDiskon = useKasirDraftStore((s) => s.setShowDiskon);
@@ -223,35 +214,35 @@ export function useCart(location: PosLocation) {
     closeWarnaPanel();
   }
 
-  useEffect(() => {
-    if (undoRef.current && undoRef.current.after !== cart) dropUndo(undoRef);
-  }, [cart]);
-
+  /** Adds one complete seri. When none is left the cashier picks the colors. */
   function addSeri(product: PosProduct, variant: ProductVariant) {
-    const before = useKasirDraftStore.getState().cart;
     if (!product.warna?.length) {
       _addSimple(product, variant);
-    } else {
-      const key = lineKey(product.kode, variant.size);
-      const line = before.find((i) => i.key === key);
-      const warna = addSeriToLine(product, variant.size, line, { location, gabungan });
-      if (!warna) {
-        toast.warn(`Stok ${product.kode} ${variant.size} sudah masuk keranjang semua.`);
-        return;
-      }
-      putLine(key, line ? { ...line, warna } : newLine(product, variant, warna));
+      return;
     }
-    const after = useKasirDraftStore.getState().cart;
-    const count = (items: CartItem[]) => items.reduce((s, i) => s + itemQty(i), 0);
-    dropUndo(undoRef);
-    const toastId = toast.undo(
-      `${product.kode} ${variant.size}, ${count(after) - count(before)} pcs masuk`,
-      () => {
-        // Only while nothing else changed: a paid or edited cart must not come back.
-        if (useKasirDraftStore.getState().cart === after) setCart(before);
-      },
+    const key = lineKey(product.kode, variant.size);
+    const line = useKasirDraftStore.getState().cart.find((i) => i.key === key);
+    const warna = addSeriToLine(product, variant.size, line, { location, gabungan });
+    if (warna) putLine(key, line ? { ...line, warna } : newLine(product, variant, warna));
+    else showWarnaPanel(product, variant);
+  }
+
+  function removeSeri(product: PosProduct, variant: ProductVariant) {
+    const key = lineKey(product.kode, variant.size);
+    if (!product.warna?.length) {
+      updateQty(key, -1, [product]);
+      return;
+    }
+    const info = sizeInfos(product, cart, { location, gabungan }).find(
+      (i) => i.variant.size === variant.size,
     );
-    undoRef.current = { toastId, after };
+    const line = cart.find((i) => i.key === key);
+    if (!line || !info?.seri) {
+      showWarnaPanel(product, variant);
+      return;
+    }
+    const warna = removeSeriFromLine(product, variant.size, line, { location, gabungan });
+    putLine(key, warna.length ? { ...line, warna } : null);
   }
 
   function editWarnaItem(item: CartItem, products: PosProduct[]) {
@@ -416,6 +407,7 @@ export function useCart(location: PosLocation) {
     confirmWarna,
     removePanelItem,
     addSeri,
+    removeSeri,
     editWarnaItem,
     updateQty,
     setItemHarga,
