@@ -76,6 +76,17 @@ beforeEach(() => {
   useHppTemplateFilterStore.getState().resetAll();
 });
 
+it("the phone's back closes the delete question and stays on the list", async () => {
+  await open();
+  await tab(/^Semua HPP/);
+  await menu("D-07-OSK", "Hapus");
+  expect(screen.getByRole("dialog", { name: "Hapus HPP?" })).toBeInTheDocument();
+  act(() => window.history.back());
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(screen.getByRole("tab", { name: "Semua HPP" })).toHaveAttribute("aria-selected", "true");
+  expect(api.deleteHppTemplate).not.toHaveBeenCalled();
+});
+
 describe("ProduksiHPPPage, without HPP", () => {
   it("opens on cut codes that have no HPP, also when only their fabrics are known", async () => {
     await open();
