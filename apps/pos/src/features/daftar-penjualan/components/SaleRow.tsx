@@ -53,7 +53,7 @@ export default function SaleRow({
               isRetur ? "text-aurum-warning" : "text-aurum-text"
             }`}
           >
-            Rp {formatHarga(shown.total)}
+            Rp {formatHarga(shown.total) || "0"}
           </button>
           <div className="flex items-center gap-1">
             {canRetur && (

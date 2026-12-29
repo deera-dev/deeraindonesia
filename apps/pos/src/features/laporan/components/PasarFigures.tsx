@@ -12,7 +12,6 @@ export default function PasarFigures({ summary }: { summary: PasarSummary }) {
           label="Omset"
           value={`Rp ${formatHarga(omset) || "0"}`}
           note={`${transaksi} transaksi`}
-          highlight
         />
         <Figure
           label="Barang"

@@ -64,7 +64,7 @@ export default function SaleDetail({
               {isRetur ? "Total retur" : "Total"}
             </span>
             <span className="block text-[17px] font-extrabold leading-tight tabular-nums">
-              Rp {formatHarga(shown.total)}
+              Rp {formatHarga(shown.total) || "0"}
             </span>
           </div>
           {!isRetur && actions.onRetur && (

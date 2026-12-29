@@ -55,7 +55,7 @@ export default function KeepRow({
             className={`flex items-center ${menuUp ? "[&_[role=menu]]:top-auto [&_[role=menu]]:bottom-full" : ""}`}
           >
             <span className="font-body text-base font-extrabold tabular-nums text-aurum-text">
-              Rp {formatHarga(keep.total)}
+              Rp {formatHarga(keep.total) || "0"}
             </span>
             <OverflowMenu items={menu} label={`Menu lainnya ${keep.buyer_name || "tanpa nama"}`} />
           </div>
