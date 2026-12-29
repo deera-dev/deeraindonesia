@@ -39,8 +39,10 @@ export type LocationQtyMap = Partial<Record<PosLocation, number>>;
 
 export interface ExchangeInput {
   originalSale: LocalSale | null;
+  pickedSale?: LocalSale | null;
   items: SaleItem[];
   total: number;
+  clientRef?: string;
 }
 
 export interface KasirStruk {

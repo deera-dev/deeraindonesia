@@ -147,6 +147,25 @@ describe("NumberField on a phone", () => {
     expect(within(pad()).queryByRole("button", { name: "000" })).not.toBeInTheDocument();
   });
 
+  it("takes a minus only where it is allowed", async () => {
+    useFinger();
+    const { unmount } = render(<Host allowNegative />);
+    await userEvent.click(field());
+    await press("Minus");
+    expect(field()).toHaveValue("-");
+    expect(onRaw).not.toHaveBeenCalled();
+    await press("5");
+    await press("000");
+    expect(field()).toHaveValue("-5.000");
+    expect(onRaw).toHaveBeenLastCalledWith("-5000");
+    await press("Minus");
+    expect(onRaw).toHaveBeenLastCalledWith("5000");
+    unmount();
+    render(<Host />);
+    await userEvent.type(field(), "-5");
+    expect(field()).toHaveValue("5");
+  });
+
   it("moves to the next number field and stops at the last", async () => {
     useFinger();
     render(

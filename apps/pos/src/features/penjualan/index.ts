@@ -1,5 +1,7 @@
 export {
   isSaleSynced,
+  isSaleUnchanged,
+  newClientRef,
   useAdjustStokOnly,
   useCreateRetur,
   useCreateSale,

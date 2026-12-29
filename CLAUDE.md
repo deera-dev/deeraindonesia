@@ -1003,7 +1003,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE stok_warna;
 - **Jangan** bungkus inti offline-sync POS (`lib/sync.ts`, `lib/db.ts`, `hooks/useProducts.ts`) atau `features/penjualan` dengan TanStack Query — ini pengecualian yang disengaja, lihat §7 dan `docs/architecture/architecture.md` §11.6.
 - **Jangan** gunakan `toISOString()` untuk menyimpan/membandingkan tanggal lokal — gunakan `localDateStr()` (getFullYear/getMonth/getDate).
 - **Jangan** simpan `const` di antara import — deklarasikan setelah semua import selesai.
-- **Jangan** pre-populate field tambahan manual gajian dari `manual_overrides` — init dengan `useState("")`.
+- **Jangan** pre-fill field tambahan manual gajian — init dengan `useState("")`; nominal tersimpan jadi placeholder, kosong = tetap, 0 = hapus (`apps/finance/src/features/gajian/DECISIONS.md` §13).
 - **Jangan** share produk ke WA dari ProductDetailModal atau ProductShareModal — share dilakukan dari ProductCard (ikon WA) via `shareProductViaWA` di `features/produk/utils.ts`.
 - **Jangan** hitung subtotal bahan per-item di HPPShareCard — gunakan pendekatan agregat: `biayaBahan = total_hpp − sum(non_bahan_costs)` untuk menghindari inflasi dari motif qty.
 - **Jangan** gunakan Windows file tools (`Edit`/`Write`) untuk menulis file apapun ke path Linux mount — ini menyebabkan **silent truncation**. Selalu tulis via Python atau bash heredoc, verifikasi dengan `tail -5`. Gunakan `./scripts/check-truncation.sh` untuk scan massal.
