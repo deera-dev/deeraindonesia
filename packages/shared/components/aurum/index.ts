@@ -16,7 +16,21 @@ export {
   type ChipSelectProps,
   OneLineChips,
 } from "./Chips";
+export {
+  type Choice,
+  ChoiceChips,
+  type ChoiceChipsProps,
+  choiceChipClass,
+  fieldInputClass,
+  fieldLabelClass,
+} from "./ChoiceChips";
 export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
+export {
+  type DenseColumn,
+  type DenseRow,
+  DenseTable,
+  type DenseTableProps,
+} from "./DenseTable";
 export {
   EmptyState,
   type EmptyStateProps,
@@ -24,12 +38,16 @@ export {
   type ErrorStateProps,
   type StateAction,
 } from "./EmptyState";
+export { Figure, type FigureProps } from "./Figure";
 export { type ActiveFilter, FilterBar, type FilterBarProps } from "./FilterBar";
+export { Fold, type FoldProps } from "./Fold";
 export { InfoTip, type InfoTipProps } from "./InfoTip";
 export { Input, type InputProps } from "./Input";
 export { Modal, type ModalProps } from "./Modal";
 export { MultiSelectField, type MultiSelectFieldProps } from "./MultiSelectField";
+export { NumberStepper, type NumberStepperProps } from "./NumberStepper";
 export { type ActionItem, OneLineActions, type OneLineActionsProps } from "./OneLineActions";
+export { OverflowMenu, type OverflowMenuItem, type OverflowMenuProps } from "./OverflowMenu";
 export { PageHeader, type PageHeaderProps } from "./PageHeader";
 export {
   type Period,
@@ -38,6 +56,15 @@ export {
   type PeriodPreset,
   periodRange,
 } from "./PeriodPicker";
+export {
+  GroupLabel,
+  PhotoRow,
+  type PhotoRowProps,
+  PhotoThumb,
+  RowList,
+  RowMeta,
+} from "./PhotoRow";
+export { PhotoGrid, PhotoTile, type PhotoTileProps } from "./PhotoTile";
 export { StatusBadge, type StatusBadgeProps, type StatusKey } from "./StatusBadge";
 export { Stepper, type StepperProps } from "./Stepper";
 export { StickyActions, type StickyActionsProps } from "./StickyActions";

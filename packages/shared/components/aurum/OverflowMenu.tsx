@@ -7,14 +7,14 @@ export interface OverflowMenuItem {
   destructive?: boolean;
 }
 
-export default function OverflowMenu({
-  items,
-  label = "Menu lainnya",
-}: {
+export interface OverflowMenuProps {
   items: OverflowMenuItem[];
   label?: string;
-}) {
+}
+
+export function OverflowMenu({ items, label = "Menu lainnya" }: OverflowMenuProps) {
   const [open, setOpen] = useState(false);
+  if (items.length === 0) return null;
 
   return (
     <div className="relative shrink-0">
@@ -27,9 +27,13 @@ export default function OverflowMenu({
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="w-9 h-9 flex items-center justify-center border border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-accent transition"
+        className="w-11 h-11 flex items-center justify-center rounded-full text-aurum-text hover:bg-aurum-surface-raised transition"
       >
-        ⋮
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+          <circle cx="12" cy="5" r="1.8" />
+          <circle cx="12" cy="12" r="1.8" />
+          <circle cx="12" cy="19" r="1.8" />
+        </svg>
       </button>
 
       {open && (
@@ -43,7 +47,7 @@ export default function OverflowMenu({
           />
           <div
             role="menu"
-            className="absolute right-0 top-full mt-1 z-50 w-max min-w-[140px] max-w-[calc(100vw-2rem)] bg-aurum-surface border border-transparent shadow-lg py-1"
+            className="absolute right-0 top-full mt-1 z-50 w-max min-w-[180px] max-w-[calc(100vw-2rem)] rounded-2xl bg-aurum-surface shadow-lg py-1.5"
           >
             {items.map((item) => (
               <button
@@ -55,10 +59,10 @@ export default function OverflowMenu({
                   setOpen(false);
                   item.onClick();
                 }}
-                className={`w-full text-left px-4 py-3 text-sm font-body transition ${
+                className={`w-full min-h-11 text-left px-4 py-2.5 font-body text-[15px] font-semibold transition ${
                   item.destructive
                     ? "text-aurum-danger hover:bg-aurum-danger-soft"
-                    : "text-aurum-text hover:bg-aurum-surface-raised hover:text-aurum-accent"
+                    : "text-aurum-text hover:bg-aurum-surface-raised"
                 }`}
               >
                 {item.label}

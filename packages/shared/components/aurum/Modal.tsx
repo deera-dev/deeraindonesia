@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { useBackButtonClose } from "../../hooks/useBackButtonClose";
+import { PhotoThumb } from "./PhotoRow";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -16,9 +18,29 @@ export interface ModalProps {
   children?: ReactNode;
   footer?: ReactNode;
   size?: "default" | "wide";
+  /** Second line of the title bar, e.g. price and stock. */
+  subtitle?: ReactNode;
+  /** Product photo beside the title. Pass null to keep the empty frame. */
+  photo?: string | null;
+  /** Tighter title bar and body, for sheets that hold a list. */
+  compact?: boolean;
+  /** The phone's back button closes the sheet. */
+  closeOnBack?: boolean;
 }
 
-export function Modal({ open, title, onClose, children, footer, size = "default" }: ModalProps) {
+export function Modal({
+  open,
+  title,
+  onClose,
+  children,
+  footer,
+  size = "default",
+  subtitle,
+  photo,
+  compact,
+  closeOnBack = false,
+}: ModalProps) {
+  useBackButtonClose(open && closeOnBack, onClose);
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -74,14 +96,24 @@ export function Modal({ open, title, onClose, children, footer, size = "default"
       <div className="aurum-modal-scrim" onClick={onClose} />
       <div
         ref={dialogRef}
-        className={size === "wide" ? "aurum-modal aurum-modal--wide" : "aurum-modal"}
+        className={[
+          "aurum-modal",
+          size === "wide" && "aurum-modal--wide",
+          compact && "aurum-modal--compact",
+        ]
+          .filter(Boolean)
+          .join(" ")}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
       >
         <div className="aurum-modal__header">
-          <h2 className="aurum-modal__title">{title}</h2>
+          {photo !== undefined && <PhotoThumb photo={photo} />}
+          <div className="aurum-modal__heading">
+            <h2 className="aurum-modal__title">{title}</h2>
+            {subtitle && <p className="aurum-modal__subtitle">{subtitle}</p>}
+          </div>
           <button type="button" className="aurum-modal__close" onClick={onClose} aria-label="Tutup">
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
               <path
