@@ -1,5 +1,14 @@
-import { EmptyState, ErrorState, FilterBar, Modal } from "@deera/shared/components/aurum";
+import {
+  EmptyState,
+  ErrorState,
+  FilterBar,
+  Modal,
+  PhotoRow,
+  RowList,
+  RowMeta,
+} from "@deera/shared/components/aurum";
 import { useMemo, useState } from "react";
+import WaButton from "../../../shared/components/WaButton";
 import type { Pelanggan } from "../schema";
 import { applyPelangganFilter, matchesSearch, PELANGGAN_FILTERS } from "../utils";
 
@@ -104,24 +113,24 @@ export default function PelangganList({
           }
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3">
+        <RowList className="sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {filtered.map((p) => (
-            <button
+            <PhotoRow
               key={p.id}
-              type="button"
-              onClick={() => onOpen(p)}
-              className="text-left rounded-lg bg-aurum-surface border border-transparent hover:border-aurum-accent transition px-4 py-4"
+              showPhoto={false}
+              className="pl-4"
+              title={p.nama}
+              onOpen={() => onOpen(p)}
+              action={<WaButton nama={p.nama} noHp={p.no_hp} />}
             >
-              <p className="font-body text-base font-semibold text-aurum-text break-words">
-                {p.nama}
-              </p>
-              {p.no_hp && <p className="text-sm text-aurum-text-muted mt-0.5">{p.no_hp}</p>}
-              {p.alamat && (
-                <p className="text-sm text-aurum-text-muted mt-0.5 break-words">{p.alamat}</p>
-              )}
-            </button>
+              {p.no_hp && <RowMeta>{p.no_hp}</RowMeta>}
+              {p.alamat && <RowMeta>{p.alamat}</RowMeta>}
+              <span className="block font-body text-sm font-bold text-aurum-accent underline underline-offset-4">
+                Lihat belanjaan
+              </span>
+            </PhotoRow>
           ))}
-        </div>
+        </RowList>
       )}
       <FilterModal
         open={filterOpen}

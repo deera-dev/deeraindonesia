@@ -1,7 +1,15 @@
-import { Button, ConfirmDialog, EmptyState, FilterBar } from "@deera/shared/components/aurum";
+import {
+  ConfirmDialog,
+  EmptyState,
+  FilterBar,
+  PhotoRow,
+  RowList,
+  RowMeta,
+} from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
+import WaButton from "../../../shared/components/WaButton";
 import { useCalonCustomerListQuery, useDeleteCalonCustomerMutation } from "../hooks";
 import type { CalonCustomer } from "../schema";
 import CalonCustomerFormModal from "./CalonCustomerFormModal";
@@ -67,37 +75,38 @@ export default function CalonCustomerList({
       )}
 
       {filtered.length > 0 && (
-        <div className="grid grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-3">
+        <RowList>
           {filtered.map((c) => (
-            <div
-              key={c.id}
-              data-record={c.id}
-              className="flex items-center gap-3 rounded-lg px-4 py-3 bg-aurum-surface border border-transparent"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="font-body text-base font-semibold text-aurum-text truncate">
-                  {c.nama}
-                </p>
-                <p className="text-sm text-aurum-text-muted truncate">
-                  {c.no_hp || "Belum ada no HP"}
-                </p>
-                {c.catatan && (
-                  <p className="text-sm text-aurum-text-muted truncate mt-0.5">{c.catatan}</p>
-                )}
-              </div>
-              <Button variant="ghost" size="sm" onClick={() => setEditing(c)}>
-                Ubah
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(c)}>
-                Hapus
-              </Button>
+            <div key={c.id} data-record={c.id} className="rounded-[22px]">
+              <PhotoRow
+                showPhoto={false}
+                className="pl-4"
+                title={c.nama}
+                openLabel={`Ubah ${c.nama}`}
+                onOpen={() => setEditing(c)}
+                action={<WaButton nama={c.nama} noHp={c.no_hp} />}
+              >
+                <RowMeta>{c.no_hp || "Belum ada no HP"}</RowMeta>
+                {c.catatan && <RowMeta truncate>{c.catatan}</RowMeta>}
+                <span className="block font-body text-sm font-bold text-aurum-accent underline underline-offset-4">
+                  Ubah
+                </span>
+              </PhotoRow>
             </div>
           ))}
-        </div>
+        </RowList>
       )}
 
       {formOpen && (
-        <CalonCustomerFormModal initial={editing} onClose={closeForm} onSaved={closeForm} />
+        <CalonCustomerFormModal
+          initial={editing}
+          onClose={closeForm}
+          onSaved={closeForm}
+          onDelete={(c) => {
+            closeForm();
+            setConfirmDelete(c);
+          }}
+        />
       )}
 
       <ConfirmDialog
