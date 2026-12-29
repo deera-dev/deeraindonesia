@@ -1,17 +1,12 @@
 import { displayName, useAuth } from "@deera/shared/features/auth/hooks";
-import { toast } from "@deera/shared/features/toast/hooks";
+import { toast, useToastStore } from "@deera/shared/features/toast/hooks";
 import { errorHint, friendlyError } from "@deera/shared/lib/friendlyError";
 import { LOCATIONS } from "@deera/shared/lib/marketDay";
-import { useMemo, useRef, useState } from "react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import type { LocalSale } from "../../lib/db";
 import { useTransactionNotification } from "../../shared/hooks/useTransactionNotification";
 import { localDateStr } from "../../shared/lib/localDate";
-import {
-  allocateAcrossLocations,
-  getCombinedStok,
-  getEffectiveStokWarna,
-  getStokAllLocations,
-} from "../../shared/lib/salesUtils";
+import { allocateAcrossLocations, getStokAllLocations } from "../../shared/lib/salesUtils";
 import type {
   PosLocation,
   PosProduct,
@@ -28,16 +23,36 @@ import type {
   ExchangeInput,
   KasirStruk,
   LocationQtyMap,
+  SizeDraft,
   WarnaPanelState,
 } from "./schema";
-import { useKasirDraftStore } from "./store";
+import { useKasirDraftStore, useKasirViewStore } from "./store";
+import {
+  addSeriToLine,
+  breakdownArrToMap,
+  draftQty,
+  draftToWarna,
+  itemQty,
+  lineDraft,
+  lineKey,
+  nextSeri,
+  sameDraft,
+} from "./utils";
 
-function breakdownArrToMap(breakdown: StokBreakdown[] | null | undefined): LocationQtyMap {
-  if (!Array.isArray(breakdown)) return {};
-  return breakdown.reduce<LocationQtyMap>((acc, b) => {
-    acc[b.location] = b.qty;
-    return acc;
-  }, {});
+export function useKasirView() {
+  const showPhotos = useKasirViewStore((s) => s.showPhotos);
+  const setShowPhotos = useKasirViewStore((s) => s.setShowPhotos);
+  return { showPhotos, setShowPhotos };
+}
+
+interface AddUndo {
+  toastId: number;
+  after: CartItem[];
+}
+
+function dropUndo(ref: RefObject<AddUndo | null>) {
+  if (ref.current) useToastStore.getState().remove(ref.current.toastId);
+  ref.current = null;
 }
 
 export function useCart(location: PosLocation) {
@@ -53,6 +68,8 @@ export function useCart(location: PosLocation) {
 
   const [gabungan, setGabungan] = useState(false);
   const [selectedBreakdown, setSelectedBreakdown] = useState<Record<string, LocationQtyMap>>({});
+  const [otherSizes, setOtherSizes] = useState<Record<string, SizeDraft>>({});
+  const undoRef = useRef<AddUndo | null>(null);
 
   const showDiskon = useKasirDraftStore((s) => s.showDiskon);
   const setShowDiskon = useKasirDraftStore((s) => s.setShowDiskon);
@@ -62,8 +79,8 @@ export function useCart(location: PosLocation) {
   const setDiskonMode = useKasirDraftStore((s) => s.setDiskonMode);
   const editingKeep = useKasirDraftStore((s) => s.editingKeep);
 
-  const subtotal = cart.reduce((s, i) => s + i.harga * _qty(i), 0);
-  const totalItems = cart.reduce((s, i) => s + _qty(i), 0);
+  const subtotal = cart.reduce((s, i) => s + i.harga * itemQty(i), 0);
+  const totalItems = cart.reduce((s, i) => s + itemQty(i), 0);
 
   const diskon = useMemo(() => {
     const raw = parseInt(diskonInput.replace(/\D/g, "")) || 0;
@@ -74,12 +91,6 @@ export function useCart(location: PosLocation) {
 
   const total = subtotal - diskon;
 
-  function _qty(item: CartItem): number {
-    return Array.isArray(item.warna)
-      ? item.warna.reduce((s, w) => s + (w.qty ?? 0), 0)
-      : (item.qty ?? 0);
-  }
-
   function toggleGabungan() {
     setGabungan((v) => !v);
   }
@@ -89,78 +100,55 @@ export function useCart(location: PosLocation) {
       _addSimple(product, variant);
       return;
     }
-    const key = `${product.kode}-${variant.size}`;
-    const existing = cart.find((i) => i.key === key);
-    const prefill: Record<string, number> = {};
-    const prefillBreakdown: Record<string, LocationQtyMap> = {};
-    if (existing?.warna)
-      existing.warna.forEach((w) => {
-        prefill[w.nama] = w.qty;
-        if (Array.isArray(w.breakdown) && w.breakdown.length > 0) {
-          prefillBreakdown[w.nama] = breakdownArrToMap(w.breakdown);
-        }
-      });
-    setSelectedWarna(prefill);
-    setSelectedBreakdown(prefillBreakdown);
+    showWarnaPanel(product, variant);
+  }
+
+  function showWarnaPanel(product: PosProduct, variant: ProductVariant) {
+    const drafts = cartDrafts(product);
+    setOtherSizes(drafts);
+    showDraft(drafts[variant.size]);
     setWarnaPanel({ product, variant });
+  }
+
+  function showDraft(draft: SizeDraft | undefined) {
+    setSelectedWarna(draft?.warna ?? {});
+    setSelectedBreakdown(draft?.breakdown ?? {});
+  }
+
+  function cartDrafts(product: PosProduct): Record<string, SizeDraft> {
+    return Object.fromEntries(
+      cart.filter((i) => i.kode === product.kode).map((i) => [i.size, lineDraft(i)]),
+    );
+  }
+
+  const panelDrafts: Record<string, SizeDraft> = warnaPanel
+    ? {
+        ...otherSizes,
+        [warnaPanel.variant.size]: { warna: selectedWarna, breakdown: selectedBreakdown },
+      }
+    : {};
+  const panelQty = Object.fromEntries(
+    Object.entries(panelDrafts).map(([size, draft]) => [size, draftQty(draft)]),
+  );
+
+  function selectSize(variant: ProductVariant) {
+    if (!warnaPanel) return;
+    setOtherSizes(panelDrafts);
+    showDraft(panelDrafts[variant.size]);
+    setWarnaPanel({ product: warnaPanel.product, variant });
   }
 
   function closeWarnaPanel() {
     setWarnaPanel(null);
-    setSelectedWarna({});
-    setSelectedBreakdown({});
+    setOtherSizes({});
+    showDraft(undefined);
   }
 
   function selectFullSeri() {
     if (!warnaPanel) return;
-
-    if (!gabungan) {
-      const next = { ...selectedWarna };
-      (warnaPanel.product.warna ?? []).forEach((w) => {
-        const stok = getEffectiveStokWarna(
-          warnaPanel.product,
-          warnaPanel.variant.size,
-          w,
-          location,
-          next,
-        );
-        if (stok <= 0) return;
-        const newQty = (selectedWarna[w] ?? 0) + 1;
-        next[w] = Math.min(stok, newQty);
-      });
-      setSelectedWarna(next);
-      return;
-    }
-
-    const nextWarna = { ...selectedWarna };
-    const nextBreakdown = { ...selectedBreakdown };
-    (warnaPanel.product.warna ?? []).forEach((w) => {
-      const combinedStok = getCombinedStok(warnaPanel.product, warnaPanel.variant.size, w);
-      if (combinedStok <= 0) return;
-
-      const currentTotal = selectedWarna[w] ?? 0;
-      const currentBreakdownArr = LOCATIONS.filter(
-        (loc) => (selectedBreakdown[w]?.[loc] ?? 0) > 0,
-      ).map((loc) => ({ location: loc, qty: selectedBreakdown[w]?.[loc] ?? 0 }));
-      const stokByLoc = getStokAllLocations(warnaPanel.product, warnaPanel.variant.size, w);
-
-      const allocated = allocateAcrossLocations({
-        stokByLoc,
-        primaryLocation: location,
-        currentBreakdown: currentBreakdownArr,
-        want: currentTotal + 1,
-      });
-      const newTotal = allocated.reduce((s: number, a: StokBreakdown) => s + a.qty, 0);
-      if (newTotal <= currentTotal) return;
-
-      nextWarna[w] = newTotal;
-      nextBreakdown[w] = LOCATIONS.reduce<LocationQtyMap>((acc, loc) => {
-        acc[loc] = allocated.find((a: StokBreakdown) => a.location === loc)?.qty ?? 0;
-        return acc;
-      }, {});
-    });
-    setSelectedWarna(nextWarna);
-    setSelectedBreakdown(nextBreakdown);
+    const { product, variant } = warnaPanel;
+    const draft = { warna: selectedWarna, breakdown: selectedBreakdown };
+    showDraft(nextSeri(product, variant.size, draft, { location, gabungan }));
   }
 
   function setWarnaLoc(warnaName: string, loc: PosLocation, qty: number) {
@@ -171,43 +159,83 @@ export function useCart(location: PosLocation) {
     setSelectedWarna((prev) => ({ ...prev, [warnaName]: total }));
   }
 
-  function confirmWarna() {
-    const items = Object.entries(selectedWarna)
-      .filter(([, q]) => q > 0)
-      .map(([nama, qty]): WarnaQty => {
-        const breakdown: StokBreakdown[] = gabungan
-          ? LOCATIONS.map((loc) => ({
-              location: loc,
-              qty: selectedBreakdown[nama]?.[loc] ?? 0,
-            })).filter((b) => b.qty > 0)
-          : [{ location, qty }];
-        return { nama, qty, breakdown };
-      });
-    if (!items.length || !warnaPanel) return;
-
-    const { product, variant } = warnaPanel;
-    const key = `${product.kode}-${variant.size}`;
-    const entry: CartItem = {
-      key,
+  function newLine(product: PosProduct, variant: ProductVariant, warna: WarnaQty[]): CartItem {
+    return {
+      key: lineKey(product.kode, variant.size),
       kode: product.kode,
       size: variant.size,
       harga: variant.harga,
       hpp: product.hpp ?? 0,
-      warna: items,
+      warna,
       qty: null,
       image: product.image,
     };
+  }
 
+  function putLine(key: string, entry: CartItem | null) {
     setCart((prev) => {
-      const idx = prev.findIndex((i) => i.key === key);
-      if (idx >= 0) {
-        const next = [...prev];
-        next[idx] = entry;
-        return next;
-      }
-      return [...prev, entry];
+      if (!entry) return prev.filter((i) => i.key !== key);
+      return prev.some((i) => i.key === key)
+        ? prev.map((i) => (i.key === key ? entry : i))
+        : [...prev, entry];
     });
+  }
+
+  function confirmWarna() {
+    if (!warnaPanel) return;
+    const { product, variant } = warnaPanel;
+    const before = cartDrafts(product);
+    const changed = Object.keys(panelDrafts).filter(
+      (size) => !sameDraft(panelDrafts[size]!, before[size] ?? lineDraft(undefined), gabungan),
+    );
+    for (const size of changed.length ? changed : [variant.size]) {
+      const sizeVariant =
+        size === variant.size ? variant : product.variants?.find((v) => v.size === size);
+      const warna = draftToWarna(panelDrafts[size]!, { location, gabungan });
+      if (!sizeVariant) continue;
+      putLine(
+        lineKey(product.kode, size),
+        warna.length ? newLine(product, sizeVariant, warna) : null,
+      );
+    }
     closeWarnaPanel();
+  }
+
+  function removePanelItem() {
+    if (!warnaPanel) return;
+    removeItem(lineKey(warnaPanel.product.kode, warnaPanel.variant.size));
+    closeWarnaPanel();
+  }
+
+  useEffect(() => {
+    if (undoRef.current && undoRef.current.after !== cart) dropUndo(undoRef);
+  }, [cart]);
+
+  function addSeri(product: PosProduct, variant: ProductVariant) {
+    const before = useKasirDraftStore.getState().cart;
+    if (!product.warna?.length) {
+      _addSimple(product, variant);
+    } else {
+      const key = lineKey(product.kode, variant.size);
+      const line = before.find((i) => i.key === key);
+      const warna = addSeriToLine(product, variant.size, line, { location, gabungan });
+      if (!warna) {
+        toast.warn(`Stok ${product.kode} ${variant.size} sudah masuk keranjang semua.`);
+        return;
+      }
+      putLine(key, line ? { ...line, warna } : newLine(product, variant, warna));
+    }
+    const after = useKasirDraftStore.getState().cart;
+    const count = (items: CartItem[]) => items.reduce((s, i) => s + itemQty(i), 0);
+    dropUndo(undoRef);
+    const toastId = toast.undo(
+      `${product.kode} ${variant.size}, ${count(after) - count(before)} pcs masuk`,
+      () => {
+        // Only while nothing else changed: a paid or edited cart must not come back.
+        if (useKasirDraftStore.getState().cart === after) setCart(before);
+      },
+    );
+    undoRef.current = { toastId, after };
   }
 
   function editWarnaItem(item: CartItem, products: PosProduct[]) {
@@ -215,17 +243,7 @@ export function useCart(location: PosLocation) {
     if (!product) return;
     const variant = (product.variants ?? []).find((v) => v.size === item.size);
     if (!variant) return;
-    const prefill: Record<string, number> = {};
-    const prefillBreakdown: Record<string, LocationQtyMap> = {};
-    (item.warna ?? []).forEach((w) => {
-      prefill[w.nama] = w.qty;
-      if (Array.isArray(w.breakdown) && w.breakdown.length > 0) {
-        prefillBreakdown[w.nama] = breakdownArrToMap(w.breakdown);
-      }
-    });
-    setSelectedWarna(prefill);
-    setSelectedBreakdown(prefillBreakdown);
-    setWarnaPanel({ product, variant });
+    showWarnaPanel(product, variant);
   }
 
   function updateQty(key: string, delta: number, products?: PosProduct[]) {
@@ -251,7 +269,7 @@ export function useCart(location: PosLocation) {
           }
           return { ...i, qty: newQty, breakdown };
         })
-        .filter((i) => _qty(i) > 0),
+        .filter((i) => itemQty(i) > 0),
     );
   }
 
@@ -376,7 +394,11 @@ export function useCart(location: PosLocation) {
     openWarnaPanel,
     closeWarnaPanel,
     selectFullSeri,
+    selectSize,
+    panelQty,
     confirmWarna,
+    removePanelItem,
+    addSeri,
     editWarnaItem,
     updateQty,
     setItemHarga,

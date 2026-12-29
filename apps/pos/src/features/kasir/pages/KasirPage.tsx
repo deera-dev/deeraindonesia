@@ -1,9 +1,8 @@
-import { Button, OneLineActions } from "@deera/shared/components/aurum";
+import { OneLineActions } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { getMarketLocation } from "@deera/shared/lib/marketDay";
-import { ShoppingBag } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { useProducts } from "../../../hooks/useProducts";
 import type { LocalPelanggan } from "../../../lib/db";
@@ -19,13 +18,20 @@ import {
   useKeepOrdersQuery,
 } from "../../keep";
 import type { KeepOrder, KeepStruk } from "../../keep/schema";
+import CartBar from "../components/CartBar";
 import CartPanel from "../components/CartPanel";
 import ClearCartConfirm from "../components/ClearCartConfirm";
 import ProductList from "../components/ProductList";
+import SearchBar from "../components/SearchBar";
 import TukarTambahModal from "../components/TukarTambahModal";
 import WarnaPanel from "../components/WarnaPanel";
-import { useCart, useCheckout } from "../hooks";
-import type { ExchangeInput, KasirStruk } from "../schema";
+import { useCart, useCheckout, useKasirView } from "../hooks";
+import type { CartItem, ExchangeInput, KasirStruk } from "../schema";
+
+const actionChip = (active: boolean) =>
+  `min-h-11 px-3 rounded-full font-body text-sm font-bold ${
+    active ? "bg-aurum-accent text-aurum-on-accent" : "bg-aurum-surface text-aurum-text"
+  }`;
 
 export default function Kasir({
   location,
@@ -50,7 +56,7 @@ export default function Kasir({
     cart.setShowCart(false);
     setSearch(q);
   });
-  const [showPhotos, setShowPhotos] = useState(false);
+  const { showPhotos, setShowPhotos } = useKasirView();
   const [buyerName, setBuyerName] = useState(() => cart.editingKeep?.buyer_name ?? "");
   const [buyerHp, setBuyerHp] = useState(() => cart.editingKeep?.buyer_hp ?? "");
   const [pelangganId, setPelangganId] = useState<string | null>(
@@ -95,6 +101,7 @@ export default function Kasir({
 
   const netTotal = exchange ? cart.total - exchange.total : cart.total;
   const autoPrint = hasSavedPrinter();
+  const cartBarVisible = !cart.showCart && cart.totalItems > 0;
 
   const filtered = useMemo(() => {
     const sorted = [...products].sort((a, b) =>
@@ -110,6 +117,14 @@ export default function Kasir({
     );
   }, [products, search]);
 
+  const productByKode = useMemo(() => new Map(products.map((p) => [p.kode, p])), [products]);
+
+  function warnaTotalOf(item: CartItem) {
+    const product = productByKode.get(item.kode);
+    const onSale = product?.variants?.some((v) => v.size === item.size);
+    return onSale ? (product?.warna?.length ?? 0) : undefined;
+  }
+
   function clearBuyer() {
     setBuyerName("");
     setBuyerHp("");
@@ -121,6 +136,7 @@ export default function Kasir({
     const result = await bayar();
     if (result) {
       if (keepId) await tandaiKeepLunas(keepId);
+      if (exchange) setSearch("");
       setStrukAutoPrint(autoPrint);
       setStruk(result);
       setBuyerName("");
@@ -191,71 +207,8 @@ export default function Kasir({
         </div>
       )}
 
-      <div className="bg-aurum-bg px-3 pt-1 pb-1 flex items-center gap-2 flex-shrink-0">
-        <div className="flex-1 min-w-0">
-          <OneLineActions
-            label="Aksi kasir"
-            items={[
-              ...(!cart.editingKeep && !exchange
-                ? [
-                    {
-                      key: "keep",
-                      label: "Keep",
-                      count: keepList?.length ?? 0,
-                      testId: "open-keep-btn",
-                      onClick: () => setShowKeepList(true),
-                    },
-                    {
-                      key: "tukar",
-                      label: "Tukar Tambah",
-                      testId: "start-tukar-tambah-btn",
-                      onClick: () => setShowTukarTambah(true),
-                    },
-                  ]
-                : []),
-              {
-                key: "gabungan",
-                label: "Stok Semua Lokasi",
-                pressed: cart.gabungan,
-                onClick: cart.toggleGabungan,
-              },
-            ]}
-          />
-        </div>
-        <div
-          className="flex-none flex gap-0.5 bg-aurum-surface p-1 rounded-full"
-          role="group"
-          aria-label="Tampilan produk"
-        >
-          <button
-            type="button"
-            aria-pressed={!showPhotos}
-            onClick={() => setShowPhotos(false)}
-            className={`min-h-[36px] px-3 text-sm font-semibold rounded-full transition ${
-              !showPhotos
-                ? "bg-aurum-accent text-aurum-on-accent"
-                : "text-aurum-text-muted hover:text-aurum-text"
-            }`}
-          >
-            Teks
-          </button>
-          <button
-            type="button"
-            aria-pressed={showPhotos}
-            onClick={() => setShowPhotos(true)}
-            className={`min-h-[36px] px-3 text-sm font-semibold rounded-full transition ${
-              showPhotos
-                ? "bg-aurum-accent text-aurum-on-accent"
-                : "text-aurum-text-muted hover:text-aurum-text"
-            }`}
-          >
-            Foto
-          </button>
-        </div>
-      </div>
-
       {cart.editingKeep ? (
-        <div className="bg-aurum-accent-soft border-b border-aurum-accent/40 px-3 py-2 flex-shrink-0 flex items-center justify-between gap-2">
+        <div className="bg-aurum-accent-soft border-b border-aurum-accent/40 pl-4 pr-1 flex-shrink-0 flex items-center justify-between gap-2">
           <span className="text-sm text-aurum-accent min-w-0 truncate">
             Ubah keep {cart.editingKeep.buyer_name || "(tanpa nama)"}
           </span>
@@ -263,13 +216,13 @@ export default function Kasir({
             type="button"
             data-testid="cancel-edit-keep-btn"
             onClick={handleCancelEditKeep}
-            className="flex-shrink-0 min-h-[36px] px-2 text-sm font-semibold text-aurum-accent hover:underline"
+            className="flex-shrink-0 min-h-11 px-3 text-sm font-bold text-aurum-accent hover:underline"
           >
             Batal Ubah
           </button>
         </div>
       ) : exchange ? (
-        <div className="bg-aurum-warning-soft border-b border-aurum-warning/40 px-3 py-2 flex-shrink-0 flex items-center justify-between gap-2">
+        <div className="bg-aurum-warning-soft border-b border-aurum-warning/40 pl-4 pr-1 flex-shrink-0 flex items-center justify-between gap-2">
           <span className="text-sm text-aurum-warning min-w-0 truncate">
             Tukar Tambah: retur {exchange.originalSale?.buyer_name || "(tanpa nama)"} · Rp{" "}
             {formatHarga(exchange.total)}
@@ -278,7 +231,7 @@ export default function Kasir({
             type="button"
             data-testid="cancel-exchange-btn"
             onClick={() => setExchange(null)}
-            className="flex-shrink-0 min-h-[36px] px-2 text-sm font-semibold text-aurum-warning hover:underline"
+            className="flex-shrink-0 min-h-11 px-3 text-sm font-bold text-aurum-warning hover:underline"
           >
             Batal
           </button>
@@ -289,25 +242,67 @@ export default function Kasir({
         <div
           className={`flex flex-col flex-1 min-w-0 ${cart.showCart ? "hidden md:flex" : "flex"}`}
         >
-          <div className="px-3 pt-3 pb-1 bg-aurum-bg flex-shrink-0">
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari kode, bahan, warna..."
-              className="w-full bg-aurum-surface rounded-full px-5 py-3 min-h-12 text-base text-aurum-text focus:outline-none focus:ring-2 focus:ring-aurum-accent transition placeholder:text-aurum-text-muted"
-            />
-          </div>
-          <div ref={productListRef} className="flex-1 overflow-y-auto">
+          <SearchBar
+            value={search}
+            onChange={setSearch}
+            showPhotos={showPhotos}
+            onShowPhotosChange={setShowPhotos}
+          />
+          <div ref={productListRef} className="flex-1 overflow-y-auto px-3 pt-1 pb-3">
+            <div className="pb-2">
+              <OneLineActions
+                label="Aksi kasir"
+                chipClassName={actionChip}
+                items={[
+                  ...(!cart.editingKeep && !exchange
+                    ? [
+                        {
+                          key: "keep",
+                          label: "Keep",
+                          count: keepList?.length ?? 0,
+                          testId: "open-keep-btn",
+                          onClick: () => setShowKeepList(true),
+                        },
+                        {
+                          key: "tukar",
+                          label: "Tukar Tambah",
+                          testId: "start-tukar-tambah-btn",
+                          onClick: () => setShowTukarTambah(true),
+                        },
+                      ]
+                    : []),
+                  {
+                    key: "gabungan",
+                    label: "Semua lokasi",
+                    pressed: cart.gabungan,
+                    onClick: cart.toggleGabungan,
+                  },
+                ]}
+              />
+            </div>
             <ProductList
               products={filtered}
+              cart={cart.cart}
               showPhotos={showPhotos}
               location={location}
               loading={loading}
               gabungan={cart.gabungan}
-              onAddItem={cart.openWarnaPanel}
+              onOpen={cart.openWarnaPanel}
+              onAddSeri={cart.addSeri}
             />
           </div>
+          {cartBarVisible && (
+            <CartBar
+              totalItems={cart.totalItems}
+              net={netTotal}
+              exchange={!!exchange}
+              canPay={!cart.editingKeep}
+              bayarLabel={autoPrint ? "Bayar & Print" : "Bayar"}
+              saving={saving}
+              onOpenCart={() => cart.setShowCart(true)}
+              onBayar={handleBayar}
+            />
+          )}
         </div>
 
         <div
@@ -351,50 +346,23 @@ export default function Kasir({
             keepLabel={cart.editingKeep ? "Simpan Keep" : "Keep"}
             bayarLabel={autoPrint ? "Bayar & Print" : "Bayar"}
             exchange={exchange}
+            warnaTotalOf={warnaTotalOf}
           />
         </div>
       </div>
 
-      {!cart.showCart && cart.totalItems > 0 && (
-        <div className="md:hidden fixed inset-x-3 bottom-20 z-40 flex items-stretch gap-2">
-          <button
-            type="button"
-            data-testid="open-cart-btn"
-            aria-label="Buka keranjang"
-            onClick={() => cart.setShowCart(true)}
-            className="flex-1 min-w-0 min-h-[56px] rounded-full bg-aurum-dock text-white px-4 shadow-xl flex items-center gap-2 text-left"
-          >
-            <ShoppingBag size={20} aria-hidden="true" className="flex-shrink-0 text-aurum-lime" />
-            <span className="bg-aurum-lime text-aurum-on-tile font-bold px-2 py-0.5 rounded-full text-sm flex-shrink-0">
-              {cart.totalItems}
-            </span>
-            <span className="text-base font-semibold truncate">
-              Rp {formatHarga(netTotal) || "0"}
-            </span>
-          </button>
-          {!cart.editingKeep && !exchange && (
-            <Button
-              size="lg"
-              variant="highlight"
-              data-testid="quick-bayar-btn"
-              onClick={handleBayar}
-              loading={saving}
-              className="flex-shrink-0 shadow-xl"
-            >
-              {autoPrint ? "Bayar & Print" : "Bayar"}
-            </Button>
-          )}
-        </div>
-      )}
-
       <WarnaPanel
         warnaPanel={cart.warnaPanel}
         selectedWarna={cart.selectedWarna}
+        cart={cart.cart}
+        panelQty={cart.panelQty}
         location={location}
         gabungan={cart.gabungan}
         selectedBreakdown={cart.selectedBreakdown}
         onClose={cart.closeWarnaPanel}
         onConfirm={cart.confirmWarna}
+        onRemove={cart.removePanelItem}
+        onSelectSize={cart.selectSize}
         onSelectAll={cart.selectFullSeri}
         onReset={() => cart.setSelectedWarna({})}
         onSetWarna={(w, qty) => cart.setSelectedWarna((prev) => ({ ...prev, [w]: qty }))}
@@ -410,7 +378,10 @@ export default function Kasir({
             setBuyerHp(ex.originalSale?.buyer_hp ?? "");
             setPelangganId(ex.originalSale?.pelanggan_id ?? null);
             setShowTukarTambah(false);
+            const kode = ex.items[0]?.kode;
+            if (kode && ex.items.every((i) => i.kode === kode)) setSearch(kode);
           }}
+          photoOf={(kode) => productByKode.get(kode)?.image}
         />
       )}
 
@@ -446,7 +417,12 @@ export default function Kasir({
 
       {struk && <Struk sale={struk} autoPrint={strukAutoPrint} onClose={() => setStruk(null)} />}
 
-      <BackToTop scrollEl={productListRef} className="left-4" threshold={150} />
+      <BackToTop
+        scrollEl={productListRef}
+        className="left-4 md:left-24 xl:left-[17rem]"
+        offsetPx={cartBarVisible ? 160 : 96}
+        threshold={150}
+      />
     </div>
   );
 }

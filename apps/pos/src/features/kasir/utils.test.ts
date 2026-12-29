@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import type { PosProduct } from "../../shared/types";
+import type { CartItem } from "./schema";
+import { addSeriToLine, nextSeri, sameDraft, sizeInfos, warnaSummary } from "./utils";
+
+const gudang = { location: "gudang", gabungan: false };
+const empty = { warna: {}, breakdown: {} };
+const product: PosProduct = {
+  kode: "D-01",
+  warna: ["HITAM", "MERAH", "NAVY"],
+  variants: [{ size: "Midi", harga: 100000 }],
+  stokByWarna: {
+    Midi: {
+      HITAM: { gudang: 2, cideng: 1 },
+      MERAH: { gudang: 1, cideng: 0 },
+      NAVY: { gudang: 0, cideng: 3 },
+    },
+  },
+};
+
+describe("nextSeri", () => {
+  it("skips colors without stock and stops at the stock", () => {
+    const first = nextSeri(product, "Midi", empty, gudang);
+    expect(first.warna).toEqual({ HITAM: 1, MERAH: 1 });
+    expect(nextSeri(product, "Midi", first, gudang).warna).toEqual({ HITAM: 2, MERAH: 1 });
+  });
+
+  it("shares pieces that have no color yet between the colors", () => {
+    const pending = { ...product, stokByWarna: { Midi: { _: { gudang: 2 } } } };
+    expect(nextSeri(pending, "Midi", empty, gudang).warna).toEqual({ HITAM: 1, MERAH: 1 });
+  });
+
+  it("goes on in the next location when all locations count", () => {
+    const all = { location: "gudang", gabungan: true };
+    const draft = { warna: { HITAM: 2 }, breakdown: { HITAM: { gudang: 2 } } };
+    const next = nextSeri(product, "Midi", draft, all);
+    expect(next.warna).toEqual({ HITAM: 3, MERAH: 1, NAVY: 1 });
+    expect(next.breakdown.HITAM).toEqual({ gudang: 2, cideng: 1, tegalgubug: 0 });
+    expect(next.breakdown.NAVY).toEqual({ gudang: 0, cideng: 1, tegalgubug: 0 });
+  });
+});
+
+describe("addSeriToLine", () => {
+  it("returns null when nothing can be added", () => {
+    const soldOut = { ...product, stokByWarna: {} };
+    expect(addSeriToLine(soldOut, "Midi", undefined, gudang)).toBeNull();
+  });
+});
+
+describe("sizeInfos", () => {
+  it("counts stock, colors in a seri, pieces and complete seri in the cart", () => {
+    const line = {
+      key: "D-01-Midi",
+      kode: "D-01",
+      size: "Midi",
+      harga: 1,
+      hpp: 0,
+      qty: null,
+      warna: [
+        { nama: "HITAM", qty: 2 },
+        { nama: "MERAH", qty: 1 },
+      ],
+    } satisfies CartItem;
+    expect(sizeInfos(product, [line], gudang)).toEqual([
+      {
+        variant: { size: "Midi", harga: 100000 },
+        stok: 3,
+        sellable: true,
+        warnaAda: 2,
+        pcs: 3,
+        seri: 1,
+      },
+    ]);
+  });
+
+  it("lists a size that has stock but no price, not for sale", () => {
+    const noPrice = { ...product, variants: [] };
+    expect(sizeInfos(noPrice, [], gudang)[0]).toMatchObject({
+      variant: { size: "Midi", harga: 0 },
+      sellable: false,
+    });
+  });
+});
+
+describe("sameDraft", () => {
+  const a = { warna: { HITAM: 2 }, breakdown: { HITAM: { gudang: 2 } } };
+  const moved = { warna: { HITAM: 2, NAVY: 0 }, breakdown: { HITAM: { cideng: 2 } } };
+
+  it("ignores zeros, and locations unless all locations count", () => {
+    expect(sameDraft(a, moved, false)).toBe(true);
+    expect(sameDraft(a, moved, true)).toBe(false);
+    expect(sameDraft(a, { warna: { HITAM: 1 }, breakdown: {} }, false)).toBe(false);
+  });
+});
+
+describe("warnaSummary", () => {
+  it("a single color is never a seri", () => {
+    expect(warnaSummary([{ nama: "HITAM MUDA", qty: 3 }], 1)).toBe("Hitam Muda 3");
+  });
+});

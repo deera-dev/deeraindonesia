@@ -1,55 +1,19 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import React from "react";
 import { describe, expect, it, vi } from "vitest";
-
-vi.mock("@deera/shared/lib/constants", () => ({
-  formatHarga: (n) => String(n),
-}));
-vi.mock("@deera/shared/lib/marketDay", () => ({
-  LOCATION_LABELS: { gudang: "Gudang", cideng: "Cideng", tegalgubug: "Tegalgubug" },
-}));
-vi.mock("../../../shared/lib/salesUtils", () => ({
-  effectiveQty: (item) =>
-    Array.isArray(item.warna) ? item.warna.reduce((s, w) => s + w.qty, 0) : item.qty,
-}));
-vi.mock("./PriceEditor", () => ({
-  default: ({ harga, onSave, onCancel }) => (
-    <div data-testid="price-editor">
-      <button onClick={() => onSave(harga)} data-testid="pe-save">
-        save
-      </button>
-      <button onClick={onCancel} data-testid="pe-cancel">
-        cancel
-      </button>
-    </div>
-  ),
-}));
-
+import type { CartItem as CartItemData } from "../schema";
 import CartItem from "./CartItem";
 
-const baseProps = {
-  isEditingPrice: false,
-  onEditPrice: vi.fn(),
-  onSavePrice: vi.fn(),
-  onCancelPrice: vi.fn(),
-  onUpdateQty: vi.fn(),
-  onRemove: vi.fn(),
-  onEditWarna: vi.fn(),
-};
-
-const simpleItem = {
+const simpleItem: CartItemData = {
   key: "D-01-Midi",
   kode: "D-01",
   size: "Midi",
   harga: 100000,
+  hpp: 0,
   qty: 2,
   warna: null,
 };
-const warnaItem = {
-  key: "D-01-Midi",
-  kode: "D-01",
-  size: "Midi",
-  harga: 100000,
+const warnaItem: CartItemData = {
+  ...simpleItem,
   qty: null,
   warna: [
     { nama: "HITAM", qty: 2 },
@@ -57,114 +21,72 @@ const warnaItem = {
   ],
 };
 
+function setup(props: Partial<Parameters<typeof CartItem>[0]> = {}) {
+  const fns = {
+    onEditPrice: vi.fn(),
+    onSavePrice: vi.fn(),
+    onCancelPrice: vi.fn(),
+    onUpdateQty: vi.fn(),
+    onRemove: vi.fn(),
+    onEditWarna: vi.fn(),
+  };
+  render(<CartItem item={warnaItem} isEditingPrice={false} {...fns} {...props} />);
+  return fns;
+}
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+
 describe("CartItem", () => {
-  it("renders kode and size", () => {
-    render(<CartItem item={simpleItem as never} {...baseProps} />);
-    expect(screen.getByText(/D-01/)).toBeInTheDocument();
-    expect(screen.getByText(/Midi/)).toBeInTheDocument();
+  it("shows code, size, count and total on one row", () => {
+    setup();
+    expect(screen.getByText("D-01")).toBeInTheDocument();
+    expect(screen.getByText("Midi")).toBeInTheDocument();
+    expect(screen.getByText("Rp 300.000")).toBeInTheDocument();
+    expect(screen.getByText("3 × 100.000")).toBeInTheDocument();
   });
 
-  it("renders harga", () => {
-    render(<CartItem item={simpleItem as never} {...baseProps} />);
-    expect(screen.getByText(/100000/)).toBeInTheDocument();
+  it("names every color with its count", () => {
+    setup({ warnaTotal: 2 });
+    expect(screen.getByText("Hitam 2, Merah 1")).toBeInTheDocument();
   });
 
-  it("calls onEditPrice when tapping price label", () => {
-    const onEditPrice = vi.fn();
-    render(<CartItem item={simpleItem as never} {...baseProps} onEditPrice={onEditPrice} />);
-    fireEvent.click(screen.getByTitle("Tap untuk ubah harga"));
-    expect(onEditPrice).toHaveBeenCalled();
+  it("says seri when every color of the product has the same count", () => {
+    const item = { ...warnaItem, warna: warnaItem.warna!.map((w) => ({ ...w, qty: 2 })) };
+    setup({ item, warnaTotal: 2 });
+    expect(screen.getByText("2 seri, 2 warna")).toBeInTheDocument();
   });
 
-  it("shows PriceEditor when isEditingPrice=true", () => {
-    render(<CartItem item={simpleItem as never} {...baseProps} isEditingPrice={true} />);
-    expect(screen.getByTestId("price-editor")).toBeInTheDocument();
+  it("does not call it a seri when a color is missing", () => {
+    const item = { ...warnaItem, warna: warnaItem.warna!.map((w) => ({ ...w, qty: 1 })) };
+    setup({ item, warnaTotal: 3 });
+    expect(screen.getByText("Hitam 1, Merah 1")).toBeInTheDocument();
   });
 
-  it("simple item: renders stepper buttons", () => {
-    render(<CartItem item={simpleItem as never} {...baseProps} />);
-    expect(screen.getByLabelText("Tambah")).toBeInTheDocument();
-    expect(screen.getByLabelText("Kurangi")).toBeInTheDocument();
-  });
-
-  it("simple item: qty displays correctly", () => {
-    render(<CartItem item={simpleItem as never} {...baseProps} />);
-    expect(screen.getByText("2")).toBeInTheDocument();
-  });
-
-  it("simple item: calls onUpdateQty(+1) on tambah click", () => {
-    const onUpdateQty = vi.fn();
-    render(<CartItem item={simpleItem as never} {...baseProps} onUpdateQty={onUpdateQty} />);
-    fireEvent.click(screen.getByLabelText("Tambah"));
-    expect(onUpdateQty).toHaveBeenCalledWith(1);
-  });
-
-  it("simple item: calls onUpdateQty(-1) on kurangi click", () => {
-    const onUpdateQty = vi.fn();
-    render(<CartItem item={simpleItem as never} {...baseProps} onUpdateQty={onUpdateQty} />);
-    fireEvent.click(screen.getByLabelText("Kurangi"));
-    expect(onUpdateQty).toHaveBeenCalledWith(-1);
-  });
-
-  it("calls onRemove on hapus click", () => {
-    const onRemove = vi.fn();
-    render(<CartItem item={simpleItem as never} {...baseProps} onRemove={onRemove} />);
-    fireEvent.click(screen.getByLabelText("Hapus item"));
-    expect(onRemove).toHaveBeenCalled();
-  });
-
-  it("warna item: renders each warna nama", () => {
-    render(<CartItem item={warnaItem as never} {...baseProps} />);
-    expect(screen.getByText(/HITAM/)).toBeInTheDocument();
-    expect(screen.getByText(/MERAH/)).toBeInTheDocument();
-  });
-
-  it("warna item: shows Ubah Warna button", () => {
-    render(<CartItem item={warnaItem as never} {...baseProps} />);
-    expect(screen.getByText("Ubah Warna")).toBeInTheDocument();
-  });
-
-  it("warna item: calls onEditWarna on Ubah Warna click", () => {
-    const onEditWarna = vi.fn();
-    render(<CartItem item={warnaItem as never} {...baseProps} onEditWarna={onEditWarna} />);
-    fireEvent.click(screen.getByText("Ubah Warna"));
+  it("tapping the row opens the colors", () => {
+    const { onEditWarna } = setup();
+    fireEvent.click(button("Ubah warna D-01 Midi"));
     expect(onEditWarna).toHaveBeenCalled();
   });
 
-  it("simple item: no Ubah Warna button", () => {
-    render(<CartItem item={simpleItem as never} {...baseProps} />);
-    expect(screen.queryByText("Ubah Warna")).not.toBeInTheDocument();
+  it("tapping the price starts editing it", () => {
+    const { onEditPrice, onEditWarna } = setup();
+    fireEvent.click(button("Ubah harga D-01 Midi, Rp 100.000 per pcs"));
+    expect(onEditPrice).toHaveBeenCalled();
+    expect(onEditWarna).not.toHaveBeenCalled();
   });
 
-  it("simple item: no breakdown line when breakdown has a single location (regression)", () => {
-    const item = { ...simpleItem, breakdown: [{ location: "gudang", qty: 2 }] };
-    render(<CartItem item={item as never} {...baseProps} />);
-    expect(screen.queryByText(/Gudang 2/)).not.toBeInTheDocument();
+  it("saves or cancels a new price", () => {
+    const { onSavePrice, onCancelPrice } = setup({ isEditingPrice: true });
+    fireEvent.change(screen.getByRole("textbox", { name: "Harga per pcs" }), {
+      target: { value: "85000" },
+    });
+    fireEvent.click(button("Simpan harga"));
+    expect(onSavePrice).toHaveBeenCalledWith(85000);
+    fireEvent.click(button("Batal"));
+    expect(onCancelPrice).toHaveBeenCalled();
   });
 
-  it("simple item: shows breakdown line when spread across multiple locations", () => {
-    const item = {
-      ...simpleItem,
-      breakdown: [
-        { location: "gudang", qty: 4 },
-        { location: "cideng", qty: 2 },
-      ],
-    };
-    render(<CartItem item={item as never} {...baseProps} />);
-    expect(screen.getByText("Gudang 4 · Cideng 2")).toBeInTheDocument();
-  });
-
-  it("warna item: no breakdown line when warna has a single location (regression)", () => {
-    const item = {
-      ...warnaItem,
-      warna: [{ nama: "HITAM", qty: 2, breakdown: [{ location: "gudang", qty: 2 }] }],
-    };
-    render(<CartItem item={item as never} {...baseProps} />);
-    expect(screen.queryByText(/Gudang 2/)).not.toBeInTheDocument();
-  });
-
-  it("warna item: shows breakdown line per warna when spread across multiple locations", () => {
-    const item = {
+  it("shows where the pieces come from only when there is more than one place", () => {
+    const split = {
       ...warnaItem,
       warna: [
         {
@@ -178,8 +100,49 @@ describe("CartItem", () => {
         { nama: "MERAH", qty: 1, breakdown: [{ location: "gudang", qty: 1 }] },
       ],
     };
-    render(<CartItem item={item as never} {...baseProps} />);
-    expect(screen.getByText("Gudang 4 · Cideng 2")).toBeInTheDocument();
-    expect(screen.queryByText(/Gudang 1/)).not.toBeInTheDocument();
+    setup({ item: split });
+    expect(screen.getByText("Gudang 5 · Cideng 2")).toBeInTheDocument();
+  });
+
+  it("no location line for a single location", () => {
+    setup({ item: { ...simpleItem, breakdown: [{ location: "gudang", qty: 2 }] } });
+    expect(screen.queryByText(/Gudang/)).not.toBeInTheDocument();
+  });
+
+  it("a colored item that is no longer sold can still be removed", () => {
+    const { onRemove } = setup({ onEditWarna: undefined });
+    expect(screen.queryByRole("button", { name: /Ubah warna/ })).not.toBeInTheDocument();
+    fireEvent.click(button("Hapus D-01 Midi"));
+    expect(onRemove).toHaveBeenCalled();
+  });
+
+  describe("without colors", () => {
+    it("changes the count on the row", () => {
+      const { onUpdateQty } = setup({ item: simpleItem });
+      fireEvent.click(button("Tambah D-01 Midi"));
+      expect(onUpdateQty).toHaveBeenLastCalledWith(1);
+      fireEvent.click(button("Kurangi D-01 Midi"));
+      expect(onUpdateQty).toHaveBeenLastCalledWith(-1);
+    });
+
+    it("a typed count is sent as a difference; emptying the field changes nothing", () => {
+      const { onUpdateQty } = setup({ item: simpleItem });
+      const field = screen.getByRole("textbox", { name: "Jumlah D-01 Midi" });
+      fireEvent.change(field, { target: { value: "" } });
+      expect(onUpdateQty).not.toHaveBeenCalled();
+      expect(field).toHaveValue("");
+      fireEvent.change(field, { target: { value: "12" } });
+      expect(onUpdateQty).toHaveBeenCalledWith(10);
+      fireEvent.change(field, { target: { value: "" } });
+      fireEvent.blur(field);
+      expect(field).toHaveValue("2");
+    });
+
+    it("has a remove button and no colors to open", () => {
+      const { onRemove } = setup({ item: simpleItem });
+      expect(screen.queryByRole("button", { name: /Ubah warna/ })).not.toBeInTheDocument();
+      fireEvent.click(button("Hapus D-01 Midi"));
+      expect(onRemove).toHaveBeenCalled();
+    });
   });
 });

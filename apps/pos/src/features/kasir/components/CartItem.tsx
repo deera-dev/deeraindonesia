@@ -1,21 +1,26 @@
+import { Button, NumberStepper, PhotoRow, RowMeta } from "@deera/shared/components/aurum";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
-import { effectiveQty } from "../../../shared/lib/salesUtils";
-import type { StokBreakdown } from "../../../shared/types";
+import { useState } from "react";
 import type { CartItem as CartItemData } from "../schema";
+import { itemQty, warnaSummary } from "../utils";
 import PriceEditor from "./PriceEditor";
 
 const LABELS = LOCATION_LABELS as Record<string, string | undefined>;
 
-function formatBreakdown(breakdown: StokBreakdown[] | null | undefined): string | null {
-  if (!Array.isArray(breakdown)) return null;
-  const active = breakdown.filter((b) => b.qty > 0);
-  if (active.length <= 1) return null;
-  return active.map((b) => `${LABELS[b.location] ?? b.location} ${b.qty}`).join(" · ");
+function locationSplit(item: CartItemData): string | null {
+  const parts = item.warna ? item.warna.map((w) => w.breakdown) : [item.breakdown];
+  const byLoc = new Map<string, number>();
+  for (const b of parts.flatMap((p) => p ?? [])) {
+    if (b.qty > 0) byLoc.set(b.location, (byLoc.get(b.location) ?? 0) + b.qty);
+  }
+  if (byLoc.size <= 1) return null;
+  return [...byLoc].map(([loc, qty]) => `${LABELS[loc] ?? loc} ${qty}`).join(" · ");
 }
 
 export default function CartItem({
   item,
+  warnaTotal,
   isEditingPrice,
   onEditPrice,
   onSavePrice,
@@ -25,111 +30,103 @@ export default function CartItem({
   onEditWarna,
 }: {
   item: CartItemData;
+  /** How many colors the product has, to recognise a full seri. */
+  warnaTotal?: number;
   isEditingPrice: boolean;
   onEditPrice: () => void;
   onSavePrice: (harga: number) => void;
   onCancelPrice: () => void;
   onUpdateQty: (delta: number) => void;
   onRemove: () => void;
+  /** Left out when the product can't be opened; the row then gets its own remove button. */
   onEditWarna?: () => void;
 }) {
-  const qty = effectiveQty(item);
+  const qty = itemQty(item);
+  const name = `${item.kode} ${item.size}`;
+  const split = locationSplit(item);
+  const canOpen = !!item.warna && !!onEditWarna;
 
   return (
-    <div className="p-4 bg-aurum-bg border border-aurum-border">
-      <div className="flex items-start justify-between gap-2 mb-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-base font-semibold text-aurum-text leading-tight">
-            {item.kode} <span className="text-aurum-text">— {item.size}</span>
-          </p>
-
-          {!isEditingPrice ? (
-            <button
-              onClick={onEditPrice}
-              className="flex items-center gap-1.5 mt-1 group"
-              title="Tap untuk ubah harga"
-            >
-              <span className="text-base text-aurum-accent font-semibold border-b border-dashed border-aurum-accent/50 group-hover:border-aurum-accent transition">
-                Rp {formatHarga(item.harga)}
-              </span>
-              <span className="text-xs text-aurum-text-muted/70 group-hover:text-aurum-accent transition">
-                ✎ ubah
-              </span>
-            </button>
-          ) : (
+    <PhotoRow
+      compact
+      photo={item.image}
+      title={item.kode}
+      note={item.size}
+      onOpen={canOpen ? onEditWarna : undefined}
+      openLabel={canOpen ? `Ubah warna ${name}` : undefined}
+      action={
+        <button
+          type="button"
+          onClick={onEditPrice}
+          aria-label={`Ubah harga ${name}, Rp ${formatHarga(item.harga)} per pcs`}
+          className="min-h-11 text-right font-body tabular-nums"
+        >
+          <span className="block text-base font-extrabold leading-snug text-aurum-text">
+            Rp {formatHarga(qty * item.harga) || "0"}
+          </span>
+          <span className="text-sm font-semibold text-aurum-text-muted underline decoration-dashed underline-offset-4">
+            {qty} × {formatHarga(item.harga) || "0"}
+          </span>
+        </button>
+      }
+      footer={
+        <>
+          {!canOpen && (
+            <div className="flex items-center justify-between gap-2 pt-1">
+              {item.warna ? (
+                <RowMeta>Kode ini udah nggak ada di daftar produk.</RowMeta>
+              ) : (
+                <SimpleQty name={name} qty={qty} onUpdateQty={onUpdateQty} />
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="!text-aurum-danger"
+                onClick={onRemove}
+                aria-label={`Hapus ${name}`}
+              >
+                Hapus
+              </Button>
+            </div>
+          )}
+          {isEditingPrice && (
             <PriceEditor harga={item.harga} onSave={onSavePrice} onCancel={onCancelPrice} />
           )}
-        </div>
-
-        <button
-          onClick={onRemove}
-          className="w-11 h-11 border border-aurum-border flex items-center justify-center text-aurum-text-muted/70 hover:border-aurum-danger hover:text-aurum-danger transition text-2xl leading-none flex-shrink-0"
-          aria-label="Hapus item"
-        >
-          ×
-        </button>
-      </div>
-
-      {item.warna ? (
-        <div className="space-y-1.5 mb-3">
-          {item.warna.map((w, i) => {
-            const bdLabel = formatBreakdown(w.breakdown);
-            return (
-              <div key={i}>
-                <div className="flex justify-between text-sm">
-                  <span className="text-aurum-text">
-                    {w.nama} ×{w.qty}
-                  </span>
-                  <span className="text-aurum-text font-medium">
-                    Rp {formatHarga(w.qty * item.harga)}
-                  </span>
-                </div>
-                {bdLabel && <p className="text-xs text-aurum-text-muted/70 mt-0.5">{bdLabel}</p>}
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="mb-3">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => onUpdateQty(-1)}
-              className="w-12 h-12 border border-aurum-border text-2xl text-aurum-text hover:border-aurum-danger hover:text-aurum-danger transition flex items-center justify-center"
-              aria-label="Kurangi"
-            >
-              −
-            </button>
-            <span className="text-xl font-bold text-aurum-text w-8 text-center">{item.qty}</span>
-            <button
-              onClick={() => onUpdateQty(+1)}
-              className="w-12 h-12 border border-aurum-border text-2xl text-aurum-text hover:border-aurum-accent hover:text-aurum-accent transition flex items-center justify-center"
-              aria-label="Tambah"
-            >
-              +
-            </button>
-          </div>
-          {formatBreakdown(item.breakdown) && (
-            <p className="text-xs text-aurum-text-muted/70 mt-1.5">
-              {formatBreakdown(item.breakdown)}
-            </p>
-          )}
-        </div>
+        </>
+      }
+    >
+      {item.warna && (
+        <RowMeta>
+          <span className="line-clamp-2">{warnaSummary(item.warna, warnaTotal)}</span>
+        </RowMeta>
       )}
+      {split && <RowMeta>{split}</RowMeta>}
+    </PhotoRow>
+  );
+}
 
-      <div className="flex items-center justify-between pt-2.5 border-t border-aurum-border">
-        <span className="text-sm text-aurum-text">
-          {qty} pcs ·{" "}
-          <strong className="text-aurum-text">Rp {formatHarga(qty * item.harga)}</strong>
-        </span>
-        {item.warna && (
-          <button
-            onClick={onEditWarna}
-            className="text-sm text-aurum-accent hover:text-aurum-accent transition py-1 px-2"
-          >
-            Ubah Warna
-          </button>
-        )}
-      </div>
+function SimpleQty({
+  name,
+  qty,
+  onUpdateQty,
+}: {
+  name: string;
+  qty: number;
+  onUpdateQty: (delta: number) => void;
+}) {
+  // An emptied field waits for the next digit; the line only goes away at 0.
+  const [empty, setEmpty] = useState(false);
+  return (
+    <div onBlur={() => setEmpty(false)}>
+      <NumberStepper
+        label={name}
+        value={empty ? null : qty}
+        placeholder={String(qty)}
+        onChange={(n) => {
+          setEmpty(n === null);
+          if (n !== null) onUpdateQty(n - qty);
+        }}
+      />
     </div>
   );
 }

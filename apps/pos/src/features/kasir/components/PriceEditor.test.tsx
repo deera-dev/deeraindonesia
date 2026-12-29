@@ -6,7 +6,7 @@ import PriceEditor from "./PriceEditor";
 describe("PriceEditor", () => {
   it("renders with initial harga value", () => {
     render(<PriceEditor harga={100000} onSave={vi.fn()} onCancel={vi.fn()} />);
-    expect(screen.getByRole("textbox")).toHaveValue("100000");
+    expect(screen.getByRole("textbox")).toHaveValue("100.000");
   });
 
   it("calls onSave with parsed int on save button click", () => {
@@ -35,7 +35,7 @@ describe("PriceEditor", () => {
   it("calls onCancel on cancel button click", () => {
     const onCancel = vi.fn();
     render(<PriceEditor harga={100000} onSave={vi.fn()} onCancel={onCancel} />);
-    fireEvent.click(screen.getByLabelText("Batal"));
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
     expect(onCancel).toHaveBeenCalled();
   });
 
@@ -52,6 +52,6 @@ describe("PriceEditor", () => {
     render(<PriceEditor harga={100000} onSave={onSave} onCancel={vi.fn()} />);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Rp 80.000" } });
     fireEvent.click(screen.getByLabelText("Simpan harga"));
-    expect(onSave).toHaveBeenCalled();
+    expect(onSave).toHaveBeenCalledWith(80000);
   });
 });
