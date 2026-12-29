@@ -1,5 +1,6 @@
+import { Button, Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { warnaName } from "../../../shared/warna";
 import { useApplyKoreksiStok, usePolaBukuPotongan, useStokWarnaRows } from "../hooks";
 import { buildTargetWarna, KOREKSI_LOC_LABEL, planKoreksiStok } from "../utils";
 
@@ -18,7 +19,6 @@ export default function KoreksiStokModal({
   currentTotal,
   onClose,
 }: KoreksiStokModalProps) {
-  useBackButtonClose(true, onClose);
   const { rows, loading: loadingRows } = useStokWarnaRows(kode, size);
   const { pola, loading: loadingPola } = usePolaBukuPotongan(kode);
   const loading = loadingRows || loadingPola;
@@ -38,85 +38,76 @@ export default function KoreksiStokModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={onClose} />
-
-      <div className="relative bg-aurum-surface w-full max-w-md h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border border-aurum-border shadow-xl">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
-          <h2 className="text-sm text-aurum-text font-semibold">Koreksi Stok — {size}</h2>
-          <button
-            aria-label="Tutup"
-            type="button"
-            onClick={onClose}
-            className="text-aurum-text-muted hover:text-aurum-text text-xl leading-none"
-          >
-            ×
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
-          <p className="text-sm text-aurum-text leading-relaxed">
-            Stok tercatat <strong>{currentTotal}</strong>, seharusnya <strong>{target}</strong>.
-            Akan dikurangi <strong>{deficit}</strong> secara rata antar warna, dimulai dari stok
-            Gudang, baru lokasi lain kalau Gudang tidak cukup.
-          </p>
-          {!loading && deficit > 0 && (
-            <p className="text-xs text-aurum-text-muted leading-relaxed">
-              {pakaiPola
-                ? "Pembagian mengikuti Buku Potongan: warna yang paling kelebihan dibanding potongan dikurangi terjual dipotong duluan."
-                : "Buku Potongan ukuran ini belum lengkap, jadi warna yang stoknya paling banyak dipotong duluan sampai rata."}
-            </p>
-          )}
-
-          {loading ? (
-            <p className="text-sm text-aurum-text-muted/70">Memuat data stok...</p>
-          ) : changes.length === 0 ? (
-            <p className="text-sm text-aurum-text-muted/70">
-              Tidak ada stok yang bisa dikurangi untuk ukuran ini.
-            </p>
-          ) : (
-            <div className="divide-y divide-aurum-border border border-aurum-border">
-              {changes.map((c, i) => (
-                <div key={i} className="flex items-center justify-between px-3 py-2 text-sm">
-                  <span className="text-aurum-text">
-                    {c.warna === "_" ? "Tanpa warna" : c.warna} · {KOREKSI_LOC_LABEL[c.location]}
-                  </span>
-                  <span className="font-semibold text-aurum-text">
-                    {c.from} → {c.to}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {sisaKurang > 0 && (
-            <p className="text-xs text-aurum-warning bg-aurum-warning-soft border border-aurum-warning/30 px-3 py-2 leading-relaxed">
-              ⚠ Stok yang ada tidak cukup — hanya bisa dikurangi {deficit - sisaKurang} dari{" "}
-              {deficit} yang dibutuhkan. Sisa {sisaKurang} kemungkinan karena kesalahan di data lain
-              (Terjual/Dikirim/ Produksi), bukan di Stok.
-            </p>
-          )}
-        </div>
-
-        <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={applying}
-            className="flex-1 py-3 text-sm font-semibold text-aurum-text-muted border border-aurum-border hover:text-aurum-text hover:border-aurum-text transition disabled:opacity-40"
-          >
+    <Modal
+      open
+      compact
+      closeOnBack
+      title={`Benarkan stok ${size}`}
+      subtitle={kode}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={applying}>
             Batal
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            className="flex-1"
             onClick={handleTerapkan}
-            disabled={applying || loading || changes.length === 0}
-            className="flex-1 py-3 text-sm font-semibold text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-40"
+            loading={applying}
+            disabled={loading || changes.length === 0}
           >
             {applying ? "Menerapkan..." : "Terapkan"}
-          </button>
-        </div>
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-3 font-body text-base text-aurum-text">
+        <p>
+          Stok tercatat <strong>{currentTotal}</strong>, seharusnya <strong>{target}</strong>. Akan
+          dikurangi <strong>{deficit}</strong>, dari Gudang dulu, baru lokasi lain kalau Gudang
+          tidak cukup.
+        </p>
+        {!loading && deficit > 0 && (
+          <p className="text-sm text-aurum-text-muted">
+            {pakaiPola
+              ? "Pembagian mengikuti Buku Potongan: warna yang paling kelebihan dibanding potongan dikurangi terjual dipotong duluan."
+              : "Buku Potongan ukuran ini belum lengkap, jadi warna yang stoknya paling banyak dipotong duluan sampai rata."}
+          </p>
+        )}
+
+        {loading ? (
+          <p className="text-aurum-text-muted">Memuat data stok...</p>
+        ) : changes.length === 0 ? (
+          <p className="text-aurum-text-muted">
+            Tidak ada stok yang bisa dikurangi untuk ukuran ini.
+          </p>
+        ) : (
+          <ul className="divide-y divide-aurum-border">
+            {changes.map((c) => (
+              <li
+                key={`${c.warna}-${c.location}`}
+                className="flex items-center justify-between gap-3 py-2"
+              >
+                <span className="min-w-0 font-semibold">
+                  {c.warna === "_" ? "Tanpa warna" : warnaName(c.warna)},{" "}
+                  {KOREKSI_LOC_LABEL[c.location]}
+                </span>
+                <span className="shrink-0 font-extrabold tabular-nums">
+                  {c.from} → {c.to}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {sisaKurang > 0 && (
+          <p className="p-3 rounded-2xl bg-aurum-warning-soft text-sm font-semibold text-aurum-warning">
+            Stok yang ada tidak cukup, hanya bisa dikurangi {deficit - sisaKurang} dari {deficit}{" "}
+            yang dibutuhkan. Sisa {sisaKurang} mungkin salah di data terjual, dikirim, atau
+            produksi, bukan di stok.
+          </p>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 }

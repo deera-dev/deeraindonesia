@@ -1,6 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ProductCodeImageModal from "./ProductCodeImageModal";
 
@@ -88,7 +87,7 @@ describe("ProductCodeImageModal", () => {
 
     const user = userEvent.setup();
     render(<ProductCodeImageModal product={productSatuUkuran} onClose={() => {}} />);
-    await user.click(screen.getByText("Unduh Gambar"));
+    await user.click(screen.getByRole("button", { name: "Unduh" }));
 
     await waitFor(() => expect(toPng).toHaveBeenCalledTimes(1));
     await waitFor(() => expect((capturedAnchor as any)?.download).toBe("D-091-SWI-Midi.png"));
@@ -111,22 +110,20 @@ describe("ProductCodeImageModal", () => {
         onClose={() => {}}
       />,
     );
-    await user.click(screen.getByText("Unduh Gambar"));
+    await user.click(screen.getByRole("button", { name: "Unduh" }));
 
     await waitFor(() => expect((capturedAnchor as any)?.download).toBe("D-091-SWI.png"));
   });
 
-  it("memanggil onClose saat tombol × atau backdrop diklik", async () => {
+  it("memanggil onClose saat tombol Tutup atau backdrop diklik", async () => {
     const onClose = vi.fn();
     const user = userEvent.setup();
-    const { container } = render(
-      <ProductCodeImageModal product={productSatuUkuran} onClose={onClose} />,
-    );
+    render(<ProductCodeImageModal product={productSatuUkuran} onClose={onClose} />);
 
-    await user.click(screen.getByText("×"));
+    await user.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalledTimes(1);
 
-    await user.click(container.querySelector(".absolute.inset-0") as never);
+    await user.click(document.querySelector(".aurum-modal-scrim") as never);
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
@@ -152,7 +149,7 @@ describe("ProductCodeImageModal", () => {
     expect(screen.getByAltText("Kolase D-090-GEN")).toHaveAttribute("src", "k.jpg");
     expect(screen.queryByText("Midi Jumbo")).not.toBeInTheDocument();
 
-    await user.click(screen.getByText("Unduh Gambar"));
+    await user.click(screen.getByRole("button", { name: "Unduh" }));
 
     await waitFor(() => expect((capturedAnchor as any)?.download).toBe("D-090-GEN-kolase.png"));
     expect(fetchKolaseFileMock).toHaveBeenCalledWith("D-090-GEN", {
@@ -167,7 +164,7 @@ describe("ProductCodeImageModal", () => {
     fetchKolaseFileMock.mockResolvedValue(null);
     const user = userEvent.setup();
     render(<ProductCodeImageModal product={productSatuUkuran} onClose={() => {}} />);
-    await user.click(screen.getByText("Unduh Gambar"));
+    await user.click(screen.getByRole("button", { name: "Unduh" }));
     expect(await screen.findByText(/Foto kolase gagal diunduh/)).toBeInTheDocument();
   });
 });

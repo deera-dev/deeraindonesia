@@ -1,4 +1,10 @@
+import { Button, fieldInputClass, fieldLabelClass } from "@deera/shared/components/aurum";
+import { Check, Pencil, X } from "lucide-react";
 import { useState } from "react";
+import { warnaName } from "../../../shared/warna";
+
+const iconBtn =
+  "w-11 h-11 shrink-0 inline-flex items-center justify-center rounded-full text-aurum-text-muted hover:text-aurum-text disabled:opacity-30";
 
 export interface WarnaSectionProps {
   warna: string[];
@@ -61,22 +67,20 @@ export default function WarnaSection({
   }
 
   return (
-    <div className="mb-8">
-      <label className="block text-sm text-aurum-text mb-2">
-        Warna dalam Seri
-        <span className="normal-case text-aurum-text-muted ml-2">({warna.length} warna)</span>
-      </label>
+    <div>
+      <span className={fieldLabelClass}>Warna dalam seri ({warna.length} warna)</span>
 
       {warna.length > 0 && (
-        <div className="flex flex-wrap gap-2 mb-1">
+        <div className="flex flex-wrap gap-2 mb-2">
           {warna.map((w, i) =>
             editingIdx === i ? (
               <span
                 key={i}
-                className="flex items-center gap-1.5 px-2 py-1 bg-aurum-surface border-2 border-aurum-accent"
+                className="inline-flex items-center pl-4 rounded-full border-2 border-aurum-accent bg-aurum-surface"
               >
                 <input
                   autoFocus
+                  aria-label={`Nama baru ${warnaName(w)}`}
                   value={editValue}
                   onChange={(e) => {
                     setEditValue(e.target.value);
@@ -88,55 +92,56 @@ export default function WarnaSection({
                       commitRename(i);
                     } else if (e.key === "Escape") {
                       e.preventDefault();
+                      e.stopPropagation();
                       cancelRename();
                     }
                   }}
-                  className="w-28 bg-transparent text-sm text-aurum-text focus:outline-none"
+                  className="w-28 bg-transparent font-body text-base text-aurum-text focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => commitRename(i)}
                   title="Simpan nama warna"
-                  className="leading-none text-base text-aurum-success hover:text-aurum-success transition"
+                  aria-label="Simpan nama warna"
+                  className={iconBtn}
                 >
-                  ✓
+                  <Check size={18} aria-hidden />
                 </button>
                 <button
                   type="button"
                   onClick={cancelRename}
                   title="Batal ganti nama"
-                  className="leading-none text-base text-aurum-text-muted hover:text-aurum-danger transition"
+                  aria-label="Batal ganti nama"
+                  className={iconBtn}
                 >
-                  ×
+                  <X size={18} aria-hidden />
                 </button>
               </span>
             ) : (
               <span
                 key={i}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-aurum-accent-soft border-2 border-aurum-accent text-sm text-aurum-text"
+                className="inline-flex items-center pl-4 rounded-full bg-aurum-surface-raised font-body text-[15px] font-bold text-aurum-text"
               >
-                {w}
+                {warnaName(w)}
                 <button
                   type="button"
                   onClick={() => startRename(i, w)}
                   disabled={saving}
                   title="Ganti nama warna"
-                  className="leading-none text-sm text-aurum-text-muted hover:text-aurum-text disabled:opacity-30 transition"
+                  aria-label={`Ganti nama ${warnaName(w)}`}
+                  className={iconBtn}
                 >
-                  ✎
+                  <Pencil size={16} aria-hidden />
                 </button>
                 <button
                   type="button"
                   onClick={() => onRemove(w)}
                   disabled={saving || warnaHasStok(w)}
-                  title={warnaHasStok(w) ? "Tidak bisa dihapus — masih ada stok" : "Hapus warna"}
-                  className={`transition leading-none text-base ${
-                    warnaHasStok(w)
-                      ? "text-aurum-text-muted/70 opacity-30 cursor-not-allowed"
-                      : "text-aurum-text-muted hover:text-aurum-danger"
-                  }`}
+                  title={warnaHasStok(w) ? "Tidak bisa dihapus, masih ada stok" : "Hapus warna"}
+                  aria-label={`Hapus ${warnaName(w)}`}
+                  className={`${iconBtn} -ml-2`}
                 >
-                  ×
+                  <X size={16} aria-hidden />
                 </button>
               </span>
             ),
@@ -144,12 +149,15 @@ export default function WarnaSection({
         </div>
       )}
       {editingIdx !== null && editError && (
-        <p className="mb-2 text-xs text-aurum-danger">{editError}</p>
+        <p role="alert" className="mb-2 font-body text-sm font-semibold text-aurum-danger">
+          {editError}
+        </p>
       )}
 
       <div className="flex gap-2">
         <input
           type="text"
+          aria-label="Warna baru"
           value={warnaInput}
           onChange={(e) => setWarnaInput(e.target.value)}
           onKeyDown={(e) => {
@@ -159,22 +167,17 @@ export default function WarnaSection({
             }
           }}
           disabled={saving}
-          placeholder="Hitam, Putih, Navy... (Enter untuk tambah)"
-          className="flex-1 bg-aurum-surface border border-aurum-border px-4 py-3 text-aurum-text text-base focus:outline-none focus:border-aurum-accent disabled:opacity-40 transition placeholder:text-aurum-text-muted/70"
+          placeholder="Hitam, Putih, Navy"
+          className={fieldInputClass}
         />
-        <button
-          type="button"
+        <Button
+          variant="outline"
           disabled={saving || !warnaInput.trim() || warna.includes(warnaInput.trim())}
           onClick={doAdd}
-          className="px-5 py-3 bg-aurum-accent text-aurum-on-accent text-sm hover:bg-aurum-accent-hover transition disabled:opacity-40"
         >
           Tambah
-        </button>
+        </Button>
       </div>
-
-      {warna.length > 0 && (
-        <p className="mt-2 text-xs text-aurum-text-muted">Seri penuh = {warna.join(", ")}</p>
-      )}
     </div>
   );
 }

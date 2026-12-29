@@ -1,9 +1,10 @@
-import { cldUrl } from "@deera/shared/lib/cloudinary";
+import { fieldLabelClass } from "@deera/shared/components/aurum";
 import { MAX_IMAGE_MB } from "@deera/shared/lib/mediaUpload";
 import type { Dispatch, SetStateAction } from "react";
 import { useState } from "react";
 import type { ProcessImageResult } from "../utils";
 import { processImageFile } from "../utils";
+import PhotoField, { MoveButtons, PhotoPreview, UploadTile } from "./PhotoField";
 
 export interface UrlImageState {
   type: "url";
@@ -23,40 +24,6 @@ export type ImageState =
   | UrlImageState
   | CompressingImageState
   | (ProcessImageResult & { _key?: File });
-
-function StatusBadge({ status }: { status?: string }) {
-  if (status !== "compressing") return null;
-  return (
-    <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-      <span className="text-[10px] text-white font-body animate-pulse px-2 text-center">
-        Compressing...
-      </span>
-    </div>
-  );
-}
-
-function SizeInfo({
-  originalSizeMB,
-  compressedSizeMB,
-  compressed,
-}: {
-  originalSizeMB?: number;
-  compressedSizeMB?: number;
-  compressed?: boolean;
-}) {
-  if (!originalSizeMB) return null;
-  if (!compressed) {
-    return (
-      <p className="mt-1 text-[10px] text-aurum-text-muted/70">{originalSizeMB.toFixed(2)} MB</p>
-    );
-  }
-  return (
-    <p className="mt-1 text-[10px] text-aurum-text-muted/70">
-      {originalSizeMB.toFixed(2)} MB →{" "}
-      <span className="text-aurum-success">{compressedSizeMB?.toFixed(2)} MB</span>
-    </p>
-  );
-}
 
 export interface ImageSectionProps {
   mainImage: ImageState | null;
@@ -187,175 +154,61 @@ export default function ImageSection({
     });
   }
 
-  const btnSmall =
-    "px-2 py-1 font-body text-xs bg-aurum-surface border border-aurum-border disabled:opacity-30 text-aurum-text hover:text-aurum-accent hover:border-aurum-accent transition";
-
   return (
-    <>
-      <div className="mb-8">
-        <label className="block font-body text-sm text-aurum-text mb-3">
-          Foto Utama <span className="normal-case text-aurum-text-muted">(tampil di katalog)</span>
-        </label>
-        {mainImage ? (
-          <div className="relative w-36 aspect-[3/4]">
-            <img
-              src={
-                mainImage.type === "file"
-                  ? mainImage.preview
-                  : cldUrl(mainImage.url, { width: 400 })
-              }
-              alt="Preview"
-              className="object-cover w-full h-full border border-aurum-border"
-            />
-            <StatusBadge status={mainImage.type === "file" ? mainImage.status : undefined} />
-            <button
-              type="button"
-              onClick={() => setMainImage(null)}
-              disabled={saving || (mainImage.type === "file" && mainImage.status === "compressing")}
-              className="absolute w-7 h-7 text-sm text-white bg-aurum-danger border-none -top-2 -right-2 hover:bg-aurum-danger transition flex items-center justify-center disabled:opacity-40"
-            >
-              ×
-            </button>
-          </div>
-        ) : (
-          <label className="flex w-36 aspect-[3/4] items-center justify-center border-2 border-dashed border-aurum-text-muted/70 hover:border-aurum-accent cursor-pointer font-body text-sm text-aurum-text-muted hover:text-aurum-accent transition flex-col gap-2">
-            <span className="text-2xl">+</span>
-            <span>Upload</span>
-            <input type="file" accept="image/*" onChange={handleMainChange} className="hidden" />
-          </label>
-        )}
-        {mainImage?.type === "file" && (
-          <SizeInfo
-            originalSizeMB={mainImage.originalSizeMB}
-            compressedSizeMB={
-              "compressedSizeMB" in mainImage ? mainImage.compressedSizeMB : undefined
-            }
-            compressed={"compressed" in mainImage ? mainImage.compressed : undefined}
-          />
-        )}
-        {mainNotice && <p className="mt-1 text-xs text-aurum-warning max-w-xs">{mainNotice}</p>}
-        {mainErr && <p className="mt-1 text-xs text-aurum-danger max-w-xs">{mainErr}</p>}
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 max-w-sm">
+        <PhotoField
+          label="Foto utama"
+          removeLabel="Hapus foto utama"
+          image={mainImage}
+          notice={mainNotice}
+          error={mainErr}
+          saving={saving}
+          onFiles={handleMainChange}
+          onRemove={() => setMainImage(null)}
+        />
+        <PhotoField
+          label="Foto semua warna"
+          removeLabel="Hapus foto semua warna"
+          image={seriWarnaImage}
+          notice={seriWarnaNotice}
+          error={seriWarnaErr}
+          saving={saving}
+          onFiles={handleSeriWarnaChange}
+          onRemove={() => setSeriWarnaImage(null)}
+        />
       </div>
 
-      <div className="mb-8">
-        <label className="block font-body text-sm text-aurum-text mb-3">
-          Foto Seri Warna{" "}
-          <span className="normal-case text-aurum-text-muted">
-            (opsional — 1 foto menampilkan semua warna)
-          </span>
-        </label>
-        {seriWarnaImage ? (
-          <div className="relative w-36 aspect-[3/4]">
-            <img
-              src={
-                seriWarnaImage.type === "file"
-                  ? seriWarnaImage.preview
-                  : cldUrl(seriWarnaImage.url, { width: 400 })
-              }
-              alt="Preview"
-              className="object-cover w-full h-full border border-aurum-border"
-            />
-            <StatusBadge
-              status={seriWarnaImage.type === "file" ? seriWarnaImage.status : undefined}
-            />
-            <button
-              type="button"
-              onClick={() => setSeriWarnaImage(null)}
-              disabled={
-                saving ||
-                (seriWarnaImage.type === "file" && seriWarnaImage.status === "compressing")
-              }
-              className="absolute w-7 h-7 text-sm text-white bg-aurum-danger border-none -top-2 -right-2 hover:bg-aurum-danger transition flex items-center justify-center disabled:opacity-40"
-            >
-              ×
-            </button>
-          </div>
-        ) : (
-          <label className="flex w-36 aspect-[3/4] items-center justify-center border-2 border-dashed border-aurum-text-muted/70 hover:border-aurum-accent cursor-pointer font-body text-sm text-aurum-text-muted hover:text-aurum-accent transition flex-col gap-2">
-            <span className="text-2xl">+</span>
-            <span>Upload</span>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleSeriWarnaChange}
-              className="hidden"
-            />
-          </label>
-        )}
-        {seriWarnaImage?.type === "file" && (
-          <SizeInfo
-            originalSizeMB={seriWarnaImage.originalSizeMB}
-            compressedSizeMB={
-              "compressedSizeMB" in seriWarnaImage ? seriWarnaImage.compressedSizeMB : undefined
-            }
-            compressed={"compressed" in seriWarnaImage ? seriWarnaImage.compressed : undefined}
-          />
-        )}
-        {seriWarnaNotice && (
-          <p className="mt-1 text-xs text-aurum-warning max-w-xs">{seriWarnaNotice}</p>
-        )}
-        {seriWarnaErr && <p className="mt-1 text-xs text-aurum-danger max-w-xs">{seriWarnaErr}</p>}
-      </div>
-
-      <div className="mb-8">
-        <label className="block font-body text-sm text-aurum-text mb-3">
-          Foto Detail{" "}
-          <span className="normal-case text-aurum-text-muted">({detailImages.length} foto)</span>
-        </label>
-        <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+      <div>
+        <span className={fieldLabelClass}>Foto detail ({detailImages.length} foto)</span>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
           {detailImages.map((img, idx) => (
-            <div key={idx} className="relative aspect-[3/4]">
-              <img
-                src={img.type === "file" ? img.preview : cldUrl(img.url, { width: 300 })}
-                alt={`Detail ${idx + 1}`}
-                className="object-cover w-full h-full border border-aurum-border"
+            <PhotoPreview
+              key={idx}
+              image={img}
+              alt={`Detail ${idx + 1}`}
+              removeLabel={`Hapus foto detail ${idx + 1}`}
+              width={300}
+              saving={saving}
+              onRemove={() => removeDetail(idx)}
+            >
+              <MoveButtons
+                name={`foto detail ${idx + 1}`}
+                first={idx === 0}
+                last={idx === detailImages.length - 1}
+                saving={saving}
+                onMove={(dir) => moveDetail(idx, dir)}
               />
-              <StatusBadge status={img.type === "file" ? img.status : undefined} />
-              <div className="absolute top-1 left-1 px-1.5 py-0.5 font-body text-xs bg-aurum-surface border border-transparent text-aurum-text">
-                {idx + 1}
-              </div>
-              <button
-                type="button"
-                onClick={() => removeDetail(idx)}
-                disabled={saving || (img.type === "file" && img.status === "compressing")}
-                className="absolute w-7 h-7 text-sm text-white bg-aurum-danger -top-2 -right-2 hover:bg-aurum-danger transition flex items-center justify-center disabled:opacity-40"
-              >
-                ×
-              </button>
-              <div className="absolute flex justify-between gap-1 bottom-1 left-1 right-1">
-                <button
-                  type="button"
-                  onClick={() => moveDetail(idx, -1)}
-                  disabled={idx === 0 || saving}
-                  className={btnSmall}
-                >
-                  ←
-                </button>
-                <button
-                  type="button"
-                  onClick={() => moveDetail(idx, 1)}
-                  disabled={idx === detailImages.length - 1 || saving}
-                  className={btnSmall}
-                >
-                  →
-                </button>
-              </div>
-            </div>
+            </PhotoPreview>
           ))}
-          <label className="flex aspect-[3/4] items-center justify-center border-2 border-dashed border-aurum-text-muted/70 hover:border-aurum-accent cursor-pointer font-body text-sm text-aurum-text-muted hover:text-aurum-accent transition flex-col gap-2">
-            <span className="text-2xl">+</span>
-            <span>Tambah</span>
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={handleDetailAdd}
-              className="hidden"
-            />
-          </label>
+          <UploadTile label="Tambah" multiple onFiles={handleDetailAdd} />
         </div>
-        {detailErr && <p className="mt-2 text-xs text-aurum-danger">{detailErr}</p>}
+        {detailErr && (
+          <p role="alert" className="mt-2 font-body text-sm font-semibold text-aurum-danger">
+            {detailErr}
+          </p>
+        )}
       </div>
-    </>
+    </div>
   );
 }

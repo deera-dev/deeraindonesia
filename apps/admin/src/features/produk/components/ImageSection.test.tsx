@@ -48,7 +48,7 @@ describe("ImageSection", () => {
         mainImage: { type: "url", url: "main.jpg" },
         setMainImage,
       });
-      fireEvent.click(screen.getByRole("button", { name: "×" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Hapus foto/ }));
       expect(setMainImage).toHaveBeenCalledWith(null);
     });
 
@@ -57,7 +57,7 @@ describe("ImageSection", () => {
         mainImage: { type: "url", url: "main.jpg" },
         saving: true,
       });
-      expect(screen.getByRole("button", { name: "×" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /^Hapus foto/ })).toBeDisabled();
     });
 
     it("handleMainChange: no-op jika tidak ada file dipilih", () => {
@@ -114,7 +114,7 @@ describe("ImageSection", () => {
         seriWarnaImage: { type: "url", url: "seri.jpg" },
         setSeriWarnaImage,
       });
-      fireEvent.click(screen.getByRole("button", { name: "×" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Hapus foto/ }));
       expect(setSeriWarnaImage).toHaveBeenCalledWith(null);
     });
 
@@ -123,7 +123,7 @@ describe("ImageSection", () => {
         seriWarnaImage: { type: "url", url: "seri.jpg" },
         saving: true,
       });
-      expect(screen.getByRole("button", { name: "×" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /^Hapus foto/ })).toBeDisabled();
     });
 
     it("handleSeriWarnaChange: no-op jika tidak ada file dipilih", () => {
@@ -215,7 +215,7 @@ describe("ImageSection", () => {
         { type: "url", url: "d2.jpg" },
       ];
       renderSection({ detailImages: details, setDetailImages });
-      const hapusButtons = screen.getAllByRole("button", { name: "×" });
+      const hapusButtons = screen.getAllByRole("button", { name: /^Hapus foto/ });
       fireEvent.click(hapusButtons[0]);
       const updater = setDetailImages.mock.calls[0][0];
       const result = updater(details);
@@ -228,7 +228,7 @@ describe("ImageSection", () => {
         detailImages: [{ type: "url", url: "d1.jpg" }],
         saving: true,
       });
-      const hapusBtn = screen.getAllByRole("button", { name: "×" })[0];
+      const hapusBtn = screen.getAllByRole("button", { name: /^Hapus foto/ })[0];
       expect(hapusBtn).toBeDisabled();
     });
 
@@ -241,7 +241,7 @@ describe("ImageSection", () => {
       ];
       renderSection({ detailImages: details, setDetailImages });
 
-      const rightButtons = screen.getAllByRole("button", { name: "→" });
+      const rightButtons = screen.getAllByRole("button", { name: /ke kanan$/ });
       fireEvent.click(rightButtons[1]);
 
       const updater1 = setDetailImages.mock.calls[0][0];
@@ -251,7 +251,7 @@ describe("ImageSection", () => {
 
       setDetailImages.mockClear();
 
-      const leftButtons = screen.getAllByRole("button", { name: "←" });
+      const leftButtons = screen.getAllByRole("button", { name: /ke kiri$/ });
       fireEvent.click(leftButtons[1]);
       const updater2 = setDetailImages.mock.calls[0][0];
       const result2 = updater2(details);
@@ -266,8 +266,8 @@ describe("ImageSection", () => {
           { type: "url", url: "d2.jpg" },
         ],
       });
-      const leftButtons = screen.getAllByRole("button", { name: "←" });
-      const rightButtons = screen.getAllByRole("button", { name: "→" });
+      const leftButtons = screen.getAllByRole("button", { name: /ke kiri$/ });
+      const rightButtons = screen.getAllByRole("button", { name: /ke kanan$/ });
       expect(leftButtons[0]).toBeDisabled();
       expect(leftButtons[1]).not.toBeDisabled();
       expect(rightButtons[0]).not.toBeDisabled();
@@ -290,8 +290,12 @@ describe("ImageSection", () => {
         ],
         saving: true,
       });
-      screen.getAllByRole("button", { name: "←" }).forEach((btn) => expect(btn).toBeDisabled());
-      screen.getAllByRole("button", { name: "→" }).forEach((btn) => expect(btn).toBeDisabled());
+      screen
+        .getAllByRole("button", { name: /ke kiri$/ })
+        .forEach((btn) => expect(btn).toBeDisabled());
+      screen
+        .getAllByRole("button", { name: /ke kanan$/ })
+        .forEach((btn) => expect(btn).toBeDisabled());
     });
   });
 });
