@@ -192,6 +192,45 @@ describe("NumberField on a phone", () => {
     expect(within(pad()).getByRole("button", { name: "Lanjut" })).toBeDisabled();
   });
 
+  it("keeps every digit when a second thumb lands before the first lifts", async () => {
+    useFinger();
+    render(<Host />);
+    await userEvent.click(field());
+    const key = (name: string) => within(pad()).getByRole("button", { name });
+    // Browsers send no click at all for touches that overlap.
+    fireEvent.pointerDown(key("1"), { pointerId: 1 });
+    fireEvent.pointerDown(key("8"), { pointerId: 2 });
+    fireEvent.pointerUp(key("1"), { pointerId: 1 });
+    fireEvent.pointerDown(key("000"), { pointerId: 3 });
+    fireEvent.pointerUp(key("8"), { pointerId: 2 });
+    fireEvent.pointerUp(key("000"), { pointerId: 3 });
+    expect(onRaw).toHaveBeenLastCalledWith("18000");
+    await press("5");
+    expect(onRaw).toHaveBeenLastCalledWith("180005");
+    fireEvent.pointerDown(key("Hapus satu angka"), { pointerId: 1 });
+    fireEvent.pointerDown(key("7"), { pointerId: 2 });
+    expect(onRaw).toHaveBeenLastCalledWith("180007");
+  });
+
+  it("types once for a slow press and for a screen reader's click", async () => {
+    useFinger();
+    render(<Host kind="integer" />);
+    await userEvent.click(field());
+    const key = within(pad()).getByRole("button", { name: "4" });
+    const now = vi.spyOn(performance, "now").mockReturnValue(5000);
+    fireEvent.pointerDown(key);
+    now.mockReturnValue(9000);
+    fireEvent.pointerUp(key);
+    fireEvent.click(key);
+    expect(field()).toHaveValue("4");
+    now.mockReturnValue(20000);
+    fireEvent.click(key);
+    now.mockReturnValue(20100);
+    fireEvent.click(key);
+    expect(field()).toHaveValue("444");
+    now.mockRestore();
+  });
+
   it("deletes repeatedly while the key is held", () => {
     vi.useFakeTimers();
     useFinger();
@@ -200,11 +239,13 @@ describe("NumberField on a phone", () => {
     field().setSelectionRange(6, 6);
     const del = within(pad()).getByRole("button", { name: "Hapus satu angka" });
     fireEvent.pointerDown(del);
+    expect(onRaw).toHaveBeenLastCalledWith("12345");
     vi.advanceTimersByTime(400);
     fireEvent.pointerUp(del);
     fireEvent.click(del);
-    expect(onRaw).toHaveBeenCalledTimes(1);
-    expect(onRaw).toHaveBeenLastCalledWith("12345");
+    vi.advanceTimersByTime(1000);
+    expect(onRaw).toHaveBeenCalledTimes(2);
+    expect(onRaw).toHaveBeenLastCalledWith("1234");
   });
 
   it("stays reachable inside a dialog and its taps don't reach the page", async () => {

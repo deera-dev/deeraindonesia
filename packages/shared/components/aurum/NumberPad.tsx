@@ -16,6 +16,8 @@ export interface NumberPadProps {
 
 const HOLD_DELAY = 400;
 const HOLD_REPEAT = 80;
+/** A click this soon after a touch belongs to that touch. */
+const CLICK_AFTER_TOUCH = 700;
 
 const key = "h-12 rounded-2xl font-body font-bold touch-manipulation select-none active:opacity-60";
 const digitKey = `${key} bg-aurum-surface text-[22px] text-aurum-text`;
@@ -59,7 +61,7 @@ export function NumberPad({
   const [home] = useState(() => padHome(field));
   const [next] = useState(() => nextNumberField(field));
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const repeated = useRef(false);
+  const touchedAt = useRef(Number.NEGATIVE_INFINITY);
   const deleteRef = useRef(onDelete);
   deleteRef.current = onDelete;
 
@@ -81,20 +83,33 @@ export function NumberPad({
 
   useEffect(() => () => clearTimeout(hold.current), []);
 
-  function startHold() {
-    repeated.current = false;
+  function startDelete() {
     clearTimeout(hold.current);
+    deleteRef.current();
     const repeat = () => {
-      repeated.current = true;
       deleteRef.current();
       hold.current = setTimeout(repeat, HOLD_REPEAT);
     };
     hold.current = setTimeout(repeat, HOLD_DELAY);
   }
   const endHold = () => clearTimeout(hold.current);
+  const markTouch = () => {
+    touchedAt.current = performance.now();
+  };
+  // Touches that overlap never become clicks, so keys type when the finger lands.
+  const onScreenReaderClick = (type: () => void) => () => {
+    if (performance.now() - touchedAt.current > CLICK_AFTER_TOUCH) type();
+  };
 
   const digit = (d: string) => (
-    <button key={d} type="button" tabIndex={-1} className={digitKey} onClick={() => onKey(d)}>
+    <button
+      key={d}
+      type="button"
+      tabIndex={-1}
+      className={digitKey}
+      onPointerDown={() => onKey(d)}
+      onClick={onScreenReaderClick(() => onKey(d))}
+    >
       {d}
     </button>
   );
@@ -105,7 +120,11 @@ export function NumberPad({
       aria-label="Keyboard angka"
       data-number-pad
       className="aurum-number-pad"
-      onPointerDown={keepFocus}
+      onPointerDown={(e) => {
+        keepFocus(e);
+        markTouch();
+      }}
+      onPointerUp={markTouch}
       onMouseDown={keepFocus}
       onClick={stop}
       onContextMenu={keepFocus}
@@ -116,14 +135,11 @@ export function NumberPad({
         tabIndex={-1}
         aria-label="Hapus satu angka"
         className={sideKey}
-        onPointerDown={startHold}
+        onPointerDown={startDelete}
         onPointerUp={endHold}
         onPointerLeave={endHold}
         onPointerCancel={endHold}
-        onClick={() => {
-          if (!repeated.current) onDelete();
-          repeated.current = false;
-        }}
+        onClick={onScreenReaderClick(onDelete)}
       >
         <svg viewBox="0 0 24 24" width="24" height="24" className="mx-auto" aria-hidden="true">
           <path
