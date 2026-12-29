@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { productWaText, storeWaUrl } from "./whatsapp";
+import { productsWaText, productWaText, storeWaUrl } from "./whatsapp";
 
 describe("storeWaUrl", () => {
   it("opens the store's WhatsApp number from storeInfo", () => {
@@ -18,5 +18,17 @@ describe("productWaText", () => {
     expect(productWaText("D-07-OSK")).toBe(
       "Assalamu'alaikum, saya tertarik ambil grosir per seri produk D-07-OSK",
     );
+  });
+});
+
+describe("productsWaText", () => {
+  it("puts every code on its own line in one message", () => {
+    expect(productsWaText(["D-07-OSK", "D-08-SFN"])).toBe(
+      "Assalamu'alaikum, saya mau tanya grosir per seri untuk 2 model:\n• D-07-OSK\n• D-08-SFN",
+    );
+  });
+
+  it("uses the single product message for one code", () => {
+    expect(productsWaText(["D-07-OSK"])).toBe(productWaText("D-07-OSK"));
   });
 });
