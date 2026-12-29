@@ -2,9 +2,9 @@ import { Button, Modal } from "@deera/shared/components/aurum";
 import { warnaName } from "../../../shared/warna";
 import type { RestockCard, RestockDetail } from "../schema";
 import {
+  chosenPicks,
   marketLabel,
-  type PickMap,
-  type RestockPick,
+  type RestockSelection,
   restockItemKey,
   restockTransferQty,
 } from "../utils";
@@ -39,11 +39,14 @@ export default function ColorSheet({
   image: string | null | undefined;
   market: string;
   target: number;
-  selected: PickMap;
-  onToggle: (pick: RestockPick) => void;
+  selected: RestockSelection;
+  onToggle: (key: string) => void;
   onPhoto: (image: string) => void;
   onClose: () => void;
 }) {
+  const chosen = new Set(
+    chosenPicks(card, selected).map((p) => restockItemKey(p.kode, p.size, p.warna)),
+  );
   return (
     <Modal
       open
@@ -84,8 +87,8 @@ export default function ColorSheet({
                 <input
                   type="checkbox"
                   className="w-6 h-6 shrink-0 accent-aurum-accent"
-                  checked={selected.has(key)}
-                  onChange={() => onToggle({ kode: card.kode, size: d.size, warna: d.warna, qty })}
+                  checked={chosen.has(key)}
+                  onChange={() => onToggle(key)}
                   aria-label={`Tambahkan ${card.kode} ${label} ke transfer`}
                 />
               ) : (

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  chosenPicks,
   DEFAULT_TARGET_SERI,
   getDefaultTargetMarket,
   isProdukBaru,
   marketLabel,
   PRODUK_BARU_DAYS,
-  pickAll,
   pickLines,
   RESTOCK_SORTS,
   restockAlerts,
@@ -13,8 +13,9 @@ import {
   restockPicks,
   restockSortLabel,
   restockTransferQty,
+  selectAll,
   sortRestockList,
-  togglePick,
+  toggleColor,
   toggleProduct,
 } from "./utils";
 
@@ -180,17 +181,34 @@ describe("choosing what to bring, per product", () => {
   };
   const hitam = { kode: "D-01-OSK", size: "Midi", warna: "HITAM", qty: 2 };
   const navy = { kode: "D-01-OSK", size: "Midi", warna: "NAVY", qty: 1 };
+  const navyKey = restockItemKey("D-01-OSK", "Midi", "NAVY");
 
   it("brings every color Gudang has, capped to its stock", () => {
     expect(restockPicks(card)).toEqual([hitam, navy]);
-    expect([...pickAll([card]).values()]).toEqual([hitam, navy]);
+    expect(chosenPicks(card, selectAll([card]))).toEqual([hitam, navy]);
   });
 
   it("one tap adds the product, the next tap takes it all out", () => {
     const added = toggleProduct(new Map(), card);
-    expect([...added.values()]).toEqual([hitam, navy]);
+    expect(chosenPicks(card, added)).toEqual([hitam, navy]);
     expect(toggleProduct(added, card).size).toBe(0);
-    expect(toggleProduct(togglePick(added, navy), card).size).toBe(0);
+    const partly = toggleColor(added, card, navyKey);
+    expect(chosenPicks(card, partly)).toEqual([hitam]);
+    expect(toggleProduct(partly, card).size).toBe(0);
+  });
+
+  it("one color of a product nobody chose brings only that color", () => {
+    const one = toggleColor(new Map(), card, navyKey);
+    expect(chosenPicks(card, one)).toEqual([navy]);
+    expect(toggleColor(one, card, navyKey).size).toBe(0);
+    const biruBack = { ...card, details: card.details.map((x) => ({ ...x, gudangQty: 9 })) };
+    expect(chosenPicks(biruBack, one)).toEqual([{ ...navy, qty: 2 }]);
+  });
+
+  it("amounts come from the list as it is now, colors left out stay out", () => {
+    const partly = toggleColor(toggleProduct(new Map(), card), card, navyKey);
+    const later = { ...card, details: [d({ butuh: 4 }), d({ warna: "NAVY" })] };
+    expect(chosenPicks(later, partly)).toEqual([{ ...hitam, qty: 4 }]);
   });
 
   it("keeps sizes apart and names only the first colors", () => {

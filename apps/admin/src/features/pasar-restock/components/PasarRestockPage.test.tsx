@@ -370,6 +370,43 @@ describe("PasarRestockPage", () => {
       expect(createButton()).toBeDisabled();
     });
 
+    it("angka di baris, di bar, dan yang dikirim ikut daftar terbaru", async () => {
+      onlyCard([detail({ warna: "HITAM" }), detail({ warna: "PUTIH" })]);
+      const { rerender } = renderPage();
+      await userEvent.click(pick("D-53-LBR"));
+      expect(bar()).toHaveTextContent("1 produk4 pcs");
+      onlyCard([
+        detail({ warna: "HITAM", butuh: 5, gudangQty: 3 }),
+        detail({ warna: "PUTIH", butuh: 1 }),
+      ]);
+      rerender(
+        <MemoryRouter>
+          <PasarRestockPage />
+        </MemoryRouter>,
+      );
+      expect(row("D-53-LBR")).toHaveTextContent("Bawa 4 pcs");
+      expect(row("D-53-LBR")).toHaveTextContent("Midi: Hitam 3, Putih 1");
+      expect(bar()).toHaveTextContent("1 produk4 pcs");
+      await userEvent.click(createButton());
+      expect(createTransferFn.mock.calls[0][0].items).toEqual([
+        { kode: "D-53-LBR", size: "Midi", warna: "HITAM", qty: 3 },
+        { kode: "D-53-LBR", size: "Midi", warna: "PUTIH", qty: 1 },
+      ]);
+    });
+
+    it("produk yang hilang dari daftar tidak ikut dihitung atau dikirim", async () => {
+      const { rerender } = renderPage();
+      await userEvent.click(screen.getByText("Pilih semua"));
+      onlyCard([detail({})]);
+      rerender(
+        <MemoryRouter>
+          <PasarRestockPage />
+        </MemoryRouter>,
+      );
+      expect(bar()).toHaveTextContent("Belum ada pilihan");
+      expect(createButton()).toBeDisabled();
+    });
+
     it("warna bisa dikurangi satu-satu lewat Ubah warna", async () => {
       onlyCard([detail({ warna: "HITAM" }), detail({ warna: "PUTIH", butuh: 1 })]);
       renderPage();

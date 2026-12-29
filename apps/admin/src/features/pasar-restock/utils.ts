@@ -108,30 +108,50 @@ export function restockPicks(card: RestockCard): RestockPick[] {
   });
 }
 
-const pickKey = (p: RestockPick) => restockItemKey(p.kode, p.size, p.warna);
+const pickKey = (p: Omit<RestockPick, "qty">) => restockItemKey(p.kode, p.size, p.warna);
 
-export type PickMap = Map<string, RestockPick>;
+/** Chosen product codes, each with the keys of its colors that stay behind. No amounts. */
+export type RestockSelection = ReadonlyMap<string, ReadonlySet<string>>;
 
-export function togglePick(selected: PickMap, pick: RestockPick): PickMap {
-  const next = new Map(selected);
-  if (!next.delete(pickKey(pick))) next.set(pickKey(pick), pick);
+/** What is chosen of this product, with the amounts the list has now. */
+export function chosenPicks(card: RestockCard, selection: RestockSelection): RestockPick[] {
+  const left = selection.get(card.kode);
+  return left ? restockPicks(card).filter((p) => !left.has(pickKey(p))) : [];
+}
+
+function withProduct(
+  selection: RestockSelection,
+  card: RestockCard,
+  left: ReadonlySet<string>,
+): RestockSelection {
+  const next = new Map(selection).set(card.kode, left);
+  if (chosenPicks(card, next).length === 0) next.delete(card.kode);
   return next;
+}
+
+export function toggleColor(
+  selection: RestockSelection,
+  card: RestockCard,
+  key: string,
+): RestockSelection {
+  const colors = card.details.map((d) => pickKey({ kode: card.kode, ...d }));
+  const isIn = chosenPicks(card, selection).length > 0;
+  const left = new Set(isIn ? selection.get(card.kode) : colors);
+  if (!left.delete(key)) left.add(key);
+  return withProduct(selection, card, left);
 }
 
 /** One tap on a product: brings all its colors, or none when some are already in. */
-export function toggleProduct(selected: PickMap, card: RestockCard): PickMap {
-  const picks = restockPicks(card);
-  const next = new Map(selected);
-  const isIn = picks.some((p) => selected.has(pickKey(p)));
-  for (const p of picks) {
-    if (isIn) next.delete(pickKey(p));
-    else next.set(pickKey(p), p);
-  }
+export function toggleProduct(selection: RestockSelection, card: RestockCard): RestockSelection {
+  const isIn = chosenPicks(card, selection).length > 0;
+  if (!isIn) return withProduct(selection, card, new Set());
+  const next = new Map(selection);
+  next.delete(card.kode);
   return next;
 }
 
-export function pickAll(cards: RestockCard[]): PickMap {
-  return new Map(cards.flatMap(restockPicks).map((p) => [pickKey(p), p]));
+export function selectAll(cards: RestockCard[]): RestockSelection {
+  return new Map(cards.filter((c) => restockPicks(c).length > 0).map((c) => [c.kode, new Set()]));
 }
 
 export const sumPicks = (picks: RestockPick[]) => picks.reduce((s, p) => s + p.qty, 0);

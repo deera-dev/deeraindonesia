@@ -22,17 +22,19 @@ import GroupChips from "../../../shared/components/GroupChips";
 import PhotoLightbox from "../../../shared/components/PhotoLightbox";
 import { useCreateTransfer, usePasarRestock, useTargetSeriQty } from "../hooks";
 import {
+  chosenPicks,
   getDefaultTargetMarket,
   MARKETS,
   marketLabel,
-  type PickMap,
-  pickAll,
   RESTOCK_SORTS,
+  type RestockSelection,
   type RestockSort,
+  restockPicks,
   restockSortLabel,
+  selectAll,
   sortRestockList,
   sumPicks,
-  togglePick,
+  toggleColor,
   toggleProduct,
 } from "../utils";
 import ColorSheet from "./ColorSheet";
@@ -54,7 +56,7 @@ export default function PasarRestockPage() {
   const createTransfer = useCreateTransfer();
   const navigate = useNavigate();
   const { setTarget: setSearchTarget } = useSearchDialog();
-  const [selected, setSelected] = useState<PickMap>(new Map());
+  const [selected, setSelected] = useState<RestockSelection>(new Map());
   const [submitting, setSubmitting] = useState(false);
   const [sortBy, setSortBy] = useState<RestockSort>("terbaru");
   const [colorKode, setColorKode] = useState<string | null>(null);
@@ -62,10 +64,13 @@ export default function PasarRestockPage() {
   const [photo, setPhoto] = useState<string | null>(null);
 
   const cards = useMemo(() => sortRestockList(restockList, sortBy), [restockList, sortBy]);
-  const picks = [...selected.values()];
+  const picks = [...selected.keys()].flatMap((kode) => {
+    const card = restockList.find((c) => c.kode === kode);
+    return card ? chosenPicks(card, selected) : [];
+  });
   const kodeCount = new Set(picks.map((p) => p.kode)).size;
-  const everything = useMemo(() => pickAll(restockList), [restockList]);
-  const hasAll = everything.size > 0 && selected.size === everything.size;
+  const pickable = useMemo(() => restockList.flatMap(restockPicks).length, [restockList]);
+  const hasAll = pickable > 0 && picks.length === pickable;
   const colorCard = restockList.find((c) => c.kode === colorKode);
 
   function handleMarketChange(m: string) {
@@ -79,7 +84,7 @@ export default function PasarRestockPage() {
   }
 
   async function handleBuatTransfer() {
-    if (selected.size === 0) return;
+    if (picks.length === 0) return;
     setSubmitting(true);
     try {
       const transfer = await createTransfer({
@@ -150,8 +155,8 @@ export default function PasarRestockPage() {
               />
               <button
                 type="button"
-                onClick={() => setSelected(hasAll ? new Map() : everything)}
-                disabled={everything.size === 0}
+                onClick={() => setSelected(hasAll ? new Map() : selectAll(restockList))}
+                disabled={pickable === 0}
                 className="shrink-0 min-h-11 px-1 font-body text-sm font-bold text-aurum-text underline underline-offset-4 disabled:opacity-40"
               >
                 {hasAll ? "Batal semua" : "Pilih semua"}
@@ -184,13 +189,13 @@ export default function PasarRestockPage() {
 
       {!loading && restockList.length > 0 && (
         <StickyActions
-          summary={selected.size > 0 ? `${kodeCount} produk` : "Belum ada pilihan"}
-          total={selected.size > 0 ? `${sumPicks(picks)} pcs` : undefined}
+          summary={picks.length > 0 ? `${kodeCount} produk` : "Belum ada pilihan"}
+          total={picks.length > 0 ? `${sumPicks(picks)} pcs` : undefined}
         >
           <Button
             variant="highlight"
             onClick={handleBuatTransfer}
-            disabled={selected.size === 0}
+            disabled={picks.length === 0}
             loading={submitting}
           >
             Buat Transfer
@@ -207,7 +212,7 @@ export default function PasarRestockPage() {
           market={market}
           target={target}
           selected={selected}
-          onToggle={(pick) => setSelected((prev) => togglePick(prev, pick))}
+          onToggle={(key) => setSelected((prev) => toggleColor(prev, colorCard, key))}
           onPhoto={setPhoto}
           onClose={() => setColorKode(null)}
         />

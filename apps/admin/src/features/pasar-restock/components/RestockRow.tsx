@@ -1,11 +1,11 @@
 import { PhotoRow, RowMeta } from "@deera/shared/components/aurum";
 import type { RestockCard } from "../schema";
 import {
+  chosenPicks,
   isProdukBaru,
-  type PickMap,
   pickLines,
+  type RestockSelection,
   restockAlerts,
-  restockItemKey,
   restockPicks,
   sumPicks,
 } from "../utils";
@@ -19,12 +19,12 @@ export default function RestockRow({
 }: {
   card: RestockCard;
   image: string | null | undefined;
-  selected: PickMap;
+  selected: RestockSelection;
   onToggle: () => void;
   onColors: () => void;
 }) {
   const all = restockPicks(card);
-  const chosen = all.filter((p) => selected.has(restockItemKey(p.kode, p.size, p.warna)));
+  const chosen = chosenPicks(card, selected);
   const isIn = chosen.length > 0;
   const shown = isIn ? chosen : all;
   const lines = pickLines(shown);
