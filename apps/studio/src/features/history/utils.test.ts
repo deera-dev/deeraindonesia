@@ -9,13 +9,16 @@ import {
   formatRp,
   generationLabel,
   generationPickKey,
+  missingWarna,
   pickFromKey,
   productPhotoPickKey,
   recommendedPresetId,
   roleLabel,
   sanitizeSearch,
+  setTodo,
   setUsesPin,
   sortGenerations,
+  sourcePhoto,
   totalPages,
 } from "./utils";
 
@@ -40,9 +43,7 @@ describe("labels", () => {
   });
 
   it("adds the colour only for seri roles", () => {
-    expect(generationLabel(gen({ image_role: "seri", variant_warna: "Hitam" }))).toBe(
-      "Seri — Hitam",
-    );
+    expect(generationLabel(gen({ image_role: "seri", variant_warna: "Hitam" }))).toBe("Seri Hitam");
     expect(generationLabel(gen({ image_role: "utama", variant_warna: "Hitam" }))).toBe("Utama");
   });
 
@@ -178,5 +179,33 @@ describe("setUsesPin", () => {
     expect(setUsesPin({ product_images: { usePin: false } })).toBe(false);
     expect(setUsesPin({ product_images: null })).toBe(false);
     expect(setUsesPin({})).toBe(false);
+  });
+});
+
+describe("setTodo", () => {
+  const base = { status: "completed", published_at: null, product_kode: "D-01" } as const;
+  it("says in words what still has to happen", () => {
+    expect(setTodo(base)).toBe("Belum dipasang");
+    expect(setTodo({ ...base, published_at: "2026-01-01T00:00:00Z" })).toBeNull();
+    expect(setTodo({ ...base, status: "partial" })).toBe("Sebagian gagal");
+    expect(setTodo({ ...base, status: "processing" })).toBe("Diproses");
+    expect(setTodo({ ...base, product_kode: null })).toBe("Sampel");
+  });
+});
+
+describe("sourcePhoto", () => {
+  it("pairs the front and back results with their uploaded photo", () => {
+    const set = { product_images: { front: "f.jpg", back: "" } };
+    expect(sourcePhoto(set, { image_role: "utama" })).toBe("f.jpg");
+    expect(sourcePhoto(set, { image_role: "angle" })).toBeNull();
+    expect(sourcePhoto(set, { image_role: "seri" })).toBeNull();
+    expect(sourcePhoto({ product_images: null }, { image_role: "utama" })).toBeNull();
+  });
+});
+
+describe("missingWarna", () => {
+  it("leaves out colours that already have a photo", () => {
+    const set = { ai_generations: [gen({ image_role: "seri", variant_warna: "Navy" })] };
+    expect(missingWarna(["HITAM", "NAVY", " "], set)).toEqual(["HITAM"]);
   });
 });

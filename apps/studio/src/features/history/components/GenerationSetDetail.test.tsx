@@ -29,16 +29,19 @@ const mockUngenerated = vi.fn(() => []);
 const mockProductPhotos = vi.fn(() => []);
 const mockEnsureSet = vi.fn();
 const mockDeleteGeneration = vi.fn();
+const mockPublish = vi.fn();
+const mockRegenerate = vi.fn();
 vi.mock("../hooks", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,
     useGenerationSets: (...args) => mockUseGenerationSets(...args),
-    usePublishSet: () => ({ publish: vi.fn(), publishing: false }),
+    usePublishSet: () => ({ publish: mockPublish, publishing: false }),
     useTransferSet: () => ({ transfer: vi.fn(), transferring: false }),
     useDeleteGeneration: () => ({ deleteGeneration: mockDeleteGeneration, deletingId: null }),
     useAddSeri: () => ({ addSeri: vi.fn(), adding: false }),
-    useRegenerate: () => ({ regenerate: vi.fn(), regenerating: false }),
+    useRegenerate: () => ({ regenerate: mockRegenerate, regenerating: false }),
+    useProductColors: () => ["HITAM", "NAVY"],
     useCreateCollage: () => ({ createCollage: vi.fn(), creating: false }),
     useTransferTargets: () => ({ targets: [], searching: false, error: null }),
     useUngeneratedProducts: () => ({ products: mockUngenerated(), error: null }),
@@ -86,14 +89,6 @@ const set = (over = {}) => ({
   ...over,
 });
 
-const page = (sets, total = sets.length) => ({
-  sets,
-  total,
-  loading: false,
-  fetching: false,
-  error: null,
-});
-
 beforeEach(() => {
   vi.useFakeTimers();
   mockUseGenerationSets.mockReset();
@@ -104,39 +99,96 @@ beforeEach(() => {
   mockDownload.mockReset();
   mockDeleteGeneration.mockReset();
   mockConfirm.mockReset();
+  mockPublish.mockReset();
+  mockRegenerate.mockReset();
 });
+
 afterEach(() => vi.useRealTimers());
 
+const openPhoto = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+
 describe("GenerationSetDetail", () => {
-  it("shows the photos, cost and a full-size link on the Foto tab", () => {
-    render(<GenerationSetDetail set={set() as never} />);
+  it("shows clean photos and opens them inside the app", () => {
+    render(
+      <GenerationSetDetail
+        set={set({ product_images: { front: "https://img/flat.jpg" } }) as never}
+      />,
+    );
     expect(screen.getByRole("heading", { name: "D-01-OSK" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Foto" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByText(/Biaya foto: Rp/)).toBeInTheDocument();
-    expect(screen.getByTitle("Buka ukuran penuh")).toHaveAttribute("href", "https://img/full.jpg");
+    expect(screen.getByText(/Biaya foto Rp/)).toBeInTheDocument();
+    expect(screen.queryByText("Generate Ulang")).not.toBeInTheDocument();
+    openPhoto("Utama");
+    expect(screen.getByRole("dialog", { name: "Utama" })).toBeInTheDocument();
+    expect(screen.getByAltText("Utama")).toHaveAttribute("src", "https://img/full.jpg");
+    expect(screen.getByRole("button", { name: "Asli" })).toBeInTheDocument();
   });
 
-  it("downloads a photo with a readable file name", () => {
+  it("swipes to the next photo with the arrow button", () => {
+    render(
+      <GenerationSetDetail
+        set={set({ ai_generations: [gen(), gen({ id: "g2", image_role: "angle" })] }) as never}
+      />,
+    );
+    openPhoto("Utama");
+    fireEvent.click(screen.getByRole("button", { name: "Foto berikutnya" }));
+    expect(screen.getByRole("dialog", { name: "Belakang" })).toHaveTextContent("2 dari 2");
+  });
+
+  it("downloads a photo with a readable file name and still offers the full size", () => {
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
     render(<GenerationSetDetail set={set() as never} />);
-    fireEvent.click(screen.getByRole("button", { name: "Unduh Utama" }));
+    openPhoto("Utama");
+    fireEvent.click(screen.getByRole("button", { name: "Unduh" }));
     expect(mockDownload).toHaveBeenCalledWith("https://img/full.jpg", "d-01-osk-utama.jpg");
+    fireEvent.click(screen.getByRole("button", { name: "Aksi Utama" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Buka ukuran asli" }));
+    expect(open).toHaveBeenCalledWith("https://img/full.jpg", "_blank", "noopener,noreferrer");
+    open.mockRestore();
   });
 
-  it("links an unfinished set to its progress page and hides the extra tabs", () => {
+  it("links an unfinished set to its progress page and hides the extra parts", () => {
     render(<GenerationSetDetail set={set({ id: "s9", status: "processing" }) as never} />);
     expect(screen.getByText("Lihat progres")).toHaveAttribute("href", "/generate?set=s9");
-    expect(screen.queryByRole("radio", { name: "Warna Seri" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Tambah warna seri")).not.toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: "Jejer Warna" })).not.toBeInTheDocument();
+    openPhoto("Utama");
     expect(screen.queryByText("Generate Ulang")).not.toBeInTheDocument();
   });
 
-  it("opens Warna Seri as its own tab and goes back to Foto on close", () => {
+  it("adds series colours right under the photos", () => {
     render(<GenerationSetDetail set={set() as never} />);
-    fireEvent.click(screen.getByRole("radio", { name: "Warna Seri" }));
-    expect(screen.getByLabelText("Nama warna seri baru")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
-    expect(screen.queryByLabelText("Nama warna seri baru")).not.toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Foto" })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("button", { name: /Tambah warna seri/ }));
+    expect(screen.getByLabelText("Foto NAVY")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Utama" })).toBeInTheDocument();
+  });
+
+  it("says why a photo failed", () => {
+    render(
+      <GenerationSetDetail
+        set={
+          set({
+            status: "partial",
+            ai_generations: [
+              gen(),
+              gen({
+                id: "g2",
+                image_role: "seri",
+                variant_warna: "NAVY",
+                status: "failed",
+                output_image_url: null,
+                output_thumb_url: null,
+                error_message: "Waktu habis.",
+              }),
+            ],
+          }) as never
+        }
+      />,
+    );
+    openPhoto(/Seri NAVY/);
+    expect(screen.getByText("Gagal. Waktu habis.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Generate Ulang" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Unduh" })).not.toBeInTheDocument();
   });
 
   it("deletes a non-utama photo after confirming and never offers it for utama", async () => {
@@ -153,8 +205,13 @@ describe("GenerationSetDetail", () => {
         }
       />,
     );
-    expect(screen.queryByRole("button", { name: "Hapus Utama" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^Hapus Kolase/ }));
+    openPhoto("Utama");
+    fireEvent.click(screen.getByRole("button", { name: "Aksi Utama" }));
+    expect(screen.queryByRole("menuitem", { name: "Hapus foto" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Buka ukuran asli" }));
+    fireEvent.click(screen.getByRole("button", { name: "Foto berikutnya" }));
+    fireEvent.click(screen.getByRole("button", { name: "Aksi Kolase Pilihan" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Hapus foto" }));
     await vi.waitFor(() => expect(mockDeleteGeneration).toHaveBeenCalledWith("g2"));
     expect(mockConfirm.mock.calls[0][0].description).toContain("Pasang Ulang");
   });
@@ -167,15 +224,23 @@ describe("GenerationSetDetail", () => {
         set={set({ ai_generations: [gen(), gen({ id: "g2", image_role: "angle" })] }) as never}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: /^Hapus / }));
+    openPhoto("Belakang");
+    fireEvent.click(screen.getByRole("button", { name: "Aksi Belakang" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Hapus foto" }));
     await vi.waitFor(() => expect(mockConfirm).toHaveBeenCalled());
     expect(mockDeleteGeneration).not.toHaveBeenCalled();
   });
 
-  it("opens the Generate Ulang panel for a finished photo", () => {
+  it("opens Generate Ulang under the photo without starting it", () => {
     render(<GenerationSetDetail set={set() as never} />);
-    fireEvent.click(screen.getByText("Generate Ulang"));
-    expect(screen.getByText("Generate Ulang: Utama")).toBeInTheDocument();
+    openPhoto("Utama");
+    fireEvent.click(screen.getByRole("button", { name: "Generate Ulang" }));
+    expect(screen.getByRole("region", { name: "Generate Ulang Utama" })).toBeInTheDocument();
+    expect(screen.getByAltText("Utama")).toBeInTheDocument();
+    expect(mockConfirm).not.toHaveBeenCalled();
+    expect(mockRegenerate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+    expect(screen.getByRole("button", { name: "Unduh" })).toBeInTheDocument();
   });
 
   it("offers the Kolase tab only when 2 photos are available", () => {
@@ -201,27 +266,67 @@ describe("GenerationSetDetail", () => {
     expect(screen.getByText("Foto di produk")).toBeInTheDocument();
   });
 
-  it("has one main button to put the set in the catalog and moves Pindah Produk into the menu", () => {
+  it("sends a set without photos to Generate instead of the catalog", () => {
+    render(<GenerationSetDetail set={set({ ai_generations: [] }) as never} />);
+    expect(screen.queryByRole("button", { name: "Pasang di Katalog" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Isi Foto" }));
+    expect(mockNavigate).toHaveBeenCalledWith({ to: "/generate", search: { produk: "D-01-OSK" } });
+  });
+
+  it("asks first, then puts the set in the catalog from the bar at the bottom", async () => {
+    vi.useRealTimers();
+    mockConfirm.mockResolvedValue(true);
+    mockPublish.mockResolvedValue({ publishedAt: "x" });
     render(<GenerationSetDetail set={set() as never} />);
-    expect(screen.getByRole("button", { name: "Pasang di Katalog" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("1 foto siap");
+    fireEvent.click(screen.getByRole("button", { name: "Pasang di Katalog" }));
+    await vi.waitFor(() =>
+      expect(mockPublish).toHaveBeenCalledWith({
+        generationSetId: "s1",
+        imageIds: { utama: "g1", detail: [], seri: [] },
+      }),
+    );
+    expect(mockConfirm.mock.calls[0][0].title).toBe("Pasang di katalog Deera?");
+  });
+
+  it("does not publish without a yes", async () => {
+    vi.useRealTimers();
+    mockConfirm.mockResolvedValue(false);
+    render(<GenerationSetDetail set={set() as never} />);
+    fireEvent.click(screen.getByRole("button", { name: "Pasang di Katalog" }));
+    await vi.waitFor(() => expect(mockConfirm).toHaveBeenCalled());
+    expect(mockPublish).not.toHaveBeenCalled();
+  });
+
+  it("keeps Pindah Produk in the menu", () => {
+    render(<GenerationSetDetail set={set() as never} />);
     expect(screen.queryByText("Pindah Produk")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Pindah Produk" }));
-    expect(screen.getByText("Pindah set ini ke kode produk lain")).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "Pindah ke kode lain" });
+    expect(dialog).toHaveTextContent("Sekarang D-01-OSK");
   });
 
-  it("marks a published set and a sample set", () => {
-    const { unmount } = render(
-      <GenerationSetDetail set={set({ published_at: "2026-02-01T00:00:00Z" }) as never} />,
-    );
-    expect(screen.getByText(/Terpasang/)).toBeInTheDocument();
+  it("moves on to Konten once a set is in the catalog, with Pasang Ulang in the menu", async () => {
+    vi.useRealTimers();
+    mockConfirm.mockResolvedValue(true);
+    render(<GenerationSetDetail set={set({ published_at: "2026-02-01T00:00:00Z" }) as never} />);
+    expect(screen.getAllByText(/Terpasang/).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Pasang di Katalog" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Pasang Ulang" })).toBeInTheDocument();
-    unmount();
+    fireEvent.click(screen.getByRole("button", { name: "Buat Konten" }));
+    expect(mockNavigate).toHaveBeenCalledWith({ to: "/content", search: { produk: "D-01-OSK" } });
+    fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Pasang Ulang" }));
+    await vi.waitFor(() => expect(mockPublish).toHaveBeenCalled());
+    expect(mockConfirm.mock.calls[0][0].title).toBe("Pasang ulang di katalog Deera?");
+  });
+
+  it("marks a sample set and gives it no catalog button", () => {
     render(
       <GenerationSetDetail set={set({ product_kode: null, sampel_nomor: "SMP-7" }) as never} />,
     );
     expect(screen.getByText("Sampel")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Aksi lain" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Pasang di Katalog" })).not.toBeInTheDocument();
   });
 });

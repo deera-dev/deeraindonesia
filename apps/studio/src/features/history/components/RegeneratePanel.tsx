@@ -1,13 +1,14 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, Fold } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useNavigate } from "@tanstack/react-router";
-import { X } from "lucide-react";
 import { useState } from "react";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { FieldHint, Label, Textarea } from "../../../shared/components/ui/Field";
 import { ImageUploadField } from "../../../shared/components/ui/ImageUploadField";
 import { PinCheckbox } from "../../../shared/components/ui/PinCheckbox";
 import {
+  COST_PER_PHOTO,
+  formatRp,
   type Generation,
   generationLabel,
   MAX_CORRECTION_NOTE,
@@ -66,77 +67,87 @@ export function RegeneratePanel({
     }
   }
 
+  const extras = [
+    usePin ? "Pakai pin" : null,
+    background.mode === "preset" && !(canLock && lock) ? "Background pilihan" : null,
+    referenceImageUrls.length > 0 ? `${referenceImageUrls.length} referensi` : null,
+  ].filter(Boolean);
+
   return (
-    <div className="mb-4 rounded-[var(--radius-md)] bg-aurum-surface p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <p className="text-sm text-aurum-text">Generate Ulang: {label}</p>
-        <button
-          type="button"
-          aria-label="Tutup"
-          onClick={onClose}
-          className="text-aurum-text-muted hover:text-aurum-text"
-        >
-          <X className="h-4 w-4" />
-        </button>
+    <section aria-label={`Generate Ulang ${label}`} className="flex flex-col gap-3">
+      <div>
+        <Label htmlFor="regenerate-note">Apa yang mau dibenerin? Boleh kosong</Label>
+        <Textarea
+          id="regenerate-note"
+          rows={3}
+          maxLength={MAX_CORRECTION_NOTE}
+          placeholder="Contoh: lengannya terlalu pendek, buat sampai pergelangan tangan."
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          className="bg-aurum-surface-raised"
+        />
+        <FieldHint className="text-sm">
+          Kalau kosong, AI bikin ulang dengan hasil acak. {note.length}/{MAX_CORRECTION_NOTE}
+        </FieldHint>
       </div>
-      <Label htmlFor="regenerate-note">Catatan perbaikan (boleh kosong)</Label>
-      <Textarea
-        id="regenerate-note"
-        rows={3}
-        maxLength={MAX_CORRECTION_NOTE}
-        placeholder="Contoh: lengannya terlalu pendek, buat sampai pergelangan tangan."
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-      />
-      <FieldHint>
-        Kalau kosong, AI membuat ulang dengan hasil acak yang baru. {note.length}/
-        {MAX_CORRECTION_NOTE}
-      </FieldHint>
       {gen.output_image_url && (
-        <label className="mt-2 flex items-start gap-2 text-sm text-aurum-text">
+        <label className="flex min-h-11 items-start gap-3 text-base text-aurum-text">
           <input
             type="checkbox"
-            className="mt-1"
+            className="mt-0.5 h-5 w-5 shrink-0"
             checked={lock}
             disabled={!note.trim()}
             onChange={(e) => setLock(e.target.checked)}
           />
           <span>
             Kunci produk
-            <span className="block text-xs text-aurum-text-muted">
+            <span className="block text-sm text-aurum-text-muted">
               AI hanya memperbaiki yang ditulis di catatan.
             </span>
           </span>
         </label>
       )}
-      <PinCheckbox className="mt-2" checked={usePin} onChange={setUsePin} />
-      {!(canLock && lock) && (
-        <RegenerateBackgroundPicker value={background} onChange={setBackground} />
-      )}
-      <p className="mt-3 mb-1 text-sm text-aurum-text">
-        Foto referensi (opsional, maks {SLOTS.length})
-      </p>
-      <div className="mb-3 flex flex-wrap gap-3">
-        {SLOTS.map((i) => (
-          <div key={i} className="w-24">
+      <Fold title="Opsi lain" summary={extras.length > 0 ? extras.join(", ") : "Pin, background"}>
+        <PinCheckbox checked={usePin} onChange={setUsePin} />
+        {!(canLock && lock) && (
+          <RegenerateBackgroundPicker value={background} onChange={setBackground} />
+        )}
+        <p className="mt-3 mb-1 text-sm font-semibold text-aurum-text">
+          Foto referensi, maksimal {SLOTS.length}
+        </p>
+        <div className="grid grid-cols-3 gap-3">
+          {SLOTS.map((i) => (
             <ImageUploadField
+              key={i}
               label={`Referensi ${i + 1}`}
               folder="generate-input"
               aspect="aspect-[3/4]"
               value={refs[i] ?? null}
               onChange={(url) => setRefs((all) => all.map((r, j) => (j === i ? url : r)))}
             />
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      </Fold>
       {needsNote && (
-        <p className="mb-2 text-xs text-aurum-danger">
+        <p className="text-sm text-aurum-danger">
           Tulis catatan perbaikan supaya foto referensinya bisa dipakai.
         </p>
       )}
-      <Button type="button" loading={regenerating} disabled={needsNote} onClick={handleSubmit}>
-        Generate Ulang
-      </Button>
-    </div>
+      <div className="flex gap-2">
+        <Button type="button" variant="outline" disabled={regenerating} onClick={onClose}>
+          Batal
+        </Button>
+        <Button
+          type="button"
+          variant="highlight"
+          className="flex-1"
+          loading={regenerating}
+          disabled={needsNote}
+          onClick={handleSubmit}
+        >
+          Generate Ulang, {formatRp(COST_PER_PHOTO)}
+        </Button>
+      </div>
+    </section>
   );
 }

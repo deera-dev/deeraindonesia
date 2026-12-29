@@ -99,11 +99,47 @@ export function readyLineupColors(colors: LineupColorDraft[]): { warna: string; 
 export function generationLabel(gen: Pick<Generation, "image_role" | "variant_warna">): string {
   const base = roleLabel(gen.image_role);
   const isSeri = gen.image_role === "seri" || gen.image_role === "seri_angle";
-  return isSeri && gen.variant_warna ? `${base} — ${gen.variant_warna}` : base;
+  return isSeri && gen.variant_warna ? `${base} ${gen.variant_warna}` : base;
 }
 
 export function displayLabel(set: Pick<GenerationSet, "product_kode" | "sampel_nomor">): string {
   return set.sampel_nomor ?? set.product_kode ?? "—";
+}
+
+export function formatShortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+}
+
+/** What still has to happen with a set, in one or two words. Null when it is in the catalog. */
+export function setTodo(
+  set: Pick<GenerationSet, "status" | "published_at" | "product_kode">,
+): string | null {
+  if (set.status !== "completed") {
+    return set.status === "partial" ? "Sebagian gagal" : STATUS_LABELS[set.status];
+  }
+  if (set.published_at) return null;
+  return set.product_kode ? "Belum dipasang" : "Sampel";
+}
+
+/** The uploaded product photo that belongs to a result, to compare them. */
+export function sourcePhoto(
+  set: Pick<GenerationSet, "product_images">,
+  gen: Pick<Generation, "image_role">,
+): string | null {
+  if (gen.image_role === "utama") return set.product_images?.front || null;
+  if (gen.image_role === "angle") return set.product_images?.back || null;
+  return null;
+}
+
+const upper = (warna: string) => warna.trim().toUpperCase();
+
+/** Product colours that have no photo in this set yet. */
+export function missingWarna(
+  colors: string[],
+  set: Pick<GenerationSet, "ai_generations">,
+): string[] {
+  const made = new Set(set.ai_generations.map((g) => upper(g.variant_warna ?? "")));
+  return colors.filter((w) => upper(w) && !made.has(upper(w)));
 }
 
 export function sortGenerations(gens: Generation[]): Generation[] {
@@ -251,7 +287,7 @@ export function collagePhotos(gens: Generation[]): Generation[] {
   return gens.filter((g) => g.status === "completed" && !!g.output_image_url);
 }
 
-export const UNGENERATED_SHOWN = 8;
+export const UNGENERATED_SHOWN = 12;
 const UPLOAD_MARKER = "/image/upload/";
 
 export function cloudinaryThumb(url: string, width = 240): string {

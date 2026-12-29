@@ -7,6 +7,7 @@ import {
   useFinishLineupMutation,
   useGenerationSetQuery,
   useGenerationSetsQuery,
+  useProductColorsQuery,
   useProductPhotosQuery,
   usePublishSetMutation,
   useRegenerateMutation,
@@ -67,6 +68,11 @@ export function useCreateCollage() {
 export function useProductPhotos(kode: string | null) {
   const { data, isLoading } = useProductPhotosQuery(kode);
   return { photos: kode ? (data ?? []) : [], loading: isLoading };
+}
+
+export function useProductColors(kode: string | null) {
+  const { data } = useProductColorsQuery(kode);
+  return kode ? (data ?? []) : [];
 }
 
 export function useUngeneratedProducts() {
@@ -156,6 +162,7 @@ export {
   filterUngenerated,
   formatDate,
   formatRp,
+  formatShortDate,
   generationLabel,
   generationPickKey,
   isRunning,
@@ -166,6 +173,7 @@ export {
   MAX_ADD_SERI,
   MAX_CORRECTION_NOTE,
   MAX_CORRECTION_REFERENCES,
+  missingWarna,
   moveItem,
   pickCollagePhoto,
   pickFromKey,
@@ -179,8 +187,10 @@ export {
   roleLabel,
   STATUS_LABELS,
   STATUS_TONE,
+  setTodo,
   setUsesPin,
   sortGenerations,
+  sourcePhoto,
   totalPages,
   transferConfirmText,
   UNGENERATED_SHOWN,

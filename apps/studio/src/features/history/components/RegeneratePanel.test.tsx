@@ -35,7 +35,11 @@ import { RegeneratePanel } from "./RegeneratePanel";
 const gen = { id: "g1", image_role: "utama", variant_warna: null as unknown, status: "completed" };
 
 function submit() {
-  fireEvent.click(screen.getByRole("button", { name: "Generate Ulang" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Generate Ulang/ }));
+}
+
+function openExtras() {
+  fireEvent.click(screen.getByRole("button", { name: /^Opsi lain/ }));
 }
 
 beforeEach(() => {
@@ -48,6 +52,7 @@ describe("RegeneratePanel", () => {
     mockConfirm.mockResolvedValueOnce(true);
     mockRegenerate.mockResolvedValueOnce({ generationSetId: "s1" });
     render(<RegeneratePanel gen={gen as never} setId="s1" onClose={vi.fn()} />);
+    expect(screen.getByText(/Rp 2.685/)).toBeInTheDocument();
     submit();
     await waitFor(() => expect(mockNavigate).toHaveBeenCalled());
     const { description } = mockConfirm.mock.calls[0][0];
@@ -70,9 +75,10 @@ describe("RegeneratePanel", () => {
     mockConfirm.mockResolvedValueOnce(true);
     mockRegenerate.mockResolvedValueOnce({ generationSetId: "s1" });
     render(<RegeneratePanel gen={gen as never} setId="s1" onClose={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText("Catatan perbaikan (boleh kosong)"), {
+    fireEvent.change(screen.getByLabelText(/Apa yang mau dibenerin/), {
       target: { value: " kerah terlalu tinggi " },
     });
+    openExtras();
     fireEvent.click(screen.getByText("Upload Referensi 2"));
     submit();
     await waitFor(() => expect(mockRegenerate).toHaveBeenCalled());
@@ -91,6 +97,8 @@ describe("RegeneratePanel", () => {
     mockConfirm.mockResolvedValueOnce(true);
     mockRegenerate.mockResolvedValueOnce({ generationSetId: "s1" });
     render(<RegeneratePanel gen={gen as never} setId="s1" initialUsePin onClose={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /^Opsi lain/ })).toHaveTextContent("Pakai pin");
+    openExtras();
     const box = screen.getByRole("checkbox", { name: /Pakai pin DEERA/ });
     expect(box).toBeChecked();
     fireEvent.click(box);
@@ -111,7 +119,7 @@ describe("RegeneratePanel", () => {
     );
     const box = screen.getByRole("checkbox", { name: /Kunci produk/ });
     expect(box).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("Catatan perbaikan (boleh kosong)"), {
+    fireEvent.change(screen.getByLabelText(/Apa yang mau dibenerin/), {
       target: { value: "background lebih terang" },
     });
     fireEvent.click(box);
@@ -122,7 +130,7 @@ describe("RegeneratePanel", () => {
     expect(mockRegenerate.mock.calls[0][0].background).toBeUndefined();
   });
 
-  it("starts on Auto and recommends the runway preset", async () => {
+  it("starts on Otomatis and recommends the runway preset", async () => {
     mockPresets.mockReturnValue([
       { id: "p1", name: "Butik", is_active: true } as never,
       { id: "p2", name: "Fashion Show Runway", is_active: true } as never,
@@ -131,12 +139,17 @@ describe("RegeneratePanel", () => {
     mockConfirm.mockResolvedValueOnce(true);
     mockRegenerate.mockResolvedValueOnce({ generationSetId: "s1" });
     render(<RegeneratePanel gen={gen as never} setId="s1" onClose={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "Auto" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Preset" }));
-    const select = screen.getByLabelText("Preset background");
-    expect(select).toHaveValue("p2");
-    expect(screen.queryByRole("option", { name: "Lama" })).not.toBeInTheDocument();
-    fireEvent.change(select, { target: { value: "p1" } });
+    openExtras();
+    expect(screen.getByRole("button", { name: "Otomatis" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Pilih Gaya" }));
+    const runway = screen.getByRole("button", { name: /Fashion Show Runway/ });
+    expect(runway).toHaveAttribute("aria-pressed", "true");
+    expect(runway).toHaveTextContent("Disarankan");
+    expect(screen.queryByRole("button", { name: "Lama" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Butik" }));
     submit();
     await waitFor(() => expect(mockRegenerate).toHaveBeenCalled());
     expect(mockRegenerate.mock.calls[0][0].background).toEqual({ mode: "preset", presetId: "p1" });
@@ -144,16 +157,18 @@ describe("RegeneratePanel", () => {
 
   it("hides the background choice when there are no active presets", () => {
     render(<RegeneratePanel gen={gen as never} setId="s1" onClose={vi.fn()} />);
-    expect(screen.queryByRole("button", { name: "Preset" })).not.toBeInTheDocument();
+    openExtras();
+    expect(screen.queryByRole("button", { name: "Pilih Gaya" })).not.toBeInTheDocument();
   });
 
   it("asks for a note when only references are given", () => {
     render(<RegeneratePanel gen={gen as never} setId="s1" onClose={vi.fn()} />);
+    openExtras();
     fireEvent.click(screen.getByText("Upload Referensi 1"));
     expect(
       screen.getByText("Tulis catatan perbaikan supaya foto referensinya bisa dipakai."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Generate Ulang" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Generate Ulang/ })).toBeDisabled();
   });
 
   it("does nothing when the confirm is cancelled", async () => {
@@ -173,10 +188,12 @@ describe("RegeneratePanel", () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("closes", () => {
+  it("goes back to the photo without generating", () => {
     const onClose = vi.fn();
     render(<RegeneratePanel gen={gen as never} setId="s1" onClose={onClose} />);
-    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
     expect(onClose).toHaveBeenCalled();
+    expect(mockConfirm).not.toHaveBeenCalled();
+    expect(mockRegenerate).not.toHaveBeenCalled();
   });
 });

@@ -5,7 +5,12 @@ vi.mock("@deera/shared/lib/supabase", () => ({
 }));
 
 import { supabase } from "@deera/shared/lib/supabase";
-import { ensureProductSet, fetchProductPhotos, fetchUngeneratedProducts } from "./api";
+import {
+  ensureProductSet,
+  fetchProductColors,
+  fetchProductPhotos,
+  fetchUngeneratedProducts,
+} from "./api";
 
 const invoke = supabase.functions.invoke;
 
@@ -32,6 +37,16 @@ describe("fetchProductPhotos", () => {
   it("returns nothing when the product is missing", async () => {
     respond(null);
     expect(await fetchProductPhotos("D-99")).toEqual([]);
+  });
+});
+
+describe("fetchProductColors", () => {
+  it("reads the colours of the exact code only", async () => {
+    const other = { kode: "D-010", warna: ["PUTIH"], image: null };
+    respond([other, { kode: "D-01", warna: ["HITAM", "NAVY"], image: null }]);
+    expect(await fetchProductColors("D-01")).toEqual(["HITAM", "NAVY"]);
+    respond([other]);
+    expect(await fetchProductColors("D-01")).toEqual([]);
   });
 });
 

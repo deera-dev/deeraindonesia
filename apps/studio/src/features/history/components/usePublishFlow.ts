@@ -1,14 +1,12 @@
-import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { UploadCloud } from "lucide-react";
-import { MoreMenu } from "../../../shared/components/MoreMenu";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { type GenerationSet, publishPlan, usePublishSet } from "../hooks";
 
-export function SetActions({ set, onTransfer }: { set: GenerationSet; onTransfer: () => void }) {
+/** Asks first, then puts the set in the catalog. */
+export function usePublishFlow(set: GenerationSet) {
   const { publish, publishing } = usePublishSet();
 
-  async function handlePublish() {
+  async function run() {
     const plan = publishPlan(set);
     if (!plan.ok) {
       toast.error(plan.error);
@@ -36,19 +34,5 @@ export function SetActions({ set, onTransfer }: { set: GenerationSet; onTransfer
     }
   }
 
-  if (!set.product_kode) return null;
-  return (
-    <div className="flex items-center gap-2">
-      <Button
-        size="sm"
-        variant={set.published_at ? "outline" : "primary"}
-        loading={publishing}
-        onClick={handlePublish}
-      >
-        <UploadCloud className="h-4 w-4" aria-hidden="true" />
-        {set.published_at ? "Pasang Ulang" : "Pasang di Katalog"}
-      </Button>
-      <MoreMenu items={[{ label: "Pindah Produk", onSelect: onTransfer }]} />
-    </div>
-  );
+  return { run, publishing };
 }
