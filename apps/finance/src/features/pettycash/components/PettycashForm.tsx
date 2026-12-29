@@ -1,4 +1,4 @@
-import { Button, Modal } from "@deera/shared/components/aurum";
+import { Button, Modal, NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -141,11 +141,11 @@ export default function PettycashForm({ initial, onSave, onClose }: PettycashFor
 
         <div className="space-y-1.5">
           <label className={labelCls}>Jumlah (Rp)</label>
-          <input
-            type="number"
-            min="1"
+          <NumberField
+            kind="money"
+            min={1}
             value={form.jumlah}
-            onChange={(e) => set("jumlah", e.target.value)}
+            onChange={(v) => set("jumlah", v)}
             placeholder={initial?.jumlah != null ? String(initial.jumlah) : "0"}
             required
             className={inputCls}

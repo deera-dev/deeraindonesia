@@ -1,4 +1,4 @@
-import { Button, Modal } from "@deera/shared/components/aurum";
+import { Button, Modal, NumberField } from "@deera/shared/components/aurum";
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { Check, TriangleAlert } from "lucide-react";
@@ -110,11 +110,11 @@ function RowEditor({
       </div>
       <div className="space-y-1">
         <label className={labelCls}>Qty Kartu (pcs)</label>
-        <input
-          type="number"
-          min="0"
+        <NumberField
+          kind="integer"
+          min={0}
           value={qtyDraft}
-          onChange={(e) => handleQtyChange(e.target.value)}
+          onChange={handleQtyChange}
           placeholder={String(row.qtyKartuPlaceholder ?? 0)}
           className={inputCls}
         />

@@ -106,13 +106,18 @@ beforeEach(() => {
 
 import TabTambahan from "./TabTambahan";
 
+const kasbonField = () =>
+  screen
+    .getAllByPlaceholderText<HTMLInputElement>("0")
+    .find((el) => el.id !== "persiapan-atk-input")!;
+
 describe("TabTambahan", () => {
   it("menampilkan switch Pettycash (ON), Beli Gas Rp100.000 dan input Persiapan ATK kosong", () => {
     render(<TabTambahan gajianId="g1" gajian={gajianDraft as never} />);
     expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
     expect(screen.getAllByText(/Petty Cash/).length).toBeGreaterThan(0);
     expect(screen.getByText("Rp100000")).toBeInTheDocument();
-    expect(screen.getByLabelText("Persiapan ATK")).toHaveValue(null);
+    expect(screen.getByLabelText("Persiapan ATK")).toHaveValue("");
   });
 
   it("switch mati: kotak nilai otomatis disembunyikan; klik memanggil setter", () => {
@@ -126,7 +131,7 @@ describe("TabTambahan", () => {
   it("placeholder ATK = nilai tersimpan sebelumnya", () => {
     values = baseValues({ atkPrevJumlah: 45000 });
     render(<TabTambahan gajianId="g1" gajian={gajianDraft as never} />);
-    expect(screen.getByLabelText("Persiapan ATK")).toHaveAttribute("placeholder", "45000");
+    expect(screen.getByLabelText("Persiapan ATK")).toHaveAttribute("placeholder", "45.000");
   });
 
   it("checkbox Beli Gas & ketikan ATK memanggil setter", () => {
@@ -188,13 +193,30 @@ describe("TabTambahan", () => {
     values = baseValues({ kasbon: [{ id: "k1", sisa: 100000, karyawan: { nama: "Budi" } }] });
     render(<TabTambahan gajianId="g1" gajian={gajianDraft as never} />);
     expect(screen.getByText("Budi")).toBeInTheDocument();
-    fireEvent.change(
-      screen.getAllByPlaceholderText("0").find((el) => (el as HTMLInputElement).max === "100000")!,
-      {
-        target: { value: "20000" },
-      },
-    );
-    expect(setters.setKasbonDeds).toHaveBeenCalled();
+    fireEvent.change(kasbonField(), { target: { value: "20000" } });
+    expect(setters.setKasbonDeds.mock.calls[0][0]({ k2: "5000" })).toEqual({
+      k1: "20000",
+      k2: "5000",
+    });
+  });
+
+  it("potongan kasbon di atas sisa ditandai tidak valid", () => {
+    values = baseValues({
+      kasbon: [{ id: "k1", sisa: 100000, karyawan: { nama: "Budi" } }],
+      kasbonDeds: { k1: "150000" },
+    });
+    render(<TabTambahan gajianId="g1" gajian={gajianDraft as never} />);
+    expect(kasbonField()).toHaveValue("150.000");
+    expect(kasbonField().validationMessage).toBe("Paling banyak 100.000.");
+  });
+
+  it("Tambahan Lain masih bisa minus", () => {
+    values = baseValues({ tambahan: [{ label: "Retur", jumlah: "" }] });
+    render(<TabTambahan gajianId="g1" gajian={gajianDraft as never} />);
+    fireEvent.change(screen.getByPlaceholderText("Rp"), { target: { value: "-5000" } });
+    expect(setters.setTambahan.mock.calls[0][0]([{ label: "Retur", jumlah: "" }])).toEqual([
+      { label: "Retur", jumlah: "-5000" },
+    ]);
   });
 
   it("status final: form disembunyikan, tampil pesan", () => {

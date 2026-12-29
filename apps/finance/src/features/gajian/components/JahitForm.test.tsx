@@ -256,7 +256,7 @@ describe("JahitForm — kartu interactions", () => {
 
   it("entering jumlah shows subtotal line", () => {
     renderForm();
-    const jumlahInput = document.querySelector("input[type='number']")!;
+    const jumlahInput = document.querySelector("input[data-number-field]")!;
     fireEvent.change(jumlahInput, { target: { value: "3" } });
     expect(screen.getByText(/Subtotal:/)).toBeInTheDocument();
   });
@@ -296,7 +296,7 @@ describe("JahitForm — permak interactions", () => {
   it("can type jumlah in permak row", () => {
     renderForm();
     fireEvent.click(screen.getByText("+ Tambah permak"));
-    const jumlahInputs = document.querySelectorAll("input[type='number']");
+    const jumlahInputs = document.querySelectorAll("input[data-number-field]");
     fireEvent.change(jumlahInputs[1], { target: { value: "5" } });
     expect((jumlahInputs[1] as HTMLInputElement).value).toBe("5");
   });
@@ -347,7 +347,7 @@ describe("JahitForm — payload coverage (lines 62-71, 148, 190, 221)", () => {
     const onSave = vi.fn();
     renderForm({ onSave });
     fireEvent.change(screen.getByTestId("kar-sel"), { target: { value: "k1" } });
-    const jumlahInput = document.querySelector("input[type='number']")!;
+    const jumlahInput = document.querySelector("input[data-number-field]")!;
     fireEvent.change(jumlahInput, { target: { value: "4" } });
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveJahit).toHaveBeenCalled());
@@ -361,7 +361,7 @@ describe("JahitForm — payload coverage (lines 62-71, 148, 190, 221)", () => {
     renderForm({ onSave });
     fireEvent.change(screen.getByTestId("kar-sel"), { target: { value: "k1" } });
     fireEvent.click(screen.getByText("+ Tambah permak"));
-    const numberInputs = document.querySelectorAll("input[type='number']");
+    const numberInputs = document.querySelectorAll("input[data-number-field]");
     fireEvent.change(numberInputs[1], { target: { value: "3" } });
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveJahit).toHaveBeenCalled());
@@ -375,7 +375,7 @@ describe("JahitForm — payload coverage (lines 62-71, 148, 190, 221)", () => {
     fireEvent.change(screen.getByTestId("kar-sel"), { target: { value: "k1" } });
     const slider = screen.getAllByTestId("slider-Upah / pcs")[0];
     fireEvent.change(slider, { target: { value: "25000" } });
-    const jumlahInput = document.querySelector("input[type='number']")!;
+    const jumlahInput = document.querySelector("input[data-number-field]")!;
     fireEvent.change(jumlahInput, { target: { value: "2" } });
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveJahit).toHaveBeenCalled());
@@ -386,18 +386,18 @@ describe("JahitForm — payload coverage (lines 62-71, 148, 190, 221)", () => {
   it("permak upah input onChange fires setPermak (line 190)", () => {
     renderForm();
     fireEvent.click(screen.getByText("+ Tambah permak"));
-    const numberInputs = document.querySelectorAll("input[type='number']");
+    const numberInputs = document.querySelectorAll("input[data-number-field]");
     fireEvent.change(numberInputs[2], { target: { value: "7000" } });
-    expect((numberInputs[2] as HTMLInputElement).value).toBe("7000");
+    expect((numberInputs[2] as HTMLInputElement).value).toBe("7.000");
   });
 
   it("manual nominal onChange fires setManualJumlah (line 221)", () => {
     renderForm();
     fireEvent.click(screen.getByText("+ Tambahan Manual"));
-    const numberInputs = document.querySelectorAll("input[type='number']");
+    const numberInputs = document.querySelectorAll("input[data-number-field]");
     const nominalInput = numberInputs[numberInputs.length - 1];
     fireEvent.change(nominalInput, { target: { value: "50000" } });
-    expect((nominalInput as HTMLInputElement).value).toBe("50000");
+    expect((nominalInput as HTMLInputElement).value).toBe("50.000");
   });
 });
 

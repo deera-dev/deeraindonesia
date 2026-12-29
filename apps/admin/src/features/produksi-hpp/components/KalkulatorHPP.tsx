@@ -126,7 +126,7 @@ export default function KalkulatorHPP({
           <div className="flex-1">
             <label className={labelCls}>Margin (%)</label>
             <NumberField
-              kind="integer"
+              kind="decimal"
               min={0}
               max={95}
               value={marginPct}

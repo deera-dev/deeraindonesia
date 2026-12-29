@@ -1,4 +1,4 @@
-import { Button, Modal } from "@deera/shared/components/aurum";
+import { Button, Modal, NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
@@ -84,11 +84,11 @@ export default function RiwayatEditModal({
         </div>
         <div className="space-y-1.5">
           <label className={labelCls}>Jumlah (Rp)</label>
-          <input
-            type="number"
-            min="1"
+          <NumberField
+            kind="money"
+            min={1}
             value={jumlah}
-            onChange={(e) => setJumlah(e.target.value)}
+            onChange={setJumlah}
             required
             className={inputCls}
           />

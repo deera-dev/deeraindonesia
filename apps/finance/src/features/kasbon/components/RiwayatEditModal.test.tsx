@@ -78,10 +78,13 @@ describe("RiwayatEditModal", () => {
     expect((document.querySelector('input[type="date"]') as HTMLInputElement).value).toBe(
       "2026-11-03",
     );
-    expect((document.querySelector('input[type="number"]') as HTMLInputElement).value).toBe(
-      "50000",
+    expect((document.querySelector("input[data-number-field]") as HTMLInputElement).value).toBe(
+      "50.000",
     );
-    expect((document.querySelector('input[type="text"]') as HTMLInputElement).value).toBe("kopi");
+    expect(
+      (document.querySelector('input[type="text"]:not([data-number-field])') as HTMLInputElement)
+        .value,
+    ).toBe("kopi");
   });
 
   it("shows error when jumlah is 0 on submit", async () => {
@@ -95,7 +98,7 @@ describe("RiwayatEditModal", () => {
         onSave={vi.fn()}
       />,
     );
-    fireEvent.change(document.querySelector('input[type="number"]') as never, {
+    fireEvent.change(document.querySelector("input[data-number-field]") as never, {
       target: { value: "0" },
     });
     fireEvent.submit(document.querySelector("form") as never);
@@ -115,12 +118,15 @@ describe("RiwayatEditModal", () => {
         onSave={onSave}
       />,
     );
-    fireEvent.change(document.querySelector('input[type="number"]') as never, {
+    fireEvent.change(document.querySelector("input[data-number-field]") as never, {
       target: { value: "80000" },
     });
-    fireEvent.change(document.querySelector('input[type="text"]') as never, {
-      target: { value: "kopi + rokok" },
-    });
+    fireEvent.change(
+      document.querySelector('input[type="text"]:not([data-number-field])') as never,
+      {
+        target: { value: "kopi + rokok" },
+      },
+    );
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockUpdateKasbonRiwayatItem).toHaveBeenCalled());
     expect(mockUpdateKasbonRiwayatItem).toHaveBeenCalledWith({

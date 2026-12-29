@@ -3,8 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-// Add "finance" and "pos" once their fields use NumberField.
-const APPS = ["admin", "catalog", "studio"];
+const APPS = ["admin", "catalog", "finance", "studio"];
 
 const shared = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const root = path.resolve(shared, "../..");

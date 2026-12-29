@@ -214,7 +214,7 @@ describe("QCForm — auto-isi Jumlah QC dari total Finishing (permintaan Denny 2
     });
     render(<QCForm gajianId="g1" karyawanList={[]} onSave={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByText(/Setoran CMT:/)).toHaveTextContent("117 pcs");
-    expect(screen.getByLabelText("Jumlah QC (pcs)")).toHaveValue(555);
+    expect(screen.getByLabelText("Jumlah QC (pcs)")).toHaveValue("555");
   });
 
   it("hides the CMT info when the period has no CMT setoran", () => {

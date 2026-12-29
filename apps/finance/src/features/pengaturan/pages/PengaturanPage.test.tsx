@@ -105,17 +105,17 @@ describe("PengaturanPage", () => {
 
   it("calls saveConfig on dirty field submit", async () => {
     render(<PengaturanPage />);
-    const inputs = screen.getAllByRole("spinbutton");
+    const inputs = screen.getAllByRole("textbox");
     fireEvent.change(inputs[0], { target: { value: "2000" } });
     fireEvent.click(screen.getByText("Simpan Perubahan"));
-    await waitFor(() => expect(mockSaveConfig).toHaveBeenCalled());
+    await waitFor(() => expect(mockSaveConfig).toHaveBeenCalledWith(expect.any(String), 2000));
     expect(mockToast.success).toHaveBeenCalled();
   });
 
   it("shows error toast when saveConfig throws", async () => {
     mockSaveConfig.mockRejectedValueOnce(new Error("server error"));
     render(<PengaturanPage />);
-    const inputs = screen.getAllByRole("spinbutton");
+    const inputs = screen.getAllByRole("textbox");
     fireEvent.change(inputs[0], { target: { value: "2000" } });
     fireEvent.click(screen.getByText("Simpan Perubahan"));
     await waitFor(() =>
@@ -159,7 +159,7 @@ describe("PengaturanPage — additional branches", () => {
 
   it("UBAH badge shown for dirty field", async () => {
     render(<PengaturanPage />);
-    const inputs = screen.getAllByRole("spinbutton");
+    const inputs = screen.getAllByRole("textbox");
     fireEvent.change(inputs[0], { target: { value: "9999" } });
     await waitFor(() => expect(screen.getByText("UBAH")).toBeInTheDocument());
   });
@@ -177,7 +177,7 @@ describe("PengaturanPage — additional branches", () => {
 describe("PengaturanPage — Number(val)||0 falsy branch in dirtyKeys.map", () => {
   it("saves 0 when dirty field value is '0' (covers || 0 right side)", async () => {
     render(<PengaturanPage />);
-    const inputs = screen.getAllByRole("spinbutton");
+    const inputs = screen.getAllByRole("textbox");
     fireEvent.change(inputs[0], { target: { value: "0" } });
     fireEvent.click(screen.getByText("Simpan Perubahan"));
     await waitFor(() => expect(mockSaveConfig).toHaveBeenCalledWith("tarif_qc", 0));
