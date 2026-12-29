@@ -1,4 +1,4 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, NumberField } from "@deera/shared/components/aurum";
 import { useState } from "react";
 import { addBiaya, BIAYA_KATEGORI, BIAYA_LABEL, fmtRp, localDateStr, removeBiaya } from "../hooks";
 import type { Trip, UpdateTripPatch } from "../schema";
@@ -21,7 +21,7 @@ export default function TripBiayaSection({
   const sorted = [...list]
     .reverse()
     .sort((a, b) => (b.tanggal ?? "").localeCompare(a.tanggal ?? ""));
-  const angka = Number(jumlah.replace(/\D/g, "")) || 0;
+  const angka = Number(jumlah) || 0;
 
   function handleAdd() {
     if (angka <= 0) return;
@@ -50,10 +50,10 @@ export default function TripBiayaSection({
           onChange={(e) => setTanggal(e.target.value)}
           className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
         />
-        <input
-          inputMode="numeric"
-          value={angka ? angka.toLocaleString("id-ID") : ""}
-          onChange={(e) => setJumlah(e.target.value)}
+        <NumberField
+          kind="money"
+          value={jumlah}
+          onChange={setJumlah}
           placeholder="Jumlah (Rp)"
           className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
         />

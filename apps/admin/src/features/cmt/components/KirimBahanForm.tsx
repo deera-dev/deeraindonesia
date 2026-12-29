@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
@@ -123,13 +124,12 @@ export default function KirimBahanForm({ onClose }: { onClose: () => void }) {
                         </option>
                       ))}
                     </select>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.1"
+                    <NumberField
+                      kind="decimal"
+                      min={0}
                       placeholder="Jumlah"
                       value={b.jumlah}
-                      onChange={(e) => setItem(i, "jumlah", e.target.value)}
+                      onChange={(v) => setItem(i, "jumlah", v)}
                       className="border border-aurum-border bg-aurum-surface px-2 py-2 text-sm text-aurum-text"
                     />
                   </div>

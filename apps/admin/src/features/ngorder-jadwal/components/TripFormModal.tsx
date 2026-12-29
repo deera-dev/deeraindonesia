@@ -1,4 +1,4 @@
-import { Button, Modal } from "@deera/shared/components/aurum";
+import { Button, Modal, NumberField } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
@@ -54,7 +54,7 @@ export default function TripFormModal({
       tanggal_selesai: selesai,
       daerah,
       peserta,
-      modal_awal: Number(modal.replace(/\D/g, "")) || 0,
+      modal_awal: Number(modal) || 0,
       status,
       catatan,
     };
@@ -144,10 +144,10 @@ export default function TripFormModal({
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className={LABEL}>Modal Awal (Rp)</label>
-            <input
-              inputMode="numeric"
-              value={modal ? Number(modal.replace(/\D/g, "")).toLocaleString("id-ID") : ""}
-              onChange={(e) => setModal(e.target.value)}
+            <NumberField
+              kind="money"
+              value={modal}
+              onChange={setModal}
               placeholder="0"
               className={INPUT}
             />

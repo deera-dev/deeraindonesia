@@ -1,4 +1,4 @@
-import { Modal } from "@deera/shared/components/aurum";
+import { Modal, NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
@@ -130,11 +130,11 @@ export default function KreatifForm({
           {fields.map(([label, val, setVal, hint, placeholder]) => (
             <div key={label} className="space-y-1.5">
               <label className={labelCls}>{label}</label>
-              <input
-                type="number"
-                min="0"
+              <NumberField
+                kind="integer"
+                min={0}
                 value={val}
-                onChange={(e) => setVal(e.target.value)}
+                onChange={setVal}
                 placeholder={placeholder}
                 className={inputCls}
               />
@@ -154,10 +154,11 @@ export default function KreatifForm({
           </button>
           {manualOpen && (
             <div className="px-3 pb-3 space-y-2">
-              <input
-                type="number"
+              <NumberField
+                kind="money"
+                allowNegative
                 value={manualJumlah}
-                onChange={(e) => setManualJumlah(e.target.value)}
+                onChange={setManualJumlah}
                 placeholder={
                   manualTersimpan !== 0 ? `↩ ${manualTersimpan}` : "Jumlah tambahan (Rp)"
                 }

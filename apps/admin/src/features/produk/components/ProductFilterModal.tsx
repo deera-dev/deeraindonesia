@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS, LOCATIONS } from "@deera/shared/lib/marketDay";
@@ -177,21 +178,19 @@ export default function ProductFilterModal({
           <div>
             <label className={labelCls}>Rentang Harga Jual</label>
             <div className="flex items-center gap-2">
-              <input
-                type="number"
-                inputMode="numeric"
+              <NumberField
+                kind="money"
                 placeholder="Min"
                 value={draft.hargaMin}
-                onChange={(e) => onChange({ hargaMin: e.target.value })}
+                onChange={(v) => onChange({ hargaMin: v })}
                 className={numberCls}
               />
               <span className="text-aurum-text-muted/70 flex-shrink-0">—</span>
-              <input
-                type="number"
-                inputMode="numeric"
+              <NumberField
+                kind="money"
                 placeholder="Max"
                 value={draft.hargaMax}
-                onChange={(e) => onChange({ hargaMax: e.target.value })}
+                onChange={(v) => onChange({ hargaMax: v })}
                 className={numberCls}
               />
             </div>
@@ -200,21 +199,19 @@ export default function ProductFilterModal({
           <div>
             <label className={labelCls}>Rentang HPP</label>
             <div className="flex items-center gap-2">
-              <input
-                type="number"
-                inputMode="numeric"
+              <NumberField
+                kind="money"
                 placeholder="Min"
                 value={draft.hppMin}
-                onChange={(e) => onChange({ hppMin: e.target.value })}
+                onChange={(v) => onChange({ hppMin: v })}
                 className={numberCls}
               />
               <span className="text-aurum-text-muted/70 flex-shrink-0">—</span>
-              <input
-                type="number"
-                inputMode="numeric"
+              <NumberField
+                kind="money"
                 placeholder="Max"
                 value={draft.hppMax}
-                onChange={(e) => onChange({ hppMax: e.target.value })}
+                onChange={(v) => onChange({ hppMax: v })}
                 className={numberCls}
               />
             </div>

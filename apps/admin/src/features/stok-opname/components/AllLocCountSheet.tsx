@@ -1,4 +1,4 @@
-import { Button, Modal } from "@deera/shared/components/aurum";
+import { Button, Modal, NumberField } from "@deera/shared/components/aurum";
 import type { Product } from "@deera/shared/features/products/schema";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useEffect, useRef, useState } from "react";
@@ -169,17 +169,14 @@ export default function AllLocCountSheet({
                       {r.warna === "_" ? "Belum dibagi warna" : r.warna}
                     </span>
                     {LOCS.map((l) => (
-                      <input
+                      <NumberField
+                        kind="integer"
                         key={l.key}
-                        type="number"
-                        inputMode="numeric"
-                        min="0"
+                        min={0}
                         aria-label={`${r.warna}, ${size}, ${l.label}`}
                         placeholder={String(r[l.key as LocKey] ?? 0)}
                         value={entries[`${r.id}:${l.key}`] ?? ""}
-                        onChange={(e) =>
-                          setEntries((p) => ({ ...p, [`${r.id}:${l.key}`]: e.target.value }))
-                        }
+                        onChange={(v) => setEntries((p) => ({ ...p, [`${r.id}:${l.key}`]: v }))}
                         className="w-full text-center bg-aurum-bg border border-aurum-border py-1.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent placeholder:text-aurum-text-muted/70"
                       />
                     ))}

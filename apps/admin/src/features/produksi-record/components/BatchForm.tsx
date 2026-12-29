@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import { useInvalidateProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
@@ -518,13 +519,13 @@ export default function BatchForm({
                 </div>
                 <div>
                   <label className={labelCls}>Upah Jahit</label>
-                  <input
-                    type="number"
-                    min="0"
+                  <NumberField
+                    kind="money"
+                    min={0}
                     className={inputCls}
                     placeholder="Cth: 25000"
                     value={upahJahit}
-                    onChange={(e) => setUpahJahit(e.target.value)}
+                    onChange={setUpahJahit}
                   />
                 </div>
               </section>
@@ -617,13 +618,13 @@ export default function BatchForm({
                             <span className="w-24 shrink-0 text-sm text-aurum-text-muted">
                               {w === "_" ? "— (tanpa warna)" : w}
                             </span>
-                            <input
-                              type="number"
-                              min="0"
+                            <NumberField
+                              kind="integer"
+                              min={0}
                               className={inputCls}
                               placeholder="0"
                               value={qtyMap[v.size]?.[w] ?? ""}
-                              onChange={(e) => editSetQty(v.size, w, e.target.value)}
+                              onChange={(qty) => editSetQty(v.size, w, qty)}
                             />
                           </div>
                         ))}
@@ -741,13 +742,13 @@ export default function BatchForm({
             </div>
             <div>
               <label className={labelCls}>Upah Jahit</label>
-              <input
-                type="number"
-                min="0"
+              <NumberField
+                kind="money"
+                min={0}
                 className={inputCls}
                 placeholder="Cth: 25000"
                 value={sharedUpahJahit}
-                onChange={(e) => updateSharedUpahJahit(e.target.value)}
+                onChange={updateSharedUpahJahit}
               />
             </div>
           </section>

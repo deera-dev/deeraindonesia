@@ -54,7 +54,7 @@ describe("KalkulatorHPP — harga maksimal bahan, multi bahan (Denny 2026-10-08)
   it("default 2 baris bahan: Motif (dicari) dan Polos (harga rata-rata template)", () => {
     setup();
     expect(screen.getAllByTestId("kalkulator-bahan-row")).toHaveLength(2);
-    expect(screen.getByDisplayValue("20000")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("20.000")).toBeInTheDocument();
     expect(screen.getByText("harga dicari")).toBeInTheDocument();
   });
 
@@ -82,7 +82,7 @@ describe("KalkulatorHPP — harga maksimal bahan, multi bahan (Denny 2026-10-08)
     setup();
     await userEvent.click(screen.getByText("Dari HPP Target"));
     await userEvent.type(screen.getByPlaceholderText(/160000/), "182300");
-    const polos = screen.getByDisplayValue("20000");
+    const polos = screen.getByDisplayValue("20.000");
     await userEvent.clear(polos);
     await userEvent.type(polos, "40000");
     expect(hasil().getByText(/Rp 40\.000/, { selector: "p" })).toBeInTheDocument();
@@ -153,6 +153,6 @@ describe("KalkulatorHPP — harga maksimal bahan, multi bahan (Denny 2026-10-08)
     await userEvent.type(screen.getByPlaceholderText(/285000/), "300000");
     await userEvent.click(screen.getByText("Reset"));
     expect(screen.getAllByTestId("kalkulator-bahan-row")).toHaveLength(2);
-    expect(screen.getByPlaceholderText(/285000/)).toHaveValue(null);
+    expect(screen.getByPlaceholderText(/285000/)).toHaveValue("");
   });
 });

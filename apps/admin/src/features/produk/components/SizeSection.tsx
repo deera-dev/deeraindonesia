@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import { formatHarga, SIZE_PRESETS } from "@deera/shared/lib/constants";
 
 export interface SizeSectionProps {
@@ -46,11 +47,10 @@ export default function SizeSection({
               </div>
               <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                 <span className="font-body text-sm text-aurum-text-muted">Rp</span>
-                <input
-                  type="text"
-                  inputMode="numeric"
+                <NumberField
+                  kind="money"
                   value={hargaMap[preset.size] ?? ""}
-                  onChange={(e) => onHarga(preset.size, e.target.value)}
+                  onChange={(v) => onHarga(preset.size, v)}
                   disabled={!isActive || saving}
                   placeholder="230000"
                   className={`w-28 border-2 px-3 py-2 font-body text-base text-right focus:outline-none transition ${isActive ? "border-aurum-border text-aurum-text focus:border-aurum-accent bg-aurum-surface" : "border-aurum-border text-aurum-text-muted/70 cursor-not-allowed bg-aurum-bg"}`}

@@ -1,4 +1,4 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -109,11 +109,11 @@ export default function PengaturanPage() {
                               </span>
                             )}
                           </label>
-                          <input
-                            type="number"
-                            min="0"
+                          <NumberField
+                            kind="money"
+                            min={0}
                             value={val}
-                            onChange={(e) => handleChange(key, e.target.value)}
+                            onChange={(v) => handleChange(key, v)}
                             className={inputCls}
                           />
                         </div>

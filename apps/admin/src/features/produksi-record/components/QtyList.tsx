@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import { buildKode, type DraftEntry, entryTotalKain, fmtRp, inputCls } from "../utils";
 
 interface QtyListProps {
@@ -35,13 +36,13 @@ export default function QtyList({ entries, onSetQty }: QtyListProps) {
                         <span className="w-24 shrink-0 text-sm text-aurum-text-muted">
                           {w === "_" ? "— (tanpa warna)" : w}
                         </span>
-                        <input
-                          type="number"
-                          min="0"
+                        <NumberField
+                          kind="integer"
+                          min={0}
                           className={inputCls}
                           placeholder="0"
                           value={entry.qtyMap[v.size]?.[w] ?? ""}
-                          onChange={(e) => onSetQty(idx, v.size, w, e.target.value)}
+                          onChange={(qty) => onSetQty(idx, v.size, w, qty)}
                         />
                       </div>
                     ))}

@@ -1,4 +1,4 @@
-import { Modal } from "@deera/shared/components/aurum";
+import { Modal, NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
@@ -140,22 +140,22 @@ export default function CmtForm({ gajianId, initial, onSave, onSaveNext, onClose
         <div className="grid grid-cols-2 md:gap-4 gap-2">
           <div className="space-y-1.5">
             <label className={labelCls}>Jumlah Kirim</label>
-            <input
-              type="number"
-              min="0"
+            <NumberField
+              kind="integer"
+              min={0}
               value={f.jumlah_kirim}
-              onChange={(e) => set("jumlah_kirim", e.target.value)}
+              onChange={(v) => set("jumlah_kirim", v)}
               placeholder={String(initial?.jumlah_kirim ?? 0)}
               className={inputCls}
             />
           </div>
           <div className="space-y-1.5">
             <label className={labelCls}>Jumlah Terima</label>
-            <input
-              type="number"
-              min="0"
+            <NumberField
+              kind="integer"
+              min={0}
               value={f.jumlah_terima}
-              onChange={(e) => set("jumlah_terima", e.target.value)}
+              onChange={(v) => set("jumlah_terima", v)}
               placeholder={String(initial?.jumlah_terima ?? 0)}
               className={inputCls}
             />
@@ -164,11 +164,11 @@ export default function CmtForm({ gajianId, initial, onSave, onSaveNext, onClose
 
         <div className="space-y-1.5">
           <label className={labelCls}>Upah / pcs</label>
-          <input
-            type="number"
-            min="0"
+          <NumberField
+            kind="money"
+            min={0}
             value={f.harga_upah}
-            onChange={(e) => set("harga_upah", e.target.value)}
+            onChange={(v) => set("harga_upah", v)}
             placeholder={String(initial?.harga_upah ?? 0)}
             className={inputCls}
           />
@@ -201,10 +201,11 @@ export default function CmtForm({ gajianId, initial, onSave, onSaveNext, onClose
           </button>
           {manualOpen && (
             <div className="px-3 pb-3 space-y-2">
-              <input
-                type="number"
+              <NumberField
+                kind="money"
+                allowNegative
                 value={manualJumlah}
-                onChange={(e) => setManualJumlah(e.target.value)}
+                onChange={setManualJumlah}
                 placeholder={
                   manualTersimpan !== 0 ? `↩ ${manualTersimpan}` : "Jumlah tambahan (Rp)"
                 }

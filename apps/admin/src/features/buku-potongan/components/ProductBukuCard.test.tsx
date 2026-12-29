@@ -105,25 +105,25 @@ describe("ProductBukuCard", () => {
 
   it("body tersembunyi saat isOpen=false", () => {
     renderCard();
-    expect(screen.queryByRole("spinbutton")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 
   it("isOpen=true: menampilkan input expected per row", () => {
     renderCard({ isOpen: true });
-    const inputs = screen.getAllByRole("spinbutton");
+    const inputs = screen.getAllByRole("textbox");
     expect(inputs.length).toBe(2);
   });
 
   it("isOpen=true: nilai input dari changed jika ada", () => {
     renderCard({ isOpen: true, changed: { "D-01-OSK__Midi__HITAM": 12 } });
-    const inputs = screen.getAllByRole("spinbutton");
-    expect(inputs[0]).toHaveValue(12);
+    const inputs = screen.getAllByRole("textbox");
+    expect(inputs[0]).toHaveValue("12");
   });
 
   it("isOpen=true: nilai input dari expectedMap jika tidak ada changed", () => {
     renderCard({ isOpen: true });
-    const inputs = screen.getAllByRole("spinbutton");
-    expect(inputs[0]).toHaveValue(10);
+    const inputs = screen.getAllByRole("textbox");
+    expect(inputs[0]).toHaveValue("10");
   });
 
   it("isOpen=true: kolom 'Terjual' menampilkan nilai dari soldMap per row", () => {
@@ -150,7 +150,7 @@ describe("ProductBukuCard", () => {
   it("perubahan input memanggil onChangeExpected dengan kode, size, warna, val", () => {
     const onChangeExpected = vi.fn();
     renderCard({ isOpen: true, onChangeExpected });
-    const inputs = screen.getAllByRole("spinbutton");
+    const inputs = screen.getAllByRole("textbox");
     fireEvent.change(inputs[0], { target: { value: "15" } });
     expect(onChangeExpected).toHaveBeenCalledWith("D-01-OSK", "Midi", "HITAM", "15");
   });

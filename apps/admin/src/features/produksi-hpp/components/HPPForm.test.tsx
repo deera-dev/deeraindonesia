@@ -652,7 +652,7 @@ describe("HPPForm — Edit: qty per-warna bahan motif TIDAK hilang (Denny 2026-1
       />,
     );
     const hitamInput = screen.getByText("HITAM").parentElement!.querySelector("input");
-    expect(hitamInput).toHaveValue(4);
+    expect(hitamInput).toHaveValue("4");
   });
 
   it("qty warna HITAM tetap tampil saat form dibuka dengan products yang sudah punya daftar warna", () => {
@@ -667,7 +667,7 @@ describe("HPPForm — Edit: qty per-warna bahan motif TIDAK hilang (Denny 2026-1
       />,
     );
     const hitamInput = screen.getByText("HITAM").parentElement!.querySelector("input");
-    expect(hitamInput).toHaveValue(4);
+    expect(hitamInput).toHaveValue("4");
   });
 
   it("ubah Upah Jahit (field lain, bukan produk) TIDAK mereset qty warna yang sudah terisi", async () => {
@@ -686,7 +686,7 @@ describe("HPPForm — Edit: qty per-warna bahan motif TIDAK hilang (Denny 2026-1
     await user.clear(range);
     await user.type(range, "35000");
     const hitamInput = screen.getByText("HITAM").parentElement!.querySelector("input");
-    expect(hitamInput).toHaveValue(4);
+    expect(hitamInput).toHaveValue("4");
   });
 
   it("edit dgn siblingKodes (multi-produk) -> warna baru (MERAH dari sibling) ditambahkan, qty HITAM lama tetap", () => {
@@ -703,7 +703,7 @@ describe("HPPForm — Edit: qty per-warna bahan motif TIDAK hilang (Denny 2026-1
       />,
     );
     const hitamInput = screen.getByText("HITAM").parentElement!.querySelector("input");
-    expect(hitamInput).toHaveValue(4);
+    expect(hitamInput).toHaveValue("4");
   });
 
   it("saat submit, payload bahan_items masih bawa warna_qtys HITAM qty 4 (tidak hilang)", async () => {

@@ -101,7 +101,7 @@ describe("SizeSection", () => {
       activeSet: new Set(["Gamis"]),
       hargaMap: { Gamis: "180000" },
     });
-    expect(screen.getByDisplayValue("180000")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("180.000")).toBeInTheDocument();
   });
 
   it("Preview WA TIDAK tampil saat activeSet kosong", () => {

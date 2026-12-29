@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import type { Product } from "@deera/shared/features/products/schema";
 import { rowKey, selisihCls, selisihLabel } from "../utils";
 
@@ -140,14 +141,12 @@ export default function ProductBukuCard({
                         <label className="text-[10px] text-aurum-text-muted tracking-wide block mb-1">
                           Target produksi
                         </label>
-                        <input
-                          type="number"
-                          min="0"
+                        <NumberField
+                          kind="integer"
+                          min={0}
                           value={exp || ""}
                           placeholder="0"
-                          onChange={(e) =>
-                            onChangeExpected(row.kode, row.size, row.warna, e.target.value)
-                          }
+                          onChange={(v) => onChangeExpected(row.kode, row.size, row.warna, v)}
                           className={`w-full text-right py-1.5 px-2 text-sm border focus:outline-none focus:border-aurum-accent transition bg-aurum-surface text-aurum-text ${
                             isRowChanged ? "border-aurum-warning" : "border-aurum-border"
                           }`}

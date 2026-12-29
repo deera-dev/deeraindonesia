@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { localDateStr } from "@deera/shared/lib/bepUtils";
@@ -33,14 +34,14 @@ export default function KasbonVendorForm({
     <form onSubmit={handleSubmit} className="space-y-2 border border-aurum-border p-2.5">
       <p className="text-[10px] text-aurum-text-muted/70">Kasbon baru · {namaVendor}</p>
       <div className="flex gap-2">
-        <input
-          type="number"
-          min="1"
+        <NumberField
+          kind="money"
+          min={1}
           required
           placeholder="Jumlah"
           aria-label="Jumlah kasbon"
           value={jumlah}
-          onChange={(e) => setJumlah(e.target.value)}
+          onChange={setJumlah}
           className="flex-1 min-w-0 border border-aurum-border bg-aurum-surface px-2.5 py-1.5 text-sm text-aurum-text"
         />
         <input

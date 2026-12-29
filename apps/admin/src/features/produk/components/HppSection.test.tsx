@@ -17,7 +17,7 @@ function renderSection(overrides: any = {}) {
 describe("HppSection", () => {
   it("merender input HPP dengan nilai yang diberikan", () => {
     renderSection({ hpp: "100000" });
-    expect(screen.getByDisplayValue("100000")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("100.000")).toBeInTheDocument();
   });
 
   it("input disabled saat saving=true", () => {

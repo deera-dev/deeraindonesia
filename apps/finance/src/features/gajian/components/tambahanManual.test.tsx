@@ -141,7 +141,7 @@ describe.each(forms)(
 
     it("shows the saved amount right away", () => {
       openForm(Form, fields, sistem + EXTRA);
-      expect(manualInput()).toHaveValue(null);
+      expect(manualInput()).toHaveValue("");
       expect(screen.getByText(/isi 0 untuk menghapus/)).toBeInTheDocument();
     });
 
@@ -207,9 +207,12 @@ describe("Tambahan Manual with other edits", () => {
     async (_tim, Form, sistem, fields) => {
       openForm(Form, fields, sistem);
       fireEvent.click(screen.getByText("+ Tambahan Manual"));
-      fireEvent.change([...document.querySelectorAll("input[type=number]")].at(-1) as HTMLElement, {
-        target: { value: "5000" },
-      });
+      fireEvent.change(
+        [...document.querySelectorAll("input[data-number-field]")].at(-1) as HTMLElement,
+        {
+          target: { value: "5000" },
+        },
+      );
       fireEvent.click(screen.getByText("− Batalkan Tambahan Manual"));
       expect(await savedTotal()).toBe(sistem);
     },

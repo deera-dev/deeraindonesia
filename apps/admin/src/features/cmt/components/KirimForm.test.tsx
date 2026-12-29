@@ -71,7 +71,7 @@ describe("KirimForm", () => {
     expect(await screen.findByText(/Midi · HITAM — 10 pcs/)).toBeInTheDocument();
     expect(screen.getByText(/Midi · PUTIH — 4 pcs/)).toBeInTheDocument();
     expect(document.querySelectorAll("select").length).toBe(0); // tidak ada dropdown warna
-    expect(document.querySelectorAll('input[type="number"]').length).toBe(1); // cuma upah
+    expect(document.querySelectorAll("input[data-number-field]").length).toBe(1); // cuma upah
   });
 
   it("kode tanpa potongan tersedia -> pesan peringatan, tidak ada baris qty", async () => {
@@ -164,11 +164,11 @@ describe("KirimForm", () => {
     fireEvent.change(screen.getByText("Nama Vendor *").nextSibling!, {
       target: { value: "Pak Ebot" },
     });
-    expect(upah).toHaveValue(27000);
+    expect(upah).toHaveValue("27.000");
     expect(screen.getByText(/Terisi otomatis dari upah terakhir/)).toBeInTheDocument();
 
     fireEvent.change(upah as never, { target: { value: "30000" } });
-    expect(upah).toHaveValue(30000);
+    expect(upah).toHaveValue("30.000");
     expect(screen.queryByText(/Terisi otomatis dari upah terakhir/)).toBeNull();
     mockVendors = [];
   });

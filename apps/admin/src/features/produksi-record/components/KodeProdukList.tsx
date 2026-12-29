@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import { buildKode, type DraftEntry, fmtRp, inputCls, labelCls } from "../utils";
 
 interface KodeProdukListProps {
@@ -72,14 +73,14 @@ export default function KodeProdukList({
             {onUpahJahitChange && (
               <div>
                 <label className={labelCls}>Upah Jahit</label>
-                <input
-                  type="number"
-                  min="0"
+                <NumberField
+                  kind="money"
+                  min={0}
                   aria-label="Upah jahit produk"
                   className={inputCls}
                   placeholder="Cth: 25000"
                   value={entry.upahJahit ?? ""}
-                  onChange={(e) => onUpahJahitChange(idx, e.target.value)}
+                  onChange={(v) => onUpahJahitChange(idx, v)}
                 />
               </div>
             )}

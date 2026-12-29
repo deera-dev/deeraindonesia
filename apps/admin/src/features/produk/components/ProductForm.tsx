@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import type { Product } from "@deera/shared/features/products/schema";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { buildKode } from "@deera/shared/lib/constants";
@@ -253,11 +254,10 @@ export default function ProductForm({
             <label className={labelCls}>Kode Produk</label>
             <div className="flex items-center gap-3">
               <span className="text-aurum-text-muted text-base">D -</span>
-              <input
-                type="text"
-                inputMode="numeric"
+              <NumberField
+                kind="digits"
                 value={kodeAngka}
-                onChange={(e) => setKodeAngka(e.target.value.replace(/\D/g, ""))}
+                onChange={(v) => setKodeAngka(v.slice(0, 4))}
                 disabled={saving}
                 placeholder="72"
                 maxLength={4}

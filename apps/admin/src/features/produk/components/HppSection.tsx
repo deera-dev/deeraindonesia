@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import { formatHarga, SIZE_PRESETS } from "@deera/shared/lib/constants";
 
 export interface HppSectionProps {
@@ -14,11 +15,10 @@ export default function HppSection({ hpp, onHpp, activeSet, hargaMap, saving }: 
       <label className="block text-sm text-aurum-text mb-2">HPP — Harga Pokok per Produk</label>
       <div className="flex items-center gap-3">
         <span className="text-base text-aurum-text-muted">Rp</span>
-        <input
-          type="text"
-          inputMode="numeric"
+        <NumberField
+          kind="money"
           value={hpp}
-          onChange={(e) => onHpp(e.target.value.replace(/\D/g, ""))}
+          onChange={onHpp}
           disabled={saving}
           placeholder="150000"
           className="flex-1 min-w-0 bg-aurum-surface border border-aurum-border px-4 py-3 text-aurum-text text-base text-right focus:outline-none focus:border-aurum-accent disabled:opacity-40 transition"

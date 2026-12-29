@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import type { HppFilter } from "../schema";
 
@@ -51,21 +52,19 @@ export default function HPPFilterModal({
           <div>
             <label className={labelCls}>Rentang Total HPP</label>
             <div className="flex items-center gap-2">
-              <input
-                type="number"
-                inputMode="numeric"
+              <NumberField
+                kind="money"
                 placeholder="Min"
                 value={draft.hppMin}
-                onChange={(e) => onChange({ hppMin: e.target.value })}
+                onChange={(v) => onChange({ hppMin: v })}
                 className={numberCls}
               />
               <span className="text-aurum-text-muted/70 flex-shrink-0">—</span>
-              <input
-                type="number"
-                inputMode="numeric"
+              <NumberField
+                kind="money"
                 placeholder="Max"
                 value={draft.hppMax}
-                onChange={(e) => onChange({ hppMax: e.target.value })}
+                onChange={(v) => onChange({ hppMax: v })}
                 className={numberCls}
               />
             </div>

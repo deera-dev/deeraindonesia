@@ -1,4 +1,4 @@
-import { Button, Modal } from "@deera/shared/components/aurum";
+import { Button, Modal, NumberField } from "@deera/shared/components/aurum";
 import { useState } from "react";
 import type { JahitCard, KaryawanJahit } from "../schema";
 import { cardWarnaLabel } from "../utils";
@@ -64,13 +64,12 @@ export default function ReceiveCardModal({
           >
             −
           </button>
-          <input
+          <NumberField
+            kind="integer"
             aria-label="Jumlah disetor"
-            type="number"
-            inputMode="numeric"
-            min="0"
+            min={0}
             value={jumlah}
-            onChange={(e) => setJumlah(Math.max(0, Number(e.target.value) || 0))}
+            onChange={(v) => setJumlah(Math.max(0, Number(v) || 0))}
             className="w-24 text-center bg-transparent font-body text-4xl font-extrabold text-aurum-text focus:outline-none"
           />
           <button

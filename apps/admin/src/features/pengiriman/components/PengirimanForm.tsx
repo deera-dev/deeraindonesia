@@ -1,4 +1,4 @@
-import { Button, Modal } from "@deera/shared/components/aurum";
+import { Button, Modal, NumberField } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useEffect, useRef, useState } from "react";
@@ -287,11 +287,11 @@ export default function PengirimanForm({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className={labelCls}>Jumlah Karung</label>
-            <input
-              type="number"
-              min="1"
+            <NumberField
+              kind="integer"
+              min={1}
               value={jumlahKarung}
-              onChange={(e) => setJumlahKarung(e.target.value)}
+              onChange={setJumlahKarung}
               className={inputCls}
               placeholder="mis. 5"
               required

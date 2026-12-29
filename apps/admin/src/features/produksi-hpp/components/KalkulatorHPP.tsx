@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import { useMemo, useState } from "react";
 import type { HppConfigMap, HppTemplate } from "../schema";
 import { avgPemakaianBahan, biayaTetapKalkulator, hitungBahanMulti, hppTargetDari } from "../utils";
@@ -113,23 +114,23 @@ export default function KalkulatorHPP({
         <div className="flex gap-2">
           <div className="flex-[2]">
             <label className={labelCls}>Harga Jual (Rp)</label>
-            <input
-              type="number"
-              min="0"
+            <NumberField
+              kind="money"
+              min={0}
               value={hargaJual}
-              onChange={(e) => setHargaJual(e.target.value)}
+              onChange={setHargaJual}
               placeholder="cth. 285000"
               className={fieldFullCls}
             />
           </div>
           <div className="flex-1">
             <label className={labelCls}>Margin (%)</label>
-            <input
-              type="number"
-              min="0"
-              max="95"
+            <NumberField
+              kind="decimal"
+              min={0}
+              max={95}
               value={marginPct}
-              onChange={(e) => setMarginPct(e.target.value)}
+              onChange={setMarginPct}
               className={fieldFullCls}
             />
           </div>
@@ -137,11 +138,11 @@ export default function KalkulatorHPP({
       ) : (
         <div>
           <label className={labelCls}>HPP Maksimal / Baju (Rp)</label>
-          <input
-            type="number"
-            min="0"
+          <NumberField
+            kind="money"
+            min={0}
             value={hppTarget}
-            onChange={(e) => setHppTarget(e.target.value)}
+            onChange={setHppTarget}
             placeholder="cth. 160000"
             className={fieldFullCls}
           />

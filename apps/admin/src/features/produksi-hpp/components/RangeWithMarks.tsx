@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import { useState } from "react";
 import { fmtRp } from "../utils";
 
@@ -87,12 +88,12 @@ export default function RangeWithMarks({
         </div>
       </div>
       {showManual && !locked && (
-        <input
-          type="number"
+        <NumberField
+          kind="money"
           min={0}
           className="w-full px-3 py-2 bg-aurum-surface border border-aurum-border text-aurum-text text-sm focus:outline-none focus:border-aurum-accent transition"
           value={num}
-          onChange={(e) => onChange(Number(e.target.value))}
+          onChange={(v) => onChange(Number(v))}
         />
       )}
     </div>

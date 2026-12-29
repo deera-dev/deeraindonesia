@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import type { FormEvent } from "react";
 import { useState } from "react";
@@ -216,40 +217,39 @@ export default function BahanForm({
 
       <div>
         <label className={labelCls}>Jumlah {isPinjam ? "" : "(yard)"}</label>
-        <input
-          type="number"
-          min="0"
-          step="0.1"
+        <NumberField
+          kind="decimal"
+          min={0}
           className={inputCls}
           placeholder="0"
           value={form.jumlah}
-          onChange={(e) => set("jumlah", e.target.value)}
+          onChange={(v) => set("jumlah", v)}
         />
       </div>
 
       {isPinjam && (
         <div>
           <label className={labelCls}>Jumlah Warna (berapa warna dalam pembelian ini)</label>
-          <input
-            type="number"
-            min="1"
+          <NumberField
+            kind="integer"
+            min={1}
             className={inputCls}
             placeholder="1"
             value={form.jumlah_warna}
-            onChange={(e) => set("jumlah_warna", e.target.value)}
+            onChange={(v) => set("jumlah_warna", v)}
           />
         </div>
       )}
 
       <div>
         <label className={labelCls}>Harga per {isPinjam ? form.satuan || "satuan" : "yard"}</label>
-        <input
-          type="number"
-          min="0"
+        <NumberField
+          kind="money"
+          min={0}
           className={inputCls}
           placeholder="0"
           value={form.harga_satuan}
-          onChange={(e) => set("harga_satuan", e.target.value)}
+          onChange={(v) => set("harga_satuan", v)}
         />
       </div>
 

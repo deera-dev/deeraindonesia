@@ -1,3 +1,4 @@
+import { NumberField } from "@deera/shared/components/aurum";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
@@ -137,11 +138,11 @@ export default function KirimForm({ onClose }: { onClose: () => void }) {
             </div>
             <div className="space-y-1">
               <label className="text-xs text-aurum-text-muted">Upah/pcs (boleh nanti)</label>
-              <input
-                type="number"
-                min="0"
+              <NumberField
+                kind="money"
+                min={0}
                 value={hargaUpah}
-                onChange={(e) => ubahUpah(e.target.value)}
+                onChange={ubahUpah}
                 placeholder="Belum sepakat harga? Kosongkan dulu"
                 className="w-full border border-aurum-border bg-aurum-surface px-3 py-2 text-sm text-aurum-text"
               />

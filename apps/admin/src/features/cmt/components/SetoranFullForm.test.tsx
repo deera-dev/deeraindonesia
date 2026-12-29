@@ -58,7 +58,7 @@ function fillRequiredFields() {
   const selects = document.querySelectorAll("select");
   fireEvent.change(selects[0], { target: { value: "Midi" } });
   fireEvent.change(selects[1], { target: { value: "HITAM" } });
-  const qtyInput = document.querySelectorAll('input[type="number"]')[1];
+  const qtyInput = document.querySelectorAll("input[data-number-field]")[1];
   fireEvent.change(qtyInput, { target: { value: "5" } });
 }
 
@@ -121,7 +121,7 @@ describe("SetoranFullForm", () => {
     const selects = document.querySelectorAll("select");
     fireEvent.change(selects[0], { target: { value: "Midi" } });
     fireEvent.change(selects[1], { target: { value: "HITAM" } });
-    fireEvent.change(document.querySelectorAll('input[type="number"]')[1], {
+    fireEvent.change(document.querySelectorAll("input[data-number-field]")[1], {
       target: { value: "5" },
     });
 

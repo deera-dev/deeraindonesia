@@ -1,4 +1,4 @@
-import { Button, Modal } from "@deera/shared/components/aurum";
+import { Button, Modal, NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { type BiayaMap, DEFAULT_BIAYA_PASAR } from "@deera/shared/lib/bepUtils";
@@ -94,13 +94,12 @@ export default function BiayaPasarModal({
               <label htmlFor={`transport-${loc}`} className="text-sm text-aurum-text-muted">
                 Transport per trip (Rp)
               </label>
-              <input
+              <NumberField
+                kind="money"
                 id={`transport-${loc}`}
-                type="number"
-                inputMode="numeric"
-                min="0"
+                min={0}
                 value={form[loc]!.transport_per_trip}
-                onChange={(e) => set(loc, "transport_per_trip", e.target.value)}
+                onChange={(v) => set(loc, "transport_per_trip", v)}
                 placeholder={String((DEFAULT_BIAYA_PASAR as DefaultBiaya)[loc]!.transport_per_trip)}
                 className={inputCls}
               />
@@ -109,13 +108,12 @@ export default function BiayaPasarModal({
               <label htmlFor={`sewa-${loc}`} className="text-sm text-aurum-text-muted">
                 Sewa lapak per tahun (Rp)
               </label>
-              <input
+              <NumberField
+                kind="money"
                 id={`sewa-${loc}`}
-                type="number"
-                inputMode="numeric"
-                min="0"
+                min={0}
                 value={form[loc]!.sewa_lapak_per_tahun}
-                onChange={(e) => set(loc, "sewa_lapak_per_tahun", e.target.value)}
+                onChange={(v) => set(loc, "sewa_lapak_per_tahun", v)}
                 placeholder={String(
                   (DEFAULT_BIAYA_PASAR as DefaultBiaya)[loc]!.sewa_lapak_per_tahun,
                 )}
