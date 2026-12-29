@@ -1,0 +1,155 @@
+import { type SyntheticEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { holdPadInset, revealField } from "../../lib/keyboardInset";
+
+export interface NumberPadProps {
+  field: HTMLInputElement;
+  /** Key left of 0: "000" for money, "," for decimals. */
+  extraKey?: string;
+  onKey: (text: string) => void;
+  onDelete: () => void;
+  onClear: () => void;
+}
+
+const HOLD_DELAY = 400;
+const HOLD_REPEAT = 80;
+
+const key = "h-12 rounded-2xl font-body font-bold touch-manipulation select-none active:opacity-60";
+const digitKey = `${key} bg-aurum-surface text-[22px] text-aurum-text`;
+const sideKey = `${key} bg-aurum-surface-raised text-[15px] text-aurum-text disabled:opacity-40`;
+
+/** Next number field in the same dialog, form or page. */
+export function nextNumberField(field: HTMLElement): HTMLInputElement | null {
+  const scope = field.closest('[role="dialog"], form, main') ?? document.body;
+  const all = Array.from(
+    scope.querySelectorAll<HTMLInputElement>("input[data-number-field]:not([disabled])"),
+  );
+  return all[all.indexOf(field as HTMLInputElement) + 1] ?? null;
+}
+
+/** Inside an open dialog screen readers skip everything outside it. */
+function padHome(field: HTMLElement): HTMLElement {
+  const dialog = field.closest<HTMLElement>('[role="dialog"]');
+  if (!dialog) return document.body;
+  for (let el: HTMLElement | null = dialog; el; el = el.parentElement) {
+    const s = getComputedStyle(el);
+    if ([s.transform, s.filter, s.perspective].some((v) => v && v !== "none")) return document.body;
+  }
+  return dialog;
+}
+
+const stop = (e: SyntheticEvent) => e.stopPropagation();
+const keepFocus = (e: SyntheticEvent) => {
+  e.preventDefault();
+  e.stopPropagation();
+};
+
+export function NumberPad({ field, extraKey, onKey, onDelete, onClear }: NumberPadProps) {
+  const [home] = useState(() => padHome(field));
+  const [next] = useState(() => nextNumberField(field));
+  const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const repeated = useRef(false);
+  const deleteRef = useRef(onDelete);
+  deleteRef.current = onDelete;
+
+  useLayoutEffect(() => {
+    const release = holdPadInset();
+    revealField(field);
+    return release;
+  }, [field]);
+
+  useEffect(() => {
+    // Lets the Android back button close the pad instead of leaving the page.
+    const Watcher = (window as { CloseWatcher?: new () => EventTarget & { destroy(): void } })
+      .CloseWatcher;
+    if (!Watcher) return;
+    const watcher = new Watcher();
+    watcher.addEventListener("close", () => field.blur());
+    return () => watcher.destroy();
+  }, [field]);
+
+  useEffect(() => () => clearTimeout(hold.current), []);
+
+  function startHold() {
+    repeated.current = false;
+    clearTimeout(hold.current);
+    const repeat = () => {
+      repeated.current = true;
+      deleteRef.current();
+      hold.current = setTimeout(repeat, HOLD_REPEAT);
+    };
+    hold.current = setTimeout(repeat, HOLD_DELAY);
+  }
+  const endHold = () => clearTimeout(hold.current);
+
+  const digit = (d: string) => (
+    <button key={d} type="button" tabIndex={-1} className={digitKey} onClick={() => onKey(d)}>
+      {d}
+    </button>
+  );
+
+  return createPortal(
+    <div
+      role="group"
+      aria-label="Keyboard angka"
+      data-number-pad
+      className="aurum-number-pad"
+      onPointerDown={keepFocus}
+      onMouseDown={keepFocus}
+      onClick={stop}
+      onContextMenu={keepFocus}
+    >
+      {["1", "2", "3"].map(digit)}
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Hapus satu angka"
+        className={sideKey}
+        onPointerDown={startHold}
+        onPointerUp={endHold}
+        onPointerLeave={endHold}
+        onPointerCancel={endHold}
+        onClick={() => {
+          if (!repeated.current) onDelete();
+          repeated.current = false;
+        }}
+      >
+        <svg viewBox="0 0 24 24" width="24" height="24" className="mx-auto" aria-hidden="true">
+          <path
+            d="M9 5h11v14H9l-6-7 6-7zM12 9.5l5 5M17 9.5l-5 5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
+      {["4", "5", "6"].map(digit)}
+      <button type="button" tabIndex={-1} className={sideKey} onClick={onClear}>
+        Kosongkan
+      </button>
+      {["7", "8", "9"].map(digit)}
+      <button
+        type="button"
+        tabIndex={-1}
+        className={sideKey}
+        disabled={!next}
+        onClick={() => next?.focus()}
+      >
+        Lanjut
+      </button>
+      {extraKey ? digit(extraKey) : <span />}
+      {digit("0")}
+      <button
+        type="button"
+        tabIndex={-1}
+        className={`${key} col-span-2 bg-aurum-accent text-[17px] text-aurum-on-accent`}
+        onClick={() => field.blur()}
+      >
+        Selesai
+      </button>
+    </div>,
+    home,
+  );
+}

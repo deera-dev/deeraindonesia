@@ -1,6 +1,7 @@
 import { AppUpdatePrompt } from "@deera/shared/components/aurum";
 import { installStaleChunkReload } from "@deera/shared/lib/appVersion";
 import { installErrorReporting, reactRootErrorOptions } from "@deera/shared/lib/errorReporting";
+import { installKeyboardInset } from "@deera/shared/lib/keyboardInset";
 import { createAppQueryClient } from "@deera/shared/lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
@@ -23,6 +24,8 @@ import { useKasirDraftStore } from "./features/kasir/store";
 installErrorReporting("pos");
 
 installStaleChunkReload();
+
+installKeyboardInset();
 
 const kasirBusy = () => useKasirDraftStore.getState().cart.length > 0;
 

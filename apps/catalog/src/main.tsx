@@ -1,6 +1,7 @@
 import { AppUpdatePrompt } from "@deera/shared/components/aurum";
 import { installStaleChunkReload } from "@deera/shared/lib/appVersion";
 import { installErrorReporting, reactRootErrorOptions } from "@deera/shared/lib/errorReporting";
+import { installKeyboardInset } from "@deera/shared/lib/keyboardInset";
 import { createAppQueryClient } from "@deera/shared/lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
@@ -16,6 +17,8 @@ document.documentElement.classList.add("dark");
 installErrorReporting("catalog");
 
 installStaleChunkReload();
+
+installKeyboardInset();
 
 const queryClient = createAppQueryClient();
 

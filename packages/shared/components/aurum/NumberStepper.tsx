@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from "react";
+import { NumberField } from "./NumberField";
 
 export interface NumberStepperProps {
   /** null shows the placeholder: nothing typed yet. */
@@ -33,16 +33,6 @@ export function NumberStepper({
   const base = value ?? (Number.parseInt(placeholder, 10) || 0);
   const clamp = (n: number) => Math.min(max, Math.max(min, n));
 
-  function type(raw: string) {
-    const digits = raw.replace(/\D/g, "");
-    onChange(digits === "" ? null : clamp(Number.parseInt(digits, 10)));
-  }
-  function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
-    if (e.key !== "Enter" || !onEnter) return;
-    e.preventDefault();
-    onEnter();
-  }
-
   return (
     <div role="group" aria-label={label} className="shrink-0 inline-flex items-center gap-1">
       <button
@@ -54,19 +44,20 @@ export function NumberStepper({
       >
         −
       </button>
-      <input
+      <NumberField
         id={inputId}
-        type="text"
-        inputMode="numeric"
-        enterKeyHint={onEnter ? "next" : "done"}
-        autoComplete="off"
+        kind="integer"
         aria-label={`Jumlah ${label}`}
         disabled={disabled}
-        value={value ?? ""}
+        value={value}
         placeholder={placeholder}
         onFocus={(e) => e.target.select()}
-        onChange={(e) => type(e.target.value)}
-        onKeyDown={onKeyDown}
+        onChange={(raw) => onChange(raw === "" ? null : clamp(Number(raw)))}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" || !onEnter) return;
+          e.preventDefault();
+          onEnter();
+        }}
         className={`w-12 h-11 rounded-xl border border-transparent bg-transparent text-center font-body text-base font-extrabold tabular-nums placeholder:text-aurum-text-muted focus:outline-none focus:border-aurum-accent ${
           changed ? "text-aurum-warning" : "text-aurum-text"
         }`}

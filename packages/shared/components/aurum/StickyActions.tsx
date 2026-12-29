@@ -36,7 +36,7 @@ export function StickyActions({
   return (
     <div
       className={[
-        "sticky z-30 bottom-[var(--aurum-nav-h,0px)] flex items-center gap-2 px-4 py-2.5",
+        "sticky z-30 bottom-[var(--aurum-kb-h,var(--aurum-nav-h,0px))] flex items-center gap-2 px-4 py-2.5",
         hasSummary
           ? "bg-aurum-surface border-t border-aurum-border"
           : "bg-aurum-bg/90 backdrop-blur [&>*]:flex-1",
