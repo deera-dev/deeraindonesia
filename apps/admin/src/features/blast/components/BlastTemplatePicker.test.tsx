@@ -5,9 +5,10 @@ vi.mock("@deera/shared/features/toast/hooks", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
+let templates: unknown[] = [];
 const createMock = vi.fn();
 vi.mock("../hooks", () => ({
-  useMessageTemplatesQuery: () => ({ data: [], isLoading: false }),
+  useMessageTemplatesQuery: () => ({ data: templates, isLoading: false }),
   useCreateMessageTemplateMutation: () => ({ mutateAsync: createMock, isPending: false }),
   useUpdateMessageTemplateMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useDeleteMessageTemplateMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -15,7 +16,10 @@ vi.mock("../hooks", () => ({
 
 const { default: BlastTemplatePicker } = await import("./BlastTemplatePicker");
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  templates = [];
+});
 
 describe("BlastTemplatePicker", () => {
   it("membuat template baru lewat Modal Aurum", async () => {
@@ -37,5 +41,17 @@ describe("BlastTemplatePicker", () => {
     fireEvent.click(screen.getByRole("button", { name: "+ Template Baru" }));
     fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("tap template mengirim isi pesan dan namanya, Ubah dan Hapus ada di menu", () => {
+    templates = [{ id: "a", nama: "Sapa", pesan: "Halo {{nama}}" }];
+    const onPick = vi.fn();
+    render(<BlastTemplatePicker onPick={onPick} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Sapa/ }));
+    expect(onPick).toHaveBeenCalledWith("Halo {{nama}}", "Sapa");
+    expect(screen.getByText("Dipakai")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Menu template Sapa" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Ubah" }));
+    expect(screen.getByLabelText("Isi Pesan")).toHaveValue("Halo {{nama}}");
   });
 });

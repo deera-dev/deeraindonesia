@@ -24,6 +24,18 @@ export function calcProgress(targets: BlastTarget[] | null | undefined) {
   return { total, terkirim, dilewati, pending, selesai };
 }
 
+/** People with a number come first; those without can only be skipped. */
+export function splitTargets(targets: BlastTarget[] | null | undefined) {
+  const list = targets ?? [];
+  const pending = list.filter((t) => t.status === "pending");
+  const next = pending.find((t) => t.no_hp) ?? pending[0] ?? null;
+  return {
+    next,
+    waiting: pending.filter((t) => t !== next),
+    done: list.filter((t) => t.status !== "pending"),
+  };
+}
+
 interface TargetContact {
   nama: string;
   no_hp?: string | null;

@@ -36,9 +36,9 @@ export default function BlastProductPicker({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Cari kode atau bahan"
-          className="w-full bg-aurum-bg border border-aurum-border px-3 py-2.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
+          className="w-full min-h-11 rounded-2xl bg-aurum-surface-raised border border-transparent px-4 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition"
         />
-        <p className="text-xs text-aurum-text-muted font-body">
+        <p className="text-sm text-aurum-text-muted font-body">
           {selectedKodes.size} produk dipilih
         </p>
       </div>
@@ -55,7 +55,7 @@ export default function BlastProductPicker({
               }`}
             >
               <span
-                className={`flex-shrink-0 w-5 h-5 border-2 flex items-center justify-center text-xs font-bold ${
+                className={`flex-shrink-0 w-6 h-6 rounded-lg border-2 flex items-center justify-center text-xs font-bold ${
                   isSelected
                     ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
                     : "border-aurum-border text-transparent"
@@ -63,7 +63,7 @@ export default function BlastProductPicker({
               >
                 ✓
               </span>
-              <span className="flex-shrink-0 w-10 h-10 bg-aurum-surface-raised overflow-hidden">
+              <span className="flex-shrink-0 w-10 h-[52px] rounded-xl bg-aurum-surface-raised overflow-hidden">
                 {p.image ? (
                   <img
                     src={cldUrl(p.image, { width: 80 })}
@@ -72,15 +72,11 @@ export default function BlastProductPicker({
                     className="object-cover w-full h-full"
                   />
                 ) : (
-                  <span className="w-full h-full flex items-center justify-center text-aurum-text-muted text-xs">
-                    —
-                  </span>
+                  <span className="block w-full h-full" />
                 )}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-aurum-text truncate">
-                  {p.kode}
-                </span>
+                <span className="block text-base font-bold text-aurum-text truncate">{p.kode}</span>
               </span>
             </button>
           );

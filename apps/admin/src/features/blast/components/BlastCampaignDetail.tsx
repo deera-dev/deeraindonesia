@@ -1,21 +1,18 @@
-import { Modal } from "@deera/shared/components/aurum";
+import {
+  Button,
+  GroupLabel,
+  Modal,
+  OverflowMenu,
+  PhotoRow,
+  RowMeta,
+} from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import ProductCodeCard from "../../produk/components/ProductCodeCard";
 import { useMarkTargetMutation } from "../hooks";
-import type { BlastCampaign, BlastTarget, BlastTargetStatus } from "../schema";
-import { applyTemplatePlaceholders, buildWaLink, calcProgress } from "../utils";
+import type { BlastCampaign, BlastTarget } from "../schema";
+import { applyTemplatePlaceholders, buildWaLink, calcProgress, splitTargets } from "../utils";
+import NextTargetCard from "./NextTargetCard";
 import { firstUkuranBerharga, useBlastFotoProduk } from "./useBlastFotoProduk";
-
-const STATUS_LABEL: Record<BlastTargetStatus, string> = {
-  pending: "Menunggu",
-  terkirim: "Terkirim",
-  dilewati: "Dilewati",
-};
-const STATUS_COLOR: Record<BlastTargetStatus, string> = {
-  pending: "text-aurum-text-muted",
-  terkirim: "text-[#25D366]",
-  dilewati: "text-aurum-text-muted",
-};
 
 export default function BlastCampaignDetail({
   campaign,
@@ -29,6 +26,7 @@ export default function BlastCampaignDetail({
   useBackButtonClose(true, onClose);
   const markMutation = useMarkTargetMutation(campaign.id);
   const progress = calcProgress(targets);
+  const { next, waiting, done } = splitTargets(targets);
 
   const { blastProducts, productFiles, preparingPhotos, cardRefs } = useBlastFotoProduk(
     campaign.id,
@@ -64,12 +62,12 @@ export default function BlastCampaignDetail({
 
   return (
     <>
-      <Modal open size="wide" title={campaign.nama} onClose={onClose}>
-        <p className="text-sm text-aurum-text-muted mb-3">
+      <Modal open compact size="wide" title={campaign.nama} onClose={onClose}>
+        <p className="text-sm font-semibold text-aurum-text-muted mb-2">
           {progress.terkirim}/{progress.total} terkirim
           {progress.dilewati > 0 ? ` · ${progress.dilewati} dilewati` : ""}
         </p>
-        <div className="h-1.5 rounded-full overflow-hidden bg-aurum-bg mb-3">
+        <div className="h-1.5 rounded-full overflow-hidden bg-aurum-surface-raised mb-3">
           <div
             className="h-full bg-[#25D366] transition-all"
             style={{
@@ -89,50 +87,78 @@ export default function BlastCampaignDetail({
           </p>
         )}
 
-        <div className="-mx-5 divide-y divide-aurum-border">
-          {targets.map((t) => (
-            <div key={t.id} className="flex items-center gap-3 px-5 py-3">
-              <div className="min-w-0 flex-1">
-                <p className="font-body text-base font-semibold text-aurum-text truncate">
-                  {t.nama}
-                </p>
-                <p className="text-sm text-aurum-text-muted truncate">
-                  {t.no_hp || "Belum ada no HP"}
-                </p>
-                <p className={`text-sm font-body mt-0.5 ${STATUS_COLOR[t.status]}`}>
-                  {STATUS_LABEL[t.status]}
-                </p>
-              </div>
-              {t.status === "pending" ? (
-                <div className="flex gap-2 flex-shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleLewati(t)}
-                    className="min-h-11 px-3 rounded-lg text-sm font-body border border-aurum-border text-aurum-text hover:border-aurum-accent transition"
-                  >
-                    Lewati
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleKirim(t)}
-                    disabled={!t.no_hp || preparingPhotos}
-                    className="min-h-11 px-4 rounded-lg text-sm font-semibold font-body text-white bg-[#25D366] hover:bg-[#20bb5a] transition disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    Kirim WA
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => handleUndo(t)}
-                  className="min-h-11 px-3 text-sm font-body text-aurum-text-muted hover:text-aurum-text underline flex-shrink-0"
+        {next ? (
+          <NextTargetCard
+            target={next}
+            position={done.length + 1}
+            total={progress.total}
+            busy={preparingPhotos || markMutation.isPending}
+            onKirim={handleKirim}
+            onLewati={handleLewati}
+          />
+        ) : (
+          <p className="rounded-[22px] bg-aurum-success-soft p-4 text-base font-bold text-aurum-success">
+            Semua penerima sudah selesai.
+          </p>
+        )}
+
+        {waiting.length > 0 && (
+          <>
+            <GroupLabel aside={waiting.length}>Menunggu giliran</GroupLabel>
+            <div className="space-y-1">
+              {waiting.map((t) => (
+                <PhotoRow
+                  key={t.id}
+                  showPhoto={false}
+                  title={t.nama}
+                  action={
+                    <>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        aria-label={`Kirim WA ke ${t.nama}`}
+                        disabled={!t.no_hp || preparingPhotos || markMutation.isPending}
+                        onClick={() => handleKirim(t)}
+                      >
+                        Kirim
+                      </Button>
+                      <OverflowMenu
+                        label={`Menu ${t.nama}`}
+                        items={[{ key: "lewati", label: "Lewati", onClick: () => handleLewati(t) }]}
+                      />
+                    </>
+                  }
                 >
-                  Kembalikan
-                </button>
-              )}
+                  <RowMeta>{t.no_hp || "Belum ada no HP"}</RowMeta>
+                </PhotoRow>
+              ))}
             </div>
-          ))}
-        </div>
+          </>
+        )}
+
+        {done.length > 0 && (
+          <>
+            <GroupLabel aside={done.length}>Sudah</GroupLabel>
+            <div className="space-y-1">
+              {done.map((t) => (
+                <PhotoRow
+                  key={t.id}
+                  showPhoto={false}
+                  title={t.nama}
+                  action={
+                    <Button size="sm" variant="ghost" onClick={() => handleUndo(t)}>
+                      Kembalikan
+                    </Button>
+                  }
+                >
+                  <RowMeta tone={t.status === "terkirim" ? "success" : "muted"}>
+                    {t.status === "terkirim" ? "Terkirim" : "Dilewati"}
+                  </RowMeta>
+                </PhotoRow>
+              ))}
+            </div>
+          </>
+        )}
       </Modal>
 
       {blastProducts.length > 0 && (

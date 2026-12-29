@@ -29,7 +29,7 @@ export default function BlastTargetRow({
     >
       <span
         aria-hidden="true"
-        className={`flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center text-xs font-bold ${
+        className={`flex-shrink-0 w-6 h-6 rounded-lg border-2 flex items-center justify-center text-xs font-bold ${
           selected
             ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
             : "border-aurum-border text-transparent"
@@ -48,7 +48,7 @@ export default function BlastTargetRow({
       </span>
       {isToko && (
         <span
-          className={`flex-shrink-0 text-xs font-body px-2 py-0.5 rounded-full border ${
+          className={`flex-shrink-0 text-sm font-body px-2 py-0.5 rounded-full border ${
             sudah
               ? "border-aurum-success text-aurum-success bg-aurum-success-soft"
               : "border-aurum-border text-aurum-text-muted"
