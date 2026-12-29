@@ -64,9 +64,16 @@ interface MenuButtonProps {
   favoriteCount: number;
   onVisitUs: () => void;
   onGrosirInfo: () => void;
+  /** Sits inside a header row instead of floating over the photo. */
+  inline?: boolean;
 }
 
-export default function MenuButton({ favoriteCount, onVisitUs, onGrosirInfo }: MenuButtonProps) {
+export default function MenuButton({
+  favoriteCount,
+  onVisitUs,
+  onGrosirInfo,
+  inline = false,
+}: MenuButtonProps) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -95,12 +102,17 @@ export default function MenuButton({ favoriteCount, onVisitUs, onGrosirInfo }: M
     "lg:gap-3 lg:py-3 lg:pl-3 lg:pr-3 lg:text-sm lg:tracking-wide";
 
   return (
-    <div className="fixed top-6 right-6 z-50">
+    <div className={inline ? "relative shrink-0" : "fixed top-6 right-6 z-50"}>
       <button
         onClick={() => setOpen((o) => !o)}
         aria-label="Menu"
         aria-expanded={open}
-        className="relative w-11 h-11 flex items-center justify-center border border-aurum-border/30 bg-black/40 backdrop-blur text-aurum-text/90 hover:border-aurum-accent/70 active:scale-90 transition"
+        className={
+          "relative flex items-center justify-center active:scale-90 transition " +
+          (inline
+            ? "w-12 h-12 rounded-full bg-aurum-surface text-aurum-text"
+            : "w-11 h-11 border border-aurum-border/30 bg-black/40 backdrop-blur text-aurum-text/90 hover:border-aurum-accent/70")
+        }
       >
         <span className="relative flex flex-col items-center justify-center w-5 h-5">
           <span

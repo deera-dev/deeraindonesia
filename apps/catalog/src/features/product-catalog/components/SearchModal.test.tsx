@@ -105,4 +105,15 @@ describe("SearchModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("seluruh baris (foto, kode, keterangan) membuka detail", () => {
+    const onOpenDetail = vi.fn();
+    const onSelect = vi.fn();
+    renderModal({ query: "oscar", onOpenDetail, onSelect });
+    const row = screen.getByRole("button", { name: "Buka detail D-07-OSK" });
+    expect(row.querySelector("img")).toBeTruthy();
+    fireEvent.click(screen.getByText("Oscar"));
+    expect(onOpenDetail).toHaveBeenCalledWith("D-07-OSK");
+    expect(onSelect).not.toHaveBeenCalled();
+  });
 });

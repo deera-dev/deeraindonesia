@@ -1,7 +1,7 @@
-import { Modal } from "@deera/shared/components/aurum";
-import { cldUrl } from "@deera/shared/lib/cloudinary";
+import { Modal, PhotoRow, RowMeta } from "@deera/shared/components/aurum";
+import { LayoutGrid } from "lucide-react";
 import type { Product } from "../../../shared/products/schema";
-import { filterProducts } from "../utils";
+import { filterProducts, tileMeta } from "../utils";
 
 interface SearchModalProps {
   open: boolean;
@@ -29,7 +29,7 @@ export default function SearchModal({
   const results = filterProducts(products, query);
 
   return (
-    <Modal open={open} title="Cari Produk" onClose={onClose}>
+    <Modal open={open} title="Cari Produk" onClose={onClose} compact>
       <input
         autoFocus
         type="text"
@@ -38,7 +38,7 @@ export default function SearchModal({
         onChange={(e) => onSetQuery(e.target.value)}
         placeholder="Cari kode atau bahan..."
         aria-label="Cari kode atau bahan"
-        className="w-full h-11 px-3 mb-2 border border-aurum-border bg-aurum-bg font-body text-base text-aurum-text placeholder:text-aurum-text-muted outline-none focus:border-aurum-accent"
+        className="w-full h-12 px-5 mb-2 rounded-full border border-transparent bg-aurum-surface-raised font-body text-base text-aurum-text placeholder:text-aurum-text-muted outline-none focus:border-aurum-accent"
       />
 
       {query.trim() === "" && (
@@ -52,42 +52,31 @@ export default function SearchModal({
         </p>
       )}
       {results.map((p) => (
-        <div key={p.kode} className="flex items-center gap-4 py-3 border-b border-aurum-border">
-          <img
-            src={cldUrl(p.image, { width: 100 }) ?? undefined}
-            alt=""
-            aria-hidden
-            className="w-12 h-14 object-cover flex-shrink-0 bg-aurum-surface-raised"
-          />
-          <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-2">
-              <span className="font-display text-aurum-accent text-lg leading-none">{p.kode}</span>
-              {soldOutSet?.has(p.kode) && (
-                <span className="font-body text-[10px] tracking-[0.15em] text-aurum-danger uppercase">
-                  Habis
-                </span>
-              )}
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => onSelect(p.kode)}
-                aria-label={`Lihat ${p.kode} di katalog`}
-                className="h-9 px-3 border border-aurum-border font-body text-sm text-aurum-text hover:border-aurum-accent transition"
-              >
-                Lihat di katalog
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenDetail(p.kode)}
-                aria-label={`Buka detail ${p.kode}`}
-                className="h-9 px-3 border border-aurum-border font-body text-sm text-aurum-text hover:border-aurum-accent transition"
-              >
-                Buka detail
-              </button>
-            </div>
-          </div>
-        </div>
+        <PhotoRow
+          key={p.kode}
+          photo={p.image}
+          title={p.kode}
+          note={
+            soldOutSet.has(p.kode) ? <span className="text-aurum-danger">Habis</span> : undefined
+          }
+          onOpen={() => onOpenDetail(p.kode)}
+          openLabel={`Buka detail ${p.kode}`}
+          className="!px-0"
+          action={
+            <button
+              type="button"
+              onClick={() => onSelect(p.kode)}
+              aria-label={`Lihat ${p.kode} di katalog`}
+              title="Lihat di katalog"
+              className="w-11 h-11 flex items-center justify-center rounded-full text-aurum-text-muted hover:text-aurum-text transition"
+            >
+              <LayoutGrid className="w-5 h-5" aria-hidden="true" />
+            </button>
+          }
+        >
+          {p.bahan && <RowMeta>{p.bahan}</RowMeta>}
+          {tileMeta(p) && <RowMeta>{tileMeta(p)}</RowMeta>}
+        </PhotoRow>
       ))}
     </Modal>
   );

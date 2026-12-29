@@ -1,23 +1,32 @@
+import { EmptyState, ErrorState } from "@deera/shared/components/aurum";
+import BackToTop from "@deera/shared/components/BackToTop";
 import { reportError } from "@deera/shared/lib/errorReporting";
 import { useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useHeroPreload } from "../../../shared/hooks/useHeroPreload";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useProducts } from "../../../shared/products/hooks";
-import { useFavorites } from "../../favorites/hooks";
+import { AskFavoritesBar, useFavorites } from "../../favorites";
 import {
   useBaruSet,
   useCatalogFilter,
-  useCatalogScrollPosition,
   useCatalogSearch,
+  useCatalogView,
   useGrosirInfo,
   useLimitedStokSet,
   useSoldOutSet,
   useTerlarisMap,
   useVisitUsModal,
 } from "../hooks";
-import { filterByAttributes, sortCatalogProducts } from "../utils";
+import {
+  filterByAttributes,
+  filterByStatus,
+  getFilterOptions,
+  sortCatalogProducts,
+} from "../utils";
+import CatalogChips from "./CatalogChips";
+import CatalogGrid from "./CatalogGrid";
+import CatalogHeader from "./CatalogHeader";
 import CatalogSkeleton from "./CatalogSkeleton";
-import CatalogSlide from "./CatalogSlide";
+import CatalogSlides from "./CatalogSlides";
 import CatalogTopBar from "./CatalogTopBar";
 import FilterModal from "./FilterModal";
 import GrosirInfoModal from "./GrosirInfoModal";
@@ -30,214 +39,142 @@ export default function CatalogPage() {
   useEffect(() => {
     if (error) reportError(error);
   }, [error]);
-  const soldOutSet = useSoldOutSet();
-  const limitedStokSet = useLimitedStokSet();
-  const baruSet = useBaruSet();
-  const terlarisMap = useTerlarisMap();
-  const { open: openModal, initOpen, show: showModal, close: closeModal } = useVisitUsModal();
-  const {
-    open: searchOpen,
-    query: searchQuery,
-    show: showSearch,
-    close: closeSearch,
-    setQuery: setSearchQuery,
-  } = useCatalogSearch();
-  const {
-    open: filterOpen,
-    bahan,
-    ukuran,
-    show: showFilter,
-    close: closeFilter,
-    setBahan,
-    setUkuran,
-    reset: resetFilter,
-  } = useCatalogFilter();
-  const { open: grosirOpen, show: showGrosir, close: closeGrosir } = useGrosirInfo();
-  const { count: favoriteCount } = useFavorites();
-  const { lastActiveKode, setLastActiveKode } = useCatalogScrollPosition();
+  const soldOut = useSoldOutSet();
+  const limited = useLimitedStokSet();
+  const baru = useBaruSet();
+  const terlaris = useTerlarisMap();
+  const visitUs = useVisitUsModal();
+  const search = useCatalogSearch();
+  const filter = useCatalogFilter();
+  const grosir = useGrosirInfo();
+  const { view, setView } = useCatalogView();
+  const { favoriteKodes, count: favoriteCount } = useFavorites();
+  const [focus, setFocus] = useState<{ kode: string } | null>(null);
   const navigate = useNavigate();
-  const mainRef = useRef<HTMLElement | null>(null);
-  const slideNodesRef = useRef<Record<string, HTMLElement | null>>({});
-  const [showScrollTop, setShowScrollTop] = useState(false);
-  const [activeKode, setActiveKode] = useState<string | null>(null);
-  const restoredScrollRef = useRef(false);
+  const { initOpen } = visitUs;
+  const { status, bahan, ukuran } = filter;
 
   useEffect(() => {
     initOpen();
   }, [initOpen]);
 
-  useEffect(() => {
-    if (restoredScrollRef.current) return;
-    if (loading) return;
-    restoredScrollRef.current = true;
-    if (!lastActiveKode) return;
-    const node = slideNodesRef.current[lastActiveKode];
-    node?.scrollIntoView({ behavior: "auto", block: "start" });
-  }, [loading, lastActiveKode]);
-
-  useEffect(() => {
-    const el = mainRef.current;
-    /* v8 ignore next @preserve -- mainRef selalu terisi saat effect ini
-       jalan (React commit ref <main> sebelum effect); guard ini hanya
-       defensif & tidak bisa dipicu lewat render normal. */
-    if (!el) return;
-    function onScroll() {
-      setShowScrollTop(el!.scrollTop > el!.clientHeight * 0.5);
-    }
-    el.addEventListener("scroll", onScroll, { passive: true });
-    return () => el.removeEventListener("scroll", onScroll);
-  }, []);
-
   const sorted = useMemo(() => sortCatalogProducts(products), [products]);
   const filtered = useMemo(
-    () => filterByAttributes(sorted, { bahan, ukuran }),
-    [sorted, bahan, ukuran],
+    () => filterByStatus(filterByAttributes(sorted, { bahan, ukuran }), status, { baru, terlaris }),
+    [sorted, bahan, ukuran, status, baru, terlaris],
   );
-  const hasActiveFilter = !!bahan || !!ukuran;
+  const { ukuranList } = useMemo(() => getFilterOptions(sorted), [sorted]);
 
-  useHeroPreload(filtered);
+  const filterKey = [status, bahan, ukuran].join("|");
+  const lastFilterKey = useRef(filterKey);
+  // Layout effect, so a search result picked at the same time can still scroll after this.
+  useLayoutEffect(() => {
+    if (lastFilterKey.current === filterKey) return;
+    lastFilterKey.current = filterKey;
+    window.scrollTo(0, 0);
+  }, [filterKey]);
 
-  const activePosition = filtered.findIndex((p) => p.kode === activeKode) + 1;
+  const ready = !loading && !error;
+  const hasProducts = ready && filtered.length > 0;
+  const showSlides = view === "slides" && hasProducts;
+  const hasBar = (products ?? []).some((p) => favoriteKodes.has(p.kode));
+  const viewProps = { products: filtered, status: { soldOut, limited, baru, terlaris }, focus };
+  const menuProps = { favoriteCount, onVisitUs: visitUs.show, onGrosirInfo: grosir.show };
 
-  const handleActive = useCallback(
-    (kode: string) => {
-      setActiveKode(kode);
-      setLastActiveKode(kode);
-    },
-    [setLastActiveKode],
-  );
-
-  const registerNode = useCallback((kode: string, node: HTMLElement | null) => {
-    if (node) {
-      slideNodesRef.current[kode] = node;
-    } else {
-      delete slideNodesRef.current[kode];
-    }
-  }, []);
+  function switchView(next: typeof view) {
+    setFocus(null);
+    setView(next);
+  }
 
   function handleOpenDetail(kode: string) {
-    closeSearch();
+    search.close();
     navigate({ to: "/code/$kode", params: { kode } });
   }
 
-  function handleSelectSearchResult(kode: string) {
-    const node = slideNodesRef.current[kode];
-    node?.scrollIntoView({ behavior: "auto", block: "start" });
-    closeSearch();
+  function handleShowInCatalog(kode: string) {
+    const hiddenByFilter =
+      sorted.some((p) => p.kode === kode) && !filtered.some((p) => p.kode === kode);
+    if (hiddenByFilter) filter.reset();
+    setFocus({ kode });
+    search.close();
   }
 
   return (
     <>
-      <main
-        ref={mainRef}
-        className="w-full h-dvh min-h-dvh overflow-y-scroll bg-aurum-bg snap-y snap-mandatory"
-      >
-        {loading && <CatalogSkeleton />}
-
-        {error && !loading && (
-          <div className="flex flex-col items-center justify-center w-full h-screen text-center px-7">
-            <p className="font-body text-aurum-text/80 text-sm tracking-[0.25em]">
-              Katalog belum bisa dimuat
-            </p>
-            <p className="mt-3 font-body text-aurum-text/40 text-xs tracking-[0.15em]">
-              Periksa internet lalu coba lagi.
-            </p>
-            <button
-              onClick={() => window.location.reload()}
-              className="mt-8 px-6 py-3 font-body text-sm tracking-wide border border-aurum-border/25 text-aurum-text/70 hover:border-aurum-border hover:text-aurum-text transition"
-            >
-              Coba Lagi
-            </button>
-          </div>
-        )}
-
-        {!loading && !error && (products?.length ?? 0) === 0 && (
-          <div className="flex items-center justify-center w-full h-screen text-aurum-text/40 font-body text-xs tracking-[0.3em]">
-            BELUM ADA PRODUK
-          </div>
-        )}
-
-        {!loading && !error && (products?.length ?? 0) > 0 && filtered.length === 0 && (
-          <div className="flex flex-col items-center justify-center w-full h-screen text-center px-7">
-            <p className="font-body text-aurum-text/50 text-xs tracking-[0.25em]">
-              TIDAK ADA PRODUK YANG COCOK
-            </p>
-            <button
-              onClick={resetFilter}
-              className="mt-6 px-6 py-3 font-body text-sm tracking-wide border border-aurum-border/25 text-aurum-text/70 hover:border-aurum-border hover:text-aurum-text transition"
-            >
-              Reset Filter
-            </button>
-          </div>
-        )}
-
-        {!loading &&
-          !error &&
-          filtered.map((model, index) => (
-            <CatalogSlide
-              key={model.kode}
-              model={model}
-              isLast={index === filtered.length - 1}
-              isFirst={index === 0}
-              soldOut={soldOutSet.has(model.kode)}
-              limitedStok={!soldOutSet.has(model.kode) && limitedStokSet.has(model.kode)}
-              baru={baruSet.has(model.kode)}
-              terlarisPeriode={terlarisMap.get(model.kode) ?? null}
-              onActive={handleActive}
-              registerNode={registerNode}
+      {showSlides ? (
+        <>
+          <CatalogSlides {...viewProps} hasBottomBar={hasBar} />
+          <CatalogTopBar
+            hasActiveFilter={!!status || !!bahan || !!ukuran}
+            onSearch={search.show}
+            onFilter={filter.show}
+            onShowGrid={() => switchView("grid")}
+          />
+          <MenuButton {...menuProps} />
+          <AskFavoritesBar className="!fixed inset-x-0" />
+        </>
+      ) : (
+        <div className="min-h-dvh flex flex-col bg-aurum-bg text-aurum-text">
+          <CatalogHeader
+            onSearch={search.show}
+            onShowSlides={hasProducts ? () => switchView("slides") : undefined}
+            menu={<MenuButton {...menuProps} inline />}
+          >
+            <CatalogChips
+              filter={filter}
+              ukuranList={ukuranList}
+              hasTerlaris={sorted.some((p) => terlaris.has(p.kode))}
+              hasBaru={sorted.some((p) => baru.has(p.kode))}
             />
-          ))}
-      </main>
-
-      {!loading && !error && filtered.length > 0 && (
-        <div className="fixed top-6 right-[72px] z-40 h-11 flex items-center px-2 font-body text-[11px] tracking-[0.25em] text-aurum-text/50 pointer-events-none">
-          {activePosition > 0 ? activePosition : 1} / {filtered.length}
+          </CatalogHeader>
+          <main className="flex-1 w-full px-4 pt-1 pb-6 sm:px-8">
+            {loading && <CatalogSkeleton />}
+            {error && !loading && (
+              <ErrorState
+                title="Katalog belum bisa dimuat"
+                message="Periksa internet lalu coba lagi."
+                onRetry={() => window.location.reload()}
+              />
+            )}
+            {ready && (products?.length ?? 0) === 0 && <EmptyState message="Belum ada produk" />}
+            {ready && (products?.length ?? 0) > 0 && filtered.length === 0 && (
+              <EmptyState
+                message="Tidak ada produk yang cocok"
+                action={{ label: "Lihat semua model", onClick: filter.reset }}
+              />
+            )}
+            {ready && <CatalogGrid {...viewProps} />}
+          </main>
+          <BackToTop withBottomNav={hasBar} showLabel={false} className="right-4 rounded-full" />
+          <AskFavoritesBar />
         </div>
       )}
 
-      <CatalogTopBar
-        hasActiveFilter={hasActiveFilter}
-        onSearch={showSearch}
-        onFilter={showFilter}
-      />
+      <VisitUsModal open={visitUs.open} onClose={visitUs.close} onGrosirInfo={grosir.show} />
 
-      <MenuButton favoriteCount={favoriteCount} onVisitUs={showModal} onGrosirInfo={showGrosir} />
-
-      {showScrollTop && (
-        <button
-          onClick={() => mainRef.current?.scrollTo({ top: 0, behavior: "smooth" })}
-          aria-label="Kembali ke atas"
-          className="fixed bottom-6 left-6 z-50 w-11 h-11 flex items-center justify-center border border-aurum-border/30 bg-black/40 backdrop-blur text-aurum-text/80 hover:border-aurum-border hover:text-aurum-text active:scale-95 transition text-base"
-        >
-          &#8593;
-        </button>
-      )}
-
-      <VisitUsModal open={openModal} onClose={closeModal} onGrosirInfo={showGrosir} />
-
-      <GrosirInfoModal open={grosirOpen} onClose={closeGrosir} />
+      <GrosirInfoModal open={grosir.open} onClose={grosir.close} />
 
       <SearchModal
-        open={searchOpen}
-        query={searchQuery}
+        open={search.open}
+        query={search.query}
         products={sorted}
-        soldOutSet={soldOutSet}
-        onSetQuery={setSearchQuery}
-        onSelect={handleSelectSearchResult}
+        soldOutSet={soldOut}
+        onSetQuery={search.setQuery}
+        onSelect={handleShowInCatalog}
         onOpenDetail={handleOpenDetail}
-        onClose={closeSearch}
+        onClose={search.close}
       />
 
       <FilterModal
-        open={filterOpen}
+        open={filter.open}
         products={sorted}
         bahan={bahan}
         ukuran={ukuran}
         resultCount={filtered.length}
-        onSetBahan={setBahan}
-        onSetUkuran={setUkuran}
-        onReset={resetFilter}
-        onClose={closeFilter}
+        onSetBahan={filter.setBahan}
+        onSetUkuran={filter.setUkuran}
+        onReset={filter.reset}
+        onClose={filter.close}
       />
     </>
   );

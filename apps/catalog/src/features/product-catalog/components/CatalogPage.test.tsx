@@ -21,15 +21,18 @@ const searchState = {
 };
 const filterState = {
   open: false,
+  status: null as string | null,
   bahan: null,
   ukuran: null,
   show: vi.fn(),
   close: vi.fn(),
+  setStatus: vi.fn(),
   setBahan: vi.fn(),
   setUkuran: vi.fn(),
   reset: vi.fn(),
 };
 const scrollPositionState = { lastActiveKode: null as unknown, setLastActiveKode: vi.fn() };
+const viewState = { view: "grid", setView: vi.fn() };
 const grosirState = { open: false, show: vi.fn(), close: vi.fn() };
 vi.mock("../hooks", () => ({
   useSoldOutSet: () => soldOutSetValue,
@@ -41,6 +44,7 @@ vi.mock("../hooks", () => ({
   useCatalogFilter: () => filterState,
   useCatalogScrollPosition: () => scrollPositionState,
   useGrosirInfo: () => grosirState,
+  useCatalogView: () => viewState,
 }));
 
 const favState = { favoriteKodes: new Set(), toggle: vi.fn(), count: 0 };
@@ -113,6 +117,7 @@ vi.mock("./CatalogTopBar", () => ({
     <div data-testid="top-bar">
       <button onClick={props.onFilter}>bar-filter</button>
       <button onClick={props.onSearch}>bar-cari</button>
+      <button onClick={props.onShowGrid}>bar-grid</button>
       {props.hasActiveFilter && <span data-testid="bar-filter-active" />}
     </div>
   ),
@@ -153,7 +158,11 @@ beforeEach(() => {
   searchState.setQuery.mockReset();
   lastSearchModalProps = null;
   lastMenuButtonProps = null;
+  viewState.view = "grid";
+  viewState.setView.mockReset();
   filterState.open = false;
+  filterState.status = null;
+  filterState.setStatus.mockReset();
   filterState.bahan = null;
   filterState.ukuran = null;
   filterState.show.mockReset();
@@ -163,6 +172,7 @@ beforeEach(() => {
   filterState.reset.mockReset();
   favState.favoriteKodes = new Set();
   favState.count = 0;
+  favState.toggle.mockReset();
   scrollPositionState.lastActiveKode = null;
   scrollPositionState.setLastActiveKode.mockReset();
 });
@@ -185,7 +195,7 @@ describe("CatalogPage", () => {
     expect(screen.getByText("Katalog belum bisa dimuat")).toBeInTheDocument();
     expect(screen.getByText("Periksa internet lalu coba lagi.")).toBeInTheDocument();
     expect(screen.queryByText("Network down")).toBeNull();
-    expect(screen.getByText("Coba Lagi")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Coba lagi" })).toBeInTheDocument();
   });
 
   it("tombol Coba Lagi memanggil window.location.reload()", async () => {
@@ -197,15 +207,15 @@ describe("CatalogPage", () => {
       value: { ...originalLocation, reload: reloadSpy },
     });
     await renderPage();
-    fireEvent.click(screen.getByText("Coba Lagi"));
+    fireEvent.click(screen.getByRole("button", { name: "Coba lagi" }));
     expect(reloadSpy).toHaveBeenCalledTimes(1);
     Object.defineProperty(window, "location", { configurable: true, value: originalLocation });
   });
 
-  it("menampilkan BELUM ADA PRODUK saat products kosong", async () => {
+  it("menampilkan pesan belum ada produk saat products kosong", async () => {
     productsState.products = [];
     await renderPage();
-    expect(screen.getByText("BELUM ADA PRODUK")).toBeInTheDocument();
+    expect(screen.getByText("Belum ada produk")).toBeInTheDocument();
   });
 
   it("hanya render produk yang punya image, terurut created_at desc", async () => {
@@ -240,6 +250,7 @@ describe("CatalogPage", () => {
   });
 
   it("meneruskan baru/terlaris/stok-terbatas dari hooks ke CatalogSlide", async () => {
+    viewState.view = "slides";
     productsState.products = [{ kode: "A", image: "a.jpg", created_at: "2026-01-01" }];
     baruSetValue = new Set(["A"]);
     terlarisMapValue = new Map([["A", "7d"]]);
@@ -275,7 +286,8 @@ describe("CatalogPage", () => {
   });
 
   it("tombol scroll-to-top muncul setelah scroll & memanggil mainRef.scrollTo saat diklik", async () => {
-    productsState.products = [];
+    viewState.view = "slides";
+    productsState.products = [{ kode: "A", image: "a.jpg", created_at: "2026-01-01" }];
     const { container } = await renderPage();
     const main = container.querySelector("main")!;
     Object.defineProperty(main, "scrollTop", { value: 1000, configurable: true });
@@ -292,7 +304,8 @@ describe("CatalogPage", () => {
   });
 
   it("tombol scroll-to-top tidak muncul saat scroll masih sedikit", async () => {
-    productsState.products = [];
+    viewState.view = "slides";
+    productsState.products = [{ kode: "A", image: "a.jpg", created_at: "2026-01-01" }];
     const { container } = await renderPage();
     const main = container.querySelector("main")!;
     Object.defineProperty(main, "scrollTop", { value: 10, configurable: true });
@@ -304,7 +317,8 @@ describe("CatalogPage", () => {
   });
 
   it("melepas listener scroll saat unmount", async () => {
-    productsState.products = [];
+    viewState.view = "slides";
+    productsState.products = [{ kode: "A", image: "a.jpg", created_at: "2026-01-01" }];
     const { container, unmount } = await renderPage();
     const main = container.querySelector("main")!;
     const removeSpy = vi.spyOn(main as never, "removeEventListener");
@@ -312,10 +326,10 @@ describe("CatalogPage", () => {
     expect(removeSpy).toHaveBeenCalledWith("scroll", expect.any(Function));
   });
 
-  it("klik Cari (via MenuButton) memanggil show() dari useCatalogSearch", async () => {
+  it("klik kolom Cari memanggil show() dari useCatalogSearch", async () => {
     productsState.products = [];
     await renderPage();
-    fireEvent.click(screen.getByText("bar-cari"));
+    fireEvent.click(screen.getByRole("button", { name: "Cari kode atau bahan" }));
     expect(searchState.show).toHaveBeenCalledTimes(1);
   });
 
@@ -362,6 +376,7 @@ describe("CatalogPage", () => {
   });
 
   it("menampilkan indikator posisi X / Y saat ada produk", async () => {
+    viewState.view = "slides";
     productsState.products = [
       { kode: "A", image: "a.jpg", created_at: "2026-01-01" },
       { kode: "C", image: "c.jpg", created_at: "2026-02-01" },
@@ -378,10 +393,10 @@ describe("CatalogPage", () => {
 });
 
 describe("CatalogPage — filter bahan/ukuran", () => {
-  it("klik Filter (via MenuButton) memanggil show() dari useCatalogFilter", async () => {
+  it("klik Bahan memanggil show() dari useCatalogFilter", async () => {
     productsState.products = [];
     await renderPage();
-    fireEvent.click(screen.getByText("bar-filter"));
+    fireEvent.click(screen.getByRole("button", { name: "Filter bahan dan ukuran" }));
     expect(filterState.show).toHaveBeenCalledTimes(1);
   });
 
@@ -393,7 +408,10 @@ describe("CatalogPage — filter bahan/ukuran", () => {
   });
 
   it("bar atas menerima hasActiveFilter sesuai filter yang aktif", async () => {
-    productsState.products = [];
+    viewState.view = "slides";
+    productsState.products = [
+      { kode: "A", image: "a.jpg", bahan: "Ceruti", created_at: "2026-01-01" },
+    ];
     const { unmount } = await renderPage();
     expect(screen.queryByTestId("bar-filter-active")).toBeNull();
     unmount();
@@ -414,14 +432,14 @@ describe("CatalogPage — filter bahan/ukuran", () => {
     expect(screen.queryByText("C")).toBeNull();
   });
 
-  it("menampilkan TIDAK ADA PRODUK YANG COCOK & tombol Reset Filter saat hasil filter kosong", async () => {
+  it("menampilkan pesan tidak ada yang cocok & tombol Lihat semua model saat hasil filter kosong", async () => {
     productsState.products = [
       { kode: "A", image: "a.jpg", bahan: "Ceruti", created_at: "2026-01-01" },
     ];
     filterState.bahan = "Sifon" as never;
     await renderPage();
-    expect(screen.getByText("TIDAK ADA PRODUK YANG COCOK")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Reset Filter"));
+    expect(screen.getByText("Tidak ada produk yang cocok")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Lihat semua model" }));
     expect(filterState.reset).toHaveBeenCalledTimes(1);
   });
 });
@@ -443,19 +461,26 @@ describe("CatalogPage — favorit (via MenuButton)", () => {
 });
 
 describe("CatalogPage — restore posisi scroll saat kembali dari halaman detail", () => {
-  it("scroll ke node produk yang terakhir aktif (lastActiveKode) saat mount, BUKAN mulai dari atas", async () => {
-    productsState.products = [
-      { kode: "A", image: "a.jpg", created_at: "2026-01-01" },
-      { kode: "C", image: "c.jpg", created_at: "2026-02-01" },
-    ];
-    scrollPositionState.lastActiveKode = "C";
-    const scrollIntoViewSpy = vi.fn();
-    Element.prototype.scrollIntoView = scrollIntoViewSpy;
+  it.each([
+    ["slides", "start"],
+    ["grid", "center"],
+  ])(
+    "tampilan %s kembali ke produk terakhir (lastActiveKode) saat mount, BUKAN mulai dari atas",
+    async (view, block) => {
+      viewState.view = view;
+      productsState.products = [
+        { kode: "A", image: "a.jpg", created_at: "2026-01-01" },
+        { kode: "C", image: "c.jpg", created_at: "2026-02-01" },
+      ];
+      scrollPositionState.lastActiveKode = "C";
+      const scrollIntoViewSpy = vi.fn();
+      Element.prototype.scrollIntoView = scrollIntoViewSpy;
 
-    await renderPage();
+      await renderPage();
 
-    expect(scrollIntoViewSpy).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
-  });
+      expect(scrollIntoViewSpy).toHaveBeenCalledWith({ behavior: "auto", block });
+    },
+  );
 
   it("TIDAK melakukan restore scroll saat lastActiveKode masih null (kunjungan pertama)", async () => {
     productsState.products = [{ kode: "A", image: "a.jpg", created_at: "2026-01-01" }];
@@ -505,6 +530,7 @@ describe("CatalogPage — mencatat slide aktif ke store scroll (utk restore nant
   }
 
   it("saat sebuah slide jadi intersecting, memanggil setLastActiveKode dengan kode produk itu", async () => {
+    viewState.view = "slides";
     productsState.products = [
       { kode: "A", image: "a.jpg", created_at: "2026-01-01" },
       { kode: "C", image: "c.jpg", created_at: "2026-02-01" },
@@ -551,5 +577,109 @@ describe("CatalogPage — info grosir", () => {
     expect(screen.getByTestId("grosir-modal")).toBeInTheDocument();
     fireEvent.click(screen.getByText("tutup-grosir"));
     expect(grosirState.close).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("CatalogPage — dua foto per baris", () => {
+  beforeEach(() => {
+    productsState.products = [
+      {
+        kode: "A",
+        image: "a.jpg",
+        bahan: "Ceruti",
+        warna: ["HITAM", "NAVY"],
+        variants: [{ size: "Midi" }],
+        created_at: "2026-01-01",
+      },
+      {
+        kode: "C",
+        image: "c.jpg",
+        bahan: "Sifon",
+        variants: [{ size: "Gamis" }],
+        created_at: "2026-02-01",
+      },
+    ];
+  });
+
+  it("tiap foto langsung membuka detail dan mengingat posisinya", async () => {
+    await renderPage();
+    const link = screen.getByText("A").closest("a")!;
+    expect(link).toHaveAttribute("href", "/code/A");
+    expect(screen.getByText("2 warna, Midi")).toBeInTheDocument();
+    fireEvent.click(link);
+    expect(scrollPositionState.setLastActiveKode).toHaveBeenCalledWith("A");
+  });
+
+  it("bintang di foto memilih produk tanpa membuka detail", async () => {
+    await renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Tambah A ke favorit" }));
+    expect(favState.toggle).toHaveBeenCalledWith("A");
+  });
+
+  it("satu tap di chip ukuran langsung menyaring", async () => {
+    await renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Midi" }));
+    expect(filterState.setUkuran).toHaveBeenCalledWith("Midi");
+  });
+
+  it("chip Terlaris dan Baru cuma ada kalau ada isinya, dan menyaring daftar", async () => {
+    const { unmount } = await renderPage();
+    expect(screen.queryByRole("button", { name: "Terlaris" })).toBeNull();
+    unmount();
+
+    terlarisMapValue = new Map([["A", "7d"]]);
+    filterState.status = "terlaris";
+    await renderPage();
+    expect(screen.getByRole("button", { name: "Terlaris" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByText("A")).toBeInTheDocument();
+    expect(screen.queryByText("C")).toBeNull();
+  });
+
+  it("produk dari pencarian yang tersembunyi filter ditampilkan lagi, bukan diam saja", async () => {
+    filterState.bahan = "Ceruti" as never;
+    searchState.open = true;
+    await renderPage();
+    fireEvent.click(screen.getByText("pilih-C"));
+    expect(filterState.reset).toHaveBeenCalledTimes(1);
+    expect(searchState.close).toHaveBeenCalledTimes(1);
+  });
+
+  it("produk dari pencarian yang sudah tampil tidak menghapus filter", async () => {
+    filterState.bahan = "Sifon" as never;
+    searchState.open = true;
+    await renderPage();
+    fireEvent.click(screen.getByText("pilih-C"));
+    expect(filterState.reset).not.toHaveBeenCalled();
+  });
+
+  it("bisa pindah ke tampilan satu foto penuh dan balik lagi", async () => {
+    const { unmount } = await renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Tampilan satu foto penuh" }));
+    expect(viewState.setView).toHaveBeenCalledWith("slides");
+    unmount();
+
+    viewState.view = "slides";
+    await renderPage();
+    fireEvent.click(screen.getByText("bar-grid"));
+    expect(viewState.setView).toHaveBeenCalledWith("grid");
+  });
+
+  it.each(["grid", "slides"])(
+    "tampilan %s punya tombol Tanya untuk semua bintang",
+    async (view) => {
+      viewState.view = view;
+      favState.favoriteKodes = new Set(["A", "C"]);
+      await renderPage();
+      const link = screen.getByRole("link", { name: "Tanya 2 model" });
+      expect(decodeURIComponent(link.getAttribute("href") ?? "")).toMatch(/• C\n• A$|• A\n• C$/);
+    },
+  );
+
+  it("tidak pernah menampilkan harga", async () => {
+    await renderPage();
+    expect(document.body.textContent).not.toMatch(/Rp|harga/i);
   });
 });

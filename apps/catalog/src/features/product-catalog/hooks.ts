@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import {
   useBaruKodesQuery,
   useLimitedStokKodesQuery,
@@ -8,6 +9,7 @@ import {
   useCatalogFilterStore,
   useCatalogScrollStore,
   useCatalogSearchStore,
+  useCatalogViewStore,
   useGrosirInfoStore,
   useVisitUsModalStore,
 } from "./store";
@@ -27,17 +29,19 @@ export function useLimitedStokSet() {
 
 export function useBaruSet() {
   const { data } = useBaruKodesQuery();
-  return new Set(data ?? []);
+  return useMemo(() => new Set(data ?? []), [data]);
 }
 
 export function useTerlarisMap() {
   const { data } = useTerlarisKodesQuery();
-  const map = new Map();
-  for (const row of data ?? []) {
-    const current = map.get(row.kode);
-    map.set(row.kode, pickBestPeriode(current, row.periode));
-  }
-  return map;
+  return useMemo(() => {
+    const map = new Map();
+    for (const row of data ?? []) {
+      const current = map.get(row.kode);
+      map.set(row.kode, pickBestPeriode(current, row.periode));
+    }
+    return map;
+  }, [data]);
 }
 
 export function useVisitUsModal() {
@@ -59,14 +63,27 @@ export function useCatalogSearch() {
 
 export function useCatalogFilter() {
   const open = useCatalogFilterStore((s) => s.open);
+  const status = useCatalogFilterStore((s) => s.status);
   const bahan = useCatalogFilterStore((s) => s.bahan);
   const ukuran = useCatalogFilterStore((s) => s.ukuran);
   const show = useCatalogFilterStore((s) => s.show);
   const close = useCatalogFilterStore((s) => s.close);
+  const setStatus = useCatalogFilterStore((s) => s.setStatus);
   const setBahan = useCatalogFilterStore((s) => s.setBahan);
   const setUkuran = useCatalogFilterStore((s) => s.setUkuran);
   const reset = useCatalogFilterStore((s) => s.reset);
-  return { open, bahan, ukuran, show, close, setBahan, setUkuran, reset };
+  return {
+    open,
+    status,
+    bahan,
+    ukuran,
+    show,
+    close,
+    setStatus,
+    setBahan,
+    setUkuran,
+    reset,
+  };
 }
 
 export function useCatalogScrollPosition() {
@@ -80,4 +97,10 @@ export function useGrosirInfo() {
   const show = useGrosirInfoStore((s) => s.show);
   const close = useGrosirInfoStore((s) => s.close);
   return { open, show, close };
+}
+
+export function useCatalogView() {
+  const view = useCatalogViewStore((s) => s.view);
+  const setView = useCatalogViewStore((s) => s.setView);
+  return { view, setView };
 }
