@@ -67,7 +67,7 @@ export default function RingkasanTotals({
           <Line strong label="Total Gaji" value={totalGaji} />
         </>
       )}
-      {pettyNominal > 0 && <Line label="+ Petty Cash" value={pettyNominal} />}
+      {pettyNominal > 0 && <Line label="+ Kas" value={pettyNominal} />}
       {extras.map((t, i) => (
         <Line key={i} label={`+ ${t.label || "Tambahan"}`} value={t.jumlah} />
       ))}

@@ -665,7 +665,7 @@ export function generateWAText({
   if (hasTambahan) {
     lines.push(sep);
     lines.push(`*TAMBAHAN & POTONGAN*`);
-    if (pc > 0) lines.push(`+ ${pad("Pettycash", 12)}: ${fmtRp(pc)}`);
+    if (pc > 0) lines.push(`+ ${pad("Kas", 12)}: ${fmtRp(pc)}`);
     for (const t of tambs) lines.push(`+ ${pad(t.label || "Tambahan", 12)}: ${fmtRp(t.jumlah)}`);
     for (const k of kasbs)
       lines.push(`− ${pad("Kasbon " + (k.nama || ""), 12)}: −${fmtRp(k.jumlah)}`);

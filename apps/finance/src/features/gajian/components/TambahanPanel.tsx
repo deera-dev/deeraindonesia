@@ -57,7 +57,7 @@ export default function TambahanPanel({ v, autosave }: TambahanPanelProps) {
       <h2 className={labelCls}>Tambahan</h2>
       <div role="group" aria-label="Tambahan" className="flex flex-wrap gap-2">
         <Chip on={v.pettycashEnabled} onClick={() => v.setPettycashEnabled((p) => !p)}>
-          Petty Cash {v.loadingPettycashTerpakai ? "..." : fmtRp(v.pettycashTerpakai)}
+          Kas {v.loadingPettycashTerpakai ? "..." : fmtRp(v.pettycashTerpakai)}
         </Chip>
         <Chip on={v.beliGasEnabled} onClick={() => v.setBeliGasEnabled(!v.beliGasEnabled)}>
           Beli Gas {fmtRp(BELI_GAS_AMOUNT)}

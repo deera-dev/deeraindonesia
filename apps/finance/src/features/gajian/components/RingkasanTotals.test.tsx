@@ -30,7 +30,7 @@ describe("RingkasanTotals", () => {
     expect(screen.getByText("Tim Potong")).toBeInTheDocument();
     expect(screen.getByText("Tim Jahit")).toBeInTheDocument();
     expect(screen.queryByText("Tim Finishing")).toBeNull();
-    expect(screen.getByText(/Petty Cash/)).toBeInTheDocument();
+    expect(screen.getByText(/\+ Kas/)).toBeInTheDocument();
     expect(screen.getByText("+ Beli Gas")).toBeInTheDocument();
     expect(screen.queryByText("+ Kosong")).toBeNull();
     expect(screen.getByText("Rp103500")).toBeInTheDocument();
