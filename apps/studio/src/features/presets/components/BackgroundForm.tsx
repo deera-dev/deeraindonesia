@@ -108,7 +108,7 @@ export function BackgroundForm({
           onChange={(e) => setKategori(e.target.value)}
           placeholder="gamis, syari"
         />
-        <FieldHint className="text-sm">
+        <FieldHint>
           Mood, warna, dan kategori boleh lebih dari satu, pisahkan dengan koma.
         </FieldHint>
       </div>

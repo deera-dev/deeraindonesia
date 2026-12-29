@@ -39,7 +39,7 @@ export function CaptionFields({
           placeholder='mis. "promo 15% sampai 31 Desember"'
           className="bg-aurum-surface-raised"
         />
-        <FieldHint className="text-sm">AI tidak mengarang diskon atau klaim lain.</FieldHint>
+        <FieldHint>AI tidak mengarang diskon atau klaim lain.</FieldHint>
       </div>
       <div>
         <div className="flex items-center justify-between gap-2">

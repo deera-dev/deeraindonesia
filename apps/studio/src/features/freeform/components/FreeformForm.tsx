@@ -79,7 +79,7 @@ export function FreeformForm({
           placeholder="Contoh: poster minimalis kopi hitam di atas meja kayu, cahaya pagi dari jendela, gaya majalah"
           className="bg-aurum-surface-raised"
         />
-        <FieldHint className="text-sm">Bahasa Inggris biasanya lebih tepat.</FieldHint>
+        <FieldHint>Bahasa Inggris biasanya lebih tepat.</FieldHint>
       </div>
       <ChoiceChips
         label="Rasio gambar"

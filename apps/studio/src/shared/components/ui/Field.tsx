@@ -40,9 +40,9 @@ export function Select({
 }
 
 export function FieldHint({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn("mt-1.5 text-xs text-aurum-text-muted", className)} {...props} />;
+  return <p className={cn("mt-1.5 text-sm text-aurum-text-muted", className)} {...props} />;
 }
 
 export function FieldError({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn("mt-1.5 text-xs text-aurum-danger", className)} {...props} />;
+  return <p className={cn("mt-1.5 text-sm text-aurum-danger", className)} {...props} />;
 }

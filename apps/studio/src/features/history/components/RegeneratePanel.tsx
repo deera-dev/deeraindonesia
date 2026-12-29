@@ -86,7 +86,7 @@ export function RegeneratePanel({
           onChange={(e) => setNote(e.target.value)}
           className="bg-aurum-surface-raised"
         />
-        <FieldHint className="text-sm">
+        <FieldHint>
           Kalau kosong, AI bikin ulang dengan hasil acak. {note.length}/{MAX_CORRECTION_NOTE}
         </FieldHint>
       </div>
