@@ -26,7 +26,7 @@ export default function PlanScreen({
       className="fixed inset-0 md:left-64 z-50 flex flex-col bg-aurum-bg text-aurum-text"
     >
       <div className="shrink-0 md:px-4">
-        <PageHeader title={title} onBack={onBack} action={action} />
+        <PageHeader title={title} onBack={onBack} action={action} hideSearch />
         {note && (
           <p className="px-4 pb-2 -mt-1 font-body text-sm font-semibold text-aurum-text-muted">
             {note}

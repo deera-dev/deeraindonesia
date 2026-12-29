@@ -81,11 +81,19 @@ export default function PartNoteCard({
       )}
       <div className="flex-1 min-w-0">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <p className="flex-1 font-body text-base font-bold text-aurum-text">{label}</p>
+          <p className="flex-1 min-w-0 font-body text-base font-bold text-aurum-text">{label}</p>
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={`Hapus catatan ${label}`}
+            className="sm:order-last w-11 h-11 -mr-2 text-xl leading-none text-aurum-text-muted hover:text-aurum-danger"
+          >
+            ×
+          </button>
           <div
             role="group"
             aria-label={`Motif atau polos, ${label}`}
-            className="flex p-0.5 rounded-full bg-aurum-surface-raised"
+            className="flex w-full sm:w-auto p-0.5 rounded-full bg-aurum-surface-raised"
           >
             {MOTIF_OPTIONS.map((o) => (
               <button
@@ -93,7 +101,7 @@ export default function PartNoteCard({
                 type="button"
                 aria-pressed={entry.motif === o.key}
                 onClick={() => onChange({ motif: entry.motif === o.key ? null : o.key })}
-                className={`min-h-11 px-3.5 rounded-full font-body text-sm font-bold ${
+                className={`flex-1 sm:flex-none min-h-11 px-3.5 rounded-full font-body text-sm font-bold ${
                   entry.motif === o.key
                     ? "bg-aurum-accent text-aurum-on-accent"
                     : "text-aurum-text-muted"
@@ -103,14 +111,6 @@ export default function PartNoteCard({
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={onRemove}
-            aria-label={`Hapus catatan ${label}`}
-            className="w-11 h-11 -mr-2 text-xl leading-none text-aurum-text-muted hover:text-aurum-danger"
-          >
-            ×
-          </button>
         </div>
         <textarea
           ref={textRef}
