@@ -1,9 +1,10 @@
 import { Button, Figure, Modal, OverflowMenu } from "@deera/shared/components/aurum";
+import { splitSpreads } from "../extraSpread";
 import type { BahanItem, HppTemplate } from "../schema";
 import { biayaLainBreakdown, calcQtyPerBaju, fmt4, fmtRp } from "../utils";
 import { headingCls, MoneyLine, mutedCls } from "./fields";
 
-function BahanLines({ bahan }: { bahan: BahanItem }) {
+function BahanLines({ bahan, isExtra }: { bahan: BahanItem; isExtra?: boolean }) {
   const nBaju = Math.max(Number(bahan.untuk_n_baju) || 1, 1);
   const perBaju = Number(bahan.qty_per_baju) || calcQtyPerBaju(bahan);
   const harga = Number(bahan.harga_satuan) || 0;
@@ -17,6 +18,12 @@ function BahanLines({ bahan }: { bahan: BahanItem }) {
           {fmtRp(Number(bahan.subtotal) || Math.round(perBaju * harga))}
         </span>
       </div>
+      {isExtra && (
+        <p className={mutedCls}>
+          Gelar tambahan, {fmt4(Number(bahan.qty_dipakai) || 0)} {bahan.satuan_ukur || bahan.satuan}{" "}
+          buat {nBaju} baju
+        </p>
+      )}
       <p className={mutedCls}>
         {fmt4(perBaju)} {bahan.satuan} × {fmtRp(harga)}
       </p>
@@ -48,7 +55,8 @@ export default function HppDetailModal({
   onDelete: () => void;
   onShare: () => void;
 }) {
-  const nBaju = Number(tpl.bahan_items?.[0]?.untuk_n_baju ?? 1);
+  const { shared, extras } = splitSpreads(tpl.bahan_items);
+  const nBaju = Number(shared[0]?.untuk_n_baju ?? 1);
   const costs = biayaLainBreakdown({
     upah_jahit: tpl.upah_jahit,
     bordir: tpl.bordir,
@@ -88,8 +96,11 @@ export default function HppDetailModal({
           <section aria-label="Bahan">
             <h3 className={`mb-2 ${headingCls}`}>Bahan</h3>
             <ul className="space-y-3">
-              {tpl.bahan_items.map((b, i) => (
+              {shared.map((b, i) => (
                 <BahanLines key={i} bahan={b} />
+              ))}
+              {extras.map((b, i) => (
+                <BahanLines key={`extra-${i}`} bahan={b} isExtra />
               ))}
             </ul>
           </section>

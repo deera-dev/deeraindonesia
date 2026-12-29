@@ -1,6 +1,7 @@
 import type { Product } from "@deera/shared/features/products/schema";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { forwardRef } from "react";
+import { splitSpreads } from "../extraSpread";
 import type { HppTemplate } from "../schema";
 import { biayaLainBreakdown, calcQtyPerBaju, fmt4, fmtRp } from "../utils";
 
@@ -22,7 +23,11 @@ const HPPShareCard = forwardRef<HTMLDivElement, { tpl: HppTemplate; produk?: Pro
     const totalBiayaLain = biayaLain.reduce((s, b) => s + b.value, 0);
 
     const biayaBahan = Math.max(0, (tpl.total_hpp ?? 0) - totalBiayaLain);
-    const bahanItems = tpl.bahan_items ?? [];
+    const { shared, extras } = splitSpreads(tpl.bahan_items);
+    const bahanItems = [
+      ...shared,
+      ...extras.map((b) => ({ ...b, nama_bahan: `${b.nama_bahan}, gelar tambahan` })),
+    ];
 
     return (
       <div

@@ -5,15 +5,14 @@ import { useBatches } from "../produksi-record/hooks";
 import {
   addMissingWarna,
   type BahanDraft,
+  bahanActions,
   bahanFromOption,
   buildHppPayloads,
   draftBahan,
+  emptySpreadOf,
   entryFromTemplate,
   newProdukEntry,
   type ProdukEntry,
-  recompute,
-  setJenis,
-  withWarnaQtys,
 } from "./formUtils";
 import { useBahanOptionsQuery, useHppConfigQuery, useHppTemplatesQuery } from "./queries";
 import type { BahanOption, HppTemplate, SaveHppTemplatePayload } from "./schema";
@@ -22,6 +21,11 @@ import { getBatchSiblingKodes, hasHpp, produksiTotalPcsByKode } from "./utils";
 
 /** Either a saved HPP to correct, or codes to fill for the first time. */
 export type HppFormStart = { tpl: HppTemplate } | { kodes: string[] };
+
+const warnasOf = (
+  products: { kode: string; warna?: string[] | null }[] | undefined,
+  kode: string,
+) => (products?.find((p) => p.kode === kode)?.warna ?? []).filter((w) => w && w !== "_");
 
 export function useHppForm(
   start: HppFormStart,
@@ -62,15 +66,10 @@ export function useHppForm(
 
   const kodes = produkList.map((p) => p.kode);
   const kodesKey = kodes.join(",");
-  const warnas = useMemo(() => {
-    const all = new Set<string>();
-    for (const kode of kodesKey.split(",")) {
-      for (const w of products?.find((p) => p.kode === kode)?.warna ?? []) {
-        if (w && w !== "_") all.add(w);
-      }
-    }
-    return [...all];
-  }, [kodesKey, products]);
+  const warnas = useMemo(
+    () => [...new Set(kodesKey.split(",").flatMap((kode) => warnasOf(products, kode)))],
+    [kodesKey, products],
+  );
 
   useEffect(() => {
     setBahanItems((prev) => addMissingWarna(prev, warnas));
@@ -85,6 +84,13 @@ export function useHppForm(
   function editBahan(idx: number, change: (b: BahanDraft) => BahanDraft) {
     setIsTouched(true);
     setBahanItems((prev) => prev.map((b, i) => (i === idx ? change(b) : b)));
+  }
+
+  function editExtra(kode: string, change: (extra: BahanDraft[]) => BahanDraft[]) {
+    setIsTouched(true);
+    setProdukList((prev) =>
+      prev.map((p) => (p.kode === kode ? { ...p, extra_bahan: change(p.extra_bahan) } : p)),
+    );
   }
 
   async function save() {
@@ -128,22 +134,28 @@ export function useHppForm(
       setIsTouched(true);
       setBahanItems((prev) => [...prev, bahanFromOption(opt, prev.length === 0, warnas)]);
     },
-    removeBahan: (idx: number) => {
-      setIsTouched(true);
-      setBahanItems((prev) => prev.filter((_, i) => i !== idx));
-    },
-    patchBahan: (idx: number, patch: Partial<BahanDraft>) =>
-      editBahan(idx, (b) =>
-        recompute({ ...b, ...("harga_satuan" in patch && { priceFrom: undefined }), ...patch }),
+    bahanAt: (idx: number) =>
+      bahanActions(
+        (change) => editBahan(idx, change),
+        () => {
+          setIsTouched(true);
+          setBahanItems((prev) => prev.filter((_, i) => i !== idx));
+        },
+        warnas,
       ),
-    setBahanJenis: (idx: number, jenis: "motif" | "tambahan") =>
-      editBahan(idx, (b) => setJenis(b, jenis, warnas)),
-    setWarnaQty: (idx: number, wIdx: number, qty: string) =>
-      editBahan(idx, (b) =>
-        withWarnaQtys(
-          b,
-          (b.warna_qtys ?? []).map((w, i) => (i === wIdx ? { ...w, qty } : w)),
-        ),
+    /** From a fabric already in the form, or a bought one the shared spread doesn't use. */
+    addExtraSpread: (kode: string, source: BahanDraft | BahanOption) =>
+      editExtra(kode, (extra) => [
+        ...extra,
+        "_type" in source
+          ? bahanFromOption(source, false, [])
+          : emptySpreadOf(source, warnasOf(products, kode)),
+      ]),
+    extraSpreadAt: (kode: string, idx: number) =>
+      bahanActions(
+        (change) => editExtra(kode, (extra) => extra.map((b, i) => (i === idx ? change(b) : b))),
+        () => editExtra(kode, (extra) => extra.filter((_, i) => i !== idx)),
+        warnasOf(products, kode),
       ),
     /** Fills the form only. Fabrics copied from another code before are replaced. */
     copyFrom: (tpl: HppTemplate) => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { batch, oskelin, seeded, template, wolfis } from "./components/hppTestKit";
+import { mergeSpreads } from "./extraSpread";
 import { newProdukEntry } from "./formUtils";
 import { copyBahan, copyCosts, fabricLetters, similarTemplates, startKodes } from "./similarUtils";
 import { activeHppFilters, calcQtyPerBaju, kodesWithoutHpp } from "./utils";
@@ -70,6 +71,14 @@ describe("copyBahan", () => {
   });
 });
 
+it("a copied code's own extra spread stays with that code", () => {
+  const extra = { ...wolfis, qty_dipakai: 4, untuk_n_baju: 2, qty_per_baju: 2, subtotal: 30000 };
+  const tpl = template({ bahan_items: mergeSpreads([wolfis], [extra]) });
+  expect(copyBahan([], tpl, [])).toEqual([
+    expect.objectContaining({ nama_bahan: "Wolfis", qty_per_baju: 0.75, subtotal: 11250 }),
+  ]);
+});
+
 describe("copyCosts", () => {
   it("never copies the studio count", () => {
     expect(copyCosts(newProdukEntry("D-09-OSK"), template({ jumlah_baju_studio: 60 }))).toEqual({
@@ -79,6 +88,7 @@ describe("copyCosts", () => {
       jumlah_baju_studio: "",
       kancing_qty: 2,
       kancing_extra: template().kancing_extra,
+      extra_bahan: [],
     });
   });
 });

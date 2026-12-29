@@ -883,6 +883,9 @@ warna" saat terjual.
 - Template per produk di `hpp_template`, tersimpan dengan snapshot config saat dibuat
 - Qty bahan dihitung via konversi satuan: `calcQtyPerBaju()` di `hppUtils.ts`
 - Satuan ukur bisa berbeda dari satuan beli (cm vs meter, dsb)
+- Bahan dipakai bareng semua kode di satu gelaran. Gelar tambahan buat satu kode disimpan di baris bahan
+  kode itu saja (`extra_spreads`, atau `is_extra_spread` kalau bahannya beda); `qty_per_baju` dan `subtotal`
+  baris itu sudah termasuk gelar tambahannya. Pisah dan gabungnya di `produksi-hpp/extraSpread.ts`
 
 ### Stok Opname
 

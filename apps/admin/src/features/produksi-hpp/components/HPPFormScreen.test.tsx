@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createWrapper } from "../../../../../../test/utils";
+import { mergeSpreads } from "../extraSpread";
 import type { HppFormStart } from "../hooks";
 import { batch, CONFIG, oskelin, resetKit, seeded, template, wolfis } from "./hppTestKit";
 
@@ -511,5 +512,161 @@ describe("HPPFormScreen, Samain", () => {
       }),
     );
     expect((await save())[0].upah_jahit).toBe(30000);
+  });
+});
+
+describe("HPPFormScreen, an extra spread for one code", () => {
+  /** 120 yard for 60 pieces: 2 yard, Rp 40.000 each. The other costs are Rp 67.300 per piece. */
+  const fabric = {
+    ...wolfis,
+    bahan_type: "beli",
+    qty_dipakai: 120,
+    untuk_n_baju: 60,
+    harga_satuan: 20000,
+    qty_per_baju: 2,
+    subtotal: 40000,
+  };
+  const KODES = ["D-07-OSK", "D-08-OSK", "D-09-OSK"];
+  const saved = KODES.map((kode_produk, i) =>
+    template({
+      id: `s${i}`,
+      kode_produk,
+      bahan_items: [fabric],
+      upah_jahit: 35000,
+      bordir: 0,
+      kancing_qty: 4,
+      kancing_extra: [],
+      jumlah_baju_studio: 1,
+      total_hpp: 102300,
+    }),
+  );
+  const cut = (kode: string) => batch(kode, { sizes: [{ warna: [{ qty: 20 }] }] as never });
+  const kit = { templates: saved, batches: KODES.map(cut) };
+  const totals = (payloads: { kode_produk: string; total_hpp: number }[]) =>
+    Object.fromEntries(payloads.map((p) => [p.kode_produk, p.total_hpp]));
+  const dialog = () => within(screen.getByRole("dialog", { name: "Gelar tambahan" }));
+
+  async function addSpread(kode: string, bahan = "Wolfis") {
+    await press("+ Gelar tambahan buat satu kode");
+    await user.click(dialog().getByRole("button", { name: kode }));
+    await user.click(dialog().getByRole("button", { name: bahan }));
+  }
+
+  it("adds its fabric to that code only, the other two stay the same", async () => {
+    const { save } = await open({ tpl: saved[0]! }, kit);
+    await addSpread("D-08-OSK");
+    await user.click(dialog().getByRole("button", { name: "Tambah" }));
+    const extra = card("Gelar tambahan D-08-OSK, Wolfis");
+    expect(extra.getByText("D-08-OSK udah dipotong 20 baju.")).toBeInTheDocument();
+    await user.type(extra.getByLabelText("Total pemakaian (yard)"), "20");
+    await user.type(extra.getByLabelText("Buat berapa baju D-08-OSK"), "20");
+    expect(extra.getByText("Rp 20.000")).toBeInTheDocument();
+
+    const payloads = await save();
+    expect(totals(payloads)).toEqual({
+      "D-07-OSK": 107300,
+      "D-08-OSK": 127300,
+      "D-09-OSK": 107300,
+    });
+    expect(payloads[0].bahan_items).toEqual(payloads[2].bahan_items);
+    expect(payloads[0].bahan_items[0]).toMatchObject({ qty_per_baju: 2, subtotal: 40000 });
+    expect(payloads[0].bahan_items[0]).not.toHaveProperty("extra_spreads");
+    expect(payloads[1].bahan_items).toEqual([
+      expect.objectContaining({
+        nama_bahan: "Wolfis",
+        qty_dipakai: 120,
+        untuk_n_baju: 60,
+        qty_per_baju: 3,
+        subtotal: 60000,
+        extra_spreads: [
+          expect.objectContaining({ qty_dipakai: 20, untuk_n_baju: 20, subtotal: 20000 }),
+        ],
+      }),
+    ]);
+  });
+
+  it("can't be added before a code is picked", async () => {
+    await open({ tpl: saved[0]! }, kit);
+    await press("+ Gelar tambahan buat satu kode");
+    expect(dialog().getByRole("button", { name: "Tambah" })).toBeDisabled();
+  });
+
+  it("takes a fabric the shared spread doesn't use", async () => {
+    const { save } = await open({ tpl: saved[0]! }, { ...kit, bahanOptions: [option()] });
+    await addSpread("D-09-OSK", "Bahan lain");
+    await user.click(await screen.findByRole("button", { name: /^Katun/ }));
+    expect(dialog().getByRole("button", { name: "Katun (KTN)" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await user.click(dialog().getByRole("button", { name: "D-09-OSK" }));
+    await user.click(dialog().getByRole("button", { name: "Tambah" }));
+    const extra = card("Gelar tambahan D-09-OSK, Katun");
+    await user.type(extra.getByLabelText("Total pemakaian (yard)"), "10");
+    await user.type(extra.getByLabelText("Buat berapa baju D-09-OSK"), "20");
+    const payloads = await save();
+    expect(payloads.map((p: { bahan_items: unknown[] }) => p.bahan_items.length)).toEqual([
+      1, 1, 2,
+    ]);
+    expect(payloads[2].bahan_items[1]).toMatchObject({
+      nama_bahan: "Katun",
+      is_extra_spread: true,
+      qty_per_baju: 0.5,
+      subtotal: 5000,
+    });
+  });
+
+  it("starts with rows for that code's own colours when the fabric is counted per colour", async () => {
+    const tpl = template({ bahan_items: [oskelin] });
+    await open({ tpl }, { templates: [tpl], batches: [batch("D-07-OSK"), batch("D-08-OSK")] });
+    await addSpread("D-08-OSK", "Oskelin (OSK-1)");
+    await user.click(dialog().getByRole("button", { name: "Tambah" }));
+    const extra = card("Gelar tambahan D-08-OSK, Oskelin");
+    expect(extra.getByLabelText("HITAM")).toHaveValue("");
+    expect(extra.getByLabelText("BIRU")).toHaveValue("");
+    expect(extra.queryByLabelText("MERAH")).not.toBeInTheDocument();
+  });
+
+  const extraSpread = {
+    ...fabric,
+    qty_dipakai: 20,
+    untuk_n_baju: 20,
+    qty_per_baju: 1,
+    subtotal: 20000,
+  };
+  const withExtra = {
+    ...saved[1]!,
+    bahan_items: mergeSpreads([fabric], [extraSpread]),
+    total_hpp: 122300,
+  };
+  const reopened = { ...kit, templates: [saved[0]!, withExtra, saved[2]!] };
+
+  it.each([
+    ["another code of the batch", saved[0]!],
+    ["the code itself", withExtra],
+  ])("survives opening and saving %s", async (_, tpl) => {
+    const { save } = await open({ tpl }, reopened);
+    expect(card("Gelar tambahan D-08-OSK, Wolfis").getByLabelText(/^Total/)).toHaveValue("20");
+    const payloads = await save();
+    expect(totals(payloads)).toEqual({
+      "D-07-OSK": 107300,
+      "D-08-OSK": 127300,
+      "D-09-OSK": 107300,
+    });
+    const own = payloads.find((p: { kode_produk: string }) => p.kode_produk === "D-08-OSK");
+    expect(own.bahan_items[0].extra_spreads).toHaveLength(1);
+  });
+
+  it("is gone from the cost once removed", async () => {
+    const { save } = await open({ tpl: withExtra }, reopened);
+    await press("Hapus Gelar tambahan D-08-OSK, Wolfis");
+    expect(totals(await save())).toMatchObject({ "D-08-OSK": 107300 });
+  });
+
+  it("says that Samain leaves another code's extra spread out", async () => {
+    await open({ kodes: ["D-01-OSK"] }, { templates: [withExtra] });
+    await press(/^D-08-OSK, Rp/);
+    expect(screen.getByText(/Gelar tambahannya nggak ikut disalin/)).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /^Gelar tambahan/ })).not.toBeInTheDocument();
   });
 });
