@@ -55,15 +55,6 @@ vi.mock("@deera/shared/components/BackToTop", () => ({
   default: () => <div data-testid="back-to-top" />,
 }));
 
-const shareProductViaWAMock = vi.fn().mockResolvedValue({ method: "share-file" });
-vi.mock("../utils", async (importOriginal) => {
-  const actual = await importOriginal<Record<string, unknown>>();
-  return {
-    ...actual,
-    shareProductViaWA: (...a: any[]) => (shareProductViaWAMock as any)(...a),
-  };
-});
-
 vi.mock("@deera/shared/lib/marketDay", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   LOCATION_LABELS: { gudang: "Gudang", cideng: "Cideng", tegalgubug: "Tegalgubug" },
@@ -91,7 +82,9 @@ const DEFAULT_FILTER = {
   hppMin: "",
   hppMax: "",
   belumKePasar: "semua",
+  foto: "semua",
   sort: "terbaru",
+  statusProduk: "aktif",
 };
 
 const reloadStokMock = vi.fn();
@@ -102,6 +95,7 @@ const closeModalMock = vi.fn();
 const setDraftMock = vi.fn();
 const applyDraftMock = vi.fn();
 const resetAllMock = vi.fn();
+const patchAppliedMock = vi.fn();
 const useProductFilterMock = vi.fn();
 const useStokMapMock = vi.fn();
 let badgesMock = {};
@@ -109,6 +103,7 @@ vi.mock("../hooks", () => ({
   useStokMap: (...a: any[]) => (useStokMapMock as any)(...a),
   useKodeBelumKePasar: () => ({}),
   useSoldQtyMap: () => ({}),
+  useKolaseByKode: () => ({ kolaseByKode: {}, loading: false }),
   useProductBadges: () => badgesMock,
   useDeleteProductCascade: () => deleteProductCascadeMock,
   useToggleProductDiscontinued: () => toggleProductDiscontinuedMock,
@@ -125,13 +120,11 @@ vi.mock("../../../shared/components/AdminSidebar", () => ({
 }));
 
 vi.mock("./ProductCard", () => ({
-  default: ({ product, stok, hasStok, onTap, onCopyWA, isCopied }) => (
+  default: ({ product, stok, hasStok, onTap }) => (
     <div data-testid={`card-${product.kode}`}>
       <span data-testid={`stok-${product.kode}`}>{JSON.stringify(stok)}</span>
       <span data-testid={`hasStok-${product.kode}`}>{String(hasStok)}</span>
       <button onClick={onTap}>tap-{product.kode}</button>
-      <button onClick={onCopyWA}>copy-{product.kode}</button>
-      {isCopied && <span>copied</span>}
     </div>
   ),
 }));
@@ -176,26 +169,6 @@ vi.mock("./ProductFilterModal", () => ({
   ),
 }));
 
-vi.mock("./BulkShareModal", () => ({
-  default: ({ products, onClose, onShared }) => (
-    <div data-testid="bulk-share-modal">
-      <span data-testid="bulk-share-count">{products?.length ?? 0}</span>
-      <button onClick={onClose}>close-bulk-share</button>
-      <button onClick={() => onShared(2)}>simulate-shared</button>
-    </div>
-  ),
-}));
-
-vi.mock("./BulkSaveImageModal", () => ({
-  default: ({ products, onClose, onSaved }) => (
-    <div data-testid="bulk-save-image-modal">
-      <span data-testid="bulk-save-image-count">{products?.length ?? 0}</span>
-      <button onClick={onClose}>close-bulk-save-image</button>
-      <button onClick={() => onSaved(2)}>simulate-saved</button>
-    </div>
-  ),
-}));
-
 const { default: AdminPage } = await import("./AdminPage");
 
 const PRODUCTS = [
@@ -224,7 +197,6 @@ beforeEach(() => {
   realtimeState.handler = null;
   signOutMock.mockReset();
   authState.user = null;
-  shareProductViaWAMock.mockReset().mockResolvedValue({ method: "share-file" });
   toastMock.success.mockReset();
   toastMock.error.mockReset();
   logHistoryMock.mockReset();
@@ -236,6 +208,7 @@ beforeEach(() => {
   setDraftMock.mockReset();
   applyDraftMock.mockReset();
   resetAllMock.mockReset();
+  patchAppliedMock.mockReset();
   useProductFilterMock.mockReset().mockReturnValue({
     applied: DEFAULT_FILTER,
     draft: DEFAULT_FILTER,
@@ -244,6 +217,7 @@ beforeEach(() => {
     closeModal: closeModalMock,
     setDraft: setDraftMock,
     applyDraft: applyDraftMock,
+    patchApplied: patchAppliedMock,
     resetAll: resetAllMock,
     hasActiveFilter: false,
   });
@@ -330,10 +304,10 @@ describe("AdminPage", () => {
     expect(screen.getByText("Tidak ada produk yang cocok")).toBeInTheDocument();
   });
 
-  it("tidak menampilkan pesan hasil pencarian saat query kosong", () => {
+  it("jumlah produk yang tampil selalu tertulis", () => {
     useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
     renderPage();
-    expect(screen.queryByText(/produk ·/)).toBeNull();
+    expect(screen.getByText("3 produk")).toBeInTheDocument();
   });
 
   it("produk tanpa bahan tidak crash saat filter (fallback ke string kosong)", () => {
@@ -399,10 +373,10 @@ describe("AdminPage", () => {
         },
       });
     });
-    const notifTitle = screen.getByText("Transfer Baru");
+    const notifTitle = screen.getByText("Transfer baru");
     expect(notifTitle).toBeInTheDocument();
     expect(screen.getByText("Lain")).toBeInTheDocument();
-    const notifBox = notifTitle.closest("div")!;
+    const notifBox = screen.getByRole("status");
     expect(notifBox).toHaveTextContent("Gudang");
     expect(notifBox).toHaveTextContent("Cideng");
     expect(notifBox).toHaveTextContent("5 pcs");
@@ -414,7 +388,7 @@ describe("AdminPage", () => {
     act(() => {
       realtimeState.handler({ new: { status: "pending", created_by: "admin@deera.id" } });
     });
-    expect(screen.queryByText("Transfer Baru")).toBeNull();
+    expect(screen.queryByText("Transfer baru")).toBeNull();
   });
 
   it("tidak menampilkan notif saat status bukan pending", () => {
@@ -423,17 +397,17 @@ describe("AdminPage", () => {
     act(() => {
       realtimeState.handler({ new: { status: "approved", created_by: "lain@deera.id" } });
     });
-    expect(screen.queryByText("Transfer Baru")).toBeNull();
+    expect(screen.queryByText("Transfer baru")).toBeNull();
   });
 
-  it("tombol X pada notif transfer menutup notif", () => {
+  it("tombol Tutup pada notif transfer menutup notif", () => {
     authState.user = { email: "admin@deera.id" };
     renderPage();
     act(() => {
       realtimeState.handler({ new: { status: "pending", created_by: "lain@deera.id", items: [] } });
     });
-    fireEvent.click(screen.getByText("X"));
-    expect(screen.queryByText("Transfer Baru")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    expect(screen.queryByText("Transfer baru")).toBeNull();
   });
 
   it("klik 'Lihat Transfer' menutup notif", () => {
@@ -443,7 +417,7 @@ describe("AdminPage", () => {
       realtimeState.handler({ new: { status: "pending", created_by: "lain@deera.id", items: [] } });
     });
     fireEvent.click(screen.getByText("Lihat Transfer"));
-    expect(screen.queryByText("Transfer Baru")).toBeNull();
+    expect(screen.queryByText("Transfer baru")).toBeNull();
   });
 
   it("auto-dismiss notif setelah 12 detik", () => {
@@ -453,11 +427,11 @@ describe("AdminPage", () => {
     act(() => {
       realtimeState.handler({ new: { status: "pending", created_by: "lain@deera.id", items: [] } });
     });
-    expect(screen.getByText("Transfer Baru")).toBeInTheDocument();
+    expect(screen.getByText("Transfer baru")).toBeInTheDocument();
     act(() => {
       vi.advanceTimersByTime(12000);
     });
-    expect(screen.queryByText("Transfer Baru")).toBeNull();
+    expect(screen.queryByText("Transfer baru")).toBeNull();
     vi.useRealTimers();
   });
 
@@ -579,9 +553,7 @@ describe("AdminPage", () => {
     it("delete-from-form membuka modal konfirmasi & menutup form", () => {
       openDeleteModal();
       expect(screen.queryByTestId("product-form")).toBeNull();
-      const deleteTitle = screen.getByText("Hapus Produk");
-      expect(deleteTitle).toBeInTheDocument();
-      const deleteModal = deleteTitle.closest("div")!;
+      const deleteModal = screen.getByRole("dialog", { name: "Hapus D-01-OSK?" });
       expect(deleteModal).toHaveTextContent("D-01-OSK");
       expect(deleteModal).not.toHaveTextContent("Gamis A");
     });
@@ -589,7 +561,7 @@ describe("AdminPage", () => {
     it("Batal pada modal hapus menutup modal tanpa delete", () => {
       openDeleteModal();
       fireEvent.click(screen.getByRole("button", { name: "Batal" }));
-      expect(screen.queryByText("Hapus Produk")).toBeNull();
+      expect(screen.queryByRole("dialog")).toBeNull();
       expect(deleteProductCascadeMock).not.toHaveBeenCalled();
     });
 
@@ -597,7 +569,7 @@ describe("AdminPage", () => {
       deleteProductCascadeMock.mockResolvedValue(undefined);
       logHistoryMock.mockResolvedValue(undefined);
       openDeleteModal();
-      fireEvent.click(screen.getByRole("button", { name: "Hapus Semua" }));
+      fireEvent.click(screen.getByRole("button", { name: "Hapus semua" }));
       await waitFor(() => {
         expect(deleteProductCascadeMock).toHaveBeenCalledWith("D-01-OSK");
       });
@@ -612,18 +584,18 @@ describe("AdminPage", () => {
       expect(invalidateProductsMock).toHaveBeenCalled();
       expect(reloadStokMock).toHaveBeenCalled();
       expect(toastMock.success).toHaveBeenCalledWith("D-01-OSK berhasil dihapus.");
-      expect(screen.queryByText("Hapus Produk")).toBeNull();
+      expect(screen.queryByRole("dialog")).toBeNull();
     });
 
     it("confirmDelete gagal: toast error & modal tetap terbuka", async () => {
       deleteProductCascadeMock.mockRejectedValue(new Error("network err"));
       openDeleteModal();
-      fireEvent.click(screen.getByRole("button", { name: "Hapus Semua" }));
+      fireEvent.click(screen.getByRole("button", { name: "Hapus semua" }));
       await waitFor(() => {
         expect(toastMock.error).toHaveBeenCalledWith("Gagal hapus produk: network err");
       });
-      expect(screen.getByText("Hapus Produk")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Hapus Semua" })).not.toBeDisabled();
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Hapus semua" })).not.toBeDisabled();
     });
   });
 
@@ -647,7 +619,7 @@ describe("AdminPage", () => {
       expect(invalidateProductsMock).toHaveBeenCalled();
       expect(screen.queryByTestId("product-form")).toBeNull();
       expect(toastMock.success).toHaveBeenCalledWith(
-        "D-01-OSK ditandai sold out permanen — disembunyikan dari list aktif.",
+        "D-01-OSK ditandai sold out permanen, disembunyikan dari daftar aktif.",
       );
     });
 
@@ -661,79 +633,11 @@ describe("AdminPage", () => {
     });
   });
 
-  describe("handleShareWA", () => {
-    it("memanggil shareProductViaWA & set copied state, clear setelah 3000ms", async () => {
-      vi.useFakeTimers();
-      useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
-      renderPage();
-
-      fireEvent.click(screen.getByText("copy-D-01-OSK"));
-      await act(async () => {
-        await Promise.resolve();
-        await Promise.resolve();
-      });
-
-      expect(shareProductViaWAMock).toHaveBeenCalledWith(
-        expect.objectContaining({ kode: "D-01-OSK" }),
-      );
-      expect(screen.getByTestId("card-D-01-OSK").textContent).toContain("copied");
-
-      act(() => {
-        vi.advanceTimersByTime(3000);
-      });
-      expect(screen.getByTestId("card-D-01-OSK").textContent).not.toContain("copied");
-
-      vi.useRealTimers();
-    });
-
-    it("tidak crash saat shareProductViaWA melempar error", async () => {
-      shareProductViaWAMock.mockRejectedValue(new Error("share error"));
-      useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
-      renderPage();
-
-      fireEvent.click(screen.getByText("copy-D-01-OSK"));
-      await act(async () => {
-        await Promise.resolve();
-        await Promise.resolve();
-      });
-
-      expect(screen.getByTestId("card-D-01-OSK")).toBeInTheDocument();
-    });
-
-    it("TIDAK set copied state saat shareProductViaWA resolve method 'wa-link' (bukan konfirmasi terkirim)", async () => {
-      shareProductViaWAMock.mockResolvedValue({ method: "wa-link" });
-      useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
-      renderPage();
-
-      fireEvent.click(screen.getByText("copy-D-01-OSK"));
-      await act(async () => {
-        await Promise.resolve();
-        await Promise.resolve();
-      });
-
-      expect(screen.getByTestId("card-D-01-OSK").textContent).not.toContain("copied");
-    });
-
-    it("TIDAK set copied state saat shareProductViaWA resolve method 'aborted'", async () => {
-      shareProductViaWAMock.mockResolvedValue({ method: "aborted" });
-      useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
-      renderPage();
-
-      fireEvent.click(screen.getByText("copy-D-01-OSK"));
-      await act(async () => {
-        await Promise.resolve();
-        await Promise.resolve();
-      });
-
-      expect(screen.getByTestId("card-D-01-OSK").textContent).not.toContain("copied");
-    });
-  });
-
   describe("Filter modal wiring", () => {
     it("tombol Filter memanggil openModal", () => {
       useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
       renderPage();
-      fireEvent.click(screen.getByLabelText("Filter"));
+      fireEvent.click(screen.getByRole("button", { name: "Filter" }));
       expect(openModalMock).toHaveBeenCalled();
     });
 
@@ -746,6 +650,7 @@ describe("AdminPage", () => {
         closeModal: closeModalMock,
         setDraft: setDraftMock,
         applyDraft: applyDraftMock,
+        patchApplied: patchAppliedMock,
         resetAll: resetAllMock,
         hasActiveFilter: false,
       });
@@ -754,127 +659,39 @@ describe("AdminPage", () => {
       expect(screen.getByTestId("filter-modal")).toBeInTheDocument();
     });
 
-    it("label tombol Filter menampilkan jumlah hasil saat hasActiveFilter true", () => {
+    it("filter yang aktif tampil sebagai label yang bisa dihapus satu-satu atau semuanya", () => {
       useProductFilterMock.mockReturnValue({
-        applied: DEFAULT_FILTER,
+        applied: { ...DEFAULT_FILTER, lokasi: "cideng", size: "Midi" },
         draft: DEFAULT_FILTER,
         isModalOpen: false,
         openModal: openModalMock,
-        closeModal: closeModalMock,
-        setDraft: setDraftMock,
-        applyDraft: applyDraftMock,
+        patchApplied: patchAppliedMock,
         resetAll: resetAllMock,
         hasActiveFilter: true,
       });
       useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
       renderPage();
-      expect(screen.getByLabelText("Filter (3)")).toBeInTheDocument();
-      expect(screen.getByText("Hapus Filter")).toBeInTheDocument();
-    });
-
-    it("klik 'Hapus Filter' memanggil resetAll", () => {
-      useProductFilterMock.mockReturnValue({
-        applied: DEFAULT_FILTER,
-        draft: DEFAULT_FILTER,
-        isModalOpen: false,
-        openModal: openModalMock,
-        closeModal: closeModalMock,
-        setDraft: setDraftMock,
-        applyDraft: applyDraftMock,
-        resetAll: resetAllMock,
-        hasActiveFilter: true,
-      });
-      useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
-      renderPage();
-      fireEvent.click(screen.getByText("Hapus Filter"));
+      expect(screen.getByRole("button", { name: "Filter2" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Hapus filter Ada di Cideng" }));
+      expect(patchAppliedMock).toHaveBeenCalledWith({ lokasi: "semua" });
+      fireEvent.click(screen.getByRole("button", { name: "Hapus filter" }));
       expect(resetAllMock).toHaveBeenCalled();
     });
-  });
 
-  describe("Bagikan (BulkShareModal wiring, tombol dipendekkan dari 'Share Banyak' 2026-09)", () => {
-    it("tombol 'Bagikan' hanya tampil saat ada produk (search bar dirender)", () => {
-      useProductsMock.mockReturnValue({ products: [], loading: false, error: null });
-      renderPage();
-      expect(screen.queryByLabelText("Bagikan")).toBeNull();
-    });
-
-    it("BulkShareModal TIDAK dirender secara default", () => {
+    it("chip harian langsung mengubah filter tanpa membuka jendela Filter", () => {
       useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
       renderPage();
-      expect(screen.queryByTestId("bulk-share-modal")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Ada stok" }));
+      expect(patchAppliedMock).toHaveBeenLastCalledWith({
+        stokStatus: "ada",
+        belumKePasar: "semua",
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Belum ke Cideng" }));
+      expect(patchAppliedMock).toHaveBeenLastCalledWith({
+        stokStatus: "semua",
+        belumKePasar: "cideng",
+      });
     });
-
-    it("klik 'Bagikan' membuka BulkShareModal dengan seluruh produk (bukan hasil filter/search)", () => {
-      useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
-      renderPage();
-      fireEvent.click(screen.getByLabelText("Bagikan"));
-      expect(screen.getByTestId("bulk-share-modal")).toBeInTheDocument();
-      expect(screen.getByTestId("bulk-share-count").textContent).toBe("3");
-    });
-
-    it("close-bulk-share menutup modal", () => {
-      useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
-      renderPage();
-      fireEvent.click(screen.getByLabelText("Bagikan"));
-      fireEvent.click(screen.getByText("close-bulk-share"));
-      expect(screen.queryByTestId("bulk-share-modal")).toBeNull();
-    });
-
-    it("onShared menutup modal & menampilkan toast sukses dengan jumlah produk", () => {
-      useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
-      renderPage();
-      fireEvent.click(screen.getByLabelText("Bagikan"));
-      fireEvent.click(screen.getByText("simulate-shared"));
-      expect(toastMock.success).toHaveBeenCalledWith("2 produk berhasil dibagikan.");
-    });
-  });
-
-  describe("Unduh (BulkSaveImageModal wiring, tombol dipendekkan dari 'Unduh Gambar' 2026-10)", () => {
-    it("tombol 'Unduh' hanya tampil saat ada produk (search bar dirender)", () => {
-      useProductsMock.mockReturnValue({ products: [], loading: false, error: null });
-      renderPage();
-      expect(screen.queryByLabelText("Unduh")).toBeNull();
-    });
-
-    it("BulkSaveImageModal TIDAK dirender secara default", () => {
-      useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
-      renderPage();
-      expect(screen.queryByTestId("bulk-save-image-modal")).toBeNull();
-    });
-
-    it("klik 'Unduh' membuka BulkSaveImageModal dengan seluruh produk (bukan hasil filter/search)", () => {
-      useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
-      renderPage();
-      fireEvent.click(screen.getByLabelText("Unduh"));
-      expect(screen.getByTestId("bulk-save-image-modal")).toBeInTheDocument();
-      expect(screen.getByTestId("bulk-save-image-count").textContent).toBe("3");
-    });
-
-    it("close-bulk-save-image menutup modal", () => {
-      useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
-      renderPage();
-      fireEvent.click(screen.getByLabelText("Unduh"));
-      fireEvent.click(screen.getByText("close-bulk-save-image"));
-      expect(screen.queryByTestId("bulk-save-image-modal")).toBeNull();
-    });
-
-    it("onSaved menutup modal & menampilkan toast sukses dengan jumlah gambar", () => {
-      useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
-      renderPage();
-      fireEvent.click(screen.getByLabelText("Unduh"));
-      fireEvent.click(screen.getByText("simulate-saved"));
-      expect(toastMock.success).toHaveBeenCalledWith("2 gambar berhasil diunduh.");
-    });
-  });
-
-  it("toolbar berisi ikon Filter, Bagikan, Unduh — tanpa Blast & tanpa menu Aksi", () => {
-    useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
-    renderPage();
-    expect(screen.queryByText("Aksi ▾")).toBeNull();
-    expect(screen.getByLabelText("Filter")).toBeInTheDocument();
-    expect(screen.queryByText("Blast")).toBeNull();
-    expect(screen.getByLabelText("Bagikan")).toBeInTheDocument();
-    expect(screen.getByLabelText("Unduh")).toBeInTheDocument();
   });
 
   it("renders BackToTop", () => {
@@ -887,7 +704,7 @@ describe("AdminPage", () => {
     badgesMock = { "D-02-OSK": "terbaru" };
     useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false, error: null });
     renderPage();
-    expect(screen.getByTestId("badge-legend")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Terbaru" })).toBeInTheDocument();
     expect(screen.getAllByTestId(/^card-/)).toHaveLength(3);
     fireEvent.click(screen.getByRole("button", { name: /Istimewa/ }));
     expect(screen.getAllByTestId(/^card-/)).toHaveLength(1);

@@ -14,15 +14,13 @@ vi.mock("@deera/shared/lib/waFormat", () => ({
 }));
 vi.mock("@deera/shared/lib/cloudinary", () => ({ cldUrl: (url) => url }));
 
+import { DEFAULT_PRODUCT_FILTER } from "./store";
 import {
   BADGE_META,
   BADGE_ORDER,
   buildTargetWarna,
-  countActiveBulkFilters,
-  DEFAULT_BULK_FILTER,
   describeBadgeHistory,
   fetchKolaseFile,
-  filterAndSortBulkProducts,
   filterAndSortProducts,
   planKoreksiStok,
   processImageFile,
@@ -1017,7 +1015,7 @@ describe("fetchKolaseFile", () => {
   });
 });
 
-describe("filterAndSortBulkProducts", () => {
+describe("filterAndSortProducts: urutan stok dan filter foto", () => {
   const P = [
     {
       kode: "D-01",
@@ -1047,34 +1045,34 @@ describe("filterAndSortBulkProducts", () => {
   const kodes = (list) => list.map((p) => p.kode);
 
   it("default: produk sold out permanen disembunyikan, urut terbaru", () => {
-    expect(kodes(filterAndSortBulkProducts(P as never, DEFAULT_BULK_FILTER, { stokMap }))).toEqual([
+    expect(kodes(filterAndSortProducts(P as never, DEFAULT_PRODUCT_FILTER, { stokMap }))).toEqual([
       "D-02",
       "D-01",
     ]);
   });
 
   it("urut kode A-Z/Z-A dan stok terbanyak/paling sedikit", () => {
-    const all = { ...DEFAULT_BULK_FILTER, statusProduk: "semua" };
+    const all = { ...DEFAULT_PRODUCT_FILTER, statusProduk: "semua" };
     expect(
-      kodes(filterAndSortBulkProducts(P as never, { ...all, sort: "kode-az" }, { stokMap })),
+      kodes(filterAndSortProducts(P as never, { ...all, sort: "kode-az" }, { stokMap })),
     ).toEqual(["D-01", "D-02", "D-03"]);
     expect(
-      kodes(filterAndSortBulkProducts(P as never, { ...all, sort: "kode-za" }, { stokMap })),
+      kodes(filterAndSortProducts(P as never, { ...all, sort: "kode-za" }, { stokMap })),
     ).toEqual(["D-03", "D-02", "D-01"]);
     expect(
-      kodes(filterAndSortBulkProducts(P as never, { ...all, sort: "stok-terbanyak" }, { stokMap })),
+      kodes(filterAndSortProducts(P as never, { ...all, sort: "stok-terbanyak" }, { stokMap })),
     ).toEqual(["D-02", "D-01", "D-03"]);
     expect(
-      kodes(filterAndSortBulkProducts(P as never, { ...all, sort: "stok-sedikit" }, { stokMap })),
+      kodes(filterAndSortProducts(P as never, { ...all, sort: "stok-sedikit" }, { stokMap })),
     ).toEqual(["D-03", "D-01", "D-02"]);
   });
 
   it("filter foto, stok, lokasi, ukuran", () => {
     const f = (patch = {}) =>
       kodes(
-        filterAndSortBulkProducts(
+        filterAndSortProducts(
           P as never,
-          { ...DEFAULT_BULK_FILTER, statusProduk: "semua", ...patch },
+          { ...DEFAULT_PRODUCT_FILTER, statusProduk: "semua", ...patch },
           { stokMap, kolaseByKode },
         ),
       );
@@ -1084,17 +1082,5 @@ describe("filterAndSortBulkProducts", () => {
     expect(f({ stokStatus: "habis" })).toEqual(["D-03"]);
     expect(f({ lokasi: "cideng" })).toEqual(["D-02"]);
     expect(f({ size: "Midi" })).toEqual(["D-03", "D-01"]);
-  });
-
-  it("countActiveBulkFilters tidak menghitung urutan", () => {
-    expect(countActiveBulkFilters(DEFAULT_BULK_FILTER)).toBe(0);
-    expect(
-      countActiveBulkFilters({
-        ...DEFAULT_BULK_FILTER,
-        sort: "kode-az",
-        foto: "kolase",
-        size: "Midi",
-      }),
-    ).toBe(2);
   });
 });

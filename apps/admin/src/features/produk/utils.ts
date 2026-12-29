@@ -317,74 +317,9 @@ interface ProductForFilter {
 
 type StokTotalRow = { gudang?: number; cideng?: number; tegalgubug?: number; ngorder?: number };
 
-function totalStok(s: StokTotalRow | undefined): number {
+export function totalStok(s: StokTotalRow | undefined): number {
   if (!s) return 0;
   return (s.gudang ?? 0) + (s.cideng ?? 0) + (s.tegalgubug ?? 0) + (s.ngorder ?? 0);
-}
-
-export interface BulkFilter {
-  sort: string;
-  stokStatus: string;
-  lokasi: string;
-  size: string;
-  foto: string;
-  statusProduk: string;
-}
-
-export const DEFAULT_BULK_FILTER: BulkFilter = {
-  sort: "terbaru",
-  stokStatus: "semua",
-  lokasi: "semua",
-  size: "",
-  foto: "semua",
-  statusProduk: "aktif",
-};
-
-export function countActiveBulkFilters(filter: Partial<BulkFilter> | null | undefined): number {
-  return (["stokStatus", "lokasi", "size", "foto", "statusProduk"] as const).filter(
-    (k) => (filter?.[k] ?? DEFAULT_BULK_FILTER[k]) !== DEFAULT_BULK_FILTER[k],
-  ).length;
-}
-
-export function filterAndSortBulkProducts<T extends ProductForFilter>(
-  products: T[] | null | undefined,
-  filter: Partial<BulkFilter> | null | undefined,
-  {
-    kolaseByKode = {},
-    stokMap = {},
-    soldQtyMap = {},
-    search = "",
-  }: {
-    kolaseByKode?: KolaseByKode;
-    stokMap?: Record<string, StokTotalRow>;
-    soldQtyMap?: Record<string, number>;
-    search?: string;
-  } = {},
-): T[] {
-  const f = { ...DEFAULT_BULK_FILTER, ...filter };
-  const sorted = filterAndSortProducts(
-    products,
-    {
-      ...f,
-      warna: "",
-      hargaMin: "",
-      hargaMax: "",
-      hppMin: "",
-      hppMax: "",
-      belumKePasar: "semua",
-    },
-    { stokMap, soldQtyMap, search },
-  );
-  if (f.foto === "semua") return sorted;
-  return sorted.filter((p) => {
-    const kolase = !!kolaseByKode[p.kode];
-    const adaFoto = kolase || !!p.image || !!p.seri_warna;
-    if (f.foto === "kolase") return kolase;
-    if (f.foto === "tanpa-kolase") return !kolase;
-    if (f.foto === "ada-foto") return adaFoto;
-    if (f.foto === "tanpa-foto") return !adaFoto;
-    return true;
-  });
 }
 
 export function filterAndSortProducts<T extends ProductForFilter>(
@@ -401,17 +336,20 @@ export function filterAndSortProducts<T extends ProductForFilter>(
     sort: string;
     statusProduk?: string;
     belumKePasar?: string;
+    foto?: string;
   },
   {
     stokMap = {},
     soldQtyMap = {},
     search = "",
     belumKePasarMap = {},
+    kolaseByKode = {},
   }: {
     stokMap?: Record<string, StokTotalRow>;
     soldQtyMap?: Record<string, number>;
     search?: string;
     belumKePasarMap?: Record<string, string[]>;
+    kolaseByKode?: KolaseByKode;
   } = {},
 ): T[] {
   const q = search.trim().toLowerCase();
@@ -458,6 +396,15 @@ export function filterAndSortProducts<T extends ProductForFilter>(
     if (filter.belumKePasar && filter.belumKePasar !== "semua") {
       const belum = belumKePasarMap[p.kode] ?? [];
       if (!belum.includes(filter.belumKePasar)) return false;
+    }
+
+    if (filter.foto && filter.foto !== "semua") {
+      const kolase = !!kolaseByKode[p.kode];
+      const adaFoto = kolase || !!p.image || !!p.seri_warna;
+      if (filter.foto === "kolase" && !kolase) return false;
+      if (filter.foto === "tanpa-kolase" && kolase) return false;
+      if (filter.foto === "ada-foto" && !adaFoto) return false;
+      if (filter.foto === "tanpa-foto" && adaFoto) return false;
     }
 
     if (hargaMin !== null || hargaMax !== null) {
