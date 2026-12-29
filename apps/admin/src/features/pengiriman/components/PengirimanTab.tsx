@@ -1,4 +1,10 @@
-import { OneLineChips } from "@deera/shared/components/aurum";
+import {
+  EmptyState,
+  type Period,
+  PeriodPicker,
+  periodRange,
+  RowList,
+} from "@deera/shared/components/aurum";
 import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
@@ -12,32 +18,14 @@ import PengirimanCard from "./PengirimanCard";
 import PengirimanForm from "./PengirimanForm";
 import SuratJalanPengiriman from "./SuratJalanPengiriman";
 
-function resolveDateRange(
-  preset: string,
-  customFrom: string,
-  customTo: string,
-): { from: string | null; to: string | null } {
-  const now = new Date();
-  const todayStr = now.toISOString().split("T")[0]!;
-  if (preset === "today") return { from: todayStr, to: todayStr };
-  if (preset === "week") {
-    const d = new Date(now);
-    d.setDate(d.getDate() - 6);
-    return { from: d.toISOString().split("T")[0]!, to: todayStr };
-  }
-  if (preset === "month") {
-    const d = new Date(now.getFullYear(), now.getMonth(), 1);
-    return { from: d.toISOString().split("T")[0]!, to: todayStr };
-  }
-  if (preset === "custom") return { from: customFrom || todayStr, to: customTo || todayStr };
-  return { from: null, to: null };
-}
-
-export default function PengirimanTab() {
-  const [datePreset, setDatePreset] = useState("month");
-  const [customFrom, setCustomFrom] = useState("");
-  const [customTo, setCustomTo] = useState("");
-  const [showForm, setShowForm] = useState(false);
+export default function PengirimanTab({
+  creating,
+  onCreating,
+}: {
+  creating: boolean;
+  onCreating: (creating: boolean) => void;
+}) {
+  const [period, setPeriod] = useState<Period>(() => periodRange("bulan-ini"));
   const [editTarget, setEditTarget] = useState<Pengiriman | null>(null);
   const [suratJalan, setSuratJalan] = useState<Pengiriman | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Pengiriman | null>(null);
@@ -45,22 +33,17 @@ export default function PengirimanTab() {
   const [showDaftarPenerima, setShowDaftarPenerima] = useState(false);
   const [prefillPelanggan, setPrefillPelanggan] = useState<Pelanggan | null>(null);
 
-  const { from: dateFrom, to: dateTo } = resolveDateRange(datePreset, customFrom, customTo);
-  const { pengirimanList, loading, reload } = usePengiriman(dateFrom, dateTo);
+  const { pengirimanList, loading, reload } = usePengiriman(period.from, period.to);
   const deletePengiriman = useDeletePengiriman();
 
   useSearchTarget("/stok/ekspedisi", ({ date, open, create }) => {
-    if (create) setShowForm(true);
-    if (date) {
-      setDatePreset("custom");
-      setCustomFrom(date);
-      setCustomTo(date);
-    }
+    if (create) onCreating(true);
+    if (date) setPeriod({ preset: "pilih", from: date, to: date });
     if (open) highlightRecord(open);
   });
 
   function handleFormSaved(pengiriman: Pengiriman) {
-    setShowForm(false);
+    onCreating(false);
     setEditTarget(null);
     setPrefillPelanggan(null);
     reload();
@@ -71,7 +54,7 @@ export default function PengirimanTab() {
   function handlePickFromDaftarPenerima(p: Pelanggan) {
     setShowDaftarPenerima(false);
     setPrefillPelanggan(p);
-    setShowForm(true);
+    onCreating(true);
   }
 
   async function handleDeleteConfirm() {
@@ -91,93 +74,48 @@ export default function PengirimanTab() {
 
   return (
     <>
-      <div className="px-4 pt-4 md:px-8 xl:px-10 2xl:px-12">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <p className="text-xs text-aurum-text-muted">
-            Surat jalan untuk pengiriman ke ekspedisi.
-          </p>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowDaftarPenerima(true)}
-              className="px-4 py-2.5 font-body text-sm text-aurum-accent border border-aurum-accent hover:bg-aurum-accent/10 transition"
-            >
-              Daftar Penerima
-            </button>
-            <button
-              onClick={() => setShowForm(true)}
-              className="px-4 py-2.5 font-body text-sm text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition"
-            >
-              + Pengiriman
-            </button>
-          </div>
+      <div className="px-4 pt-2 pb-4 md:px-8 xl:px-10 2xl:px-12">
+        <PeriodPicker value={period} onChange={setPeriod} />
+        <div className="flex items-center justify-between gap-3 font-body text-sm font-semibold text-aurum-text-muted">
+          <span>{loading ? "" : `${pengirimanList.length} pengiriman`}</span>
+          <button
+            type="button"
+            onClick={() => setShowDaftarPenerima(true)}
+            className="min-h-11 font-bold text-aurum-text underline underline-offset-4"
+          >
+            Daftar Penerima
+          </button>
         </div>
 
-        <div className="space-y-2 mt-3">
-          <OneLineChips
-            mode="pressed"
-            label="Rentang tanggal"
-            value={datePreset}
-            onChange={setDatePreset}
-            items={[
-              { value: "today", label: "Hari Ini" },
-              { value: "week", label: "7 Hari" },
-              { value: "month", label: "Bulan Ini" },
-              { value: "custom", label: "Custom" },
-            ]}
-          />
-          {datePreset === "custom" && (
-            <div className="flex items-center gap-1.5">
-              <input
-                type="date"
-                value={customFrom}
-                onChange={(e) => setCustomFrom(e.target.value)}
-                className="border border-aurum-border bg-aurum-surface text-aurum-text text-xs px-2 py-1 focus:outline-none focus:border-aurum-accent"
-              />
-              <span className="text-xs text-aurum-text-muted">—</span>
-              <input
-                type="date"
-                value={customTo}
-                onChange={(e) => setCustomTo(e.target.value)}
-                className="border border-aurum-border bg-aurum-surface text-aurum-text text-xs px-2 py-1 focus:outline-none focus:border-aurum-accent"
-              />
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="px-4 py-4 md:px-8 xl:px-10 2xl:px-12 space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-3 xl:grid-cols-3 2xl:grid-cols-4">
         {loading && (
-          <p className="text-center text-sm text-aurum-text-muted py-12">Memuat data...</p>
+          <p className="py-12 text-center font-body text-base text-aurum-text-muted">
+            Memuat data...
+          </p>
         )}
-
         {!loading && pengirimanList.length === 0 && (
-          <div className="text-center py-16 md:col-span-full">
-            <p className="text-sm text-aurum-text-muted/70">Belum ada pengiriman</p>
-            <button
-              onClick={() => setShowForm(true)}
-              className="mt-4 px-6 py-3 bg-aurum-accent text-aurum-on-accent text-sm font-semibold hover:bg-aurum-accent-hover transition"
-            >
-              + Buat Pengiriman Pertama
-            </button>
-          </div>
-        )}
-
-        {pengirimanList.map((pengiriman) => (
-          <PengirimanCard
-            key={pengiriman.id}
-            pengiriman={pengiriman}
-            onSuratJalan={setSuratJalan}
-            onEdit={setEditTarget}
-            onDelete={setDeleteTarget}
+          <EmptyState
+            message="Belum ada pengiriman"
+            action={{ label: "Buat pengiriman", onClick: () => onCreating(true) }}
           />
-        ))}
+        )}
+        <RowList>
+          {pengirimanList.map((pengiriman) => (
+            <PengirimanCard
+              key={pengiriman.id}
+              pengiriman={pengiriman}
+              onSuratJalan={setSuratJalan}
+              onEdit={setEditTarget}
+              onDelete={setDeleteTarget}
+            />
+          ))}
+        </RowList>
       </div>
 
-      {showForm && (
+      {creating && (
         <PengirimanForm
           prefillPelanggan={prefillPelanggan}
           onClose={() => {
-            setShowForm(false);
+            onCreating(false);
             setPrefillPelanggan(null);
           }}
           onSaved={handleFormSaved}

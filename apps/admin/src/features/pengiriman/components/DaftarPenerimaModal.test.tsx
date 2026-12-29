@@ -1,6 +1,5 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import DaftarPenerimaModal from "./DaftarPenerimaModal";
 
@@ -70,7 +69,7 @@ describe("DaftarPenerimaModal", () => {
     const user = userEvent.setup();
     render(<DaftarPenerimaModal onPick={() => {}} onClose={() => {}} />);
 
-    await user.type(screen.getByPlaceholderText("Cari nama, no. HP, atau ekspedisi..."), "J&T");
+    await user.type(screen.getByPlaceholderText("Cari nama, no. HP, atau ekspedisi"), "J&T");
 
     expect(screen.getByText("Siti Aminah")).toBeInTheDocument();
     expect(screen.queryByText("Budi Santoso")).not.toBeInTheDocument();

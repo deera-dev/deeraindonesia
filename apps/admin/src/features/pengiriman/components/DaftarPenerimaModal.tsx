@@ -1,5 +1,4 @@
-import { EmptyState, Modal } from "@deera/shared/components/aurum";
-import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { EmptyState, fieldInputClass, Modal } from "@deera/shared/components/aurum";
 import { useMemo, useState } from "react";
 import { usePelangganList } from "../../pelanggan";
 import type { Pelanggan } from "../../pelanggan/schema";
@@ -12,7 +11,6 @@ export default function DaftarPenerimaModal({
   onPick: (pelanggan: Pelanggan) => void;
   onClose: () => void;
 }) {
-  useBackButtonClose(true, onClose);
   const { pelanggan, loading } = usePelangganList();
   const [query, setQuery] = useState("");
 
@@ -26,38 +24,46 @@ export default function DaftarPenerimaModal({
   }, [pelanggan, query]);
 
   return (
-    <Modal open title="Daftar Penerima" onClose={onClose}>
-      <p className="text-sm text-aurum-text-muted mb-3">
-        Penerima dengan nama, no. HP, alamat & ekspedisi lengkap
-      </p>
+    <Modal
+      open
+      compact
+      closeOnBack
+      title="Daftar Penerima"
+      subtitle="Yang nama, no. HP, alamat, dan ekspedisinya lengkap"
+      onClose={onClose}
+    >
       <input
-        type="text"
+        type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Cari nama, no. HP, atau ekspedisi..."
+        placeholder="Cari nama, no. HP, atau ekspedisi"
         aria-label="Cari penerima"
-        className="w-full h-11 rounded-lg border border-aurum-border bg-aurum-bg text-aurum-text px-3 text-base focus:outline-none focus:border-aurum-accent mb-3"
+        className={`${fieldInputClass} mb-2`}
       />
 
-      {loading && <p className="text-center text-sm text-aurum-text-muted py-12">Memuat data...</p>}
+      {loading && (
+        <p className="py-12 text-center font-body text-base text-aurum-text-muted">
+          Memuat data...
+        </p>
+      )}
 
       {!loading && daftarLengkap.length === 0 && (
         <EmptyState message="Belum ada penerima dengan data lengkap (nama, no. HP, alamat, dan ekspedisi)." />
       )}
 
-      <div className="-mx-5 border-t border-aurum-border">
+      <div className="divide-y divide-aurum-border font-body">
         {daftarLengkap.map((p) => (
           <button
             key={p.id}
             type="button"
             onClick={() => onPick(p)}
-            className="w-full text-left px-5 py-3 hover:bg-aurum-accent-soft border-b border-aurum-border transition"
+            className="w-full min-h-11 py-3 text-left"
           >
-            <p className="text-sm font-semibold text-aurum-text">{p.nama}</p>
-            <p className="text-xs text-aurum-text-muted mt-0.5">
+            <p className="text-base font-bold text-aurum-text">{p.nama}</p>
+            <p className="text-sm text-aurum-text-muted">
               {p.no_hp} · {p.ekspedisi_biasa}
             </p>
-            <p className="text-xs text-aurum-text-muted mt-0.5 truncate">{p.alamat}</p>
+            <p className="text-sm text-aurum-text-muted truncate">{p.alamat}</p>
           </button>
         ))}
       </div>

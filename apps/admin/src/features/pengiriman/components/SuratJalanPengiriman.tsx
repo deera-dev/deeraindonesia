@@ -1,5 +1,5 @@
+import { Button, ChoiceChips, Modal } from "@deera/shared/components/aurum";
 import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
-import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { toPng } from "html-to-image";
 import { useRef, useState } from "react";
 import type { Pengiriman } from "../schema";
@@ -156,8 +156,6 @@ export default function SuratJalanPengiriman({
   const [paperWidth, setPaperWidth] = useState(DEFAULT_PAPER_WIDTH);
   const [busy, setBusy] = useState(false);
 
-  useBackButtonClose(!!pengiriman, onClose);
-
   if (!pengiriman) return null;
 
   const widthPx = mmToPx(paperWidth);
@@ -218,73 +216,37 @@ export default function SuratJalanPengiriman({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="absolute inset-0" onClick={onClose} />
-
-      <div className="relative bg-aurum-surface w-full max-w-sm mx-auto shadow-2xl overflow-hidden max-h-[95dvh] flex flex-col">
-        <div className="flex-shrink-0 bg-aurum-surface-raised px-4 py-3 flex items-center justify-between">
-          <div>
-            <span className="text-sm text-aurum-text font-semibold">Surat Jalan</span>
-            <span className="ml-2 text-xs text-aurum-accent font-mono">
-              {pengiriman.pengiriman_no}
-            </span>
-          </div>
-          <button
-            aria-label="Tutup"
-            onClick={onClose}
-            className="text-aurum-text-muted hover:text-aurum-text transition text-xl leading-none"
-          >
-            ✕
-          </button>
+    <Modal
+      open
+      compact
+      closeOnBack
+      title="Surat Jalan"
+      subtitle={pengiriman.pengiriman_no}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="outline" className="flex-1" onClick={handleDownload} disabled={busy}>
+            Unduh
+          </Button>
+          <Button className="flex-1" onClick={handleShare} loading={busy}>
+            Bagikan
+          </Button>
+        </>
+      }
+    >
+      <ScaleToFitPreview contentWidth={widthPx}>
+        <div ref={contentRef}>
+          <SuratJalanPengirimanContent pengiriman={pengiriman} widthPx={widthPx} />
         </div>
-
-        <div className="overflow-y-auto flex-1 bg-aurum-surface-raised">
-          <ScaleToFitPreview contentWidth={widthPx}>
-            <div ref={contentRef}>
-              <SuratJalanPengirimanContent pengiriman={pengiriman} widthPx={widthPx} />
-            </div>
-          </ScaleToFitPreview>
-        </div>
-
-        <div className="flex-shrink-0 border-t border-aurum-border flex">
-          {Object.entries(PAPER_WIDTHS_MM).map(([key, cfg]) => (
-            <button
-              key={key}
-              onClick={() => setPaperWidth(key)}
-              className={`flex-1 py-1.5 text-[10px] uppercase tracking-[0.06em] font-semibold transition ${
-                paperWidth === key
-                  ? "text-aurum-accent bg-aurum-accent/10"
-                  : "text-aurum-text-muted/70 hover:text-aurum-text-muted"
-              }`}
-            >
-              {cfg.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex-shrink-0 border-t-2 border-aurum-border flex">
-          <button
-            onClick={onClose}
-            className="py-4 px-5 text-sm tracking-[0.1em] uppercase font-semibold text-aurum-text-muted hover:text-aurum-text transition border-r border-aurum-border"
-          >
-            Tutup
-          </button>
-          <button
-            onClick={handleDownload}
-            disabled={busy}
-            className="flex-1 py-4 text-sm tracking-[0.1em] uppercase font-semibold text-aurum-accent border-r border-aurum-border hover:bg-aurum-accent/10 transition disabled:opacity-40"
-          >
-            {busy ? "Mengunduh..." : "Unduh"}
-          </button>
-          <button
-            onClick={handleShare}
-            disabled={busy}
-            className="flex-1 py-4 text-sm tracking-[0.1em] uppercase font-semibold text-aurum-accent hover:bg-aurum-accent/10 transition disabled:opacity-40"
-          >
-            {busy ? "Memproses..." : "Bagikan"}
-          </button>
-        </div>
+      </ScaleToFitPreview>
+      <div className="pt-4">
+        <ChoiceChips
+          label="Lebar kertas"
+          options={Object.entries(PAPER_WIDTHS_MM).map(([value, { label }]) => ({ value, label }))}
+          value={[paperWidth]}
+          onToggle={setPaperWidth}
+        />
       </div>
-    </div>
+    </Modal>
   );
 }
